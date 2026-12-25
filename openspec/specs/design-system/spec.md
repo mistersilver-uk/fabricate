@@ -3167,7 +3167,7 @@ Its words come from the app localizer, and a caller outside the app reads the sa
 Where art IS the identity of a record — a recipe, a gathering task, a gathering event, an environment — the control MUST render the picture itself at a size worth looking at and MUST NOT render the stored path.
 That control is `ArtPicker`.
 The filled state MUST carry an explicit edit affordance — a pencil — because a picture with nothing on it does not read as a control, and the empty slot is legible as actionable while the filled one is not.
-Empty is a dashed square that reads as a slot.
+Empty is a dashed square holding a muted picture glyph, so it reads as a slot that takes a picture.
 Filled is the art carrying an edit affordance present at rest and emphasised on hover and on focus.
 Locked is the art with a padlock and no control.
 Clear is an optional action.

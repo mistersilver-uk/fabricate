@@ -3606,7 +3606,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         </div>
       <div class="unit" style="width:120px">
         <span class="cap">empty</span>
-        <div style="width:96px;height:96px;border-radius:8px;border:1px dashed var(--fab-border-strong);background:var(--fab-bg-2)"></div>
+        <div style="width:96px;height:96px;border-radius:8px;border:1px dashed var(--fab-border-strong);background:var(--fab-bg-2);display:grid;place-items:center">
+          <svg class="i" style="width:24px;height:24px;color:var(--fab-text-muted)"><use href="#i-image"/></svg>
+        </div>
         </div>
       <div class="unit" style="width:120px">
         <span class="cap">locked</span>
@@ -3624,7 +3626,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <ul>
           <li><b>tile</b> 96 square by default &middot; radius 8 &middot; bg-2 &middot; 1px border; a caller sets <code>--art-picker-size</code> and nothing else</li>
           <li><b>filled</b> the art, with a 22px pencil badge at the bottom-right that is present at rest and emphasised on hover and focus</li>
-          <li><b>empty</b> a dashed square on border-strong &mdash; a slot, with no glyph</li>
+          <li><b>empty</b> a dashed square on border-strong with a 24px muted picture glyph, decorative because the button is named</li>
           <li><b>locked</b> <code>role="img"</code> named by its label, the art muted, a padlock badge and no button</li>
           <li><b>clear</b> an optional visible text button under filled art</li>
         </ul>
