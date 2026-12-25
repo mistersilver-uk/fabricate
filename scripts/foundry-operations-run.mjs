@@ -105,7 +105,7 @@ export async function runOperations({
 function preflight(args) {
   const envFile = join(ROOT, '.env.foundry');
   const contents = existsSync(envFile) ? readFileSync(envFile, 'utf8') : null;
-  const docker = spawnSync('docker', ['version'], { stdio: 'ignore', windowsHide: true });
+  const docker = spawnSync('docker', ['version'], { stdio: 'ignore', windowsHide: true }); // NOSONAR S4036 — docker-from-PATH is the intended dev-tool contract
   return operationsPreflight({
     env: resolveEffectiveEnv(process.env, contents),
     dockerAvailable: docker.status === 0,
