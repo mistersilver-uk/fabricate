@@ -7,8 +7,6 @@ import { durationToSeconds } from '../../utils/timeRequirementSeconds.js';
 
 import { readIterativeRun } from './iterative/iterativeRunRead.js';
 
-/** The one time-requirement arithmetic, shared with the gathering run manager's time gate. */
-
 /**
  * Whether the live stage still has its own start, and whether it has taken it. A
  * zero-duration stage has no waiting window, so it never has one to take, except an iterative
@@ -126,5 +124,5 @@ export function runActions(args) {
   return facts ? iterativeRunActions(actions, facts, args) : actions;
 }
 
-/** The shared arithmetic, re-exported for this module's older importers. */
-export { durationToSeconds };
+/** The one time-requirement arithmetic, shared with the gathering run manager's time gate. */
+export { durationToSeconds } from '../../utils/timeRequirementSeconds.js';

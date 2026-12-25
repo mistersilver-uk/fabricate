@@ -11,7 +11,6 @@ import {
   uniqueReasons,
 } from '../../systems/gatheringEngineInternals.js';
 import { runtimeResolutionBranch, runtimeTaskMode } from '../../systems/gatheringResolutionMode.js';
-
 import { durationToSeconds } from '../../utils/timeRequirementSeconds.js';
 
 /** Reason codes about the world, the place, the system or the player's own state, which an
