@@ -51,6 +51,7 @@
     })
   );
   const overrideInvalidId = `${instanceId}-task-override-invalid`;
+  const ignoredNoteId = `${instanceId}-task-override-ignored`;
   function updateDcOverride(value) {
     if (value === null || value === undefined) {
       onUpdateTask({ dcOverride: null });
@@ -75,11 +76,11 @@
     {
       fixed: text(
         'FABRICATE.Admin.Manager.Gathering.TaskOverrideIgnoredFixed',
-        'This system routes on fixed roll bands, so the check ignores this override. It stays stored on the task.'
+        'This check routes on fixed roll bands, so it ignores this override. It stays stored on the task.'
       ),
       system: text(
         'FABRICATE.Admin.Manager.Gathering.TaskOverrideIgnoredSystem',
-        'This system uses one DC for every attempt, so the check ignores this override. It stays stored on the task.'
+        'This check uses one DC for every attempt, so it ignores this override. It stays stored on the task.'
       ),
     }[ignoredBy] ?? ''
   );
@@ -92,18 +93,32 @@
   const keptOverrideNotices = $derived(
     taskKeptNotices({ evaluation: checkEvaluation, task }, text)
   );
+  // The stepper is described by the notice while the check ignores it, and by an invalid kind.
+  const describedBy = $derived(
+    [ignoredNote && ignoredNoteId, overrideInvalid && overrideInvalidId]
+      .filter(Boolean)
+      .join(' ') || undefined
+  );
+  const hint = $derived(
+    ignoredNote
+      ? text(
+          'FABRICATE.Admin.Manager.Gathering.TaskOverrideIgnoredHint',
+          'Used when the system reads each task’s own difficulty.'
+        )
+      : overrideCopy.hint
+  );
 </script>
 
 <GatheringTaskCard
   class="manager-task-dc-card"
   title={overrideCopy.title}
-  hint={overrideCopy.hint}
+  {hint}
   data-gathering-task-dc
   data-gathering-task-override-field={overrideField}
   data-gathering-task-override-ignored={ignoredBy ?? undefined}
 >
   {#if ignoredNote}
-    <Callout text={ignoredNote} data-gathering-task-override-ignored-note />
+    <Callout id={ignoredNoteId} text={ignoredNote} data-gathering-task-override-ignored-note />
   {/if}
   <div class="manager-task-dc-row">
     <!-- `<div>`, not `<label>`: see the NAMING contract in `Stepper.svelte`. -->
@@ -125,7 +140,10 @@
             'System default'
           )}
           {...stepperLabels(overrideCopy.label)}
-          inputProps={{ 'data-gathering-task-successes-override': '' }}
+          inputProps={{
+            'data-gathering-task-successes-override': '',
+            'aria-describedby': describedBy,
+          }}
           onChange={(next) => updateSuccessesOverride(next)}
         />
       {:else if overrideAttribute}
@@ -148,7 +166,7 @@
             inputProps={{
               'data-gathering-task-adjustment-override': '',
               'aria-invalid': overrideInvalid ? 'true' : undefined,
-              'aria-describedby': overrideInvalid ? overrideInvalidId : undefined,
+              'aria-describedby': describedBy,
             }}
             onChange={(next) => updateAdjustmentOverride(next)}
           />
@@ -170,7 +188,7 @@
             'System default'
           )}
           {...stepperLabels(overrideCopy.label)}
-          inputProps={{ 'data-gathering-task-dc-override': '' }}
+          inputProps={{ 'data-gathering-task-dc-override': '', 'aria-describedby': describedBy }}
           onChange={(next) => updateDcOverride(next)}
         />
       {/if}

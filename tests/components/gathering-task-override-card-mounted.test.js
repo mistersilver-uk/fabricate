@@ -99,6 +99,13 @@ describe('the task check override follows the routed check evaluation', () => {
       note: () =>
         card().querySelector('[data-override-player-sees-note]')?.textContent.trim() ?? '',
       ignored: () => card().dataset.gatheringTaskOverrideIgnored ?? null,
+      describedBy: () =>
+        card()
+          .querySelector(
+            '[data-gathering-task-dc-override], [data-gathering-task-adjustment-override]'
+          )
+          .getAttribute('aria-describedby'),
+      noteId: () => card().querySelector('[data-gathering-task-override-ignored-note]')?.id,
       ignoredNote: () =>
         card().querySelector('[data-gathering-task-override-ignored-note]')?.textContent.trim(),
       previewAs: async (actorId) => {
@@ -211,6 +218,7 @@ describe('the task check override follows the routed check evaluation', () => {
     assert.equal(view.kept(), keptAdjustment('−2'));
     assert.equal(view.sees(), fixedOver(SUBJECT, 14), 'every check shows the line');
     assert.equal(view.ignored(), null, 'the check reads the task’s own difficulty');
+    assert.equal(view.describedBy(), null, 'nothing describes a read override');
   });
 
   it('one DC for every attempt keeps the override editable and says the check ignores it', async () => {
@@ -220,6 +228,9 @@ describe('the task check override follows the routed check evaluation', () => {
     );
     assert.equal(view.ignored(), 'system');
     assert.equal(view.ignoredNote(), localized(`${GATHERING}.TaskOverrideIgnoredSystem`));
+    assert.equal(view.hint(), localized(`${GATHERING}.TaskOverrideIgnoredHint`));
+    assert.ok(view.noteId(), 'the notice carries an id');
+    assert.equal(view.describedBy(), view.noteId(), 'the stepper is described by the notice');
     assert.equal(view.input().value, '14', 'the kept override is still shown');
     assert.equal(view.sees(), fixedOver(SUBJECT, 15), 'the player sees the system’s DC');
     commit(view.input(), '9');
@@ -235,6 +246,9 @@ describe('the task check override follows the routed check evaluation', () => {
     assert.ok(!view.card().querySelector('[data-override-player-sees]'), 'no line, no picker');
     assert.equal(view.ignored(), 'fixed');
     assert.equal(view.ignoredNote(), localized(`${GATHERING}.TaskOverrideIgnoredFixed`));
+    assert.equal(view.hint(), localized(`${GATHERING}.TaskOverrideIgnoredHint`));
+    assert.ok(view.noteId(), 'the notice carries an id');
+    assert.equal(view.describedBy(), view.noteId(), 'the stepper is described by the notice');
   });
 
   it('with no characters in the world the line names the formula and the picker offers only No actor', async () => {
