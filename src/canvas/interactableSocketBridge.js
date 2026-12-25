@@ -47,12 +47,18 @@ export function resolveInteractableBehaviorByRef(ref) {
   }
 }
 
-/** GM-routed writer for an interactable's scoped `{ system: { node } }` by ref. */
+/**
+ * GM-routed writer for an interactable's scoped `{ system: { node } }` by ref. Answers
+ * `{ relayed: true }` when it sent the node to the GM rather than writing it here.
+ */
 export function writeInteractableBehaviorNode(ref, { node } = {}) {
   if (!ref) return;
   const writer = createInteractableBehaviorWriter({
     isActiveGM,
-    emitUpdate: (payload) => globalThis.game?.socket?.emit?.(INTERACTABLE_SOCKET, payload),
+    emitUpdate: (payload) => {
+      globalThis.game?.socket?.emit?.(INTERACTABLE_SOCKET, payload);
+      return { relayed: true };
+    },
     applyUpdate: applyInteractableBehaviorUpdate,
   });
   return writer.write({

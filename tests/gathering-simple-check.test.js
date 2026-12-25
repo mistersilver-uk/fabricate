@@ -385,9 +385,10 @@ describe('a Simple check that cannot start', () => {
         },
       },
       beforeStart: ({ engine }) => {
-        engine.environmentStore.update = async (id, patch) => {
-          writes.push(structuredClone(patch));
-          Object.assign(fixture.environment, patch);
+        engine.environmentStore.patchNodeRuntime = async (id, change) => {
+          const nodeRuntime = change(structuredClone(fixture.environment.nodeRuntime ?? {}));
+          writes.push(structuredClone({ nodeRuntime }));
+          Object.assign(fixture.environment, { nodeRuntime });
           return fixture.environment;
         };
         if (Roll) Object.assign(globalThis, { Roll });

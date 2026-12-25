@@ -51,17 +51,26 @@ async function overlap(bypass) {
     selectionMode: 'targeted',
   };
   await pool.settle(
+    service.commitAcceptedAttempt({
+      actor: { id: 'a1', uuid: 'Actor.a1' },
+      system: { id: POOL_SYSTEM },
+      environment: { id: 'env-1', craftingSystemId: POOL_SYSTEM },
+      task: { id: 'task-a', nodes: manual },
+      outcome: { status: 'succeeded' },
+    }),
     store.update('env-1', { name: 'New name' }),
     store.update('env-1', { enabled: false }),
     new GatheringRealmStore({ warn: () => {} })._stripRealmFromEnvironments('r1', store),
     store.replaceForSystem(OTHER_SYSTEM, [imported]),
-    service.updateConditions({ environmentId: 'env-1', conditions: { weather: 'storm' } })
+    service.updateConditions({ environmentId: 'env-1', conditions: { weather: 'storm' } }),
+    service.restockNode({ environmentId: 'env-1', taskId: 'task-b', current: 3 })
   );
   return { list: store.list(), env: store.get('env-1') };
 }
 
-test('a rename, toggle, realm strip, import and condition change overlapping: all land', async () => {
+test('a depletion overlapping rename, toggle, realm strip, import, conditions and restock: all land', async () => {
   const { list, env } = await overlap(false);
+  assert.equal(env.nodeRuntime['task-a'].current, 2, 'the depletion');
   assert.equal(env.name, 'New name', 'the rename');
   assert.equal(env.enabled, false, 'the toggle');
   assert.deepEqual(env.includedRealmIds, ['r2'], 'the realm strip');
@@ -70,16 +79,19 @@ test('a rename, toggle, realm strip, import and condition change overlapping: al
     'the import'
   );
   assert.equal(env.conditions.weather, 'storm', 'the condition change');
+  assert.equal(env.nodeRuntime['task-b'].current, 3, 'the restock');
 });
 
 test('with the queue bypassed the same overlap loses changes', async () => {
   const { list, env } = await overlap(true);
   const landed = [
+    env.nodeRuntime?.['task-a']?.current === 2,
     env.name === 'New name',
     env.enabled === false,
     env.includedRealmIds?.length === 1,
     list.some((entry) => entry.id === 'imported'),
     env.conditions?.weather === 'storm',
+    env.nodeRuntime?.['task-b']?.current === 3,
   ];
   assert.ok(landed.filter(Boolean).length < landed.length, 'the world hides unacknowledged writes');
 });
@@ -96,6 +108,35 @@ test('a change that awaits is refused, and the queue goes on', async () => {
   );
   await pool.settle(store.update('env-1', { name: 'After' }));
   assert.equal(store.get('env-1').name, 'After');
+});
+
+/** An authoring save carrying one edited count, overlapping a depletion of another pool. */
+async function countEditDuringDepletion(bypass) {
+  const { pool, store, service } = world({ bypass });
+  const respawn = { policy: 'overTime', intervalSeconds: 60 };
+  await pool.settle(
+    service.nodeService.applyEnvironmentNodeDepletion({ environmentId: 'env-1', taskId: 'task-a' }),
+    store.update(
+      'env-1',
+      { name: 'Edited' },
+      { nodeCounts: { 'task-b': { current: 2, max: 99, respawn } } }
+    )
+  );
+  return store.get('env-1');
+}
+
+test('an edited count lands beside a depletion, setting only its count', async () => {
+  const env = await countEditDuringDepletion(false);
+  assert.equal(env.nodeRuntime['task-a'].current, 2, 'the depletion');
+  assert.equal(env.nodeRuntime['task-b'].current, 2, 'the edited count');
+  assert.equal(env.nodeRuntime['task-b'].max, 3, 'the stored max, not the sent one');
+  assert.equal(env.nodeRuntime['task-b'].respawn.policy, 'manual', 'the stored respawn');
+  assert.equal(env.name, 'Edited');
+});
+
+test('with the queue bypassed the depletion is lost under the save', async () => {
+  const env = await countEditDuringDepletion(true);
+  assert.equal(env.nodeRuntime['task-a'], undefined, 'the save wrote the list read before it');
 });
 
 test('an edited count for an unstored pool is stored whole', async () => {

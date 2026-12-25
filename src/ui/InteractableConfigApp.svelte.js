@@ -36,6 +36,7 @@ import {
 import { readInteractableBehaviorSystem } from '../canvas/regions/interactableRegionFlags.js';
 import { identifyRegionBehaviorRef } from '../canvas/regions/interactableRegionNodeAdapter.js';
 import { normalizeNodeConfig } from '../systems/gatheringNodeConfig.js';
+import { interactablePoolKey, queuePoolWrite } from '../systems/gatheringPoolQueue.js';
 
 import { registerInteractableConfigApp } from './appFactory.js';
 import {
@@ -118,6 +119,14 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
     } else if (options.document) {
       this._ref = identifyRegionBehaviorRef(options.document);
     }
+  }
+
+  /** One scoped-node write in the pool's queue: `plan(system)` answers the system patch or nothing. */
+  _nodeTurn(plan, writeBehavior) {
+    return queuePoolWrite(interactablePoolKey(this._ref), async () => {
+      const patch = plan(readInteractableBehaviorSystem(this._resolveBehavior()));
+      if (patch) await writeBehavior(patch);
+    }).then(() => this._refresh());
   }
 
   /**
@@ -422,41 +431,27 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
       // Toggle whether the interactable is linked to the gathering task (shares
       // the task's pool) or unlinked (its own independent pool); only a
       // gatheringTask may be unlinked.
+      // The three scoped-node writes read the node inside its pool queue turn, as the
+      // attempt and respawn writers do, so none writes back a count another has moved.
       setTaskNodeLink: (link) => {
         if (!this._assertGM()) return undefined;
-        const behavior = this._resolveBehavior();
-        const patch = planSetTaskNodeLink(readInteractableBehaviorSystem(behavior), link);
-        if (!patch) return undefined;
-        const result = writeBehavior(patch.system);
-        if (result && typeof result.then === 'function') return result.then(() => this._refresh());
-        this._refresh();
-        return result;
+        return this._nodeTurn((system) => planSetTaskNodeLink(system, link)?.system, writeBehavior);
       },
       // Patch the scoped node config (count / depletion timing / respawn policy).
       // Merges the partial onto the current normalized scoped node and re-normalizes
       // so the stored shape is always canonical.
       updateScopedNode: (nodePatch) => {
         if (!this._assertGM()) return undefined;
-        const behavior = this._resolveBehavior();
-        const system = readInteractableBehaviorSystem(behavior);
-        if (!system || system.taskNodeLink !== 'unlinked' || !system.node) return undefined;
-        const merged = normalizeNodeConfig({ ...system.node, ...(nodePatch || {}) });
-        if (!merged) return undefined;
-        const result = writeBehavior({ node: merged });
-        if (result && typeof result.then === 'function') return result.then(() => this._refresh());
-        this._refresh();
-        return result;
+        return this._nodeTurn((system) => {
+          if (!system || system.taskNodeLink !== 'unlinked' || !system.node) return null;
+          const merged = normalizeNodeConfig({ ...system.node, ...(nodePatch || {}) });
+          return merged ? { node: merged } : null;
+        }, writeBehavior);
       },
       // GM "Restock" of the scoped pool (no-op for a nonRegenerating pool).
       restockScopedNode: (values) => {
         if (!this._assertGM()) return undefined;
-        const behavior = this._resolveBehavior();
-        const patch = planRestockScopedNode(readInteractableBehaviorSystem(behavior), values || {});
-        if (!patch) return undefined;
-        const result = writeBehavior(patch.system);
-        if (result && typeof result.then === 'function') return result.then(() => this._refresh());
-        this._refresh();
-        return result;
+        return this._nodeTurn((system) => planRestockScopedNode(system, values || {})?.system, writeBehavior);
       },
       applyMissingVisualPolicy: () => {
         if (!this._assertGM()) return undefined;

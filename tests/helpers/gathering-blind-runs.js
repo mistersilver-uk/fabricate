@@ -6,6 +6,8 @@ import { GATHERING_SYSTEM_MODE_VERSION } from '../../src/systems/gatheringResolu
 import { GatheringRichStateService } from '../../src/systems/GatheringRichStateService.js';
 import { GatheringRunManager } from '../../src/systems/GatheringRunManager.js';
 
+import { fakeEnvironmentStore } from './fakeEnvironmentStore.js';
+
 export const BLIND_PLAYER = Object.freeze({ id: 'user-blind-player', isGM: false });
 export const BLIND_GM = Object.freeze({ id: 'user-blind-gm', isGM: true });
 export const BLIND_SYSTEM_ID = 'system-blind';
@@ -165,14 +167,7 @@ export function makeBlindWorld({
     return value;
   };
 
-  const environmentStore = {
-    get: (id) => byId.get(id) ?? null,
-    list: () => environments,
-    update: async (id, patch) => {
-      Object.assign(byId.get(id), patch);
-      return byId.get(id);
-    },
-  };
+  const environmentStore = fakeEnvironmentStore(environments);
 
   const rollQueue = [...rolls];
   const richState = new GatheringRichStateService({

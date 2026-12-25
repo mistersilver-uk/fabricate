@@ -18,11 +18,7 @@ import { NO_CHANGE, updateGatheringConfig } from './gatheringConfigWriteQueue.js
 import { d100Rule } from './gatheringD100Rule.js';
 import { anyFindChance, settleD100Attempt } from './gatheringD100Settle.js';
 import { evaluateEnvironmentMatch } from './gatheringMatch.js';
-import {
-  depleteNodeOnce,
-  depletionPhaseMatches,
-  shouldDepleteNode,
-} from './gatheringNodeConfig.js';
+import { depletionPhaseMatches, shouldDepleteNode } from './gatheringNodeConfig.js';
 import { GatheringNodeService } from './GatheringNodeService.js';
 import { updateActorState } from './gatheringPoolQueue.js';
 import {
@@ -1037,7 +1033,7 @@ export class GatheringRichStateService {
    * Apply a routed environment node depletion as the active GM, the socket handler's apply body,
    * so a player's decrement lands as a GM-authored world-setting write.
    *
-   * @returns {Promise<object|null>} The updated environment, or null on no-op.
+   * @returns {Promise<{node: object, consumed: number}|null>} The persisted pool, or null on no-op.
    */
   async applyEnvironmentNodeDepletion(payload = {}) {
     return this.nodeService.applyEnvironmentNodeDepletion(payload);
@@ -1242,23 +1238,7 @@ export class GatheringRichStateService {
       shouldDepleteNode({ nodes: depletionSource }, outcome) &&
       depletionPhaseMatches(depletionSource, phase)
     ) {
-      // Persist the whole node with one unit consumed, seeding and decrementing the resolved pool
-      // in one write. `deplete`, not `write`: the environment pool is a GM-only world setting, so
-      // a player's decrement is routed to the GM, and `remaining` is this client's optimistic view.
-      const node = depleteNodeOnce(depletionSource, {
-        worldTime: Number(this.nowWorldTime?.() ?? 0),
-      });
-      await source.deplete(node);
-      evidence.node = {
-        taskId: task.id,
-        consumed: 1,
-        remaining: node.current,
-        scope: source.kind,
-        // False when relayed: `remaining` is then a possibly wrong local guess, so consumers
-        // publishing a durable number (`GatheringEngine#_postGatheringChatMessage`) must suppress
-        // it. `redactRichEvidence` still reads `remaining` for blind `available` reporting.
-        authoritative: source.routed !== true,
-      };
+      evidence.node = await this.nodeService.depleteForCommit(source, task.id);
     }
 
     evidence.stamina = await this.staminaService.spendForCommit({

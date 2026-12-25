@@ -14,6 +14,8 @@ import {
   validateGatheringNodeDepletePayload
 } from '../src/systems/gatheringNodeSocket.js';
 
+import { fakeEnvironmentStore } from './helpers/fakeEnvironmentStore.js';
+
 const SYS = 'sys-node';
 
 function libraryTask(nodes = {}) {
@@ -30,19 +32,6 @@ function libraryTask(nodes = {}) {
       respawn: { policy: 'manual' },
       ...nodes
     }
-  };
-}
-
-function fakeEnvironmentStore(record) {
-  let env = record;
-  return {
-    get: (id) => (id === env?.id ? env : null),
-    update: async (id, patch) => {
-      if (id !== env?.id) return null;
-      env = { ...env, ...patch };
-      return env;
-    },
-    _peek: () => env
   };
 }
 

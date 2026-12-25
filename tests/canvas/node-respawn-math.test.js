@@ -1,6 +1,6 @@
 /**
  * Unit coverage for the pure resource-node respawn math (`nodeRespawnMath.js`) plus a DRIFT GUARD
- * asserting the per-token math and the per-environment `GatheringNodeService._respawnNode` produce
+ * asserting the per-token math and the per-environment `GatheringNodeService._respawnWithRolls` produce
  * identical node results for a shared fixture (the env path now delegates to this math; this pins
  * them together so a future edit to either can't silently diverge).
  */
@@ -193,9 +193,9 @@ test('nonRegenerating: respawnNodeOnce never gains and nextRespawnEta is null', 
   assert.equal(nextRespawnEta(node, secondsPerHour, 0), null, 'no respawn ETA for a permanently depletable pool');
 });
 
-// --- DRIFT GUARD: math vs _respawnNode on a shared fixture ------------------
+// --- DRIFT GUARD: math vs _respawnWithRolls on a shared fixture ------------------
 
-// `_respawnNode` moved to GatheringNodeService — construct it
+// `_respawnWithRolls` moved to GatheringNodeService — construct it
 // directly here so the drift guard pins the node service's env-path arithmetic
 // against the pure math, with no rich-state parent in the loop.
 function driftService(rolls) {
@@ -210,11 +210,11 @@ function driftService(rolls) {
   });
 }
 
-test('drift guard: _respawnNode (chance) matches respawnNodeOnce for a shared fixture', async () => {
+test('drift guard: _respawnWithRolls (chance) matches respawnNodeOnce for a shared fixture', async () => {
   const fixture = () => ({ current: 0, max: 5, enabled: true, respawn: { policy: 'overTime', gainMode: 'chance', intervalUnit: 'hours', intervalAmount: 1, chance: 0.5, lastEvaluatedWorldTime: 0 } });
   const rolls = [30, 80, 10]; // 3 intervals: hit, miss, hit → +2
   const service = driftService([...rolls]);
-  const envResult = await service._respawnNode(fixture(), { now: 3 * HOUR, environmentId: 'e', taskId: 't' });
+  const envResult = service._respawnWithRolls(fixture(), 3 * HOUR);
 
   const queue = [...rolls];
   const mathResult = respawnNodeOnce(fixture(), {
@@ -230,10 +230,10 @@ test('drift guard: _respawnNode (chance) matches respawnNodeOnce for a shared fi
   assert.equal(envResult.node.respawn.lastEvaluatedWorldTime, mathResult.node.respawn.lastEvaluatedWorldTime);
 });
 
-test('drift guard: _respawnNode (guaranteed) matches respawnNodeOnce for a shared fixture', async () => {
+test('drift guard: _respawnWithRolls (guaranteed) matches respawnNodeOnce for a shared fixture', async () => {
   const fixture = () => ({ current: 1, max: 10, enabled: true, respawn: { policy: 'overTime', gainMode: 'guaranteed', intervalUnit: 'hours', intervalAmount: 1, lastEvaluatedWorldTime: 0 } });
   const service = driftService([]);
-  const envResult = await service._respawnNode(fixture(), { now: 4 * HOUR, environmentId: 'e', taskId: 't' });
+  const envResult = service._respawnWithRolls(fixture(), 4 * HOUR);
   const mathResult = respawnNodeOnce(fixture(), { now: 4 * HOUR, secondsPerUnit: () => HOUR });
   assert.equal(envResult.node.current, mathResult.node.current);
   assert.equal(envResult.node.current, 5, '1 + 4 intervals');
