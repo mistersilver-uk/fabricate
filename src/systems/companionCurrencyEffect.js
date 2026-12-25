@@ -15,6 +15,7 @@ import {
   postValuesOf,
   readRecipients,
   sourceCarries,
+  thrownText,
 } from './companionEffectSupport.js';
 import { prepareWorldCurrencyCredit } from './currencyAffordance.js';
 import { buildCurrencyRefundUpdates } from './currencyProfile.js';
@@ -24,7 +25,6 @@ const uncertain = (intent, reason, detail = null) =>
   settled('uncertain', intent, null, effectFailureOf(reason, detail));
 const knownFailure = (intent, reason, detail = null) =>
   settled('knownFailure', intent, null, effectFailureOf(reason, detail));
-const messageOf = (error) => error?.message ?? String(error);
 
 function intentOf(prepared, postValues = null) {
   const { unit, amount, baseValue, creditedBase, strategy, spender } = prepared;
@@ -46,7 +46,7 @@ async function refundOnce(prepared, intent, ctx) {
     }
     return { result };
   } catch (error) {
-    return { answer: uncertain(intent, 'writeThrew', messageOf(error)) };
+    return { answer: uncertain(intent, 'writeThrew', thrownText(error)) };
   }
 }
 
@@ -131,7 +131,7 @@ async function unrunnableMessage({ spender }) {
     const refusal = await spender.describeUnrunnable('increment');
     return refusal ? (refusal.message ?? '') : null;
   } catch (error) {
-    return messageOf(error);
+    return thrownText(error);
   }
 }
 

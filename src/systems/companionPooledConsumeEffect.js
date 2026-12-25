@@ -16,6 +16,7 @@ import {
   exactObject,
   nonblank,
   resolveRecipientActors,
+  thrownText,
 } from './companionEffectSupport.js';
 import { runPooledHoldingsTake } from './companionPooledConsumption.js';
 import { prepareWorldCurrencyCredit } from './currencyAffordance.js';
@@ -245,7 +246,7 @@ function settleAnswer(watch, answer) {
 
 /** A run that threw answered nothing: before the intent it wrote nothing, after it anything. */
 function settleThrow(watch, error) {
-  const message = error?.message ?? String(error);
+  const message = thrownText(error);
   if (watch.intent === null) {
     const failure = failureOf(COMPANION_OUTCOMES.consumeFailed, NOTHING_WRITTEN, message);
     return settled(watch, 'knownFailure', null, failure);

@@ -19,6 +19,7 @@ import {
   knowledgeGrantResult,
   normalizeGrantedBy,
 } from './companionContract.js';
+import { thrownText } from './companionEffectSupport.js';
 import { readLearnedRecipeEntries } from './recipeKeyedFlagEntries.js';
 
 /** The learned map as `RecipeVisibilityService._getLearnedMap` reads it, via the flag seam. */
@@ -128,7 +129,7 @@ export async function grantRecipeKnowledgeEntry(
   try {
     learnedMap = readLearnedMap(actor, readFlag);
   } catch (error) {
-    const detail = error?.message ?? String(error);
+    const detail = thrownText(error);
     return settled('knownFailure', null, null, { reason: 'preflightThrew', detail });
   }
   if (knownIn(learnedMap, id)) return settled('applied', null, { result: 'alreadyKnown' }, null);
@@ -146,7 +147,7 @@ export async function grantRecipeKnowledgeEntry(
   } catch (error) {
     return settled('uncertain', intent, null, {
       reason: 'writeThrew',
-      detail: error?.message ?? String(error),
+      detail: thrownText(error),
     });
   }
   if (written == null) {

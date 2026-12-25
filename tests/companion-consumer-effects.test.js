@@ -9,22 +9,27 @@ import { describe, it } from 'node:test';
 import {
   COMPANION_CONSUMER_DATA_MAX,
   COMPANION_CONSUMER_RECEIPT_MAX,
-  createConsumerEffectRegistry,
 } from '../src/systems/companionConsumerEffects.js';
-import { createCompanionOperationEffectExecutor } from '../src/systems/companionOperationEffects.js';
 import { JOURNAL_RUN_CLAIM_LIVE_WINDOW_MS } from '../src/systems/journalRunAuthority.js';
 
-import { HERO, SYSTEM, award, waive } from './helpers/companionCommandWorld.js';
+import { award, waive } from './helpers/companionCommandWorld.js';
 import {
-  OPERATION_ID,
-  makeWorldActor,
-  rewardPlan,
-  rewardWorld,
-} from './helpers/companionRewardWorld.js';
+  APPLIED,
+  DATA,
+  accepted,
+  applyOf,
+  boot,
+  consumer,
+  consumerWorld,
+  failOnce,
+  handlerOf,
+  phasesOf,
+  stage,
+  submit,
+} from './helpers/companionConsumerWorld.js';
+import { OPERATION_ID } from './helpers/companionRewardWorld.js';
 
 const OTHER_ID = 'ZyXwVuTsRqPoNm01';
-const APPLIED = Object.freeze({ status: 'applied', receipt: { projected: 2 } });
-const DATA = Object.freeze({ rows: [1, 2] });
 /** A receipt `levels` objects deep, and one whose shared arrays walk as 64^12 nodes. */
 const nested = (levels) => (levels === 0 ? 1 : { a: nested(levels - 1) });
 const shared = () => {
@@ -43,94 +48,6 @@ const HOSTILE = [
   { value: NaN },
   shared(),
 ];
-const consumer = (effectId = 'project', version = 1) => [
-  effectId,
-  'consumerEffect',
-  { module: 'premium', handler: 'projection', version, data: structuredClone(DATA) },
-];
-
-/**
- * A handler for `version` whose `apply` and `probe` answer from `answers` (an Error is thrown, a
- * function is called), defaulting to applied and uncertain; every call is logged.
- */
-function handlerOf({ version = 1, replay, validate = () => true } = {}) {
-  const calls = { validate: [], apply: [], probe: [] };
-  const answers = { apply: [], probe: [] };
-  const answer = async (name, args) => {
-    calls[name].push(structuredClone({ data: args.data, marker: args.marker }));
-    const next = answers[name].shift() ?? (name === 'apply' ? APPLIED : { status: 'uncertain' });
-    if (next instanceof Error) throw next;
-    return typeof next === 'function' ? next(args) : next;
-  };
-  const entry = {
-    module: 'premium',
-    handler: 'projection',
-    version,
-    replay,
-    validate: (data) => {
-      calls.validate.push(structuredClone(data));
-      return validate(data);
-    },
-    apply: (args) => answer('apply', args),
-    probe: (args) => answer('probe', args),
-  };
-  return { entry, calls, answers };
-}
-
-/** One browser over `fixture`'s world: a fresh authority and executor over `registry`. */
-function boot(fixture, registry = createConsumerEffectRegistry(), realm = {}) {
-  const { world, hero } = fixture;
-  const executor = createCompanionOperationEffectExecutor({
-    resolveActor: (id) => (id === HERO ? hero : null),
-    resolveSystem: (id) => (id === SYSTEM.id ? SYSTEM : null),
-    resolveComponent: (_system, id) => ({ id, name: id, registeredItemUuid: null }),
-    findComponentItems: async (actor, { name }) => actor.items.filter((item) => item.name === name),
-    resolveSourceItem: async () => null,
-    consumerHandlers: registry,
-    clock: world.clock,
-  });
-  const { companion, authority } = world.realm('gm', { executor, ...realm });
-  const counts = { runs: 0 };
-  const run = authority.run;
-  authority.run = (...args) => {
-    counts.runs += 1;
-    return run(...args);
-  };
-  return { registry, executor, companion, counts };
-}
-
-function consumerWorld() {
-  return { world: rewardWorld(), hero: makeWorldActor(HERO) };
-}
-
-const submit = (browser, effects, operationId = OPERATION_ID) =>
-  browser.companion.submit({ operationId, plan: rewardPlan(effects) });
-const phasesOf = (world) => world.record().effectStates.map(({ phase }) => phase);
-const applyOf = (world, index = 0) => world.record().effectStates[index].evidence?.subwrites[0];
-
-/** Fail the write that would record the consumer subwrite as `phase`, once. */
-function failOnce(world, index, phase) {
-  world.hooks.beforeUpdate = (update) => {
-    const key = Object.keys(update).find((path) => path.endsWith('companionOperationRecord'));
-    const evidence = key ? update[key].effectStates[index].evidence : null;
-    if (evidence?.subwrites[0].phase !== phase) return undefined;
-    world.hooks.beforeUpdate = null;
-    throw new Error('socket closed');
-  };
-}
-
-/** Run the executor once outside any authority, `held(call)` deciding each claim check. */
-async function stage(fixture, browser, held = () => true) {
-  const { record } = await fixture.world.store().read(OPERATION_ID);
-  return browser.executor({ record, heldClaim: fixture.world.heldClaim(held) });
-}
-
-async function accepted(fixture, effects) {
-  const plan = rewardPlan(effects);
-  const answer = await fixture.world.store().accept({ operationId: OPERATION_ID, plan });
-  assert.equal(answer.status, 'accepted');
-}
-
 describe('a consumer effect whose handler is not registered', () => {
   it('stops the walk with nothing written, waiting for its exact triple', async (t) => {
     const warn = t.mock.method(console, 'warn', () => {});
@@ -246,6 +163,12 @@ describe('apply', () => {
       'handlerIndeterminate',
     ],
     ['any other answer', { status: 'done' }, 'uncertain', 'handlerIndeterminate'],
+    ...['', '  ', 7, null].map((reason) => [
+      `a known failure whose reason is ${JSON.stringify(reason)}`,
+      { status: 'knownFailure', reason },
+      'uncertain',
+      'handlerIndeterminate',
+    ]),
     ...HOSTILE.map((receipt, index) => [
       `hostile receipt ${index}`,
       wrong(receipt),
@@ -393,6 +316,23 @@ describe('a receipt proven after the apply', () => {
       assert.equal(settled.failure?.reason ?? null, proven ? null : 'recoveryUnproven');
       assert.equal(handler.calls.apply.length, 1, 'the probe proves; it never applies again');
     }
+  });
+
+  it('is not proven by a probe that answers uncertain, whatever receipt it carries', async (t) => {
+    t.mock.method(console, 'warn', () => {});
+    const fixture = consumerWorld();
+    const browser = boot(fixture);
+    const handler = handlerOf();
+    const unsure = { status: 'uncertain', receipt: APPLIED.receipt };
+    handler.answers.probe.push(unsure, unsure);
+    browser.registry.add(handler.entry);
+    failOnce(fixture.world, 0, 'applied');
+    await submit(browser, [consumer()]);
+    const where = { record: fixture.world.record(), effectId: 'project', subwriteId: 'apply' };
+    assert.equal((await browser.executor.inspect(structuredClone(where))).status, 'unproven');
+    await browser.companion.recover();
+    const settled = applyOf(fixture.world);
+    assert.deepEqual([settled.phase, settled.failure.reason], ['uncertain', 'recoveryUnproven']);
   });
 
   it('is checked by the inspection, which answers unavailable for a throw or no handler', async () => {
@@ -609,7 +549,8 @@ describe('a handler that throws or waits', () => {
     const blind = Object.assign((args) => executor(args), executor, { unregistered: () => [] });
     const revision = world.record().revision;
     const browser = boot(fixture, undefined, { executor: blind });
-    await browser.companion.recover();
+    const report = await browser.companion.recover();
+    assert.deepEqual([report.stuck, report.awaitingHandler], [[], []]);
     assert.deepEqual([applyOf(world).phase, applyOf(world).failure], ['applying', null]);
     assert.equal(world.record().revision, revision);
     const returned = handlerOf();

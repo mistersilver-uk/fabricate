@@ -7,7 +7,13 @@
 import { canonicalJson } from '../utils/canonicalJson.js';
 import { isPlainObject } from '../utils/scalars.js';
 
-import { effectFailureOf, exactObject, nonblank } from './companionEffectSupport.js';
+import {
+  COMPANION_CONSUMER_RECEIPT_MAX,
+  effectFailureOf,
+  exactObject,
+  nonblank,
+  thrownText,
+} from './companionEffectSupport.js';
 import { storableRefusal } from './companionOperationEvidence.js';
 import {
   COMPANION_CONSUMER_DATA_MAX,
@@ -16,8 +22,7 @@ import {
 } from './companionOperationRecord.js';
 
 export { COMPANION_CONSUMER_DATA_MAX, CONSUMER_EFFECT_KIND } from './companionOperationRecord.js';
-/** The most characters of canonical JSON a handler's receipt, failure or thrown text holds. */
-export const COMPANION_CONSUMER_RECEIPT_MAX = 4096;
+export { COMPANION_CONSUMER_RECEIPT_MAX } from './companionEffectSupport.js';
 const NAME_MAX = 64;
 const SUBWRITE_ID = 'apply';
 /** Receipt keys Core reads on its own receipts. */
@@ -122,15 +127,6 @@ function handlerFailure({ reason, detail = null }) {
   return storedWithin({ reason, detail });
 }
 
-/** A thrown value's text, capped, or a fixed one when even that cannot be read. */
-function messageOf(error) {
-  try {
-    return String(error?.message ?? error).slice(0, COMPANION_CONSUMER_RECEIPT_MAX);
-  } catch {
-    return 'unreadable error';
-  }
-}
-
 /** The probe's receipt when it answers applied within the rules, else `null`. */
 export async function probeConsumerHandler(handler, json, marker) {
   const answer = await handler.probe({ data: JSON.parse(json), marker: { ...marker } });
@@ -177,8 +173,8 @@ async function applyConsumerHandler(handler, { triple, json }, { marker, beforeW
     answer = await handler.apply({ data: JSON.parse(json), marker: { ...marker }, claimHeld });
   } catch (error) {
     // A throw after the claim was lost may follow a partial write, so it never replays.
-    if (await claimHeld()) return uncertain(intent, 'handlerThrew', messageOf(error));
-    return { ...uncertain(intent, 'recoveryUnproven', messageOf(error)), claimLost: true };
+    if (await claimHeld()) return uncertain(intent, 'handlerThrew', thrownText(error));
+    return { ...uncertain(intent, 'recoveryUnproven', thrownText(error)), claimLost: true };
   }
   const settled = settleAnswer(intent, answer);
   return (await claimHeld()) ? settled : { ...settled, claimLost: true };

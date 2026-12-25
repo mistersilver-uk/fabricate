@@ -19,7 +19,7 @@ import {
   unregisteredConsumerEffects,
 } from './companionConsumerEffects.js';
 import { createCompanionEffectKinds } from './companionEffectKinds.js';
-import { effectFailureOf } from './companionEffectSupport.js';
+import { effectFailureOf, thrownText } from './companionEffectSupport.js';
 import { createCompanionOperationInspection } from './companionOperationInspection.js';
 import { hasReplayableCompanionMacro } from './companionOperationRecord.js';
 import { createCompanionOperationStore } from './companionOperationStore.js';
@@ -289,7 +289,7 @@ async function planEffect(kinds, effect, evidence, options = {}) {
   try {
     return await kinds[effect.kind].plan(effect.payload, evidence, options);
   } catch (error) {
-    return { failure: effectFailureOf('planThrew', error?.message ?? String(error)), threw: true };
+    return { failure: effectFailureOf('planThrew', thrownText(error)), threw: true };
   }
 }
 
