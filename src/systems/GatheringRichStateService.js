@@ -17,7 +17,11 @@ import {
 import { NO_CHANGE, updateGatheringConfig } from './gatheringConfigWriteQueue.js';
 import { d100Rule } from './gatheringD100Rule.js';
 import { anyFindChance, settleD100Attempt } from './gatheringD100Settle.js';
-import { normalizeGatheringEconomy } from './gatheringEconomyConfig.js';
+import {
+  nextGatheringEconomy,
+  normalizeGatheringEconomy,
+  sameGatheringEconomy,
+} from './gatheringEconomyConfig.js';
 import { evaluateEnvironmentMatch } from './gatheringMatch.js';
 import { depletionPhaseMatches, shouldDepleteNode } from './gatheringNodeConfig.js';
 import { GatheringNodeService } from './GatheringNodeService.js';
@@ -1320,26 +1324,34 @@ export class GatheringRichStateService {
     return updateGatheringConfig({ read, write }, change);
   }
 
-  /** Queue a write of a system's economy block into the raw config; resolves it normalized, or null. */
-  async setSystemEconomy({ systemId, economy } = {}) {
+  /**
+   * Queue a write of a system's economy block, merged inside its write turn: a whole `economy`, or
+   * a `patch` of the named keys, which writes nothing and fires no hook when it changes nothing.
+   * Resolves the merged block, or null; the hook carries the same block after the write.
+   */
+  async setSystemEconomy({ systemId, economy, patch } = {}) {
     if (!systemId || typeof this.setSetting !== 'function') return null;
     const target = String(systemId);
-    const normalized = normalizeGatheringEconomy(economy);
-    await this._updateConfig((stored) => {
+    let merged = null;
+    const written = await this._updateConfig((stored) => {
       const raw = stored || {};
       const current = raw.systems?.[target];
-      const slice = { ...current, economy: cloneJson(normalized) };
+      merged = nextGatheringEconomy(current?.economy, { economy, patch });
+      if (patch && sameGatheringEconomy(current?.economy, merged)) return NO_CHANGE;
+      const slice = { ...current, economy: cloneJson(merged) };
       return { ...raw, systems: { ...raw.systems, [target]: slice } };
     });
-    this._callHook('fabricate.gathering.economyUpdated', {
-      systemId: target,
-      economy: cloneJson(normalized),
-    });
-    return normalized;
+    if (written !== NO_CHANGE) {
+      this._callHook('fabricate.gathering.economyUpdated', {
+        systemId: target,
+        economy: cloneJson(merged),
+      });
+    }
+    return cloneJson(merged);
   }
 
   /** A system's fully defaulted economy block, so callers never branch on absence.
-   * @returns {{stamina: {enabled: boolean, regen: object}, nodes: {enabled: boolean}}} */
+   * @returns {{stamina: {enabled: boolean, regen: object}, nodes: {enabled: boolean, defaults?: object}}} */
   _systemEconomy(systemId) {
     const economy = this._config().systems?.[String(systemId || '')]?.economy;
     // Normalized on read, so a legacy `mode` maps onto the two flags.

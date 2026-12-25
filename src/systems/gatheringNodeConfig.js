@@ -179,3 +179,60 @@ export function shouldDepleteNode(task, outcome) {
   if (task.nodes.depletionTiming === 'onSuccess') return outcome?.status === 'succeeded';
   return true;
 }
+
+/** The rule a new pool takes when a system stores no defaults: 1 node, on start, GM restock. */
+export const BUILT_IN_NODE_DEFAULTS = Object.freeze({
+  max: 1,
+  depletionTiming: 'onStart',
+  respawn: Object.freeze({
+    policy: 'manual',
+    gainMode: 'guaranteed',
+    amountExpression: '',
+    chance: 0,
+    intervalUnit: 'days',
+    intervalAmount: 1,
+  }),
+});
+
+/** A default's respawn: the authoring fields only, and an interval of 1 day when it has none. */
+function normalizeDefaultRespawn(data) {
+  const readable = data && typeof data === 'object' && !Array.isArray(data);
+  const respawn = normalizeRespawn(readable ? data : BUILT_IN_NODE_DEFAULTS.respawn);
+  if (respawn.policy === 'nonRegenerating') return respawn;
+  const { policy, gainMode, gainAmount, amountExpression, chance } = respawn;
+  const amount = Math.floor(Number(respawn.intervalAmount));
+  const timed = respawn.intervalUnit && amount >= 1;
+  return {
+    policy,
+    gainMode,
+    ...(gainAmount && { gainAmount }),
+    amountExpression,
+    chance,
+    intervalUnit: timed ? respawn.intervalUnit : 'days',
+    intervalAmount: timed ? amount : 1,
+  };
+}
+
+/**
+ * A system's stored `economy.nodes.defaults`: each missing or unreadable field takes its built-in
+ * value. It carries no count, anchor, roll, marker behaviour or pool-write field.
+ */
+export function normalizeNodeDefaults(data = null) {
+  const source = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+  const max = Math.floor(Number(source.max));
+  return {
+    max: Number.isFinite(max) && max >= 1 ? max : BUILT_IN_NODE_DEFAULTS.max,
+    depletionTiming: VALID_DEPLETION_TIMINGS.has(source.depletionTiming)
+      ? source.depletionTiming
+      : BUILT_IN_NODE_DEFAULTS.depletionTiming,
+    respawn: normalizeDefaultRespawn(source.respawn),
+  };
+}
+
+/** A task's new pool, copied by value from `defaults` (the built-in ones when absent), full. */
+export function newPoolFromDefaults(defaults = null) {
+  const { max, depletionTiming, respawn } = normalizeNodeDefaults(
+    defaults ?? BUILT_IN_NODE_DEFAULTS
+  );
+  return normalizeNodeConfig({ enabled: true, max, current: max, depletionTiming, respawn });
+}
