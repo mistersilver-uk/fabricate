@@ -7,8 +7,6 @@
 import { activeCheckEvaluation, actorRollData } from './checkTarget.js';
 import { countRequired, resolveActivityCheck } from './countCheck.js';
 
-export const DC_SCOPES = Object.freeze(['task', 'system']);
-
 /** `system` when one DC serves every attempt; anything else, absence included, reads as `task`. */
 export function readDcScope(check) {
   return check?.dcScope === 'system' ? 'system' : 'task';
