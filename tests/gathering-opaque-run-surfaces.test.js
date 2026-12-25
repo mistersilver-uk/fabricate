@@ -8,6 +8,7 @@ import test from 'node:test';
 
 import {
   BLIND_GM,
+  BLIND_PLAYER,
   MODIFIER,
   cancelledSurfaces,
   immediateSurfaces,
@@ -48,14 +49,14 @@ const PAIRS = {
   ],
 };
 
-const immediate = ({ taskFields = {}, ...options }, viewer) =>
+const immediate = ({ taskFields = {}, ...options }, viewer = BLIND_PLAYER) =>
   immediateSurfaces({ ...options, taskFields }, viewer);
 
 function assertSame(label, left, right) {
   assert.deepEqual(Object.keys(left), Object.keys(right), label);
-  for (const surface of Object.keys(left)) {
+  for (const [surface, value] of Object.entries(left)) {
     assert.equal(
-      JSON.stringify(left[surface]),
+      JSON.stringify(value),
       JSON.stringify(right[surface]),
       `${label}: the ${surface} differs`
     );

@@ -103,7 +103,7 @@ test("a code no producer emits collapses, whether or not the pool is the place's
     assert.deepEqual(
       opaqueReasons([reason], { ownNode, generic: GENERIC }),
       [GENERIC],
-      `${ownNode}`
+      String(ownNode)
     );
   }
 });

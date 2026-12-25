@@ -210,4 +210,3 @@ export function keyPaths(value, prefix = '') {
   });
   return [...new Set(paths)].sort(byCodePoint);
 }
-

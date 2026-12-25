@@ -14,12 +14,11 @@ import {
   BLIND_ENVIRONMENT_ID,
   BLIND_GM,
   BLIND_PLAYER,
-  BLIND_SYSTEM_ID,
   blindLibraryTask,
   makeBlindWorld,
 } from './gathering-blind-runs.js';
 
-const MODIFIER = Object.freeze({ id: 'mod-keen', label: 'Keen Eye', expression: '2' });
+export const MODIFIER = Object.freeze({ id: 'mod-keen', label: 'Keen Eye', expression: '2' });
 const GLOBALS = ['game', 'ChatMessage', 'fromUuidSync'];
 
 /** The one task each surface world draws, with `overrides` merged on. */
@@ -65,7 +64,11 @@ export function surfaceWorld({
   }
   world.hooks = [];
   world.engine.hookPublisher = new GatheringHookPublisher({
-    hooks: { callAll: (name, payload) => world.hooks.push({ name, payload }) },
+    hooks: {
+      callAll: (name, payload) => {
+        world.hooks.push({ name, payload });
+      },
+    },
   });
   world.chat = [];
   world.engine.isPrimaryGM = () => true;
@@ -78,6 +81,7 @@ export function surfaceWorld({
 /** Run `act` under the Foundry globals the chat card, relay and roll prompt read. */
 async function withGlobals(world, act) {
   const saved = Object.fromEntries(GLOBALS.map((key) => [key, globalThis[key]]));
+  // ratchet-exempt(lint): the chat card, relay and roll prompt read Foundry's globals, which these stand in for.
   globalThis.game = {
     user: BLIND_GM,
     users: new Map([
@@ -86,10 +90,15 @@ async function withGlobals(world, act) {
     ]),
     settings: { get: () => 'publicroll' },
   };
+  // ratchet-exempt(lint): see the `game` stand-in above.
   globalThis.ChatMessage = {
     getSpeaker: () => ({ actor: world.actor.id }),
-    create: async (data) => world.chat.push(data),
+    create: async (data) => {
+      world.chat.push(data);
+      return { id: `message-${world.chat.length}` };
+    },
   };
+  // ratchet-exempt(lint): see the `game` stand-in above.
   globalThis.fromUuidSync = (uuid) => (uuid === world.actor.uuid ? world.actor : null);
   try {
     return await act();
@@ -223,4 +232,4 @@ export async function relayedStart(options = {}) {
   return { relayed: viaRelay, direct: viaDirect };
 }
 
-export { BLIND_GM, BLIND_PLAYER, BLIND_SYSTEM_ID, MODIFIER };
+export { BLIND_GM, BLIND_PLAYER } from './gathering-blind-runs.js';
