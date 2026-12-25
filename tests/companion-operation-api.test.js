@@ -398,3 +398,37 @@ test('a thrown credit macro replays once on a resubmission, and the view lists i
     }
   })
 );
+
+test('an award, a credit and a take run with no legacy writer and no notice', SLOW, () =>
+  booted(async ({ fabricate }) => {
+    const notices = [];
+    const legacy = () => assert.fail('an effect called a legacy writer');
+    Object.assign(fabricate, {
+      _deprecationNotice: (...args) => {
+        notices.push(args);
+      },
+      awardComponents: legacy,
+      creditCurrency: legacy,
+      consumePooledHoldings: legacy,
+    });
+    const actorId = 'lab-actor-brenna';
+    const take = { type: 'component', systemId: 'lab-smithing', componentId: ORE, quantity: 1 };
+    const plan = rewardPlan([
+      award('ore', actorId),
+      ['coin', 'currencyCredit', { unitId: 'cp', recipients: [{ actorId, amount: 3 }] }],
+      ['cost', 'pooledHoldingsConsume', { payerActorIds: [actorId], costs: [take] }],
+    ]);
+    oreOf(actorId);
+    const operationId = 'ApiNoLegacy00001';
+    const answer = await fabricate.submitCompanionOperation({ operationId, plan });
+    assert.equal(answer.outcome, 'operationAccepted', answer.reason);
+    const { effects, state } = answer.operation;
+    assert.deepEqual(
+      effects.map(({ phase }) => phase),
+      ['applied', 'applied', 'applied'],
+      JSON.stringify(effects.map(({ failure }) => failure))
+    );
+    assert.equal(state, 'completed');
+    assert.deepEqual(notices, []);
+  })
+);

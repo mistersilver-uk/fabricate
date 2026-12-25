@@ -88,6 +88,7 @@ See [Placing A Reward]({% link api/index.md %}#placing-a-reward) for every case.
 
 When a companion module pays a character through your Increment macro and the macro stops with an error, Fabricate cannot tell whether the coins arrived.
 It may then run the macro once more, so the character could receive the same coins twice.
+That second run can come at the next start or during play, even days later.
 Make adding the coins the last step of the macro, so an error can only happen before any coins are added.
 Only an error causes this repeat.
 If the macro finishes without reporting success, Fabricate does not run it again, and the payment goes to GM review.

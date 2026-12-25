@@ -1155,6 +1155,19 @@ Rules of the view:
 
 Its tables and answers live in `src/systems/companionOperationContract.js`, and the facade members in `src/bootstrap/companionOperationFacade.js`.
 
+## Legacy Operation Members
+
+`awardComponents`, `creditCurrency` and `consumePooledHoldings` SHALL be deprecated in favour of a one-effect operation of kind `componentAward`, `currencyCredit` and `pooledHoldingsConsume`.
+They SHALL keep their arguments, `callSite` rules, readiness, answers and behaviour.
+They SHALL be removed only with a `schemaVersion` bump in a major release, after at least one minor release.
+
+Each SHALL warn at most once per page session, through the shared deprecation notice, naming its replacement and the migration documentation.
+A warning SHALL fire only for a call that passed its GM, actor and readiness gates and names only world actors outside compendia, because an operation names its actors by world-actor id and cannot replace a call on a token's actor.
+The warning SHALL never change an answer or throw.
+
+No effect kind SHALL call a facade member.
+A member with no usable replacement SHALL NOT warn: `grantRecipeKnowledge` is idempotent already, the reads write nothing, and the roll members have no operation form yet.
+
 ## The Outcome Vocabulary Added By The Operation Members
 
 The operation members add `operationAccepted`, `operationDuplicate`, `operationConflict`, `operationNotFound`, `operationInvalidStored`, `commandRecorded`, `commandDuplicate`, `commandRefused`, `invalidOperation`, `operationUnavailable` and `outcomeUnknown`, and reuse `read`, `staleRevision`, `gmOnly` and `notReady`.
