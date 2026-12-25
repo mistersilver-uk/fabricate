@@ -128,7 +128,11 @@ test("the owning player's blind start still starts, applied under a GM identity"
 
   const result = await withAmbientUser(BLIND_GM, () => gmSideStart(world, BLIND_PLAYER));
 
-  assert.equal(result.accepted, true, 'the GM-side start must still work for the player it exists for');
+  assert.equal(
+    result.accepted,
+    true,
+    'the GM-side start must still work for the player it exists for'
+  );
   assert.equal(result.runStatus, 'waitingTime');
   assert.equal(result.taskId, null, 'and the run stays opaque to its non-GM requester');
 });
