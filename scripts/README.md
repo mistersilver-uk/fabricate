@@ -492,7 +492,7 @@ A declaration covers at most `max` errors, one when it names none; `label` may b
 - `submissionState(label, operationId)`: that page-held submission as `{ settled, answer }`;
 - `readLedger()`: the server copy of the one Run Authority ledger, read on B's socket;
 - `consoleCursor()`, `consoleErrorsSince(from)` and `waitForConsoleError(predicate, options)`;
-- `closeWindow({ submissions, claimWasLive })`: waits for the submissions, declaring one hung after a minute, runs one recovery pass on every GM page whose own submission settled, through the module's internal recovery entry (a page without it, or a pass that answers nothing, stops the run with exit 2), and waits out the claim live window plus 15 seconds when a claim was left live.
+- `closeWindow({ submissions, claimWasLive })`: waits for the submissions, declaring one hung after a minute, runs one recovery pass on every GM page whose own submission settled, through the module's internal recovery entry (a page without it, or a pass that answers nothing, stops the run with exit 2), and waits out the claim live window plus 15 seconds when a claim was left live, then runs one more pass on the same pages so a change the expired claim allows shows.
 
 `scripts/foundry-operations/serverReads.mjs` also counts effect-marker changes at B, one per changed document (`markerCountProblem`), and finds the writes a browser sent to an operation record or an effect target in a window (`writesTouching`).
 `serverAward` reads an actor's server copy on B's raw socket, so no Actor is built there: the operation's markers, and every item with its quantity, since a second payment can land as a doubled stack under one marker.
@@ -502,6 +502,14 @@ A declaration covers at most `max` errors, one when it names none; `label` may b
 - `ops.two-tabs-one-claim`: both of A's tabs submit one operation, in each order; the server refuses the second claim create, and the actor holds one item of quantity 1 under one marker.
 - `ops.relay-two-gms`: B relays a submission that both of A's tabs receive, and only one runs it, paying one item of quantity 1; then a Player sends a request whose payload names A as its sender, and A's tabs make no record from it.
 - `ops.handoff-dropped-write`: A's effect write is lost with both of A's tabs; once B, the GM left, releases the claim, B's own pass settles the write unproven and nothing is paid.
+- `ops.late-write-after-handover`: A's effect write lands after C was elected; A stores that write's settlement once and starts nothing new, tab 1 answers with that settlement and A's request is settled, and C completes the record with no press.
+- `ops.late-write-after-release`: as above, but C releases A's claim through the facade while the write is held, which Core's screens never offer that early; A then stores nothing, tab 1 answers that recovery is required, A's request is reconciled and the ledger keeps C's record of the release, and C's probe settles the write from the server copy.
+- `ops.lost-acknowledgement`: the answer to A1's effect write is lost and A1 reconnects without a reload; nothing changes by itself through the live window, and one release from A2 settles the record with one payment.
+  One of A's tabs may delete the claim just before the other: A1 reaping it once A2 has finished its request, or the reverse.
+  The wire must prove it: the winner's delete removed the claim, and the loser's delete was refused, sent either while its copy still showed that claim or after it had received the winner's delete broadcast, in that order.
+  Only then may the losing tab show one "does not exist" notice, after the release began, and only then may the releasing tab, so beaten, send no delete of its own, while the server shows the claim gone.
+  No other claim-page notice is allowed.
+- `ops.lost-acknowledgement-alone`: the same with A2 closed; A1 reloads, waits out the live window, and releases the claim itself; when the reload has already cleared the claim, the summary says so and counts no release.
 
 ## Svelte Render Comparison
 

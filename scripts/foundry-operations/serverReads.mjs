@@ -54,6 +54,12 @@ export function ledgerView(source) {
       : null,
     requests,
     operations,
+    // Each release a GM recorded: which claim, for which request, and with what disposition.
+    reconciliations: (state.reconciliations ?? []).map(({ claimId, requestId, disposition }) => ({
+      claimId: claimId ?? null,
+      requestId: requestId ?? null,
+      disposition: disposition ?? null,
+    })),
   };
 }
 
@@ -192,8 +198,13 @@ export async function closeWindow({ submissions, sessions, claimWasLive, hungAft
   const plan = windowPlan({ submissions: settled, gmLabels: Object.keys(sessions), claimWasLive });
   const passes = {};
   for (const label of plan.passOn) passes[label] = await forceRecoveryPass(sessions[label]);
-  if (plan.waitLiveWindowMs > 0) await sleep(plan.waitLiveWindowMs);
-  return { settled, hung: plan.hung, passes };
+  // A claim left live gets one more pass once its window has passed, so a change it allows shows.
+  const passesAfter = {};
+  if (plan.waitLiveWindowMs > 0) {
+    await sleep(plan.waitLiveWindowMs);
+    for (const label of plan.passOn) passesAfter[label] = await forceRecoveryPass(sessions[label]);
+  }
+  return { settled, hung: plan.hung, passes, passesAfter };
 }
 
 /** The page-held submission `operationId` on `page`, as `{ settled, answer }`, or `null`. */
