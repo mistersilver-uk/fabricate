@@ -144,25 +144,25 @@ describe("a system's export and import", () => {
       };
     return fixture;
   };
-  const importInto = async (harness, exported) => {
+  const importInto = async (harness, prepared) => {
     const importer = new CompendiumImporter(harness.systemManager, harness.recipeManager, {
       environmentStore: harness.environmentStore,
       getSetting: harness.getSetting,
       setSetting: harness.setSetting,
       isGM: () => true,
     });
-    await importer.importFromPackData(prepareForImport(exported, 'keep'), {
-      overwriteExisting: true,
-    });
-    return new GatheringRichStateService({ getSetting: harness.getSetting }).systemEconomy(
-      FIXTURE_SYSTEM_ID
-    );
+    const { system } = await importer.importFromPackData(prepared, { overwriteExisting: true });
+    const rich = new GatheringRichStateService({ getSetting: harness.getSetting });
+    return { id: system.id, economy: rich.systemEconomy(system.id), rich };
   };
 
   it('round-trips the defaults, and the tasks keep their amount and refill', async () => {
     const harness = makeHarness(holding(REFILL));
     const exported = exportCurrent(harness, FIXTURE_SYSTEM_ID);
-    const economy = await importInto(makeHarness(holding(MANUAL)), exported);
+    const { economy } = await importInto(
+      makeHarness(holding(MANUAL)),
+      prepareForImport(exported, 'keep')
+    );
     assert.equal(economy.nodes.defaults.max, REFILL.max, 'the bundle replaces the stored defaults');
     const tasks = exported.gatheringConfig.system.tasks;
     assert.equal(tasks[0].nodes.respawn.gainAmount, 3);
@@ -171,13 +171,19 @@ describe("a system's export and import", () => {
 
   it('clears stored defaults with a bundle that has none, as the rest of the slice is replaced', async () => {
     const exported = exportCurrent(makeHarness(holding(null)), FIXTURE_SYSTEM_ID);
-    const economy = await importInto(makeHarness(holding(REFILL)), exported);
+    const { economy } = await importInto(
+      makeHarness(holding(REFILL)),
+      prepareForImport(exported, 'keep')
+    );
     assert.equal(Object.hasOwn(economy.nodes, 'defaults'), false);
   });
 
-  it('carries the defaults into a copy', () => {
+  it('carries the defaults into a copy, leaving the original its own', async () => {
     const exported = exportCurrent(makeHarness(holding(REFILL)), FIXTURE_SYSTEM_ID);
     const copy = prepareForImport(exported, 'copy', emptyCopyOptions());
-    assert.equal(copy.gatheringConfig.system.economy.nodes.defaults.max, REFILL.max);
+    const { id, economy, rich } = await importInto(makeHarness(holding(MANUAL)), copy);
+    assert.notEqual(id, FIXTURE_SYSTEM_ID);
+    assert.equal(economy.nodes.defaults.max, REFILL.max);
+    assert.equal(rich.systemEconomy(FIXTURE_SYSTEM_ID).nodes.defaults.max, MANUAL.max);
   });
 });

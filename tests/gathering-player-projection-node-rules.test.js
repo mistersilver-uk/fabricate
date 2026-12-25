@@ -20,7 +20,7 @@ const DEFAULTS_MAX = 8111;
 const DAY = { intervalUnit: 'days', intervalAmount: 1 };
 
 /** A world whose plain task's pool respawns by `rule`, with stored `defaults`. */
-function nodeWorld({ rule, defaults, selectionMode, ownNode = false }) {
+function nodeWorld({ rule, defaults, selectionMode, ownNode = false, enabled = true }) {
   const respawn = { policy: 'overTime', ...DAY, ...rule };
   const nodes = { enabled: true, max: 6, current: 6, depletionTiming: 'onStart', respawn };
   const stored = { ...nodes, current: 2, respawn: { ...respawn, lastEvaluatedWorldTime: 0 } };
@@ -28,7 +28,7 @@ function nodeWorld({ rule, defaults, selectionMode, ownNode = false }) {
     selectionMode,
     tasks: [plainTask('plain-task', { nodes }), plainTask('other-task')],
     economy: { stamina: { enabled: true }, nodes: { enabled: true, defaults } },
-    env: ownNode ? { nodeRuntime: { 'plain-task': stored } } : {},
+    env: { enabled, ...(ownNode && { nodeRuntime: { 'plain-task': stored } }) },
   });
 }
 
@@ -100,6 +100,20 @@ test('a transparent place differs only where its pool facts already do', async (
     assert.deepEqual(differingPaths(a, moved), [path], 'the control: a changed pool is found');
     assert.equal(holds(JSON.stringify(a), DEFAULTS_MAX), false, String(ownNode));
     assertWorldsDiffer(worlds, String(ownNode));
+  }
+});
+
+test('a disabled place sends a player nothing of the rule or the defaults', async () => {
+  for (const selectionMode of ['blind', 'targeted']) {
+    const worlds = await Promise.all(
+      PAIR.map((side) => nodeWorld({ ...side, selectionMode, enabled: false }))
+    );
+    const [a, b] = await Promise.all(worlds.map((world) => playerPayload(world)));
+    assert.equal(a.listing.environments.length, 1, `${selectionMode}: the place is listed`);
+    assert.deepEqual(a.listing.environments[0].tasks ?? [], [], `${selectionMode}: identity only`);
+    assert.equal(JSON.stringify(a), JSON.stringify(b), selectionMode);
+    assert.equal(holds(JSON.stringify(a), DEFAULTS_MAX), false, selectionMode);
+    assertWorldsDiffer(worlds, selectionMode);
   }
 });
 
