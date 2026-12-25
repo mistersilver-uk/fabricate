@@ -309,6 +309,7 @@ It is distinct from the per-run Execution Journal and the private Run Authority 
   A take over 256 document lines is refused before any write.
 - **Claim-lost outcome.** If the run loses its claim between batches, the take stops and gives back what it took.
   The subwrite settles `uncertain` as `claimLostDuringTake`, or `compensationIncomplete` where the give-back fell short, and goes to GM review either way.
+  If the server no longer shows the run's claim page by then, nothing is recorded and the subwrite stays `applying` until a recovery pass settles it `uncertain`, so a GM still reviews the give-back.
   The run reports recovery required and keeps its claim until a recovery pass or a GM releases it.
 - **Unrecorded-charge outcome.** If the store does not answer `updated` for a settlement after the intent was stored, the run stops with `receiptUnrecorded` and reports recovery required.
   The subwrite stays `applying` until a recovery pass settles it `uncertain`, since nothing on a document proves a pooled take applied, so the take does not run again.

@@ -673,6 +673,7 @@ The claim page's fixed id `FabRunAuthority1` is itself a well-formed operation i
 A handler under the claim receives a held-claim context binding the exact live ledger the claim was taken on, an authoritative reader of that ledger's server copy, and an exact claim verifier.
 The operation store is bound to that live ledger and that reader alone, never to a cached collection.
 The verifier answers held only when the server copy shows the same claim page with the same claim id and request id and this browser's User is still the elected GM; a missing, unreadable, replaced or mismatched claim, or a lost election, fails closed.
+A second verifier, the claim page check, answers the same without the election; it serves only to record what a mutation already sent did.
 The claim id names the attempt; no timestamp establishes ownership, and no compare-and-set or fencing primitive is claimed.
 
 Acceptance itself is first-wins by the operation id, so it can finish while a claim is lost.
@@ -683,13 +684,18 @@ An equal eligible resubmission may invoke the executor again serially; this is n
 A claim check cannot preempt a mutation already in flight, so an executor checks before each next step, and an executor that throws leaves its claim retained for reconciliation rather than released on a timeout.
 An executor that has durably recorded an applying, uncertain or failed subwrite returns normally and its claim is released, unless it reports recovery required; the stored evidence, not the claim, keeps the record observation-only.
 An executor that throws, having recorded nothing about a mutation it may have begun, leaves its claim retained, and so does a run that reports recovery required.
-An executor whose claim is lost after it recorded an intent writes nothing further and reports recovery required, so that run is kept for reconciliation as a throw is.
-The one exception is a pooled consume interrupted between its batches, which gives back what that call took and persists its evidence.
-The store's revision check only narrows that race: safety rests on the `applying` record, which no new holder runs.
+An executor whose claim is lost starts no new mutation and stores no new intent.
+A claim found lost after its intent was stored and before its write writes nothing, leaves the subwrite `applying` and reports recovery required.
+It SHALL record the settlement of a mutation it has already sent only while the server copy still shows its exact claim page, claim id and request id, whether or not it is still the elected GM, and only through the store's revision check.
+A settlement it does not record leaves the subwrite `applying` and reports recovery required, so that run is kept for reconciliation as a throw is.
+A run whose claim is lost between mutations, with every mutation it sent recorded and no intent left `applying`, reports no recovery and releases its claim.
+The one exception is a pooled consume interrupted between its batches, which gives back what that call took and persists its evidence under the same claim page check.
+The store's revision check only narrows the race with a new holder and does not close it: safety rests on the `applying` record, which no new holder runs, yet a claim a GM releases while a write is in flight can let that write's settlement replace a record the new holder has already advanced.
 An intent hook that threw reports recovery required, since whether `applying` was stored is unknown.
 An intent the store answered `unavailable` also reports recovery required, unless a reread shows the subwrite unchanged from before the attempt: still pending, or still uncertain with the same `replays`.
 A settlement that the store did not answer `updated` after `applying` was stored leaves the subwrite `applying` and reports recovery required.
 A refusal settled before the intent was stored may run again, so an unrecorded one does not.
+Such a refusal is recorded with no claim check, since nothing was sent and the claim page keeps every other writer out.
 A retained claim keeps the companion pipeline recovery-pending until a recovery pass or a GM releases it.
 
 Evidence is never discarded to settle duplicate ledgers: any embedded page, including a valid or malformed operation record or a page nothing recognises, makes a ledger non-pristine, an inspection that did not answer authorizes no deletion, and two evidence-bearing ledgers remain ambiguous for explicit reconciliation.
@@ -728,7 +734,7 @@ Each reward kind names its subwrites by plan position:
 - `recipeKnowledgeGrant` `{ grantedBy, recipients: [{ actorId, recipeIds }] }`, one subwrite `r<i>.k<j>` per recipe, replay class `idempotentKey`.
 
 A reward subwrite target records the resolved world actor's uuid, and a pooled consume's target is `{ actorUuids }`.
-For each subwrite the executor verifies the claim, persists `applying` with its intent and requires the store to answer `updated`, verifies the claim again, writes once, and persists `applied`, `knownFailure` or `uncertain`.
+For each subwrite the executor verifies the claim, persists `applying` with its intent and requires the store to answer `updated`, verifies the claim again, writes once, and persists `applied`, `knownFailure` or `uncertain` under the claim page check.
 An already-known recipe goes from pending to `applied` with no write, under the claim.
 Within one effect it continues past a known failure, as the legacy award does; it stops on an uncertain subwrite (resuming past one only by § Companion Macro Replay), on any store answer other than `updated`, on a lost claim, and at an effect that did not end applied.
 When every effect is applied or waived it completes the record, `completedWithOmissions` when one was waived; a waived effect never runs.
@@ -793,7 +799,7 @@ The executor passes the write a claim check that answers `true` only while the r
 The take checks the claim before each actor's batched reduce, each batched delete and each currency cost, and only where the batch will write.
 It does not check between the payers of one currency cost, or during a give-back.
 A check that answers `false` or throws stops further takes and gives back what was taken, running the give-back to the end.
-The result settles `claimLostDuringTake`, unless `compensationIncomplete` applies, and the run reports recovery required whatever the store answered for that settlement.
+The result settles `claimLostDuringTake`, unless `compensationIncomplete` applies, and the run records that settlement only under the claim page check and reports recovery required whether or not it was recorded.
 
 Just before each actor's batch, each planned document is re-read, and a gone or changed document stops the take with `holdingsChanged`.
 A take over `POOLED_CONSUME_LINES_MAX` (256) planned document lines is refused as `takeTooLarge` before any write.
@@ -862,7 +868,7 @@ The handler:
     A throw after `claimHeld()` answers `false` is uncertain `recoveryUnproven` instead, which never replays.
   - A receipt that fails the receipt rules is uncertain `receiptInvalid`.
   - Any other answer, or one whose fields throw when read, is uncertain `handlerIndeterminate`.
-  - A claim lost by the time `apply` answers persists the answer and reports recovery required.
+  - A claim lost by the time `apply` answers persists the answer only under the claim page check, and reports recovery required whether or not it was recorded.
 - **`probe({ data, marker })`** is awaited, without `validate`: it proves what landed, whatever the data is now.
   With no handler registered here the probe answers `awaitingHandler`, and a recovery pass writes nothing.
   A `{ status: 'applied', receipt }` within the receipt rules proves the subwrite applied; anything else is unproven at recovery (`recoveryUnproven`) and at inspection (`unproven`); a throw is `recoveryUnproven` at recovery and `unavailable` at inspection, as is a missing handler at inspection.

@@ -6,11 +6,12 @@
  * checks the claim, persists `applying` with the intent, checks the claim again, writes once,
  * and persists what the write proved. It never throws for an uncertain write, a lost claim or a
  * store answer other than `updated`: it returns a summary, so the run authority releases a claim
- * the stored evidence already guards. A lost claim after a recorded intent, an intent hook that
- * threw, an intent that may have been stored, and a settlement the store did not record once the
- * intent was stored ask for recovery. A review-required effect resumes only for a due macro
- * replay (`hasReplayableCompanionMacro`). A consumer effect with no handler registered here stops
- * the walk with nothing written, as `awaitingHandler`.
+ * the stored evidence already guards. Once its intent is stored, a write's settlement is recorded
+ * only while the server shows the claim page as this run's, whatever the election says. A lost
+ * claim after a recorded intent, an intent hook that threw, an intent that may have been stored,
+ * and a settlement not recorded once the intent was stored ask for recovery. A review-required
+ * effect resumes only for a due macro replay (`hasReplayableCompanionMacro`). A consumer effect
+ * with no handler registered here stops the walk with nothing written, as `awaitingHandler`.
  */
 import { canonicalJson } from '../utils/canonicalJson.js';
 
@@ -80,6 +81,11 @@ class EffectRun {
 
   async claimHeld() {
     return (await this.heldClaim.claimStillHeld()) === true;
+  }
+
+  /** The claim page alone, for recording a write already sent: the election may have moved. */
+  async claimPageHeld() {
+    return (await this.heldClaim.claimPageStillHeld()) === true;
   }
 
   /** Persist one change, adding the skeleton while the effect is still pending. */
@@ -203,6 +209,7 @@ class EffectRun {
         outcome.stop = await this.unstoredIntentStop(where, answer.status, before);
         return false;
       }
+      outcome.intentStored = true;
       outcome.replayStored = replayed !== null;
       if (!(await this.claimHeld())) {
         outcome.stop = summary('stopped', 'claimLost', where, true);
@@ -214,7 +221,7 @@ class EffectRun {
 
   async runSubwrite(where, unit, skeleton, replayed = null) {
     if (!(await this.claimHeld())) return stopped('claimLost', where);
-    const outcome = { stop: null, replayStored: false };
+    const outcome = { stop: null, intentStored: false, replayStored: false };
     const beforeWrite = this.intentHook(where, skeleton, replayed, outcome);
     const marker = { operationId: this.record.operationId, ...where };
     // The kind checks the claim between its own batches; the executor adds no check inside it.
@@ -228,6 +235,9 @@ class EffectRun {
       ? SETTLED_CHANGE[result.status]
       : null;
     if (!toChange) return unsettledStop(result, outcome.stop, where);
+    if (outcome.intentStored && !(await this.claimPageHeld())) {
+      return summary('stopped', 'claimLost', where, true);
+    }
     const answer = await this.persist(where, toChange(result), skeleton);
     const intentStored =
       subwritePhase(this.record, where.effectId, where.subwriteId) === 'applying';
