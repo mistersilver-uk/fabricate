@@ -999,6 +999,7 @@ The drop breakdown of a visible d100 task carries `failureRule`: `{ rule, below 
 The d100 resolver's status is independent of item hits: it returns failed when the d100 failure rule fails the shared roll (requirement 2a) or when selected events exist under `failureWithEvent`, otherwise succeeded, including an all-miss item result.
 Subsequent engine failure rules still apply; the Journal MUST use the recorded terminal status rather than derive success or failure from item quantities.
 Stale, duplicate or ambiguous operations cannot repeat spending or awards; uncertain writes require recovery.
+A gathering pool effect is the exception: recovery re-reads its pool and settles it once under its Pool Write Key (see §Gathering Failure Settlement and Pool Write Keys, requirement 12), and applies a refund or restore only because it was planned, since uncertainty never creates one.
 Recovery MUST retain blind-task redaction and expose only permitted receipt evidence, never the private task snapshot or arbitrary journal payloads.
 A retained global authority claim can also block unrelated versioned runs until the active GM records its manual disposition; releasing that claim does not replay the old attempt.
 - Versioned cancellation forfeits elapsed time and retains costs already incurred and awards already delivered.
@@ -1507,8 +1508,8 @@ Two clients are not ordered by this queue, and a write from a second client can 
 
 ### Purpose
 
-Make the stamina and node a versioned gathering attempt spends one keyed write each, so a reread of the pool tells whether that write landed.
-A run a crash leaves applying is still recovery-required.
+Make the stamina and node a versioned gathering attempt spends one keyed write each, so a reread of the pool tells whether that write landed, and recovery settles each of those writes exactly once after a crash where its pool proves it.
+Every other effect a crash interrupts still needs the GM.
 
 ### Properties
 
@@ -1526,6 +1527,7 @@ EconomyPlan = {
   phase: "immediate" | "waitingStart" | "timedMaturity",
   stamina: { systemId: string, cost: number, base: number, seq: number } | null,
   node: { scope: "environment" | "interactable", environmentId, taskId, interactableRef, units: 1, seq: number } | null,
+  startStamina?: { spent: number, base: number, charged: number } | null, // a clear terminal: the stamina its start charged
 }
 ```
 
@@ -1541,7 +1543,7 @@ A refund plans `{ systemId, amount, seq }` and a node restore plans the pool, it
 3. A keyed write moves a pool by its planned amount and writes `poolWriteSeq` one higher, its key as `poolWriteKey` and what it moved as `poolWriteChange`, in the same document update as the value.
 A keyed environment write needs a GM who may change world settings; an assistant GM without that right gets a rejected effect, not a lost one.
 4. A pool answers for a keyed write by its three fields: its key equal to ours means applied, with `poolWriteChange` as the receipt; its sequence unchanged since the plan means not applied; anything else, or a pool that is gone, is undetermined.
-Only a rejected keyed write to an interactable's own pool is re-read on this path (requirement 6); any other undetermined effect stays recovery-required.
+On the live path only a rejected keyed write to an interactable's own pool is re-read (requirement 6); an effect a crash interrupts is settled by recovery (requirement 12), and an undetermined one stays recovery-required.
 An environment with no stored pool for the task holds an unwritten pool at sequence 0, which a keyed write starts from the library config.
 5. Every other writer leaves the three fields as stored: regeneration, seeding including a forced reset, a GM set or adjust, respawn, restock, a scoped-node edit, a draft count save, a condition change and an import over an existing environment.
 They only move the value, and a keyed write applies its change to the value it reads in its own turn, so the sequence answers one question: has any keyed write landed since the plan.
@@ -1555,6 +1557,7 @@ The actor's own flags still reach its owner as Foundry syncs them, with its stam
 Run responses keep only each pool plan's amount, and an opaque run's journal also drops the node restore, since a returned unit is never stated.
 Chat shows the net stamina an attempt cost, `charged − refundedAmount`, or `spent` on older evidence, including 0.
 9. The economy receipt's stamina evidence keeps `spent`, the task's cost, and adds `charged`, what left the pool; the refund's receipt is `{ refundedAmount }`, what came back.
+A clear run's terminal plan records its start's stamina evidence as `startStamina`, since the terminal journal replaces the start's, so a recovered terminal receipt equals the live one.
 10. Correctness rests on the world-wide claim, which runs one command at a time, and on the key landing with its value; it never rests on the active-GM election or on a client's write queue.
 `activeGM` is each client's own view, and two tabs of one GM both count.
 Two tabs can both regenerate or respawn a pool, which can lose an update but never doubles a keyed effect.
@@ -1562,6 +1565,15 @@ A GM change made from another client can overwrite a concurrent pool change, sin
 A player's listing can seed a stamina pool before the GM's charge reads it, and a charge on a pool that does not yet exist starts from the seeded one.
 Awards, tool wear, macros and chat have no keyed write, so a crash during them still needs the GM, and invalid-run cleanup keeps its behaviour, which departs from the epic's "settles through the same journal".
 11. Pool Write Key fields are never exported: an export empties `nodeRuntime`, and stamina lives on actors.
+12. Recovery runs on the GM holding the run claim, at boot reconstruction and when a retained claim is reconciled, before the gathering run manager marks a journal, in the same operation or orphan scope.
+Boot reconstruction is a load that finds no claim held, since a retained claim waits for the GM's release.
+Recovery checks the claim is still held before each pool write and each journal write, and once it is lost writes nothing more for that run or any later one, and the gathering run manager marks no journal in that pass.
+For each current-contract run whose journal stopped with an effect applying, it settles `economy`, `refund` and `nodeRestore` from that effect on, in order, each under its own key and planned amount, and records each receipt.
+An applied key writes nothing, an unchanged sequence applies the planned move once, and anything else leaves the run `recoveryRequired`, as does a pool that is gone or an opaque run whose blind record is gone.
+When only these effects remained it commits the run with `recovered: true`, so the run carries on as an ordinary committed one.
+When any other effect remains, such as `blind`, `results`, tool wear, macros or chat, it writes `recoveryRequired` and never runs that effect.
+Recovery never replays the original request, and an opaque run's recovered receipts name no task and no node.
+A run that recovery cannot settle, or a recovery that fails before its runs, logs a console warning with the run id and error code, and the run manager still marks what remains.
 
 ## World-Time Anchors and Rewind Policy
 

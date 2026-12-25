@@ -4,9 +4,12 @@
  * key applied twice moving its pool once; a region behaviour's `node` keeping extra fields; a keyed
  * write on an unlinked token landing in its delta; and failed attempts under `half` and `none`,
  * targeted by the GM and blind by a joined player, reaching chat with their net stamina while the
- * player-side record of the opaque run holds no node plan. A companion of the flag-merge check.
+ * player-side record of the opaque run holds no node plan. Last, the GM's page crashes part-way
+ * through two starts and recovers them on reload (`foundryPoolCrashProbes.js`). A companion of the
+ * flag-merge check.
  */
 
+import { POOL_CRASHES, poolCrashAssertions, runPoolCrashProbes } from './foundryPoolCrashProbes.js';
 import { joinAs, openSessionContext, SESSION_USERS } from './foundrySessions.js';
 
 const SPEC = Object.freeze({
@@ -452,7 +455,11 @@ async function settle(probe) {
 
 /** Every probe, with the GM's page booted and a player joined in a context of its own. */
 export async function runPoolKeyProbes({ browser, page: gm, foundryUrl, log }) {
-  const seeded = await gm.evaluate(seedPoolKeyWorld, { spec: SPEC, attempts: ATTEMPTS });
+  const crashPlaces = POOL_CRASHES.map(({ id }) => ({ id, blind: false }));
+  const seeded = await gm.evaluate(seedPoolKeyWorld, {
+    spec: SPEC,
+    attempts: [...ATTEMPTS, ...crashPlaces],
+  });
   const context = await openSessionContext(browser);
   try {
     const stores = {
@@ -473,7 +480,9 @@ export async function runPoolKeyProbes({ browser, page: gm, foundryUrl, log }) {
       const run = () => runAttempt({ gm, player: session.page, seeded, attempt });
       attempts.push({ ...attempt, settled: {}, ...(await settle(run)) });
     }
-    return { taskId: SPEC.taskId, stores, attempts };
+    // Last, since each crash reloads the GM's page.
+    const crashes = await runPoolCrashProbes({ page: gm, seeded, spec: SPEC });
+    return { taskId: SPEC.taskId, stores, attempts, crashes };
   } finally {
     await context.close().catch(() => {});
     await gm.evaluate(cleanPoolKeyWorld, { seeded }).catch(() => {});
@@ -567,6 +576,7 @@ export function poolKeyAssertions(pool) {
       detail: token,
     },
     ...attemptAssertions(pool.attempts, pool.taskId),
+    ...poolCrashAssertions(pool.crashes ?? [], SPEC),
   ];
 }
 

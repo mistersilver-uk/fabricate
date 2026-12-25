@@ -70,6 +70,7 @@ test('the terminal commit of a started run plans no stamina and spends none agai
     phase: 'timedMaturity',
     stamina: null,
     node: null,
+    startStamina: { spent: 3, base: 3, charged: 3 },
   });
   assert.equal(stamina().current, 7);
   assert.equal(stamina().poolWriteSeq, 1);

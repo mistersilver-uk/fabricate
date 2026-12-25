@@ -3695,6 +3695,7 @@ Consecutive transitions with no world write and no fallible step between them ar
 A no-op effect, whose seam is proven from state resolved before that write to write nothing, may instead be recorded `applying` then `applied` inside the next write with exactly the receipt its seam would return, and its seam is then not invoked.
 Applied effects form a prefix; at most one effect is applying, and later effects remain planned.
 6. Resuming execution after reload with an applying effect, failure after its invocation begins, or inability to persist its receipt requires recovery and never replays the uncertain effect.
+A gathering pool effect is the exception: recovery re-reads its pool and settles it once under its Pool Write Key (`gathering-and-harvesting` §Gathering Failure Settlement and Pool Write Keys, requirement 12), and every other effect stays recovery-required.
 A normal observing-client refresh during live execution does not itself trigger recovery.
 Committed requests return their recorded outcome.
 A resumed versioned crafting stage rebuilds its Tool pairs from the plan in Tool order: each planned Tool item pairs with the first unpaired Tool it matches, and a Tool left without one was planned as the virtual station Tool (§ Session-Scoped Active Canvas Tool).
@@ -3795,6 +3796,7 @@ For a retained claim, `reconcileJournalRunAuthority({ claimId, disposition })` r
 It MUST reconstruct that claim's matching execution evidence and durably record the disposition before releasing the claim.
 For a companion request id the reconstruction finds nothing, and the operation record is settled after the release, under a fresh claim; skipping orphan reconstruction is then safe, since one claim exists at a time and that claim guarded no run journal.
 Reconciliation releases the authority claim only; the prior request remains non-replayable and any uncertain run effect remains recovery-required.
+A gathering pool effect is the exception: reconciling the claim also runs that recovery, which settles each pool effect once under its Pool Write Key and never replays the request (`gathering-and-harvesting` §Gathering Failure Settlement and Pool Write Keys, requirement 12).
 For a companion operation's claim, a recovery pass then continues the operation under a new request; that is not a replay of the prior request, and a due macro replay follows companion-api § Companion Macro Replay.
 A retained claim can block other versioned runs, and its availability reason MUST remain visible.
 The GM affordance that clears a retained claim MUST be offered wherever a GM views a live run while a claim is RETAINED, whichever run that is and whatever reason that run itself reports — the run holding the uncertain effect included, whose own evidence names its block.

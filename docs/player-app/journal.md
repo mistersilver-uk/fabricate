@@ -309,9 +309,13 @@ Its evidence separates confirmed effects with recorded receipts, an uncertain ef
 A planned quantity is not proof of spending or an award.
 That run cannot be repeated, cancelled or resumed.
 
+A gathering attempt's stamina and resource nodes are the exception.
+When the active GM releases the claim the interruption left behind, or loads the world with no claim held, Fabricate checks each pool and, where it can prove a stamina charge, refund or node change had not landed, applies it once.
+Where it cannot prove that, and for awarded items, tool wear, macros and chat, which are never repeated, the attempt still needs GM attention.
+
 An interrupted operation can also leave an execution claim that blocks other runs.
 The active GM inspects the recorded receipts, then releases the claim by hand.
-Nothing here happens automatically, and releasing a claim never retries the uncertain effect, makes the old request replayable or rolls anything back.
+Apart from those gathering pools, nothing here happens automatically, and releasing a claim never retries the uncertain effect, makes the old request replayable or rolls anything back.
 The run itself stays marked as needing recovery.
 
 When a claim is no longer live, the GM is offered **Release claim…** on any run the claim blocks, not only the run that hit it.

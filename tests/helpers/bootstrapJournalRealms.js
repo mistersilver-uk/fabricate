@@ -11,10 +11,10 @@ import { createJournalCommandsForFabricate } from '../../src/bootstrap/journalOp
 import { JOURNAL_RUN_SOCKET_KIND } from '../../src/systems/journalRunCommands.js';
 import { installUpdateSemantics, makeGetFlag } from '../view-lab/world/labFlags.js';
 
-const GLOBALS = ['game', 'foundry', 'Hooks', 'fromUuid', 'ui'];
+const GLOBALS = ['game', 'foundry', 'Hooks', 'fromUuid', 'ui', 'CONFIG', 'JournalEntry'];
 
 /** The run-authority JournalEntry whose fixed-id claim page the Foundry adapter creates. */
-function authorityLedger() {
+export function authorityLedger() {
   const pages = new Map();
   const ledger = installUpdateSemantics({
     id: 'ledger',
@@ -36,7 +36,7 @@ function authorityLedger() {
   return ledger;
 }
 
-function installGlobals(values) {
+export function installGlobals(values) {
   const saved = GLOBALS.map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
   for (const [key, descriptor] of Object.entries(values)) {
     const writable = Object.hasOwn(descriptor, 'value');

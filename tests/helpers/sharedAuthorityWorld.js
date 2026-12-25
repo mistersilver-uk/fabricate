@@ -7,6 +7,12 @@ import {
   createJournalRunAuthority,
 } from '../../src/systems/journalRunAuthority.js';
 
+/** A reconstruction scope without the claim check the authority adds to every scope. */
+export function bareScope({ claimStillHeld, ...scope }) {
+  if (typeof claimStillHeld !== 'function') throw new TypeError('the scope carries no claim check');
+  return scope;
+}
+
 export function sharedAuthorityWorld() {
   const server = new Map();
   const log = [];
