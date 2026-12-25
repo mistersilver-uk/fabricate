@@ -1,4 +1,5 @@
 /** Drives one attempt of the mode-world fixture through real composition and the real engine. */
+import { normalizeNodeRuntime } from '../../src/systems/gatheringNodeConfig.js';
 import { COMPONENTS, systemCheck } from '../fixtures/gatheringModeWorldCases.js';
 
 import { GatheringDocumentActor, runRealGatheringAttempt } from './real-gathering-attempt.js';
@@ -61,10 +62,20 @@ function seededActor(systemId) {
 
 /** The environment store, with the node-pool write the rich state persists depletion through. */
 function nodeWritingStore(environment) {
+  const get = (id) => (id === environment.id ? environment : null);
   return {
     list: () => [environment],
-    get: (id) => (id === environment.id ? environment : null),
+    get,
     update: async (_id, patch) => Object.assign(environment, structuredClone(patch)),
+    // The node writers' patch, normalized as the real store persists it.
+    patchNodeRuntime: async (id, change) => {
+      if (!get(id)) return null;
+      const next = change(
+        structuredClone(environment.nodeRuntime ?? {}),
+        structuredClone(environment)
+      );
+      return next ? Object.assign(environment, { nodeRuntime: normalizeNodeRuntime(next) }) : null;
+    },
   };
 }
 
