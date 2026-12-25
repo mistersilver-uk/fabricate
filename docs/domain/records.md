@@ -309,19 +309,35 @@ It is distinct from the per-run Execution Journal and the private Run Authority 
   A take over 256 document lines is refused before any write.
 - **Claim-lost outcome.** If the run loses its claim between batches, the take stops and gives back what it took.
   The subwrite settles `uncertain` as `claimLostDuringTake`, or `compensationIncomplete` where the give-back fell short, and goes to GM review either way.
-  The run reports recovery required and keeps its claim until a GM reconciles it.
+  The run reports recovery required and keeps its claim until a recovery pass or a GM releases it.
 - **Unrecorded-charge outcome.** If the store does not answer `updated` for a settlement after the intent was stored, the run stops with `receiptUnrecorded` and reports recovery required.
-  The subwrite stays `applying`, and a later run only observes the record, so the take does not run again.
+  The subwrite stays `applying` until a recovery pass settles it `uncertain`, since nothing on a document proves a pooled take applied, so the take does not run again.
 - **`replays`.** Each subwrite carries `replays`, which is `[]` unless the subwrite was run again.
   A non-empty `replays` holds one `{ failure, at }` entry and is valid only for a `currencyCredit` under the `macro` strategy.
 - **Macro replay, not request replay.** A macro replay is the one extra run of a credit whose Increment macro threw, and it is recorded in `replays`.
   An equal request replay is a resubmission of the same operation, which finds the stored record and never repeats an `applied` write.
   It also runs a macro replay that is due.
-- **Not yet built.** Recovery after a restart, explicit retry or waiver, and a public submit method.
+- **Not yet built.** Explicit retry or waiver, and a public submit method.
 
 Canonical mapping: `companionOperationRecord.js`; persisted on a fixed-id page by `companionOperationStore.js`
 
 Spec reference: openspec/specs/companion-api/spec.md, openspec/specs/data-models/spec.md
+
+## Companion Recovery Pass
+
+It runs only in a browser of the active GM: at the end of start-up, when that browser's User becomes the active GM, when the Run Authority ledger or an operation page's record changes, and once more when a live retained claim's window has passed.
+It does nothing when its local copy shows no work.
+A pass releases a retained claim only when its request settled `recoveryRequired` and names a companion operation, with `reconciled` and origin `companionRecovery`: at once for the browser that issued the request or another GM, and for another browser of the same GM only after the claim's live window has passed.
+A `processing` request, a Journal run claim and a boot-recovery claim are left for a GM, and a pass that meets any other retained claim writes nothing.
+Once a GM releases one, a pass continues its operation.
+It then settles an interrupted subwrite, `applied` on proof and `uncertain` otherwise, and continues an operation the way an equal resubmission does, including a due macro replay.
+A record that is finished, `failed` or `awaitingDecision`, or that waits for review with no replay due, is left unchanged, and invalid stored evidence is reported and never run.
+It takes at most 16 operations with work a pass.
+No public method submits an operation yet.
+
+Canonical mapping: `src/systems/companionOperationRecovery.js`, started from `src/bootstrap/hooks.js`; `reconcileJournalRunAuthority` for the release
+
+Spec reference: openspec/specs/companion-api/spec.md § Companion Operation Recovery
 
 ## derivedStatus
 
