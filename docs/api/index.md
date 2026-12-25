@@ -293,8 +293,9 @@ Three older start routes are retired:
 | A start through the gathering engine that names no lifecycle version | A refusal with `success: false`, `code: 'LIFECYCLE_VERSION_REQUIRED'` and a `message`; nothing is written |
 | The `gatheringBlindStart` socket action | Nothing starts; the active GM logs a warning naming the action and the sender, at most once a minute per sender |
 | The `gatheringNodeDeplete` socket action | Nothing is depleted; the same warning |
+| An `interactableBehaviorUpdate` socket message from a player, which an older tab sends to write an interactable's own node | Nothing is written, with the same warning; a GM's update still applies |
 
-Only a tab still running an older Fabricate sends either socket action.
+Only a tab still running an older Fabricate sends any of these socket messages.
 `game.fabricate.gatheringBlindStartWriter` is removed with them; call `startGatheringAttempt` instead.
 
 ### Alchemy Runtime Facade

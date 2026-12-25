@@ -9,7 +9,6 @@
 import { trimString } from '../utils/scalars.js';
 
 import { EXTENSION_INTERACTABLE_TYPE } from './regions/extensionInteractableIdentity.js';
-import { mayApplyNonGmBehaviorUpdate } from './regions/interactableRegionFlags.js';
 
 export const INTERACTABLE_SOCKET = 'module.fabricate';
 
@@ -158,29 +157,28 @@ export function createInteractableBehaviorWriter({ isActiveGM, emitUpdate, apply
 }
 
 /**
- * Route an inbound behaviour update. Only the active GM applies, and the write is authenticated
- * against the server-attested socket sender: a GM sender may write any field, a non-GM
- * sender's `update` must pass the `system.node`-only allowlist, so a non-GM can never forge
- * `system.linkedVisual` or reach `system.state`, presentation or marker config. A refused non-GM
- * write bails LOUDLY so it is observable.
+ * Route an inbound behaviour update. Only the active GM applies, and only for a GM sender, as the
+ * server attests it. A player's start runs on the GM, so only a tab still on an older version
+ * sends a node write, which could set back a pool's count and Pool Write Key; it is refused, with
+ * at most one warning per sender per window through `allowWarning`.
  */
 export function routeInteractableBehaviorMessage(
   payload,
-  { isActiveGM, senderIsGM, applyUpdate } = {}
+  { isActiveGM, senderIsGM, senderId = null, allowWarning = null, applyUpdate } = {}
 ) {
   const normalized = validateBehaviorUpdatePayload(payload);
   if (!normalized) return false;
   if (typeof isActiveGM === 'function' && isActiveGM() !== true) return false;
-  // Sender authentication: a non-GM may write only the interactable's own scoped node pool.
-  if (senderIsGM !== true && !mayApplyNonGmBehaviorUpdate(normalized.update)) {
-    console.warn(
-      'Fabricate | Refused an interactable behaviour update from a non-GM sender: only system.node writes are permitted',
-      {
+  if (senderIsGM !== true) {
+    const sender = senderId === null || senderId === undefined ? '' : String(senderId);
+    if (typeof allowWarning !== 'function' || allowWarning(sender || 'unattested') === true) {
+      console.warn('Fabricate | Refused an interactable behaviour update from a non-GM sender', {
+        senderId: sender || null,
         sceneId: normalized.sceneId,
         regionId: normalized.regionId,
         behaviorId: normalized.behaviorId,
-      }
-    );
+      });
+    }
     return false;
   }
   applyUpdate?.({

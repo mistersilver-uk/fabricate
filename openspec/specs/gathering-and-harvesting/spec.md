@@ -1345,6 +1345,7 @@ A depletion that writes nothing reports no units consumed, and its count is not 
 The respawn, restock and condition hooks fire after the write, and a condition change for an environment that is gone writes nothing and fires no hook.
 Two clients are not ordered by these queues.
 Only the active GM depletes a pool, so the `gatheringNodeDeplete` socket action is retired: the active GM applies none and warns about each sender at most once a minute.
+An interactable behaviour update from a non-GM sender, which only an older tab's start sends, is refused the same way, so no player's copy of a pool can set back its count or Pool Write Key.
 26. The `refill` rule and a stored `gainAmount` are lossless forward and lossy backward.
 An older build turns `refill` into one node per interval and drops `gainAmount` the next time it saves gathering config or a canvas pool, and a return to this build does not restore them.
 An interactable's own pool takes neither new rule: it reads `refill` as one node per interval and ignores `gainAmount`, and every canvas reader and writer stores it that way.
