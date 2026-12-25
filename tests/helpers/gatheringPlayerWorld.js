@@ -26,6 +26,8 @@ export const SENTINEL = Object.freeze({
   modifier: 'sentinel-modifier',
   provider: 'sentinel-provider',
   minutes: 3907,
+  yield: 'sentinel-yield',
+  amount: '7d13',
 });
 
 const STAMINA = { current: 9000, max: 9000 };
@@ -60,7 +62,9 @@ export function sentinelTask(overrides = {}) {
       {
         id: 'haul',
         name: 'Haul',
-        results: [{ id: 'haul-r', componentId: 'herb', quantity: 1, quantityFormula: '1d4' }],
+        results: [
+          { id: SENTINEL.yield, componentId: 'herb', quantity: 1, quantityFormula: SENTINEL.amount },
+        ],
       },
       {
         id: SENTINEL.failure,

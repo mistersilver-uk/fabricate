@@ -37,8 +37,12 @@ const TASK_SECRETS = [
   SENTINEL.tool,
   SENTINEL.drop,
   SENTINEL.minutes * 60,
+  SENTINEL.yield,
+  SENTINEL.amount,
 ];
-// Secrets no B1 payload carries for anyone; the control is the world the engine reads.
+// What only a transparent Simple row previews: its outcomes; a GM control holds them in no other mode.
+const OUTCOME_SECRETS = new Set([SENTINEL.yield, SENTINEL.amount]);
+// Secrets no transparent row carries, the DC aside; the control is the world the engine reads.
 const WORLD_SECRETS = [SENTINEL.dc, SENTINEL.failure, SENTINEL.modifier];
 
 test('an opaque row carries no opaque task fact in any mode or tier', async () => {
@@ -53,6 +57,7 @@ test('an opaque row carries no opaque task fact in any mode or tier', async () =
       );
       for (const secret of TASK_SECRETS) {
         if (secret === SENTINEL.drop && mode !== 'd100') continue;
+        if (OUTCOME_SECRETS.has(secret) && !mode.startsWith('simple')) continue;
         assert.equal(holds(hidden, secret), false, `${label}: ${secret} leaks`);
         assert.ok(holds(gm, secret), `${label}: the GM control holds ${secret}`);
       }
@@ -61,7 +66,9 @@ test('an opaque row carries no opaque task fact in any mode or tier', async () =
       const seeds = `${JSON.stringify(composedWorld(world))}${JSON.stringify(world.system)}`;
       for (const secret of WORLD_SECRETS) {
         assert.equal(holds(hidden, secret), false, `${label}: ${secret} leaks`);
-        assert.equal(holds(targeted, secret), false, `${label}: ${secret} is not sent in B1`);
+        // A rolling Simple row's check card names its DC; nothing else names a world secret.
+        const sent = secret === SENTINEL.dc && mode === 'simple-on';
+        assert.equal(holds(targeted, secret), sent, `${label}: ${secret} sent is ${sent}`);
         assert.ok(holds(seeds, secret), `${label}: the world holds ${secret}`);
       }
       if (mode !== 'd100') {
@@ -193,6 +200,24 @@ const PAIRS = {
   ],
   'simple check': [{ mode: 'simple-off' }, { mode: 'simple-on' }],
   'failure rule': FAILURE_RULES.slice(0, 2).map((d100) => ({ d100 })),
+  'simple outcomes': [
+    { mode: 'simple-on', tasks: [plainTask('plain-task')] },
+    {
+      mode: 'simple-on',
+      tasks: [
+        plainTask('plain-task', {
+          resultGroups: [
+            { id: 'g', name: 'Yield', results: [{ id: 'r', componentId: 'herb', quantityFormula: '2d6' }] },
+            { id: 'f', name: 'Miss', role: 'failure', results: [{ id: 'm', componentId: 'herb', quantity: 3 }] },
+          ],
+        }),
+      ],
+    },
+  ],
+  'simple difficulty': [
+    { mode: 'simple-on', tasks: [plainTask('plain-task', { dcOverride: 11 })] },
+    { mode: 'simple-on', tasks: [plainTask('plain-task', { dcOverride: 23 })] },
+  ],
 };
 
 /** A world's blind start response with its run id cleared, so two worlds compare. */
@@ -461,7 +486,7 @@ test('a clear row says whether a Simple task rolls, and only a Simple task', asy
     const payload = await playerPayload(world);
     const row = rowOf(payload, SENTINEL.task);
     if (mode in expected) {
-      assert.deepEqual(row.check, { rolls: expected[mode] }, mode);
+      assert.equal(row.check.rolls, expected[mode], mode);
     } else {
       assert.equal('check' in row, false, `${mode} sends no check`);
     }
