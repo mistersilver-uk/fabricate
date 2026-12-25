@@ -838,17 +838,20 @@ The handler:
   Any other answer fails the effect `invalidPayload`, and a throw is `planThrew`.
 - **`apply({ data, marker, claimHeld })`** is awaited after the intent is stored, and never when the intent was not stored.
   - `{ status: 'applied', receipt }` settles applied, with `{ handlerReceipt: receipt }` stored.
-  - `{ status: 'knownFailure', reason, detail }`, with a nonblank `reason` and the failure within the receipt rules, settles a known failure.
-  - A throw is uncertain `handlerThrew`.
+  - `{ status: 'knownFailure', reason, detail }`, with a nonblank `reason` that is not one Core writes (such as `attestedNotApplied`, `recoveryUnproven`, `handlerThrew` or `macroThrew`) and the failure within the receipt rules, settles a known failure.
+  - A throw is uncertain `handlerThrew`, its detail the thrown message as text of at most `COMPANION_CONSUMER_RECEIPT_MAX` characters.
+    A throw after `claimHeld()` answers `false` is uncertain `recoveryUnproven` instead, which never replays.
   - A receipt that fails the receipt rules is uncertain `receiptInvalid`.
-  - Any other answer is uncertain `handlerIndeterminate`.
+  - Any other answer, or one whose fields throw when read, is uncertain `handlerIndeterminate`.
   - A claim lost by the time `apply` answers persists the answer and reports recovery required.
-- **`probe({ data, marker })`** is awaited.
+- **`probe({ data, marker })`** is awaited, without `validate`: it proves what landed, whatever the data is now.
+  With no handler registered here the probe answers `awaitingHandler`, and a recovery pass writes nothing.
   A `{ status: 'applied', receipt }` within the receipt rules proves the subwrite applied; anything else is unproven at recovery (`recoveryUnproven`) and at inspection (`unproven`); a throw is `recoveryUnproven` at recovery and `unavailable` at inspection, as is a missing handler at inspection.
 - Each call gets its own detached copy of `data` and of the marker.
 
-Receipt rules: a receipt is a plain object with no `attestation` key, storable keys and depth (`storableRefusal`), and at most `COMPANION_CONSUMER_RECEIPT_MAX` (4,096) characters of canonical JSON.
-The same check SHALL apply to `apply`, to the recovery probe and to the `attest` inspection; a `knownFailure`'s `{ reason, detail }` takes the same key, depth and size rules.
+Receipt rules: a receipt is a plain object with no `attestation` key, and at most `COMPANION_CONSUMER_RECEIPT_MAX` (4,096) characters of canonical JSON.
+What would be stored, `{ handlerReceipt: receipt }`, SHALL pass the store's own JSON rules, its keys and its depth, so no answer the store refuses can leave the subwrite `applying`.
+The same check SHALL apply to `apply`, to the recovery probe and to the `attest` inspection; a `knownFailure`'s `{ reason, detail }` takes the same rules.
 
 Handler duties:
 
@@ -859,7 +862,7 @@ Handler duties:
 - It SHALL use world- or user-scope settings only, never client scope.
 - It SHALL check its write permission first (`SETTINGS_MODIFY` or the document's permission) and answer `knownFailure` when that check fails.
 - When `claimHeld()` answers `false`, it SHALL write nothing further.
-  It answers `knownFailure` only if nothing was written, and throws otherwise.
+  It answers `knownFailure` only if nothing was written, and throws otherwise; such a throw is not replayed.
 - It SHALL NOT submit an operation, send a command or call a legacy writer.
 
 These guarantees have stated limits:
@@ -869,7 +872,8 @@ These guarantees have stated limits:
 - A handler that submits an operation or sends a command and waits for it stalls for the queue's wait, then gets `operationUnavailable`.
   Its own effect still settles once.
 - A handler that never settles holds the shared claim, blocking every Journal run and operation in the world.
-  The remedy is to reload the elected GM's page, after which recovery probes the subwrite.
+  So does a `probe` that never settles, in a recovery pass or the `attest` inspection.
+  The remedy is to reload the elected GM's page, after which recovery probes the subwrite; a probe that still never settles holds it again.
 
 ## Companion Operation Recovery
 
@@ -897,7 +901,8 @@ Terminal, `failed`, `awaitingDecision` and non-replayable review-required record
 Invalid stored evidence SHALL be reported, never run, written or claimed.
 An `applying` effect with null evidence SHALL be left unchanged.
 A subwrite left `applying` SHALL settle `applied` with the probe's receipt only when the awaited probe proves it, and `uncertain` `{ reason: 'recoveryUnproven', detail: null }` otherwise, under a claim checked before the persist, except a `consumerEffect` subwrite whose handler is not registered in this browser, which stays `applying`.
-A pass SHALL skip, with no claim and no warning, a record whose first effect not applied or waived is a `pending` or `applying` consumer effect with no handler registered in this browser, and SHALL list it under `awaitingHandler`; it is never remembered, so a later pass runs it once the handler is registered.
+A pass SHALL skip, with no claim and no warning, a record whose first effect not applied or waived is a `pending` or `applying` consumer effect, or one due its replay, with no handler registered in this browser, and SHALL list it under `awaitingHandler`.
+Neither it nor a run that stopped awaiting a handler is remembered, so a later pass runs it once the handler is registered.
 No subwrite whose intent was stored SHALL be treated as unapplied by Fabricate; only a GM's `attest notApplied` records one.
 A `recoveryUnproven` subwrite SHALL NOT replay.
 A settle the store did not record SHALL stop that operation with no claim retained.

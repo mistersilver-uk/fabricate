@@ -25,6 +25,24 @@ import {
 const OTHER_ID = 'ZyXwVuTsRqPoNm01';
 const APPLIED = Object.freeze({ status: 'applied', receipt: { projected: 2 } });
 const DATA = Object.freeze({ rows: [1, 2] });
+/** A receipt `levels` objects deep, and one whose shared arrays walk as 64^12 nodes. */
+const nested = (levels) => (levels === 0 ? 1 : { a: nested(levels - 1) });
+const shared = () => {
+  let rows = [];
+  for (let level = 0; level < 12; level += 1) rows = Array.from({ length: 64 }, () => rows);
+  return { rows };
+};
+/** Receipts that pass a key check but not the store's own rules, or not its walk budget. */
+const HOSTILE = [
+  { constructor: 'Projection' },
+  { prototype: true },
+  JSON.parse('{"__proto__": 1}'),
+  nested(16),
+  new Map([['a', 1]]),
+  { at: new Date(0) },
+  { value: NaN },
+  shared(),
+];
 const consumer = (effectId = 'project', version = 1) => [
   effectId,
   'consumerEffect',
@@ -228,6 +246,30 @@ describe('apply', () => {
       'handlerIndeterminate',
     ],
     ['any other answer', { status: 'done' }, 'uncertain', 'handlerIndeterminate'],
+    ...HOSTILE.map((receipt, index) => [
+      `hostile receipt ${index}`,
+      wrong(receipt),
+      'uncertain',
+      'receiptInvalid',
+    ]),
+    ...['attestedNotApplied', 'recoveryUnproven', 'handlerThrew', 'macroThrew'].map((reason) => [
+      `a known failure Core owns (${reason})`,
+      { status: 'knownFailure', reason, detail: { attestation: { userId: 'gm' }, prior: {} } },
+      'uncertain',
+      'handlerIndeterminate',
+    ]),
+    [
+      'a known failure whose detail breaks the rules',
+      { status: 'knownFailure', reason: 'slotTaken', detail: { 'a.b': 1 } },
+      'uncertain',
+      'handlerIndeterminate',
+    ],
+    [
+      'an answer whose getter throws',
+      Object.defineProperty({ status: 'applied' }, 'receipt', { get: () => assert.fail('getter') }),
+      'uncertain',
+      'handlerIndeterminate',
+    ],
     ['no answer', () => undefined, 'uncertain', 'handlerIndeterminate'],
   ];
   for (const [label, given, phase, reason] of cases) {
@@ -331,6 +373,7 @@ describe('a receipt proven after the apply', () => {
     { attestation: 1 },
     { 'a.b': 1 },
     { body: 'x'.repeat(COMPANION_CONSUMER_RECEIPT_MAX) },
+    ...HOSTILE,
   ];
 
   it('is checked by the recovery probe', async (t) => {
@@ -492,5 +535,114 @@ describe('a handler that submits from inside apply', () => {
     assert.equal((await second).status, 'accepted');
     assert.equal(fixture.world.record(OTHER_ID).state, 'completed');
     assert.equal(handler.calls.apply.length, 1);
+  });
+});
+
+describe('a handler that throws or waits', () => {
+  it('stores a thrown message as capped text, whatever was thrown', async () => {
+    const long = 'x'.repeat(COMPANION_CONSUMER_RECEIPT_MAX + 10);
+    const thrown = [{ message: { nested: true } }, Object.create(null), new Error(long)];
+    for (const error of thrown) {
+      const fixture = consumerWorld();
+      const browser = boot(fixture);
+      const handler = handlerOf();
+      handler.answers.apply.push(() => Promise.reject(error));
+      browser.registry.add(handler.entry);
+      await accepted(fixture, [consumer()]);
+      await stage(fixture, browser);
+      const { failure } = applyOf(fixture.world);
+      assert.equal(failure.reason, 'handlerThrew');
+      assert.equal(typeof failure.detail, 'string');
+      assert.ok(failure.detail.length <= COMPANION_CONSUMER_RECEIPT_MAX);
+    }
+  });
+
+  it('never replays a throw made after the claim was lost', async (t) => {
+    t.mock.method(console, 'warn', () => {});
+    const fixture = consumerWorld();
+    const browser = boot(fixture);
+    const handler = handlerOf({ replay: 'onceOnThrow' });
+    handler.answers.apply.push(async ({ claimHeld }) => {
+      if (!(await claimHeld())) throw new Error('the claim was lost mid-write');
+      return APPLIED;
+    });
+    browser.registry.add(handler.entry);
+    await accepted(fixture, [consumer()]);
+    assert.equal((await stage(fixture, browser, (call) => call < 3)).recoveryRequired, true);
+    await browser.companion.recover();
+    await browser.companion.recover();
+    assert.equal(fixture.world.record().state, 'reviewRequired');
+    assert.equal(applyOf(fixture.world).failure.reason, 'recoveryUnproven');
+    assert.equal(handler.calls.apply.length, 1);
+  });
+
+  it('waits with no claim for a due replay whose handler is missing, then resumes it', async (t) => {
+    const warn = t.mock.method(console, 'warn', () => {});
+    const fixture = consumerWorld();
+    const first = boot(fixture);
+    const handler = handlerOf({ replay: 'onceOnThrow' });
+    handler.answers.apply.push(new Error('first'));
+    first.registry.add(handler.entry);
+    await submit(first, [consumer()]);
+    const reloaded = boot(fixture);
+    const report = await reloaded.companion.recover();
+    assert.deepEqual(report.awaitingHandler, [OPERATION_ID]);
+    assert.deepEqual([reloaded.counts.runs, warn.mock.callCount()], [0, 0]);
+    const later = handlerOf({ replay: 'onceOnThrow' });
+    reloaded.registry.add(later.entry);
+    await reloaded.companion.recover();
+    assert.equal(fixture.world.record().state, 'completed');
+    assert.equal(later.calls.apply.length, 1);
+  });
+
+  it('leaves an applying subwrite unwritten when the probe finds no handler', async (t) => {
+    t.mock.method(console, 'warn', () => {});
+    const fixture = consumerWorld();
+    const { world } = fixture;
+    const first = boot(fixture);
+    first.registry.add(handlerOf().entry);
+    failOnce(world, 0, 'applied');
+    await submit(first, [consumer()]);
+    world.passTime(JOURNAL_RUN_CLAIM_LIVE_WINDOW_MS + 1);
+    const { executor, registry } = boot(fixture);
+    // A local copy that does not show the wait: the record is run and probed under a claim.
+    const blind = Object.assign((args) => executor(args), executor, { unregistered: () => [] });
+    const revision = world.record().revision;
+    const browser = boot(fixture, undefined, { executor: blind });
+    await browser.companion.recover();
+    assert.deepEqual([applyOf(world).phase, applyOf(world).failure], ['applying', null]);
+    assert.equal(world.record().revision, revision);
+    const returned = handlerOf();
+    returned.answers.probe.push(APPLIED);
+    registry.add(returned.entry);
+    await browser.companion.recover();
+    assert.equal(applyOf(world).phase, 'applied', 'the wait was not remembered');
+
+    const refusing = handlerOf({ validate: () => false });
+    refusing.answers.probe.push(APPLIED);
+    const where = { record: world.record(), effectId: 'project', subwriteId: 'apply' };
+    const registered = boot(fixture);
+    registered.registry.add(refusing.entry);
+    const proven = await registered.executor.probe(structuredClone(where));
+    assert.deepEqual([proven.status, refusing.calls.validate.length], ['applied', 0]);
+  });
+
+  it('accepts data at its cap, and completes a waive whose consumer effect is not first', async (t) => {
+    t.mock.method(console, 'warn', () => {});
+    const fixture = consumerWorld();
+    const { world } = fixture;
+    const browser = boot(fixture);
+    browser.registry.add(handlerOf().entry);
+    const [effectId, kind, payload] = consumer();
+    const data = { text: 'x'.repeat(COMPANION_CONSUMER_DATA_MAX - '{"text":""}'.length) };
+    failOnce(world, 1, 'applied');
+    const answer = await submit(browser, [award('first'), [effectId, kind, { ...payload, data }]]);
+    assert.equal(answer.status, 'accepted');
+    world.passTime(JOURNAL_RUN_CLAIM_LIVE_WINDOW_MS + 1);
+    const restarted = boot(fixture);
+    await restarted.companion.recover();
+    assert.equal(applyOf(world, 1).phase, 'applying');
+    const waived = await restarted.companion.command(waive(world, ['project']));
+    assert.deepEqual([waived.status, world.record().state], ['updated', 'completedWithOmissions']);
   });
 });

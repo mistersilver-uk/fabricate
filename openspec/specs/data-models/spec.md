@@ -5837,7 +5837,7 @@ A credit intent's `macroUuid` is the trimmed `increment` macro uuid under the `m
 
 A `consumerEffect` under `opaqueMacro` keeps its handler probe, so recovery can still settle it `applied`; the class decides only replay.
 A `consumerEffect` has one subwrite `apply`, target and intent `{ module, handler, version }`, and stores its receipt as `{ handlerReceipt }`.
-Its uncertain reasons are `handlerThrew`, `handlerIndeterminate` and `receiptInvalid`.
+Its uncertain reasons are `handlerThrew`, `handlerIndeterminate`, `receiptInvalid` and, for a throw after the claim was lost, `recoveryUnproven`.
 
 Two `failure` fields mean different things.
 The effect-level `failure` is set only by an `effectFailure` change, which refuses a pending effect as a whole before any subwrite exists: it forces `replayClass: null` and `subwrites: []`, and it is the only evidence with no subwrites.

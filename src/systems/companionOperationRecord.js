@@ -1,4 +1,6 @@
-import { consumerDataRefusal } from './companionConsumerEffects.js';
+import { canonicalJson } from '../utils/canonicalJson.js';
+import { isPlainObject } from '../utils/scalars.js';
+
 import {
   COMPANION_COMMAND_AUDIT_MAX,
   nextCommandRecord,
@@ -30,6 +32,10 @@ const OPERATION_ID_PATTERN = /^[A-Za-z0-9]{16}$/u;
 
 /** The code of a plan refused at acceptance for a payload Foundry could not store as given. */
 export const COMPANION_UNSTORABLE_KEY = 'UNSTORABLE_COMPANION_OPERATION_KEY';
+
+/** The effect kind another module owns, and the most characters of canonical JSON its `data` holds. */
+export const CONSUMER_EFFECT_KIND = 'consumerEffect';
+export const COMPANION_CONSUMER_DATA_MAX = 16_384;
 
 /** The longest transport request or session id a command may carry into the audit. */
 export const COMPANION_REQUEST_ID_MAX = 64;
@@ -186,9 +192,24 @@ function payloadRefusal({ decisions, effects }) {
     const refusal = storableRefusal(payload);
     if (refusal) return refusal;
   }
-  return (
-    effects.map(({ kind, payload }) => consumerDataRefusal(kind, payload)).find(Boolean) ?? null
-  );
+  const large = ({ kind, payload }) =>
+    kind === CONSUMER_EFFECT_KIND &&
+    isPlainObject(payload) &&
+    canonicalJson(payload.data ?? null).length > COMPANION_CONSUMER_DATA_MAX;
+  return effects.some(large) ? 'data-too-large' : null;
+}
+
+/**
+ * `value` as the store keeps it, by the store's own JSON and key rules, or `null`. Its walk stops
+ * past `budget` nodes, so shared references cannot make it run long.
+ */
+export function companionStoredJson(value, budget) {
+  try {
+    if (storableRefusal(value, budget)) return null;
+    return normalizeJson(value, 'INVALID_COMPANION_OPERATION_RECORD');
+  } catch {
+    return null;
+  }
 }
 
 function assertStorablePayloads(plan) {

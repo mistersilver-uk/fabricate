@@ -282,12 +282,12 @@ function settledStop(result, answer, where, intentStored) {
  * The effect's fresh plan, or `{ failure }`. A world seam that throws while planning is
  * `planThrew` with `threw: true`, so a resumed effect can stop without settling anything.
  */
-async function planEffect(kinds, effect, evidence) {
+async function planEffect(kinds, effect, evidence, options = {}) {
   if (!Object.hasOwn(kinds, effect.kind)) {
     return { failure: effectFailureOf('unknownKind', effect.kind) };
   }
   try {
-    return await kinds[effect.kind].plan(effect.payload, evidence);
+    return await kinds[effect.kind].plan(effect.payload, evidence, options);
   } catch (error) {
     return { failure: effectFailureOf('planThrew', error?.message ?? String(error)), threw: true };
   }
@@ -330,8 +330,9 @@ function storeFor(createStore, heldClaim, clock) {
 /**
  * Create the executor, `async ({ record, heldClaim }) => summary`, where the summary is
  * `{ status: 'completed'|'stopped', reason, effectId, subwriteId, recoveryRequired }`.
- * `executor.probe({ record, effectId, subwriteId })` answers `applied` with a receipt or
- * `uncertain` for an applying subwrite; a recovery pass calls it. `executor.inspect` is the
+ * `executor.probe({ record, effectId, subwriteId })` answers `applied` with a receipt,
+ * `uncertain`, or `awaitingHandler` while a consumer effect's handler is missing here; a recovery
+ * pass calls it. `executor.inspect` is the
  * stored-intent inspection (`companionOperationInspection.js`). `executor.unregistered(record)`
  * names the record's consumer effects whose handler `seams.consumerHandlers` does not hold.
  */
@@ -353,7 +354,8 @@ export function createCompanionOperationEffectExecutor(seams = {}) {
       (entry) => entry.subwriteId === subwriteId
     );
     if (!effect || !subwrite?.intent) return uncertain;
-    const planned = await planEffect(kinds, effect, null);
+    const planned = await planEffect(kinds, effect, null, { probing: true });
+    if (planned.awaitingHandler === true) return { status: 'awaitingHandler', receipt: null };
     const unit = planned.units?.find((entry) => entry.subwriteId === subwriteId);
     if (!unit) return uncertain;
     const marker = { operationId: record.operationId, effectId, subwriteId };

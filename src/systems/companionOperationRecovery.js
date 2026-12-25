@@ -9,7 +9,10 @@
 import { isPlainObject } from '../utils/scalars.js';
 
 import { companionReleaseReason } from './companionOperationContract.js';
-import { isExecutableCompanionRecord } from './companionOperationRecord.js';
+import {
+  hasReplayableCompanionMacro,
+  isExecutableCompanionRecord,
+} from './companionOperationRecord.js';
 import { listCompanionOperationPages } from './companionOperationStore.js';
 import {
   AUTHORITY_STATE_FLAG,
@@ -29,7 +32,7 @@ const UNREAD = new Set(['unavailable', 'record-unavailable', 'store-unavailable'
 /** Release refusals after which that claim id is not tried again: each wrote, or never will. */
 const SPENT_RELEASES = new Set(['claim-mismatch', 'invalid-disposition', 'claim-release-failed']);
 
-/** Never a replay reason: only `macroThrew` replays, so an unproven subwrite waits for review. */
+/** Never a replay reason: only a thrown macro or handler replays, so this waits for review. */
 const UNPROVEN = Object.freeze({ reason: 'recoveryUnproven', detail: null });
 
 function inFlightWithoutEvidence(record) {
@@ -68,15 +71,19 @@ const byAge = (left, right) =>
 async function provenReceipt(executor, record, where) {
   try {
     const answer = await executor?.probe?.({ record: structuredClone(record), ...where });
-    return answer?.status === 'applied' && isPlainObject(answer.receipt) ? answer.receipt : null;
+    if (answer?.status === 'awaitingHandler') return { waiting: true };
+    const applied = answer?.status === 'applied' && isPlainObject(answer.receipt);
+    return { receipt: applied ? answer.receipt : null };
   } catch {
-    return null;
+    return { receipt: null };
   }
 }
 
 /** Settle the subwrite at `where`, persisting only under a claim proven after the probe. */
 async function settleApplying({ store, heldClaim, executor, record, where }) {
-  const receipt = await provenReceipt(executor, record, where);
+  const { waiting, receipt } = await provenReceipt(executor, record, where);
+  // No handler here can prove it, so it stays applying, with nothing written.
+  if (waiting) return { stop: 'awaitingHandler' };
   if (!(await heldClaim.claimStillHeld())) return { stop: 'claim-lost' };
   const change = receipt
     ? { type: 'applied', receipt }
@@ -175,7 +182,8 @@ function releasableClaim(ledger) {
 /** Whether the first effect not yet applied or waived is a consumer effect with no handler here. */
 function awaitsHandler(record, unregistered) {
   const first = record.effectStates.find(({ phase }) => phase !== 'applied' && phase !== 'waived');
-  if (first?.phase !== 'pending' && first?.phase !== 'applying') return false;
+  const due = first?.phase === 'reviewRequired' && hasReplayableCompanionMacro(record);
+  if (first?.phase !== 'pending' && first?.phase !== 'applying' && !due) return false;
   try {
     return unregistered(structuredClone(record))?.includes(first.effectId) === true;
   } catch {
@@ -339,11 +347,13 @@ function createRecoveryPass(deps) {
         Object.assign(result, { status: 'blocked', reason: answer?.reason ?? null });
         break;
       }
-      remember(memo, record, answer);
+      // A run that waits for a handler is tried again once one registers.
+      const waits = answer.reason === 'awaitingHandler';
+      if (!waits) remember(memo, record, answer);
       result.status = 'recovered';
       result.operations.push(answer);
       if (answer.replayed) result.replayed.push(answer.operationId);
-      if (!answer.settled && !answer.continued) result.stuck.push(pick(answer));
+      if (!answer.settled && !answer.continued && !waits) result.stuck.push(pick(answer));
       // Its claim was retained, so nothing else can run: the rerun releases it first.
       if (answer.recoveryRequired === true) {
         onRetained();
