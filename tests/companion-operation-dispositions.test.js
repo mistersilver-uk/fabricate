@@ -21,6 +21,7 @@ import {
   evidenceOf,
   replayDueEvidence,
   subwrite,
+  waiveEntry,
 } from './helpers/companionEffectEvidence.js';
 
 const OPERATION_ID = 'AbCdEfGhIjKlMn01';
@@ -47,7 +48,8 @@ function recordOf(slots, { audit = [], revision = 3 } = {}) {
   const record = createCompanionOperationRecord({ operationId: OPERATION_ID, plan }, 100);
   record.revision = revision;
   record.updatedAt = 110;
-  record.audit = audit;
+  const waived = ids.filter((effectId) => slots[effectId].phase === 'waived');
+  record.audit = waived.length > 0 ? [...audit, waiveEntry(waived, revision)] : audit;
   record.effectStates = ids.map((effectId) => ({ effectId, waiver: null, ...slots[effectId] }));
   record.state = deriveNonterminalState(record);
   return observeCompanionOperationRecord(record);
@@ -187,7 +189,8 @@ test('record refusals follow the stated order and cap only retry and attest', ()
   expectRefusal(inFlight, attest(inFlight, 'applied', undefined), 'in-flight');
   expectRefusal(inFlight, waive(inFlight, ['award']), null);
 
-  let full = recordOf({ award: effectFailure() });
+  let full = recordOf({ award: effectFailure(), other: effectFailure() });
+  full = applied(full, waive(full, ['other'])).next;
   for (let count = 0; count < COMPANION_COMMAND_AUDIT_MAX; count += 1) {
     const pending = applied(full, retry(full, 'award')).next;
     full = transitionCompanionOperationEffect(pending, {
@@ -237,6 +240,8 @@ test('retry returns an effect that failed whole to pending and records what it d
     ]);
     assert.equal(entry.reason, null);
   }
+  const blank = recordOf({ award: effectFailure({ reason: ' ', detail: null }) });
+  assert.equal(applied(blank, retry(blank, 'award')).entry.discarded[0].reason, null);
 });
 
 test('retry of a partly applied effect resets only its known-failure subwrites', () => {
@@ -256,6 +261,11 @@ test('retry of a partly applied effect resets only its known-failure subwrites',
     ['r0.a1', 'r0.a3']
   );
   expectRefusal(next, retry(next, 'award'), 'not-known-failure');
+
+  const allFailed = recordOf({ award: slotOf(evidenceOf(['knownFailure', 'knownFailure'])) });
+  const reset = applied(allFailed, retry(allFailed, 'award'));
+  assert.deepEqual(reset.next.effectStates[0], { ...PENDING, effectId: 'award', waiver: null });
+  assert.equal(reset.entry.discarded.length, 2);
 });
 
 test('retry refuses an effect that is not a known failure', () => {
@@ -292,6 +302,10 @@ test('retry admits a known-failure take only once nothing it took is outstanding
 
 test('attest applied stores the inspection receipt when it landed, and the attestation otherwise', () => {
   const review = recordOf({ award: slotOf(evidenceOf(['uncertain'])) });
+  const before = structuredClone(review);
+  const operator = { status: 'landed', receipt: { '-=placed': 1 } };
+  refuses(() => commandCompanionOperationRecord(review, attest(review, 'applied', operator)));
+  assert.deepEqual(review, before);
   const proven = applied(review, attest(review, 'applied', LANDED));
   const settled = proven.next.effectStates[0].evidence.subwrites[0];
   assert.equal(settled.phase, 'applied');

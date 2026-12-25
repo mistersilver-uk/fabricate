@@ -4,22 +4,23 @@
  * command plus the sender's `userId`, the envelope's `requestId`, the timestamp `at` and, for
  * `attest`, the stored-intent `inspection` answer `{ status, receipt }` once it has been taken.
  */
+import { nonblank } from './companionEffectSupport.js';
 import {
-  CompanionOperationRecordError,
+  STALE,
+  TERMINAL_STATES,
+  TRANSITION,
   deriveCompanionEffectPhase,
   deriveNonterminalState,
+  fail,
   hasInFlightCompanionEffect,
 } from './companionOperationEvidence.js';
 
 /** The most `retry` and `attest` entries one record's audit holds; a waive is never capped. */
 export const COMPANION_COMMAND_AUDIT_MAX = 32;
 
-const TERMINAL_STATES = new Set(['completed', 'completedWithOmissions']);
 const TAKE_KIND = 'pooledHoldingsConsume';
 const PASSING_INSPECTIONS = new Set(['unproven', 'none']);
 const PROVEN_INSPECTIONS = new Set(['landed', 'marked']);
-const TRANSITION = 'INVALID_COMPANION_EFFECT_TRANSITION';
-const STALE = 'COMPANION_OPERATION_STALE_REVISION';
 
 /**
  * The first code that keeps `input` from writing, or `null`: `request-already-applied`,
@@ -128,7 +129,7 @@ function discardedItem(effectId, subwriteId, failure) {
   return {
     effectId,
     subwriteId,
-    reason: typeof failure.reason === 'string' ? failure.reason : null,
+    reason: nonblank(failure.reason) ? failure.reason : null,
     attestation: attested ? failure.detail.attestation : null,
   };
 }
@@ -239,7 +240,3 @@ const COMMANDS = Object.freeze({
   attest: { refusal: attestRefusal, apply: attested },
   waive: { refusal: waiveRefusal, apply: waived },
 });
-
-function fail(message, code) {
-  throw new CompanionOperationRecordError(message, code);
-}

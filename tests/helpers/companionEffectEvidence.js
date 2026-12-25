@@ -55,3 +55,20 @@ export function replayDueEvidence(phases = []) {
   evidence.subwrites[0].failure = structuredClone(THREW);
   return evidence;
 }
+
+/** The audit entry of one waive of `effectIds`, written at `revision`. */
+export function waiveEntry(effectIds, revision, commandId = 'Waive00000000001') {
+  return {
+    commandId,
+    requestId: `waive-${revision}`,
+    command: 'waive',
+    userId: 'gm-1',
+    at: 1,
+    revision,
+    effectIds,
+    subwriteId: null,
+    attested: null,
+    reason: null,
+    discarded: null,
+  };
+}

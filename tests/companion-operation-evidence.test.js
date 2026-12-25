@@ -22,6 +22,7 @@ import {
   evidenceOf,
   replayDueEvidence,
   subwrite,
+  waiveEntry,
 } from './helpers/companionEffectEvidence.js';
 
 const OPERATION_ID = 'AbCdEfGhIjKlMn01';
@@ -50,19 +51,11 @@ function accepted(options) {
 }
 
 /** A record at its first revision whose first effect holds `evidence`, observed as valid or thrown. */
-function withEvidence(
-  evidence,
-  { phase = deriveCompanionEffectPhase(evidence), effects, kind } = {}
-) {
+function withEvidence(evidence, { phase = deriveCompanionEffectPhase(evidence), effects, kind } = {}) {
   const record = accepted({ effects, kind });
   record.revision = 1;
   record.updatedAt = 110;
-  record.effectStates[0] = {
-    effectId: record.effectStates[0].effectId,
-    phase,
-    evidence,
-    waiver: null,
-  };
+  record.effectStates[0] = { effectId: record.effectStates[0].effectId, phase, evidence, waiver: null };
   const next = { ...record, state: phaseState(record) };
   return next;
 }
@@ -85,10 +78,7 @@ function step(record, change, { effectId = 'award', subwriteId = 'r0.a0', at = 2
 }
 
 function refuses(fn, code = TRANSITION) {
-  assert.throws(
-    fn,
-    (error) => error instanceof CompanionOperationRecordError && error.code === code
-  );
+  assert.throws(fn, (error) => error instanceof CompanionOperationRecordError && error.code === code);
 }
 
 function invalidRecord(record) {
@@ -108,10 +98,7 @@ test('the replay-class set is closed and each v1 subwrite phase has one valid pa
   }
   for (const phases of [['pending', 'applying'], ['applied'], ['knownFailure'], ['uncertain']]) {
     const record = withEvidence(evidenceOf(phases));
-    assert.deepEqual(
-      observeCompanionOperationRecord(record).effectStates[0],
-      record.effectStates[0]
-    );
+    assert.deepEqual(observeCompanionOperationRecord(record).effectStates[0], record.effectStates[0]);
   }
   const knownWithoutIntent = evidenceOf(['applied'], 'idempotentKey');
   knownWithoutIntent.subwrites[0] = subwrite('applied', 'r0.k0', {
@@ -204,10 +191,7 @@ test('a dotted key anywhere under target, intent, receipt or failure fails close
   invalidRecord(withEvidence(failed, { phase: 'knownFailure' }));
 
   const listed = evidenceOf(['applying']);
-  listed.subwrites[0].intent = {
-    ...INTENT,
-    postValues: [{ path: 'system.currency.gp', value: 4 }],
-  };
+  listed.subwrites[0].intent = { ...INTENT, postValues: [{ path: 'system.currency.gp', value: 4 }] };
   assert.doesNotThrow(() => observeCompanionOperationRecord(withEvidence(listed)));
 });
 
@@ -248,6 +232,7 @@ test('a record whose effects are applied or waived completes with omissions', ()
     { effectId: 'credit', phase: 'waived', evidence: partial, waiver },
     { effectId: 'skipped', phase: 'waived', evidence: null, waiver },
   ];
+  record.audit = [waiveEntry(['credit', 'skipped'], 4)];
   const input = structuredClone(record);
   const completed = completeCompanionOperationRecord(record, { expectedRevision: 4, at: 300 });
   assert.deepEqual(record, input);
@@ -306,11 +291,7 @@ test('a partial award walks intent, receipt and known failure, keeping the recor
   record = step(record, { type: 'applying', intent: INTENT }, { subwriteId: 'r0.a1' });
   record = step(record, { type: 'knownFailure', failure: FAILURE }, { subwriteId: 'r0.a1' });
   assert.equal(record.effectStates[0].phase, 'applying');
-  assert.equal(
-    record.state,
-    'pending',
-    'a failed subwrite with siblings pending is not failed yet'
-  );
+  assert.equal(record.state, 'pending', 'a failed subwrite with siblings pending is not failed yet');
   refuses(() => step(record, { type: 'knownFailure', failure: FAILURE }, { subwriteId: 'r0.a1' }));
   refuses(() =>
     step(record, { type: 'applying', intent: INTENT, skeleton: SKELETON }, { subwriteId: 'r0.a2' })
@@ -455,10 +436,7 @@ test('a moved revision is stale, and a terminal record cannot transition', () =>
 });
 
 test('an already-known grant is applied from pending with no intent, only for an idempotent key', () => {
-  const skeleton = {
-    replayClass: 'idempotentKey',
-    subwrites: [{ subwriteId: 'r0.k0', target: TARGET }],
-  };
+  const skeleton = { replayClass: 'idempotentKey', subwrites: [{ subwriteId: 'r0.k0', target: TARGET }] };
   const known = { type: 'applied', receipt: { result: 'alreadyKnown' }, skeleton };
   const record = step(accepted(), known, { subwriteId: 'r0.k0' });
   assert.equal(record.effectStates[0].phase, 'applied');
@@ -473,13 +451,9 @@ test('an already-known grant is applied from pending with no intent, only for an
   });
 
   refuses(() =>
-    step(
-      accepted(),
-      { ...known, skeleton: { ...skeleton, replayClass: 'structuredMarker' } },
-      {
-        subwriteId: 'r0.k0',
-      }
-    )
+    step(accepted(), { ...known, skeleton: { ...skeleton, replayClass: 'structuredMarker' } }, {
+      subwriteId: 'r0.k0',
+    })
   );
   refuses(() =>
     step(accepted(), { ...known, receipt: { result: 'granted' } }, { subwriteId: 'r0.k0' })
@@ -594,6 +568,7 @@ test('replay refuses every record not due one, before and after re-observation',
   indeterminate.subwrites[0].failure.reason = 'macroIndeterminate';
   const waived = withEvidence(replayDueEvidence(), { kind: 'currencyCredit', phase: 'waived' });
   waived.effectStates[0].waiver = { userId: 'gm', at: 105, reason: 'paid by hand' };
+  waived.audit = [waiveEntry(['award'], 1)];
   const due = credit(replayDueEvidence(['pending', 'applied']));
   const cases = [
     [withEvidence(replayDueEvidence(), { kind: 'pooledHoldingsConsume' }), REPLAY],

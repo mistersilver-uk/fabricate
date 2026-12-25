@@ -5793,7 +5793,7 @@ A `null` audit `reason` means the reason is stored in the waiver, the attestatio
 `discarded` lists `{ effectId, subwriteId, reason, attestation }` for each known failure a retry cleared, with `subwriteId` null for an effect-level failure.
 `reason` there is the cleared failure's code, or `null` when it has none; a GM's own words are in `attestation.reason`.
 `attestation` is non-null only for an `attestedNotApplied` failure.
-The audit holds at most `COMPANION_COMMAND_AUDIT_MAX` (32) `retry` and `attest` entries, and each effect is waived at most once.
+The audit holds at most `COMPANION_COMMAND_AUDIT_MAX` (32) `retry` and `attest` entries, and its waive entries name every waived effect, each exactly once, and no other.
 A record without `audit` is invalid: no released build submits companion operations, so no stored record predates it.
 The command transitions are rules of the record (§ Companion Effect Evidence); no ingress sends a command yet.
 

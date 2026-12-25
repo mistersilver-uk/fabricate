@@ -9,7 +9,7 @@ import {
   observeCompanionOperationRecord,
   sameCompanionOperationPlan,
 } from '../src/systems/companionOperationRecord.js';
-import { effectEvidence } from './helpers/companionEffectEvidence.js';
+import { effectEvidence, waiveEntry } from './helpers/companionEffectEvidence.js';
 
 const OPERATION_ID = 'AbCdEfGhIjKlMn01';
 
@@ -71,6 +71,7 @@ function terminalRecord(state = 'completed') {
         : { userId: 'gm-1', at: 80, reason: 'Reward repaired outside Fabricate' },
   };
   record.outcome = { awarded: state === 'completed' ? 1 : 0 };
+  record.audit = state === 'completed' ? [] : [waiveEntry(['reward'], 1)];
   return record;
 }
 
@@ -252,7 +253,9 @@ test('strict plan validation rejects unsupported values without invoking accesso
       ],
     }),
     submission({
-      effects: [{ effectId: 'e', kind: 'k', payload: null, requiresDecisionIds: ['not-declared'] }],
+      effects: [
+        { effectId: 'e', kind: 'k', payload: null, requiresDecisionIds: ['not-declared'] },
+      ],
     }),
   ];
 
@@ -272,7 +275,9 @@ test('shared acyclic payload references are valid and detached', () => {
   const shared = { nested: { value: false } };
   const input = submission({
     decisions: [{ decisionId: 'a', kind: 'k', payload: shared }],
-    effects: [{ effectId: 'e', kind: 'k', payload: shared, requiresDecisionIds: ['a'] }],
+    effects: [
+      { effectId: 'e', kind: 'k', payload: shared, requiresDecisionIds: ['a'] },
+    ],
   });
   const record = createCompanionOperationRecord(input, 1);
   shared.nested.value = true;
@@ -559,6 +564,7 @@ test('a record without audit, or with an audit that breaks its shape or bounds, 
   add(valid, (record) => {
     record.audit[0].discarded[0]['-=attestation'] = null;
   });
+  const cleared = { effectId: 'reward', subwriteId: 'r0.a0' };
   const entryBreaks = [
     [1, { commandId: auditEntry('retry', 2).commandId }],
     [0, { commandId: 'too-short' }],
@@ -577,12 +583,24 @@ test('a record without audit, or with an audit that breaks its shape or bounds, 
     [1, { revision: 2 }],
     [1, { revision: valid.revision + 1 }],
     [0, { at: Infinity }],
+    [0, { discarded: [{ ...cleared, reason: 'other', attestation: STAMP }] }],
+    [0, { discarded: [{ ...cleared, reason: 'attestedNotApplied', attestation: null }] }],
+    [1, { attested: 'notApplied', reason: STAMP.reason }],
   ];
   for (const [index, patch] of entryBreaks) {
     add(valid, (record) => Object.assign(record.audit[index], patch));
   }
   add(valid, (record) => {
     record.audit = [auditEntry('waive', 2), auditEntry('waive', 3)];
+  });
+  add(valid, (record) => {
+    record.audit.push(waiveEntry(['reward'], 4));
+  });
+  add(terminalRecord('completedWithOmissions'), (record) => {
+    record.audit = [];
+  });
+  add(terminalRecord('completedWithOmissions'), (record) => {
+    record.audit[0].effectIds = ['reward', 'reward'];
   });
   add(valid, (record) => {
     record.audit = Array.from({ length: COMPANION_COMMAND_AUDIT_MAX + 1 }, (_, index) =>

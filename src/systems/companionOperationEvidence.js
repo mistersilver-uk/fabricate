@@ -19,9 +19,9 @@ const SUBWRITE_PHASES = new Set(['pending', 'applying', 'applied', 'knownFailure
 const EVIDENCE_KEYS = ['evidenceVersion', 'failure', 'replayClass', 'subwrites'];
 const SUBWRITE_KEYS = ['failure', 'intent', 'phase', 'receipt', 'replays', 'subwriteId', 'target'];
 const REPLAYED_PHASES = new Set(['applying', 'applied', 'uncertain']);
-const TERMINAL_STATES = new Set(['completed', 'completedWithOmissions']);
-const TRANSITION = 'INVALID_COMPANION_EFFECT_TRANSITION';
-const STALE = 'COMPANION_OPERATION_STALE_REVISION';
+export const TERMINAL_STATES = new Set(['completed', 'completedWithOmissions']);
+export const TRANSITION = 'INVALID_COMPANION_EFFECT_TRANSITION';
+export const STALE = 'COMPANION_OPERATION_STALE_REVISION';
 const CHANGE_FIELDS = Object.freeze({
   applying: 'intent',
   applied: 'receipt',
@@ -394,6 +394,6 @@ function objectValue(value, label, code) {
   if (!isPlainObject(value)) fail(`${label} must be a plain object`, code);
 }
 
-function fail(message, code) {
+export function fail(message, code) {
   throw new CompanionOperationRecordError(message, code);
 }

@@ -344,7 +344,7 @@ function normalizeAuditEntry(item, known, code) {
   const reasoned = entry.attested === 'applied' && entry.reason !== null;
   const effectIds = auditedEffects(entry, known, code);
   return {
-    commandId: normalizeOperationId(entry.commandId, code),
+    commandId: normalizeOperationId(entry.commandId, code, 'commandId'),
     requestId: nonblankString(entry.requestId, 'requestId', code),
     command: entry.command,
     userId: nonblankString(entry.userId, 'audit userId', code),
@@ -371,7 +371,6 @@ function auditedEffects({ command, effectIds }, known, code) {
     if (!known.has(effectId)) invalid('An audit entry names an unknown effect', code);
     return effectId;
   });
-  assertUnique(audited, 'audited effects', code);
   const counted = command === 'waive' ? audited.length > 0 : audited.length === 1;
   if (!counted) invalid('An audit entry names the wrong number of effects', code);
   return audited;
@@ -382,6 +381,9 @@ function discardedItems(value, effectId, code) {
     const keys = ['effectId', 'subwriteId', 'reason', 'attestation'];
     const discarded = structuralObject(item, keys, 'discarded failure', code);
     if (discarded.effectId !== effectId) invalid('A discarded failure names another effect', code);
+    if ((discarded.attestation !== null) !== (discarded.reason === 'attestedNotApplied')) {
+      invalid('Only an attested failure carries its attestation', code);
+    }
     const optional = (key, label) =>
       discarded[key] === null ? null : nonblankString(discarded[key], label, code);
     return {
@@ -403,19 +405,22 @@ function nulled(entry, key, code) {
   return null;
 }
 
-/** Unique command ids, one waive per effect, capped retries and attestations, rising revisions. */
-function assertAudit({ audit, revision: current }, code) {
+/** Unique command ids, one waive per waived effect, capped retries and attestations, rising revisions. */
+function assertAudit({ audit, revision: current, effectStates }, code) {
   assertUnique(
     audit.map(({ commandId }) => commandId),
     'audit command ids',
     code
   );
   const waives = audit.filter(({ command }) => command === 'waive');
-  assertUnique(
-    waives.flatMap(({ effectIds }) => effectIds),
-    'waived effects',
-    code
-  );
+  const waived = waives.flatMap(({ effectIds }) => effectIds);
+  const phased = effectStates.filter(({ phase }) => phase === 'waived');
+  if (
+    phased.length !== waived.length ||
+    phased.some(({ effectId }) => !waived.includes(effectId))
+  ) {
+    invalid('The audit must waive exactly the waived effects', code);
+  }
   if (audit.length - waives.length > COMPANION_COMMAND_AUDIT_MAX) {
     invalid('The audit holds too many retries and attestations', code);
   }
@@ -522,7 +527,6 @@ function assertAcceptedState(record, code) {
     record.outcome === null &&
     record.archive.hiddenAt === null &&
     record.archive.hiddenBy === null &&
-    record.audit.length === 0 &&
     record.decisionStates.every(
       (slot) => slot.state === 'pending' && slot.value === null && slot.evidence === null
     ) &&
@@ -635,9 +639,9 @@ function plainDataDescriptors(value, label, code) {
   return descriptors;
 }
 
-function normalizeOperationId(value, code) {
+function normalizeOperationId(value, code, label = 'operationId') {
   if (typeof value !== 'string' || !OPERATION_ID_PATTERN.test(value)) {
-    invalid('operationId must be one unmodified Foundry id', code);
+    invalid(`${label} must be one unmodified Foundry id`, code);
   }
   return value;
 }
