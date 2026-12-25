@@ -86,6 +86,7 @@ export function systemCheckDescription(outcome, record = null) {
     pool: read && record?.pool ? frozenPool(record.pool) : null,
     modifierPolicy: field('modifierPolicy'),
     maxModifierPicks: field('maxModifierPicks'),
+    highestModifierCount: field('highestModifierCount'),
     defaultModifierIds: frozenList(read ? record?.defaultModifierIds : null),
     modifiers: Object.freeze(
       (read && Array.isArray(record?.modifiers) ? record.modifiers : []).map((row) =>

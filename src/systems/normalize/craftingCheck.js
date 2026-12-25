@@ -6,7 +6,11 @@
  */
 import { parsePlainDiceGroups, parseDiceGroups } from '../../utils/craftingCheckExpression.js';
 import { normalizeFailureResultPolicy } from '../../utils/failureResultPolicy.js';
-import { normalizeModifierPolicy, resolveMaxModifierPicks } from '../checkModifierResolver.js';
+import {
+  normalizeModifierPolicy,
+  resolveHighestModifierCount,
+  resolveMaxModifierPicks,
+} from '../checkModifierResolver.js';
 import { normalizeD100Rule } from '../gatheringD100Rule.js';
 import { failureCostFields } from '../gatheringFailureSettlement.js';
 import { normalizePreviewSandbox } from '../progressiveCheckSandbox.js';
@@ -85,6 +89,9 @@ export function normalizeCheckModifierSelection(check, validIds) {
   // integer cap survives as a key and unlimited stays unlimited.
   const maxModifierPicks = resolveMaxModifierPicks(check);
   if (Number.isFinite(maxModifierPicks)) normalized.maxModifierPicks = maxModifierPicks;
+  // Emitted only from 2 up, so a check at the single-winner default keeps its stored shape.
+  const highestModifierCount = resolveHighestModifierCount(check);
+  if (highestModifierCount >= 2) normalized.highestModifierCount = highestModifierCount;
   return normalized;
 }
 

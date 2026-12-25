@@ -242,7 +242,7 @@ The checkbox is `aria-describedby` the ACTIVE RULE's eligibility sentence, which
 The two are adjacent and are NEVER nested — an interactive control inside an interactive pill lands invalid DOM.
 The not-selected state differs by more than colour: the checkbox is unchecked and the pill's word AND glyph both change, so the distinction survives a monochrome render.
 
-**The section is named "Modifiers", not "Check modifiers", and that name is the requirement.** The studio's five-section strip names the section **"Modifiers"**, and the two cards inside it are **"Named modifiers"** (the read-only library with the eligibility control) and **"How they combine"** (the rule grid and the pick cap).
+**The section is named "Modifiers", not "Check modifiers", and that name is the requirement.** The studio's five-section strip names the section **"Modifiers"**, and the two cards inside it are **"Named modifiers"** (the read-only library with the eligibility control) and **"How they combine"** (the rule grid, the pick cap and the Highest count).
 The disambiguation that name was carrying is not lost, because it moved to where the two concepts can actually be confused: a drop row and an event still head their references "Character modifiers", the one authoring surface is still plain "Modifiers", and the surviving "Check modifiers" heading names a SUBJECT's pick — its one consumer is the gathering task editor, where a task's check-modifier pick sits on the same screen as its drop rows' character modifiers.
 A Checks route needs no such qualifier: the route is already named for the activity whose check it authors.
 A gathering On failure section renders the policy only in Routed by check; Simple states its switch, `progressive` says it has no failure result, and `d100` renders its callout in place of the policy (`ui-system-studio` § GM Checks Studio).
@@ -251,6 +251,11 @@ Beneath it, a **Maximum picks** stepper authors `maxModifierPicks`.
 It renders **only** under a rule `policyDefersSelection` admits (`bySubject`, `playerPicks`), asked of the resolver live against the radio group the GM is clicking rather than re-derived from a local membership test or projected from the last persisted rule.
 Its **empty field is a real value — unlimited — not a blank to be defaulted**: the value shown is `resolveMaxModifierPicks`'s answer rendered back (`Infinity` → empty), so a stored `0`, `-2` or `"three"` displays as unlimited exactly as the engine treats it, and clearing the field persists `maxModifierPicks: null` VERBATIM rather than omitting the key, because omitting it would leave the old bound in place.
 An accompanying hint states "empty means no limit" and is the input's accessible description, since a blank number field cannot state it; the hint is keyed by rule AND by activity, because the cap bounds the SUBJECT AUTHOR at authoring time under `bySubject` and the PLAYER at roll time under `playerPicks`, and one sentence covering both would say nothing specific about either.
+
+Under `highest` alone, a **How many apply** stepper in the same row box authors `highestModifierCount`, with a minimum of 1 and no maximum, and writes nothing else.
+It shows `resolveHighestModifierCount`'s answer, so an absent count reads 1, and its hint is the input's accessible description.
+From a count of 2 the Highest rule card's description and the eligibility intro name the count, and The roll section's rule sentence names it too.
+Switching rule writes only the rule, so the count and the pick cap both survive a round trip.
 
 The **eligibility intro** copy is keyed by rule for the same reason, in SIX readings: one each for `addAll`, `highest` and `playerPicks`, and one per ACTIVITY for `bySubject`, because the record doing the picking is a recipe, a component or a gathering task and a sentence covering all three could name none of them.
 There is no **"Default modifiers"** sub-heading and no standing intro string above the rows: a per-row eligibility control replaces a separate default-modifier pill row, so the rows ARE the default set and there is no separate control for a heading to name.

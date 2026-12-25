@@ -19,6 +19,7 @@ import {
   PROGRESSIVE_AWARD_ROWS,
   SIMPLE_CHECK_ROWS,
 } from './checkScreenRows.mjs';
+import { CHECKS_TRIGGER_ROWS } from './checksTriggerRows.mjs';
 import { FAILURE_COST_ROWS } from './failureCostRow.mjs';
 import {
   NARROW_SIZE,
@@ -216,6 +217,7 @@ const MODE_CARD_ROWS = [
     expect: `${OVERVIEW} [data-gathering-task-core-editor]`,
     what: "the task editor, its mode its system's",
   }),
+  ...CHECKS_TRIGGER_ROWS,
   ...NODE_POOL_ROWS,
 ];
 

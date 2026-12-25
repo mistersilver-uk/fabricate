@@ -149,7 +149,7 @@ The **How they combine** card holds the rule, which decides how the eligible ent
 | Combination rule | Who chooses | What is added |
 |:-----------------|:------------|:--------------|
 | **Apply all** | Nobody. The default set applies. | Every modifier in the default set, summed. Use it when the recipe rewards stacking every relevant bonus. |
-| **Highest** | Nobody. The default set applies. | Only the single best modifier in the set. Use it when several skills can substitute for each other. |
+| **Highest** | Nobody. The default set applies. | Only the best modifiers in the set, as many as **How many apply** allows, one by default. Use it when several skills can substitute for each other. |
 | **By recipe**, **By component** or **By gathering task** | You do, on each record's own editor. | The modifiers that record picked, summed. Use it when different records draw on different skills. |
 | **Player picks** | The player, when they roll. | The modifiers the player picked, summed. Use it when the player decides which skill they rely on. |
 
@@ -166,6 +166,10 @@ Under **Apply all** an entry reads **Applied** or **Not applied**.
 Under **Highest** it reads **Considered** or **Not considered**.
 Under the two choosing rules it reads **Selectable** or **Not selectable**.
 Entries you mark are the activity's default set, which a record uses until it picks its own.
+
+Under **Highest**, the **How many apply** stepper sets how many of the best modifiers reach the roll.
+At 1 only the single best applies, and at a number as large as the marked set every marked modifier applies.
+The count is kept when you switch to another rule, and so is the **Maximum picks** cap of the choosing rules.
 
 Under **Highest** and under **Player picks**, modifiers are ranked by their average, and under **Player picks** that ranking sets the prompt's pre-chosen selection.
 When nothing prompts, the same ranking picks the winner.

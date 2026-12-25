@@ -3,7 +3,7 @@
  * entries each activity selects, what they reduce to, and how they reach the roll, as DOMAIN.md
  * "Check Modifier" states. Each of `craftingCheck`, `salvageCraftingCheck` and
  * `gatheringCraftingCheck` selects through its own `{defaultModifierPolicy, defaultModifierIds,
- * maxModifierPicks}`; the flat contribution appends as one `[Modifiers]` term and each rolling
+ * maxModifierPicks, highestModifierCount}`; the flat contribution appends as one `[Modifiers]` term and each rolling
  * entry as its own, before the formula reaches `Roll`; `highest` and `playerPicks` rank magnitude
  * averages before transformed quantities; and `min`/`max` clamp the rolled result in the formula
  * (`min(max((1d8), -1), 6)`, verified on 14.365 and recorded in
@@ -68,6 +68,22 @@ export function resolveMaxModifierPicks(context) {
   return Number.isInteger(max) && max > 0 ? max : Infinity;
 }
 
+/** How many best-ranked entries `highest` keeps: a positive integer, else 1, so an absent count is
+ *  the single-winner rule every stored check already rolls. Never read by a selecting rule. */
+export function resolveHighestModifierCount(context) {
+  const count = Number(context?.highestModifierCount);
+  return Number.isInteger(count) && count > 0 ? count : 1;
+}
+
+/** An activity check's three rule fields as stored, for a surface that edits them together. */
+export function checkModifierSelection(check) {
+  return {
+    defaultModifierPolicy: check?.defaultModifierPolicy,
+    maxModifierPicks: check?.maxModifierPicks,
+    highestModifierCount: check?.highestModifierCount,
+  };
+}
+
 /** Each activity's persisted selection key; the library itself is shared. */
 const ACTIVITY_CHECK_KEYS = new Map([
   ['crafting', 'craftingCheck'],
@@ -114,6 +130,7 @@ export function buildCheckModifierContext(
     defaultModifierIds: check.defaultModifierIds,
     subjectModifierIds: readSubjectModifierIds(activity, subject),
     maxModifierPicks: check.maxModifierPicks,
+    highestModifierCount: check.highestModifierCount,
   };
 }
 
@@ -436,7 +453,7 @@ export function classifyModifierExpression(entry) {
 }
 
 /**
- * The selected entries in eligible order: `addAll` all, `highest` the single best ranked entry,
+ * The selected entries in eligible order: `addAll` all, `highest` the `highestModifierCount` best,
  * `bySubject` the already-capped pick, and `playerPicks` (non-interactive) the best legal
  * selection of `maxModifierPicks`. Magnitude averages rank first; ties and transformed entries
  * keep authored order.
@@ -452,7 +469,9 @@ export function resolveSelectedCheckModifiers(
     resolveCatalogueEntry(id, byId.get(id), resolveExpression, Roll)
   );
   if (resolved.length === 0) return resolved;
-  if (policy === 'highest') return bestRankedModifiers(resolved, 1);
+  if (policy === 'highest') {
+    return bestRankedModifiers(resolved, resolveHighestModifierCount(context));
+  }
   if (policy === 'playerPicks') {
     return bestRankedModifiers(resolved, resolveMaxModifierPicks(context));
   }

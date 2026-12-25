@@ -294,6 +294,32 @@ describe('modifierIds picks from the eligible set', () => {
     ]);
     assert.deepEqual(await applied('addAll'), all);
     assert.deepEqual(await applied('bySubject'), all);
+    assert.deepEqual(await applied('highest', { highestModifierCount: 2 }), [
+      'm-keen',
+      'm-unmarked',
+    ]);
+  });
+
+  it('describes how many modifiers apply under highest beside the ids it lists', () => {
+    const described = (extra) => {
+      const system = makeSystem({ policy: 'highest', marked: ['m-keen', 'm-steady'] });
+      Object.assign(system.craftingCheck, extra);
+      return describeSystemCheck(
+        { systemId: 'sys-1', checkKind: 'crafting' },
+        makeSeams({ system }).seams
+      );
+    };
+    const two = described({ highestModifierCount: 2 });
+    assert.equal(two.highestModifierCount, 2);
+    assert.equal(two.defaultModifierIds.length, 2);
+    const absent = described({});
+    assert.equal(absent.highestModifierCount, 1, 'an absent count answers 1');
+    assert.equal(absent.defaultModifierIds.length, 1);
+    const refused = describeSystemCheck(
+      { systemId: 'ghost', checkKind: 'crafting' },
+      makeSeams().seams
+    );
+    assert.equal(refused.highestModifierCount, null, 'a refusal answers null');
   });
 
   it('counts no blocked modifier as applied', async () => {
