@@ -33,7 +33,8 @@ export const CHECKS = Object.freeze({
     timeoutMs: 360_000,
     preflightArgs: null,
     companionScripts: Object.freeze([
-      Object.freeze({ script: 'foundry-icon-bundle-assert.mjs', timeoutMs: 120_000 })
+      Object.freeze({ script: 'foundry-icon-bundle-assert.mjs', timeoutMs: 120_000 }),
+      Object.freeze({ script: 'foundry-flag-merge-assert.mjs', timeoutMs: 300_000 })
     ])
   }),
   // Records the keep-transform corpus's Roll terms from real Foundry.

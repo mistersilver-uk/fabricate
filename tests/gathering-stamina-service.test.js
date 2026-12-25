@@ -8,18 +8,19 @@ import assert from 'node:assert/strict';
 
 import { GatheringStaminaService } from '../src/systems/GatheringStaminaService.js';
 import { FakeActor } from './helpers/run-manager-fakes.js';
-import { applyFaithfulWrite, forEachDeletionForm, recordWrite } from './helpers/forcedDeletion.js';
+import { applyFaithfulWrite, countForcedDeletions, forEachDeletionForm, recordWrite } from './helpers/forcedDeletion.js';
 
 const HOUR = 3600;
 
+// `setFlag` merges as Foundry's does, so a write holding only what changes keeps the rest.
 function makeFakeActor() {
-  let flags = {};
+  const flags = {};
   return {
     id: 'actor-1',
     uuid: 'Actor.actor-1',
-    getFlag: (ns, key) => flags[`${ns}.${key}`],
+    getFlag: (ns, key) => flags[ns]?.[key],
     setFlag: async (ns, key, value) => {
-      flags = { ...flags, [`${ns}.${key}`]: value };
+      applyFaithfulWrite(flags, `${ns}.${key}`, value);
       return value;
     }
   };
@@ -215,10 +216,9 @@ test('regenerateActorStamina no-ops when regen is off or the pool is unmateriali
   assert.equal(await noPool.service.regenerateActorStamina({ actor: makeFakeActor(), systemId: 'sys', worldTime: HOUR }), null);
 });
 
-// persistence: cleared keys must not resurrect. `writeState` persists through
-// `Actor#setFlag` (`src/systems/gatheringRichStateInternals.js`), and Foundry's `setFlag` writes
-// via `Document#update`, whose recursive merge NEVER removes a key that is merely absent from the
-// written payload.
+// persistence: cleared keys must not resurrect. `updateActorState` persists through
+// `Actor#setFlag`, whose recursive merge never removes a key that is merely absent from the
+// written payload, so a retired key rides that same write as a deletion mark.
 
 class MergingStaminaActor extends FakeActor {
   updateCalls = [];
@@ -226,7 +226,8 @@ class MergingStaminaActor extends FakeActor {
 
   async setFlag(namespace, key, value) {
     recordWrite(this.setFlagCalls, value, { namespace, key, value });
-    return super.setFlag(namespace, key, value);
+    applyFaithfulWrite(this._flags, `${namespace}.${key}`, value);
+    return this;
   }
 
   /**
@@ -258,7 +259,7 @@ forEachDeletionForm('setActorStamina deletes a cleared maxOverride instead of om
 
   await makeService().service.setActorStamina(actor, { systemId: 'sys', current: 12, maxOverride: null });
 
-  deletion.assertOperators(actor.updateCalls, 1);
+  deletion.assertOperators(actor.setFlagCalls, 1);
   assert.ok(
     !Object.hasOwn(persistedEntry(actor), 'maxOverride'),
     'a cleared override must be DELETED from the flag; an omitted key survives the setFlag merge'
@@ -279,7 +280,7 @@ forEachDeletionForm('setActorStamina clearing an override leaves the rest of the
 
   await makeService().service.setActorStamina(actor, { systemId: 'sys', current: 12, maxOverride: '', regenerationMode: 'auto' });
 
-  deletion.assertOperators(actor.updateCalls, 1);
+  deletion.assertOperators(actor.setFlagCalls, 1);
   const stored = persistedEntry(actor);
   assert.ok(!Object.hasOwn(stored, 'maxOverride'), 'the override is gone');
   assert.equal(stored.max, 40, 'the rolled max survives');
@@ -315,7 +316,7 @@ forEachDeletionForm('a forced reseed deletes the override the rerolled pool no l
 
   const rerolled = await service.seedActorStaminaIfNeeded({ actor, systemId: 'sys', force: true });
 
-  deletion.assertOperators(actor.updateCalls, 1);
+  deletion.assertOperators(actor.setFlagCalls, 1);
   assert.equal(rerolled.current, 50);
   assert.ok(!Object.hasOwn(persistedEntry(actor), 'maxOverride'), 'the reroll DELETES the override');
   assert.equal(makeService().service.getActorStamina(actor, 'sys').maxOverride, null);
@@ -331,7 +332,7 @@ forEachDeletionForm('rewriting a legacy provider:external pool deletes the retir
 
   await makeService().service.setActorStamina(actor, { systemId: 'sys', current: 4, max: 12, maxReadOnly: false });
 
-  deletion.assertOperators(actor.updateCalls, 1);
+  deletion.assertOperators(actor.setFlagCalls, 1);
   assert.ok(
     !Object.hasOwn(persistedEntry(actor), 'provider'),
     'the retired legacy key must be deleted, or the read-time compat clause re-asserts maxReadOnly'
@@ -339,13 +340,14 @@ forEachDeletionForm('rewriting a legacy provider:external pool deletes the retir
   assert.equal(makeService().service.getActorStamina(actor, 'sys').maxReadOnly, false);
 });
 
-// The V13 update list for one rewrite retiring two fields at once.
-const RETIRE_TWO_GOLDEN = [
-  {
-    'flags.fabricate.gatheringState.stamina.sys.-=provider': null,
-    'flags.fabricate.gatheringState.stamina.sys.-=maxOverride': null
-  }
-];
+// The exact V13 patch for one rewrite retiring two fields at once: the entry's own fields, both
+// deletion keys, and the whole rebuilt history, and nothing else of the flag.
+const RETIRE_TWO_GOLDEN = {
+  stamina: {
+    sys: { maxReadOnly: false, regenerationMode: 'manual', current: 4, max: 12, '-=provider': null, '-=maxOverride': null }
+  },
+  history: [{ id: 'stamina.set-stub', type: 'stamina.set', worldTime: 0, systemId: 'sys', current: 4, max: 12, maxOverride: null }]
+};
 
 forEachDeletionForm('retiring maxOverride and a legacy provider together deletes both in ONE update', async (deletion) => {
   deletion.apply();
@@ -353,11 +355,14 @@ forEachDeletionForm('retiring maxOverride and a legacy provider together deletes
   await actor.setFlag('fabricate', 'gatheringState', {
     stamina: { sys: { max: 12, current: 4, provider: 'external', maxOverride: 6, regenerationMode: 'manual' } }
   });
+  const before = actor.setFlagCalls.length;
 
   await makeService().service.setActorStamina(actor, { systemId: 'sys', current: 4, max: 12, maxOverride: null, maxReadOnly: false });
 
-  assert.deepEqual(actor.updateCalls, deletion.expect(RETIRE_TWO_GOLDEN));
-  deletion.assertOperators(actor.updateCalls, 2);
+  assert.equal(actor.setFlagCalls.length - before, 1, 'the value and both deletions are one write');
+  assert.equal(actor.updateCalls.length, 0);
+  if (!deletion.v14) assert.deepEqual(actor.setFlagCalls.at(-1).value, RETIRE_TWO_GOLDEN);
+  deletion.assertOperators(actor.setFlagCalls.slice(before), 2);
   const stored = persistedEntry(actor);
   assert.ok(!Object.hasOwn(stored, 'provider') && !Object.hasOwn(stored, 'maxOverride'), 'both retired keys are gone');
   assert.equal(stored.max, 12, 'the retained fields survive');
@@ -376,18 +381,37 @@ test('an unsafe dotted system id is never addressed with a deletion key', async 
   assert.equal(updates.length, 0, 'a dotted segment would re-split and delete the wrong node');
 });
 
-forEachDeletionForm('a retired field that is not one flag-key segment is skipped, never thrown on', async (deletion) => {
+forEachDeletionForm('a stored field no writer knows survives a set, a seed and a forced seed', async (deletion) => {
   deletion.apply();
+  const { service } = makeService({ evaluate: () => 40 });
   const actor = new MergingStaminaActor('Stamina');
   await actor.setFlag('fabricate', 'gatheringState', {
-    stamina: { sys: { max: 12, current: 4, maxOverride: 6, 'has space': 1 } }
+    stamina: { sys: { current: 4, maxOverride: 6, unknownField: 7, 'has space': 1 } }
   });
 
-  await makeService().service.setActorStamina(actor, { systemId: 'sys', current: 4, maxOverride: null });
+  await service.seedActorStaminaIfNeeded({ actor, systemId: 'sys' });
+  await service.setActorStamina(actor, { systemId: 'sys', current: 4, maxOverride: null });
+  await service.seedActorStaminaIfNeeded({ actor, systemId: 'sys', force: true });
 
-  assert.deepEqual(
-    actor.updateCalls,
-    deletion.expect([{ 'flags.fabricate.gatheringState.stamina.sys.-=maxOverride': null }])
-  );
-  deletion.assertOperators(actor.updateCalls, 1);
+  const stored = persistedEntry(actor);
+  assert.equal(stored.unknownField, 7);
+  assert.equal(stored['has space'], 1);
+  assert.ok(!Object.hasOwn(stored, 'maxOverride'), 'only a named retired key is deleted');
+  assert.equal(actor.updateCalls.length, 0);
+});
+
+test('a system id holding a dot is written without deletion marks and warned about once', async (t) => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  const { service } = makeService();
+  const actor = new MergingStaminaActor('Stamina');
+  const retired = { current: 1, max: 5, provider: 'external', maxOverride: 4 };
+  await actor.setFlag('fabricate', 'gatheringState', { stamina: { 'warned.once': retired } });
+  actor.setFlagCalls.length = 0;
+  await service.setActorStamina(actor, { systemId: 'warned.once', current: 3, maxOverride: null });
+  await service.setActorStamina(actor, { systemId: 'warned.once', current: 2, maxOverride: null });
+
+  assert.equal(warn.mock.callCount(), 1);
+  assert.equal(countForcedDeletions(actor.setFlagCalls), 0);
+  const marks = actor.setFlagCalls.flatMap((call) => Object.keys(call.value?.stamina?.['warned.once'] ?? {}));
+  assert.ok(marks.every((key) => !key.startsWith('-=')), 'no V13 deletion key either');
 });

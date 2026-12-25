@@ -1,3 +1,4 @@
+import { markDotlessForcedDeletion } from '../config/flags.js';
 import { randomBase36 } from '../utils/randomId.js';
 import {
   laxNumberOrNull,
@@ -23,6 +24,7 @@ import {
   shouldDepleteNode,
 } from './gatheringNodeConfig.js';
 import { GatheringNodeService } from './GatheringNodeService.js';
+import { updateActorState } from './gatheringPoolQueue.js';
 import {
   resolveGatheringResolution,
   runtimeResolutionStamp,
@@ -38,7 +40,6 @@ import {
   arrayOrEmpty,
   numberOrNull,
   readState,
-  writeState,
 } from './gatheringRichStateInternals.js';
 import {
   DROP_MODIFIER_MODES,
@@ -1079,22 +1080,19 @@ export class GatheringRichStateService {
   }
 
   async revealTask(actor, { environmentId, taskId, scope = 'actor' } = {}) {
-    const state = readState(actor);
     const key = revealKey({ environmentId, taskId, scope, actor, userId: this.getUserId() });
-    state.reveals = {
-      ...state.reveals,
-      [key]: this._historyEvent('blind.reveal', { environmentId, taskId, scope }),
-    };
-    await writeState(actor, state);
+    const reveal = this._historyEvent('blind.reveal', { environmentId, taskId, scope });
+    await updateActorState(actor, () => ({ patch: { reveals: { [key]: reveal } } }));
     this._callHook('fabricate.gathering.blindRevealed', { actor, environmentId, taskId, scope });
-    return cloneJson(state.reveals[key]);
+    return cloneJson(reveal);
   }
 
+  /** A reveal key holds no dot, as `revealKeySegment` replaces them, so one mark deletes it. */
   async clearReveal(actor, { environmentId, taskId, scope = 'actor' } = {}) {
-    const state = readState(actor);
     const key = revealKey({ environmentId, taskId, scope, actor, userId: this.getUserId() });
-    if (state.reveals) delete state.reveals[key];
-    await writeState(actor, state);
+    await updateActorState(actor, (state) =>
+      state.reveals?.[key] ? { patch: { reveals: markDotlessForcedDeletion({}, key) } } : null
+    );
     return true;
   }
 
