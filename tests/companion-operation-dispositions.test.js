@@ -330,6 +330,14 @@ test('attest applied stores the inspection receipt when it landed, and the attes
 
 test('attest notApplied settles a known failure that a retry then reruns', () => {
   const review = recordOf({ award: slotOf(evidenceOf(['applied', 'uncertain'])) });
+  const unstamped = attest(
+    review,
+    'notApplied',
+    { status: 'none', receipt: null },
+    { subwriteId: 'r0.a1', userId: ' ' }
+  );
+  expectRefusal(review, unstamped, null);
+  refuses(() => commandCompanionOperationRecord(review, unstamped));
   const input = attest(
     review,
     'notApplied',

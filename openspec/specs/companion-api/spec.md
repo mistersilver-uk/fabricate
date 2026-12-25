@@ -725,7 +725,7 @@ A reward subwrite target records the resolved world actor's uuid, and a pooled c
 For each subwrite the executor verifies the claim, persists `applying` with its intent and requires the store to answer `updated`, verifies the claim again, writes once, and persists `applied`, `knownFailure` or `uncertain`.
 An already-known recipe goes from pending to `applied` with no write, under the claim.
 Within one effect it continues past a known failure, as the legacy award does; it stops on an uncertain subwrite (resuming past one only by § Companion Macro Replay), on any store answer other than `updated`, on a lost claim, and at an effect that did not end applied.
-When every effect is applied it completes the record.
+When every effect is applied or waived it completes the record, `completedWithOmissions` when one was waived; a waived effect never runs.
 A resumed run skips settled subwrites, runs pending ones and a due replay, and stacks a later award onto the item an applied receipt names.
 
 A component or `actorProperty` subwrite is applied only when the returned document's `_source` carries the marker and the intended post-value; a create answering no document or an update answering nothing is a known failure, and a throw or a mismatch is uncertain.

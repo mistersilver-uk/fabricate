@@ -677,3 +677,92 @@ test('the local page list names each flagged operation page, invalid ones with a
   );
   assert.deepEqual([{ id: 'ledger-1' }, null].flatMap(listCompanionOperationPages), []);
 });
+
+const waiveInput = (expectedRevision, overrides = {}) => ({
+  commandId: 'Cmd0000000000001',
+  requestId: 'request-1',
+  expectedRevision,
+  command: 'waive',
+  effectIds: ['reward'],
+  reason: 'Paid by hand',
+  userId: 'gm-1',
+  ...overrides,
+});
+
+forEachReplacementForm('applyCommand writes one revision and one audit entry, verified', async (form) => {
+  form.apply();
+  const fixture = harness({ now: 150 });
+  fixture.stored.set(OPERATION_ID, page(createCompanionOperationRecord(submission(), 100)));
+  const answer = await fixture.store.applyCommand(OPERATION_ID, waiveInput(0));
+  assert.equal(answer.status, 'updated');
+  assert.equal(answer.record.revision, 1);
+  assert.equal(answer.record.effectStates[0].phase, 'waived');
+  assert.deepEqual(answer.record.effectStates[0].waiver, { userId: 'gm-1', at: 150, reason: 'Paid by hand' });
+  assert.deepEqual(answer.record.audit.map(({ commandId, at }) => [commandId, at]), [['Cmd0000000000001', 150]]);
+  assert.equal(fixture.calls.updates.length, 1);
+  assert.deepEqual(
+    fixture.stored.get(OPERATION_ID).flags.fabricate.companionOperationRecord,
+    answer.record
+  );
+});
+
+test('a command that may not write answers from the same read before its stale check', async () => {
+  const fixture = harness({ now: 150 });
+  fixture.stored.set(OPERATION_ID, page(createCompanionOperationRecord(submission(), 100)));
+  const { record } = await fixture.store.applyCommand(OPERATION_ID, waiveInput(0));
+  const answers = [
+    [waiveInput(0), { status: 'unavailable', reason: 'request-already-applied' }],
+    [waiveInput(0, { requestId: 'request-2' }), { status: 'duplicate', record }],
+    [waiveInput(1, { requestId: 'request-2' }), { status: 'duplicate', record }],
+    [waiveInput(0, { requestId: 'request-2', effectIds: ['other'] }), null],
+    [waiveInput(0, { commandId: 'Cmd0000000000002' }), { status: 'stale', record }],
+    [waiveInput(1, { commandId: 'Cmd0000000000002' }), null],
+  ];
+  const codes = ['command-id-conflict', 'not-waivable'];
+  for (const [input, expected] of answers) {
+    const answer = await fixture.store.applyCommand(OPERATION_ID, input);
+    assert.deepEqual(answer, expected ?? { status: 'refused', record, reason: codes.shift() });
+  }
+  const malformed = waiveInput(1, { commandId: 'Cmd0000000000003', command: 'abandon' });
+  assert.deepEqual(await fixture.store.applyCommand(OPERATION_ID, malformed), { status: 'invalidInput' });
+  assert.equal(fixture.calls.updates.length, 1);
+  assert.equal(fixture.calls.reads.length, answers.length + 2, 'one authoritative read a command');
+});
+
+test('a record error once a command passes its rules is a failed write at the maximum revision', async () => {
+  const fixture = harness();
+  const record = createCompanionOperationRecord(submission(), 100);
+  const pinned = { ...record, state: 'pending', revision: Number.MAX_SAFE_INTEGER, updatedAt: 110 };
+  fixture.stored.set(OPERATION_ID, page(pinned));
+  const answer = await fixture.store.applyCommand(OPERATION_ID, waiveInput(Number.MAX_SAFE_INTEGER));
+  assert.equal(answer.status, 'invalidTransition');
+  assert.equal(answer.record.revision, Number.MAX_SAFE_INTEGER);
+  assert.equal(fixture.calls.updates.length, 0);
+});
+
+test('an acknowledgement-lost command reconciles from readback, and a resend is a duplicate', async () => {
+  const fixture = harness({ now: 150 });
+  fixture.stored.set(OPERATION_ID, page(createCompanionOperationRecord(submission(), 100)));
+  const write = fixture.ledger.updateEmbeddedDocuments;
+  fixture.ledger.updateEmbeddedDocuments = async (...args) => {
+    await write.apply(fixture.ledger, args);
+    throw new Error('acknowledgement lost');
+  };
+  const answer = await fixture.store.applyCommand(OPERATION_ID, waiveInput(0));
+  assert.equal(answer.status, 'updated');
+  const resend = await fixture.store.applyCommand(OPERATION_ID, waiveInput(0, { requestId: 'request-2' }));
+  assert.deepEqual(resend, { status: 'duplicate', record: answer.record });
+  assert.equal(fixture.calls.updates.length, 1);
+});
+
+test('a stored record without its audit reads invalidStored and takes no command', async () => {
+  const fixture = harness();
+  const record = createCompanionOperationRecord(submission(), 100);
+  delete record.audit;
+  fixture.stored.set(OPERATION_ID, page(record));
+  assert.deepEqual(await fixture.store.read(OPERATION_ID), { status: 'invalidStored' });
+  assert.deepEqual(await fixture.store.applyCommand(OPERATION_ID, waiveInput(0)), {
+    status: 'invalidStored',
+  });
+  assert.equal(fixture.calls.updates.length, 0);
+});

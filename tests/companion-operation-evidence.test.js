@@ -220,6 +220,30 @@ test('a key starting with a Foundry operator anywhere under evidence fails close
   assert.doesNotThrow(() => observeCompanionOperationRecord(withEvidence(inner)));
 });
 
+test('an attested receipt or failure detail is exactly its stamp and prior failure', () => {
+  const attestation = { userId: 'gm-1', at: 1, reason: 'Checked the hero sheet' };
+  const attested = (detail) => {
+    const receipt = evidenceOf(['applied']);
+    receipt.subwrites[0].receipt = detail;
+    const failure = evidenceOf(['knownFailure']);
+    failure.subwrites[0].failure = { reason: 'attestedNotApplied', detail };
+    return [withEvidence(receipt), withEvidence(failure)];
+  };
+  for (const record of attested({ attestation, prior: FAILURE })) {
+    assert.doesNotThrow(() => observeCompanionOperationRecord(record));
+  }
+  for (const detail of [
+    { attestation, prior: FAILURE, placed: 1 },
+    { attestation: { ...attestation, reason: ' ' }, prior: FAILURE },
+    { attestation: { ...attestation, userId: '' }, prior: FAILURE },
+    { attestation: { ...attestation, at: null }, prior: FAILURE },
+    { attestation: 7, prior: FAILURE },
+    { attestation, prior: null },
+  ]) {
+    for (const record of attested(detail)) invalidRecord(record);
+  }
+});
+
 test('a record whose effects are applied or waived completes with omissions', () => {
   const waiver = { userId: 'gm-1', at: 150, reason: 'Paid by hand' };
   const partial = evidenceOf(['applied', 'uncertain', 'knownFailure']);

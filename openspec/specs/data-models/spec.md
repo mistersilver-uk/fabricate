@@ -5890,11 +5890,16 @@ A GM command is one transition that advances the revision once, sets `updatedAt`
 
 `prior` is the uncertain subwrite's stored failure.
 A receipt carrying `attestation` is attested by a GM and has no kind fields, so readers check for it first.
+Such a receipt, and an `attestedNotApplied` failure's `detail`, is exactly `{ attestation, prior }`: the attestation is `{ userId, at, reason }` with a nonblank user and reason and a finite timestamp, and `prior` is an object; any other shape fails closed as an invalid record.
 A `completed` record may hold attested subwrites, so `completed` does not mean Fabricate proved every write.
 
 A transition write reads the page authoritatively, answers `stale` with the stored record when the revision moved, and otherwise replaces the record flag wholesale by forced replacement, so a key the next record omits cannot survive a merge.
 The write is verified against the returned page; an ambiguous result rereads and answers `updated` only when the stored record equals the intended one, `stale` when the revision moved, and `unavailable` otherwise.
 This is read-then-write, not compare-and-set: the held run claim is what serializes writers.
+A command write rechecks its duplicate, revision and refusal rules against the same read.
+From that read, and before any write, it answers `duplicate` or `stale` with the stored record, `unavailable` with reason `request-already-applied`, or `refused` with the refusal code and the stored record.
+A command the rules cannot read answers `invalidInput`, with nothing written.
+A record error once those rules pass answers `invalidTransition` with the stored record, and nothing is written or advanced.
 
 #### Pooled consume evidence
 
@@ -5936,6 +5941,18 @@ In create data it is a plain nested object; in an update it is written by forced
 It is never written through `setFabricateFlag`, which nests beneath `flags.fabricate.fabricate`, and a receipt or probe reads the same path.
 The marker is one Fabricate-owned slot per document: it is overwritten by a later operation, never accumulated and never cleared, and a write outside the effect path omits the key rather than writing `null`.
 It is operation evidence, not an idempotency key: a marker proves a write only together with the intended value at its path, and a missing or overwritten marker makes the subwrite uncertain, never unapplied.
+
+The stored-intent inspection judges one subwrite from its stored target, intent and marker on this browser's copy of the target; it never plans the effect afresh and writes nothing.
+It resolves the target actor through the world-actor seam by the id inside its stored uuid, and keeps it only when its uuid equals the stored one; a stored uuid not of the form `Actor.<id>` is not looked up.
+It answers `{ status, receipt }`:
+
+- `landed` with the kind's receipt, when the marker and the intended value are on the target;
+- `marked`, when only this subwrite's marker is there: the marker rides in the same write as the value, so it proves the write happened, though it settles nothing by itself;
+- `unproven`, when neither is there, which is not proof the write did not happen, since a later write to the same document replaces the marker;
+- `unavailable`, when the check throws or the target does not resolve;
+- `none`, for a kind with no check: a `macro` or `actorInventory` credit, by the intent's own strategy, and a pooled take.
+
+A component award reads a document carrying the marker with the quantity of the payload entry its subwrite id names, an `actorProperty` credit reads its intent's `postValues`, and a knowledge grant reads the learned entry, which carries no marker.
 For a stacked item the intended value is the stored count, which must be present; a created item whose source carries no count field holds one unit, so it proves a quantity of 1 exactly as the award admitted it.
 
 ## Publication Records

@@ -6,7 +6,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { createCompanionOperationsForFabricate } from '../../src/bootstrap/companionOperations.js';
+import {
+  createCompanionOperationsForFabricate,
+  createDeferredEffectExecutor,
+} from '../../src/bootstrap/companionOperations.js';
 import { ActorPropertyCoinSpender } from '../../src/systems/CoinSpenders.js';
 import { COMPANION_OPERATION_SOCKET_KIND } from '../../src/systems/companionOperationAuthority.js';
 import {
@@ -41,8 +44,8 @@ const USERS = new Map([
 ]);
 
 /** A world actor the facade's flag helpers can read and write. */
-function hero() {
-  const actor = makeWorldActor('hero', { system: { currency: { gp: 1 } } });
+function hero(id = 'hero') {
+  const actor = makeWorldActor(id, { system: { currency: { gp: 1 } } });
   actor.getFlag = (scope, key) =>
     key.split('.').reduce((node, part) => node?.[part], actor._source.flags[scope]);
   actor.updateSource = () => {};
@@ -80,8 +83,8 @@ function managers() {
 }
 
 /** Compose, then assign the managers, so a run sees them only by reading them when it starts. */
-function composeWorld({ without = null } = {}) {
-  const actor = hero();
+function composeWorld({ without = null, actorId = 'hero' } = {}) {
+  const actor = hero(actorId);
   installGame([actor]);
   const world = rewardWorld();
   const { authority } = world.realm('gm');
@@ -90,7 +93,7 @@ function composeWorld({ without = null } = {}) {
   const assigned = managers();
   if (without) assigned[without] = null;
   Object.assign(fabricate, assigned);
-  return { actor, world, companion };
+  return { actor, world, companion, fabricate };
 }
 
 const AWARDED = 2;
@@ -220,5 +223,19 @@ describe('the companion operation executor at bootstrap', () => {
       stacked: false,
     });
     assert.deepEqual([actor.createCalls.length, actor.items.length], [0, 1]);
+  });
+
+  it('inspects a stored award through the executor bootstrap wires', async () => {
+    const actorId = 'HeroActor0000001';
+    const { actor, world, companion, fabricate } = composeWorld({ actorId });
+    const effect = structuredClone(PLAN.effects[0]);
+    effect.payload.recipients[0].actorId = actorId;
+    await request(companion, 'gm2', { ...PLAN, effects: [effect] });
+    const record = world.record();
+    const where = { record, effectId: 'award', subwriteId: 'r0.a0' };
+
+    const answer = await createDeferredEffectExecutor(fabricate).inspect(where);
+    assert.deepEqual(answer, { status: 'landed', receipt: subwrite(record, 0).receipt });
+    assert.equal(actor.items.length, 1);
   });
 });
