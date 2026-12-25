@@ -5,7 +5,7 @@
  * Nothing reads `globalThis`: `fields` is injected and the Foundry edge is the behaviour class.
  */
 
-import { normalizeNodeConfig } from '../../systems/gatheringNodeConfig.js';
+import { normalizeIndependentNode } from '../../systems/gatheringNodeConfig.js';
 import { trimStringOrNull as stringOrNull } from '../../utils/scalars.js';
 
 import { numberOrNull } from './coercion.js';
@@ -67,7 +67,7 @@ export function buildInteractableBehaviorSchema(fields) {
       initial: 'linked',
       choices: [...TASK_NODE_LINKS],
     }),
-    // `normalizeNodeConfig` is the schema authority for the independent pool's shape, so an
+    // `normalizeIndependentNode` is the schema authority for the independent pool's shape, so an
     // ObjectField stores it opaquely.
     node: new ObjectField({ required: false, nullable: true, initial: null }),
     sourceUuid: new StringField({
@@ -167,7 +167,7 @@ export function buildInteractableBehaviorSystem(spawnRequest = {}) {
   // Only a gatheringTask may carry an independent node pool.
   const scopedNode =
     interactableType === 'gatheringTask' && taskNodeLink === 'unlinked'
-      ? normalizeNodeConfig(node)
+      ? normalizeIndependentNode(node)
       : null;
   const resolvedTaskNodeLink =
     interactableType === 'gatheringTask' && taskNodeLink === 'unlinked' && scopedNode
@@ -269,7 +269,7 @@ function readLibraryView(system, interactableType) {
   // malformed pool never strands the interactable on one that does not exist.
   const scopedNode =
     interactableType === 'gatheringTask' && system.taskNodeLink === 'unlinked'
-      ? normalizeNodeConfig(system.node)
+      ? normalizeIndependentNode(system.node)
       : null;
   const taskNodeLink = scopedNode ? 'unlinked' : 'linked';
 

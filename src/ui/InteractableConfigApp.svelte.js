@@ -35,7 +35,7 @@ import {
 } from '../canvas/regions/interactableDeletion.js';
 import { readInteractableBehaviorSystem } from '../canvas/regions/interactableRegionFlags.js';
 import { identifyRegionBehaviorRef } from '../canvas/regions/interactableRegionNodeAdapter.js';
-import { normalizeNodeConfig } from '../systems/gatheringNodeConfig.js';
+import { normalizeIndependentNode } from '../systems/gatheringNodeConfig.js';
 import { interactablePoolKey, queuePoolWrite } from '../systems/gatheringPoolQueue.js';
 
 import { registerInteractableConfigApp } from './appFactory.js';
@@ -444,7 +444,7 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
         if (!this._assertGM()) return undefined;
         return this._nodeTurn((system) => {
           if (!system || system.taskNodeLink !== 'unlinked' || !system.node) return null;
-          const merged = normalizeNodeConfig({ ...system.node, ...(nodePatch || {}) });
+          const merged = normalizeIndependentNode({ ...system.node, ...(nodePatch || {}) });
           return merged ? { node: merged } : null;
         }, writeBehavior);
       },
