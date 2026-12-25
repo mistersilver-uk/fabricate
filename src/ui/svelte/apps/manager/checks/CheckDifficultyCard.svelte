@@ -28,7 +28,11 @@
   import CheckCharacterValueField from './CheckCharacterValueField.svelte';
   import { interpolate, underComparisonPhrase } from './checksCopy.js';
   import { countDifficultyCallouts } from './countDifficultyModel.js';
-  import { SOURCE_OPTIONS, UNTIERED_SOURCE_OPTIONS } from './checkDifficultySourceOptions.js';
+  import {
+    SOURCE_OPTIONS,
+    SYSTEM_SOURCE_OPTIONS,
+    UNTIERED_SOURCE_OPTIONS,
+  } from './checkDifficultySourceOptions.js';
   import Callout from '../../../components/Callout.svelte';
   import RadioCardGroup from '../../../components/RadioCardGroup.svelte';
   import SegmentedControl from '../../../components/SegmentedControl.svelte';
@@ -48,8 +52,11 @@
     countTiers = null,
     // Whether the screen offers a tier table; without one, a record overrides the number itself.
     offersTiers = true,
-    // A caller's own lead, which replaces the evaluation's.
+    // Gathering's `dcScope`, else null: it names the number; `system` admits no record override.
+    scope = null,
+    // A caller's own lead, which replaces the evaluation's, and its own choice drawn first.
     description = '',
+    source = null,
     onChange = () => {},
   } = $props();
 
@@ -224,9 +231,12 @@
     if (attribute) {
       return text('FABRICATE.Admin.Manager.Checks.Evaluation.BaseAdjustment', 'Base adjustment');
     }
-    return under
-      ? text('FABRICATE.Admin.Manager.Checks.Evaluation.Target', 'Target')
-      : text('FABRICATE.Admin.Manager.Checks.Crafting.BaseDc', 'Base DC');
+    if (under) return text('FABRICATE.Admin.Manager.Checks.Evaluation.Target', 'Target');
+    const [key, fallback] = {
+      system: ['FABRICATE.Admin.Manager.Checks.Gathering.DcScope.SystemDc', 'System DC'],
+      task: ['FABRICATE.Admin.Manager.Checks.Gathering.DcScope.DefaultDc', 'Default DC'],
+    }[scope] ?? ['FABRICATE.Admin.Manager.Checks.Crafting.BaseDc', 'Base DC'];
+    return text(key, fallback);
   });
 
   const COMPARISON_OVER = [
@@ -272,6 +282,10 @@
     </div>
   </div>
   <div class="manager-checks-card-body">
+    {#if source}
+      {@render source()}
+      <div class="manager-checks-difficulty-rule" aria-hidden="true"></div>
+    {/if}
     {#if !count}
       <RadioCardGroup
         legend={localizeOr(
@@ -279,12 +293,16 @@
           'What the roll is measured against'
         )}
         legendVisible
-        options={localizeOptions(offersTiers ? SOURCE_OPTIONS : UNTIERED_SOURCE_OPTIONS).map(
-          (option) => ({
-            ...option,
-            description: interpolate(option.description, { owner: recordNoun, record: recordNoun }),
-          })
-        )}
+        options={localizeOptions(
+          offersTiers
+            ? SOURCE_OPTIONS
+            : scope === 'system'
+              ? SYSTEM_SOURCE_OPTIONS
+              : UNTIERED_SOURCE_OPTIONS
+        ).map((option) => ({
+          ...option,
+          description: interpolate(option.description, { owner: recordNoun, record: recordNoun }),
+        }))}
         value={normalized.target.source}
         groupName="check-target-source"
         columns={2}

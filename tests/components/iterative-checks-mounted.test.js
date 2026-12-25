@@ -446,6 +446,14 @@ const targetFieldset = (record, tiered = true) => [
   ],
 ];
 const TARGET_LEGEND = copyOf('Evaluation.SourceTitle');
+// Gathering's Difficulty card opens on where its difficulty comes from, each task's by default.
+const DC_SCOPE_FIELDSET = [
+  copyOf('Gathering.DcScope.Legend'),
+  [
+    option('task', copyOf('Gathering.DcScope.Task'), copyOf('Gathering.DcScope.TaskDesc')),
+    option('system', copyOf('Gathering.DcScope.System'), copyOf('Gathering.DcScope.SystemDesc')),
+  ],
+];
 const dcModeFieldset = (record) => [
   copyOf('Evaluation.NumberSourceTitle'),
   [
@@ -457,8 +465,11 @@ const DIFFICULTY = Object.freeze({
   'routed:roll': [targetFieldset(noun('Crafting')), dcModeFieldset(noun('Crafting'))],
   'simple:roll': [targetFieldset(noun('Crafting')), dcModeFieldset(noun('Crafting'))],
   'salvageOn:roll': [targetFieldset(noun('Salvage'), false)],
-  'gatheringOn:roll': [targetFieldset(noun('Gathering'), false), dcModeFieldset(noun('Gathering'))],
+  // Gathering reads no DC macro, so it has no number source of its own.
+  'gatheringOn:roll': [DC_SCOPE_FIELDSET, targetFieldset(noun('Gathering'), false)],
 });
+// Gathering names its number by where the difficulty comes from; the rest keep Base DC.
+const DC_LABEL = { 'gatheringOn:roll': copyOf('Gathering.DcScope.DefaultDc') };
 
 const ROLL_TOGGLES = [
   [copyOf('Evaluation.OfferBonus'), 'true'],
@@ -528,7 +539,16 @@ const PANELS = Object.freeze({
     legends: [TARGET_LEGEND],
     checked: [...AXES, ['check-target-source', 'fixed'], ['check-threshold-mode', 'meet']],
   },
-  'gatheringOn:roll': ROLL_PANEL,
+  'gatheringOn:roll': {
+    ...ROLL_PANEL,
+    legends: [DC_SCOPE_FIELDSET[0], TARGET_LEGEND],
+    checked: [
+      ...AXES,
+      ['checks-gathering-dc-scope', 'task'],
+      ['check-target-source', 'fixed'],
+      ['check-threshold-mode', 'meet'],
+    ],
+  },
 });
 
 const ATTEMPT_FORMULA = copyOf('Crafting.FormulaLead');
@@ -787,10 +807,11 @@ describe('Checks › Crafting, iterative', () => {
       const checked = checkedRadios(card).map(([, value]) => value);
       assert.deepEqual(checked, [...DIFFICULTY[key].map(([, [first]]) => first.value), 'meet']);
       const base = card.querySelector('[data-check-dc]');
-      assert.equal(base.getAttribute('aria-label'), copyOf('Crafting.BaseDc'));
+      const label = DC_LABEL[key] ?? copyOf('Crafting.BaseDc');
+      assert.equal(base.getAttribute('aria-label'), label);
       assert.equal(base.type, 'number');
       assert.equal(base.getAttribute('min'), '0', 'the Base DC never steps below zero');
-      assert.deepEqual(stepperNames(base), stepper(copyOf('Crafting.BaseDc')));
+      assert.deepEqual(stepperNames(base), stepper(label));
       const comparison = card.querySelector(
         `[role="radiogroup"][aria-label="${copyOf('Crafting.ThresholdComparison')}"]`
       );

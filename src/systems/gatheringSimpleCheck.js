@@ -15,7 +15,7 @@ import {
   checkTargetRefusal,
 } from './checkTarget.js';
 import { checkRequestOptions } from './countCheckRoll.js';
-import { gatheringCheckTarget } from './gatheringCheckTarget.js';
+import { gatheringCheckTarget, gatheringTaskOverrides } from './gatheringCheckTarget.js';
 import { failureSets, successSets } from './gatheringEngineInternals.js';
 
 /** Rolls `check` through the shared pass/fail runner; a target refusal answers before any roll. */
@@ -49,7 +49,7 @@ export async function rollSimpleCheck({
         img: task?.img,
         dc: target.target,
         targetBasis: attributeTargetBasis(check, {
-          override: task?.adjustmentOverride,
+          override: gatheringTaskOverrides(check, task).adjustmentOverride,
           label: '',
           readRollData: () => actorRollData(actor),
         }),

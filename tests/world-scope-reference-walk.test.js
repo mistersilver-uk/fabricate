@@ -554,6 +554,7 @@ const NON_SITE_KEY_NAMES = new Set([
   'dc',
   'dcMode',
   'dcOverride',
+  'dcScope',
   'defaultEnvironmentId',
   'defaultModifierPolicy',
   'description',

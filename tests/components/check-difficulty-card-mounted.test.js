@@ -123,6 +123,28 @@ describe('the Difficulty card writes what its controls say', () => {
       'the noun fills the placeholder'
     );
   });
+
+  it('names the fixed number and its record override by gathering’s scope', async () => {
+    const read = async (scope) => {
+      const root = await harness.mount({ offersTiers: false, scope, recordNoun: 'task' });
+      const copy = root.querySelector('[data-check-target-source-option="fixed"]').textContent;
+      const label = root.querySelector('[data-check-dc]').getAttribute('aria-label');
+      harness.remount();
+      return { copy, label };
+    };
+    const record = { record: 'task' };
+    const overridden = rendered(`${CHECKS}.Evaluation.SourceFixedDescOverride`, record);
+    const system = rendered(`${CHECKS}.Evaluation.SourceFixedDescSystem`, record);
+    const task = await read('task');
+    assert.ok(task.copy.includes(overridden), 'each task overrides it');
+    assert.equal(task.label, localized(`${CHECKS}.Gathering.DcScope.DefaultDc`));
+    const one = await read('system');
+    assert.ok(one.copy.includes(system) && !one.copy.includes(overridden), 'one DC for all');
+    assert.equal(one.label, localized(`${CHECKS}.Gathering.DcScope.SystemDc`));
+    const other = await read(null);
+    assert.ok(other.copy.includes(overridden), 'a crafting or salvage record overrides it');
+    assert.equal(other.label, localized(`${CHECKS}.Crafting.BaseDc`), 'crafting keeps Base DC');
+  });
 });
 
 describe("a counting check's Difficulty card", () => {

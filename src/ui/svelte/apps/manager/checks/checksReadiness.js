@@ -720,7 +720,7 @@ export function evaluateCheckReadiness(check = {}, options = {}) {
     issues.push(...routed.issues);
   }
 
-  const overrideEntries = overrideEntriesFor(options.activity, options);
+  const overrideEntries = overrideEntriesFor(options.activity, { ...options, check });
   const target = targetReadiness(check, {
     mode,
     activity: options.activity || '',

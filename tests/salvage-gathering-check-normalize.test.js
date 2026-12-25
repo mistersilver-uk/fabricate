@@ -93,6 +93,8 @@ test('_normalizeGatheringCraftingCheck defaults to enabled with simple/progressi
     awardStages: 'all',
   });
   assert.equal(check.routed.type, 'relative');
+  // Each task's own difficulty is read until the check stores one DC for every attempt.
+  assert.deepEqual([check.routed.dcScope, check.simple.dcScope], ['task', 'task']);
   // Simple's own slot defaults to no formula, so a system saved before it existed never rolls.
   assert.equal(check.simple.rollFormula, '');
   assert.equal(check.simple.dc, 15);

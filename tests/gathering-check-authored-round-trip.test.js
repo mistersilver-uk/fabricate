@@ -86,6 +86,15 @@ const awardHarness = createMountedComponentHarness({
   componentPath: `${CHECKS}gathering/GatheringAwardMode.svelte`,
 });
 
+const dcScopeHarness = createMountedComponentHarness({
+  repoRoot,
+  tmpPrefix: 'fabricate-gathering-dc-scope-round-trip-',
+  runeModules: [ROUTE_MODEL],
+  rawModules: [...CHECK_EDITOR_RAW_MODULES, `${CHECKS}checkDraftClone.js`, `${CHECKS}checksNav.js`],
+  compiledModules: [...CHECK_EDITOR_COMPILED_MODULES, `${CHECKS}gathering/GatheringDcScope.svelte`],
+  componentPath: `${CHECKS}gathering/GatheringDcScope.svelte`,
+});
+
 const SOURCE_UUID = 'Compendium.world.items.Item.ore';
 const COMPONENTS = [
   { id: 'ore', name: 'Ore', img: 'icons/ore.webp', registeredItemUuid: SOURCE_UUID, difficulty: 1 },
@@ -215,8 +224,9 @@ async function authorThroughEditor(model, formula) {
   harness.remount();
 }
 
-/** One attempt by the real engine against the reloaded system's own gathering check. */
-function attemptWith(system, rollTotal) {
+/** One attempt by the real engine against the reloaded system's own gathering check, by a task
+ * carrying `task`'s own fields. */
+function attemptWith(system, rollTotal, task = {}) {
   const fixture = gatheringFixture({
     mode: 'routed',
     components: COMPONENTS,
@@ -229,6 +239,7 @@ function attemptWith(system, rollTotal) {
       },
     ],
   });
+  Object.assign(fixture.task, task);
   return runRealGatheringAttempt({
     ...fixture,
     system: { ...fixture.system, gatheringCraftingCheck: system.gatheringCraftingCheck },
@@ -331,7 +342,7 @@ const RAW_SIMPLE_SYSTEM = Object.freeze({
 });
 
 /** One Simple attempt by the real engine, stamped as composition stamps it from `system`. */
-function simpleAttemptWith(system, rollTotal) {
+function simpleAttemptWith(system, rollTotal, task = {}) {
   const fixture = gatheringFixture({
     mode: 'simple',
     components: COMPONENTS,
@@ -352,6 +363,7 @@ function simpleAttemptWith(system, rollTotal) {
   // The environment holds this same task, so the stamp reaches the attempt's task.
   Object.assign(
     fixture.task,
+    task,
     runtimeResolutionStamp({ system, slice: { resolutionMode: 'simple' } })
   );
   return runRealGatheringAttempt({
@@ -548,4 +560,80 @@ describe("Progressive's highest step only authored in the Checks Studio", () => 
       'a value of 2 covers two steps costing 1 and grants the second alone'
     );
   });
+});
+
+describe('one DC for every attempt chosen in the Checks Studio', () => {
+  let createChecksRouteModel;
+
+  before(async () => {
+    await dcScopeHarness.setup();
+    ({ createChecksRouteModel } = await dcScopeHarness.loadRuneModule(ROUTE_MODEL));
+  });
+  after(() => dcScopeHarness.teardown());
+  afterEach(() => dcScopeHarness.remount());
+
+  const RAW = {
+    routed: {
+      ...RAW_SYSTEM,
+      gatheringCraftingCheck: {
+        enabled: true,
+        routed: {
+          type: 'relative',
+          rollFormula: '1d20',
+          dc: 15,
+          relativeOutcomes: [
+            { id: 'yield', name: 'Yield', dc: 0, success: true },
+            { id: 'ruined', name: 'Ruined', dc: -10, success: false },
+          ],
+        },
+      },
+    },
+    simple: {
+      ...RAW_SIMPLE_SYSTEM,
+      gatheringCraftingCheck: { enabled: true, simple: { rollFormula: '1d20', dc: 15 } },
+    },
+  };
+
+  for (const mode of ['routed', 'simple']) {
+    it(`saves ${mode}'s choice, reads it back, and rolls a task's override against the system DC`, async () => {
+      const raw = RAW[mode];
+      const seam = makeSettingsSeam({ initial: [[SETTING_KEYS.CRAFTING_SYSTEMS, [raw]]] });
+      installGlobals(seam);
+      const { model } = await openWorld(seam, createChecksRouteModel, { id: raw.id, mode });
+      // The route model hands Routed's draft beside the bag, as ChecksView reads it.
+      const props = () => model.gatheringCheckProps;
+      const slot = () =>
+        mode === 'routed'
+          ? { value: props().gatheringCheckRouted, onChange: props().onUpdateGatheringCheckRouted }
+          : {
+              value: props().gatheringCheck.drafts.simple,
+              onChange: props().gatheringCheck.update.simple,
+            };
+      const root = await dcScopeHarness.mount(slot());
+      assert.equal(
+        root.querySelector('[data-gathering-dc-scope]').dataset.gatheringDcScope,
+        'task'
+      );
+      const card = root.querySelector(':scope [data-gathering-dc-scope-option="system"] input');
+      card.checked = true;
+      card.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
+      assert.equal(model.checksDirty, true, 'the choice is staged, not written');
+      assert.equal(await model.saveChecks(), true);
+
+      const system = (await hydrateSystems(storedSystems(seam))).getSystem(raw.id);
+      assert.equal(system.gatheringCraftingCheck[mode].dcScope, 'system');
+      assert.equal(system.gatheringCraftingCheck[mode].dc, 15, 'the slot keeps its own DC');
+      const reopened = await openWorld(seam, createChecksRouteModel, { id: raw.id, mode });
+      const reread = reopened.model.gatheringCheckProps;
+      const draft =
+        mode === 'routed' ? reread.gatheringCheckRouted : reread.gatheringCheck.drafts.simple;
+      assert.equal(draft.dcScope, 'system', 'a reopened page drafts the stored choice');
+
+      const attempt = mode === 'routed' ? attemptWith : simpleAttemptWith;
+      const result = await attempt(system, 16, { dcOverride: 19 });
+      assert.equal(result.error, null);
+      assert.equal(result.record.checkResult.data.dc, 15, 'the task override of 19 is not read');
+      assert.equal(result.record.status, 'succeeded');
+    });
+  }
 });

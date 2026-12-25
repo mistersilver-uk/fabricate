@@ -1,8 +1,8 @@
 /**
  * The Checks › Gathering rows: one tab of the check in each mode that has one, for the system the
- * mode cards use, d100's The roll, On failure and Outcomes, and a Simple task's Results tab. A row in a mode
- * other than d100 stores it first, with its check off where the row says so, and d100, check on,
- * again once recorded.
+ * mode cards use, d100's The roll, On failure and Outcomes, a Simple task's Results tab, and where
+ * Simple's and Routed's difficulty comes from. A row in a mode other than d100 stores it first, with
+ * its check off where the row says so, and d100, check on, again once recorded.
  */
 import { M, gatheringChecks, restoring, seeded, shown, taskEditor } from './gatheringNav.mjs';
 import { GATHERING_SYSTEM, restoreGatheringMode, storeCheckEnabled } from './gatheringSeed.mjs';
@@ -142,3 +142,19 @@ export const D100_ODDS_ROWS = Object.freeze([
     what: "d100's odds table, with Dig Bitterroot's row",
   }),
 ]);
+
+/** Where Simple's and Routed's difficulty comes from, each task's by default, after d100's odds. */
+export const DC_SCOPE_ROWS = Object.freeze(
+  [
+    ['GA56', 'routed', '[data-crafting-check-editor]', 'Routed'],
+    ['GA57', 'simple', '[data-simple-check-editor]', 'Simple'],
+  ].map(([id, mode, editor, name]) =>
+    checkTabRow(id, {
+      mode,
+      tab: 'roll',
+      // Gathering reads no DC macro, so the card draws no number source beside the choice.
+      expect: `${editor} [data-check-difficulty-card]:not(:has([data-dc-mode-option])) [data-gathering-dc-scope="task"]`,
+      what: `${name}'s difficulty source, each task's own by default, and no number source`,
+    })
+  )
+);

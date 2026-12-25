@@ -214,8 +214,8 @@ export function buildPreviewCheckArgs({
   const settled = [...tools, ...circumstance];
 
   // A dynamic DC is resolved by RUNNING a macro; the preview refuses and falls back to the
-  // static DC, the same value the engine's own try/catch falls back to.
-  const dynamicDc = draft?.dcMode === 'dynamic';
+  // static DC, the same value the engine's own try/catch falls back to. Gathering runs no macro.
+  const dynamicDc = activity !== 'gathering' && draft?.dcMode === 'dynamic';
   const dc = count ? countRequired(evaluation, record?.successes) : previewDc(record, draft);
   const target = previewTarget({ kind, draft, evaluation, dc, record, actor });
   const gradedDc = target?.ok ? target.target : dc;

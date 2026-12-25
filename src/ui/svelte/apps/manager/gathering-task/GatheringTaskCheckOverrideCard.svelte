@@ -2,13 +2,18 @@
   A routed gathering task's check override card. One field, picked by the check's
   evaluation: `dcOverride` under a fixed target, `adjustmentOverride` under a
   character value, `successesOverride` under a count; null uses the system's. A dormant field is
-  kept and named by its own notice. Writes through `onUpdateTask`.
+  kept and named by its own notice. Under one DC for every attempt, or fixed bands, the check reads
+  no override, and a callout says so. Writes through `onUpdateTask`.
 -->
 <script>
   import Callout from '../../../components/Callout.svelte';
   import Field from '../../../components/Field.svelte';
   import Stepper from '../../../components/Stepper.svelte';
   import { stepperLabels } from '../../../components/stepperLabels.js';
+  import {
+    gatheringTaskOverrides,
+    readDcScope,
+  } from '../../../../../systems/gatheringCheckTarget.js';
   import { normalizeCheckEvaluation } from '../../../../../systems/normalize/checkEvaluation.js';
   import {
     MULTIPLIER_STOPS,
@@ -46,6 +51,7 @@
     })
   );
   const overrideInvalidId = `${instanceId}-task-override-invalid`;
+  const ignoredNoteId = `${instanceId}-task-override-ignored`;
   function updateDcOverride(value) {
     if (value === null || value === undefined) {
       onUpdateTask({ dcOverride: null });
@@ -61,6 +67,24 @@
   function updateSuccessesOverride(value) {
     onUpdateTask({ successesOverride: Number.isFinite(value) ? Math.trunc(value) : null });
   }
+  // Why the check reads no override of this task, if it reads none; the stored value is kept.
+  const ignoredBy = $derived.by(() => {
+    if (checkConfig?.type === 'fixed') return 'fixed';
+    return readDcScope(checkConfig) === 'system' ? 'system' : null;
+  });
+  const ignoredNote = $derived(
+    {
+      fixed: text(
+        'FABRICATE.Admin.Manager.Gathering.TaskOverrideIgnoredFixed',
+        'This check routes on fixed roll bands, so it ignores this override. It stays stored on the task.'
+      ),
+      system: text(
+        'FABRICATE.Admin.Manager.Gathering.TaskOverrideIgnoredSystem',
+        'This check uses one DC for every attempt, so it ignores this override. It stays stored on the task.'
+      ),
+    }[ignoredBy] ?? ''
+  );
+  const read = $derived(gatheringTaskOverrides(checkConfig, task));
   const formatOverride = (value) => formatCheckAdjustment(overrideKind, value);
   const parseOverride = (value) => parseCheckAdjustment(overrideKind, value);
   const overrideCopy = $derived(
@@ -69,15 +93,33 @@
   const keptOverrideNotices = $derived(
     taskKeptNotices({ evaluation: checkEvaluation, task }, text)
   );
+  // The stepper is described by the notice while the check ignores it, and by an invalid kind.
+  const describedBy = $derived(
+    [ignoredNote && ignoredNoteId, overrideInvalid && overrideInvalidId]
+      .filter(Boolean)
+      .join(' ') || undefined
+  );
+  const hint = $derived(
+    ignoredNote
+      ? text(
+          'FABRICATE.Admin.Manager.Gathering.TaskOverrideIgnoredHint',
+          'Used when the system reads each task’s own difficulty.'
+        )
+      : overrideCopy.hint
+  );
 </script>
 
 <GatheringTaskCard
   class="manager-task-dc-card"
   title={overrideCopy.title}
-  hint={overrideCopy.hint}
+  {hint}
   data-gathering-task-dc
   data-gathering-task-override-field={overrideField}
+  data-gathering-task-override-ignored={ignoredBy ?? undefined}
 >
+  {#if ignoredNote}
+    <Callout id={ignoredNoteId} text={ignoredNote} data-gathering-task-override-ignored-note />
+  {/if}
   <div class="manager-task-dc-row">
     <!-- `<div>`, not `<label>`: see the NAMING contract in `Stepper.svelte`. -->
     <Field as="div" class="manager-task-dc-field">
@@ -98,7 +140,10 @@
             'System default'
           )}
           {...stepperLabels(overrideCopy.label)}
-          inputProps={{ 'data-gathering-task-successes-override': '' }}
+          inputProps={{
+            'data-gathering-task-successes-override': '',
+            'aria-describedby': describedBy,
+          }}
           onChange={(next) => updateSuccessesOverride(next)}
         />
       {:else if overrideAttribute}
@@ -121,7 +166,7 @@
             inputProps={{
               'data-gathering-task-adjustment-override': '',
               'aria-invalid': overrideInvalid ? 'true' : undefined,
-              'aria-describedby': overrideInvalid ? overrideInvalidId : undefined,
+              'aria-describedby': describedBy,
             }}
             onChange={(next) => updateAdjustmentOverride(next)}
           />
@@ -143,7 +188,7 @@
             'System default'
           )}
           {...stepperLabels(overrideCopy.label)}
-          inputProps={{ 'data-gathering-task-dc-override': '' }}
+          inputProps={{ 'data-gathering-task-dc-override': '', 'aria-describedby': describedBy }}
           onChange={(next) => updateDcOverride(next)}
         />
       {/if}
@@ -170,9 +215,9 @@
     evaluation={checkEvaluation}
     thresholdMode={checkConfig?.thresholdMode}
     type={checkConfig?.type ?? null}
-    dcOverride={dcOverrideValue}
-    adjustmentOverride={adjustmentOverrideValue}
-    successesOverride={successesOverrideValue}
+    dcOverride={read.dcOverride}
+    adjustmentOverride={read.adjustmentOverride}
+    successesOverride={read.successesOverride}
     anchorDc={Number(checkConfig?.dc ?? 15)}
     actors={previewActors}
     resolveCharacter={resolvePreviewCharacter}

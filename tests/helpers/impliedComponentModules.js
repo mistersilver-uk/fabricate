@@ -449,6 +449,7 @@ export const IMPLIED_MODULES = Object.freeze(
           'GatheringD100Odds',
           'GatheringAwardMode',
           'GatheringAwardComparison',
+          'GatheringDcScope',
         ].map((name) => `${CHECKS_GATHERING_DIR}/${name}.svelte`),
         // Progressive's award cards: the worked example's model, its rows and its kicker.
         'src/ui/svelte/apps/manager/checks/gathering/gatheringAwardExample.js',
@@ -468,7 +469,18 @@ export const IMPLIED_MODULES = Object.freeze(
     // A suite mounting the gathering editor alone draws d100's Outcomes too.
     [
       `${CHECKS_GATHERING_DIR}/GatheringCheckEditor.svelte`,
-      [`${CHECKS_GATHERING_DIR}/GatheringD100Odds.svelte`, ...D100_ODDS_MODULES],
+      [
+        `${CHECKS_GATHERING_DIR}/GatheringD100Odds.svelte`,
+        ...D100_ODDS_MODULES,
+        // The Difficulty card's source cards, and the engine's own reader of the choice.
+        `${CHECKS_GATHERING_DIR}/GatheringDcScope.svelte`,
+        'src/systems/gatheringCheckTarget.js',
+      ],
+    ],
+    // The task override card asks the engine's own target rule whether the check reads it.
+    [
+      'src/ui/svelte/apps/manager/gathering-task/GatheringTaskCheckOverrideCard.svelte',
+      ['src/systems/gatheringCheckTarget.js'],
     ],
     // The gathering slots and props the route model stages.
     [
@@ -479,8 +491,15 @@ export const IMPLIED_MODULES = Object.freeze(
         'src/systems/gatheringD100Rule.js',
         // The Progressive slot keeps `awardStages` through the engine's own award rule.
         'src/systems/gatheringProgressiveStages.js',
+        // Simple and Routed keep `dcScope` through the engine's own target rule.
+        'src/systems/gatheringCheckTarget.js',
       ],
     ],
+    // Readiness and Convert read a gathering task's override through the engine's own target rule.
+    ...['countFormulaConversion.js', 'checkOverrideReadiness.js'].map((name) => [
+      `src/ui/svelte/apps/manager/checks/${name}`,
+      ['src/systems/gatheringCheckTarget.js'],
+    ]),
     // The select's tree level, drawn in every row of every tree that draws the select.
     [`${COMPONENTS}/Select.svelte`, [`${COMPONENTS}/SelectOptionLevel.svelte`]],
   ])

@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): two more states of the task check override cases this file's taskOverrideCase factory builds
 /**
  * System scope: environments, gathering tasks, their editors and gathering events.
  */
@@ -21,7 +22,7 @@ const TASK_RESULT_VALIDATION_PATTERN =
 /**
  * The gathering task check override, one per state of the approved prototype,
  * on Smithing's Prospect task under `checkOverride`. `sees` is the Player sees
- * state; a `resolved` case chooses a character in the task's own Preview-as picker, and `claim`
+ * state, null where the card draws none; a `resolved` case chooses a character in the task's own Preview-as picker, and `claim`
  * adds the field's own state. `count` is one successes needed Stepper, no presets.
  */
 const OPEN_PROSPECT_TASK = Object.freeze([
@@ -70,7 +71,7 @@ const taskOverrideCase = ({ id, label, field, frame, sees, claim = '' }) =>
       ...(sees === 'resolved' ? previewAsActor('lab-actor-idrin', TASK_PREVIEW) : []),
     ],
     expectView: 'gathering-task-edit',
-    expectSelector: `.fabricate-manager [data-gathering-task-dc][data-gathering-task-override-field="${field}"]${claim} [data-override-player-sees="${sees}"]`,
+    expectSelector: `.fabricate-manager [data-gathering-task-dc][data-gathering-task-override-field="${field}"]${claim}${sees ? ` [data-override-player-sees="${sees}"]` : ''}`,
     kinds: ['manager', 'environments'],
     sourceMatches: [
       GATHERING_TASK_EDITOR_PATTERN,
@@ -1308,4 +1309,19 @@ export const CASES = Object.freeze([
       ':has([data-gathering-task-successes-override][placeholder="System default"])' +
       ':has([data-gathering-task-override-kept])',
   }),
+  // The check reads no override, so the card says so and keeps the field.
+  ...[
+    ['dc-system', 'one DC for every attempt', 'system'],
+    ['fixed-bands', 'fixed roll bands', 'fixed'],
+  ].map(([state, what, ignored]) =>
+    taskOverrideCase({
+      id: `manager-gathering-task-editor-check-${state}`,
+      label: `${what}, the override kept and ignored`,
+      field: 'dcOverride',
+      frame: 23,
+      // Fixed bands grade by range, so the card draws no Player sees line.
+      sees: state === 'fixed-bands' ? null : 'fixed',
+      claim: `[data-gathering-task-override-ignored="${ignored}"]:has([data-gathering-task-override-ignored-note])`,
+    })
+  ),
 ]);

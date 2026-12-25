@@ -4,7 +4,10 @@
   body. Routed, Progressive and Simple edit their drafts in the shared editors, Progressive's award
   cards and comparison in `GatheringAwardMode` and `GatheringAwardComparison`; d100 has no formula,
   so The roll sets its failure rule and Modifier mode (`GatheringD100Roll`), Outcomes reads each
-  task's odds (`GatheringD100Odds`) and every other tab is a `GatheringD100Callout`.
+  task's odds (`GatheringD100Odds`) and every other tab is a `GatheringD100Callout`. Simple's and
+  Routed's Difficulty card opens with the difficulty source (`GatheringDcScope`), names its number
+  by it, and has no number source, since gathering runs no DC macro; Routed's fixed bands read no
+  DC, so its The roll draws a note in place of the card.
 
   Props: `mode`, `section`, `keptModifiers` (the selected check modifiers' count); `drafts` and
   `update` keyed by slot (`routed`, `progressive`, `simple`, `d100`, `dropModifierMode`);
@@ -17,8 +20,10 @@
   - `{...rest}` lands on the editor stack of every mode, carrying `data-*` hooks.
 -->
 <script>
+  import Callout from '../../../../components/Callout.svelte';
   import { localizeOr } from '../../../../util/localizeOr.js';
   import { permitsFailureResults } from '../../../../../../utils/failureResultPolicy.js';
+  import { withDcScope } from '../../../../../../systems/gatheringCheckTarget.js';
   import CraftingCheckEditor from '../CraftingCheckEditor.svelte';
   import ProgressiveCraftingCheckEditor from '../ProgressiveCraftingCheckEditor.svelte';
   import SimpleCraftingCheckEditor from '../SimpleCraftingCheckEditor.svelte';
@@ -27,6 +32,7 @@
   import GatheringD100Callout from './GatheringD100Callout.svelte';
   import GatheringD100Odds from './GatheringD100Odds.svelte';
   import GatheringD100Roll from './GatheringD100Roll.svelte';
+  import GatheringDcScope from './GatheringDcScope.svelte';
 
   let {
     mode = 'd100',
@@ -55,11 +61,24 @@
       ? localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.SimpleOutcome.FailureAwarded')
       : localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.SimpleOutcome.FailureNothing'),
   });
+  // Simple's and Routed's slots with `dcScope` read in, which tells the shared editors they are
+  // gathering's: they name the number by it and draw no number-source group.
+  const scoped = $derived({
+    simple: drafts.simple && withDcScope(drafts.simple, drafts.simple),
+    routed: drafts.routed && withDcScope(drafts.routed, drafts.routed),
+  });
   // The editors draw nothing on Modifiers or On failure; mounting them there added a stack gap.
   const drawsEditor = $derived(
     section === 'roll' || section === 'outcomes' || section === 'triggers'
   );
 </script>
+
+{#snippet simpleSource()}
+  <GatheringDcScope value={drafts.simple} onChange={update.simple} />
+{/snippet}
+{#snippet routedSource()}
+  <GatheringDcScope value={drafts.routed} onChange={update.routed} />
+{/snippet}
 
 {#if mode === 'd100'}
   <div
@@ -108,7 +127,8 @@
       <SimpleCraftingCheckEditor
         {...shared}
         {...editorProps.simple}
-        value={drafts.simple}
+        value={scoped.simple}
+        difficultySource={simpleSource}
         showDcSource={false}
         strictTrack
         outcomeCopy={simpleOutcomeCopy}
@@ -119,11 +139,20 @@
       <CraftingCheckEditor
         {...shared}
         {...editorProps.routed}
-        value={drafts.routed}
+        value={scoped.routed}
+        difficultySource={routedSource}
+        resolutionMode="routedByCheck"
         showTiers={false}
         {section}
         onChange={update.routed}
       />
+      {#if section === 'roll' && drafts.routed?.type === 'fixed'}
+        <Callout
+          icon="fas fa-ruler-horizontal"
+          text={localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.DcScope.FixedBands')}
+          data-gathering-fixed-bands
+        />
+      {/if}
     {/if}
     {#if section === 'modifiers'}
       {@render modifierCard?.()}

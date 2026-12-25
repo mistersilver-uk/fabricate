@@ -5,6 +5,7 @@
  * inputs)` takes the route model's inputs too, for a slot stored outside the system, and a row
  * that `follows` is reseeded from it whenever it is clean and its stored value moves.
  */
+import { withDcScope } from '../../../../../../systems/gatheringCheckTarget.js';
 import { normalizeD100Rule } from '../../../../../../systems/gatheringD100Rule.js';
 import { withAwardStages } from '../../../../../../systems/gatheringProgressiveStages.js';
 import {
@@ -50,7 +51,7 @@ export const GATHERING_DRAFT_SLOTS = Object.freeze([
     activity: 'gathering',
     slot: 'routed',
     save: 'saveGatheringCheckRouted',
-    clone: cloneRoutedCheck,
+    clone: (routed) => withDcScope(cloneRoutedCheck(routed), routed),
     read: (system) => system?.gatheringCraftingCheck?.routed,
   },
   {
@@ -66,7 +67,7 @@ export const GATHERING_DRAFT_SLOTS = Object.freeze([
     activity: 'gathering',
     slot: 'simple',
     save: 'saveGatheringCheckSimple',
-    clone: cloneSimpleCheck,
+    clone: (simple) => withDcScope(cloneSimpleCheck(simple), simple),
     read: (system) => system?.gatheringCraftingCheck?.simple,
   },
 ]);

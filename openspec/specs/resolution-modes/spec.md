@@ -499,6 +499,7 @@ The Checks Studio simulator places simulated bought dice through the same contri
 
 A check's pre-modifier target has a **target source**: `fixed` keeps the activity's anchor DC, and `attribute` reads a character value from the acting actor.
 A fixed target keeps its existing precedence: crafting uses the recipe's selected difficulty tier, else the slot's static `dc`, then any dynamic-DC macro; salvage and gathering use a finite `dcOverride`, else the static `dc`, else 15.
+A gathering Simple or Routed check whose `dcScope` is `system` uses one DC for every attempt: it reads no task's `dcOverride`, `adjustmentOverride` or `successesOverride`, and `gatheringCheckTarget.js` is the one reader of that choice.
 An attribute target ignores those DC fields and resolves `target.expression` against `actor.getRollData()`, else `actor.system`, without mutating it.
 It then applies one **difficulty adjustment**: crafting takes the selected recipe tier's non-null `adjustment`, salvage the component's non-null `salvage.adjustmentOverride`, and gathering the task's non-null `adjustmentOverride`, each else the evaluation's `target.baseAdjustment`; a null adjustment is identity.
 An added adjustment is any finite number and a multiplier is a finite number above zero.

@@ -45,6 +45,9 @@ tests/fixtures/gatheringD100Golden.json
 # The progressive award pin: one case per line, for the same reason.
 tests/fixtures/gatheringProgressiveAwardGolden.json
 
+# The gathering DC pin: one case per line, for the same reason.
+tests/fixtures/gatheringDcScopeGolden.json
+
 # Jekyll owns the docs site; its build output and vendored assets are already excluded above.
 docs/
 

@@ -5,8 +5,9 @@
  * narrow window, and each later d100 tab is a callout with the button that opens The roll; Routed
  * draws its formula and outcome tiers, with and without any, and its off pane under the callout; Simple's check on, its two
  * outcomes with and without results on failure, no formula, one that cannot evaluate, and a narrow
- * window; a Simple task's Results tab; Progressive's The roll with its step comparison, its award
- * cards on Outcomes, and its Triggers, Modifiers and On failure tabs.
+ * window; one DC for every attempt on Simple and Routed, and Routed's fixed bands; a Simple task's
+ * Results tab; Progressive's The roll with its step comparison, its award cards on Outcomes, and
+ * its Triggers, Modifiers and On failure tabs.
  */
 
 import { GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN } from './caseConstants.js';
@@ -193,6 +194,36 @@ export const CASES = Object.freeze([
     seed: 'routed-tiers',
     label: 'Routed roll: the formula and the difficulty',
     expect: '[data-crafting-check-editor] [data-check-roll-formula]',
+  }),
+  gatheringCheckCase({
+    id: 'manager-checks-gathering-routed-difficulty',
+    seed: 'routed-tiers',
+    label: 'Routed roll scrolled to its Difficulty card, each task’s own difficulty',
+    scrollTo: '[data-check-difficulty-card]',
+    expect:
+      '[data-crafting-check-editor] [data-check-difficulty-card]:not(:has([data-dc-mode-option])) [data-gathering-dc-scope="task"]',
+  }),
+  // One DC for every attempt, chosen at the top of the Difficulty card.
+  ...[
+    ['routed-dc-system', '[data-crafting-check-editor]', 'Routed'],
+    ['simple-dc-system', '[data-simple-check-editor]', 'Simple'],
+  ].map(([seed, editor, mode]) =>
+    gatheringCheckCase({
+      id: `manager-checks-gathering-${seed}`,
+      seed,
+      label: `${mode} roll: one DC for every attempt`,
+      ...(mode === 'Simple' && { sourceMatches: SIMPLE_SOURCES }),
+      scrollTo: '[data-check-difficulty-card]',
+      expect: `${editor} [data-check-difficulty-card]:not(:has([data-dc-mode-option])) [data-gathering-dc-scope="system"]`,
+    })
+  ),
+  gatheringCheckCase({
+    id: 'manager-checks-gathering-routed-fixed',
+    seed: 'routed-fixed',
+    label: 'Routed roll on fixed bands: no Difficulty card, a note naming the bands',
+    scrollTo: '[data-gathering-fixed-bands]',
+    expect: '[data-gathering-fixed-bands]',
+    expectSelector: `${PANEL}:has(${CALLOUT('routed')}):not(:has([data-check-difficulty-card])) [data-gathering-fixed-bands]`,
   }),
   gatheringCheckCase({
     id: 'manager-checks-gathering-routed-outcomes',
