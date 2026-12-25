@@ -66,17 +66,25 @@ function targetFacts({ check, evaluation, resolved, actor, modifiers, localize }
 const display = (resolve) => (formula, actor, context, evaluation) =>
   resolve(formula, actor, context, undefined, evaluation);
 
-/** The check card for a rolling Simple task, in the crafting check card's shape. */
-function rollingCheck({ task, system, actor, localize, resolveCheckFormula }) {
-  const check = system?.gatheringCraftingCheck?.simple ?? {};
+/** The formula line the check in `slot` shows for `task`, read with the attempt's modifiers. */
+function formulaLine({ slot, task, system, actor, localize, resolveCheckFormula }) {
+  const check = system?.gatheringCraftingCheck?.[slot] ?? {};
   const evaluation = activeCheckEvaluation(check);
   const rollFormula = typeof check.rollFormula === 'string' ? check.rollFormula.trim() : '';
   const read = { config: check, rollFormula, craftingActor: actor, system, recipe: task };
   const shown = evaluation.product === 'count' ? countFormulaDisplay : sumFormulaDisplay;
-  const { appliedModifiers = [], ...formula } = shown(
+  const line = shown(
     { ...read, evaluation, activity: 'gathering' },
     { localize, resolveCheckFormula }
   );
+  return { check, evaluation, rollFormula, line };
+}
+
+/** The check card for a rolling Simple task, in the crafting check card's shape. */
+function rollingCheck({ task, system, actor, localize, resolveCheckFormula }) {
+  const read = { slot: 'simple', task, system, actor, localize, resolveCheckFormula };
+  const { check, evaluation, rollFormula, line } = formulaLine(read);
+  const { appliedModifiers = [], ...formula } = line;
   const resolved = gatheringCheckTarget(check, task, actor);
   return {
     rolls: true,
@@ -90,14 +98,32 @@ function rollingCheck({ task, system, actor, localize, resolveCheckFormula }) {
   };
 }
 
+const ROLLED_SLOTS = new Set(['simple', 'routed', 'progressive']);
+
 /**
- * The reason a rolling Simple task cannot be attempted by `actor`: its formula or its target cannot
- * be worked out for them, so the listing offers no attempt. None for any other card.
+ * Whether the check `task` rolls cannot be worked out for `actor`: its formula, read as the card
+ * reads it, or, outside Progressive, its target. Only Simple with its check on, Routed and
+ * Progressive roll one; with no acting character nothing is read.
+ *
+ * @param {{task: object, system: object, actor: ?object, localize: Function,
+ *   resolve: Function}} args `resolve` is `resolveCheckFormulaDisplay`.
  */
-export function checkUnavailableReasons(card, localize) {
-  const check = card?.check;
-  if (check?.rolls !== true) return [];
-  if (check.formulaResolved !== false && !check.target?.unresolved) return [];
+export function checkUnworkable({ task, system, actor, localize, resolve }) {
+  const slot = runtimeResolutionBranch(task);
+  if (!ROLLED_SLOTS.has(slot) || !actor || typeof resolve !== 'function') return false;
+  const read = { slot, task, system, actor, localize, resolveCheckFormula: display(resolve) };
+  const { check, line } = formulaLine(read);
+  if (line.formulaResolved === false) return true;
+  return slot !== 'progressive' && gatheringCheckTarget(check, task, actor).ok !== true;
+}
+
+/**
+ * The reason `task` cannot be attempted by `actor`, for its transparent row: its check cannot be
+ * worked out for them, so the engine refuses the start. None for any other task.
+ */
+export function checkUnavailableReasons(args) {
+  if (!checkUnworkable(args)) return [];
+  const { localize } = args;
   const messageKey = 'FABRICATE.App.Gathering.Detail.CheckUnavailableDetail';
   return [{ code: 'CHECK_UNAVAILABLE', messageKey, message: localize(messageKey), data: null }];
 }

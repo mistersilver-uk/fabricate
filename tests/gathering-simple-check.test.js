@@ -323,8 +323,12 @@ describe('a Simple check that cannot start', () => {
     ]) {
       assert.ok(recorded.has(formula), `${formula} is recorded on 14.365 and 13.351`);
       const fixture = simpleFixture({ simple: { rollFormula: formula } });
+      // The character holds the value the recorded formula reads, so only its shape is tested.
+      const actor = new GatheringDocumentActor('Gatherer', { ownerIds: ['user-gathering'] });
+      actor.system = { abilities: { wis: { mod: 2 } } };
       const result = await runRealGatheringAttempt({
         ...fixture,
+        actor,
         ...refuses(recordedModifierRoll()),
       });
       const codes = (result.response.blockedReasons ?? []).map((reason) => reason.code);

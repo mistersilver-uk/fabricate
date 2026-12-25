@@ -140,7 +140,7 @@ export function projectClearTask({
   const mode = runtimeTaskMode(task);
   const preview = mode === 'simple' ? simpleTaskCard({ ...card, task }) : null;
   // A check the actor's own row cannot work out refuses the attempt; an opaque row never reads it.
-  const reasons = [...blockedReasons, ...checkUnavailableReasons(preview, card.localize)];
+  const reasons = [...blockedReasons, ...checkUnavailableReasons({ ...card, task })];
   return {
     id: stringOrNull(task.id),
     name: stringOrEmpty(task.name),

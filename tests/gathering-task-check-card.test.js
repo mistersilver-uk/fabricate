@@ -162,20 +162,44 @@ test("a check the character's row cannot work out refuses the attempt, and says 
     assert.equal(holds(JSON.stringify(read.row), 'CHECK_UNAVAILABLE'), false);
   }));
 
+const ROLLED_MODES = ['simple-on', 'routed', 'progressive'];
+const slotOf = (mode) => (mode === 'simple-on' ? 'simple' : mode);
+
+test('a Routed or Progressive row its character cannot work out carries the reason alone', () =>
+  withReadingRoll(async () => {
+    for (const mode of ['routed', 'progressive']) {
+      const row = async (rollFormula) => {
+        const world = await playerWorld({ mode, selectionMode: 'targeted' });
+        world.system.gatheringCraftingCheck[mode].rollFormula = rollFormula;
+        const payload = await playerPayload(world, PLAYER, [SENTINEL.task]);
+        return payload.listing.environments[0].tasks.find((entry) => entry.id === SENTINEL.task);
+      };
+      const refused = await row('1d20 + @skills.missing');
+      assert.equal(refused.attemptable, false, mode);
+      const codes = refused.blockedReasons.map((reason) => reason.code);
+      assert.ok(codes.includes('CHECK_UNAVAILABLE'), `${mode}: ${codes}`);
+      assert.equal('check' in refused, false, `${mode}: no card`);
+      const read = await row('1d20 + 2');
+      assert.equal(holds(JSON.stringify(read), 'CHECK_UNAVAILABLE'), false, `${mode}: control`);
+    }
+  }));
+
 test('a blind place no one has discovered keeps its Attempt and names no check', () =>
   withReadingRoll(async () => {
-    const place = async (rollFormula) => {
-      const world = await playerWorld({ mode: 'simple-on', selectionMode: 'blind' });
-      world.system.gatheringCraftingCheck.simple.rollFormula = rollFormula;
-      const payload = await playerPayload(world, PLAYER);
-      return payload.listing.environments[0];
-    };
-    const unreadable = await place('1d20 + @skills.missing');
-    const readable = await place('1d20 + 2');
-    const attemptable = (environment) => environment.tasks.map((row) => row.attemptable);
-    assert.deepEqual(attemptable(readable), [true], 'the control: the opaque row can be attempted');
-    assert.deepEqual(attemptable(unreadable), attemptable(readable));
-    assert.equal(holds(JSON.stringify(unreadable), 'CHECK_UNAVAILABLE'), false);
+    for (const mode of ROLLED_MODES) {
+      const place = async (rollFormula) => {
+        const world = await playerWorld({ mode, selectionMode: 'blind' });
+        world.system.gatheringCraftingCheck[slotOf(mode)].rollFormula = rollFormula;
+        const payload = await playerPayload(world, PLAYER);
+        return payload.listing.environments[0];
+      };
+      const unreadable = await place('1d20 + @skills.missing');
+      const readable = await place('1d20 + 2');
+      const attemptable = (environment) => environment.tasks.map((row) => row.attemptable);
+      assert.deepEqual(attemptable(readable), [true], `${mode}: the opaque row can be attempted`);
+      assert.deepEqual(attemptable(unreadable), attemptable(readable), mode);
+      assert.equal(holds(JSON.stringify(unreadable), 'CHECK_UNAVAILABLE'), false, mode);
+    }
   }));
 
 /** A localizer that keeps each key's data, so a test reads the numbers a line was built from. */
