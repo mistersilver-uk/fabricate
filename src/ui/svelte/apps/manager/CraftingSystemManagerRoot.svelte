@@ -4391,7 +4391,7 @@
         activeTab={gathering.gatheringTaskTab}
         onTabChange={(tab) => (gathering.gatheringTaskTab = tab)}
         staminaEnabled={gathering.selectedGatheringTaskStaminaEnabled}
-        nodesEnabled={gathering.selectedGatheringTaskNodesEnabled}
+        nodeEconomy={gathering.selectedGatheringTaskNodeEconomy}
         resolutionMode={gathering.gatheringTaskResolutionMode}
         switchOff={gathering.gatheringTaskSwitchOff}
         routedOutcomeTiers={gathering.gatheringTaskRoutedOutcomeTiers}

@@ -391,7 +391,7 @@ describe('gatheringRouteModel', () => {
       viewState.gatheringConfig.systems.alchemy.economy = economy;
       const { model } = openModel({ viewState });
       assert.equal(model.selectedGatheringTaskStaminaEnabled, stamina);
-      assert.equal(model.selectedGatheringTaskNodesEnabled, nodes);
+      assert.equal(model.selectedGatheringTaskNodeEconomy.enabled, nodes);
       assert.equal(model.gatheringResolutionMode, 'd100');
     });
   }

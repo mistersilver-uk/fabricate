@@ -1736,12 +1736,12 @@
   overflow: hidden;
 }
 
-/* `[type="range"]` is excluded for the same reason `.manager-drop-editor-card` excludes it: a range input is drawn by the chance slider, which paints its own 6px track and a coloured fill behind the input and relies on the input itself being transparent. Neither leg carries a `select` token, because this editor's seven selects are `<Select>` triggers: the rungs paint the box and neither element-typed leg could reach a `<button>` anyway. The requirement row states its own formula and search boxes, so both legs leave them alone. */
+/* `[type="range"]` is excluded for the same reason `.manager-drop-editor-card` excludes it: a range input is drawn by the chance slider, which paints its own 6px track and a coloured fill behind the input and relies on the input itself being transparent. Neither leg carries a `select` token, because this editor's seven selects are `<Select>` triggers: the rungs paint the box and neither element-typed leg could reach a `<button>` anyway. A control marked `aria-invalid="true"` is left to the Field primitive's danger rule, which this baseline would outrank, and a Stepper draws its own input. The requirement row states its own formula and search boxes, so both legs leave them alone. */
 .fabricate-manager
   .manager-gathering-task-edit-view
   :is(
-    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([data-recipe-option-formula]):not([data-recipe-option-search]),
-    textarea
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([data-recipe-option-formula]):not([data-recipe-option-search]):not([aria-invalid="true"]):not(.fab-stepper-input),
+    textarea:not([aria-invalid="true"])
   ) {
   width: 100%;
   min-width: 0;

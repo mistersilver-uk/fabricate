@@ -27,7 +27,7 @@
     task = null,
     activeTab = 'overview',
     staminaEnabled = false,
-    nodesEnabled = false,
+    nodeEconomy = null,
     // The system's gathering mode, every task's; null until the world is upgraded.
     resolutionMode = null,
     // The saved task's switch-on readiness after a mode conversion switched it off, or null.
@@ -267,7 +267,7 @@
           {text}
           {task}
           {switchOff}
-          {nodesEnabled}
+          {nodeEconomy}
           {environmentOptions}
           {onPickImagePath}
           {onUpdateTask}

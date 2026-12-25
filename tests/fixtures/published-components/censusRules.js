@@ -182,6 +182,11 @@ const ROW_FORMULA_REASON = Object.freeze({
   reason:
     'the input needs data-recipe-option-formula, a reserved hook no companion passes, which only Fabricate’s own row amount and choice group selection write',
 });
+const STEPS_ASIDE_REASON = Object.freeze({
+  reason:
+    "the task editor's baseline reads aria-invalid only to stop matching, so the published Field's own invalid face applies",
+});
+
 const RANGE_CELL_REASON = Object.freeze({
   reason:
     'the input needs data-recipe-range, a reserved hook no companion passes, which only the range cell of Fabricate’s own choice group writes',
@@ -233,6 +238,15 @@ export const ARIA_KEY_SELECTORS = Object.freeze([
   [
     'styles/fabricate-manager-recipe-editor.css: .fabricate-choice-group .manager-recipe-range-cell .fabricate-field.fabricate-field input[data-recipe-range][aria-invalid="true"]',
     RANGE_CELL_REASON,
+  ],
+  [
+    'styles/fabricate-manager-rail-gathering.css: .fabricate-manager\n' +
+      '  .manager-gathering-task-edit-view\n' +
+      '  :is(\n' +
+      '    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([data-recipe-option-formula]):not([data-recipe-option-search]):not([aria-invalid="true"]):not(.fab-stepper-input),\n' +
+      '    textarea:not([aria-invalid="true"])\n' +
+      '  )',
+    STEPS_ASIDE_REASON,
   ],
   [
     "styles/fabricate-select.css: .fabricate-select-trigger[aria-invalid='true']",

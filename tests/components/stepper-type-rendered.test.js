@@ -33,8 +33,8 @@ const MOUNTS = Object.freeze({
   endpoint: {
     props: { value: null, nullLabel: 'Otherwise', formatValue: String, parseValue: Number },
   },
-  // The gathering task editor restyles every bare input it holds; the bare control proves it is live.
-  hosted: { props: COUNT, host: 'manager-gathering-task-edit-view', bare: true },
+  // The gathering event editor restyles every bare input it holds; the bare control proves it is live.
+  hosted: { props: COUNT, host: 'manager-gathering-event-edit-view', bare: true },
   vertical: { props: { ...COUNT, orientation: 'vertical' }, width: 48 },
   'size-26': { props: { ...COUNT, size: '26' } },
   // The invalid face at every rung, density and orientation, beside its valid mount.

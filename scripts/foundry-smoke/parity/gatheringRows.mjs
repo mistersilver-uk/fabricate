@@ -32,6 +32,7 @@ import {
 } from './gatheringNav.mjs';
 import { GATHERING_SYSTEM, restoreGatheringMode } from './gatheringSeed.mjs';
 import { GM_SIZE, MANAGER, sizeApp } from './nav.mjs';
+import { NODE_POOL_ROWS } from './nodePoolRows.mjs';
 import { PLAYER_GATHERING_ROWS } from './playerGatheringRows.mjs';
 import { PROGRESSIVE_ROWS } from './progressiveRows.mjs';
 import { expectState } from './rowState.mjs';
@@ -211,6 +212,7 @@ const MODE_CARD_ROWS = [
     expect: `${OVERVIEW} [data-gathering-task-core-editor]`,
     what: "the task editor, its mode its system's",
   }),
+  ...NODE_POOL_ROWS,
 ];
 
 export const GATHERING_ROWS = Object.freeze([

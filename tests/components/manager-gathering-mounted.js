@@ -1091,7 +1091,7 @@ export function registerGatheringCases() {
     });
     await settleRouteExit();
     await openEditor('task', 'task-herbs');
-    assert.ok(Boolean(target.querySelector('[data-gathering-task-nodes]')), 'resource nodes');
+    assert.ok(Boolean(target.querySelector('[data-gathering-task-node-add]')), 'resource nodes');
     await openTaskTab('requirements');
     assert.ok(Boolean(target.querySelector('[data-gathering-task-stamina]')), 'stamina');
   });

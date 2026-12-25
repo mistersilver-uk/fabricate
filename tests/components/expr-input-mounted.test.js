@@ -385,10 +385,10 @@ describe('ExprInput', () => {
     const tags = callSiteTags();
     assert.equal(
       new Set(tags.map(({ file }) => file)).size,
-      6,
-      "six files render it; a seventh importer updates this count and the manifest row's `why`, which names them"
+      7,
+      "seven files render it; an eighth importer updates this count and the manifest row's `why`, which names them"
     );
-    assert.ok(tags.length >= 6, `only ${tags.length} tags were read`);
+    assert.ok(tags.length >= 7, `only ${tags.length} tags were read`);
     assert.deepEqual(
       tags
         .filter(({ names }) => names.some((name) => RETIRED_PROPS.includes(name)))

@@ -160,7 +160,7 @@ Gathering Tasks live in the selected system's task library, can match multiple e
 Geography is NOT a composition axis (geography is the first-class `GatheringRealm`); the legacy task `region`/`regions` tag (inert-legacy tag name kept verbatim) is stripped by migration and ignored on read.
 Task-level availability gates decide whether the task can be attempted; drop rows define component or Item rewards, quantity, base drop chance, and per-drop time/weather modifiers.
 Persisted/imported drop rows must resolve to an owning-system component or a Foundry Item UUID.
-A system's Node Pool Defaults are stored at `gatheringConfig.systems[systemId].economy.nodes.defaults` as `{ max, depletionTiming, respawn }`, with no count, anchor or roll.
+A task's node pool starts as a copy of its system's Node Pool Defaults, stored at `gatheringConfig.systems[systemId].economy.nodes.defaults` as `{ max, depletionTiming, respawn }`, with no count, anchor or roll.
 
 Canonical mapping: `gatheringConfig.systems[systemId].tasks`.
 Normalized by `adminStore`.
