@@ -603,7 +603,9 @@ export default [
       'scripts/lib/foundrySessions.js',
       'scripts/foundry-operations/serverReads.mjs',
       'scripts/foundry-operations/harness.mjs',
+      'scripts/foundry-operations/worldModules.mjs',
       'scripts/foundry-operations/scenarios/*.mjs',
+      'tests/foundry-operations/fixture-module/*.mjs',
     ],
     languageOptions: {
       globals: { ...globals.browser, ...foundryGlobals },

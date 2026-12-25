@@ -1,0 +1,19 @@
+{
+  "id": "fabricate-operations-fixture",
+  "title": "Fabricate operations check fixture",
+  "description": "A test-only module for the Fabricate operations check. It registers one consumer effect handler that marks an actor.",
+  "version": "1.0.0",
+  "compatibility": {
+    "minimum": "13",
+    "verified": "14"
+  },
+  "relationships": {
+    "requires": [
+      {
+        "id": "fabricate",
+        "type": "module"
+      }
+    ]
+  },
+  "esmodules": ["fixture.mjs"]
+}

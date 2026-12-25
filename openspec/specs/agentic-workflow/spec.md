@@ -1034,4 +1034,5 @@ Nothing MUST be started or downloaded before its credentials and inputs are chec
 
 - **WHEN** another repository supplies module directories, expected versions, a scenario file and required names
 - **THEN** each module is confirmed active at its expected version in a joined session before any scenario runs
+- **AND** the run enables those modules and the public fixture module in the world, and reloads the first GM's page, before any other session joins
 - **AND** the summary names modules without paths, URLs or credentials, and the public check runs only public builds and a public fixture module

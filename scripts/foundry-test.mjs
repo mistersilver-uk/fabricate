@@ -9,6 +9,11 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import {
+  MODULE_COPIES_ENV,
+  moduleCopies,
+  parseSiblingInputs
+} from './lib/foundryOperationsInputs.js';
+import {
   deriveRunIdentity,
   reconcileFoundryEndpoint,
   PORT_BASE,
@@ -57,7 +62,9 @@ export const CHECKS = Object.freeze({
     timeoutMs: 30 * 60_000,
     preflightArgs: ['--preflight'],
     companionScripts: null,
-    ownArguments: true
+    ownArguments: true,
+    // The fixture module and any sibling's, copied by data preparation before the container starts.
+    moduleCopies: args => moduleCopies(parseSiblingInputs(args).inputs)
   })
 });
 
@@ -250,6 +257,11 @@ async function main() {
 
   // Step -1: preconditions, for a check that declares them.
   runDeclaredPreflight(selectedCheck, run, checkArgs);
+  if (selectedCheck.moduleCopies) {
+    process.env[MODULE_COPIES_ENV] = JSON.stringify(selectedCheck.moduleCopies(checkArgs));
+  } else {
+    delete process.env[MODULE_COPIES_ENV];
+  }
 
   // Step 0: build, unless CI already did it.
   buildModuleUnderTest();
