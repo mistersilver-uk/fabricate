@@ -5,10 +5,13 @@ import {
 } from './companionOperationCommands.js';
 import {
   COMPANION_REQUEST_ID_MAX,
+  hasUnstorableCompanionKey,
   isExecutableCompanionRecord,
   observeCompanionOperationId,
 } from './companionOperationRecord.js';
 import { createCompanionOperationRecovery } from './companionOperationRecovery.js';
+import { readLocalCompanionOperation } from './companionOperationStore.js';
+import { companionOperationView } from './companionOperationView.js';
 import { JOURNAL_RUN_CLAIM_PAGE_ID } from './journalRunAuthority.js';
 import { JOURNAL_RUN_COMMAND_TIMEOUT_MS } from './journalRunCommands.js';
 
@@ -247,6 +250,10 @@ function createIngress(deps) {
     if (admitted.refusal) return admitted.refusal;
     const { operationId } = admitted;
     if (Object.hasOwn(submission, 'command')) return { status: 'invalidInput', operationId };
+    // Refused before the claim, so such a plan writes nothing, the claim page included.
+    if (hasUnstorableCompanionKey(submission.plan)) {
+      return { status: 'invalidInput', operationId, reason: 'unstorable-key' };
+    }
     const accept = { operationId, plan: submission.plan };
     return underClaim(admitted, (helpers) => acceptUnderClaim(accept, helpers));
   }
@@ -293,6 +300,26 @@ function createIngress(deps) {
 }
 
 /**
+ * One operation from this browser's copy of the ledger as `{ status: 'found', operationId,
+ * operation }`, `operation` being its status view, or the local read's other answer. It takes no
+ * claim, makes no server call, writes nothing and starts no recovery pass.
+ */
+function readLocal({ readLocalLedger, recover }, value) {
+  const { operationId, refusal } = checkedOperationId(value);
+  if (refusal) return refusal;
+  let ledger;
+  try {
+    ledger = readLocalLedger();
+  } catch {
+    ledger = null;
+  }
+  const stored = readLocalCompanionOperation(ledger, operationId);
+  if (stored.status !== 'found') return { ...stored, operationId };
+  const operation = companionOperationView(stored.record, recover.status(ledger));
+  return { status: 'found', operationId, operation };
+}
+
+/**
  * Route companion operation submissions and GM commands through the elected GM's one durable claim.
  *
  * Any server-attested GM may submit or command. The elected GM's browser runs either under the
@@ -321,9 +348,10 @@ function createIngress(deps) {
  *   `createCompanionOperationEffectExecutor` builds, with its `inspect`; without one, no accepted
  *   record continues.
  * @param {number} [deps.timeoutMs] Relay reply timeout; expiry never implies failure.
- * @param {Function} [deps.readLocalLedger] This browser's copy of the ledger, for `recover()`.
- * @returns {object} Internal `submit`, `command`, `handleSubmission`, `handleSocketMessage` and
- *   `recover`.
+ * @param {Function} [deps.readLocalLedger] This browser's copy of the ledger, for `recover()` and
+ *   `read`.
+ * @returns {object} Internal `submit`, `command`, `read`, `recoveryStatus`, `handleSubmission`,
+ *   `handleSocketMessage` and `recover`.
  */
 export function createCompanionOperationAuthority({
   authority,
@@ -398,7 +426,9 @@ export function createCompanionOperationAuthority({
    */
   const command = (input) => ingress.command(isCompanionCommandPayload(input) ? { ...input } : {});
 
+  const read = (operationId) => readLocal({ readLocalLedger, recover }, operationId);
+  const recoveryStatus = () => recover.status();
   const { handleSubmission } = ingress;
   const service = { submit, command, handleSubmission, handleSocketMessage, acceptReply, recover };
-  return Object.freeze({ ...service, sessionId });
+  return Object.freeze({ ...service, read, recoveryStatus, sessionId });
 }

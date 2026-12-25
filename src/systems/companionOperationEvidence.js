@@ -256,16 +256,16 @@ function assertReplays({ replays, phase, intent }, replayClass, kind, code) {
  * expands a dotted key and applies an operator key on every document write, so a record carrying
  * one could never read back equal to what was sent.
  */
-function assertStorableKeys(value, code) {
+export function assertStorableKeys(value, code) {
   if (Array.isArray(value)) {
     for (const inner of value) assertStorableKeys(inner, code);
     return;
   }
   if (!isPlainObject(value)) return;
   for (const [key, inner] of Object.entries(value)) {
-    if (key.includes('.')) fail('Effect evidence keys may not contain a dot', code);
+    if (key.includes('.')) fail('Stored keys may not contain a dot', code);
     if (OPERATOR_PREFIXES.some((prefix) => key.startsWith(prefix))) {
-      fail('Effect evidence keys may not start with an operator', code);
+      fail('Stored keys may not start with an operator', code);
     }
     assertStorableKeys(inner, code);
   }

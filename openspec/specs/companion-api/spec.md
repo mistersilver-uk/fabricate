@@ -643,7 +643,9 @@ Fabricate internally accepts one complete operation submission shaped as `{ oper
 The version-1 plan contains one consumer-owned source identity, ordered decision declarations and ordered effect declarations whose dependencies name declared decisions.
 Source, decision, effect and kind identifiers are nonblank; decision ids and effect ids are unique in their respective lists.
 
-Plan payloads contain strict JSON values only.
+Plan payloads contain strict JSON values only, and no key holding `.` or starting `-=` or `==`.
+A submission holding such a key at any depth of any payload is refused `unstorable-key` before the claim is taken, so nothing is written.
+Reading a stored record does not apply this check.
 Validation rejects unsupported values, accessors, sparse arrays, cycles, class instances, unknown structural fields and unsafe object keys without invoking caller code or mutating caller data.
 Canonicalization sorts object keys recursively while preserving values and array order, so key insertion order does not change identity while reordered decisions or effects do.
 

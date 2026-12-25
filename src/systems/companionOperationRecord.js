@@ -5,6 +5,7 @@ import {
 import {
   CompanionOperationRecordError,
   assertCompanionEffectEvidence,
+  assertStorableKeys,
   deriveNonterminalState,
   hasInFlightCompanionEffect,
   hasReplayableCompanionMacro,
@@ -25,6 +26,9 @@ export {
 } from './companionOperationEvidence.js';
 
 const OPERATION_ID_PATTERN = /^[A-Za-z0-9]{16}$/u;
+
+/** The code of a plan refused at acceptance for a payload key Foundry would rewrite. */
+export const COMPANION_UNSTORABLE_KEY = 'UNSTORABLE_COMPANION_OPERATION_KEY';
 
 /** The longest transport request or session id a command may carry into the audit. */
 export const COMPANION_REQUEST_ID_MAX = 64;
@@ -71,6 +75,7 @@ export function createCompanionOperationRecord(submission, acceptedAt) {
   const input = structuralObject(submission, ['operationId', 'plan'], 'submission', code);
   const operationId = normalizeOperationId(input.operationId, code);
   const plan = normalizePlan(input.plan, code);
+  assertStorablePayloads(plan);
   const timestamp = finiteNumber(acceptedAt, 'acceptedAt', code);
   return {
     recordVersion: 1,
@@ -154,6 +159,25 @@ export function isExecutableCompanionRecord(record) {
   if (record?.state === 'reviewRequired') return hasReplayableCompanionMacro(record);
   if (!EXECUTABLE_STATES.has(record?.state)) return false;
   return !hasInFlightCompanionEffect(record);
+}
+
+/**
+ * Whether an otherwise valid plan holds a payload key, at any depth, with `.` or starting `-=` or
+ * `==`. Only acceptance refuses one: reading a stored record never applies this check.
+ */
+export function hasUnstorableCompanionKey(plan) {
+  try {
+    assertStorablePayloads(normalizePlan(plan, 'INVALID_COMPANION_OPERATION_SUBMISSION'));
+    return false;
+  } catch (error) {
+    return error?.code === COMPANION_UNSTORABLE_KEY;
+  }
+}
+
+function assertStorablePayloads({ decisions, effects }) {
+  for (const { payload } of [...decisions, ...effects]) {
+    assertStorableKeys(payload, COMPANION_UNSTORABLE_KEY);
+  }
 }
 
 /** Whether two valid plans differ only in object key insertion order. */
