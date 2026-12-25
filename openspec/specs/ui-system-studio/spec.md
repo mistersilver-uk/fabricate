@@ -171,7 +171,7 @@ Gathering's card draws no "How the number is set" group in either scope, because
 Its fixed number is labelled `Default DC` under the task's difficulty and `System DC` under one DC for every attempt; Crafting and Salvage keep `Base DC`.
 Under the task's difficulty, Simple and a relative Routed check draw the shared tier list below the card, titled `Task difficulty tiers`, whose lead says a task picks one of these or writes its own DC, adjustment or successes needed instead.
 Under one DC for every attempt the list is not drawn and its tiers stay stored.
-A Routed check of fixed type draws no Difficulty card, and a `Callout` under its roll says the fixed bands on Outcomes own the numbers and no task override decides the outcome.
+A Routed check of fixed type draws no Difficulty card, and a `Callout` under its roll says the fixed bands on Outcomes own the numbers and no task's own difficulty decides the outcome.
 Progressive's Outcomes draws an Award mode `InspectorCard` whose `RadioCardGroup` holds three stacked cards, in this order: Award every step met, Award the highest step only, and Allow a partial award.
 One `Caption` under the cards says how the chosen card covers a step: by the comparison The roll sets for the first two, and when the value reaches into it for Partial.
 Below the cards a worked example spends one value down four steps by the chosen card, each step a `ListRow` with the lowest value that reaches it and a state `Chip`: Granted, Skipped, Partial or Not reached.
