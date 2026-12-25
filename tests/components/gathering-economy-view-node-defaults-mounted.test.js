@@ -1,6 +1,6 @@
 /**
- * The economy panel sends the whole economy block from its own mirror, which carries no node pool
- * defaults: a switch it flips, written through the real service, keeps the stored defaults.
+ * The Stamina card sends only its own half: its switch, written through the real service, keeps
+ * the stored node pool defaults.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -38,6 +38,8 @@ const harness = createMountedComponentHarness({
     ...PAGINATION_COMPILED_MODULES,
     ...SELECT_COMPILED_MODULES,
     'src/ui/svelte/components/InspectorCard.svelte',
+    'src/ui/svelte/components/StatusToggle.svelte',
+    'src/ui/svelte/components/Caption.svelte',
     'src/ui/svelte/components/SearchField.svelte',
     'src/ui/svelte/components/Well.svelte',
     'src/ui/svelte/apps/manager/GatheringEconomyView.svelte',
@@ -75,7 +77,7 @@ after(() => {
   harness.teardown();
 });
 
-describe('the economy panel and the stored node defaults', () => {
+describe('the Stamina card and the stored node defaults', () => {
   it('keeps the defaults when it flips a switch', async () => {
     const world = servicesOver({
       stamina: { enabled: false },
@@ -84,7 +86,7 @@ describe('the economy panel and the stored node defaults', () => {
     const target = await harness.mount({ services: world.services, systemId: 'sys-1' });
     target.querySelector('[data-economy-mode-option="stamina"]').click();
     await settle();
-    assert.equal(world.stored().stamina.enabled, true, 'the panel wrote its block');
+    assert.equal(world.stored().stamina.enabled, true, 'the card wrote its half');
     assert.deepEqual(world.stored().nodes.defaults, DEFAULTS);
   });
 });

@@ -427,7 +427,7 @@ export const IMPLIED_MODULES = Object.freeze(
     // The economy's own buttons and labelled fields.
     [
       'src/ui/svelte/apps/manager/GatheringEconomyView.svelte',
-      [`${COMPONENTS}/Button.svelte`, `${COMPONENTS}/Field.svelte`, `${COMPONENTS}/Caption.svelte`],
+      ['Button', 'Field', 'Caption', 'StatusToggle'].map((name) => `${COMPONENTS}/${name}.svelte`),
     ],
     // The title bar's mode words and its gathering counts.
     [

@@ -3287,12 +3287,10 @@
         "LoadFailedStaleEntry": "Fabricate could not open the crafting system manager because this browser is still running an earlier version of the module. Reload your browser to complete the update. If this message comes back, reload again bypassing the cache — Ctrl+Shift+R, or Cmd+Shift+R on macOS.",
         "Done": "Done",
         "Economy": {
-          "ModeTitle": "Limitation mode",
-          "ModeHint": "How this system limits how often tasks can be attempted.",
-          "Mode": {
-            "None": "No limit — tasks can be attempted freely.",
-            "Stamina": "Stamina",
-            "Nodes": "Resource nodes"
+          "StaminaCard": {
+            "Title": "Stamina",
+            "Help": "Each character has a pool that attempts spend from.",
+            "Off": "Attempts cost no stamina. Your settings and pools are kept."
           },
           "RegenTitle": "Stamina regeneration",
           "RegenHint": "How much stamina actors recover as world time passes.",
@@ -3327,7 +3325,6 @@
           "Current": "Current",
           "Max": "Max (override)",
           "Save": "Save",
-          "NodesNote": "Set each task's node count and respawn on the environment's task inspector.",
           "NodeStockTitle": "Gathering node stock",
           "NodeStockHint": "How many resource nodes remain for this task in this environment.",
           "NodeCurrent": "Available",
