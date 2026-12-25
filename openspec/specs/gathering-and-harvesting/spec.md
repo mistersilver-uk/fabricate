@@ -2342,7 +2342,7 @@ There is no multi-step gathering state in this phase.
 - do not create gathered result items when the outcome is `failed`,
 - apply tool usage/breakage for the terminal attempt after the outcome is known, terminal history persists, and only against the selected actor,
 - apply configured or default failure feedback on failed outcomes after terminal history persists,
-- apply accepted node depletion and encounter reporting only after the relevant state transition is persisted enough to avoid duplicate or uncommitted output; where the depletion is applied by the active GM on the acting client's behalf, "persisted enough" is satisfied by the terminal history write, and the relayed depletion is not awaited for the attempt to complete,
+- apply accepted node depletion and encounter reporting only after the relevant state transition is persisted enough to avoid duplicate or uncommitted output; the command that takes a unit runs on the active GM and writes it there, so no depletion is relayed,
 - for non-GM blind attempts, redact task identity, result details, tool details, provider diagnostics, check internals, and sensitive encounter details from player-facing responses and persisted terminal history.
 
 1. If `task.timeRequirement` is present after all start guards and task validation pass:
