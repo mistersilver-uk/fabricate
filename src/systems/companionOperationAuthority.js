@@ -1,4 +1,5 @@
 import {
+  COMPANION_REQUEST_ID_MAX,
   isExecutableCompanionRecord,
   observeCompanionOperationId,
 } from './companionOperationRecord.js';
@@ -35,6 +36,8 @@ function keepsSilent(response, retained, requestId) {
 function validText(value) {
   return typeof value === 'string' && value.trim() !== '';
 }
+
+const envelopeId = (value) => validText(value) && value.length <= COMPANION_REQUEST_ID_MAX;
 
 /** The one refusal shape; `reason` is a stable code, never prose. */
 function refused(operationId, reason) {
@@ -196,6 +199,64 @@ function buildReply(payload, recipientId, response) {
   };
 }
 
+/** Submission ingress; `senderId` is the attested sender, never a payload field. */
+function createIngress(deps) {
+  const { authority, getUser, currentUser, activeGM, randomId, sessionId } = deps;
+  const { realmIsElected, relay, recover, acceptUnderClaim } = deps;
+
+  /** A GM sender, a valid operation id and envelope, as `{ operationId, request }` or a refusal. */
+  function admit(payload, senderId) {
+    const sender = getUser?.(senderId) ?? null;
+    const checked = checkedOperationId(payload?.operationId);
+    if (sender?.isGM !== true) {
+      return { refusal: refused(checked.operationId ?? null, 'gm-required') };
+    }
+    if (checked.refusal) return checked;
+    const { operationId } = checked;
+    if (!envelopeId(payload?.requestId) || !envelopeId(payload?.sessionId)) {
+      return { refusal: { status: 'invalidInput', operationId } };
+    }
+    const { requestId, sessionId: senderSession } = payload;
+    return { operationId, request: { requestId, operationId, senderId, sessionId: senderSession } };
+  }
+
+  async function underClaim({ operationId, request }, task) {
+    if (!realmIsElected()) return unavailable(operationId, 'active-gm-required');
+    const response = await recover.during(() => authority.run(request, task));
+    if (typeof response?.status === 'string') return response;
+    // The authority refused or failed before any companion answer existed.
+    return unavailable(operationId, response?.reason ?? 'authority-unavailable');
+  }
+
+  /** Accept one submission on the elected GM's browser. */
+  async function handleSubmission(submission, senderId) {
+    const admitted = admit(submission, senderId);
+    if (admitted.refusal) return admitted.refusal;
+    const accept = { operationId: admitted.operationId, plan: submission.plan };
+    return underClaim(admitted, (helpers) => acceptUnderClaim(accept, helpers));
+  }
+
+  /**
+   * Send `fields` from this browser. The elected GM's own browser hands it to `handle` directly;
+   * any other GM relays; a non-GM is refused before anything is sent.
+   */
+  async function send(fields, handle) {
+    const user = currentUser?.();
+    const checked = checkedOperationId(fields.operationId);
+    if (user?.isGM !== true) return refused(checked.operationId ?? null, 'gm-required');
+    if (checked.refusal) return checked.refusal;
+    const gm = activeGM?.();
+    if (!gm?.id) return unavailable(checked.operationId, 'active-gm-missing');
+    const requestId = randomId();
+    if (!validText(requestId)) return unavailable(checked.operationId, 'random-id-unavailable');
+    const message = { ...fields, operationId: checked.operationId, requestId, sessionId };
+    if (realmIsElected()) return handle(message, user.id);
+    return relay({ ...message, kind: COMPANION_OPERATION_SOCKET_KIND.REQUEST }, gm.id);
+  }
+
+  return { handleSubmission, submit: (fields) => send(fields, handleSubmission) };
+}
+
 /**
  * Route companion operation submissions through the elected GM's one durable claim.
  *
@@ -258,36 +319,19 @@ export function createCompanionOperationAuthority({
     isElected: realmIsElected,
     currentUserId: () => currentUser?.()?.id ?? null,
   });
-
-  /**
-   * Accept one submission on the elected GM's browser, under the shared claim. `senderId` is the
-   * server-attested sender (or this realm's own User for a local submission), never a payload field.
-   */
-  async function handleSubmission(submission, senderId) {
-    const sender = getUser?.(senderId) ?? null;
-    const checked = checkedOperationId(submission?.operationId);
-    if (sender?.isGM !== true) return refused(checked.operationId ?? null, 'gm-required');
-    if (checked.refusal) return checked.refusal;
-    const { operationId } = checked;
-    if (!validText(submission?.requestId) || !validText(submission?.sessionId)) {
-      return { status: 'invalidInput', operationId };
-    }
-    if (!realmIsElected()) return unavailable(operationId, 'active-gm-required');
-    const request = {
-      requestId: submission.requestId,
-      operationId,
-      senderId,
-      sessionId: submission.sessionId,
-    };
-    const response = await recover.during(() =>
-      authority.run(request, (helpers) =>
-        acceptUnderClaim({ operationId, plan: submission.plan }, helpers)
-      )
-    );
-    if (typeof response?.status === 'string') return response;
-    // The authority refused or failed before any companion answer existed.
-    return unavailable(operationId, response?.reason ?? 'authority-unavailable');
-  }
+  const ingress = createIngress({
+    authority,
+    getUser,
+    currentUser,
+    activeGM,
+    randomId,
+    sessionId,
+    realmIsElected,
+    relay,
+    recover,
+    acceptUnderClaim,
+  });
+  const { handleSubmission } = ingress;
 
   async function handleSocketMessage(payload, senderId) {
     if (payload?.kind === COMPANION_OPERATION_SOCKET_KIND.REPLY) {
@@ -304,23 +348,10 @@ export function createCompanionOperationAuthority({
   }
 
   /**
-   * Submit one complete operation plan from this browser. The elected GM's own browser enters the
-   * claim directly; any other GM relays; a non-GM is refused before anything is sent.
+   * Submit one complete operation plan from this browser.
    * @param {{operationId: string, plan: object}} submission
    */
-  async function submit({ operationId, plan } = {}) {
-    const user = currentUser?.();
-    const checked = checkedOperationId(operationId);
-    if (user?.isGM !== true) return refused(checked.operationId ?? null, 'gm-required');
-    if (checked.refusal) return checked.refusal;
-    const gm = activeGM?.();
-    if (!gm?.id) return unavailable(checked.operationId, 'active-gm-missing');
-    const requestId = randomId();
-    if (!validText(requestId)) return unavailable(checked.operationId, 'random-id-unavailable');
-    const submission = { operationId: checked.operationId, plan, requestId, sessionId };
-    if (realmIsElected()) return handleSubmission(submission, user.id);
-    return relay({ kind: COMPANION_OPERATION_SOCKET_KIND.REQUEST, ...submission }, gm.id);
-  }
+  const submit = ({ operationId, plan } = {}) => ingress.submit({ operationId, plan });
 
   const service = { submit, handleSubmission, handleSocketMessage, acceptReply, recover };
   return Object.freeze({ ...service, sessionId });

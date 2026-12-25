@@ -424,6 +424,9 @@ test('the inspection refuses notApplied when it proves the write or could not ju
   expectRefusal(review, uninspected, null);
   refuses(() => nextCommandRecord(review, uninspected));
   refuses(() => nextCommandRecord(review, attest(review, 'applied', undefined)));
+  const unknown = attest(review, 'maybe', { status: 'unproven', receipt: null });
+  const [read] = nextCommandRecord(review, unknown).effectStates[0].evidence.subwrites;
+  assert.equal(read.phase, 'knownFailure', 'an unknown outcome reads as notApplied');
 });
 
 test('one waive omits every unapplied effect it names, keeping their evidence as stored', () => {

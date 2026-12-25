@@ -6,6 +6,7 @@ import {
   createCompanionOperationAuthority,
 } from '../src/systems/companionOperationAuthority.js';
 import {
+  COMPANION_REQUEST_ID_MAX,
   createCompanionOperationRecord,
   deriveCompanionEffectPhase,
   observeCompanionOperationRecord,
@@ -258,6 +259,21 @@ describe('companion operation authority', () => {
     assert.deepEqual(world.writes, [], 'nothing was claimed or written');
     const accepted = await companion.submit({ operationId: OPERATION_ID, plan: plan() });
     assert.equal(accepted.record.operationId, OPERATION_ID, 'a valid id is used unchanged');
+  });
+
+  it('answers invalidInput for a request or session id beyond the envelope cap', async () => {
+    const world = sharedWorld();
+    const { companion } = world.realm('gm');
+    const envelope = { operationId: OPERATION_ID, plan: plan(), requestId: 'r', sessionId: 's' };
+    const long = 'x'.repeat(COMPANION_REQUEST_ID_MAX + 1);
+    for (const field of ['requestId', 'sessionId']) {
+      const answer = await companion.handleSubmission({ ...envelope, [field]: long }, 'gm2');
+      assert.deepEqual(answer, { status: 'invalidInput', operationId: OPERATION_ID }, field);
+    }
+    assert.deepEqual(world.writes, [], 'nothing was claimed or written');
+    const capped = 'x'.repeat(COMPANION_REQUEST_ID_MAX);
+    const accepted = await companion.handleSubmission({ ...envelope, requestId: capped }, 'gm2');
+    assert.equal(accepted.status, 'accepted');
   });
 
   it('refuses a non-GM caller and a forged payload identity before acceptance', async () => {

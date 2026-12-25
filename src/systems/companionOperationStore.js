@@ -190,7 +190,12 @@ class CompanionOperationStore {
    * they pass is `invalidTransition` with nothing written.
    */
   async applyCommand(operationId, input) {
-    return this.writeTransition(operationId, input, commandCompanionOperationRecord, commandAnswer);
+    return this.writeTransition(
+      operationId,
+      input,
+      commandCompanionOperationRecord,
+      companionCommandAnswer
+    );
   }
 
   /**
@@ -242,7 +247,7 @@ class CompanionOperationStore {
 }
 
 /** A command that may not write: `duplicate` and `stale` with the record, else its code. */
-function commandAnswer(record, input) {
+export function companionCommandAnswer(record, input) {
   let refusal;
   try {
     refusal = companionCommandRefusal(record, input);
@@ -309,13 +314,18 @@ async function reconcileArchive(readStored, intended) {
   return { status: 'unavailable' };
 }
 
+/**
+ * The answer after an unconfirmed write, from a reread: `updated` when it landed, plain
+ * `unavailable` when the record is untouched, and otherwise `unconfirmed: true`, since the write
+ * may still land.
+ */
 async function reconcileTransition(readStored, intended, expectedRevision) {
   const stored = await readStored(intended.operationId);
-  if (stored.kind === 'invalid') return { status: 'invalidStored' };
-  if (stored.kind !== 'found') return { status: 'unavailable' };
-  if (recordsEqual(stored.record, intended)) return result('updated', stored.record);
-  if (stored.record.revision !== expectedRevision) return result('stale', stored.record);
-  return { status: 'unavailable' };
+  const found = stored.kind === 'found' ? stored.record : null;
+  if (found && recordsEqual(found, intended)) return result('updated', found);
+  if (found?.revision === expectedRevision) return { status: 'unavailable' };
+  if (found) return { ...result('stale', found), unconfirmed: true };
+  return { status: stored.kind === 'invalid' ? 'invalidStored' : 'unavailable', unconfirmed: true };
 }
 
 function recordsEqual(left, right) {
