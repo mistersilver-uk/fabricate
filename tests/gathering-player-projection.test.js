@@ -109,6 +109,13 @@ test('an opaque row has exactly the allowed keys, at any depth', async () => {
   }
 });
 
+// The d100 failure rules a system may store: none, a natural 1, and a bar.
+const FAILURE_RULES = [
+  { failureRule: 'none', failureBelow: 12 },
+  { failureRule: 'natural1', failureBelow: 40 },
+  { failureRule: 'threshold', failureBelow: 12 },
+];
+
 // Each pair differs only in an opaque task's facts that leave every task attemptable.
 const PAIRS = {
   'event count': [
@@ -183,6 +190,7 @@ const PAIRS = {
     { tasks: [plainTask('plain-task', { timeRequirement: { minutes: 30 } })] },
   ],
   'simple check': [{ mode: 'simple-off' }, { mode: 'simple-on' }],
+  'failure rule': FAILURE_RULES.slice(0, 2).map((d100) => ({ d100 })),
 };
 
 /** A world's blind start response with its run id cleared, so two worlds compare. */
@@ -496,6 +504,17 @@ test('a d100 breakdown carries the normalised failure rule, and no other mode ca
     } else {
       assert.equal('failureRule' in breakdown, false, `${mode} sends no failure rule`);
     }
+  }
+});
+
+test("an undiscovered task's breakdown carries no failure rule at any setting", async () => {
+  for (const d100 of FAILURE_RULES) {
+    const payload = await playerPayload(await playerWorld({ d100 }));
+    for (const breakdown of payload.breakdowns) {
+      assert.equal('failureRule' in breakdown, false, `${d100.failureRule}: no failure rule`);
+    }
+    const gm = await playerPayload(await playerWorld({ d100 }), GM);
+    assert.equal('failureRule' in breakdownOf(gm), true, `${d100.failureRule}: the GM control`);
   }
 });
 
