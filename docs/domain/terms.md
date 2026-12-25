@@ -2693,6 +2693,7 @@ The reasons are `expression-missing`, `unresolved-path`, `non-finite`, `dice`, `
 A refused check returns `success: false, misconfigured: true` with `data.targetRefusal`, and its message is a localized sentence such as "Crafting check cannot roll: the character value its target reads was not found."; it records no **Executed Check Evidence**.
 `craft()`, a timed FINISH and `salvage()` carry `misconfigured: true` and `data.targetRefusal` to their callers; a timed FINISH refusal leaves the run resumable.
 Gathering answers a routed refusal with the `CHECK_TARGET_INVALID` misconfigured outcome and a progressive one with a `CHECK_TARGET_INVALID` diagnostic, and both versioned descriptors throw a `CHECK_TARGET_INVALID` lifecycle error with zero mutation.
+A gathering start refuses the same unworkable target earlier with `CHECK_UNAVAILABLE`, before anything is spent.
 A **Standalone Check Roll** instead answers `targetUnresolved`, or `evaluationInvalid` for an invalid multiplier.
 
 Canonical mapping: `CHECK_TARGET_REFUSALS`/`checkTargetRefusal`/`checkRefusalMessage`/`refusalData`/`progressiveTargetRefusal` in `src/systems/checkTarget.js`; `misconfiguredCheckResult` in `src/systems/craftPipeline.js`; `FABRICATE.Check.TargetRefusal.*` in `lang/en.json`

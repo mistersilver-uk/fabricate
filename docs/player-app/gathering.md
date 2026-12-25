@@ -113,6 +113,7 @@ Select a Simple task to see its check in full.
 When the attempt rolls, the **Gathering check** card names what you roll against: a DC and whether you must meet or beat it, a target read from your character, or the successes a pool needs.
 It also shows the roll formula worked out for your character, with your modifiers.
 When the formula or the target cannot be worked out for your character, **Attempt** is disabled under **Can't attempt — Check unavailable**, and **Requirements** gives the cause.
+An attempt started another way, such as from a scene, is refused the same way and costs nothing.
 When the attempt needs no roll, one line says so in its place.
 
 Below, **What you might find** lists what each outcome gives.
@@ -133,6 +134,7 @@ How the attempt resolves depends on the task.
   A task in a d100 roll system first asks for a situational bonus and a roll mode, with no target, because each find and event has its own chance.
   The bonus also applies to every event roll, so a positive bonus makes hazards likelier as well as finds.
   A task in a Routed by check or Progressive system opens the check dialog.
+  A Routed or Progressive task whose check cannot be worked out for your character is disabled the same way, under **Can't attempt — Check unavailable**.
   A Simple task whose attempt rolls opens the check dialog too, and one that needs no roll opens nothing.
 - **Waiting time.**
   The run starts and appears in the [Journal]({% link player-app/journal.md %}) with a countdown in world time.
