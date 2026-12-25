@@ -103,6 +103,26 @@ describe('GatheringTaskDetail facts before an attempt', () => {
     }
   });
 
+  it('draws the stamina line and no wait line for an untimed task that costs stamina', async () => {
+    const root = await mountDetail({ ...TASK, duration: null, rich: { stamina: { cost: 3 } } });
+    assert.ok(root.querySelector(':scope [data-gathering-stamina-cost]'), 'the stamina line');
+    assert.ok(!root.querySelector(':scope [data-gathering-duration]'), 'no wait line');
+  });
+
+  it('orders the find hints: how finds are awarded, the failure rule, then events', async () => {
+    const breakdown = {
+      resolutionMode: 'd100',
+      awardMode: 'highestRankedDrop',
+      eventPolicy: 'successWithEvent',
+      failureRule: { rule: 'natural1', below: 2 },
+      drops: [DROP],
+    };
+    const hints = hintsOf(await mountDetail(TASK, breakdown));
+    assert.equal(hints.length, 3, 'three hints');
+    assert.equal(hints[1], localized(`${DETAIL}FailureRuleNatural1`));
+    assert.equal(hints[2], localized(`${DETAIL}EventImpactEither`));
+  });
+
   for (const [failureRule, key, data] of [
     [{ rule: 'natural1', below: 2 }, 'FailureRuleNatural1', undefined],
     [{ rule: 'threshold', below: 12 }, 'FailureRuleBelow', { below: 12 }],

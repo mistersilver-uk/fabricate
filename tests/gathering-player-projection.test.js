@@ -5,6 +5,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { d100Rule } from '../src/systems/gatheringD100Rule.js';
+
 import {
   ENVIRONMENT_ID,
   GM,
@@ -537,5 +539,22 @@ test('a d100 breakdown names a natural 1, and sends null when the rule is none',
       expected,
       d100.failureRule
     );
+  }
+});
+
+test("a find's listed chance counts the rule's failing faces, and a task modifier moves it not", async () => {
+  for (const d100 of FAILURE_RULES.slice(1)) {
+    for (const gatheringModifier of [0, 30]) {
+      const label = `${d100.failureRule} with a modifier of ${gatheringModifier}`;
+      const dropRows = [{ id: 'row', componentId: 'herb', quantity: 1, dropRate: 100 }];
+      const tasks = [plainTask('plain-task', { dropRows, gatheringModifier })];
+      const world = await playerWorld({ selectionMode: 'targeted', d100, tasks });
+      const payload = await playerPayload(world, PLAYER, ['plain-task']);
+      const faces = d100Rule.failingFaces(world.system);
+      const listed = d100Rule.listedRate(100, faces) / 100;
+      assert.ok(listed < 1, `${label}: the rule caps the find`);
+      assert.equal(breakdownOf(payload).drops[0].finalChance, listed, label);
+      assert.equal(place(payload).tasks[0].successChance, listed, `${label}: the row's chance`);
+    }
   }
 });

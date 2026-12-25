@@ -10,8 +10,9 @@
 
   Data comes from `services.getGatheringDropBreakdown` (resolved lazily by the
   parent for the selected task); `breakdown` is
-  `{ drops, awardMode, awardLimit, eventPolicy, failureRule }`. A failure rule is the third hint,
-  and where it can fail the attempt the event hint no longer promises success. The section renders nothing
+  `{ drops, awardMode, awardLimit, eventPolicy, failureRule }`. The hints read in that order: how
+  finds are awarded, the failure rule, then events, which no longer promise success where the rule
+  can fail the attempt. The section renders nothing
   when there are no drops, not loading and not in error.
 
   The fourth state is the fetch failing. Clearing the breakdown would render exactly what "this
@@ -151,13 +152,13 @@
         {#if awardHint !== ''}
           <li><i class="fas fa-gift" aria-hidden="true"></i><span>{awardHint}</span></li>
         {/if}
-        {#if eventHint !== ''}
-          <li><i class="fas fa-skull" aria-hidden="true"></i><span>{eventHint}</span></li>
-        {/if}
         {#if ruleHint !== ''}
           <li data-gathering-failure-rule={failureRule.rule}>
             <i class="fas fa-circle-xmark" aria-hidden="true"></i><span>{ruleHint}</span>
           </li>
+        {/if}
+        {#if eventHint !== ''}
+          <li><i class="fas fa-skull" aria-hidden="true"></i><span>{eventHint}</span></li>
         {/if}
       </ul>
     {/if}
