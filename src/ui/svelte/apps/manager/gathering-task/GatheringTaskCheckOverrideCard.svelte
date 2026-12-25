@@ -14,6 +14,7 @@
   import { stepperLabels } from '../../../components/stepperLabels.js';
   import {
     gatheringTaskDifficulty,
+    gatheringTaskTier,
     readDcScope,
   } from '../../../../../systems/gatheringCheckTarget.js';
   import { normalizeCheckEvaluation } from '../../../../../systems/normalize/checkEvaluation.js';
@@ -88,6 +89,12 @@
     }[ignoredBy] ?? ''
   );
   const read = $derived(gatheringTaskDifficulty(checkConfig, task));
+  // An unset field reads the task's tier where the check reads one, else the system's number.
+  const placeholder = $derived(
+    gatheringTaskTier(checkConfig, task)
+      ? text('FABRICATE.Admin.Manager.Gathering.TaskOverridePlaceholderTier', 'Tier default')
+      : text('FABRICATE.Admin.Manager.Gathering.TaskDcOverridePlaceholder', 'System default')
+  );
   const offersTiers = $derived(
     ignoredBy !== 'fixed' &&
       ((Array.isArray(checkConfig?.tiers) && checkConfig.tiers.length > 0) ||
@@ -153,10 +160,7 @@
           max={20}
           fill
           density="comfortable"
-          placeholder={text(
-            'FABRICATE.Admin.Manager.Gathering.TaskDcOverridePlaceholder',
-            'System default'
-          )}
+          {placeholder}
           {...stepperLabels(overrideCopy.label)}
           inputProps={{
             'data-gathering-task-successes-override': '',
@@ -176,10 +180,7 @@
             formatValue={formatOverride}
             parseValue={parseOverride}
             stops={overrideKind === 'multiply' ? MULTIPLIER_STOPS : []}
-            placeholder={text(
-              'FABRICATE.Admin.Manager.Gathering.TaskDcOverridePlaceholder',
-              'System default'
-            )}
+            {placeholder}
             {...stepperLabels(overrideCopy.label)}
             inputProps={{
               'data-gathering-task-adjustment-override': '',
@@ -201,10 +202,7 @@
           min={0}
           fill
           density="comfortable"
-          placeholder={text(
-            'FABRICATE.Admin.Manager.Gathering.TaskDcOverridePlaceholder',
-            'System default'
-          )}
+          {placeholder}
           {...stepperLabels(overrideCopy.label)}
           inputProps={{ 'data-gathering-task-dc-override': '', 'aria-describedby': describedBy }}
           onChange={(next) => updateDcOverride(next)}

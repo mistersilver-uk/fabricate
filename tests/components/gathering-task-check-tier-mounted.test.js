@@ -11,6 +11,7 @@ import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import {
   chooseSelectOption,
   closeSelectPanel,
+  selectOptionLabels,
   selectOptionValues,
 } from '../helpers/select-control.js';
 
@@ -63,6 +64,8 @@ async function mountTask(task, { mode = 'routed', checkConfig, gatheringCheck, t
     hint: () => field()?.querySelector('.fabricate-select-note')?.textContent.trim() ?? '',
     missing: () =>
       root.querySelector('[data-gathering-task-check-tier-missing]')?.textContent.trim() ?? '',
+    placeholder: () =>
+      root.querySelector('[data-gathering-task-dc-override]')?.getAttribute('placeholder') ?? '',
     sync: () => harness.setProps({ task: current }),
   };
 }
@@ -73,11 +76,20 @@ describe('the task’s difficulty tier select', () => {
     assert.equal(view.state(), 'none');
     assert.deepEqual(selectOptionValues(view.root, TRIGGER).slice(1), [EASY.id, HARD.id]);
     closeSelectPanel(view.root, TRIGGER);
+    const labels = selectOptionLabels(view.root, TRIGGER).slice(1);
+    closeSelectPanel(view.root, TRIGGER);
+    assert.deepEqual(
+      labels.map((label) => label.split(' · ', 1)[0]),
+      [EASY.name, HARD.name],
+      'each tier reads `name · number`'
+    );
+    assert.equal(view.placeholder(), localized(`${GATHERING}.TaskDcOverridePlaceholder`));
     chooseSelectOption(view.root, TRIGGER, HARD.id);
     assert.deepEqual(view.updates.at(-1), { checkTierId: HARD.id });
     await view.sync();
     assert.equal(view.state(), 'chosen');
     assert.equal(view.hint(), localized(`${GATHERING}.TaskCheckTierTracks`));
+    assert.equal(view.placeholder(), localized(`${GATHERING}.TaskOverridePlaceholderTier`));
   });
 
   it('says the task’s own override is read instead of its tier', async () => {
@@ -99,6 +111,7 @@ describe('the task’s difficulty tier select', () => {
     assert.ok(selectOptionValues(view.root, TRIGGER).includes('tier-gone'));
     closeSelectPanel(view.root, TRIGGER);
     assert.equal(view.missing(), localized(`${GATHERING}.TaskCheckTierMissing`));
+    assert.equal(view.placeholder(), localized(`${GATHERING}.TaskDcOverridePlaceholder`));
   });
 
   it('draws no select for a check without tiers and a task without one', async () => {

@@ -31,7 +31,7 @@
     Boolean(task?.checkTierId) && !tiers.some((tier) => tier?.id === task.checkTierId)
   );
   const options = $derived([
-    ...buildCheckTierOptions(tiers, text, checkConfig?.evaluation),
+    ...buildCheckTierOptions(tiers, text, checkConfig?.evaluation, { dotted: true }),
     ...(deleted
       ? [
           {
@@ -51,7 +51,7 @@
     return task?.[overrideField] == null
       ? text(
           'FABRICATE.Admin.Manager.Gathering.TaskCheckTierTracks',
-          'Tracks this tier, so retuning the check retunes this task.'
+          'Tracks the named difficulty tier, so retuning the check retunes this task.'
         )
       : text(
           'FABRICATE.Admin.Manager.Gathering.TaskCheckTierOverridden',
