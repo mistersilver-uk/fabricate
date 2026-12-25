@@ -8773,7 +8773,6 @@
             "SwitchOffSimple": "Attempts award the Success set with no roll.",
             "SwitchOffBlocked": "No task can be attempted until this check is on.",
             "D100": {
-              "Outcomes": "Each drop rule is read against the attempt's one d100. Its chance is set on the task.",
               "Triggers": "Triggers read a formula's dice. A d100 attempt has no formula, so no trigger applies. Its failure rule is set on The roll.",
               "Modifiers": "A d100 attempt rolls no formula, so check modifiers do not apply to it. A drop rule's character modifier, set on its task, shifts that rule's chance, in the units Modifier mode sets. Modifier mode is set on The roll.",
               "ModifiersKept": "The {count} selected check modifiers are kept, and apply again in Routed by check or Progressive.",
@@ -8796,8 +8795,25 @@
                 "CaptionOne": "1 face in 100 fails the attempt outright, before any drop rule is read.",
                 "CaptionMany": "{count} faces in 100 fail the attempt outright, before any drop rule is read."
               },
-              "OpenTasks": "Gathering tasks",
-              "OpenTasksLabel": "Open Gathering tasks"
+              "Odds": {
+                "Heading": "Odds by task",
+                "Hint": "Each task at the chances set on its drop rules, under the failure rule and the reward rule. Conditions and character modifiers are not included. The task likeliest to find nothing comes first.",
+                "Task": "Task",
+                "Haul": "Expected haul",
+                "Nothing": "Nothing",
+                "Drops": "Drops",
+                "Rarest": "Rarest",
+                "Chance": "Odds",
+                "Range": "{first}–{last} of {total} tasks, worst first",
+                "RuleOne": "1 drop rule",
+                "RuleMany": "{count} drop rules",
+                "Band": "{least}–{most}%",
+                "EmptyTitle": "No gathering tasks",
+                "EmptyHint": "This system has no enabled gathering task, so there are no odds to read.",
+                "OpenTasks": "Gathering tasks",
+                "SpreadHeading": "Chance spread",
+                "SpreadNote": "{rules} on these tasks, by the chance set on each."
+              }
             },
             "Award": {
               "Title": "Award mode",

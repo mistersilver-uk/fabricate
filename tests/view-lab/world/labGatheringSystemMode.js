@@ -58,6 +58,8 @@ const SEEDS = Object.freeze({
   'd100-realms': { mode: 'd100', check: true, realms: true },
   // No gathering task authored yet, and every environment off, which an empty one would block.
   'd100-empty': { mode: 'd100', check: true, empty: true, idle: true },
+  // Draw Spring Water keeps no drop rule, so its odds find nothing.
+  'd100-bare-task': { mode: 'd100', check: true, bare: 'hb-task-spring' },
   // Cut Icecap Fronds also loses its drop rows, so it cannot be switched on under d100.
   'd100-waiting': { mode: 'd100', check: true, waiting: true },
   // The longest callout: a long task and system name, and the reason with the longest copy.
@@ -275,6 +277,11 @@ export function seedGatheringSystemMode(content, flag) {
   }
   if (seed.complicationsOff) slice.rules = { ...slice.rules, progressiveComplications: false };
   if (seed.empty) slice.tasks = [];
+  if (seed.bare) {
+    slice.tasks = slice.tasks.map((task) =>
+      task.id === seed.bare ? { ...task, dropRows: [] } : task
+    );
+  }
   if (seed.idle) {
     for (const environment of content.environments) {
       if (environment.craftingSystemId === LAB_SYSTEM_IDS.HERBALISM) environment.enabled = false;

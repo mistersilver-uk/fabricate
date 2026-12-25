@@ -1,4 +1,9 @@
 manager-checks-gathering-d100-outcomes
+manager-checks-gathering-d100-outcomes-no-tasks
+manager-checks-gathering-d100-outcomes-task-without-drops
+manager-checks-gathering-d100-outcomes-certain-drop
+manager-checks-gathering-d100-outcomes-failure-rule
+manager-checks-gathering-d100-outcomes-narrow
 manager-checks-gathering-d100-triggers
 manager-checks-gathering-d100-modifiers
 manager-checks-gathering-d100-on-failure

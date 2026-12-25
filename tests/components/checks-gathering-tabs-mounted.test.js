@@ -1,7 +1,7 @@
 /**
  * Checks › Gathering's five tabs in each gathering mode, mounted: every tab has a body and states
- * its mode, a d100 tab's callout button opens its own target, and no rail says an attempt that
- * rolls has no roll.
+ * its mode, a d100 tab's callout button opens The roll, d100's Outcomes reads the tasks it is
+ * given, and no rail says an attempt that rolls has no roll.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -130,34 +130,42 @@ describe('Checks › Gathering tabs', () => {
     });
   }
 
-  it('opens each d100 callout button at its own target', async () => {
+  it('opens The roll from each d100 callout button', async () => {
     const { root, opened, open } = await mountMode('d100');
-    const roll = ['roll', `${CHECKS}.Gathering.D100.OpenRollLabel`];
-    const expected = {
-      outcomes: ['tasks', `${CHECKS}.Gathering.D100.OpenTasksLabel`],
-      triggers: roll,
-      modifiers: roll,
-      'on-failure': roll,
-    };
-    for (const [section, [target, name]] of Object.entries(expected)) {
+    for (const section of ['triggers', 'modifiers', 'on-failure']) {
       await open(section);
       const callout = root.querySelector(`[data-gathering-percentile-callout="${section}"]`);
       assert.ok(Boolean(callout), `${section}: the d100 callout`);
       const button = callout.querySelector('[data-gathering-percentile-open]');
-      assert.equal(button.getAttribute('aria-label'), localized(name), section);
-      opened.length = 0;
+      const name = localized(`${CHECKS}.Gathering.D100.OpenRollLabel`);
+      assert.equal(button.getAttribute('aria-label'), name, section);
       button.click();
       await settle();
-      if (target === 'roll') {
-        // The roll is this page's own tab: the button selects it, and its failure rule shows.
-        const tab = root.querySelector('[data-checks-section-button="roll"]');
-        assert.equal(tab.getAttribute('aria-selected'), 'true', section);
-        assert.ok(root.querySelector('[data-gathering-percentile-rule]'), section);
-        assert.deepEqual(opened, [], section);
-      } else {
-        assert.deepEqual(opened, [target], section);
-      }
+      // The roll is this page's own tab: the button selects it, and its failure rule shows.
+      const tab = root.querySelector('[data-checks-section-button="roll"]');
+      assert.equal(tab.getAttribute('aria-selected'), 'true', section);
+      assert.ok(root.querySelector('[data-gathering-percentile-rule]'), section);
+      assert.deepEqual(opened, [], section);
     }
+  });
+
+  it("reads d100's Outcomes from the tasks it is given, and opens the tasks when there are none", async () => {
+    const tasks = [{ id: 'forage', name: 'Forage', dropRows: [{ id: 'r', dropRate: 40 }] }];
+    const odds = { tasks, components: [], rules: {} };
+    const { root, open } = await mountMode('d100', {
+      gatheringCheck: { drafts: { simple }, update: {}, odds },
+    });
+    await open('outcomes');
+    assert.ok(!root.querySelector('[data-gathering-percentile-callout]'), 'no callout');
+    assert.ok(root.querySelector('[data-gathering-odds-task="forage"]'), 'the task row');
+    harness.remount();
+    const empty = await mountMode('d100');
+    await empty.open('outcomes');
+    empty.root
+      .querySelector(':scope [data-gathering-odds] .fabricate-data-table-status button')
+      .click();
+    await settle();
+    assert.deepEqual(empty.opened, ['tasks']);
   });
 
   it('draws no modifier catalogue or failure policy in d100, where neither reaches the roll', async () => {

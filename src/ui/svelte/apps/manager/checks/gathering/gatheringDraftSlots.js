@@ -96,9 +96,10 @@ export function gatheringDraftWriters(drafts) {
   return WRITERS.get(drafts);
 }
 
-/** The props `ChecksView` takes for the gathering check, read from the route model's drafts and
- * the selected `system`. */
-export function gatheringCheckProps(drafts, system) {
+/** The props `ChecksView` takes for the gathering check, read from the route model's drafts, the
+ * selected `system` and the route's `inputs`, which hold the tasks, components and rules d100's
+ * odds read. */
+export function gatheringCheckProps(drafts, system, inputs) {
   const writers = gatheringDraftWriters(drafts);
   return {
     gatheringCheckRouted: drafts.gatheringRouted.draft,
@@ -116,6 +117,11 @@ export function gatheringCheckProps(drafts, system) {
         simple: writers.onUpdateGatheringCheckSimple,
         d100: writers.onUpdateGatheringD100,
         dropModifierMode: writers.onUpdateGatheringDropModifierMode,
+      },
+      odds: {
+        tasks: inputs?.gatheringTasks?.() ?? [],
+        components: inputs?.components?.() ?? [],
+        rules: inputs?.gatheringRules?.() ?? {},
       },
     },
   };

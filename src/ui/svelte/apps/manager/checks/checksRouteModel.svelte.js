@@ -404,7 +404,7 @@ function createChecksRail({ drafts, activation, craftingCheckMode, activities, i
 }
 
 /** The staged drafts `ChecksView` renders, under the names the route passes them by. */
-function draftAccessors(drafts, { selectedSystem }) {
+function draftAccessors(drafts, inputs) {
   return {
     get alchemyCheckModeDraft() {
       return drafts.alchemyCheckMode.draft;
@@ -437,7 +437,7 @@ function draftAccessors(drafts, { selectedSystem }) {
       return drafts.gatheringRouted.draft;
     },
     get gatheringCheckProps() {
-      return gatheringCheckProps(drafts, selectedSystem?.());
+      return gatheringCheckProps(drafts, inputs.selectedSystem?.(), inputs);
     },
   };
 }

@@ -222,6 +222,43 @@ const ITEM_OPENING_MODULES = [
 ];
 const REVEAL_ROW_MODULE = 'src/ui/svelte/util/revealRow.js';
 
+// The table's cells and the modules they read, which a tree that draws a table compiles too.
+const DATA_TABLE_MODULES = [
+  ...CONTEXT_LOCALIZER_MODULES,
+  'src/ui/svelte/util/dataTableCells.js',
+  'src/utils/scalars.js',
+  'src/ui/svelte/actions/watchOverflow.js',
+  ...[
+    'DataTableActions',
+    'DataTableChips',
+    'DataTableStatus',
+    'EmptyState',
+    'Button',
+    'Chip',
+    'DataTableIdentity',
+    'Avatar',
+    'Medallion',
+    'DataTableProgress',
+    'FillBar',
+    'IconButton',
+  ].map((name) => `${COMPONENTS}/${name}.svelte`),
+];
+const CHECKS_GATHERING_DIR = 'src/ui/svelte/apps/manager/checks/gathering';
+// d100's Outcomes: the odds table, its haul bar and spread, read through the engine's rules.
+const D100_ODDS_MODULES = [
+  ...['DataTable', 'Pagination', 'BandedBar', 'Kicker'].map(
+    (name) => `${COMPONENTS}/${name}.svelte`
+  ),
+  ...DATA_TABLE_MODULES,
+  ...[
+    'gatheringD100Odds',
+    'gatheringD100Rule',
+    'gatheringD100Settle',
+    'gatheringRichStateInternals',
+    'gatheringRules',
+    'gatheringEventVisibility',
+  ].map((name) => `src/systems/${name}.js`),
+];
 export const IMPLIED_MODULES = Object.freeze(
   new Map([
     ...['Button', 'IconButton', 'Notice', 'Stepper'].map((name) => [
@@ -331,27 +368,7 @@ export const IMPLIED_MODULES = Object.freeze(
     // The page header's context localizer.
     [`${COMPONENTS}/PageHeader.svelte`, CONTEXT_LOCALIZER_MODULES],
     // The table's declarative cells: their model, the chip, the identity cell with its tiles, the progress cell with its bar, the actions cell with both buttons, the status cell and the overflow watch.
-    [
-      `${COMPONENTS}/DataTable.svelte`,
-      [
-        ...CONTEXT_LOCALIZER_MODULES,
-        'src/ui/svelte/util/dataTableCells.js',
-        'src/utils/scalars.js',
-        'src/ui/svelte/actions/watchOverflow.js',
-        `${COMPONENTS}/DataTableActions.svelte`,
-        `${COMPONENTS}/DataTableChips.svelte`,
-        `${COMPONENTS}/DataTableStatus.svelte`,
-        `${COMPONENTS}/EmptyState.svelte`,
-        `${COMPONENTS}/Button.svelte`,
-        `${COMPONENTS}/Chip.svelte`,
-        `${COMPONENTS}/DataTableIdentity.svelte`,
-        `${COMPONENTS}/Avatar.svelte`,
-        `${COMPONENTS}/Medallion.svelte`,
-        `${COMPONENTS}/DataTableProgress.svelte`,
-        `${COMPONENTS}/FillBar.svelte`,
-        `${COMPONENTS}/IconButton.svelte`,
-      ],
-    ],
+    [`${COMPONENTS}/DataTable.svelte`, DATA_TABLE_MODULES],
     // The log list's entry readers and row actions, read through the table's action model, its chip runs and kickers.
     [
       `${COMPONENTS}/LogList.svelte`,
@@ -429,9 +446,10 @@ export const IMPLIED_MODULES = Object.freeze(
           'GatheringCheckEditor',
           'GatheringD100Callout',
           'GatheringD100Roll',
+          'GatheringD100Odds',
           'GatheringAwardMode',
           'GatheringAwardComparison',
-        ].map((name) => `src/ui/svelte/apps/manager/checks/gathering/${name}.svelte`),
+        ].map((name) => `${CHECKS_GATHERING_DIR}/${name}.svelte`),
         // Progressive's award cards: the worked example's model, its rows and its kicker.
         'src/ui/svelte/apps/manager/checks/gathering/gatheringAwardExample.js',
         'src/utils/progressiveStageThresholds.js',
@@ -443,7 +461,14 @@ export const IMPLIED_MODULES = Object.freeze(
           (name) => `${COMPONENTS}/${name}`
         ),
         `${GATHERING_SETTINGS_DIR}/gatheringRuleDefs.js`,
+        ...D100_ODDS_MODULES,
       ],
+    ],
+    [`${CHECKS_GATHERING_DIR}/GatheringD100Odds.svelte`, D100_ODDS_MODULES],
+    // A suite mounting the gathering editor alone draws d100's Outcomes too.
+    [
+      `${CHECKS_GATHERING_DIR}/GatheringCheckEditor.svelte`,
+      [`${CHECKS_GATHERING_DIR}/GatheringD100Odds.svelte`, ...D100_ODDS_MODULES],
     ],
     // The gathering slots and props the route model stages.
     [

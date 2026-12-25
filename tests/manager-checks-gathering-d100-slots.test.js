@@ -2,8 +2,8 @@
  * Checks › Gathering's two d100 slots in the route model: the failure rule stages under the page's
  * Save and saves with the gathering check only in d100, and Modifier mode stages too, saves through
  * the gathering rules, keeps a refused value staged, reseeds on a system switch, and while clean
- * follows a change Gathering settings › Rules made. The
- * system, mode and rules sit in a `SvelteMap`; `reseed()` is called where the shell's `$effect`
+ * follows a change Gathering settings › Rules made; Outcomes' odds read the route's tasks,
+ * components and rules. The system, mode and rules sit in a `SvelteMap`; `reseed()` is called where the shell's `$effect`
  * would run it.
  */
 import assert from 'node:assert/strict';
@@ -63,6 +63,8 @@ describe('the d100 slots of Checks › Gathering', () => {
       selectedSystemId: () => live.get('system').id,
       gatheringResolutionMode: () => live.get('mode'),
       gatheringRules: () => live.get('rules'),
+      gatheringTasks: () => live.get('tasks') ?? [],
+      components: () => live.get('components') ?? [],
       currentView: () => 'checks-gathering',
     });
     const bag = () => model.gatheringCheckProps.gatheringCheck;
@@ -73,6 +75,16 @@ describe('the d100 slots of Checks › Gathering', () => {
     const { bag } = openModel({ rules: { dropModifierMode: 'multiplicative' } });
     assert.deepEqual(bag().drafts.d100, { failureRule: 'natural1', failureBelow: 5 });
     assert.equal(bag().drafts.dropModifierMode, 'multiplicative');
+  });
+
+  it("hands Outcomes' odds the route's tasks, components and gathering rules", () => {
+    const { bag, live } = openModel({ rules: { rewardSelectionMode: 'allDrops' } });
+    const tasks = [{ id: 'forage', dropRows: [] }];
+    const components = [{ id: 'herb', name: 'Herb' }];
+    live.set('tasks', tasks);
+    live.set('components', components);
+    flushSync();
+    assert.deepEqual(bag().odds, { tasks, components, rules: { rewardSelectionMode: 'allDrops' } });
   });
 
   it('stages the failure rule and saves it with the gathering check on Save', async () => {

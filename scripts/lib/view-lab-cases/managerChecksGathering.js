@@ -1,7 +1,8 @@
 /**
  * Checks › Gathering in each stored gathering mode: `gatheringSystemMode` seeds Herbalism's mode.
- * d100's The roll sets its failure rule and Modifier mode, and each later d100 tab is a callout
- * with the button that opens where its subject is set; Routed draws its formula and outcome
+ * d100's The roll sets its failure rule and Modifier mode, Outcomes reads each task's odds, with
+ * several tasks, none, one without drops, a certain drop, the failure rule on and a narrow window,
+ * and each later d100 tab is a callout with the button that opens The roll; Routed draws its formula and outcome
  * tiers, with and without any, and its off pane under the callout; Simple's check on, its two
  * outcomes with and without results on failure, no formula, one that cannot evaluate, and a narrow
  * window; a Simple task's Results tab; Progressive's The roll with its step comparison, its award
@@ -47,13 +48,26 @@ function gatheringCheckCase({ id, seed, section = 'roll', label, expect, scrollT
   });
 }
 
-const d100Tab = (section, target) =>
+const d100Tab = (section) =>
   gatheringCheckCase({
     id: `manager-checks-gathering-d100-${section}`,
     seed: 'd100',
     section,
-    label: `d100 ${section}: the callout and the button that opens where it is set`,
-    expect: `[data-gathering-percentile-callout="${section}"] [data-gathering-percentile-open="${target}"]`,
+    label: `d100 ${section}: the callout and the button that opens The roll`,
+    expect: `[data-gathering-percentile-callout="${section}"] [data-gathering-percentile-open="roll"]`,
+  });
+
+const ODDS = '[data-gathering-odds] table';
+const ODDS_TASK = (id) => `tr[data-gathering-odds-task="hb-task-${id}"]`;
+/** d100's Outcomes under `seed`: the odds table, in the state `expect` names. */
+const d100Odds = (state, seed, label, expect, rest = {}) =>
+  gatheringCheckCase({
+    id: `manager-checks-gathering-d100-outcomes${state ? `-${state}` : ''}`,
+    seed,
+    section: 'outcomes',
+    label: `d100 outcomes: ${label}`,
+    expect,
+    ...rest,
   });
 
 /** d100's The roll under `seed`: its failure rule card, as `expect` names it, and Modifier mode. */
@@ -92,10 +106,45 @@ const progressiveAward = (card, seed, label, rest = {}) =>
   });
 
 export const CASES = Object.freeze([
-  d100Tab('outcomes', 'tasks'),
-  d100Tab('triggers', 'roll'),
-  d100Tab('modifiers', 'roll'),
-  d100Tab('on-failure', 'roll'),
+  d100Odds(
+    '',
+    'd100',
+    'the odds by task',
+    `${ODDS} ${ODDS_TASK('forage')} ~ ${ODDS_TASK('fungi')}`
+  ),
+  d100Odds('no-tasks', 'd100-empty', 'no task yet', '[data-gathering-odds="0"] table'),
+  d100Odds(
+    'task-without-drops',
+    'd100-bare-task',
+    'a task with no drop rule, first',
+    `${ODDS} ${ODDS_TASK('spring')}:first-child`
+  ),
+  d100Odds(
+    'certain-drop',
+    'd100',
+    'a certain drop, last, and the chance spread',
+    `${ODDS} ${ODDS_TASK('ridgemoss')}:last-child`,
+    { scrollTo: '[data-gathering-odds-spread]' }
+  ),
+  d100Odds(
+    'failure-rule',
+    'd100-threshold',
+    'under a failure rule',
+    `${ODDS} ${ODDS_TASK('ridgemoss')}`
+  ),
+  d100Odds(
+    'narrow',
+    'd100',
+    'at 1000x720, stacked below the nav',
+    `${ODDS} ${ODDS_TASK('forage')}`,
+    {
+      position: NARROW,
+      scrollTo: '[data-gathering-odds] table',
+    }
+  ),
+  d100Tab('triggers'),
+  d100Tab('modifiers'),
+  d100Tab('on-failure'),
   d100Roll('none', 'd100', '[data-gathering-percentile-failing="0"]'),
   d100Roll('natural1', 'd100-natural1', '[data-gathering-percentile-failing="1"]'),
   d100Roll('threshold', 'd100-threshold', '[data-gathering-percentile-bar="15"]'),
