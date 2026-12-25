@@ -152,6 +152,8 @@
     if (!event.currentTarget.contains(event.relatedTarget)) onClearCount?.(event.relatedTarget);
   }
   function setPolicy(policy) {
+    // A held formula belongs to the rule it was typed under.
+    diceDraft = null;
     if (policy !== 'overTime') {
       updateRespawn({ policy });
       return;
@@ -168,7 +170,8 @@
     });
   }
   function setGainMode(next) {
-    const blank = next === 'expression' && dice.trim() === '';
+    diceDraft = null;
+    const blank = next === 'expression' && String(respawn.amountExpression ?? '').trim() === '';
     updateRespawn({ gainMode: next, ...(blank && { amountExpression: NEW_DICE }) });
   }
   function setChance(percent) {
@@ -217,6 +220,7 @@
         >
         <Select
           class="manager-task-field-select"
+          fill
           value={nodes?.depletionTiming || 'onStart'}
           options={depletionTimingOptions(text)}
           showTick={false}
@@ -244,6 +248,7 @@
         >
         <Select
           class="manager-task-field-select"
+          fill
           value={respawn.policy}
           options={respawnPolicyOptions(text)}
           showTick={false}
@@ -306,6 +311,7 @@
           >
           <Select
             class="manager-task-field-select"
+            fill
             value={gainMode}
             options={gainOptions}
             showTick={false}

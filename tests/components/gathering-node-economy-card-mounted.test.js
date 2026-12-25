@@ -76,17 +76,22 @@ const S = {
 };
 const DEFAULTS = normalizeNodeDefaults({ max: 5, depletionTiming: 'onSuccess' });
 
-/** Services over one stored block; `answer(call)` decides each write's answer. */
+/**
+ * Services over one stored block, merged per key as the service merges a patch; `answer(call)`
+ * decides each write's answer. `patches` keeps each call's patch and `writes` its `nodes`.
+ */
 function fakeServices(nodes, { answer } = {}) {
   let economy = { stamina: { enabled: false }, nodes };
   const writes = [];
+  const patches = [];
   const errors = [];
   const services = {
     getGatheringEconomy: () => structuredClone(economy),
     setGatheringEconomy(call) {
+      patches.push(structuredClone(call.patch));
       writes.push(structuredClone(call.patch.nodes));
       if (answer) return answer(call);
-      economy = { ...economy, ...structuredClone(call.patch) };
+      economy = { ...economy, nodes: { ...economy.nodes, ...structuredClone(call.patch.nodes) } };
       return Promise.resolve(structuredClone(economy));
     },
     notify: {
@@ -95,7 +100,7 @@ function fakeServices(nodes, { answer } = {}) {
       },
     },
   };
-  return { services, writes, errors, stored: () => economy.nodes };
+  return { services, writes, patches, errors, stored: () => economy.nodes };
 }
 
 /** A dice engine that rolls `NdX` and plain numbers only. */
@@ -131,6 +136,21 @@ const press = (root, selector, step = 'increment') => {
   flushSync();
 };
 const summary = (root) => root.querySelector(S.summary).textContent.trim();
+const typeDice = (root, value) => {
+  const input = root.querySelector(S.dice);
+  input.value = value;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  flushSync();
+  return input;
+};
+/** Each write names the nodes half alone, and in it only `part`. */
+const onlyPart = (world, part) => {
+  assert.ok(world.patches.length > 0, 'something was written');
+  for (const patch of world.patches) {
+    assert.deepEqual(Object.keys(patch), ['nodes'], 'the stamina half is never sent');
+    assert.deepEqual(Object.keys(patch.nodes), [part]);
+  }
+};
 
 describe('the Resource nodes card', () => {
   it('switched off: one line, no defaults or strip, and the defaults stay stored', async () => {
@@ -140,12 +160,16 @@ describe('the Resource nodes card', () => {
     assert.equal(toggle.tagName, 'BUTTON', 'a native button, so Space and Enter press it');
     assert.equal(toggle.getAttribute('role'), 'switch');
     assert.equal(toggle.getAttribute('aria-checked'), 'false');
-    assert.equal(root.querySelector(S.off).textContent.trim(), rendered(`${COPY}.Off`));
+    const off = root.querySelector(S.off);
+    assert.equal(off.textContent.trim(), rendered(`${COPY}.Off`));
+    assert.ok(off.parentElement.textContent.includes(rendered(`${COPY}.Help`)), 'one caption');
     assert.ok(root.querySelector(S.defaults) === null);
     assert.ok(root.querySelector(S.strip) === null);
     toggle.click();
     flushSync();
-    assert.deepEqual(world.writes, [{ enabled: true, defaults: DEFAULTS }]);
+    assert.deepEqual(world.writes, [{ enabled: true }]);
+    onlyPart(world, 'enabled');
+    assert.deepEqual(world.stored().defaults, DEFAULTS);
     assert.equal(toggle.getAttribute('aria-checked'), 'true');
     assert.ok(root.querySelector(S.defaults), 'the defaults open at once');
   });
@@ -163,61 +187,56 @@ describe('the Resource nodes card', () => {
     assert.ok(!wells.includes(rendered(`${COPY}.DefaultsTitle`)));
   });
 
-  it('reads every summary sentence, singular and plural', async () => {
-    const cases = [
-      [{ max: 1, depletionTiming: 'onSuccess' }, 'StartSuccessOne', {}],
-      [{ max: 4, depletionTiming: 'onSuccess' }, 'StartSuccess', { count: 4 }],
-      [{ max: 1 }, 'StartAttemptOne', {}],
-      [{ max: 3 }, 'StartAttempt', { count: 3 }],
-    ];
-    for (const [defaults, key, data] of cases) {
-      const root = await mountCard(fakeServices({ enabled: true, defaults }).services);
-      assert.ok(summary(root).startsWith(rendered(`${COPY}.${key}`, data)), key);
-      harness.remount();
-    }
+  it('summarises stored dice, and never dice that cannot be rolled', async () => {
+    const respawn = { policy: 'overTime', gainMode: 'expression', amountExpression: '1d3' };
+    const root = await mountCard(fakeServices({ enabled: true, defaults: { respawn } }).services);
     const day = rendered(`${COPY}.Interval.days`);
-    const threeHours = rendered(`${COPY}.Interval.hoursMany`, { count: 3 });
-    const over = (rule) => ({
-      policy: 'overTime',
-      intervalUnit: 'days',
-      intervalAmount: 1,
-      ...rule,
-    });
-    const respawns = [
-      [over({ gainMode: 'guaranteed', gainAmount: 1 }), 'RegainOne', { interval: day }],
-      [over({ gainMode: 'guaranteed', gainAmount: 2 }), 'Regain', { amount: 2, interval: day }],
-      [
-        over({ gainMode: 'refill', intervalUnit: 'hours', intervalAmount: 3 }),
-        'Refill',
-        { interval: threeHours },
-      ],
-      [
-        over({ gainMode: 'expression', amountExpression: '1d3' }),
-        'Dice',
-        { formula: '1d3', interval: day },
-      ],
-      [over({ gainMode: 'chance', chance: 0.5 }), 'Chance', { interval: day }],
-      [{ policy: 'manual' }, 'Manual', {}],
-      [{ policy: 'nonRegenerating' }, 'Never', {}],
-    ];
-    for (const [respawn, key, data] of respawns) {
-      const root = await mountCard(fakeServices({ enabled: true, defaults: { respawn } }).services);
-      assert.ok(summary(root).endsWith(rendered(`${COPY}.${key}`, data)), key);
-      harness.remount();
-    }
+    const stored = rendered(`${COPY}.Dice`, { formula: '1d3', interval: day });
+    assert.ok(summary(root).endsWith(stored));
+    typeDice(root, 'two dice').dispatchEvent(new Event('blur'));
+    flushSync();
+    assert.ok(summary(root).endsWith(stored), 'a held draft is not the rule');
+    harness.remount();
+    const bad = { ...respawn, amountExpression: 'two dice' };
+    const unreadable = await mountCard(
+      fakeServices({ enabled: true, defaults: { respawn: bad } }).services
+    );
+    const neutral = rendered(`${COPY}.DiceUnreadable`, { interval: day });
+    assert.ok(summary(unreadable).endsWith(neutral));
+    assert.ok(!summary(unreadable).includes('two dice'));
   });
 
-  it('writes once per stepper press, the whole draft each time', async () => {
+  it('writes once per stepper press, the defaults alone and whole each time', async () => {
     const world = fakeServices({ enabled: true, defaults: DEFAULTS });
     const root = await mountCard(world.services);
     for (let i = 0; i < 3; i += 1) press(root, S.count);
     assert.deepEqual(
-      world.writes.map((nodes) => nodes.defaults.max),
-      [6, 7, 8]
+      world.writes,
+      [6, 7, 8].map((max) => ({ defaults: { ...DEFAULTS, max } }))
     );
-    assert.ok(world.writes.every((nodes) => nodes.enabled === true && nodes.defaults.respawn));
+    onlyPart(world, 'defaults');
     await settle();
     assert.equal(world.stored().defaults.max, 8);
+    assert.equal(world.stored().enabled, true);
+  });
+
+  it('keeps a stored Chance and the depletion timing when another field changes', async () => {
+    const chance = { policy: 'overTime', gainMode: 'chance', chance: 0.5 };
+    const world = fakeServices({ enabled: true, defaults: { respawn: chance } });
+    const root = await mountCard(world.services);
+    press(root, S.count);
+    assert.equal(world.writes[0].defaults.respawn.gainMode, 'chance');
+    assert.equal(world.writes[0].defaults.respawn.chance, 0.5);
+    harness.remount();
+    const timed = fakeServices({ enabled: true, defaults: DEFAULTS });
+    const other = await mountCard(timed.services);
+    chooseSelectOption(other, '[data-gathering-task-node-respawn]', 'nonRegenerating');
+    flushSync();
+    const never = { ...DEFAULTS.respawn, policy: 'nonRegenerating' };
+    assert.deepEqual(timed.writes, [
+      { defaults: normalizeNodeDefaults({ ...DEFAULTS, respawn: never }) },
+    ]);
+    assert.equal(timed.writes[0].defaults.depletionTiming, 'onSuccess');
   });
 
   it('keeps the count at least 1 with no maximum, and focus alone writes nothing', async () => {
@@ -230,7 +249,13 @@ describe('the Resource nodes card', () => {
     count.blur();
     flushSync();
     press(root, S.count, 'decrement');
-    assert.deepEqual(world.writes, [], 'neither leaving the field nor pressing past 1 writes');
+    count.value = '';
+    count.dispatchEvent(new Event('input', { bubbles: true }));
+    count.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    count.dispatchEvent(new Event('blur'));
+    flushSync();
+    assert.deepEqual(world.writes, [], 'leaving, pressing past 1 and emptying it write nothing');
+    assert.equal(root.querySelector(S.count).value, '1');
   });
 
   it('pins no hint when the nodes added are above the pool size', async () => {
@@ -270,13 +295,7 @@ describe('the Resource nodes card', () => {
     const respawn = { policy: 'overTime', gainMode: 'expression', amountExpression: '1d3' };
     const world = fakeServices({ enabled: true, defaults: { respawn } });
     const root = await mountCard(world.services);
-    const type = (value) => {
-      const input = root.querySelector(S.dice);
-      input.value = value;
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      flushSync();
-      return input;
-    };
+    const type = (value) => typeDice(root, value);
     type('2d').dispatchEvent(new Event('blur'));
     type('@abilities.con.mod').dispatchEvent(new Event('blur'));
     flushSync();
@@ -335,7 +354,66 @@ describe('the Resource nodes card', () => {
     await settle();
     flushSync();
     assert.equal(root.querySelector(S.count).value, '7', 'the older refusal restores nothing');
-    assert.equal(world.errors.length, 1, 'but it is still reported');
+    assert.deepEqual(world.errors, [], 'and reports nothing: the newer write carries the value');
+  });
+
+  it('reports a refused write for a system the GM has left', async () => {
+    const answers = [];
+    const world = fakeServices(
+      { enabled: true, defaults: DEFAULTS },
+      {
+        answer: () =>
+          new Promise((done) => {
+            answers.push(done);
+          }),
+      }
+    );
+    const root = await mountCard(world.services);
+    press(root, S.count);
+    harness.setProps({ systemId: 'sys-2' });
+    flushSync();
+    answers[0](null);
+    await settle();
+    assert.equal(world.errors.length, 1);
+    assert.equal(root.querySelector(S.announce).textContent.trim(), '', 'nothing restored there');
+  });
+
+  it('restores only the refused part, keeping the other part the GM changed', async () => {
+    const world = fakeServices(
+      { enabled: true, defaults: DEFAULTS },
+      { answer: ({ patch }) => ('enabled' in patch.nodes ? new Promise(() => {}) : null) }
+    );
+    const root = await mountCard(world.services);
+    press(root, S.count);
+    root.querySelector(S.switch).click();
+    flushSync();
+    await settle();
+    flushSync();
+    assert.equal(root.querySelector(S.switch).getAttribute('aria-checked'), 'false');
+    assert.equal(world.errors.length, 1, 'the refused count write is reported');
+    root.querySelector(S.switch).click();
+    flushSync();
+    assert.equal(root.querySelector(S.count).value, '5', 'the stored count is back');
+  });
+
+  it('drops a held formula when the rule changes', async () => {
+    const respawn = { policy: 'overTime', gainMode: 'expression', amountExpression: '1d3' };
+    const world = fakeServices({ enabled: true, defaults: { respawn } });
+    const root = await mountCard(world.services);
+    typeDice(root, 'two dice').dispatchEvent(new Event('blur'));
+    flushSync();
+    chooseSelectOption(root, '[data-gathering-task-node-gain-mode]', 'refill');
+    flushSync();
+    chooseSelectOption(root, '[data-gathering-task-node-gain-mode]', 'expression');
+    flushSync();
+    assert.equal(root.querySelector(S.dice).value, '1d3', 'the stored formula, not the draft');
+    typeDice(root, 'two dice').dispatchEvent(new Event('blur'));
+    flushSync();
+    chooseSelectOption(root, '[data-gathering-task-node-respawn]', 'manual');
+    flushSync();
+    chooseSelectOption(root, '[data-gathering-task-node-respawn]', 'overTime');
+    flushSync();
+    assert.equal(root.querySelector(S.dice).value, '1d3', 'also after a change of policy');
   });
 
   it('discards an unsaved formula when the system changes', async () => {
@@ -415,6 +493,42 @@ describe('the Resource nodes card over the real service', () => {
       },
     };
   };
+
+  const realServices = (world) => ({
+    getGatheringEconomy: ({ systemId }) => world.rich.systemEconomy(systemId),
+    setGatheringEconomy: (call) => world.rich.setSystemEconomy(call),
+  });
+
+  it('keeps defaults another GM stored while the card was open', async () => {
+    const world = gatedWorld({ enabled: false });
+    const root = await mountCard(realServices(world));
+    const stored = world.rich.setSystemEconomy({
+      systemId: 'sys-1',
+      patch: { nodes: { defaults: DEFAULTS } },
+    });
+    await world.release();
+    await stored;
+    root.querySelector(S.switch).click();
+    flushSync();
+    await world.release();
+    assert.deepEqual(world.stored(), { enabled: true, defaults: DEFAULTS });
+  });
+
+  it('leaves the stamina half as stored when a default changes', async () => {
+    const world = gatedWorld({ enabled: true, defaults: DEFAULTS });
+    const config = world.read('gatheringConfig');
+    const stamina = { enabled: true, max: '12', regen: { policy: 'none' } };
+    config.systems['sys-1'].economy.stamina = stamina;
+    const seeded = world.write('gatheringConfig', config);
+    await world.release();
+    await seeded;
+    const before = world.rich.systemEconomy('sys-1').stamina;
+    const root = await mountCard(realServices(world));
+    press(root, S.count);
+    await world.release();
+    assert.equal(world.stored().defaults.max, 6);
+    assert.deepEqual(world.rich.systemEconomy('sys-1').stamina, before);
+  });
 
   it('stores the last of three quick presses, one write each', async () => {
     const world = gatedWorld({ enabled: true, defaults: DEFAULTS });

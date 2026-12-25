@@ -4,12 +4,13 @@
   node pool is copied from (`NodePoolFields`), their summary, and the strip counting the tasks that
   have a pool, with Go to environments.
 
-  One local draft holds the switch and the defaults. Every edit updates it at once and sends the
-  whole draft as `patch: { nodes }`; the service queues the writes, so they land in order. A stepper
-  writes on every press, the selects and the switch at once, and a formula only on Enter or leaving
-  the field, and only one that can be rolled. A refused write, the newest one, puts the stored block
-  back and says so in the Rules tab's words, also in a polite live region; an older answer never
-  overwrites a newer edit. A good write shows nothing.
+  One local draft holds the switch and the defaults. Every edit updates it at once and sends only
+  its part, `patch: { nodes: { enabled } }` or `patch: { nodes: { defaults } }`; the service queues
+  the writes, so they land in order. A stepper writes on every press, the selects and the switch at
+  once, and a formula only on Enter or leaving the field, and only one that can be rolled. A refused
+  write, the newest of its part, puts that part's stored value back and says so in the Rules tab's
+  words, also in a polite live region; an older answer never overwrites a newer edit or reports a
+  refusal. A good write shows nothing.
 
   Props:
   | prop | values | default | contract |
@@ -50,7 +51,9 @@
 
   let draft = $state(storedDraft(''));
   let announcement = $state('');
-  let latest = 0;
+  // The newest write of each part, the switch and the defaults, which alone may restore it.
+  let writes = 0;
+  const latest = { enabled: 0, defaults: 0 };
   $effect(() => {
     draft = storedDraft(systemId);
     announcement = '';
@@ -60,40 +63,45 @@
   const summary = $derived(nodeDefaultsSummary(defaults, text));
   const strip = $derived(nodePoolStrip({ tasks, environments }, text));
 
-  function refused(write, id) {
+  // An older write of the same part, refused after a newer one, says nothing: the newer one
+  // carries the GM's latest value. A refusal for a system the GM has left still notifies.
+  function refused(part, write, id) {
+    if (id === systemId && write !== latest[part]) return;
     const message = localizeOr(
       'FABRICATE.Admin.Manager.GatheringSettings.Rules.SaveFailed',
       'The rule was not saved. Try again.'
     );
     services?.notify?.error?.(message);
-    if (write !== latest || id !== systemId) return;
-    draft = storedDraft(id);
+    if (id !== systemId) return;
+    draft = { ...draft, [part]: storedDraft(id)[part] };
     announcement = message;
   }
 
-  function commit(next) {
-    draft = next;
+  // Sends only the part that changed, so a value another GM stored in the other part is kept.
+  function commit(part, value) {
+    draft = { ...draft, [part]: value };
     announcement = '';
-    const write = ++latest;
+    const write = ++writes;
+    latest[part] = write;
     const id = systemId;
-    const nodes = $state.snapshot(next);
+    const nodes = { [part]: $state.snapshot(value) };
     // Sent now, so the queue receives the writes in the order the GM made them.
     let answer;
     try {
       answer = services?.setGatheringEconomy?.({ systemId: id, patch: { nodes } });
     } catch {
-      refused(write, id);
+      refused(part, write, id);
       return;
     }
     Promise.resolve(answer)
-      .then((stored) => stored || refused(write, id))
-      .catch(() => refused(write, id));
+      .then((stored) => stored || refused(part, write, id))
+      .catch(() => refused(part, write, id));
   }
 
-  const setEnabled = (enabled) => commit({ ...draft, enabled });
+  const setEnabled = (enabled) => commit('enabled', enabled);
   // A field's patch merged into the shown defaults; `current` is never a default, so it is dropped.
   const editDefaults = (patch) =>
-    commit({ ...draft, defaults: normalizeNodeDefaults({ ...defaults, ...patch }) });
+    commit('defaults', normalizeNodeDefaults({ ...defaults, ...patch }));
 </script>
 
 <InspectorCard class="gathering-node-economy" data-economy-nodes-card="">
@@ -112,6 +120,22 @@
         'Limits how often a task can be gathered in each environment.'
       )}</span
     >
+    <!-- One caption: what the card does, then what the switch's state means. -->
+    {#if draft.enabled}
+      <span data-economy-nodes-on=""
+        >{text(
+          'FABRICATE.Admin.Manager.Economy.NodesCard.On',
+          'Only tasks with a node pool run out. This switch and the defaults apply to the whole system.'
+        )}</span
+      >
+    {:else}
+      <span data-economy-nodes-off=""
+        >{text(
+          'FABRICATE.Admin.Manager.Economy.NodesCard.Off',
+          'Tasks never run dry. Your defaults and pools are kept.'
+        )}</span
+      >
+    {/if}
   {/snippet}
   {#snippet trailing()}
     <StatusToggle
@@ -125,22 +149,7 @@
   {/snippet}
 
   <div class="gathering-node-economy-body">
-    {#if !draft.enabled}
-      <Caption
-        text={text(
-          'FABRICATE.Admin.Manager.Economy.NodesCard.Off',
-          'Tasks never run dry. Your defaults and pools are kept.'
-        )}
-        data-economy-nodes-off=""
-      />
-    {:else}
-      <Caption
-        text={text(
-          'FABRICATE.Admin.Manager.Economy.NodesCard.On',
-          'Only tasks with a node pool run out. This switch and the defaults apply to the whole system.'
-        )}
-        data-economy-nodes-on=""
-      />
+    {#if draft.enabled}
       <section
         class="gathering-node-economy-defaults"
         aria-labelledby={ids.defaults}
