@@ -1,6 +1,6 @@
 /**
  * The manager root wires Checks › Gathering through the gathering editor: an edit in each
- * editing mode reaches the store's own save, a d100 callout's buttons open what they name, d100's
+ * editing mode reaches the store's own save, d100's callout and empty odds table open what they name, d100's
  * Modifier mode stages and follows the Rules tab, and a system switch reseeds the gathering drafts.
  */
 import assert from 'node:assert/strict';
@@ -47,11 +47,12 @@ async function act(element) {
 }
 
 /** The whole manager on Checks › Gathering, over a fake store in the given gathering mode. */
-async function mountGatheringCheck(calls, mode, gatheringCraftingCheck = {}) {
+async function mountGatheringCheck(calls, mode, gatheringCraftingCheck = {}, options = {}) {
   const store = createStore(calls, {
     gatheringResolutionMode: mode,
     gatheringCraftingCheck,
     modifiers: [{ id: 'nat', label: 'Nature', expression: '@skills.nat.mod' }],
+    ...options,
   });
   target = document.createElement('div');
   document.body.appendChild(target);
@@ -104,8 +105,8 @@ describe('the manager root and the gathering check editor', () => {
     });
   }
 
-  it('opens the Gathering tasks and The roll from the d100 callouts', async () => {
-    await mountGatheringCheck([], 'd100');
+  it('opens The roll from a d100 callout and the Gathering tasks from the empty odds table', async () => {
+    await mountGatheringCheck([], 'd100', {}, { emptyGatheringTasks: true });
     await act(target.querySelector('#checks-section-modifiers'));
     await act(target.querySelector('[data-gathering-percentile-open="roll"]'));
     assert.equal(
@@ -119,7 +120,7 @@ describe('the manager root and the gathering check editor', () => {
     );
 
     await act(target.querySelector('#checks-section-outcomes'));
-    await act(target.querySelector('[data-gathering-percentile-open="tasks"]'));
+    await act(target.querySelector(':scope [data-gathering-odds="0"] button'));
     assert.equal(currentGatheringTab(), 'manager-gathering-nav-tasks', 'Outcomes opens the tasks');
   });
 
