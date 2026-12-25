@@ -1547,7 +1547,8 @@ Unknown fields of a stored node pool also survive every writer that keeps the po
 6. A keyed write to an unlinked interactable's own pool goes through a strict behaviour update that rejects on any failure.
 A rejected keyed write re-reads its pool once: our key there means it landed, and anything else leaves the effect for recovery, with no automatic retry.
 7. An opaque-blind run's node is taken at maturity under a random `nodeWriteKey` held in its GM-only blind record, with the planned move recorded there just before the terminal record is written, so the actor-readable journal never names the pool and no setting holds the operation id beside a task id.
-8. A player never receives a pool's key fields or a planned pool.
+8. Run responses and presenters never hand a player a pool's key fields or a planned pool.
+The actor's own flags still reach its owner as Foundry syncs them, with its stamina pool's key fields and a clear run's stored plan; neither is secret, and an opaque-blind run's stored journal names no node.
 Run responses keep only each pool plan's amount, and an opaque run's journal also drops the node restore, since a returned unit is never stated.
 Chat shows the net stamina an attempt cost, `charged − refundedAmount`, or `spent` on older evidence, including 0.
 9. The economy receipt's stamina evidence keeps `spent`, the task's cost, and adds `charged`, what left the pool; the refund's receipt is `{ refundedAmount }`, what came back.
@@ -1555,6 +1556,7 @@ Chat shows the net stamina an attempt cost, `charged − refundedAmount`, or `sp
 `activeGM` is each client's own view, and two tabs of one GM both count.
 Two tabs can both regenerate or respawn a pool, which can lose an update but never doubles a keyed effect.
 A GM change made from another client can overwrite a concurrent pool change, since changes from a second client are not queued behind pool effects.
+A player's relayed interactable write from the older unversioned start carries that client's copy of the pool, so it can set the key fields back.
 A player's listing can seed a stamina pool before the GM's charge reads it, and a charge on a pool that does not yet exist starts from the seeded one.
 Awards, tool wear, macros and chat have no keyed write, so a crash during them still needs the GM, and invalid-run cleanup keeps its behaviour, which departs from the epic's "settles through the same journal".
 11. Pool Write Key fields are never exported: an export empties `nodeRuntime`, and stamina lives on actors.
