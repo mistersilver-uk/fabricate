@@ -165,6 +165,8 @@ export const CHECKS_TREE_RAW_MODULES = Object.freeze([
   'src/utils/progressiveAward.js',
   // Gathering's highest step only, which the odds, the readout and the count preview apply.
   'src/systems/gatheringProgressiveStages.js',
+  // Gathering's one DC for every attempt, which readiness and Convert read a task override through.
+  'src/systems/gatheringCheckTarget.js',
   // The progressive preview sandbox derivation.
   'src/systems/progressiveCheckSandbox.js',
   // `checkRoll.js` evaluates a trigger's condition through the shared breakage evaluator, and that

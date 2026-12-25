@@ -96,6 +96,8 @@ function seedFutureCheckFields(fixture) {
   fixture.system.gatheringCraftingCheck.d100 = D100_RULE;
   // Gathering's highest step only, which Crafting's progressive block never carries.
   fixture.system.gatheringCraftingCheck.progressive.awardStages = 'highest';
+  // One DC for every attempt on both gathering slots, which no other activity carries.
+  for (const slot of ['routed', 'simple']) fixture.system.gatheringCraftingCheck[slot].dcScope = 'system';
   return authoredEvaluations;
 }
 
@@ -120,6 +122,10 @@ function assertFutureCheckFields(payload, authoredEvaluations, stage) {
 function assertAwardStages(system, stage) {
   assert.equal(system.gatheringCraftingCheck.progressive.awardStages, 'highest', `awardStages ${stage}`);
   assert.equal(Object.hasOwn(system.craftingCheck.progressive, 'awardStages'), false, `crafting ${stage}`);
+  for (const slot of ['routed', 'simple']) {
+    assert.equal(system.gatheringCraftingCheck[slot].dcScope, 'system', `dcScope ${slot} ${stage}`);
+    assert.equal(Object.hasOwn(system.craftingCheck[slot], 'dcScope'), false, `crafting ${slot} ${stage}`);
+  }
 }
 
 test('round-trip: export → import(keep) → export is deep-equal modulo volatile fields', async () => {

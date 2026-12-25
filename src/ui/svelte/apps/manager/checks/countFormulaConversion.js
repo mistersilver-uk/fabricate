@@ -4,6 +4,7 @@
  * Foundry V13.351 and V14.367 die modifiers whose count this Studio reproduces exactly.
  */
 import { countFacePredicates, extremeFace } from '../../../../../systems/countEvaluation.js';
+import { gatheringTaskOverrides } from '../../../../../systems/gatheringCheckTarget.js';
 import { runtimeTaskMode } from '../../../../../systems/gatheringResolutionMode.js';
 import {
   normalizeCheckEvaluation,
@@ -138,7 +139,7 @@ const keepsOnlyDc = (record) =>
   normalizeNullableSuccesses(record?.successesOverride) === null;
 
 /** Components or tasks overriding the DC alone, which then take the check's successes needed. */
-function dcOnlyOverrides(activity, { components, gatheringTasks }) {
+function dcOnlyOverrides(activity, { components, gatheringTasks }, check) {
   const list = (records) => (Array.isArray(records) ? records : []);
   if (activity === 'salvage') {
     return list(components)
@@ -148,7 +149,8 @@ function dcOnlyOverrides(activity, { components, gatheringTasks }) {
   }
   if (activity !== 'gathering') return [];
   return list(gatheringTasks)
-    .filter((task) => runtimeTaskMode(task) === 'routed' && keepsOnlyDc(task))
+    .filter((task) => runtimeTaskMode(task) === 'routed')
+    .filter((task) => keepsOnlyDc(gatheringTaskOverrides(check, task)))
     .map(nameOf);
 }
 
@@ -168,7 +170,7 @@ export function planCountConversion(check, { mode, activity = '', records = {} }
   }
   const outOfRange = copiedCounts(check, exceed).find((count) => !inRange(count));
   if (outOfRange !== undefined) return { convertible: false, outOfRange };
-  const overrides = dcOnlyOverrides(activity, records).join(', ');
+  const overrides = dcOnlyOverrides(activity, records, check).join(', ');
   return {
     convertible: true,
     ...(exceed && { exceed }),

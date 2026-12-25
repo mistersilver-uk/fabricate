@@ -110,14 +110,14 @@ describe('gathering check slots', () => {
       { progressive: 'p', routed: 'r', simple: 's', d100: 'd' },
       {
         progressive: (value) => ({ formula: `P:${value}` }),
-        routed: (value) => `R:${value}`,
-        simple: (value) => `S:${value}`,
+        routed: (value) => ({ formula: `R:${value}` }),
+        simple: (value) => ({ formula: `S:${value}` }),
       }
     );
     assert.deepEqual(slots, {
       progressive: { formula: 'P:p', awardStages: 'all' },
-      routed: 'R:r',
-      simple: 'S:s',
+      routed: { formula: 'R:r', dcScope: 'task' },
+      simple: { formula: 'S:s', dcScope: 'task' },
     });
   });
 

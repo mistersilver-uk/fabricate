@@ -638,7 +638,8 @@
         "fixedOutcomes": [],
         "checkBreakage": {
           "triggers": []
-        }
+        },
+        "dcScope": "task"
       },
       "simple": {
         "rollFormula": "",
@@ -700,7 +701,8 @@
         "macroUuid": null,
         "checkBreakage": {
           "triggers": []
-        }
+        },
+        "dcScope": "task"
       },
       "d100": {
         "failureRule": "none",
@@ -1665,7 +1667,8 @@
         "fixedOutcomes": [],
         "checkBreakage": {
           "triggers": []
-        }
+        },
+        "dcScope": "task"
       },
       "defaultModifierPolicy": "addAll",
       "defaultModifierIds": [
@@ -2415,7 +2418,8 @@
         "fixedOutcomes": [],
         "checkBreakage": {
           "triggers": []
-        }
+        },
+        "dcScope": "task"
       },
       "defaultModifierPolicy": "addAll",
       "defaultModifierIds": [
@@ -3357,7 +3361,8 @@
         "fixedOutcomes": [],
         "checkBreakage": {
           "triggers": []
-        }
+        },
+        "dcScope": "task"
       },
       "defaultModifierPolicy": "addAll",
       "defaultModifierIds": [
@@ -4310,7 +4315,8 @@
         "fixedOutcomes": [],
         "checkBreakage": {
           "triggers": []
-        }
+        },
+        "dcScope": "task"
       },
       "defaultModifierPolicy": "addAll",
       "defaultModifierIds": [

@@ -10,7 +10,7 @@ import { formatCheckAdjustment, formatNet } from '../utils/checkAdjustmentFormat
 import { better } from './checkEvaluation.js';
 import { sumGrading } from './checkRouting.js';
 import { activeCheckEvaluation } from './checkTarget.js';
-import { countRequired } from './countCheck.js';
+import { gatheringBaseDc, gatheringRequiredCount } from './gatheringCheckTarget.js';
 import { iterableToArray, laxNumberOrNull } from './gatheringEngineInternals.js';
 
 /** The boundary glyphs a band states, by direction and comparison. */
@@ -31,9 +31,7 @@ export function routedOutcomeBand(outcome, routed, task, labels = {}) {
     return countBand(outcome, routed, taskCountRequired(routed, task));
   const grading = ladderGrading(routed);
   if (grading.source === 'attribute') return adjustmentBand(outcome, grading, labels);
-  // Mirrors gatheringBaseDc: a finite task
-  // override, then the routed slot's DC, then its canonical legacy fallback.
-  const baseDc = laxNumberOrNull(task?.dcOverride) ?? laxNumberOrNull(routed?.dc) ?? 15;
+  const baseDc = gatheringBaseDc(routed, task);
   const threshold = tierThreshold(baseDc, outcome, grading);
   const { lowest, next } = outcomeBandPosition(routed, threshold, baseDc, grading);
   const { at, short } = glyphs(routed, grading);
@@ -142,11 +140,11 @@ function countThresholds(routed, required) {
   );
 }
 
-/** A routed gathering count's successes needed: the task's override, else the pool's; else null. */
+/** A routed gathering count's successes needed, as the check reads it for the task; else null. */
 export function taskCountRequired(routed, task) {
   const evaluation = activeCheckEvaluation(routed);
   if (evaluation.product !== 'count' || routed?.type === 'fixed') return null;
-  return countRequired(evaluation, task?.successesOverride);
+  return gatheringRequiredCount(routed, task);
 }
 
 /**

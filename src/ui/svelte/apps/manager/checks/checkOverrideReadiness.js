@@ -3,6 +3,7 @@
  * check's own base and tier adjustments: a salvage-enabled component's or a routed
  * gathering task's kept override, outside any check draft.
  */
+import { gatheringTaskOverrides } from '../../../../../systems/gatheringCheckTarget.js';
 import { runtimeTaskMode } from '../../../../../systems/gatheringResolutionMode.js';
 import { trimString as trimmed } from '../../../../../utils/scalars.js';
 import { overrideInvalidForKind } from '../component/overridePlayerSees.js';
@@ -21,15 +22,15 @@ export function salvageOverrideEntries(components) {
 }
 
 /**
- * Named `{ name, adjustment }` entries for every routed gathering task's kept override. Any other
- * resolution mode never reads it, `progressive` having no target at all.
+ * Named `{ name, adjustment }` entries for every routed gathering task's override `check` reads.
+ * Any other resolution mode never reads it, `progressive` having no target at all.
  */
-export function gatheringOverrideEntries(tasks) {
+export function gatheringOverrideEntries(tasks, check = null) {
   return (Array.isArray(tasks) ? tasks : [])
     .filter((task) => runtimeTaskMode(task) === 'routed')
     .map((task) => ({
       name: trimmed(task?.name) || String(task?.id ?? ''),
-      adjustment: task?.adjustmentOverride,
+      adjustment: gatheringTaskOverrides(check, task).adjustmentOverride,
     }));
 }
 
@@ -37,9 +38,9 @@ export function gatheringOverrideEntries(tasks) {
  * The named override entries `activity`'s own records grade, or `[]` for crafting (which has no
  * per-record override) or an unmatched activity.
  */
-export function overrideEntriesFor(activity, { components, gatheringTasks } = {}) {
+export function overrideEntriesFor(activity, { components, gatheringTasks, check } = {}) {
   if (activity === 'salvage') return salvageOverrideEntries(components);
-  if (activity === 'gathering') return gatheringOverrideEntries(gatheringTasks);
+  if (activity === 'gathering') return gatheringOverrideEntries(gatheringTasks, check);
   return [];
 }
 

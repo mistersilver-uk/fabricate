@@ -55,7 +55,7 @@ import {
   passThroughAttempt,
 } from './gatheringAttemptResolution.js';
 import { BLIND_RESERVATION_UNITS } from './GatheringBlindRunStore.js';
-import { gatheringCheckTarget } from './gatheringCheckTarget.js';
+import { gatheringCheckTarget, gatheringTaskOverrides } from './gatheringCheckTarget.js';
 import {
   answeredD100Roll,
   describeD100Check,
@@ -844,7 +844,7 @@ export class GatheringEngine {
         ...(showTarget &&
           underTargetPromptFields(evaluation, {
             targetBasis: attributeTargetBasis(config, {
-              override: task?.adjustmentOverride,
+              override: gatheringTaskOverrides(config, task).adjustmentOverride,
               label: '',
               readRollData: () => actorRollData(actor),
             }),
@@ -3847,7 +3847,7 @@ export class GatheringEngine {
           // Fixed-type checks match by value range, so no DC chip or flavor is shown.
           dc: routed.type === 'fixed' ? undefined : target.target,
           targetBasis: attributeTargetBasis(routed, {
-            override: task?.adjustmentOverride,
+            override: gatheringTaskOverrides(routed, task).adjustmentOverride,
             label: '',
             readRollData: () => actorRollData(actor),
           }),
