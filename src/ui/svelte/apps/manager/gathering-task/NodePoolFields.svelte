@@ -15,6 +15,7 @@
   respawn edit is built from the `nodes` it was given, so a stale copy loses the earlier edit.
   Focusing and leaving a field writes nothing unless the GM changed its value.
 -->
+<!-- ratchet-exempt(design-system): a composition of the Well, Stepper and Select members holding one record's fields, shared by the task's node card and the Economy tab's defaults rather than offered as a vocabulary member -->
 <script>
   import Caption from '../../../components/Caption.svelte';
   import Field from '../../../components/Field.svelte';

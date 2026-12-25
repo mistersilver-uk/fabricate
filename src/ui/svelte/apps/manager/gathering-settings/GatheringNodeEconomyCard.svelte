@@ -155,11 +155,13 @@
         aria-labelledby={ids.defaults}
         data-economy-node-defaults=""
       >
-        <Kicker as="span" id={ids.defaults}
-          >{text(
-            'FABRICATE.Admin.Manager.Economy.NodesCard.DefaultsTitle',
-            'Defaults for a new pool'
-          )}</Kicker
+        <span id={ids.defaults}
+          ><Kicker as="span"
+            >{text(
+              'FABRICATE.Admin.Manager.Economy.NodesCard.DefaultsTitle',
+              'Defaults for a new pool'
+            )}</Kicker
+          ></span
         >
         <Caption
           text={text(
@@ -223,6 +225,11 @@
     flex-direction: column;
     gap: var(--fab-space-3);
     min-width: 0;
+  }
+
+  /* Set further from the card's caption than its heading is from its own help line. */
+  .gathering-node-economy-defaults {
+    padding-top: var(--fab-space-2);
   }
 
   .gathering-node-economy-summary {

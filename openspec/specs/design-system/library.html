@@ -5379,6 +5379,14 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             Reach for the info tint only when the note is about live state.</div>
         </div>
         </div>
+      <div class="unit">
+        <span class="cap">callout &mdash; with inline actions, the glyph, first line and button label share one baseline</span>
+        <div class="k-callout" style="align-items:first baseline">
+          <svg class="i"><use href="#i-info"/></svg>
+          <div style="flex:1">Resource nodes are turned off for this system.</div>
+          <button type="button" class="k-btn">Open settings</button>
+        </div>
+      </div>
       <div class="unit" style="width:280px">
         <span class="cap">callout &mdash; items that carry their own glyphs, with no leading glyph</span>
         <div class="k-callout">
@@ -5606,7 +5614,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             With a title present the body takes the notice detail&rsquo;s own <code>margin-top: 2px</code>.</li>
           <li><b>text</b> &mdash; the sentence, which may be omitted when <code>items</code> carry the body; without it no body line renders.
             This component takes NO <code>children</code> snippet: every other shipped call site passes one localized string, and a snippet nothing renders is the unreachable configuration this reference exists to prevent.</li>
-          <li><b>icon</b> &mdash; overrides the per-tone default glyph, and <code>null</code> draws none, for a list of <code>items</code> that each carry their own glyph; items with no title or text above them then open the body with no gap &middot; <b>actions</b> a snippet, rendered inside the body, which is what lets a caller nest the control that used to sit beside the callout as a sibling.</li>
+          <li><b>icon</b> &mdash; overrides the per-tone default glyph, and <code>null</code> draws none, for a list of <code>items</code> that each carry their own glyph; items with no title or text above them then open the body with no gap &middot; <b>actions</b> a snippet, rendered inside the body, which is what lets a caller nest the control that used to sit beside the callout as a sibling.
+            With inline actions, the glyph, the body&rsquo;s first line and the button label share one baseline.</li>
           <li><b>actionsPlacement</b> <code>inline</code> | <code>below</code>, default <code>inline</code> &mdash; <b>recorded deviation</b>, for the published seam alone: <code>below</code> wraps the actions onto their own row, a column as wide as the strip&rsquo;s content box beneath the glyph and body, which stretches each control to it, for a call to action with a full-width button; they stay after the body in reading and tab order.</li>
           <li><b>items</b> <code>[{icon, lead, text}]</code> &mdash; glyph-led points listed <code>--fab-space-2</code> under the body, which draws the explainer card.
             Each is a 13px glyph box inked like the leading glyph at every tone, a <code>lead</code> in <code>--fab-text</code> at 600, and its muted <code>text</code>.

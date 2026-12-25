@@ -164,6 +164,7 @@ const ALLOWLIST = Object.freeze({
   },
   'src/ui/svelte/apps/manager/gathering-task/NodePoolFields.svelte': {
     '<Stepper': 4,
+    '<script': 1,
   },
   'src/ui/svelte/apps/manager/gathering-task/GatheringTaskStaminaCard.svelte': {
     '<Stepper': 3,
