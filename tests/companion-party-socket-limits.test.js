@@ -139,7 +139,8 @@ describe('a player’s reads queue one at a time', () => {
     });
   }
 
-  it('sends the next read once one ahead of it times out, which starts its own wait', async () => {
+  it('sends the next read once one ahead of it times out, which starts its own wait', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
     let first = true;
     const bus = makeBus({
       drop: (message) => {
@@ -150,11 +151,20 @@ describe('a player’s reads queue one at a time', () => {
     });
     echoingGm(bus);
     const player = bus.connect(PLAYER, { timeoutMs: 30 });
-    const started = Date.now();
-    const [lost, answered] = await Promise.all([read(player, 1), read(player, 2)]);
+    const reads = Promise.all([read(player, 1), read(player, 2)]);
+    const asked = () =>
+      bus.sent
+        .filter((entry) => entry.message.kind === PARTY_CURRENCY_SOCKET_KIND.REQUEST)
+        .map((entry) => entry.message.costs[0].quantity);
+    await tick();
+    t.mock.timers.tick(29);
+    await tick();
+    assert.deepEqual(asked(), [1], 'the second is held for the whole of the first wait');
+    t.mock.timers.tick(1);
+    const [lost, answered] = await reads;
     assert.equal(lost.status, 'pending');
     assert.equal(answered.readings[0].available, 2);
-    assert.ok(Date.now() - started >= 30, 'the second was sent after the first had waited');
+    assert.deepEqual(asked(), [1, 2]);
   });
 
   it('answers a read past the queue bound null at once, sending nothing for it', async () => {

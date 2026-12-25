@@ -100,13 +100,12 @@ function blindEnvironment(id) {
  * @param {string[]} [options.environmentIds] Blind environments to create.
  * @param {boolean} [options.nodesEnabled] System node economy toggle.
  * @param {Function} [options.isActiveGM] Whether this client may write the world setting. `false`
- * models a PLAYER client, which must relay.
- * @param {Function|null} [options.relayStart] Blind-start relay seam.
+ * models a PLAYER client, whose writes fail closed.
  * @param {Function|null} [options.isRunActive] Reservation liveness predicate.
  * @param {number[]} [options.rolls] d100 rolls (1 finds every 100%-rate row).
  * @param {object} [options.actor] The fixture actor (override to model ownership).
  * @param {Function} [options.getUserId] Whose id a created run is stamped with. Production reads
- * the AMBIENT `game.user`, so on a relayed GM-side start this is the GM.
+ * the AMBIENT `game.user`, so on a player's start run by the GM this is the GM.
  * @param {Function|null} [options.isActorSelectable] The engine's actor-authorization seam.
  * Defaults to permissive; pass the production predicate to exercise it.
  * @param {Function|null} [options.getSelectableActors] The engine's selectable-actor getter.
@@ -126,7 +125,6 @@ export function makeBlindWorld({
   environmentIds = [BLIND_ENVIRONMENT_ID],
   nodesEnabled = true,
   isActiveGM = () => true,
-  relayStart = null,
   isRunActive = null,
   rolls = [],
   actor: suppliedActor = null,
@@ -237,7 +235,7 @@ export function makeBlindWorld({
     failureFeedback: { apply: async () => null },
     localize: (key) => key,
   });
-  engine.installBlindRunRelay({ store: blindStore, relayStart });
+  engine.installBlindRunStore({ store: blindStore });
 
   return {
     engine,
@@ -280,9 +278,9 @@ export function makeBlindWorld({
     activeRun: () => runManager.getActiveRuns(actor)[0] ?? null,
     /** Every blind-store record, live or not, as raw stored values. */
     blindRecords: () => settings.get(SETTING_KEYS.GATHERING_BLIND_RUNS),
-    /** Start a blind attempt as the given viewer through the public entry. */
+    /** Start a blind attempt as the player through the internal entry the authority uses. */
     start: (options = {}) =>
-      engine.requestStart({
+      engine.startAttempt({
         viewer: BLIND_PLAYER,
         actor,
         environmentId: BLIND_ENVIRONMENT_ID,

@@ -778,7 +778,7 @@ With no elected GM:
 - Player-visible complications are unaffected, because they ride the card the acting client builds and posts.
 - The drop is reported as a local warning on the acting client and never to the player.
 
-This deliberately DIVERGES from the blind-gathering relay, which BLOCKS when no GM is connected (`gathering-and-harvesting/spec.md` § Blind Gathering).
+This deliberately DIVERGES from a blind gathering start, which BLOCKS when no GM is connected (`gathering-and-harvesting/spec.md` § Blind Gathering).
 A complication is strictly downstream of a committed award, so blocking it would strand a completed craft.
 There is deliberately no "delivered when a GM next connects" promise: a non-GM client may not author a GM message, must not write the run record and cannot write a world setting, so there is no store such a promise could be kept from.
 

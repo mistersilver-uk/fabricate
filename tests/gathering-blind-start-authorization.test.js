@@ -1,6 +1,6 @@
 /**
- * The blind-run relay's actor authorization must read the relayed requester, and
- * nothing about whoever is running the code.
+ * A player's blind start runs on the GM's client through the versioned start, whose actor
+ * authorization must read the requester, and nothing about whoever is running the code.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -15,7 +15,7 @@ import {
   makeBlindWorld,
 } from './helpers/gathering-blind-runs.js';
 
-/** An authenticated player who owns nothing — the relay's threat model. */
+/** An authenticated player who owns nothing — the GM-side start's threat model. */
 const INTRUDER = Object.freeze({ id: 'user-intruder', isGM: false });
 
 /** Run `body` with `user` installed as the ambient Foundry user, then restore. */
@@ -58,21 +58,37 @@ function productionActorGates(actor) {
   };
 }
 
-/** The GM-side body of the relay: `applyGatheringBlindStart`'s call, minus the Foundry edge. */
-function relayedStart(world, viewer) {
-  return world.engine.startAttempt({
+/** The GM-side versioned start for `viewer`, as the Journal command service makes it. */
+function gmSideStart(world, viewer) {
+  world.engine.installVersionedRunAuthority({
+    consumeExecutionGrant: async (_grant, context) => ({ operationId: `op-${context.requestId}` }),
+    // Maturity reaches the run as the command service's world-time execute does.
+    requestExecute: ({ actor, runId, expectedRevision, trigger }) =>
+      world.engine.executeVersionedStage({
+        actor,
+        runId,
+        expectedRevision,
+        trigger,
+        executionGrant: 'grant',
+        requestId: `execute-${runId}`,
+      }),
+  });
+  return world.engine.startVersionedRun({
     viewer,
     actor: world.actor,
     environmentId: BLIND_ENVIRONMENT_ID,
-    interactive: false,
+    // World-time completion, so `mature()` completes the run as the relay's legacy run did.
+    completionMode: 'worldTime',
+    executionGrant: 'grant',
+    requestId: `start-${viewer.id}`,
   });
 }
 
-test('a relayed blind start is refused for a requester who does not own the named actor', async () => {
+test('a GM-side blind start is refused for a requester who does not own the named actor', async () => {
   const actor = blindActor({ ownerIds: [BLIND_PLAYER.id] });
   const world = makeBlindWorld({ actor, ...productionActorGates(actor) });
 
-  const result = await withAmbientUser(BLIND_GM, () => relayedStart(world, INTRUDER));
+  const result = await withAmbientUser(BLIND_GM, () => gmSideStart(world, INTRUDER));
 
   assert.equal(
     result.accepted,
@@ -91,13 +107,32 @@ test('a relayed blind start is refused for a requester who does not own the name
   );
 });
 
-test("the owning player's relayed blind start still starts, applied under a GM identity", async () => {
+test('the actor predicate alone refuses the intruder, though the actor getter offers the actor', async () => {
+  const actor = blindActor({ ownerIds: [BLIND_PLAYER.id] });
+  const world = makeBlindWorld({
+    actor,
+    isActorSelectable: productionActorGates(actor).isActorSelectable,
+    // The getter offers the actor to anyone, so only `isActorSelectable` stands in the way.
+    getSelectableActors: () => [actor],
+  });
+
+  const result = await withAmbientUser(BLIND_GM, () => gmSideStart(world, INTRUDER));
+
+  assert.equal(result.accepted, false, 'the requester is asked about, never the ambient GM');
+  assert.ok(!world.activeRun(), 'and no run is started');
+});
+
+test("the owning player's blind start still starts, applied under a GM identity", async () => {
   const actor = blindActor({ ownerIds: [BLIND_PLAYER.id] });
   const world = makeBlindWorld({ actor, ...productionActorGates(actor) });
 
-  const result = await withAmbientUser(BLIND_GM, () => relayedStart(world, BLIND_PLAYER));
+  const result = await withAmbientUser(BLIND_GM, () => gmSideStart(world, BLIND_PLAYER));
 
-  assert.equal(result.accepted, true, 'the relay must still work for the player it exists for');
+  assert.equal(
+    result.accepted,
+    true,
+    'the GM-side start must still work for the player it exists for'
+  );
   assert.equal(result.runStatus, 'waitingTime');
   assert.equal(result.taskId, null, 'and the run stays opaque to its non-GM requester');
 });
@@ -109,7 +144,7 @@ test('a GM acting as themselves may still select any actor', async () => {
   const actor = blindActor({ ownerIds: [] });
   const world = makeBlindWorld({ actor, ...productionActorGates(actor) });
 
-  const result = await withAmbientUser(BLIND_GM, () => relayedStart(world, BLIND_GM));
+  const result = await withAmbientUser(BLIND_GM, () => gmSideStart(world, BLIND_GM));
 
   assert.equal(result.accepted, true, 'a GM selecting an unowned actor is not the defect');
 });
@@ -176,7 +211,7 @@ test('the ownership predicate reads the passed user only, whatever the ambient u
   });
 });
 
-test('a relayed blind run is OWNED by its requester, so it is still blind at maturity', async () => {
+test('a GM-side blind run is OWNED by its requester, so it is still blind at maturity', async () => {
   // The second instance of the same class.
   const actor = blindActor({ ownerIds: [BLIND_PLAYER.id] });
   const world = makeBlindWorld({
@@ -185,12 +220,12 @@ test('a relayed blind run is OWNED by its requester, so it is still blind at mat
     ...PRODUCTION_RUN_IDENTITY,
   });
 
-  const started = await withAmbientUser(BLIND_GM, () => relayedStart(world, BLIND_PLAYER));
-  assert.equal(started.accepted, true, 'the relayed start is authorized');
+  const started = await withAmbientUser(BLIND_GM, () => gmSideStart(world, BLIND_PLAYER));
+  assert.equal(started.accepted, true, 'the GM-side start is authorized');
   assert.equal(
     world.activeRun().userId,
     BLIND_PLAYER.id,
-    'the run belongs to the requester, not to the GM client that applied the relay'
+    'the run belongs to the requester, not to the GM client that ran it'
   );
 
   const matured = await withAmbientUser(BLIND_GM, () => world.mature());

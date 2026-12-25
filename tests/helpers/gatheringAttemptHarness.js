@@ -155,7 +155,7 @@ export async function runMaturedTimedAttempt({
     resumeTimedRuns,
     ...options,
   });
-  if (blindRunStore) engine.installBlindRunRelay({ store: blindRunStore });
+  if (blindRunStore) engine.installBlindRunStore({ store: blindRunStore });
 
   routedRoll(true); // pass the routed dc 15 → 'Iron' tier routes to the matching group
   try {

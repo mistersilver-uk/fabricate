@@ -1,19 +1,15 @@
 /**
- * The GM-routed environment node depletion: `environment.nodeRuntime` lives in the
- * `fabricate.gatheringEnvironments` world setting, which a player cannot update, so the active GM
- * applies the decrement. The payload is addressing only;
- * `GatheringNodeService#applyEnvironmentNodeDepletion` recomputes one unit from GM state, so a
- * forged message can only take one unit and concurrent depletions add up. In aggregate the applier
- * re-checks only the economy toggle, not reachability, leaving a recoverable denial of resource,
- * bounded by {@link createDepletionRateLimiter}. The composition root registers the handler and
- * injects `game.socket.emit`, `game.users.activeGM` and the apply body.
+ * The environment node depletion of an unkeyed commit: `environment.nodeRuntime` lives in the
+ * `fabricate.gatheringEnvironments` world setting, which only the active GM writes. Every start
+ * runs there under the Journal run claim, so another client has nothing to send and refuses; the
+ * old `gatheringNodeDeplete` socket action is retired (`retiredGatheringSocket.js`).
  */
 
 import { trimString } from '../utils/scalars.js';
 
 export const GATHERING_NODE_DEPLETE = 'gatheringNodeDeplete';
 
-/** Depletions one sender may apply per window before the GM starts refusing. */
+/** The default budget of {@link createDepletionRateLimiter}, which other channels share. */
 export const DEPLETION_RATE_LIMIT = 30;
 
 /** Rolling window for {@link DEPLETION_RATE_LIMIT}, in milliseconds. */
@@ -30,15 +26,12 @@ export function validateGatheringNodeDepletePayload(payload) {
 }
 
 /**
- * The depletion writer: the active GM applies locally, since an emit never reaches its emitter,
- * and any other client emits. With no active GM, `onUnroutable` is called instead: the gather
- * succeeds and only the pool does not deplete. Without `hasActiveGM` a GM is assumed.
+ * The depletion writer: the active GM applies from its own stored state, and any other client
+ * calls `onRefused` and writes nothing.
  */
 export function createGatheringNodeDepletionWriter({
   isActiveGM,
-  hasActiveGM = null,
-  onUnroutable = null,
-  emitDeplete,
+  onRefused = null,
   applyDeplete,
 } = {}) {
   return {
@@ -49,50 +42,13 @@ export function createGatheringNodeDepletionWriter({
         taskId,
       });
       if (!payload) return;
-      const gm = typeof isActiveGM === 'function' ? isActiveGM() === true : false;
-      if (gm) {
-        return applyDeplete?.({ environmentId: payload.environmentId, taskId: payload.taskId });
+      const target = { environmentId: payload.environmentId, taskId: payload.taskId };
+      if (typeof isActiveGM === 'function' && isActiveGM() === true) {
+        return applyDeplete?.(target);
       }
-      if (typeof hasActiveGM === 'function' && hasActiveGM() !== true) {
-        onUnroutable?.({ environmentId: payload.environmentId, taskId: payload.taskId });
-        return;
-      }
-      return emitDeplete?.(payload);
+      onRefused?.(target);
     },
   };
-}
-
-/**
- * Apply an inbound depletion on the active GM alone, `true` when applied. Foundry passes a module
- * socket handler the server-attested sender id as its second argument, and a blank sender is
- * refused; any authenticated user may deplete, as gathering is a player action.
- */
-export function routeGatheringNodeDepleteMessage(
-  payload,
-  { isActiveGM, senderId, applyDeplete, allowSender = null } = {}
-) {
-  const normalized = validateGatheringNodeDepletePayload(payload);
-  if (!normalized) return false;
-  if (typeof isActiveGM === 'function' && isActiveGM() !== true) return false;
-  const sender = senderId === undefined || senderId === null ? '' : String(senderId);
-  if (!sender) {
-    console.warn('Fabricate | Refused a gathering node depletion from an unauthenticated sender', {
-      environmentId: normalized.environmentId,
-      taskId: normalized.taskId,
-    });
-    return false;
-  }
-  // Last, so a bad message spends no budget; without the seam the relay is unlimited.
-  if (typeof allowSender === 'function' && allowSender(sender) !== true) {
-    console.warn('Fabricate | Refused a gathering node depletion: sender rate limit exceeded', {
-      senderId: sender,
-      environmentId: normalized.environmentId,
-      taskId: normalized.taskId,
-    });
-    return false;
-  }
-  applyDeplete?.({ environmentId: normalized.environmentId, taskId: normalized.taskId });
-  return true;
 }
 
 /**
