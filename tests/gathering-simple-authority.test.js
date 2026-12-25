@@ -81,8 +81,20 @@ function simpleFixture({ selectionMode = 'targeted', rollFormula = '1d20', mode 
   return selectionMode === 'blind' ? { ...fixture, taskId: null } : fixture;
 }
 
-/** A `Roll` double whose every formula totals `total`, recording each evaluation's options. */
+/** A sum of numbers and dice, each die landing on its lower of 10 and its highest face. */
+function sumOf(formula) {
+  const terms = String(formula)
+    .replaceAll(/\[[^\]]*\]|[()\s]/g, '')
+    .split('+');
+  return terms.reduce((sum, term) => {
+    const [count, faces] = term.split('d').map(Number);
+    return sum + (faces === undefined ? count : count * Math.min(10, faces));
+  }, 0);
+}
+
+/** A `Roll` double totalling `totalOf` each formula, recording each evaluation's options. */
 function stubDice(total) {
+  const totalOf = typeof total === 'function' ? total : () => total;
   const dice = { evaluations: [] };
   class FakeRoll {
     formula;
@@ -96,17 +108,21 @@ function stubDice(total) {
       return Object.assign(new FakeRoll(data.formula), { total: data.total });
     }
 
+    static replaceFormulaData(formula, data) {
+      return String(formula).replaceAll('@wis', String(data.wis));
+    }
+
     constructor(formula) {
       this.formula = formula;
     }
 
     evaluateSync() {
-      this.total = total;
+      this.total = totalOf(this.formula);
       return this;
     }
 
     async evaluate(options) {
-      this.total = total;
+      this.total = totalOf(this.formula);
       dice.evaluations.push({ formula: this.formula, options });
       return this;
     }
@@ -163,11 +179,20 @@ function installWorldGlobals({ actor, clock }) {
 }
 
 /** The player requests, the elected GM evaluates and executes; the socket relays between them. */
-function commandWorld() {
-  const { system, environment, taskId } = simpleFixture();
+function commandWorld({ library = [], policy = 'addAll', ...fixture } = {}) {
+  const { system, environment, taskId } = simpleFixture(fixture);
   const actor = new GatheringDocumentActor('Gatherer', { ownerIds: [PLAYER.id] });
   const clock = { now: 1000, worldTime: 100 };
   installWorldGlobals({ actor, clock });
+  if (library.length > 0) {
+    actor.getRollData = () => ({ wis: 3 });
+    Object.assign(system.gatheringCraftingCheck, {
+      defaultModifierPolicy: policy,
+      defaultModifierIds: library.map((entry) => entry.id),
+    });
+    const store = { isSeeded: () => true, listModifiers: () => structuredClone(library) };
+    game.fabricate = { getCharacterLibrariesStore: () => store };
+  }
   let runSequence = 0;
   const runManager = new GatheringRunManager({
     randomID: () => `run-${++runSequence}`,
@@ -187,6 +212,7 @@ function commandWorld() {
     rollD100: () => 1,
     stageJournal: [],
   });
+  engine.blindRunStore = mapBlindStore();
   const authorityWorld = replicatedAuthorityFixture({ now: () => clock.now });
   const users = new Map([
     [GM.id, GM],
@@ -244,7 +270,7 @@ function commandWorld() {
       return evaluatePreparedRunCheck(preparation, evaluatedActor, decision, options);
     },
   });
-  const gather = () =>
+  const gather = ({ interactive = true } = {}) =>
     executePublicGather({
       requestStart: () =>
         engine.requestStart({
@@ -257,7 +283,7 @@ function commandWorld() {
       actor,
       executeCommand: (command, options) =>
         services.player.executeJournalRunCommand(command, options),
-      interactive: true,
+      interactive,
       additionalDice: 0,
     });
   /** Run `fn` with `game.user` as the GM, as the GM's client handles a relayed request. */
@@ -303,6 +329,83 @@ for (const [total, status, items] of [
     assert.equal(world.actor.items.length, items);
   });
 }
+
+const LIBRARY = [
+  { id: 'steady', label: 'Steady hands', expression: '2' },
+  { id: 'keen', label: 'Keen eye', expression: '@wis' },
+  { id: 'lucky', label: 'Lucky', expression: '1d4' },
+];
+const WITH_LIBRARY = '1d20 + 5[Modifiers] + (1d4)[Modifiers]';
+/** What the prompt's answer adds: the player's situational bonus of 0. */
+const ANSWERED = ' + (0)';
+
+for (const mode of ['simple', 'routed', 'progressive']) {
+  for (const interactive of [true, false]) {
+    const how = interactive ? 'prompted' : 'unprompted';
+    test(`${mode}, ${how}: the GM's client rolls the library modifiers the player is shown`, async () => {
+      const dice = stubDice(sumOf);
+      const world = commandWorld({ mode, library: LIBRARY });
+      const result = await world.gather({ interactive });
+
+      assert.deepEqual(
+        dice.evaluations.map(({ formula }) => formula),
+        [interactive ? WITH_LIBRARY + ANSWERED : WITH_LIBRARY],
+        JSON.stringify(result)
+      );
+      const [record] = world.runManager.getRunHistory(world.actor);
+      assert.equal(record.status, 'succeeded', 'the bare die would miss the DC of 15');
+      assert.equal(record.checkResult.data.total, 19);
+      assert.equal(world.seen.prompts.length, interactive ? 1 : 0);
+      if (!interactive) return;
+      const { formula, displayFormula, selectedModifiers } = world.seen.prompts[0].descriptor;
+      assert.equal(formula, WITH_LIBRARY);
+      assert.equal(displayFormula, '1d20', 'the chips carry the modifiers');
+      assert.deepEqual(
+        selectedModifiers.map(({ label, display }) => [label, display]),
+        [
+          ['Steady hands', '+2'],
+          ['Keen eye', '+3'],
+          ['Lucky', '+1d4'],
+        ]
+      );
+    });
+  }
+}
+
+test('Highest rolls the single best library modifier', async () => {
+  const dice = stubDice(sumOf);
+  const world = commandWorld({ library: LIBRARY, policy: 'highest' });
+  await world.gather();
+  assert.deepEqual(
+    dice.evaluations.map(({ formula }) => formula),
+    ['1d20 + 3[Modifiers]' + ANSWERED]
+  );
+  assert.deepEqual(
+    world.seen.prompts[0].descriptor.selectedModifiers.map(({ label }) => label),
+    ['Keen eye']
+  );
+});
+
+test('a blind gather rolls the library modifiers, and its prompt names none of them', async () => {
+  const dice = stubDice(sumOf);
+  const world = commandWorld({ library: LIBRARY, selectionMode: 'blind' });
+  const result = await world.gather();
+  assert.deepEqual(
+    dice.evaluations.map(({ formula }) => formula),
+    [WITH_LIBRARY + ANSWERED],
+    JSON.stringify(result)
+  );
+  const { descriptor } = world.seen.prompts[0];
+  assert.deepEqual(descriptor.selectedModifiers, []);
+  const sent = JSON.stringify([
+    descriptor,
+    world.seen.messages,
+    world.runManager.getRunHistory(world.actor),
+  ]);
+  for (const hidden of ['Modifiers]', ...LIBRARY.map(({ label }) => label)]) {
+    assert.ok(!sent.includes(hidden), `${hidden} stays with the GM`);
+  }
+});
 
 /** A blind-run secret store keyed by run id, so a blind run hydrates its drawn task. */
 function mapBlindStore() {
