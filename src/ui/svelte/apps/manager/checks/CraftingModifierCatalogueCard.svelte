@@ -240,7 +240,7 @@
       <p class="manager-muted" data-gathering-modifier-disambiguation>
         {text(
           'FABRICATE.Admin.Manager.Checks.Gathering.ModifierDisambiguation',
-          'Check modifiers add to the rolled formula in Routed by check and Progressive, not to a drop rule’s chance.'
+          'Check modifiers add to the rolled formula in Simple, Routed by check and Progressive, not to a drop rule’s chance.'
         )}
       </p>
     {/if}

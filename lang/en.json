@@ -8892,7 +8892,7 @@
             "PageLead": "A system has a single gathering check, and its shape follows the system's gathering mode.",
             "ConfigHint": "Roll, difficulty, and outcome settings for the gathering check will appear here.",
             "D100Lead": "There is no formula and no DC in this mode. Each drop rule's chance is set on its task.",
-            "ModifierDisambiguation": "Check modifiers add to the rolled formula in Routed by check and Progressive, not to a drop rule’s chance.",
+            "ModifierDisambiguation": "Check modifiers add to the rolled formula in Simple, Routed by check and Progressive, not to a drop rule’s chance.",
             "OffBlockedTitle": "While this check is off, no gathering task can be attempted.",
             "OffBlockedDetail": "{mode} needs this check. Turn it on so players can gather.",
             "OffBlockedPaneTitle": "The gathering check is off",
