@@ -106,7 +106,7 @@ async function waitingWorld({ waitDays = 2, user = GM, lifecycle = true, iterati
 describe('the contract', () => {
   it('appends one stable facade member and declares its ten outcomes', () => {
     assert.deepEqual(
-      [COMPANION_MEMBERS.at(-1).name, COMPANION_MEMBERS.at(-1).promise],
+      [COMPANION_MEMBERS[19].name, COMPANION_MEMBERS[19].promise],
       ['advanceCraftingRunTime', 'stable']
     );
     assert.deepEqual(Object.keys(O), [

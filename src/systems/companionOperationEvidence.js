@@ -17,7 +17,15 @@ export const COMPANION_REPLAY_CLASSES = Object.freeze([
 ]);
 
 const REPLAY_CLASSES = new Set(COMPANION_REPLAY_CLASSES);
-const SUBWRITE_PHASES = new Set(['pending', 'applying', 'applied', 'knownFailure', 'uncertain']);
+/** The phases a v1 subwrite may hold. */
+export const COMPANION_SUBWRITE_PHASES = Object.freeze([
+  'pending',
+  'applying',
+  'applied',
+  'knownFailure',
+  'uncertain',
+]);
+const SUBWRITE_PHASES = new Set(COMPANION_SUBWRITE_PHASES);
 const EVIDENCE_KEYS = ['evidenceVersion', 'failure', 'replayClass', 'subwrites'];
 const SUBWRITE_KEYS = ['failure', 'intent', 'phase', 'receipt', 'replays', 'subwriteId', 'target'];
 const REPLAYED_PHASES = new Set(['applying', 'applied', 'uncertain']);

@@ -168,6 +168,8 @@ Reversing a duplicated award means finding value that arrived; reversing a dupli
 That is why the member requires a `callSite` and refuses `notElected`, and why the declaration being **truthful** is a contract obligation on the caller rather than a hint.
 A Standalone Check Roll that buys additional dice **removes value** from the actor in the same way: it is not idempotent, and this value-removing case applies to it in full.
 
+The operation members discharge it themselves: N GM clients submitting one operation id, or sending one `commandId`, produce one write.
+
 ## The Standalone Check Roll
 
 Fabricate publishes its check-roll **mechanics** to a companion that owns no crafting system, as a **Standalone Check Roll**.
@@ -653,8 +655,7 @@ The first valid plan durably accepted for an operation id is authoritative.
 An equal resubmission observes the existing record unchanged, while a different plan for that id conflicts without overwriting it or minting a replacement id.
 The operation id is reused across users, clients, delivery attempts, reloads and restarts; transport request identity is separate.
 
-This submission and its persistence adapter remain internal in this increment.
-They publish no operation method on `game.fabricate.api.companion` and do not alter the compatibility contract below.
+`submitCompanionOperation` publishes this submission (§ Companion Operation Members).
 Core ships an internal effect executor, and a GM's operation request on the module socket is the one submission that reaches it, and a recovery pass also runs it for a stored record, and a GM's command continues a stored record.
 
 ## Companion Operation Authority
@@ -699,8 +700,8 @@ A browser of the elected User stays silent when its answer is `request-not-repla
 The socket acknowledgement confirms relay only.
 A relay that times out reports the same operation id as pending and indeterminate, never as a rejection, a replacement identity or a reason to retire a claim.
 
-No operation method is published on `game.fabricate.api.companion`; startup and handoff recovery is § Companion Operation Recovery.
-Nothing in Core submits an operation, so effects run only for a GM's request on the module socket or a GM's command, which is answered once the module is ready, and for a recovery pass over a stored record.
+Startup and handoff recovery is § Companion Operation Recovery.
+Nothing in Core itself submits an operation; effects run only for a GM's submission or command through § Companion Operation Members, relayed on the module socket when that GM is not elected, and for a recovery pass.
 A run that reports recovery required keeps the claim it shares with the Journal run authority, so crafting, salvage and gathering run commands wait until a recovery pass or a GM releases it.
 
 ## Companion Reward Effects
@@ -858,7 +859,7 @@ Any server-attested GM SHALL be able to send `retry`, `attest` or `waive`.
 The command SHALL run only on a browser of the elected GM User, under the claim a submission takes, and another GM SHALL relay it on the module socket.
 A non-GM SHALL be refused `gm-required` before any read.
 The audited user SHALL be the attested sender, never a payload field.
-The commands remain internal: no command method is published on `game.fabricate.api.companion`.
+The commands are published as `retryCompanionOperation`, `attestCompanionOperation` and `waiveCompanionOperation`.
 
 A command SHALL be exactly one of:
 
@@ -955,6 +956,93 @@ These guarantees have stated limits:
 - **In flight.** A subwrite left `applying` by a lost claim refuses every command until recovery settles it, and a browser that already tried that revision tries again only after a reload or a new election.
 - **Storage.** Storage is read-then-write, not compare-and-set: the claim serializes every command, submission and recovery run on one ledger, but cannot stop a write that lands after it is released.
 - **Size.** The audit holds at most 32 `retry` and `attest` entries plus one waive per effect, each reason at most 1,000 characters: about 50 KB plus about 1.3 KB per effect; a copied `prior` or `uncertain` failure adds the size of the stored failure, which for a take lists up to `POOLED_CONSUME_LINES_MAX` (256) lines.
+
+## Companion Operation Members
+
+The facade SHALL publish these `stable` members, appended in this order after `advanceCraftingRunTime`:
+
+- `submitCompanionOperation({ operationId, plan })`;
+- `readCompanionOperation({ operationId })`;
+- `retryCompanionOperation({ operationId, commandId, expectedRevision, effectId })`;
+- `attestCompanionOperation({ operationId, commandId, expectedRevision, effectId, subwriteId, attested, reason })`;
+- `waiveCompanionOperation({ operationId, commandId, expectedRevision, effectIds, reason })`.
+
+Every member is GM-only, and the gate is policy, not secrecy: plans, data and receipts reach every client's copy of the ledger, players included, so they SHALL hold no hidden information.
+Each member SHALL answer `gmOnly` to a non-GM before any read, then `notReady`, and only then check its input.
+A command method SHALL set `command` itself.
+Any other key, `command` and `callSite` included, SHALL answer `invalidOperation` `unknown-key` with `messageData: { key }`.
+A submission SHALL answer `invalidOperation`, before any read, relay or write:
+
+- `decisions-unsupported` when the plan declares a decision;
+- `unstorable-key` when any payload key, at any depth, is empty, holds `.` or starts `-=` or `==`;
+- `payload-too-deep` when a payload nests more than `COMPANION_PAYLOAD_DEPTH_MAX` (16) levels.
+
+Every answer SHALL be `{ success, outcome, message, messageData, operationId, reason, operation }`, with every key present, and no member SHALL throw.
+The operation members share one message-key table, keyed by outcome, because they answer about one shared record; this is a declared exception to the rule that each member answers in its own words.
+Internal answers SHALL map as follows:
+
+- `accepted` to `operationAccepted`, and an acceptance `duplicate` to `operationDuplicate`;
+- `conflict` to `operationConflict`, carrying the stored view;
+- `updated` to `commandRecorded`, and a command `duplicate` to `commandDuplicate`;
+- `stale` to `staleRevision`, carrying the stored view;
+- `refused` to `commandRefused`, `gm-required` to `gmOnly`, and `reserved-operation-id` to `invalidOperation`;
+- `found` to `read`, and `notFound` to `operationNotFound`;
+- `invalidStored` to `operationInvalidStored`, with `operation: null`;
+- `invalidInput` to `invalidOperation`;
+- `unavailable` to `operationUnavailable`;
+- a relay timeout to `outcomeUnknown` `timeout`.
+
+The successful outcomes are `operationAccepted`, `operationDuplicate`, `read`, `commandRecorded` and `commandDuplicate`.
+
+`reason` SHALL be a stable kebab-case code or `null`, open by declaration and closed by enumeration:
+
+- `invalidOperation`: `unknown-key`, `decisions-unsupported`, `unstorable-key`, `payload-too-deep`, `reserved-operation-id`, `invalid-input`;
+- `operationUnavailable`: `service-unavailable`, `ledger-unavailable`, `active-gm-missing`, `active-gm-required`, `claim-held`, `claim-lost`, `claim-context-unavailable`, `recovery-pending`, `recovery-required`, `operation-failed`, `store-unavailable`, `record-unavailable`, `random-id-unavailable`, `authority-unavailable`;
+- `commandRefused`: the refusal codes of § Companion Operation Commands, and `invalid-transition`;
+- `outcomeUnknown`: `timeout`.
+
+Every internal code the member path can answer SHALL map to one of these, and an unlisted one SHALL answer `authority-unavailable`.
+On a successful outcome, a non-null reason means the run did not finish: `recovery-required`, `claim-lost` or `record-unavailable`.
+Free text rides in `messageData.detail`.
+
+`gmOnly`, `notReady`, `invalidOperation`, `operationConflict`, `staleRevision` and `commandRefused` SHALL be definitive: nothing was written for that request.
+`outcomeUnknown`, `operationUnavailable` and a read's `operationNotFound` SHALL be unknown.
+The caller SHALL resend under the same `operationId` or `commandId`, and SHALL never mint a new one.
+
+`readCompanionOperation` SHALL read only this browser's copy of the ledger.
+It SHALL take no claim, make no server call, write nothing and start no recovery pass.
+It can lag a write by one broadcast, so after an accepted submit or a `staleRevision` the caller SHALL use the returned `operation`.
+
+`operation` SHALL be a detached view with exactly these keys:
+
+- `operationId`, `revision`, `state`, `acceptedAt`, `updatedAt`, `source` and `archived`;
+- `decisions: [{ decisionId, state }]`;
+- `effects: [{ effectId, kind, phase, failure, waiver, awaitingHandler, subwrites }]`;
+- `subwrites: [{ subwriteId, phase, target, receipt, failure, attestation, replays }]`;
+- `audit: [{ commandId, command, userId, at, revision, effectIds, subwriteId, attested, reason, discarded }]`;
+- `unproven` and `replayed`, each as `[{ effectId, subwriteId }]`;
+- `recovery: { retained, refusedRelease }`.
+
+Rules of the view:
+
+- It carries no stored outcome, no request id and no intent.
+- A GM attestation SHALL appear only as `attestation: { userId, at, reason, prior }`: an attestation-only receipt reads `receipt: null`, and an `attestedNotApplied` failure reads `{ reason, detail: null }`.
+- `retained` SHALL be true only when this browser's copy shows a claim retained with `recoveryRequired` whose request names this operation; a run still marked `processing`, crashed or not, reads `false`.
+- `refusedRelease` SHALL be `{ reason }` only while that same retained claim is the one this browser's last refused release named, and `null` otherwise.
+- `discarded` is `null`, or for a retry the list of failures it set aside, each `{ effectId, subwriteId, reason, attestation }`, where `attestation` is `{ userId, at, reason }` or `null`.
+- `failure` is `{ reason, detail }` or `null`; `waiver` is the stored waiver or `null`; `replays` is `[{ at, failure }]`; `target` is the stored target; `awaitingHandler` is `false`.
+- `state` and both phase vocabularies are those of data-models, and `features.operations` lists them; `decisions[].state` is the stored decision state.
+- `unproven` lists the subwrites whose failure reason is `recoveryUnproven`, and `replayed` those whose `replays` is not empty.
+- Timestamps are wall-clock values for audit only, and a reader SHALL NOT order by them.
+- Receipt and failure shapes are frozen at evidence version 1; a later evidence version maps onto them or adds fields.
+
+`features.operations` SHALL be `{ planSchemaVersions: [1], effectKinds, commands: ['retry', 'attest', 'waive'], attestations: ['applied', 'notApplied'], states, phases: { effect, subwrite }, decisions: false }`, with `effectKinds`, `states` and `phases` open by declaration.
+
+Its tables and answers live in `src/systems/companionOperationContract.js`, and the facade members in `src/bootstrap/companionOperationFacade.js`.
+
+## The Outcome Vocabulary Added By The Operation Members
+
+The operation members add `operationAccepted`, `operationDuplicate`, `operationConflict`, `operationNotFound`, `operationInvalidStored`, `commandRecorded`, `commandDuplicate`, `commandRefused`, `invalidOperation`, `operationUnavailable` and `outcomeUnknown`, and reuse `read`, `staleRevision`, `gmOnly` and `notReady`.
 
 ## The Choice Group Validator
 

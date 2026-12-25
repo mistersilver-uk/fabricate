@@ -14,6 +14,7 @@
  */
 
 import { CHECK_EVALUATION_CAPABILITIES } from './companionCheckEvaluation.js';
+import { COMPANION_OPERATION_CONTRACT as ops } from './companionOperationContract.js';
 import { RUN_TIME_ADVANCE_OUTCOMES } from './companionRunTimeContract.js';
 
 /**
@@ -47,7 +48,7 @@ export const COMPANION_MEMBER_KINDS = Object.freeze({
   accessor: 'accessor',
 });
 
-/** One frozen member row; the table below is twenty TUPLES through this one factory. */
+/** One frozen member row; the table below is TUPLES through this one factory. */
 function companionMember([name, host, path, promise, kind]) {
   return Object.freeze({ name, host, path, promise, kind });
 }
@@ -91,6 +92,7 @@ export const COMPANION_MEMBERS = Object.freeze(
     ['readPartyHoldings', HOST_FACADE, 'readPartyHoldings', STABLE, METHOD],
     ['formatCurrencyAmounts', HOST_FACADE, 'formatCurrencyAmounts', STABLE, METHOD],
     ['advanceCraftingRunTime', HOST_FACADE, 'advanceCraftingRunTime', STABLE, METHOD],
+    ...ops.memberNames.map((name) => [name, HOST_FACADE, name, STABLE, METHOD]),
   ].map(companionMember)
 );
 
@@ -116,7 +118,6 @@ export const COMPANION_OUTCOMES = Object.freeze({
   invalidGrantedBy: 'invalidGrantedBy',
   grantedByTooLong: 'grantedByTooLong',
   grantFailed: 'grantFailed',
-
   // checkAffordability
   affordable: 'affordable',
   notAffordable: 'notAffordable',
@@ -125,7 +126,6 @@ export const COMPANION_OUTCOMES = Object.freeze({
   ladderEmpty: 'ladderEmpty',
   ladderInvalid: 'ladderInvalid',
   checkUnavailable: 'checkUnavailable',
-
   // rollActorCheck. The `check` prefix says the check failed, not the call.
   checkPassed: 'checkPassed',
   checkFailed: 'checkFailed',
@@ -148,7 +148,6 @@ export const COMPANION_OUTCOMES = Object.freeze({
   // resolveBulkCheckDecision
   decided: 'decided',
   nothingToDecide: 'nothingToDecide',
-
   // awardComponents. `awarded` and `awardFailed` answer at both levels; the rest are
   // entry-level only (`COMPONENT_AWARD_ENTRY_OUTCOMES`).
   awarded: 'awarded',
@@ -199,6 +198,7 @@ export const COMPANION_OUTCOMES = Object.freeze({
   // readPartyHoldings (`companionPartyContract.js`), then advanceCraftingRunTime's own.
   partyNotFound: 'partyNotFound',
   ...RUN_TIME_ADVANCE_OUTCOMES,
+  ...ops.outcomes,
 });
 
 /**
@@ -929,12 +929,12 @@ export function normalizeGrantedBy(value) {
 /**
  * The frozen descriptor published as `game.fabricate.api.companion`, readable before any
  * collaborator exists; `callSites` gives the required `callSite` a symbol and `features` names
- * executable evaluation modes.
+ * executable evaluation modes and what an operation plan may use.
  */
 export const COMPANION_CONTRACT = Object.freeze({
   schemaVersion: COMPANION_CONTRACT_SCHEMA_VERSION,
   members: COMPANION_MEMBERS,
   outcomes: COMPANION_OUTCOMES,
   callSites: COMPANION_CALL_SITES,
-  features: Object.freeze({ checkEvaluation: CHECK_EVALUATION_CAPABILITIES }),
+  features: Object.freeze({ checkEvaluation: CHECK_EVALUATION_CAPABILITIES, ...ops.features }),
 });

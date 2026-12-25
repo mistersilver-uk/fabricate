@@ -5798,7 +5798,7 @@ A `null` audit `reason` means the reason is stored in the waiver, the attestatio
 `reason` there is the cleared failure's code, or `null` when it has none; a GM's own words are in `attestation.reason`.
 `attestation` is non-null only for an `attestedNotApplied` failure.
 The audit holds at most `COMPANION_COMMAND_AUDIT_MAX` (32) `retry` and `attest` entries, and its waive entries name every waived effect, each exactly once, and no other.
-A record without `audit` is invalid: no released build submits companion operations, so no stored record predates it.
+A record without `audit` is invalid: every build that submits companion operations writes `audit`.
 The command transitions are rules of the record (§ Companion Effect Evidence); companion-api § Companion Operation Commands sends them.
 
 Only terminal records may be archived.
@@ -5814,7 +5814,7 @@ After an ambiguous create, archive or effect-transition write, only authoritativ
 
 Every input and output boundary returns a detached snapshot, including the accepted plan captured before the first awaited write.
 Changing caller input while persistence is pending or changing a returned record cannot alter stored state or later plan comparison.
-The adapter claims neither a V13 compare-and-swap nor a transaction across documents; public methods belong to a later delivery increment.
+The adapter claims neither a V13 compare-and-swap nor a transaction across documents; public methods are companion-api § Companion Operation Members.
 
 ### Companion Effect Evidence
 

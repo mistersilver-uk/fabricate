@@ -1,0 +1,252 @@
+/**
+ * The outcomes, reasons, member names, features, shared message-key table and answer of the
+ * companion operation members. A Foundry-free leaf, so `companionContract.js` can spread its
+ * tokens, rows and features into the published contract.
+ */
+import { COMPANION_SUBWRITE_PHASES } from './companionOperationEvidence.js';
+import { COMPANION_EFFECT_PHASES, COMPANION_OPERATION_STATES } from './companionOperationRecord.js';
+import { companionOperationView } from './companionOperationView.js';
+
+/** The outcomes the members add; they also answer `read`, `staleRevision`, `gmOnly`, `notReady`. */
+export const COMPANION_OPERATION_OUTCOMES = Object.freeze({
+  operationAccepted: 'operationAccepted',
+  operationDuplicate: 'operationDuplicate',
+  operationConflict: 'operationConflict',
+  operationNotFound: 'operationNotFound',
+  operationInvalidStored: 'operationInvalidStored',
+  commandRecorded: 'commandRecorded',
+  commandDuplicate: 'commandDuplicate',
+  commandRefused: 'commandRefused',
+  invalidOperation: 'invalidOperation',
+  operationUnavailable: 'operationUnavailable',
+  outcomeUnknown: 'outcomeUnknown',
+});
+
+const OUTCOMES = Object.freeze({
+  ...COMPANION_OPERATION_OUTCOMES,
+  read: 'read',
+  staleRevision: 'staleRevision',
+  gmOnly: 'gmOnly',
+  notReady: 'notReady',
+});
+
+/** The facade members, in their published order after `advanceCraftingRunTime`. */
+export const COMPANION_OPERATION_MEMBER_NAMES = Object.freeze([
+  'submitCompanionOperation',
+  'readCompanionOperation',
+  'retryCompanionOperation',
+  'attestCompanionOperation',
+  'waiveCompanionOperation',
+]);
+
+/** One table for every operation member: they answer about one shared record. */
+export const COMPANION_OPERATION_MESSAGE_KEYS = Object.freeze({
+  [OUTCOMES.operationAccepted]: 'FABRICATE.Companion.Operation.Accepted',
+  [OUTCOMES.operationDuplicate]: 'FABRICATE.Companion.Operation.Duplicate',
+  [OUTCOMES.operationConflict]: 'FABRICATE.Companion.Operation.Conflict',
+  [OUTCOMES.operationNotFound]: 'FABRICATE.Companion.Operation.NotFound',
+  [OUTCOMES.operationInvalidStored]: 'FABRICATE.Companion.Operation.InvalidStored',
+  [OUTCOMES.read]: 'FABRICATE.Companion.Operation.Read',
+  [OUTCOMES.commandRecorded]: 'FABRICATE.Companion.Operation.CommandRecorded',
+  [OUTCOMES.commandDuplicate]: 'FABRICATE.Companion.Operation.CommandDuplicate',
+  [OUTCOMES.commandRefused]: 'FABRICATE.Companion.Operation.CommandRefused',
+  [OUTCOMES.staleRevision]: 'FABRICATE.Companion.Operation.StaleRevision',
+  [OUTCOMES.invalidOperation]: 'FABRICATE.Companion.Operation.Invalid',
+  [OUTCOMES.operationUnavailable]: 'FABRICATE.Companion.Operation.Unavailable',
+  [OUTCOMES.outcomeUnknown]: 'FABRICATE.Companion.Operation.Unknown',
+  [OUTCOMES.gmOnly]: 'FABRICATE.Companion.Operation.GMOnly',
+  [OUTCOMES.notReady]: 'FABRICATE.Companion.Operation.NotReady',
+});
+
+const SUCCESSFUL = new Set([
+  OUTCOMES.operationAccepted,
+  OUTCOMES.operationDuplicate,
+  OUTCOMES.read,
+  OUTCOMES.commandRecorded,
+  OUTCOMES.commandDuplicate,
+]);
+
+/** Every `reason` a member answers, by outcome; any other outcome answers `null`. */
+export const COMPANION_OPERATION_REASONS = Object.freeze({
+  invalidOperation: Object.freeze([
+    'unknown-key',
+    'decisions-unsupported',
+    'unstorable-key',
+    'payload-too-deep',
+    'reserved-operation-id',
+    'invalid-input',
+  ]),
+  operationUnavailable: Object.freeze([
+    'service-unavailable',
+    'ledger-unavailable',
+    'active-gm-missing',
+    'active-gm-required',
+    'claim-held',
+    'claim-lost',
+    'claim-context-unavailable',
+    'recovery-pending',
+    'recovery-required',
+    'operation-failed',
+    'store-unavailable',
+    'record-unavailable',
+    'random-id-unavailable',
+    'authority-unavailable',
+  ]),
+  commandRefused: Object.freeze([
+    'command-id-conflict',
+    'terminal',
+    'awaiting-decision',
+    'in-flight',
+    'audit-full',
+    'unknown-effect',
+    'unknown-subwrite',
+    'not-known-failure',
+    'take-not-rolled-back',
+    'not-uncertain',
+    'replayed-subwrite',
+    'proven-applied',
+    'probe-unavailable',
+    'not-waivable',
+    'invalid-transition',
+  ]),
+  outcomeUnknown: Object.freeze(['timeout']),
+});
+
+const PUBLIC = Object.values(COMPANION_OPERATION_REASONS).flat();
+const ITSELF = Object.fromEntries(PUBLIC.map((reason) => [reason, reason]));
+
+/**
+ * Every internal code the member path answers, to its public reason; `null` is answered by the
+ * outcome alone. A code missing here answers `authority-unavailable`.
+ */
+export const COMPANION_OPERATION_INTERNAL_REASONS = Object.freeze({
+  ...ITSELF,
+  'gm-required': null,
+  'executor-failed': 'recovery-required',
+  'write-unconfirmed': 'recovery-required',
+  'queue-timeout': 'claim-held',
+  'claim-release-failed': 'claim-held',
+  'reconstruction-failed': 'recovery-pending',
+  'reconstruction-unavailable': 'recovery-pending',
+  'secure-random-unavailable': 'random-id-unavailable',
+  'ledger-missing': 'ledger-unavailable',
+  'ledger-ambiguous': 'ledger-unavailable',
+  'ledger-unsettled': 'ledger-unavailable',
+  'ledger-create-denied': 'ledger-unavailable',
+  'ledger-create-failed': 'ledger-unavailable',
+  'claim-mismatch': 'authority-unavailable',
+  'invalid-disposition': 'authority-unavailable',
+  'prepare-token-invalid': 'authority-unavailable',
+  'request-already-applied': 'authority-unavailable',
+  'request-id-collision': 'authority-unavailable',
+  'request-not-replayable': 'authority-unavailable',
+  'response-not-serializable': 'authority-unavailable',
+});
+
+/** The run did not finish although the answer succeeded: a later recovery pass or GM resumes it. */
+const UNFINISHED = new Set(['claim-lost', 'record-unavailable']);
+
+/** The effect kinds a plan may name, as the effect executor registers them. */
+const EFFECT_KINDS = Object.freeze([
+  'componentAward',
+  'currencyCredit',
+  'pooledHoldingsConsume',
+  'recipeKnowledgeGrant',
+]);
+
+/** `features.operations`: what a submitted plan and a command may use. */
+export const COMPANION_OPERATION_FEATURES = Object.freeze({
+  planSchemaVersions: Object.freeze([1]),
+  effectKinds: EFFECT_KINDS,
+  commands: Object.freeze(['retry', 'attest', 'waive']),
+  attestations: Object.freeze(['applied', 'notApplied']),
+  states: COMPANION_OPERATION_STATES,
+  phases: Object.freeze({ effect: COMPANION_EFFECT_PHASES, subwrite: COMPANION_SUBWRITE_PHASES }),
+  decisions: false,
+});
+
+/** What `companionContract.js` spreads in: member names, outcomes and the `features` entry. */
+export const COMPANION_OPERATION_CONTRACT = Object.freeze({
+  memberNames: COMPANION_OPERATION_MEMBER_NAMES,
+  outcomes: COMPANION_OPERATION_OUTCOMES,
+  features: Object.freeze({ operations: COMPANION_OPERATION_FEATURES }),
+});
+
+/**
+ * Build one answer, `{ success, outcome, message, messageData, operationId, reason, operation }`,
+ * every key present. An undeclared outcome answers the unavailable message and never succeeds.
+ */
+export function companionOperationResult(outcome, fields = {}) {
+  const { operationId = null, reason = null, messageData = null, operation = null } = fields;
+  return Object.freeze({
+    success: SUCCESSFUL.has(outcome),
+    outcome,
+    message:
+      COMPANION_OPERATION_MESSAGE_KEYS[outcome] ??
+      COMPANION_OPERATION_MESSAGE_KEYS[OUTCOMES.operationUnavailable],
+    messageData,
+    operationId,
+    reason,
+    operation,
+  });
+}
+
+/** The public reason for an internal code; an unmapped one is `authority-unavailable`. */
+function publicReason(code, fallback = 'authority-unavailable') {
+  if (typeof code !== 'string') return fallback;
+  const known = Object.hasOwn(COMPANION_OPERATION_INTERNAL_REASONS, code);
+  return known ? COMPANION_OPERATION_INTERNAL_REASONS[code] : 'authority-unavailable';
+}
+
+/** The outcome whose reason list holds `code`, else `undefined`. */
+const listing = (code) =>
+  Object.keys(COMPANION_OPERATION_REASONS).find((outcome) =>
+    COMPANION_OPERATION_REASONS[outcome].includes(code)
+  );
+
+function unfinished({ recoveryRequired, reason }) {
+  if (recoveryRequired === true) return 'recovery-required';
+  return UNFINISHED.has(reason) ? reason : null;
+}
+
+/** Each internal status's `[outcome, reason]`; an unlisted one is unavailable. */
+const MAPPED = Object.freeze({
+  accepted: (answer) => [OUTCOMES.operationAccepted, unfinished(answer)],
+  duplicate: (answer) => [
+    answer.command ? OUTCOMES.commandDuplicate : OUTCOMES.operationDuplicate,
+    unfinished(answer),
+  ],
+  updated: (answer) => [OUTCOMES.commandRecorded, unfinished(answer)],
+  conflict: () => [OUTCOMES.operationConflict, null],
+  stale: () => [OUTCOMES.staleRevision, null],
+  found: () => [OUTCOMES.read, null],
+  notFound: () => [OUTCOMES.operationNotFound, null],
+  invalidStored: () => [OUTCOMES.operationInvalidStored, null],
+  invalidInput: ({ reason }) => [OUTCOMES.invalidOperation, publicReason(reason, 'invalid-input')],
+  refused: ({ reason }) => {
+    if (reason === 'gm-required') return [OUTCOMES.gmOnly, null];
+    const code = publicReason(reason);
+    return [listing(code) ?? OUTCOMES.operationUnavailable, code];
+  },
+  pending: ({ indeterminate }) =>
+    indeterminate === true
+      ? [OUTCOMES.outcomeUnknown, 'timeout']
+      : [OUTCOMES.operationUnavailable, 'authority-unavailable'],
+});
+
+function mapped(answer) {
+  if (Object.hasOwn(MAPPED, answer.status)) return MAPPED[answer.status](answer);
+  return [OUTCOMES.operationUnavailable, publicReason(answer.reason)];
+}
+
+/**
+ * The member answer for one internal answer of the operation authority. `recovery` is the
+ * authority's `recoveryStatus()`, for the view of a returned record.
+ */
+export function companionOperationAnswer(answer, recovery = {}) {
+  const [outcome, reason] = mapped(answer ?? {});
+  const stored = outcome === OUTCOMES.operationInvalidStored ? null : answer?.record;
+  const operation = stored ? companionOperationView(stored, recovery) : (answer?.operation ?? null);
+  const operationId = typeof answer?.operationId === 'string' ? answer.operationId : null;
+  return companionOperationResult(outcome, { operationId, reason, operation });
+}

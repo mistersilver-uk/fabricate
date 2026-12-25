@@ -32,7 +32,8 @@ export const COMPANION_UNSTORABLE_KEY = 'UNSTORABLE_COMPANION_OPERATION_KEY';
 
 /** The longest transport request or session id a command may carry into the audit. */
 export const COMPANION_REQUEST_ID_MAX = 64;
-const RECORD_STATES = new Set([
+/** The record states and effect phases a stored record may hold, in data-models order. */
+export const COMPANION_OPERATION_STATES = Object.freeze([
   'accepted',
   'pending',
   'awaitingDecision',
@@ -41,8 +42,7 @@ const RECORD_STATES = new Set([
   'completed',
   'completedWithOmissions',
 ]);
-const DECISION_STATES = new Set(['pending', 'resolved']);
-const EFFECT_PHASES = new Set([
+export const COMPANION_EFFECT_PHASES = Object.freeze([
   'pending',
   'applying',
   'applied',
@@ -50,6 +50,9 @@ const EFFECT_PHASES = new Set([
   'reviewRequired',
   'waived',
 ]);
+const RECORD_STATES = new Set(COMPANION_OPERATION_STATES);
+const DECISION_STATES = new Set(['pending', 'resolved']);
+const EFFECT_PHASES = new Set(COMPANION_EFFECT_PHASES);
 const TERMINAL_STATES = new Set(['completed', 'completedWithOmissions']);
 const EXECUTABLE_STATES = new Set(['accepted', 'pending']);
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
