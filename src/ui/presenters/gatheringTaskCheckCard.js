@@ -1,9 +1,9 @@
 /**
- * What a clear Simple task tells a player before the attempt: whether it rolls, the check card's
- * facts in the shape the crafting check card reads, and what each outcome gives. The target comes
- * from `gatheringCheckTarget` alone, which reads the check's DC scope and the task's overrides, and
- * the formula is resolved with the modifier context the engine rolls with. Pure over its
- * arguments; the Foundry-facing formula resolver is injected.
+ * What a transparent Simple task tells a player before the attempt: whether it rolls, the check
+ * card's facts in the shape the crafting check card reads, and what each outcome gives. The target
+ * comes from `gatheringCheckTarget` alone, which reads the check's DC scope and the task's
+ * overrides, and the formula is resolved with the modifier context the engine rolls with. Pure
+ * over its arguments; the Foundry-facing formula resolver is injected.
  */
 import { activeCheckEvaluation, isFixedSumOver } from '../../systems/checkTarget.js';
 import { gatheringCheckTarget } from '../../systems/gatheringCheckTarget.js';
@@ -107,7 +107,7 @@ function setYields(groups, { components, localize }) {
 }
 
 /**
- * `{ check, outcomes }` for a clear Simple task. A task that does not roll sends `{ rolls: false }`
+ * `{ check, outcomes }` for a transparent Simple task. A task that does not roll sends `{ rolls: false }`
  * and its Success set; a rolling one also sends its Failure set, only where the failure policy
  * permits it and the task has one.
  *
