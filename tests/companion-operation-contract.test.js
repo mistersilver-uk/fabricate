@@ -14,10 +14,13 @@ import { createCompanionEffectKinds } from '../src/systems/companionEffectKinds.
 import {
   COMPANION_OPERATION_INTERNAL_REASONS,
   COMPANION_OPERATION_MESSAGE_KEYS,
+  COMPANION_OPERATION_OUTCOME_CLASSES,
   COMPANION_OPERATION_OUTCOMES,
   COMPANION_OPERATION_REASONS,
+  COMPANION_OPERATION_RELEASE_REASONS,
   companionOperationAnswer,
   companionOperationResult,
+  companionReleaseReason,
 } from '../src/systems/companionOperationContract.js';
 import { createCompanionOperationRecord } from '../src/systems/companionOperationRecord.js';
 
@@ -111,6 +114,44 @@ test('one table answers every outcome the members can answer, each a plain strin
   }
 });
 
+test('each outcome answers its own message key, and is either definitive or unknown', () => {
+  const keys = Object.values(COMPANION_OPERATION_MESSAGE_KEYS);
+  assert.equal(new Set(keys).size, keys.length, 'no two outcomes share a message');
+  const prefix = 'FABRICATE.Companion.Operation.';
+  const conflict = companionOperationAnswer({ status: 'conflict', operationId: 'x' });
+  assert.equal(conflict.message, `${prefix}Conflict`);
+  const unknown = companionOperationAnswer({ status: 'pending', indeterminate: true });
+  assert.equal(unknown.message, `${prefix}Unknown`);
+  const { definitive, unknown: resend } = COMPANION_OPERATION_OUTCOME_CLASSES;
+  assert.deepEqual(
+    [...definitive, ...resend].sort(byText),
+    Object.keys(COMPANION_OPERATION_MESSAGE_KEYS).sort(byText),
+    'every outcome is classed exactly once'
+  );
+  assert.deepEqual([...resend].sort(byText), [
+    'operationNotFound',
+    'operationUnavailable',
+    'outcomeUnknown',
+  ]);
+});
+
+test('a refused release reaches the view as one of its own public reasons', () => {
+  const raw = [
+    ['active-gm-required', 'active-gm-required'],
+    ['ledger-ambiguous', 'ledger-unavailable'],
+    ['claim-held', 'claim-held'],
+    ['reconstruction-failed', 'recovery-pending'],
+    ['claim-mismatch', 'authority-unavailable'],
+    ['authority-failed', 'authority-unavailable'],
+    ['terminal', 'authority-unavailable'],
+    [null, 'authority-unavailable'],
+  ];
+  for (const [code, reason] of raw) {
+    assert.equal(companionReleaseReason(code), reason, String(code));
+    assert.ok(COMPANION_OPERATION_RELEASE_REASONS.includes(reason));
+  }
+});
+
 test('an answer carries every key, frozen, and an undeclared outcome never succeeds', () => {
   assertContractResult(companionOperationResult('operationNotFound', { operationId: 'x' }), {
     success: false,
@@ -189,6 +230,19 @@ const ANSWERS = [
     false,
   ],
   [undefined, 'operationUnavailable', 'authority-unavailable', false],
+  [{ status: 'invalidInput', reason: 'claim-held' }, 'invalidOperation', 'invalid-input', false],
+  [
+    { status: 'unavailable', reason: 'terminal' },
+    'operationUnavailable',
+    'authority-unavailable',
+    false,
+  ],
+  [
+    { status: 'unavailable', reason: 'claim-context-unavailable' },
+    'operationUnavailable',
+    'authority-unavailable',
+    false,
+  ],
 ];
 
 test('each internal answer maps to its outcome and public reason', () => {
@@ -213,6 +267,7 @@ const ANSWERING = [
   'companionOperationCommands',
   'companionOperationStore',
   'companionOperationDispositions',
+  'companionOperationRecovery',
   'journalRunAuthority',
   'journalRunLedger',
   'journalRunSettlement',

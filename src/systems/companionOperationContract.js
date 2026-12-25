@@ -66,7 +66,10 @@ const SUCCESSFUL = new Set([
   OUTCOMES.commandDuplicate,
 ]);
 
-/** Every `reason` a member answers, by outcome; any other outcome answers `null`. */
+/**
+ * Every `reason` a member answers, by outcome; any other unsuccessful outcome answers `null`, and
+ * a successful one `null` or a reason the run did not finish (`UNFINISHED`, `recovery-required`).
+ */
 export const COMPANION_OPERATION_REASONS = Object.freeze({
   invalidOperation: Object.freeze([
     'unknown-key',
@@ -83,10 +86,8 @@ export const COMPANION_OPERATION_REASONS = Object.freeze({
     'active-gm-required',
     'claim-held',
     'claim-lost',
-    'claim-context-unavailable',
     'recovery-pending',
     'recovery-required',
-    'operation-failed',
     'store-unavailable',
     'record-unavailable',
     'random-id-unavailable',
@@ -122,6 +123,9 @@ const ITSELF = Object.fromEntries(PUBLIC.map((reason) => [reason, reason]));
 export const COMPANION_OPERATION_INTERNAL_REASONS = Object.freeze({
   ...ITSELF,
   'gm-required': null,
+  // Produced only by a run that failed outside the executor, or a missing claim context.
+  'operation-failed': 'authority-unavailable',
+  'claim-context-unavailable': 'authority-unavailable',
   'executor-failed': 'recovery-required',
   'write-unconfirmed': 'recovery-required',
   'queue-timeout': 'claim-held',
@@ -141,6 +145,37 @@ export const COMPANION_OPERATION_INTERNAL_REASONS = Object.freeze({
   'request-id-collision': 'authority-unavailable',
   'request-not-replayable': 'authority-unavailable',
   'response-not-serializable': 'authority-unavailable',
+});
+
+/** The public reasons `operation.recovery.refusedRelease` may carry. */
+export const COMPANION_OPERATION_RELEASE_REASONS = Object.freeze([
+  'active-gm-required',
+  'ledger-unavailable',
+  'claim-held',
+  'recovery-pending',
+  'authority-unavailable',
+]);
+
+/**
+ * Each outcome's class: a definitive one means the record is settled for that request (written,
+ * or nothing written); an unknown one may still land, so the caller resends under the same id.
+ */
+export const COMPANION_OPERATION_OUTCOME_CLASSES = Object.freeze({
+  definitive: Object.freeze([
+    ...SUCCESSFUL,
+    OUTCOMES.operationConflict,
+    OUTCOMES.operationInvalidStored,
+    OUTCOMES.staleRevision,
+    OUTCOMES.commandRefused,
+    OUTCOMES.invalidOperation,
+    OUTCOMES.gmOnly,
+    OUTCOMES.notReady,
+  ]),
+  unknown: Object.freeze([
+    OUTCOMES.operationNotFound,
+    OUTCOMES.operationUnavailable,
+    OUTCOMES.outcomeUnknown,
+  ]),
 });
 
 /** The run did not finish although the answer succeeded: a later recovery pass or GM resumes it. */
@@ -198,6 +233,19 @@ function publicReason(code, fallback = 'authority-unavailable') {
   return known ? COMPANION_OPERATION_INTERNAL_REASONS[code] : 'authority-unavailable';
 }
 
+/** The public reason a refused recovery release carries, from its internal code. */
+export function companionReleaseReason(code) {
+  const reason = publicReason(code);
+  return COMPANION_OPERATION_RELEASE_REASONS.includes(reason) ? reason : 'authority-unavailable';
+}
+
+/** The public reason for `code` when `outcome`'s own list holds it, else that list's fallback. */
+function listed(code, outcome) {
+  const reason = publicReason(code, null);
+  if (COMPANION_OPERATION_REASONS[outcome].includes(reason)) return reason;
+  return outcome === 'invalidOperation' ? 'invalid-input' : 'authority-unavailable';
+}
+
 /** The outcome whose reason list holds `code`, else `undefined`. */
 const listing = (code) =>
   Object.keys(COMPANION_OPERATION_REASONS).find((outcome) =>
@@ -222,7 +270,7 @@ const MAPPED = Object.freeze({
   found: () => [OUTCOMES.read, null],
   notFound: () => [OUTCOMES.operationNotFound, null],
   invalidStored: () => [OUTCOMES.operationInvalidStored, null],
-  invalidInput: ({ reason }) => [OUTCOMES.invalidOperation, publicReason(reason, 'invalid-input')],
+  invalidInput: ({ reason }) => [OUTCOMES.invalidOperation, listed(reason, 'invalidOperation')],
   refused: ({ reason }) => {
     if (reason === 'gm-required') return [OUTCOMES.gmOnly, null];
     const code = publicReason(reason);
@@ -236,7 +284,7 @@ const MAPPED = Object.freeze({
 
 function mapped(answer) {
   if (Object.hasOwn(MAPPED, answer.status)) return MAPPED[answer.status](answer);
-  return [OUTCOMES.operationUnavailable, publicReason(answer.reason)];
+  return [OUTCOMES.operationUnavailable, listed(answer.reason, 'operationUnavailable')];
 }
 
 /**

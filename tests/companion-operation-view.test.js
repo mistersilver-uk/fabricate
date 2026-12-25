@@ -292,10 +292,10 @@ test('a refused release shows on the operation its request names until a release
     activeGM: () => ({ id: 'gm', isGM: true }),
   });
   await companion.recover();
-  const refused = { operationId: FIRST, reason: 'queue-timeout' };
+  const refused = { operationId: FIRST, reason: 'claim-held' };
   assert.deepEqual(companion.recoveryStatus(), { retained: FIRST, refusedRelease: refused });
   assert.deepEqual(companion.read(FIRST).operation.recovery.refusedRelease, {
-    reason: 'queue-timeout',
+    reason: 'claim-held',
   });
   assert.equal(companion.read(SECOND).operation.recovery.refusedRelease, null);
   await companion.recover();
@@ -355,7 +355,7 @@ test('a refused release shows only while its claim is retained, and an election 
   await companion.recover();
   const reason = () => companion.recoveryStatus().refusedRelease?.reason ?? null;
   companion.recoveryStatus().refusedRelease.reason = 'changed';
-  assert.equal(reason(), 'claim-release-failed', 'each answer is a fresh copy');
+  assert.equal(reason(), 'claim-held', 'each answer is a fresh copy');
 
   const claim = ledger.pages.get(JOURNAL_RUN_CLAIM_PAGE_ID);
   ledger.pages.delete(JOURNAL_RUN_CLAIM_PAGE_ID);
@@ -368,13 +368,13 @@ test('a refused release shows only while its claim is retained, and an election 
   ledger.pages.set(JOURNAL_RUN_CLAIM_PAGE_ID, otherClaim);
   assert.deepEqual(companion.recoveryStatus(), { retained: SECOND, refusedRelease: null });
   ledger.pages.set(JOURNAL_RUN_CLAIM_PAGE_ID, claim);
-  assert.equal(reason(), 'claim-release-failed');
+  assert.equal(reason(), 'claim-held');
 
   await companion.recover();
   assert.equal(reconcile.mock.callCount(), 1, 'a spent release is not attempted again');
   elected = 'other';
   await companion.recover();
-  assert.equal(reason(), 'claim-release-failed', 'kept across a loss while its claim is there');
+  assert.equal(reason(), 'claim-held', 'kept across a loss while its claim is there');
   elected = 'gm';
   await companion.recover();
   assert.equal(reconcile.mock.callCount(), 2, 'the gain forgot what was attempted');

@@ -169,13 +169,16 @@ export function isExecutableCompanionRecord(record) {
  * `payload-too-deep`), or `null`, also for a plan that is otherwise invalid. Only acceptance
  * refuses one: reading a stored record never applies this check.
  */
-export function companionStorableRefusal(plan) {
+export function companionStorableRefusal(plan, otherwise = null) {
   try {
     return payloadRefusal(normalizePlan(plan, 'INVALID_COMPANION_OPERATION_SUBMISSION'));
   } catch (error) {
-    return error?.reason ?? null;
+    return error?.reason ?? otherwise;
   }
 }
+
+/** As `companionStorableRefusal`, but a plan that is invalid in any other way is `invalid-input`. */
+export const companionPlanRefusal = (plan) => companionStorableRefusal(plan, 'invalid-input');
 
 function payloadRefusal({ decisions, effects }) {
   for (const { payload } of [...decisions, ...effects]) {

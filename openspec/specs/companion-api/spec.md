@@ -969,10 +969,12 @@ The facade SHALL publish these `stable` members, appended in this order after `a
 
 Every member is GM-only, and the gate is policy, not secrecy: plans, data and receipts reach every client's copy of the ledger, players included, so they SHALL hold no hidden information.
 Each member SHALL answer `gmOnly` to a non-GM before any read, then `notReady`, and only then check its input.
+After those gates it SHALL take one detached copy of the input, reading each getter once, and check and send only that copy; an input that cannot be copied SHALL answer `invalidOperation` `invalid-input`.
 A command method SHALL set `command` itself.
 Any other key, `command` and `callSite` included, SHALL answer `invalidOperation` `unknown-key` with `messageData: { key }`.
-A submission SHALL answer `invalidOperation`, before any read, relay or write:
+A member SHALL answer `invalidOperation`, before any read, relay or write:
 
+- `invalid-input` when a command's fields break § Companion Operation Commands' input rules, or a submission's `operationId` or plan breaks § Companion Operation Submission Foundation, by the same rules the authority applies again;
 - `decisions-unsupported` when the plan declares a decision;
 - `unstorable-key` when any payload key, at any depth, is empty, holds `.` or starts `-=` or `==`;
 - `payload-too-deep` when a payload nests more than `COMPANION_PAYLOAD_DEPTH_MAX` (16) levels.
@@ -997,17 +999,25 @@ The successful outcomes are `operationAccepted`, `operationDuplicate`, `read`, `
 `reason` SHALL be a stable kebab-case code or `null`, open by declaration and closed by enumeration:
 
 - `invalidOperation`: `unknown-key`, `decisions-unsupported`, `unstorable-key`, `payload-too-deep`, `reserved-operation-id`, `invalid-input`;
-- `operationUnavailable`: `service-unavailable`, `ledger-unavailable`, `active-gm-missing`, `active-gm-required`, `claim-held`, `claim-lost`, `claim-context-unavailable`, `recovery-pending`, `recovery-required`, `operation-failed`, `store-unavailable`, `record-unavailable`, `random-id-unavailable`, `authority-unavailable`;
+- `operationUnavailable`: `service-unavailable`, `ledger-unavailable`, `active-gm-missing`, `active-gm-required`, `claim-held`, `claim-lost`, `recovery-pending`, `recovery-required`, `store-unavailable`, `record-unavailable`, `random-id-unavailable`, `authority-unavailable`;
 - `commandRefused`: the refusal codes of § Companion Operation Commands, and `invalid-transition`;
 - `outcomeUnknown`: `timeout`.
 
-Every internal code the member path can answer SHALL map to one of these, and an unlisted one SHALL answer `authority-unavailable`.
+Every internal code the member path can answer SHALL map to one of its outcome's own list, and an unlisted one SHALL answer `invalid-input` for `invalidOperation` and `authority-unavailable` otherwise.
+`operation.recovery.refusedRelease.reason` SHALL be one of `active-gm-required`, `ledger-unavailable`, `claim-held`, `recovery-pending` and `authority-unavailable`.
 On a successful outcome, a non-null reason means the run did not finish: `recovery-required`, `claim-lost` or `record-unavailable`.
+The returned `operation` may then be behind the stored record, so the caller SHALL read the operation again.
 Free text rides in `messageData.detail`.
 
-`gmOnly`, `notReady`, `invalidOperation`, `operationConflict`, `staleRevision` and `commandRefused` SHALL be definitive: nothing was written for that request.
-`outcomeUnknown`, `operationUnavailable` and a read's `operationNotFound` SHALL be unknown.
-The caller SHALL resend under the same `operationId` or `commandId`, and SHALL never mint a new one.
+Every outcome is definitive or unknown:
+
+- The successful outcomes SHALL be definitive: the stored record holds the request.
+- `gmOnly`, `notReady`, `invalidOperation`, `operationConflict`, `staleRevision` and `commandRefused` SHALL be definitive: nothing was written for that request.
+- `operationInvalidStored` SHALL be definitive: the id is spent and nothing more is applied under it.
+  The caller SHALL never mint a second id for the same reward, and a GM looks into the record.
+- `outcomeUnknown`, `operationUnavailable` and `operationNotFound` from any member SHALL be unknown: `operationNotFound` says nothing about a submission still in flight.
+  The caller SHALL resend under the same `operationId` or `commandId`, and SHALL never mint a new one.
+- The caller SHALL wait between resends: while recovery is pending, the same answer comes back until a recovery pass has run.
 
 `readCompanionOperation` SHALL read only this browser's copy of the ledger.
 It SHALL take no claim, make no server call, write nothing and start no recovery pass.
@@ -1018,7 +1028,7 @@ It can lag a write by one broadcast, so after an accepted submit or a `staleRevi
 - `operationId`, `revision`, `state`, `acceptedAt`, `updatedAt`, `source` and `archived`;
 - `decisions: [{ decisionId, state }]`;
 - `effects: [{ effectId, kind, phase, failure, waiver, awaitingHandler, subwrites }]`;
-- `subwrites: [{ subwriteId, phase, target, receipt, failure, attestation, replays }]`;
+- `effects[].subwrites: [{ subwriteId, phase, target, receipt, failure, attestation, replays }]`;
 - `audit: [{ commandId, command, userId, at, revision, effectIds, subwriteId, attested, reason, discarded }]`;
 - `unproven` and `replayed`, each as `[{ effectId, subwriteId }]`;
 - `recovery: { retained, refusedRelease }`.
