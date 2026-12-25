@@ -5,9 +5,25 @@
  */
 
 import { relayTwoGms, twoTabsOneClaim } from './scenarios/claimAndRelay.mjs';
-import { handoffDroppedWriteScenario } from './scenarios/handover.mjs';
+import {
+  handoffDroppedWriteScenario,
+  lateWriteAfterHandoverScenario,
+  lateWriteAfterReleaseScenario,
+} from './scenarios/handover.mjs';
+import {
+  lostAcknowledgementAloneScenario,
+  lostAcknowledgementScenario,
+} from './scenarios/interruptions.mjs';
 
-export const SCENARIOS = Object.freeze([twoTabsOneClaim, relayTwoGms, handoffDroppedWriteScenario]);
+export const SCENARIOS = Object.freeze([
+  twoTabsOneClaim,
+  relayTwoGms,
+  handoffDroppedWriteScenario,
+  lateWriteAfterHandoverScenario,
+  lateWriteAfterReleaseScenario,
+  lostAcknowledgementScenario,
+  lostAcknowledgementAloneScenario,
+]);
 
 export const SCENARIO_IDS = Object.freeze(SCENARIOS.map((scenario) => scenario.id));
 
