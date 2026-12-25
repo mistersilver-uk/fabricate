@@ -190,17 +190,23 @@ export function rewardWorld() {
 
   /**
    * A direct held claim over the ledger. `held(call)` decides each `claimStillHeld` call by its
-   * one-based index; every call is logged.
+   * one-based index; every call is logged. `pageHeld(call)` decides `claimPageStillHeld` alike.
    */
-  function heldClaim(held = () => true) {
+  function heldClaim(held = () => true, pageHeld = () => true) {
     const calls = [];
+    const pageCalls = [];
     return {
       calls,
+      pageCalls,
       ledger,
       readAuthoritativeLedger,
       claimStillHeld: async () => {
         calls.push(calls.length + 1);
         return held(calls.length);
+      },
+      claimPageStillHeld: async () => {
+        pageCalls.push(pageCalls.length + 1);
+        return pageHeld(pageCalls.length);
       },
     };
   }

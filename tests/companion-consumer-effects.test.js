@@ -289,6 +289,22 @@ describe('apply', () => {
     assert.deepEqual([summary.reason, summary.recoveryRequired], ['claimLost', true]);
     assert.equal(applyOf(fixture.world).phase, 'applied');
   });
+
+  it('records nothing for an apply once the claim page is gone, and asks for recovery', async () => {
+    const fixture = consumerWorld();
+    const browser = boot(fixture);
+    const handler = handlerOf();
+    browser.registry.add(handler.entry);
+    await accepted(fixture, [consumer()]);
+    const { record } = await fixture.world.store().read(OPERATION_ID);
+    const heldClaim = fixture.world.heldClaim(
+      (call) => call < 3,
+      () => false
+    );
+    const summary = await browser.executor({ record, heldClaim });
+    assert.deepEqual([summary.reason, summary.recoveryRequired], ['claimLost', true]);
+    assert.deepEqual([applyOf(fixture.world).phase, handler.calls.apply.length], ['applying', 1]);
+  });
 });
 
 describe('a receipt proven after the apply', () => {

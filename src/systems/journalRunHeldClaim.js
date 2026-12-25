@@ -29,7 +29,8 @@ export async function readLedgerAuthoritatively(readAuthoritativeLedger, ledgerI
  * same claim page, claim id and request id, and this realm still the elected GM User. A moved,
  * missing, unreadable or replaced claim is `false`. The claim id names the attempt; no timestamp
  * establishes ownership, and a check cannot stop a mutation already in flight, so a caller checks
- * before each next step rather than after.
+ * before each next step rather than after. `claimPageStillHeld` is the same check without the
+ * election, for recording what a write already sent did: the claim page fences writers.
  * @param {object} deps.writer The claimed ledger writer; a swapped or lost ledger is not held.
  * @param {Function} deps.isElected `() => boolean` for this realm's User.
  */
@@ -44,8 +45,8 @@ export function createHeldClaimContext({
   const ledger = writer.ledger;
   const ledgerId = ledger?.id ?? ledger?._id ?? null;
   const read = (id) => readLedgerAuthoritatively(readAuthoritativeLedger, id);
-  async function claimStillHeld() {
-    if (writer.ledger !== ledger || !writer.held || writer.lockLost || !isElected()) return false;
+  async function claimPageStillHeld() {
+    if (writer.ledger !== ledger || !writer.held || writer.lockLost) return false;
     const answer = await read(ledgerId);
     if (answer.status !== 'available') return false;
     let claim;
@@ -54,7 +55,10 @@ export function createHeldClaimContext({
     } catch {
       return false;
     }
-    if (claim?.claimId !== claimId || claim?.requestId !== requestId) return false;
+    return claim?.claimId === claimId && claim?.requestId === requestId;
+  }
+  async function claimStillHeld() {
+    if (!isElected() || !(await claimPageStillHeld())) return false;
     // Election is read again after the awaited read, since it can move while the read is out.
     return isElected();
   }
@@ -64,6 +68,7 @@ export function createHeldClaimContext({
     requestId,
     readAuthoritativeLedger: read,
     claimStillHeld,
+    claimPageStillHeld,
   });
 }
 

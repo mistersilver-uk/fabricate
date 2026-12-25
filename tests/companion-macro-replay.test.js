@@ -224,10 +224,11 @@ describe('a replay that cannot run as recorded', () => {
   }
 });
 
-/** Run the executor over the stored record under a claim `held(call)` decides. */
-async function runDirect(fixture, held = () => true) {
+/** Run the executor over the stored record under a claim `held` and `pageHeld` decide. */
+async function runDirect(fixture, held = () => true, pageHeld = () => true) {
   const stored = await fixture.world.store().read(OPERATION_ID);
-  return fixture.executor({ record: stored.record, heldClaim: fixture.world.heldClaim(held) });
+  const heldClaim = fixture.world.heldClaim(held, pageHeld);
+  return fixture.executor({ record: stored.record, heldClaim });
 }
 
 describe('a replay under a lost claim or an unclear store answer', () => {
@@ -248,6 +249,19 @@ describe('a replay under a lost claim or an unclear store answer', () => {
       ['applying', 1]
     );
     assert.equal(fixture.macro.runs.length, 1);
+  });
+
+  it('records nothing for a replay once the claim page is gone, and asks for recovery', async () => {
+    const fixture = await thrown();
+    const summary = await runDirect(
+      fixture,
+      () => true,
+      () => false
+    );
+    assert.deepEqual([summary.reason, summary.recoveryRequired], ['claimLost', true]);
+    const [subwrite] = fixture.subwrites();
+    assert.deepEqual([subwrite.phase, subwrite.replays.length], ['applying', 1]);
+    assert.equal(fixture.macro.runs.length, 2, 'the replay ran');
   });
 
   const unavailableAfter = (write) => async (store, id, input) => {

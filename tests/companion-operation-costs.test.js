@@ -376,6 +376,17 @@ describe('a claim lost during a take', () => {
     assert.equal(take(fixture.world).phase, 'applying');
   });
 
+  it('gives back but records nothing once the claim page is gone, asking for recovery', async () => {
+    const fixture = idrinWorld();
+    await accept(fixture.world, [consume('e0', [fixture.idrin], [component(3)])]);
+    const { record } = await fixture.world.store().read(OPERATION_ID);
+    const heldClaim = fixture.world.heldClaim(claims['answers false'], () => false);
+    const summary = await fixture.executor({ record, heldClaim });
+    assert.deepEqual([summary.reason, summary.recoveryRequired], ['claimLost', true]);
+    assert.equal(take(fixture.world).phase, 'applying');
+    assert.equal(savedQuantity(fixture.kept), 5, 'the give-back still ran');
+  });
+
   it('credits a coin give-back after an election flip, and keeps the run in recovery', async () => {
     const { log, payers } = payersWith(['Sera', { gp: 5 }]);
     const [sera] = payers;
