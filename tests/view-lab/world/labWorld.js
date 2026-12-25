@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the lab world's one assembly point; this round added the any-one-of tools and long-goal fixtures it wires
+// ratchet-exempt(file-size): the lab world's one assembly point; this round added the task difficulty tier states its check override seed wires
 /** Assemble the View Lab's world and boot the REAL Fabricate runtime against it. */
 import { installFoundryShim, settingsKey } from '../foundry/installFoundryShim.js';
 import { createLocalizer, toI18nStub } from '../labI18n.js';
@@ -739,6 +739,9 @@ const CHECK_OVERRIDE_STATES = Object.freeze({
   // The gathering check reads no task override: one DC for every attempt, and fixed roll bands.
   'dc-system': { ...FIXED_OVER, gathering: { dcScope: 'system' } },
   'fixed-bands': { ...FIXED_OVER, gathering: { type: 'fixed', fixedOutcomes: [] } },
+  // The task picks the check's Hard tier, and a tier since deleted from it.
+  tier: { ...FIXED_OVER, task: [null, null], tierId: 'lab-ov-hard' },
+  'tier-missing': { ...FIXED_OVER, task: [null, null], tierId: 'lab-ov-retired' },
 });
 
 /** The counting evaluation the count override states read: d10s, success on 8 or more. */
@@ -867,7 +870,10 @@ function seedCheckOverride(content, state) {
     ...(spec.routed && { routed: routedCheck(evaluation) }),
   };
   if (spec.routed) system.salvageResolutionMode = 'routed';
-  system.gatheringCraftingCheck = { routed: { ...routedCheck(evaluation), ...spec.gathering } };
+  const gatheringTiers = spec.tierId ? { tiers } : {};
+  system.gatheringCraftingCheck = {
+    routed: { ...routedCheck(evaluation), ...gatheringTiers, ...spec.gathering },
+  };
   const overrides = ([dcOverride, adjustmentOverride, successesOverride = null]) => ({
     dcOverride,
     adjustmentOverride,
@@ -877,7 +883,7 @@ function seedCheckOverride(content, state) {
   sword.salvage = { ...sword.salvage, ...overrides(spec.salvage) };
   const retask = (entry) =>
     entry.id === 'sm-task-prospect'
-      ? { ...entry, resolutionMode: 'routed', ...overrides(spec.task) }
+      ? { ...entry, resolutionMode: 'routed', ...overrides(spec.task), checkTierId: spec.tierId }
       : entry;
   const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.SMITHING];
   slice.resolutionMode = 'routed';

@@ -1,11 +1,18 @@
 /**
  * The Checks › Gathering rows: one tab of the check in each mode that has one, for the system the
  * mode cards use, d100's The roll, On failure and Outcomes, a Simple task's Results tab, and where
- * Simple's and Routed's difficulty comes from. A row in a mode other than d100 stores it first, with
+ * Simple's and Routed's difficulty comes from, and a Routed task difficulty tier stored on the check
+ * and picked by a task. A row in a mode other than d100 stores it first, with
  * its check off where the row says so, and d100, check on, again once recorded.
  */
 import { M, gatheringChecks, restoring, seeded, shown, taskEditor } from './gatheringNav.mjs';
-import { GATHERING_SYSTEM, restoreGatheringMode, storeCheckEnabled } from './gatheringSeed.mjs';
+import {
+  GATHERING_SYSTEM,
+  restoreGatheringMode,
+  storeCheckEnabled,
+  storeRoutedTiers,
+} from './gatheringSeed.mjs';
+import { patchGatheringSlice } from './gatheringWrites.mjs';
 import { expectState } from './rowState.mjs';
 
 /** Store `mode` for `systemId`, its check `enabled`. */
@@ -51,6 +58,33 @@ const simpleResultsRow = (id, { award, what }) => ({
       await c.gm.locator(`${M} [data-gathering-task-tab="results"]`).first().click();
       const results = `[data-gathering-simple-award="${award}"] [data-recipe-set-role="success"]`;
       await expectState(c.gm, `${M} ${results}`, what);
+      return shown(c, null);
+    });
+  },
+});
+
+const PARITY_TIER = Object.freeze({ id: 'parity-tier-hard', name: 'Hard', dc: 19 });
+const MOSS = 'parity-gather-moss';
+const pickTier = (systemId, checkTierId) => ({ systemId, tasks: { [MOSS]: { checkTierId } } });
+
+/** Routed, its check storing one task difficulty tier that Scrape Ridge Moss picks; `open` shows it. */
+const tierRow = (id, { open, expect, what }) => ({
+  id,
+  app: 'gm',
+  setup: seeded,
+  async drive(c) {
+    const { systemId } = await seeded(c);
+    const after = async () => {
+      await c.gm.evaluate(storeRoutedTiers, { systemId, tiers: [] });
+      await c.gm.evaluate(patchGatheringSlice, pickTier(systemId, null));
+      await restoreGatheringMode(c.gm, { systemId, mode: 'd100' });
+    };
+    return restoring(c, after, async () => {
+      await storeMode(c, systemId, 'routed', true);
+      await c.gm.evaluate(storeRoutedTiers, { systemId, tiers: [{ ...PARITY_TIER }] });
+      await c.gm.evaluate(patchGatheringSlice, pickTier(systemId, PARITY_TIER.id));
+      await open(c, { id: systemId, name: GATHERING_SYSTEM });
+      await expectState(c.gm, `${M} ${expect}`, what);
       return shown(c, null);
     });
   },
@@ -158,3 +192,22 @@ export const DC_SCOPE_ROWS = Object.freeze(
     })
   )
 );
+
+/** The stored tier on Routed's check, and the task that picks it, after the difficulty source. */
+export const DIFFICULTY_TIER_ROWS = Object.freeze([
+  tierRow('GA58', {
+    open: (c, system) => gatheringChecks(c, system),
+    expect: `[data-crafting-check-editor] [data-routed-tiers] [data-tier-row="${PARITY_TIER.id}"]`,
+    what: "Routed's task difficulty tiers, with the stored tier",
+  }),
+  tierRow('GA59', {
+    async open(c, system) {
+      await taskEditor(c, system, MOSS);
+      await c.gm.locator(`${M} [data-gathering-task-tab="requirements"]`).first().click();
+    },
+    expect:
+      '[data-gathering-task-dc]:has([data-gathering-task-check-tier-field="chosen"])' +
+      ` [data-gathering-task-check-tier="${PARITY_TIER.id}"]`,
+    what: 'the task’s stored difficulty tier, chosen in its select',
+  }),
+]);

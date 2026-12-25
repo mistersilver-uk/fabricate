@@ -68,3 +68,5 @@ manager-gathering-task-editor-check-invalid
 manager-gathering-task-editor-check-count
 manager-gathering-task-editor-check-dc-system
 manager-gathering-task-editor-check-fixed-bands
+manager-gathering-task-editor-check-tier
+manager-gathering-task-editor-check-tier-missing
