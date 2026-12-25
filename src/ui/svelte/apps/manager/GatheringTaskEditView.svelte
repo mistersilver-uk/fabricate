@@ -95,6 +95,11 @@
   let toolPageSize = $state(6);
 
   const routedCheck = $derived(checkConfig ?? gatheringCheck?.routed ?? null);
+  // The check this task's mode reads a difficulty from: Routed's, or Simple's while it is on.
+  const taskCheck = $derived.by(() => {
+    if (taskResolutionMode !== 'simple') return routedCheck;
+    return gatheringCheck?.enabled === true ? (gatheringCheck?.simple ?? null) : null;
+  });
   // What a Simple task's sets award: the Failure set only with the check on and results on failure.
   const simpleAward = $derived.by(() => {
     if (gatheringCheck?.enabled !== true) return 'noCheck';
@@ -114,6 +119,7 @@
         routedOutcomeTiers,
         rewardRules,
         switchedOff: Boolean(switchOff),
+        checkConfig: taskCheck,
       },
       text
     )
@@ -202,7 +208,7 @@
           {task}
           {taskResolutionMode}
           {staminaEnabled}
-          checkConfig={routedCheck}
+          checkConfig={taskCheck}
           {previewActors}
           {resolvePreviewCharacter}
           {weatherOptions}

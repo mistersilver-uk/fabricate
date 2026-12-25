@@ -477,9 +477,22 @@ export const IMPLIED_MODULES = Object.freeze(
         'src/systems/gatheringCheckTarget.js',
       ],
     ],
-    // The task override card asks the engine's own target rule whether the check reads it.
+    // The task override card asks the engine's own target rule whether the check reads it, and
+    // draws the tier select, labelled as a recipe's, whose View target the readiness names.
     [
       'src/ui/svelte/apps/manager/gathering-task/GatheringTaskCheckOverrideCard.svelte',
+      [
+        'src/systems/gatheringCheckTarget.js',
+        'src/ui/svelte/apps/manager/gathering-task/GatheringTaskCheckTier.svelte',
+        'src/ui/svelte/apps/manager/recipe/recipeOverviewSelectOptions.js',
+        'src/utils/checkAdjustmentFormat.js',
+        'src/utils/fillPlaceholders.js',
+        'src/ui/svelte/apps/manager/gathering-task/gatheringTaskReadiness.js',
+      ],
+    ],
+    // The task readiness reads a deleted difficulty tier through the engine's own target rule.
+    [
+      'src/ui/svelte/apps/manager/gathering-task/gatheringTaskReadiness.js',
       ['src/systems/gatheringCheckTarget.js'],
     ],
     // The gathering slots and props the route model stages.

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import {
+  TASK_CHECK_TIER_TARGET,
   TASK_NAME_TARGET,
   gatheringTaskReadiness,
   gatheringTaskValidation,
@@ -345,5 +346,67 @@ describe('the manager store double`s task validation', () => {
       });
       assert.equal(counts.blocking > 0, !validation.valid);
     }
+  });
+});
+
+describe('the difficulty tier row', () => {
+  const check = { dc: 15, tiers: [{ id: 'hard', name: 'Hard', dc: 19 }] };
+  const tierRows = (context) =>
+    gatheringTaskReadiness({ validation: { valid: true, errors: [] }, ...context }).rows.filter(
+      (entry) => entry.id === 'checkTier'
+    );
+
+  it('passes a tier the check holds and warns of a deleted one, under Requirements', () => {
+    for (const mode of ['routed', 'simple']) {
+      assert.deepEqual(
+        statuses(tierRows({ task: { checkTierId: 'hard' }, mode, checkConfig: check })),
+        [['checkTier', 'requirements', 'pass']]
+      );
+      assert.deepEqual(
+        statuses(tierRows({ task: { checkTierId: 'gone' }, mode, checkConfig: check })),
+        [['checkTier', 'requirements', 'warn']]
+      );
+    }
+  });
+
+  it('draws no row for a task without a tier, a mode without a DC, or one DC for every attempt', () => {
+    const gone = { checkTierId: 'gone' };
+    assert.deepEqual(tierRows({ task: {}, mode: 'routed', checkConfig: check }), []);
+    for (const mode of ['d100', 'progressive', 'straight']) {
+      assert.deepEqual(tierRows({ task: gone, mode, checkConfig: check }), [], mode);
+    }
+    const system = { ...check, dcScope: 'system' };
+    assert.deepEqual(tierRows({ task: gone, mode: 'routed', checkConfig: system }), []);
+  });
+
+  it('titles the warning, states it, and sends its View to the tier select', () => {
+    const validation = gatheringTaskValidation(
+      { task: { name: 'Ore', checkTierId: 'gone' }, mode: 'routed', checkConfig: check },
+      text
+    );
+    const group = validation.groups.find((entry) => entry.id === 'requirements');
+    assert.deepEqual(
+      group.rows.map((entry) => [
+        entry.status,
+        entry.title,
+        entry.detail,
+        entry.target,
+        entry.focusTarget,
+      ]),
+      [
+        [
+          'warn',
+          localized(`${VALIDATION}.CheckTierPass`),
+          localized(`${VALIDATION}.CheckTierMissing`),
+          'requirements',
+          TASK_CHECK_TIER_TARGET,
+        ],
+      ]
+    );
+    assert.deepEqual(
+      validation.groups.map((entry) => entry.id),
+      ['overview', 'requirements', 'results'],
+      'Requirements sits in tab order'
+    );
   });
 });

@@ -1,0 +1,154 @@
+/**
+ * The gathering task's difficulty tier, mounted in the task editor: the Requirements tab's tier
+ * select in the check override card for a Routed task and a Simple task whose check is on, a
+ * deleted tier kept selected with its warning, and the Validation row that sends its View there.
+ */
+import assert from 'node:assert/strict';
+import { after, afterEach, before, describe, it } from 'node:test';
+
+import { createGatheringTaskEditorHarness } from '../helpers/gatheringTaskEditorHarness.js';
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
+import {
+  chooseSelectOption,
+  closeSelectPanel,
+  selectOptionValues,
+} from '../helpers/select-control.js';
+
+const GATHERING = 'FABRICATE.Admin.Manager.Gathering';
+const VALIDATION = 'FABRICATE.Admin.Manager.Environment.Tasks.Validation';
+const TRIGGER = '[data-gathering-task-check-tier]';
+const HARD = { id: 'tier-hard', name: 'Hard', dc: 19, adjustment: null, successes: null };
+const EASY = { id: 'tier-easy', name: 'Easy', dc: 10, adjustment: null, successes: null };
+const TIERED = { dc: 15, thresholdMode: 'meet', tiers: [EASY, HARD] };
+
+const harness = createGatheringTaskEditorHarness('fabricate-gathering-task-check-tier-');
+
+let restoreI18n;
+before(async () => {
+  await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+});
+after(() => {
+  restoreI18n?.();
+  harness.teardown();
+});
+afterEach(() => harness.remount());
+
+/** Mount one task on `activeTab`, recording its patches and tab changes. */
+async function mountTask(task, { mode = 'routed', checkConfig, gatheringCheck, tab } = {}) {
+  const updates = [];
+  const tabs = [];
+  let current = { id: 'task-1', name: 'Mine', dropRows: [], ...task };
+  const root = await harness.mount({
+    task: current,
+    activeTab: tab ?? 'requirements',
+    resolutionMode: mode,
+    ...(checkConfig && { checkConfig }),
+    ...(gatheringCheck && { gatheringCheck }),
+    onTabChange: (next) => {
+      tabs.push(next);
+    },
+    onUpdateTask: (patch) => {
+      updates.push(patch);
+      current = { ...current, ...patch };
+    },
+  });
+  const field = () => root.querySelector('[data-gathering-task-check-tier-field]');
+  return {
+    root,
+    updates,
+    tabs,
+    field,
+    state: () => field()?.dataset.gatheringTaskCheckTierField ?? null,
+    hint: () => field()?.querySelector('.fabricate-select-note')?.textContent.trim() ?? '',
+    missing: () =>
+      root.querySelector('[data-gathering-task-check-tier-missing]')?.textContent.trim() ?? '',
+    sync: () => harness.setProps({ task: current }),
+  };
+}
+
+describe('the task’s difficulty tier select', () => {
+  it('offers the check’s tiers after the default row and stores the pick by id', async () => {
+    const view = await mountTask({}, { checkConfig: TIERED });
+    assert.equal(view.state(), 'none');
+    assert.deepEqual(selectOptionValues(view.root, TRIGGER).slice(1), [EASY.id, HARD.id]);
+    closeSelectPanel(view.root, TRIGGER);
+    chooseSelectOption(view.root, TRIGGER, HARD.id);
+    assert.deepEqual(view.updates.at(-1), { checkTierId: HARD.id });
+    await view.sync();
+    assert.equal(view.state(), 'chosen');
+    assert.equal(view.hint(), localized(`${GATHERING}.TaskCheckTierTracks`));
+  });
+
+  it('says the task’s own override is read instead of its tier', async () => {
+    const view = await mountTask({ checkTierId: HARD.id, dcOverride: 12 }, { checkConfig: TIERED });
+    assert.equal(view.hint(), localized(`${GATHERING}.TaskCheckTierOverridden`));
+  });
+
+  it('clears the tier through the default row', async () => {
+    const view = await mountTask({ checkTierId: HARD.id }, { checkConfig: TIERED });
+    const [defaultRow] = selectOptionValues(view.root, TRIGGER);
+    closeSelectPanel(view.root, TRIGGER);
+    chooseSelectOption(view.root, TRIGGER, defaultRow);
+    assert.deepEqual(view.updates.at(-1), { checkTierId: null });
+  });
+
+  it('keeps a deleted tier selected and warns that the check no longer reads it', async () => {
+    const view = await mountTask({ checkTierId: 'tier-gone' }, { checkConfig: TIERED });
+    assert.equal(view.state(), 'missing');
+    assert.ok(selectOptionValues(view.root, TRIGGER).includes('tier-gone'));
+    closeSelectPanel(view.root, TRIGGER);
+    assert.equal(view.missing(), localized(`${GATHERING}.TaskCheckTierMissing`));
+  });
+
+  it('draws no select for a check without tiers and a task without one', async () => {
+    const bare = await mountTask({}, { checkConfig: { dc: 15, tiers: [] } });
+    assert.ok(!bare.field(), 'a check without tiers offers none');
+  });
+
+  it('keeps the tier editable under one DC for every attempt, described by the card’s notice', async () => {
+    const view = await mountTask(
+      { checkTierId: 'tier-gone' },
+      { checkConfig: { ...TIERED, dcScope: 'system' } }
+    );
+    assert.equal(view.state(), 'ignored');
+    assert.ok(!view.missing(), 'a tier the check does not read is no warning');
+    assert.equal(view.hint(), '');
+    const notice = view.root.querySelector('[data-gathering-task-override-ignored-note]');
+    const trigger = view.root.querySelector(TRIGGER);
+    assert.equal(trigger.getAttribute('aria-describedby'), notice.id);
+    chooseSelectOption(view.root, TRIGGER, HARD.id);
+    assert.deepEqual(view.updates.at(-1), { checkTierId: HARD.id }, 'and it is still stored');
+  });
+
+  it('draws the card for a Simple task only while Simple’s check is on', async () => {
+    const simple = { dc: 15, tiers: [HARD] };
+    const on = await mountTask(
+      {},
+      { mode: 'simple', gatheringCheck: { enabled: true, simple, routed: TIERED } }
+    );
+    assert.deepEqual(selectOptionValues(on.root, TRIGGER).slice(1), [HARD.id]);
+    closeSelectPanel(on.root, TRIGGER);
+    await harness.remount();
+    const off = await mountTask(
+      {},
+      { mode: 'simple', gatheringCheck: { enabled: false, simple, routed: TIERED } }
+    );
+    assert.ok(!off.root.querySelector('[data-gathering-task-dc]'), 'no roll, no difficulty');
+  });
+});
+
+describe('the deleted tier’s Validation row', () => {
+  it('warns under Requirements and its View opens the Requirements tab', async () => {
+    const view = await mountTask(
+      { checkTierId: 'tier-gone' },
+      { checkConfig: TIERED, tab: 'validation' }
+    );
+    const row = view.root.querySelector('[data-gathering-task-validation-check="checkTier"]');
+    assert.ok(Boolean(row), 'the row is drawn');
+    assert.ok(row.className.includes('is-warn'));
+    assert.ok(row.textContent.includes(localized(`${VALIDATION}.CheckTierMissing`)));
+    row.querySelector('[data-gathering-task-validation-view]').click();
+    assert.deepEqual(view.tabs, ['requirements']);
+  });
+});

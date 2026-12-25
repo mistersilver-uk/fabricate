@@ -1,9 +1,11 @@
 <!--
-  A routed gathering task's check override card. One field, picked by the check's
+  A Routed or Simple gathering task's check override card. One field, picked by the check's
   evaluation: `dcOverride` under a fixed target, `adjustmentOverride` under a
-  character value, `successesOverride` under a count; null uses the system's. A dormant field is
-  kept and named by its own notice. Under one DC for every attempt, or fixed bands, the check reads
-  no override, and a callout says so. Writes through `onUpdateTask`.
+  character value, `successesOverride` under a count; null reads the task's difficulty tier, else
+  the system's. Above it, the tier select (`GatheringTaskCheckTier`) while the check has tiers or
+  the task names one, except under fixed bands. A dormant field is kept and named by its own
+  notice. Under one DC for every attempt, or fixed bands, the check reads no override or tier, and
+  a callout says so; both stay editable. Writes through `onUpdateTask`.
 -->
 <script>
   import Callout from '../../../components/Callout.svelte';
@@ -11,7 +13,7 @@
   import Stepper from '../../../components/Stepper.svelte';
   import { stepperLabels } from '../../../components/stepperLabels.js';
   import {
-    gatheringTaskOverrides,
+    gatheringTaskDifficulty,
     readDcScope,
   } from '../../../../../systems/gatheringCheckTarget.js';
   import { normalizeCheckEvaluation } from '../../../../../systems/normalize/checkEvaluation.js';
@@ -24,6 +26,7 @@
   import { checkOverrideField, overrideInvalidForKind } from '../component/overridePlayerSees.js';
   import { taskKeptNotices, taskOverrideCopy } from '../component/taskOverrideCopy.js';
   import GatheringTaskCard from './GatheringTaskCard.svelte';
+  import GatheringTaskCheckTier from './GatheringTaskCheckTier.svelte';
 
   let {
     text,
@@ -84,7 +87,12 @@
       ),
     }[ignoredBy] ?? ''
   );
-  const read = $derived(gatheringTaskOverrides(checkConfig, task));
+  const read = $derived(gatheringTaskDifficulty(checkConfig, task));
+  const offersTiers = $derived(
+    ignoredBy !== 'fixed' &&
+      ((Array.isArray(checkConfig?.tiers) && checkConfig.tiers.length > 0) ||
+        Boolean(task?.checkTierId))
+  );
   const formatOverride = (value) => formatCheckAdjustment(overrideKind, value);
   const parseOverride = (value) => parseCheckAdjustment(overrideKind, value);
   const overrideCopy = $derived(
@@ -119,6 +127,16 @@
 >
   {#if ignoredNote}
     <Callout id={ignoredNoteId} text={ignoredNote} data-gathering-task-override-ignored-note />
+  {/if}
+  {#if offersTiers}
+    <GatheringTaskCheckTier
+      {text}
+      {task}
+      {checkConfig}
+      {overrideField}
+      ignoredNoteId={ignoredNote ? ignoredNoteId : ''}
+      {onUpdateTask}
+    />
   {/if}
   <div class="manager-task-dc-row">
     <!-- `<div>`, not `<label>`: see the NAMING contract in `Stepper.svelte`. -->

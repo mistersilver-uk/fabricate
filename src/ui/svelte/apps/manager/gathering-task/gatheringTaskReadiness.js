@@ -4,15 +4,25 @@
  * the evaluation the header Save reads; the warnings are evaluated over the draft. `text(key,
  * fallback)` is the editor's localizer, and this file is the one copy map the rows and notices share.
  */
+import {
+  gatheringTaskTierMissing,
+  readDcScope,
+} from '../../../../../systems/gatheringCheckTarget.js';
 import { resolvesWithoutRoll } from '../../../../../systems/gatheringTaskModes.js';
 
-/** The groups, in the editor's tab order; Requirements runs no check, so it has none. */
+/** The groups, in the editor's tab order. */
 const GROUPS = [
   {
     id: 'overview',
     labelKey: 'FABRICATE.Admin.Manager.Environment.Tasks.Tabs.Overview',
     label: 'Overview',
     icon: 'fas fa-circle-info',
+  },
+  {
+    id: 'requirements',
+    labelKey: 'FABRICATE.Admin.Manager.Environment.Tasks.Tabs.Requirements',
+    label: 'Requirements',
+    icon: 'fas fa-list-check',
   },
   {
     id: 'results',
@@ -26,6 +36,11 @@ const GROUPS = [
 export const TASK_NAME_TARGET = 'gathering-task-name';
 /** The control a switched-off task's row focuses: the Overview's enabled switch. */
 export const TASK_ENABLED_TARGET = 'gathering-task-enabled';
+/** The control a missing difficulty tier's row focuses: the Requirements tab's tier select. */
+export const TASK_CHECK_TIER_TARGET = 'gathering-task-check-tier';
+
+/** The modes whose check reads a task's difficulty tier. */
+const TIER_MODES = new Set(['routed', 'simple']);
 
 const RESULT_MODES = new Set(['d100', 'routed', 'progressive']);
 
@@ -55,10 +70,19 @@ function messages(list) {
     .filter(Boolean);
 }
 
+/** The Requirements row for a task that names a difficulty tier its mode's check reads. */
+function checkTierRow(task, mode, checkConfig) {
+  if (!task?.checkTierId || !TIER_MODES.has(mode) || readDcScope(checkConfig) === 'system')
+    return [];
+  const missing = gatheringTaskTierMissing(checkConfig, task);
+  return [{ id: 'checkTier', group: 'requirements', status: missing ? 'warn' : 'pass' }];
+}
+
 /**
  * The rows, string-free: `{ id, group, status, message? }`. The store's `nameErrors` is the
  * Overview row, and every other error in `errors` is a Results row. A check that does not apply is
- * dropped. `switchedOff` adds the Overview warning for a task a mode conversion switched off.
+ * dropped. `switchedOff` adds the Overview warning for a task a mode conversion switched off, and
+ * `checkConfig`, the mode's check, the Requirements row for the task's difficulty tier.
  */
 export function gatheringTaskReadiness({
   task = null,
@@ -67,6 +91,7 @@ export function gatheringTaskReadiness({
   routedOutcomeTiers = [],
   rewardRules = null,
   switchedOff = false,
+  checkConfig = null,
 } = {}) {
   const nameErrors = messages(validation?.nameErrors);
   const nameError = nameErrors[0] ?? null;
@@ -85,6 +110,7 @@ export function gatheringTaskReadiness({
     })),
   ];
   if (switchedOff) rows.push({ id: 'switchedOff', group: 'overview', status: 'warn' });
+  rows.push(...checkTierRow(task, mode, checkConfig));
   if (resultErrors.length === 0 && (RESULT_MODES.has(mode) || resolvesWithoutRoll(mode))) {
     rows.push({ id: 'results', group: 'results', status: 'pass' });
   }
@@ -155,6 +181,16 @@ function copyFor(text, mode) {
       text(
         'FABRICATE.Admin.Manager.GatheringMode.SwitchedOff.ValidationDetail',
         'Switch it on in Task identity once its saved results fit this system’s mode.'
+      ),
+    ],
+    checkTier: [
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.CheckTierPass',
+        'Its difficulty tier exists'
+      ),
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.CheckTierMissing',
+        'Its difficulty tier was deleted, so the check no longer reads it. Choose another tier.'
       ),
     ],
     rewardRule: [
@@ -234,6 +270,8 @@ function summaryFor(text, counts) {
 function addressOf(row) {
   if (row.status === 'pass') return {};
   if (row.id === 'switchedOff') return { target: 'overview', focusTarget: TASK_ENABLED_TARGET };
+  if (row.id === 'checkTier')
+    return { target: 'requirements', focusTarget: TASK_CHECK_TIER_TARGET };
   return row.id === 'name'
     ? { target: 'overview', focusTarget: TASK_NAME_TARGET }
     : { target: 'results' };
