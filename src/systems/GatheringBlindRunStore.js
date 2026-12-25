@@ -13,7 +13,13 @@
  * which keeps a reservation provisional: a run that never matures never moved `nodeRuntime`.
  */
 
+import { randomId } from '../utils/randomId.js';
 import { stringOrNull } from '../utils/scalars.js';
+
+/** A blind node's Pool Write Key, unrelated to the run's operation id. */
+export function newNodeWriteKey() {
+  return `blind-node:${randomId()}`;
+}
 
 /** Units one blind run reserves from a node pool. One attempt, one node. */
 export const BLIND_RESERVATION_UNITS = 1;
@@ -38,6 +44,9 @@ function normalizeRecord(runId, raw) {
     snapshot: plainObject(record.snapshot),
     reservation: normalizeReservation(record.reservation),
     createdAtWorldTime: Number(record.createdAtWorldTime) || 0,
+    // The node's Pool Write Key, unrelated to the run's operation id, and its planned move.
+    nodeWriteKey: stringOrNull(record.nodeWriteKey),
+    nodePlan: plainObject(record.nodePlan),
   };
 }
 
@@ -143,6 +152,7 @@ export class GatheringBlindRunStore {
       snapshot,
       reservation,
       createdAtWorldTime: Number(this.nowWorldTime()) || 0,
+      nodeWriteKey: newNodeWriteKey(),
     });
     if (!normalized) return null;
     await this.setSetting?.(this.settingKey, {
@@ -150,6 +160,21 @@ export class GatheringBlindRunStore {
       [normalized.runId]: normalized,
     });
     return normalized;
+  }
+
+  /**
+   * Record the node move an opaque-blind run's terminal commit will make, before its journal is
+   * written, so the actor-readable journal never names the pool. The record, or `null`.
+   */
+  async planNode(runId, nodePlan) {
+    const id = stringOrNull(runId);
+    if (!id || !this.canWrite()) return null;
+    const stored = this._stored();
+    const record = normalizeRecord(id, stored[id]);
+    if (!record) return null;
+    const next = { ...record, nodePlan: plainObject(nodePlan) };
+    await this.setSetting?.(this.settingKey, { ...stored, [id]: next });
+    return next;
   }
 
   /**

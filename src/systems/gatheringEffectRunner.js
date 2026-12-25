@@ -1,4 +1,11 @@
+import { cloneJson } from '../utils/scalars.js';
+
 import { createJournalEffectSequence } from './journalEffectSequence.js';
+
+/** One effect definition; `planned` is copied, so the journal never shares the caller's object. */
+export function versionedEffect(effectId, kind, planned, apply, noop = null) {
+  return { effectId, kind, planned: cloneJson(planned) ?? null, apply, ...(noop && { noop }) };
+}
 
 /**
  * Drives a versioned gathering operation's effects through one journal write per boundary rather

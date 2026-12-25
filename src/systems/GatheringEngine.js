@@ -58,7 +58,7 @@ import {
   noRefusal,
   passThroughAttempt,
 } from './gatheringAttemptResolution.js';
-import { BLIND_RESERVATION_UNITS } from './GatheringBlindRunStore.js';
+import { BLIND_RESERVATION_UNITS, newNodeWriteKey } from './GatheringBlindRunStore.js';
 import { blindIgnoringReveals, blindView } from './gatheringBlindView.js';
 import { gatheringCheckTarget, gatheringTargetBasis } from './gatheringCheckTarget.js';
 import {
@@ -69,7 +69,8 @@ import {
   offersD100Prompt,
 } from './gatheringD100Check.js';
 import { anyFindChance } from './gatheringD100Settle.js';
-import { createGatheringEffectRunner } from './gatheringEffectRunner.js';
+import { economyWriteKeys } from './gatheringEconomyCommit.js';
+import { createGatheringEffectRunner, versionedEffect } from './gatheringEffectRunner.js';
 import {
   actorMatchesId,
   blindWaitingTaskId,
@@ -2521,6 +2522,7 @@ export class GatheringEngine {
       system,
       environment,
       task,
+      richAttempt,
       interactableRef,
       opaqueBlind,
       versionedContext,
@@ -2583,6 +2585,7 @@ export class GatheringEngine {
         system,
         environment,
         task,
+        richAttempt,
         interactableRef,
         opaqueBlind,
         versionedContext,
@@ -2698,6 +2701,7 @@ export class GatheringEngine {
     system,
     environment,
     task,
+    richAttempt,
     interactableRef,
     opaqueBlind,
     versionedContext,
@@ -2732,23 +2736,14 @@ export class GatheringEngine {
         })
       );
     }
-    definitions.push(
-      versionedEffect('economy', 'commitGatheringEconomy', { phase: 'waitingStart' }, async () => {
-        state.richEvidence = await this._commitRichAttempt({
-          actor,
-          system,
-          environment,
-          task: waitingStartCommitTask(task, opaqueBlind),
-          outcome: { status },
-          viewer,
-          interactableRef,
-          phase: 'waitingStart',
-        });
-        return opaqueBlind
-          ? redactRichEvidence(state.richEvidence || {}, { viewer })
-          : (cloneJson(state.richEvidence) ?? null);
-      })
-    );
+    const startTask = waitingStartCommitTask(task, opaqueBlind);
+    const commit = { actor, system, environment, viewer, interactableRef, versionedContext };
+    const start = { ...commit, task: startTask, outcome: { status }, phase: 'waitingStart' };
+    const cost = richAttempt?.evidence?.stamina?.cost;
+    const planned = await this._planRichAttempt({ ...start, cost });
+    const receipt = (evidence) =>
+      opaqueBlind ? redactRichEvidence(evidence || {}, { viewer }) : (cloneJson(evidence) ?? null);
+    definitions.push(this._economyEffect(start, { planned }, state, receipt));
     const executionPlan = {
       operationId: versionedContext.operationId,
       requestId: versionedContext.requestId,
@@ -3275,37 +3270,27 @@ export class GatheringEngine {
    *   commits at start and maturity; the rich state consumes the node once per run.
    * @param {object|null} [args.activeRun] The run this terminal commit settles; its start commit
    *   already spent the stamina. Absent for a start or a single-commit attempt.
+   * @param {object|null} [args.planned] Planned amounts, written under `operationId`'s keys.
    */
-  async _commitRichAttempt({
-    actor,
-    system,
-    environment,
-    task,
-    outcome,
-    viewer = null,
-    interactableRef = null,
-    phase = 'immediate',
-    activeRun = null,
-  }) {
+  async _commitRichAttempt({ activeRun = null, planned = null, operationId = null, ...commit }) {
     if (typeof this.richState?.commitAcceptedAttempt !== 'function') return null;
-    return this.richState.commitAcceptedAttempt({
-      actor,
-      system,
-      environment,
-      task,
-      outcome,
-      viewer,
-      interactableRef,
-      phase,
-      startCommit: runStartCommit(activeRun),
-    });
+    const keys = planned && operationId ? economyWriteKeys(operationId, commit.nodeWriteKey) : null;
+    const startCommit = runStartCommit(activeRun);
+    return this.richState.commitAcceptedAttempt({ ...commit, startCommit, planned, keys });
+  }
+
+  /** The amounts `_commitRichAttempt` will move, or `null` when the rich state cannot plan. */
+  async _planRichAttempt({ activeRun: run = null, ...commit }) {
+    if (typeof this.richState?.planAcceptedAttempt !== 'function') return null;
+    return this.richState.planAcceptedAttempt({ ...commit, startCommit: runStartCommit(run) });
   }
 
   async _persistAndApplyVersionedTerminal(context) {
     const { viewer, actor, environment, task, outcome, checkResult, plan } = context;
     const { runData, payload, activeRun, versionedContext } = context;
     const opaqueBlind = blindIgnoringReveals({ environment, viewer });
-    const state = { run: null, richEvidence: null, complications: [], response: null };
+    const economy = await this._planTerminalEconomy(context, opaqueBlind);
+    const state = { run: null, richEvidence: null, complications: [], response: null, economy };
     const definitions = this._versionedGatheringEffects({ ...context, opaqueBlind, state });
     const executionPlan = {
       operationId: versionedContext.operationId,
@@ -3348,6 +3333,26 @@ export class GatheringEngine {
     });
   }
 
+  /** The economy effect: `planned` moves by keyed writes and is journaled as `journal`. */
+  _economyEffect(commit, economy, state, receipt) {
+    const { planned = null, journal = planned, nodeWriteKey = null } = economy ?? {};
+    const shown = journal ?? { phase: commit.phase };
+    return versionedEffect('economy', 'commitGatheringEconomy', shown, async () => {
+      const keyed = { planned, nodeWriteKey, operationId: commit.versionedContext.operationId };
+      state.richEvidence = await this._commitRichAttempt({ ...commit, ...keyed });
+      return receipt(state.richEvidence);
+    });
+  }
+
+  /** The terminal plan; an opaque-blind node's goes to its GM-only record, never the journal. */
+  async _planTerminalEconomy(context, opaqueBlind) {
+    const planned = await this._planRichAttempt(context);
+    if (!opaqueBlind || !planned?.node) return { planned, journal: planned };
+    const record = await this.blindRunStore?.planNode?.(context.activeRun?.id, planned.node);
+    const nodeWriteKey = record?.nodeWriteKey ?? newNodeWriteKey();
+    return { planned, journal: { ...planned, node: null }, nodeWriteKey };
+  }
+
   /** The terminal Tool effect, applied under the station its plan was made with. */
   _versionedToolsEffect(context) {
     const { viewer, actor, system, environment, task, outcome, plan, opaqueBlind } = context;
@@ -3373,14 +3378,13 @@ export class GatheringEngine {
   }
 
   _versionedGatheringEffects(context) {
-    const { system, outcome, plan, activeRun, phase, opaqueBlind, state } = context;
+    const { system, outcome, plan, activeRun, opaqueBlind, state } = context;
     const { viewer, actor, environment, task } = context;
     const awarding = awardsResultsFor(outcome, system) && hasAwardedResults(outcome.resultGroups);
     const effects = [
-      versionedEffect('economy', 'commitGatheringEconomy', { phase }, async () => {
-        state.richEvidence = await this._commitRichAttempt(context);
-        return opaqueBlind ? { applied: true } : (cloneJson(state.richEvidence) ?? null);
-      }),
+      this._economyEffect(context, state.economy, state, (evidence) =>
+        opaqueBlind ? { applied: true } : (cloneJson(evidence) ?? null)
+      ),
       versionedEffect(
         'results',
         'createGatheredResults',
@@ -5292,10 +5296,6 @@ function normalizeRunItems(items, { actor = null } = {}) {
 }
 
 /** `noop` answers the receipt `apply` would return when it provably writes nothing, else undefined. */
-function versionedEffect(effectId, kind, planned, apply, noop = null) {
-  return { effectId, kind, planned: cloneJson(planned) ?? null, apply, ...(noop && { noop }) };
-}
-
 function mergeRunEconomyEvidence(run, richEvidence) {
   if (!richEvidence || typeof richEvidence !== 'object') return run;
   return {
