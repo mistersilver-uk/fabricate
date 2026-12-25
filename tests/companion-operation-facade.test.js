@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
 import { companionOperationFacade } from '../src/bootstrap/companionOperationFacade.js';
+import { createCompanionOperationRecord } from '../src/systems/companionOperationRecord.js';
 
 import { rewardPlan } from './helpers/companionRewardWorld.js';
 
@@ -129,3 +130,79 @@ test('input the authority would refuse is refused first, with nothing sent', asy
 function ids() {
   return { operationId: OPERATION_ID, commandId: 'FacadeCommand001', expectedRevision: 1 };
 }
+
+test('each input fault and service answer reaches the caller as its own answer', async () => {
+  const id = { operationId: OPERATION_ID };
+  const command = { ...ids(), effectId: 'e' };
+  const rows = [
+    ['readCompanionOperation', [], 'invalidOperation', 'invalid-input', null],
+    ['submitCompanionOperation', id, 'invalidOperation', 'invalid-input', OPERATION_ID],
+    [
+      'submitCompanionOperation',
+      { operationId: 7, plan: plan() },
+      'invalidOperation',
+      'invalid-input',
+      null,
+    ],
+    [
+      'readCompanionOperation',
+      { ...id, plan: plan() },
+      'invalidOperation',
+      'unknown-key',
+      OPERATION_ID,
+    ],
+    [
+      'retryCompanionOperation',
+      { ...command, effectIds: ['e'] },
+      'invalidOperation',
+      'unknown-key',
+      OPERATION_ID,
+    ],
+  ];
+  for (const [member, input, outcome, reason, operationId] of rows) {
+    const answer = await fabricateOf()[member](input);
+    assert.deepEqual(
+      [answer.outcome, answer.reason, answer.operationId],
+      [outcome, reason, operationId],
+      member
+    );
+  }
+  const fabricate = { ...fabricateOf(), companionOperations: null };
+  const none = await fabricate.retryCompanionOperation(command);
+  assert.deepEqual(
+    [none.outcome, none.reason, none.operationId],
+    ['operationUnavailable', 'service-unavailable', OPERATION_ID]
+  );
+  const thrown = await fabricateOf(async () => {
+    throw new Error('the service failed');
+  }).readCompanionOperation(id);
+  assert.deepEqual(thrown.messageData, { detail: 'the service failed' });
+});
+
+test('the gates echo a string id, and the view carries the recovery status', async () => {
+  for (const [ready, isGM, outcome] of [
+    [true, false, 'gmOnly'],
+    [false, true, 'notReady'],
+  ]) {
+    globalThis.game.user = { isGM };
+    try {
+      const fabricate = { ...fabricateOf(), ready };
+      const answer = await fabricate.submitCompanionOperation({ operationId: OPERATION_ID });
+      assert.deepEqual([answer.outcome, answer.operationId], [outcome, OPERATION_ID]);
+    } finally {
+      globalThis.game.user = { isGM: true };
+    }
+  }
+  const record = createCompanionOperationRecord({ operationId: OPERATION_ID, plan: plan() }, 1);
+  const fabricate = fabricateOf(async () => ({
+    status: 'accepted',
+    operationId: OPERATION_ID,
+    record,
+  }));
+  fabricate.companionOperations.recoveryStatus = () => ({ retained: OPERATION_ID });
+  const answer = await fabricate.submitCompanionOperation({
+    operationId: OPERATION_ID,
+    plan: plan(),
+  });
+  assert.equal(answer.operation.recovery.retained, true);
+});

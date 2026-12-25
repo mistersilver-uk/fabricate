@@ -253,6 +253,9 @@ function createIngress(deps) {
     // Refused before the claim, so such a plan writes nothing, the claim page included.
     const unstorable = companionStorableRefusal(submission.plan);
     if (unstorable) return { status: 'invalidInput', operationId, reason: unstorable };
+    if (Array.isArray(submission.plan?.decisions) && submission.plan.decisions.length > 0) {
+      return { status: 'invalidInput', operationId, reason: 'decisions-unsupported' };
+    }
     const accept = { operationId, plan: submission.plan };
     return underClaim(admitted, (helpers) => acceptUnderClaim(accept, helpers));
   }

@@ -261,6 +261,64 @@ test('each internal answer maps to its outcome and public reason', () => {
   assert.deepEqual([found.outcome, found.success, found.operation], ['read', true, { a: 1 }]);
 });
 
+/** Each internal code that is not itself public, to the public reason a member answers. */
+const RENAMED = {
+  'executor-failed': 'recovery-required',
+  'write-unconfirmed': 'recovery-required',
+  'queue-timeout': 'claim-held',
+  'claim-release-failed': 'claim-held',
+  'reconstruction-failed': 'recovery-pending',
+  'reconstruction-unavailable': 'recovery-pending',
+  'secure-random-unavailable': 'random-id-unavailable',
+  'ledger-missing': 'ledger-unavailable',
+  'ledger-ambiguous': 'ledger-unavailable',
+  'ledger-unsettled': 'ledger-unavailable',
+  'ledger-create-denied': 'ledger-unavailable',
+  'ledger-create-failed': 'ledger-unavailable',
+  'operation-failed': 'authority-unavailable',
+  'claim-context-unavailable': 'authority-unavailable',
+  'claim-mismatch': 'authority-unavailable',
+  'invalid-disposition': 'authority-unavailable',
+  'prepare-token-invalid': 'authority-unavailable',
+  'request-already-applied': 'authority-unavailable',
+  'request-id-collision': 'authority-unavailable',
+  'request-not-replayable': 'authority-unavailable',
+  'response-not-serializable': 'authority-unavailable',
+};
+
+test('each renamed internal code answers its own public reason', () => {
+  for (const [code, reason] of Object.entries(RENAMED)) {
+    const answer = companionOperationAnswer({ status: 'unavailable', reason: code });
+    assert.deepEqual([answer.outcome, answer.reason], ['operationUnavailable', reason], code);
+  }
+  const renamed = Object.entries(COMPANION_OPERATION_INTERNAL_REASONS).filter(
+    ([code, reason]) => reason !== null && code !== reason
+  );
+  assert.deepEqual(Object.fromEntries(renamed), RENAMED, 'every renamed code is pinned here');
+  assert.deepEqual(COMPANION_OPERATION_REASONS.invalidOperation, [
+    'unknown-key',
+    'decisions-unsupported',
+    'unstorable-key',
+    'payload-too-deep',
+    'reserved-operation-id',
+    'invalid-input',
+  ]);
+});
+
+test('a successful answer names only why its run did not finish', () => {
+  const rows = [
+    ['accepted', { reason: 'record-unavailable' }, 'operationAccepted', 'record-unavailable'],
+    ['duplicate', { reason: 'claim-lost' }, 'operationDuplicate', 'claim-lost'],
+    ['updated', { reason: 'claim-lost', command: 'retry' }, 'commandRecorded', 'claim-lost'],
+    ['duplicate', { recoveryRequired: true }, 'operationDuplicate', 'recovery-required'],
+    ['accepted', { reason: 'terminal' }, 'operationAccepted', null],
+  ];
+  for (const [status, fields, outcome, reason] of rows) {
+    const answer = companionOperationAnswer({ status, record: record(), ...fields });
+    assert.deepEqual([answer.outcome, answer.reason], [outcome, reason], status);
+  }
+});
+
 /** The modules whose answers reach a member, and the calls that build an answer from a code. */
 const ANSWERING = [
   'companionOperationAuthority',

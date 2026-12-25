@@ -6,13 +6,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { COMPANION_OPERATION_TIMEOUT_MS } from '../src/systems/companionOperationAuthority.js';
+import { createCompanionOperationRecord } from '../src/systems/companionOperationRecord.js';
 
 import { ASSISTANT_GM, asLabUser } from './helpers/bootContractProbes.js';
 import { applyDocumentUpdate, rewardPlan } from './helpers/companionRewardWorld.js';
 import { withFabricateLifecycleReplay } from './helpers/extension-composition-harness.js';
 
 const LEDGER_ID = 'lab-run-authority';
-const GM_ID = 'user-lab-gm';
 const PLAYER = Object.freeze({ id: 'user-lab-player', isGM: false, active: true });
 const RECIPE = 'hb-r-healing';
 const ORE = 'sm-iron-ore';
@@ -145,6 +145,25 @@ test(
     })
 );
 
+test('a read of work a recovery pass would run starts no pass', SLOW, () =>
+  booted(async ({ fabricate, ledger, io, recordOf }) => {
+    const operationId = 'ApiReadNoPass001';
+    const plan = rewardPlan([grant('learn', 'lab-actor-brenna')]);
+    const record = createCompanionOperationRecord({ operationId, plan }, Date.now());
+    const flags = { fabricate: { companionOperationRecord: record } };
+    await ledger.createEmbeddedDocuments('JournalEntryPage', [{ _id: operationId, flags }], {
+      keepId: true,
+    });
+    const counts = JSON.stringify(io);
+    const read = await fabricate.readCompanionOperation({ operationId });
+    await settle();
+    assert.deepEqual([read.outcome, read.operation.state], ['read', 'accepted']);
+    assert.equal(JSON.stringify(io), counts);
+    await fabricate.companionOperations.recover();
+    assert.equal(recordOf(operationId).state, 'completed', 'the work was there to run');
+  })
+);
+
 test('the gates answer in order, and bad input is refused before any read', SLOW, () =>
   booted(async ({ fabricate, io }) => {
     const operationId = 'ApiGatedInput001';
@@ -200,6 +219,9 @@ test('the gates answer in order, and bad input is refused before any read', SLOW
 
 test('a lost answer is unknown, and a resend under the same id is a duplicate', SLOW, (t) =>
   booted(async ({ fabricate, ledger, io }) => {
+    const { users } = globalThis.game;
+    const known = users.get.bind(users);
+    t.mock.method(users, 'get', (id) => (id === ASSISTANT_GM.id ? ASSISTANT_GM : known(id)));
     const relayed = async (member, input) => {
       t.mock.timers.enable({ apis: ['setTimeout'] });
       const { game } = globalThis;
@@ -209,11 +231,20 @@ test('a lost answer is unknown, and a resend under the same id is a duplicate', 
       game.user = gm;
       await settle();
       // The elected GM runs it, but its reply never arrives.
-      await fabricate.companionOperations.handleSocketMessage(io.sent.at(-1), GM_ID);
+      await fabricate.companionOperations.handleSocketMessage(io.sent.at(-1), ASSISTANT_GM.id);
       t.mock.timers.tick(COMPANION_OPERATION_TIMEOUT_MS);
       t.mock.timers.reset();
       return answer;
     };
+    const decided = rewardPlan([grant('learn', 'lab-actor-brenna')], ['check']);
+    const envelope = { requestId: 'ApiRelayRequest1', sessionId: 'ApiRelaySession1' };
+    const submission = { ...envelope, operationId: 'ApiRelayDecided1', plan: decided };
+    const direct = await fabricate.companionOperations.handleSubmission(
+      submission,
+      ASSISTANT_GM.id
+    );
+    assert.deepEqual([direct.status, direct.reason], ['invalidInput', 'decisions-unsupported']);
+    assert.equal(ledger.pages.has('ApiRelayDecided1'), false, 'a relayed decision is refused too');
     const plan = rewardPlan([grant('learn', 'lab-actor-brenna')]);
     const unknown = await relayed('submitCompanionOperation', {
       operationId: 'ApiLostAnswer001',
@@ -244,6 +275,7 @@ test('a lost answer is unknown, and a resend under the same id is a duplicate', 
       [again.outcome, again.operation.state],
       ['commandDuplicate', 'completedWithOmissions']
     );
+    assert.equal(again.operation.audit.at(-1).userId, ASSISTANT_GM.id, 'the relayer is audited');
 
     const { companionOperations } = fabricate;
     fabricate.companionOperations = {
@@ -282,8 +314,12 @@ test(
       const { actors } = globalThis.game;
       const get = actors.get;
       actors.get = (id) => (id === 'lab-actor-vosk' ? undefined : get.call(actors, id));
-      const failed = await fabricate.submitCompanionOperation({ operationId, plan });
-      actors.get = get;
+      let failed;
+      try {
+        failed = await fabricate.submitCompanionOperation({ operationId, plan });
+      } finally {
+        actors.get = get;
+      }
       assert.deepEqual([failed.outcome, failed.operation.state], ['operationAccepted', 'failed']);
       const base = { operationId, expectedRevision: failed.operation.revision };
 
