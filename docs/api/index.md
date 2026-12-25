@@ -280,6 +280,23 @@ This includes an explicit `null`, which forces no remembered actor.
 `listGatheringForActor` and `startGatheringAttempt` also accept `presentTools`, the optional station payload described for `hydrateCraftingRecipe`.
 A Tool the station supplies counts as present for the attempt's start and, when the attempt is ready, for the execute the same call sends; a timed attempt needs the station again when it is resolved from the Journal.
 
+A run's `economyEvidence.stamina` keeps `spent`, the task's stamina cost, and adds `charged`, the stamina that really left the pool, which a short pool makes smaller.
+A failed attempt that got stamina back under its system's failure cost also carries `refundedAmount`, so the attempt finally cost `charged − refundedAmount`.
+Evidence written before these fields carries `spent` alone.
+
+Every gathering start runs as a versioned run on the active GM, under the Journal run authority, so it needs a connected GM.
+`startGatheringAttempt` already starts this way, and a macro that calls it sees no change.
+Three older start routes are retired:
+
+| Retired route | What a caller gets instead |
+| --- | --- |
+| A start through the gathering engine that names no lifecycle version | A refusal with `success: false`, `code: 'LIFECYCLE_VERSION_REQUIRED'` and a `message`; nothing is written |
+| The `gatheringBlindStart` socket action | Nothing starts; the active GM logs a warning naming the action and the sender, at most once a minute per sender |
+| The `gatheringNodeDeplete` socket action | Nothing is depleted; the same warning |
+
+Only a tab still running an older Fabricate sends either socket action.
+`game.fabricate.gatheringBlindStartWriter` is removed with them; call `startGatheringAttempt` instead.
+
 ### Alchemy Runtime Facade
 
 Use these public `game.fabricate` methods when macros or integrations need to list or brew alchemy for the current user.
