@@ -282,14 +282,17 @@ test('round-trip: export → import(keep) → export is deep-equal modulo volati
     false,
     'and the gathering slice carries no second library'
   );
-  for (const [key, policy, ids, cap] of [
-    ['craftingCheck', 'bySubject', ['mod-medicine'], 2],
-    ['salvageCraftingCheck', 'highest', ['mod-medicine', 'mod-alchemy'], 1],
-    ['gatheringCraftingCheck', 'bySubject', ['mod-alchemy'], 3],
+  for (const [key, policy, ids, cap, count] of [
+    ['craftingCheck', 'bySubject', ['mod-medicine'], 2, 3],
+    ['salvageCraftingCheck', 'highest', ['mod-medicine', 'mod-alchemy'], 1, 2],
+    ['gatheringCraftingCheck', 'bySubject', ['mod-alchemy'], 3, undefined],
   ]) {
     assert.equal(exported[key].defaultModifierPolicy, policy, `${key}: the rule round-trips`);
     assert.deepEqual(exported[key].defaultModifierIds, ids, `${key}: the id set round-trips`);
     assert.equal(exported[key].maxModifierPicks, cap, `${key}: the cap round-trips`);
+    // An absent count stays absent: it reads as 1, and a stamped 1 would be a second spelling.
+    assert.equal(exported[key].highestModifierCount, count, `${key}: the count round-trips`);
+    assert.equal(Object.hasOwn(exported[key], 'highestModifierCount'), count !== undefined, key);
   }
   const herb = exported.components.find((component) => component.id === 'comp-herb');
   assert.deepEqual(

@@ -168,7 +168,7 @@ Under the two choosing rules it reads **Selectable** or **Not selectable**.
 Entries you mark are the activity's default set, which a record uses until it picks its own.
 
 Under **Highest**, the **How many apply** stepper sets how many of the best modifiers reach the roll.
-At 1 only the single best applies, and at a number as large as the marked set every marked modifier applies.
+At 1 only the single best applies, and at or above the number of marked modifiers, every marked modifier applies.
 The count is kept when you switch to another rule, and so is the **Maximum picks** cap of the choosing rules.
 
 Under **Highest** and under **Player picks**, modifiers are ranked by their average, and under **Player picks** that ranking sets the prompt's pre-chosen selection.

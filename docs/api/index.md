@@ -1306,7 +1306,7 @@ It answers `{ success, enabled, name, product, resolutionMode, formula, target, 
 `enabled` is `true` when the slot rolls a pass/fail grade or a routed tier, has a usable check and, on an iterative system, has its check switched on.
 `resolutionMode` names the slot the mode rolls, `'simple'`, `'routed'` or `'progressive'`, and is `null` where the mode rolls none.
 `name` is the check's own name or `null`, `formula` is its roll formula or `null`, and `maxModifierPicks` is `null` when the picks are unlimited.
-`highestModifierCount` is how many modifiers `highest` applies, 1 when the check stores none, so under `highest` `defaultModifierIds` lists up to that many ids.
+`highestModifierCount` is how many modifiers `highest` applies, 1 when the check stores none and null when the read is refused, so under `highest` `defaultModifierIds` lists up to that many ids.
 `target` is the slot's own target, `{ source, value, direction, compare, adjustmentKind, expression, actorValue }`, resolved by the rule `rollSystemCheck` uses.
 `source` names the override that replaces it: `'dc'` for a fixed target, whose `value` is the DC, `'adjustment'` for a character value, whose `value` is its default adjustment or `null`, and `'successes'` for a count, whose `value` is the successes it needs.
 `direction` is `'over'` or `'under'` under a sum and `null` under a count.

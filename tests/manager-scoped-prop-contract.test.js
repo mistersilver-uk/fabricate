@@ -604,3 +604,16 @@ test('the header actions pass every prop the two family units declare down to th
     );
   }
 });
+
+test('each activity hands ChecksView the selection of its own stored check', () => {
+  const block = attributeLines('ChecksView').join(' ').replaceAll(/\s+/g, '');
+  for (const [activity, check] of [
+    ['crafting', 'craftingCheck'],
+    ['salvage', 'salvageCraftingCheck'],
+    ['gathering', 'gatheringCraftingCheck'],
+  ]) {
+    const pattern = new RegExp(String.raw`${activity}ModifierSelection=\{([^}]*)\}`);
+    const handed = pattern.exec(block)?.[1];
+    assert.equal(handed, `checkModifierSelection(selectedSystem?.${check})`, activity);
+  }
+});

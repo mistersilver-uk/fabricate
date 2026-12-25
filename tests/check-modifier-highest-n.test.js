@@ -2,8 +2,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-const { buildCheckModifierContext, resolveHighestModifierCount, resolveSelectedCheckModifiers } =
-  await import('../src/systems/checkModifierResolver.js');
+const {
+  buildCheckModifierContext,
+  checkModifierSelection,
+  resolveHighestModifierCount,
+  resolveSelectedCheckModifiers,
+} = await import('../src/systems/checkModifierResolver.js');
 const { normalizeCheckModifierSelection } =
   await import('../src/systems/normalize/craftingCheck.js');
 const { buildSelectedSystemViewData } =
@@ -139,4 +143,14 @@ test('readiness warns that ranking leaves a transformed entry out only below the
     ).issues.some((entry) => entry.id === 'modifierAverageUnavailable');
   assert.equal(warns(undefined), true, 'one place over two entries ranks one out');
   assert.equal(warns(2), false, 'two places over two entries leave nothing out');
+});
+
+test('the selection a stored check hands the Checks view carries its rule, cap and count', () => {
+  const stored = { defaultModifierPolicy: 'highest', maxModifierPicks: 3, highestModifierCount: 2 };
+  assert.deepEqual(checkModifierSelection({ ...stored, defaultModifierIds: ['top'] }), stored);
+  assert.deepEqual(checkModifierSelection(undefined), {
+    defaultModifierPolicy: undefined,
+    maxModifierPicks: undefined,
+    highestModifierCount: undefined,
+  });
 });

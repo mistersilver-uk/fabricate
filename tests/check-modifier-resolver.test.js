@@ -524,14 +524,13 @@ test('buildCheckModifierContext keeps the cap key present but undefined when unb
 // `catalogue` is an array rather than `undefined`: the builder resolves the world
 // library through `resolveModifierLibrary`, which always answers with a list.
 test('buildCheckModifierContext tolerates a null system, an unknown activity and a null subject', () => {
-  const unset = { systemPolicy: undefined, defaultModifierIds: undefined, subjectModifierIds: null };
-  const uncounted = { ...unset, maxModifierPicks: undefined, highestModifierCount: undefined };
-  assert.deepEqual(buildCheckModifierContext(null, 'crafting', null), {
-    activity: 'crafting', catalogue: [], ...uncounted,
-  });
-  assert.deepEqual(buildCheckModifierContext({ modifiers: CATALOGUE }, 'bogus', {}), {
-    activity: 'bogus', catalogue: CATALOGUE, ...uncounted,
-  });
+  const ids = { defaultModifierIds: undefined, subjectModifierIds: null };
+  const unset = { ...ids, systemPolicy: undefined, maxModifierPicks: undefined };
+  const uncounted = { ...unset, highestModifierCount: undefined };
+  const context = (activity, catalogue) => ({ activity, catalogue, ...uncounted });
+  assert.deepEqual(buildCheckModifierContext(null, 'crafting', null), context('crafting', []));
+  const bogus = buildCheckModifierContext({ modifiers: CATALOGUE }, 'bogus', {});
+  assert.deepEqual(bogus, context('bogus', CATALOGUE));
 });
 
 // ── scalar reduction truth table ─────────────────────────────────────────────

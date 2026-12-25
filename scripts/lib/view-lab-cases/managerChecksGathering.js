@@ -456,23 +456,31 @@ export const CASES = Object.freeze([
     '[data-gathering-failure-stamina-off] ~ [data-gathering-failure-node-off]:has([data-gathering-failure-open-economy])',
     { position: ON_FAILURE_NARROW }
   ),
-  // Highest keeping two: the count row under the rule grid, and the rule and intro naming it.
-  gatheringCheckCase({
-    id: 'manager-checks-gathering-modifiers-highest-n',
-    seed: 'simple-check-on',
-    label: 'Simple modifiers: Highest with How many apply at 2',
-    sourceMatches: [
-      ...SIMPLE_SOURCES,
-      /^src\/ui\/svelte\/apps\/manager\/checks\/(?:CraftingModifierCatalogueCard\.svelte|modifierPolicyCopy\.js)$/,
-    ],
-    steps: [
-      'Checks',
-      { selector: '#manager-checks-nav-gathering' },
-      { selector: '#checks-section-modifiers' },
-      { selector: '[data-crafting-modifier-policy-option="highest"] input' },
-      { selector: '[data-crafting-modifier-highest-count-input]', fill: '2' },
-      { selector: '[data-crafting-modifier-highest-count-block]', scroll: true },
-    ],
-    expect: '[data-crafting-modifier-policy-card]:has([data-crafting-modifier-highest-count="2"])',
-  }),
+  // Highest keeping two: the count row under the rule grid, and the rule and intro naming it, at
+  // the GM window and at 1000px, where the row's hint wraps beside the stepper.
+  ...[
+    ['', null],
+    ['-narrow', NARROW],
+  ].map(([suffix, position]) =>
+    gatheringCheckCase({
+      id: `manager-checks-gathering-modifiers-highest-n${suffix}`,
+      seed: 'simple-check-on',
+      label: `Simple modifiers: Highest with How many apply at 2${position ? ' at 1000x720' : ''}`,
+      sourceMatches: [
+        ...SIMPLE_SOURCES,
+        /^src\/ui\/svelte\/apps\/manager\/checks\/(?:CraftingModifierCatalogueCard\.svelte|modifierPolicyCopy\.js)$/,
+      ],
+      steps: [
+        'Checks',
+        { selector: '#manager-checks-nav-gathering' },
+        { selector: '#checks-section-modifiers' },
+        { selector: '[data-crafting-modifier-policy-option="highest"] input' },
+        { selector: '[data-crafting-modifier-highest-count-input]', fill: '2' },
+        { selector: '[data-crafting-modifier-highest-count-block]', scroll: true },
+      ],
+      expect:
+        '[data-crafting-modifier-policy-card]:has([data-crafting-modifier-highest-count="2"])',
+      ...(position && { position }),
+    })
+  ),
 ]);

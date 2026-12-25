@@ -3564,7 +3564,7 @@ test('environment empty membership evidence clears the actual fixture and is sel
 });
 
 test('every combination-rule value the registry targets is a real MODIFIER_POLICIES member', () => {
-  // Fifteen selectors in this registry pin a rule option by its value, and nothing else could see
+  // Sixteen selectors in this registry pin a rule option by its value, and nothing else could see
   // them go stale.
   const pattern = new RegExp(
     String.raw`\[` + escapeForRegExp(MODIFIER_POLICY_OPTION_ATTR) + String.raw`="([^"]*)"\]`,
@@ -3582,8 +3582,8 @@ test('every combination-rule value the registry targets is a real MODIFIER_POLIC
   // Non-empty, and of the expected cardinality.
   assert.equal(
     found.length,
-    15,
-    `expected 15 combination-rule selectors in the registry, found ${found.length} — ` +
+    16,
+    `expected 16 combination-rule selectors in the registry, found ${found.length} — ` +
       `either \`${MODIFIER_POLICY_OPTION_ATTR}\` was renamed in the registry without being ` +
       'renamed here, or cases carrying it were added or deleted'
   );

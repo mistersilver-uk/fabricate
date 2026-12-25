@@ -212,7 +212,7 @@
       return interpolate(
         text(
           'FABRICATE.Admin.Manager.Checks.Crafting.ResolvedHighestMany',
-          'Highest — only the {n} applied modifiers with the highest averages reach the roll; any without an ordinary average fill the places left, first listed first.'
+          'Highest — up to {n} applied modifiers reach the roll, highest averages first; any without an ordinary average fill the places left, first listed first.'
         ),
         { n: highestModifierCount }
       );

@@ -504,6 +504,7 @@ Equivalence is over the RECONSTRUCTED authoring data, not the literal key set: a
 Losing a result that reached the payload only through the flat alias would be a round-trip failure, which is why the read fallback is permanent rather than a migration window.
 `craftingCheck.maxModifierPicks` MUST round-trip through `export → import → export` under keep mode, and an ABSENT cap MUST stay absent for every rule the derivation above does not stamp — absence is the "unlimited" value, so writing a bound where the source had none would truncate recipe picks the bundle carries.
 The world modifier library, with each entry's absence-preserving `min` / `max`, MUST round-trip under keep mode, as MUST each of the three activity checks' `defaultModifierPolicy` / `defaultModifierIds` / `maxModifierPicks` selection triple.
+Each activity check's `highestModifierCount` MUST round-trip under keep mode, and an ABSENT count MUST stay absent.
 An entry that authored NEITHER bound MUST come back with neither key, because a `min: 0` acquired in transit is a legal-looking library entry that silently zeroes the modifier.
 The library round-trips through the `characterLibraries` envelope slice rather than through the system object, and a full export's system object MUST carry NEITHER `modifiers` NOR `characterPrerequisites`.
 Every SUBJECT pick MUST round-trip, including an AUTHORED EMPTY array, which is distinct from an absent one: `Recipe.craftingModifier.modifierIds`, `Component.salvage.checkModifierIds` and `GatheringTask.checkModifierIds`.

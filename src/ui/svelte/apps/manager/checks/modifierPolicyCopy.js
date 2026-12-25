@@ -74,9 +74,9 @@ export const POLICY_OPTIONS = Object.freeze([
 /** `highest`'s rule description and card lead once its count is 2 or more, filled with `{n}`. */
 export const HIGHEST_MANY_COPY = Object.freeze({
   descKey: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierPolicyHighestDescMany',
-  desc: 'Only the largest {n} considered modifiers apply; the rest are ignored.',
+  desc: 'Only up to {n} of the largest considered modifiers apply.',
   leadKey: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierEligibilityIntroHighestMany',
-  lead: 'Mark which of the system’s modifiers are compared — only the largest {n} of them apply.',
+  lead: 'Mark which of the system’s modifiers are compared — only up to {n} of the largest apply.',
 });
 
 /** The "How many apply" row shown under `highest`. */
@@ -84,7 +84,7 @@ export const HIGHEST_COUNT_COPY = Object.freeze({
   labelKey: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierHighestCount',
   label: 'How many apply',
   hintKey: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierHighestCountHint',
-  hint: 'The largest this many considered modifiers apply; the rest are ignored.',
+  hint: 'Only up to this many of the largest considered modifiers apply; the rest are ignored.',
 });
 
 /** The eligibility words, one per kind of rule: `bySubject` shares `playerPicks`'s. */
