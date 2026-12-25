@@ -144,7 +144,9 @@ CraftingSystem = {
       failureRule: "none" | "natural1" | "threshold", // default "none"; unknown reads "none"
       failureBelow: number,            // integer 2–99, default 5; read only under "threshold"
     },
-    simple: SimpleCheck,               // default rollFormula ""; Simple rolls only once it is active
+    simple: SimpleCheck & {
+      dcScope: "task" | "system",     // gathering only; absent or unknown reads "task"
+    },                                 // default rollFormula ""; Simple rolls only once it is active
     progressive: {
       awardMode: "partial" | "equal" | "exceed",
       awardStages: "all" | "highest",   // gathering only; absent reads "all"; "partial" reads "all"
@@ -154,7 +156,9 @@ CraftingSystem = {
       advantage: CheckAdvantage,
       checkBreakage: CheckBreakage,
     },
-    routed: RoutedCheck,
+    // "system" is one DC for every attempt: the check ignores every task's dcOverride,
+    // adjustmentOverride and successesOverride and keeps them stored. Crafting and salvage never carry it.
+    routed: RoutedCheck & { dcScope: "task" | "system" }, // gathering only; absent or unknown reads "task"
 
     // The SELECTION TRIPLE over the WORLD modifier library, the SAME
     // three keys `craftingCheck` carries below and emitted by the SAME shared derivation

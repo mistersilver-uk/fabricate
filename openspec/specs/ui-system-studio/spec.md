@@ -166,6 +166,8 @@ Checks › Gathering keeps all five sections in every gathering mode while its c
 While a mode's check is off, its route keeps The roll alone, whose body is the off pane under the mode callout.
 
 Progressive has no difficulty card and no difficulty tiers, because a Progressive attempt has no DC.
+Simple's and Routed's Difficulty card opens with a `RadioCardGroup` over `dcScope`: From the task’s difficulty, the default, and One DC for every attempt, which says task difficulty is ignored.
+A Routed check of fixed type draws no Difficulty card, and a `Callout` under its roll says the fixed bands on Outcomes own the numbers.
 Progressive's Outcomes draws an Award mode `InspectorCard` whose `RadioCardGroup` holds three stacked cards, in this order: Award every step met, Award the highest step only, and Allow a partial award.
 One `Caption` under the cards says how the chosen card covers a step: by the comparison The roll sets for the first two, and when the value reaches into it for Partial.
 Below the cards a worked example spends one value down four steps by the chosen card, each step a `ListRow` with the lowest value that reaches it and a state `Chip`: Granted, Skipped, Partial or Not reached.
@@ -1652,6 +1654,7 @@ Current GM editor behavior:
   Under a fixed target it edits `task.dcOverride`, labelled `Target override` for a roll-under check (hint `Replaces the system target for this task. The total must stay {cmp} it.`); under a character value it edits `task.adjustmentOverride` as `Difficulty adjustment override`, formatted for the adjustment kind and never truncating a multiplier; a roll-high fixed check keeps its DC override unchanged.
   Clearing it restores the system default by nulling only the active field, and a dormant DC or adjustment override survives with its own notice.
   Under a counting check it is labelled `Successes needed override` and edits `task.successesOverride` (0–20); a kept DC or adjustment override survives, is never rewritten and is named in its own dormant notice.
+  When the routed check uses one DC for every attempt, or routes on fixed bands, a `Callout` on the card says the check ignores this override and that it stays stored; the Stepper stays editable and Player sees reads the system's own value.
 - Reusable event authoring includes name, image, description, enabled state, danger/match tags, d100 drop rate, and modifier provider evidence.
 - The selected-system inspector exposes the WORLD character modifier library for gathering, with add/edit/delete controls, opt-in preset seeding when supported by the active Foundry system, and stale-reference evidence for rows that still point at deleted modifiers.
   The inspector projection is an explicit allowlist, so neither library may be projected off the crafting system any more: a field omitted there is invisible to the UI, and one projected from the system would show a stale copy the corpus no longer carries.

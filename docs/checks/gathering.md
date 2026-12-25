@@ -108,6 +108,19 @@ A task can override the **Successes needed** for itself.
 A counting check can also let a player buy additional dice.
 See [Success-counting checks]({% link checks/crafting.md %}#success-counting-checks) and [Additional dice]({% link checks/crafting.md %}#additional-dice).
 
+## One DC for every attempt
+
+A **Simple** or **Routed by check** system chooses where its difficulty comes from, at the top of the **Difficulty** card on **The roll**.
+
+- **From the task’s difficulty** is the default.
+  A task's own override replaces the check's DC, target, adjustment or successes needed.
+- **One DC for every attempt** uses the check's own number for every task.
+  The check ignores each task's override, and keeps it stored on the task, so choosing **From the task’s difficulty** again brings it back.
+
+In a **Routed by check** system a task's **Requirements** tab still shows its override, with a note that the check ignores it.
+A **Routed by check** system whose check type is **Fixed** routes on its fixed roll bands, so it has no difficulty to set and reads no task's override.
+A timed run keeps the choice it started under.
+
 ## Progressive award mode
 
 In a **Progressive** system the check's value is spent down a task's steps in order, and **Outcomes** decides which of the steps it covers are granted:
