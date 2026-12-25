@@ -276,6 +276,20 @@ describe('a start whose check works out, or that rolls none', () => {
     assertStarted(off, 'Simple with its check off');
   });
 
+  it('starts Progressive whatever its target source says, since its roll reads none', async () => {
+    const evaluation = {
+      product: 'sum',
+      target: { source: 'attribute', expression: '@skills.secret.value' },
+    };
+    const refused = await economyAttempt({ mode: 'routed', evaluation });
+    assertRefused(refused, 'CHECK_UNAVAILABLE', 'the same target in Routed');
+    const started = await economyAttempt({
+      mode: 'progressive',
+      check: { progressive: { rollFormula: '1d20', awardMode: 'equal', evaluation } },
+    });
+    assertStarted(started, 'Progressive');
+  });
+
   it('keeps a timed run that becomes unreadable after its start as it was', async () => {
     const attempt = await economyAttempt({
       mode: 'simple',
@@ -334,6 +348,31 @@ describe('a check that is not read', () => {
     }
     const attempt = await economyAttempt({ mode: 'simple', Roll: ThrowingRoll });
     assertStarted(attempt, 'a reader that throws');
+  });
+
+  it('lets no throw from a Progressive check out of the start', () => {
+    const { system, environment, task } = gatheringFixture({
+      mode: 'progressive',
+      components: [SCRAP],
+    });
+    const evaluation = countEvaluation();
+    system.gatheringCraftingCheck.progressive = { rollFormula: '1d20', evaluation };
+    const engine = {
+      localize: String,
+      _validateStartTask: () => ({ valid: true, errors: [] }),
+      _blockedReason: (code) => ({ code }),
+      _blockedStart: ({ reason }) => ({ started: false, blockedReasons: [reason] }),
+    };
+    let reads = 0;
+    const actor = {
+      getRollData() {
+        reads += 1;
+        throw new Error('unreadable roll data');
+      },
+    };
+    const start = { viewer: null, actor, system, environment, task };
+    assert.equal(startConfigurationRefusal(engine, start), null);
+    assert.ok(reads > 0, 'the check was read');
   });
 
   it('refuses nothing with no acting character, in the listing or at the start', async () => {

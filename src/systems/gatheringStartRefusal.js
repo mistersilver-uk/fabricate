@@ -11,10 +11,10 @@ import { COUNT_REFUSALS } from './countEvaluation.js';
 import { blindIgnoringReveals } from './gatheringBlindView.js';
 import { runtimeResolutionBranch } from './gatheringResolutionMode.js';
 
-/** Whether `read` names a check the card cannot work out; a reader that throws refuses nothing. */
-function unworkable(read) {
+/** What `read` answers, or null when it throws, so a check that cannot be read refuses nothing. */
+function orNull(read) {
   try {
-    return checkUnavailableReasons(read)[0] ?? null;
+    return read();
   } catch {
     return null;
   }
@@ -44,16 +44,11 @@ export function startConfigurationRefusal(engine, { viewer, actor, system, envir
     );
   const configuration = engine._validateStartTask(task, system);
   if (configuration.valid !== true) return misconfigured(configuration.errors);
-  const errors = progressiveErrors({ actor, system, task });
+  const errors = orNull(() => progressiveErrors({ actor, system, task }));
   if (errors) return misconfigured(errors);
   const { localize } = engine;
-  const unavailable = unworkable({
-    task,
-    system,
-    actor,
-    localize,
-    resolve: resolveCheckFormulaDisplay,
-  });
+  const read = { task, system, actor, localize, resolve: resolveCheckFormulaDisplay };
+  const unavailable = orNull(() => checkUnavailableReasons(read)[0] ?? null);
   if (!unavailable) return null;
   return blind ? misconfigured(null) : refuse(unavailable);
 }
