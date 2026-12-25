@@ -60,8 +60,9 @@ export function readLocalCompanionOperation(ledger, operationId) {
   } catch {
     return { status: 'unavailable', reason: 'ledger-unavailable' };
   }
-  if (!page || !isOperationPage(page)) return { status: 'notFound' };
-  const record = recordFromPage(page);
+  if (!page) return { status: 'notFound' };
+  // As the authoritative read judges it: any page at the id is this operation's, valid or not.
+  const record = (page.id ?? page._id) === id ? recordFromPage(page) : null;
   return record?.operationId === id ? { status: 'found', record } : { status: 'invalidStored' };
 }
 

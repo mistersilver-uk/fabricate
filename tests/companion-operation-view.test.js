@@ -179,6 +179,15 @@ test('the view has exactly its keys, lifts attestations and carries no intent, r
   assert.deepEqual(view.source, record.plan.source);
   assert.deepEqual([view.archived, view.revision, view.state], [false, 6, 'reviewRequired']);
   assert.deepEqual(view.recovery, { retained: false, refusedRelease: null });
+  const kinds = view.effects.map(({ kind }) => kind);
+  assert.deepEqual(
+    kinds,
+    record.plan.effects.map(({ kind }) => kind),
+    'each effect its own kind'
+  );
+  assert.equal(new Set(kinds).size, 3);
+  const hidden = { ...record, archive: { hiddenAt: 200, hiddenBy: 'gm-1' } };
+  assert.equal(companionOperationView(hidden).archived, true);
 });
 
 test('the view is detached: changing it never reaches the record or a later view', () => {
@@ -250,7 +259,7 @@ function localRealm(ledger, overrides = {}) {
     emit: never('emit'),
     randomId: () => 'session-1',
     clock: never('clock'),
-    readLocalLedger: () => ledger,
+    readLocalLedger: overrides.readLocalLedger ?? (() => ledger),
   });
 }
 
@@ -291,4 +300,79 @@ test('a refused release shows on the operation its request names until a release
   assert.equal(companion.read(SECOND).operation.recovery.refusedRelease, null);
   await companion.recover();
   assert.equal(companion.recoveryStatus().refusedRelease, null);
+});
+
+test('a read answers unavailable without a readable copy, and invalidStored for a bad page', () => {
+  const throwing = () => {
+    throw new Error('no copy');
+  };
+  for (const readLocalLedger of [() => null, throwing]) {
+    const answer = localRealm(null, { readLocalLedger }).read(FIRST);
+    assert.deepEqual([answer.status, answer.reason], ['unavailable', 'ledger-unavailable']);
+  }
+  const broken = localLedger();
+  broken.pages.get = throwing;
+  assert.equal(localRealm(broken).read(FIRST).reason, 'ledger-unavailable');
+
+  const ledger = localLedger();
+  const bad = { ...failedRecord(FIRST), revision: 'one' };
+  ledger.pages.set(FIRST, page(FIRST, { fabricate: { companionOperationRecord: bad } }));
+  ledger.pages.set(SECOND, page(SECOND, {}));
+  const companion = localRealm(ledger);
+  assert.equal(companion.read(FIRST).status, 'invalidStored', 'a flag that does not validate');
+  assert.equal(companion.read(SECOND).status, 'invalidStored', 'a page with no record');
+  const elsewhere = page(SECOND, { fabricate: { companionOperationRecord: failedRecord(FIRST) } });
+  ledger.pages.set(FIRST, elsewhere);
+  assert.equal(companion.read(FIRST).status, 'invalidStored', 'a page naming another id');
+  const misnamed = page(FIRST, { fabricate: { companionOperationRecord: failedRecord(SECOND) } });
+  ledger.pages.set(FIRST, misnamed);
+  assert.equal(companion.read(FIRST).status, 'invalidStored', 'a record naming another id');
+});
+
+test('a ledger that throws while it is read leaves the recovery fields empty', () => {
+  const ledger = localLedger();
+  ledger.getFlag = () => {
+    throw new Error('unreadable');
+  };
+  const companion = localRealm(ledger);
+  assert.deepEqual(companion.recoveryStatus(), { retained: null, refusedRelease: null });
+  assert.deepEqual(companion.read(FIRST).operation.recovery, {
+    retained: false,
+    refusedRelease: null,
+  });
+});
+
+test('a refused release shows only while its claim is retained, and an election gain forgets it', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  let elected = 'gm';
+  const answers = [{ success: false, reason: 'claim-release-failed' }, { success: true }];
+  const reconcile = t.mock.fn(async () => answers.shift());
+  const ledger = localLedger();
+  const companion = localRealm(ledger, {
+    authority: { reconcile },
+    activeGM: () => ({ id: elected, isGM: true }),
+  });
+  await companion.recover();
+  const reason = () => companion.recoveryStatus().refusedRelease?.reason ?? null;
+  companion.recoveryStatus().refusedRelease.reason = 'changed';
+  assert.equal(reason(), 'claim-release-failed', 'each answer is a fresh copy');
+
+  const claim = ledger.pages.get(JOURNAL_RUN_CLAIM_PAGE_ID);
+  ledger.pages.delete(JOURNAL_RUN_CLAIM_PAGE_ID);
+  assert.deepEqual(companion.recoveryStatus(), { retained: null, refusedRelease: null });
+  assert.equal(companion.read(FIRST).operation.recovery.refusedRelease, null);
+  ledger.pages.set(JOURNAL_RUN_CLAIM_PAGE_ID, { ...claim, getFlag: () => 'another-claim' });
+  assert.equal(reason(), null, 'another claim is not the one refused');
+  ledger.pages.set(JOURNAL_RUN_CLAIM_PAGE_ID, claim);
+  assert.equal(reason(), 'claim-release-failed');
+
+  await companion.recover();
+  assert.equal(reconcile.mock.callCount(), 1, 'a spent release is not attempted again');
+  elected = 'other';
+  await companion.recover();
+  assert.equal(reason(), 'claim-release-failed', 'kept across a loss while its claim is there');
+  elected = 'gm';
+  await companion.recover();
+  assert.equal(reconcile.mock.callCount(), 2, 'the gain forgot what was attempted');
+  assert.equal(reason(), null);
 });

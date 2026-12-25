@@ -7,7 +7,7 @@ import {
   CompanionOperationRecordError,
   archiveCompanionOperationRecord,
   createCompanionOperationRecord,
-  hasUnstorableCompanionKey,
+  companionStorableRefusal,
   observeCompanionOperationRecord,
   sameCompanionOperationPlan,
 } from '../src/systems/companionOperationRecord.js';
@@ -284,7 +284,7 @@ test('shared acyclic payload references are valid and detached', () => {
   assert.equal(record.plan.effects[0].payload.nested.value, false);
 });
 
-const UNSTORABLE_KEYS = ['Actor.x', '-=x', '==x'];
+const UNSTORABLE_KEYS = ['Actor.x', '-=x', '==x', ''];
 
 /** Plans holding `key` deep in a decision payload, and at the top of an effect payload. */
 function unstorablePlans(key) {
@@ -297,22 +297,36 @@ function unstorablePlans(key) {
   ];
 }
 
-test('acceptance refuses a payload key Foundry would rewrite, at any depth', () => {
-  for (const key of UNSTORABLE_KEYS) {
-    for (const input of unstorablePlans(key)) {
-      assert.throws(
-        () => createCompanionOperationRecord(input, 100),
-        (error) => error.code === COMPANION_UNSTORABLE_KEY,
-        key
-      );
-      assert.equal(hasUnstorableCompanionKey(input.plan), true, key);
-    }
-  }
-  const storable = submission({
-    decisions: [{ decisionId: 'x', kind: 'k', payload: { 'a-=': 1 } }],
+/** A plan whose one effect payload nests `levels` levels of arrays and objects. */
+function nestedPlan(levels) {
+  let payload = { leaf: 1 };
+  for (let level = 2; level < levels; level += 1) payload = level % 2 ? [payload] : { payload };
+  return submission({
+    effects: [{ effectId: 'e', kind: 'k', payload: { payload }, requiresDecisionIds: [] }],
   });
-  assert.equal(hasUnstorableCompanionKey(storable.plan), false);
-  assert.equal(hasUnstorableCompanionKey(submission({ schemaVersion: 2 }).plan), false);
+}
+
+test('acceptance refuses a payload Foundry could not store, before anything else', () => {
+  const refuses = (input, reason, label) => {
+    assert.throws(
+      () => createCompanionOperationRecord(input, 100),
+      (error) => error.code === COMPANION_UNSTORABLE_KEY,
+      label
+    );
+    assert.equal(companionStorableRefusal(input.plan), reason, label);
+  };
+  for (const key of UNSTORABLE_KEYS) {
+    for (const input of unstorablePlans(key)) refuses(input, 'unstorable-key', key);
+  }
+  refuses(nestedPlan(17), 'payload-too-deep', 'one level past the limit');
+  refuses(nestedPlan(5000), 'payload-too-deep', 'far past the stack');
+  assert.equal(companionStorableRefusal(nestedPlan(16).plan), null);
+  assert.ok(createCompanionOperationRecord(nestedPlan(16), 100));
+  const storable = submission({
+    decisions: [{ decisionId: 'x', kind: 'k', payload: { 'a-=': 1, rows: [[1]] } }],
+  });
+  assert.equal(companionStorableRefusal(storable.plan), null);
+  assert.equal(companionStorableRefusal(submission({ schemaVersion: 2 }).plan), null);
 });
 
 test('a record stored before the key rule still reads, holding its key', () => {
@@ -321,7 +335,7 @@ test('a record stored before the key rule still reads, holding its key', () => {
   assert.equal(observeCompanionOperationRecord(record).plan.effects[0].payload['Actor.x'], 1);
 });
 
-test('a submission with an unstorable key is refused before the claim, writing no page', async () => {
+test('a submission Foundry could not store is refused before the claim, writing no page', async () => {
   const world = rewardWorld();
   const { companion } = world.realm('gm');
   for (const key of UNSTORABLE_KEYS) {
@@ -329,6 +343,10 @@ test('a submission with an unstorable key is refused before the claim, writing n
       const answer = await companion.submit(input);
       assert.deepEqual([answer.status, answer.reason], ['invalidInput', 'unstorable-key'], key);
     }
+  }
+  for (const levels of [17, 5000]) {
+    const answer = await companion.submit(nestedPlan(levels));
+    assert.deepEqual([answer.status, answer.reason], ['invalidInput', 'payload-too-deep']);
   }
   assert.deepEqual([world.pages.size, Object.keys(world.ledger.state.requests)], [0, []]);
 });

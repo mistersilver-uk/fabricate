@@ -284,7 +284,7 @@ function remember(memo, record, answer) {
 /**
  * One browser's passes, with what they remember: each claim id and (operation, revision) is
  * attempted once without progress until `forget()`, and the last refused release is kept with
- * the operation its request names until a release succeeds.
+ * its claim and operation until a release succeeds, reported only while that claim is retained.
  */
 function createRecoveryPass({ authority, readLocalLedger, warn, runOne, recover, onRetained }) {
   const memo = { revisions: new Set(), claims: new Set(), retried: new Set() };
@@ -299,7 +299,8 @@ function createRecoveryPass({ authority, readLocalLedger, warn, runOne, recover,
     const result = report('idle', { invalidStored: work.invalidStored, more });
     const going = await releaseInto({ authority, memo, waker, recover }, work, result);
     if (work.release) {
-      refused = going ? null : { operationId: work.release.operationId, reason: result.reason };
+      const { claimId, operationId } = work.release;
+      refused = going ? null : { claimId, operationId, reason: result.reason };
     }
     for (const record of going ? work.candidates.slice(0, COMPANION_RECOVERY_PASS_MAX) : []) {
       const answer = await runOne(record);
@@ -323,15 +324,22 @@ function createRecoveryPass({ authority, readLocalLedger, warn, runOne, recover,
     return result;
   }
 
-  /** `{ retained, refusedRelease }`: the operation ids this browser's copy and passes name. */
+  /**
+   * `{ retained, refusedRelease }`, fresh each call: the operation this browser's copy shows a
+   * claim retained for, and the last refused release while that same claim is still retained.
+   */
   function status(ledger) {
-    let retained;
+    let claim;
     try {
-      retained = releasableClaim(ledger ?? readLocalLedger?.())?.operationId ?? null;
+      claim = releasableClaim(ledger ?? readLocalLedger?.());
     } catch {
-      retained = null;
+      claim = null;
     }
-    return { retained, refusedRelease: refused && { ...refused } };
+    const still = refused !== null && refused.claimId === claim?.claimId;
+    const refusedRelease = still
+      ? { operationId: refused.operationId, reason: refused.reason }
+      : null;
+    return { retained: claim?.operationId ?? null, refusedRelease };
   }
 
   const forget = () => {

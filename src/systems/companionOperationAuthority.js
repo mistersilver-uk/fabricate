@@ -5,7 +5,7 @@ import {
 } from './companionOperationCommands.js';
 import {
   COMPANION_REQUEST_ID_MAX,
-  hasUnstorableCompanionKey,
+  companionStorableRefusal,
   isExecutableCompanionRecord,
   observeCompanionOperationId,
 } from './companionOperationRecord.js';
@@ -251,9 +251,8 @@ function createIngress(deps) {
     const { operationId } = admitted;
     if (Object.hasOwn(submission, 'command')) return { status: 'invalidInput', operationId };
     // Refused before the claim, so such a plan writes nothing, the claim page included.
-    if (hasUnstorableCompanionKey(submission.plan)) {
-      return { status: 'invalidInput', operationId, reason: 'unstorable-key' };
-    }
+    const unstorable = companionStorableRefusal(submission.plan);
+    if (unstorable) return { status: 'invalidInput', operationId, reason: unstorable };
     const accept = { operationId, plan: submission.plan };
     return underClaim(admitted, (helpers) => acceptUnderClaim(accept, helpers));
   }
