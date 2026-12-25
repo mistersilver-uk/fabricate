@@ -92,6 +92,8 @@ Getting this backwards is silent in both directions — an `isGM` broadcast gate
 - **An elected User is not one browser.** `game.users.activeGM` elects a USER, and every browser that User has open passes the `activeGM` gate: a targeted socket message reaches all of them, and two of them can each believe they are the executor.
 An `activeGM` gate is therefore enough only where a duplicate is harmless; work that must happen once needs a durable claim as well.
 The Journal run authority's fixed claim page (`src/systems/journalRunAuthority.js`) is that claim, and the companion operation authority (`src/systems/companionOperationAuthority.js`) enters the same one rather than a second: the elected User routes, the claim selects the browser, and a browser that loses the claim stays silent.
+A consumer handler that never answers keeps that claim, and a reload does not free it, because the next check meets the same retained claim: a GM releases it from the Journal once its live window has passed.
+Handlers live only in each page's registry and are registered from `setup`, since `game.fabricate` may not exist in `init`; `fabricate.companion.operationChanged` fires on GM browsers only.
 A claim check verifies against the server copy and cannot stop work already in flight, so no timestamp or check here is a fence.
 `game.users.activeGM` picks the active GM with the highest role, then the lowest id, identically on V13.351 and V14.365 (`Users#activeGM` in `client/documents/collections/users.mjs`), so the election moves whenever a GM who outranks the current one connects.
 Each `claimStillHeld` check (`src/systems/journalRunHeldClaim.js`) that passes its local guards costs one full server read of the ledger, every page included.

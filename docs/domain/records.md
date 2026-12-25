@@ -317,11 +317,26 @@ It is distinct from the per-run Execution Journal and the private Run Authority 
 - **Macro replay, not request replay.** A macro replay is the one extra run of a credit whose Increment macro threw, and it is recorded in `replays`.
   An equal request replay is a resubmission of the same operation, which finds the stored record and never repeats an `applied` write.
   It also runs a macro replay that is due.
-- **Not yet built.** Explicit retry or waiver, and a public submit method.
+- **Public members.** `submitCompanionOperation`, `readCompanionOperation`, `retryCompanionOperation`, `attestCompanionOperation`, `waiveCompanionOperation` and `registerConsumerEffectHandler` on `game.fabricate`.
+  A read is this browser's copy and starts no recovery.
+- **Change hook.** `fabricate.companion.operationChanged` (`HOOKS.companion.OPERATION_CHANGED`) fires with `{ operationId }` on a GM's browser when a record page is created or updated, never on a delete.
+- **Plan limits.** A plan over 256 writes, 131,072 characters of canonical JSON, or a consumer `data` over its cap is refused `data-too-large`; the caps are published as `features.operations.limits` and are not lowered within a plan schema version.
+- **Legacy writers.** `awardComponents`, `creditCurrency` and `consumePooledHoldings` are deprecated for a one-effect operation, keep their behaviour, and warn once per page session for a call that names only world actors.
 
-Canonical mapping: `companionOperationRecord.js`; persisted on a fixed-id page by `companionOperationStore.js`
+Canonical mapping: `companionOperationRecord.js`, persisted on a fixed-id page by `companionOperationStore.js`, with the members in `src/bootstrap/companionOperationFacade.js`, the caps in `src/systems/companionPlanLimits.js` and the deprecation notices in `src/bootstrap/companionFacade.js`
 
 Spec reference: openspec/specs/companion-api/spec.md, openspec/specs/data-models/spec.md
+
+## Consumer Effect Handler
+
+A handler is held in a per-page registry (`createConsumerEffectRegistry` in `src/systems/companionConsumerEffects.js`) and is never stored in a record, so a reload empties it and the module registers it again from `setup`.
+`registerConsumerEffectHandler` is neither GM-gated nor readiness-checked, writes no document, and refuses `invalidHandler`, `moduleInactive` or `alreadyRegistered`.
+Registration cannot be undone, so a module that needs a new behaviour registers a new `version` and leaves the old one for saved operations that name it.
+An `apply` or `probe` that never answers holds the claim that runs share, and a reload does not free it: the active GM must wait out the claim's live window and release it from the Journal.
+
+Canonical mapping: `registerConsumerEffectHandler` in `src/bootstrap/companionOperationFacade.js`; `consumerEffectRegistry` in `src/systems/companionConsumerEffects.js`
+
+Spec reference: openspec/specs/companion-api/spec.md § Companion Consumer Effects
 
 ## Companion Recovery Pass
 
@@ -333,7 +348,7 @@ Once a GM releases one, a pass continues its operation.
 It then settles an interrupted subwrite, `applied` on proof and `uncertain` otherwise, and continues an operation the way an equal resubmission does, including a due macro replay.
 A record that is finished, `failed` or `awaitingDecision`, or that waits for review with no replay due, is left unchanged, and invalid stored evidence is reported and never run.
 It takes at most 16 operations with work a pass.
-No public method submits an operation yet.
+A browser also runs a pass when a consumer effect handler is registered after its ready check.
 
 Canonical mapping: `src/systems/companionOperationRecovery.js`, started from `src/bootstrap/hooks.js`; `reconcileJournalRunAuthority` for the release
 

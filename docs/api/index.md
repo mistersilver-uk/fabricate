@@ -709,10 +709,10 @@ Every member is declared at exactly one promise tier, and nothing outside this s
 | `getCraftingEngine().findComponentItems` | `handle` | the crafting engine | `(actor, component, system)` finds an actor's existing stacks of a component, so an award can **stack** rather than duplicate. See its carve-outs below. |
 | `rollActorCheck` | `stable` | `game.fabricate` | `({ actorId, callSite, formula, dc, compare, label, interactive, rollDecision, evaluation })` rolls one **Standalone Check Roll** for one actor, graded against a `dc` or ungraded. It answers the total, dice groups, resolved formula and runner-produced evaluation metadata on a rolled outcome. GM-gated, call-site-gated, and a dismissed prompt is a refusal rather than a rolled failure. |
 | `resolveBulkCheckDecision` | `stable` | `game.fabricate` | `({ callSite, formulas })` settles **one** roll decision — situational bonus, roll mode, Advantage — for N rolls the caller will make. It rolls nothing, takes no `actorId`, and answers which of the caller's formulas the decision covers. |
-| `awardComponents` | `stable` | `game.fabricate` | `({ actorId, callSite, systemId, awards })` places components on an actor's sheet, stacking onto what they already hold rather than duplicating it. GM-gated, call-site-gated, **not idempotent**, and it answers one `placements` entry per requested award so partial success is legible. |
-| `creditCurrency` | `stable` | `game.fabricate` | `({ actorId, callSite, unitId, amount })` credits one denomination of the **world** coin ladder to an actor. GM-gated, call-site-gated, **not idempotent**, whole amounts only, and `credited` is `null` wherever Fabricate cannot prove what landed. |
+| `awardComponents` | `stable` | `game.fabricate` | `({ actorId, callSite, systemId, awards })` places components on an actor's sheet, stacking onto what they already hold rather than duplicating it. GM-gated, call-site-gated, **not idempotent**, and it answers one `placements` entry per requested award so partial success is legible. Deprecated: see [Moving Off The Legacy Writers](#moving-off-the-legacy-writers). |
+| `creditCurrency` | `stable` | `game.fabricate` | `({ actorId, callSite, unitId, amount })` credits one denomination of the **world** coin ladder to an actor. GM-gated, call-site-gated, **not idempotent**, whole amounts only, and `credited` is `null` wherever Fabricate cannot prove what landed. Deprecated: see [Moving Off The Legacy Writers](#moving-off-the-legacy-writers). |
 | `readPooledHoldings` | `stable` | `game.fabricate` | `({ actorUuids, costs })` answers what a **set** of characters holds between them — a component, a currency amount, a required tool, a tag — naming each cost by name or id and answering its pooled `available`, a derived `sufficient` and the ids that name resolved to. A GM or the owner of every actor may call it, it is addressed by **actor UUID**, writes nothing, and it is exact at read time rather than a reservation. |
-| `consumePooledHoldings` | `stable` | `game.fabricate` | `({ actorUuids, callSite, costs })` takes costs from that same pool and answers a **ledger** naming which documents on which actors paid. GM-gated, call-site-gated, **not idempotent**, all-or-nothing, and a failure part-way through restores every component exactly — same `_id`, same flags, same effects — before refusing. |
+| `consumePooledHoldings` | `stable` | `game.fabricate` | `({ actorUuids, callSite, costs })` takes costs from that same pool and answers a **ledger** naming which documents on which actors paid. GM-gated, call-site-gated, **not idempotent**, all-or-nothing, and a failure part-way through restores every component exactly — same `_id`, same flags, same effects — before refusing. Deprecated: see [Moving Off The Legacy Writers](#moving-off-the-legacy-writers). |
 | `validateChoiceGroup` | `stable` | `game.fabricate` | `({ group, side })` checks a result-side [`ChoiceGroup`](#choicegroup) `group` — its member count, chooser, award strategy and count, selection formula and ranges, and rolled amounts — and answers each problem by code. Not GM-gated, reads no actor and writes nothing. |
 | `describeSystemCheck` | `stable` | `game.fabricate` | `({ systemId, checkKind, actorId })` describes a crafting system's own check slot for one activity: whether it rolls by reference, its formula, its own target and dice pool, its combination rule, and the library entries it offers or, for a GM, withholds. Not GM-gated and writes nothing. |
 | `rollSystemCheck` | `stable` | `game.fabricate` | `({ actorId, callSite, systemId, checkKind, modifierIds, overrides, label, interactive, rollDecision })` rolls that slot for one actor with the system's own modifiers, and answers a pass and a margin, or a routed tier and a margin. A GM or the actor's owner may call it, and the owner calls it from `ownerAction`. |
@@ -1502,6 +1502,271 @@ A step that moved on was resolved, by this call or by something else, and a retr
 A run set to finish as time passes can have its stage taken by the world-time scan that `advanceCraftingRunTime` starts.
 Then the call answers `staleRevision` with the step the scan left the run on, or the scan finds the stage already resolved and does nothing.
 The scan also goes on through each later stage that needs no wait and no player, so on such a run it can pass the stage you meant to stop at.
+
+### Running A Companion Operation
+
+A companion operation hands Fabricate a whole plan of rewards and costs to apply once.
+Fabricate saves the plan before it writes anything, records each write as it goes, and finishes the plan after a reload, a lost connection or a change of GM.
+You keep one id for the occurrence, and every resend under that id is safe.
+
+#### Submitting
+
+`submitCompanionOperation({ operationId, plan })` takes an id and a version-1 plan.
+
+- `operationId` is a 16-character Foundry id of letters and digits, as `foundry.utils.randomID()` makes.
+  Make it once for the occurrence, save it in your own data before you submit, and send the same id every time.
+- `plan` has exactly the keys `schemaVersion`, `source`, `decisions` and `effects`.
+- `schemaVersion` is `1`.
+- `source` is `{ namespace, occurrenceId, kind }`, three non-empty strings that say where the plan came from.
+- `decisions` is `[]`, because a plan with a decision is refused `decisions-unsupported`.
+- `effects` lists each effect as `{ effectId, kind, payload, requiresDecisionIds: [] }`, and they run in that order.
+  Each `effectId` is a non-empty string, used once in the plan.
+
+`game.fabricate.api.companion.features.operations.effectKinds` lists the effect kinds:
+
+- `componentAward`: `{ systemId, recipients: [{ actorId, awards: [{ componentId, quantity }] }] }`;
+- `currencyCredit`: `{ unitId, recipients: [{ actorId, amount }] }`;
+- `recipeKnowledgeGrant`: `{ grantedBy, recipients: [{ actorId, recipeIds }] }`;
+- `pooledHoldingsConsume`: `{ payerActorIds, costs }`, with the costs `consumePooledHoldings` takes;
+- `consumerEffect`: `{ module, handler, version, data }`, run by a handler your module registers (see [Registering A Consumer Effect](#registering-a-consumer-effect)).
+
+Every actor is named by its world-actor id, so an operation cannot reach a token's own actor.
+
+A plan asks for at most 256 writes.
+Fabricate counts them from the payloads: one for each award of each `componentAward` recipient, one for each `currencyCredit` recipient, one for each recipe id of each `recipeKnowledgeGrant` recipient, one for each cost of a `pooledHoldingsConsume`, and one for each consumer effect.
+Every effect counts at least one.
+A plan also holds at most 131,072 characters of JSON, and a consumer effect's `data` at most 16,384.
+`features.operations.limits` publishes the three numbers as `planWrites`, `planCharacters` and `consumerData`, and none of them will get lower while the plan version is `1`.
+A payload is plain JSON, nested at most 16 levels, with no empty key and no key that holds `.` or starts with `-=` or `==`.
+A plan that breaks one of these rules answers `invalidOperation` before anything is sent or saved; over a limit, `reason` is `data-too-large` and `messageData` is `{ limit, max }`.
+Split a larger reward into several operations, each with its own id.
+
+```javascript
+const { outcomes } = game.fabricate.api.companion;
+activity.operationId ??= foundry.utils.randomID();
+await saveActivity(activity);                     // keep the id before you submit
+
+const answer = await game.fabricate.submitCompanionOperation({
+  operationId: activity.operationId,
+  plan: {
+    schemaVersion: 1,
+    source: { namespace: 'my-downtime', occurrenceId: activity.id, kind: 'reward' },
+    decisions: [],
+    effects: [
+      { effectId: 'ore', kind: 'componentAward', requiresDecisionIds: [],
+        payload: { systemId, recipients: [{ actorId: actor.id, awards: [{ componentId, quantity: 3 }] }] } },
+      { effectId: 'coin', kind: 'currencyCredit', requiresDecisionIds: [],
+        payload: { unitId: 'gp', recipients: [{ actorId: actor.id, amount: 50 }] } }
+    ]
+  }
+});
+if (answer.outcome === outcomes.operationAccepted || answer.outcome === outcomes.operationDuplicate) {
+  showProgress(answer.operation);
+} else if ([outcomes.outcomeUnknown, outcomes.operationUnavailable, outcomes.operationNotFound].includes(answer.outcome)) {
+  resendLater(activity);                          // the same id and the same plan
+}
+```
+
+Only a GM may call the operation members, and a player answers `gmOnly`.
+Plans, data and receipts reach every client, players included, so they must hold nothing a player should not see.
+A call from a GM who is not the active GM is sent to the active GM's browser and answered back.
+
+Every answer is `{ success, outcome, message, messageData, operationId, reason, operation }`.
+`operation` is the operation as saved, or `null` where there is none, and `reason` is a short code such as `unknown-key` or `claim-held`, or `null`.
+
+- `operationAccepted` and `operationDuplicate` mean Fabricate holds the plan.
+  The first plan saved under an id wins, and a resend of that plan applies nothing already applied.
+- `operationConflict` means another plan already uses this id, and nothing changed.
+- `invalidOperation` means the input was refused, and nothing was saved.
+- `outcomeUnknown`, `operationUnavailable` and `operationNotFound` mean Fabricate cannot say whether the plan arrived.
+  Wait a little, then send the same plan under the same id.
+  Never make a new id for an occurrence whose fate you do not know, because that can apply the rewards a second time.
+- `operationInvalidStored` means the saved record is damaged: nothing more is applied under that id, and a GM should look into it.
+
+When a successful answer has a `reason` of `recovery-required`, `claim-lost` or `record-unavailable`, the run stopped part-way, so read the operation again.
+
+#### Reading
+
+`readCompanionOperation({ operationId })` reads this browser's copy of the operation.
+It makes no server call, writes nothing and starts no recovery.
+It can be one update behind a write, so right after a submission or a command, use the `operation` that call answered.
+
+```javascript
+const read = await game.fabricate.readCompanionOperation({ operationId: activity.operationId });
+if (read.outcome !== outcomes.read) return;      // operationNotFound may only mean "not arrived yet"
+const waiting = read.operation.effects.filter((effect) => ['knownFailure', 'reviewRequired'].includes(effect.phase));
+```
+
+`state` is one of `accepted`, `pending`, `awaitingDecision`, `reviewRequired`, `failed`, `completed` and `completedWithOmissions`.
+Each effect has a `phase`: `pending`, `applying`, `applied`, `knownFailure`, `reviewRequired` or `waived`.
+A `knownFailure` effect wrote nothing and can be retried.
+A `reviewRequired` effect has a write that Fabricate could not prove, shown in its `subwrites` with the phase `uncertain`, and it waits for a GM.
+`awaitingHandler` is `true` for a consumer effect that waits for its handler on this browser.
+`replayed` lists the writes that Fabricate ran a second time, and `unproven` those it could not prove after a reload.
+
+To follow progress, listen for `fabricate.companion.operationChanged`, also published as `game.fabricate.api.HOOKS.companion.OPERATION_CHANGED`.
+It fires on every GM's browser each time an operation's record is created or changed, with `{ operationId }`, and never on a player's browser.
+Read the operation again when it fires.
+
+```javascript
+Hooks.on(game.fabricate.api.HOOKS.companion.OPERATION_CHANGED, ({ operationId }) => {
+  if (operationId === activity.operationId) refreshActivity();
+});
+```
+
+#### Recovering
+
+You do not run recovery yourself.
+The active GM's browser looks for unfinished operations when Fabricate finishes starting, when that browser becomes the active GM, when the run ledger or an operation record changes, and when a consumer effect handler is registered after that first look.
+It settles the writes it can prove, marks the rest for review, and goes on with the plan.
+Sending the same plan again under the same id also continues it.
+
+```javascript
+// After a reload, resend each unfinished activity under its own id.
+for (const activity of unfinishedActivities()) {
+  await game.fabricate.submitCompanionOperation({ operationId: activity.operationId, plan: activity.plan });
+}
+```
+
+A currency credit paid through an Increment macro that stopped with an error is run once more by the next run that reaches it, so the character may receive the coins twice.
+That second run can come at the next start or during play, even days later.
+
+#### Commanding
+
+Three commands let a GM settle what Fabricate could not settle alone.
+Each takes the `operationId`, a new `commandId` made like an `operationId`, and `expectedRevision`, the `revision` you last read.
+
+- `retryCompanionOperation({ operationId, commandId, expectedRevision, effectId })` runs one `knownFailure` effect again.
+- `attestCompanionOperation({ operationId, commandId, expectedRevision, effectId, subwriteId, attested, reason })` records a GM's finding on one `uncertain` write, where `attested` is `'applied'` or `'notApplied'`.
+- `waiveCompanionOperation({ operationId, commandId, expectedRevision, effectIds, reason })` gives up the named effects, so the operation can finish as `completedWithOmissions`.
+
+Attesting decides what happens next, so have the GM look at the character sheet first.
+`'applied'` settles the write as made, and nothing is paid again.
+`'notApplied'` marks it as failed, and a later `retryCompanionOperation` then makes it.
+Fabricate refuses `'notApplied'` when it can prove the write landed, but it cannot always tell: a later change to the same character or item can hide the proof.
+When in doubt, attest `'applied'` or waive, because a wrong `'notApplied'` followed by a retry pays twice.
+Do not offer "not applied, then retry" as the default choice.
+A take that Fabricate did not record as rolled back cannot be attested `'notApplied'`; finish it by hand and attest `'applied'`, or waive it.
+A waived reward can be submitted again as a new operation with a new id and the same `source`; Fabricate does not link the two.
+
+`reason` is a non-empty string of at most 1,000 characters, and every client can read it.
+After a command, Fabricate goes on with the rest of the plan.
+
+```javascript
+const failed = read.operation.effects.find((effect) => effect.phase === 'knownFailure');
+activity.commandId ??= foundry.utils.randomID();  // keep it, to resend the same command
+const result = await game.fabricate.retryCompanionOperation({
+  operationId: activity.operationId,
+  commandId: activity.commandId,
+  expectedRevision: read.operation.revision,
+  effectId: failed.effectId
+});
+if (result.outcome === outcomes.staleRevision) refreshActivity();   // read again, then decide again
+```
+
+- `commandRecorded` and `commandDuplicate` mean the command is saved.
+- `staleRevision` means the operation changed since you read it.
+- `commandRefused` means the command does not fit the operation as it stands, with the code in `reason`, such as `not-known-failure` or `not-waivable`.
+- After an unknown answer, resend with the same `commandId`, and for a waiver the same `effectIds` in the same order.
+
+### Registering A Consumer Effect
+
+A `consumerEffect` adds your module's own write to an operation, such as an Active Effect or a value in your module's own flags.
+Fabricate saves the effect's `{ module, handler, version, data }` and calls your handler to apply it.
+
+Register the handler on every browser with `registerConsumerEffectHandler`, from `setup` or later.
+Never register in `init`, where `game.fabricate` may not exist yet.
+The call is not GM-gated and does not wait for Fabricate to be ready.
+
+```javascript
+const paid = (actor, marker) =>
+  (actor?.getFlag('my-downtime', 'renownPaid') ?? []).includes(`${marker.operationId}/${marker.effectId}`);
+
+Hooks.once('setup', async () => {
+  if (!game.fabricate?.registerConsumerEffectHandler) return;   // Fabricate is missing or too old
+  const answer = await game.fabricate.registerConsumerEffectHandler({
+    module: 'my-downtime',
+    handler: 'renown',
+    version: 1,
+    validate: (data) => typeof data?.actorId === 'string' && Number.isSafeInteger(data.amount),
+    async apply({ data, marker, claimHeld }) {
+      const actor = game.actors.get(data.actorId);
+      if (!actor?.canUserModify(game.user, 'update')) return { status: 'knownFailure', reason: 'noPermission' };
+      if (!paid(actor, marker)) {
+        if (!(await claimHeld())) return { status: 'knownFailure', reason: 'stopped' };
+        const renown = (actor.getFlag('my-downtime', 'renown') ?? 0) + data.amount;
+        const renownPaid = [...(actor.getFlag('my-downtime', 'renownPaid') ?? []), `${marker.operationId}/${marker.effectId}`];
+        await actor.update({ 'flags.my-downtime': { renown, renownPaid } });
+      }
+      return { status: 'applied', receipt: { amount: data.amount } };
+    },
+    async probe({ data, marker }) {
+      const landed = paid(game.actors.get(data.actorId), marker);
+      return landed ? { status: 'applied', receipt: { amount: data.amount } } : { status: 'notFound' };
+    }
+  });
+  if (!answer.success) console.warn('my-downtime |', answer.outcome, answer.messageData);
+});
+```
+
+A plan then names it: `{ effectId: 'renown', kind: 'consumerEffect', requiresDecisionIds: [], payload: { module: 'my-downtime', handler: 'renown', version: 1, data: { actorId, amount: 2 } } }`.
+
+The registration answers `{ success, outcome, message, messageData }`:
+
+- `registered`, the only success;
+- `invalidHandler`, with `messageData.key` naming the first key that is missing, extra or wrong, or `null` when the input is not a plain object;
+- `moduleInactive`, when `module` is not an active module, so a game system or a world script cannot register;
+- `alreadyRegistered`, when this module, handler and version are already registered, and the first one stays.
+
+`module` and `handler` are non-empty strings of at most 64 characters, `version` is a positive whole number, and `validate`, `apply` and `probe` are functions.
+`replay: 'onceOnThrow'` is optional: with it, an `apply` that threw is run once more by a later run, as an Increment macro is.
+Fabricate does not check that `module` is your own module's id.
+
+Fabricate finds a handler by its exact `module`, `handler` and `version`, so keep an old version registered while saved operations may still name it.
+Until the handler is registered on the active GM's browser, its effect and every later effect wait, and nothing is written.
+A handler registered during start-up is found by the check that runs when Fabricate finishes starting.
+One registered on that browser after that starts another check.
+
+What Fabricate calls:
+
+- `validate(data)` must answer `true`, or the effect fails with `invalidPayload`.
+- `apply({ data, marker, claimHeld })` makes the write and answers one of these:
+  - `{ status: 'applied', receipt }`, where `receipt` is a plain object of at most 4,096 characters of JSON with no `attestation` key;
+  - `{ status: 'knownFailure', reason, detail }`, only when nothing was written, with a `reason` of your own.
+  Any other answer, or a throw, leaves the write for a GM to review.
+- `probe({ data, marker })` answers `{ status: 'applied', receipt }` when the write for that `marker` landed.
+  Fabricate calls it after a reload to settle a write it never saw finish.
+- `marker` is `{ operationId, effectId, subwriteId }`.
+
+Your handler must:
+
+- key every write on its `marker`, so a repeat writes nothing new;
+- check its permission first, and answer `knownFailure` when it has none;
+- stop writing once `claimHeld()` answers `false`, answering `knownFailure` only if it wrote nothing, and throwing otherwise;
+- write only world or user settings, never client settings;
+- never write Fabricate's own data, such as components, currency, learned recipes, `flags.fabricate` or the run ledger, and put those in the same plan as Fabricate's own effect kinds instead;
+- never submit an operation or send a command, and never call `awardComponents`, `creditCurrency` or `consumePooledHoldings`.
+
+An `apply` or a `probe` that never answers holds the lock that runs share, which stops every crafting run and operation in the world.
+Reloading alone does not free it.
+The active GM reloads, waits about a minute, and then uses **Release claim…** in the Journal (see [GM authority and recovery]({% link player-app/journal.md %}#gm-authority-and-recovery)).
+The next check then probes the write and does not make it again, so give every wait in your handler a limit.
+
+### Moving Off The Legacy Writers
+
+`awardComponents`, `creditCurrency` and `consumePooledHoldings` are deprecated.
+They still work as before, and each warns once per page session in the console when it is called for world actors.
+They will be removed only in a major release that raises `schemaVersion`.
+
+| Old call | Effect to submit instead |
+|:---------|:-------------------------|
+| `awardComponents({ actorId, systemId, awards })` | `componentAward` with `{ systemId, recipients: [{ actorId, awards }] }` |
+| `creditCurrency({ actorId, unitId, amount })` | `currencyCredit` with `{ unitId, recipients: [{ actorId, amount }] }` |
+| `consumePooledHoldings({ actorUuids, costs })` | `pooledHoldingsConsume` with `{ payerActorIds, costs }`, naming world-actor ids |
+
+An operation takes no `callSite`: submit from one GM's browser, and the operation id keeps a repeat from writing twice.
+A call on a token's own actor does not warn, because an operation cannot reach it, so keep the old member for that case.
+`grantRecipeKnowledge`, the reads and the roll members are not deprecated.
 
 ### The Outcome Vocabulary
 
@@ -7480,6 +7745,7 @@ Fabricate stores data in Foundry's settings and flags:
 | `fabricate.player.surfaceMounted` | The player window mounts an extension surface | See [Player Hooks](#player-hooks) |
 | `fabricate.player.surfaceUnmounted` | That surface is torn down | See [Player Hooks](#player-hooks) |
 | `fabricate.player.surfaceTabChanged` | The active tab of a mounted player surface changes | See [Player Hooks](#player-hooks) |
+| `fabricate.companion.operationChanged` | On each GM's browser, when a companion operation's record is created or changed | `{ operationId }`, see [Reading](#reading) |
 
 Startup world-time processing awaits crafting, salvage, and gathering settlement before `fabricate.ready` fires.
 Later Foundry `updateWorldTime` events dispatch the same processors without blocking the hook.

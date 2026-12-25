@@ -189,14 +189,20 @@ The player-facing unified view of the selected character's existing Crafting, Ga
 #### Companion Operation Record
 
 The world-lifetime durable authority for one premium-companion activity occurrence.
-A pooled take of items and coin is one effect with one subwrite: a take that loses its claim is given back and waits for GM review, and a charge that is not recorded stays `applying`, in both cases with the run's claim retained.
-A recovery pass releases a retained companion claim whose request settled `recoveryRequired`, and a GM releases the others; a macro replay, noted in `replays`, is the one extra run of a credit whose Increment macro threw, and is not an equal request replay.
+A pooled take is one effect with one subwrite: a take that loses its claim is given back and waits for GM review, and a charge that is not recorded stays `applying`, and either keeps the run's claim.
+A recovery pass releases a retained claim whose request settled `recoveryRequired`, and a GM the others; a macro replay, noted in `replays`, is the one extra run of a credit whose Increment macro threw, not an equal request replay.
 
 [Notes](docs/domain/records.md#companion-operation-record)
 
+#### Consumer Effect Handler
+
+The callbacks a companion registers for a plan's `consumerEffect`, found by `module`, `handler` and `version`.
+
+[Notes](docs/domain/records.md#consumer-effect-handler)
+
 #### Companion Recovery Pass
 
-The automatic check in the active GM's browser that releases a retained companion claim whose request settled `recoveryRequired`, settles an interrupted subwrite as `applied` on proof and `uncertain` otherwise, and continues each operation an equal resubmission could continue.
+The automatic check in the active GM's browser that releases a retained companion claim whose request settled `recoveryRequired`, settles an interrupted subwrite on proof, and continues each operation an equal resubmission could.
 
 [Notes](docs/domain/records.md#companion-recovery-pass)
 

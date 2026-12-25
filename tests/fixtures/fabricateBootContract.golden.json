@@ -517,6 +517,14 @@
       "length": 0
     },
     {
+      "name": "_deprecationNotice",
+      "enumerable": false,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": 3
+    },
+    {
       "name": "_gateBulkTargets",
       "enumerable": false,
       "writable": true,
@@ -579,6 +587,14 @@
       "configurable": true,
       "accessor": false,
       "length": 3
+    },
+    {
+      "name": "_noticeLegacyWriter",
+      "enumerable": false,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": 2
     },
     {
       "name": "_partyPoolFor",
