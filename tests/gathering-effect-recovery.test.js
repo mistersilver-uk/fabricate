@@ -7,6 +7,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import {
+  createGatheringEffectRecovery,
+  withGatheringEffectRecovery,
+} from '../src/systems/gatheringEffectRecovery.js';
+
 import { COST, TASK_ID, economyWorld } from './helpers/gatheringEconomyWorld.js';
 import {
   bootRecovery,
@@ -325,3 +330,35 @@ test('a terminal opaque run whose blind record is gone is left for the GM', asyn
   assert.deepEqual(economy.world.environments[0].nodeRuntime, {});
   assert.equal(economy.stamina().current, POOL_MAX - COST, 'and no refund is paid');
 });
+
+for (const [title, claimStillHeld] of [
+  [
+    'fails',
+    async () => {
+      throw new Error('unreachable');
+    },
+  ],
+  ['answers nothing', async () => undefined],
+]) {
+  test(`a claim check that ${title} counts as a lost claim`, async () => {
+    const economy = await crashedStart({}, { kind: 'journal', landed: true });
+    const { runManager, richState, blindStore } = economy.world;
+    const writes = countPoolWrites(economy);
+    const journalWrites = countJournalWrites(economy);
+    const recovery = withGatheringEffectRecovery(
+      runManager,
+      createGatheringEffectRecovery({
+        getRunManager: () => runManager,
+        getRichState: () => richState,
+        getBlindStore: () => blindStore,
+      })
+    );
+
+    assert.deepEqual(
+      await recovery.reconstructVersionedExecutions({ orphaned: true, claimStillHeld }),
+      { success: false, reason: 'claim-lost' }
+    );
+    assert.deepEqual(writes(), { stamina: 0, node: 0 });
+    assert.equal(journalWrites(), 0);
+  });
+}

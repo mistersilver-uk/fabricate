@@ -1565,9 +1565,9 @@ A GM change made from another client can overwrite a concurrent pool change, sin
 A player's listing can seed a stamina pool before the GM's charge reads it, and a charge on a pool that does not yet exist starts from the seeded one.
 Awards, tool wear, macros and chat have no keyed write, so a crash during them still needs the GM, and invalid-run cleanup keeps its behaviour, which departs from the epic's "settles through the same journal".
 11. Pool Write Key fields are never exported: an export empties `nodeRuntime`, and stamina lives on actors.
-12. Recovery runs on the GM holding the run claim, at boot reconstruction and when a retained claim is reconciled, before either run manager marks a journal, in the same operation or orphan scope.
+12. Recovery runs on the GM holding the run claim, at boot reconstruction and when a retained claim is reconciled, before the gathering run manager marks a journal, in the same operation or orphan scope.
 Boot reconstruction is a load that finds no claim held, since a retained claim waits for the GM's release.
-Recovery checks the claim is still held before each pool write and each journal write, and once it is lost writes nothing more for that run or any later one, and neither run manager marks a journal in that pass.
+Recovery checks the claim is still held before each pool write and each journal write, and once it is lost writes nothing more for that run or any later one, and the gathering run manager marks no journal in that pass.
 For each current-contract run whose journal stopped with an effect applying, it settles `economy`, `refund` and `nodeRestore` from that effect on, in order, each under its own key and planned amount, and records each receipt.
 An applied key writes nothing, an unchanged sequence applies the planned move once, and anything else leaves the run `recoveryRequired`, as does a pool that is gone or an opaque run whose blind record is gone.
 When only these effects remained it commits the run with `recovered: true`, so the run carries on as an ordinary committed one.
