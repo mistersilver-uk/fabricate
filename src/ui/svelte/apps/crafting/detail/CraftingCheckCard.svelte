@@ -1,4 +1,5 @@
 <!-- Svelte 5 runes mode -->
+<!-- ratchet-exempt(design-system): a composition of InfoStrip and Notice, which gathering's Simple check reuses under its own title -->
 <!--
   CraftingCheckCard states the recipe's crafting check as an info strip: the DC, or a roll-under or
   character-value target and its source, or a count's successes needed, the skill and the roll

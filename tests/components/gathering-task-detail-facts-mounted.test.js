@@ -16,7 +16,6 @@ import {
 import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import {
   GATHERING_DROPS_COMPILED_MODULES,
-  OUTCOME_LADDER_RAW_MODULES,
   PLAYER_APP_COMPILED_MODULES,
   STATUS_TONE_RAW_MODULES,
   createMountedComponentHarness,
@@ -26,7 +25,6 @@ const harness = createMountedComponentHarness({
   repoRoot: resolve(import.meta.dirname, '../..'),
   tmpPrefix: 'fabricate-task-detail-facts-',
   rawModules: [
-    ...OUTCOME_LADDER_RAW_MODULES,
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
     ...STATUS_TONE_RAW_MODULES,

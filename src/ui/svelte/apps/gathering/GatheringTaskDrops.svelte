@@ -47,7 +47,6 @@
   /** A drop the world left nameless still has to be named, so the row names the kind. */
   const NAMELESS_DROP = 'FABRICATE.Labels.UnknownComponent';
 
-  const DETAIL = 'FABRICATE.App.Gathering.Detail';
   const named = (items) =>
     (Array.isArray(items) ? items : []).map((item) => ({
       ...item,
@@ -60,12 +59,12 @@
         ? [
             {
               id: 'pass',
-              name: localize(`${DETAIL}.OutcomePass`),
+              name: localize('FABRICATE.App.Gathering.Detail.OutcomePass'),
               yields: named(outcomes.success),
             },
             {
               id: 'fail',
-              name: localize(`${DETAIL}.OutcomeFail`),
+              name: localize('FABRICATE.App.Gathering.Detail.OutcomeFail'),
               fail: true,
               yields: named(outcomes.failure),
             },
@@ -73,7 +72,7 @@
         : [
             {
               id: 'every',
-              name: localize(`${DETAIL}.OutcomeEveryAttempt`),
+              name: localize('FABRICATE.App.Gathering.Detail.OutcomeEveryAttempt'),
               yields: named(outcomes.success),
             },
           ]
@@ -159,7 +158,7 @@
     <Kicker as="p">{localize('FABRICATE.App.Gathering.Detail.WhatYouMightFind')}</Kicker>
     <OutcomeLadder
       {tiers}
-      emptyTierText={localize(`${DETAIL}.OutcomeEmpty`)}
+      emptyTierText={localize('FABRICATE.App.Gathering.Detail.OutcomeEmpty')}
       successLabel={localize('FABRICATE.Check.Evidence.Success')}
       failureLabel={localize('FABRICATE.Check.Evidence.Failure')}
       data-gathering-outcomes={rolls ? 'rolls' : 'no-roll'}
