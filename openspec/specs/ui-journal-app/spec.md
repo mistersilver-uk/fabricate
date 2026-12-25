@@ -444,8 +444,8 @@ The recipe's OWN blocking reason leads that callout and the authority's follows 
 The authority's line MUST also state its consequence for the primary craft action, which stays enabled on an otherwise craftable recipe: availability is a cache, and a stale refusal that disabled the only call to action would leave the player no way to clear it.
 
 Recovery details MUST distinguish confirmed receipts, an uncertain applying effect and unstarted effects without treating planned amounts as received awards.
-They MUST explain that a retained claim can block other runs until the active GM manually records a disposition through `reconcileJournalRunAuthority({ claimId, disposition })`.
-Automatic provisioning MUST NOT clear a retained claim; reconciliation remains manual and follows the separate non-replayable recovery contract in `data-models/spec.md`.
+They MUST explain that a retained claim can block other runs until the active GM manually records a disposition through `reconcileJournalRunAuthority({ claimId, disposition })` or, for a companion operation's claim, until companion-api § Companion Operation Recovery releases it.
+Automatic provisioning MUST NOT clear a retained claim; reconciliation remains manual, except that a recovery pass releases a companion operation's claim (companion-api § Companion Operation Recovery), and follows the separate non-replayable recovery contract in `data-models/spec.md`.
 
 ### Legacy Run Actions
 

@@ -9,6 +9,7 @@ import {
 import {
   createJournalRunLedgerProvisioner,
   createLedgerRetry,
+  companionReleaseRefusal,
   retainedClaimIdentity,
 } from './journalRunLedger.js';
 import {
@@ -34,7 +35,7 @@ export { JOURNAL_RUN_CLAIM_PAGE_ID } from './journalRunHeldClaim.js';
 const AUTHORITY_VERSION = 1;
 export const AUTHORITY_FLAG = 'journalRunAuthorityLedger';
 export const isRunLedger = (entry) => entry?.getFlag?.('fabricate', AUTHORITY_FLAG) === true;
-const AUTHORITY_STATE_FLAG = 'journalRunAuthorityState';
+export const AUTHORITY_STATE_FLAG = 'journalRunAuthorityState';
 const AUTHORITY_STATE_PATH = `flags.fabricate.${AUTHORITY_STATE_FLAG}`;
 
 /**
@@ -197,8 +198,8 @@ function tokenHelpers({ privatePreparation, state, request, persist }) {
  *   claim can be verified, so every held-claim check fails closed.
  * @param {Function} [deps.hasLedgerEvidence] `async (ledger) => boolean|null`, whether a ledger
  *   holds any embedded page, for pristine arbitration; `null` when unanswered.
- * @param {Function} deps.deleteClaim `async (ledger, claimId, confirmed?) => boolean`, matching the
- *   exact claim; `confirmed` is a `readServerClaim` answer for that ledger, else it confirms afresh.
+ * @param {Function} deps.deleteClaim `async (ledger, claimId, confirmed?, extra?) => boolean`, matching
+ *   the exact claim; `confirmed` is a server claim read, else it reads; `extra.origin` needs an answer.
  * @param {Function} [deps.readServerClaim] `async (ledger) => {present, claimId}|null`, the server
  *   claim confirmation, read while the settled-state write is in flight.
  * @param {Function} [deps.onProgress] `(request) => void` after a command's claim and ledger writes.
@@ -413,8 +414,7 @@ export function createJournalRunAuthority({
       }, queueWaitMs);
     });
     const guarded = async () => {
-      // Its caller has already been answered "nothing was changed", so starting now would make
-      // that answer a lie. The turn is forfeit, not deferred.
+      // Its caller was answered "nothing was changed": the turn is forfeit, not deferred.
       if (abandoned) return refuse();
       clearTimeout(timer);
       queueHolder = holder;
@@ -702,8 +702,7 @@ export function createJournalRunAuthority({
       };
       await persist();
       if (writer.lockLost) {
-        // The swap happened before the handler ran, so nothing has been applied and refusing is
-        // clean. Proceeding would execute against a ledger another session can claim.
+        // Swapped before the handler ran: nothing applied, and another session can claim it.
         publishAvailability({ available: false, reason: 'claim-held' });
         return unavailable('claim-held');
       }
@@ -723,11 +722,9 @@ export function createJournalRunAuthority({
     });
   }
 
-  function reconcile({ claimId, disposition }) {
+  function reconcile({ claimId, disposition }, extra = {}) {
     return queue(`reconcile:${claimId ?? 'unknown'}`, async () => {
-      if (!activeGmMatches(currentUser?.(), activeGM?.())) {
-        return unavailable('active-gm-required');
-      }
+      if (!activeGmMatches(currentUser?.(), activeGM?.())) return unavailable('active-gm-required');
       if (!['reconciled', 'abandoned'].includes(disposition)) {
         return unavailable('invalid-disposition');
       }
@@ -737,8 +734,7 @@ export function createJournalRunAuthority({
       }
       const ledger = ledgers[0];
       const claim = await readClaim(ledger);
-      // A claim that is already gone is the outcome reconciliation exists to reach, so report it
-      // reached rather than refusing. Only a DIFFERENT claim is a genuine mismatch.
+      // A claim already gone is the outcome sought; only a DIFFERENT claim is a mismatch.
       if (!claim) {
         recoveryReady = true;
         publishAvailability({ available: true, reason: null });
@@ -746,14 +742,17 @@ export function createJournalRunAuthority({
       }
       if (claim.claimId !== claimId) return unavailable('claim-mismatch');
       const state = normalizedState(await readState(ledger));
+      const live = claimStanding(claim, state, now()) === 'live';
+      const by = { gmId: currentUser?.()?.id, instanceId: privatePreparation.instanceId(), live };
+      const refusal = extra.origin && companionReleaseRefusal(claim, state, by);
+      if (refusal) return unavailable(refusal);
       const requestId = claim.requestId;
       const prior = state.requests[requestId] ?? {};
+      // Reconstruction is keyed by the run's request id, never a companion operation's own id.
       const scope =
         prior.kind === 'bootRecovery'
           ? { operationId: null, orphaned: true }
-          : // Run reconstruction is keyed by the run command's request, which a companion
-            // operation's logical id is not.
-            { operationId: requestId, orphaned: false };
+          : { operationId: requestId, orphaned: false };
       try {
         const result = await reconstruct(scope);
         if (result.success !== true) throw new Error(result.reason);
@@ -772,14 +771,15 @@ export function createJournalRunAuthority({
         reconciledAt: now(),
         claimId: null,
       };
-      state.reconciliations.push({ claimId, requestId, disposition, at: now() });
+      state.reconciliations.push({ ...extra, claimId, requestId, disposition, at: now() });
       try {
         await writeState(ledger, state);
       } catch {
         publishAvailability({ available: false, reason: 'recovery-required' });
         return unavailable('reconstruction-failed', { claimId });
       }
-      if (!(await deleteClaim(ledger, claimId))) return unavailable('claim-release-failed');
+      const released = await deleteClaim(ledger, claimId, undefined, extra);
+      if (!released) return unavailable('claim-release-failed');
       recoveryReady = true;
       publishAvailability({ available: true, reason: null });
       return { success: true, disposition };
@@ -836,9 +836,8 @@ export function createFoundryJournalRunAuthority({
   // copies WITH their embedded pages expanded (the server answers a non-index get through
   // `find`, which runs `expandEmbedded` on every matched record), so a claim page can be read
   // from one. Rank on them, then act by id against `game.journal`.
-  // `null` means the read could not be performed, which every caller treats as unsettled — never
-  // as "the server has nothing", which would authorise a duplicate ledger or call a held claim
-  // released.
+  // `null` means the read could not be performed: unsettled, never "the server has nothing",
+  // which would authorise a duplicate ledger or call a held claim released.
   const authoritativeEntries = async (query) => {
     if (game?.user?.isGM !== true || typeof CONFIG?.DatabaseBackend?.get !== 'function') {
       return null;
@@ -846,9 +845,8 @@ export function createFoundryJournalRunAuthority({
     try {
       return [...((await CONFIG.DatabaseBackend.get(JournalEntry, { query })) ?? [])];
     } catch {
-      // The read itself can reject: `get` dispatches through `SocketInterface`, whose error
-      // handler toasts and then rejects. A rejection is "unanswered", the same `null` the
-      // provisioner's guarded read returns (`journalRunLedger.js`) - never "nothing exists".
+      // `get` goes through `SocketInterface`, which toasts and rejects: a rejection is
+      // "unanswered", the `null` of `journalRunLedger.js`'s guarded read, never "nothing exists".
       return null;
     }
   };

@@ -7,6 +7,7 @@
 import { createCompanionOperationAuthority } from '../../src/systems/companionOperationAuthority.js';
 import { createCompanionOperationStore } from '../../src/systems/companionOperationStore.js';
 import {
+  AUTHORITY_STATE_FLAG,
   JOURNAL_RUN_CLAIM_PAGE_ID,
   createJournalRunAuthority,
 } from '../../src/systems/journalRunAuthority.js';
@@ -150,11 +151,13 @@ export function rewardWorld() {
   let elected = 'gm';
   let ids = 0;
   let now = 500;
+  let authorityNow = 1000;
   const ledger = {
     id: 'ledger',
     createdTime: 1,
     state: { version: 1, requests: {}, prepareTokens: {}, reconciliations: [] },
     pages: { get: (id) => view(pages.get(id)), values: () => [...pages.values()].map(view) },
+    getFlag: (_scope, key) => (key === AUTHORITY_STATE_FLAG ? structuredClone(ledger.state) : undefined),
     async createEmbeddedDocuments(_type, [source]) {
       if (pages.has(source._id)) throw new Error(`The _id [${source._id}] already exists`);
       pages.set(source._id, { id: source._id, _id: source._id, flags: structuredClone(source.flags) });
@@ -203,7 +206,7 @@ export function rewardWorld() {
 
   function realm(
     userId,
-    { executor = null, createStore = createCompanionOperationStore, readLocalLedger = () => ledger } = {}
+    { executor = null, createStore = createCompanionOperationStore, readLocalLedger = () => ledger, releaseFails = () => false } = {}
   ) {
     const currentUser = () => users.get(userId);
     const activeGM = () => users.get(elected) ?? null;
@@ -240,14 +243,14 @@ export function rewardWorld() {
       deleteClaim: async (_entry, claimId) => {
         const page = pages.get(CLAIM);
         if (!page) return true;
-        if (page.flags.fabricate.journalRunClaimId !== claimId) return false;
+        if (page.flags.fabricate.journalRunClaimId !== claimId || releaseFails()) return false;
         pages.delete(CLAIM);
         return true;
       },
       readAuthoritativeLedger,
       reconstructExecutions: async () => ({ success: true }),
       randomId: () => `${userId}-claim-${++ids}`,
-      now: () => 1000,
+      now: () => authorityNow,
     });
     const companion = createCompanionOperationAuthority({
       authority,
@@ -271,6 +274,7 @@ export function rewardWorld() {
 
   return {
     pages,
+    users,
     hooks,
     ledger,
     clock,
@@ -280,6 +284,7 @@ export function rewardWorld() {
     realm,
     requests,
     elect: (id) => (elected = id),
+    passTime: (ms) => (authorityNow += ms),
   };
 }
 

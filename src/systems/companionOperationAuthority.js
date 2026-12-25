@@ -19,7 +19,18 @@ export const COMPANION_OPERATION_TIMEOUT_MS = JOURNAL_RUN_COMMAND_TIMEOUT_MS;
 const CONTINUABLE_ACCEPTANCE = new Set(['accepted', 'duplicate']);
 
 /** Authority refusals a losing browser of the same elected GM User answers with silence. */
-const CONTENTION_REASONS = new Set(['claim-held', 'recovery-pending']);
+const CONTENTION_REASONS = new Set(['claim-held', 'recovery-pending', 'request-not-replayable']);
+
+/**
+ * Whether a browser of the elected User keeps `response` to itself, so a browser that lost the
+ * claim cannot settle the requester before the winner's answer: contention, the incoming request's
+ * own prior record (`request-not-replayable`), or a retained claim guarding the incoming request.
+ */
+function keepsSilent(response, retained, requestId) {
+  if (response?.status !== 'unavailable') return false;
+  if (CONTENTION_REASONS.has(response.reason)) return true;
+  return response.reason === 'recovery-required' && retained?.requestId === requestId;
+}
 
 function validText(value) {
   return typeof value === 'string' && value.trim() !== '';
@@ -268,8 +279,10 @@ export function createCompanionOperationAuthority({
       senderId,
       sessionId: submission.sessionId,
     };
-    const response = await authority.run(request, (helpers) =>
-      acceptUnderClaim({ operationId, plan: submission.plan }, helpers)
+    const response = await recover.during(() =>
+      authority.run(request, (helpers) =>
+        acceptUnderClaim({ operationId, plan: submission.plan }, helpers)
+      )
     );
     if (typeof response?.status === 'string') return response;
     // The authority refused or failed before any companion answer existed.
@@ -283,11 +296,8 @@ export function createCompanionOperationAuthority({
     if (payload?.kind !== COMPANION_OPERATION_SOCKET_KIND.REQUEST) return null;
     if (!realmIsElected()) return null;
     const response = await handleSubmission(payload, senderId);
-    // A second browser of the elected User receives the same request. Having lost the claim it
-    // must stay silent, or its refusal could settle the requester before the winner's answer.
-    if (response?.status === 'unavailable' && CONTENTION_REASONS.has(response.reason)) {
-      return null;
-    }
+    // A second browser of the elected User receives the same request.
+    if (keepsSilent(response, authority.availability?.().retained, payload.requestId)) return null;
     const reply = buildReply(payload, senderId, response);
     emit(reply, { recipients: [senderId] });
     return reply;
