@@ -1562,7 +1562,7 @@ const answer = await game.fabricate.submitCompanionOperation({
 });
 if (answer.outcome === outcomes.operationAccepted || answer.outcome === outcomes.operationDuplicate) {
   showProgress(answer.operation);
-} else if (answer.outcome !== outcomes.operationConflict && answer.outcome !== outcomes.invalidOperation) {
+} else if ([outcomes.outcomeUnknown, outcomes.operationUnavailable, outcomes.operationNotFound].includes(answer.outcome)) {
   resendLater(activity);                          // the same id and the same plan
 }
 ```
