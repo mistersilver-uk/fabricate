@@ -441,6 +441,7 @@ Component **complication** identifiers join that preserve list: nothing outside 
 Keep-mode import MUST NOT regenerate component identifiers or any reference; under keep mode the map is the identity map and every one of the targets above is inert.
 
 Counter, action, cost, effect, material, material-option, Action Adjustment, Starting Counter Rule and circumstance identifiers are local to their system, and copy mode preserves them.
+A gathering check's task difficulty tier ids are local to their system too: copy and keep mode preserve them, so a task's `checkTierId` still names its tier, and export and system copy keep both.
 No remap rewrites any value under `iterative` or `producedWhen`, including a counter id that equals a component id the component remap re-keys, except a component material option's `match.componentId` and a `componentRules[].componentId`, which the component remap rewrites with every other component reference.
 A recipe ingredient option's `startingCounterRules` needs no remap, because the option's own `match.componentId` is remapped.
 Character Prerequisite ids on an action or `Recipe.iterative` are world scope and preserved.

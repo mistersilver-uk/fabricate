@@ -314,7 +314,7 @@ describe('the task check override follows the routed check evaluation', () => {
     const view = await mountOverride({ dcOverride: 14, adjustmentOverride: -2 }, countConfig());
     assert.equal(view.card().dataset.gatheringTaskOverrideField, 'successesOverride');
     const OVERRIDES = `${CHECKS}.Count.Overrides`;
-    assert.equal(view.heading(), localized(`${OVERRIDES}.Title`));
+    assert.equal(view.heading(), localized(`${GATHERING}.TaskOverrideSuccessesTitle`));
     assert.equal(view.hint(), localized(`${OVERRIDES}.HintTask`));
     assert.equal(view.label(), localized(`${OVERRIDES}.Label`));
     assert.ok(!view.input(), 'neither dormant override is offered for editing');

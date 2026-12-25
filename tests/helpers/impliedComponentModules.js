@@ -453,6 +453,8 @@ export const IMPLIED_MODULES = Object.freeze(
         ].map((name) => `${CHECKS_GATHERING_DIR}/${name}.svelte`),
         // Progressive's award cards: the worked example's model, its rows and its kicker.
         'src/ui/svelte/apps/manager/checks/gathering/gatheringAwardExample.js',
+        // The tier list's copy, which a task's tier picker reads.
+        `${CHECKS_GATHERING_DIR}/gatheringTierListCopy.js`,
         'src/utils/progressiveStageThresholds.js',
         `${COMPONENTS}/ListRow.svelte`,
         KICKER_HEADING_MODULE,
@@ -475,11 +477,25 @@ export const IMPLIED_MODULES = Object.freeze(
         // The Difficulty card's source cards, and the engine's own reader of the choice.
         `${CHECKS_GATHERING_DIR}/GatheringDcScope.svelte`,
         'src/systems/gatheringCheckTarget.js',
+        `${CHECKS_GATHERING_DIR}/gatheringTierListCopy.js`,
       ],
     ],
-    // The task override card asks the engine's own target rule whether the check reads it.
+    // The task override card asks the engine's own target rule whether the check reads it, and
+    // draws the tier select, labelled as a recipe's, whose View target the readiness names.
     [
       'src/ui/svelte/apps/manager/gathering-task/GatheringTaskCheckOverrideCard.svelte',
+      [
+        'src/systems/gatheringCheckTarget.js',
+        'src/ui/svelte/apps/manager/gathering-task/GatheringTaskCheckTier.svelte',
+        'src/ui/svelte/apps/manager/recipe/recipeOverviewSelectOptions.js',
+        'src/utils/checkAdjustmentFormat.js',
+        'src/utils/fillPlaceholders.js',
+        'src/ui/svelte/apps/manager/gathering-task/gatheringTaskReadiness.js',
+      ],
+    ],
+    // The task readiness reads a deleted difficulty tier through the engine's own target rule.
+    [
+      'src/ui/svelte/apps/manager/gathering-task/gatheringTaskReadiness.js',
       ['src/systems/gatheringCheckTarget.js'],
     ],
     // The gathering slots and props the route model stages.

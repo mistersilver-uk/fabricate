@@ -24,6 +24,21 @@ const { emptyCopyOptions } = await import('./helpers/worldEntityIndex.js');
 const { CraftingSystemManager } = await import('../src/systems/CraftingSystemManager.js');
 
 const D100_RULE = Object.freeze({ failureRule: 'threshold', failureBelow: 17 });
+const GATHERING_TIER = Object.freeze({ id: 'gathering-tier-hard', name: 'Hard', dc: 19, adjustment: 2, successes: 3 });
+
+/** Named difficulty tiers on both gathering slots, and the first task's pick of one by its id. */
+function seedGatheringTiers(fixture) {
+  for (const slot of ['routed', 'simple']) (fixture.system.gatheringCraftingCheck[slot] ??= {}).tiers = [{ ...GATHERING_TIER }];
+  fixture.gatheringConfig.systems[FIXTURE_SYSTEM_ID].tasks[0].checkTierId = GATHERING_TIER.id;
+}
+
+/** Import never remaps a tier id, so the task still names the tier its check holds. */
+function assertGatheringTiers(system, task, stage) {
+  for (const slot of ['routed', 'simple']) {
+    assert.deepEqual(system.gatheringCraftingCheck[slot].tiers, [GATHERING_TIER], `tiers ${slot} ${stage}`);
+  }
+  assert.equal(task.checkTierId, GATHERING_TIER.id, `checkTierId ${stage}`);
+}
 
 function seedFutureCheckFields(fixture) {
   const authoredEvaluations = new Map();
@@ -98,6 +113,7 @@ function seedFutureCheckFields(fixture) {
   fixture.system.gatheringCraftingCheck.progressive.awardStages = 'highest';
   // One DC for every attempt on both gathering slots, which no other activity carries.
   for (const slot of ['routed', 'simple']) fixture.system.gatheringCraftingCheck[slot].dcScope = 'system';
+  seedGatheringTiers(fixture);
   return authoredEvaluations;
 }
 
@@ -117,6 +133,7 @@ function assertFutureCheckFields(payload, authoredEvaluations, stage) {
   assert.equal(payload.gatheringConfig.system.tasks[0].successesOverride, 4);
   assert.deepEqual(payload.system.gatheringCraftingCheck.d100, D100_RULE, `d100 ${stage}`);
   assertAwardStages(payload.system, stage);
+  assertGatheringTiers(payload.system, payload.gatheringConfig.system.tasks[0], stage);
 }
 
 function assertAwardStages(system, stage) {
@@ -364,16 +381,19 @@ test('copy-mode: id rebind is self-consistent (env→task linkage preserved)', (
     }
   ];
   fixture.system.exportVersion = '2.0.1';
+  seedGatheringTiers(fixture);
   const h = makeHarness(fixture);
   const first = exportCurrent(h, FIXTURE_SYSTEM_ID);
 
   const copy = prepareForImport(first, 'copy', emptyCopyOptions());
+  assertGatheringTiers(copy.system, copy.gatheringConfig.system.tasks[0], 'copy');
   assert.equal(copy.system.exportVersion, '2.0.1', 'copy mode keeps the export version');
   const copied = new CraftingSystemManager(
     { getRecipes: () => [] },
     { componentScopeStore: null, essenceScopeStore: null, toolScopeStore: null }
   )._normalizeSystem({ ...copy.system, id: 'copied-system' });
   assert.equal(copied.exportVersion, '2.0.1', 'and the copied system persists it');
+  assertGatheringTiers(copied, copy.gatheringConfig.system.tasks[0], 'copied system');
 
   // System + environment container ids regenerated.
   assert.equal(copy.system.id, undefined, 'system id stripped for copy');

@@ -1,9 +1,11 @@
 <!--
-  A routed gathering task's check override card. One field, picked by the check's
+  A Routed or Simple gathering task's difficulty card ("Task DC"). One field, picked by the check's
   evaluation: `dcOverride` under a fixed target, `adjustmentOverride` under a
-  character value, `successesOverride` under a count; null uses the system's. A dormant field is
-  kept and named by its own notice. Under one DC for every attempt, or fixed bands, the check reads
-  no override, and a callout says so. Writes through `onUpdateTask`.
+  character value, `successesOverride` under a count; null reads the task's difficulty tier, else
+  the system's. Above it, the tier select (`GatheringTaskCheckTier`) while the check has tiers or
+  the task names one, except under fixed bands. A dormant field is kept and named by its own
+  notice. Under one DC for every attempt, or fixed bands, the check reads no override or tier, and
+  a callout says so; both stay editable. Writes through `onUpdateTask`.
 -->
 <script>
   import Callout from '../../../components/Callout.svelte';
@@ -11,7 +13,8 @@
   import Stepper from '../../../components/Stepper.svelte';
   import { stepperLabels } from '../../../components/stepperLabels.js';
   import {
-    gatheringTaskOverrides,
+    gatheringTaskDifficulty,
+    gatheringTaskTier,
     readDcScope,
   } from '../../../../../systems/gatheringCheckTarget.js';
   import { normalizeCheckEvaluation } from '../../../../../systems/normalize/checkEvaluation.js';
@@ -22,8 +25,14 @@
   } from '../checks/checkAdjustmentLabel.js';
   import OverridePlayerSees from '../component/OverridePlayerSees.svelte';
   import { checkOverrideField, overrideInvalidForKind } from '../component/overridePlayerSees.js';
-  import { taskKeptNotices, taskOverrideCopy } from '../component/taskOverrideCopy.js';
+  import {
+    taskDifficultySubject,
+    taskKeptNotices,
+    taskOverrideCopy,
+  } from '../component/taskOverrideCopy.js';
   import GatheringTaskCard from './GatheringTaskCard.svelte';
+  import GatheringTaskCheckTier from './GatheringTaskCheckTier.svelte';
+  import { drawsTaskTierSelect } from './gatheringTaskReadiness.js';
 
   let {
     text,
@@ -76,19 +85,27 @@
     {
       fixed: text(
         'FABRICATE.Admin.Manager.Gathering.TaskOverrideIgnoredFixed',
-        'This check routes on fixed roll bands, so it ignores this override. It stays stored on the task.'
+        'This check routes on fixed roll bands, so it ignores this task’s own difficulty. It stays stored on the task.'
       ),
       system: text(
         'FABRICATE.Admin.Manager.Gathering.TaskOverrideIgnoredSystem',
-        'This check uses one DC for every attempt, so it ignores this override. It stays stored on the task.'
+        'This check uses one DC for every attempt, so it ignores this task’s own difficulty. It stays stored on the task.'
       ),
     }[ignoredBy] ?? ''
   );
-  const read = $derived(gatheringTaskOverrides(checkConfig, task));
+  const read = $derived(gatheringTaskDifficulty(checkConfig, task));
+  // An unset field reads the task's tier where the check reads one, else the system's number.
+  const placeholder = $derived(
+    gatheringTaskTier(checkConfig, task)
+      ? text('FABRICATE.Admin.Manager.Gathering.TaskOverridePlaceholderTier', 'Tier default')
+      : text('FABRICATE.Admin.Manager.Gathering.TaskDcOverridePlaceholder', 'System default')
+  );
+  // The one predicate the Validation tab's tier row also reads, so a row never points at nothing.
+  const offersTiers = $derived(drawsTaskTierSelect(checkConfig, task));
   const formatOverride = (value) => formatCheckAdjustment(overrideKind, value);
   const parseOverride = (value) => parseCheckAdjustment(overrideKind, value);
   const overrideCopy = $derived(
-    taskOverrideCopy(checkEvaluation, checkConfig?.thresholdMode, text)
+    taskOverrideCopy(checkEvaluation, checkConfig?.thresholdMode, text, { tiered: offersTiers })
   );
   const keptOverrideNotices = $derived(
     taskKeptNotices({ evaluation: checkEvaluation, task }, text)
@@ -120,6 +137,17 @@
   {#if ignoredNote}
     <Callout id={ignoredNoteId} text={ignoredNote} data-gathering-task-override-ignored-note />
   {/if}
+  {#if offersTiers}
+    <GatheringTaskCheckTier
+      {text}
+      {task}
+      {checkConfig}
+      {overrideField}
+      subject={taskDifficultySubject(checkEvaluation)}
+      ignoredNoteId={ignoredNote ? ignoredNoteId : ''}
+      {onUpdateTask}
+    />
+  {/if}
   <div class="manager-task-dc-row">
     <!-- `<div>`, not `<label>`: see the NAMING contract in `Stepper.svelte`. -->
     <Field as="div" class="manager-task-dc-field">
@@ -135,10 +163,7 @@
           max={20}
           fill
           density="comfortable"
-          placeholder={text(
-            'FABRICATE.Admin.Manager.Gathering.TaskDcOverridePlaceholder',
-            'System default'
-          )}
+          {placeholder}
           {...stepperLabels(overrideCopy.label)}
           inputProps={{
             'data-gathering-task-successes-override': '',
@@ -158,10 +183,7 @@
             formatValue={formatOverride}
             parseValue={parseOverride}
             stops={overrideKind === 'multiply' ? MULTIPLIER_STOPS : []}
-            placeholder={text(
-              'FABRICATE.Admin.Manager.Gathering.TaskDcOverridePlaceholder',
-              'System default'
-            )}
+            {placeholder}
             {...stepperLabels(overrideCopy.label)}
             inputProps={{
               'data-gathering-task-adjustment-override': '',
@@ -183,10 +205,7 @@
           min={0}
           fill
           density="comfortable"
-          placeholder={text(
-            'FABRICATE.Admin.Manager.Gathering.TaskDcOverridePlaceholder',
-            'System default'
-          )}
+          {placeholder}
           {...stepperLabels(overrideCopy.label)}
           inputProps={{ 'data-gathering-task-dc-override': '', 'aria-describedby': describedBy }}
           onChange={(next) => updateDcOverride(next)}
@@ -203,7 +222,7 @@
       <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
       {text(
         'FABRICATE.Admin.Manager.Gathering.TaskOverrideInvalidForKind',
-        'This override does not suit its kind: an added adjustment must be a finite number and a multiplier must be above zero.'
+        'This adjustment does not suit its kind: an added adjustment must be a finite number and a multiplier must be above zero.'
       )}
     </p>
   {/if}

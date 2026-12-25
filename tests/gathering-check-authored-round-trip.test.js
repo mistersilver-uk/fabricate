@@ -94,6 +94,33 @@ const dcScopeHarness = createMountedComponentHarness({
   compiledModules: [...CHECK_EDITOR_COMPILED_MODULES, `${CHECKS}gathering/GatheringDcScope.svelte`],
   componentPath: `${CHECKS}gathering/GatheringDcScope.svelte`,
 });
+const tierHarness = createMountedComponentHarness({
+  repoRoot,
+  tmpPrefix: 'fabricate-gathering-tier-round-trip-',
+  runeModules: [ROUTE_MODEL],
+  rawModules: [
+    ...CHECK_EDITOR_RAW_MODULES,
+    `${CHECKS}checkDraftClone.js`,
+    `${CHECKS}checksNav.js`,
+    'src/ui/svelte/apps/manager/gathering-settings/gatheringRuleDefs.js',
+    `${CHECKS}gathering/gatheringAwardExample.js`,
+    'src/utils/progressiveStageThresholds.js',
+  ],
+  compiledModules: [
+    ...CHECK_EDITOR_COMPILED_MODULES,
+    ...[
+      'GatheringCheckEditor',
+      'GatheringAwardComparison',
+      'GatheringAwardMode',
+      'GatheringD100Callout',
+      'GatheringD100Roll',
+    ].map((name) => `${CHECKS}gathering/${name}.svelte`),
+    ...['Caption', 'KickerHeading', 'ListRow'].map(
+      (name) => `src/ui/svelte/components/${name}.svelte`
+    ),
+  ],
+  componentPath: `${CHECKS}gathering/GatheringCheckEditor.svelte`,
+});
 
 const SOURCE_UUID = 'Compendium.world.items.Item.ore';
 const COMPONENTS = [
@@ -634,6 +661,88 @@ describe('one DC for every attempt chosen in the Checks Studio', () => {
       assert.equal(result.error, null);
       assert.equal(result.record.checkResult.data.dc, 15, 'the task override of 19 is not read');
       assert.equal(result.record.status, 'succeeded');
+    });
+  }
+});
+
+describe('a task difficulty tier authored in the Checks Studio', () => {
+  let createChecksRouteModel;
+
+  before(async () => {
+    await tierHarness.setup();
+    ({ createChecksRouteModel } = await tierHarness.loadRuneModule(ROUTE_MODEL));
+  });
+  after(() => tierHarness.teardown());
+  afterEach(() => tierHarness.remount());
+
+  const RAW = {
+    routed: {
+      ...RAW_SYSTEM,
+      gatheringCraftingCheck: {
+        enabled: true,
+        routed: {
+          type: 'relative',
+          rollFormula: '1d20',
+          dc: 15,
+          relativeOutcomes: [
+            { id: 'yield', name: 'Yield', dc: 0, success: true },
+            { id: 'ruined', name: 'Ruined', dc: -10, success: false },
+          ],
+        },
+      },
+    },
+    simple: {
+      ...RAW_SIMPLE_SYSTEM,
+      gatheringCraftingCheck: { enabled: true, simple: { rollFormula: '1d20', dc: 15 } },
+    },
+  };
+
+  for (const mode of ['routed', 'simple']) {
+    it(`adds ${mode}'s tier, saves it, reads it back, and rolls the task that picks it`, async () => {
+      const raw = RAW[mode];
+      const seam = makeSettingsSeam({ initial: [[SETTING_KEYS.CRAFTING_SYSTEMS, [raw]]] });
+      installGlobals(seam);
+      const { model } = await openWorld(seam, createChecksRouteModel, { id: raw.id, mode });
+      const props = () => {
+        const bag = model.gatheringCheckProps;
+        return {
+          mode,
+          section: 'roll',
+          drafts: { routed: bag.gatheringCheckRouted, simple: bag.gatheringCheck.drafts.simple },
+          update: {
+            routed: bag.onUpdateGatheringCheckRouted,
+            simple: bag.gatheringCheck.update.simple,
+          },
+        };
+      };
+      const root = await tierHarness.mount(props());
+      const sync = () => tierHarness.setProps(props());
+      root.querySelector('[data-add-tier]').click();
+      await sync();
+      const name = root.querySelector(':scope [data-tier-row] [data-tier-name]');
+      name.value = 'Hard';
+      name.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
+      await sync();
+      const dc = root.querySelector(':scope [data-tier-row] [data-tier-dc]');
+      dc.value = '19';
+      dc.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
+      await sync();
+      assert.equal(model.checksDirty, true, 'the tier is staged, not written');
+      assert.equal(await model.saveChecks(), true);
+
+      const system = (await hydrateSystems(storedSystems(seam))).getSystem(raw.id);
+      const [tier] = system.gatheringCraftingCheck[mode].tiers;
+      assert.deepEqual([tier.name, tier.dc], ['Hard', 19]);
+      assert.ok(tier.id, 'the tier keeps an id a task can name');
+
+      const attempt = mode === 'routed' ? attemptWith : simpleAttemptWith;
+      const picked = await attempt(system, 16, { checkTierId: tier.id });
+      assert.equal(picked.error, null);
+      assert.equal(picked.record.checkResult.data.dc, 19, 'the task that picks it rolls DC 19');
+      assert.equal(picked.record.status, 'failed');
+      const unpicked = await attempt(system, 16);
+      assert.equal(unpicked.record.checkResult.data.dc, 15, 'a task without a tier rolls DC 15');
+      assert.equal(unpicked.record.status, 'succeeded');
     });
   }
 });

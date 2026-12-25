@@ -1,7 +1,9 @@
 <!--
   The gathering task editor's Requirements tab: what an attempt needs — availability,
-  stamina, the task's check modifiers and check override, and its required tools. The tool search
-  and page are bound through from the view; the availability menus close when the tab is left.
+  stamina, the task's check modifiers, its check override and difficulty tier, and its required
+  tools. `checkConfig` is the check the task's mode reads a difficulty from, null where none does.
+  The tool search and page are bound through from the view; the availability menus close when
+  the tab is left.
 -->
 <script>
   import SubjectModifierPicker from '../SubjectModifierPicker.svelte';
@@ -81,8 +83,8 @@
   </GatheringTaskCard>
 {/if}
 
-<!-- Routed only: progressive has no target. -->
-{#if taskResolutionMode === 'routed'}
+<!-- Routed, and Simple while its check is on: progressive has no target. -->
+{#if taskResolutionMode === 'routed' || (taskResolutionMode === 'simple' && checkConfig)}
   <GatheringTaskCheckOverrideCard
     {text}
     {task}

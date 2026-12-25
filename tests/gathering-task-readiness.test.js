@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import {
+  TASK_CHECK_TIER_TARGET,
   TASK_NAME_TARGET,
+  drawsTaskTierSelect,
   gatheringTaskReadiness,
   gatheringTaskValidation,
   rowDetailOf,
@@ -345,5 +347,115 @@ describe('the manager store double`s task validation', () => {
       });
       assert.equal(counts.blocking > 0, !validation.valid);
     }
+  });
+});
+
+describe('the difficulty tier row', () => {
+  const check = { dc: 15, tiers: [{ id: 'hard', name: 'Hard', dc: 19 }] };
+  const tierRows = (context) =>
+    gatheringTaskReadiness({ validation: { valid: true, errors: [] }, ...context }).rows.filter(
+      (entry) => entry.id === 'checkTier'
+    );
+
+  it('passes a tier the check holds and warns of a deleted one, under Requirements', () => {
+    for (const mode of ['routed', 'simple']) {
+      assert.deepEqual(
+        statuses(tierRows({ task: { checkTierId: 'hard' }, mode, checkConfig: check })),
+        [['checkTier', 'requirements', 'pass']]
+      );
+      assert.deepEqual(
+        statuses(tierRows({ task: { checkTierId: 'gone' }, mode, checkConfig: check })),
+        [['checkTier', 'requirements', 'warn']]
+      );
+    }
+  });
+
+  it('draws no row for a task without a tier, a mode without a DC, or one DC for every attempt', () => {
+    const gone = { checkTierId: 'gone' };
+    assert.deepEqual(tierRows({ task: {}, mode: 'routed', checkConfig: check }), []);
+    for (const mode of ['d100', 'progressive', 'straight']) {
+      assert.deepEqual(tierRows({ task: gone, mode, checkConfig: check }), [], mode);
+    }
+    const system = { ...check, dcScope: 'system' };
+    assert.deepEqual(tierRows({ task: gone, mode: 'routed', checkConfig: system }), []);
+  });
+
+  it('draws no row where the card draws no tier select: no check, or fixed bands', () => {
+    for (const checkTierId of ['hard', 'gone']) {
+      const task = { checkTierId };
+      // Simple with its check off passes no check, so its card draws no tier select.
+      assert.deepEqual(tierRows({ task, mode: 'simple', checkConfig: null }), [], checkTierId);
+      assert.equal(drawsTaskTierSelect(null, task), false);
+      const fixed = { ...check, type: 'fixed' };
+      assert.deepEqual(tierRows({ task, mode: 'routed', checkConfig: fixed }), [], checkTierId);
+      assert.equal(drawsTaskTierSelect(fixed, task), false);
+      assert.equal(drawsTaskTierSelect(check, task), true, 'a target check draws it');
+    }
+  });
+
+  it('says what a task on a deleted tier rolls against, in its check’s own word', () => {
+    const detail = (checkConfig, task) =>
+      gatheringTaskValidation(
+        { task: { name: 'Ore', checkTierId: 'gone', ...task }, mode: 'routed', checkConfig },
+        text
+      ).groups.find((entry) => entry.id === 'requirements').rows[0].detail;
+    const evaluation = (fields) => ({ ...check, evaluation: { product: 'sum', ...fields } });
+    const attribute = evaluation({
+      direction: 'over',
+      target: { source: 'attribute', expression: '@skill', adjustmentKind: 'add' },
+    });
+    const count = {
+      ...check,
+      evaluation: { product: 'count', pool: { base: '4', die: 6, threshold: '5' } },
+    };
+    const cases = [
+      [check, {}, 'CheckTierMissing'],
+      [evaluation({ direction: 'under' }), {}, 'CheckTierMissingTarget'],
+      [attribute, {}, 'CheckTierMissingAdjustment'],
+      [count, {}, 'CheckTierMissingSuccesses'],
+      // Its own value is read first, so the row claims nothing about the system's number.
+      [check, { dcOverride: 12 }, 'CheckTierMissingOwn'],
+      [attribute, { adjustmentOverride: 2 }, 'CheckTierMissingOwn'],
+      [count, { successesOverride: 3 }, 'CheckTierMissingOwn'],
+    ];
+    for (const [checkConfig, task, key] of cases) {
+      assert.equal(detail(checkConfig, task), localized(`${VALIDATION}.${key}`), key);
+    }
+    assert.equal(
+      detail(attribute, { dcOverride: 12 }),
+      localized(`${VALIDATION}.CheckTierMissingAdjustment`),
+      'a kept DC the check does not read is not its own value'
+    );
+  });
+
+  it('titles the warning, states it, and sends its View to the tier select', () => {
+    const validation = gatheringTaskValidation(
+      { task: { name: 'Ore', checkTierId: 'gone' }, mode: 'routed', checkConfig: check },
+      text
+    );
+    const group = validation.groups.find((entry) => entry.id === 'requirements');
+    assert.deepEqual(
+      group.rows.map((entry) => [
+        entry.status,
+        entry.title,
+        entry.detail,
+        entry.target,
+        entry.focusTarget,
+      ]),
+      [
+        [
+          'warn',
+          localized(`${VALIDATION}.CheckTierPass`),
+          localized(`${VALIDATION}.CheckTierMissing`),
+          'requirements',
+          TASK_CHECK_TIER_TARGET,
+        ],
+      ]
+    );
+    assert.deepEqual(
+      validation.groups.map((entry) => entry.id),
+      ['overview', 'requirements', 'results'],
+      'Requirements sits in tab order'
+    );
   });
 });

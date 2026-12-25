@@ -8,10 +8,11 @@
   forces success or failure and, under `checkDriven`, breaks tools.
 
   `showDcSource` (default true) renders the DC-SOURCE half. Salvage and gathering reuse this
-  editor with it off, having no records to pick a tier from and no dynamic-DC macro, and take a
-  per-entity DC override elsewhere. Controlled through `onChange`. Outside summed roll-over against
-  a fixed DC the two-band strip is a read-only picture of the target, and a
-  counting check's is drawn in net successes.
+  editor with it off, having no dynamic-DC macro, and take a per-entity DC override elsewhere.
+  `showTiers` (default: `showDcSource`) draws the tier list alone, titled by `tierListCopy`
+  (`{ title, lead, emptyText }`); gathering's tasks pick from it. Controlled through `onChange`.
+  Outside summed roll-over against a fixed DC the two-band strip is a read-only picture of the
+  target, and a counting check's is drawn in net successes.
 -->
 <script>
   import Field from '../../../components/Field.svelte';
@@ -59,6 +60,8 @@
     value = null,
     difficultySource = null,
     showDcSource = true,
+    showTiers = null,
+    tierListCopy = null,
     breakageAuthority = 'toolSpecific',
     section = '',
     foundrySystemId = '',
@@ -100,6 +103,7 @@
 
   const checkDriven = $derived(breakageAuthority === 'checkDriven');
   const shows = (id) => !section || section === id;
+  const tiered = $derived(showTiers ?? showDcSource);
 
   function text(key, fallback) {
     const translated = localize(key);
@@ -290,10 +294,10 @@
       dcMode={value?.dcMode || 'static'}
       {showDcSource}
       {recordNoun}
-      offersTiers={showDcSource}
+      offersTiers={tiered}
       {evaluation}
       character={previewCharacter}
-      countTiers={showDcSource ? (value?.tiers ?? []) : []}
+      countTiers={tiered ? (value?.tiers ?? []) : []}
       source={difficultySource}
       scope={value?.dcScope ?? null}
       onChange={emit}
@@ -421,7 +425,7 @@
     />
   {/if}
 
-  {#if showDcSource && shows('roll')}
+  {#if tiered && shows('roll')}
     <!-- THE TIER LIST RENDERS UNDER BOTH MODES: the macro takes the tier's DC as its anchor and
              returns the final number, so hiding the tiers under dynamic would hide half of what
              the engine reads. -->
@@ -430,9 +434,14 @@
         tiers={value?.tiers || []}
         defaultDc={value?.dc ?? 0}
         {evaluation}
+        title={tierListCopy?.title}
+        lead={tierListCopy?.lead}
+        emptyText={tierListCopy?.emptyText}
         onChange={(tiers) => emit({ tiers })}
       />
     </InspectorCard>
+  {/if}
+  {#if showDcSource && shows('roll')}
     {#if dcMode === 'dynamic'}
       <CheckDcMacroCard macroUuid={value?.macroUuid ?? null} {evaluation} onChange={emit} />
     {/if}

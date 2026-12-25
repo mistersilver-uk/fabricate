@@ -1070,8 +1070,7 @@ The RECORD that selects check modifiers under the `bySubject` combination rule, 
 
 #### Recipe Check Tier
 
-The per-recipe reference to one of the `{id, name, dc}` DC tiers a crafting system's check slot authors (`Recipe.checkTierId`), naming the DC that recipe rolls against, or under a character-value target the **Difficulty Adjustment** its nullable `adjustment` supplies.
-Under a counting check the same tier names `successes` (0 to 20) in place of `dc`, and the recipe's picked tier then supplies the successes needed.
+The per-recipe or per-task reference to one of the `{id, name, dc}` DC tiers a system's check slot authors (`checkTierId`), naming the DC that recipe or task rolls against, or under a character-value target the **Difficulty Adjustment** its nullable `adjustment` supplies.
 
 [Notes](docs/domain/terms.md#recipe-check-tier)
 
@@ -1866,7 +1865,7 @@ Gathering Environment
    |- visibility gate
    |- timeRequirement
    |- check (LEGACY per-task formula; no longer consulted at runtime — the system-level gatheringCraftingCheck is authoritative; 1.5.0 migration seeds the system check from the first per-task check.formula)
-   |- dcOverride (per-task DC shift; applies only to simple/routed; ignored by progressive)
+   |- dcOverride, checkTierId (per-task DC shift or a tier by id, the override first; simple/routed only; ignored by progressive and under dcScope "system")
    |- adjustmentOverride / successesOverride (Check Evaluation siblings of dcOverride; read only under a character-value target and a count check respectively)
    |- resultGroups (routed: matched by name to the system routed-check outcome tier; no per-task resultSelection provider as of 1.6.0)
    |- progressive config

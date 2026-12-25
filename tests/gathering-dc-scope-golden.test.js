@@ -6,8 +6,9 @@
  * target, the Journal's outcome bands, and digests of the run record and its Journal entry.
  *
  * Generated from the code before `dcScope` existed and committed first, so a system that stores
- * no `dcScope` must keep every line. Regenerate only for an intended change, with
- * `UPDATE_GATHERING_DC_SCOPE_GOLDEN=1`, and say why in the commit. One case per line.
+ * no `dcScope` must keep every line. A check that stores named difficulty tiers no task picks
+ * must match it too, as it did before tiers were read. Regenerate only for an intended change,
+ * with `UPDATE_GATHERING_DC_SCOPE_GOLDEN=1`, and say why in the commit. One case per line.
  */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -65,8 +66,20 @@ const VARIANTS = {
   count: { rollFormula: '', evaluation: countEvaluation() },
 };
 const OVERRIDES = { dcOverride: 19, adjustmentOverride: 3, successesOverride: 2 };
+const TIERS = [
+  { id: 'tier-easy', name: 'Easy', dc: 10, adjustment: -2, successes: 1 },
+  { id: 'tier-hard', name: 'Hard', dc: 19, adjustment: 3, successes: 2 },
+];
 
-function world({ mode, variant, withOverrides, type = 'relative', dcScope = null }) {
+function world({
+  mode,
+  variant,
+  withOverrides,
+  type = 'relative',
+  dcScope = null,
+  tiers = false,
+  tierId = null,
+}) {
   const routed = mode === 'routed';
   const fixture = gatheringFixture({
     mode,
@@ -92,6 +105,8 @@ function world({ mode, variant, withOverrides, type = 'relative', dcScope = null
   }
   if (withOverrides) Object.assign(fixture.task, OVERRIDES);
   if (dcScope) check[mode].dcScope = dcScope;
+  if (tiers) check[mode].tiers = structuredClone(TIERS);
+  if (tierId) fixture.task.checkTierId = tierId;
   return fixture;
 }
 
@@ -160,19 +175,20 @@ async function attempt(spec) {
   }
 }
 
-async function buildGolden() {
+async function buildGolden(tiers = false) {
   const golden = {};
   for (const mode of ['routed', 'simple']) {
     for (const variant of Object.keys(VARIANTS)) {
       for (const withOverrides of [false, true]) {
         const name = `${mode}-${variant}-${withOverrides ? 'override' : 'none'}`;
-        golden[name] = await attempt({ mode, variant, withOverrides });
+        golden[name] = await attempt({ mode, variant, withOverrides, tiers });
       }
     }
   }
   for (const withOverrides of [false, true]) {
     const name = `routed-fixed-${withOverrides ? 'override' : 'none'}`;
-    golden[name] = await attempt({ mode: 'routed', variant: 'over', withOverrides, type: 'fixed' });
+    const spec = { mode: 'routed', variant: 'over', withOverrides, type: 'fixed', tiers };
+    golden[name] = await attempt(spec);
   }
   return golden;
 }
@@ -185,15 +201,21 @@ function serialize(golden) {
   return `{\n${lines.join(',\n')}\n}\n`;
 }
 
-test('a gathering check that stores no dcScope reads each task’s own difficulty as before', async () => {
-  const actual = JSON.parse(JSON.stringify(await buildGolden()));
-  if (process.env[RECORD_ENV] === '1') writeFileSync(GOLDEN_URL, serialize(actual));
+async function assertGolden(tiers) {
+  const actual = JSON.parse(JSON.stringify(await buildGolden(tiers)));
+  if (!tiers && process.env[RECORD_ENV] === '1') writeFileSync(GOLDEN_URL, serialize(actual));
   const expected = JSON.parse(readFileSync(GOLDEN_URL, 'utf8'));
   for (const [name, value] of Object.entries(actual)) {
     assert.deepEqual(value, expected[name], name);
   }
   assert.deepEqual(Object.keys(actual), Object.keys(expected));
-});
+}
+
+test('a gathering check that stores no dcScope reads each task’s own difficulty as before', () =>
+  assertGolden(false));
+
+test('a check whose tiers no task picks reads each task’s own difficulty as before', () =>
+  assertGolden(true));
 
 test('one DC for every attempt rolls each variant as a task with no override does', async () => {
   const expected = JSON.parse(readFileSync(GOLDEN_URL, 'utf8'));
@@ -210,6 +232,23 @@ test('one DC for every attempt rolls each variant as a task with no override doe
       const { record: _record, history: _history, ...read } = JSON.parse(JSON.stringify(actual));
       const { record: _r, history: _h, ...none } = expected[`${name}-none`];
       assert.deepEqual(read, none, `${name} ${withOverrides ? 'with' : 'without'} overrides`);
+    }
+  }
+});
+
+test('a task picking a tier rolls each variant as one overriding with the tier’s own numbers', async () => {
+  const expected = JSON.parse(readFileSync(GOLDEN_URL, 'utf8'));
+  for (const mode of ['routed', 'simple']) {
+    for (const variant of Object.keys(VARIANTS)) {
+      const spec = { mode, variant, withOverrides: false, tiers: true, tierId: 'tier-hard' };
+      // The record and history also carry the task's `checkTierId` in place of its overrides.
+      const {
+        record: _record,
+        history: _history,
+        ...read
+      } = JSON.parse(JSON.stringify(await attempt(spec)));
+      const { record: _r, history: _h, ...overridden } = expected[`${mode}-${variant}-override`];
+      assert.deepEqual(read, overridden, `${mode}-${variant}`);
     }
   }
 });

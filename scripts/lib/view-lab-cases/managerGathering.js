@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): two more states of the task check override cases this file's taskOverrideCase factory builds
+// ratchet-exempt(file-size): the task difficulty tier states of the task check override cases this file's taskOverrideCase factory builds
 /**
  * System scope: environments, gathering tasks, their editors and gathering events.
  */
@@ -1322,6 +1322,20 @@ export const CASES = Object.freeze([
       // Fixed bands grade by range, so the card draws no Player sees line.
       sees: state === 'fixed-bands' ? null : 'fixed',
       claim: `[data-gathering-task-override-ignored="${ignored}"]:has([data-gathering-task-override-ignored-note])`,
+    })
+  ),
+  // The task picks one of its check's difficulty tiers, and one since deleted from the check.
+  ...[
+    ['tier', 'a difficulty tier chosen', 'chosen'],
+    ['tier-missing', 'a deleted difficulty tier, warned', 'missing'],
+  ].map(([state, what, tier]) =>
+    taskOverrideCase({
+      id: `manager-gathering-task-editor-check-${state}`,
+      label: what,
+      field: 'dcOverride',
+      frame: 23,
+      sees: 'fixed',
+      claim: `:has([data-gathering-task-check-tier-field="${tier}"])`,
     })
   ),
 ]);

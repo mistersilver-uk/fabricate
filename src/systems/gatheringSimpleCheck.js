@@ -8,14 +8,9 @@ import { buildInteractiveRollOptions } from '../ui/svelte/apps/crafting/rollProm
 
 import { authoredOfferOptions } from './checkAdvantage.js';
 import { runFormulaPassFail } from './checkRoll.js';
-import {
-  activeCheckEvaluation,
-  actorRollData,
-  attributeTargetBasis,
-  checkTargetRefusal,
-} from './checkTarget.js';
+import { activeCheckEvaluation, checkTargetRefusal } from './checkTarget.js';
 import { checkRequestOptions } from './countCheckRoll.js';
-import { gatheringCheckTarget, gatheringTaskOverrides } from './gatheringCheckTarget.js';
+import { gatheringCheckTarget, gatheringTargetBasis } from './gatheringCheckTarget.js';
 import { failureSets, successSets } from './gatheringEngineInternals.js';
 
 /** Rolls `check` through the shared pass/fail runner; a target refusal answers before any roll. */
@@ -48,11 +43,7 @@ export async function rollSimpleCheck({
         activity: 'Gathering',
         img: task?.img,
         dc: target.target,
-        targetBasis: attributeTargetBasis(check, {
-          override: gatheringTaskOverrides(check, task).adjustmentOverride,
-          label: '',
-          readRollData: () => actorRollData(actor),
-        }),
+        targetBasis: gatheringTargetBasis(check, task, actor),
         evaluation,
       }),
       ...authoredOfferOptions(check),

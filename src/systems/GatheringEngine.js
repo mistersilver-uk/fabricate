@@ -42,7 +42,6 @@ import {
 import {
   activeCheckEvaluation,
   actorRollData,
-  attributeTargetBasis,
   checkTargetRefusal,
   progressiveTargetRefusal,
   refusalMessage,
@@ -61,7 +60,7 @@ import {
 } from './gatheringAttemptResolution.js';
 import { BLIND_RESERVATION_UNITS } from './GatheringBlindRunStore.js';
 import { blindIgnoringReveals, blindView } from './gatheringBlindView.js';
-import { gatheringCheckTarget, gatheringTaskOverrides } from './gatheringCheckTarget.js';
+import { gatheringCheckTarget, gatheringTargetBasis } from './gatheringCheckTarget.js';
 import {
   answeredD100Roll,
   describeD100Check,
@@ -851,11 +850,7 @@ export class GatheringEngine {
         ...(showTarget && attributeTargetPromptField(evaluation)),
         ...(showTarget &&
           underTargetPromptFields(evaluation, {
-            targetBasis: attributeTargetBasis(config, {
-              override: gatheringTaskOverrides(config, task).adjustmentOverride,
-              label: '',
-              readRollData: () => actorRollData(actor),
-            }),
+            targetBasis: gatheringTargetBasis(config, task, actor),
           })),
         // A hidden task's prompt keeps the count wording but shows no pool or required count,
         // and fixed ranges grade the net, so they name no required count either.
@@ -3810,11 +3805,7 @@ export class GatheringEngine {
           img: task?.img,
           // Fixed-type checks match by value range, so no DC chip or flavor is shown.
           dc: routed.type === 'fixed' ? undefined : target.target,
-          targetBasis: attributeTargetBasis(routed, {
-            override: gatheringTaskOverrides(routed, task).adjustmentOverride,
-            label: '',
-            readRollData: () => actorRollData(actor),
-          }),
+          targetBasis: gatheringTargetBasis(routed, task, actor),
           evaluation,
         }),
         ...authoredOfferOptions(routed),

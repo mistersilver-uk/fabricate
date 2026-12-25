@@ -130,13 +130,18 @@ In a **Routed by check** system you author the check there.
 A task can replace the check's own difficulty for that task alone.
 The **Requirements** tab shows one card for this, with a field you leave empty to use the check's own setting, and the card's title depends on how the check is graded.
 
-- **DC override** when the roll is measured against a fixed difficulty.
-- **Target override** when the roll must stay under a target.
-- **Difficulty adjustment override** when the roll is measured against a character value.
-- **Successes needed override** when the check counts successes.
+- **Task DC** when the roll is measured against a fixed difficulty.
+- **Task target** when the roll must stay under a target.
+- **Task adjustment** when the roll is measured against a character value.
+- **Task successes needed** when the check counts successes.
 
-When the check uses **One DC for every attempt**, or routes on fixed roll bands, the card says the check ignores the override.
-The override stays stored on the task, and you can still edit it; the check reads it again once each task's own difficulty is chosen.
+While the check has **Task difficulty tiers**, the card opens with a **Difficulty tier** choice, and its field is named **Own DC** (or **Own target**, **Own adjustment** or **Own successes needed**).
+A task that picks a tier tracks it, so retuning the tier on **Checks** > **Gathering** retunes the task, and a number written in the field is read instead while you set one.
+If the tier is deleted, the choice shows **Deleted tier** with a warning that the task rolls against the system's number, and the **Validation** tab names it until you choose another tier.
+See [Task difficulty tiers]({% link checks/gathering.md %}#task-difficulty-tiers).
+
+When the check uses **One DC for every attempt**, or routes on fixed roll bands, the card says the check ignores the task's own difficulty.
+The task's own number and its tier stay stored on the task, and you can still edit them; the check reads them again once each task's own difficulty is chosen.
 See [One DC for every attempt]({% link checks/gathering.md %}#one-dc-for-every-attempt).
 
 See [Salvage and gathering task overrides]({% link checks/crafting.md %}#salvage-and-gathering-task-overrides) and [Successes-needed overrides]({% link checks/crafting.md %}#successes-needed-overrides) for the full guide.

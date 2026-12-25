@@ -155,6 +155,16 @@ export async function restoreGatheringMode(page, { systemId, mode }) {
   await page.evaluate(storeCheckEnabled, { systemId, enabled: true });
 }
 
+/** In-page: store `tiers` as `systemId`'s Routed task difficulty tiers, the rest of it kept. */
+export async function storeRoutedTiers({ systemId, tiers }) {
+  const csm = game.fabricate.getCraftingSystemManager();
+  const check = csm.getSystem(systemId).gatheringCraftingCheck;
+  await csm.updateSystem(systemId, {
+    gatheringCraftingCheck: { ...check, routed: { ...check.routed, tiers } },
+  });
+  return csm.getSystem(systemId).gatheringCraftingCheck.routed.tiers;
+}
+
 /** In-page: switch `systemId`'s gathering check to `enabled`, the rest of it kept. */
 export async function storeCheckEnabled({ systemId, enabled }) {
   const csm = game.fabricate.getCraftingSystemManager();

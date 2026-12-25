@@ -398,6 +398,7 @@ describe("Checks › Gathering's difficulty", () => {
     const HOOKS = [CARD, '[data-check-formula-target]'];
     const relative = await mountMode('routed', { gatheringCheckRouted: under });
     for (const hook of HOOKS) assert.ok(relative.root.querySelector(hook), `relative: ${hook}`);
+    assert.ok(relative.root.querySelector('[data-routed-tiers]'), 'relative: the tier list');
     harness.remount();
     const fixed = {
       ...under,
@@ -406,7 +407,7 @@ describe("Checks › Gathering's difficulty", () => {
     };
     const { root, open } = await mountMode('routed', { gatheringCheckRouted: fixed });
     assert.ok(root.querySelector(FIXED_BANDS), 'the note naming the bands');
-    // Gathering has no tier list or tier preview in either type; the fixed roll draws none.
+    // A relative roll draws the tier list a task picks from; the fixed roll draws none.
     for (const hook of [...HOOKS, '[data-routed-tiers]', '[data-preview-against]']) {
       assert.ok(!root.querySelector(hook), `no ${hook}`);
     }
@@ -415,4 +416,72 @@ describe("Checks › Gathering's difficulty", () => {
       assert.ok(!root.querySelector(FIXED_BANDS), `no note on ${section}`);
     }
   });
+
+  // Routed's tier list is `data-routed-tiers`, Simple's `data-static-dc`, as on Checks › Crafting.
+  const TIER_LIST = { routed: '[data-routed-tiers]', simple: '[data-static-dc]' };
+  const TIERS = [{ id: 'hard', name: 'Hard', dc: 19 }];
+  const mountTiers = (mode, slot, written) =>
+    mountMode(mode, {
+      gatheringCheckRouted: { ...routed, ...slot },
+      onUpdateGatheringCheckRouted: (next) => {
+        written.push(next);
+      },
+      gatheringCheck: {
+        drafts: { simple: { ...simple, ...slot } },
+        update: {
+          simple: (next) => {
+            written.push(next);
+          },
+        },
+      },
+    });
+
+  for (const mode of ['routed', 'simple']) {
+    it(`draws ${mode}'s task difficulty tiers while each task's own difficulty is read`, async () => {
+      const written = [];
+      const { root } = await mountTiers(mode, { tiers: TIERS }, written);
+      const list = root.querySelector(TIER_LIST[mode]);
+      assert.ok(list, 'the tier list');
+      const copy = list.querySelector('.manager-checks-card-head').textContent;
+      for (const key of ['Title', 'Lead']) {
+        assert.ok(copy.includes(localized(`${CHECKS}.Gathering.Tiers.${key}`)), key);
+      }
+      assert.ok(list.querySelector('[data-tier-row="hard"]'), 'the stored tier');
+      list.querySelector('[data-add-tier]').click();
+      await settle();
+      assert.deepEqual(
+        written.at(-1).tiers.map((tier) => tier.id === 'hard'),
+        [true, false],
+        'adding a tier writes the slot'
+      );
+    });
+
+    it(`names what ${mode}'s task writes instead of a tier, by the evaluation`, async () => {
+      const cases = [
+        [{ evaluation: { product: 'count' } }, 'LeadCount'],
+        [{ evaluation: { product: 'sum', target: { source: 'attribute' } } }, 'LeadAttribute'],
+      ];
+      for (const [slot, key] of cases) {
+        const { root } = await mountTiers(mode, { tiers: [], ...slot }, []);
+        const list = root.querySelector(TIER_LIST[mode]);
+        const copy = list.querySelector('.manager-checks-card-head').textContent;
+        assert.ok(copy.includes(localized(`${CHECKS}.Gathering.Tiers.${key}`)), key);
+        assert.equal(
+          list.querySelector('[data-tiers-empty]').textContent.trim(),
+          localized(`${CHECKS}.Gathering.Tiers.Empty`)
+        );
+        harness.remount();
+      }
+    });
+
+    it(`draws no ${mode} tier list under one DC for every attempt, and keeps the stored tiers`, async () => {
+      const written = [];
+      const { root } = await mountTiers(mode, { tiers: TIERS, dcScope: 'system' }, written);
+      assert.ok(root.querySelector('[data-check-difficulty-card]'), 'the Difficulty card');
+      assert.ok(!root.querySelector(TIER_LIST[mode]), 'no tier list');
+      root.querySelector(':scope [data-gathering-dc-scope-option="task"] input').click();
+      await settle();
+      assert.deepEqual(written.at(-1).tiers, TIERS, 'the tiers a task picks are kept');
+    });
+  }
 });

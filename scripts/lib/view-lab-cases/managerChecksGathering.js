@@ -5,7 +5,8 @@
  * narrow window, and each later d100 tab is a callout with the button that opens The roll; Routed
  * draws its formula and outcome tiers, with and without any, and its off pane under the callout; Simple's check on, its two
  * outcomes with and without results on failure, no formula, one that cannot evaluate, and a narrow
- * window; one DC for every attempt on Simple and Routed, and Routed's fixed bands; a Simple task's
+ * window; one DC for every attempt on Simple and Routed, and Routed's fixed bands; the task
+ * difficulty tiers on Routed and Simple, at 1000px, and stored but hidden under one DC; a Simple task's
  * Results tab; Progressive's The roll with its step comparison, its award cards on Outcomes, and
  * its Triggers, Modifiers and On failure tabs.
  */
@@ -21,6 +22,11 @@ const SOURCES = Object.freeze([
 const SIMPLE_SOURCES = Object.freeze([
   ...SOURCES,
   /^src\/ui\/svelte\/apps\/manager\/checks\/(?:SimpleCraftingCheckEditor|ChecksOffPane)\.svelte$/,
+]);
+// The task difficulty tier list is the shared tier editor inside the shared check editors.
+const TIER_SOURCES = Object.freeze([
+  ...SIMPLE_SOURCES,
+  /^src\/ui\/svelte\/apps\/manager\/checks\/(?:CheckRecipeTiers|CraftingCheckEditor|CheckDifficultyCard)\.svelte$/,
 ]);
 const NARROW = Object.freeze({ width: 1000, height: 720 });
 const PANEL = '.fabricate-manager [role="tabpanel"]';
@@ -217,6 +223,31 @@ export const CASES = Object.freeze([
       expect: `${editor} [data-check-difficulty-card]:not(:has([data-dc-mode-option])) [data-gathering-dc-scope="system"]`,
     })
   ),
+  // The task difficulty tiers a task picks from, drawn below the Difficulty card.
+  ...[
+    ['routed-tiers', 'routed', '[data-crafting-check-editor] [data-routed-tiers]', null],
+    ['simple-tiers', 'simple', '[data-simple-check-editor] [data-static-dc]', null],
+    ['routed-tiers-narrow', 'routed', '[data-crafting-check-editor] [data-routed-tiers]', NARROW],
+  ].map(([suffix, mode, list, position]) =>
+    gatheringCheckCase({
+      id: `manager-checks-gathering-${suffix}`,
+      seed: `${mode}-difficulty-tiers`,
+      label: `${mode === 'routed' ? 'Routed' : 'Simple'} roll: six task difficulty tiers${position ? ' at 1000x720' : ''}`,
+      sourceMatches: TIER_SOURCES,
+      scrollTo: list,
+      expect: `${list} [data-tier-row="hb-difficulty-legendary"]`,
+      ...(position && { position, expectNoHorizontalOverflow: list }),
+    })
+  ),
+  gatheringCheckCase({
+    id: 'manager-checks-gathering-dc-system-no-tiers',
+    seed: 'routed-dc-system-difficulty-tiers',
+    label: 'Routed roll: one DC for every attempt, its stored tiers not listed',
+    sourceMatches: TIER_SOURCES,
+    scrollTo: '[data-check-difficulty-card]',
+    expect:
+      '[data-crafting-check-editor]:not(:has([data-routed-tiers])) [data-gathering-dc-scope="system"]',
+  }),
   gatheringCheckCase({
     id: 'manager-checks-gathering-routed-fixed',
     seed: 'routed-fixed',

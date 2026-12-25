@@ -52,12 +52,20 @@ function authoredFields(task) {
   };
 }
 
+/** The task's own difficulty overrides, and its chosen difficulty tier attached only when set. */
 function overrideFields(task) {
   return {
     dcOverride: dcOverrideOf(task.dcOverride),
     adjustmentOverride: normalizeNullableAdjustment(task.adjustmentOverride),
     successesOverride: normalizeNullableSuccesses(task.successesOverride),
+    ...checkTierFields(task.checkTierId),
   };
+}
+
+/** A tier id is kept as stored, never remapped, so a deleted tier still reads as missing. */
+function checkTierFields(raw) {
+  const checkTierId = typeof raw === 'string' ? raw.trim() : '';
+  return checkTierId ? { checkTierId } : {};
 }
 
 /**
@@ -166,6 +174,7 @@ export function projectRuntimeTask(normalized, mapDropRow, stamp = NO_MODE_STAMP
     dcOverride: normalized.dcOverride,
     adjustmentOverride: normalized.adjustmentOverride,
     successesOverride: normalized.successesOverride,
+    ...checkTierFields(normalized.checkTierId),
     catalysts: [],
     toolIds: Array.isArray(normalized.toolIds) ? [...normalized.toolIds] : [],
   };

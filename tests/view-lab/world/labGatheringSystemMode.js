@@ -21,6 +21,15 @@ const SEEDS = Object.freeze({
   'routed-failure-tiers': { mode: 'routed', check: true, tiers: true, policy: 'perRecord' },
   // One DC for every attempt, and a fixed-type check routing on its roll bands.
   'routed-dc-system': { mode: 'routed', check: true, tiers: true, dcScope: 'system' },
+  // The six task difficulty tiers the prototype draws, and the same stored under one DC.
+  'routed-difficulty-tiers': { mode: 'routed', check: true, tiers: true, difficultyTiers: true },
+  'routed-dc-system-difficulty-tiers': {
+    mode: 'routed',
+    check: true,
+    tiers: true,
+    difficultyTiers: true,
+    dcScope: 'system',
+  },
   'routed-fixed': { mode: 'routed', check: true, fixedBands: true },
   // Simple with its own check on: Tend the Slow Bloom rolls 1d20 against DC 15 (see `rollSimple`).
   'simple-check-on': { mode: 'simple', check: true, rollSimple: true },
@@ -31,6 +40,12 @@ const SEEDS = Object.freeze({
   // An older task holding two success sets beside its Failure set.
   'simple-several-sets': { mode: 'simple', check: true, rollSimple: true, secondSuccess: true },
   'simple-dc-system': { mode: 'simple', check: true, rollSimple: true, dcScope: 'system' },
+  'simple-difficulty-tiers': {
+    mode: 'simple',
+    check: true,
+    rollSimple: true,
+    difficultyTiers: true,
+  },
   progressive: { mode: 'progressive', check: true },
   // The award cards: the highest step only under Must beat, and a partial award.
   'progressive-highest': {
@@ -93,6 +108,20 @@ const ROUTED_TIERS = Object.freeze([
   tier('rich', 'Rich', 5, true),
   tier('bountiful', 'Bountiful', 10, true),
 ]);
+
+/** The task difficulty tiers a task picks from, as the prototype names them. */
+const DIFFICULTY_TIERS = Object.freeze(
+  [
+    ['trivial', 'Trivial', 5],
+    ['easy', 'Easy', 10],
+    ['moderate', 'Moderate', 15],
+    ['hard', 'Hard', 20],
+    ['formidable', 'Formidable', 25],
+    ['legendary', 'Legendary', 30],
+  ].map(([id, name, dc]) => Object.freeze({ id: `hb-difficulty-${id}`, name, dc }))
+);
+const difficultyTiers = (seed) =>
+  seed.difficultyTiers ? { tiers: DIFFICULTY_TIERS.map((entry) => ({ ...entry })) } : {};
 
 const successGroup = (id, componentId) => [
   { id: `${id}-success`, name: 'Success', results: [{ componentId, quantity: 1 }] },
@@ -241,6 +270,7 @@ function seededCheck(check, seed) {
         fixedOutcomes: FIXED_BANDS.map((band) => ({ ...band })),
       }),
       ...(seed.dcScope && { dcScope: seed.dcScope }),
+      ...difficultyTiers(seed),
     },
     ...(seed.mode === 'progressive' && {
       progressive: { rollFormula: '1d20 + @skills.nat.total', ...seed.award },
@@ -257,12 +287,15 @@ const SLOWBLOOM = 'hb-task-slowbloom';
  * Failure set beside its success set. Its run is the Journal's check-prompt run, which looks its
  * task up as the routed one, so `labCaseMode` keeps that lookup: the run reads as Simple.
  */
-function rollSimpleTask(
-  content,
-  system,
-  { simpleFormula: rollFormula = '1d20', secondSuccess, dcScope = 'task' }
-) {
-  system.gatheringCraftingCheck.simple = { rollFormula, dc: 15, thresholdMode: 'meet', dcScope };
+function rollSimpleTask(content, system, seed) {
+  const { simpleFormula: rollFormula = '1d20', secondSuccess, dcScope = 'task' } = seed;
+  system.gatheringCraftingCheck.simple = {
+    rollFormula,
+    dc: 15,
+    thresholdMode: 'meet',
+    dcScope,
+    ...difficultyTiers(seed),
+  };
   const failure = {
     id: 'lab-gathering-failure',
     name: 'Failure',
