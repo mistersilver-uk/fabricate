@@ -60,11 +60,12 @@ There is no formula and no DC, and each drop rule's chance is set on its task.
 
 **Outcomes** lists each task's odds at the chances set on its drop rules, under the failure rule and the system's **Rewards** setting.
 Conditions and character modifiers are not included.
+A task from an older world or an import can carry its own flat bonus or penalty to the roll, and the odds include it.
 
 - **Nothing** is the chance an attempt finds nothing, and the task likeliest to find nothing comes first.
 - **Drops** is how many drop rules one attempt awards on average, not how many items, and **Expected haul** draws it against the best task.
 - **Rarest** names the task's least likely drop rule, the first one on a tie.
-- **Its chance** is that rule's listed chance, so a 100% drop rule under **Natural 1** reads 99%.
+- **Its chance** is how often that rule drops, so a 100% drop rule under **Natural 1** reads 99%.
 
 A task with no drop rules shows a dash in **Rarest** and **Its chance**.
 **Chance spread** counts each rule at the chance set on it, before the failure rule.
