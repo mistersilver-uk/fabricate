@@ -5795,7 +5795,7 @@ A `null` audit `reason` means the reason is stored in the waiver, the attestatio
 `attestation` is non-null only for an `attestedNotApplied` failure.
 The audit holds at most `COMPANION_COMMAND_AUDIT_MAX` (32) `retry` and `attest` entries, and its waive entries name every waived effect, each exactly once, and no other.
 A record without `audit` is invalid: no released build submits companion operations, so no stored record predates it.
-The command transitions are rules of the record (§ Companion Effect Evidence); no ingress sends a command yet.
+The command transitions are rules of the record (§ Companion Effect Evidence); companion-api § Companion Operation Commands sends them.
 
 Only terminal records may be archived.
 Archive metadata is either two nulls or a finite `hiddenAt` paired with a nonblank `hiddenBy`.

@@ -1,4 +1,9 @@
 import {
+  createCommandUnderClaim,
+  isCompanionCommandPayload,
+  readCompanionCommand,
+} from './companionOperationCommands.js';
+import {
   COMPANION_REQUEST_ID_MAX,
   isExecutableCompanionRecord,
   observeCompanionOperationId,
@@ -19,13 +24,21 @@ export const COMPANION_OPERATION_TIMEOUT_MS = JOURNAL_RUN_COMMAND_TIMEOUT_MS;
 /** Acceptance outcomes whose stored record may go on to the executor, after rereading it. */
 const CONTINUABLE_ACCEPTANCE = new Set(['accepted', 'duplicate']);
 
-/** Authority refusals a losing browser of the same elected GM User answers with silence. */
-const CONTENTION_REASONS = new Set(['claim-held', 'recovery-pending', 'request-not-replayable']);
+/**
+ * Refusals a losing browser of the same elected GM User answers with silence; a command whose
+ * request id is already audited is another browser's copy of the same delivery.
+ */
+const CONTENTION_REASONS = new Set([
+  'claim-held',
+  'recovery-pending',
+  'request-not-replayable',
+  'request-already-applied',
+]);
 
 /**
  * Whether a browser of the elected User keeps `response` to itself, so a browser that lost the
  * claim cannot settle the requester before the winner's answer: contention, the incoming request's
- * own prior record (`request-not-replayable`), or a retained claim guarding the incoming request.
+ * own prior record, or a retained claim guarding the incoming request.
  */
 function keepsSilent(response, retained, requestId) {
   if (response?.status !== 'unavailable') return false;
@@ -199,10 +212,10 @@ function buildReply(payload, recipientId, response) {
   };
 }
 
-/** Submission ingress; `senderId` is the attested sender, never a payload field. */
+/** Submission and command ingress; `senderId` is the attested sender, never a payload field. */
 function createIngress(deps) {
   const { authority, getUser, currentUser, activeGM, randomId, sessionId } = deps;
-  const { realmIsElected, relay, recover, acceptUnderClaim } = deps;
+  const { realmIsElected, relay, recover, acceptUnderClaim, commandUnderClaim } = deps;
 
   /** A GM sender, a valid operation id and envelope, as `{ operationId, request }` or a refusal. */
   function admit(payload, senderId) {
@@ -228,13 +241,30 @@ function createIngress(deps) {
     return unavailable(operationId, response?.reason ?? 'authority-unavailable');
   }
 
-  /** Accept one submission on the elected GM's browser. */
+  /** Accept one submission on the elected GM's browser; a payload naming `command` is refused. */
   async function handleSubmission(submission, senderId) {
     const admitted = admit(submission, senderId);
     if (admitted.refusal) return admitted.refusal;
-    const accept = { operationId: admitted.operationId, plan: submission.plan };
+    const { operationId } = admitted;
+    if (Object.hasOwn(submission, 'command')) return { status: 'invalidInput', operationId };
+    const accept = { operationId, plan: submission.plan };
     return underClaim(admitted, (helpers) => acceptUnderClaim(accept, helpers));
   }
+
+  async function handleCommand(payload, senderId) {
+    const admitted = admit(payload, senderId);
+    if (admitted.refusal) return admitted.refusal;
+    const input = readCompanionCommand(payload);
+    if (!input) return { status: 'invalidInput', operationId: admitted.operationId };
+    const command = { input, userId: senderId, requestId: payload.requestId };
+    return underClaim(admitted, (helpers) => commandUnderClaim(command, helpers));
+  }
+
+  /** A command names `command` and no `plan`; every other request is a submission. */
+  const handleRequest = (payload, senderId) =>
+    isCompanionCommandPayload(payload)
+      ? handleCommand(payload, senderId)
+      : handleSubmission(payload, senderId);
 
   /**
    * Send `fields` from this browser. The elected GM's own browser hands it to `handle` directly;
@@ -254,24 +284,29 @@ function createIngress(deps) {
     return relay({ ...message, kind: COMPANION_OPERATION_SOCKET_KIND.REQUEST }, gm.id);
   }
 
-  return { handleSubmission, submit: (fields) => send(fields, handleSubmission) };
+  return {
+    handleSubmission,
+    handleRequest,
+    submit: (fields) => send(fields, handleSubmission),
+    command: (fields) => send(fields, handleCommand),
+  };
 }
 
 /**
- * Route companion operation submissions through the elected GM's one durable claim.
+ * Route companion operation submissions and GM commands through the elected GM's one durable claim.
  *
- * Any server-attested GM may submit. The elected GM's browser accepts under the shared Journal
- * authority claim, so two browsers of the same elected User contend on one claim page rather than
- * both accepting; a non-elected GM relays over the module socket and awaits a correlated reply.
- * Logical `operationId`, transport `requestId` and browser `sessionId` stay distinct, so a retry
- * may change the last two while naming the same operation.
+ * Any server-attested GM may submit or command. The elected GM's browser runs either under the
+ * shared Journal authority claim, so two browsers of the same elected User contend on one claim
+ * page rather than both running; a non-elected GM relays over the module socket and awaits a
+ * correlated reply. Logical `operationId`, transport `requestId` and browser `sessionId` stay
+ * distinct, so a resend may change the last two while naming the same operation.
  *
- * After acceptance the exact claim is verified, the stored record is reread from the server copy,
- * and the claim is verified again before the injected executor is invoked with that stored record
- * and the held-claim context. Bootstrap wires the effect executor, so effects run for a GM's
- * socket request and for `recover()` over a stored record; none of this claims fencing or
- * exactly-once callbacks. An executor summary with `recoveryRequired: true` keeps the run in
- * recovery, as a throw does.
+ * After acceptance, or a command's write, the exact claim is verified, the stored record is reread
+ * from the server copy, and the claim is verified again before the injected executor is invoked
+ * with that stored record and the held-claim context. Bootstrap wires the effect executor, so
+ * effects run for a GM's socket request or command and for `recover()` over a stored record; none
+ * of this claims fencing or exactly-once callbacks. An executor summary with
+ * `recoveryRequired: true` keeps the run in recovery, as a throw does.
  *
  * @param {object} deps
  * @param {object} deps.authority The shared authority from `createJournalRunAuthority`.
@@ -283,10 +318,12 @@ function createIngress(deps) {
  * @param {Function} deps.randomId Request and session id supplier.
  * @param {Function} deps.clock Wall-clock milliseconds for acceptance timestamps.
  * @param {Function|null} [deps.executor] `async ({record, heldClaim}) => summary`, as
- *   `createCompanionOperationEffectExecutor` builds; without one, no accepted record continues.
+ *   `createCompanionOperationEffectExecutor` builds, with its `inspect`; without one, no accepted
+ *   record continues.
  * @param {number} [deps.timeoutMs] Relay reply timeout; expiry never implies failure.
  * @param {Function} [deps.readLocalLedger] This browser's copy of the ledger, for `recover()`.
- * @returns {object} Internal `submit`, `handleSubmission`, `handleSocketMessage` and `recover`.
+ * @returns {object} Internal `submit`, `command`, `handleSubmission`, `handleSocketMessage` and
+ *   `recover`.
  */
 export function createCompanionOperationAuthority({
   authority,
@@ -304,6 +341,8 @@ export function createCompanionOperationAuthority({
   const sessionId = randomId();
   const claimed = createClaimedAcceptance({ createStore, clock, executor });
   const { acceptUnderClaim, continueAccepted } = claimed;
+  const commandDeps = { createStore, clock, executor, continueAccepted };
+  const commandUnderClaim = createCommandUnderClaim(commandDeps);
   const relayDeps = { currentUser, activeGM, getUser, emit, sessionId, timeoutMs };
   const { relay, acceptReply } = createRelay(relayDeps);
   const realmIsElected = electedCheck(currentUser, activeGM);
@@ -330,8 +369,8 @@ export function createCompanionOperationAuthority({
     relay,
     recover,
     acceptUnderClaim,
+    commandUnderClaim,
   });
-  const { handleSubmission } = ingress;
 
   async function handleSocketMessage(payload, senderId) {
     if (payload?.kind === COMPANION_OPERATION_SOCKET_KIND.REPLY) {
@@ -339,7 +378,7 @@ export function createCompanionOperationAuthority({
     }
     if (payload?.kind !== COMPANION_OPERATION_SOCKET_KIND.REQUEST) return null;
     if (!realmIsElected()) return null;
-    const response = await handleSubmission(payload, senderId);
+    const response = await ingress.handleRequest(payload, senderId);
     // A second browser of the elected User receives the same request.
     if (keepsSilent(response, authority.availability?.().retained, payload.requestId)) return null;
     const reply = buildReply(payload, senderId, response);
@@ -353,6 +392,13 @@ export function createCompanionOperationAuthority({
    */
   const submit = ({ operationId, plan } = {}) => ingress.submit({ operationId, plan });
 
-  const service = { submit, handleSubmission, handleSocketMessage, acceptReply, recover };
+  /**
+   * Send one GM command from this browser, internal and unpublished: `retry`, `attest` or
+   * `waive` as companion-api § Companion Operation Commands states. Anything else is refused.
+   */
+  const command = (input) => ingress.command(isCompanionCommandPayload(input) ? { ...input } : {});
+
+  const { handleSubmission } = ingress;
+  const service = { submit, command, handleSubmission, handleSocketMessage, acceptReply, recover };
   return Object.freeze({ ...service, sessionId });
 }
