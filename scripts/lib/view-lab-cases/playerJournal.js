@@ -301,7 +301,7 @@ export const CASES = Object.freeze([
       KEEP_FOOTER +
       ':has(.manager-modal-subtitle:has-text("Brenna Karrunsdottir · Tend the Slow Bloom"))' +
       ':has(.formula-content .formula:text-is("1d20"))' +
-      ':has(.target-row > .manager-chip[data-roll-prompt-target="under"]:has-text("Target 2 · stay at or under"))',
+      ':has(.target-row > .manager-chip[data-roll-prompt-target="under"]:has-text("Target 7 · stay at or under"))',
     kinds: ['player', 'journal', 'gathering'],
     sourceMatches: [
       JOURNAL_SOURCES,
@@ -381,7 +381,7 @@ export const CASES = Object.freeze([
       '.fabricate-app [data-manager-modal][data-roll-prompt="single"]' +
       COUNT_ADVANTAGE_FOOTER +
       ':has(.manager-modal-subtitle:has-text("Brenna Karrunsdottir · Tend the Slow Bloom"))' +
-      ':has(.formula-content .formula[data-roll-prompt-count="over"]:text-is("5d10 · each ≥ 7"))' +
+      ':has(.formula-content .formula[data-roll-prompt-count="over"]:text-is("10d10 · each ≥ 7"))' +
       ':has(.formula-content .formula-note:text-is("Success on ≥ 7 · explodes on 9 or above once"))' +
       ' .formula-content .manager-chip[data-roll-prompt-required="2"]',
     kinds: ['player', 'journal', 'gathering'],
