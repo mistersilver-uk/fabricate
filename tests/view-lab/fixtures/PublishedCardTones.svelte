@@ -2,7 +2,7 @@
   A View Lab specimen, not a Fabricate surface. It mounts seven `InspectorCard`s through
   the page-session seam `game.fabricate.api.ui` binds, as a companion does: an untoned card and one
   per published `tone`, each headed by a `title` and a `note` between a `Medallion` in its leading
-  slot and a `Button` in its trailing slot, a narrow toned card whose trailing slot wraps, and an
+  slot and a `Button` in its trailing slot, a narrow `danger` card whose trailing slot wraps, and an
   untoned card holding an accent `Well`. Every word is a companion's final text, so none is
   localized. `tests/view-lab/mount.js` mounts it for `?specimen=published-card-tones`.
 
@@ -19,7 +19,7 @@
     ['success', 'success', 'Ready to finish', 'Every stage is complete.', 'fas fa-flag-checkered'],
     ['accent', 'accent', 'Chosen route', 'This route runs next.', 'fas fa-route'],
     ['info', 'info', 'Check due', 'Roll Smithing before the next tick.', 'fas fa-dice-d20'],
-    ['narrow', 'warning', 'Over the limit', 'Three running.', 'fas fa-gauge'],
+    ['narrow', 'danger', 'Past its deadline', 'Due on day 12.', 'fas fa-hourglass-end'],
   ]);
 
   const targets = $state([]);

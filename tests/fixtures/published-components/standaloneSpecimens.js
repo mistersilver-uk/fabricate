@@ -250,6 +250,7 @@ export const STANDALONE_SPECIMENS = Object.freeze({
         ['success', 'Ready to finish'],
         ['accent', 'Chosen route'],
         ['info', 'Check due'],
+        ['danger', 'Past its deadline'],
       ].map(([tone, title]) => [
         `card-tone-${tone}`,
         {

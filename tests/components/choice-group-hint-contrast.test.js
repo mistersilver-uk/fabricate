@@ -1,7 +1,7 @@
 /**
  * The recipe editor's choice-group hints and pill clear 4.5:1 in all seven themes: the Any one of
  * hint, the first of muted and secondary that does on the box's accent-soft fill over each pane
- * ground; the All-of "needed together" hint on its Well; and the accent chip's label on its own
+ * ground; the box's dashed adder at rest, in the same ink where the role's own muted falls short; the All-of "needed together" hint on its Well; and the accent chip's label on its own
  * accent-soft ground over the box's.
  */
 import assert from 'node:assert/strict';
@@ -39,6 +39,23 @@ test('the Any one of hint inks the first of muted and secondary that clears its 
   );
   assert.ok(clears, `neither ink clears: ${shortOn('--fab-text-secondary', [fill]).join('; ')}`);
   assert.equal(ink, clears);
+});
+
+test('the box’s dashed adder rests in the secondary ink, because the role’s muted ink falls short on the box', () => {
+  const role = token(
+    SHEET,
+    '.fabricate-button.fabricate-button.fabricate-button.is-dashed:not(:disabled, .is-unavailable)',
+    'color'
+  );
+  const adder = token(
+    SHEET,
+    '.fabricate-button.fabricate-button.fabricate-button.is-dashed.manager-recipe-kind-adder-on-tint:not( :disabled, .is-unavailable, :hover )',
+    'color'
+  );
+  assert.equal(role, '--fab-text-muted');
+  assert.notDeepEqual(shortOn(role, [boxFill()]), []);
+  assert.equal(adder, '--fab-text-secondary');
+  assert.deepEqual(shortOn(adder, [boxFill()]), []);
 });
 
 test('the subtle ink would fall short on the Any one of box, which is why it is not the hint', () => {

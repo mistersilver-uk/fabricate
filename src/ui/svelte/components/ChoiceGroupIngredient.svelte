@@ -286,6 +286,7 @@
       triggerHook="alternative"
       menuClass="manager-recipe-or-menu"
       size="28"
+      onTint={hasAlternatives}
       onAdd={selectKind}
     />
   </div>

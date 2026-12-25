@@ -16,7 +16,10 @@ import { publishedEntrySeam } from '../helpers/publishedEntrySeam.js';
 const { ui, freshTarget, mountEntry } = publishedEntrySeam('fabricate-published-card-head-');
 const REFUSAL = 'Fabricate | published components: ';
 const TONES = Object.freeze(['warning', 'success', 'accent', 'info']);
-const UNTONED = Object.freeze(['', 'danger', 'neutral', 'Warning', ' info', 1, true, null]);
+/** The card's tones: the well's four and `danger`, which the well does not publish. */
+const CARD_TONES = Object.freeze([...TONES, 'danger']);
+const UNTONED = Object.freeze(['', 'neutral', 'Warning', ' info', 1, true, null]);
+const WELL_UNTONED = Object.freeze([...UNTONED, 'danger']);
 const HEAD = Object.freeze({
   title: 'Activity limits',
   note: 'How many activities a character may run at once.',
@@ -36,7 +39,7 @@ async function mountCard(props) {
 }
 
 describe('the published InspectorCard describes its head and tone', () => {
-  it('lists tone, title, note, leading, trailing, fill, footer, bodyLabel, flush, ariaLabel, chips, divided and headingLevel after children', () => {
+  it('lists tone, title, note, leading, trailing, fill, footer, bodyLabel, flush, ariaLabel, chips, divided, headingLevel and titleId after children', () => {
     assert.deepEqual(ui().describe('InspectorCard').props, {
       children: { kind: 'slot', required: false },
       tone: { kind: 'data', required: false },
@@ -52,13 +55,14 @@ describe('the published InspectorCard describes its head and tone', () => {
       chips: { kind: 'slot', required: false },
       divided: { kind: 'data', required: false },
       headingLevel: { kind: 'data', required: false },
+      titleId: { kind: 'data', required: false },
     });
     assert.deepEqual(ui().describe('Well').props.tone, { kind: 'data', required: false });
   });
 });
 
 describe('the published InspectorCard tone', () => {
-  for (const tone of TONES) {
+  for (const tone of CARD_TONES) {
     it(`writes is-tone-${tone} for "${tone}", and an update without it removes it from the same card`, async () => {
       const { handle, card } = await mountCard({ tone, children: true });
       const drawn = card();
@@ -71,7 +75,7 @@ describe('the published InspectorCard tone', () => {
     });
   }
 
-  it('writes no tone class for a value outside the four, nothing coerced', async () => {
+  it('writes no tone class for a value outside the five, nothing coerced', async () => {
     for (const tone of UNTONED) {
       const { handle, card } = await mountCard({ tone, children: true });
       assert.deepEqual(toneClasses(card()), [], JSON.stringify(tone));
@@ -285,8 +289,8 @@ describe('the published Well tone', () => {
     });
   }
 
-  it('writes no tone class for a value outside the four', async () => {
-    for (const tone of UNTONED) {
+  it('writes no tone class for a value outside the four, danger among them', async () => {
+    for (const tone of WELL_UNTONED) {
       const { target, handle } = mountEntry('Well', { tone, children: true });
       await settle();
       assert.deepEqual(toneClasses(target.firstElementChild), [], JSON.stringify(tone));

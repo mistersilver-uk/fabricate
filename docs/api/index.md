@@ -3546,6 +3546,9 @@ The head is drawn only while `title` is given, so `note`, `leading`, `chips` and
 `headingLevel` is a whole number from `1` to `6`, the level the title's heading is drawn at, defaulting to `3`; any other value, a string such as `'2'` included, draws level 3, and nothing is coerced.
 Every level draws the same type, figures and ink, so a card under a detail's level-1 title passes `2` and is drawn exactly as at level 3; only the outline a screen reader walks changes.
 A Fabricate that predates it refuses it with `"headingLevel" is not a data attribute`, and `describe('InspectorCard').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
+`titleId` is the title heading's own `id`, a non-blank string, so a control or group of yours can point `aria-labelledby` at the title; any other value writes no `id` of yours, and it draws nothing without a `title`.
+The `id` is yours, so keep it unique in the document; a filled card's body is then named by it, and an `update` that drops it returns the heading to the card's own naming.
+A Fabricate that predates it refuses it with `"titleId" is not a data attribute`; adding it is additive, and the entry stays at `version` 1.
 `note` is optional final display text, a line under the title in a smaller ink, which wraps; `''` or absence draws none.
 `leading` is a content slot whose element is a `<span>`, drawn before the heading at the top of the head, for its tile: mount a published [`Medallion`](#medallion) there, at `size` `34` for the design system's head tile, or an [`Avatar`](#avatar).
 On a toned card, give the `Medallion` the same `tone`, so the tile is a second cue beside the edge.
@@ -3557,11 +3560,12 @@ The head spaces each slot's children by `gap` and centres them on one line; wher
 The trailing slot wraps its own children and never grows past the head's width, so several controls there wrap among themselves inside the card.
 The leading slot, the heading and the trailing slot are in that order in the DOM, so a screen reader and the Tab key reach a control you draw in the trailing slot after the title and the note, and before the content slot.
 The card never moves a head slot while the head is drawn; an `update` that drops `title` removes the head with the slots and what you drew in them, which may hold focus, so move focus first, and an `update` that gives `title` again draws the same slot elements, with what you drew in them.
-`tone` is `warning`, `success`, `accent` or `info`; absent, or any other value, `danger` and `neutral` among them, draws no tone, and nothing is coerced.
+`tone` is `warning`, `success`, `accent`, `info` or `danger`; absent, or any other value, `neutral` among them, draws no tone, and nothing is coerced.
+`danger` is for work that has passed its deadline or failed; it is additive at `version` 1, and a Fabricate that predates it draws the card untoned and refuses nothing.
 It draws the card's edge in the tone's border colour on the tone's translucent soft fill, in place of `--fab-bg-2`, so the card is tinted over whatever ground is behind it; under forced colours, where the reader's palette repaints every edge alike, a toned card also draws a second 1px edge inset in its padding.
 Colour is never the only carrier of the state: every tone's edge falls short of 3:1 against each of `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in at least one palette, so say the state in words, in `title`, `note` or your content, as "Over the limit" or "Ready to finish".
 The title's `--fab-text` ink clears 4.5:1 on every tone's fill over those four grounds in every palette, and not over `--fab-bg-3`; the note inks `--fab-text-muted` on an untoned card and `--fab-text-secondary` on a toned one, and clears 4.5:1 on the same fills over the same grounds.
-Your content in the slot keeps `target`'s ink: `--fab-text-muted` falls short of 4.5:1 on a toned fill over `--fab-bg-1` and `--fab-surface` in one palette, over `--fab-bg-0` in one at every tone but `success`, and over `--fab-bg-2` in five or six, so ink small text you draw in a toned card `--fab-text` or `--fab-text-secondary`.
+Your content in the slot keeps `target`'s ink: `--fab-text-muted` falls short of 4.5:1 on a toned fill over `--fab-bg-1` and `--fab-surface` in one palette at every tone but `danger`, over `--fab-bg-0` in one at every tone but `success` and `danger`, and over `--fab-bg-2` in four to six, so ink small text you draw in a toned card `--fab-text` or `--fab-text-secondary`.
 A published `Button`'s keyboard ring clears 3:1 on every tone's fill over the four grounds.
 `fill` is `false` by default, and `true` makes the card take the height of the box `target` sits in, which must have one.
 Only `true` fills: a string, a number, `null` and every other value draw the card at its content height, and nothing is coerced.
