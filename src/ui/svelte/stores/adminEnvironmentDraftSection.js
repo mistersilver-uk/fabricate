@@ -113,6 +113,21 @@ function normalizeEnvironmentDraftField(field, value, normalizeTagList) {
   }
 }
 
+/** A fresh, disabled draft for `systemId`, named from the localized default. */
+function newEnvironmentDraft(services, systemId) {
+  return {
+    craftingSystemId: systemId,
+    name:
+      services.localize?.('FABRICATE.Admin.Environments.NewEnvironmentName') ||
+      'New Gathering Environment',
+    description: '',
+    enabled: false,
+    selectionMode: 'targeted',
+    dangerLevel: 'safe',
+    sceneUuid: null,
+  };
+}
+
 export function createEnvironmentDraftSection({
   services,
   viewState,
@@ -136,12 +151,14 @@ export function createEnvironmentDraftSection({
   const environmentValidationState = writable(null);
   let environmentValidationAttempt = 0;
   let dirtyEnvironmentDiscardConfirmation = null;
+  let openedEnvironmentDraft = null;
 
   function setEnvironmentDraftState(
     draft,
     { persistedDraft = draft, dirty = false, isNew = false, saveError = null } = {}
   ) {
     const draftClone = clonePlain(draft);
+    openedEnvironmentDraft = clonePlain(draft);
     environmentDraft.set(draftClone);
     persistedEnvironmentDraft.set(clonePlain(persistedDraft));
     environmentDraftDirty.set(dirty);
@@ -179,20 +196,6 @@ export function createEnvironmentDraftSection({
       ...state,
       ...currentEnvironmentViewPatch(),
     }));
-  }
-
-  function newEnvironmentDraft(systemId) {
-    return {
-      craftingSystemId: systemId,
-      name:
-        services.localize?.('FABRICATE.Admin.Environments.NewEnvironmentName') ||
-        'New Gathering Environment',
-      description: '',
-      enabled: false,
-      selectionMode: 'targeted',
-      dangerLevel: 'safe',
-      sceneUuid: null,
-    };
   }
 
   function hasDirtyEnvironmentDraft() {
@@ -398,7 +401,7 @@ export function createEnvironmentDraftSection({
     if (!(await proceedAfterDirtyConfirm())) return null;
 
     selectedEnvironmentId.set('');
-    setEnvironmentDraftState(newEnvironmentDraft(system.id), {
+    setEnvironmentDraftState(newEnvironmentDraft(services, system.id), {
       persistedDraft: null,
       dirty: true,
       isNew: true,
@@ -561,6 +564,7 @@ export function createEnvironmentDraftSection({
     environmentSaveError,
     environmentValidationState,
     nextValidationAttempt: () => ++environmentValidationAttempt,
+    openedEnvironmentDraft: () => openedEnvironmentDraft,
     setEnvironmentDraftState,
     patchEnvironmentViewState,
     proceedAfterDirtyConfirm,

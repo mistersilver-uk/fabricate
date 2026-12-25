@@ -741,7 +741,6 @@ test('the boot contract golden is not vacuous', () => {
   assert.deepEqual(
     golden.importerSeams.reached.filter((call) => call.includes('.save ')),
     [
-      'gatheringEnvironmentStore.save [[{"id":"probe-environment"}]]',
       'gatheringRealmStore.save [{"probe":"travel"}]',
       'componentScopeStore.save [{"probe":"components"}]',
       'essenceScopeStore.save [{"probe":"essences"}]',

@@ -1064,17 +1064,17 @@ export class GatheringRichStateService {
 
   async updateConditions({ environmentId, conditions = {} } = {}) {
     if (!environmentId) return this.setConditions(conditions);
-    const environment = this.environmentStore?.get?.(environmentId);
-    if (!environment) return null;
-    const updated = await this.environmentStore.update(environmentId, {
-      conditions: {
-        ...environment.conditions,
-        ...conditions,
-      },
-    });
+    // Decided in the store's turn: an environment absent there is not written and fires no hook.
+    const isTarget = (env) => env.id === environmentId;
+    const changed = (env) => ({ ...env, conditions: { ...env.conditions, ...conditions } });
+    const list = await this.environmentStore?.mutate?.((all) =>
+      all.some(isTarget) ? all.map((env) => (isTarget(env) ? changed(env) : env)) : null
+    );
+    const updated = list?.find(isTarget) ?? null;
+    if (!updated) return null;
     this._callHook('fabricate.gathering.conditionsUpdated', {
       environmentId,
-      conditions: updated?.conditions || {},
+      conditions: updated.conditions || {},
     });
     return updated;
   }

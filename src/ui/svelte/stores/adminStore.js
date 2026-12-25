@@ -4526,7 +4526,7 @@ export function createAdminStore(services) {
           nextBiomes.length !==
           _normalizeGatheringTagList(environment.biomes ?? environment.biome).length
         ) {
-          payload = { ..._clonePlain(environment), biomes: nextBiomes, biome: nextBiomes[0] || '' };
+          payload = { biomes: nextBiomes, biome: nextBiomes[0] || '' };
         }
       }
       if (payload) await environmentStore.update(environment.id, payload);

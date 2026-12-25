@@ -4,7 +4,12 @@
  * shows an update only once the server answers. `settle` drives the gate until the given promises
  * end. Without this, a write that lands at once hides every lost update a queue exists to prevent.
  */
+import { SETTING_KEYS } from '../../src/config/settings.js';
+import { GatheringEnvironmentStore } from '../../src/systems/GatheringEnvironmentStore.js';
+import { GatheringRichStateService } from '../../src/systems/GatheringRichStateService.js';
+
 import { applyFaithfulWrite } from './forcedDeletion.js';
+import { UPGRADED_WORLD } from './gathering.js';
 
 const MAX_ROUNDS = 1000;
 
@@ -82,4 +87,54 @@ export function createPoolWorld() {
   }
 
   return { actor, settings, settle, writes };
+}
+
+export const POOL_SYSTEM = 'sys-pool';
+export const OTHER_SYSTEM = 'sys-other';
+
+/**
+ * The real environment store and rich-state service over the world's gated settings, as the GM's
+ * client holds them. `config` is the gathering config; `realms` the world realm library.
+ */
+export function poolServices(world, { environments, config, realms = [], evaluateExpression }) {
+  const seam = world.settings({
+    [SETTING_KEYS.GATHERING_ENVIRONMENTS]: environments,
+    [SETTING_KEYS.GATHERING_CONFIG]: config,
+    [UPGRADED_WORLD[0]]: UPGRADED_WORLD[1],
+  });
+  const store = new GatheringEnvironmentStore({
+    ...seam,
+    getSystems: () =>
+      [POOL_SYSTEM, OTHER_SYSTEM].map((id) => ({
+        id,
+        enabled: true,
+        features: { gathering: true },
+      })),
+    travelStore: { list: () => realms },
+    randomID: () => 'copy',
+  });
+  store.load();
+  const hooks = [];
+  const service = new GatheringRichStateService({
+    ...seam,
+    environmentStore: store,
+    settingKey: SETTING_KEYS.GATHERING_CONFIG,
+    nowWorldTime: () => 0,
+    evaluateExpression,
+    hooks: {
+      callAll: (name, payload) => {
+        hooks.push({ name, payload });
+      },
+    },
+  });
+  return { store, service, seam, hooks };
+}
+
+/** Let every store turn start at once, each reading the list as last published. */
+export function bypassStoreQueue(store) {
+  const turn = GatheringEnvironmentStore.prototype._turn;
+  store._turn = (compute) => {
+    store._tail = Promise.resolve();
+    return turn.call(store, compute);
+  };
 }

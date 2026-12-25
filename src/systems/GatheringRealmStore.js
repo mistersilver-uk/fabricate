@@ -230,14 +230,17 @@ export class GatheringRealmStore extends SettingsBackedStore {
   }
 
   /**
-   * Remove `realmId` from every environment's realm membership, in ONE list write where the
-   * seam offers one. Returns the number of environments actually written; a failure never
+   * Remove `realmId` from every environment's realm membership, in ONE queued list write where
+   * the seam offers one. Returns the number of environments actually written; a failure never
    * aborts the deletion, only logs it — reported as zero when the list write itself fails, or
    * as however many landed before a per-environment fallback failed partway through.
    *
    * @returns {Promise<number>}
    */
   async _stripRealmFromEnvironments(realmId, environmentStore) {
+    if (typeof environmentStore?.mutate === 'function') {
+      return this._stripRealmInTurn(realmId, environmentStore);
+    }
     let list;
     try {
       list = typeof environmentStore?.list === 'function' ? environmentStore.list() : null;
@@ -248,29 +251,11 @@ export class GatheringRealmStore extends SettingsBackedStore {
       );
       return 0;
     }
-    if (!Array.isArray(list)) return 0;
+    if (!Array.isArray(list) || typeof environmentStore.update !== 'function') return 0;
 
-    const repairedIds = new Set();
-    const scrubbed = list.map((env) => {
-      const includedRealmIds = withoutRealm(env?.includedRealmIds, realmId);
-      const excludedRealmIds = withoutRealm(env?.excludedRealmIds, realmId);
-      if (!includedRealmIds && !excludedRealmIds) return env;
-      repairedIds.add(env.id);
-      return {
-        ...env,
-        ...(includedRealmIds && { includedRealmIds }),
-        ...(excludedRealmIds && { excludedRealmIds }),
-      };
-    });
-    if (repairedIds.size === 0) return 0;
-
+    const { scrubbed, repairedIds } = scrubRealm(list, realmId);
     let written = 0;
     try {
-      if (typeof environmentStore.save === 'function') {
-        await environmentStore.save(scrubbed);
-        return repairedIds.size;
-      }
-      if (typeof environmentStore.update !== 'function') return 0;
       for (const env of scrubbed) {
         if (!repairedIds.has(env.id)) continue;
         await environmentStore.update(env.id, {
@@ -281,13 +266,33 @@ export class GatheringRealmStore extends SettingsBackedStore {
       }
       return written;
     } catch (error) {
-      this.warn(
-        `Fabricate | Could not strip deleted realm "${realmId}" from environment realm membership; deleting it anyway`,
-        error
-      );
+      this.warnStripFailed(realmId, error);
       // The per-environment fallback may have landed some writes before the failure; report those.
       return written;
     }
+  }
+
+  /** Scrubbed inside the store's turn, which alone decides what to write from the list it holds. */
+  async _stripRealmInTurn(realmId, environmentStore) {
+    let repaired = 0;
+    try {
+      await environmentStore.mutate((fresh) => {
+        const result = scrubRealm(fresh, realmId);
+        repaired = result.repairedIds.size;
+        return repaired > 0 ? result.scrubbed : null;
+      });
+      return repaired;
+    } catch (error) {
+      this.warnStripFailed(realmId, error);
+      return 0;
+    }
+  }
+
+  warnStripFailed(realmId, error) {
+    this.warn(
+      `Fabricate | Could not strip deleted realm "${realmId}" from environment realm membership; deleting it anyway`,
+      error
+    );
   }
 
   _collectReferences(realmId, { environmentStore, partyStore }) {
@@ -371,4 +376,21 @@ function replaceAt(array, index, value) {
   const next = [...array];
   next[index] = value;
   return next;
+}
+
+/** `list` with `realmId` dropped from every realm membership, and the ids of the records changed. */
+function scrubRealm(list, realmId) {
+  const repairedIds = new Set();
+  const scrubbed = list.map((env) => {
+    const includedRealmIds = withoutRealm(env?.includedRealmIds, realmId);
+    const excludedRealmIds = withoutRealm(env?.excludedRealmIds, realmId);
+    if (!includedRealmIds && !excludedRealmIds) return env;
+    repairedIds.add(env.id);
+    return {
+      ...env,
+      ...(includedRealmIds && { includedRealmIds }),
+      ...(excludedRealmIds && { excludedRealmIds }),
+    };
+  });
+  return { scrubbed, repairedIds };
 }

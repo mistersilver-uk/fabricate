@@ -10,6 +10,7 @@ import {
   environmentComposesRecord,
   resolveGatheringCompositionMode,
 } from './gatheringComposition.js';
+import { refuseAwaitingChange } from './gatheringConfigWriteQueue.js';
 import { validateGatheringDropReferencesSync } from './GatheringDropReferenceValidator.js';
 import {
   GATHERING_ENVIRONMENT_ISSUE_CODES,
@@ -119,6 +120,7 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
     this.runCleanup = runCleanup;
     this.warn = warn;
     this.environments = [];
+    this._tail = Promise.resolve();
     this._realmMembership = createRealmMembership({
       travelStore,
       warn: (...args) => this.warn(...args),
@@ -155,13 +157,27 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
     return cloneJson(this.environments.filter((env) => env.craftingSystemId === systemId));
   }
 
+  /** Writes `environments` whole; a reader that wants its change to land uses a turn method. */
   async save(environments = null) {
-    if (environments === null) {
-      this._ensureLoaded();
-      return this._persistEnvironmentList(this.environments);
-    }
+    return this._turn((list) => ({ list: environments ?? list }));
+  }
 
-    return this._persistEnvironmentList(environments);
+  /**
+   * One change in this store's queue: synchronous `compute(list)` reads the list as persisted
+   * after every earlier turn, and answers `null` for no write or `{ list, baselineById, answer }`.
+   * The turn resolves to `answer(persisted)`, or the persisted list.
+   */
+  _turn(compute) {
+    const run = this._tail.then(async () => {
+      this._ensureLoaded();
+      const change = compute(cloneJson(this.environments));
+      refuseAwaitingChange(change);
+      if (!change) return null;
+      const persisted = await this._persistEnvironmentList(change.list, change);
+      return change.answer ? change.answer(persisted) : persisted;
+    });
+    this._tail = run.catch(() => {});
+    return run;
   }
 
   async _persistEnvironmentList(environments, { baselineById = null } = {}) {
@@ -188,118 +204,141 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
   }
 
   async create(data = {}) {
-    this._ensureLoaded();
-    const environment = this._normalizeEnvironment(data, { freshEnvironmentId: !data?.id });
-    const issues = this._validateEnvironment(environment, data);
-    if (issues.length > 0) {
-      throw new GatheringEnvironmentValidationError(issues);
-    }
-    await this._persistEnvironmentList([...this.environments, environment]);
-    return cloneJson(environment);
+    return this._turn((list) => {
+      const environment = this._normalizeEnvironment(data, { freshEnvironmentId: !data?.id });
+      const issues = this._validateEnvironment(environment, data);
+      if (issues.length > 0) {
+        throw new GatheringEnvironmentValidationError(issues);
+      }
+      return { list: [...list, environment], answer: () => cloneJson(environment) };
+    });
   }
 
-  async update(environmentId, patch = {}) {
-    this._ensureLoaded();
-    const index = this.environments.findIndex((env) => env.id === environmentId);
-    if (index === -1) return null;
+  /**
+   * `nodeCounts` (`taskId` to a pool) sets only those pools' `current` on the stored map, in the
+   * same turn, so an authoring save never writes back a count another write has moved.
+   */
+  async update(environmentId, patch = {}, { nodeCounts = null } = {}) {
+    return this._turn((list) => {
+      const index = list.findIndex((env) => env.id === environmentId);
+      if (index === -1) return null;
 
-    const merged = {
-      ...this.environments[index],
-      ...cloneJson(patch),
-      id: environmentId,
-    };
-    const environment = this._normalizeEnvironment(merged);
-    // Validate a copy with the persisted record's own stale realm ids already pruned: a manager
-    // patch re-sends the whole record, so the patch mentioning an id cannot be what marks it as
-    // newly introduced. The persist below re-prunes and reports across the whole list.
-    const issues = this._validateEnvironment(this._realmMembership.prunedCopy(environment), merged);
-    if (issues.length > 0) {
-      throw new GatheringEnvironmentValidationError(issues);
-    }
-    // Return what was PERSISTED, not what was submitted: the persist may have pruned realm ids
-    // off this record, and a caller handed the submitted copy would re-send them.
-    const persisted = await this._persistEnvironmentList(
-      replaceAt(this.environments, index, environment)
-    );
-    return persisted.find((env) => env.id === environmentId) ?? cloneJson(environment);
+      const merged = {
+        ...list[index],
+        ...cloneJson(patch),
+        id: environmentId,
+      };
+      if (nodeCounts) merged.nodeRuntime = withNodeCounts(list[index].nodeRuntime, nodeCounts);
+      const environment = this._normalizeEnvironment(merged);
+      // Validate a copy with the persisted record's own stale realm ids already pruned: a patch may
+      // re-send ids the record already holds, so the patch mentioning an id cannot be what marks
+      // it as newly introduced. The persist below re-prunes and reports across the whole list.
+      const issues = this._validateEnvironment(
+        this._realmMembership.prunedCopy(environment),
+        merged
+      );
+      if (issues.length > 0) {
+        throw new GatheringEnvironmentValidationError(issues);
+      }
+      // Answer what was PERSISTED, not what was submitted: the persist may have pruned realm ids
+      // off this record, and a caller handed the submitted copy would re-send them.
+      return {
+        list: replaceAt(list, index, environment),
+        answer: (persisted) =>
+          persisted.find((env) => env.id === environmentId) ?? cloneJson(environment),
+      };
+    });
+  }
+
+  /**
+   * Replace one environment's `nodeRuntime` with `change(runtimeCopy, environmentCopy)`, which
+   * answers the next map or `null` for no write. Resolves to the persisted environment or `null`.
+   */
+  async patchNodeRuntime(environmentId, change) {
+    return this._turn((list) => {
+      const index = list.findIndex((env) => env.id === environmentId);
+      if (index === -1) return null;
+      const nodeRuntime = change(cloneJson(list[index].nodeRuntime ?? {}), cloneJson(list[index]));
+      refuseAwaitingChange(nodeRuntime);
+      if (!nodeRuntime) return null;
+      return {
+        list: replaceAt(list, index, { ...list[index], nodeRuntime }),
+        answer: (persisted) => persisted.find((env) => env.id === environmentId) ?? null,
+      };
+    });
+  }
+
+  /** Write `change(listCopy)`, or nothing for `null`; resolves to the persisted list or `null`. */
+  async mutate(change) {
+    return this._turn((list) => {
+      const next = change(list);
+      refuseAwaitingChange(next);
+      return next ? { list: next } : null;
+    });
+  }
+
+  /** Replace one system's environments with `environments`, keeping every other system's. */
+  async replaceForSystem(systemId, environments = []) {
+    return this._turn((list) => {
+      const others = list.filter((env) => env?.craftingSystemId !== systemId);
+      // Neither imported nor pre-existing records: skip the redundant global write.
+      if (environments.length === 0 && others.length === list.length) return null;
+      return { list: [...others, ...environments] };
+    });
   }
 
   async duplicate(environmentId, overrides = {}) {
-    this._ensureLoaded();
-    const source = this.environments.find((env) => env.id === environmentId);
-    if (!source) return null;
+    return this._turn((list) => {
+      const source = list.find((env) => env.id === environmentId);
+      if (!source) return null;
 
-    const duplicate = this._normalizeEnvironment({
-      ...cloneJson(source),
-      ...cloneJson(overrides),
-      id: this.randomID(),
-      nodeRuntime: {}, // a copy starts with full pools
+      const duplicate = this._normalizeEnvironment({
+        ...cloneJson(source),
+        ...cloneJson(overrides),
+        id: this.randomID(),
+        nodeRuntime: {}, // a copy starts with full pools
+      });
+      // A copy has no persisted counterpart under its own id, so its baseline is the record it
+      // was copied FROM: it inherits that record's stale ids, and owns anything `overrides` names.
+      const baselineById = new Map([[duplicate.id, source]]);
+      const issues = this._validateEnvironment(
+        this._realmMembership.prunedCopy(duplicate, { baselineById })
+      );
+      if (issues.length > 0) {
+        throw new GatheringEnvironmentValidationError(issues);
+      }
+      return {
+        list: [...list, duplicate],
+        baselineById,
+        answer: (persisted) =>
+          persisted.find((env) => env.id === duplicate.id) ?? cloneJson(duplicate),
+      };
     });
-    // A copy has no persisted counterpart under its own id, so its baseline is the record it
-    // was copied FROM: it inherits that record's stale ids, and owns anything `overrides` names.
-    const baselineById = new Map([[duplicate.id, source]]);
-    const issues = this._validateEnvironment(
-      this._realmMembership.prunedCopy(duplicate, { baselineById })
-    );
-    if (issues.length > 0) {
-      throw new GatheringEnvironmentValidationError(issues);
-    }
-    const persisted = await this._persistEnvironmentList([...this.environments, duplicate], {
-      baselineById,
-    });
-    return persisted.find((env) => env.id === duplicate.id) ?? cloneJson(duplicate);
   }
 
   async reorder(systemId, orderedEnvironmentIds = []) {
-    this._ensureLoaded();
-    const orderedIds = Array.isArray(orderedEnvironmentIds) ? orderedEnvironmentIds : [];
-    const byId = new Map(this.environments.map((env) => [env.id, env]));
-    const systemIds = new Set(
-      this.environments.filter((env) => env.craftingSystemId === systemId).map((env) => env.id)
-    );
-    const emitted = new Set();
-    const reorderedSystemEnvironments = [];
-
-    for (const id of orderedIds) {
-      if (!systemIds.has(id) || emitted.has(id)) continue;
-      reorderedSystemEnvironments.push(byId.get(id));
-      emitted.add(id);
-    }
-
-    for (const env of this.environments) {
-      if (env.craftingSystemId !== systemId) continue;
-      if (emitted.has(env.id)) continue;
-      reorderedSystemEnvironments.push(env);
-      emitted.add(env.id);
-    }
-
-    const queue = [...reorderedSystemEnvironments];
-    const reordered = this.environments.map((env) => {
-      if (env.craftingSystemId !== systemId) return env;
-      return queue.shift();
-    });
-    await this._persistEnvironmentList(reordered);
+    await this._turn((list) => ({
+      list: reorderedForSystem(list, systemId, orderedEnvironmentIds),
+    }));
     return this.listBySystem(systemId);
   }
 
   async delete(environmentId) {
-    this._ensureLoaded();
-    const exists = this.environments.some((env) => env.id === environmentId);
-    if (!exists) return false;
-
-    const candidate = this.environments.filter((env) => env.id !== environmentId);
-    await this._persistEnvironmentList(candidate);
+    const removed = await this._turn((list) => {
+      if (list.every((env) => env.id !== environmentId)) return null;
+      return { list: list.filter((env) => env.id !== environmentId) };
+    });
+    if (!removed) return false;
     await this._removeRunsForEnvironment(environmentId);
     return true;
   }
 
   async cleanupByCraftingSystem(systemId) {
-    this._ensureLoaded();
-    const before = this.environments.length;
-    const candidate = this.environments.filter((env) => env.craftingSystemId !== systemId);
-    if (candidate.length === before) return false;
-
-    await this._persistEnvironmentList(candidate);
+    const removed = await this._turn((list) => {
+      const candidate = list.filter((env) => env.craftingSystemId !== systemId);
+      return candidate.length === list.length ? null : { list: candidate };
+    });
+    if (!removed) return false;
     await this._removeRunsForSystem(systemId);
     return true;
   }
@@ -649,6 +688,28 @@ function normalizeBlindSelection(data = null) {
   const weights = data.weights && typeof data.weights === 'object' ? cloneJson(data.weights) : {};
   if (Object.keys(weights).length === 0) return null;
   return { weights };
+}
+
+/** `systemId`'s environments in `orderedIds` order, unnamed ones after; others keep their slots. */
+function reorderedForSystem(list, systemId, orderedIds) {
+  const ordered = Array.isArray(orderedIds) ? orderedIds : [];
+  const own = list.filter((env) => env.craftingSystemId === systemId);
+  const byId = new Map(own.map((env) => [env.id, env]));
+  const emitted = new Set(ordered.filter((id) => byId.has(id)));
+  const queue = [
+    ...[...emitted].map((id) => byId.get(id)),
+    ...own.filter((env) => !emitted.has(env.id)),
+  ];
+  return list.map((env) => (env.craftingSystemId === systemId ? queue.shift() : env));
+}
+
+/** `stored` with each named pool's `current` taken from `counts`; an unstored pool is seeded whole. */
+function withNodeCounts(stored, counts) {
+  const next = { ...stored };
+  for (const [taskId, node] of Object.entries(counts)) {
+    next[taskId] = next[taskId] ? { ...next[taskId], current: node?.current } : node;
+  }
+  return next;
 }
 
 function replaceAt(array, index, value) {

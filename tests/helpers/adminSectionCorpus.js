@@ -79,7 +79,7 @@ function createEnvironmentStoreDouble(environments, journal, failures) {
       failOnce('environments.update');
       const index = rows.findIndex((row) => row.id === id);
       if (index === -1) return null;
-      rows[index] = { ...clone(payload), id };
+      rows[index] = { ...rows[index], ...clone(payload), id };
       return clone(rows[index]);
     },
     delete: async (id) => {
