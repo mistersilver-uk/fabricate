@@ -46,6 +46,8 @@ const KEYS = Object.freeze({
   checkOffText: 'FABRICATE.Admin.Manager.GatheringMode.Change.CheckOffText',
   checkOnHead: 'FABRICATE.Admin.Manager.GatheringMode.Change.CheckOnHead',
   checkOnText: 'FABRICATE.Admin.Manager.GatheringMode.Change.CheckOnText',
+  checkKeptHead: 'FABRICATE.Admin.Manager.GatheringMode.Change.CheckKeptHead',
+  checkKeptText: 'FABRICATE.Admin.Manager.GatheringMode.Change.CheckKeptText',
   checkBlockedHead: 'FABRICATE.Admin.Manager.GatheringMode.Change.CheckBlockedHead',
   checkBlockedText: 'FABRICATE.Admin.Manager.GatheringMode.Change.CheckBlockedText',
   runsOne: 'FABRICATE.Admin.Manager.GatheringMode.Change.RunsOne',
@@ -131,20 +133,21 @@ function taskRows(tasks, labels, { say, count, named }) {
 
 /**
  * Choosing Simple turns a check that is on off, unless Simple's own check is active
- * (`checkKept`); leaving Simple, or choosing d100 (whose Checks page
- * has no switch), turns it on. Otherwise the stored switch is kept, so a Routed or Progressive
- * result with it off, from any mode, is the blocking warning.
+ * (`checkKept`), when it stays on and every attempt rolls it; leaving Simple, or choosing d100
+ * (whose Checks page has no switch), turns an off check on. Otherwise the stored switch is kept,
+ * so a Routed or Progressive result with it off, from any mode, is the blocking warning.
  */
 function checkRow(fromMode, toMode, { checkEnabled, checkKept }, { say }) {
   const turnedOn = () =>
     row('check', 'info', 'fa-toggle-on', say('checkOnHead'), say('checkOnText'));
   if (fromMode === toMode) return null;
   if (toMode === 'simple') {
-    return checkEnabled && !checkKept
-      ? row('check', 'info', 'fa-toggle-off', say('checkOffHead'), say('checkOffText'))
-      : null;
+    if (!checkEnabled) return null;
+    return checkKept
+      ? row('check', 'info', 'fa-toggle-on', say('checkKeptHead'), say('checkKeptText'))
+      : row('check', 'info', 'fa-toggle-off', say('checkOffHead'), say('checkOffText'));
   }
-  if (fromMode === 'simple') return turnedOn();
+  if (fromMode === 'simple') return checkEnabled ? null : turnedOn();
   if (toMode === 'd100') return checkEnabled ? null : turnedOn();
   if (checkEnabled) return null;
   const [head, rest] = [say('checkBlockedHead'), say('checkBlockedText')];

@@ -168,15 +168,17 @@ const BASE_MODES = {
 /** Gathering's Check modes keep a salvage mode's shape and state their own body. */
 const MODES = Object.freeze({
   ...BASE_MODES,
-  // Simple runs with the check off until its check can be authored.
+  // Simple's check is optional, so its facts follow the switch: `offFacts` while it is off.
   'gathering:simple': {
     icon: 'fas fa-dice',
     title: ['GatheringSimple', 'Simple'],
     body: [
       'GatheringSimpleBody',
-      'There is no roll: an attempt that meets its requirements awards the task’s Success set.',
+      'With the check on, a passed roll awards the task’s Success set and a failed one its ' +
+        'Failure set. With it off, an attempt that meets its requirements awards the Success set.',
     ],
-    facts: ['check:off', 'outcomes:noRoll', 'results:successSet'],
+    facts: ['check:optional', 'outcomes:passFail', 'results:successFailure'],
+    offFacts: ['check:off', 'outcomes:noRoll', 'results:successSet'],
   },
   'gathering:routed': {
     ...BASE_MODES['salvage:routed'],
@@ -249,6 +251,7 @@ export function checkModeKey({ activity, mode, alchemyCheckMode = '' } = {}) {
  * @param {string} args.mode The authored resolution mode.
  * @param {string} [args.alchemyCheckMode] The alchemy check mode, when `mode` is `alchemy`.
  * @param {number} [args.outcomeCount] Authored outcome tiers, for the `{count} tiers` fact.
+ * @param {boolean} [args.checkOn] Whether the check is on; a mode with `offFacts` states them off.
  * @returns {{key: string, icon: string, title: object, body: object,
  *   facts: object[]}|null}
  */
@@ -257,16 +260,18 @@ export function describeCheckMode({
   mode,
   alchemyCheckMode = '',
   outcomeCount = 0,
+  checkOn = true,
 } = {}) {
   const key = checkModeKey({ activity, mode, alchemyCheckMode });
   if (!key) return null;
   const entry = MODES[key];
+  const facts = checkOn === false && entry.offFacts ? entry.offFacts : entry.facts;
   return {
     key,
     icon: entry.icon,
     title: copy(entry.title),
     body: copy(entry.body),
-    facts: entry.facts.map((listed) => {
+    facts: facts.map((listed) => {
       // A count of exactly 1 reads "1 tier"; 0 and every other count keep the plural.
       const token =
         listed === 'outcomes:tiers' && Number(outcomeCount) === 1 ? 'outcomes:tier' : listed;

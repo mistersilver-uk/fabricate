@@ -36,11 +36,11 @@ While it is off, no gathering task in the system can be attempted, and the syste
 A **Simple** system rolls its own check only when the check is on and has a roll formula.
 A pass awards the task's result set, and a failure awards its **Failure** set if the task has one and **On failure** allows it.
 With the check on but no formula, an attempt awards with no roll, and the system's validation shows a warning.
-Simple's check cannot be edited on this page yet: only the API or an import can set it.
 A **d100 roll** system's check is locked on once it is saved on.
 If it was saved off, the check's page offers to turn it on.
 Turn it on here to let players gather again.
-A system that became **Simple** in the upgrade has its check off on purpose, and the page reads **No roll**.
+A system that became **Simple** in the upgrade has its check off on purpose.
+Its page reads **The gathering check is off** and offers to turn it on.
 
 ## What you can author today
 
@@ -70,12 +70,18 @@ Each of the other four sections says what it means for a d100 roll:
 A run's history names the face that failed it and the rule it failed under.
 A timed run keeps the failure rule it started under.
 
-To write your own check, choose **Routed by check** or **Progressive** under **Gathering** > **Settings**.
-In a **Simple** system the page reads **No roll**, and its **Modifiers** and **On failure** sections still appear.
+To write your own check, choose **Simple**, **Routed by check** or **Progressive** under **Gathering** > **Settings**.
 
 {% include screenshot.html case="manager-checks-gathering" caption="The roll in a d100 roll system, with its failure rule and Modifier mode." %}
 
 ## Author the check
+
+In a **Simple** system the check is optional.
+Turn it on with the switch at the top of the right rail, then set its formula on **The roll**.
+The roll is measured against the check's DC, which a task's DC override replaces.
+**Outcomes** shows the two results: a pass awards the task's **Success** set, and a failure awards its **Failure** set while results on failure are on.
+Results on failure are set on **On failure**, or by **Award gathering results on failure?** under **Gathering** > **Settings** > **Rules**.
+Each task's **Results** tab then shows a **Success** set and, while results on failure are on, a **Failure** set.
 
 Where a system's mode lets you edit the gathering check, the page has the same five sections as the Crafting page, which are **The roll**, **Outcomes**, **Triggers**, **Modifiers** and **On failure**.
 They behave the same way.

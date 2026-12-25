@@ -15,7 +15,7 @@ const SOURCES = Object.freeze([
 // Every file under `gathering-task/` selects the editor's frames, so these do too.
 const EDITOR_SOURCES = Object.freeze([SOURCES[0], GATHERING_TASK_EDITOR_PATTERN]);
 const CHECK_SOURCES = Object.freeze([
-  /^src\/ui\/svelte\/apps\/manager\/checks\/(?:GatheringReadOnlyCheck\.svelte|gatheringCheckActivation\.js|CheckModeCallout\.svelte|checkModeCallout\.js)$/,
+  /^src\/ui\/svelte\/apps\/manager\/checks\/(?:gatheringCheckActivation\.js|CheckModeCallout\.svelte|checkModeCallout\.js)$/,
   /^src\/ui\/svelte\/apps\/manager\/checks\/gathering\//,
 ]);
 
@@ -110,13 +110,14 @@ export const CASES = Object.freeze([
   switchedOffCase({
     id: 'manager-checks-gathering-simple-off',
     seed: 'simple',
-    label: 'Checks gathering for a Simple system: no roll, the switch locked off, the mode link',
+    label:
+      'Checks gathering for a Simple system, check off: the off pane, a live switch, the mode link',
     steps: CHECKS,
     view: 'checks-gathering',
     sources: CHECK_SOURCES,
     expectSelector:
-      '.fabricate-manager:has([data-gathering-readonly="simple"])' +
-      ':has([data-checks-active-locked="off"])' +
+      '.fabricate-manager:has([data-checks-off] [data-checks-turn-on])' +
+      ':has([data-checks-active-toggle]):not(:has([data-checks-preview-as]))' +
       ' [data-checks-mode-callout="gathering:simple"] [data-checks-mode-open]',
   }),
   switchedOffCase({

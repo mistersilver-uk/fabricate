@@ -27,6 +27,7 @@ const SAVES = Object.freeze([
   'saveGatheringCheckActive',
   'saveGatheringCheckRouted',
   'saveGatheringCheckProgressive',
+  'saveGatheringCheckSimple',
 ]);
 
 const SYSTEM = Object.freeze({
@@ -161,6 +162,30 @@ describe('checksRouteModel', () => {
     });
     assert.equal(model.salvageSimpleDraft.rollFormula, '1d4', 'a switch reseeds salvage');
     assert.equal(model.gatheringRoutedDraft.rollFormula, '4d4', 'and gathering');
+    assert.deepEqual(model.checksDirtyActivities, [], 'against a new baseline');
+  });
+
+  it('reseeds a gathering Simple draft on a system switch, and keeps it on a refresh', () => {
+    const { model, live } = openModel({
+      gatheringMode: 'simple',
+      system: {
+        ...SYSTEM,
+        gatheringCraftingCheck: { enabled: true, simple: { rollFormula: '1d20', dc: 15 } },
+      },
+    });
+    const bag = () => model.gatheringCheckProps.gatheringCheck;
+    bag().update.simple(withFormula(bag().drafts.simple, 'staged'));
+    flushSync();
+    assert.deepEqual(model.checksDirtyActivities, ['gathering']);
+
+    switchSystem(live, model, { gatheringCraftingCheck: { simple: { rollFormula: 'refreshed' } } });
+    assert.equal(bag().drafts.simple.rollFormula, 'staged', 'a same-system refresh keeps it');
+
+    switchSystem(live, model, {
+      id: 'foraging',
+      gatheringCraftingCheck: { enabled: true, simple: { rollFormula: '1d8', dc: 10 } },
+    });
+    assert.equal(bag().drafts.simple.rollFormula, '1d8', 'a switch reseeds it');
     assert.deepEqual(model.checksDirtyActivities, [], 'against a new baseline');
   });
 
@@ -372,47 +397,66 @@ describe('checksRouteModel', () => {
     });
   }
 
-  for (const [mode, stored] of [
-    ['routed', false],
-    ['simple', false],
-    ['simple', true],
-  ]) {
-    it(`locks the gathering switch off for simple: ${mode}, stored ${stored}`, () => {
-      const gatheringCraftingCheck = { ...SYSTEM.gatheringCraftingCheck, enabled: stored };
+  for (const mode of ['routed', 'simple']) {
+    it(`stages the gathering switch for ${mode}, as for every activity`, () => {
+      const gatheringCraftingCheck = { ...SYSTEM.gatheringCraftingCheck, enabled: false };
       const { model } = openModel({
         system: { ...SYSTEM, gatheringCraftingCheck },
         gatheringMode: mode,
+        fromSystem: true,
       });
-      const simple = mode === 'simple';
-      assert.equal(model.checkActivation.gathering.enabled, stored && !simple);
+      assert.equal(model.checkActivation.gathering.enabled, false);
       model.onToggleCheckActive('gathering', true);
       flushSync();
-      assert.equal(model.checkActivation.gathering.enabled, !simple, 'simple reads off');
-      assert.equal(model.checksDirtyActivities.includes('gathering'), !simple && !stored);
+      assert.equal(model.checkActivation.gathering.enabled, true);
+      assert.ok(model.checksDirtyActivities.includes('gathering'));
     });
   }
 
-  // Until Simple's check has an editor, the studio judges no other slot's draft by Simple's rules.
-  for (const enabled of [true, false]) {
-    it(`badges nothing for a Simple gathering system, check ${enabled ? 'on' : 'off'}`, () => {
-      const counts = [];
-      for (const routed of [{}, { rollFormula: '' }, SYSTEM.gatheringCraftingCheck.routed]) {
-        const gatheringCraftingCheck = { enabled, routed, simple: { rollFormula: '1d20', dc: 15 } };
-        const { model } = openModel({
-          system: { ...SYSTEM, gatheringCraftingCheck },
-          gatheringMode: 'simple',
-          fromSystem: true,
-          gatheringTasks: () => [{ id: 't1', name: 'Forage', resolutionMode: 'simple' }],
-        });
-        const gathering = () => model.checksNavItems.find((item) => item.id === 'gathering');
-        counts.push(gathering().issueCount);
-        model.onUpdateGatheringCheckRouted(withFormula(model.gatheringRoutedDraft, '1d20 +'));
-        flushSync();
-        counts.push(gathering().issueCount);
-      }
-      assert.deepEqual(counts, [0, 0, 0, 0, 0, 0]);
+  // Simple is judged by its own slot, so another slot's draft raises nothing for it.
+  it("badges a Simple gathering system from Simple's own slot alone", () => {
+    const simple = () => model.checksNavItems.find((item) => item.id === 'gathering').issueCount;
+    const gatheringCraftingCheck = {
+      enabled: true,
+      routed: { rollFormula: '2d6' },
+      simple: { rollFormula: '1d20', dc: 15 },
+    };
+    const { model } = openModel({
+      system: { ...SYSTEM, gatheringCraftingCheck },
+      gatheringMode: 'simple',
+      fromSystem: true,
+      gatheringTasks: () => [{ id: 't1', name: 'Forage', resolutionMode: 'simple' }],
     });
-  }
+    assert.equal(simple(), 0, 'Simple with a formula is ready');
+    model.onUpdateGatheringCheckRouted(withFormula(model.gatheringRoutedDraft, ''));
+    flushSync();
+    assert.equal(simple(), 0, 'nor a routed draft cleared again');
+    const { drafts, update } = model.gatheringCheckProps.gatheringCheck;
+    update.simple(withFormula(drafts.simple, ''));
+    flushSync();
+    assert.ok(simple() > 0, "Simple's own missing formula is an issue");
+    model.onToggleCheckActive('gathering', false);
+    flushSync();
+    assert.equal(simple(), 0, 'and an off check raises none');
+  });
+
+  it("saves Simple's switch and its own slot under one Save", async () => {
+    const gatheringCraftingCheck = { enabled: false, simple: { rollFormula: '', dc: 15 } };
+    const { model, calls } = openModel({
+      system: { ...SYSTEM, gatheringCraftingCheck },
+      gatheringMode: 'simple',
+      fromSystem: true,
+    });
+    model.onToggleCheckActive('gathering', true);
+    const { drafts, update } = model.gatheringCheckProps.gatheringCheck;
+    update.simple(withFormula(drafts.simple, '1d20 + 2'));
+    flushSync();
+    assert.equal(await model.saveChecks(), true);
+    const saved = Object.fromEntries(calls);
+    assert.equal(saved.saveGatheringCheckActive, true);
+    assert.equal(saved.saveGatheringCheckSimple.rollFormula, '1d20 + 2');
+    assert.ok(!('saveGatheringCheckRouted' in saved), 'an untouched slot is not rewritten');
+  });
 
   it('grades a kept salvage or gathering task override, badging the rail and the nav total', () => {
     const attributeMultiply = {

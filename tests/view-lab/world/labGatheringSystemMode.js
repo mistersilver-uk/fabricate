@@ -21,6 +21,12 @@ const SEEDS = Object.freeze({
   'routed-failure-tiers': { mode: 'routed', check: true, tiers: true, policy: 'perRecord' },
   // Simple with its own check on: Tend the Slow Bloom rolls 1d20 against DC 15 (see `rollSimple`).
   'simple-check-on': { mode: 'simple', check: true, rollSimple: true },
+  // The same, with results on failure off, with no formula, and with one that cannot evaluate.
+  'simple-failure-off': { mode: 'simple', check: true, rollSimple: true, policy: 'never' },
+  'simple-no-formula': { mode: 'simple', check: true, rollSimple: true, simpleFormula: '' },
+  'simple-bad-formula': { mode: 'simple', check: true, rollSimple: true, simpleFormula: '1d20 +' },
+  // An older task holding two success sets beside its Failure set.
+  'simple-several-sets': { mode: 'simple', check: true, rollSimple: true, secondSuccess: true },
   progressive: { mode: 'progressive', check: true },
   // The Rules tab's Component complications switch off.
   'progressive-complications-off': { mode: 'progressive', check: true, complicationsOff: true },
@@ -206,18 +212,25 @@ function seededCheck(check, seed) {
 const SLOWBLOOM = 'hb-task-slowbloom';
 
 /**
- * Simple's own check, 1d20 against DC 15, and Tend the Slow Bloom stamped to roll it, with a
+ * Simple's own check, 1d20 (or the seed's formula) against DC 15, and Tend the Slow Bloom stamped to roll it, with a
  * Failure set beside its success set. Its run is the Journal's check-prompt run, which looks its
  * task up as the routed one, so `labCaseMode` keeps that lookup: the run reads as Simple.
  */
-function rollSimpleTask(content, system) {
-  system.gatheringCraftingCheck.simple = { rollFormula: '1d20', dc: 15, thresholdMode: 'meet' };
+function rollSimpleTask(content, system, { simpleFormula: rollFormula = '1d20', secondSuccess }) {
+  system.gatheringCraftingCheck.simple = { rollFormula, dc: 15, thresholdMode: 'meet' };
   const failure = {
     id: 'lab-gathering-failure',
     name: 'Failure',
     role: 'failure',
     results: [{ id: 'lab-gathering-ash', componentId: 'hb-bitterbark', quantity: 1 }],
   };
+  const bloom = (id, name, quantity) => ({
+    id: `lab-gathering-${id}`,
+    name,
+    results: [{ id: `lab-gathering-${id}-bark`, componentId: 'hb-bitterbark', quantity }],
+  });
+  const several = [bloom('rich', 'Rich Bloom', 2), bloom('thin', 'Thin Bloom', 1)];
+  const sets = (task) => [...(task.resultGroups ?? []), ...(secondSuccess ? several : []), failure];
   const rolled = (task) =>
     task.id === SLOWBLOOM
       ? {
@@ -225,7 +238,7 @@ function rollSimpleTask(content, system) {
           resolutionMode: 'simple',
           checkEnabled: true,
           labCaseMode: 'routed',
-          resultGroups: [...(task.resultGroups ?? []), failure],
+          resultGroups: sets(task),
         }
       : task;
   const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.HERBALISM];
@@ -246,7 +259,7 @@ export function seedGatheringSystemMode(content, flag) {
   slice.tasks = seededTasks(slice.tasks, seed);
   system.gatheringCraftingCheck = seededCheck(system.gatheringCraftingCheck, seed);
   if (seed.name) system.name = seed.name;
-  if (seed.rollSimple) rollSimpleTask(content, system);
+  if (seed.rollSimple) rollSimpleTask(content, system, seed);
   if (seed.economy) exhaustForage(content, slice);
   if (seed.realms) system.gatheringRealmSettings = { enabled: true };
   if (seed.rules) {

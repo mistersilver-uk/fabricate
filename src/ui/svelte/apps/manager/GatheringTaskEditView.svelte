@@ -7,6 +7,7 @@
 -->
 <script>
   import { isGatheringRunMode } from '../../../../systems/gatheringTaskModes.js';
+  import { permitsFailureResults } from '../../../../utils/failureResultPolicy.js';
   import EmptyState from '../../components/EmptyState.svelte';
   import Notice from '../../components/Notice.svelte';
   import { localize } from '../../util/foundryBridge.js';
@@ -32,9 +33,11 @@
     // The saved task's switch-on readiness after a mode conversion switched it off, or null.
     switchOff = null,
     routedOutcomeTiers = [],
-    // The routed gathering check, whose evaluation picks the override field, and the Preview-as
-    // roster and lookup its Player sees line resolves with.
-    checkConfig = null,
+    // The system's gathering check; its routed half, or `checkConfig` where given, has the
+    // evaluation that picks the override field, and the Preview-as roster and lookup its Player
+    // sees line resolves with.
+    gatheringCheck = null,
+    checkConfig = undefined,
     previewActors = [],
     resolvePreviewCharacter = () => null,
     // The header Save's own evaluation, `{ valid, errors }`: its errors are the blocking rows.
@@ -91,6 +94,12 @@
   let toolPageIndex = $state(0);
   let toolPageSize = $state(6);
 
+  const routedCheck = $derived(checkConfig ?? gatheringCheck?.routed ?? null);
+  // What a Simple task's sets award: the Failure set only with the check on and results on failure.
+  const simpleAward = $derived.by(() => {
+    if (gatheringCheck?.enabled !== true) return 'noCheck';
+    return permitsFailureResults(gatheringCheck?.failureResultPolicy) ? 'failure' : 'noFailure';
+  });
   const dropRows = $derived(Array.isArray(task?.dropRows) ? task.dropRows : []);
   const selectedDrop = $derived(
     dropRows.find((row) => row.id === selectedDropId) || dropRows[0] || null
@@ -193,7 +202,7 @@
           {task}
           {taskResolutionMode}
           {staminaEnabled}
-          {checkConfig}
+          checkConfig={routedCheck}
           {previewActors}
           {resolvePreviewCharacter}
           {weatherOptions}
@@ -219,6 +228,7 @@
           {task}
           {taskResolutionMode}
           {routedOutcomeTiers}
+          {simpleAward}
           warnings={readiness.warnings}
           selectedRowId={selectedDrop?.id || ''}
           {rewardRules}

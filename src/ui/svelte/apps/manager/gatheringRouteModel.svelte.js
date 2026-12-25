@@ -642,8 +642,8 @@ function staminaPools(world, systemId, enabled) {
 /**
  * What the system snapshot rail reads, which `GatheringSystemSnapshot` draws with the live world
  * clock and stamina pools, read through `readClock()` and `readStaminaPools()` whenever the world
- * moves, plus the `rules` and gathering check `failurePolicy` the Rules tab edits and the open
- * settings tab.
+ * moves, plus the `rules` and gathering check `failurePolicy` the Rules tab edits, whether that
+ * check is on (`checkOn`), and the open settings tab.
  */
 function createSnapshotSource(
   { store, viewState, selectedSystem, selectedSystemId },
@@ -673,6 +673,7 @@ function createSnapshotSource(
       readClock: () => world?.worldClock?.() ?? null,
       rules: library.selectedGatheringRules,
       failurePolicy: selectedSystem?.()?.gatheringCraftingCheck?.failureResultPolicy,
+      checkOn: selectedSystem?.()?.gatheringCraftingCheck?.enabled === true,
       settings,
     };
   });

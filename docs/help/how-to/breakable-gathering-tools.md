@@ -56,7 +56,7 @@ Mark a Tool **Immune** on its **Breakage** tab to keep it out of that breakage.
 
 {% include screenshot.html case="manager-tool-stress-immune" caption="A Tool marked Immune under a Check-driven breakage mode." %}
 
-A **Simple** or **d100 roll** system rolls no check, so a Check-driven mode never breaks its Tools.
+A **d100 roll** system, or a **Simple** system with its check off, rolls no check, so a Check-driven mode never breaks its Tools.
 Keep **Tool-specific** for such a system.
 
 If a Tool never wears out or breaks as you expect, see [Tools Not Breaking or Tracking Usage]({% link help/troubleshooting.md %}#tools-not-breaking-or-tracking-usage).

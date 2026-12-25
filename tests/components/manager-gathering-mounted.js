@@ -1133,11 +1133,13 @@ export function registerGatheringCases() {
   });
 
   // A gathering task's results keep their component picker and its quantity bump: only a
-  // recipe's result set took the `Result` adder, and a task's rows are not reward rows.
+  // recipe's result set took the `Result` adder, and a task's rows are not reward rows. Simple's
+  // check is off, so the task's one result list is drawn.
   it('raises the quantity of a Direct task result when its component is picked again', async () => {
     const calls = [];
     mountManager(calls, {
       gatheringResolutionMode: 'simple',
+      gatheringCraftingCheck: { enabled: false },
       taskResultGroups: [
         { id: 'group-ore', name: '', results: [{ id: 'result-ore', componentId: 'c1', quantity: 2 }] },
       ],
@@ -1145,15 +1147,7 @@ export function registerGatheringCases() {
     });
     await tick();
     flushSync();
-    navButton('Gathering').click();
-    await tick();
-    flushSync();
-    gatheringSubitem('Tasks').click();
-    await tick();
-    flushSync();
-    target.querySelector('[aria-label="Edit Gather Moon Herbs"]').click();
-    await tick();
-    flushSync();
+    await openTaskEditor();
     await openTaskTab('results');
 
     const results = target.querySelector('[data-gathering-task-results="straight"]');
@@ -1212,6 +1206,7 @@ export function registerGatheringCases() {
               }
             : { valid: true, errors: [], resultErrors: [] },
         gatheringCraftingCheck: {
+          enabled: mode !== 'simple',
           routed: {
             type: 'relative',
             relativeOutcomes: [

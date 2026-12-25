@@ -29,7 +29,6 @@
     issueControl,
     readinessModeForSlot,
     sectionForIssue,
-    studioGatheringCheck,
   } from './checksReadiness.js';
   import { convertCountingFormula } from './countFormulaConversion.js';
   import Callout from '../../../components/Callout.svelte';
@@ -55,6 +54,7 @@
   import {
     buildCheckModifierContext,
     resolveActiveCraftingCheckFormula,
+    resolveActiveGatheringCheckFormula,
     resolveActiveSalvageCheckFormula,
     makeRollDataExpressionResolver,
     resolveCheckModifierContribution,
@@ -279,14 +279,10 @@
   );
   const salvageModifierInertCause = $derived(inertCauseFor(activeSalvageCheck));
 
+  // Every slot's draft, `gatheringDrafts` carrying any slot that arrives in `gatheringCheck`.
   const activeGatheringCheck = $derived(
-    studioGatheringCheck(
-      {
-        gatheringCraftingCheck: {
-          progressive: gatheringCheckProgressive,
-          routed: gatheringCheckRouted,
-        },
-      },
+    resolveActiveGatheringCheckFormula(
+      { gatheringCraftingCheck: gatheringDrafts },
       gatheringResolutionMode
     )
   );
@@ -320,7 +316,6 @@
   );
   // The gathering check's shape is the economy's mode: d100 is the fixed read-only roll.
   const gatheringD100 = $derived(gatheringResolutionMode === 'd100');
-  const gatheringProgressive = $derived(gatheringResolutionMode === 'progressive');
   const gatheringRouted = $derived(gatheringResolutionMode === 'routed');
 
   // Optional features the rail already drops, so this answers only for the Validation summary.
@@ -414,7 +409,7 @@
         subsystem: 'gathering',
         mode: readinessModeForSlot(activeGatheringCheck.slot),
         authoredMode: subsystemModeLabel('gathering', gatheringResolutionMode),
-        check: gatheringProgressive ? gatheringCheckProgressive : gatheringCheckRouted,
+        check: activeGatheringCheck.config ?? gatheringCheckRouted,
         // A d100 attempt rolls no formula, so a kept selection reaches nothing and raises nothing.
         modifierContext: gatheringD100
           ? null
@@ -792,9 +787,7 @@
       return salvageProgressive ? onUpdateSalvageCheckProgressive : onUpdateSalvageCheckSimple;
     }
     if (subsystem === 'gathering') {
-      return gatheringProgressive
-        ? onUpdateGatheringCheckProgressive
-        : onUpdateGatheringCheckRouted;
+      return gatheringUpdate[activeGatheringCheck.slot] ?? onUpdateGatheringCheckRouted;
     }
     if (craftingRouted) return onUpdateCraftingCheck;
     return craftingProgressive ? onUpdateCraftingCheckProgressive : onUpdateCraftingCheckSimple;
@@ -1026,6 +1019,7 @@
     breakageAuthority: gatheringBreakageAuthority,
     routed: { recordNounPlural, ...routedPreviewProps },
     progressive: { previewCharacter, countPreview },
+    simple: simplePreviewProps,
   });
   const previewActorSummary = $derived(
     previewActorNote({ plan: previewPlan, actor: previewActor }, text)
@@ -1140,8 +1134,9 @@
       {/if}
 
       <!-- The heading block, in plain block flow so the head's margin collapses through it. The
-           mode stays a callout: it documents the mode, where a notice reports this check's state. -->
-      {#if paneHead && !routeIsOff}
+           mode stays a callout: it documents the mode, where a notice reports this check's state.
+           Gathering keeps it above the off pane, its mode deciding what an off check does. -->
+      {#if paneHead && (!routeIsOff || activity === 'gathering')}
         <div data-tab-heading>
           <header class="manager-checks-pane-head" data-checks-pane-head={activeSection}>
             <h2 class="manager-checks-pane-title">{paneHead.title}</h2>
@@ -1154,6 +1149,7 @@
               mode={calloutMode}
               {alchemyCheckMode}
               outcomeCount={outcomeCount ?? 0}
+              checkOn={!routeIsOff}
               onOpenMode={activity === 'gathering' && activation?.gathering?.fromSystem
                 ? onOpenGatheringSettings
                 : null}
@@ -1556,8 +1552,7 @@
           drafts={gatheringDrafts}
           update={gatheringUpdate}
           editorProps={gatheringEditorProps}
-          kicker={pageKicker}
-          {configTitle}
+          failurePolicy={gatheringFailureResultPolicy}
           failureCard={gatheringFailureCard}
           onOpenSection={(section) => (activeSection = section)}
           onOpenTasks={onOpenGatheringTasks}

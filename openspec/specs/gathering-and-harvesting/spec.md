@@ -1047,7 +1047,7 @@ An absent `checkEnabled` reads as on.
 7. A task whose mode is `d100`, `routed` or `progressive` while its stamped check is off is refused with `GATHERING_CHECK_OFF`.
 The start gate refuses it before anything is spent, and the listing shows the same reason in place of a Start action, with the reason data a blind listing gives its other task blocks.
 8. The companion System Check reports a switched-off gathering check as `enabled: false` and refuses to roll it.
-9. Until Simple's check has an editor, the Checks studio reads a `simple` system's gathering check as off and its Active switch stages nothing, even where the engine rolls it.
+9. The Checks studio reads a `simple` system's gathering check from its switch and its own `simple` slot, and its Active switch stages the check's `enabled` flag.
 10. A task may store a switch-off marker `modeSwitchOff: { mode, reason }`, both nonempty strings.
 While the marker is present, the store and library projections keep it and read the task as `enabled: false`.
 11. For a system the resolver answers with the `system` source, Gathering settings opens with the four mode cards, the resolved mode badged Current.
@@ -1103,7 +1103,8 @@ Two GMs switching on or saving on two clients at once are not serialised; the la
 24. Duplicating a marked task copies its marker.
 25. System validation lists each marked task as a warning that opens its editor, and a gathering check that is off while the system's mode needs it as a blocking issue that opens Checks › Gathering; a system with no mode raises neither.
 A `simple` system whose check is switched on with no active check is listed as a warning, `simpleCheckNoFormula`, that opens Checks › Gathering, because its attempts award with no roll.
-26. Until Simple's check has an editor, in the Checks studio a `simple` system renders the same read-only page as `d100`, stating once that an attempt awards the Success set without rolling and how to make attempts roll, and its Active switch is a locked reading that reads off.
+26. In the Checks studio a `simple` system's check is optional: with it on, the page edits Simple's own check, and with it off the page states that an attempt awards the Success set with no roll and offers to turn the check on.
+A Simple task whose system's check is on draws a reserved Success set on its Results tab, and a reserved Failure set while the failure result policy permits it; with the check off it draws its one result set as before.
 For a system the resolver answers with the `system` source, the roll section's mode callout offers a "Resolution mode" action that opens Gathering settings.
 27. For a system the resolver answers with the `system` source in a mode needing the gathering check, `d100` included, an off check's page states that no gathering task can be attempted and offers to turn it on, and the rail's switch hint and digest say the same.
 

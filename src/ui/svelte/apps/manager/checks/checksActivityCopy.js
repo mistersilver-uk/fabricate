@@ -82,13 +82,13 @@ export function failurePolicyInertNote(
   { activity, resolutionMode, craftingProgressive, salvageProgressive, gatheringMode },
   text
 ) {
-  // Only a Routed gathering attempt awards a failure result today, as the Rules tab says too:
-  // Progressive has none, and a Simple check cannot be switched on yet.
+  // A Routed or Simple gathering attempt awards a failure result, as the Rules tab says too;
+  // Progressive has none. An off Simple check takes the off pane, so this never reads it.
   if (activity === 'gathering') {
-    return gatheringMode === 'progressive' || gatheringMode === 'simple'
+    return gatheringMode === 'progressive'
       ? text(
           'FABRICATE.Admin.Manager.Checks.FailureResults.InertGathering',
-          'In this mode a failed gathering attempt has no failure result to produce. This setting is kept, and applies in Routed by check.'
+          'In this mode a failed gathering attempt has no failure result to produce. This setting is kept, and applies in Routed by check and in Simple with its check on.'
         )
       : '';
   }

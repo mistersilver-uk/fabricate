@@ -1,26 +1,25 @@
 <!-- Svelte 5 runes mode -->
 <!--
   Checks › Gathering's editor, one branch per gathering mode, every one of the five tabs with a
-  body. Routed and Progressive edit their drafts in the shared editors; d100 has no formula, so
-  The roll sets its failure rule and Modifier mode (`GatheringD100Roll`) and every other tab is a
-  `GatheringD100Callout`; Simple is read-only.
+  body. Routed, Progressive and Simple edit their drafts in the shared editors; d100 has no
+  formula, so The roll sets its failure rule and Modifier mode (`GatheringD100Roll`) and every
+  other tab is a `GatheringD100Callout`.
 
   Props: `mode`, `section`, `keptModifiers` (the selected check modifiers' count); `drafts` and
-  `update` keyed by slot (`routed`, `progressive`, `d100`, `dropModifierMode`); `editorProps` (the
-  editors' shared props, with `routed` and `progressive` holding each one's own); `kicker`,
-  `configTitle`; the `modifierCard` and `failureCard` snippets; `onOpenSection(section)`,
+  `update` keyed by slot (`routed`, `progressive`, `simple`, `d100`, `dropModifierMode`);
+  `editorProps` (the editors' shared props, each slot's own under its key); `failurePolicy`, which
+  Simple's failed outcome reads; the `modifierCard` and `failureCard` snippets; `onOpenSection(section)`,
   `onOpenTasks`.
 
   Rest spread:
-  - `{...rest}` lands on the editor stack of every mode but Simple, carrying `data-*` hooks.
+  - `{...rest}` lands on the editor stack of every mode, carrying `data-*` hooks.
 -->
 <script>
-  import EmptyState from '../../../../components/EmptyState.svelte';
   import { localizeOr } from '../../../../util/localizeOr.js';
+  import { permitsFailureResults } from '../../../../../../utils/failureResultPolicy.js';
   import CraftingCheckEditor from '../CraftingCheckEditor.svelte';
-  import GatheringReadOnlyCheck from '../GatheringReadOnlyCheck.svelte';
   import ProgressiveCraftingCheckEditor from '../ProgressiveCraftingCheckEditor.svelte';
-  import { subsystemModeLabel } from '../checksActivityCopy.js';
+  import SimpleCraftingCheckEditor from '../SimpleCraftingCheckEditor.svelte';
   import GatheringD100Callout from './GatheringD100Callout.svelte';
   import GatheringD100Roll from './GatheringD100Roll.svelte';
 
@@ -31,8 +30,7 @@
     drafts = {},
     update = {},
     editorProps = {},
-    kicker = '',
-    configTitle = '',
+    failurePolicy = undefined,
     modifierCard,
     failureCard,
     onOpenSection = () => {},
@@ -40,10 +38,16 @@
     ...rest
   } = $props();
 
-  const SECTION_KEYS = { outcomes: 'Outcomes', triggers: 'Triggers' };
   const shared = $derived.by(() => {
-    const { routed: _routed, progressive: _progressive, ...props } = editorProps;
+    const { routed: _routed, progressive: _progressive, simple: _simple, ...props } = editorProps;
     return props;
+  });
+  // A failed Simple attempt awards the task's Failure set only where the failure result permits.
+  const simpleOutcomeCopy = $derived({
+    success: localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.SimpleOutcome.Success'),
+    failure: permitsFailureResults(failurePolicy)
+      ? localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.SimpleOutcome.FailureAwarded')
+      : localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.SimpleOutcome.FailureNothing'),
   });
   // The editors draw nothing on Modifiers or On failure; mounting them there added a stack gap.
   const drawsEditor = $derived(
@@ -74,24 +78,6 @@
       />
     {/if}
   </div>
-{:else if mode === 'simple'}
-  <GatheringReadOnlyCheck {section} {kicker} {configTitle}>
-    {#if section === 'modifiers'}
-      {@render modifierCard?.()}
-    {:else if section === 'on-failure'}
-      {@render failureCard?.()}
-    {:else}
-      <EmptyState
-        icon="fas fa-circle-minus"
-        data-checks-section-empty={section}
-        title={localizeOr('FABRICATE.Admin.Manager.Checks.Sections.InapplicableTitle')}
-        hint={localizeOr('FABRICATE.Admin.Manager.Checks.Sections.InapplicableHint', undefined, {
-          section: localizeOr(`FABRICATE.Admin.Manager.Checks.Sections.${SECTION_KEYS[section]}`),
-          mode: subsystemModeLabel('gathering', mode, localizeOr),
-        })}
-      />
-    {/if}
-  </GatheringReadOnlyCheck>
 {:else}
   <div class="manager-checks-editor-stack" data-checks-panel="gathering" {...rest}>
     {#if !drawsEditor}
@@ -103,6 +89,17 @@
         value={drafts.progressive}
         {section}
         onChange={update.progressive}
+      />
+    {:else if mode === 'simple'}
+      <SimpleCraftingCheckEditor
+        {...shared}
+        {...editorProps.simple}
+        value={drafts.simple}
+        showDcSource={false}
+        strictTrack
+        outcomeCopy={simpleOutcomeCopy}
+        {section}
+        onChange={update.simple}
       />
     {:else if mode === 'routed'}
       <CraftingCheckEditor

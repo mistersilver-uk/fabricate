@@ -133,6 +133,7 @@ Each activity route renders FIVE sections — The roll / Outcomes / Triggers / M
 The warning dot carries a text accessible name, and a section carrying both a count and an issue renders both; a count of zero renders unbadged, because five sections each wearing a `0` is chrome rather than information.
 The dot is EXPLAINED IN THE PANEL: the open section opens, first in the pane and above its heading, with the shared amber `Notice` for each of its own issues, carrying the issue's short title over the same sentence the Validation route renders as that row's detail, both from one exported copy map.
 Every readiness issue has a title, and the title map is proven exhaustive against `CHECK_READINESS_ISSUE_IDS` in both directions.
+A gathering check whose formula Foundry cannot read raises the critical readiness issue `formulaUnreadable` on The roll, because no attempt can start; Crafting and Salvage do not raise it.
 A section's notices sort blocking issues first, then warnings, as the Validation route orders its rows; with every notice amber, the order is the pane's only priority cue.
 A notice's Review action focuses the control the issue names, and otherwise focuses the section, as a Validation row's View does.
 No readiness issue renders as a `Callout`; the mode description on The roll stays a `Callout`, because it documents the mode rather than reporting this check's state.
@@ -148,18 +149,21 @@ The section strip is a real ARIA tablist driven by Arrow, Home and End, and only
 It renders through the ONE editor tab strip primitive, which draws both of its marks and offers that selected-tab-only mode; this route owns the section-to-tab mapping, its `checks-section-*` and `data-checks-*` hooks and the issue count's localized unit, and nothing about how a mark looks.
 Outcomes renders in EVERY mode and hosts that mode's own outcome model: the two-outcome pass/fail statement on `simple`, the `awardMode` selector on `progressive`, the band strip plus the tier rows on `routed`.
 Its count badge is emitted only where there is a tier list to count, so `simple` and `progressive` render it unbadged.
-Modifiers renders in every mode too, INCLUDING those that roll nothing: gathering `d100` draws its callout, and gathering `simple` and alchemy `none` draw the modifier card, which reports that a selection reaches no roll.
+Modifiers renders in every mode too, INCLUDING those that roll nothing: gathering `d100` draws its callout, and alchemy `none` draws the modifier card, which reports that a selection reaches no roll.
+Gathering `simple` draws the modifier card while its check is on; with the check off its route shows only The roll, so no Modifiers section is drawn to report it.
 Any section that cannot apply renders the shared `EmptyState` naming the mode rather than blanking the route.
 
-Checks › Gathering keeps all five sections in every gathering mode, and every section has a body:
+Checks › Gathering keeps all five sections in every gathering mode while its check is on, and every section has a body:
 
-| Section | Simple | d100 | Routed | Progressive |
+| Section | Simple (check on) | d100 | Routed | Progressive |
 | --- | --- | --- | --- | --- |
-| The roll | read-only, no roll | failure rule, Modifier mode | formula, difficulty, comparison | formula, comparison |
-| Outcomes | the stated inapplicable state | callout | check type, outcome tiers | award mode |
-| Triggers | the stated inapplicable state | callout | trigger editor | trigger editor |
+| The roll | formula, comparison, difficulty | failure rule, Modifier mode | formula, difficulty, comparison | formula, comparison |
+| Outcomes | the two-outcome statement | callout | check type, outcome tiers | award mode |
+| Triggers | trigger editor | callout | trigger editor | trigger editor |
 | Modifiers | modifier card | callout | modifier card | modifier card |
-| On failure | failure policy card, inert note | callout | failure policy card | failure policy card, inert note |
+| On failure | failure policy card | callout | failure policy card | failure policy card, inert note |
+
+While a mode's check is off, its route keeps The roll alone, whose body is the off pane under the mode callout.
 
 Progressive has no difficulty card and no difficulty tiers, because a Progressive attempt has no DC.
 d100's The roll leads with the shared `Callout` saying there is no formula and no DC, then two `InspectorCard`s:
@@ -195,19 +199,21 @@ On an activity route it carries, in order: the documentation/quickstart pair, th
 The activation control is the design system's declared exception to the read-only rail, and the preview controls write nothing an engine reads.
 Where the resolution mode denies the GM the choice, the activation control renders a LOCKED READING of the switch — the same track and knob, a padlock and the hint — not the hint alone: removing the control removed the state with it, and "this mode requires the check" does not say which way the switch is set.
 The locked reading is ON for every mode that hides the switch and rolls its check.
-Until Simple's check has an editor, it is OFF for a gathering `simple` system, even where the engine rolls that system's check, and the studio raises no readiness issue, badge or section mark from any other slot's draft for it.
+A gathering `simple` system's check is optional: its switch is live and stages the check's `enabled` flag, and the studio reads Simple's own slot, `gatheringCraftingCheck.simple`, for its readiness, badges and section marks, never another slot's draft.
 A gathering `d100` system the resolver answers with the `system` source is locked on only while its stored check is on; with the check stored off it offers the live switch, and every rail card says what the off pane's blocker says.
 The gathering switch's sentence follows the mode:
 
 | Mode | On | Off |
 | --- | --- | --- |
-| Simple | — | "Attempts award the Success set with no roll." |
+| Simple | "Every attempt rolls this check." | "Attempts award the Success set with no roll." |
 | Routed, Progressive | "Every attempt rolls this check." | "No task can be attempted until this check is on." |
 | d100 | "Every attempt rolls a d100." | "No task can be attempted until this check is on." |
 
 The off sentence is for a system that stores its gathering mode; with no stored mode an off switch keeps the optional hint.
 A gathering `d100` rail holds the documentation pair and the activation card alone, with no Preview as, outcome preview, odds or digest, because a d100 attempt has no formula to preview; no d100 rail or preview says that an attempt resolves without a roll.
-A gathering `simple` rail draws no Preview as, outcome preview or odds either, because a Simple attempt rolls nothing; its digest says there is no roll.
+A gathering `simple` rail with its check on keeps the Preview as, outcome preview, odds and digest of the other rolled modes; with the check off it folds as every off check's rail does, and its digest says that no roll is made while the check is off.
+A gathering `simple` check that is on edits its formula, comparison, Outcomes and Triggers in the shared Simple editor, with no DC source; its Outcomes say a pass awards the task's Success set and a failure its Failure set, or nothing while the failure result policy is `never`.
+With the check off, the page is the off pane, stating that no roll is made and that an attempt meeting its requirements awards the task's Success set, and offering to turn the check on; every gathering off pane keeps the mode callout above it, whose Simple facts read the check off.
 
 **Every Active switch STAGES.** Flipping one marks its activity dirty, enables the shared `Save checks`, is guarded by the route-exit prompt, and is restored by Discard; nothing is written on the click itself.
 This holds for all four activities, so one affordance does not mean two different things depending on the route in view.
@@ -1543,7 +1549,7 @@ Current GM editor behavior:
   Each of the three switches is a card in the rule cards' frame, `gathering-settings/GatheringModeToggleCard.svelte`: the glyph and title with a `StatusToggle` announced as a switch after them, the help line, and a `Caption` saying what the switch does now.
   Map failure tiers and Simple's switch are the gathering check's `failureResultPolicy`, the setting Checks › Gathering's failure result card also writes, through the same store method; each screen shows the other's write, and a write while a Checks draft is staged leaves the draft as it was.
   The switch is on unless the policy is `never`, and a junk value reads as the `perRecord` it normalizes to; turning it off writes `never`, and turning it on writes `perRecord` only from `never`, so an `always` set on Checks is kept.
-  The policy applies in `Routed by check`, and in `Simple` when its check rolls; until the studio can switch that check on, Simple's switch is unavailable, keeping its tab stop, and its caption says a Simple attempt can't fail while its check is off, whatever the policy.
+  The policy applies in `Routed by check`, and in `Simple` when its check rolls; while the gathering check is off, Simple's switch is unavailable, keeping its tab stop, and its caption says a Simple attempt can't fail while its check is off and where to turn it on, whatever the policy.
   The help of both names Checks › Gathering's failure result as the same setting.
   Component complications reads the rules' `progressiveComplications`, off only for a literal `false`, and writes that field; while it is off, Component Studio's complications section marks gathering `off` in its header pill and its Applies-to chip, with a sentence under the section's lead saying the complications are switched off in the gathering rules, rather than counting it as active.
   The tab follows the saved mode, never one staged on `Readiness`.

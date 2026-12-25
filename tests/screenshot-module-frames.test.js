@@ -180,6 +180,7 @@ const MODULE_FRAMES = Object.freeze({
       'manager-gathering-settings-rules-progressive-complications',
       'manager-gathering-settings-rules-routed',
       'manager-gathering-settings-rules-simple',
+      'manager-gathering-settings-rules-simple-check-on',
     ],
     views: ['theme-or-global-ui'],
   },

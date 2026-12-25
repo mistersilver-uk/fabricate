@@ -1,16 +1,23 @@
 /**
  * Checks › Gathering in each stored gathering mode: `gatheringSystemMode` seeds Herbalism's mode.
  * d100's The roll sets its failure rule and Modifier mode, and each later d100 tab is a callout
- * with the button that opens where its subject is set; Routed
- * draws its formula and outcome tiers, with and without any; Progressive's Triggers, Modifiers
- * and On failure tabs.
+ * with the button that opens where its subject is set; Routed draws its formula and outcome
+ * tiers, with and without any, and its off pane under the callout; Simple's check on, its two
+ * outcomes with and without results on failure, no formula, one that cannot evaluate, and a narrow
+ * window; a Simple task's Results tab; Progressive's Triggers, Modifiers and On failure tabs.
  */
 
+import { GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN } from './caseConstants.js';
 import { managerCase } from './caseFactories.js';
 
 const SOURCES = Object.freeze([
   /^src\/ui\/svelte\/apps\/manager\/checks\/gathering\//,
-  /^src\/ui\/svelte\/apps\/manager\/checks\/(?:GatheringReadOnlyCheck\.svelte|gatheringCheckActivation\.js|CheckModeCallout\.svelte|checkModeCallout\.js|ChecksRightMenu\.svelte)$/,
+  /^src\/ui\/svelte\/apps\/manager\/checks\/(?:gatheringCheckActivation\.js|CheckModeCallout\.svelte|checkModeCallout\.js|ChecksRightMenu\.svelte)$/,
+]);
+// Simple's frames also draw its editor and the off pane.
+const SIMPLE_SOURCES = Object.freeze([
+  ...SOURCES,
+  /^src\/ui\/svelte\/apps\/manager\/checks\/(?:SimpleCraftingCheckEditor|ChecksOffPane)\.svelte$/,
 ]);
 const NARROW = Object.freeze({ width: 1000, height: 720 });
 const PANEL = '.fabricate-manager [role="tabpanel"]';
@@ -124,6 +131,99 @@ export const CASES = Object.freeze([
     label: 'Routed outcomes with no outcome tiers yet',
     expect: '[data-outcome-bands]:has([data-outcomes-empty]):not(:has([data-outcome-row]))',
   }),
+  gatheringCheckCase({
+    id: 'manager-checks-gathering-routed-off',
+    seed: 'routed-check-off',
+    label: 'Routed with the check off: the mode callout above the blocking off pane',
+    expect: '[data-checks-off] [data-checks-turn-on]',
+    expectSelector: `${PANEL} [data-tab-heading] ${CALLOUT('routed')}`,
+  }),
+  gatheringCheckCase({
+    id: 'manager-checks-gathering-simple-roll',
+    seed: 'simple-check-on',
+    label: 'Simple roll: its own formula, with the rail previewing it',
+    sourceMatches: SIMPLE_SOURCES,
+    expect: '[data-simple-check-editor] [data-check-roll-formula]',
+  }),
+  ...[
+    ['simple-outcomes', 'simple-check-on', 'pass awards Success, fail awards Failure'],
+    ['simple-outcomes-failure-off', 'simple-failure-off', 'results on failure off'],
+  ].map(([suffix, seed, what]) =>
+    gatheringCheckCase({
+      id: `manager-checks-gathering-${suffix}`,
+      seed,
+      section: 'outcomes',
+      label: `Simple outcomes: the two-band strip, ${what}`,
+      sourceMatches: SIMPLE_SOURCES,
+      expect:
+        '[data-simple-band-strip] ~ .manager-checks-flag-list [data-simple-outcome="failure"]',
+    })
+  ),
+  ...['no-formula', 'bad-formula'].map((state) =>
+    gatheringCheckCase({
+      id: `manager-checks-gathering-simple-${state}`,
+      seed: `simple-${state}`,
+      section: 'outcomes',
+      label: `Simple outcomes with ${state.replace('-', ' ')}: a note, never a strip`,
+      sourceMatches: SIMPLE_SOURCES,
+      expect: '[data-band-strip-fallback]',
+    })
+  ),
+  gatheringCheckCase({
+    id: 'manager-checks-gathering-simple-difficulty',
+    seed: 'simple-check-on',
+    label: 'Simple roll scrolled to its Difficulty card, the DC the strip edits',
+    sourceMatches: SIMPLE_SOURCES,
+    steps: [
+      'Checks',
+      { selector: '#manager-checks-nav-gathering' },
+      { selector: '[data-check-difficulty-card]', scroll: true },
+    ],
+    expect: '[data-simple-check-editor] [data-check-difficulty-card]',
+  }),
+  gatheringCheckCase({
+    id: 'manager-checks-gathering-simple-narrow',
+    seed: 'simple-check-on',
+    section: 'outcomes',
+    label: 'Simple outcomes at 1000x720, the rail stacked below',
+    sourceMatches: SIMPLE_SOURCES,
+    position: NARROW,
+    expect: '[data-simple-band-strip]',
+    expectNoHorizontalOverflow: '[data-simple-check-editor]',
+  }),
+  ...[
+    ['simple-results', 'simple-check-on', 'failure'],
+    ['simple-results-failure-off', 'simple-failure-off', 'noFailure'],
+    // An older task's several success sets keep their list, above the Failure set.
+    [
+      'simple-results-several-sets',
+      'simple-several-sets',
+      'failure',
+      '[data-recipe-set-role="failure"]',
+    ],
+  ].map(([suffix, seed, award, claim = '[data-recipe-set-role="success"]']) =>
+    managerCase({
+      id: `manager-gathering-task-editor-${suffix}`,
+      label: `Manager — Gathering task editor, a Simple task's Results with award ${award}`,
+      reaches: 'beyond',
+      smokeLabels: [],
+      query: { system: 'lab-herbalism', gatheringSystemMode: seed },
+      steps: [
+        'Gathering',
+        { selector: '#manager-gathering-nav-tasks' },
+        {
+          selector:
+            '[data-gathering-task-id="hb-task-slowbloom"] .fabricate-icon-button[aria-label^="Edit"]',
+        },
+        { selector: '[data-gathering-task-tab="results"]' },
+      ],
+      expectView: 'gathering-task-edit',
+      expectSelector: `.fabricate-manager [data-gathering-simple-award="${award}"] ${claim}`,
+      expectCenterHit: '[data-gathering-task-tab="results"]',
+      kinds: ['manager', 'environments'],
+      sourceMatches: [GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN],
+    })
+  ),
   progressiveTab('triggers', '[data-progressive-check-editor]'),
   progressiveTab('modifiers', '[data-crafting-modifier-catalogue="gathering"]'),
   progressiveTab('on-failure', '[data-failure-result-policy="gathering"]'),

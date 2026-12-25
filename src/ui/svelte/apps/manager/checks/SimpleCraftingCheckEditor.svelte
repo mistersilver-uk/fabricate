@@ -1,4 +1,5 @@
 <!-- Svelte 5 runes mode -->
+<!-- ratchet-exempt(design-system): one Checks route editor rendered by two files, checks/ChecksView.svelte for crafting and salvage and checks/gathering/GatheringCheckEditor.svelte for gathering -->
 <!--
   Simple pass/fail crafting check editor (simple and alchemy resolution modes). It rolls a
   FORMULA and succeeds when the total reaches the DC, whose value is polymorphic: `static` takes
@@ -31,7 +32,13 @@
   } from '../../../../../systems/normalize/checkEvaluation.js';
   import { countRequired } from '../../../../../systems/countCheck.js';
   import { activeCheckEvaluation } from '../../../../../systems/checkTarget.js';
-  import { checkTargetChip, countOutcomeCopy, formulaCardLead } from './checksCopy.js';
+  import {
+    checkIssueText,
+    checkTargetChip,
+    countOutcomeCopy,
+    formulaCardLead,
+  } from './checksCopy.js';
+  import { formulaReads } from '../../../../../utils/rollFormulaRollability.js';
   import { previewTierAdjustment } from './checkAdjustmentLabel.js';
   import {
     bandsAreEditable,
@@ -74,6 +81,12 @@
     previewModifierTotal = 0,
     // The preview's `{ placement, odds }` a counting Formula card composes from.
     countPreview = null,
+    // The two outcome rows' `{ success, failure }` sentences, for an activity that awards other
+    // than a recipe's result set; a counting check's own sentences still win.
+    outcomeCopy = null,
+    // Draw the fallback note, never a strip, while the route supplies no track: a blank formula,
+    // or one the preview cannot evaluate, has no range, so a strip would invent its numbers.
+    strictTrack = false,
     onSelectPreviewRecord = () => {},
     onChange = () => {},
   } = $props();
@@ -202,7 +215,18 @@
     { id: 'failure', index: 0, name: failureLabel, from: stripMin, color: BAND_COLORS.failure },
     { id: 'success', index: 1, name: successLabel, from: dc, color: BAND_COLORS.success },
   ]);
+  const trackUnknown = $derived(
+    strictTrack && (suppliedBound(trackMin) === null || suppliedBound(trackMax) === null)
+  );
+  // A formula Foundry cannot read is named in the readiness issue's own words, not as no range.
+  const unreadableNote = $derived.by(() => {
+    const formula = String(value?.rollFormula ?? '').trim();
+    if (!trackUnknown || counts || formula === '' || formulaReads(formula)) return '';
+    const { title, detail } = checkIssueText('formulaUnreadable', null, text);
+    return `${title}. ${detail}`;
+  });
   const bandStripBands = $derived.by(() => {
+    if (trackUnknown) return [];
     if (editableBands) return editableBandsList;
     return counts ? countBands : readonlyBands;
   });
@@ -331,20 +355,22 @@
           )}
           boundaryLabel={() =>
             text('FABRICATE.Admin.Manager.Checks.Crafting.SimpleBoundary', 'Difficulty class')}
-          fallbackNote={readonlyTarget && readonlyTarget.state !== 'ok'
-            ? describeBandsUnavailable(
-                readonlyTarget,
-                { character: previewCharacter, expression: graded.target.expression },
-                text
-              )
-            : text(
-                'FABRICATE.Admin.Manager.Checks.Crafting.SimpleBandsFallback',
-                'This check has no reachable range to draw against yet. Set a roll formula and a DC.'
-              )}
+          fallbackNote={unreadableNote ||
+            (readonlyTarget && readonlyTarget.state !== 'ok'
+              ? describeBandsUnavailable(
+                  readonlyTarget,
+                  { character: previewCharacter, expression: graded.target.expression },
+                  text
+                )
+              : text(
+                  'FABRICATE.Admin.Manager.Checks.Crafting.SimpleBandsFallback',
+                  'This check has no reachable range to draw against yet. Set a roll formula and a DC.'
+                ))}
+          data-simple-band-strip-unreadable={unreadableNote ? '' : undefined}
           data-simple-band-strip
           onChange={applyBandStripChange}
         />
-        {#if editableBands}
+        {#if editableBands && !trackUnknown}
           <p class="manager-muted" data-simple-band-strip-hint>
             {text(
               'FABRICATE.Admin.Manager.Checks.Crafting.SimpleBandsHint',
@@ -359,6 +385,7 @@
             data-simple-outcome="success"
             title={text('FABRICATE.Admin.Manager.Checks.Crafting.OutcomeSuccess', 'Success')}
             subtitle={countOutcomes?.success ??
+              outcomeCopy?.success ??
               text(
                 'FABRICATE.Admin.Manager.Checks.Crafting.OutcomeSuccessDesc',
                 'The roll reaches the DC, and the recipe’s result set is produced in full.'
@@ -369,6 +396,7 @@
             data-simple-outcome="failure"
             title={text('FABRICATE.Admin.Manager.Checks.Crafting.OutcomeFailure', 'Failure')}
             subtitle={countOutcomes?.failure ??
+              outcomeCopy?.failure ??
               text(
                 'FABRICATE.Admin.Manager.Checks.Crafting.OutcomeFailureDesc',
                 'The roll misses the DC; nothing is produced, and the failure policy decides the cost.'

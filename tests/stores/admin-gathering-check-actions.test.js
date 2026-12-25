@@ -41,10 +41,12 @@ describe('gathering check savers', () => {
     await actions.saveGatheringCheckRouted({ dc: 18 });
     await actions.saveGatheringCheckProgressive({ steps: [] });
     await actions.saveGatheringCheckActive(true);
+    await actions.saveGatheringCheckSimple({ rollFormula: '1d20' });
     assert.deepEqual(updates, [
       ['sys', { gatheringCraftingCheck: { ...EXISTING, routed: { dc: 18 } } }],
       ['sys', { gatheringCraftingCheck: { ...EXISTING, progressive: { steps: [] } } }],
       ['sys', { gatheringCraftingCheck: { ...EXISTING, enabled: true } }],
+      ['sys', { gatheringCraftingCheck: { ...EXISTING, simple: { rollFormula: '1d20' } } }],
     ]);
   });
 

@@ -1,17 +1,20 @@
 /**
- * Checks › Gathering under a stored system mode, mounted: Simple's read-only roll section with its
- * locked-off switch, the callout's link to Gathering settings, the blocking off pane and a rail
+ * Checks › Gathering under a stored system mode, mounted: Simple's off pane with its live switch
+ * and its own editor once on, the callout's link to Gathering settings, the blocking off pane and a rail
  * that agrees with it, and a stored d100 whose check is off. With no stored mode, as before.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
+import { tick } from 'svelte';
+
 import { gatheringActivation } from '../../src/ui/svelte/apps/manager/checks/gatheringCheckActivation.js';
 import {
   CHECKS_TREE_COMPILED_MODULES,
   CHECKS_TREE_RAW_MODULES,
 } from '../helpers/checksHarnessModules.js';
+import { installFixedFaceRoll } from '../helpers/fixedFaceRoll.js';
 import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
@@ -48,9 +51,17 @@ const G = 'FABRICATE.Admin.Manager.Checks.Gathering.';
 let restoreI18n;
 
 /** Mount Checks › Gathering in `mode`, its check `active`, stored on the system when `fromSystem`. */
-async function mountGathering({ mode, active = true, stored = active, fromSystem }) {
+async function mountGathering({
+  mode,
+  active = true,
+  stored = active,
+  fromSystem,
+  section = undefined,
+  props = {},
+}) {
   const opened = [];
   const target = await harness.mount({
+    ...props,
     activity: 'gathering',
     resolutionMode: 'simple',
     features: { salvage: true, gathering: true },
@@ -64,6 +75,10 @@ async function mountGathering({ mode, active = true, stored = active, fromSystem
     },
   });
   const find = (selector) => target.querySelector(selector);
+  if (section) {
+    find(`[data-checks-section-button="${section}"]`).click();
+    await tick();
+  }
   const textOf = (selector) => find(selector)?.textContent.trim() ?? null;
   return { target, find, textOf, opened };
 }
@@ -79,30 +94,135 @@ describe('Checks › Gathering under a stored system mode', () => {
   });
   afterEach(() => harness.remount());
 
-  it('shows Simple as a read-only no-roll section, its switch locked off', async () => {
-    const { find, textOf } = await mountGathering({
+  it('shows an off Simple check as the off pane, with a live switch that turns it on', async () => {
+    const { find, textOf, opened } = await mountGathering({
       mode: 'simple',
       active: false,
       fromSystem: true,
     });
-    const section = find('[data-gathering-readonly="simple"]');
-    assert.ok(section, 'the read-only section');
-    assert.ok(find('[data-gathering-percentile]') === null, 'not the d100 section');
-    assert.ok(find('[data-checks-off]') === null, 'not the off pane, which offers a turn-on');
-    for (const key of ['SimpleTitle', 'SimpleLead', 'SimpleHint']) {
-      assert.ok(section.textContent.includes(localized(`${G}${key}`)), key);
-    }
-    assert.ok(find('[data-checks-mode-callout="gathering:simple"]'));
-    assert.equal(find('[data-checks-active-locked]')?.dataset.checksActiveLocked, 'off');
-    assert.equal(textOf('[data-checks-active-required]'), localized(`${G}SwitchOffSimple`));
+    assert.ok(!find('[data-gathering-percentile]'), 'not the d100 section');
+    const pane = find('[data-checks-off]');
+    assert.ok(pane, 'the off pane');
+    assert.ok(pane.textContent.includes(localized(`${G}SimpleOffTitle`)));
+    assert.ok(pane.textContent.includes(localized(`${G}SimpleOffHint`)));
+    assert.ok(
+      !pane.querySelector('[data-checks-off-blocker]'),
+      'an off Simple check blocks nothing'
+    );
+    const callout = find('[data-checks-mode-callout="gathering:simple"]');
+    assert.ok(callout, 'the mode callout stays above the off pane');
+    assert.ok(
+      callout.textContent.includes(localized('FABRICATE.Admin.Manager.Checks.Mode.OutcomesNoRoll'))
+    );
+    assert.ok(!find('[data-checks-active-locked]'), 'the switch is not locked');
+    const toggle = find('[data-checks-active-toggle]');
+    assert.ok(toggle, 'a live switch');
+    assert.equal(toggle.nextElementSibling.textContent.trim(), localized(`${G}SwitchOffSimple`));
     const rows = [...find('[data-checks-digest]').querySelectorAll('[data-checks-digest-row]')];
     assert.deepEqual(
       rows.map((row) => [row.dataset.checksDigestRow, row.textContent.trim()]),
       [['off', localized(`${G}SimpleDigest`)]],
-      'the digest says there is no roll, and lists no formula or modifiers'
+      'the digest says no roll is made, and lists no formula or modifiers'
     );
-    const chip = find('[data-checks-digest]').previousElementSibling.querySelector('.manager-chip');
-    assert.equal(chip.textContent.trim(), localized('FABRICATE.Admin.Manager.StatusOff'));
+    toggle.click();
+    assert.deepEqual(opened.at(-1).slice(0, 2), ['gathering', true], 'the switch stages it on');
+    assert.equal(textOf('[data-checks-active-required]'), null);
+  });
+
+  it("edits Simple's own check once it is on, with its outcomes read from the failure policy", async () => {
+    const simple = { rollFormula: '1d20', dc: 15, thresholdMode: 'meet' };
+    for (const [policy, failureKey] of [
+      ['perRecord', 'FailureAwarded'],
+      ['never', 'FailureNothing'],
+    ]) {
+      const { find } = await mountGathering({
+        mode: 'simple',
+        fromSystem: true,
+        section: 'outcomes',
+        props: {
+          gatheringCheck: { drafts: { simple }, update: {} },
+          gatheringFailureResultPolicy: policy,
+        },
+      });
+      assert.ok(!find('[data-checks-off]'), `${policy}: not the off pane`);
+      const outcome = (key) => find(`[data-simple-outcome="${key}"]`)?.textContent ?? '';
+      assert.ok(outcome('success').includes(localized(`${G}SimpleOutcome.Success`)), policy);
+      assert.ok(outcome('failure').includes(localized(`${G}SimpleOutcome.${failureKey}`)), policy);
+      const callout = find('[data-checks-mode-callout="gathering:simple"]');
+      assert.ok(
+        callout.textContent.includes(
+          localized('FABRICATE.Admin.Manager.Checks.Mode.OutcomesPassFail')
+        )
+      );
+      harness.remount();
+    }
+    const { find } = await mountGathering({
+      mode: 'simple',
+      fromSystem: true,
+      props: { gatheringCheck: { drafts: { simple }, update: {} } },
+    });
+    assert.equal(find('[data-check-roll-formula]').value, '1d20');
+    assert.equal(
+      find('[data-checks-active-toggle]').nextElementSibling.textContent.trim(),
+      localized(`${G}SwitchOn`)
+    );
+  });
+
+  it("draws Simple's strip only across a range its formula can reach", async (t) => {
+    installFixedFaceRoll(9);
+    t.after(() => delete globalThis.Roll);
+    for (const [rollFormula, drawn] of [
+      ['1d20', true],
+      ['', false],
+      ['1d20 +', false],
+    ]) {
+      const simple = { rollFormula, dc: 15, thresholdMode: 'meet' };
+      const { find } = await mountGathering({
+        mode: 'simple',
+        fromSystem: true,
+        section: 'outcomes',
+        props: { gatheringCheck: { drafts: { simple }, update: {} } },
+      });
+      assert.equal(!find('[data-band-strip-fallback]'), drawn, `${rollFormula}: the note`);
+      assert.equal(
+        Boolean(find('[data-simple-band-strip-hint]')),
+        drawn,
+        `${rollFormula}: the hint`
+      );
+      harness.remount();
+    }
+  });
+
+  it("names Simple's unreadable formula on The roll and rolls no test check", async (t) => {
+    // ratchet-exempt(lint): the preview reads the dice engine from `globalThis.Roll`, as Foundry's.
+    globalThis.Roll = class {
+      total = null;
+
+      constructor(formula) {
+        if (formula.trim().endsWith('+')) throw new Error('unreadable');
+      }
+      evaluateSync() {
+        this.total = 20;
+      }
+    };
+    t.after(() => delete globalThis.Roll);
+    const simple = { rollFormula: '1d20 +', dc: 15, thresholdMode: 'meet' };
+    const { find } = await mountGathering({
+      mode: 'simple',
+      fromSystem: true,
+      props: { gatheringCheck: { drafts: { simple }, update: {} } },
+    });
+    const notice = find('[data-checks-section-notice="formulaUnreadable"]');
+    const V = 'FABRICATE.Admin.Manager.Checks.Validation';
+    assert.ok(notice?.textContent.includes(localized(`${V}.IssueFormulaUnreadableTitle`)));
+    assert.ok(find('[data-checks-section-dot="roll"]'), 'The roll carries the dot');
+    assert.ok(find('[data-checks-simulator-state="unreadable"]'), 'the simulator says why');
+    assert.ok(!find('[data-checks-simulator-roll]'), 'and offers no test roll');
+    find('[data-checks-section-button="outcomes"]').click();
+    await tick();
+    const note = find('[data-simple-band-strip-unreadable]')?.textContent ?? '';
+    assert.ok(note.includes(localized(`${V}.IssueFormulaUnreadableTitle`)), 'Outcomes names it');
+    assert.ok(note.includes(localized(`${V}.IssueFormulaUnreadable`)), 'in the issue’s words');
   });
 
   it('links the callout to Gathering settings only for a stored mode', async () => {

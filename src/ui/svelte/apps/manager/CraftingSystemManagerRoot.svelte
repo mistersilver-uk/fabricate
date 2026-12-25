@@ -4395,7 +4395,7 @@
         resolutionMode={gathering.gatheringTaskResolutionMode}
         switchOff={gathering.gatheringTaskSwitchOff}
         routedOutcomeTiers={gathering.gatheringTaskRoutedOutcomeTiers}
-        checkConfig={selectedSystem?.gatheringCraftingCheck?.routed ?? null}
+        gatheringCheck={selectedSystem?.gatheringCraftingCheck ?? null}
         previewActors={overridePreviewActors}
         {resolvePreviewCharacter}
         validation={gathering.gatheringTaskValidation}

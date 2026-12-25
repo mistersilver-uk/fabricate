@@ -279,8 +279,15 @@ export const CASES = Object.freeze([
     id: 'manager-gathering-settings-rules-simple',
     seed: 'simple',
     mode: 'simple',
-    label: 'Simple’s results on failure, unavailable with its reason',
+    label: 'Simple’s results on failure, unavailable with its reason while the check is off',
     own: '#manager-gathering-rule-simple-failure[aria-disabled="true"]',
+  }),
+  modeRulesCase({
+    id: 'manager-gathering-settings-rules-simple-check-on',
+    seed: 'simple-check-on',
+    mode: 'simple',
+    label: 'Simple’s results on failure, a live switch while the check is on',
+    own: '#manager-gathering-rule-simple-failure:not([aria-disabled="true"])',
   }),
   modeRulesCase({
     id: 'manager-gathering-settings-rules-progressive-complications',
