@@ -251,24 +251,37 @@ function assertReplays({ replays, phase, intent }, replayClass, kind, code) {
   if (!valid) fail('Only a thrown macro credit may be replayed, once', code);
 }
 
+/** How deeply one stored payload or receipt may nest; Foundry stops expanding an update at 32. */
+export const COMPANION_PAYLOAD_DEPTH_MAX = 16;
+
 /**
- * Refuse any object key holding `.`, or starting `-=` or `==`, anywhere in a value: Foundry
- * expands a dotted key and applies an operator key on every document write, so a record carrying
- * one could never read back equal to what was sent.
+ * Why Foundry could not store `value` as given, or `null`. `unstorable-key`: a key that is empty,
+ * holds `.` or starts `-=` or `==`, which every document write drops, expands or applies.
+ * `payload-too-deep`: more than `COMPANION_PAYLOAD_DEPTH_MAX` levels of arrays and objects, which
+ * an update cannot expand. Iterative, so no depth overflows it.
  */
-function assertStorableKeys(value, code) {
-  if (Array.isArray(value)) {
-    for (const inner of value) assertStorableKeys(inner, code);
-    return;
-  }
-  if (!isPlainObject(value)) return;
-  for (const [key, inner] of Object.entries(value)) {
-    if (key.includes('.')) fail('Effect evidence keys may not contain a dot', code);
-    if (OPERATOR_PREFIXES.some((prefix) => key.startsWith(prefix))) {
-      fail('Effect evidence keys may not start with an operator', code);
+export function storableRefusal(value) {
+  const pending = [[value, 1]];
+  while (pending.length > 0) {
+    const [current, depth] = pending.pop();
+    const array = Array.isArray(current);
+    if (!array && !isPlainObject(current)) continue;
+    if (depth > COMPANION_PAYLOAD_DEPTH_MAX) return 'payload-too-deep';
+    for (const [key, inner] of Object.entries(current)) {
+      if (!array && unstorableKey(key)) return 'unstorable-key';
+      pending.push([inner, depth + 1]);
     }
-    assertStorableKeys(inner, code);
   }
+  return null;
+}
+
+const unstorableKey = (key) =>
+  key === '' || key.includes('.') || OPERATOR_PREFIXES.some((prefix) => key.startsWith(prefix));
+
+/** Throw `code` where `storableRefusal` answers a reason. */
+export function assertStorableKeys(value, code) {
+  const refusal = storableRefusal(value);
+  if (refusal) fail(`Stored data may not be stored as given: ${refusal}`, code);
 }
 
 function pairingHolds({ phase, intent, receipt, failure }, replayClass) {

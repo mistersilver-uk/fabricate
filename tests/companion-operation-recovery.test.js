@@ -735,8 +735,11 @@ describe('releasing a companion operation claim whose run returned recoveryRequi
         ['blocked', reason, 1]
       );
       assert.deepEqual([world.pages.has(CLAIM), origins(world)], [true, []]);
+      const refused = { operationId: OPERATION_ID, reason };
+      assert.deepEqual(companion.recoveryStatus().refusedRelease, refused);
       await companion.recover();
       assert.equal(calls, attempts);
+      assert.equal(companion.recoveryStatus().refusedRelease === null, attempts === 2);
       const second = world.record('SecondOperation1').state;
       assert.equal(second, attempts === 2 ? 'completed' : 'accepted');
     });

@@ -3,13 +3,16 @@ import test from 'node:test';
 
 import {
   COMPANION_COMMAND_AUDIT_MAX,
+  COMPANION_UNSTORABLE_KEY,
   CompanionOperationRecordError,
   archiveCompanionOperationRecord,
   createCompanionOperationRecord,
+  companionStorableRefusal,
   observeCompanionOperationRecord,
   sameCompanionOperationPlan,
 } from '../src/systems/companionOperationRecord.js';
 import { effectEvidence, waiveEntry } from './helpers/companionEffectEvidence.js';
+import { rewardWorld } from './helpers/companionRewardWorld.js';
 
 const OPERATION_ID = 'AbCdEfGhIjKlMn01';
 
@@ -253,9 +256,7 @@ test('strict plan validation rejects unsupported values without invoking accesso
       ],
     }),
     submission({
-      effects: [
-        { effectId: 'e', kind: 'k', payload: null, requiresDecisionIds: ['not-declared'] },
-      ],
+      effects: [{ effectId: 'e', kind: 'k', payload: null, requiresDecisionIds: ['not-declared'] }],
     }),
   ];
 
@@ -275,14 +276,79 @@ test('shared acyclic payload references are valid and detached', () => {
   const shared = { nested: { value: false } };
   const input = submission({
     decisions: [{ decisionId: 'a', kind: 'k', payload: shared }],
-    effects: [
-      { effectId: 'e', kind: 'k', payload: shared, requiresDecisionIds: ['a'] },
-    ],
+    effects: [{ effectId: 'e', kind: 'k', payload: shared, requiresDecisionIds: ['a'] }],
   });
   const record = createCompanionOperationRecord(input, 1);
   shared.nested.value = true;
   assert.equal(record.plan.decisions[0].payload.nested.value, false);
   assert.equal(record.plan.effects[0].payload.nested.value, false);
+});
+
+const UNSTORABLE_KEYS = ['Actor.x', '-=x', '==x', ''];
+
+/** Plans holding `key` deep in a decision payload, and at the top of an effect payload. */
+function unstorablePlans(key) {
+  const deep = { rows: [{ nested: { [key]: 1 } }] };
+  return [
+    submission({ decisions: [{ decisionId: 'check', kind: 'roll', payload: deep }] }),
+    submission({
+      effects: [{ effectId: 'e', kind: 'k', payload: { [key]: 1 }, requiresDecisionIds: [] }],
+    }),
+  ];
+}
+
+/** A plan whose one effect payload nests `levels` levels of arrays and objects. */
+function nestedPlan(levels) {
+  let payload = { leaf: 1 };
+  for (let level = 2; level < levels; level += 1) payload = level % 2 ? [payload] : { payload };
+  return submission({
+    effects: [{ effectId: 'e', kind: 'k', payload: { payload }, requiresDecisionIds: [] }],
+  });
+}
+
+test('acceptance refuses a payload Foundry could not store, before anything else', () => {
+  const refuses = (input, reason, label) => {
+    assert.throws(
+      () => createCompanionOperationRecord(input, 100),
+      (error) => error.code === COMPANION_UNSTORABLE_KEY,
+      label
+    );
+    assert.equal(companionStorableRefusal(input.plan), reason, label);
+  };
+  for (const key of UNSTORABLE_KEYS) {
+    for (const input of unstorablePlans(key)) refuses(input, 'unstorable-key', key);
+  }
+  refuses(nestedPlan(17), 'payload-too-deep', 'one level past the limit');
+  refuses(nestedPlan(5000), 'payload-too-deep', 'far past the stack');
+  assert.equal(companionStorableRefusal(nestedPlan(16).plan), null);
+  assert.ok(createCompanionOperationRecord(nestedPlan(16), 100));
+  const storable = submission({
+    decisions: [{ decisionId: 'x', kind: 'k', payload: { 'a-=': 1, rows: [[1]] } }],
+  });
+  assert.equal(companionStorableRefusal(storable.plan), null);
+  assert.equal(companionStorableRefusal(submission({ schemaVersion: 2 }).plan), null);
+});
+
+test('a record stored before the key rule still reads, holding its key', () => {
+  const record = acceptedRecord();
+  record.plan.effects[0].payload['Actor.x'] = 1;
+  assert.equal(observeCompanionOperationRecord(record).plan.effects[0].payload['Actor.x'], 1);
+});
+
+test('a submission Foundry could not store is refused before the claim, writing no page', async () => {
+  const world = rewardWorld();
+  const { companion } = world.realm('gm');
+  for (const key of UNSTORABLE_KEYS) {
+    for (const input of unstorablePlans(key)) {
+      const answer = await companion.submit(input);
+      assert.deepEqual([answer.status, answer.reason], ['invalidInput', 'unstorable-key'], key);
+    }
+  }
+  for (const levels of [17, 5000]) {
+    const answer = await companion.submit(nestedPlan(levels));
+    assert.deepEqual([answer.status, answer.reason], ['invalidInput', 'payload-too-deep']);
+  }
+  assert.deepEqual([world.pages.size, Object.keys(world.ledger.state.requests)], [0, []]);
 });
 
 test('observes every state at its valid invariant boundary, including clock reversal', () => {

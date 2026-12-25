@@ -149,15 +149,18 @@ function report(status, fields = {}) {
 const pick = ({ operationId, reason }) => ({ operationId, reason });
 const memoKey = ({ operationId, revision }) => `${operationId}:${revision}`;
 
-/** The claim this browser's copy shows a pass may release, as `{ claimId, requestId }`, or `null`. */
+/**
+ * The claim this browser's copy shows retained for a companion operation, which a pass may
+ * release, as `{ claimId, requestId, operationId }`, or `null`.
+ */
 function releasableClaim(ledger) {
   const page = ledger?.pages?.get?.(JOURNAL_RUN_CLAIM_PAGE_ID);
   if (!page) return null;
   const flag = (key) => page.getFlag?.('fabricate', key) ?? null;
   const claim = { claimId: flag('journalRunClaimId'), requestId: flag('journalRunRequestId') };
-  return isCompanionRelease(claim, ledger.getFlag?.('fabricate', AUTHORITY_STATE_FLAG))
-    ? claim
-    : null;
+  const state = ledger.getFlag?.('fabricate', AUTHORITY_STATE_FLAG);
+  if (!isCompanionRelease(claim, state)) return null;
+  return { ...claim, operationId: state.requests[claim.requestId].operationId };
 }
 
 /**
@@ -279,38 +282,15 @@ function remember(memo, record, answer) {
 }
 
 /**
- * Create the pass, `recover() => Promise<report>`, for one browser. `readLocalLedger` answers this
- * browser's copy of the ledger with no server call; `isElected` reads Foundry's `activeGM`.
- * A trigger during a pass, or during a task run through `recover.during` (this browser's own
- * submission), marks one rerun after that turn. Each claim id and (operation, revision) is
- * attempted once without progress per election this browser holds, so a pass that makes no
- * progress ends; gaining the election, judged against the last check, starts afresh.
+ * One browser's passes, with what they remember: each claim id and (operation, revision) is
+ * attempted once without progress until `forget()`, and the last refused release is kept with
+ * its claim and operation until a release succeeds, reported only while that claim is retained.
  */
-export function createCompanionOperationRecovery({
-  authority,
-  createStore,
-  clock,
-  executor,
-  continueAccepted,
-  randomId,
-  sessionId,
-  readLocalLedger,
-  isElected,
-  currentUserId,
-  warn = (...args) => console.warn(...args),
-}) {
+function createRecoveryPass({ authority, readLocalLedger, warn, runOne, recover, onRetained }) {
   const memo = { revisions: new Set(), claims: new Set(), retried: new Set() };
   const warned = new Set();
-  let busy = false;
-  let rerun = false;
-  let own = 0;
-  let wasElected = false;
-  let draining = Promise.resolve();
-  let ownTurn = null;
   const waker = createWaker();
-
-  const runDeps = { authority, randomId, currentUserId, sessionId, createStore, clock, executor };
-  const runOne = ({ operationId }) => runUnderClaim({ ...runDeps, continueAccepted }, operationId);
+  let refused = null;
 
   async function pass() {
     const work = findWork(readLocalLedger, memo);
@@ -318,6 +298,10 @@ export function createCompanionOperationRecovery({
     const more = work.candidates.length > COMPANION_RECOVERY_PASS_MAX;
     const result = report('idle', { invalidStored: work.invalidStored, more });
     const going = await releaseInto({ authority, memo, waker, recover }, work, result);
+    if (work.release) {
+      const { claimId, operationId } = work.release;
+      refused = going ? null : { claimId, operationId, reason: result.reason };
+    }
     for (const record of going ? work.candidates.slice(0, COMPANION_RECOVERY_PASS_MAX) : []) {
       const answer = await runOne(record);
       // A refused run or an unanswered read wrote nothing, so nothing is remembered and it ends.
@@ -332,7 +316,7 @@ export function createCompanionOperationRecovery({
       if (!answer.settled && !answer.continued) result.stuck.push(pick(answer));
       // Its claim was retained, so nothing else can run: the rerun releases it first.
       if (answer.recoveryRequired === true) {
-        rerun = true;
+        onRetained();
         break;
       }
     }
@@ -340,13 +324,80 @@ export function createCompanionOperationRecovery({
     return result;
   }
 
+  /**
+   * `{ retained, refusedRelease }`, fresh each call: the operation this browser's copy shows a
+   * claim retained for, and the last refused release while that same claim is still retained.
+   */
+  function status(ledger) {
+    let claim;
+    try {
+      claim = releasableClaim(ledger ?? readLocalLedger?.());
+    } catch {
+      claim = null;
+    }
+    const still = refused !== null && refused.claimId === claim?.claimId;
+    const refusedRelease = still
+      ? { operationId: refused.operationId, reason: refused.reason }
+      : null;
+    return { retained: claim?.operationId ?? null, refusedRelease };
+  }
+
+  const forget = () => {
+    for (const seen of Object.values(memo)) seen.clear();
+  };
+  return { pass, status, forget, stopWaking: () => waker.stop() };
+}
+
+/**
+ * Create the pass, `recover() => Promise<report>`, for one browser. `readLocalLedger` answers this
+ * browser's copy of the ledger with no server call; `isElected` reads Foundry's `activeGM`.
+ * A trigger during a pass, or during a task run through `recover.during` (this browser's own
+ * submission), marks one rerun after that turn. Each claim id and (operation, revision) is
+ * attempted once without progress per election this browser holds, so a pass that makes no
+ * progress ends; gaining the election, judged against the last check, starts afresh.
+ * `recover.status(ledger?)` reads, with no I/O, what `createRecoveryPass` answers as `status`.
+ */
+export function createCompanionOperationRecovery({
+  authority,
+  createStore,
+  clock,
+  executor,
+  continueAccepted,
+  randomId,
+  sessionId,
+  readLocalLedger,
+  isElected,
+  currentUserId,
+  warn = (...args) => console.warn(...args),
+}) {
+  let busy = false;
+  let rerun = false;
+  let own = 0;
+  let wasElected = false;
+  let draining = Promise.resolve();
+  let ownTurn = null;
+
+  const runDeps = { authority, randomId, currentUserId, sessionId, createStore, clock, executor };
+  const runOne = ({ operationId }) => runUnderClaim({ ...runDeps, continueAccepted }, operationId);
+  const onRetained = () => {
+    rerun = true;
+  };
+  const passes = createRecoveryPass({
+    authority,
+    readLocalLedger,
+    warn,
+    runOne,
+    recover,
+    onRetained,
+  });
+
   async function drain() {
     try {
       rerun = false;
-      const result = await pass();
+      const result = await passes.pass();
       while (rerun && isElected()) {
         rerun = false;
-        await pass();
+        await passes.pass();
       }
       return result;
     } finally {
@@ -356,9 +407,9 @@ export function createCompanionOperationRecovery({
 
   function recover() {
     const elected = isElected();
-    if (elected && !wasElected) for (const seen of Object.values(memo)) seen.clear();
+    if (elected && !wasElected) passes.forget();
     wasElected = elected;
-    if (!elected) waker.stop();
+    if (!elected) passes.stopWaking();
     if (!elected) return Promise.resolve(report('skipped'));
     if (busy || own > 0) {
       // Marks the one rerun, and answers once the turn that runs it has ended.
@@ -380,5 +431,6 @@ export function createCompanionOperationRecovery({
       if (--own === 0) ownTurn.finish((rerun && !busy ? recover() : draining).catch(() => null));
     }
   };
+  recover.status = passes.status;
   return recover;
 }

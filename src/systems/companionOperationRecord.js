@@ -5,6 +5,7 @@ import {
 import {
   CompanionOperationRecordError,
   assertCompanionEffectEvidence,
+  storableRefusal,
   deriveNonterminalState,
   hasInFlightCompanionEffect,
   hasReplayableCompanionMacro,
@@ -25,6 +26,9 @@ export {
 } from './companionOperationEvidence.js';
 
 const OPERATION_ID_PATTERN = /^[A-Za-z0-9]{16}$/u;
+
+/** The code of a plan refused at acceptance for a payload Foundry could not store as given. */
+export const COMPANION_UNSTORABLE_KEY = 'UNSTORABLE_COMPANION_OPERATION_KEY';
 
 /** The longest transport request or session id a command may carry into the audit. */
 export const COMPANION_REQUEST_ID_MAX = 64;
@@ -71,6 +75,7 @@ export function createCompanionOperationRecord(submission, acceptedAt) {
   const input = structuralObject(submission, ['operationId', 'plan'], 'submission', code);
   const operationId = normalizeOperationId(input.operationId, code);
   const plan = normalizePlan(input.plan, code);
+  assertStorablePayloads(plan);
   const timestamp = finiteNumber(acceptedAt, 'acceptedAt', code);
   return {
     recordVersion: 1,
@@ -154,6 +159,32 @@ export function isExecutableCompanionRecord(record) {
   if (record?.state === 'reviewRequired') return hasReplayableCompanionMacro(record);
   if (!EXECUTABLE_STATES.has(record?.state)) return false;
   return !hasInFlightCompanionEffect(record);
+}
+
+/**
+ * Why Foundry could not store a plan's payloads (`storableRefusal`'s `unstorable-key` or
+ * `payload-too-deep`), or `null`, also for a plan that is otherwise invalid. Only acceptance
+ * refuses one: reading a stored record never applies this check.
+ */
+export function companionStorableRefusal(plan) {
+  try {
+    return payloadRefusal(normalizePlan(plan, 'INVALID_COMPANION_OPERATION_SUBMISSION'));
+  } catch (error) {
+    return error?.reason ?? null;
+  }
+}
+
+function payloadRefusal({ decisions, effects }) {
+  for (const { payload } of [...decisions, ...effects]) {
+    const refusal = storableRefusal(payload);
+    if (refusal) return refusal;
+  }
+  return null;
+}
+
+function assertStorablePayloads(plan) {
+  const refusal = payloadRefusal(plan);
+  if (refusal) invalid(`A payload cannot be stored as given: ${refusal}`, COMPANION_UNSTORABLE_KEY);
 }
 
 /** Whether two valid plans differ only in object key insertion order. */
@@ -562,23 +593,31 @@ function assertTerminalState(record, code) {
   }
 }
 
-function normalizeJson(value, code, active = new WeakSet()) {
+/** Deeper than any update Foundry can expand: refused as unstorable before the stack runs out. */
+const JSON_DEPTH_LIMIT = 64;
+
+function normalizeJson(value, code, active = new WeakSet(), depth = 1) {
   if (value === null || typeof value === 'boolean' || typeof value === 'string') return value;
   if (typeof value === 'number') return finiteNumber(value, 'JSON number', code);
   if (typeof value !== 'object') invalid('Value is not strict JSON data', code);
+  if (depth > JSON_DEPTH_LIMIT) {
+    const message = 'Strict JSON data is nested too deeply';
+    const error = new CompanionOperationRecordError(message, COMPANION_UNSTORABLE_KEY);
+    throw Object.assign(error, { reason: 'payload-too-deep' });
+  }
   if (active.has(value)) invalid('Strict JSON data cannot contain a cycle', code);
   active.add(value);
   try {
     if (Array.isArray(value)) {
       return mapDenseArray(value, 'JSON array', code, (entry) =>
-        normalizeJson(entry, code, active)
+        normalizeJson(entry, code, active, depth + 1)
       );
     }
     const descriptors = plainDataDescriptors(value, 'JSON object', code);
     const normalized = {};
     for (const key of Object.keys(descriptors).sort((left, right) => left.localeCompare(right))) {
       if (UNSAFE_KEYS.has(key)) invalid('Unsafe JSON object key', code);
-      normalized[key] = normalizeJson(descriptors[key].value, code, active);
+      normalized[key] = normalizeJson(descriptors[key].value, code, active, depth + 1);
     }
     return normalized;
   } finally {

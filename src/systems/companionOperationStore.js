@@ -42,6 +42,30 @@ export function listCompanionOperationPages(ledger) {
   });
 }
 
+/**
+ * One operation as this browser's copy of `ledger` holds it: `found` with a detached record,
+ * `notFound`, `invalidStored`, `invalidInput`, or `unavailable` with no readable ledger. It takes
+ * no claim, reads no server copy and writes nothing, so it can lag a write by one broadcast.
+ */
+export function readLocalCompanionOperation(ledger, operationId) {
+  let id;
+  try {
+    id = observeCompanionOperationId(operationId);
+  } catch {
+    return { status: 'invalidInput' };
+  }
+  let page;
+  try {
+    page = ledger.pages.get(id) ?? null;
+  } catch {
+    return { status: 'unavailable', reason: 'ledger-unavailable' };
+  }
+  if (!page) return { status: 'notFound' };
+  // As the authoritative read judges it: any page at the id is this operation's, valid or not.
+  const record = (page.id ?? page._id) === id ? recordFromPage(page) : null;
+  return record?.operationId === id ? { status: 'found', record } : { status: 'invalidStored' };
+}
+
 function isOperationPage(page) {
   if ((page?.id ?? page?._id) === JOURNAL_RUN_CLAIM_PAGE_ID) return false;
   try {
