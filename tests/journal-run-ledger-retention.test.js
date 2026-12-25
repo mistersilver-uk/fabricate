@@ -12,6 +12,8 @@ import {
   JOURNAL_RUN_REQUEST_RETENTION_MS,
   applyJournalRunRetention,
   pruneJournalRunAuthorityState,
+  ledgerStatePayload,
+  reconciliationsWritten,
   retainedStatePayload,
 } from '../src/systems/journalRunLedgerRetention.js';
 
@@ -183,4 +185,17 @@ test('writes a parent the stored flag lacks without any deletion under it', () =
   assert.deepEqual(payload, state);
   assert.notEqual(payload, state, 'the payload is always a clone');
   assert.equal(countForcedDeletions(retainedStatePayload(state, undefined, plan)), 0);
+});
+
+test('sends reconciliations only with a write that changed them', () => {
+  const entry = { claimId: 'c', requestId: 'r', disposition: 'reconciled', at: 1 };
+  const state = ledgerState({ reconciliations: [entry] });
+  const empty = { requests: [], prepareTokens: [], reconciliations: null };
+  assert.equal(Object.hasOwn(ledgerStatePayload(state, state, null), 'reconciliations'), false);
+  assert.equal(Object.hasOwn(ledgerStatePayload(state, state, empty), 'reconciliations'), false);
+  const reconciled = ledgerStatePayload(state, state, reconciliationsWritten(state));
+  assert.deepEqual(reconciled.reconciliations, [entry]);
+  const trim = { ...empty, reconciliations: [entry] };
+  assert.deepEqual(ledgerStatePayload(state, state, trim).reconciliations, [entry]);
+  assert.deepEqual(ledgerStatePayload(state, state, null).requests, state.requests);
 });

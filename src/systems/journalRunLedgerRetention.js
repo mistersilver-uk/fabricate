@@ -115,3 +115,18 @@ export function retainedStatePayload(state, stored, plan = null) {
   markStoredDeletions(payload.prepareTokens, stored?.prepareTokens, plan.prepareTokens);
   return payload;
 }
+
+/**
+ * The state payload one write sends: `retainedStatePayload`, carrying `reconciliations` only when
+ * the plan names them, so a write that did not change them cannot replace another GM's entries.
+ */
+export function ledgerStatePayload(state, stored, plan = null) {
+  const payload = retainedStatePayload(state, stored, plan);
+  if (!plan?.reconciliations) delete payload.reconciliations;
+  return payload;
+}
+
+/** The plan of a write that added to `reconciliations`, as a reconciliation does, and no more. */
+export function reconciliationsWritten(state) {
+  return { requests: [], prepareTokens: [], reconciliations: state.reconciliations };
+}
