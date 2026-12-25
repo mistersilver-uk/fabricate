@@ -648,7 +648,7 @@ Validation rejects unsupported values, accessors, sparse arrays, cycles, class i
 Canonicalization sorts object keys recursively while preserving values and array order, so key insertion order does not change identity while reordered decisions or effects do.
 
 The first valid plan durably accepted for an operation id is authoritative.
-An equal retry observes the existing record unchanged, while a different plan for that id conflicts without overwriting it or minting a replacement id.
+An equal resubmission observes the existing record unchanged, while a different plan for that id conflicts without overwriting it or minting a replacement id.
 The operation id is reused across users, clients, delivery attempts, reloads and restarts; transport request identity is separate.
 
 This submission and its persistence adapter remain internal in this increment.
@@ -662,6 +662,7 @@ Foundry's elected GM User decides routing; one exclusive claim page on that ledg
 The elected GM's browser enters the claim directly, without waiting for its own broadcast; a non-elected GM relays to the elected GM User and does not accept locally; a non-GM caller, or a relayed request whose server-attested sender is not a GM, is refused before acceptance whatever identity its payload names.
 
 The logical operation id stays distinct from the transport request id and the requesting browser session id, so a retry may change both while naming the same accepted record.
+Each is a nonblank string of at most `COMPANION_REQUEST_ID_MAX` (64) characters; any other answers `invalidInput`.
 A legacy Journal run request that names no operation id records its request id as its operation id, and keeps its signature, results, replay, prepare tokens and reconciliation.
 The claim page's fixed id `FabRunAuthority1` is itself a well-formed operation id and is refused as one before acceptance; every other id is used exactly as submitted.
 
@@ -674,7 +675,7 @@ Acceptance itself is first-wins by the operation id, so it can finish while a cl
 After the awaited acceptance Core verifies the exact claim, rereads the stored record from the server copy and verifies the claim again before it invokes the injected executor, passing that stored record and the held-claim context rather than anything derived from the request.
 Only an accepted or pending stored record with no mutation in flight, or a review-required one for which `hasReplayableCompanionMacro` holds, may continue; a conflict, invalid input, invalid stored evidence, unavailable storage, a terminal record, and a failed, other review-required or awaiting-decision record are observation-only, as is any record with a subwrite `applying` or an `applying` effect with null evidence, until a recovery pass settles that subwrite.
 Otherwise an `applying` effect whose subwrites are all settled or pending may continue, and a run resumes its pending subwrites, and a due macro replay.
-An equal eligible retry may invoke the executor again serially; this is not an exactly-once callback promise for the world's lifetime.
+An equal eligible resubmission may invoke the executor again serially; this is not an exactly-once callback promise for the world's lifetime.
 A claim check cannot preempt a mutation already in flight, so an executor checks before each next step, and an executor that throws leaves its claim retained for reconciliation rather than released on a timeout.
 An executor that has durably recorded an applying, uncertain or failed subwrite returns normally and its claim is released, unless it reports recovery required; the stored evidence, not the claim, keeps the record observation-only.
 An executor that throws, having recorded nothing about a mutation it may have begun, leaves its claim retained, and so does a run that reports recovery required.

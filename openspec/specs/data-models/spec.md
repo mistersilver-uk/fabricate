@@ -5785,7 +5785,7 @@ Every nonterminal outcome is null.
 
 The record carries `audit`, an append-only list of entries `{ commandId, requestId, command, userId, at, revision, effectIds, subwriteId, attested, reason, discarded }`, one for each command it admitted.
 Every key is present, and an empty value is `null`.
-`command` is `retry`, `attest` or `waive`, and `commandId` is an unmodified Foundry id unique within the audit.
+`command` is `retry`, `attest` or `waive`, `commandId` is an unmodified Foundry id unique within the audit, and `requestId` is at most `COMPANION_REQUEST_ID_MAX` (64) characters.
 `revision` is the revision the command wrote, so entries rise in revision order and none exceeds the record's.
 `effectIds` names one plan effect, or one or more for a waive; `subwriteId` and `attested` (`applied` or `notApplied`) are set only for an attest, and `discarded` only for a retry.
 `reason` is set only for an `attest applied` that stored an inspection receipt.

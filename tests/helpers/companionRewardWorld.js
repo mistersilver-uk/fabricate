@@ -11,6 +11,7 @@ import {
   JOURNAL_RUN_CLAIM_PAGE_ID,
   createJournalRunAuthority,
 } from '../../src/systems/journalRunAuthority.js';
+
 import { isForcedReplacement, replacedKey } from './forcedDeletion.js';
 import { expandObject } from './foundryExpandObject.js';
 
@@ -206,7 +207,7 @@ export function rewardWorld() {
 
   function realm(
     userId,
-    { executor = null, createStore = createCompanionOperationStore, readLocalLedger = () => ledger, releaseFails = () => false } = {}
+    { executor = null, createStore = createCompanionOperationStore, readLocalLedger = () => ledger, releaseFails = () => false, emit = () => {}, timeoutMs } = {}
   ) {
     const currentUser = () => users.get(userId);
     const activeGM = () => users.get(elected) ?? null;
@@ -258,11 +259,12 @@ export function rewardWorld() {
       currentUser,
       activeGM,
       getUser: (id) => users.get(id) ?? null,
-      emit: () => {},
+      emit,
       randomId: () => `${userId}-${++ids}`,
       clock,
       executor,
       readLocalLedger,
+      timeoutMs,
     });
     return { companion, authority };
   }

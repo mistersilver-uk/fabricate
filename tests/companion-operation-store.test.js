@@ -585,7 +585,7 @@ test('an ambiguous transition write answers only from authoritative readback', a
     return [];
   };
   const stale = await raced.store.transitionEffect(OPERATION_ID, applying());
-  assert.equal(stale.status, 'stale');
+  assert.deepEqual([stale.status, stale.unconfirmed], ['stale', true]);
   assert.equal(stale.record.updatedAt, 175);
 
   const unreadable = harness();
@@ -596,6 +596,7 @@ test('an ambiguous transition write answers only from authoritative readback', a
   };
   assert.deepEqual(await unreadable.store.transitionEffect(OPERATION_ID, applying()), {
     status: 'invalidStored',
+    unconfirmed: true,
   });
 });
 

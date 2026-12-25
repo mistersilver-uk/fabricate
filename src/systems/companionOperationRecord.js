@@ -25,6 +25,9 @@ export {
 } from './companionOperationEvidence.js';
 
 const OPERATION_ID_PATTERN = /^[A-Za-z0-9]{16}$/u;
+
+/** The longest transport request or session id a command may carry into the audit. */
+export const COMPANION_REQUEST_ID_MAX = 64;
 const RECORD_STATES = new Set([
   'accepted',
   'pending',
@@ -345,7 +348,7 @@ function normalizeAuditEntry(item, known, code) {
   const effectIds = auditedEffects(entry, known, code);
   return {
     commandId: normalizeOperationId(entry.commandId, code, 'commandId'),
-    requestId: nonblankString(entry.requestId, 'requestId', code),
+    requestId: boundedString(entry.requestId, 'requestId', code),
     command: entry.command,
     userId: nonblankString(entry.userId, 'audit userId', code),
     at: finiteNumber(entry.at, 'audit timestamp', code),
@@ -649,6 +652,13 @@ function normalizeOperationId(value, code, label = 'operationId') {
 function nonblankString(value, label, code) {
   if (typeof value !== 'string' || !value.trim())
     invalid(`${label} must be a nonblank string`, code);
+  return value;
+}
+
+function boundedString(value, label, code) {
+  if (nonblankString(value, label, code).length > COMPANION_REQUEST_ID_MAX) {
+    invalid(`${label} is too long`, code);
+  }
   return value;
 }
 

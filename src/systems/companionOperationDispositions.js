@@ -186,7 +186,7 @@ function inspectionRefusal(inspection) {
 function attestedSubwrite(subwrite, input) {
   const attestation = stamp(input);
   const prior = subwrite.failure;
-  if (input.attested === 'notApplied') {
+  if (input.attested !== 'applied') {
     const failure = { reason: 'attestedNotApplied', detail: { attestation, prior } };
     return { ...subwrite, phase: 'knownFailure', failure };
   }
