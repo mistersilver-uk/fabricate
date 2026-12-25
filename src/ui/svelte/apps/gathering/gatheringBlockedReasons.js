@@ -149,10 +149,10 @@ export function calloutFor(code, localize) {
 }
 
 /**
- * The sentence each distinct reason states, its message key localized, else its own message: the
- * second line under a notice that names the reasons by their short labels.
+ * The sentence each distinct reason states, its own message, else its message key localized with
+ * its data: the second line under a notice that names the reasons by their short labels.
  *
- * @param {Array<{code?: string, messageKey?: string, message?: string}>} reasons
+ * @param {Array<{code?: string, messageKey?: string, message?: string, data?: object}>} reasons
  * @param {(key: string, data?: object) => string} localize
  * @returns {string} The sentences, space-separated, or an empty string.
  */
@@ -162,7 +162,9 @@ export function blockedReasonSentences(reasons, localize) {
   for (const reason of Array.isArray(reasons) ? reasons : []) {
     if (!reason?.code || seen.has(reason.code)) continue;
     seen.add(reason.code);
-    const sentence = reason.messageKey ? localize(reason.messageKey) : reason.message;
+    const sentence =
+      reason.message ||
+      (reason.messageKey ? localize(reason.messageKey, reason.data ?? undefined) : '');
     if (typeof sentence === 'string' && sentence !== '') sentences.push(sentence);
   }
   return sentences.join(' ');

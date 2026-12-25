@@ -20,7 +20,8 @@ const harness = createMountedComponentHarness({
 });
 
 const DETAIL = 'FABRICATE.App.Gathering.Detail.';
-const reason = (code, messageKey) => ({ code, messageKey, message: messageKey });
+// A kept reason as the engine builds it: its message is its key, localized.
+const reason = (code, messageKey) => ({ code, messageKey, message: localized(messageKey) });
 const PAUSED = reason('GAME_PAUSED', 'FABRICATE.Gathering.Blocked.GamePaused');
 const NO_CANDIDATE = reason('BLIND_NO_CANDIDATE', 'FABRICATE.Gathering.Blocked.BlindNoCandidate');
 const ROW_TOOL = {
