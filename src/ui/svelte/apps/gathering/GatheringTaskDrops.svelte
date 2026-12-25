@@ -15,6 +15,10 @@
   can fail the attempt. The section renders nothing
   when there are no drops, not loading and not in error.
 
+  A Simple task's outcomes come from its listing row instead, as `outcomes` with `rolls`: one
+  `OutcomeLadder` tier for a task that does not roll, else a pass tier and a fail tier, the fail tier
+  saying it awards nothing where the task sends no Failure set. Neither draws a chance.
+
   The fourth state is the fetch failing. Clearing the breakdown would render exactly what "this
   task has no drops" renders, so the parent passes `error` and this section says so, at
   `data-gathering-drops-state="error"`.
@@ -23,18 +27,56 @@
   import InspectorCard from '../../components/InspectorCard.svelte';
   import Kicker from '../../components/Kicker.svelte';
   import Notice from '../../components/Notice.svelte';
+  import OutcomeLadder from '../../components/OutcomeLadder.svelte';
   import RowDisclosure from '../../components/RowDisclosure.svelte';
   import YieldScale from '../../components/YieldScale.svelte';
   import { localize } from '../../util/foundryBridge.js';
   import { toPercent as pct } from '../../util/gatheringFormat.js';
   import GatheringDropModifiers from './GatheringDropModifiers.svelte';
 
-  let { breakdown = null, loading = false, error = false } = $props();
+  let {
+    breakdown = null,
+    loading = false,
+    error = false,
+    outcomes = null,
+    rolls = false,
+  } = $props();
 
   /** The drop tile's stand-in when a drop record carries no artwork of its own. */
   const DEFAULT_DROP_IMG = 'icons/svg/item-bag.svg';
   /** A drop the world left nameless still has to be named, so the row names the kind. */
   const NAMELESS_DROP = 'FABRICATE.Labels.UnknownComponent';
+
+  const named = (items) =>
+    (Array.isArray(items) ? items : []).map((item) => ({
+      ...item,
+      name: item.name || localize(NAMELESS_DROP),
+    }));
+  const tiers = $derived(
+    !outcomes
+      ? []
+      : rolls
+        ? [
+            {
+              id: 'pass',
+              name: localize('FABRICATE.App.Gathering.Detail.OutcomePass'),
+              yields: named(outcomes.success),
+            },
+            {
+              id: 'fail',
+              name: localize('FABRICATE.App.Gathering.Detail.OutcomeFail'),
+              fail: true,
+              yields: named(outcomes.failure),
+            },
+          ]
+        : [
+            {
+              id: 'every',
+              name: localize('FABRICATE.App.Gathering.Detail.OutcomeEveryAttempt'),
+              yields: named(outcomes.success),
+            },
+          ]
+  );
 
   const drops = $derived(Array.isArray(breakdown?.drops) ? breakdown.drops : []);
   const hasDrops = $derived(drops.length > 0);
@@ -107,7 +149,22 @@
   let breakdownOpen = $state(false);
 </script>
 
-{#if loading}
+{#if tiers.length > 0}
+  <InspectorCard
+    class="gathering-task-drops"
+    data-gathering-drops=""
+    data-gathering-drops-state="outcomes"
+  >
+    <Kicker as="p">{localize('FABRICATE.App.Gathering.Detail.WhatYouMightFind')}</Kicker>
+    <OutcomeLadder
+      {tiers}
+      emptyTierText={localize('FABRICATE.App.Gathering.Detail.OutcomeEmpty')}
+      successLabel={localize('FABRICATE.Check.Evidence.Success')}
+      failureLabel={localize('FABRICATE.Check.Evidence.Failure')}
+      data-gathering-outcomes={rolls ? 'rolls' : 'no-roll'}
+    />
+  </InspectorCard>
+{:else if loading}
   <InspectorCard
     class="gathering-task-drops"
     data-gathering-drops=""

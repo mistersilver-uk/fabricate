@@ -5,6 +5,7 @@
  * names a ready task and a returning one beside those needing results.
  */
 import { LAB_SYSTEM_IDS } from './labContent.js';
+import { SIMPLE_DETAIL_SEEDS, seedSimpleDetail } from './labGatheringSimpleDetail.js';
 
 const LONG_NAME =
   'Greenwarden Herbalism of the Seven Valleys, the Mistfen Marches and the Long Northern Reach';
@@ -325,6 +326,12 @@ function rollSimpleTask(content, system, seed) {
 }
 
 export function seedGatheringSystemMode(content, flag) {
+  const detail = SIMPLE_DETAIL_SEEDS[flag];
+  if (detail) {
+    seedGatheringSystemMode(content, detail.base);
+    seedSimpleDetail(content, detail);
+    return;
+  }
   if (flag === 'event-conditions') {
     seedEventConditions(content);
     return;

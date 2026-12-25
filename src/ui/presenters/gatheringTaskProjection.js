@@ -10,8 +10,10 @@ import {
   stringOrNull,
   uniqueReasons,
 } from '../../systems/gatheringEngineInternals.js';
-import { runtimeResolutionBranch, runtimeTaskMode } from '../../systems/gatheringResolutionMode.js';
+import { runtimeTaskMode } from '../../systems/gatheringResolutionMode.js';
 import { durationToSeconds } from '../../utils/timeRequirementSeconds.js';
+
+import { checkUnavailableReasons, simpleTaskCard } from './gatheringTaskCheckCard.js';
 
 /** Reason codes about the world, the place, the system or the player's own state, which an
  *  opaque row keeps; every other code collapses to `BLIND_NO_CANDIDATE`. */
@@ -120,6 +122,8 @@ export function projectOpaqueTask({
  * @param {?number} args.successChance
  * @param {object[]} args.tools
  * @param {object} args.rich
+ * @param {object} [args.card] What a Simple task's card reads beside the task: `simpleTaskCard`'s
+ *   system, actor, `localize`, formula resolver and components.
  */
 export function projectClearTask({
   task,
@@ -131,8 +135,12 @@ export function projectClearTask({
   successChance,
   tools,
   rich,
+  card = {},
 }) {
   const mode = runtimeTaskMode(task);
+  const preview = mode === 'simple' ? simpleTaskCard({ ...card, task }) : null;
+  // A check the actor's own row cannot work out refuses the attempt; an opaque row never reads it.
+  const reasons = [...blockedReasons, ...checkUnavailableReasons(preview, card.localize)];
   return {
     id: stringOrNull(task.id),
     name: stringOrEmpty(task.name),
@@ -141,8 +149,8 @@ export function projectClearTask({
     img: stringOrNull(task.img),
     blind: environment.selectionMode === 'blind',
     visible: true,
-    attemptable: blockedReasons.length === 0,
-    blockedReasons: view.gm ? blockedReasons : blockedReasons.map(clearReason),
+    attemptable: reasons.length === 0,
+    blockedReasons: view.gm ? reasons : reasons.map(clearReason),
     visibility: {
       reasonCode: stringOrNull(visibility?.reasonCode),
       description: stringOrEmpty(visibility?.description),
@@ -151,7 +159,7 @@ export function projectClearTask({
     resolutionMode: mode,
     hasTimeRequirement: Boolean(time),
     duration: time ? { seconds: durationToSeconds(time) } : null,
-    ...(mode === 'simple' && { check: { rolls: runtimeResolutionBranch(task) === 'simple' } }),
+    ...preview,
     successChance,
     tools: Array.isArray(tools) ? tools : [],
     rich,

@@ -151,6 +151,14 @@ If the environment is `targeted`:
 - potential result previews may be shown for targeted visible tasks and GM-visible tasks, but must not reveal hidden blind-task results to non-GM users
 - the row's bottom strip holds what the attempt rolls: a d100 task's "Success chance" bar, or for a Simple task the "Gathering check" caption with "Pass / fail" where the percentage sits when the attempt rolls a check and "No roll" when it does not, with no bar, at the same height; a Simple task claims no chance anywhere, and a routed or progressive task draws no strip
 - the strip's words are part of the row's accessible name
+- a selected Simple task's inspector reads, in order: the header, a blocked notice, the description, the node and duration lines, the "Gathering check" in the chance bar's slot, Requirements, then its outcomes inside "What you might find"; it draws no second card and claims no chance
+- when the attempt rolls a check, the "Gathering check" is the crafting check card under that title, with no "Required" badge since every Simple check is required, and follows crafting's display rules: a fixed check names its DC and how the roll compares with it in the roll prompt's words, such as "DC 11 · beat", a check against a character value names its target, and a count check the successes needed, with the formula resolved for the selected character, or as authored where it cannot be
+- a check whose target or formula cannot be worked out for the selected character disables Attempt behind the "Can't attempt — Check unavailable" notice, Requirements gives the cause as it does for every blocking reason, and the card draws no notice of its own; a blind place nobody has discovered states nothing of it before an attempt
+- that target is read through the one gathering check target, so under one DC for every attempt a task's own override is never shown
+- when the attempt does not roll, the one sentence "This task needs no roll." takes that slot
+- a rolling task's outcomes are an `OutcomeLadder` with "On a pass" over its Success set and "On a fail" over its Failure set, which shows only when the failure policy permits it and the task has one, and otherwise reads "Awards nothing."
+- a task that does not roll draws one tier, "Every attempt", over its Success set, and an amount rolled from dice shows as its expression in either state
+- a blocked Simple task keeps its check and outcomes beneath its reason, a discovered blind Simple task shows them as a targeted one does, and an opaque task shows neither
 
 If the environment is `blind`:
 
@@ -222,7 +230,7 @@ A GM whose Attempt is refused with `recovery-required` is offered the retained-c
 
 If `task.timeRequirement` is absent:
 
-- an attempt with a player check (an untimed d100 task, or a routed or progressive task) first opens the roll prompt, and the terminal result shows only once the player answers it
+- an attempt with a player check (an untimed d100 task, a Simple task whose attempt rolls a check, or a routed or progressive task) first opens the roll prompt, and the terminal result shows only once the player answers it
 - a dismissed prompt shows no notice and still refreshes task and run state, because the attempt's run waits ready in the Journal
 - show the terminal `startAttempt` result in the same interaction flow
 - present success with created result summary when details are visible

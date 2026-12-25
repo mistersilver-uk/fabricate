@@ -27,6 +27,7 @@ export const BLOCK_LABEL_KEYS = Object.freeze({
   NO_CURRENT_REALM: 'FABRICATE.App.Gathering.Detail.Callout.NoRealm',
   GATHERING_NOT_UPGRADED: 'FABRICATE.App.Gathering.Detail.Callout.NotUpgraded',
   BLIND_NO_CANDIDATE: 'FABRICATE.App.Gathering.Detail.Callout.NothingToGather',
+  CHECK_UNAVAILABLE: 'FABRICATE.App.Gathering.Detail.Callout.CheckUnavailable',
 });
 
 const GENERIC_BLOCKED_KEY = 'FABRICATE.App.Gathering.Detail.Blocked';
@@ -124,6 +125,11 @@ const CALLOUT_PRESENTATION = Object.freeze({
     icon: 'fa-hourglass-half',
     tone: 'neutral',
     key: 'FABRICATE.App.Gathering.Detail.Chip.Pending',
+  },
+  CHECK_UNAVAILABLE: {
+    icon: 'fa-dice-d20',
+    tone: 'warning',
+    key: 'FABRICATE.App.Gathering.Detail.Chip.CheckUnavailable',
   },
 });
 

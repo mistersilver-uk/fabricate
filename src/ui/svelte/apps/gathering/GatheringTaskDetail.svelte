@@ -6,8 +6,8 @@
    - no task selected but tasks exist  -> "Select a gathering task" hint
    - no tasks at all in the environment -> "No available tasks" hint
    - a task selected -> the identity header (tile, name, and the pane's one primary,
-     Attempt), the description, the success-chance bar, then the shared task
-     requirements section (the same one shown inline when a row is expanded in the
+     Attempt), the description, the success-chance bar or a Simple task's check card, then the
+     shared task requirements section (the same one shown inline when a row is expanded in the
      center column).
 
   It also carries a lazily-loaded "What you might find" section for the selected task.
@@ -25,6 +25,7 @@
   import GatheringTaskRequirements from './GatheringTaskRequirements.svelte';
   import GatheringTaskDrops from './GatheringTaskDrops.svelte';
   import ChanceBar from './ChanceBar.svelte';
+  import GatheringTaskCheckCard from './GatheringTaskCheckCard.svelte';
 
   let {
     task = null,
@@ -151,7 +152,8 @@
     const taskId = id;
     const envId = String(environmentId ?? '');
     void rememberedActorId;
-    if (!taskId || typeof services?.getGatheringDropBreakdown !== 'function') {
+    // A Simple task's outcomes ride on its row, so it fetches no drop breakdown.
+    if (!taskId || task?.outcomes || typeof services?.getGatheringDropBreakdown !== 'function') {
       breakdown = null;
       dropsLoading = false;
       dropsError = false;
@@ -330,11 +332,19 @@
 
     {#if successChance != null}
       <ChanceBar value={successChance} scale="success" />
+    {:else if task?.check}
+      <GatheringTaskCheckCard check={task.check} />
     {/if}
 
     <GatheringTaskRequirements {task} />
 
-    <GatheringTaskDrops {breakdown} loading={dropsLoading} error={dropsError} />
+    <GatheringTaskDrops
+      {breakdown}
+      loading={dropsLoading}
+      error={dropsError}
+      outcomes={task?.outcomes ?? null}
+      rolls={task?.check?.rolls === true}
+    />
   </section>
 {/if}
 

@@ -280,8 +280,16 @@ export const IMPLIED_MODULES = Object.freeze(
       `src/ui/svelte/apps/crafting/detail/${name}.svelte`,
       ITEM_OPENING_MODULES,
     ]),
-    // An openable yield's button.
-    [`${COMPONENTS}/OutcomeLadder.svelte`, [`${COMPONENTS}/DetailsButton.svelte`]],
+    // An openable yield's button, and its yield mark's art resolution and glyph tint.
+    [
+      `${COMPONENTS}/OutcomeLadder.svelte`,
+      [
+        `${COMPONENTS}/DetailsButton.svelte`,
+        'src/ui/svelte/util/craftingArtResolution.js',
+        'src/ui/svelte/util/craftingImageDefaults.js',
+        'src/ui/svelte/util/essenceTint.js',
+      ],
+    ],
     [`${COMPONENTS}/ChoiceBand.svelte`, [RADIO_ROAM_MODULE, KICKER_HEADING_MODULE]],
     [`${COMPONENTS}/SlotRow.svelte`, [KICKER_HEADING_MODULE]],
     // The `multiple` group's box and count template, and the manual radio keys, in every tree that

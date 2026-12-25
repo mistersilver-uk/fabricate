@@ -37,8 +37,12 @@ const TASK_SECRETS = [
   SENTINEL.tool,
   SENTINEL.drop,
   SENTINEL.minutes * 60,
+  SENTINEL.yield,
+  SENTINEL.amount,
 ];
-// Secrets no B1 payload carries for anyone; the control is the world the engine reads.
+// What only a transparent Simple row previews: its outcomes; a GM control holds them in no other mode.
+const OUTCOME_SECRETS = new Set([SENTINEL.yield, SENTINEL.amount]);
+// Secrets no transparent row carries, the DC aside; the control is the world the engine reads.
 const WORLD_SECRETS = [SENTINEL.dc, SENTINEL.failure, SENTINEL.modifier];
 
 test('an opaque row carries no opaque task fact in any mode or tier', async () => {
@@ -53,6 +57,7 @@ test('an opaque row carries no opaque task fact in any mode or tier', async () =
       );
       for (const secret of TASK_SECRETS) {
         if (secret === SENTINEL.drop && mode !== 'd100') continue;
+        if (OUTCOME_SECRETS.has(secret) && !mode.startsWith('simple')) continue;
         assert.equal(holds(hidden, secret), false, `${label}: ${secret} leaks`);
         assert.ok(holds(gm, secret), `${label}: the GM control holds ${secret}`);
       }
@@ -61,7 +66,9 @@ test('an opaque row carries no opaque task fact in any mode or tier', async () =
       const seeds = `${JSON.stringify(composedWorld(world))}${JSON.stringify(world.system)}`;
       for (const secret of WORLD_SECRETS) {
         assert.equal(holds(hidden, secret), false, `${label}: ${secret} leaks`);
-        assert.equal(holds(targeted, secret), false, `${label}: ${secret} is not sent in B1`);
+        // A rolling Simple row's check card names its DC; nothing else names a world secret.
+        const sent = secret === SENTINEL.dc && mode === 'simple-on';
+        assert.equal(holds(targeted, secret), sent, `${label}: ${secret} sent is ${sent}`);
         assert.ok(holds(seeds, secret), `${label}: the world holds ${secret}`);
       }
       if (mode !== 'd100') {
@@ -193,6 +200,33 @@ const PAIRS = {
   ],
   'simple check': [{ mode: 'simple-off' }, { mode: 'simple-on' }],
   'failure rule': FAILURE_RULES.slice(0, 2).map((d100) => ({ d100 })),
+  'simple outcomes': [
+    { mode: 'simple-on', tasks: [plainTask('plain-task')] },
+    {
+      mode: 'simple-on',
+      tasks: [
+        plainTask('plain-task', {
+          resultGroups: [
+            {
+              id: 'g',
+              name: 'Yield',
+              results: [{ id: 'r', componentId: 'herb', quantityFormula: '2d6' }],
+            },
+            {
+              id: 'f',
+              name: 'Miss',
+              role: 'failure',
+              results: [{ id: 'm', componentId: 'herb', quantity: 3 }],
+            },
+          ],
+        }),
+      ],
+    },
+  ],
+  'simple difficulty': [
+    { mode: 'simple-on', tasks: [plainTask('plain-task', { dcOverride: 11 })] },
+    { mode: 'simple-on', tasks: [plainTask('plain-task', { dcOverride: 23 })] },
+  ],
 };
 
 /** A world's blind start response with its run id cleared, so two worlds compare. */
@@ -259,8 +293,12 @@ test('a blind start response names no task secret but the cost the player paid',
 });
 
 test('a discovered task is clear, and another actor or scope reveals nothing', async () => {
+  for (const mode of ['d100', 'simple-on']) await discoveredOnlyByItsActor(mode);
+});
+
+async function discoveredOnlyByItsActor(mode) {
   const discover = async (reveal) => {
-    const world = await playerWorld({ tier: 'full' });
+    const world = await playerWorld({ mode, tier: 'full' });
     await reveal(world);
     return place(await playerPayload(world));
   };
@@ -268,13 +306,15 @@ test('a discovered task is clear, and another actor or scope reveals nothing', a
     service.revealTask(actor, { environmentId: ENVIRONMENT_ID, taskId: SENTINEL.task })
   );
   const [row] = own.discoveredTasks;
-  assert.equal(row?.id, SENTINEL.task, 'the discovered task is listed');
+  assert.equal(row?.id, SENTINEL.task, `${mode}: the discovered task is listed`);
   assert.equal(row.rich.stamina.cost, SENTINEL.cost, 'a discovered task names its cost');
   assert.equal(row.rich.nodes.max, SENTINEL.nodeMax, 'a discovered task names its pool');
   assert.deepEqual(row.rich.events, [], "a discovered task sends no event, as its place doesn't");
   assert.equal(row.visibility.diagnostic, null, "a player's transparent row has no diagnostic");
   assert.equal(own.tasks[0].action, 'blindGather', 'the generic row stays opaque');
   assert.equal(own.discoveredTaskCount, 1);
+  const simple = mode === 'simple-on';
+  if (simple) assert.equal(row.check.dc, SENTINEL.dc, 'the control: its own card names the DC');
 
   const other = await discover(({ service }) =>
     service.revealTask(
@@ -295,14 +335,20 @@ test('a discovered task is clear, and another actor or scope reveals nothing', a
     })
   );
   for (const [label, entry] of [
-    ['another actor', other],
-    ['another scope', scoped],
+    [`${mode}: another actor`, other],
+    [`${mode}: another scope`, scoped],
   ]) {
     assert.deepEqual(entry.discoveredTasks, [], `${label} reveals nothing`);
     assert.equal(entry.discoveredTaskCount, 0, label);
-    assert.equal(holds(JSON.stringify(entry), SENTINEL.cost), false, label);
+    const text = JSON.stringify(entry);
+    const secrets = simple
+      ? [SENTINEL.cost, SENTINEL.dc, SENTINEL.yield, '"outcomes"', '"check"']
+      : [SENTINEL.cost];
+    for (const secret of secrets) {
+      assert.equal(holds(text, secret), false, `${label}: ${secret}`);
+    }
   }
-});
+}
 
 function blockedWorld(toolCheck, options = {}) {
   return playerWorld({
@@ -461,7 +507,7 @@ test('a clear row says whether a Simple task rolls, and only a Simple task', asy
     const payload = await playerPayload(world);
     const row = rowOf(payload, SENTINEL.task);
     if (mode in expected) {
-      assert.deepEqual(row.check, { rolls: expected[mode] }, mode);
+      assert.equal(row.check.rolls, expected[mode], mode);
     } else {
       assert.equal('check' in row, false, `${mode} sends no check`);
     }

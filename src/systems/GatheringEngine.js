@@ -2003,8 +2003,7 @@ export class GatheringEngine {
   _componentsById(system) {
     const map = new Map();
     if (!system?.id) return map;
-    // Read through `getComponentsForSystem`, not the authoring `getItems`; a double
-    // stubbing only `getItems` still answers, and a record-only fixture reaches the read seam.
+    // Read through `getComponentsForSystem` first; a double stubbing only `getItems` still answers.
     let components;
     try {
       if (typeof this.systemManager?.getComponentsForSystem === 'function') {
@@ -2103,13 +2102,12 @@ export class GatheringEngine {
         : this._taskSuccessChance(task);
     const time = normalizeTimeRequirement(task.timeRequirement);
     const facts = { task, environment, view, visibility, blockedReasons, tools, rich, time };
-    return projectClearTask({ ...facts, successChance });
+    const card = { system, actor, localize: this.localize, resolve: resolveCheckFormulaDisplay };
+    const components = () => this._componentsById(system);
+    return projectClearTask({ ...facts, successChance, card: { ...card, components } });
   }
 
-  /**
-   * The session's interactable ref for THIS listing row only, so a scoped listing shows and gates
-   * on the interactable's own pool while every other row keeps the environment pool.
-   */
+  /** The session's interactable ref for THIS listing row only, so a scoped row gates on its own pool. */
   _listingInteractableRef({ environment, task, interactableRef = null }) {
     const ref = normalizeInteractableRef(interactableRef);
     if (!ref || typeof this.richState?.interactableRefFor !== 'function') return null;

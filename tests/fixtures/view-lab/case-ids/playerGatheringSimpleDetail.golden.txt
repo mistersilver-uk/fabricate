@@ -1,0 +1,11 @@
+player-gathering-simple-detail
+player-gathering-simple-failure-off
+player-gathering-simple-unreadable-formula
+player-gathering-simple-tool-blocked
+player-gathering-simple-stamina-blocked
+player-gathering-simple-node-blocked
+player-gathering-simple-blind-discovered
+player-gathering-simple-blind-danger-only
+player-gathering-simple-blind-encounter-chance
+player-gathering-simple-blind-full
+player-gathering-simple-no-roll-narrow

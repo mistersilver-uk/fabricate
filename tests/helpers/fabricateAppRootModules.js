@@ -230,6 +230,7 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/svelte/apps/gathering/GatheringEventRow.svelte',
     'src/ui/svelte/apps/gathering/GatheringEventsPanel.svelte',
     'src/ui/svelte/apps/gathering/GatheringTaskDetail.svelte',
+    'src/ui/svelte/apps/gathering/GatheringTaskCheckCard.svelte',
     'src/ui/svelte/apps/gathering/GatheringTaskDrops.svelte',
     'src/ui/svelte/apps/gathering/GatheringTaskRequirements.svelte',
     'src/ui/svelte/apps/gathering/GatheringTaskRow.svelte',

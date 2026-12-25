@@ -2392,6 +2392,12 @@
           "CheckPassFail": "Pass / fail",
           "CheckNoRoll": "No roll",
           "CheckSummary": "Gathering check: {value}",
+          "CheckOff": "This task needs no roll.",
+          "OutcomePass": "On a pass",
+          "OutcomeFail": "On a fail",
+          "OutcomeEveryAttempt": "Every attempt",
+          "OutcomeEmpty": "Awards nothing.",
+          "CheckUnavailableDetail": "This check can't be worked out for the selected character.",
           "HighestDanger": "Danger",
           "EventChance": "Event chance: {x}%",
           "EventChanceLabel": "Event chance",
@@ -2491,7 +2497,8 @@
             "Location": "Not available in this realm",
             "NoRealm": "No party realm set",
             "NotUpgraded": "World upgrade pending",
-            "NothingToGather": "Nothing to gather"
+            "NothingToGather": "Nothing to gather",
+            "CheckUnavailable": "Check unavailable"
           },
           "Chip": {
             "MissingTools": "Missing tools",
@@ -2506,6 +2513,7 @@
             "Pending": "Pending",
             "Disabled": "Disabled",
             "NeedsSetup": "Needs setup",
+            "CheckUnavailable": "Check unavailable",
             "Unavailable": "Unavailable"
           },
           "NodesRemaining": "Nodes remaining",
