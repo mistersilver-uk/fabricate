@@ -998,3 +998,36 @@ Its measurements MUST NOT become assertions.
 - **AND** counts are recorded against the Foundry build, game system and fixture that produced them, and no live-Foundry measurement is committed as a baseline
 - **AND** a comparison between two run records is refused, naming the differing fields, when their host, Foundry build, arm, game system, browser build, fixture profile or fixture seed differ
 - **AND** every measurement the profile declares but does not implement records what blocks it, and every declared measurement that produced no result is reported by name
+
+### Requirement: Live-Foundry multi-session fault scenarios
+
+Behaviour that depends on real server ordering, socket delivery, election moves or page reloads MUST be proved by a separate check of the existing Foundry harness that drives several real sessions against one world.
+Unlike the opt-in performance measurement, this check asserts results, and it is run by hand and in no required check.
+Faults MUST be injected at the network boundary or through public members, never through hooks in shipped code.
+A check that nothing happened by itself ends with a recovery pass on every GM page, run through the module's internal recovery entry; a page without that entry, or a pass that answers nothing, means the run cannot check.
+Nothing MUST be started or downloaded before its credentials and inputs are checked.
+
+#### Scenario: holding a write
+
+- **WHEN** a scenario holds a frame
+- **THEN** every later frame in that direction on that socket is held with it, a dropped frame closes its socket, and concurrent actions use another socket
+- **AND** the scenario waits on no sleep and no timer other than a product timer, and asserts against the server copy
+
+#### Scenario: witnessing the fault
+
+- **WHEN** a scenario ends
+- **THEN** it passes only with a recorded witness that its fault happened, and is otherwise reported not run
+
+#### Scenario: reporting a run
+
+- **WHEN** the check ends or is terminated
+- **THEN** every required scenario is reported passed, failed or not run, with a reason
+- **AND** it exits 0 only when every required scenario passed, 1 when one failed, and 2 when the run could not check, was narrowed, or a reset between scenarios failed
+- **AND** a failed scenario keeps exit 1 even when the reset after it fails
+- **AND** the previous run's summary is removed before the run starts, so a crashed run leaves none
+
+#### Scenario: reuse by a sibling module
+
+- **WHEN** another repository supplies module directories, expected versions, a scenario file and required names
+- **THEN** each module is confirmed active at its expected version in a joined session before any scenario runs
+- **AND** the summary names modules without paths, URLs or credentials, and the public check runs only public builds and a public fixture module
