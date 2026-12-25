@@ -280,6 +280,24 @@ This includes an explicit `null`, which forces no remembered actor.
 `listGatheringForActor` and `startGatheringAttempt` also accept `presentTools`, the optional station payload described for `hydrateCraftingRecipe`.
 A Tool the station supplies counts as present for the attempt's start and, when the attempt is ready, for the execute the same call sends; a timed attempt needs the station again when it is resolved from the Journal.
 
+A run's `economyEvidence.stamina` keeps `spent`, the task's stamina cost, and adds `charged`, the stamina that really left the pool, which a short pool makes smaller.
+A failed attempt that got stamina back under its system's failure cost also carries `refundedAmount`, so the attempt finally cost `charged − refundedAmount`.
+Evidence written before these fields carries `spent` alone.
+
+Every gathering start runs as a versioned run on the active GM, under the Journal run authority, so it needs a connected GM.
+`startGatheringAttempt` already starts this way, and a macro that calls it sees no change.
+Three older start routes are retired:
+
+| Retired route | What a caller gets instead |
+| --- | --- |
+| A start through the gathering engine that names no lifecycle version | A refusal with `success: false`, `code: 'LIFECYCLE_VERSION_REQUIRED'` and a `message`; nothing is written |
+| The `gatheringBlindStart` socket action | Nothing starts; the active GM logs a warning naming the action and the sender, at most once a minute per sender |
+| The `gatheringNodeDeplete` socket action | Nothing is depleted; the same warning |
+| An `interactableBehaviorUpdate` socket message from a player, which an older tab sends to write an interactable's own node | Nothing is written, with the same warning; a GM's update still applies |
+
+Only a tab still running an older Fabricate sends any of these socket messages.
+`game.fabricate.gatheringBlindStartWriter` is removed with them; call `startGatheringAttempt` instead.
+
 ### Alchemy Runtime Facade
 
 Use these public `game.fabricate` methods when macros or integrations need to list or brew alchemy for the current user.
@@ -556,8 +574,7 @@ The flags map onto the rich-state service accessors `staminaEnabled(systemId)` a
 The derived `economyMode(systemId)` accessor returns `'both' | 'stamina' | 'nodes' | 'none'` for external consumers, and the two flags are canonical.
 A legacy `economy.mode` enum on an older world is migrated into these flags automatically.
 
-A system may also store **Node Pool Defaults** in `nodes.defaults`: a pool size, depletion timing and respawn rule.
-They are stored and returned only: setting them changes no task and no pool.
+A system may also store **Node Pool Defaults** in `nodes.defaults`: the pool size, depletion timing and respawn rule copied into a task when a GM adds its node pool.
 The read carries them only when they are stored, each missing or unreadable field read as its built-in value.
 Pass `patch` in place of `economy` to change only the keys you name in `stamina` or `nodes`.
 A named key is replaced whole, so naming `stamina.regen` replaces its policy, unit and amount together.
@@ -569,7 +586,7 @@ The call answers, and the `fabricate.gathering.economyUpdated` hook carries, the
 Hooks.once('fabricate.ready', async () => {
   const systemId = game.fabricate.listCraftingSystems()[0]?.id;
 
-  // Store defaults: 6 nodes, used on success, refilled after 12 hours.
+  // New pools start with 6 nodes, used on success, refilled after 12 hours.
   const economy = await game.fabricate.setGatheringEconomy({
     systemId,
     patch: {
@@ -584,10 +601,12 @@ Hooks.once('fabricate.ready', async () => {
   });
   // economy.stamina is unchanged; economy.nodes.defaults holds the stored defaults.
 
-  // Clear them. The read then carries no defaults.
+  // Clear them: new pools then take 1 node, used on start, restocked by the GM.
   await game.fabricate.setGatheringEconomy({ systemId, patch: { nodes: { defaults: null } } });
 });
 ```
+
+Changing the defaults never changes a task or a pool that already exists.
 
 ### Realms, Parties, And Location
 

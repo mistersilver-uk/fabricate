@@ -974,6 +974,8 @@ Eligible waiting stages may retain world-time completion, but player checks rema
 Manual collection and automatic completion enter the same authoritative, revision-guarded operation.
 Every versioned start and mutation requires the active GM and the world’s single private authority ledger, which the active GM provisions automatically as specified in `data-models/spec.md`.
 The run records the attested initiating user rather than the executing GM as its owner.
+- A start that names no lifecycle version is refused with `LIFECYCLE_VERSION_REQUIRED` and writes nothing, so every start runs on the active GM under the world-wide claim.
+`startGatheringAttempt` always names version 1.
 - Pause freezes remaining world time and retains the run's choices; resume reanchors readiness.
 Paused runs do not advance through world-time processing.
 - Stamina spending, node depletion and reservations, start-time runtime/economy snapshots, independent hazards, blind storage and Tool timing remain at their established lifecycle points.
@@ -1342,12 +1344,13 @@ A depletion reports the remaining count and units consumed as stored, so two ove
 A depletion that writes nothing reports no units consumed, and its count is not authoritative.
 The respawn, restock and condition hooks fire after the write, and a condition change for an environment that is gone writes nothing and fires no hook.
 Two clients are not ordered by these queues.
-A player's depletion of an interactable's own pool, which only the older unversioned start still runs on a player's client, is written by the GM outside the GM's queue, so its count is not authoritative.
+Only the active GM depletes a pool, so the `gatheringNodeDeplete` socket action is retired: the active GM applies none and warns about each sender at most once a minute.
+An interactable behaviour update from a non-GM sender, which only an older tab's start sends, is refused the same way, so no player's copy of a pool can set back its count or Pool Write Key.
 26. The `refill` rule and a stored `gainAmount` are lossless forward and lossy backward.
 An older build turns `refill` into one node per interval and drops `gainAmount` the next time it saves gathering config or a canvas pool, and a return to this build does not restore them.
 An interactable's own pool takes neither new rule: it reads `refill` as one node per interval and ignores `gainAmount`, and every canvas reader and writer stores it that way.
 While `nodes.enabled` is false the world-time pass skips the system and its anchors stay where they were, so the first tick after nodes are switched on again grants every interval that elapsed while they were off.
-A task's own respawn rule reaches every environment pool live.
+A system's Node Pool Defaults are copied into a task once, when a GM adds the task's pool, so changing them changes no task and no pool, while a task's own respawn rule reaches every environment pool live.
 A future migration of respawn data must also cover `economy.nodes.defaults` and canvas pools, which `respawnTraversal.js` walks neither of.
 27. A failed attempt's node use follows its system's `failureDepletesNode` (Gathering Economy and Stamina, Requirement 15).
 With it on, an `onStart` task keeps the unit it took at start, and a blind `onStart` task takes its unit at maturity.
@@ -1426,7 +1429,7 @@ GatheringEconomyConfig = {
   },
   nodes: {
     enabled: boolean,                   // resource-node limitation toggle
-    defaults?: {                        // Node Pool Defaults
+    defaults?: {                        // Node Pool Defaults, copied into a task's new pool
       max: number,                      // whole, at least 1
       depletionTiming: "onStart" | "onSuccess",
       respawn: GatheringNodeConfig.respawn, // authoring fields only; no anchor or roll
@@ -1556,7 +1559,6 @@ Chat shows the net stamina an attempt cost, `charged − refundedAmount`, or `sp
 `activeGM` is each client's own view, and two tabs of one GM both count.
 Two tabs can both regenerate or respawn a pool, which can lose an update but never doubles a keyed effect.
 A GM change made from another client can overwrite a concurrent pool change, since changes from a second client are not queued behind pool effects.
-A player's relayed interactable write from the older unversioned start carries that client's copy of the pool, so it can set the key fields back.
 A player's listing can seed a stamina pool before the GM's charge reads it, and a charge on a pool that does not yet exist starts from the seeded one.
 Awards, tool wear, macros and chat have no keyed write, so a crash during them still needs the GM, and invalid-run cleanup keeps its behaviour, which departs from the epic's "settles through the same journal".
 11. Pool Write Key fields are never exported: an export empties `nodeRuntime`, and stamina lives on actors.
@@ -1798,12 +1800,13 @@ The reservation is provisional: it never mutates `nodeRuntime`, so no "reserved 
 At maturity the reservation is converted into the single real decrement the run is owed, subject to the task's ordinary `onStart`/`onSuccess` depletion rule.
 6. Start-time node availability counts outstanding reservations against the pool, so a party can never hold more in-flight blind runs than the pool can pay out.
 A candidate whose pool is fully reserved is excluded from the blind candidate draw.
-7. Because only a GM may write world-scoped state, and because the draw must not run on a client the acting player controls, a player's blind start that would create a waiting run is routed to the active GM.
-The GM re-runs the whole attempt with the requesting user as the viewer — re-evaluating actor authorization, scene, visibility, tool, stamina, and reservation-aware node availability against that user — then resolves the task, takes the reservation, and writes both records.
+7. Because only a GM may write world-scoped state, and because the draw must not run on a client the acting player controls, a player's blind start runs as a versioned start on the active GM.
+The GM runs the whole attempt with the requesting user as the viewer — evaluating actor authorization, scene, visibility, tool, stamina, and reservation-aware node availability against that user — then resolves the task, takes the reservation, and writes both records.
 The requesting user is the server-attested socket sender, never a value carried in the request.
+The older `gatheringBlindStart` socket action is retired: the active GM starts nothing from it and warns about each sender at most once a minute.
 Every one of those gates must be answered about the **requesting user's own document permissions**, never about the applying client's ambient identity: a GM holds owner permission on every document in the world, so a gate that consults the applying client is satisfied for a requester who owns nothing and authorizes nothing at all.
-The run the relay creates is owned by the **requesting user** rather than by the GM that applied it, because a matured run resolves its viewer from the run's owning user — and a GM viewer would write the drawn task's identity into the player-readable actor record this whole rule exists to keep it out of.
-8. Where no GM is connected the start is reported as blocked rather than silently dropped.
+The run is owned by the **requesting user** rather than by the GM that ran it, because a matured run resolves its viewer from the run's owning user — and a GM viewer would write the drawn task's identity into the player-readable actor record this whole rule exists to keep it out of.
+8. Where no GM is connected the start is refused before anything is written, rather than silently dropped.
 9. A GM's run listing shows the real task behind an in-flight blind run, explicitly marked as a secret preview the acting player cannot see.
 Player-facing listings continue to show the generic blind label and no task identity.
 10. Runs persisted with a real task id and their own runtime snapshot — those written before this rule — keep resolving from their own record, need no world-scoped record, and are not charged a second node at maturity.
@@ -1947,7 +1950,7 @@ A non-GM's transparent row's `TOOL_BLOCKED` data carries the task id and the mis
 15. An opaque run, history entry or response carries no character modifier contribution at all, neither its rows, its events nor a sum, because a sum still tells how many rows and events the drawn task has.
 Its evidence carries no event, the environment's `risk` in place of the drawn task's, and `nodes` only as the environment's own active node's depleted flag, else none; the run's `riskLevel` and the completion hook's `riskLevel` are the environment's too.
 `stamina` stays: after an attempt the player sees what it cost them, so the cost may appear in the response and history of the actor who paid it, and nowhere before an attempt.
-The listing's run models, the start, waiting, ready, terminal, timed completion and cancellation responses, and the relayed blind start, which answers its player sender as a direct start does, all use that same sanitiser; the stored records do not change.
+The listing's run models and the start, waiting, ready, terminal, timed completion and cancellation responses all use that same sanitiser; the stored records do not change.
 This boundary is integrity, not secrecy: a player with a console can still read what Foundry sends their client (see *Blind Run Secret State*).
 
 ## Tool Usage Semantics
@@ -2339,7 +2342,7 @@ There is no multi-step gathering state in this phase.
 - do not create gathered result items when the outcome is `failed`,
 - apply tool usage/breakage for the terminal attempt after the outcome is known, terminal history persists, and only against the selected actor,
 - apply configured or default failure feedback on failed outcomes after terminal history persists,
-- apply accepted node depletion and encounter reporting only after the relevant state transition is persisted enough to avoid duplicate or uncommitted output; where the depletion is applied by the active GM on the acting client's behalf, "persisted enough" is satisfied by the terminal history write, and the relayed depletion is not awaited for the attempt to complete,
+- apply accepted node depletion and encounter reporting only after the relevant state transition is persisted enough to avoid duplicate or uncommitted output; the command that takes a unit runs on the active GM and writes it there, so no depletion is relayed,
 - for non-GM blind attempts, redact task identity, result details, tool details, provider diagnostics, check internals, and sensitive encounter details from player-facing responses and persisted terminal history.
 
 1. If `task.timeRequirement` is present after all start guards and task validation pass:

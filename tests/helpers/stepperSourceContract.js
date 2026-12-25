@@ -253,10 +253,10 @@ export const UNSET_VALUE_CALL_SITES = Object.freeze(
     },
     {
       id: 'gathering task nodes.max',
-      path: 'src/ui/svelte/apps/manager/gathering-task/GatheringTaskNodesCard.svelte',
+      path: 'src/ui/svelte/apps/manager/gathering-task/NodePoolFields.svelte',
       anchor: ['data-gathering-task-node-count'],
       kind: 'genuine-absence',
-      evidence: 'setNodeCount nulls the whole `nodes` object; normalizeNodeConfig(null) short-circuits',
+      evidence: 'setCount calls onClearCount, which nulls the whole `nodes` object',
     },
     {
       id: 'stamina cost modifier min',
@@ -332,14 +332,14 @@ export const UNSET_VALUE_CALL_SITES = Object.freeze(
     },
     {
       id: 'node respawn intervalAmount',
-      path: 'src/ui/svelte/apps/manager/gathering-task/GatheringTaskNodesCard.svelte',
+      path: 'src/ui/svelte/apps/manager/gathering-task/NodePoolFields.svelte',
       anchor: ['data-gathering-task-node-interval'],
       kind: 'cosmetic-zero',
       evidence: 'canonical `intervalAmount: number`',
     },
     {
       id: 'node respawn chance',
-      path: 'src/ui/svelte/apps/manager/gathering-task/GatheringTaskNodesCard.svelte',
+      path: 'src/ui/svelte/apps/manager/gathering-task/NodePoolFields.svelte',
       anchor: ['data-gathering-task-node-chance'],
       kind: 'cosmetic-zero',
       evidence: 'nodeRespawnMath reads `respawn.chance || 0`',

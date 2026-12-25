@@ -52,6 +52,7 @@ If it hides every environment, use **Show unavailable** to bring them back.
 
 Select an environment to see its picture, danger level, biomes and description.
 What you do next depends on how the GM set it up.
+A GM must be online for you to gather.
 
 - **Targeted environments** list their tasks.
   Select a task to open it on the right, then choose **Attempt**.

@@ -168,17 +168,24 @@ Choose **Save Anyway** to go ahead or **Keep Editing** to go back.
 ## Set stamina and nodes
 
 The **Stamina cost** card appears only when stamina is switched on for the system, and the **Resource node** card only becomes editable when resource nodes are switched on.
+While they are off, the card says so, and a pool the task already has is kept.
 See [Gathering Limitations]({% link gathering/settings.md %}#gathering-limitations) for the switches.
 
 - **Stamina cost** on **Requirements** holds a whole number, the **Cost per attempt**, spent once when the attempt starts.
 **Add modifier** under **Per-actor cost modifiers** raises or lowers that cost for a particular actor, using a modifier from the library, an operator and optional minimum and maximum bounds.
 - **Resource node** on **Overview** gives the task a finite pool in each environment that uses it.
-Set the **Node count**, then choose when a node is used up under **Deplete** (**On start** or **On success**).
-**Respawn** is **Manual**, **Over world time** or **Does not regenerate**.
-Over world time, choose how often under **Every**, then what **Each interval** adds.
-**Add one node** adds one each interval, **Chance to add one** adds one with the **Chance** you set, and **Roll an amount** adds the **Amount per interval**, written as plain dice such as 1d4.
+A task with no pool never runs dry.
+**Add node pool** gives it one: 1 node, used up on start and restocked by hand, unless the system stores other node pool defaults.
+Changing the defaults later changes no task that already has a pool.
+Under **Pool**, set the **Node count**, then choose when a node is used up under **Deplete** (**On start** or **On success only**).
+Leaving the **Node count** empty removes the pool.
+Under **Respawn**, choose **Over world time**, **Manual restock** or **Never**.
+Over world time, choose how often under **Every**, then what **Each interval** does.
+An interval of 0 is marked on the field, because nodes never come back at 0.
+**Add nodes** adds the **Nodes added**, **Refill to full** fills the pool, **Dice expression** adds what plain dice such as 1d3 roll, and **Chance to add one** adds one with the **Chance** you set.
+Dice that cannot be rolled are marked on the field, and the task can still be saved.
 A node pool never refills past its **Node count**.
-An optional depleted marker image swaps in on a placed canvas marker while the pool is empty.
+An optional **Depleted marker** image swaps in on a placed canvas marker while the pool is empty.
 
 Each environment tracks its own remaining nodes for the task.
 See [Environments]({% link gathering/environments.md %}#composition).

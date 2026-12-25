@@ -4735,7 +4735,7 @@ They are governed by two rules that are deliberately DIFFERENT from the `process
 
 **Write scoping.** Each pass walks only the actors the CURRENT client may update (`selectWritableActors`, keyed on `Actor#isOwner`), not all of `game.actors`.
 No socket-to-GM relay carries a housekeeping write, so a pass that writes to an actor a player does not own is refused by Foundry, and `setFabricateFlag` REJECTS on a refused update by contract rather than reporting a phantom success.
-That statement is scoped to these passes and is not a claim that Fabricate has no relay at all: the blind-gathering start relay and the complication delivery relay both exist, and both are REQUEST/NOTIFY channels a client uses to ask the elected GM to take an action of its own.
+That statement is scoped to these passes and is not a claim that Fabricate has no relay at all: the Journal run command channel (a request with a reply) and the complication delivery relay (a notify) both exist, and a client uses each to ask the elected GM to take an action of its own.
 Neither is available to a housekeeping write, and neither may be recruited into one, because these passes are ownership-scoped idempotent key deletions on documents the acting client already owns — routing them through a GM would trade a refused write for a message with no acknowledgement, no retry and no ordering.
 `isOwner` is unconditionally true for a GM, so a GM client still sweeps the whole world while a player sweeps only their own characters.
 An ownership scope is chosen over a primary-GM gate because these passes are idempotent key deletions rather than state advances — several clients each doing their own share is harmless, and unlike a primary-GM gate it does not make cleanup hostage to a GM ever connecting.
@@ -5162,9 +5162,9 @@ Requirements:
    A socket-routed DELETE requires the round-trip and never accepts the stamp, which closes the mint-then-delete escalation.
    Both guards flatten nested and dot-notation keys alike before matching, so a flattened key cannot masquerade as a path it does not write, and both fail closed on a single foreign leaf.
    The round-trip is defence in depth rather than closure: the forward link is itself writable over the socket, so it raises the cheapest escalation from one message to a forged pair.
-5. **A non-GM socket sender may write only the interactable's own scoped node pool.** A behaviour update from a non-GM sender is rejected unless every leaf path it writes is `system.node` or a `system.node.*` subpath — the legitimate player-side scoped-pool decrement.
-   `system.linkedVisual` (forward-link forge), `system.state`, `presentation` and every enable, lock or marker field are GM-only.
-   The guards are pure and live in `src/canvas/regions/interactableRegionFlags.js`.
+5. **A non-GM socket sender may write no interactable behaviour.** A behaviour update from a non-GM sender is refused, and the active GM warns about it at most once a minute per sender; a GM sender's update still applies.
+   Every gathering start runs on the active GM, so no player path needs one, and `system.linkedVisual` (forward-link forge), `system.state`, `system.node`, `presentation` and every enable, lock or marker field are GM-only.
+   The refusal lives in `src/canvas/interactableSocket.js`; requirement 4's visual guards are pure and live in `src/canvas/regions/interactableRegionFlags.js`.
 6. **A made marker is hidden from its first frame.** Every path that creates a marker (placement, promotion, recreate and the region-only upgrades) writes `hidden: resolveMarkerHidden(system)` in the create payload and stamps `madeMarker: true` (`buildMadeMarkerFlags`).
    The region-only upgrades reveal the interactable in the same write that links the marker, so their marker starts visible unless the interactable is disabled or unconfigured.
    `relinkVisual` writes `madeMarker: null` on the selected document, and the provenance-stamp allowlist accepts that leaf only as `null`.

@@ -6,6 +6,7 @@
  */
 import { LAB_SYSTEM_IDS } from './labContent.js';
 import { SIMPLE_DETAIL_SEEDS, seedSimpleDetail } from './labGatheringSimpleDetail.js';
+import { seedNodePoolState } from './labNodePools.js';
 
 const LONG_NAME =
   'Greenwarden Herbalism of the Seven Valleys, the Mistfen Marches and the Long Northern Reach';
@@ -330,6 +331,7 @@ function rollSimpleTask(content, system, seed) {
 }
 
 export function seedGatheringSystemMode(content, flag) {
+  if (seedNodePoolState(content, flag)) return;
   const detail = SIMPLE_DETAIL_SEEDS[flag];
   if (detail) {
     seedGatheringSystemMode(content, detail.base);

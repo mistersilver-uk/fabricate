@@ -5,6 +5,7 @@
 Every gathering attempt happens within exactly one environment.
 The **Resource nodes switch** is a system's `economy.nodes.enabled`: while it is off, node pools are neither enforced nor respawned.
 **Node Pool Defaults** are the stored `economy.nodes.defaults` a system keeps.
+They are copied into a task once, when the GM presses Add node pool, and never read for that task again.
 They are distinct from World Defaults, which are read live, and from a task's own node rules, which every environment pool reads live.
 
 Canonical mapping: `features.gathering`, `GatheringEnvironment`, `GatheringTask`

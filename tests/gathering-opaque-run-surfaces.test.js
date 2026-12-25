@@ -12,8 +12,8 @@ import {
   MODIFIER,
   cancelledSurfaces,
   immediateSurfaces,
-  relayedStart,
   timedSurfaces,
+  timedVersionedStart,
   versionedSurfaces,
 } from './helpers/gatheringOpaqueSurfaces.js';
 
@@ -108,12 +108,11 @@ test('a versioned blind start, its roll prompt and its cancel send a player the 
   }
 });
 
-test('a relayed blind start answers a player sender as a direct start does', async () => {
+test("a player's timed blind start, run by the GM, answers each of a pair identically", async () => {
   for (const [fact, [left, right]] of Object.entries(PAIRS)) {
-    const [a, b] = [await relayedStart(left), await relayedStart(right)];
-    assert.equal(a.relayed?.state, 'waitingTime', `${fact}: the relay started the run`);
-    assert.equal(JSON.stringify(a.relayed), JSON.stringify(a.direct), `${fact}: relay and direct`);
-    assert.equal(JSON.stringify(a.relayed), JSON.stringify(b.relayed), `${fact}: the pair`);
+    const [a, b] = [await timedVersionedStart(left), await timedVersionedStart(right)];
+    assert.equal(a.state, 'waitingTime', `${fact}: the GM started the run`);
+    assert.equal(JSON.stringify(a), JSON.stringify(b), `${fact}: the pair`);
   }
 });
 

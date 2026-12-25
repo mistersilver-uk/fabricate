@@ -46,7 +46,6 @@ class Fabricate {
   gatheringEnvironmentStore = null;
   gatheringNodeDepletionWriter = null;
   gatheringBlindRunStore = null;
-  gatheringBlindStartWriter = null;
   gatheringRichStateService = null;
   gatheringRunManager = null;
   gatheringGateAndCheckEvaluator = null;

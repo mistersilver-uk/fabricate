@@ -29,12 +29,21 @@ const compiled = [
   ),
   ...['SelectionCheckbox', 'StatusToggle', 'Stepper'].map((name) => `${COMPONENTS}/${name}.svelte`),
   `${DIR}/GatheringTaskCard.svelte`,
+  ...['Caption', 'Kicker', 'RollDataExpressionInput', 'Well'].map(
+    (name) => `${COMPONENTS}/${name}.svelte`
+  ),
+  `${DIR}/NodePoolFields.svelte`,
   `${DIR}/GatheringTaskNodesCard.svelte`,
 ];
 const raw = [
   ...FOUNDRY_BRIDGE_RAW_MODULES,
   'src/gatheringImageDefaults.js',
   'src/systems/gatheringTaskModes.js',
+  'src/systems/gatheringNodeConfig.js',
+  'src/systems/gatheringPoolWriteKey.js',
+  'src/utils/scalars.js',
+  'src/utils/rollFormulaRollability.js',
+  'src/ui/svelte/util/announceAfterFocus.js',
   'src/ui/svelte/actions/anchoredPopover.js',
   'src/ui/svelte/actions/dismissOnOutsideClick.js',
   'src/ui/svelte/actions/portal.js',

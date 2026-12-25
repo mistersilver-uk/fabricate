@@ -20,7 +20,7 @@
     text,
     task,
     switchOff = null,
-    nodesEnabled = false,
+    nodeEconomy = null,
     environmentOptions = [],
     onPickImagePath = null,
     onUpdateTask = () => {},
@@ -183,4 +183,4 @@
   </div>
 </GatheringTaskCard>
 
-<GatheringTaskNodesCard {text} {task} {nodesEnabled} {onPickImagePath} {onUpdateTask} />
+<GatheringTaskNodesCard {text} {task} {nodeEconomy} {onPickImagePath} {onUpdateTask} />

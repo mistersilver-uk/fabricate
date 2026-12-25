@@ -299,14 +299,6 @@
       "length": null
     },
     {
-      "name": "gatheringBlindStartWriter",
-      "enumerable": true,
-      "writable": true,
-      "configurable": true,
-      "accessor": false,
-      "length": null
-    },
-    {
       "name": "gatheringEnvironmentStore",
       "enumerable": true,
       "writable": true,
@@ -1971,7 +1963,6 @@
     "assign:gatheringNodeDepletionWriter",
     "assign:gatheringRichStateService",
     "assign:gatheringBlindRunStore",
-    "assign:gatheringBlindStartWriter",
     "assign:complicationDeliveryWriter",
     "assign:ready"
   ],
@@ -2270,8 +2261,8 @@
   ],
   "socketRoutes": {
     "depletionThrowContained": true,
-    "depletionsApplied": 30,
-    "depletionRateLimitRefusals": 1,
+    "retiredDepletionsApplied": 0,
+    "retiredActionWarnings": 1,
     "complicationDuplicateDropped": true,
     "complicationActorRefusals": 99,
     "complicationRateLimitRefusals": 2,

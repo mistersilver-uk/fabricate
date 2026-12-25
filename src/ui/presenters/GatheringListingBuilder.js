@@ -351,7 +351,7 @@ export class GatheringListingBuilder {
 
   /**
    * Install the blind-run secret reader: a post-construction seam, as this builder is built in
-   * `GatheringEngine`'s constructor, at its complexity ceiling (`installBlindRunRelay`).
+   * `GatheringEngine`'s constructor, at its complexity ceiling (`installBlindRunStore`).
    * @param {(runId: string) => (object|null)} resolve
    */
   useBlindRunSecrets(resolve) {

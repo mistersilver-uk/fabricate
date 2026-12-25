@@ -444,7 +444,7 @@
       "evidence": "broad",
       "scope": "shared",
       "why": [
-        "The roll-data expression field, with tokens the author inserts and a row beneath the input, imported by six files including `src/ui/svelte/apps/manager/world/WorldModifiersTab.svelte`, `src/ui/svelte/apps/manager/checks/CheckFormulaFields.svelte` and `src/ui/svelte/apps/manager/iterative/ActionExpressionField.svelte`.",
+        "The roll-data expression field, with tokens the author inserts and a row beneath the input, imported by seven files including `src/ui/svelte/apps/manager/world/WorldModifiersTab.svelte`, `src/ui/svelte/apps/manager/checks/CheckFormulaFields.svelte` and `src/ui/svelte/apps/manager/iterative/ActionExpressionField.svelte`.",
         "`library.html`'s `<ExprInput>` specifies it, and the published seam's adapter `publishedComponents.svelte.js` offers it to a companion's own roll formula field, so it is shared."
       ]
     },

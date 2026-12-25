@@ -174,9 +174,11 @@ function createLibrary({ viewState, selectedSystemId }) {
   const selectedGatheringTaskStaminaEnabled = $derived(
     economyLimitEnabled(selectedGatheringEconomy, 'stamina')
   );
-  const selectedGatheringTaskNodesEnabled = $derived(
-    economyLimitEnabled(selectedGatheringEconomy, 'nodes')
-  );
+  // The resource nodes switch and the stored node pool defaults a new pool is copied from.
+  const selectedGatheringTaskNodeEconomy = $derived({
+    enabled: economyLimitEnabled(selectedGatheringEconomy, 'nodes'),
+    defaults: selectedGatheringEconomy.nodes?.defaults ?? null,
+  });
   const gatheringTaskDefinitions = $derived(
     Array.isArray(selectedGatheringSystemConfig.tasks) ? selectedGatheringSystemConfig.tasks : []
   );
@@ -216,8 +218,8 @@ function createLibrary({ viewState, selectedSystemId }) {
     get selectedGatheringTaskStaminaEnabled() {
       return selectedGatheringTaskStaminaEnabled;
     },
-    get selectedGatheringTaskNodesEnabled() {
-      return selectedGatheringTaskNodesEnabled;
+    get selectedGatheringTaskNodeEconomy() {
+      return selectedGatheringTaskNodeEconomy;
     },
     get gatheringTaskDefinitions() {
       return gatheringTaskDefinitions;

@@ -97,7 +97,7 @@ export function complicationDeliveryKey({ resolutionId, resultId, complicationId
 /**
  * The delivery writer: the elected GM applies locally (a socket emit never reaches its emitter)
  * and any other client emits. With no GM connected the delivery is dropped and reported through
- * `onUnroutable`, unlike the blocking blind-gathering relay, because the award is already
+ * `onUnroutable`, unlike a gathering start, which is refused then, because the award is already
  * committed (spec § No GM connected). `mintResolutionId` is injected to keep Foundry out and runs
  * once per `deliver`, which answers whether the complications were routed at all.
  */
