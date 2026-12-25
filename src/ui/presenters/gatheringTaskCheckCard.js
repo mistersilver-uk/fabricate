@@ -92,7 +92,7 @@ function rollingCheck({ task, system, actor, localize, resolveCheckFormula }) {
 
 /**
  * The reason a rolling Simple task cannot be attempted by `actor`: its formula or its target cannot
- * be worked out for them, so the attempt is refused. None for any other card.
+ * be worked out for them, so the listing offers no attempt. None for any other card.
  */
 export function checkUnavailableReasons(card, localize) {
   const check = card?.check;

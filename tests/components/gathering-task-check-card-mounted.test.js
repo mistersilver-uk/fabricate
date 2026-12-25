@@ -168,6 +168,18 @@ describe("a Simple task's check and outcomes in its inspector", () => {
     assert.equal(attempt.getAttribute('aria-describedby'), strip.id);
   });
 
+  it('draws no second notice for a target it cannot work out', async () => {
+    const target = { unresolved: 'The target cannot be read' };
+    const check = { ...ROLLING, dc: null, target };
+    const reason = { code: 'CHECK_UNAVAILABLE', messageKey: `${DETAIL}CheckUnavailableDetail` };
+    const root = await mountTask(
+      simpleTask({ check, attemptable: false, blockedReasons: [reason] })
+    );
+    assert.ok(root.querySelector(':scope [data-gathering-check-card="rolls"]'));
+    assert.ok(root.querySelector(':scope [data-gathering-attempt-reason]'), 'the strip says it');
+    assert.ok(root.querySelector(':scope [data-check-target-unresolved]') === null);
+  });
+
   it('fetches no drop breakdown for a Simple task, whose outcomes ride on its row', async () => {
     const asked = [];
     const services = {

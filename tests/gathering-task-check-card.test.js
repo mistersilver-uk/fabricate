@@ -192,18 +192,25 @@ const COMPARISON = {
   under: { meet: `${CHECK}StayAtOrUnder`, exceed: `${CHECK}StayUnder` },
 };
 
-/** The listing row's card and the engine's own roll prompt for the sentinel task, in one world. */
-async function cardAndPrompt({ check, task = {} }) {
+/** One world holding the sentinel task, and the listing its actor reads there. */
+async function listedWorld({ check, task = {}, rollData = { skills: { sur: 12 } } }) {
   const world = await playerWorld({
     mode: 'simple-on',
     selectionMode: 'targeted',
     tasks: [sentinelTask(task)],
   });
   world.engine.localize = KEYED;
-  world.actor.getRollData = () => ({ skills: { sur: 12 } });
+  world.actor.getRollData = () => rollData;
   Object.assign(world.system.gatheringCraftingCheck.simple, { rollFormula: '1d20' }, check);
   const listing = await world.engine.listForActor({ viewer: PLAYER, actor: world.actor });
   const row = listing.environments[0].tasks.find((entry) => entry.id === SENTINEL.task);
+  return { world, row, text: JSON.stringify(listing) };
+}
+const listedRow = async (variant) => (await listedWorld(variant)).row;
+
+/** The listing row's card and the engine's own roll prompt for the sentinel task, in one world. */
+async function cardAndPrompt(variant) {
+  const { world, row, text } = await listedWorld(variant);
   const environment = composedWorld(world);
   const composed = environment.tasks.find((entry) => entry.id === SENTINEL.task);
   const { publicPrompt, privateEvaluation } = world.engine._versionedCheckDescriptor({
@@ -213,7 +220,8 @@ async function cardAndPrompt({ check, task = {} }) {
     environment,
     task: composed,
   });
-  return { card: row.check, prompt: publicPrompt, policy: privateEvaluation.decisionPolicy };
+  const policy = privateEvaluation.decisionPolicy;
+  return { card: row.check, prompt: publicPrompt, policy, text };
 }
 
 /** What the card states: its target, the successes it needs, the direction and the adjustment. */
@@ -282,6 +290,41 @@ test('the card states the target, need, direction and adjustment the roll prompt
     const { card, prompt, policy } = await cardAndPrompt(variant);
     assert.deepEqual(cardFacts(card), promptFacts(prompt, policy), name);
   }
+});
+
+test("a tier's adjustment or need shows as its number, never as its name or id", async () => {
+  const { id, name } = TIER;
+  const kinds = [
+    ['adjustment', { ...ATTRIBUTE('over', 'add'), tiers: [{ id, name, adjustment: 3 }] }, 15, 14],
+    ['successes', { ...COUNT('over', '5', 2), tiers: [{ id, name, successes: 4 }] }, 4, 2],
+  ];
+  for (const [kind, check, tiered, untiered] of kinds) {
+    for (const [dcScope, expected] of [
+      ['task', tiered],
+      ['system', untiered],
+    ]) {
+      const label = `${kind}, ${dcScope}`;
+      const variant = { check: { ...check, dcScope }, task: { checkTierId: id } };
+      const { card, prompt, policy, text } = await cardAndPrompt(variant);
+      const facts = cardFacts(card);
+      assert.equal(facts.needed ?? facts.target, expected, label);
+      assert.deepEqual(facts, promptFacts(prompt, policy), label);
+      assert.equal(holds(text, name), false, `${label}: no tier name`);
+      assert.equal(holds(text, id), false, `${label}: no tier id`);
+    }
+  }
+});
+
+test("a target the character's sheet cannot supply refuses the attempt", async () => {
+  const reasons = (row) => row.blockedReasons.filter(({ code }) => code === 'CHECK_UNAVAILABLE');
+  const check = ATTRIBUTE('over', 'add');
+  const missing = await listedRow({ check, rollData: { skills: {} } });
+  assert.ok(missing.check.target.unresolved);
+  assert.equal(missing.attemptable, false);
+  assert.equal(reasons(missing).length, 1);
+  const read = await listedRow({ check });
+  assert.equal(read.check.target.unresolved ?? null, null, 'the control: a skill it has');
+  assert.deepEqual(reasons(read), []);
 });
 
 test("a DC to exceed reads apart from a DC to meet, in the prompt's words", async () => {
