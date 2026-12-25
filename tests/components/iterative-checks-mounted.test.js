@@ -446,6 +446,14 @@ const targetFieldset = (record, tiered = true) => [
   ],
 ];
 const TARGET_LEGEND = copyOf('Evaluation.SourceTitle');
+// Gathering's Difficulty card opens on where its difficulty comes from, each task's by default.
+const DC_SCOPE_FIELDSET = [
+  copyOf('Gathering.DcScope.Legend'),
+  [
+    option('task', copyOf('Gathering.DcScope.Task'), copyOf('Gathering.DcScope.TaskDesc')),
+    option('system', copyOf('Gathering.DcScope.System'), copyOf('Gathering.DcScope.SystemDesc')),
+  ],
+];
 const dcModeFieldset = (record) => [
   copyOf('Evaluation.NumberSourceTitle'),
   [
@@ -457,7 +465,11 @@ const DIFFICULTY = Object.freeze({
   'routed:roll': [targetFieldset(noun('Crafting')), dcModeFieldset(noun('Crafting'))],
   'simple:roll': [targetFieldset(noun('Crafting')), dcModeFieldset(noun('Crafting'))],
   'salvageOn:roll': [targetFieldset(noun('Salvage'), false)],
-  'gatheringOn:roll': [targetFieldset(noun('Gathering'), false), dcModeFieldset(noun('Gathering'))],
+  'gatheringOn:roll': [
+    DC_SCOPE_FIELDSET,
+    targetFieldset(noun('Gathering'), false),
+    dcModeFieldset(noun('Gathering')),
+  ],
 });
 
 const ROLL_TOGGLES = [
@@ -528,7 +540,11 @@ const PANELS = Object.freeze({
     legends: [TARGET_LEGEND],
     checked: [...AXES, ['check-target-source', 'fixed'], ['check-threshold-mode', 'meet']],
   },
-  'gatheringOn:roll': ROLL_PANEL,
+  'gatheringOn:roll': {
+    ...ROLL_PANEL,
+    legends: [DC_SCOPE_FIELDSET[0], ...ROLL_PANEL.legends],
+    checked: [...AXES, ['checks-gathering-dc-scope', 'task'], ...DIFFICULTY_CHECKED],
+  },
 });
 
 const ATTEMPT_FORMULA = copyOf('Crafting.FormulaLead');

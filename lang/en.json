@@ -2950,7 +2950,7 @@
         "Spent": "{count} bought · spent {count}",
         "SpentResource": "{count} bought · spent {count} {resource}",
         "TileLabel": "{label}, bought",
-        "Legend": "dashed\u00a0=\u00a0bought"
+        "Legend": "dashed = bought"
       },
       "AdditionalDiceRefusal": {
         "SourceMissing": "Additional dice are unavailable: this check has no source to pay for them.",
@@ -7292,6 +7292,8 @@
           },
           "TaskCheckModifierHint": "Which of the system’s check modifiers apply to this task’s rolled gathering check. These are not the character modifiers on drop rows, which shift a drop’s percentage chance.",
           "TaskDcOverrideTitle": "DC override",
+          "TaskOverrideIgnoredFixed": "This system routes on fixed roll bands, so the check ignores this override. It stays stored on the task.",
+          "TaskOverrideIgnoredSystem": "This system uses one DC for every attempt, so the check ignores this override. It stays stored on the task.",
           "TaskDcOverrideHint": "Replaces the system DC for this task.",
           "TaskDcOverride": "DC",
           "TaskDcOverridePlaceholder": "System default",
@@ -8843,6 +8845,14 @@
               "ComparisonMeet": "Meets or beats",
               "ComparisonBeat": "Must beat",
               "ComparisonPartial": "A partial award grants the step the value runs out on, so this comparison does not apply. Choose another award mode on Outcomes to set it."
+            },
+            "DcScope": {
+              "Legend": "Difficulty source",
+              "Task": "From the task’s difficulty",
+              "TaskDesc": "A task can set its own difficulty. The check reads it, else the one set here.",
+              "System": "One DC for every attempt",
+              "SystemDesc": "A single number for the whole system. Task difficulty is ignored.",
+              "FixedBands": "This check routes on fixed roll bands, so there is no difficulty to set here. The bands on Outcomes own the numbers, and no task’s own difficulty is read."
             }
           },
           "Validation": {
@@ -9333,6 +9343,7 @@
             "SourceFixed": "Fixed difficulty",
             "SourceFixedDesc": "The same number for every character, set here and per tier; each {owner} picks a tier.",
             "SourceFixedDescOverride": "The same number for every character, set here and overridable per {record}.",
+            "SourceFixedDescSystem": "The same number for every character and every {record}, set here.",
             "SourceAttribute": "Character value",
             "SourceAttributeDesc": "Read from the crafting character. Difficulty adjusts it rather than replacing it.",
             "AdjustmentSourceTitle": "How the adjustment is set",

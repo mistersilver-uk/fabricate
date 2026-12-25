@@ -123,6 +123,21 @@ describe('the Difficulty card writes what its controls say', () => {
       'the noun fills the placeholder'
     );
   });
+
+  it('names a record override of the fixed number only where a record overrides it', async () => {
+    const fixedCopy = async (recordOverrides) => {
+      const root = await harness.mount({ offersTiers: false, recordOverrides, recordNoun: 'task' });
+      const copy = root.querySelector('[data-check-target-source-option="fixed"]').textContent;
+      harness.remount();
+      return copy;
+    };
+    const record = { record: 'task' };
+    const overridden = rendered(`${CHECKS}.Evaluation.SourceFixedDescOverride`, record);
+    const system = rendered(`${CHECKS}.Evaluation.SourceFixedDescSystem`, record);
+    assert.ok((await fixedCopy(true)).includes(overridden), 'each task overrides it');
+    const one = await fixedCopy(false);
+    assert.ok(one.includes(system) && !one.includes(overridden), 'one DC for every attempt');
+  });
 });
 
 describe("a counting check's Difficulty card", () => {

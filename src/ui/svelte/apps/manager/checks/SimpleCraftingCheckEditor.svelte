@@ -53,10 +53,11 @@
     previewScaleSentence,
   } from './checkBandModel.js';
 
-  // `breakageAuthority` gates the per-trigger break-tools toggle on `checkDriven`, and
-  // `section` selects which cards render, so one editor serves the five-section strip.
+  // `breakageAuthority` gates the per-trigger break-tools toggle on `checkDriven`, `section`
+  // selects which cards render, and `difficultySource` is drawn first in the Difficulty card.
   let {
     value = null,
+    difficultySource = null,
     showDcSource = true,
     breakageAuthority = 'toolSpecific',
     section = '',
@@ -293,6 +294,8 @@
       {evaluation}
       character={previewCharacter}
       countTiers={showDcSource ? (value?.tiers ?? []) : []}
+      source={difficultySource}
+      recordOverrides={value?.dcScope !== 'system'}
       onChange={emit}
     />
   {/if}

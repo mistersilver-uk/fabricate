@@ -2,13 +2,18 @@
   A routed gathering task's check override card. One field, picked by the check's
   evaluation: `dcOverride` under a fixed target, `adjustmentOverride` under a
   character value, `successesOverride` under a count; null uses the system's. A dormant field is
-  kept and named by its own notice. Writes through `onUpdateTask`.
+  kept and named by its own notice. Under one DC for every attempt, or fixed bands, the check reads
+  no override, and a callout says so. Writes through `onUpdateTask`.
 -->
 <script>
   import Callout from '../../../components/Callout.svelte';
   import Field from '../../../components/Field.svelte';
   import Stepper from '../../../components/Stepper.svelte';
   import { stepperLabels } from '../../../components/stepperLabels.js';
+  import {
+    gatheringTaskOverrides,
+    readDcScope,
+  } from '../../../../../systems/gatheringCheckTarget.js';
   import { normalizeCheckEvaluation } from '../../../../../systems/normalize/checkEvaluation.js';
   import {
     MULTIPLIER_STOPS,
@@ -61,6 +66,24 @@
   function updateSuccessesOverride(value) {
     onUpdateTask({ successesOverride: Number.isFinite(value) ? Math.trunc(value) : null });
   }
+  // Why the check reads no override of this task, if it reads none; the stored value is kept.
+  const ignoredBy = $derived.by(() => {
+    if (checkConfig?.type === 'fixed') return 'fixed';
+    return readDcScope(checkConfig) === 'system' ? 'system' : null;
+  });
+  const ignoredNote = $derived(
+    {
+      fixed: text(
+        'FABRICATE.Admin.Manager.Gathering.TaskOverrideIgnoredFixed',
+        'This system routes on fixed roll bands, so the check ignores this override. It stays stored on the task.'
+      ),
+      system: text(
+        'FABRICATE.Admin.Manager.Gathering.TaskOverrideIgnoredSystem',
+        'This system uses one DC for every attempt, so the check ignores this override. It stays stored on the task.'
+      ),
+    }[ignoredBy] ?? ''
+  );
+  const read = $derived(gatheringTaskOverrides(checkConfig, task));
   const formatOverride = (value) => formatCheckAdjustment(overrideKind, value);
   const parseOverride = (value) => parseCheckAdjustment(overrideKind, value);
   const overrideCopy = $derived(
@@ -77,7 +100,11 @@
   hint={overrideCopy.hint}
   data-gathering-task-dc
   data-gathering-task-override-field={overrideField}
+  data-gathering-task-override-ignored={ignoredBy ?? undefined}
 >
+  {#if ignoredNote}
+    <Callout text={ignoredNote} data-gathering-task-override-ignored-note />
+  {/if}
   <div class="manager-task-dc-row">
     <!-- `<div>`, not `<label>`: see the NAMING contract in `Stepper.svelte`. -->
     <Field as="div" class="manager-task-dc-field">
@@ -170,9 +197,9 @@
     evaluation={checkEvaluation}
     thresholdMode={checkConfig?.thresholdMode}
     type={checkConfig?.type ?? null}
-    dcOverride={dcOverrideValue}
-    adjustmentOverride={adjustmentOverrideValue}
-    successesOverride={successesOverrideValue}
+    dcOverride={read.dcOverride}
+    adjustmentOverride={read.adjustmentOverride}
+    successesOverride={read.successesOverride}
     anchorDc={Number(checkConfig?.dc ?? 15)}
     actors={previewActors}
     resolveCharacter={resolvePreviewCharacter}

@@ -52,13 +52,13 @@
   // `showTiers` (default true) renders the per-recipe tier table, relative type only; salvage and
   // gathering turn it off, having no records to pick a tier from. `showName` draws the crafting-only
   // Name card. `breakageAuthority` gates the per-outcome break-tools pills on `checkDriven`.
-  // `resolutionMode` is the SYSTEM crafting mode, passed only by the crafting-tab instance, and
-  // scopes the fixed-type DC hiding to `routedByCheck + fixed`. `section` selects which cards
-  // render, so the studio's strip hosts the SAME editor rather than a per-section fork.
-  // `previewLabel` names the record the bands are drawn against: the strip and the simulator's
-  // readout read the route's one selection, which this control reports upward.
+  // `resolutionMode` scopes the fixed-type DC hiding to `routedByCheck + fixed`; crafting and
+  // gathering pass it. `section` selects which cards render, so the studio's strip hosts the SAME
+  // editor. `previewLabel` names the record the bands are drawn against, the route's one selection.
+  // `difficultySource` is drawn first in the Difficulty card.
   let {
     value = null,
+    difficultySource = null,
     showTiers = true,
     showName = false,
     breakageAuthority = 'toolSpecific',
@@ -100,10 +100,8 @@
   // the `Difficulty` card, the tier list and `PREVIEW AGAINST`.
   //
   // BOTH HALVES ARE LOAD-BEARING, and the gate is NAMED rather than spelled out at three call
-  // sites. `fixed` alone is not enough — salvage and gathering reuse this editor with no system
-  // resolution mode and their fixed checks keep a DC — and `routedByCheck` alone is not either, a
-  // relative routed check being DEFINED by its DC.
-  // `tests/components/crafting-check-anchor-gate.test.js` pins all four corners.
+  // sites. `fixed` alone is not enough — salvage's fixed check keeps a DC — and `routedByCheck`
+  // alone is not either. `tests/components/crafting-check-anchor-gate.test.js` pins all four.
   const bandsAreAbsolute = $derived(usesRoutedCheck(resolutionMode) && type === 'fixed');
   // Outcome options for the `CheckTriggers` outcomeTier condition, from the ACTIVE list.
   const breakageOutcomeOptions = $derived(
@@ -435,6 +433,8 @@
         character={previewCharacter}
         countTiers={type === 'fixed' ? null : showTiers ? recipeTiers : []}
         description={tierCopy?.difficultyLead}
+        source={difficultySource}
+        recordOverrides={value?.dcScope !== 'system'}
         onChange={emit}
       />
     {/if}

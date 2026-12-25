@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the task check override card's states are mounted in this file's own override suite, and one DC for every attempt and fixed bands are two more of them
 /** The gathering task editor's seven migrated numeric fields, mounted. */
 import { after, afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -546,6 +547,9 @@ describe('the task check override follows the routed check evaluation', () => {
         card().querySelector('[data-override-player-sees-line]')?.textContent.trim() ?? '',
       note: () =>
         card().querySelector('[data-override-player-sees-note]')?.textContent.trim() ?? '',
+      ignored: () => card().dataset.gatheringTaskOverrideIgnored ?? null,
+      ignoredNote: () =>
+        card().querySelector('[data-gathering-task-override-ignored-note]')?.textContent.trim(),
       previewAs: async (actorId) => {
         card().querySelector('[data-override-preview-actor]').click();
         await harness.setProps({});
@@ -650,6 +654,20 @@ describe('the task check override follows the routed check evaluation', () => {
     assert.equal(view.input().value, '14');
     assert.equal(view.kept(), keptAdjustment('−2'));
     assert.equal(view.sees(), fixedOver(SUBJECT, 14), 'every check shows the line');
+    assert.equal(view.ignored(), null, 'the check reads the task’s own difficulty');
+  });
+
+  it('one DC for every attempt keeps the override editable and says the check ignores it', async () => {
+    const view = await mountOverride(
+      { dcOverride: 14 },
+      { dcScope: 'system', evaluation: evaluation({ direction: 'over', source: 'fixed' }) }
+    );
+    assert.equal(view.ignored(), 'system');
+    assert.equal(view.ignoredNote(), localized(`${GATHERING}.TaskOverrideIgnoredSystem`));
+    assert.equal(view.input().value, '14', 'the kept override is still shown');
+    assert.equal(view.sees(), fixedOver(SUBJECT, 15), 'the player sees the system’s DC');
+    commit(view.input(), '9');
+    assert.deepEqual(view.updates.at(-1), { dcOverride: 9 }, 'and it is still stored');
   });
 
   it('a fixed-range routed check is graded by its ranges, so it shows no Player sees line', async () => {
@@ -659,6 +677,8 @@ describe('the task check override follows the routed check evaluation', () => {
     );
     assert.ok(Boolean(view.input()), 'the override itself still renders');
     assert.ok(!view.card().querySelector('[data-override-player-sees]'), 'no line, no picker');
+    assert.equal(view.ignored(), 'fixed');
+    assert.equal(view.ignoredNote(), localized(`${GATHERING}.TaskOverrideIgnoredFixed`));
   });
 
   it('with no characters in the world the line names the formula and the picker offers only No actor', async () => {
