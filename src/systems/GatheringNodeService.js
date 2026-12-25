@@ -325,7 +325,8 @@ export class GatheringNodeService {
     const answer = await source.deplete();
     const evidence = { taskId, scope: source.kind };
     if (answer?.node) {
-      const authoritative = source.routed !== true && answer.relayed !== true;
+      // A stored pool came back, so this client wrote it: the depletion writer applies on the GM.
+      const authoritative = answer.relayed !== true;
       return {
         ...evidence,
         consumed: answer.consumed,

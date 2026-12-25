@@ -366,6 +366,35 @@ test('without the seam the decrement is authoritative and written in place', asy
   assert.equal(store._peek().nodeRuntime['lib-1'].current, 2, 'a GM writes directly');
 });
 
+test("the active GM's writer answers the stored pool, so its count is authoritative", async () => {
+  const store = fakeEnvironmentStore({ id: 'env-1', craftingSystemId: SYS, nodeRuntime: {} });
+  const config = {
+    systems: { [SYS]: { tasks: [libraryTask()], economy: { nodes: { enabled: true } } } }
+  };
+  const service = new GatheringRichStateService({
+    environmentStore: store,
+    // As composed: the writer applies through the service on the active GM.
+    depleteEnvironmentNode: (target) => service.applyEnvironmentNodeDepletion(target),
+    getSetting: () => config,
+    setSetting: async () => config,
+    settingKey: 'gatheringConfig',
+    nowWorldTime: () => 0,
+    hooks: { callAll: () => {} }
+  });
+
+  const evidence = await service.commitAcceptedAttempt({
+    actor: { id: 'a1', uuid: 'Actor.a1' },
+    system: { id: SYS },
+    environment: { id: 'env-1', craftingSystemId: SYS },
+    task: { id: 'lib-1', nodes: { enabled: true, max: 3, current: 3, respawn: { policy: 'manual' } } },
+    outcome: { status: 'succeeded' }
+  });
+
+  assert.equal(evidence.node.authoritative, true, 'a chat card may show the remaining count');
+  assert.equal(evidence.node.remaining, 2);
+  assert.equal(store._peek().nodeRuntime['lib-1'].current, 2);
+});
+
 // one consumption per run across a timed run's two commits. A timed run commits twice: once when
 // the wait starts and once when it matures.
 
