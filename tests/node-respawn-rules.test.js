@@ -124,11 +124,9 @@ describe('every rule at its edges', () => {
       const node = respawnAt(pool(rule, amount), 2 * HOUR).node;
       assert.equal(node.current, plain.current, rule);
       assert.equal(node.respawn.gainAmount, 5, `${rule}: stored`);
-      const back = respawnAt(
-        { ...node, respawn: { ...node.respawn, gainMode: 'guaranteed' } },
-        3 * HOUR
-      );
-      assert.equal(back.node.current, Math.min(5, node.current + 5), `${rule}: switched back`);
+      const roomy = { ...node, max: 20, respawn: { ...node.respawn, gainMode: 'guaranteed' } };
+      const back = respawnAt(roomy, 3 * HOUR);
+      assert.equal(back.node.current, node.current + 5, `${rule}: switched back`);
     }
   });
 
