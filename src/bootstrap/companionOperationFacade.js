@@ -4,6 +4,7 @@
  * `./gatheringFacade.js` states.
  */
 
+import { thrownText } from '../systems/companionEffectSupport.js';
 import { readCompanionCommand } from '../systems/companionOperationCommands.js';
 import {
   COMPANION_OPERATION_OUTCOMES,
@@ -62,15 +63,6 @@ function inputRefusal(kind, input) {
   return refusal ? [refusal, null] : null;
 }
 
-/** A thrown value's text, or a fixed one when even that cannot be read. */
-function detailOf(error) {
-  try {
-    return String(error?.message ?? error);
-  } catch {
-    return 'unreadable error';
-  }
-}
-
 /** What `kind` sends: the read is local, and a command names itself. */
 function send(service, kind, input) {
   if (kind === 'submit') return service.submit(input);
@@ -121,7 +113,7 @@ async function operationMember(fabricate, kind, input) {
     const answer = await send(service, kind, copy);
     return companionOperationAnswer(answer, service.recoveryStatus?.() ?? {});
   } catch (error) {
-    const messageData = { detail: detailOf(error) };
+    const messageData = { detail: thrownText(error) };
     const reason = 'authority-unavailable';
     return companionOperationResult(operationUnavailable, { operationId, reason, messageData });
   }

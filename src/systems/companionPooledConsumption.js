@@ -29,6 +29,7 @@ import {
   gateCompanionCallSite,
   pooledHoldingsConsumeResult,
 } from './companionContract.js';
+import { thrownText } from './companionEffectSupport.js';
 import {
   drainComponentBuckets,
   joinComponentDemand,
@@ -746,7 +747,7 @@ async function consumeResult(actors, { callSite = null, costs = null } = {}, sea
     // can throw (the shipped `findComponentItems` spreads `actor.items`). Unwind before publishing.
     console.error('Fabricate | Could not take pooled holdings from a set of actors', error);
     run.markers.threw = true;
-    run.markers.thrownMessage = error?.message ?? String(error);
+    run.markers.thrownMessage = thrownText(error);
     await unwind(undo);
     return publish(COMPANION_OUTCOMES.consumeFailed, pool, rows);
   }

@@ -25,6 +25,7 @@ import {
 } from '../src/systems/itemStackQuantity.js';
 
 import { OPERATION_ID, rewardPlan } from './helpers/companionRewardWorld.js';
+import { HOSTILE_THROWS, isThrownText } from './helpers/hostileThrows.js';
 import { POOLED_MACROS } from './helpers/pooled-currency-fixtures.js';
 import {
   QUANTITY_PATH,
@@ -583,6 +584,25 @@ describe('answers only an injected runner can give', () => {
       },
     });
     assert.equal(refused.result.status, 'notAttempted');
+  });
+
+  it('stores capped text for whatever a runner or a seam throws', async () => {
+    for (const [label, make] of HOSTILE_THROWS) {
+      const throwing = () => {
+        throw make();
+      };
+      const early = await inject(throwing);
+      const late = await inject(cleared(throwing));
+      const seam = await settle([idrin], [component(2)], {
+        seams: { findComponentItems: throwing },
+      });
+      for (const settled of [early, late, seam]) {
+        assert.ok(isThrownText(settled.result.failure.detail.message), label);
+        persisted(settled);
+      }
+      assert.deepEqual([early.result.status, late.result.status], ['knownFailure', 'uncertain']);
+      assert.equal(seam.result.status, 'knownFailure');
+    }
   });
 
   it('applies a consumed answer whose ledger agrees with the plan and what was saved', async () => {

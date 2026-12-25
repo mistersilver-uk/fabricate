@@ -848,6 +848,7 @@ The handler:
   With no handler registered here the probe answers `awaitingHandler`, and a recovery pass writes nothing.
   A `{ status: 'applied', receipt }` within the receipt rules proves the subwrite applied; anything else is unproven at recovery (`recoveryUnproven`) and at inspection (`unproven`); a throw is `recoveryUnproven` at recovery and `unavailable` at inspection, as is a missing handler at inspection.
 - Each call gets its own detached copy of `data` and of the marker.
+- The text of a value thrown by a handler or a currency macro, wherever Core stores or answers it, SHALL be read behind a guard, taken only when it is text, and capped at `COMPANION_CONSUMER_RECEIPT_MAX` characters, so a value that cannot be read, or one that is not text, never fails the walk or the store.
 
 Receipt rules: a receipt is a plain object with no `attestation` key, and at most `COMPANION_CONSUMER_RECEIPT_MAX` (4,096) characters of canonical JSON.
 What would be stored, `{ handlerReceipt: receipt }`, SHALL pass the store's own JSON rules, its keys and its depth, so no answer the store refuses can leave the subwrite `applying`.
@@ -873,7 +874,7 @@ These guarantees have stated limits:
   Its own effect still settles once.
 - A handler that never settles holds the shared claim, blocking every Journal run and operation in the world.
   So does a `probe` that never settles, in a recovery pass or the `attest` inspection.
-  The remedy is to reload the elected GM's page, after which recovery probes the subwrite; a probe that still never settles holds it again.
+  The remedy is to reload the elected GM's page, wait out the claim's live window, then release the retained claim from the Journal (**Release claim…**, `docs/player-app/journal.md`); the next recovery pass probes the subwrite and never applies it again, and a probe that still never settles holds the claim again.
 
 ## Companion Operation Recovery
 

@@ -22,6 +22,21 @@ export function actorItems(actor) {
   return Array.isArray(items.contents) ? items.contents : [...items];
 }
 
+/** The most characters of canonical JSON a handler's receipt, failure or thrown text holds. */
+export const COMPANION_CONSUMER_RECEIPT_MAX = 4096;
+
+/** A foreign throw's text: guarded read, text only, capped, never ending in half a surrogate pair. */
+export function thrownText(error) {
+  try {
+    const message = error?.message;
+    const read = typeof message === 'string' ? message : String(error);
+    const cut = read.slice(0, COMPANION_CONSUMER_RECEIPT_MAX);
+    return /[\uD800-\uDBFF]$/.test(cut) ? cut.slice(0, -1) : cut;
+  } catch {
+    return 'unreadable error';
+  }
+}
+
 export function nonblank(value) {
   return typeof value === 'string' && value.trim() !== '';
 }

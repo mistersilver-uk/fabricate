@@ -9,6 +9,7 @@ import { companionOperationFacade } from '../src/bootstrap/companionOperationFac
 import { createCompanionOperationRecord } from '../src/systems/companionOperationRecord.js';
 
 import { rewardPlan } from './helpers/companionRewardWorld.js';
+import { HOSTILE_THROWS, isThrownText } from './helpers/hostileThrows.js';
 
 const OPERATION_ID = 'FacadeOperatio01';
 const MEMBERS = Object.keys(companionOperationFacade);
@@ -177,6 +178,12 @@ test('each input fault and service answer reaches the caller as its own answer',
     throw new Error('the service failed');
   }).readCompanionOperation(id);
   assert.deepEqual(thrown.messageData, { detail: 'the service failed' });
+  for (const [label, make] of HOSTILE_THROWS) {
+    const hostile = await fabricateOf(async () => {
+      throw make();
+    }).readCompanionOperation(id);
+    assert.ok(isThrownText(hostile.messageData.detail), label);
+  }
 });
 
 test('the gates echo a string id, and the view carries the recovery status', async () => {

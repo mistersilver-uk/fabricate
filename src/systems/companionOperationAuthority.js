@@ -1,3 +1,4 @@
+import { thrownText } from './companionEffectSupport.js';
 import {
   createCommandUnderClaim,
   isCompanionCommandPayload,
@@ -112,7 +113,7 @@ function createClaimedAcceptance({ createStore, clock, executor }) {
         ...current,
         continued: true,
         reason: 'executor-failed',
-        message: error?.message ?? String(error),
+        message: thrownText(error),
         recoveryRequired: true,
       };
     }
