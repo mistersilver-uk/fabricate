@@ -6,7 +6,7 @@
 import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:net';
 import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import {
   deriveRunIdentity,
@@ -21,7 +21,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
 
 /** What runs against the booted container, and the wall-clock budget it gets. */
-const CHECKS = Object.freeze({
+export const CHECKS = Object.freeze({
   full: Object.freeze({
     script: 'foundry-test-run.mjs',
     timeoutMs: null,
@@ -49,8 +49,36 @@ const CHECKS = Object.freeze({
     timeoutMs: null,
     preflightArgs: ['--preflight'],
     companionScripts: null
+  }),
+  // The multi-session fault scenarios: takes its own arguments and reports exit 2 as its own.
+  operations: Object.freeze({
+    script: 'foundry-operations-run.mjs',
+    timeoutMs: 30 * 60_000,
+    preflightArgs: ['--preflight'],
+    companionScripts: null,
+    ownArguments: true
   })
 });
+
+const HARNESS_FLAG = /^--(profile|target-labels|arm|check|fixture)=/;
+
+/** Split the command line into the harness's own flags and the arguments a check takes. */
+export function splitCliArguments(argv) {
+  return {
+    harness: argv.filter(arg => HARNESS_FLAG.test(arg)),
+    check: argv.filter(arg => !HARNESS_FLAG.test(arg))
+  };
+}
+
+/**
+ * The pipeline's exit code. A check with its own arguments keeps "could not check" (2), and a run
+ * cut off by its budget is that too; every other failure is 1.
+ */
+export function pipelineExitCode({ runCode, companionCode = 0, check }) {
+  if (runCode === 0 && companionCode === 0) return 0;
+  if (check.ownArguments && (runCode === 2 || runCode === 124)) return 2;
+  return 1;
+}
 
 /** Whether a tcp port on 127.0.0.1 is bindable right now. */
 function isPortFree(port) {
@@ -158,11 +186,11 @@ function resolveRunBudget(selectedCheck, checkName) {
 }
 
 /** Run a check's declared preconditions, and stop the whole pipeline when they are not met. */
-function runDeclaredPreflight(selectedCheck, runPath) {
+function runDeclaredPreflight(selectedCheck, runPath, checkArgs) {
   if (!selectedCheck.preflightArgs) return;
 
   process.stdout.write('=== foundry-test: PREFLIGHT ===\n');
-  if (runScript(runPath, selectedCheck.preflightArgs) !== 0) {
+  if (runScript(runPath, [...selectedCheck.preflightArgs, ...checkArgs]) !== 0) {
     process.stderr.write('Preconditions not met. Nothing was started or downloaded.\n');
     process.exit(2);
   }
@@ -197,7 +225,8 @@ function runCompanionProbes(selectedCheck, primaryRunCode) {
 }
 
 async function main() {
-  const checkName = applyCliArguments(process.argv.slice(2));
+  const cli = splitCliArguments(process.argv.slice(2));
+  const checkName = applyCliArguments(cli.harness);
 
   // `Object.hasOwn`, not a bare index: `CHECKS.constructor` is a truthy inherited Object, so an
   // index would sail past this guard and die much later inside `join()` with
@@ -209,6 +238,7 @@ async function main() {
     process.exit(2);
   }
   const selectedCheck = CHECKS[checkName];
+  const checkArgs = selectedCheck.ownArguments ? cli.check : [];
 
   // Pin the per-worktree container identity + host port/URL for every child phase.
   await exportRunIdentity();
@@ -218,7 +248,7 @@ async function main() {
   const down = join(__dirname, 'foundry-test-down.mjs');
 
   // Step -1: preconditions, for a check that declares them.
-  runDeclaredPreflight(selectedCheck, run);
+  runDeclaredPreflight(selectedCheck, run, checkArgs);
 
   // Step 0: build, unless CI already did it.
   buildModuleUnderTest();
@@ -235,7 +265,7 @@ async function main() {
   process.stdout.write('=== foundry-test: RUN ===\n');
   const { runTimeoutMs, budgetSource } = resolveRunBudget(selectedCheck, checkName);
   process.stdout.write(`Run budget: ${runTimeoutMs}ms (from ${budgetSource})\n`);
-  const runCode = runScript(run, [], runTimeoutMs);
+  const runCode = runScript(run, checkArgs, runTimeoutMs);
 
   // Step 2b: narrow companion probes that need the SAME live Foundry, for a check that declares
   // them.
@@ -250,15 +280,20 @@ async function main() {
   }
 
   // Propagate test result
-  if (runCode !== 0 || companionCode !== 0) {
+  const exitCode = pipelineExitCode({ runCode, companionCode, check: selectedCheck });
+  if (exitCode !== 0) {
     process.stderr.write('Smoke test failed. See test-results/ for the primary and companion summaries.\n');
-    process.exit(1);
+    process.exit(exitCode);
   }
 
   process.stdout.write('=== foundry-test: ALL PASSED ===\n');
 }
 
-main().catch(err => {
-  process.stderr.write(`foundry-test fatal error: ${err.message}\n`);
-  process.exit(2);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    await main();
+  } catch (error) {
+    process.stderr.write(`foundry-test fatal error: ${error.message}\n`);
+    process.exit(2);
+  }
+}

@@ -52,6 +52,7 @@
     "test:foundry:v13": "node scripts/foundry-test.mjs --arm=v13 --check=version",
     "test:foundry:v14": "node scripts/foundry-test.mjs --arm=v14 --check=version",
     "test:foundry:perf": "node scripts/foundry-test.mjs --profile=perf --check=perf",
+    "test:foundry:operations": "node scripts/foundry-test.mjs --check=operations",
     "release:build": "node scripts/release.js",
     "release:validate": "node scripts/release.js --validate-only",
     "release:s3": "node scripts/release-s3.js",

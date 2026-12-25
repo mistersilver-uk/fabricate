@@ -421,6 +421,73 @@ The arm is selected the same way as everywhere else — `--arm=v13` reaches comp
 An agent can write the profile, the seeding, the capture and this documentation.
 The baseline run itself needs licensed credentials and local Docker and must be performed and attested by a maintainer.
 
+## Foundry operations check
+
+`npm run test:foundry:operations` drives several real browser sessions against one Foundry world and injects faults on the wire, to prove that a saved companion operation pays exactly once when browsers race, reconnect or lose the election.
+It is the `operations` check of the harness above: the same container identity, arms, world lifecycle and teardown, with its own run budget of 30 minutes.
+Like the performance profile, it runs by hand and in no workflow.
+
+```bash
+npm run test:foundry:operations                         # every scenario, on V14
+npm run test:foundry:operations -- --arm=v13            # the same scenarios on V13
+npm run test:foundry:operations -- --only ops.two-tabs-one-claim   # a narrowed local run: always exits 2
+node scripts/foundry-operations-run.mjs --preflight     # inputs only; starts nothing
+```
+
+The outer harness forwards every argument it does not know to the check, and passes the check's exit 2 through.
+The check writes `test-results/foundry-operations/summary-<arm>.json` and prints each scenario's result.
+
+### Results and exit codes
+
+Each scenario ends `passed`, `failed` or `notRun`, with a reason.
+A scenario passes only with a witness, recorded from the wire or the server copy, that its fault really happened.
+If its expectations hold but the witness is missing, it is `notRun`, and if its expectations fail, it is `failed` whether or not the witness was recorded.
+
+- Exit 0: every scenario passed.
+- Exit 1: a scenario failed, or logged a console error it did not declare.
+- Exit 2: the run could not check: missing credentials, an unknown scenario name, a module missing or at the wrong version, a world that already holds Run Authority work, a failed preparation or reset, a missing witness, a run stopped by its budget, or a run narrowed with `--only`.
+
+When a reset between scenarios fails, every remaining scenario is `notRun`.
+A scenario that already failed keeps exit 1 even when the reset after it fails.
+The previous summary is deleted when the run starts, so a run that crashes leaves no summary at all.
+On SIGTERM from the run budget the check still writes its summary, even before the browser has started.
+
+### Sessions
+
+`scripts/lib/foundrySessions.js` opens the sessions, each on its own routed websocket and without a canvas.
+
+- `A1` and `A2` are two tabs of the world's Gamemaster in one browser context; `A2` opens the game page directly, because the join page would log the shared login out of the world.
+- Each page's signed-in user is checked after it opens or reloads, so A1 and A2 are always A, and B is always the observer.
+- `B` is a second full Gamemaster with an id that sorts after A's, so A stays elected; B observes, and every server read and broadcast count goes through B's socket.
+- `C`, a Gamemaster whose id sorts before A's, joins only to move the election, and a Player joins only for relay checks.
+
+Before the first scenario the check refuses a world that already holds Run Authority work, seeds one crafting system with one component, and waits until every page holds the one Run Authority ledger that the elected GM's boot creates, so no scenario's first write is the ledger itself.
+After each scenario it clears every wire's holds, dropping any socket that still holds frames, closes C and the Player, reopens A's closed tabs and reloads any that hung, held frames, or belonged to a scenario that threw, waits until every page elects A, and requires the server to show no claim and no `processing` request.
+
+### The wire gate
+
+`scripts/lib/foundryWireGate.js` parses every Engine.IO and Socket.IO text frame of each page's game websocket and classifies document writes, broadcasts, acknowledgements (linked to their request) and module messages.
+`wire.hold(direction, predicate)` holds the next matching frame together with every later frame in that direction on that socket, pings included; `release()` lets them go up to the next held frame, and `drop()` closes the socket.
+`wire.waitFor(predicate, { from, timeoutMs, kind })` is a barrier on a captured frame, and `wire.reset()` withdraws every unmet hold and drops every socket still holding frames.
+A refused acknowledgement carries the server's message as `errorMessage`.
+A barrier that times out with `kind: 'infrastructure'` leaves the scenario `notRun`, and one with `kind: 'product'` fails it.
+
+### Writing a scenario
+
+A scenario is `{ id, run(ctx) }`, listed in `scripts/foundry-operations/registry.mjs`.
+`run` answers `{ failures, witness, observations, declaredErrors }`: the unmet expectations, the witness, anything worth keeping in the summary, and the console errors it expects as `{ label?, includes }`.
+`ctx` gives:
+
+- `sessions`: `A1`, `A2`, `B` and, when open, `C` and `P`, each with its `page` and `wire`;
+- `freshId()`, `createActor(name)` and `awardPlan({ actorId, effectId })`, for fresh operations and actors;
+- `submit(label, input)`: the page's `submitCompanionOperation`, held in the page and polled, so it never rejects: a page that closes or reloads settles it as `{ thrown }` or `{ lost: true }`;
+- `submissionState(label, operationId)`: that page-held submission as `{ settled, answer }`;
+- `readLedger()`: the server copy of the one Run Authority ledger, read on B's socket;
+- `consoleCursor()`, `consoleErrorsSince(from)` and `waitForConsoleError(predicate, options)`;
+- `closeWindow({ submissions, claimWasLive })`: waits for the submissions, declaring one hung after a minute, runs one recovery pass on every GM page whose own submission settled, through the module's internal recovery entry (a page without it, or a pass that answers nothing, stops the run with exit 2), and waits out the claim live window plus 15 seconds when a claim was left live.
+
+`scripts/foundry-operations/serverReads.mjs` also counts effect-marker changes at B, one per changed document (`markerCountProblem`), and finds the writes a browser sent to an operation record or an effect target in a window (`writesTouching`).
+
 ## Svelte Render Comparison
 
 `compare-svelte-render.mjs` answers one question a source diff cannot: did a change to a `.svelte` file change what it RENDERS?

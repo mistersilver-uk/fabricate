@@ -878,6 +878,7 @@ A `rendererCrashed: true` exit-0 run warrants a confirming re-run, and a PERSIST
 Check `steps[]` for an actual failing step before treating a run as broken or discarding its screenshots — see the "Foundry integration (smoke) tests" section in `CONTRIBUTING.md`.
 - `npm run test:foundry` — use when a change depends on real Foundry RUNTIME behavior (document lifecycle, compendium APIs, cross-application context), or for a view the case registry does not cover.
 Do NOT run it to photograph a view the registry already covers: the `screenshots` profile costs ~31s per frame against the View Lab's ~5s, needs Docker and a licensed container, and cannot run on a GitHub Actions runner — so it produces nothing per-PR and serialises on one machine.
+- `npm run test:foundry:operations` — run by hand when a change touches how companion operations claim, relay or recover across browsers; it drives several real sessions against one world and injects faults on the wire (see [Foundry operations check](scripts/README.md#foundry-operations-check)).
 - The live smoke remains the FIDELITY AUTHORITY.
 Where a View Lab frame and a smoke frame of the same view disagree, the smoke frame is right and the lab is defective — fix the lab, do not publish the lab's version.
 For a view the registry does not cover, the smoke is also the producer:
