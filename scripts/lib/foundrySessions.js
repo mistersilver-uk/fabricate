@@ -23,11 +23,15 @@ export const SESSION_USERS = Object.freeze({
 export const READY_TIMEOUT_MS = 180_000;
 export const ELECTION_TIMEOUT_MS = 60_000;
 
+/** Whether both ids are text and the first sorts first, by code unit. */
+const sortsBefore = (first, second) =>
+  typeof first === 'string' && typeof second === 'string' && first < second;
+
 /** Why the ids cannot give the planned elections, or `null`: C's id < A's id < B's id, by code unit. */
 export function electionOrderProblem({ aId, bId, cId }) {
   if (typeof aId !== 'string' || aId.length === 0) return 'A has no user id';
-  if (!(cId < aId)) return `C (${cId}) does not sort before A (${aId})`;
-  if (!(aId < bId)) return `A (${aId}) does not sort before B (${bId})`;
+  if (!sortsBefore(cId, aId)) return `C (${cId}) does not sort before A (${aId})`;
+  if (!sortsBefore(aId, bId)) return `A (${aId}) does not sort before B (${bId})`;
   return null;
 }
 

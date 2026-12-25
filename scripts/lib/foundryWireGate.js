@@ -164,6 +164,25 @@ export const isClaimCreate = (frame) =>
   frame.action === 'create' &&
   (frame.ids.includes(CLAIM_PAGE_ID) || frame.flagKeys.includes(CLAIM_FLAG_KEY));
 
+function forward(socket, direction, raw) {
+  if (socket.closed) return;
+  if (direction === 'out') socket.transport.toServer(raw);
+  else socket.transport.toPage(raw);
+}
+
+function flush(socket, direction) {
+  const queue = socket.queues[direction];
+  while (queue.length > 0 && !queue[0].hold) forward(socket, direction, queue.shift().entry.raw);
+}
+
+function discard(socket) {
+  socket.closed = true;
+  for (const direction of ['out', 'in']) {
+    for (const { hold } of socket.queues[direction]) hold?.settle('dropped');
+    socket.queues[direction] = [];
+  }
+}
+
 /**
  * One page's wire: every frame of every socket the page opens, in order, with the hold rules and
  * waiters that apply to whichever socket is current. A hold rule matches once.
@@ -173,25 +192,6 @@ export function createPageWire({ label, now = Date.now } = {}) {
   const rules = [];
   const waiters = new Set();
   const sockets = [];
-
-  function forward(socket, direction, raw) {
-    if (socket.closed) return;
-    if (direction === 'out') socket.transport.toServer(raw);
-    else socket.transport.toPage(raw);
-  }
-
-  function flush(socket, direction) {
-    const queue = socket.queues[direction];
-    while (queue.length > 0 && !queue[0].hold) forward(socket, direction, queue.shift().entry.raw);
-  }
-
-  function discard(socket) {
-    socket.closed = true;
-    for (const direction of ['out', 'in']) {
-      for (const { hold } of socket.queues[direction]) hold?.settle('dropped');
-      socket.queues[direction] = [];
-    }
-  }
 
   function record(socket, direction, raw) {
     const frame = classifyFrame(parseFrame(raw), direction);
@@ -312,7 +312,7 @@ export function createPageWire({ label, now = Date.now } = {}) {
 
   /** The first frame from `from` on that matches, now or later: a barrier, never a sleep. */
   function waitFor(predicate, { from = 0, timeoutMs, what, kind } = {}) {
-    const found = log.slice(from).find(predicate);
+    const found = log.slice(from).find((entry) => predicate(entry));
     if (found) return Promise.resolve(found);
     let waiter;
     const arrival = new Promise((resolve) => {
@@ -342,7 +342,7 @@ export function createPageWire({ label, now = Date.now } = {}) {
     closed: discard,
     cursor: () => log.length,
     current: () => sockets.findLast((socket) => !socket.closed) ?? null,
-    select: (predicate, from = 0) => log.slice(from).filter(predicate),
+    select: (predicate, from = 0) => log.slice(from).filter((entry) => predicate(entry)),
   };
 }
 
