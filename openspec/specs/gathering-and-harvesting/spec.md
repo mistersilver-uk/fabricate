@@ -1146,6 +1146,10 @@ An attempt that a broken tool voids awards nothing.
 A roll that throws leaves no roll evidence: the attempt fails, starts and spends as a Routed attempt whose roll throws does, and awards nothing under any failure policy.
 Under `d100`, `routed` and `progressive` a Failure set is kept and never read: routed tiers match, and progressive counts, only the success sets.
 3. A rolling `simple`, `routed` or `progressive` task whose check formula Foundry cannot read is refused with `TASK_MISCONFIGURED` before anything is spent, and so is a Simple task stamped to roll whose system has no active Simple check when the attempt starts.
+A start is also refused with `CHECK_UNAVAILABLE` before anything is spent or a run is made, on every start path, when the check it rolls cannot be worked out for the acting character: its formula, read as the player's check card reads it with the attempt's modifiers, or, outside Progressive, its target.
+An undiscovered blind place is refused with a `TASK_MISCONFIGURED` that carries no data, so the cause never reaches it.
+A Progressive setting no roll can satisfy, a summed roll-under check or a count whose die or explode is invalid, is refused at the start with the code and message a misconfigured task gets, `TASK_MISCONFIGURED`, before anything is spent or a run is made.
+A timed run whose check becomes unreadable after its start matures as it did before, and a target refused at its roll still answers `CHECK_TARGET_INVALID`.
 An unreadable formula still reads as on, because the switch reads only whether a formula is authored.
 A formula is unreadable when its maximized roll throws or has no finite total, both with every character reference at 0 and with each distinct reference at its own non-zero value, so dividing by a character value, or by the difference of two, is not refused.
 A count check rolls its pool, so a formula it still stores is never read.
@@ -1800,8 +1804,7 @@ It is absent from the opaque `blindGather` entry, which must not leak any aggreg
 7a. `duration` and `check`: each transparent task model also carries `duration`: `{ seconds }`, the wait its normalised `timeRequirement` takes, reading a month as 30 days and a year as 365 as the run manager does, or `null` when it takes no time.
 A transparent task model whose `resolutionMode` is `simple` carries `check: { rolls }`, `true` exactly when its stamped check switch rolls the system's Simple check; no other mode carries `check`.
 When `rolls` is `true`, `check` also carries the crafting check card's facts: `dc` for a fixed check, `target` for a check against a character value, or `successesNeeded` for a count check, each read through the one gathering check target, so under a `dcScope` of `system` no task override or task difficulty tier is sent; a fixed check's `dc` comes with `comparison`, the words the roll prompt compares the roll with, such as "meet or beat" or "beat"; then `rollFormula`, `resolvedFormula` and `formulaResolved`, read with the modifier context the attempt rolls with, and `skill`, `mandatory`, `optional` and `usable`.
-When the formula or the target cannot be worked out for the acting character, the row also carries the reason `CHECK_UNAVAILABLE` and `attemptable` is `false`, so the listing offers no attempt.
-The reason is a listing refusal alone, and the engine's own start check is unchanged.
+When the formula or the target of the check a transparent Simple, Routed or Progressive task rolls cannot be worked out for the acting character, the row also carries the reason `CHECK_UNAVAILABLE` and `attemptable` is `false`, so the listing offers no attempt the engine would refuse because the character lacks a value; a Routed or Progressive row carries the reason alone, with no `check`.
 It is added to the transparent row alone, so it never reaches an opaque row or its place.
 A transparent Simple task model also carries `outcomes`: `success`, its Success set's results, and `failure`, its Failure set's results, sent only when the check rolls, the gathering failure policy permits failure results and the task has a Failure set; each result is a yield with its component's name and art and its amount, a rolled amount as its expression.
 No other mode carries `outcomes`, and an opaque row carries neither `check` nor `outcomes`.
@@ -1984,7 +1987,9 @@ threshold/outcome-tier configuration) drives resolution:
    non-null `adjustmentOverride`, else the evaluation's `target.baseAdjustment`, with no macro
    (see `resolution-modes/spec.md` § Check Target Resolution).
    A target refusal answers `misconfiguredOutcome` with code `CHECK_TARGET_INVALID` and the
-   check result's `data.targetRefusal`, before any roll, so it resolves nothing.
+   check result's `data.targetRefusal`, before any roll, so it resolves nothing
+   (a start whose check cannot be worked out, or whose Progressive setting no roll can satisfy,
+   is refused earlier; see Simple outcome rules item 3).
    A fixed-range routed check reads no target, so its target source is inert, and no task override decides its outcome.
 2. The roll yields a named outcome tier and a success disposition.
    With **relative** outcome tiers, a total that meets no threshold routes to the
@@ -2020,7 +2025,9 @@ threshold/outcome-tier configuration) drives resolution:
    and grades its required count from the task's non-null `successesOverride`, else `pool.required`.
    A count refusal — an unresolved pool, an invalid die, explode, cancel, or the settled pool
    itself — answers `misconfiguredOutcome` with code `CHECK_TARGET_INVALID`, exactly as a sum
-   target refusal does, before any roll.
+   target refusal does, before any roll
+   (a start whose check cannot be worked out, or whose Progressive setting no roll can satisfy,
+   is refused earlier; see Simple outcome rules item 3).
    Gathering's progressive mode supports `product: 'count'` the same way, through the
    shared progressive runner; the d100 drop roll is unaffected either way.
 
@@ -2160,7 +2167,7 @@ The check is formula-only — there is no provider discriminator and no macro su
 Value-only check results are neutral and remain eligible for progressive award evaluation.
 They do not force a terminal success or failure status.
 Diagnostics from the check evaluator (missing formula or a malformed numeric result) abort resolution as misconfiguration/evaluation errors; they do not create failed gathering history, failure feedback, tool usage, or result items.
-A summed roll-under progressive check refuses before any roll through the same diagnostic path, with `reasonCode` and diagnostic code `CHECK_TARGET_INVALID` and the check result's `data.targetRefusal` (`progressive-under`); a progressive target source is otherwise inert.
+A summed roll-under progressive check refuses before any roll, and a start refuses it before anything is spent as a misconfigured task, `TASK_MISCONFIGURED`; a run that reaches its roll answers through the same diagnostic path, with `reasonCode` and diagnostic code `CHECK_TARGET_INVALID` and the check result's `data.targetRefusal` (`progressive-under`); a progressive target source is otherwise inert.
 The shared d100 drop roll is never graded by a check evaluation.
 
 ### Validation

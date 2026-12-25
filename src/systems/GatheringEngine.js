@@ -112,6 +112,7 @@ import {
 import { complicationsEnabled } from './gatheringRules.js';
 import { resolveRunSnapshotContext, takeRunSnapshot } from './gatheringRunSnapshot.js';
 import { rollSimpleCheck, simpleCheckOutcome } from './gatheringSimpleCheck.js';
+import { startConfigurationRefusal } from './gatheringStartRefusal.js';
 import {
   FAILURE_KEYWORDS,
   misconfiguredCheckDescription,
@@ -1246,20 +1247,9 @@ export class GatheringEngine {
       });
     }
 
-    const configuration = this._validateStartTask(task, system);
-    if (configuration.valid !== true) {
-      return this._blockedStart({
-        viewer,
-        actor: selectedActor,
-        environment,
-        task,
-        reason: this._blockedReason('TASK_MISCONFIGURED', {
-          data: blindIgnoringReveals({ environment, viewer })
-            ? null
-            : { taskId: task.id, errors: configuration.errors },
-        }),
-      });
-    }
+    const start = { viewer, actor: selectedActor, system, environment, task };
+    const refused = startConfigurationRefusal(this, start);
+    if (refused) return refused;
 
     if (hasTimeRequirement(task)) {
       // Its execute consults and records the station that execute command carries, if any.

@@ -11,6 +11,7 @@ const LONG_NAME =
   'Greenwarden Herbalism of the Seven Valleys, the Mistfen Marches and the Long Northern Reach';
 
 /** Each flag value as the stored mode, the check switch, and the system name it sets. */
+const UNREADABLE_FORMULA = '1d20 + @skills.missing.level';
 const SEEDS = Object.freeze({
   d100: { mode: 'd100', check: true },
   simple: { mode: 'simple', check: false },
@@ -31,6 +32,8 @@ const SEEDS = Object.freeze({
     difficultyTiers: true,
     dcScope: 'system',
   },
+  // A check formula reading a value the gatherer does not have, which refuses every attempt.
+  'routed-unreadable': { mode: 'routed', check: true, tiers: true, formula: UNREADABLE_FORMULA },
   'routed-fixed': { mode: 'routed', check: true, fixedBands: true },
   // Simple with its own check on: Tend the Slow Bloom rolls 1d20 against DC 15 (see `rollSimple`).
   'simple-check-on': { mode: 'simple', check: true, rollSimple: true },
@@ -59,6 +62,7 @@ const SEEDS = Object.freeze({
   'progressive-complications-off': { mode: 'progressive', check: true, complicationsOff: true },
   // Events keep the two rarest hits, so the read-only event limit stepper shows.
   'progressive-limited-rarest': { mode: 'progressive', check: true, rules: 'limitedRarestDrops' },
+  'progressive-unreadable': { mode: 'progressive', check: true, formula: UNREADABLE_FORMULA },
   'd100-check-off': { mode: 'd100', check: false },
   // The d100 failure rule: a natural 1, and a face below 15.
   'd100-natural1': { mode: 'd100', check: true, d100: { failureRule: 'natural1' } },
@@ -264,7 +268,7 @@ function seededCheck(check, seed) {
     ...check,
     enabled: seed.check,
     routed: {
-      rollFormula: '1d20 + @skills.nat.total',
+      rollFormula: seed.formula ?? '1d20 + @skills.nat.total',
       ...(seed.tiers && { dc: 15, relativeOutcomes: ROUTED_TIERS.map((entry) => ({ ...entry })) }),
       ...(seed.fixedBands && {
         type: 'fixed',
@@ -274,7 +278,7 @@ function seededCheck(check, seed) {
       ...difficultyTiers(seed),
     },
     ...(seed.mode === 'progressive' && {
-      progressive: { rollFormula: '1d20 + @skills.nat.total', ...seed.award },
+      progressive: { rollFormula: seed.formula ?? '1d20 + @skills.nat.total', ...seed.award },
     }),
     ...(seed.policy && { failureResultPolicy: seed.policy }),
     ...(seed.d100 && { d100: seed.d100 }),

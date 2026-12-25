@@ -826,10 +826,10 @@ async function gatheringAttempt(mode, check, { skills = null } = {}) {
   return { ...result, constructed };
 }
 
-test('gathering routed: a missing character path answers CHECK_TARGET_INVALID before any roll', async () => {
+test('gathering routed: a missing character path is refused as CHECK_UNAVAILABLE before any roll', async () => {
   const refused = await gatheringAttempt('routed', { evaluation: MISSING });
   assert.equal(refused.response.accepted, false);
-  assert.equal(refused.response.blockedReasons[0].data.code, 'CHECK_TARGET_INVALID');
+  assert.equal(refused.response.blockedReasons[0].code, 'CHECK_UNAVAILABLE');
   assert.deepEqual(refused.constructed, []);
   assert.equal(refused.runManagerCalls.createTerminalRun.length, 0);
   assert.equal(refused.actor.items.length, 0, 'nothing is awarded');
@@ -847,11 +847,11 @@ test('gathering routed: a sum/under check grades under through the engine', asyn
   assert.equal(under.actor.items.length, 1, '12 ≤ 15 lands Yield; graded over it would miss to Ruined');
 });
 
-test('gathering progressive: sum/under answers CHECK_TARGET_INVALID before any roll', async () => {
+test('gathering progressive: sum/under is refused as misconfigured before any roll', async () => {
   const progressive = { rollFormula: '1d20', checkBreakage: { triggers: [] } };
   const refused = await gatheringAttempt('progressive', { ...progressive, evaluation: SUM_UNDER });
   assert.equal(refused.response.accepted, false);
-  assert.equal(refused.response.blockedReasons[0].data.code, 'CHECK_TARGET_INVALID');
+  assert.equal(refused.response.blockedReasons[0].code, 'TASK_MISCONFIGURED');
   assert.deepEqual(refused.constructed, []);
   assert.equal(refused.actor.items.length, 0);
 

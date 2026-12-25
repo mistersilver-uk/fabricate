@@ -777,7 +777,7 @@ Player-facing progressive surfaces therefore show both per stage — the compone
 - Check is mandatory and returns numeric `value`.
 - A progressive check reads no target, so its target source is inert.
 A summed roll-under (`sum/under`) progressive check refuses `progressive-under` before any roll, Tool roll or modifier pre-roll, because its total is spent as a budget that no target can grade; the refusal applies only to `product: 'sum'`.
-The crafting and salvage progressive runners, gathering's progressive evaluation, both versioned descriptors and the prepared evaluator refuse it, and `runFormulaProgressive` refuses it again as a backstop.
+The crafting and salvage progressive runners, gathering's progressive evaluation, both versioned descriptors and the prepared evaluator refuse it, and `runFormulaProgressive` refuses it again as a backstop; a gathering start answers it as a misconfigured task before anything is spent.
 - Awarding evaluates ordered results using `awardMode`.
 - **All result groups whose difficulty threshold is met or exceeded are awarded, not just the highest matching group.
 This is the key distinction from the routed modes, which select exactly one result group.**
