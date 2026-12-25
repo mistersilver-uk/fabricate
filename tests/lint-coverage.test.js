@@ -104,6 +104,7 @@ test('the Prettier exclusions are pinned, so a new one is a visible edit', () =>
     'openspec/',
     'tests/fixtures/iterative-engine-port-pin.json',
     'tests/fixtures/gatheringD100Golden.json',
+    'tests/fixtures/gatheringProgressiveAwardGolden.json',
     'docs/',
     'styles/fabricate.css',
     'styles/fabricate-*.css',
