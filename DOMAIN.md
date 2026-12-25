@@ -189,10 +189,16 @@ The player-facing unified view of the selected character's existing Crafting, Ga
 #### Companion Operation Record
 
 The world-lifetime durable authority for one premium-companion activity occurrence.
-A pooled take of items and coin is one effect with one subwrite: a take that loses its claim is given back and waits for GM review, a charge that is not recorded stays `applying`, and in both cases the run keeps its claim until a GM reconciles it.
-A macro replay, noted in `replays`, is the one extra run of a credit whose Increment macro threw; an equal request replay is a resubmission of the same operation.
+A pooled take of items and coin is one effect with one subwrite: a take that loses its claim is given back and waits for GM review, and a charge that is not recorded stays `applying`, in both cases with the run's claim retained.
+A recovery pass releases a retained companion claim whose request settled `recoveryRequired`, and a GM releases the others; a macro replay, noted in `replays`, is the one extra run of a credit whose Increment macro threw, and is not an equal request replay.
 
 [Notes](docs/domain/records.md#companion-operation-record)
+
+#### Companion Recovery Pass
+
+The automatic check in the active GM's browser that releases a retained companion claim whose request settled `recoveryRequired`, settles an interrupted subwrite as `applied` on proof and `uncertain` otherwise, and continues each operation an equal resubmission could continue.
+
+[Notes](docs/domain/records.md#companion-recovery-pass)
 
 #### derivedStatus
 
@@ -2070,6 +2076,7 @@ Every versioned mutation requires the active GM and exactly one ledger, even for
 Its explicit Journal setup action requires the active GM to confirm that all other GM sessions, including other tabs for the same user, are closed; setup never replaces an existing ledger or resolves duplicates.
 **Claim Reconciliation** records the active GM's manual disposition of a retained claim after inspecting the effects and reconstructing its matching run evidence.
 `reconcileJournalRunAuthority({ claimId, disposition })` accepts `reconciled` or `abandoned`, releases only that claim after durable recording, and never makes the old request or uncertain effect replayable.
+A recovery pass releases a retained companion claim through the same reconciliation step, recorded as `reconciled` with origin `companionRecovery`, and only where the Companion Operation Recovery rules allow; that is not the active GM's manual disposition.
 Until then the claim can block other runs as well, and need belong to no run: boot reconstruction acquires one under a request that guards no run, and a start it refuses creates none, so a GM is also offered the disposition from a refused Craft, Brew or Gathering Attempt; ordinary Journal refresh does not reconstruct a potentially live execution.
 
 The **Journal** derives safe run models from actor history; **Finished** is its sole history browser, and dismissal is a per-user, per-world hiding preference rather than deletion of that history.

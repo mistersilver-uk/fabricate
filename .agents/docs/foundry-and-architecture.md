@@ -75,7 +75,7 @@ Use **`isGM`** for a SINGLE-CLIENT, user-initiated GM action — a click in a GM
 `game.fabricate.resetActorKnowledge` is the canonical `isGM` example: one GM invokes it, from a macro/console or the GM Knowledge surface, and Foundry authorises the document writes for an assistant too (`testUserPermission` short-circuits any `isGM` to `OWNER`).
 Getting this backwards is silent in both directions — an `isGM` broadcast gate duplicates writes only when a second GM is logged in, and an `activeGM` click gate refuses only assistant GMs.
 - **Foundry's only compare-and-set is creating a document with a duplicate `_id` and `keepId`.** The server rejects the second create, so the creator that wins is the one writer.
-- **`SocketInterface.dispatch` has no timeout.** Its promise settles only when the server answers, so a write that never answers never settles (`client/helpers/socket-interface.mjs`, V14.365).
+- **`SocketInterface.dispatch` has no timeout.** Its promise settles only when the server answers, so a write that never answers never settles (`client/helpers/socket-interface.mjs`, V14.365; read from source, not observed at runtime).
 - **`game.actors.get(id)` yields world actors only**, never an unlinked token's synthetic actor addressed through a scene (see the synthetic-actor note below).
 - **`game.users.activeGM` is per user, not per browser.** Every browser a User has open sees the same answer.
 - **On a role change `updateUser` hands the hook the old User object, while `game.users.activeGM` is already current, and the new object starts inactive.** `User#_onUpdate` clones the user, puts the clone in `game.users`, and the clone's `active` is its class default `false` (`client/documents/user.mjs`, V14.365).
@@ -83,6 +83,12 @@ Getting this backwards is silent in both directions — an `isGM` broadcast gate
 - **A writer's own document hooks fire before its `update()` promise resolves.** `_handleUpdateDocuments` calls `Hooks.callAll('update<Type>')` before it returns (`client/data/client-backend.mjs`, V14.365).
 - **A page update fires only `updateJournalEntryPage`, never `updateJournalEntry`.** A listener for the journal's own hook misses it.
 - **The server does not check the election.** A write sent before a disconnect can still land after the elected GM changed.
+- **A role change also logs the re-roled user's own browser out**, because `User#_onUpdate` calls `game.logOut()` for a changed `role` on `isSelf` (`client/documents/user.mjs`, V14.365).
+- **A crashed browser stays active, and elected, for about 10 minutes.** The server's socket.io `pingTimeout` is `6e5` (`dist/server/express.mjs`, V14.365), so only a clean close of the last tab hands the election off at once.
+- **A write buffered in the client's socket after a dropped connection can land seconds late, after the election moved.**
+  That browser can also miss broadcasts while it is away.
+  This follows from socket.io's send buffer, which was not read in Foundry's bundle.
+- **A hook's `changes` for a forced replacement differ by build.** On V13 they carry the `==key` (`_diffSpecial` in `common/utils/helpers.mjs`, V13.351); on V14 the plain key holds the operator (`ForcedReplacement` in `common/data/operators.mjs`, V14.365).
 - **An elected User is not one browser.** `game.users.activeGM` elects a USER, and every browser that User has open passes the `activeGM` gate: a targeted socket message reaches all of them, and two of them can each believe they are the executor.
 An `activeGM` gate is therefore enough only where a duplicate is harmless; work that must happen once needs a durable claim as well.
 The Journal run authority's fixed claim page (`src/systems/journalRunAuthority.js`) is that claim, and the companion operation authority (`src/systems/companionOperationAuthority.js`) enters the same one rather than a second: the elected User routes, the claim selects the browser, and a browser that loses the claim stays silent.
