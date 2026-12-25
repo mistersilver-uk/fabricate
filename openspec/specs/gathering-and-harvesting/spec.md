@@ -1346,7 +1346,7 @@ A player's depletion of an interactable's own pool, which only the older unversi
 An older build turns `refill` into one node per interval and drops `gainAmount` the next time it saves gathering config or a canvas pool, and a return to this build does not restore them.
 An interactable's own pool takes neither new rule: it reads `refill` as one node per interval and ignores `gainAmount`, and every canvas reader and writer stores it that way.
 While `nodes.enabled` is false the world-time pass skips the system and its anchors stay where they were, so the first tick after nodes are switched on again grants every interval that elapsed while they were off.
-A system's Node Pool Defaults are copied into a task once, when a GM adds the task's pool, so changing them changes no task and no pool, while a task's own respawn rule reaches every environment pool live.
+A task's own respawn rule reaches every environment pool live.
 A future migration of respawn data must also cover `economy.nodes.defaults` and canvas pools, which `respawnTraversal.js` walks neither of.
 
 ## Gathering Attempt Limits (removed)
@@ -1420,7 +1420,7 @@ GatheringEconomyConfig = {
   },
   nodes: {
     enabled: boolean,                   // resource-node limitation toggle
-    defaults?: {                        // Node Pool Defaults, copied into a task's new pool
+    defaults?: {                        // Node Pool Defaults
       max: number,                      // whole, at least 1
       depletionTiming: "onStart" | "onSuccess",
       respawn: GatheringNodeConfig.respawn, // authoring fields only; no anchor or roll

@@ -528,8 +528,8 @@ The same account opening Fabricate on a second device or browser starts from the
 
 ### Gathering Economy Block
 
-`getGatheringEconomy({ systemId })` returns the normalized per-system limitation block, and `setGatheringEconomy({ systemId, economy })` (GM-only) persists it.
-The block carries **two independent boolean flags**.
+`getGatheringEconomy({ systemId })` returns the normalized per-system limitation block, and `setGatheringEconomy({ systemId, economy })` or `setGatheringEconomy({ systemId, patch })` (GM-only) persists it.
+The block carries **two independent boolean flags**, and `nodes` also carries `defaults` when the system stores them.
 There is no single `mode` field:
 
 ```javascript
@@ -556,9 +556,12 @@ The flags map onto the rich-state service accessors `staminaEnabled(systemId)` a
 The derived `economyMode(systemId)` accessor returns `'both' | 'stamina' | 'nodes' | 'none'` for external consumers, and the two flags are canonical.
 A legacy `economy.mode` enum on an older world is migrated into these flags automatically.
 
-A system may also store **Node Pool Defaults** in `nodes.defaults`: the pool size, depletion timing and respawn rule copied into a task when a GM adds its node pool.
+A system may also store **Node Pool Defaults** in `nodes.defaults`: a pool size, depletion timing and respawn rule.
+They are stored and returned only: setting them changes no task and no pool.
 The read carries them only when they are stored, each missing or unreadable field read as its built-in value.
-Pass `patch: { nodes }` in place of `economy` to change only the `nodes` keys you name; `defaults` is replaced whole.
+Pass `patch` in place of `economy` to change only the keys you name in `stamina` or `nodes`.
+A named key is replaced whole, so naming `stamina.regen` replaces its policy, unit and amount together.
+A `patch` that is not an object is refused: the call answers `null` and writes nothing.
 Every economy write keeps stored defaults unless it names them, and `defaults: null` clears them.
 The call answers, and the `fabricate.gathering.economyUpdated` hook carries, the merged block as written; a patch that changes nothing writes nothing and fires no hook.
 
@@ -566,7 +569,7 @@ The call answers, and the `fabricate.gathering.economyUpdated` hook carries, the
 Hooks.once('fabricate.ready', async () => {
   const systemId = game.fabricate.listCraftingSystems()[0]?.id;
 
-  // New pools start with 6 nodes, used on success, refilled after 12 hours.
+  // Store defaults: 6 nodes, used on success, refilled after 12 hours.
   const economy = await game.fabricate.setGatheringEconomy({
     systemId,
     patch: {
@@ -581,12 +584,10 @@ Hooks.once('fabricate.ready', async () => {
   });
   // economy.stamina is unchanged; economy.nodes.defaults holds the stored defaults.
 
-  // Clear them: new pools then take 1 node, used on start, restocked by the GM.
+  // Clear them. The read then carries no defaults.
   await game.fabricate.setGatheringEconomy({ systemId, patch: { nodes: { defaults: null } } });
 });
 ```
-
-Changing the defaults never changes a task or a pool that already exists.
 
 ### Realms, Parties, And Location
 
