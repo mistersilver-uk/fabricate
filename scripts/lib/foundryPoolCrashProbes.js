@@ -1,7 +1,7 @@
 /**
  * Gathering effect recovery in real Foundry: the GM's page dies part-way through a targeted
- * start, once before its pool writes and once after them but before the journal records them, and
- * the GM reloads and releases the claim the dead command left. Each recovery must spend the task's
+ * start, before its pool writes, between its node and stamina writes, and after both but before the
+ * journal records them, and the GM reloads and releases the claim the dead command left. Each recovery must spend the task's
  * stamina and node exactly once, commit the run as recovered, and change nothing when run again.
  * A companion of the Pool Write Key probes, which seed the world it reuses.
  */
@@ -9,27 +9,31 @@
 import { waitForGameReady } from './foundrySessions.js';
 
 /**
- * The two crashes: the run-record write that never answers, whether it landed first, and whether
- * the pools were written before the page died.
+ * The crashes: the run-record write that never answers and whether it landed first, or, with
+ * `atStamina`, the stamina write that follows it; and which pools were written before the page died.
  */
 export const POOL_CRASHES = Object.freeze([
-  { id: 'crash-before-pool', write: 1, landed: true, poolsLanded: false },
-  { id: 'crash-after-pool', write: 2, landed: false, poolsLanded: true },
+  { id: 'crash-before-pool', write: 1, landed: true, node: false, stamina: false },
+  { id: 'crash-between-pools', write: 1, atStamina: true, node: true, stamina: false },
+  { id: 'crash-after-pool', write: 2, landed: false, node: true, stamina: true },
 ]);
 
 /**
  * In page, as the GM: start the attempt with the `write`th run-record write of the actor hanging
- * forever, after landing when `landed`. Resolves once the hang is reached; the start never does.
+ * forever, after landing when `landed`, or with the first stamina write after it hanging unsent.
+ * Resolves once the hang is reached; the start never does.
  */
-async function crashStart({ actorId, environmentId, taskId, write, landed }) {
+async function crashStart({ actorId, environmentId, taskId, write, landed, atStamina }) {
   const { game } = globalThis;
   const actor = game.actors.get(actorId);
   let seen = 0;
   const reached = new Promise((resolve) => {
     const hang = (original) =>
       async function crashing(...args) {
-        const touchesRuns = JSON.stringify(args).includes('gatheringRuns');
-        if (!touchesRuns || ++seen !== write) return original.apply(this, args);
+        const written = JSON.stringify(args);
+        if (written.includes('gatheringRuns')) seen += 1;
+        const target = atStamina ? 'gatheringState' : 'gatheringRuns';
+        if (!written.includes(target) || seen !== write) return original.apply(this, args);
         if (landed) await original.apply(this, args);
         resolve(true);
         return new Promise(() => {});
@@ -115,7 +119,10 @@ export function poolCrashAssertions(crashes, spec) {
   const spent = { stamina: spec.max - spec.cost, node: spec.nodeMax - 1 };
   return crashes.flatMap((crash) => {
     const { crashed = {}, recovered = {}, after = {} } = crash;
-    const left = crash.poolsLanded ? spent : { stamina: spec.max, node: null };
+    const left = {
+      stamina: crash.stamina ? spent.stamina : spec.max,
+      node: crash.node ? spent.node : null,
+    };
     return [
       {
         id: `${crash.id}-leaves-the-start-applying`,

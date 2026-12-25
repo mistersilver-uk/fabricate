@@ -310,7 +310,7 @@ A planned quantity is not proof of spending or an award.
 That run cannot be repeated, cancelled or resumed.
 
 A gathering attempt's stamina and resource nodes are the exception.
-When the active GM next loads the world, or releases the claim, Fabricate checks each pool and, where it can prove a stamina charge, refund or node change had not landed, applies it once.
+When the active GM releases the claim the interruption left behind, or loads the world with no claim held, Fabricate checks each pool and, where it can prove a stamina charge, refund or node change had not landed, applies it once.
 Where it cannot prove that, and for awarded items, tool wear, macros and chat, which are never repeated, the attempt still needs GM attention.
 
 An interrupted operation can also leave an execution claim that blocks other runs.
