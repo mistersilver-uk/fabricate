@@ -233,7 +233,7 @@ export function createHarness({ browser, foundryUrl, worldId, adminKey, expected
   }
 
   function waitForConsoleError(predicate, { from = 0, timeoutMs }) {
-    const found = consoleErrors.slice(from).find(predicate);
+    const found = consoleErrors.slice(from).find((entry) => predicate(entry));
     if (found) return Promise.resolve(found);
     let waiter;
     const arrival = new Promise((resolve) => {
