@@ -134,6 +134,8 @@ describe('an economy write', () => {
       ['absent', { enabled: false }, REFILL_DEFAULTS],
       ['{}', { defaults: {} }, normalizeNodeDefaults(null)],
       ['null', { defaults: null }, undefined],
+      ['undefined', { defaults: undefined }, REFILL_DEFAULTS],
+      ['unreadable', { defaults: 5 }, REFILL_DEFAULTS],
     ]) {
       const world = economyWorld(stored);
       await world.service.setSystemEconomy({ systemId: SYS, patch: { nodes } });
@@ -150,11 +152,35 @@ describe('an economy write', () => {
         REFILL_DEFAULTS,
       ],
       ['naming null', { nodes: { enabled: true, defaults: null } }, undefined],
+      ['undefined', { nodes: { enabled: true, defaults: undefined } }, REFILL_DEFAULTS],
     ]) {
       const world = economyWorld(stored);
       await world.service.setSystemEconomy({ systemId: SYS, economy });
       assert.deepEqual(world.stored().nodes.defaults, expected, label);
     }
+  });
+
+  it('refuses a patch that is no object, where an empty one changes nothing', async () => {
+    for (const patch of [null, [], 'nodes', 0]) {
+      const world = economyWorld(stored);
+      const answer = await world.service.setSystemEconomy({ systemId: SYS, patch });
+      assert.equal(answer, null, String(patch));
+      assert.deepEqual(world.stored(), stored);
+      assert.deepEqual(world.hooks, []);
+    }
+    const world = economyWorld(stored);
+    const answer = await world.service.setSystemEconomy({ systemId: SYS, patch: {} });
+    assert.equal(answer.stamina.max, '10');
+  });
+
+  it('as a stamina patch replaces a named key whole', async () => {
+    const regen = { policy: 'overTime', unit: 'days', amount: '2' };
+    const world = economyWorld({ ...stored, stamina: { enabled: true, max: '10', regen } });
+    const patch = { stamina: { regen: { amount: '3' } } };
+    const answer = await world.service.setSystemEconomy({ systemId: SYS, patch });
+    assert.equal(answer.stamina.max, '10');
+    assert.equal(answer.stamina.regen.amount, '3');
+    assert.equal(answer.stamina.regen.policy, 'none');
   });
 
   it('as a nodes patch never moves the stamina switch of a legacy block', async () => {

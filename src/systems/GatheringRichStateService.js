@@ -1,6 +1,7 @@
 import { markDotlessForcedDeletion } from '../config/flags.js';
 import { randomBase36 } from '../utils/randomId.js';
 import {
+  isPlainObject,
   laxNumberOrNull,
   normalizeConditionId,
   normalizeTag,
@@ -1327,10 +1328,12 @@ export class GatheringRichStateService {
   /**
    * Queue a write of a system's economy block, merged inside its write turn: a whole `economy`, or
    * a `patch` of the named keys, which writes nothing and fires no hook when it changes nothing.
-   * Resolves the merged block, or null; the hook carries the same block after the write.
+   * Resolves the merged block, or null, a `patch` that is no object included; the hook carries the
+   * same block after the write.
    */
   async setSystemEconomy({ systemId, economy, patch } = {}) {
     if (!systemId || typeof this.setSetting !== 'function') return null;
+    if (patch !== undefined && !isPlainObject(patch)) return null;
     const target = String(systemId);
     let merged = null;
     const written = await this._updateConfig((stored) => {

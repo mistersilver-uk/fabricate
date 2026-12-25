@@ -3,7 +3,7 @@
  * resource-node switches, stamina's pool and regeneration, and the stored defaults a task's new
  * node pool is copied from. Its normaliser and the merge a write makes inside its queue turn.
  */
-import { cloneJson } from '../utils/scalars.js';
+import { cloneJson, isPlainObject } from '../utils/scalars.js';
 
 import { normalizeNodeDefaults } from './gatheringNodeConfig.js';
 
@@ -19,9 +19,6 @@ function stringOrFallback(value, fallback) {
   const normalized = String(value ?? '').trim();
   return normalized || fallback;
 }
-
-const isPlainObject = (value) =>
-  value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /** The stored node defaults, or `null` when none are stored. */
 function storedNodeDefaults(nodes) {
@@ -67,20 +64,24 @@ export function normalizeGatheringEconomy(raw = {}) {
   };
 }
 
+/** Whether a write names `defaults`: an object sets them and `null` clears them. */
+function namesDefaults(nodes) {
+  return nodes?.defaults === null || isPlainObject(nodes?.defaults);
+}
+
 /**
- * The block a write leaves over `stored`. A `patch` changes only the keys it names in `stamina`
- * or `nodes`, replacing `nodes.defaults` whole and clearing it on `null`. A whole `economy` is
- * read as today, except that stored defaults survive unless it names `nodes.defaults` itself.
+ * The block a write leaves over `stored`. A `patch` replaces whole only the keys it names in
+ * `stamina` or `nodes`; otherwise `economy` replaces the block. Stored defaults survive either
+ * unless it names them.
  */
 export function nextGatheringEconomy(stored, { economy, patch } = {}) {
   const current = normalizeGatheringEconomy(stored ?? null);
-  if (isPlainObject(patch)) {
-    const half = (key) =>
-      isPlainObject(patch[key]) ? { ...current[key], ...patch[key] } : current[key];
-    return normalizeGatheringEconomy({ stamina: half('stamina'), nodes: half('nodes') });
-  }
-  const next = normalizeGatheringEconomy(economy);
-  if (Object.hasOwn(economy?.nodes ?? {}, 'defaults') || !current.nodes.defaults) return next;
+  const half = (key) =>
+    isPlainObject(patch[key]) ? { ...current[key], ...patch[key] } : current[key];
+  const next = normalizeGatheringEconomy(
+    patch ? { stamina: half('stamina'), nodes: half('nodes') } : economy
+  );
+  if (namesDefaults((patch ?? economy)?.nodes) || !current.nodes.defaults) return next;
   return { ...next, nodes: { ...next.nodes, defaults: current.nodes.defaults } };
 }
 
