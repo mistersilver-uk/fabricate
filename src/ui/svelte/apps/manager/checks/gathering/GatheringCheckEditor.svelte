@@ -86,13 +86,14 @@
     simple: readDcScope(drafts.simple) === 'task',
     routed: readDcScope(drafts.routed) === 'task',
   });
-  const ON_FAILURE = 'FABRICATE.Admin.Manager.Checks.Gathering.OnFailure';
   const simpleFailure = $derived(
     [
       localizeOr(
-        `${ON_FAILURE}.${permitsFailureResults(failurePolicy) ? 'SimpleOn' : 'SimpleOff'}`
+        permitsFailureResults(failurePolicy)
+          ? 'FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.SimpleOn'
+          : 'FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.SimpleOff'
       ),
-      localizeOr(`${ON_FAILURE}.SimpleShared`),
+      localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.SimpleShared'),
     ].join(' ')
   );
   // The editors draw nothing on Modifiers or On failure; mounting them there added a stack gap.
@@ -110,7 +111,7 @@
 
 {#snippet openRules()}
   <Button data-gathering-failure-open-rules onclick={() => onOpenSettings('rules')}>
-    <span>{localizeOr(`${ON_FAILURE}.OpenRules`)}</span>
+    <span>{localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.OpenRules')}</span>
     <i class="fas fa-arrow-right" aria-hidden="true"></i>
   </Button>
 {/snippet}
@@ -119,14 +120,14 @@
     {@render failureCard?.()}
   {:else if mode === 'simple'}
     <Callout
-      title={localizeOr(`${ON_FAILURE}.SimpleTitle`)}
+      title={localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.SimpleTitle')}
       text={simpleFailure}
       actions={openRules}
       data-gathering-failure-result="simple"
     />
   {:else if mode === 'progressive'}
     <Callout
-      text={localizeOr(`${ON_FAILURE}.Progressive`)}
+      text={localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.Progressive')}
       data-gathering-failure-result="progressive"
     />
   {:else}
@@ -138,7 +139,10 @@
     onChange={update.failureCosts}
     {onOpenSettings}
   />
-  <Callout text={localizeOr(`${ON_FAILURE}.ToolNote`)} data-gathering-failure-tool-note />
+  <Callout
+    text={localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.ToolNote')}
+    data-gathering-failure-tool-note
+  />
   <GatheringFailureFeedback task={previewTask} {onOpenTask} />
 {/snippet}
 

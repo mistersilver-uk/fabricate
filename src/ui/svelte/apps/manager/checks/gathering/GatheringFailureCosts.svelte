@@ -37,12 +37,19 @@
     onOpenSettings = () => {},
   } = $props();
 
-  const KEY = 'FABRICATE.Admin.Manager.Checks.Gathering.OnFailure';
-  const t = (key) => localizeOr(`${KEY}.${key}`);
-  const LABELS = { full: 'StaminaFull', half: 'StaminaHalf', none: 'StaminaNone' };
+  const STAMINA_LABELS = {
+    full: 'FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.StaminaFull',
+    half: 'FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.StaminaHalf',
+    none: 'FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.StaminaNone',
+  };
+  const STAMINA_NOTES = {
+    full: 'FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.StaminaFullDesc',
+    half: 'FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.StaminaHalfDesc',
+    none: 'FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.StaminaNoneDesc',
+  };
   const options = FAILURE_STAMINA_CHOICES.map((choice) => ({
     value: choice,
-    label: t(LABELS[choice]),
+    label: localizeOr(STAMINA_LABELS[choice]),
   }));
 
   const id = $props.id();
@@ -53,22 +60,29 @@
   // A strip names the kept value only where it differs from a new system's (full, no node spent).
   const staminaOff = $derived(
     [
-      t('StaminaLimitOff'),
+      localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.StaminaLimitOff'),
       stamina === 'full'
         ? ''
-        : localizeOr(`${KEY}.StaminaKept`, undefined, { setting: t(LABELS[stamina]) }),
+        : localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.StaminaKept', undefined, {
+            setting: localizeOr(STAMINA_LABELS[stamina]),
+          }),
     ]
       .filter(Boolean)
       .join(' ')
   );
   const nodesOff = $derived(
-    [t('NodeLimitOff'), depletes ? t('NodeKept') : ''].filter(Boolean).join(' ')
+    [
+      localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.NodeLimitOff'),
+      depletes ? localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.NodeKept') : '',
+    ]
+      .filter(Boolean)
+      .join(' ')
   );
 </script>
 
 {#snippet openEconomy()}
   <Button data-gathering-failure-open-economy onclick={() => onOpenSettings('economy')}>
-    <span>{t('OpenEconomy')}</span>
+    <span>{localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.OpenEconomy')}</span>
     <i class="fas fa-arrow-right" aria-hidden="true"></i>
   </Button>
 {/snippet}
@@ -77,8 +91,12 @@
   <Callout text={staminaOff} actions={openEconomy} data-gathering-failure-stamina-off />
 {:else}
   <InspectorCard titleId={`${id}-stamina`} data-gathering-failure-stamina={stamina}>
-    {#snippet title()}{t('StaminaTitle')}{/snippet}
-    {#snippet note()}{t('StaminaIntro')}{/snippet}
+    {#snippet title()}{localizeOr(
+        'FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.StaminaTitle'
+      )}{/snippet}
+    {#snippet note()}{localizeOr(
+        'FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.StaminaIntro'
+      )}{/snippet}
     <div class="manager-gathering-failure-stamina">
       <SegmentedControl
         {options}
@@ -89,7 +107,11 @@
         aria-describedby={`${id}-stamina-note`}
         onChange={(failureStamina) => save({ failureStamina })}
       />
-      <Caption id={`${id}-stamina-note`} icon="fas fa-share" text={t(`${LABELS[stamina]}Desc`)} />
+      <Caption
+        id={`${id}-stamina-note`}
+        icon="fas fa-share"
+        text={localizeOr(STAMINA_NOTES[stamina])}
+      />
     </div>
   </InspectorCard>
 {/if}
@@ -100,13 +122,18 @@
   <InspectorCard titleId={`${id}-node`} data-gathering-failure-node={depletes ? 'on' : 'off'}>
     {#snippet title()}
       <span class="manager-gathering-failure-node-title"
-        ><i class="fas fa-mound manager-gathering-failure-node-icon" aria-hidden="true"></i>{t(
-          'NodeTitle'
-        )}</span
+        ><i class="fas fa-mound manager-gathering-failure-node-icon" aria-hidden="true"
+        ></i>{localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.NodeTitle')}</span
       >
     {/snippet}
     {#snippet note()}
-      <span id={`${id}-node-note`}>{t(depletes ? 'NodeOn' : 'NodeOff')}</span>
+      <span id={`${id}-node-note`}
+        >{localizeOr(
+          depletes
+            ? 'FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.NodeOn'
+            : 'FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.NodeOff'
+        )}</span
+      >
     {/snippet}
     {#snippet trailing()}
       <StatusToggle
