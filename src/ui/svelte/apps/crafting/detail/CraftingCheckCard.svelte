@@ -8,14 +8,16 @@
   formula is authored; simple and alchemy when a formula is authored AND checks are enabled) —
   otherwise "Optional". `usable` is true only when an authored roll formula exists. A target or
   formula the selected character cannot reduce to a number is a danger notice after the strip.
-  `title` names the strip, already localized; it defaults to "Crafting check".
+  `title` names the strip, already localized; it defaults to "Crafting check". A caller whose own
+  page already says the check is required and states its errors passes `badge` and `notices` false.
+  A `comparison` beside the DC, already localized, follows it as the roll prompt's chip does.
 -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
   import InfoStrip from '../../../components/InfoStrip.svelte';
   import Notice from '../../../components/Notice.svelte';
 
-  let { check = null, title = '' } = $props();
+  let { check = null, title = '', badge: showBadge = true, notices = true } = $props();
 
   const mandatory = $derived(check?.mandatory === true);
   const hasDc = $derived(check?.dc !== null && check?.dc !== undefined);
@@ -36,18 +38,23 @@
   const shownFormula = $derived(
     !formulaError && hasResolvedFormula ? check.resolvedFormula : check?.rollFormula
   );
-  const badge = $derived({
-    label: mandatory
-      ? localize('FABRICATE.App.Crafting.Check.Mandatory')
-      : localize('FABRICATE.App.Crafting.Check.Optional'),
-    tone: mandatory ? 'info' : 'neutral',
-  });
+  const badge = $derived(
+    showBadge
+      ? {
+          label: mandatory
+            ? localize('FABRICATE.App.Crafting.Check.Mandatory')
+            : localize('FABRICATE.App.Crafting.Check.Optional'),
+          tone: mandatory ? 'info' : 'neutral',
+        }
+      : null
+  );
   const facts = $derived(check ? checkFacts() : []);
 
   function checkFacts() {
     const list = [];
     if (hasDc) {
-      const value = localize('FABRICATE.App.Crafting.Check.DcLabel', { dc: check.dc });
+      const dc = localize('FABRICATE.App.Crafting.Check.DcLabel', { dc: check.dc });
+      const value = check.comparison ? `${dc} · ${check.comparison}` : dc;
       list.push({ icon: 'fas fa-bullseye', value, props: { 'data-check-dc': '' } });
     }
     if (needed !== null) list.push(neededFact());
@@ -94,12 +101,12 @@
     data-check-usable={check.usable === true ? 'true' : 'false'}
   >
     <InfoStrip label={title || localize('FABRICATE.App.Crafting.Check.Title')} {badge} {facts} />
-    {#if target?.unresolved}
+    {#if notices && target?.unresolved}
       <Notice tone="danger" title={target.unresolved} data-check-target-unresolved="" />
     {/if}
     {#if check.usable !== true}
       <p class="crafting-check-note">{localize('FABRICATE.App.Crafting.Check.NoFormula')}</p>
-    {:else if formulaError}
+    {:else if notices && formulaError}
       <Notice
         tone="danger"
         title={localize('FABRICATE.App.Crafting.Check.FormulaUnresolved')}
