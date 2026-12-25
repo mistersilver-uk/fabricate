@@ -1785,7 +1785,7 @@ It is a STATIC approximation, meaningful only for `resolutionMode === 'd100'`, a
 It is the chance the attempt finds something, which is the highest listed chance among the task's enabled drop rows, because every row reads the attempt's one shared d100 roll and a roll that drops any row drops the likeliest one; each listed chance is already capped by the system's d100 failure rule, so a failing face is never counted as a find.
 It still ignores condition and character modifiers, attempt, node, stamina and tool gates, and event policy.
 It is absent from the opaque `blindGather` entry, which must not leak any aggregate drop information.
-7a. Each transparent task model also carries `duration`: `{ seconds }`, the wait its normalised `timeRequirement` takes, reading a month as 30 days and a year as 365 as the run manager does, or `null` when it takes no time.
+7a. `duration` and `check`: each transparent task model also carries `duration`: `{ seconds }`, the wait its normalised `timeRequirement` takes, reading a month as 30 days and a year as 365 as the run manager does, or `null` when it takes no time.
 A transparent task model whose `resolutionMode` is `simple` carries `check: { rolls }`, `true` exactly when its stamped check switch rolls the system's Simple check; no other mode carries `check`.
 8. `biomeTags` carries resolved biome display metadata (id, label, icon, and color token/custom color) so player biome chips render consistently with GM authoring.
 The per-system biome vocabulary supplies authored display metadata and takes precedence; the global vocabulary contributes biome *membership* only (its entries are ids), so metadata for a biome not overridden per system is derived from the defaults.
