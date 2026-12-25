@@ -970,10 +970,8 @@ describe('the gathering facade and the prepared gathering read', () => {
       fixture.system.gatheringCraftingCheck.routed = routed;
       const run = { taskId: fixture.task.id };
       const descriptor = engine._versionedCheckDescriptor({ actor, run, ...fixture });
-      const label = evaluation?.pool.additionalDice ? 'disabled' : (evaluation?.product ?? 'sum');
       const { craftingModifier, ...checkConfig } = descriptor.privateEvaluation.checkConfig;
-      assert.deepEqual(checkConfig, routed, label);
-      assert.equal(craftingModifier.activity, 'gathering', label);
+      assert.deepEqual([checkConfig, craftingModifier.activity], [routed, 'gathering']);
     }
   });
 
