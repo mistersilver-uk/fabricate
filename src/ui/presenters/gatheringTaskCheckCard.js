@@ -1,0 +1,136 @@
+/**
+ * What a clear Simple task tells a player before the attempt: whether it rolls, the check card's
+ * facts in the shape the crafting check card reads, and what each outcome gives. The target comes
+ * from `gatheringCheckTarget` alone, which reads the check's DC scope and the task's overrides, and
+ * the formula is resolved with the modifier context the engine rolls with. Pure over its
+ * arguments; the Foundry-facing formula resolver is injected.
+ */
+import { activeCheckEvaluation, isFixedSumOver } from '../../systems/checkTarget.js';
+import { gatheringCheckTarget } from '../../systems/gatheringCheckTarget.js';
+import {
+  failureSets,
+  iterableToArray,
+  stringOrNull,
+  successSets,
+} from '../../systems/gatheringEngineInternals.js';
+import { runtimeResolutionBranch } from '../../systems/gatheringResolutionMode.js';
+import { hasActiveCheck } from '../../systems/salvageCheckUsability.js';
+import { activityPermitsFailureResults } from '../../utils/failureResultPolicy.js';
+
+import { describeCheckTarget } from './checkDescriptor.js';
+import { countFormulaDisplay, sumFormulaDisplay } from './craftingFormulaDisplay.js';
+import { tierYield } from './journalYieldRows.js';
+
+const ACTIVITY_KEY = 'FABRICATE.App.Nav.Gathering';
+
+/** The adjustment `gatheringCheckTarget` applied to a character value, or null for none. */
+function appliedAdjustment(resolved) {
+  const term = iterableToArray(resolved?.terms).find(
+    (entry) => entry?.kind === 'adjustment' || entry?.kind === 'multiplier'
+  );
+  return term ? term.value : null;
+}
+
+/**
+ * The target facts: a DC to meet or beat, a count's successes needed, a named target, or why the
+ * target cannot be read. `anchor` is the resolved target, so the descriptor adds no override.
+ */
+function targetFacts({ check, evaluation, resolved, actor, modifiers, localize }) {
+  const attribute = evaluation.target?.source === 'attribute';
+  if (!resolved.ok) {
+    if (attribute && !actor) return {};
+    const label = localize(ACTIVITY_KEY);
+    return { target: { unresolved: localize('FABRICATE.Check.Roll.TargetUnresolved', { label }) } };
+  }
+  if (resolved.source === 'count') return { successesNeeded: resolved.target };
+  if (isFixedSumOver(evaluation)) return { dc: resolved.target };
+  const target = describeCheckTarget({
+    config: check,
+    tier: { adjustment: appliedAdjustment(resolved), name: '' },
+    evaluation,
+    anchor: resolved.target,
+    actor,
+    modifiers,
+    localize,
+    activityKey: ACTIVITY_KEY,
+  });
+  return target ? { target } : {};
+}
+
+/** The crafting display's resolver signature over `resolveCheckFormulaDisplay`, whose fourth
+ *  argument is the dice engine. */
+const display = (resolve) => (formula, actor, context, evaluation) =>
+  resolve(formula, actor, context, undefined, evaluation);
+
+/** The check card for a rolling Simple task, in the crafting check card's shape. */
+function rollingCheck({ task, system, actor, localize, resolveCheckFormula }) {
+  const check = system?.gatheringCraftingCheck?.simple ?? {};
+  const evaluation = activeCheckEvaluation(check);
+  const rollFormula = typeof check.rollFormula === 'string' ? check.rollFormula.trim() : '';
+  const read = { config: check, rollFormula, craftingActor: actor, system, recipe: task };
+  const shown = evaluation.product === 'count' ? countFormulaDisplay : sumFormulaDisplay;
+  const { appliedModifiers = [], ...formula } = shown(
+    { ...read, evaluation, activity: 'gathering' },
+    { localize, resolveCheckFormula }
+  );
+  const resolved = gatheringCheckTarget(check, task, actor);
+  return {
+    rolls: true,
+    dc: null,
+    ...targetFacts({ check, evaluation, resolved, actor, modifiers: appliedModifiers, localize }),
+    ...formula,
+    skill: stringOrNull(check.skill),
+    mandatory: true,
+    optional: false,
+    usable: hasActiveCheck(check, rollFormula),
+  };
+}
+
+/** Each result of `groups` as an outcome tier's yield, named from the system's components. */
+function setYields(groups, { components, localize }) {
+  return groups
+    .flatMap((group) => iterableToArray(group?.results))
+    .map((result, index) =>
+      tierYield(result, index, {
+        localize,
+        mapped: () => {
+          const component = components().get(stringOrNull(result?.componentId));
+          return {
+            componentId: stringOrNull(result?.componentId),
+            name: stringOrNull(component?.name),
+            img: stringOrNull(component?.img),
+            amountLabel: stringOrNull(result?.quantityFormula),
+          };
+        },
+      })
+    );
+}
+
+/**
+ * `{ check, outcomes }` for a clear Simple task. A task that does not roll sends `{ rolls: false }`
+ * and its Success set; a rolling one also sends its Failure set, only where the failure policy
+ * permits it and the task has one.
+ *
+ * @param {object} args
+ * @param {object} args.task The composed task.
+ * @param {object} args.system The crafting system.
+ * @param {?object} args.actor The acting character.
+ * @param {Function} args.localize
+ * @param {Function} args.resolve `resolveCheckFormulaDisplay`, the formula display resolver.
+ * @param {() => Map<string, object>} args.components The system's components by id.
+ */
+export function simpleTaskCard({ task, system, actor, localize, resolve, components }) {
+  const rolls = runtimeResolutionBranch(task) === 'simple';
+  const read = { components, localize };
+  const failure =
+    rolls && activityPermitsFailureResults(system, 'gathering') ? failureSets(task) : [];
+  return {
+    check: rolls
+      ? rollingCheck({ task, system, actor, localize, resolveCheckFormula: display(resolve) })
+      : { rolls: false },
+    outcomes: {
+      success: setYields(successSets(task), read),
+      ...(failure.length > 0 && { failure: setYields(failure, read) }),
+    },
+  };
+}

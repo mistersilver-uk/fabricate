@@ -10,8 +10,10 @@ import {
   stringOrNull,
   uniqueReasons,
 } from '../../systems/gatheringEngineInternals.js';
-import { runtimeResolutionBranch, runtimeTaskMode } from '../../systems/gatheringResolutionMode.js';
+import { runtimeTaskMode } from '../../systems/gatheringResolutionMode.js';
 import { durationToSeconds } from '../../utils/timeRequirementSeconds.js';
+
+import { simpleTaskCard } from './gatheringTaskCheckCard.js';
 
 /** Reason codes about the world, the place, the system or the player's own state, which an
  *  opaque row keeps; every other code collapses to `BLIND_NO_CANDIDATE`. */
@@ -120,6 +122,8 @@ export function projectOpaqueTask({
  * @param {?number} args.successChance
  * @param {object[]} args.tools
  * @param {object} args.rich
+ * @param {object} [args.card] What a Simple task's card reads beside the task: `simpleTaskCard`'s
+ *   system, actor, `localize`, formula resolver and components.
  */
 export function projectClearTask({
   task,
@@ -131,6 +135,7 @@ export function projectClearTask({
   successChance,
   tools,
   rich,
+  card = {},
 }) {
   const mode = runtimeTaskMode(task);
   return {
@@ -151,7 +156,7 @@ export function projectClearTask({
     resolutionMode: mode,
     hasTimeRequirement: Boolean(time),
     duration: time ? { seconds: durationToSeconds(time) } : null,
-    ...(mode === 'simple' && { check: { rolls: runtimeResolutionBranch(task) === 'simple' } }),
+    ...(mode === 'simple' && simpleTaskCard({ ...card, task })),
     successChance,
     tools: Array.isArray(tools) ? tools : [],
     rich,

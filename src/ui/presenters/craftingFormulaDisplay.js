@@ -12,20 +12,21 @@ const COUNT_FORMULA_KEY = 'FABRICATE.Check.CountRoll.Pool';
 /**
  * A summed check's authored formula and its display resolved for the acting character.
  * `resolvedFormula` is null when not attempted (no actor / no dice engine), and `formulaResolved`
- * is false when the formula does not reduce to a number for this actor.
+ * is false when the formula does not reduce to a number for this actor. `activity` is the check's
+ * own, crafting by default, and `recipe` the subject its modifiers read: a recipe or a task.
  */
 export function sumFormulaDisplay(
-  { rollFormula, craftingActor, system, recipe, evaluation },
+  { rollFormula, craftingActor, system, recipe, evaluation, activity = 'crafting' },
   { resolveCheckFormula }
 ) {
   const resolution =
     rollFormula.length > 0 && craftingActor
-      ? // The same check-modifier context the engine rolls with, for the
-        // crafting activity, so the listed formula and the applied modifiers agree with the roll.
+      ? // The same check-modifier context the engine rolls with, for the activity,
+        // so the listed formula and the applied modifiers agree with the roll.
         resolveCheckFormula(
           rollFormula,
           craftingActor,
-          buildCheckModifierContext(system, 'crafting', recipe),
+          buildCheckModifierContext(system, activity, recipe),
           evaluation
         )
       : null;
