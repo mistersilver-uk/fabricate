@@ -1648,6 +1648,8 @@ In `blind` mode:
 - on start, the engine builds a candidate pool from the environment's visible, enabled tasks, then applies the system `blindCandidateGate`: under `attemptableOnly` (default) tasks the character cannot currently attempt are excluded so the generic gather never resolves to a task that would immediately fail; under `allMatching` the full matching set remains eligible
 - the candidate is selected from that pool by a weighted random draw over the environment's `blindSelection.weights` (per-task value, default `1`, non-positive excludes); this is the only selection algorithm
 - if the gated pool is empty, the attempt is blocked with an opaque "nothing you can gather here" reason (`BLIND_NO_CANDIDATE`) and no task identity is leaked
+- the start path is the same under both gate settings; under `allMatching` a refusal names the drawn task's own reason, because the player has then made the attempt, and it carries that reason's code but not its data
+- one projection decides what a non-GM viewer receives about each task of a blind environment, and an unrevealed task seen by a non-GM is opaque (see *Player Environment Listing*)
 - revealed blind tasks may become visible as named task rows for the configured reveal scope, while unrevealed tasks remain hidden
 - blind task active runs, history, chat messages, and duplicate blockers use generic labels until the task is revealed for that viewer or the viewer is a GM
 
@@ -1765,21 +1767,22 @@ Disabled environments are surfaced as locked identity-only listings to all viewe
 A locked entry is `attemptable: false`, carries an `ENVIRONMENT_DISABLED` blocked reason, exposes no `tasks` and no composition internals (weights, drop data, hidden task identity), and is non-interactive for the player.
 3. `revealPolicy` is the **effective system-level** reveal policy (`never` | `onSuccess` | `onAttempt`) resolved from the system Gathering Rules.
 It is system-level only; environments never override it (see *System Gathering Rules* requirement 10).
-4. `composedTaskCount` is the size of the environment's total composed task pool — the denominator (`y`) for a blind `(x/y)` discovery display.
-It is a pool size and is distinct from any GM-runtime "available right now" count, which additionally excludes condition-blocked records.
+4. `composedTaskCount` is the number of the environment's composed tasks that the requesting viewer's visibility gate lets through (every composed task for a GM), and is the denominator (`y`) for a blind `(x/y)` discovery display.
+It is distinct from any GM-runtime "available right now" count.
 A locked entry reports `0`.
-5. `discoveredTaskCount` is the count of tasks the requesting actor has revealed at the effective reveal scope — the numerator (`x`).
+5. `discoveredTaskCount` is the number of those tasks the requesting actor has revealed at the effective reveal scope — the numerator (`x`), so it never exceeds `composedTaskCount`.
 It is `0` when the entry is locked or when the effective `revealPolicy === 'never'`.
 6. `discoveredTasks` is an array of transparent, individually-attemptable task models for the tasks a non-GM viewer has revealed in a `blind` environment, restricted to the intersection of revealed tasks with the entry's currently-visible tasks.
 Each model carries `discovered: true` and the same player-facing fields and localized `blockedReasons` as a normal targeted task row (real `requiredTimeOfDay` / `requiredWeather` / missing-tool data, not the redacted opaque form).
 It is always `[]` when the effective `revealPolicy === 'never'`, for targeted environments, for locked entries, and for GM viewers (who already receive the full transparent `tasks` list).
 It is built only from the already-computed visible-task set intersected with the revealed-id set, never from a fresh visibility pass, so it can never leak the identity of an unrevealed or hidden task.
-Because the intersection excludes revealed-but-currently-invisible tasks, `discoveredTasks.length` may legitimately be less than `discoveredTaskCount` (which counts all reveals at the effective scope).
+`discoveredTaskCount` counts the same revealed visible tasks, so for a non-GM viewer of a `blind` environment it equals `discoveredTasks.length`.
 For a non-GM viewer of a `blind` environment the `tasks` array collapses to a single opaque `blindGather` action entry; the individually-attemptable revealed rows live only in `discoveredTasks`.
 7. Each transparent task model carries `successChance`: a `0`–`1` fraction OR `null`.
 It is a STATIC drop-rate approximation, the highest chance among the task's enabled drop rows, because every row reads the attempt's one shared d100 roll and a roll that drops any row drops the likeliest one, and is meaningful only for `resolutionMode === 'd100'`.
 It is `null` for progressive/routed resolution modes and when there are no enabled drop rows (so the UI hides the success-chance bar).
-It represents "chance at least one drop row rolls" — the chance the attempt finds something — and is NOT whole-attempt success: it ignores the d100 success threshold, condition/character modifiers, attempt/node/stamina/tool gates, and event policy.
+It is the chance the attempt finds something, which is the highest listed chance among the task's enabled drop rows, because every row reads the attempt's one shared d100 roll; each listed chance is already capped by the system's d100 failure rule, so a failing face is never counted as a find.
+It still ignores condition and character modifiers, attempt, node, stamina and tool gates, and event policy.
 It is absent from the opaque `blindGather` entry, which must not leak any aggregate drop information.
 8. `biomeTags` carries resolved biome display metadata (id, label, icon, and color token/custom color) so player biome chips render consistently with GM authoring.
 The per-system biome vocabulary supplies authored display metadata and takes precedence; the global vocabulary contributes biome *membership* only (its entries are ids), so metadata for a biome not overridden per system is derived from the defaults.
@@ -1799,6 +1802,22 @@ Event models are informational only: they carry no attempt action and no provide
 12. A task row's `rich.conditions` (`{ weather, timeOfDay }`) is the owning crafting system's current condition — `systems[systemId].conditions[kind].current`, falling back to the global current only when the system has no persisted `conditions` block — the same value the runtime gate and the environment-level `conditions` read, never the global value alone.
 It names no task, weight or drop data and is emitted unchanged on an opaque blind row.
 The same value is recorded as `economyEvidence.conditions` for a new attempt.
+13. One projection decides what a viewer receives about a task, and each of its two branches is an allowlist that builds its own object, so a field added to a task reaches no viewer until the projection names it.
+A task is opaque when it is an unrevealed task of a `blind` environment seen by a non-GM; a discovered task, and every task a GM sees, takes the transparent branch.
+The opaque `blindGather` row carries exactly `action`, `name` (`null`), `label`, `description` (empty), `blind`, `visible`, `attemptable`, `blockedReasons`, `visibility` (`reasonCode` and `diagnostic` `null`, `description` empty) and `rich` with `risk` (the environment's), `conditions` and `events` (`[]` at every event tier).
+`rich.nodes` appears only when the pool is the environment's own active node (an interactable), and then as a depleted flag with no counts.
+It carries no task's stamina cost, time requirement, node state, tool, drop, result, event or check data, so the generic attempt says nothing about stamina or time.
+Its `attemptable` is the environment's: each task's is computed from its own reasons, the environment's follows, and the opaque row takes it.
+14. An opaque row that is attemptable carries no `blockedReasons`.
+A blocked one keeps, in their existing order, the reasons about the world, the environment, the system or the player's own selection: `GAME_PAUSED`, `SCENE_TOKEN_BLOCKED`, `LOCATION_BLOCKED`, `NO_CURRENT_REALM`, `ENVIRONMENT_DISABLED`, `SYSTEM_DISABLED`, `GATHERING_NOT_UPGRADED`, `GATHERING_CHECK_OFF`, `DUPLICATE_ACTIVE_RUN`, `NO_SELECTABLE_ACTORS`, `ACTOR_NOT_SELECTABLE`, `INVALID_REMEMBERED_ACTOR`, `NO_VISIBLE_TARGETED_TASKS`, and the generic `BLIND_SOLE_TASK_HIDDEN` and `BLIND_NO_CANDIDATE`.
+`NODE_DEPLETED` and `NODE_EXHAUSTED` are kept only when the pool is the environment's own active node.
+Every other code collapses, `CONDITIONS_BLOCKED`, `TASK_HIDDEN`, `MISSING_REFERENCE`, `TASK_MISCONFIGURED`, `TOOL_BLOCKED`, `STAMINA_BLOCKED` and a hidden task's `NODE_*` included, so a new code collapses by default.
+The collapsed reasons become at most one `BLIND_NO_CANDIDATE`, sent only when no kept code explains the block.
+The environment's `blockedReasons` are its opaque row's.
+A transparent row's `TOOL_BLOCKED` data names the tool ids only, never the provider's records.
+15. An opaque run or history entry sends one summed modifier contribution and no per-row or per-event array.
+The listing's run models, and the start, terminal and complete responses a player's client receives, use that same sanitiser; the stored records do not change.
+This boundary is integrity, not secrecy: a player with a console can still read what Foundry sends their client (see *Blind Run Secret State*).
 
 ## Tool Usage Semantics
 

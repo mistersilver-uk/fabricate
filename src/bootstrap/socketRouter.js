@@ -59,7 +59,7 @@ const complicationDeliveryDedupe = createComplicationDeliveryDedupe();
 /**
  * The active-GM edge for a relayed blind start: the GM re-runs the whole attempt with
  * the attested sender as the viewer, so every gate is re-evaluated against the player who asked and
- * `_isOpaqueBlindTask` stays true.
+ * `blindIgnoringReveals` stays true.
  */
 export async function applyGatheringBlindStart({
   senderId,

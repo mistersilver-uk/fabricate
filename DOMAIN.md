@@ -1075,6 +1075,12 @@ The redaction-safe read-side projection backing the player Crafting tab.
 
 [Notes](docs/domain/terms.md#player-crafting-projection)
 
+#### Player Gathering Projection
+
+The one allowlist projection that decides what a viewer's browser receives about a gathering task, opaque or clear.
+
+[Notes](docs/domain/terms.md#player-gathering-projection)
+
 #### Crafting Browse Status
 
 The single player-facing status each projected recipe carries on the Crafting tab: `available`, `locked`, `unknown`, `exhausted`, `missingMaterials`, or `discovery`.
