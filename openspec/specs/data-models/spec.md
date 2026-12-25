@@ -158,6 +158,7 @@ CraftingSystem = {
     },
     // "system" is one DC for every attempt: the check ignores every task's dcOverride,
     // adjustmentOverride and successesOverride and keeps them stored. Crafting and salvage never carry it.
+    // `tiers` are the task difficulty tiers a task picks by `checkTierId`; under "system" none is read.
     routed: RoutedCheck & { dcScope: "task" | "system" }, // gathering only; absent or unknown reads "task"
 
     // The SELECTION TRIPLE over the WORLD modifier library, the SAME

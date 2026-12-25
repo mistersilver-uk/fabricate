@@ -1070,7 +1070,7 @@ The RECORD that selects check modifiers under the `bySubject` combination rule, 
 
 #### Recipe Check Tier
 
-The per-recipe reference to one of the `{id, name, dc}` DC tiers a crafting system's check slot authors (`Recipe.checkTierId`), naming the DC that recipe rolls against, or under a character-value target the **Difficulty Adjustment** its nullable `adjustment` supplies.
+The per-recipe or per-task reference to one of the `{id, name, dc}` DC tiers a system's check slot authors (`checkTierId`), naming the DC that recipe rolls against, or under a character-value target the **Difficulty Adjustment** its nullable `adjustment` supplies.
 Under a counting check the same tier names `successes` (0 to 20) in place of `dc`, and the recipe's picked tier then supplies the successes needed.
 
 [Notes](docs/domain/terms.md#recipe-check-tier)

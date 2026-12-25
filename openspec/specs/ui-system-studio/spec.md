@@ -169,6 +169,8 @@ Progressive has no difficulty card and no difficulty tiers, because a Progressiv
 Simple's and Routed's Difficulty card opens with a `RadioCardGroup` over `dcScope`: From the task’s difficulty, the default, and One DC for every attempt, which says task difficulty is ignored.
 Gathering's card draws no "How the number is set" group in either scope, because the gathering engine reads no `dcMode` or `macroUuid`; a stored value of either stays untouched, and Crafting and Salvage keep the group.
 Its fixed number is labelled `Default DC` under the task's difficulty and `System DC` under one DC for every attempt; Crafting and Salvage keep `Base DC`.
+Under the task's difficulty, Simple and a relative Routed check draw the shared tier list below the card, titled `Task difficulty tiers`, whose lead says a task picks one of these or writes its own DC, adjustment or successes needed instead.
+Under one DC for every attempt the list is not drawn and its tiers stay stored.
 A Routed check of fixed type draws no Difficulty card, and a `Callout` under its roll says the fixed bands on Outcomes own the numbers and no task override decides the outcome.
 Progressive's Outcomes draws an Award mode `InspectorCard` whose `RadioCardGroup` holds three stacked cards, in this order: Award every step met, Award the highest step only, and Allow a partial award.
 One `Caption` under the cards says how the chosen card covers a step: by the comparison The roll sets for the first two, and when the value reaches into it for Partial.
@@ -1657,6 +1659,10 @@ Current GM editor behavior:
   Clearing it restores the system default by nulling only the active field, and a dormant DC or adjustment override survives with its own notice.
   Under a counting check it is labelled `Successes needed override` and edits `task.successesOverride` (0–20); a kept DC or adjustment override survives, is never rewritten and is named in its own dormant notice.
   When the routed check uses one DC for every attempt, or routes on fixed bands, a `Callout` on the card says the check ignores this override and that it stays stored, and the card's hint reads `Used when the system reads each task’s own difficulty.`; the Stepper stays editable, is described by the callout, and Player sees reads the system's own value.
+- A Routed task's check override card, and a Simple task's while Simple's check is on, opens with a `Difficulty tier` `Select` while the check stores tiers or the task names one, each tier labelled `name · DC n`, its default row clearing `checkTierId`.
+  Its hint says the task tracks the named tier, or that the task's own override is read instead, and the override Stepper's placeholder reads `Tier default` while the tier is read.
+  A tier since deleted stays selected as `Deleted tier` with a warning `Callout`, and the task's Validation tab raises a Requirements warning whose View opens the select.
+  Under one DC for every attempt the select stays editable, is described by the card's ignored notice, and raises no warning; under fixed bands it is not drawn.
 - Reusable event authoring includes name, image, description, enabled state, danger/match tags, d100 drop rate, and modifier provider evidence.
 - The selected-system inspector exposes the WORLD character modifier library for gathering, with add/edit/delete controls, opt-in preset seeding when supported by the active Foundry system, and stale-reference evidence for rows that still point at deleted modifiers.
   The inspector projection is an explicit allowlist, so neither library may be projected off the crafting system any more: a field omitted there is invisible to the UI, and one projected from the system would show a stale copy the corpus no longer carries.

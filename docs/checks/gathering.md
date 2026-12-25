@@ -91,7 +91,7 @@ To write your own check, choose **Simple**, **Routed by check** or **Progressive
 
 In a **Simple** system the check is optional.
 Turn it on with the switch at the top of the right rail, then set its formula on **The roll**.
-The roll is measured against the check's DC, which a task's DC override replaces unless the system uses **One DC for every attempt**.
+The roll is measured against the check's DC, which a task's difficulty tier or DC override replaces unless the system uses **One DC for every attempt**.
 **Outcomes** shows the two results: a pass awards the task's **Success** set, and a failure awards its **Failure** set while results on failure are on.
 Results on failure are set on **On failure**, or by **Award gathering results on failure?** under **Gathering** > **Settings** > **Rules**.
 Each task's **Results** tab then shows a **Success** set and, while results on failure are on, a **Failure** set.
@@ -114,11 +114,19 @@ A **Simple** or **Routed by check** system chooses where its difficulty comes fr
 Gathering has no **How the number is set** choice, because no macro sets a gathering DC: the number is the one you type.
 
 - **From the task’s difficulty** is the default.
-  A task's own override replaces the check's DC, target, adjustment or successes needed, and the check's own number is the **Default DC** for a task without one.
+  A task picks one of the check's **Task difficulty tiers**, or sets its own override, which replaces the check's DC, target, adjustment or successes needed.
+  A task's override is read before its tier, and the check's own number is the **Default DC** for a task with neither.
 - **One DC for every attempt** uses the check's own number, the **System DC**, for every task.
   The check ignores each task's override, and keeps it stored on the task, so choosing **From the task’s difficulty** again brings it back.
 
-In a **Routed by check** system a task's **Requirements** tab still shows its override, with a note that the check ignores it.
+In a **Routed by check** system a task's **Requirements** tab still shows its override and its tier, with a note that the check ignores them.
+
+### Task difficulty tiers
+
+While the system reads each task's own difficulty, **The roll** lists the **Task difficulty tiers** below the **Difficulty** card, for a **Simple** check and a **Relative** **Routed by check** check.
+Each tier has a name and a DC, or the adjustment or successes needed that the check is graded by.
+Under **One DC for every attempt** the list is hidden, and its tiers stay stored.
+Retuning a tier retunes every task that picks it, and a timed run keeps the tier it started with.
 A **Routed by check** system whose check type is **Fixed** routes on its fixed roll bands, so it has no difficulty to set and no task's override decides the outcome.
 A timed run keeps the choice it started under.
 
