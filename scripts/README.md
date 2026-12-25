@@ -501,6 +501,7 @@ A declaration covers at most `max` errors, one when it names none; `label` may b
 
 - `ops.two-tabs-one-claim`: both of A's tabs submit one operation, in each order; the server refuses the second claim create, and the actor holds one item of quantity 1 under one marker.
 - `ops.relay-two-gms`: B relays a submission that both of A's tabs receive, and only one runs it, paying one item of quantity 1; then a Player sends a request whose payload names A as its sender, and A's tabs make no record from it.
+- `ops.handoff-dropped-write`: A's effect write is lost with both of A's tabs; once B, the GM left, releases the claim, B's own pass settles the write unproven and nothing is paid.
 
 ## Svelte Render Comparison
 

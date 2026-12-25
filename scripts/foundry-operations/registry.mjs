@@ -5,8 +5,9 @@
  */
 
 import { relayTwoGms, twoTabsOneClaim } from './scenarios/claimAndRelay.mjs';
+import { handoffDroppedWriteScenario } from './scenarios/handover.mjs';
 
-export const SCENARIOS = Object.freeze([twoTabsOneClaim, relayTwoGms]);
+export const SCENARIOS = Object.freeze([twoTabsOneClaim, relayTwoGms, handoffDroppedWriteScenario]);
 
 export const SCENARIO_IDS = Object.freeze(SCENARIOS.map((scenario) => scenario.id));
 
