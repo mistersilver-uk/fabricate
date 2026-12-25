@@ -150,8 +150,11 @@ function createDraftSlot(clone, source) {
       draft = clone(next);
       baseline = clone(next);
     },
-    rebaseline() {
-      baseline = clone(draft);
+    /** The draft as it stands now, detached, for a save to send. */
+    snapshot: () => $state.snapshot(draft),
+    // Baselines to what a save sent, so an edit made while it was in flight stays staged.
+    rebaseline(sent = $state.snapshot(draft)) {
+      baseline = clone(sent);
     },
     // A clean slot takes a stored value that moved elsewhere; a staged edit is left as it is.
     follow(next) {
@@ -175,8 +178,9 @@ function createCheckDrafts(system, inputs) {
 async function persistSlot(slot, save) {
   slot.saving = true;
   try {
-    if ((await save(slot.draft)) === false) return false;
-    slot.rebaseline();
+    const sent = slot.snapshot();
+    if ((await save(sent)) === false) return false;
+    slot.rebaseline(sent);
     return true;
   } catch (error) {
     console.error('Failed to save check draft', error);

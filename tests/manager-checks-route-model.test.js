@@ -212,6 +212,39 @@ describe('checksRouteModel', () => {
     assert.deepEqual(calls, [['saveCraftingCheckSimple', '1d20 + 2']]);
   });
 
+  it('keeps an edit made while a save is in flight staged, and the next save writes it', async () => {
+    let land;
+    const { model, store, calls } = openModel();
+    store.saveCraftingCheckSimple = (draft) => {
+      calls.push(['saveCraftingCheckSimple', draft.rollFormula]);
+      return new Promise((resolve) => {
+        land = resolve;
+      });
+    };
+    model.onUpdateCraftingCheckSimple(withFormula(model.checkSimpleDraft, '1d20 + 2'));
+    flushSync();
+    const saving = model.saveChecks();
+    flushSync();
+    model.onUpdateCraftingCheckSimple(withFormula(model.checkSimpleDraft, '1d20 + 5'));
+    flushSync();
+    land(undefined);
+    assert.equal(await saving, true);
+    flushSync();
+    assert.deepEqual(model.checksDirtyActivities, ['crafting'], 'the later edit stays unsaved');
+    assert.equal(model.checkSimpleDraft.rollFormula, '1d20 + 5');
+
+    const again = model.saveChecks();
+    flushSync();
+    land(undefined);
+    assert.equal(await again, true);
+    flushSync();
+    assert.deepEqual(model.checksDirtyActivities, []);
+    assert.deepEqual(calls, [
+      ['saveCraftingCheckSimple', '1d20 + 2'],
+      ['saveCraftingCheckSimple', '1d20 + 5'],
+    ]);
+  });
+
   it('answers false and keeps the draft dirty when a store save refuses', async () => {
     const { model } = openModel({ results: { saveSalvageCheckSimple: false } });
     model.onUpdateSalvageCheckSimple(withFormula(model.salvageSimpleDraft, '1d12 + 4'));
