@@ -133,6 +133,23 @@ test('every non-keyed stamina writer keeps the fields and unknown fields as stor
   assert.equal(entry.current, 10, 'each writer still moved the value');
 });
 
+test('a refund overlapping a forced seed: the seed resets the pool and the refund stays applied', async () => {
+  // A forced seed never reads the value, so no order loses an update: the row pins what lands.
+  for (const bypassQueue of [false, true]) {
+    const { world, stamina, actor, read } = staminaWorld({ bypassQueue });
+    const refundKey = poolWriteKeyFor('op-1', 'refund', 'stamina');
+    await world.settle(
+      stamina.applyKeyedChange(actor, { systemId: POOL_SYSTEM, delta: 1, key: refundKey, seq: 4 }),
+      stamina.seedActorStaminaIfNeeded({ actor, systemId: POOL_SYSTEM, force: true })
+    );
+    const entry = read();
+    assert.deepEqual(
+      [entry.current, entry.poolWriteKey, entry.poolWriteChange],
+      [10, refundKey, 1]
+    );
+  }
+});
+
 /** A keyed write overlapping a GM adjust: both land in the queue; bypassed, one is lost. */
 async function keyedAgainstAdjust(bypassQueue) {
   const { world, stamina, actor, read } = staminaWorld({ bypassQueue });
@@ -290,6 +307,35 @@ test('a stale whole-list save keeps the stored fields', async () => {
   await world.settle(store.save(stale));
   assert.equal(poolWriteState(node(), { key: NODE_KEY, seq: 4 }), 'applied');
   assert.deepEqual(carryNodePoolWriteFields(null, [{ id: 'x' }]), [{ id: 'x' }]);
+});
+
+const RESTORE_KEY = poolWriteKeyFor('op-1', 'nodeRestore', 'node');
+
+/** A restore overlapping a start that takes the last unit: both land; bypassed, one is lost. */
+async function restoreAgainstLastUnit(bypass) {
+  const { world, store, service, node, keyed } = nodeWorld({
+    nodeRuntime: { 'task-a': { ...STORED_NODE, current: 1 } },
+  });
+  if (bypass) bypassStoreQueue(store);
+  const attempt = {
+    actor: { id: 'a2', uuid: 'Actor.a2' },
+    system: { id: POOL_SYSTEM },
+    environment: { id: 'env-1', craftingSystemId: POOL_SYSTEM },
+    task: { id: 'task-a', nodes: manual },
+    outcome: { status: 'succeeded' },
+  };
+  await world.settle(keyed(1, RESTORE_KEY, 4), service.commitAcceptedAttempt(attempt));
+  return node();
+}
+
+test('a node restore and a start taking the last unit overlapping both land', async () => {
+  const entry = await restoreAgainstLastUnit(false);
+  assert.deepEqual([entry.current, entry.poolWriteKey], [1, RESTORE_KEY]);
+});
+
+test('with the queue bypassed the restore or the last unit taken is lost', async () => {
+  const entry = await restoreAgainstLastUnit(true);
+  assert.ok(entry.current !== 1 || entry.poolWriteKey !== RESTORE_KEY);
 });
 
 /** A keyed node write overlapping a restock: both land in the queue; bypassed, one is lost. */
