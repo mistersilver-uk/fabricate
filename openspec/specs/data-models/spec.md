@@ -3747,6 +3747,8 @@ Exhausting the retry passes without settling MUST also report unsettled rather t
 A ledger deleted by a racing session mid-operation MUST be treated as replaced rather than failed: claim creation, receipt writes and prepare-token persistence MUST retry against the surviving ledger after relisting.
 Because the claim page lives inside the ledger it was created on, a retry that lands on a replacement has lost the lock, so the command MUST re-acquire its claim there.
 A command MUST NOT run on holding no claim on the ledger it is writing to: a re-acquisition that fails before the handler MUST refuse, and one that fails after it MUST settle as recovery-required.
+A holder whose claim page is no longer its own, as its local copy shows or, before a write that would leave its request `recoveryRequired`, as the server shows, SHALL write no Run Authority state and delete nothing, and SHALL publish the availability the ledger then shows; a state write SHALL carry `reconciliations` only when that write changed them.
+A claim page its local copy never showed SHALL be asked of the server, and an unanswered read SHALL leave the holder writing; a holder whose claim page is gone before its handler runs SHALL refuse as `claim-held`, as a lost re-acquisition does.
 Explicit setup remains available as an idempotent ensure that returns the existing ledger rather than refusing it.
 
 The ledger holds safe durable request outcomes and one-use prepare-token bindings, status, expiry and issuing GM and instance identities; an embedded JournalEntryPage with a fixed ID and `keepId` arbitrates the global execution claim.
