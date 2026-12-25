@@ -1,0 +1,152 @@
+/**
+ * The task browser row's model: the mode count and its singular, the active environments, the
+ * stamina fact while stamina is on, and a duration read as the engine reads it.
+ */
+import assert from 'node:assert/strict';
+import { after, before, describe, it } from 'node:test';
+
+import { readTaskDuration } from '../src/ui/svelte/apps/manager/gathering-task/gatheringTaskDurationModel.js';
+import {
+  taskDurationChip,
+  taskModeCount,
+  taskRowMeta,
+  taskTagChips,
+} from '../src/ui/svelte/apps/manager/gatheringTasksBrowserModel.js';
+import { localizeOr } from '../src/ui/svelte/util/localizeOr.js';
+import { formatTimeRequirementCompact } from '../src/ui/svelte/util/recipeDuration.js';
+import { normalizeTimeRequirement } from '../src/utils/timeRequirement.js';
+
+import { installKeyedI18n, localized, rendered } from './helpers/localizedCopy.js';
+
+const ROW = 'FABRICATE.Admin.Manager.Environment.Tasks.Row.';
+const sets = (...sizes) =>
+  sizes.map((size, index) => ({ id: `g${index}`, results: Array.from({ length: size }) }));
+const TASK = {
+  id: 't1',
+  enabled: true,
+  staminaCost: 4,
+  dropRows: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+  resultGroups: sets(3, 1),
+};
+const ONES = { ...TASK, dropRows: [{ id: 'a' }], resultGroups: sets(1) };
+const ENVIRONMENTS = [
+  { id: 'e1', craftingSystemId: 's1', enabled: true },
+  { id: 'e2', craftingSystemId: 's1', enabled: true },
+];
+const studio = (mode, extra = {}) => ({
+  mode,
+  staminaOn: true,
+  environments: ENVIRONMENTS,
+  systemId: 's1',
+  conditionSettings: null,
+  ...extra,
+});
+const factText = (task, source, id) =>
+  taskRowMeta(task, source).find((fact) => fact.id === id)?.text;
+let restore;
+
+describe('gathering task browser row model', () => {
+  before(() => {
+    restore = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => restore?.());
+
+  const MODES = [
+    ['d100', 3, 'DropRuleMany', 'DropRuleOne'],
+    ['simple', 2, 'ResultSetMany', 'ResultSetOne'],
+    ['routed', 2, 'ResultSetMany', 'ResultSetOne'],
+    ['progressive', 3, 'AwardStepMany', 'AwardStepOne'],
+    [null, 3, 'DropRuleMany', 'DropRuleOne'],
+  ];
+  for (const [mode, count, many, one] of MODES) {
+    it(`counts ${mode ?? 'a world not yet upgraded'} with its own noun and singular`, () => {
+      assert.equal(taskModeCount(TASK, mode), count);
+      assert.equal(
+        factText(TASK, studio(mode), 'mode'),
+        rendered(`${ROW}${many}`, { count: String(count) })
+      );
+      assert.equal(factText(ONES, studio(mode), 'mode'), rendered(`${ROW}${one}`, { count: '1' }));
+    });
+  }
+
+  it('counts the active environments, singular for one', () => {
+    assert.equal(
+      factText(TASK, studio('d100'), 'environments'),
+      rendered(`${ROW}ActiveEnvironmentMany`, { count: '2' })
+    );
+    const single = studio('d100', { environments: ENVIRONMENTS.slice(0, 1) });
+    assert.equal(
+      factText(TASK, single, 'environments'),
+      rendered(`${ROW}ActiveEnvironmentOne`, { count: '1' })
+    );
+  });
+
+  it('shows stamina only while stamina is on', () => {
+    assert.deepEqual(
+      taskRowMeta(TASK, studio('d100')).map((fact) => fact.id),
+      ['mode', 'environments', 'stamina']
+    );
+    assert.equal(
+      factText(TASK, studio('d100'), 'stamina'),
+      rendered(`${ROW}Stamina`, { count: String(TASK.staminaCost) })
+    );
+    assert.deepEqual(
+      taskRowMeta(TASK, studio('d100', { staminaOn: false })).map((fact) => fact.id),
+      ['mode', 'environments']
+    );
+  });
+
+  const DURATIONS = [
+    [{ hours: 0.5 }, true],
+    [{ hours: 2, weeks: 1 }, true],
+    [{ weeks: 2 }, false],
+    [{}, false],
+    [null, false],
+    [{ hours: 'x' }, false],
+  ];
+  for (const [stored, timed] of DURATIONS) {
+    it(`labels ${JSON.stringify(stored)} as the engine waits it`, () => {
+      const effective = normalizeTimeRequirement(stored);
+      const { label } = readTaskDuration(stored);
+      const expected = effective
+        ? formatTimeRequirementCompact(effective, localizeOr)
+        : localized('FABRICATE.Admin.Manager.Environment.Tasks.DurationImmediate');
+      assert.equal(label, expected);
+      const chip = taskDurationChip({ timeRequirement: stored });
+      assert.equal(chip.timed, timed);
+      assert.equal(chip.label, timed ? rendered(`${ROW}Timed`, { duration: label }) : label);
+    });
+  }
+
+  it('reports what the engine reading leaves out of a stored duration', () => {
+    assert.deepEqual(readTaskDuration({ hours: 2 }), {
+      effective: { hours: 2 },
+      label: formatTimeRequirementCompact({ hours: 2 }, localizeOr),
+      exact: true,
+      ignored: [],
+      fractional: [],
+      unusable: [],
+    });
+    const odd = readTaskDuration({ hours: 1.5, weeks: 2, days: -1, minutes: 0 });
+    assert.equal(odd.exact, false);
+    assert.deepEqual(odd.ignored, ['weeks']);
+    assert.deepEqual(odd.fractional, ['hours']);
+    assert.deepEqual(odd.unusable, ['days']);
+  });
+
+  it('names tags from the vocabulary and keeps an unknown id as stored', () => {
+    const config = {
+      vocabularies: { biomes: { values: [{ id: 'forest', label: 'Forest' }] } },
+      conditions: { weather: { values: [{ id: 'rain', label: 'Rain' }] } },
+    };
+    const chips = taskTagChips({ biomes: ['forest', 'moon'], weather: ['rain'] }, config);
+    assert.deepEqual(
+      chips.map((chip) => [chip.key, chip.label]),
+      [
+        ['biome:forest', 'Forest'],
+        ['biome:moon', 'moon'],
+        ['weather:rain', 'Rain'],
+      ]
+    );
+  });
+});
