@@ -26,6 +26,7 @@ export const BLOCK_LABEL_KEYS = Object.freeze({
   LOCATION_BLOCKED: 'FABRICATE.App.Gathering.Detail.Callout.Location',
   NO_CURRENT_REALM: 'FABRICATE.App.Gathering.Detail.Callout.NoRealm',
   GATHERING_NOT_UPGRADED: 'FABRICATE.App.Gathering.Detail.Callout.NotUpgraded',
+  BLIND_NO_CANDIDATE: 'FABRICATE.Gathering.Blocked.BlindNoCandidate',
 });
 
 const GENERIC_BLOCKED_KEY = 'FABRICATE.App.Gathering.Detail.Blocked';
@@ -123,6 +124,12 @@ const CALLOUT_PRESENTATION = Object.freeze({
     icon: 'fa-hourglass-half',
     tone: 'neutral',
     key: 'FABRICATE.App.Gathering.Detail.Chip.Pending',
+  },
+  // A blind place's one generic answer, which names no hidden task's reason.
+  BLIND_NO_CANDIDATE: {
+    icon: 'fa-ban',
+    tone: 'neutral',
+    key: 'FABRICATE.App.Gathering.Detail.Chip.Unavailable',
   },
 });
 
