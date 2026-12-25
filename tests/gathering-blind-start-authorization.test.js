@@ -107,6 +107,21 @@ test('a GM-side blind start is refused for a requester who does not own the name
   );
 });
 
+test('the actor predicate alone refuses the intruder, though the actor getter offers the actor', async () => {
+  const actor = blindActor({ ownerIds: [BLIND_PLAYER.id] });
+  const world = makeBlindWorld({
+    actor,
+    isActorSelectable: productionActorGates(actor).isActorSelectable,
+    // The getter offers the actor to anyone, so only `isActorSelectable` stands in the way.
+    getSelectableActors: () => [actor],
+  });
+
+  const result = await withAmbientUser(BLIND_GM, () => gmSideStart(world, INTRUDER));
+
+  assert.equal(result.accepted, false, 'the requester is asked about, never the ambient GM');
+  assert.ok(!world.activeRun(), 'and no run is started');
+});
+
 test("the owning player's blind start still starts, applied under a GM identity", async () => {
   const actor = blindActor({ ownerIds: [BLIND_PLAYER.id] });
   const world = makeBlindWorld({ actor, ...productionActorGates(actor) });
