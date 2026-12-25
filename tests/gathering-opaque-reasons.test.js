@@ -8,6 +8,8 @@ import test from 'node:test';
 import {
   OPAQUE_KEPT_REASON_CODES,
   opaqueReasons,
+  opaqueRunEvidence,
+  projectOpaqueTask,
 } from '../src/ui/presenters/gatheringTaskProjection.js';
 
 import { byCodePoint } from './helpers/codePointOrder.js';
@@ -92,4 +94,55 @@ test('kept codes keep their order, once each, with no generic answer beside them
   const kept = opaqueReasons(reasons, { generic: GENERIC }).map((reason) => reason.code);
   assert.deepEqual(kept, ['SCENE_TOKEN_BLOCKED', 'GAME_PAUSED']);
   assert.deepEqual(opaqueReasons([], { generic: GENERIC }), []);
+});
+
+test("a code no producer emits collapses, whether or not the pool is the place's own node", () => {
+  const reason = { code: 'SYNTHETIC_FUTURE_CODE', data: { secret: true } };
+  assert.ok(!producedCodes().includes(reason.code), 'no producer emits it');
+  for (const ownNode of [false, true]) {
+    assert.deepEqual(
+      opaqueReasons([reason], { ownNode, generic: GENERIC }),
+      [GENERIC],
+      `${ownNode}`
+    );
+  }
+});
+
+test("the place's own node reaches an opaque row as a depleted flag, never its counts", () => {
+  const row = projectOpaqueTask({
+    label: 'Gather',
+    environment: { risk: 'unsafe' },
+    rich: { nodes: { enabled: true, depleted: true, current: 5, max: 9, nonRegenerating: true } },
+    attemptable: false,
+    blockedReasons: [{ code: 'NODE_DEPLETED', data: null }],
+    generic: GENERIC,
+  });
+  assert.deepEqual(row.rich.nodes, { depleted: true, current: null, max: null });
+  assert.deepEqual(
+    row.blockedReasons.map((entry) => entry.code),
+    ['NODE_DEPLETED']
+  );
+});
+
+test("an opaque run's evidence keeps a node only as the place's own depletion", () => {
+  const evidence = {
+    nodes: { enabled: true, depleted: false, current: 4, max: 9, nonRegenerating: true },
+    node: { available: true },
+    risk: 'extreme',
+    stamina: { cost: 3 },
+    events: [{ matched: true }],
+    characterModifierSnapshot: { rows: [{ rowId: null, contributions: [] }], events: [] },
+  };
+  const place = { environment: { risk: 'unsafe' } };
+  assert.deepEqual(opaqueRunEvidence(evidence, { ...place, ownNode: true }), {
+    nodes: { depleted: false },
+    risk: 'unsafe',
+    stamina: { cost: 3 },
+    events: [],
+  });
+  assert.deepEqual(opaqueRunEvidence(evidence, place), {
+    risk: 'unsafe',
+    stamina: { cost: 3 },
+    events: [],
+  });
 });

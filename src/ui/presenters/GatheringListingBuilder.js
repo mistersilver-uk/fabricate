@@ -22,7 +22,7 @@ import { isGatheringRealmsEnabled } from '../../systems/gatheringRealms.js';
 import { isD100Task, runtimeTaskMode } from '../../systems/gatheringResolutionMode.js';
 
 import { environmentEventChance, gatheringEventModel } from './gatheringEventModel.js';
-import { clearReason, opaqueRunEvidence } from './gatheringTaskProjection.js';
+import { clearReason, opaqueRunEvidence, opaqueRunRisk } from './gatheringTaskProjection.js';
 
 const BLIND_TASK_LABEL_KEY = 'FABRICATE.Gathering.BlindTaskLabel';
 const DEFAULT_DROP_IMG = 'icons/svg/item-bag.svg';
@@ -441,7 +441,10 @@ export class GatheringListingBuilder {
     if (timeGate) model.timeGate = timeGate;
     if (run.economyEvidence && typeof run.economyEvidence === 'object') {
       model.economyEvidence = opaqueBlind
-        ? opaqueRunEvidence(run.economyEvidence)
+        ? opaqueRunEvidence(run.economyEvidence, {
+            environment,
+            ownNode: Boolean(run.interactableRef),
+          })
         : withVisibleEvents(
             stripRuntimeSnapshotFromRun({ economyEvidence: run.economyEvidence }).economyEvidence,
             environment,
@@ -451,9 +454,8 @@ export class GatheringListingBuilder {
     if (run.conditionSnapshot && typeof run.conditionSnapshot === 'object') {
       model.conditions = cloneJson(run.conditionSnapshot);
     }
-    if (run.riskLevel) {
-      model.risk = stringOrNull(run.riskLevel);
-    }
+    if (opaqueBlind && environment) model.risk = opaqueRunRisk(environment);
+    else if (run.riskLevel && !opaqueBlind) model.risk = stringOrNull(run.riskLevel);
     if (!opaqueBlind && Array.isArray(run.chatMessageIds)) {
       model.chatMessageIds = cloneJson(run.chatMessageIds);
     }
@@ -670,7 +672,8 @@ export class GatheringListingBuilder {
         const tools = this._resolveTaskToolStates({ ...base, task: entry.task, presentTools });
         tasks.push(await this._listedTaskModel({ ...base, ...entry, tools }));
       }
-      const blockedReasons = aggregate.map(clearReason);
+      // A GM keeps the provider's records; any other viewer receives tool ids alone.
+      const blockedReasons = viewer?.isGM === true ? aggregate : aggregate.map(clearReason);
       return { attemptable, blockedReasons, tasks, discoveredTasks: [], counted };
     }
     const opaque = this._taskModel({
@@ -840,11 +843,11 @@ export class GatheringListingBuilder {
   }
 
   /**
-   * The shared player-listing fields added to both locked and normal listings:
-   * `locked`, the effective system-level `revealPolicy`, the composed task pool
-   * size (`composedTaskCount`, the blind-reveal denominator), the actor's
-   * `discoveredTaskCount` at the same effective reveal scope, and resolved
-   * `biomeTags` display metadata.
+   * The shared player-listing fields added to both locked and normal listings: `locked`, the
+   * effective system-level `revealPolicy`, `composedTaskCount` (the `counted` tasks, which the
+   * viewer's visibility gate lets through, every composed task for a GM; the blind-reveal
+   * denominator), `discoveredTaskCount` (the revealed ids among them at the effective reveal
+   * scope), and resolved `biomeTags` display metadata.
    */
   _playerListingFields({ environment, actor, locked, counted = [] }) {
     const { policy: revealPolicy, scope } = this._resolveRevealPolicy(environment);

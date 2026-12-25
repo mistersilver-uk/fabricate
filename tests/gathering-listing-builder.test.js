@@ -164,7 +164,6 @@ test('discovered tasks surface revealed blind tasks with discovery counts', asyn
   const revealed = ['task-a'];
   const richState = {
     listRevealedTaskIds: () => revealed,
-    countRevealedTasks: () => revealed.length,
   };
   const engine = makeEngine({
     environments: [
@@ -252,7 +251,6 @@ test('getTaskDropBreakdown does not leak a blind, undiscovered task to a player'
   const richState = {
     previewDropBreakdown: async () => ({ drops: [{ componentId: 'iron', dropRate: 40 }] }),
     listRevealedTaskIds: () => [],
-    countRevealedTasks: () => 0,
   };
   const engine = makeEngine({
     environments: [

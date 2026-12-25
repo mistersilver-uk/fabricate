@@ -8,7 +8,6 @@ import { environment, makeEngine, makeFakeActor, makeRichState } from './gatheri
 export const SYSTEM_ID = 'system-test';
 export const ENVIRONMENT_ID = 'env-test';
 export const PLAYER = Object.freeze({ id: 'user-player', isGM: false });
-export const OTHER_PLAYER = Object.freeze({ id: 'user-other', isGM: false });
 export const GM = Object.freeze({ id: 'user-gm', isGM: true });
 export const TIERS = ['dangerLevelOnly', 'encounterChance', 'full'];
 export const MODES = ['simple-on', 'simple-off', 'd100', 'routed', 'progressive'];
@@ -30,7 +29,7 @@ export const SENTINEL = Object.freeze({
 
 const STAMINA = { current: 9000, max: 9000 };
 
-function sentinelTask(overrides = {}) {
+export function sentinelTask(overrides = {}) {
   return {
     id: SENTINEL.task,
     name: SENTINEL.name,
@@ -151,8 +150,8 @@ export async function playerWorld({
       },
     },
   };
-  const modifiers = [{ id: SENTINEL.modifier, label: SENTINEL.modifier, expression: '2' }];
-  const rich = makeRichState({ config, modifiers, rolls });
+  const modifiers = [{ id: SENTINEL.modifier, label: 'Keen Eye', expression: '2' }];
+  const rich = makeRichState({ config, modifiers, rolls, evaluateExpression: async () => 2 });
   const system = {
     ...rich.system,
     tools: [{ id: 'tool-axe', name: SENTINEL.tool, componentId: 'herb', enabled: true }],
@@ -212,4 +211,3 @@ export function keyPaths(value, prefix = '') {
   return [...new Set(paths)].sort(byCodePoint);
 }
 
-export { sentinelTask };

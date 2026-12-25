@@ -870,7 +870,6 @@ test('listForActor drops an enabled composed-empty environment but pins a locked
 
 function richStateWithReveals(revealedTaskIds = [], biomeTags = []) {
   return {
-    countRevealedTasks: () => revealedTaskIds.length,
     listRevealedTaskIds: () => [...revealedTaskIds],
     resolveBiomeTags: () => biomeTags
   };

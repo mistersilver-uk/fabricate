@@ -132,6 +132,19 @@ const BLOCKED_REASON_KEYS = Object.freeze({
  * counts, actor stamina, attempt counters and blind reveal evidence, kept side-effect explicit so
  * GatheringEngine can keep history-before-effects ordering.
  */
+/**
+ * A task's events. A listing read of a blind place sends a non-GM none, for a discovered task too,
+ * as the place itself does; an evidence read keeps one `matched` placeholder per event.
+ */
+function listingEvents({ environment, viewer, view, opaqueBlind }) {
+  if (view) {
+    const blind = !view.gm && environment?.selectionMode === 'blind';
+    return blind ? [] : visibleEvents(environment, viewer);
+  }
+  if (!opaqueBlind) return visibleEvents(environment, viewer);
+  return arrayOrEmpty(environment?.events).map(() => ({ matched: true }));
+}
+
 export class GatheringRichStateService {
   /**
    * @param {Function} [options.rollD100] D100 roller (test seam).
@@ -972,7 +985,7 @@ export class GatheringRichStateService {
     const staminaEnabled = this.staminaEnabled(environment?.craftingSystemId);
     const nodesEnabled = this.nodesEnabled(environment?.craftingSystemId);
     const source = this.nodeService._resolveNodeSource({ environment, task, interactableRef });
-    // An opaque row reads only the place's own active node, never a hidden task's pool.
+    // An opaque row reads only the place's own active node, never an opaque task's pool.
     const displayNode = view?.opaque && source.kind !== 'interactable' ? null : source.read();
     const showNodeCounts = displayNode?.showCountsToPlayers === true || !opaqueBlind;
     const current = Number(displayNode?.current || 0);
@@ -1005,9 +1018,7 @@ export class GatheringRichStateService {
       conditions: conditionSettingsToCurrent(
         resolveSystemConditionSettings(this._config(), environment?.craftingSystemId)
       ),
-      events: opaqueBlind
-        ? arrayOrEmpty(view ? [] : environment?.events).map(() => ({ matched: true }))
-        : visibleEvents(environment, viewer),
+      events: listingEvents({ environment, viewer, view, opaqueBlind }),
     };
   }
 
@@ -1099,12 +1110,6 @@ export class GatheringRichStateService {
     if (state.reveals) delete state.reveals[key];
     await writeState(actor, state);
     return true;
-  }
-
-  /** How many distinct task ids an actor revealed for an environment at a scope: the length of
-   * {@link GatheringRichStateService#listRevealedTaskIds}. `0` on missing state; never throws. */
-  countRevealedTasks({ actor, environmentId, scope = 'actor' } = {}) {
-    return this.listRevealedTaskIds({ actor, environmentId, scope }).length;
   }
 
   /**

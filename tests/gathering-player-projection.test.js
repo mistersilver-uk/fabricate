@@ -38,7 +38,7 @@ const TASK_SECRETS = [
 // Secrets no B1 payload carries for anyone; the control is the world the engine reads.
 const WORLD_SECRETS = [SENTINEL.dc, SENTINEL.failure, SENTINEL.modifier];
 
-test('an opaque row carries no hidden task fact in any mode or tier', async () => {
+test('an opaque row carries no opaque task fact in any mode or tier', async () => {
   for (const mode of MODES) {
     for (const tier of TIERS) {
       const label = `${mode} at ${tier}`;
@@ -108,7 +108,7 @@ test('an opaque row has exactly the allowed keys, at any depth', async () => {
   }
 });
 
-// Each pair differs only in hidden facts that leave every task attemptable.
+// Each pair differs only in an opaque task's facts that leave every task attemptable.
 const PAIRS = {
   'event count': [
     { events: [{ id: 'event-a', name: 'One', enabled: true, dropRate: 10 }] },
@@ -159,9 +159,42 @@ const PAIRS = {
     { tasks: [plainTask('plain-task')] },
     { tasks: [plainTask('plain-task', { toolIds: ['tool-axe'] })] },
   ],
+  'character modifier': [
+    { tasks: [plainTask('plain-task')] },
+    {
+      tasks: [
+        plainTask('plain-task', {
+          dropRows: [
+            {
+              id: 'plain-task-row',
+              componentId: 'herb',
+              quantity: 1,
+              dropRate: 40,
+              characterModifiers: [{ id: 'ref', modifierId: SENTINEL.modifier, operator: '+' }],
+            },
+          ],
+        }),
+      ],
+    },
+  ],
+  'time requirement': [
+    { tasks: [plainTask('plain-task')] },
+    { tasks: [plainTask('plain-task', { timeRequirement: { minutes: 30 } })] },
+  ],
 };
 
-test('paired worlds that differ only in hidden facts send a player identical payloads', async () => {
+/** A world's blind start response with its run id cleared, so two worlds compare. */
+async function startResponse(world) {
+  const result = await world.engine.startAttempt({
+    viewer: PLAYER,
+    actor: world.actor,
+    environmentId: ENVIRONMENT_ID,
+    interactive: false,
+  });
+  return { ...result, runId: null, run: result.run && { ...result.run, id: null } };
+}
+
+test("paired worlds that differ only in an opaque task's facts send a player identical payloads", async () => {
   for (const [fact, [left, right]] of Object.entries(PAIRS)) {
     for (const tier of fact === 'event count' ? ['dangerLevelOnly'] : TIERS) {
       const label = `${fact} at ${tier}`;
@@ -175,24 +208,41 @@ test('paired worlds that differ only in hidden facts send a player identical pay
   }
 });
 
+// The player sees their own stamina fall, so a start response may report what the attempt cost; a
+// timed start waits on the run manager this world doubles, and its surfaces have their own test.
+const STARTED_SAME = Object.keys(PAIRS).filter(
+  (fact) => !['stamina cost', 'time requirement'].includes(fact)
+);
+// The sentinel task's two result sets are more than a progressive task may hold.
+const STARTABLE_MODES = MODES.filter((mode) => mode !== 'progressive');
+
 test('paired worlds send a player identical blind start responses', async () => {
-  for (const fact of ['event count', 'drop row count']) {
-    const [left, right] = PAIRS[fact];
+  for (const fact of STARTED_SAME) {
     const responses = [];
-    for (const overrides of [left, right]) {
+    for (const overrides of PAIRS[fact]) {
       // One candidate, so the draw is the same in both worlds.
       const tasks = [plainTask('plain-task')];
       const world = await playerWorld({ tier: 'dangerLevelOnly', tasks, ...overrides });
-      const result = await world.engine.startAttempt({
-        viewer: PLAYER,
-        actor: world.actor,
-        environmentId: ENVIRONMENT_ID,
-        interactive: false,
-      });
-      assert.equal(result.accepted, true, fact);
-      responses.push(JSON.stringify({ ...result, runId: null, run: { ...result.run, id: null } }));
+      const result = await startResponse(world);
+      assert.equal(result.accepted, true, `${fact}: ${JSON.stringify(result.blockedReasons)}`);
+      responses.push(JSON.stringify(result));
     }
     assert.equal(responses[0], responses[1], `${fact}: the start responses differ`);
+  }
+});
+
+test('a blind start response names no task secret but the cost the player paid', async () => {
+  for (const mode of STARTABLE_MODES) {
+    const world = await playerWorld({ mode, tasks: [sentinelTask()] });
+    const started = await startResponse(world);
+    assert.equal(started.accepted, true, `${mode}: ${JSON.stringify(started.blockedReasons)}`);
+    const text = JSON.stringify(started);
+    for (const secret of [...TASK_SECRETS, ...WORLD_SECRETS]) {
+      if (secret === SENTINEL.cost) continue;
+      assert.equal(holds(text, secret), false, `${mode}: ${secret} leaks from the start`);
+    }
+    const gm = JSON.stringify(await playerPayload(world, GM));
+    assert.ok(holds(gm, SENTINEL.name), `${mode}: the GM control names the task`);
   }
 });
 
@@ -209,11 +259,8 @@ test('a discovered task is clear, and another actor or scope reveals nothing', a
   assert.equal(row?.id, SENTINEL.task, 'the discovered task is listed');
   assert.equal(row.rich.stamina.cost, SENTINEL.cost, 'a discovered task names its cost');
   assert.equal(row.rich.nodes.max, SENTINEL.nodeMax, 'a discovered task names its pool');
-  assert.deepEqual(
-    row.rich.events.map((event) => event.name),
-    [SENTINEL.event, 'Second Event'],
-    'a discovered task names events at the full tier'
-  );
+  assert.deepEqual(row.rich.events, [], "a discovered task sends no event, as its place doesn't");
+  assert.equal(row.visibility.diagnostic, null, "a player's transparent row has no diagnostic");
   assert.equal(own.tasks[0].action, 'blindGather', 'the generic row stays opaque');
   assert.equal(own.discoveredTaskCount, 1);
 
@@ -298,19 +345,13 @@ test('a scene-gated blind place keeps the scene reason its banner reads', async 
   assert.deepEqual(codes(opaqueRow(payload).blockedReasons), ['SCENE_TOKEN_BLOCKED']);
 });
 
-test('a listed tool reason carries ids and labels, never the provider records', async () => {
+test("a player's listed tool reason carries tool ids, never the provider records", async () => {
   const world = await blockedWorld(missingTool, { selectionMode: 'targeted' });
   const payload = JSON.stringify(await playerPayload(world));
   assert.ok(holds(payload, 'TOOL_BLOCKED'), 'the targeted row names its tool reason');
   assert.equal(holds(payload, SENTINEL.provider), false, 'the provider records leak');
-  const refusal = await world.engine.startAttempt({
-    viewer: PLAYER,
-    actor: world.actor,
-    environmentId: ENVIRONMENT_ID,
-    taskId: SENTINEL.task,
-    interactive: false,
-  });
-  assert.ok(holds(JSON.stringify(refusal), SENTINEL.provider), 'the start refusal control');
+  const gm = JSON.stringify(await playerPayload(world, GM));
+  assert.ok(holds(gm, SENTINEL.provider), 'the GM control keeps the provider records');
 });
 
 test('a place counts only the tasks its viewer may see, and discoveries among them', async () => {
@@ -378,7 +419,7 @@ function storedRunWorld(snapshot) {
   });
 }
 
-test('an opaque history entry sends one summed contribution and no per-row or per-event entry', async () => {
+test('an opaque history entry sends no character modifier contribution and no event', async () => {
   const snapshot = {
     rows: [
       { rowId: SENTINEL.drop, contributions: [{ contribution: 2, modifierId: SENTINEL.modifier }] },
@@ -388,8 +429,9 @@ test('an opaque history entry sends one summed contribution and no per-row or pe
   };
   const player = (await playerPayload(await storedRunWorld(snapshot), PLAYER, [])).listing;
   const evidence = player.history[0].economyEvidence;
-  assert.deepEqual(evidence.characterModifierSnapshot, { contribution: 4 });
+  assert.equal('characterModifierSnapshot' in evidence, false, 'not even a sum');
   assert.deepEqual(evidence.events, []);
+  assert.equal(evidence.risk, 'safe', "the place's risk");
   const gm = (await playerPayload(await storedRunWorld(snapshot), GM, [])).listing;
   assert.equal(
     gm.history[0].economyEvidence.characterModifierSnapshot.rows.length,
