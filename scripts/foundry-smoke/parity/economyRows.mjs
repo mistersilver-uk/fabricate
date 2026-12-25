@@ -1,8 +1,8 @@
 /**
  * The Economy tab's Resource nodes card in a real world: GA75 switches nodes on and makes the
  * defaults refill, GA76 makes them add dice, each read back from the world setting; GA78 lets
- * world time pass over a pool in Mossback Glade under three rules, then puts the clock back. Each
- * row restores Wildwood's slice and the glade's pools.
+ * world time pass over a pool in Mossback Glade under three rules. Each row restores the world
+ * clock, Wildwood's slice and the glade's pools afterwards, also when it fails.
  */
 
 import { gatheringSection, M, restoring, seeded, shown, SPEC } from './gatheringNav.mjs';
@@ -16,12 +16,15 @@ const DICE = `${CARD} [data-gathering-task-node-amount]`;
 const TASK = 'parity-gather-root';
 const DAY = 86_400;
 
-/** Wildwood's slice and the glade's pools as they were, and the step that puts them back. */
+/** The clock, Wildwood's slice and the glade's pools as they were, and the step that puts them
+ * back; the clock first, so pools it moves are then put back too. */
 async function keeping(c) {
   const { systemId } = await seeded(c);
+  const worldTime = await c.gm.evaluate(() => game.time.worldTime);
   const slice = await c.gm.evaluate(storedSlice, { systemId });
   const runtime = await c.gm.evaluate(gladeRuntime, { environmentId: SPEC.environmentId });
   const after = async () => {
+    await c.gm.evaluate(restoreClock, { worldTime });
     await c.gm.evaluate(storeGatheringSlices, { slices: { [systemId]: slice } });
     await c.gm.evaluate(storeGladeRuntime, { environmentId: SPEC.environmentId, runtime });
   };
@@ -60,6 +63,12 @@ export function storedNodes({ systemId }) {
 export function gladeRuntime({ environmentId }) {
   const store = game.fabricate.getGatheringEnvironmentStore();
   return store.list().find((environment) => environment.id === environmentId)?.nodeRuntime ?? {};
+}
+
+/** In-page: put the world clock back to `worldTime`. */
+export async function restoreClock({ worldTime }) {
+  const delta = worldTime - game.time.worldTime;
+  if (delta !== 0) await game.time.advance(delta);
 }
 
 /** In-page: store `runtime` as the glade's `nodeRuntime`. */
@@ -138,21 +147,23 @@ export async function emptyGladePool({ systemId, taskId, environmentId, respawn 
     }));
 }
 
-/** In-page: advance the clock by `seconds`, wait for the glade's count of `taskId` to settle,
- * put the clock back, and answer the count. */
-export async function countAfter({ seconds, taskId, environmentId }) {
+/** In-page: advance the clock by `seconds` and answer the glade's count of `taskId` once it is
+ * `expected`, or once it has changed and stood still, or at a 15 second ceiling. The row's after
+ * step puts the clock back. */
+export async function countAfter({ seconds, taskId, environmentId, expected }) {
   const store = game.fabricate.getGatheringEnvironmentStore();
   const count = () =>
     store.list().find((environment) => environment.id === environmentId)?.nodeRuntime?.[taskId]
       ?.current;
+  const start = count();
   await game.time.advance(seconds);
-  let last = null;
-  for (let turn = 0, still = 0; turn < 100 && still < 5; turn += 1) {
+  let last = start;
+  for (let turn = 0, still = 0; turn < 150 && last !== expected && still < 5; turn += 1) {
     await new Promise((resolve) => setTimeout(resolve, 100));
-    still = count() === last ? still + 1 : 0;
-    last = count();
+    const now = count();
+    still = now === last && now !== start ? still + 1 : 0;
+    last = now;
   }
-  await game.time.advance(-seconds);
   return last;
 }
 
@@ -172,17 +183,18 @@ const worldTimeRow = {
     return restoring(c, after, async () => {
       const counts = {};
       const rules = {
-        'adds 2 a day, over 3 days': [overTime({ gainMode: 'guaranteed', gainAmount: 2 }, 1), 3],
-        'refills every day, over 1 day': [overTime({ gainMode: 'refill' }, 1), 1],
+        'adds 2 a day, over 3 days': [overTime({ gainMode: 'guaranteed', gainAmount: 2 }, 1), 3, 5],
+        'refills every day, over 1 day': [overTime({ gainMode: 'refill' }, 1), 1, 5],
         'adds 2 from a formula each 2 days, over 4 days': [
           overTime({ gainMode: 'expression', amountExpression: '2' }, 2),
+          4,
           4,
         ],
       };
       const place = { systemId, taskId: TASK, environmentId: SPEC.environmentId };
-      for (const [name, [respawn, days]] of Object.entries(rules)) {
+      for (const [name, [respawn, days, expected]] of Object.entries(rules)) {
         await c.gm.evaluate(emptyGladePool, { ...place, respawn });
-        counts[name] = await c.gm.evaluate(countAfter, { ...place, seconds: days * DAY });
+        counts[name] = await c.gm.evaluate(countAfter, { ...place, seconds: days * DAY, expected });
       }
       await openEconomy(c, systemId);
       await expectState(c.gm, `${CARD} [data-economy-node-strip]`, 'the pool strip');
