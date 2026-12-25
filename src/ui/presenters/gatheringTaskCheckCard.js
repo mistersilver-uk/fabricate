@@ -17,7 +17,7 @@ import { runtimeResolutionBranch } from '../../systems/gatheringResolutionMode.j
 import { hasActiveCheck } from '../../systems/salvageCheckUsability.js';
 import { activityPermitsFailureResults } from '../../utils/failureResultPolicy.js';
 
-import { describeCheckTarget } from './checkDescriptor.js';
+import { comparisonText, describeCheckTarget } from './checkDescriptor.js';
 import { countFormulaDisplay, sumFormulaDisplay } from './craftingFormulaDisplay.js';
 import { tierYield } from './journalYieldRows.js';
 
@@ -32,8 +32,10 @@ function appliedAdjustment(resolved) {
 }
 
 /**
- * The target facts: a DC to meet or beat, a count's successes needed, a named target, or why the
- * target cannot be read. `anchor` is the resolved target, so the descriptor adds no override.
+ * The target facts: a DC and the words the roll prompt compares it with, a count's successes
+ * needed, a named target, or why the target cannot be read. `anchor` is the resolved target, so
+ * the descriptor adds no override. No held Tool is passed: gathering's prompt names no Tool bonus
+ * on a target either.
  */
 function targetFacts({ check, evaluation, resolved, actor, modifiers, localize }) {
   const attribute = evaluation.target?.source === 'attribute';
@@ -43,7 +45,9 @@ function targetFacts({ check, evaluation, resolved, actor, modifiers, localize }
     return { target: { unresolved: localize('FABRICATE.Check.Roll.TargetUnresolved', { label }) } };
   }
   if (resolved.source === 'count') return { successesNeeded: resolved.target };
-  if (isFixedSumOver(evaluation)) return { dc: resolved.target };
+  if (isFixedSumOver(evaluation)) {
+    return { dc: resolved.target, comparison: comparisonText(evaluation, check, localize) };
+  }
   const target = describeCheckTarget({
     config: check,
     tier: { adjustment: appliedAdjustment(resolved), name: '' },
@@ -84,6 +88,18 @@ function rollingCheck({ task, system, actor, localize, resolveCheckFormula }) {
     optional: false,
     usable: hasActiveCheck(check, rollFormula),
   };
+}
+
+/**
+ * The reason a rolling Simple task cannot be attempted by `actor`: its formula or its target cannot
+ * be worked out for them, so the attempt is refused. None for any other card.
+ */
+export function checkUnavailableReasons(card, localize) {
+  const check = card?.check;
+  if (check?.rolls !== true) return [];
+  if (check.formulaResolved !== false && !check.target?.unresolved) return [];
+  const messageKey = 'FABRICATE.App.Gathering.Detail.CheckUnavailableDetail';
+  return [{ code: 'CHECK_UNAVAILABLE', messageKey, message: localize(messageKey), data: null }];
 }
 
 /** Each result of `groups` as an outcome tier's yield, named from the system's components. */
