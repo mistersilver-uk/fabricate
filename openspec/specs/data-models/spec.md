@@ -3756,17 +3756,20 @@ Under the active-GM claim, bootstrap MUST scrub legacy persisted private binding
 `keepId` is load-bearing: without it the server discards the fixed ID silently, and the cross-browser lock stops existing rather than failing.
 A claim MUST NOT expire on age alone, because an interrupted operation may already have produced irreversible effects.
 Its standing is judged from the REQUEST it guards, read from the ledger's own durable request state, within a bounded live window longer than the most a caller waits before treating a reply as unknown.
-Inside that window the claim is live and `claim-held` is the correct, honest refusal.
+Inside that window the claim is live and `claim-held` is the correct, honest refusal, until a recovery pass releases a companion operation's claim whose request settled `recoveryRequired`.
 Past it the active GM MUST release a claim whose request is `settled`, `abandoned` or `reconciled`, or whose request was never recorded at all, because the operation it guarded provably finished or never began and the claim only leaked; that release is automatic, requires no console call, and MUST happen during boot recovery so a world already holding a leaked claim heals itself.
-Every other case MUST retain the claim and MUST keep requiring `reconcileJournalRunAuthority` — an uncertain effect, an unreadable acquisition stamp, an unknown status, and in particular a still-`processing` request whose holding session can no longer be running it, whose effect may be half applied.
+Every other case MUST retain the claim and MUST keep requiring `reconcileJournalRunAuthority` — an uncertain effect, an unreadable acquisition stamp, an unknown status, and in particular a still-`processing` request whose holding session can no longer be running it, whose effect may be half applied — except a companion operation's claim whose request settled `recoveryRequired`, which a recovery pass releases.
 Only the elected GM releases; another realm judges the same claim for its own availability and writes nothing.
-An automatic release MUST be confined to the provably-leaked case, because releasing a claim that should have been kept is a data-integrity failure and is worse than the block it removes.
+An automatic release MUST be confined to the provably-leaked case, and to a companion operation's claim whose request settled `recoveryRequired`, since its handler returned and its record keeps the uncertainty, because releasing a claim that should have been kept is a data-integrity failure and is worse than the block it removes.
+A companion operation's claim is one whose request records an `operationId` other than its request id; a coincidental match fails safe, because the claim is then left for a GM.
+An entry recorded by companion-api § Companion Operation Recovery carries `origin: 'companionRecovery'`; a GM's entry carries none, and reconciliation refuses that origin as `claim-mismatch` for any other claim, writing nothing.
+With that origin, reconciliation also refuses as `claim-held`, writing nothing, a live claim whose request another browser of the same GM issued, read from the request's `issuerInstanceId` and `issuerGMId`, and its delete needs the server's answer to the claim read.
 
 The ledger MUST stay bounded.
-A `settled` request record MUST be removed once it is older than the retention window, or once it is beyond the newest retained settled records and older than the late-reply window, and a `consumed` or `released` prepare token once its expiry is older than the retention window.
+A `settled` request record MUST be removed once it is older than the retention window, or once it is beyond the newest retained settled records and older than the late-reply window, and so MUST a companion operation's `reconciled` request, aged from its `reconciledAt`, and a `consumed` or `released` prepare token once its expiry is older than the retention window.
 A record or token with no finite settlement or expiry stamp is never removed.
-A `processing`, `recoveryRequired`, `reconciled`, `abandoned` or unknown-status request and an `active` token MUST NOT be removed, and pruning never removes the record its own write settles, so a ledger in use never becomes pristine.
-The reconciliation log keeps only its newest entries, while each request a reconciliation disposed of keeps its `reconciled` or `abandoned` record.
+A `processing`, `recoveryRequired`, `reconciled`, `abandoned` or unknown-status request and an `active` token MUST NOT be removed, except a companion operation's `reconciled` request, as above, and pruning never removes the record its own write settles, so a ledger in use never becomes pristine.
+The reconciliation log keeps only its newest entries, while each request a reconciliation disposed of keeps its `reconciled` or `abandoned` record, except a companion operation's, which retention removes.
 Removal rides on a command's settled-state write, never on a recovery-required one, and MUST NOT add a server round trip.
 
 Releasing a claim MUST confirm it server-side before dispatching the delete, through the same authoritative read the ledger arbitration uses, scoped to the one ledger.
@@ -3780,7 +3783,9 @@ Boot reconstruction MAY scan orphaned execution journals only under an exclusive
 An ordinary observing-client refresh MUST NOT reconstruct a potentially live execution.
 For a retained claim, `reconcileJournalRunAuthority({ claimId, disposition })` requires the active GM, the exact claim ID and a disposition of `reconciled` or `abandoned`.
 It MUST reconstruct that claim's matching execution evidence and durably record the disposition before releasing the claim.
+For a companion request id the reconstruction finds nothing, and the operation record is settled after the release, under a fresh claim; skipping orphan reconstruction is then safe, since one claim exists at a time and that claim guarded no run journal.
 Reconciliation releases the authority claim only; the prior request remains non-replayable and any uncertain run effect remains recovery-required.
+For a companion operation's claim, a recovery pass then continues the operation under a new request; that is not a replay of the prior request, and a due macro replay follows companion-api § Companion Macro Replay.
 A retained claim can block other versioned runs, and its availability reason MUST remain visible.
 The GM affordance that clears a retained claim MUST be offered wherever a GM views a live run while a claim is RETAINED, whichever run that is and whatever reason that run itself reports — the run holding the uncertain effect included, whose own evidence names its block.
 A retained claim need not belong to any run: boot reconstruction acquires it under a request that guards no run, and a start the claim refuses creates none.
@@ -3802,8 +3807,9 @@ A surface that captured a refusal MUST re-derive on that announcement, so a refu
 This MUST NOT be implemented by polling or by re-deriving on every read.
 
 A refusal raised by an in-memory lifecycle guard before any document write MUST be reported as a refusal and MUST release its claim, even when the operation had already redeemed a mutating execution grant: redemption records intent, not an applied effect.
-An operation that fails by throwing remains uncertain, MUST retain its claim, and MUST stay recovery-required until reconciliation.
+An operation that fails by throwing remains uncertain, MUST retain its claim, and MUST stay recovery-required until reconciliation (for a companion operation's claim, a recovery pass's release counts as reconciliation).
 The recovery rule MUST NOT be widened beyond the provable pre-write case, because releasing a genuinely half-applied effect is worse than the block it removes.
+A companion operation's claim is the one exception: its record, not the claim, keeps the effect observation-only.
 
 Command replies MUST use transport-level recipient routing as well as attested-GM and recipient/session/request/run/revision correlation.
 

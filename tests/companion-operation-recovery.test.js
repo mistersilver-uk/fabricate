@@ -13,6 +13,7 @@ import {
   observeCompanionOperationRecord,
 } from '../src/systems/companionOperationRecord.js';
 import { COMPANION_RECOVERY_PASS_MAX } from '../src/systems/companionOperationRecovery.js';
+import { JOURNAL_RUN_CLAIM_LIVE_WINDOW_MS } from '../src/systems/journalRunAuthority.js';
 
 import { effectEvidence, evidenceOf, subwrite } from './helpers/companionEffectEvidence.js';
 import {
@@ -70,7 +71,7 @@ function worldSeams(hero, strategy, macro) {
 /**
  * The elected GM's browser over a hooked world. `counts.passes` is one per local-copy read, so one
  * per pass; `counts.runs` the runs the authority was asked for; `counts.claims` the claim pages.
- * `probe(real, query)` replaces the executor's probe.
+ * `probe(real, query)` replaces the executor's probe, and `through(real, run, world)` its runs.
  */
 function recoveryWorld(options = {}) {
   const { strategy = 'actorProperty', probe = null, fire = () => {}, userId = 'gm' } = options;
@@ -79,7 +80,7 @@ function recoveryWorld(options = {}) {
   const macro = { runs: 0, answers: [] };
   const seams = { ...worldSeams(hero, strategy, macro), ...options.seams };
   const real = createCompanionOperationEffectExecutor({ ...seams, clock: world.clock });
-  const executor = (run) => real(run);
+  const executor = (run) => (options.through ? options.through(real, run, world) : real(run));
   executor.probe = probe ? (query) => probe(real, query, world) : real.probe;
   const counts = { passes: 0, runs: 0, claims: 0 };
   withSynchronousHooks(world, (name, document, changes) => {
@@ -156,6 +157,8 @@ async function thrownCredit() {
 }
 
 const column = (list, key) => list.map((entry) => entry[key]);
+const RECOVERY = 'companionRecovery';
+const origins = (world) => column(world.ledger.state.reconciliations, 'origin');
 const subwritesOf = (world, index = 0) => world.record().effectStates[index].evidence.subwrites;
 
 /** A stored record over `effects`, at revision 1 unless `fields` says otherwise. */
@@ -315,12 +318,23 @@ describe('a pass over work never started or a subwrite left applying', () => {
 });
 
 describe('a due macro replay, records left alone and no progress', () => {
-  it('never calls an operation stuck when its executor crashed, since it may have written', async () => {
-    const { world, companion } = recoveryWorld({ realm: { executor: () => assert.fail('crash') } });
+  it('never calls an executor crash stuck, releases its claim and tries it exactly once more', async () => {
+    let calls = 0;
+    const executor = () => {
+      // A runaway loses the election, so it ends and fails the count below instead of hanging.
+      if (++calls > 4) fixture.world.elect(null);
+      assert.fail('crash');
+    };
+    const fixture = recoveryWorld({ realm: { executor } });
+    const { world, companion, counts } = fixture;
     await accept(world, [awardOf('e0', 'iron')]);
     const { operations, stuck } = await companion.recover();
+    assert.equal(calls, 2);
     const held = world.pages.has(CLAIM);
-    assert.deepEqual([operations[0].reason, stuck, held], ['executor-failed', [], true]);
+    assert.deepEqual([operations[0].reason, stuck, held], ['executor-failed', [], false]);
+    assert.deepEqual(origins(world), [RECOVERY, RECOVERY]);
+    assert.equal(counts.runs, 2);
+    assert.equal((await companion.recover()).status, 'idle');
   });
 
   it('replays a thrown macro credit once, and reports it', async (t) => {
@@ -490,6 +504,50 @@ describe('the bound, the turns and the election', () => {
     }
   });
 
+  it(
+    'lets later checks run after a submission that throws while it holds them',
+    { timeout: 10_000 },
+    async () => {
+      const { world, companion } = recoveryWorld();
+      await accept(world, [awardOf('e0', 'iron')]);
+      let held;
+      const submission = companion.recover.during(async () => {
+        held = companion.recover();
+        throw new Error('submission failed');
+      });
+      await assert.rejects(submission, /submission failed/);
+      assert.deepEqual([(await held).status, world.record().state], ['deferred', 'completed']);
+      assert.equal((await companion.recover()).status, 'idle');
+    }
+  );
+
+  it('needs a GM User as well as the elected id', async () => {
+    const { world, companion, counts } = recoveryWorld();
+    await accept(world, [awardOf('e0', 'iron')]);
+    world.users.set('gm', { id: 'gm', isGM: false });
+    assert.deepEqual([(await companion.recover()).status, counts.passes], ['skipped', 0]);
+  });
+
+  it('retries a claim lost before the settle once this browser regains the election, not before', async () => {
+    const fixture = recoveryWorld({
+      probe: async (real, query, world) => {
+        const answer = await real.probe(query);
+        world.pages.delete(CLAIM);
+        return answer;
+      },
+    });
+    const { world, companion, counts } = fixture;
+    await landed(fixture);
+    const reasons = async () => column((await companion.recover()).operations, 'reason');
+    assert.deepEqual(await reasons(), ['claim-lost']);
+    assert.deepEqual(await reasons(), [], 'a check while still elected remembers it');
+    world.elect('gm2');
+    assert.equal((await companion.recover()).status, 'skipped');
+    world.elect('gm');
+    assert.deepEqual(await reasons(), ['claim-lost']);
+    assert.deepEqual([await reasons(), counts.runs], [[], 2]);
+  });
+
   it('is refused by a retained claim, ends the pass, writes nothing and remembers nothing', async () => {
     const { world, authority, companion, counts } = recoveryWorld();
     await accept(world, [awardOf('e0', 'iron')]);
@@ -506,8 +564,221 @@ describe('the bound, the turns and the election', () => {
     assert.deepEqual([snapshot(), counts.runs], [before, 2]);
 
     assert.equal((await authority.reconcile({ claimId, disposition: 'reconciled' })).success, true);
+    assert.deepEqual(origins(world), [undefined], "a GM's entry carries no origin");
     assert.equal((await companion.recover()).status, 'recovered');
     assert.equal(world.record('SecondOperation1').state, 'completed');
     assert.equal(counts.runs, 4);
+  });
+});
+
+/**
+ * A world whose every ledger and page event wakes the check, as hooks.js wires it, once `armed`;
+ * `triggered` holds each check's answer.
+ */
+function triggeredWorld(options = {}) {
+  const triggered = [];
+  const fixture = recoveryWorld({
+    ...options,
+    fire: () => {
+      if (fixture.armed) triggered.push(fixture.companion.recover());
+    },
+  });
+  return Object.assign(fixture, { armed: false, triggered });
+}
+
+/** The executor's first run goes through `alter(real, run, world)`, and every later one straight. */
+function firstRun(alter) {
+  let first = true;
+  return (real, run, world) => {
+    if (!first) return real(run);
+    first = false;
+    return alter(real, run, world);
+  };
+}
+
+/** The executor completes the record, then throws: continuing retains the claim. */
+async function lateThrow(real, run) {
+  await real(run);
+  throw new Error('late');
+}
+
+const ownReleases = [
+  [
+    'a claim lost after the intent was stored',
+    (real, run) => {
+      let call = 0;
+      const claimStillHeld = async () => intentOnly(++call);
+      return real({ ...run, heldClaim: { ...run.heldClaim, claimStillHeld } });
+    },
+    ['reviewRequired', 0],
+  ],
+  [
+    'a receipt never recorded',
+    (real, run, world) => {
+      world.hooks.beforeUpdate = (update) => {
+        const key = Object.keys(update).find((path) => path.endsWith('companionOperationRecord'));
+        if (update[key].effectStates[0].evidence.subwrites[0].phase !== 'applied') return;
+        world.hooks.beforeUpdate = null;
+        throw new Error('socket closed');
+      };
+      return real(run);
+    },
+    ['completed', 1],
+  ],
+  ['an executor throw after the record settled', lateThrow, ['completed', 1]],
+];
+
+describe('releasing a companion operation claim whose run returned recoveryRequired', () => {
+  for (const [label, alter, [state, awards]] of ownReleases) {
+    it(`releases ${label} after this browser's own submission, then settles the record`, async () => {
+      const fixture = triggeredWorld({ through: firstRun(alter) });
+      const { world, hero, companion, authority, triggered } = fixture;
+      fixture.armed = true;
+      await companion.submit({
+        operationId: OPERATION_ID,
+        plan: rewardPlan([awardOf('e0', 'iron')]),
+      });
+      assert.ok(triggered.length > 0, 'the recoveryRequired write woke the check');
+      assert.deepEqual(
+        new Set(column(await Promise.all(triggered), 'status')),
+        new Set(['deferred'])
+      );
+
+      assert.deepEqual(origins(world), [RECOVERY]);
+      const [submitted, ...recovering] = column(world.requests(), 'status');
+      assert.deepEqual([submitted, new Set(recovering).has('processing')], ['reconciled', false]);
+      const available = authority.availability().available;
+      assert.deepEqual([world.pages.has(CLAIM), available], [false, true]);
+      assert.deepEqual([world.record().state, hero.createCalls.length], [state, awards]);
+    });
+  }
+
+  it('leaves a crashed run processing for a GM, and continues once a GM releases it', async () => {
+    const fixture = triggeredWorld();
+    const { world, companion, authority, triggered } = fixture;
+    await unlanded(fixture);
+    world.ledger.state = {
+      ...world.ledger.state,
+      requests: { crashed: { kind: 'command', operationId: OPERATION_ID, status: 'processing' } },
+    };
+    const claim = {
+      journalRunClaimId: 'crash',
+      journalRunRequestId: 'crashed',
+      journalRunClaimedAt: 1,
+    };
+    world.pages.set(CLAIM, { id: CLAIM, flags: { fabricate: claim } });
+    fixture.armed = true;
+
+    assert.deepEqual(column([await companion.recover()], 'reason'), ['claim-held']);
+    assert.deepEqual([world.pages.has(CLAIM), origins(world)], [true, []]);
+    assert.equal(
+      (await authority.reconcile({ claimId: 'crash', disposition: 'reconciled' })).success,
+      true
+    );
+    await Promise.all(triggered);
+    assert.deepEqual(origins(world), [undefined], 'the GM released it, the pass did not');
+    assert.equal(world.record().state, 'reviewRequired');
+    assert.equal(subwritesOf(world)[0].failure.reason, UNPROVEN.reason);
+  });
+
+  const others = [
+    ['a Journal run', { kind: 'command', operationId: 'other', status: 'recoveryRequired' }],
+    ['a boot recovery', { kind: 'bootRecovery', operationId: null, status: 'recoveryRequired' }],
+    [
+      'a run still processing',
+      { kind: 'command', operationId: OPERATION_ID, status: 'processing' },
+    ],
+    ['another claim', { kind: 'command', operationId: OPERATION_ID, status: 'recoveryRequired' }],
+  ];
+  for (const [label, request] of others) {
+    it(`never releases the claim of ${label}`, async () => {
+      const { world, companion, authority } = recoveryWorld();
+      await accept(world, [awardOf('e0', 'iron')]);
+      const claimId = label === 'another claim' ? 'stale' : 'held';
+      world.ledger.state = { ...world.ledger.state, requests: { other: { ...request, claimId } } };
+      const fabricate = {
+        journalRunClaimId: 'held',
+        journalRunRequestId: 'other',
+        journalRunClaimedAt: 1,
+      };
+      world.pages.set(CLAIM, { id: CLAIM, flags: { fabricate } });
+      authority.reconcile = () => assert.fail('no release is attempted');
+
+      const report = await companion.recover();
+      assert.deepEqual([report.status, report.released, origins(world)], ['blocked', [], []]);
+      assert.equal(world.pages.has(CLAIM), true);
+    });
+  }
+
+  const refusals = [
+    ['a refusal before any write, retried on the next event', 'queue-timeout', 2],
+    ['claim-release-failed, never tried again', 'claim-release-failed', 1],
+  ];
+  for (const [label, reason, attempts] of refusals) {
+    it(`ends the pass at ${label}`, async (t) => {
+      t.mock.method(console, 'warn', () => {});
+      const fixture = recoveryWorld({ through: firstRun(lateThrow) });
+      const { world, companion, authority, counts } = fixture;
+      await companion.submit({
+        operationId: OPERATION_ID,
+        plan: rewardPlan([awardOf('e0', 'iron')]),
+      });
+      await accept(world, [awardOf('e0', 'iron')], 'SecondOperation1');
+      const reconcile = authority.reconcile;
+      let calls = 0;
+      authority.reconcile = (...args) =>
+        ++calls === 1 ? Promise.resolve({ success: false, reason }) : reconcile(...args);
+
+      const report = await companion.recover();
+      assert.deepEqual(
+        [report.status, report.refusedRelease?.reason, counts.runs],
+        ['blocked', reason, 1]
+      );
+      assert.deepEqual([world.pages.has(CLAIM), origins(world)], [true, []]);
+      await companion.recover();
+      assert.equal(calls, attempts);
+      const second = world.record('SecondOperation1').state;
+      assert.equal(second, attempts === 2 ? 'completed' : 'accepted');
+    });
+  }
+
+  it('reports no release when the claim was already gone', async () => {
+    const { companion, authority } = recoveryWorld({ through: firstRun(lateThrow) });
+    await companion.submit({
+      operationId: OPERATION_ID,
+      plan: rewardPlan([awardOf('e0', 'iron')]),
+    });
+    const disposition = 'reconciled';
+    authority.reconcile = async () => ({ success: true, disposition, alreadyReleased: true });
+    assert.deepEqual((await companion.recover()).released, []);
+  });
+
+  it('leaves a claim whose release failed to the reap once its live window has passed', async (t) => {
+    t.mock.method(console, 'warn', () => {});
+    let failing = false;
+    const realm = { releaseFails: () => failing };
+    const { world, companion, counts } = recoveryWorld({ through: firstRun(lateThrow), realm });
+    await companion.submit({
+      operationId: OPERATION_ID,
+      plan: rewardPlan([awardOf('e0', 'iron')]),
+    });
+    await accept(world, [awardOf('e0', 'iron')], 'SecondOperation1');
+    failing = true;
+    const failed = await companion.recover();
+    assert.deepEqual(
+      [failed.refusedRelease?.reason, origins(world)],
+      ['claim-release-failed', [RECOVERY]]
+    );
+    failing = false;
+    const claims = counts.claims;
+    // A record update wakes the check while the claim is still live: it ends there, creating none.
+    assert.equal((await companion.recover()).reason, 'claim-held');
+    assert.deepEqual([counts.claims, world.record('SecondOperation1').state], [claims, 'accepted']);
+    world.passTime(JOURNAL_RUN_CLAIM_LIVE_WINDOW_MS + 1);
+    assert.equal((await companion.recover()).status, 'recovered');
+    assert.deepEqual(
+      [world.pages.has(CLAIM), world.record('SecondOperation1').state],
+      [false, 'completed']
+    );
   });
 });

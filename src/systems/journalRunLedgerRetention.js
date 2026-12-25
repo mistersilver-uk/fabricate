@@ -5,6 +5,8 @@
  */
 import { markForcedDeletion } from '../config/flags.js';
 
+import { isCompanionRequest } from './journalRunLedger.js';
+
 /** How long a settled request or a spent prepare token is kept after it finished. */
 export const JOURNAL_RUN_REQUEST_RETENTION_MS = 24 * 60 * 60 * 1000;
 
@@ -31,10 +33,21 @@ function isDeletableKey(key) {
   }
 }
 
+/**
+ * When a request finished for retention: a settled one at `settledAt`, and a companion operation's
+ * `reconciled` one at `reconciledAt`, so automatic releases do not grow the ledger. A Journal
+ * run's `reconciled` request, and every other status, is kept.
+ */
+function finishedAt(id, record) {
+  if (record?.status === 'settled') return Number(record.settledAt);
+  return record?.status === 'reconciled' && isCompanionRequest(record, id)
+    ? Number(record.reconciledAt)
+    : NaN;
+}
+
 function prunableRequests(requests, nowMs, keepRequestId) {
   const settled = Object.entries(requests ?? {})
-    .filter(([, record]) => record?.status === 'settled')
-    .map(([id, record]) => [id, Number(record.settledAt)])
+    .map(([id, record]) => [id, finishedAt(id, record)])
     .filter(([, settledAt]) => Number.isFinite(settledAt))
     .sort(([, left], [, right]) => right - left);
   return settled
