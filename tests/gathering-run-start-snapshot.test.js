@@ -132,7 +132,9 @@ test('a versioned manual run prompts and resolves with the check it started with
   });
   assert.equal(descriptor.required, true);
   assert.equal(descriptor.privateEvaluation.slot, 'routed');
-  assert.deepEqual(descriptor.privateEvaluation.checkConfig, startCheck().routed);
+  const { craftingModifier, ...checkConfig } = descriptor.privateEvaluation.checkConfig;
+  assert.deepEqual(checkConfig, startCheck().routed);
+  assert.equal(craftingModifier.activity, 'gathering', 'the check rolls its own modifiers');
 
   const result = await world.engine.executeVersionedStage({
     actor: world.actor,

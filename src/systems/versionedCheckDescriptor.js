@@ -173,6 +173,18 @@ export function promptTargetBasis(config, recipe, actor, target, dc) {
   });
 }
 
+/**
+ * The library modifiers a prepared gathering check rolls, and the prompt chips that name them.
+ * A `secret` run names none.
+ */
+export function prepareGatheringModifiers({ system, task, actor, secret }) {
+  const context = capturePreparedModifierContext(
+    buildCheckModifierContext(system, 'gathering', task),
+    actor
+  );
+  return { context, selectedModifiers: secret ? [] : modifierChips(context, actor) };
+}
+
 function capturePreparedModifierContext(context, actor) {
   const resolveExpression = makeRollDataExpressionResolver(actor);
   return {
@@ -197,11 +209,7 @@ function versionedCheckPrompt({
   toolContributions,
 }) {
   const { evaluation, policy: countPolicy } = checkTarget;
-  const selectedModifiers = modifierChoice
-    ? []
-    : resolveCheckModifierContribution(modifierContext, makeRollDataExpressionResolver(actor))
-        .selected.filter((entry) => !entry.blocked)
-        .map(publicModifierDisplay);
+  const selectedModifiers = modifierChoice ? [] : modifierChips(modifierContext, actor);
   const counts = evaluation.product === 'count';
   // A count check's retained formula is inert, so its prompt never shows it.
   const shown = counts ? '' : rollFormula;
@@ -245,6 +253,13 @@ function versionedCheckPrompt({
     ...(counts &&
       countPromptFields(evaluation, countPolicy, routedFixed ? null : dc, toolContributions)),
   };
+}
+
+/** The chips of every modifier the rule applies, without those that cannot resolve. */
+function modifierChips(context, actor) {
+  return resolveCheckModifierContribution(context, makeRollDataExpressionResolver(actor))
+    .selected.filter((entry) => !entry.blocked)
+    .map(publicModifierDisplay);
 }
 
 /** `value` is the flat number `display` already shows, so a roll-under prompt can add it up. */

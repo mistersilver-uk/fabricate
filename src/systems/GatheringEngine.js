@@ -133,6 +133,7 @@ import { getRunLifecycleContract } from './runLifecycleState.js';
 import { hasActiveCheck } from './salvageCheckUsability.js';
 import { resolvedComponentsFor } from './scopedEntityReads.js';
 import { computeSystemVisibility } from './systemValidation.js';
+import { prepareGatheringModifiers } from './versionedCheckDescriptor.js';
 
 export { validateTaskConfiguration } from './gatheringTaskValidation.js';
 
@@ -166,7 +167,6 @@ const DEFAULT_BLOCKED_REASON_KEYS = Object.freeze({
 });
 
 const BLIND_TASK_LABEL_KEY = 'FABRICATE.Gathering.BlindTaskLabel';
-const ACTIVITY = Object.freeze({ craftingModifier: Object.freeze({ activity: 'gathering' }) });
 const UNKNOWN_TOOL_LABEL_KEY = 'FABRICATE.App.Gathering.Detail.UnknownTool';
 const DEFAULT_TOOL_IMG = 'icons/svg/item-bag.svg';
 const VERSIONED_START_CONTEXT = Symbol('versionedGatheringStartContext');
@@ -819,13 +819,8 @@ export class GatheringEngine {
     // A count check shows its pool line, never a formula, and a hidden task names neither the
     // formula nor the actor, as crafting's versioned check names both for every other task.
     const shown = secret || count ? '' : rollFormula;
-    const formula = resolveRolledFormula(
-      shown,
-      actor,
-      buildCheckModifierContext(system, 'gathering', task),
-      undefined,
-      evaluation
-    );
+    const modifiers = prepareGatheringModifiers({ system, task, actor, secret });
+    const formula = resolveRolledFormula(shown, actor, modifiers.context, undefined, evaluation);
     return {
       required: requiresCheck,
       publicPrompt: {
@@ -840,6 +835,7 @@ export class GatheringEngine {
         allowsSituationalModifier: hasActiveCheck(config, rollFormula),
         offerSituationalBonus: config?.offerSituationalBonus !== false,
         ...advantageOfferFields(config, evaluation, rollFormula),
+        selectedModifiers: modifiers.selectedModifiers,
         target: showTarget ? dc : null,
         direction: showTarget ? evaluation.direction : null,
         comparison: showTarget ? (config?.thresholdMode === 'exceed' ? 'exceed' : 'meet') : null,
@@ -868,7 +864,7 @@ export class GatheringEngine {
         mode: checkMode,
         slot,
         rollFormula,
-        checkConfig: config && { ...cloneJson(config), ...(count?.additionalDice && ACTIVITY) },
+        checkConfig: config && { ...cloneJson(config), craftingModifier: modifiers.context },
         decisionPolicy: {
           dc: target.source === 'fixed' ? dc : null,
           target: dc,

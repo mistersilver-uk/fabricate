@@ -954,7 +954,7 @@ describe('the gathering facade and the prepared gathering read', () => {
     assert.deepEqual(executed, [{ interactive: false, additionalDice: 2 }, { interactive: false }]);
   });
 
-  test('a gathering descriptor that buys no dice keeps its check config byte for byte', () => {
+  test('a gathering descriptor adds only its modifiers to the check config', () => {
     const engine = new GatheringEngine({ localize: (key) => key });
     const { actor } = heroWith(3);
     for (const evaluation of [
@@ -970,8 +970,8 @@ describe('the gathering facade and the prepared gathering read', () => {
       fixture.system.gatheringCraftingCheck.routed = routed;
       const run = { taskId: fixture.task.id };
       const descriptor = engine._versionedCheckDescriptor({ actor, run, ...fixture });
-      const label = evaluation?.pool.additionalDice ? 'disabled' : (evaluation?.product ?? 'sum');
-      assert.deepEqual(descriptor.privateEvaluation.checkConfig, routed, label);
+      const { craftingModifier, ...checkConfig } = descriptor.privateEvaluation.checkConfig;
+      assert.deepEqual([checkConfig, craftingModifier.activity], [routed, 'gathering']);
     }
   });
 
