@@ -17,13 +17,16 @@ import {
   sentinelTask,
 } from './helpers/gatheringPlayerWorld.js';
 
+const DAY = 86_400;
+
+/** Each authored wait and its length in seconds: a month is 30 days and a year 365. */
 const WAITS = [
-  { minutes: 45 },
-  { hours: 2 },
-  { days: 3 },
-  { months: 1 },
-  { years: 1 },
-  { years: 1, months: 2, days: 3, hours: 4, minutes: 5 },
+  [{ minutes: 45 }, 2700],
+  [{ hours: 2 }, 7200],
+  [{ days: 3 }, 3 * DAY],
+  [{ months: 1 }, 30 * DAY],
+  [{ years: 1 }, 365 * DAY],
+  [{ years: 1, months: 2, days: 3, hours: 4, minutes: 5 }, 428 * DAY + 14_700],
 ];
 
 function runManager() {
@@ -36,7 +39,7 @@ function runManager() {
   });
 }
 
-for (const wait of WAITS) {
+for (const [wait, seconds] of WAITS) {
   test(`a listed wait of ${JSON.stringify(wait)} is the wait its started run is gated on`, async () => {
     const tasks = [sentinelTask({ timeRequirement: wait, toolIds: [] })];
     const world = await playerWorld({ selectionMode: 'targeted', tasks, runManager: runManager() });
@@ -51,6 +54,7 @@ for (const wait of WAITS) {
     });
     assert.equal(started.accepted, true, JSON.stringify(started.blockedReasons));
     assert.equal(started.run.status, 'waitingTime');
+    assert.equal(row.duration.seconds, seconds);
     assert.equal(row.duration.seconds, started.run.timeGate.requiredSeconds);
   });
 }
