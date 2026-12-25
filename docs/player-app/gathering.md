@@ -70,8 +70,8 @@ What you do next depends on how the GM set it up.
 A blocked task stays in the list, greyed, with its reasons beside it.
 Its **Attempt** button is disabled, and a **Can't attempt** note under the header says why.
 The usual reasons are the wrong time of day or weather, a missing or broken tool, too little stamina, a depleted node, a run of this task already in progress, and a paused game.
-A blind environment names a reason that is about the world or your own character, such as a paused game, the wrong realm or a run already in progress.
-Any other cause may be a task you cannot see, so it reads only that there is nothing you can gather there right now.
+A blind environment names a reason that is about the world, the place or your own selection, such as a paused game, the wrong realm, a run already in progress, or no character you can gather with.
+Any other cause may be a task you cannot see, so it reads only that there is nothing you can gather here right now.
 
 An environment tied to a scene can still be selected, but its tasks are blocked until you are viewing that scene and your character has a token on it.
 When you may view the scene, the panel shows a **View Scene** button.
@@ -90,8 +90,6 @@ A d100 task shows a **Success chance** bar.
 It is the chance that at least one find drops, not the chance the whole attempt succeeds, because an event set to fail the attempt can still make it fail.
 One roll decides every find, so it equals the chance of the likeliest find.
 Other task types and blind attempts show no bar.
-A Simple task shows **Gathering check** instead: **Pass / fail** when the attempt rolls a check, or **No roll** when it needs none.
-A Simple task claims no chance, because its check decides the attempt.
 
 The task's **What you might find** section lists each find with its chance and the **Effective roll** it needs.
 A find with a 30% chance needs an effective roll of 71 or higher.
@@ -102,8 +100,14 @@ All the finds on a task are tested against the same d100 roll, so a low roll bri
 Events roll separately, each with its own roll.
 A d100 task can succeed with nothing found, so read the result and the run's status rather than counting items.
 A d100 roll system's failure rule can fail an attempt outright, and a failed attempt awards nothing.
-Where it can, **What you might find** says which faces fail, and that events can occur whether or not you succeed.
+When the system's failure rule can fail an attempt, **What you might find** says which faces fail and that events can occur whether or not you succeed.
+The rule reads the bare d100 face, whatever your modifiers, and the chances listed already count it.
 The run's history then names the face that failed it.
+
+### The gathering check on a Simple task
+
+A Simple task shows **Gathering check** instead of a bar: **Pass / fail** when the attempt rolls a check, or **No roll** when it needs none.
+A Simple task claims no chance, because its check decides the attempt.
 
 ## What happens after you attempt
 
