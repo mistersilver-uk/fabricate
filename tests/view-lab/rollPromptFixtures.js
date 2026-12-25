@@ -69,6 +69,18 @@ export async function seedRollPromptFixture(world, state) {
     });
   }
   if (state === 'compact') await seedCompactChoice(world);
+  // Herbalism's gathering check under Player picks: three of the catalogue, at most two taken.
+  if (state === 'gathering-picks') {
+    const system = manager.getSystem('lab-herbalism');
+    await manager.updateSystem(system.id, {
+      gatheringCraftingCheck: {
+        ...system.gatheringCraftingCheck,
+        defaultModifierPolicy: 'playerPicks',
+        defaultModifierIds: ['hb-mod-medicine', 'hb-mod-nature', 'hb-mod-tools'],
+        maxModifierPicks: 2,
+      },
+    });
+  }
   if (state === 'overflow') {
     const store = world.fabricate.characterLibrariesStore;
     const herbalism = manager.getSystem('lab-herbalism');

@@ -8729,6 +8729,7 @@
             "ModifierPolicyBySubjectGatheringDesc": "Each gathering task takes up to a number you set from the modifiers you mark selectable.",
             "ModifierPolicyPlayerPicks": "Player picks",
             "ModifierPolicyPlayerPicksDesc": "The player takes up to a number you set from the modifiers you mark selectable, at roll time.",
+            "ModifierPolicyPlayerPicksDescGathering": "The player takes up to a number you set from the modifiers you mark selectable, at roll time. A blind roll takes the best pick.",
             "ModifierMaxPicks": "Maximum picks",
             "ModifierMaxPicksUnlimited": "Unlimited",
             "ModifierMaxPicksBySubjectCrafting": "The most modifiers a recipe author may pick for one recipe. Leave it empty for no limit. Lowering it below what a recipe already picked keeps the recipe intact but rolls only the first modifiers it picked, up to this many.",

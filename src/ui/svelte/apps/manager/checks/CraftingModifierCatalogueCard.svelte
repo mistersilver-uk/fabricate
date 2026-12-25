@@ -43,6 +43,7 @@
     INERT_COPY,
     NOT_ELIGIBLE_COPY,
     PLAYER_PICKS_CAP_COPY,
+    PLAYER_PICKS_GATHERING_COPY,
     POLICY_OPTIONS,
     SUBJECT_COPY,
   } from './modifierPolicyCopy.js';
@@ -88,6 +89,9 @@
       if (option.value === 'bySubject') {
         const label = text(subjectCopy.labelKey, subjectCopy.label);
         return { ...option, label, description: text(subjectCopy.descKey, subjectCopy.desc) };
+      }
+      if (option.value === 'playerPicks' && activity === 'gathering') {
+        return { ...option, ...PLAYER_PICKS_GATHERING_COPY };
       }
       if (option.value !== 'highest' || highestCount < 2) return option;
       // An empty `descKey` keeps `localizeOptions` from re-reading the single-winner sentence.
