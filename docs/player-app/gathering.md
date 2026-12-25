@@ -55,7 +55,7 @@ What you do next depends on how the GM set it up.
 
 - **Targeted environments** list their tasks.
   Select a task to open it on the right, then choose **Attempt**.
-  Its panel shows what the task needs and costs, such as the required time of day or weather, tools you must carry, stamina, and the nodes left.
+  Its panel shows what the task needs and costs, such as the required time of day or weather, tools you must carry, stamina, the nodes left, and how long the task takes.
 - **Blind environments** hide their tasks.
   Choose **Attempt gathering** in the environment's header and Fabricate resolves one hidden task at random.
   Where your GM lets you reveal tasks, a **Discovered Tasks** list shows the ones you have found.
@@ -89,6 +89,8 @@ A d100 task shows a **Success chance** bar.
 It is the chance that at least one find drops, not the chance the whole attempt succeeds, because an event set to fail the attempt can still make it fail.
 One roll decides every find, so it equals the chance of the likeliest find.
 Other task types and blind attempts show no bar.
+A Simple task shows **Gathering check** instead: **Pass / fail** when the attempt rolls a check, or **No roll** when it needs none.
+A Simple task claims no chance, because its check decides the attempt.
 
 The task's **What you might find** section lists each find with its chance and the **Effective roll** it needs.
 A find with a 30% chance needs an effective roll of 71 or higher.
@@ -99,6 +101,7 @@ All the finds on a task are tested against the same d100 roll, so a low roll bri
 Events roll separately, each with its own roll.
 A d100 task can succeed with nothing found, so read the result and the run's status rather than counting items.
 A d100 roll system's failure rule can fail an attempt outright, and a failed attempt awards nothing.
+Where it can, **What you might find** says which faces fail, and that events can occur whether or not you succeed.
 The run's history then names the face that failed it.
 
 ## What happens after you attempt

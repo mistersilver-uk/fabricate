@@ -10,7 +10,8 @@
 
   Data comes from `services.getGatheringDropBreakdown` (resolved lazily by the
   parent for the selected task); `breakdown` is
-  `{ drops, awardMode, awardLimit, eventPolicy }`. The section renders nothing
+  `{ drops, awardMode, awardLimit, eventPolicy, failureRule }`. A failure rule is the third hint,
+  and where it can fail the attempt the event hint no longer promises success. The section renders nothing
   when there are no drops, not loading and not in error.
 
   The fourth state is the fetch failing. Clearing the breakdown would render exactly what "this
@@ -76,13 +77,27 @@
         return '';
     }
   });
-  const eventHint = $derived(
-    breakdown?.eventPolicy === 'failureWithEvent'
-      ? localize('FABRICATE.App.Gathering.Detail.EventImpactFailure')
-      : breakdown?.eventPolicy
-        ? localize('FABRICATE.App.Gathering.Detail.EventImpactSuccess')
-        : ''
-  );
+  const failureRule = $derived(breakdown?.failureRule ?? null);
+  const ruleHint = $derived.by(() => {
+    if (failureRule?.rule === 'natural1')
+      return localize('FABRICATE.App.Gathering.Detail.FailureRuleNatural1');
+    if (failureRule?.rule === 'threshold')
+      return localize('FABRICATE.App.Gathering.Detail.FailureRuleBelow', {
+        below: failureRule.below,
+      });
+    return '';
+  });
+  const eventHint = $derived.by(() => {
+    const policy = breakdown?.eventPolicy;
+    if (policy === 'failureWithEvent')
+      return localize('FABRICATE.App.Gathering.Detail.EventImpactFailure');
+    if (!policy) return '';
+    return localize(
+      ruleHint !== ''
+        ? 'FABRICATE.App.Gathering.Detail.EventImpactEither'
+        : 'FABRICATE.App.Gathering.Detail.EventImpactSuccess'
+    );
+  });
 
   const breakdownLabel = localize('FABRICATE.App.Gathering.Detail.ChanceBreakdown');
   const instanceId = $props.id();
@@ -131,13 +146,18 @@
   >
     <Kicker as="p">{localize('FABRICATE.App.Gathering.Detail.WhatYouMightFind')}</Kicker>
 
-    {#if awardHint !== '' || eventHint !== ''}
+    {#if awardHint !== '' || eventHint !== '' || ruleHint !== ''}
       <ul class="gathering-task-drops-hints" data-gathering-drops-hints>
         {#if awardHint !== ''}
           <li><i class="fas fa-gift" aria-hidden="true"></i><span>{awardHint}</span></li>
         {/if}
         {#if eventHint !== ''}
           <li><i class="fas fa-skull" aria-hidden="true"></i><span>{eventHint}</span></li>
+        {/if}
+        {#if ruleHint !== ''}
+          <li data-gathering-failure-rule={failureRule.rule}>
+            <i class="fas fa-circle-xmark" aria-hidden="true"></i><span>{ruleHint}</span>
+          </li>
         {/if}
       </ul>
     {/if}

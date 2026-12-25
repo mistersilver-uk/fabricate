@@ -141,7 +141,7 @@ If the environment is `targeted`:
   - image
   - name
   - description
-  - time requirement summary if present
+  - time requirement summary if present: the task inspector states the wait in the words the Journal states a run's required time in, beside the stamina and node lines, and states none for a task that takes no time
   - catalyst summary
   - stamina cost if stamina is enabled
   - node availability state if nodes are enabled
@@ -149,6 +149,8 @@ If the environment is `targeted`:
   - availability state
   - start/select action
 - potential result previews may be shown for targeted visible tasks and GM-visible tasks, but must not reveal hidden blind-task results to non-GM users
+- the row's bottom strip holds what the attempt rolls: a d100 task's "Success chance" bar, or for a Simple task the "Gathering check" caption with "Pass / fail" where the percentage sits when the attempt rolls a check and "No roll" when it does not, with no bar, at the same height; a Simple task claims no chance anywhere, and a routed or progressive task draws no strip
+- the strip's words are part of the row's accessible name
 
 If the environment is `blind`:
 
@@ -175,6 +177,8 @@ A selected visible d100 task's inspector previews its drop rows under "What you 
 - Beneath its name each row states the effective roll its find needs, the engine's own `threshold` (`101 − finalDropRate` for that same modifier-adjusted chance), as "Effective roll N or higher" in the words the Journal's d100 preview uses; the task's gathering modifier and any situational bonus move the roll, never this figure, so no chance is stated as certain.
 - A drop row authored without a name takes its component's name.
 - The reward-selection hint and the event hint stay above the scale.
+  Where the system's d100 failure rule can fail the attempt, a third hint says which faces fail and that the attempt then awards nothing: "A natural 1 fails the attempt and awards nothing.", or "A roll below N fails the attempt and awards nothing." with the bar the shared d100 rule applies, never the raw stored setting.
+  The event hint for `successWithEvent` then reads "Events can occur whether or not you succeed.", because the gather no longer always succeeds; the `failureWithEvent` hint does not change.
   The reward-selection hint for `highestRankedDrop` and `limitedDrops` says the list is in priority order and the first successful find, or first N, on it is awarded.
   The hint for `rarestDrop` and `limitedRarestDrops` says the rarest successful find, or the N rarest, is awarded, the first on the list winning a tie.
 - The scale carries no control.

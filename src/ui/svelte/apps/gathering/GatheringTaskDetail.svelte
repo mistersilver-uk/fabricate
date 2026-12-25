@@ -17,7 +17,7 @@
   import PlayerDetailHeader from '../PlayerDetailHeader.svelte';
   import { isGameMaster, localize } from '../../util/foundryBridge.js';
   import { withRollPromptOrigin } from '../../util/rollPromptOrigin.js';
-  import { formatRespawnDuration } from '../../util/formatDuration.js';
+  import { formatAuthoredDuration, formatRespawnDuration } from '../../util/formatDuration.js';
   import { describeBlockedReasons, misconfigurationRules } from './gatheringBlockedReasons.js';
   import { descriptionOrDefault } from '../../util/gatheringFormat.js';
   import Chip from '../../components/Chip.svelte';
@@ -58,6 +58,8 @@
   // only when the active system enables that limitation (the runtime supplies
   // task.rich.{stamina,nodes}); both appear when both flags are on.
   const staminaCost = $derived(task?.rich?.stamina?.cost ?? null);
+  // The wait a timed task takes, in the words the Journal states a run's required time in.
+  const durationText = $derived(formatAuthoredDuration(task?.duration?.seconds ?? 0, { localize }));
   const staminaState = $derived(task?.rich?.stamina?.state ?? null);
   const richNodes = $derived(task?.rich?.nodes ?? null);
   const nodeCount = $derived(
@@ -237,7 +239,7 @@
       {descriptionText}
     </p>
 
-    {#if staminaCost != null || nodeCount != null}
+    {#if staminaCost != null || nodeCount != null || durationText !== ''}
       <div class="gathering-task-detail-economy" data-gathering-economy-summary>
         {#if staminaCost != null}
           <span class="gathering-economy-line" data-gathering-stamina-cost>
@@ -272,6 +274,16 @@
                 >{localize('FABRICATE.App.Gathering.Detail.Callout.NodeDepleted')}</Chip
               >
             {/if}
+          </span>
+        {/if}
+        {#if durationText !== ''}
+          <span class="gathering-economy-line" data-gathering-duration>
+            <i class="fas fa-hourglass-half" aria-hidden="true"></i>
+            <span
+              >{localize('FABRICATE.App.Gathering.Detail.Duration', {
+                duration: durationText,
+              })}</span
+            >
           </span>
         {/if}
       </div>
@@ -379,7 +391,7 @@
     color: var(--fab-text-muted);
   }
 
-  /* Economy summary (stamina cost vs pool / node count) above the success-chance bar. */
+  /* Economy summary (stamina cost vs pool / node count / wait) above the success-chance bar. */
   .gathering-task-detail-economy {
     display: flex;
     flex-direction: column;

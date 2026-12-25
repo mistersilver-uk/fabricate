@@ -218,6 +218,7 @@ A task that came in with an imported crafting system can carry one, and it then 
 Saving the task in the editor keeps its time requirement.
 The attempt starts a run that finishes after that much world time, and the player collects it from the [Journal]({% link player-app/journal.md %}).
 Time requirements are separate from the stamina and node limits.
+A player sees how long a timed task takes in its panel before attempting it, unless the task is undiscovered in a blind environment.
 
 ## Failure feedback
 
