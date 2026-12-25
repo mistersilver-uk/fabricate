@@ -6,13 +6,16 @@
 
   Props: `text`, `nodes` (the pool, read as stored), `onChange`, `onClearCount` (given, the count
   may be cleared, and leaving it empty calls it; absent, the count stays at least 1), `notes` (the
-  note under the Respawn group, by policy), `countId` (the count input's id) and `poolExtra` (a
-  snippet drawn at the foot of the Pool group).
+  note under the Respawn group, by policy), `countId` (the count input's id), `poolExtra` (a
+  snippet drawn at the foot of the Pool group), `offerChance` (false offers Chance to add one only
+  while the pool already uses it) and `commitDiceOnLeave` (true holds a typed formula until Enter or
+  leaving the field, and writes it only if it can be rolled).
 
   The caller holds `nodes` in a local copy it updates synchronously from each `onChange`: every
   respawn edit is built from the `nodes` it was given, so a stale copy loses the earlier edit.
   Focusing and leaving a field writes nothing unless the GM changed its value.
 -->
+<!-- ratchet-exempt(design-system): a composition of the Well, Stepper and Select members holding one record's fields, shared by the task's node card and the Economy tab's defaults rather than offered as a vocabulary member -->
 <script>
   import Caption from '../../../components/Caption.svelte';
   import Field from '../../../components/Field.svelte';
@@ -37,6 +40,8 @@
     notes = {},
     countId = undefined,
     poolExtra = undefined,
+    offerChance = true,
+    commitDiceOnLeave = false,
   } = $props();
 
   const instanceId = $props.id();
@@ -83,7 +88,14 @@
           "Enter 1 or more. Nodes don't come back at 0."
         )
   );
-  const dice = $derived(String(respawn.amountExpression ?? ''));
+  // The formula being typed, under `commitDiceOnLeave`; null shows the stored one.
+  let diceDraft = $state(null);
+  const dice = $derived(diceDraft ?? String(respawn.amountExpression ?? ''));
+  const gainOptions = $derived(
+    respawnGainModeOptions(text).filter(
+      (option) => offerChance || option.value !== 'chance' || gainMode === 'chance'
+    )
+  );
   const diceError = $derived(
     hasRollDataPath(dice)
       ? text(
@@ -98,6 +110,18 @@
         : ''
   );
   const note = $derived(notes[respawn.policy] ?? '');
+
+  function editDice(next) {
+    if (commitDiceOnLeave) diceDraft = String(next ?? '');
+    else updateRespawn({ amountExpression: String(next ?? '') });
+  }
+  // Enter or leaving the field writes a held formula once, and only one that can be rolled.
+  function settleDice() {
+    if (diceDraft === null || diceError) return;
+    const next = diceDraft;
+    diceDraft = null;
+    if (next !== String(respawn.amountExpression ?? '')) updateRespawn({ amountExpression: next });
+  }
 
   function updateRespawn(patch) {
     onChange({ respawn: { ...respawn, ...patch } });
@@ -129,6 +153,8 @@
     if (!event.currentTarget.contains(event.relatedTarget)) onClearCount?.(event.relatedTarget);
   }
   function setPolicy(policy) {
+    // A held formula belongs to the rule it was typed under.
+    diceDraft = null;
     if (policy !== 'overTime') {
       updateRespawn({ policy });
       return;
@@ -145,7 +171,8 @@
     });
   }
   function setGainMode(next) {
-    const blank = next === 'expression' && dice.trim() === '';
+    diceDraft = null;
+    const blank = next === 'expression' && String(respawn.amountExpression ?? '').trim() === '';
     updateRespawn({ gainMode: next, ...(blank && { amountExpression: NEW_DICE }) });
   }
   function setChance(percent) {
@@ -194,6 +221,7 @@
         >
         <Select
           class="manager-task-field-select"
+          fill
           value={nodes?.depletionTiming || 'onStart'}
           options={depletionTimingOptions(text)}
           showTick={false}
@@ -221,6 +249,7 @@
         >
         <Select
           class="manager-task-field-select"
+          fill
           value={respawn.policy}
           options={respawnPolicyOptions(text)}
           showTick={false}
@@ -283,8 +312,9 @@
           >
           <Select
             class="manager-task-field-select"
+            fill
             value={gainMode}
-            options={respawnGainModeOptions(text)}
+            options={gainOptions}
             showTick={false}
             ariaLabelledBy={ids.gainMode}
             triggerProps={{ 'data-gathering-task-node-gain-mode': '' }}
@@ -340,7 +370,9 @@
               aria-describedby={ids.diceHint}
               aria-invalid={diceError ? 'true' : undefined}
               data-gathering-task-node-amount=""
-              onChange={(next) => updateRespawn({ amountExpression: String(next ?? '') })}
+              onblur={settleDice}
+              onkeydown={(event) => event.key === 'Enter' && settleDice()}
+              onChange={editDice}
             />
             <Caption
               id={ids.diceHint}

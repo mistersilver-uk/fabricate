@@ -3,7 +3,7 @@
  * seam draws, a published full-width `Button` in its actions slot: at `'below'` the actions host is
  * a column beneath the glyph and body, as wide as the strip's content box, at 320px and at 180px,
  * the button filling it and nothing leaving the strip; at the default `'inline'` the host stays
- * beside the body on its row.
+ * beside the body on its row, and a one-line note sits centred on the button.
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
@@ -27,6 +27,7 @@ const CASES = Object.freeze({
   'below-320': [{ ...NOTE, actionsPlacement: 'below' }, 320, true],
   'below-180': [{ ...NOTE, actionsPlacement: 'below' }, 180, true],
   'inline-320': [{ ...NOTE, text: 'Pick one to start.' }, 320, false],
+  'inline-line': [{ ...NOTE, title: '', text: 'Pick one.' }, 320, false],
 });
 
 /** The seam's markup for a callout holding one published button, full width or not. */
@@ -91,6 +92,7 @@ describe('Callout actionsPlacement, rendered', () => {
         host: box(host),
         axis: getComputedStyle(host).flexDirection,
         button: box(host.querySelector('.fabricate-button')),
+        line: box(strip.querySelector(':scope .manager-callout-text')),
         overflow: strip.scrollWidth - strip.clientWidth,
       };
     });
@@ -121,5 +123,14 @@ describe('Callout actionsPlacement, rendered', () => {
     assert.ok(parts.host.left >= parts.body.right, 'after the body');
     assert.equal(parts.host.right, parts.strip.right - parts.inset);
     assert.equal(parts.overflow, 0);
+  });
+
+  it('sits a one-line note and its glyph centred on the inline button', async () => {
+    const parts = await measure('inline-line');
+    const middle = ({ top, bottom }) => (top + bottom) / 2;
+    const button = middle(parts.button);
+    assert.ok(Math.abs(middle(parts.line) - button) <= 2, 'the line');
+    // No icon font loads here, so the glyph is an empty box standing on the line's baseline.
+    assert.ok(parts.glyph.top > parts.line.top && parts.glyph.bottom < parts.line.bottom, 'glyph');
   });
 });

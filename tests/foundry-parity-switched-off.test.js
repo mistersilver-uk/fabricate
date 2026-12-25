@@ -138,7 +138,7 @@ describe('the switched-off parity rows', () => {
     );
     assert.deepEqual(
       ids.slice(at - 7, at),
-      ['GA77', 'GA38', 'GA70', 'GA71', 'GA72', 'GA73', 'GA74'],
+      ['GA78', 'GA38', 'GA70', 'GA71', 'GA72', 'GA73', 'GA74'],
       'after the mode-card rows and the player rows'
     );
     assert.deepEqual(ids.slice(at, at + 12), expected);

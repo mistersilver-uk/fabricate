@@ -1593,7 +1593,12 @@ Current GM editor behavior:
   A card's title names its `Select`, and clicking the title focuses it without opening it.
   Each change writes its one field for the selected system, and opening the tab writes nothing.
   A write that fails or that the store refuses, a switch's included, keeps the stored value shown and tells the GM, with an error notice, that the rule was not saved.
-  `Economy` holds the limitation economy and no mode section.
+  `Economy` holds no mode section: a neutral callout says stamina and resource nodes are independent, above a Stamina card and a Resource nodes card, each an `InspectorCard` with its own `StatusToggle` switch in the head.
+  The Stamina card writes only `patch: { stamina }`; switched off it says attempts cost no stamina and keeps the settings and pools.
+  The Resource nodes card writes only `patch: { nodes }`, sending the whole switch and defaults draft on every change; switched off it says tasks never run dry and keeps the defaults and pools.
+  Switched on, it shows the defaults for a new pool through the task card's shared pool fields, two summary sentences of what a new pool does, and a strip that counts the tasks with a pool and those empty in at least one environment, with Go to environments.
+  A stepper, a select or the switch writes at once; a dice expression writes on Enter or on leaving the field, and only one that can be rolled; Chance is offered only while the stored defaults use it.
+  A write that fails or is refused puts the stored block back and tells the GM that the rule was not saved, in an error notice and a polite live region; an older answer never overwrites a newer edit.
   `Conditions` is temporary: a neutral callout says times of day, weather and biomes are set per crafting system, above the condition and biome panels.
 - On a gathering screen the manager's title bar summarises the selected system as its enabled task count and its environment count, as `8 tasks · 5 environments served`, under the nav's Gathering sprout, and names no mode, so a world waiting for its gathering upgrade is never claimed to have one; on every other screen it keeps the resolution mode, recipe count and system name under the information glyph.
 - The Gathering Settings tab's inspector rail holds the system snapshot, `gathering-settings/GatheringSystemSnapshot.svelte`: a headline, four counts, the current world state and an attention list, read from the system validation report, the gathering slice, the system's environments, its resolved mode and the world.
@@ -1692,7 +1697,7 @@ Current GM editor behavior:
   A respawn dice expression that cannot be rolled, or that reads character data, marks its field invalid and replaces its help with the error, and the task still saves.
   An interval of 0 marks its field the same way, since nodes never come back at 0.
 - Manual restock controls are GM-only and show whether they affect current count, max count, or both.
-- Economy authoring shows the selected gathering economy mode and exposes only relevant controls as primary: time requirement for `time`, node controls for `nodes`, stamina cost/regeneration for `stamina`, and combined controls for `hybrid`.
+- Economy authoring shows each limit's own switch, stamina and resource nodes, and exposes a limit's controls only while it is on.
 - Economy authoring SHALL expose no resolution control.
   A crafting system's gathering mode is chosen on the Gathering settings mode cards (`gathering-and-harvesting/spec.md` § Gathering Resolution Mode), and no task offers a mode of its own: its Overview tab draws no mode control, so no task can appear to override the system.
   The economy block's retired `economy.resolutionMode` is a key that no UI edits, the Economy view never sends and the service drops.

@@ -774,10 +774,10 @@ async function mountManagerApp(content, params) {
     for (const action of ['updateRecipe', 'updateComponent', 'updateEssence', 'saveRecipeItem']) {
       props.store[action] = async () => false;
     }
-    // The Tool save reports its failure through the store's own catch, so the write throws.
-    globalThis.game.fabricate.getCraftingSystemManager().upsertTool = async () => {
-      throw new Error('view lab: save refused');
-    };
+    // The Tool save reports its failure through the store's own catch, so the write rejects.
+    const manager = globalThis.game.fabricate.getCraftingSystemManager();
+    manager.upsertTool = () => Promise.reject(new Error('view lab: save refused'));
+    globalThis.game.fabricate.setGatheringEconomy = async () => null;
   }
   const instance = mount(CraftingSystemManagerRoot, { target: content, props });
   return { instance, services, props, store: props.store, tab: params.tab };
