@@ -144,14 +144,22 @@ describe('the published Callout actionsPlacement', () => {
     }
   });
 
-  it('writes nothing for the default, so a note mounted without it is drawn as before', async () => {
-    const { target, handle } = mountEntry('Callout', NOTE);
-    await settle();
-    assert.deepEqual(
-      [...target.firstElementChild.classList].filter((name) => name.startsWith('is-')),
-      []
-    );
-    handle.destroy();
+  it('writes only the inline alignment for the default, and nothing for a note without actions', async () => {
+    const modifiers = async (data) => {
+      const { target, handle } = mountEntry('Callout', data);
+      await settle();
+      const names = [...target.firstElementChild.classList].filter((name) =>
+        name.startsWith('is-')
+      );
+      handle.destroy();
+      return names;
+    };
+    const { title, text } = NOTE;
+    assert.deepEqual(await modifiers(NOTE), ['is-actions-inline']);
+    assert.deepEqual(await modifiers({ ...NOTE, actionsPlacement: 'inline' }), [
+      'is-actions-inline',
+    ]);
+    assert.deepEqual(await modifiers({ title, text }), []);
   });
 });
 

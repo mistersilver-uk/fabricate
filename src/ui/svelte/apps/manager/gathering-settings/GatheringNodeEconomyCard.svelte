@@ -39,7 +39,6 @@
     onOpenEnvironments = null,
   } = $props();
 
-  const text = (key, fallback, data = null) => localizeOr(key, fallback, data);
   const uid = $props.id();
   const ids = { title: `${uid}-title`, help: `${uid}-help`, defaults: `${uid}-defaults` };
 
@@ -60,8 +59,8 @@
   });
 
   const defaults = $derived(normalizeNodeDefaults(draft.defaults));
-  const summary = $derived(nodeDefaultsSummary(defaults, text));
-  const strip = $derived(nodePoolStrip({ tasks, environments }, text));
+  const summary = $derived(nodeDefaultsSummary(defaults, localizeOr));
+  const strip = $derived(nodePoolStrip({ tasks, environments }, localizeOr));
 
   // An older write of the same part, refused after a newer one, says nothing: the newer one
   // carries the GM's latest value. A refusal for a system the GM has left still notifies.
@@ -107,7 +106,7 @@
 <InspectorCard class="gathering-node-economy" data-economy-nodes-card="">
   {#snippet title()}
     <span class="gathering-node-economy-title" id={ids.title}
-      ><i class="fas fa-mountain gathering-node-economy-icon" aria-hidden="true"></i>{text(
+      ><i class="fas fa-mountain gathering-node-economy-icon" aria-hidden="true"></i>{localizeOr(
         'FABRICATE.Admin.Manager.Economy.NodesCard.Title',
         'Resource nodes'
       )}</span
@@ -115,7 +114,7 @@
   {/snippet}
   {#snippet note()}
     <span id={ids.help}
-      >{text(
+      >{localizeOr(
         'FABRICATE.Admin.Manager.Economy.NodesCard.Help',
         'Limits how often a task can be gathered in each environment.'
       )}</span
@@ -123,14 +122,14 @@
     <!-- One caption: what the card does, then what the switch's state means. -->
     {#if draft.enabled}
       <span data-economy-nodes-on=""
-        >{text(
+        >{localizeOr(
           'FABRICATE.Admin.Manager.Economy.NodesCard.On',
           'Only tasks with a node pool run out. This switch and the defaults apply to the whole system.'
         )}</span
       >
     {:else}
       <span data-economy-nodes-off=""
-        >{text(
+        >{localizeOr(
           'FABRICATE.Admin.Manager.Economy.NodesCard.Off',
           'Tasks never run dry. Your defaults and pools are kept.'
         )}</span
@@ -157,21 +156,21 @@
       >
         <span id={ids.defaults}
           ><Kicker as="span"
-            >{text(
+            >{localizeOr(
               'FABRICATE.Admin.Manager.Economy.NodesCard.DefaultsTitle',
               'Defaults for a new pool'
             )}</Kicker
           ></span
         >
         <Caption
-          text={text(
+          text={localizeOr(
             'FABRICATE.Admin.Manager.Economy.NodesCard.DefaultsHelp',
             'Copied when you add a node pool to a task. Changing them never changes a pool you already have.'
           )}
         />
         {#key systemId}
           <NodePoolFields
-            {text}
+            text={localizeOr}
             nodes={defaults}
             offerChance={false}
             commitDiceOnLeave
@@ -193,7 +192,7 @@
               icon="fas fa-arrow-right"
               data-economy-node-environments=""
               onclick={onOpenEnvironments}
-              >{text(
+              >{localizeOr(
                 'FABRICATE.Admin.Manager.Economy.NodesCard.GoToEnvironments',
                 'Go to environments'
               )}</Button
