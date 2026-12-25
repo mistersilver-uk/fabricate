@@ -1527,6 +1527,7 @@ EconomyPlan = {
   phase: "immediate" | "waitingStart" | "timedMaturity",
   stamina: { systemId: string, cost: number, base: number, seq: number } | null,
   node: { scope: "environment" | "interactable", environmentId, taskId, interactableRef, units: 1, seq: number } | null,
+  startStamina?: { spent: number, base: number, charged: number } | null, // a clear terminal: the stamina its start charged
 }
 ```
 
@@ -1556,6 +1557,7 @@ The actor's own flags still reach its owner as Foundry syncs them, with its stam
 Run responses keep only each pool plan's amount, and an opaque run's journal also drops the node restore, since a returned unit is never stated.
 Chat shows the net stamina an attempt cost, `charged − refundedAmount`, or `spent` on older evidence, including 0.
 9. The economy receipt's stamina evidence keeps `spent`, the task's cost, and adds `charged`, what left the pool; the refund's receipt is `{ refundedAmount }`, what came back.
+A clear run's terminal plan records its start's stamina evidence as `startStamina`, since the terminal journal replaces the start's, so a recovered terminal receipt equals the live one.
 10. Correctness rests on the world-wide claim, which runs one command at a time, and on the key landing with its value; it never rests on the active-GM election or on a client's write queue.
 `activeGM` is each client's own view, and two tabs of one GM both count.
 Two tabs can both regenerate or respawn a pool, which can lose an update but never doubles a keyed effect.
@@ -1564,11 +1566,14 @@ A player's listing can seed a stamina pool before the GM's charge reads it, and 
 Awards, tool wear, macros and chat have no keyed write, so a crash during them still needs the GM, and invalid-run cleanup keeps its behaviour, which departs from the epic's "settles through the same journal".
 11. Pool Write Key fields are never exported: an export empties `nodeRuntime`, and stamina lives on actors.
 12. Recovery runs on the GM holding the run claim, at boot reconstruction and when a retained claim is reconciled, before either run manager marks a journal, in the same operation or orphan scope.
+Boot reconstruction is a load that finds no claim held, since a retained claim waits for the GM's release.
+Recovery checks the claim is still held before each pool write and each journal write, and once it is lost writes nothing more for that run or any later one, and neither run manager marks a journal in that pass.
 For each current-contract run whose journal stopped with an effect applying, it settles `economy`, `refund` and `nodeRestore` from that effect on, in order, each under its own key and planned amount, and records each receipt.
 An applied key writes nothing, an unchanged sequence applies the planned move once, and anything else leaves the run `recoveryRequired`, as does a pool that is gone or an opaque run whose blind record is gone.
 When only these effects remained it commits the run with `recovered: true`, so the run carries on as an ordinary committed one.
 When any other effect remains, such as `blind`, `results`, tool wear, macros or chat, it writes `recoveryRequired` and never runs that effect.
 Recovery never replays the original request, and an opaque run's recovered receipts name no task and no node.
+A run that recovery cannot settle, or a recovery that fails before its runs, logs a console warning with the run id and error code, and the run manager still marks what remains.
 
 ## World-Time Anchors and Rewind Policy
 

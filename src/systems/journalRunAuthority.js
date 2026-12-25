@@ -31,6 +31,7 @@ import {
 export { JOURNAL_RUN_CLAIM_PAGE_ID } from './journalRunHeldClaim.js';
 
 const AUTHORITY_VERSION = 1;
+const ORPHANED = Object.freeze({ operationId: null, orphaned: true });
 export const AUTHORITY_FLAG = 'journalRunAuthorityLedger';
 export const isRunLedger = (entry) => entry?.getFlag?.('fabricate', AUTHORITY_FLAG) === true;
 export const AUTHORITY_STATE_FLAG = 'journalRunAuthorityState';
@@ -391,11 +392,12 @@ export function createJournalRunAuthority({
     return Promise.race([scheduled, waited]);
   }
 
-  async function reconstruct(scope) {
+  async function reconstruct(scope, { ledger, claimId, requestId }) {
     if (typeof reconstructExecutions !== 'function') {
       return unavailable('reconstruction-unavailable');
     }
-    const result = await reconstructExecutions(scope);
+    const { claimStillHeld } = heldClaimFor({ ledger, held: true }, claimId, requestId);
+    const result = await reconstructExecutions({ ...scope, claimStillHeld });
     return result?.success === true ? result : unavailable('reconstruction-failed');
   }
 
@@ -444,7 +446,7 @@ export function createJournalRunAuthority({
     };
     try {
       await writeState(ledger, state);
-      const result = await reconstruct({ operationId: null, orphaned: true });
+      const result = await reconstruct(ORPHANED, { ledger, claimId, requestId });
       if (result.success !== true) throw new Error(result.reason);
     } catch {
       state.requests[requestId] = {
@@ -713,11 +715,9 @@ export function createJournalRunAuthority({
       const prior = state.requests[requestId] ?? {};
       // Reconstruction is keyed by the run's request id, never a companion operation's own id.
       const scope =
-        prior.kind === 'bootRecovery'
-          ? { operationId: null, orphaned: true }
-          : { operationId: requestId, orphaned: false };
+        prior.kind === 'bootRecovery' ? ORPHANED : { operationId: requestId, orphaned: false };
       try {
-        const result = await reconstruct(scope);
+        const result = await reconstruct(scope, { ledger, claimId, requestId });
         if (result.success !== true) throw new Error(result.reason);
       } catch {
         publishAvailability({ available: false, reason: 'recovery-required' });

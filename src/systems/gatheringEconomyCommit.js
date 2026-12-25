@@ -5,6 +5,7 @@
  * whether the write landed. An older caller with no plan spends as it always has.
  */
 
+import { blindIgnoringReveals } from './gatheringBlindView.js';
 import { depletionPhaseMatches, shouldDepleteNode } from './gatheringNodeConfig.js';
 import { poolWriteKeyFor, poolWriteSeq } from './gatheringPoolWriteKey.js';
 import { cloneJson, readState } from './gatheringRichStateInternals.js';
@@ -14,14 +15,35 @@ import { cloneJson, readState } from './gatheringRichStateInternals.js';
  * is `{ systemId, cost, base, seq }` and `node` is `{ scope, environmentId, taskId,
  * interactableRef, units, seq }`, each `null` when that pool is left alone. `cost` is the cost the
  * start gate already checked, so a rolled modifier cannot check one cost and charge another.
+ * A later commit also records `startStamina`, the stamina its start charged, which its receipt
+ * keeps: its plan replaces the start's journal, so recovery reads it nowhere else. An opaque run's
+ * plan does not, as its receipt states no stamina and its cost would hint at its hidden task.
  */
 export async function planAttemptEconomy(richState, args) {
-  const { system, environment, phase = 'immediate' } = args;
+  const { system, environment, phase = 'immediate', startCommit = null } = args;
   const systemId = system?.id || environment?.craftingSystemId;
+  const keepsStart = startCommit && typeof startCommit === 'object' && !blindIgnoringReveals(args);
   return {
     phase,
     stamina: await planStamina(richState, { ...args, systemId }),
     node: planNode(richState, { ...args, systemId, phase }),
+    ...(keepsStart && { startStamina: keptStamina(startCommit) }),
+  };
+}
+
+const keptStamina = (startCommit) =>
+  startCommit?.stamina === undefined ? null : cloneJson(startCommit.stamina);
+
+/** The evidence a commit records besides its pools, from what it was given. */
+export function economyEvidenceBase({ environment, task, outcome }) {
+  return {
+    conditions: cloneJson(environment?.conditions || {}),
+    risk: task?.riskOverride || environment?.risk || 'safe',
+    node: null,
+    stamina: null,
+    characterModifierSnapshot: cloneJson(
+      outcome?.characterModifierSnapshot ?? outcome?.checkResult?.characterModifierSnapshot ?? null
+    ),
   };
 }
 
@@ -86,23 +108,14 @@ export async function commitAttemptEconomy(richState, args) {
   const { actor, system, environment, task, outcome = null, viewer = null } = args;
   const { interactableRef = null, phase = 'immediate', startCommit = null } = args;
   const { planned = null, keys = null } = args;
-  const evidence = {
-    conditions: cloneJson(environment?.conditions || {}),
-    risk: task?.riskOverride || environment?.risk || 'safe',
-    node: null,
-    stamina: null,
-    characterModifierSnapshot: cloneJson(
-      outcome?.characterModifierSnapshot ?? outcome?.checkResult?.characterModifierSnapshot ?? null
-    ),
-  };
+  const evidence = economyEvidenceBase({ environment, task, outcome });
   if (planned && keys) {
     evidence.node = planned.node
       ? await applyPlannedNode(richState, planned.node, keys.node)
       : null;
-    const kept = startCommit?.stamina === undefined ? null : cloneJson(startCommit.stamina);
     evidence.stamina = planned.stamina
       ? await applyPlannedStamina(richState, actor, planned.stamina, keys.stamina)
-      : kept;
+      : keptStamina(startCommit);
   } else {
     const systemId = system?.id || environment?.craftingSystemId;
     const source = richState.nodeService._resolveNodeSource({ environment, task, interactableRef });
@@ -137,7 +150,7 @@ export async function commitAttemptEconomy(richState, args) {
   return evidence;
 }
 
-async function applyPlannedNode(richState, node, key) {
+export async function applyPlannedNode(richState, node, key) {
   const { node: persisted, change } = await richState.nodeService.applyKeyedNodeChange({
     ...node,
     delta: -Number(node.units || 1),
@@ -152,7 +165,7 @@ async function applyPlannedNode(richState, node, key) {
   };
 }
 
-async function applyPlannedStamina(richState, actor, stamina, key) {
+export async function applyPlannedStamina(richState, actor, stamina, key) {
   const { change } = await richState.staminaService.applyKeyedChange(actor, {
     systemId: stamina.systemId,
     delta: -stamina.cost,

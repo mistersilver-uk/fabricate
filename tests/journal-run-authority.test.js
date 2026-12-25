@@ -12,7 +12,7 @@ import { evaluatePreparedRunCheck } from '../src/systems/checkRoll.js';
 import { executedCheckDisplay } from '../src/ui/presenters/checkDisplay.js';
 import { byCodePoint } from './helpers/codePointOrder.js';
 import { foundryAuthorityFixture } from './helpers/foundryAuthorityFixture.js';
-import { sharedAuthorityWorld } from './helpers/sharedAuthorityWorld.js';
+import { bareScope, sharedAuthorityWorld } from './helpers/sharedAuthorityWorld.js';
 import { defineStructureContract } from './helpers/structureContract.js';
 import { deletedKey, forEachDeletionForm } from './helpers/forcedDeletion.js';
 
@@ -408,7 +408,7 @@ describe('journal run authority ledger', () => {
     const booted = sharedAuthorityWorld();
     const scopes = [];
     const booting = booted.realm('gm', {
-      reconstructExecutions: async (scope) => (scopes.push(scope), { success: true }),
+      reconstructExecutions: async (scope) => (scopes.push(bareScope(scope)), { success: true }),
     });
     assert.deepEqual(await booting.bootstrapRecovery(), { success: true });
     assert.equal(booted.ledgers().length, 1);
@@ -679,7 +679,7 @@ describe('journal run authority ledger', () => {
       getActiveGM: () => ({ id: activeGmId, active: true, isGM: true }),
       reconstructExecutions: async (scope) => {
         reconstructions += 1;
-        assert.deepEqual(scope, { operationId: null, orphaned: true });
+        assert.deepEqual(bareScope(scope), { operationId: null, orphaned: true });
         return { success: true, reconstructed: 0 };
       },
     });
@@ -720,7 +720,7 @@ describe('journal run authority ledger', () => {
     const survivor = world.realm('gm', {
       reconstructExecutions: async (scope) => {
         reconstructions += 1;
-        assert.deepEqual(scope, { operationId: null, orphaned: true });
+        assert.deepEqual(bareScope(scope), { operationId: null, orphaned: true });
         return { success: true, reconstructed: 0 };
       },
     });
@@ -845,7 +845,7 @@ describe('journal run authority ledger', () => {
     const scopes = [];
     const authority = world.realm('gm', {
       reconstructExecutions: async (scope) => {
-        scopes.push(scope);
+        scopes.push(bareScope(scope));
         return { success: true, reconstructed: 2 };
       },
     });
@@ -1204,7 +1204,7 @@ describe('journal run authority ledger', () => {
     const events = [];
     const authority = world.realm('gm', {
       reconstructExecutions: async (scope) => {
-        events.push(['reconstruct', scope]);
+        events.push(['reconstruct', bareScope(scope)]);
         return { success: true, reconstructed: 1 };
       },
     });
