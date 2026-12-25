@@ -1,6 +1,7 @@
 <!--
   Identity art picked as a picture: the art with a pencil, an empty dashed slot with a muted picture
-  glyph, or the art locked under a padlock, and never the stored path. The caller's `onPick` opens Foundry's picker.
+  glyph, or the art locked under a padlock, and never the stored path.
+  The caller's `onPick` opens Foundry's picker.
 
   Props:
   | prop | values | default | contract |
