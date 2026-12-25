@@ -1,9 +1,8 @@
 /**
  * This client's write queues for gathering pools, one per document key. A turn starts once the
  * last on its key settled, rejected or not, so a turn reading inside itself keeps every change.
- * Two clients are not ordered: a player's interactable depletion, which only the older unversioned
- * start runs, sends its node to the GM outside the GM's queue. A turn awaiting a later turn on its
- * own key never settles.
+ * Two clients are not ordered: a GM's change from another client reaches the pool outside this
+ * client's queue. A turn awaiting a later turn on its own key never settles.
  */
 import { refuseAwaitingChange } from './gatheringConfigWriteQueue.js';
 import { FLAG_NAMESPACE, readState, STATE_FLAG_KEY } from './gatheringRichStateInternals.js';
