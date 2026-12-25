@@ -19,29 +19,23 @@ import { chooseSelectOption, gatheringTab, managerCase, previewAsActor } from '.
 const TASK_RESULT_VALIDATION_PATTERN =
   /^src\/ui\/svelte\/stores\/adminGatheringResultValidation\.js$/;
 
+/** Open a task's editor from the Tasks library. */
+const openTask = (id) =>
+  Object.freeze([
+    { selector: '#manager-gathering-nav-tasks' },
+    { selector: `[data-gathering-task-id="${id}"] .fabricate-icon-button[aria-label^="Edit"]` },
+  ]);
 /**
  * The gathering task check override, one per state of the approved prototype,
  * on Smithing's Prospect task under `checkOverride`. `sees` is the Player sees
  * state, null where the card draws none; a `resolved` case chooses a character in the task's own Preview-as picker, and `claim`
  * adds the field's own state. `count` is one successes needed Stepper, no presets.
  */
-const OPEN_PROSPECT_TASK = Object.freeze([
-  { selector: '#manager-gathering-nav-tasks' },
-  {
-    selector:
-      '[data-gathering-task-id="sm-task-prospect"] .fabricate-icon-button[aria-label^="Edit"]',
-  },
-]);
+const OPEN_PROSPECT_TASK = openTask('sm-task-prospect');
 const TASK_PREVIEW = '[data-gathering-task-dc] [data-override-preview-actor]';
 /** A click on one of the task editor's tabs; Overview is where it opens. */
 const taskTab = (tab) => ({ selector: `[data-gathering-task-tab="${tab}"]` });
-const OPEN_SLOWBLOOM_TASK = Object.freeze([
-  { selector: '#manager-gathering-nav-tasks' },
-  {
-    selector:
-      '[data-gathering-task-id="hb-task-slowbloom"] .fabricate-icon-button[aria-label^="Edit"]',
-  },
-]);
+const OPEN_SLOWBLOOM_TASK = openTask('hb-task-slowbloom');
 /** Blanks the task's name, the one Overview error the Validation tab can draw. */
 const BLANK_NAME = Object.freeze([{ selector: '[data-gathering-task-field="name"]', fill: '' }]);
 
@@ -138,36 +132,38 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
     ],
   }),
-  managerCase({
-    id: 'manager-gathering-tasks-browse-normal',
-    label: 'Manager — Gathering tasks browse normal',
-    // Beyond the smoke: `screenshotCaptureMap.js` carries the two task-editor labels and nothing for the library.
-    reaches: 'beyond',
-    smokeLabels: [],
-    query: { system: 'lab-herbalism' },
-    // The tasks library is a section of the environments route, so the route key stays `environments`.
-    steps: ['Gathering', { selector: '#manager-gathering-nav-tasks' }],
-    expectView: 'environments',
-    // `selectedGatheringTaskId` falls back to the declaration-ordered library, so the browse opens on `hb-task-forage`.
-    expectSelector: '.fabricate-manager [data-gathering-task-fact="environments"]',
-    kinds: ['manager', 'environments'],
-    sourceMatches: [
-      GATHERING_ROUTE_MODEL_PATTERN,
-      /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader|GatheringTasksBrowserView)\.svelte|headerBreadcrumbs\.js)$/,
-      // This frame's `expectSelector` is a fact of the task inspector, which lives in the `environment/`
-      // leaf, not the root: without this the leaf publishes environment-editor frames instead.
-      /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringTaskInspector\.svelte$/,
-      // The "Used in environments" card the task inspector mounts.
-      /^src\/ui\/svelte\/apps\/manager\/environment\/EnvironmentUsageCard\.svelte$/,
-      // And the rail that renders that leaf, since it moved out of the root too.
-      /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
-      BROWSER_LIST_STATE_MATCH,
-    ],
-  }),
+  // The narrow frame shows how the rows wrap, so only the row's own sources select it.
+  ...[['normal'], ['narrow', { width: 1000, height: 720 }]].map(([suffix, position]) =>
+    managerCase({
+      id: `manager-gathering-tasks-browse-${suffix}`,
+      label: `Manager — Gathering tasks browse ${position ? 'at 1000x720' : 'normal'}`,
+      ...(position && { position }),
+      // Beyond the smoke: `screenshotCaptureMap.js` carries no label for the library.
+      reaches: 'beyond',
+      smokeLabels: [],
+      query: { system: 'lab-herbalism' },
+      // The tasks library is a section of the environments route, so the route key stays `environments`.
+      steps: ['Gathering', { selector: '#manager-gathering-nav-tasks' }],
+      expectView: 'environments',
+      // `selectedGatheringTaskId` falls back to the declaration-ordered library, so the browse opens on `hb-task-forage`.
+      expectSelector: '.fabricate-manager [data-gathering-task-fact="environments"]',
+      kinds: ['manager', 'environments'],
+      sourceMatches: position
+        ? [
+            /^src\/ui\/svelte\/apps\/manager\/(?:GatheringTasksBrowserView|GatheringTaskBrowserRow)\.svelte$/,
+          ]
+        : [
+            GATHERING_ROUTE_MODEL_PATTERN,
+            /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader|GatheringTasksBrowserView|GatheringTaskBrowserRow)\.svelte|headerBreadcrumbs\.js|gatheringTasksBrowserModel\.js)$/,
+            // The task inspector's fact, its "Used in environments" card and the rail that renders them.
+            /^src\/ui\/svelte\/apps\/manager\/environment\/(?:GatheringTaskInspector|EnvironmentUsageCard|GatheringInspectorRail)\.svelte$/,
+            BROWSER_LIST_STATE_MATCH,
+          ],
+    })
+  ),
   // The gathering toolbars' open-panel frame, on the tightest of their six lists:
   // `Any time/weather` is 93px of the 108 a ticked row leaves at the `toolbar` band's 160px floor.
-  // No filter in these two bars carries an `aria-label`, so the trigger is addressed by the caption
-  // id that names it.
+  // No filter in these bars carries an `aria-label`: the caption id that names it is the address.
   managerCase({
     id: 'manager-gathering-tasks-availability-filter-list',
     label: 'Manager — Gathering tasks availability filter list',
@@ -191,7 +187,7 @@ export const CASES = Object.freeze([
     expectContained: [{ container: '.fabricate-manager', target: '.fabricate-select-popover' }],
     kinds: ['manager', 'environments'],
     sourceMatches: [
-      /^src\/ui\/svelte\/apps\/manager\/GatheringTasksBrowserView\.svelte$/,
+      /^src\/ui\/svelte\/apps\/manager\/(?:GatheringTasksBrowserView|GatheringTaskBrowserRow)\.svelte$/,
       ...ANCHORED_POPOVER_SOURCES,
     ],
   }),

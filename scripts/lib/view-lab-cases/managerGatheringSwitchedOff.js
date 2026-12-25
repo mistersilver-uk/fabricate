@@ -11,6 +11,7 @@ import { managerCase } from './caseFactories.js';
 const SOURCES = Object.freeze([
   /^src\/systems\/manager\/gatheringSwitchOff\.js$/,
   /^src\/ui\/svelte\/apps\/manager\/gathering-task\/(?:GatheringTaskStatusCell\.svelte|gatheringSwitchOffCopy\.js)$/,
+  /^src\/ui\/svelte\/apps\/manager\/GatheringTaskBrowserRow\.svelte$/,
 ]);
 // Every file under `gathering-task/` selects the editor's frames, so these do too.
 const EDITOR_SOURCES = Object.freeze([SOURCES[0], GATHERING_TASK_EDITOR_PATTERN]);
@@ -52,7 +53,7 @@ export const CASES = Object.freeze([
     id: 'manager-gathering-tasks-browse-switched-off',
     seed: 'd100-waiting',
     label: 'Gathering tasks with one switched off: the notice, its chip and unavailable switch',
-    steps: [...TASKS, { selector: `${ICECAP} .manager-gathering-task-identity` }],
+    steps: [...TASKS, { selector: `${ICECAP} .fabricate-list-row-open` }],
     expectSelector:
       '.fabricate-manager:has([data-gathering-tasks-switched-off-notice])' +
       `:has(${ICECAP} [data-gathering-task-switch-waiting])` +
@@ -74,9 +75,9 @@ export const CASES = Object.freeze([
     id: 'manager-gathering-tasks-browse-switched-off-narrow',
     seed: 'd100-waiting-long',
     label: 'Gathering tasks at 1000x720 with a long switched-off task name beside its chip',
-    steps: [...TASKS, { selector: `${ICECAP} .manager-gathering-task-identity` }],
+    steps: [...TASKS, { selector: `${ICECAP} .fabricate-list-row-open` }],
     position: NARROW,
-    expectSelector: `.fabricate-manager ${ICECAP} .manager-recipe-name-row [data-gathering-task-switched-off]`,
+    expectSelector: `.fabricate-manager ${ICECAP} .fabricate-list-row-badges [data-gathering-task-switched-off]`,
   }),
   switchedOffCase({
     id: 'manager-gathering-task-editor-switched-off',

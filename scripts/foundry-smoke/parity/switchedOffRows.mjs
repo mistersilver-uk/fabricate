@@ -85,7 +85,7 @@ const row = (id, { reach, expect, what, size = GM_SIZE }) => ({
 /** Open `key`'s task library with its marked task selected, so the inspector shows it. */
 async function librarySelected(c, all, key, size) {
   await gatheringSection(c, all[key], 'tasks', size);
-  const identity = `${taskRowOf(markedOf(key).id)} .manager-gathering-task-identity`;
+  const identity = `${taskRowOf(markedOf(key).id)} .fabricate-list-row-open`;
   await expectState(c.gm, identity, 'the switched-off task row');
   await c.gm.locator(identity).first().click();
 }
@@ -339,7 +339,7 @@ export const SWITCHED_OFF_ROWS = Object.freeze([
   row('GA11', {
     reach: (c, all, size) => librarySelected(c, all, 'long', size),
     size: NARROW_SIZE,
-    expect: `${taskRowOf(markedOf('long').id)} .manager-recipe-name-row ${CHIP}`,
+    expect: `${taskRowOf(markedOf('long').id)} .fabricate-list-row-badges ${CHIP}`,
     what: 'the long switched-off name beside its chip',
   }),
   editorRow,

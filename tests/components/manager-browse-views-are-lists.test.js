@@ -29,11 +29,14 @@ const VIEWS = [
     identity: 'manager-environment-identity',
     children: [],
   },
+  // Each task is a `ListRow`, whose one open button is the identity and is pressed while selected.
   {
     file: 'GatheringTasksBrowserView.svelte',
-    row: 'manager-gathering-task-row',
-    identity: 'manager-gathering-task-identity',
-    children: [],
+    row: '<GatheringTaskBrowserRow',
+    rowFile: 'GatheringTaskBrowserRow.svelte',
+    identity: 'onOpen=',
+    selection: 'selected',
+    children: ['GatheringTaskBrowserRow.svelte'],
   },
   {
     file: 'GatheringEventsBrowserView.svelte',
@@ -85,30 +88,31 @@ describe('the four table-role browse views are lists', () => {
       }
 
       const markup = markupOf(read(view.file));
+      const rowMarkup = markupOf(read(view.rowFile ?? view.file));
       assert.ok(
         markup.includes('role="list"'),
         `${view.file} declares no role="list". The absence check above passes for a view that ` +
           'renders nothing at all, so the list role is asserted positively.'
       );
       assert.ok(
-        markup.includes('role="listitem"'),
+        rowMarkup.includes('role="listitem"'),
         `${view.file} declares no role="listitem", so its records are anonymous children of a ` +
           'list rather than its items.'
       );
       assert.equal(
-        markup.includes('aria-selected'),
+        (markup + rowMarkup).includes('aria-selected'),
         false,
         `${view.file} still writes aria-selected. It is not valid on a listitem outside a ` +
           'listbox; selection is aria-current plus a real identity <button>, as ' +
           'RecipesBrowserView and EssenceRow already do.'
       );
       assert.ok(
-        markup.includes('aria-current'),
+        rowMarkup.includes(view.selection ?? 'aria-current'),
         `${view.file} conveys selection with neither aria-selected nor aria-current, so a ` +
           'screen-reader user is not told which row is open in the inspector.'
       );
       assert.ok(
-        markup.includes(view.identity),
+        rowMarkup.includes(view.identity),
         `${view.file} renders no ${view.identity}. Selection has to route through a real ` +
           'control: a listitem is not operable, and a handler-bearing <div> with tabindex="0" ' +
           'is the shape these views avoid.'
@@ -146,7 +150,7 @@ describe('the four table-role browse views are lists', () => {
           'this gate'
       );
       assert.ok(
-        body.includes('role="listitem"'),
+        (view.rowFile ? markupOf(read(view.rowFile)) : body).includes('role="listitem"'),
         `${view.file} writes role="listitem" outside its row loop, so the rows themselves are ` +
           'not the list items'
       );

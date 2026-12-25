@@ -1645,6 +1645,12 @@ Current GM editor behavior:
   The overrides are the task's node count (a `Stepper` from 0 to its capacity, read-only for a non-regenerating pool), the drop-rate adjustment switch, and the drop-rate adjustments.
   Collapsed rows show default-vs-override chips, enabled state, matching evidence, dirty/validation markers, and an explicit expand/collapse control.
 - Expanded override panels contain per-environment override fields only; Gathering Task fields remain edited in their library surface.
+- Each Gathering Tasks library row SHALL be the shared `ListRow` at the default density with a 38px mark, and a disabled task's row SHALL be muted.
+  Its badges SHALL be the switched-off chip, when the task is marked, and a duration chip reading the engine's duration as "Timed · " and its compact length, or "Immediate".
+  Its meta SHALL be the mode count ("drop rules" in d100 and before the gathering-mode upgrade, "result sets" in Simple and Routed, "award steps" in Progressive), the count of active environments, and, while stamina is on, the stamina cost.
+  An active environment is an enabled environment of the system that composes the task and whose conditions do not leave it waiting.
+  Its trailing controls SHALL be the task's switch, which keeps the switched-off guard (unavailable, described by its reason, inert when pressed), then Edit, then a menu offering Duplicate and Delete.
+  Its biome, time-of-day and weather tags SHALL sit beneath the row, an id outside the system's vocabulary drawn as stored.
 - Expanded override rows are keyboard reachable, preserve focus on save/error where practical, and stack without horizontal clipping in narrow Manager widths.
 - The scene link is authored on the Overview tab's Linked scene card: a Scene drop links or replaces it, a visible Unlink clears it, and a link whose scene no longer resolves reads as missing.
 - Gathering Task authoring is a tabbed editor — Overview (identity, nodes), Requirements (availability, stamina, check modifiers, check override, required tools), Results, and Validation, which renders the shared surface over the task's readiness rows at full width; the blocking rows are the errors that disable Save.

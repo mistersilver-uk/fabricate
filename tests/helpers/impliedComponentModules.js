@@ -301,6 +301,7 @@ const GATHERING_TASK_ROW_MODULES = Object.freeze([
     'gatheringComposition',
     'gatheringEffectRunner',
     'gatheringEngineInternals',
+    'gatheringFailureCosts',
     'gatheringFailureSettlement',
     'gatheringMatch',
     'gatheringPoolWriteKey',

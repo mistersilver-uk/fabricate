@@ -531,7 +531,7 @@ export async function assertManagerLayoutStable(page, label) {
         '.manager-essence-row',
         '.manager-essence-identity',
         '.manager-vocabulary-row',
-        '.manager-gathering-task-row',
+        '.manager-gathering-tasks-table [data-gathering-task-id]',
         '.manager-gathering-event-row',
         '.manager-tools-row',
         // GM Knowledge surface.
@@ -600,7 +600,7 @@ export async function assertManagerLayoutStable(page, label) {
       '.manager-component-row',
       '.manager-essence-row',
       '.manager-vocabulary-row',
-      '.manager-gathering-task-row',
+      '.manager-gathering-tasks-table [data-gathering-task-id]',
       '.manager-gathering-event-row',
       '[data-manager-tool-id]',
       '.manager-knowledge-copy-row',

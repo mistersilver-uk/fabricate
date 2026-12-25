@@ -92,8 +92,11 @@ async function mountLibrary(tasks, { stored = true } = {}) {
     selectedSystemId: 's1',
     gatheringConfig: { systems: { s1: {} } },
     switchOffOf,
-    onToggleTaskEnabled: (...args) => {
-      toggles.push(args);
+    taskStudio: {
+      systemId: 's1',
+      toggle: (...args) => {
+        toggles.push(args);
+      },
     },
   });
   const ids = () =>
@@ -133,7 +136,10 @@ describe('task library with switched-off tasks, mounted', () => {
       chips.map((chip) => chip.closest('[data-gathering-task-id]').dataset.gatheringTaskId),
       ['marked']
     );
-    assert.ok(chips[0].closest('.manager-recipe-name-row'), 'the recipe name row holds it');
+    assert.ok(
+      chips[0].closest('.fabricate-list-row-badges'),
+      'the row badges beside the name hold it'
+    );
     const row = root.querySelector('[data-gathering-task-id="marked"]');
     row.querySelector(':scope [data-gathering-task-switch-waiting]').click();
     assert.deepEqual(toggles, [], 'a press on an unavailable switch does nothing');
