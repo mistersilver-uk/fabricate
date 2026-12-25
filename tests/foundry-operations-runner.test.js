@@ -153,6 +153,7 @@ test('a scenario that gives up on a page call keeps exit 2 when that call reject
     ['a', 'notRun'],
     ['b', 'passed'],
   ]);
+  assert.equal(written[0].strayRejections.count, 1);
   assert.deepEqual(resets, [{ threw: true }, { threw: false }]);
   assert.ok(!signals.has('unhandledRejection'));
 });
@@ -200,4 +201,35 @@ test('the outer harness passes the check exit 2 through and forwards its own arg
     harness: ['--check=operations', '--arm=v13'],
     check: ['--only', 'x'],
   });
+});
+
+test('a stray rejection no thrown scenario accounts for keeps a passing run from exit 0', async () => {
+  const signals = fakeSignals();
+  const late = {
+    id: 'a',
+    run: async () => {
+      signals.emit('unhandledRejection', new Error('a page call failed late'));
+      return { failures: [], witness: {} };
+    },
+  };
+  const { run, written } = fakeRun([late], { signals });
+  assert.equal(await run(), 2);
+  assert.equal(written[0].strayRejections.unexplained, 1);
+});
+
+test('console errors during the reset are judged by the reset allowance, at most its max', async () => {
+  const windows = [
+    [],
+    [
+      { label: 'A2', seq: 0, text: 'FabRunAuthority1 exists' },
+      { label: 'A1', seq: 1, text: 'FabRunAuthority1 exists' },
+    ],
+  ];
+  const { run, written } = fakeRun([passing('a')], {
+    consoleWindow: () => ({ close: () => windows.shift() }),
+    resetAllowed: [{ label: ['A1', 'A2'], includes: 'FabRunAuthority1', max: 1 }],
+  });
+  assert.equal(await run(), 1);
+  assert.equal(written[0].scenarios[0].status, 'failed');
+  assert.equal(written[0].scenarios[0].reason, 'undeclared console error on A1 during the reset');
 });

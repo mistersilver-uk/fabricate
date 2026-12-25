@@ -436,6 +436,7 @@ node scripts/foundry-operations-run.mjs --preflight     # inputs only; starts no
 
 The outer harness forwards every argument it does not know to the check, and passes the check's exit 2 through.
 The check writes `test-results/foundry-operations/summary-<arm>.json` and prints each scenario's result.
+Beside it, `wire-<arm>.jsonl` keeps every frame each session saw, one line each without document bodies, the closed sessions' included.
 
 ### Results and exit codes
 
@@ -445,12 +446,15 @@ If its expectations hold but the witness is missing, it is `notRun`, and if its 
 
 - Exit 0: every scenario passed.
 - Exit 1: a scenario failed, or logged a console error it did not declare.
-- Exit 2: the run could not check: missing credentials, an unknown scenario name, a module missing or at the wrong version, a world that already holds Run Authority work, a failed preparation or reset, a missing witness, a run stopped by its budget, or a run narrowed with `--only`.
+- Exit 2: the run could not check: missing credentials, an unknown scenario name, a running Foundry whose major version is not the arm's, a module missing or at the wrong version, a world that already holds Run Authority work, a failed preparation or reset, a missing witness, a run stopped by its budget, or a run narrowed with `--only`.
 
 When a reset between scenarios fails, every remaining scenario is `notRun`.
 A scenario that already failed keeps exit 1 even when the reset after it fails.
 The previous summary is deleted when the run starts, so a run that crashes leaves no summary at all.
 On SIGTERM from the run budget the check still writes its summary, even before the browser has started.
+A page call that fails after its scenario has moved on is counted in the summary's `strayRejections`, with the first five messages, and the printed lines name the count.
+Unless the scenario running then, or the one before it, threw, such a call means the run cannot check, so it never exits 0.
+Console errors during the reset after a scenario are judged on their own: the reset allows one claim-page notice on A1 or A2, from the boot race below, and any other fails that scenario.
 
 ### Sessions
 
@@ -463,6 +467,8 @@ On SIGTERM from the run budget the check still writes its summary, even before t
 
 Before the first scenario the check refuses a world that already holds Run Authority work, seeds one crafting system with one component, and waits until every page holds the one Run Authority ledger that the elected GM's boot creates, so no scenario's first write is the ledger itself.
 After each scenario it clears every wire's holds, dropping any socket that still holds frames, closes C and the Player, reopens A's closed tabs and reloads any that hung, held frames, or belonged to a scenario that threw, waits until every page elects A, and requires the server to show no claim and no `processing` request.
+When the election comes back to A, both of A's tabs run their boot recovery, so the reset allows that claim up to 15 seconds to clear.
+If anything is still there, the reset reports which claim, who created it and for which request, then waits one live window and its margin to say whether it cleared with nobody acting.
 
 ### The wire gate
 
@@ -475,18 +481,26 @@ A barrier that times out with `kind: 'infrastructure'` leaves the scenario `notR
 ### Writing a scenario
 
 A scenario is `{ id, run(ctx) }`, listed in `scripts/foundry-operations/registry.mjs`.
-`run` answers `{ failures, witness, observations, declaredErrors }`: the unmet expectations, the witness, anything worth keeping in the summary, and the console errors it expects as `{ label?, includes }`.
+`run` answers `{ failures, witness, observations, declaredErrors }`: the unmet expectations, the witness, anything worth keeping in the summary, and the console errors it expects as `{ label?, includes, max?, from?, to? }`.
+A declaration covers at most `max` errors, one when it names none; `label` may be a list of pages, and `from` and `to` are console cursors that bound it to one phase of the scenario.
 `ctx` gives:
 
 - `sessions`: `A1`, `A2`, `B` and, when open, `C` and `P`, each with its `page` and `wire`;
 - `freshId()`, `createActor(name)` and `awardPlan({ actorId, effectId })`, for fresh operations and actors;
-- `submit(label, input)`: the page's `submitCompanionOperation`, held in the page and polled, so it never rejects: a page that closes or reloads settles it as `{ thrown }` or `{ lost: true }`;
+- `submit(label, input)`: the page's `submitCompanionOperation`, held in the page and polled, so it never rejects: a page that closes settles it as `{ thrown }`, and one that reloads as `{ lost: true }`, so a scenario says which of lost, hung or closed it expects;
+- `join(label)`: opens the late user `C` or `P`, whom the reset closes again;
 - `submissionState(label, operationId)`: that page-held submission as `{ settled, answer }`;
 - `readLedger()`: the server copy of the one Run Authority ledger, read on B's socket;
 - `consoleCursor()`, `consoleErrorsSince(from)` and `waitForConsoleError(predicate, options)`;
 - `closeWindow({ submissions, claimWasLive })`: waits for the submissions, declaring one hung after a minute, runs one recovery pass on every GM page whose own submission settled, through the module's internal recovery entry (a page without it, or a pass that answers nothing, stops the run with exit 2), and waits out the claim live window plus 15 seconds when a claim was left live.
 
 `scripts/foundry-operations/serverReads.mjs` also counts effect-marker changes at B, one per changed document (`markerCountProblem`), and finds the writes a browser sent to an operation record or an effect target in a window (`writesTouching`).
+`serverAward` reads an actor's server copy on B's raw socket, so no Actor is built there: the operation's markers, and every item with its quantity, since a second payment can land as a doubled stack under one marker.
+
+### Scenarios
+
+- `ops.two-tabs-one-claim`: both of A's tabs submit one operation, in each order; the server refuses the second claim create, and the actor holds one item of quantity 1 under one marker.
+- `ops.relay-two-gms`: B relays a submission that both of A's tabs receive, and only one runs it, paying one item of quantity 1; then a Player sends a request whose payload names A as its sender, and A's tabs make no record from it.
 
 ## Svelte Render Comparison
 

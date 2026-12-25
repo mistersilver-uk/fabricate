@@ -1025,6 +1025,10 @@ Nothing MUST be started or downloaded before its credentials and inputs are chec
 - **AND** it exits 0 only when every required scenario passed, 1 when one failed, and 2 when the run could not check, was narrowed, or a reset between scenarios failed
 - **AND** a failed scenario keeps exit 1 even when the reset after it fails
 - **AND** the previous run's summary is removed before the run starts, so a crashed run leaves none
+- **AND** a run whose running Foundry is not the version of its arm cannot check
+- **AND** a page call that fails after its scenario moved on is counted in the summary, and unless a scenario that threw accounts for it the run cannot check
+- **AND** every frame each session saw, closed and reopened pages included, is kept beside the summary
+- **AND** a console error a scenario expects is declared with how many times and in which phase, and any other fails it, during the scenario or the reset after it
 
 #### Scenario: reuse by a sibling module
 

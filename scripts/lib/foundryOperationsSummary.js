@@ -19,10 +19,13 @@ export function judgeScenario({
   if (failures.length > 0 || undeclaredErrors.length > 0) {
     const reasons = [
       ...failures,
-      ...undeclaredErrors.map((e) => `undeclared console error on ${e.label}`),
+      ...undeclaredErrors.map(
+        (e) => `undeclared console error on ${e.label}${e.during ? ` during ${e.during}` : ''}`
+      ),
     ];
     const consoleErrors = undeclaredErrors.map((e) => ({
       label: e.label,
+      ...(e.during && { during: e.during }),
       text: String(e.text).slice(0, 300),
     }));
     return { id, status: 'failed', reason: reasons.join('; '), witness, consoleErrors, ...rest };
@@ -51,9 +54,17 @@ export function createRunSummary({ required, narrowed = false, arm = null, modul
     narrowed,
     aborted: null,
     foundryVersion: null,
+    strayRejections: { count: 0, unexplained: 0, first: [] },
   };
 
   return {
+    /** Note a page call that failed after its scenario moved on; the first five keep their text. */
+    stray(message, { explained = false } = {}) {
+      const stray = summary.strayRejections;
+      stray.count += 1;
+      if (!explained) stray.unexplained += 1;
+      if (stray.first.length < 5) stray.first.push(message);
+    },
     /** Keep a scenario's result; once the run is stopped, a result it already settled stays. */
     record(result) {
       if (summary.aborted && results.has(result.id)) return;
@@ -86,7 +97,9 @@ export function createRunSummary({ required, narrowed = false, arm = null, modul
 export function exitCodeFor(summary) {
   if (summary.narrowed) return OPERATIONS_EXIT.cannotCheck;
   if (summary.scenarios.some((s) => s.status === 'failed')) return OPERATIONS_EXIT.failed;
-  if (summary.aborted || summary.scenarios.some((s) => s.status !== 'passed')) {
+  // A page call that failed with no scenario that threw to account for it means the run cannot vouch.
+  const unexplained = summary.strayRejections?.unexplained ?? 0;
+  if (summary.aborted || unexplained > 0 || summary.scenarios.some((s) => s.status !== 'passed')) {
     return OPERATIONS_EXIT.cannotCheck;
   }
   return OPERATIONS_EXIT.passed;
@@ -98,6 +111,17 @@ export function formatSummary(summary) {
     (s) => `  ${s.status.padEnd(7)} ${s.id}${s.reason ? `: ${s.reason}` : ''}`
   );
   if (summary.aborted) lines.push(`  The run stopped early: ${summary.aborted}`);
+  const stray = summary.strayRejections ?? { count: 0, unexplained: 0, first: [] };
+  if (stray.unexplained > 0) {
+    lines.push(
+      `  ${stray.unexplained} of them followed no scenario that threw, so the run cannot check`
+    );
+  }
+  if (stray.count > 0) {
+    lines.push(
+      `  ${stray.count} page call(s) failed after their scenario moved on, first: ${stray.first[0]}`
+    );
+  }
   const verdict = `Operations check exit ${exitCodeFor(summary)}`;
   lines.push(
     summary.narrowed ? `${verdict}: narrowed with --only, so it proves nothing.` : verdict
@@ -139,10 +163,40 @@ export function operationsPreflight({ env, dockerAvailable, args, knownIds }) {
   return problems;
 }
 
-/** The console errors no declaration covers; a declaration names a `label` or not, and text it holds. */
+/**
+ * The console errors no declaration covers. A declaration names text it holds, and may name a
+ * `label` (or a list of them) and a console window `[from, to)` by error `seq`; it covers at most
+ * `max` errors, one when it names none, so a notice the check expects once cannot hide a second.
+ */
 export function undeclaredErrors(errors, declared) {
-  const covers = (declaration, error) =>
-    (!declaration.label || declaration.label === error.label) &&
-    String(error.text).includes(declaration.includes);
-  return errors.filter((error) => declared.every((declaration) => !covers(declaration, error)));
+  const left = declared.map((declaration) => declaration.max ?? 1);
+  const covers = (declaration, error) => {
+    const labels = [declaration.label ?? []].flat();
+    if (labels.length > 0 && !labels.includes(error.label)) return false;
+    if (declaration.from !== undefined && !(error.seq >= declaration.from)) return false;
+    if (declaration.to !== undefined && !(error.seq < declaration.to)) return false;
+    return String(error.text).includes(declaration.includes);
+  };
+  return errors.filter((error) => {
+    const index = declared.findIndex(
+      (declaration, at) => left[at] > 0 && covers(declaration, error)
+    );
+    if (index === -1) return true;
+    left[index] -= 1;
+    return false;
+  });
+}
+
+/**
+ * Why the running Foundry is not the arm's, or `null`: its major version must be the arm's
+ * generation, so a summary never names an arm the run did not use.
+ */
+export function armVersionProblem(arm, foundryVersion) {
+  const major = Number(/^(\d+)\./.exec(String(foundryVersion ?? ''))?.[1] ?? 'none');
+  if (!Number.isInteger(major))
+    return `the running Foundry's version is unknown (${foundryVersion})`;
+  if (major !== arm.generation) {
+    return `the running Foundry is ${foundryVersion}, not arm ${arm.id} (generation ${arm.generation})`;
+  }
+  return null;
 }

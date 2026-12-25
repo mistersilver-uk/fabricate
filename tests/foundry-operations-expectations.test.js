@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  leftBehind,
+  wireLogLine,
   CannotCheck,
   LIVE_WINDOW_WITH_MARGIN_MS,
   closeWindow,
@@ -222,10 +224,60 @@ test('a page-held submission answers once settled and never rejects', async () =
   assert.deepEqual(await submitFromPage(closed, { operationId: 'op' }, { pollMs: 0 }), {
     thrown: 'Target page has been closed',
   });
+  let reads = 0;
+  const reloading = {
+    async evaluate(body, argument) {
+      if (typeof argument === 'object') return undefined;
+      reads += 1;
+      if (reads === 1) throw new Error('page.evaluate: Execution context was destroyed');
+      return null;
+    },
+  };
+  assert.deepEqual(await submitFromPage(reloading, { operationId: 'op' }, { pollMs: 0 }), {
+    lost: true,
+  });
   const reloaded = {
     evaluate: async (body, argument) => (typeof argument === 'object' ? undefined : null),
   };
   assert.deepEqual(await submitFromPage(reloaded, { operationId: 'op' }, { pollMs: 0 }), {
     lost: true,
   });
+});
+
+test('a ledger left unidle names its claim, who made it, and the requests still processing', () => {
+  const page = { _id: 'FabRunAuthority1', flags: { fabricate: { journalRunClaimId: 'c1' } } };
+  const create = {
+    direction: 'in',
+    at: 5,
+    frame: {
+      kind: 'broadcast',
+      documentType: 'JournalEntryPage',
+      action: 'create',
+      ids: [page._id],
+      entries: [page],
+      userId: 'u0',
+    },
+  };
+  const wire = { select: (predicate) => [create].filter((entry) => predicate(entry)) };
+  const ledger = {
+    claim: { claimId: 'c1', requestId: 'r1' },
+    requests: {
+      r1: { status: 'processing', operationId: 'op' },
+      r2: { status: 'completed', operationId: 'x' },
+    },
+  };
+  assert.deepEqual(leftBehind(ledger, { wire, names: { u0: 'C' } }), {
+    claim: {
+      claimId: 'c1',
+      requestId: 'r1',
+      createdBy: 'C',
+      createdAt: 5,
+      request: ledger.requests.r1,
+    },
+    processing: [{ requestId: 'r1', operationId: 'op' }],
+  });
+  const line = wireLogLine({ label: 'B', seq: 1, socketId: 2, direction: 'in', ...create });
+  assert.deepEqual(line.claimIds, ['c1']);
+  assert.equal(line.userId, 'u0');
+  assert.equal(line.entries, undefined);
 });

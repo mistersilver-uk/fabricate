@@ -18,7 +18,7 @@ import {
   waitForActiveGm,
   waitForGameReady,
 } from '../lib/foundrySessions.js';
-import { withDeadline } from '../lib/foundryWireGate.js';
+import { CLAIM_PAGE_ID, withDeadline } from '../lib/foundryWireGate.js';
 
 import {
   CannotCheck,
@@ -28,6 +28,9 @@ import {
   ledgerIsIdle,
   readServerLedgers,
   readTheLedger,
+  leftBehind,
+  LIVE_WINDOW_WITH_MARGIN_MS,
+  wireLogLine,
 } from './serverReads.mjs';
 
 export { CannotCheck } from './serverReads.mjs';
@@ -36,6 +39,7 @@ const ID_ALPHABET = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456
 const SUBMIT_HUNG_AFTER_MS = 60_000;
 const LEDGER_TIMEOUT_MS = 60_000;
 
+const BOOT_CLAIM_GRACE_MS = 15_000;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Who `session`'s page is signed in as, or a `CannotCheck` if not the user wanted. */
@@ -95,6 +99,14 @@ function seedCraftingSystem(page) {
   });
 }
 
+/**
+ * The console errors a reset may show: when C leaves, both of A's tabs run their boot recovery at
+ * once, and one tab's claim create can be refused with Foundry's own notice, at most once.
+ */
+export const RESET_ALLOWED_ERRORS = Object.freeze([
+  Object.freeze({ label: ['A1', 'A2'], includes: CLAIM_PAGE_ID, max: 1 }),
+]);
+
 /** The live harness over one browser; `expectedModules` are `{ id, version }`. */
 export function createHarness({ browser, foundryUrl, worldId, adminKey, expectedModules, log }) {
   const consoleErrors = [];
@@ -105,16 +117,24 @@ export function createHarness({ browser, foundryUrl, worldId, adminKey, expected
   const stuck = new Set();
 
   function onConsoleError(error) {
+    // `seq` places the error in the run, so a declaration can be bounded to a scenario's phase.
+    Object.assign(error, { seq: consoleErrors.length });
     consoleErrors.push(error);
     for (const waiter of consoleWaiters) waiter(error);
   }
 
   /** Open one of A's tabs; once A's id is known, require the tab to be A. */
+  // A's user id, kept here so a tab opened again carries it as the first one did.
+  let gmId = null;
+  // The wires of closed sessions and of A's tabs opened again, kept for the wire log.
+  const retired = [];
+
   async function openTab(label, open) {
+    if (sessions[label]) retired.push(sessions[label].wire);
     sessions[label] = await openSessionPage(contextA, { label, onConsoleError });
-    sessions[label].label = label;
+    Object.assign(sessions[label], { label, userId: gmId });
     await open(sessions[label]);
-    await requireIdentity(sessions[label], { id: sessions.A1?.userId ?? null, gm: true });
+    await requireIdentity(sessions[label], { id: gmId, gm: true });
   }
 
   async function openUser(label, user) {
@@ -190,7 +210,8 @@ export function createHarness({ browser, foundryUrl, worldId, adminKey, expected
     const aId = await ensureSessionUsers(sessions.A1.page);
     const problem = electionOrderProblem({ aId, bId: SESSION_USERS.B.id, cId: SESSION_USERS.C.id });
     if (problem) throw new CannotCheck(problem);
-    sessions.A1.userId = aId;
+    gmId = aId;
+    for (const label of ['A1', 'A2']) if (sessions[label]) sessions[label].userId = aId;
     await requireIdentity(sessions.A1, { id: aId, gm: true });
     await requireCleanWorld();
     await openTab('A2', (session) => openGameTab(session, { foundryUrl }));
@@ -212,6 +233,7 @@ export function createHarness({ browser, foundryUrl, worldId, adminKey, expected
     }
     for (const label of ['C', 'P']) {
       if (!sessions[label]) continue;
+      retired.push(sessions[label].wire);
       await sessions[label].context.close();
       delete sessions[label];
     }
@@ -221,15 +243,46 @@ export function createHarness({ browser, foundryUrl, worldId, adminKey, expected
       } else if (stuck.has(label)) {
         await sessions[label].page.reload({ waitUntil: 'domcontentloaded' });
         await waitForGameReady(sessions[label].page);
-        await requireIdentity(sessions[label], { id: sessions.A1.userId, gm: true });
+        await requireIdentity(sessions[label], { id: gmId, gm: true });
       }
     }
     stuck.clear();
     const open = ['A1', 'A2', 'B'].map((label) => sessions[label]);
-    await waitForActiveGm(open, sessions.A1.userId);
-    if (!ledgerIsIdle(await readTheLedger(sessions.B))) {
-      throw new CannotCheck('the server still shows a claim or a processing request');
+    await waitForActiveGm(open, gmId);
+    // A's tabs run their boot recovery when the election comes back to A; its claim lasts a moment.
+    let ledger = await readTheLedger(sessions.B);
+    const settleBy = Date.now() + BOOT_CLAIM_GRACE_MS;
+    while (!ledgerIsIdle(ledger) && Date.now() < settleBy) {
+      await sleep(500);
+      ledger = await readTheLedger(sessions.B);
     }
+    if (!ledgerIsIdle(ledger)) throw new CannotCheck(await notIdle(ledger));
+  }
+
+  /**
+   * The reset's report of a ledger left unidle: what it holds and who made the claim, then
+   * whether it clears with nobody acting through one live window and its margin.
+   */
+  async function notIdle(ledger) {
+    const names = { [gmId]: 'A', [SESSION_USERS.B.id]: 'B', [SESSION_USERS.C.id]: 'C' };
+    const held = leftBehind(ledger, { wire: sessions.B.wire, names });
+    const started = Date.now();
+    const deadline = started + LIVE_WINDOW_WITH_MARGIN_MS;
+    let cleared = null;
+    while (cleared === null && Date.now() < deadline) {
+      await sleep(2000);
+      if (ledgerIsIdle(await readTheLedger(sessions.B))) cleared = Date.now();
+    }
+    const after = cleared
+      ? `it cleared by itself after ${Math.round((cleared - started) / 1000)} s`
+      : `it was still there after ${LIVE_WINDOW_WITH_MARGIN_MS / 1000} s`;
+    return `the server still shows a claim or a processing request, ${after}: ${JSON.stringify(held)}`;
+  }
+
+  /** Every wire this run opened, closed sessions' included, as kept log lines. */
+  function wireLog() {
+    const wires = [...retired, ...Object.values(sessions).map((session) => session.wire)];
+    return wires.flatMap((wire) => wire.log.map((entry) => wireLogLine(entry)));
   }
 
   function waitForConsoleError(predicate, { from = 0, timeoutMs }) {
@@ -267,6 +320,11 @@ export function createHarness({ browser, foundryUrl, worldId, adminKey, expected
         return actor;
       },
       readLedger: () => readTheLedger(sessions.B),
+      /** Join late user `label` (`C` or `P`), whom the reset closes again. */
+      async join(label) {
+        await openUser(label, SESSION_USERS[label]);
+        return sessions[label];
+      },
       consoleCursor: () => consoleErrors.length,
       consoleErrorsSince: (from) => consoleErrors.slice(from),
       waitForConsoleError,
@@ -289,6 +347,7 @@ export function createHarness({ browser, foundryUrl, worldId, adminKey, expected
     prepare,
     reset,
     scenarioContext,
+    wireLog,
     consoleCursor: () => consoleErrors.length,
     consoleErrorsSince: (from) => consoleErrors.slice(from),
     foundryVersion: () => sessions.A1?.page.evaluate(() => game.version).catch(() => null) ?? null,
