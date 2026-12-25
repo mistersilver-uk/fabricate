@@ -5,15 +5,7 @@
  * and picked by a task. A row in a mode other than d100 stores it first, with
  * its check off where the row says so, and d100, check on, again once recorded.
  */
-import {
-  M,
-  gatheringChecks,
-  gatheringSection,
-  restoring,
-  seeded,
-  shown,
-  taskEditor,
-} from './gatheringNav.mjs';
+import { M, gatheringChecks, restoring, seeded, shown, taskEditor } from './gatheringNav.mjs';
 import {
   GATHERING_SYSTEM,
   restoreGatheringMode,
@@ -21,6 +13,7 @@ import {
   storeRoutedTiers,
 } from './gatheringSeed.mjs';
 import { patchGatheringSlice } from './gatheringWrites.mjs';
+import { selectSystem } from './nav.mjs';
 import { expectState } from './rowState.mjs';
 
 /** Store `mode` for `systemId`, its check `enabled`. */
@@ -205,9 +198,10 @@ export const DC_SCOPE_ROWS = Object.freeze(
 export const DIFFICULTY_TIER_ROWS = Object.freeze([
   tierRow('GA58', {
     async open(c, system) {
-      // GA57 leaves Checks › Gathering mounted, and a capture showed it still in d100 after this
-      // row's writes, so the row mounts it afresh from the task library and waits for Routed.
-      await gatheringSection(c, system, 'tasks');
+      // `checksRouteModel` reseeds a check's draft only when the selected system changes, and GA57
+      // leaves this system selected, so the stored tier reaches the page only after a round trip
+      // through another system.
+      await selectSystem(c.gm, c.ids.systemId, 'Forgecraft');
       await gatheringChecks(c, system);
       await c.gm.locator(`${M} [data-checks-section-button="roll"]`).first().click();
       await expectState(c.gm, `${M} [data-checks-mode-callout="gathering:routed"]`, 'routed named');
