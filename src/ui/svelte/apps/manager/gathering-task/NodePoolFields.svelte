@@ -6,8 +6,10 @@
 
   Props: `text`, `nodes` (the pool, read as stored), `onChange`, `onClearCount` (given, the count
   may be cleared, and leaving it empty calls it; absent, the count stays at least 1), `notes` (the
-  note under the Respawn group, by policy), `countId` (the count input's id) and `poolExtra` (a
-  snippet drawn at the foot of the Pool group).
+  note under the Respawn group, by policy), `countId` (the count input's id), `poolExtra` (a
+  snippet drawn at the foot of the Pool group), `offerChance` (false offers Chance to add one only
+  while the pool already uses it) and `commitDiceOnLeave` (true holds a typed formula until Enter or
+  leaving the field, and writes it only if it can be rolled).
 
   The caller holds `nodes` in a local copy it updates synchronously from each `onChange`: every
   respawn edit is built from the `nodes` it was given, so a stale copy loses the earlier edit.
@@ -37,6 +39,8 @@
     notes = {},
     countId = undefined,
     poolExtra = undefined,
+    offerChance = true,
+    commitDiceOnLeave = false,
   } = $props();
 
   const instanceId = $props.id();
@@ -83,7 +87,14 @@
           "Enter 1 or more. Nodes don't come back at 0."
         )
   );
-  const dice = $derived(String(respawn.amountExpression ?? ''));
+  // The formula being typed, under `commitDiceOnLeave`; null shows the stored one.
+  let diceDraft = $state(null);
+  const dice = $derived(diceDraft ?? String(respawn.amountExpression ?? ''));
+  const gainOptions = $derived(
+    respawnGainModeOptions(text).filter(
+      (option) => offerChance || option.value !== 'chance' || gainMode === 'chance'
+    )
+  );
   const diceError = $derived(
     hasRollDataPath(dice)
       ? text(
@@ -98,6 +109,18 @@
         : ''
   );
   const note = $derived(notes[respawn.policy] ?? '');
+
+  function editDice(next) {
+    if (commitDiceOnLeave) diceDraft = String(next ?? '');
+    else updateRespawn({ amountExpression: String(next ?? '') });
+  }
+  // Enter or leaving the field writes a held formula once, and only one that can be rolled.
+  function settleDice() {
+    if (diceDraft === null || diceError) return;
+    const next = diceDraft;
+    diceDraft = null;
+    if (next !== String(respawn.amountExpression ?? '')) updateRespawn({ amountExpression: next });
+  }
 
   function updateRespawn(patch) {
     onChange({ respawn: { ...respawn, ...patch } });
@@ -284,7 +307,7 @@
           <Select
             class="manager-task-field-select"
             value={gainMode}
-            options={respawnGainModeOptions(text)}
+            options={gainOptions}
             showTick={false}
             ariaLabelledBy={ids.gainMode}
             triggerProps={{ 'data-gathering-task-node-gain-mode': '' }}
@@ -340,7 +363,9 @@
               aria-describedby={ids.diceHint}
               aria-invalid={diceError ? 'true' : undefined}
               data-gathering-task-node-amount=""
-              onChange={(next) => updateRespawn({ amountExpression: String(next ?? '') })}
+              onblur={settleDice}
+              onkeydown={(event) => event.key === 'Enter' && settleDice()}
+              onChange={editDice}
             />
             <Caption
               id={ids.diceHint}
