@@ -7,13 +7,14 @@
   formula is authored; simple and alchemy when a formula is authored AND checks are enabled) —
   otherwise "Optional". `usable` is true only when an authored roll formula exists. A target or
   formula the selected character cannot reduce to a number is a danger notice after the strip.
+  `title` names the strip, already localized; it defaults to "Crafting check".
 -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
   import InfoStrip from '../../../components/InfoStrip.svelte';
   import Notice from '../../../components/Notice.svelte';
 
-  let { check = null } = $props();
+  let { check = null, title = '' } = $props();
 
   const mandatory = $derived(check?.mandatory === true);
   const hasDc = $derived(check?.dc !== null && check?.dc !== undefined);
@@ -91,7 +92,7 @@
     data-check-mandatory={mandatory ? 'true' : 'false'}
     data-check-usable={check.usable === true ? 'true' : 'false'}
   >
-    <InfoStrip label={localize('FABRICATE.App.Crafting.Check.Title')} {badge} {facts} />
+    <InfoStrip label={title || localize('FABRICATE.App.Crafting.Check.Title')} {badge} {facts} />
     {#if target?.unresolved}
       <Notice tone="danger" title={target.unresolved} data-check-target-unresolved="" />
     {/if}
