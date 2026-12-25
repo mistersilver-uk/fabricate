@@ -13,6 +13,7 @@ import { progressiveOrderKey } from '../utils/progressiveResultOrder.js';
 
 import { bulkFacade } from './bulkFacade.js';
 import { companionFacade } from './companionFacade.js';
+import { companionOperationFacade } from './companionOperationFacade.js';
 import { companionPartyFacade } from './companionPartyFacade.js';
 import { composeFabricateServices } from './composeServices.js';
 import { craftingFacade } from './craftingFacade.js';
@@ -407,6 +408,7 @@ export const INSTALLED_FACADE_MEMBERS = Object.freeze(
     companionFacade,
     companionPartyFacade,
     craftingTimeFacade,
+    companionOperationFacade,
     bulkFacade,
     journalFacade,
   ].flatMap(installFacadeSlice)

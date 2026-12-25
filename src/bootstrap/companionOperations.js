@@ -1,7 +1,7 @@
 /**
  * Compose the internal companion operation authority over the Journal run authority it shares a
  * ledger, claim and local queue with, and wire in the effect executor and this browser's copy of
- * the ledger for its recovery pass. Internal only: no facade publishes it, and nothing here submits.
+ * the ledger for its recovery pass. `./companionOperationFacade.js` publishes it; nothing here submits.
  */
 
 import { createCompanionOperationAuthority } from '../systems/companionOperationAuthority.js';

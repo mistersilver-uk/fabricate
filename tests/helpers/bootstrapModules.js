@@ -3,6 +3,7 @@ export const BOOTSTRAP_MODULES = Object.freeze([
   'src/bootstrap/Fabricate.js',
   'src/bootstrap/bulkFacade.js',
   'src/bootstrap/companionFacade.js',
+  'src/bootstrap/companionOperationFacade.js',
   'src/bootstrap/companionOperations.js',
   'src/bootstrap/companionPartyFacade.js',
   'src/bootstrap/composeServices.js',

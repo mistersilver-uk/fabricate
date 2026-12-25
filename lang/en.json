@@ -3086,6 +3086,25 @@
         "NotReady": "Fabricate is still starting up, so components cannot be awarded yet."
       }
     },
+    "Companion": {
+      "Operation": {
+        "Accepted": "Fabricate accepted the request from a companion module.",
+        "Duplicate": "Fabricate already had this request, so nothing already applied was applied again.",
+        "Conflict": "A different request already uses this id, so this one was not accepted.",
+        "NotFound": "Fabricate found no record of that request. If it was just sent it may still arrive, so send it again with the same id.",
+        "InvalidStored": "Fabricate's saved record of this request is damaged and cannot be read. Nothing more will be applied under this id, so ask a GM to look into it.",
+        "Read": "Fabricate read its record of this request.",
+        "CommandRecorded": "Your retry, finding or waiver was recorded.",
+        "CommandDuplicate": "This retry, finding or waiver was already recorded, so nothing changed.",
+        "CommandRefused": "That retry, finding or waiver cannot be made on this request as it stands.",
+        "StaleRevision": "This request changed since it was read. Read it again before sending a retry, finding or waiver.",
+        "Invalid": "The request is not in a form Fabricate can accept.",
+        "Unavailable": "Fabricate could not confirm the request, and it may already have been applied. Send it again with the same id.",
+        "Unknown": "No answer arrived in time. The request may still be applied, so send it again with the same id.",
+        "GMOnly": "Only a GM can send or read a companion module's request.",
+        "NotReady": "Fabricate is still starting up, so this request cannot be handled yet."
+      }
+    },
     "CraftingRun": {
       "TimeAdvance": {
         "Advanced": "The stage's wait was shortened.",

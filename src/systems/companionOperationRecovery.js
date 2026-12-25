@@ -7,6 +7,7 @@
  */
 import { isPlainObject } from '../utils/scalars.js';
 
+import { companionReleaseReason } from './companionOperationContract.js';
 import { isExecutableCompanionRecord } from './companionOperationRecord.js';
 import { listCompanionOperationPages } from './companionOperationStore.js';
 import {
@@ -326,7 +327,8 @@ function createRecoveryPass({ authority, readLocalLedger, warn, runOne, recover,
 
   /**
    * `{ retained, refusedRelease }`, fresh each call: the operation this browser's copy shows a
-   * claim retained for, and the last refused release while that same claim is still retained.
+   * claim retained for, and the last refused release while that same claim is still retained,
+   * its reason public (`companionReleaseReason`).
    */
   function status(ledger) {
     let claim;
@@ -337,7 +339,7 @@ function createRecoveryPass({ authority, readLocalLedger, warn, runOne, recover,
     }
     const still = refused !== null && refused.claimId === claim?.claimId;
     const refusedRelease = still
-      ? { operationId: refused.operationId, reason: refused.reason }
+      ? { operationId: refused.operationId, reason: companionReleaseReason(refused.reason) }
       : null;
     return { retained: claim?.operationId ?? null, refusedRelease };
   }
