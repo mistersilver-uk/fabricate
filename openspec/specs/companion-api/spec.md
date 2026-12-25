@@ -834,7 +834,7 @@ Evidence:
 
 Registration:
 
-- `registerConsumerEffectHandler({ module, handler, version, validate, apply, probe, replay })` is a `stable` facade member, appended after `waiveCompanionOperation`, and supported from `setup` on.
+- `registerConsumerEffectHandler({ module, handler, version, validate, apply, probe, replay })` is a `stable` facade member, appended after `waiveCompanionOperation`, and supported from `setup` on, never from `init`, where `game.fabricate` may not exist yet.
 - It SHALL read each key once and never throw; `replay` is optional and only `'onceOnThrow'`.
 - It SHALL answer `{ success, outcome, message, messageData }`, in this order:
   - `invalidHandler`, with `messageData: { key }` naming the first extra, missing or malformed key, or `null` for an input that is not a plain object;
@@ -849,6 +849,7 @@ Checks coalesce, so any number of registrations in one tick start at most two pa
 
 Change hook: on a GM client only, a create or update of a Run Authority ledger page other than the claim page that carries a `companionOperationRecord` flag SHALL call `fabricate.companion.operationChanged` with `{ operationId }`, the page id.
 It is `game.fabricate.api.HOOKS.companion.OPERATION_CHANGED`, a cue to read the operation again, fired for this browser's own writes and for those it receives.
+It fires for a record page created or updated on its own, never for a delete; Core never creates a record page together with its ledger journal.
 
 The handler:
 
@@ -1072,11 +1073,14 @@ A member SHALL answer `invalidOperation`, before any read, relay or write:
 - `decisions-unsupported` when the plan declares a decision, which the authority also refuses for a relayed submission;
 - `unstorable-key` when any payload key, at any depth, is empty, holds `.` or starts `-=` or `==`;
 - `payload-too-deep` when a payload nests more than `COMPANION_PAYLOAD_DEPTH_MAX` (16) levels;
-- `data-too-large` when a consumer effect's `data` is longer than `COMPANION_CONSUMER_DATA_MAX`, the plan holds more than `COMPANION_PLAN_EFFECTS_MAX` (64) effects, or its canonical JSON is longer than `COMPANION_PLAN_CHARACTERS_MAX` (131,072) characters.
+- `data-too-large` when the plan asks for more than `COMPANION_PLAN_WRITES_MAX` (256) writes, its canonical JSON is longer than `COMPANION_PLAN_CHARACTERS_MAX` (131,072) characters, or a consumer effect's `data` is longer than `COMPANION_CONSUMER_DATA_MAX`, with `messageData: { limit, max }` naming the cap, `planWrites`, `planCharacters` or `consumerData`.
 
-The authority applies the same caps before the claim, and the record before its first write.
-Each transition rewrites and re-observes the whole record under the shared claim, so a run's cost grows with the square of its effects: 64 consumer effects took 0.8 s and 128 took 3.5 s on an idle machine.
-The plan rides in one socket message and in every record write, so its size stays well under Foundry's 1 MB message buffer.
+A plan's writes are counted from its payloads: one per award entry of each `componentAward` recipient, one per `currencyCredit` recipient, one per recipe id of each `recipeKnowledgeGrant` recipient, one per cost of a `pooledHoldingsConsume`, and one for any other effect, each effect counting at least one.
+A take is one write of the record whatever its costs, so counting its costs only makes the count stricter, and § Companion Pooled Consume Effect caps its document lines separately.
+The authority applies the same caps before the claim, and the record before its first write; a stored record is never refused for them.
+Each write rewrites the whole record twice under the shared claim, so a run's cost grows with the square of its writes: on the test world, 64 writes took about 0.5 s, 128 about 1.6 to 2.0 s and 256 about 5.9 to 7.5 s.
+Every transition also rewrites the plan, so the character cap bounds the size of each of those writes.
+A published limit SHALL NOT be lowered within one plan schema version, so a resend of a plan once accepted is never refused for its size.
 
 Every answer SHALL be `{ success, outcome, message, messageData, operationId, reason, operation }`, with every key present, and no member SHALL throw.
 The operation members share one message-key table, keyed by outcome, because they answer about one shared record; this is a declared exception to the rule that each member answers in its own words.
@@ -1147,7 +1151,7 @@ Rules of the view:
 - Timestamps are wall-clock values for audit only, and a reader SHALL NOT order by them.
 - Receipt and failure shapes are frozen at evidence version 1; a later evidence version maps onto them or adds fields.
 
-`features.operations` SHALL be `{ planSchemaVersions: [1], effectKinds, commands: ['retry', 'attest', 'waive'], attestations: ['applied', 'notApplied'], states, phases: { effect, subwrite }, decisions: false, limits: { planEffects, planCharacters, consumerData } }`, with `effectKinds`, `states` and `phases` open by declaration, and `limits` the three caps above.
+`features.operations` SHALL be `{ planSchemaVersions: [1], effectKinds, commands: ['retry', 'attest', 'waive'], attestations: ['applied', 'notApplied'], states, phases: { effect, subwrite }, decisions: false, limits: { planWrites, planCharacters, consumerData } }`, with `effectKinds`, `states` and `phases` open by declaration, and `limits` the three caps above.
 
 Its tables and answers live in `src/systems/companionOperationContract.js`, and the facade members in `src/bootstrap/companionOperationFacade.js`.
 

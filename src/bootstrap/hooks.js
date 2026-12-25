@@ -47,6 +47,7 @@ import {
 import { localize as bridgeLocalize } from '../ui/svelte/util/foundryBridge.js';
 import { openDeferredApp } from '../utils/deferredEntryNotice.js';
 
+import { setConsumerRegistrationWake } from './companionOperationFacade.js';
 import { installGatheringPartySignals } from './gatheringPartySignals.js';
 import { registerInteractableBehaviorHooks } from './interactableBehaviorHooks.js';
 import { settleSkippedPublications, startPublicationInstaller } from './publications.js';
@@ -440,9 +441,13 @@ function carriesOperationRecord(changes) {
  * whose create or update carries a record. A player never hears it.
  */
 function announceOperationChange(page, changes) {
-  if (game.user?.isGM !== true || !isRunLedger(page?.parent)) return;
-  if (page.id === JOURNAL_RUN_CLAIM_PAGE_ID || !carriesOperationRecord(changes)) return;
-  Hooks.callAll(COMPANION_HOOKS.OPERATION_CHANGED, { operationId: page.id });
+  try {
+    if (game.user?.isGM !== true || !isRunLedger(page?.parent)) return;
+    if (page.id === JOURNAL_RUN_CLAIM_PAGE_ID || !carriesOperationRecord(changes)) return;
+    Hooks.callAll(COMPANION_HOOKS.OPERATION_CHANGED, { operationId: page.id });
+  } catch (error) {
+    console.error('Fabricate | Companion operation change notice failed', error);
+  }
 }
 
 /**
@@ -489,7 +494,7 @@ function registerJournalAuthorityHooks(io) {
   // The ready check: after the stamp and remap passes; it seeds the election latch. Before it, a
   // registration needs no wake, because this check sees the registry.
   checkCompanionRecovery();
-  fabricate.companionRecoveryWake = checkCompanionRecovery;
+  setConsumerRegistrationWake(checkCompanionRecovery);
 }
 
 /**

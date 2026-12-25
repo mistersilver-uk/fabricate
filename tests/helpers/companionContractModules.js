@@ -13,6 +13,7 @@ export const COMPANION_CONTRACT_MODULES = Object.freeze([
   'src/systems/companionOperationEvidence.js',
   'src/systems/companionOperationRecord.js',
   'src/systems/companionOperationView.js',
+  'src/systems/companionPlanLimits.js',
   'src/systems/companionRunTimeContract.js',
   'src/utils/canonicalJson.js',
   'src/utils/objectPath.js',

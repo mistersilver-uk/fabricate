@@ -203,14 +203,6 @@
       "length": null
     },
     {
-      "name": "companionRecoveryWake",
-      "enumerable": true,
-      "writable": true,
-      "configurable": true,
-      "accessor": false,
-      "length": 0
-    },
-    {
       "name": "compendiumImporter",
       "enumerable": true,
       "writable": true,

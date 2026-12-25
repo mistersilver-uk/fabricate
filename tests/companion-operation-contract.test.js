@@ -89,7 +89,7 @@ test('features.operations names what a plan and a command may use, frozen', () =
   ]);
   assert.deepEqual(operations.planSchemaVersions, [1]);
   assert.deepEqual(operations.limits, {
-    planEffects: 64,
+    planWrites: 256,
     planCharacters: 131_072,
     consumerData: 16_384,
   });

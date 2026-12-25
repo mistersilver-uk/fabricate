@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { setConsumerRegistrationWake } from '../../src/bootstrap/companionOperationFacade.js';
 import { forcedReplacementEntry } from '../../src/config/flags.js';
 import { COMPANION_OPERATION_RECORD_FLAG } from '../../src/systems/companionOperationStore.js';
 import { JOURNAL_RUN_CLAIM_PAGE_ID } from '../../src/systems/journalRunAuthority.js';
@@ -110,23 +111,37 @@ test(
   'a registration wakes one check only after the ready check, and GM clients hear each record change',
   { timeout: 300_000 },
   async (t) => {
+    setConsumerRegistrationWake(null);
+    const errors = t.mock.method(console, 'error', () => {});
     await withFabricateLifecycleReplay(async ({ world, init, ready }) => {
       await init();
       const { fabricate } = world;
-      assert.equal(fabricate.companionRecoveryWake, null, 'no wake before the ready check');
-      await ready();
       let checks = 0;
-      const recover = async () => {
-        checks += 1;
+      const service = {
+        recover: async () => {
+          checks += 1;
+        },
       };
-      const field = { configurable: true, writable: true, value: { recover } };
+      // Every check reaches the counter, the composed service never replacing it.
+      const field = { configurable: true, get: () => service, set: () => {} };
       Object.defineProperty(fabricate, 'companionOperations', field);
       t.mock.method(globalThis.game.modules, 'get', () => ({ active: true }));
-      const entry = { module: 'woken', handler: 'h', version: 1 };
-      const handler = { ...entry, validate: () => true, apply: () => null, probe: () => null };
-      await fabricate.registerConsumerEffectHandler(handler);
+      const handler = (name) => ({
+        module: 'woken',
+        handler: name,
+        version: 1,
+        validate: () => true,
+        apply: () => null,
+        probe: () => null,
+      });
+      const readying = ready();
+      await fabricate.registerConsumerEffectHandler(handler('early'));
+      await readying;
       await nextTask();
-      assert.equal(checks, 1, 'one check per new registration');
+      assert.equal(checks, 1, 'a registration before the ready check wakes nothing');
+      await fabricate.registerConsumerEffectHandler(handler('late'));
+      await nextTask();
+      assert.equal(checks, 2, 'one check per new registration after it');
 
       const heard = [];
       t.mock.method(globalThis.Hooks, 'callAll', (name, payload) => {
@@ -149,6 +164,12 @@ test(
       onUpdate(page('PlayerOperation1'), record);
       globalThis.game.user = user;
       assert.deepEqual(heard, ['CreatedOperatio1', 'UpdatedOperatio1', 'UpdatedOperatio1']);
+      const hostile = Object.defineProperty({ id: 'HostileOperati01' }, 'parent', {
+        get: () => assert.fail('a getter'),
+      });
+      assert.doesNotThrow(() => onUpdate(hostile, record));
+      assert.doesNotThrow(() => onCreate(hostile));
+      assert.equal(errors.mock.callCount(), 2, 'each failure is logged');
     });
   }
 );

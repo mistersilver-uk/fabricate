@@ -41,8 +41,6 @@ class Fabricate {
   journalRunCommands = null;
   journalRunReconciliation = null;
   companionOperations = null;
-  // Set by the ready hooks once the recovery ready check is issued; a registration then wakes it.
-  companionRecoveryWake = null;
   companionPartyRelay = null;
   sessionAdjustments = null;
   gatheringEnvironmentStore = null;

@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { createConsumerEffectRegistry } from '../src/systems/companionConsumerEffects.js';
+import { createCompanionOperationEffectExecutor } from '../src/systems/companionOperationEffects.js';
 import {
   COMPANION_COMMAND_AUDIT_MAX,
+  COMPANION_PLAN_WRITES_MAX,
   COMPANION_UNSTORABLE_KEY,
   CompanionOperationRecordError,
   archiveCompanionOperationRecord,
@@ -11,8 +14,9 @@ import {
   observeCompanionOperationRecord,
   sameCompanionOperationPlan,
 } from '../src/systems/companionOperationRecord.js';
+
 import { effectEvidence, waiveEntry } from './helpers/companionEffectEvidence.js';
-import { rewardWorld } from './helpers/companionRewardWorld.js';
+import { rewardPlan, rewardWorld } from './helpers/companionRewardWorld.js';
 
 const OPERATION_ID = 'AbCdEfGhIjKlMn01';
 
@@ -675,4 +679,42 @@ test('a record without audit, or with an audit that breaks its shape or bounds, 
   });
 
   for (const record of contradictions) expectInvalid(record);
+});
+
+test('a stored record over the plan caps still observes and runs: they bind acceptance only', async () => {
+  const world = rewardWorld();
+  const triple = { module: 'm', handler: 'h', version: 1 };
+  const registry = createConsumerEffectRegistry();
+  const applied = async () => ({ status: 'applied', receipt: {} });
+  registry.add({ ...triple, validate: () => true, apply: applied, probe: applied });
+  const effectIds = Array.from(
+    { length: COMPANION_PLAN_WRITES_MAX + 1 },
+    (_, index) => `e${index}`
+  );
+  const effects = effectIds.map((effectId) => [
+    effectId,
+    'consumerEffect',
+    { ...triple, data: {} },
+  ]);
+  const one = createCompanionOperationRecord(
+    { operationId: OPERATION_ID, plan: rewardPlan(effects.slice(0, 1)) },
+    1
+  );
+  const record = {
+    ...one,
+    plan: rewardPlan(effects),
+    effectStates: effectIds.map((effectId) => ({ ...one.effectStates[0], effectId })),
+  };
+  assert.throws(() =>
+    createCompanionOperationRecord({ operationId: OPERATION_ID, plan: record.plan }, 1)
+  );
+  const flags = { fabricate: { companionOperationRecord: record } };
+  world.pages.set(OPERATION_ID, { id: OPERATION_ID, _id: OPERATION_ID, flags });
+  const stored = await world.store().read(OPERATION_ID);
+  const executor = createCompanionOperationEffectExecutor({
+    consumerHandlers: registry,
+    clock: world.clock,
+  });
+  await executor({ record: stored.record, heldClaim: world.heldClaim(() => true) });
+  assert.equal(world.record().state, 'completed');
 });

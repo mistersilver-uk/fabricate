@@ -9,7 +9,7 @@ import {
   COMPANION_EFFECT_PHASES,
   COMPANION_OPERATION_STATES,
   COMPANION_PLAN_CHARACTERS_MAX,
-  COMPANION_PLAN_EFFECTS_MAX,
+  COMPANION_PLAN_WRITES_MAX,
 } from './companionOperationRecord.js';
 import { companionOperationView } from './companionOperationView.js';
 
@@ -222,7 +222,7 @@ export const COMPANION_OPERATION_FEATURES = Object.freeze({
   phases: Object.freeze({ effect: COMPANION_EFFECT_PHASES, subwrite: COMPANION_SUBWRITE_PHASES }),
   decisions: false,
   limits: Object.freeze({
-    planEffects: COMPANION_PLAN_EFFECTS_MAX,
+    planWrites: COMPANION_PLAN_WRITES_MAX,
     planCharacters: COMPANION_PLAN_CHARACTERS_MAX,
     consumerData: COMPANION_CONSUMER_DATA_MAX,
   }),

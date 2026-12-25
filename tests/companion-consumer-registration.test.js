@@ -3,9 +3,12 @@
  * the ready check is issued, and the status view's `awaitingHandler` and unwrapped receipts.
  */
 import assert from 'node:assert/strict';
-import { after, before, describe, it } from 'node:test';
+import { after, afterEach, before, describe, it } from 'node:test';
 
-import { companionOperationFacade } from '../src/bootstrap/companionOperationFacade.js';
+import {
+  companionOperationFacade,
+  setConsumerRegistrationWake,
+} from '../src/bootstrap/companionOperationFacade.js';
 import {
   consumerEffectRegistry,
   createConsumerEffectRegistry,
@@ -14,6 +17,7 @@ import { createCompanionOperationEffectExecutor } from '../src/systems/companion
 import { companionOperationView } from '../src/systems/companionOperationView.js';
 
 import { rewardPlan, rewardWorld } from './helpers/companionRewardWorld.js';
+import { HOSTILE_THROWS } from './helpers/hostileThrows.js';
 
 const ACTIVE = 'registration-test';
 let triples = 0;
@@ -34,10 +38,16 @@ const consumer = (effectId, entry) => [
   { ...tripleOf(entry), data: {} },
 ];
 
-/** A `game.fabricate` whose wake counts its calls, or is not yet set when `woken` is null. */
-function fabricateOf(woken = { calls: 0 }) {
-  const wake = woken && (() => (woken.calls += 1));
-  return { ...companionOperationFacade, companionRecoveryWake: wake, woken };
+// Detached from `game.fabricate`, as a caller may hold it.
+const register = companionOperationFacade.registerConsumerEffectHandler;
+
+/** Set a wake that counts its calls. */
+function wakeCounter() {
+  const woken = { calls: 0 };
+  setConsumerRegistrationWake(() => {
+    woken.calls += 1;
+  });
+  return woken;
 }
 
 let saved;
@@ -49,18 +59,19 @@ before(() => {
 after(() => {
   Object.assign(globalThis, { game: saved });
 });
+afterEach(() => setConsumerRegistrationWake(null));
 
 describe('registerConsumerEffectHandler', () => {
   it('registers once, keeps the first of a triple, and wakes recovery only for a new one', async () => {
-    const fabricate = fabricateOf();
+    const woken = wakeCounter();
     const first = entryOf();
-    const answer = await fabricate.registerConsumerEffectHandler(first);
+    const answer = await register(first);
     assert.deepEqual(Object.keys(answer), ['success', 'outcome', 'message', 'messageData']);
     assert.deepEqual([answer.success, answer.outcome], [true, 'registered']);
-    const again = await fabricate.registerConsumerEffectHandler({ ...first, apply: async () => 1 });
+    const again = await register({ ...first, apply: async () => 1 });
     assert.deepEqual([again.success, again.outcome], [false, 'alreadyRegistered']);
     assert.equal(consumerEffectRegistry.get(tripleOf(first)).apply, first.apply);
-    assert.equal(fabricate.woken.calls, 1);
+    assert.equal(woken.calls, 1);
   });
 
   it('refuses a malformed or inactive handler, naming the key, with nothing kept or woken', async () => {
@@ -71,8 +82,12 @@ describe('registerConsumerEffectHandler', () => {
     const { proxy: revoked, revoke } = Proxy.revocable({}, {});
     revoke();
     const { module: _module, ...missing } = entryOf();
+    const { validate, apply, probe, ...fields } = entryOf();
+    const instance = Object.assign(new (class {})(), fields);
+    Object.assign(Object.getPrototypeOf(instance), { validate, apply, probe });
     const cases = [
       [null, null],
+      [instance, null],
       [revoked, null],
       [{ ...entryOf(), callSite: 'gmAction' }, 'callSite'],
       [missing, 'module'],
@@ -84,22 +99,28 @@ describe('registerConsumerEffectHandler', () => {
       [throwing, 'probe'],
       [entryOf({ replay: 'always' }), 'replay'],
     ];
-    const fabricate = fabricateOf();
+    const woken = wakeCounter();
     for (const [input, key] of cases) {
-      const answer = await fabricate.registerConsumerEffectHandler(input);
+      const answer = await register(input);
       assert.deepEqual([answer.outcome, answer.messageData], ['invalidHandler', { key }], key);
     }
     const inactive = entryOf({}, 'not-active');
-    const refused = await fabricate.registerConsumerEffectHandler(inactive);
+    const refused = await register(inactive);
     assert.deepEqual([refused.success, refused.outcome], [false, 'moduleInactive']);
     assert.equal(consumerEffectRegistry.get(tripleOf(inactive)), null);
-    assert.equal(fabricate.woken.calls, 0);
+    assert.equal(consumerEffectRegistry.get(tripleOf(fields)), null, 'no instance is kept');
+    assert.equal(woken.calls, 0);
   });
 
-  it('wakes nothing before the ready check is issued, when the check itself sees the registry', async () => {
-    const early = fabricateOf(null);
-    const answer = await early.registerConsumerEffectHandler(entryOf());
-    assert.equal(answer.outcome, 'registered');
+  it('answers registered and keeps the handler whatever the wake throws', async () => {
+    for (const [label, thrown] of HOSTILE_THROWS) {
+      setConsumerRegistrationWake(() => {
+        throw thrown();
+      });
+      const entry = entryOf();
+      assert.equal((await register(entry)).outcome, 'registered', label);
+      assert.equal(consumerEffectRegistry.get(tripleOf(entry)).apply, entry.apply, label);
+    }
   });
 });
 
@@ -114,32 +135,28 @@ describe('the wake', () => {
     const passes = { count: 0 };
     const readLocalLedger = () => ((passes.count += 1), world.ledger);
     const { companion } = world.realm('gm', { executor, readLocalLedger });
-    const fabricate = {
-      ...companionOperationFacade,
-      companionRecoveryWake: () => companion.recover(),
-    };
-    return { world, companion, fabricate, passes };
+    // As the ready hooks set it: the check starts on a later microtask.
+    setConsumerRegistrationWake(() => {
+      void Promise.resolve().then(() => companion.recover());
+    });
+    return { world, companion, passes };
   }
 
   it('coalesces registrations in one tick into at most two passes', async () => {
-    const { companion, fabricate, passes } = woken();
-    await companion.recover();
-    passes.count = 0;
-    for (let index = 0; index < 10; index += 1) {
-      void fabricate.registerConsumerEffectHandler(entryOf());
-    }
-    await companion.recover();
+    const { passes } = woken();
+    for (let index = 0; index < 10; index += 1) void register(entryOf());
+    for (let turn = 0; turn < 5; turn += 1) await new Promise((resolve) => setImmediate(resolve));
     assert.ok(passes.count <= 2 && passes.count >= 1, `${passes.count} passes`);
   });
 
   it('completes a waiting record in the same drain when its handler registers mid-pass', async () => {
-    const { world, companion, fabricate } = woken();
+    const { world, companion } = woken();
     const later = entryOf();
     const waiting = rewardPlan([consumer('later', later)]);
     await world.store().accept({ operationId: 'WaitingOperati01', plan: waiting });
     const registering = entryOf({
       apply: async () => {
-        await fabricate.registerConsumerEffectHandler(later);
+        await register(later);
         return { status: 'applied', receipt: { done: true } };
       },
     });

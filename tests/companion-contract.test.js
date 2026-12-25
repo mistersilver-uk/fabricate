@@ -74,7 +74,7 @@ const EXPECTED_MEMBERS = Object.freeze([
   ['getActorInventoryCoinSpender', 'facade', 'handle', 'accessor'],
   ['getCraftingEngine', 'facade', 'handle', 'accessor'],
   ['getCraftingEngine().findComponentItems', 'craftingEngine', 'handle', 'method'],
-  // APPENDED only: four sites call the row above "the eighth member"; never insert above it.
+  // Appended only: four sites call the row above "the eighth member"; never insert above it.
   ['rollActorCheck', 'facade', 'stable', 'method'],
   ['resolveBulkCheckDecision', 'facade', 'stable', 'method'],
   ['awardComponents', 'facade', 'stable', 'method'],

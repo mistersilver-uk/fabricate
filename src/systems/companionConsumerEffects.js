@@ -96,7 +96,8 @@ const HANDLER_RULES = Object.freeze({
  */
 export function readConsumerHandler(input) {
   try {
-    if (!isPlainObject(input)) return { key: null };
+    const prototype = isPlainObject(input) ? Object.getPrototypeOf(input) : undefined;
+    if (prototype !== Object.prototype && prototype !== null) return { key: null };
     const extra = Object.keys(input).find((key) => !Object.hasOwn(HANDLER_RULES, key));
     if (extra !== undefined) return { key: extra };
     const entry = {};

@@ -1,6 +1,3 @@
-import { canonicalJson } from '../utils/canonicalJson.js';
-import { isPlainObject } from '../utils/scalars.js';
-
 import {
   COMPANION_COMMAND_AUDIT_MAX,
   nextCommandRecord,
@@ -15,6 +12,7 @@ import {
   nextCompletedRecord,
   nextEffectTransition,
 } from './companionOperationEvidence.js';
+import { companionPlanLimitExcess, consumerDataTooLarge } from './companionPlanLimits.js';
 
 export {
   COMPANION_COMMAND_AUDIT_MAX,
@@ -33,21 +31,12 @@ const OPERATION_ID_PATTERN = /^[A-Za-z0-9]{16}$/u;
 /** The code of a plan refused at acceptance for a payload Foundry could not store as given. */
 export const COMPANION_UNSTORABLE_KEY = 'UNSTORABLE_COMPANION_OPERATION_KEY';
 
-/** The effect kind another module owns, and the most characters of canonical JSON its `data` holds. */
-export const CONSUMER_EFFECT_KIND = 'consumerEffect';
-export const COMPANION_CONSUMER_DATA_MAX = 16_384;
-
-/**
- * The most effects one plan holds. Every transition re-observes the whole record, so a run costs
- * the square of its effects while it holds the shared claim: 64 consumer effects took 0.8 s and
- * 128 took 3.5 s on an idle machine.
- */
-export const COMPANION_PLAN_EFFECTS_MAX = 64;
-/**
- * The most characters of canonical JSON one plan holds. The plan is relayed in one socket message
- * and copied into every record write with its evidence, so it stays well under a 1 MB message.
- */
-export const COMPANION_PLAN_CHARACTERS_MAX = 131_072;
+export {
+  COMPANION_CONSUMER_DATA_MAX,
+  COMPANION_PLAN_CHARACTERS_MAX,
+  COMPANION_PLAN_WRITES_MAX,
+  CONSUMER_EFFECT_KIND,
+} from './companionPlanLimits.js';
 
 /** The longest transport request or session id a command may carry into the audit. */
 export const COMPANION_REQUEST_ID_MAX = 64;
@@ -185,8 +174,8 @@ export function isExecutableCompanionRecord(record) {
 
 /**
  * Why Foundry could not store a plan's payloads (`storableRefusal`'s `unstorable-key` or
- * `payload-too-deep`), or `data-too-large` for a plan or consumer `data` over its cap, or `null`, also for a plan that
- * is otherwise invalid. Only acceptance refuses one: reading a stored record never applies it.
+ * `payload-too-deep`), or `data-too-large` for a plan or consumer `data` over its cap, or `null`,
+ * also for a plan that is otherwise invalid. Only acceptance refuses one, never a stored record.
  */
 export function companionStorableRefusal(plan, otherwise = null) {
   try {
@@ -199,19 +188,23 @@ export function companionStorableRefusal(plan, otherwise = null) {
 /** As `companionStorableRefusal`, but a plan that is invalid in any other way is `invalid-input`. */
 export const companionPlanRefusal = (plan) => companionStorableRefusal(plan, 'invalid-input');
 
+/** The cap a plan exceeds, `{ limit, max }`, or `null`, also for an otherwise invalid plan. */
+export function companionPlanExcess(plan) {
+  try {
+    return companionPlanLimitExcess(normalizePlan(plan, 'INVALID_COMPANION_OPERATION_SUBMISSION'));
+  } catch {
+    return null;
+  }
+}
+
 function payloadRefusal(plan) {
   const { decisions, effects } = plan;
-  if (effects.length > COMPANION_PLAN_EFFECTS_MAX) return 'data-too-large';
-  if (canonicalJson(plan).length > COMPANION_PLAN_CHARACTERS_MAX) return 'data-too-large';
+  if (companionPlanLimitExcess(plan, false)) return 'data-too-large';
   for (const { payload } of [...decisions, ...effects]) {
     const refusal = storableRefusal(payload);
     if (refusal) return refusal;
   }
-  const large = ({ kind, payload }) =>
-    kind === CONSUMER_EFFECT_KIND &&
-    isPlainObject(payload) &&
-    canonicalJson(payload.data ?? null).length > COMPANION_CONSUMER_DATA_MAX;
-  return effects.some(large) ? 'data-too-large' : null;
+  return effects.some(consumerDataTooLarge) ? 'data-too-large' : null;
 }
 
 /**

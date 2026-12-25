@@ -17,6 +17,7 @@ import {
   companionRegistrationResult,
 } from '../systems/companionOperationContract.js';
 import {
+  companionPlanExcess,
   companionPlanRefusal,
   observeCompanionOperationId,
 } from '../systems/companionOperationRecord.js';
@@ -65,6 +66,7 @@ function inputRefusal(kind, input) {
   const { decisions } = input.plan ?? {};
   if (Array.isArray(decisions) && decisions.length > 0) return ['decisions-unsupported', null];
   const refusal = companionPlanRefusal(input.plan);
+  if (refusal === 'data-too-large') return [refusal, companionPlanExcess(input.plan)];
   return refusal ? [refusal, null] : null;
 }
 
@@ -132,17 +134,11 @@ function moduleActive(id) {
   }
 }
 
-/**
- * Keep one handler in this page's registry, first registration of a triple winning, then wake
- * one recovery check once `fabricate.companionRecoveryWake` is set, after the ready check.
- */
-function registerHandler(fabricate, input) {
-  const { entry, key } = readConsumerHandler(input);
-  if (!entry) return companionRegistrationResult('invalidHandler', { key });
-  if (!moduleActive(entry.module)) return companionRegistrationResult('moduleInactive');
-  if (!consumerEffectRegistry.add(entry)) return companionRegistrationResult('alreadyRegistered');
-  fabricate.companionRecoveryWake?.();
-  return companionRegistrationResult('registered');
+let registrationWake = null;
+
+/** Set by the ready hooks once the recovery ready check is issued; before it none is needed. */
+export function setConsumerRegistrationWake(wake) {
+  registrationWake = wake;
 }
 
 export const companionOperationFacade = {
@@ -171,8 +167,23 @@ export const companionOperationFacade = {
     return operationMember(this, 'waive', input);
   },
 
-  /** Ungated and supported from `setup`; companion-api § Companion Consumer Effects. */
+  /**
+   * Ungated and supported from `setup`; companion-api § Companion Consumer Effects. Keep one
+   * handler, the first of a triple winning, then wake one recovery check. It reads no `this`, so
+   * a detached call answers as a bound one.
+   */
   async registerConsumerEffectHandler(input) {
-    return registerHandler(this, input);
+    const { entry, key } = readConsumerHandler(input);
+    if (!entry) return companionRegistrationResult('invalidHandler', { key });
+    if (!moduleActive(entry.module)) return companionRegistrationResult('moduleInactive');
+    if (!consumerEffectRegistry.add(entry)) {
+      return companionRegistrationResult('alreadyRegistered');
+    }
+    try {
+      registrationWake?.();
+    } catch {
+      // The handler is kept; the next trigger's check runs its effects.
+    }
+    return companionRegistrationResult('registered');
   },
 };

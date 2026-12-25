@@ -215,24 +215,69 @@ test('the gates echo a string id, and the view carries the recovery status', asy
   assert.equal(answer.operation.recovery.retained, true);
 });
 
-test('a plan over either published cap is refused data-too-large, with nothing sent', async () => {
-  const { planEffects, planCharacters } = COMPANION_OPERATION_FEATURES.limits;
-  const grants = (count) =>
-    Array.from({ length: count }, (_, index) => [`e${index}`, 'recipeKnowledgeGrant', {}]);
-  const filler = (length) => [['big', 'recipeKnowledgeGrant', { text: 'x'.repeat(length) }]];
-  const size = (effects) => JSON.stringify(rewardPlan(effects)).length;
-  const fits = filler(planCharacters - size(filler(0)));
-  const over = filler(planCharacters - size(filler(0)) + 1);
-  for (const [effects, refused] of [
-    [grants(planEffects), false],
-    [grants(planEffects + 1), true],
-    [fits, false],
-    [over, true],
-  ]) {
-    const fabricate = fabricateOf();
-    const plan = rewardPlan(effects);
-    const answer = await fabricate.submitCompanionOperation({ operationId: OPERATION_ID, plan });
-    assert.equal(answer.reason === 'data-too-large', refused, `${effects.length} effects`);
-    assert.equal(fabricate.sent.length, refused ? 0 : 1);
+const listOf = (count, prefix = 'x') =>
+  Array.from({ length: count }, (_, index) => `${prefix}${index}`);
+const recipients = (count, key, entries) =>
+  listOf(count, 'actor').map((actorId) => ({ actorId, [key]: entries }));
+const one = (kind, payload) => [['e', kind, payload]];
+const many = (count, kind) => listOf(count).map((effectId) => [effectId, kind, {}]);
+
+/** Each kind's write count at the cap and one past it. */
+const WRITE_CASES = (max) =>
+  [
+    [
+      'grant',
+      (n) => one('recipeKnowledgeGrant', { recipients: recipients(1, 'recipeIds', listOf(n)) }),
+    ],
+    [
+      'award',
+      (n) =>
+        one('componentAward', {
+          recipients: [
+            ...recipients(1, 'awards', listOf(n - 1)),
+            ...recipients(1, 'awards', ['a']),
+          ],
+        }),
+    ],
+    ['credit', (n) => one('currencyCredit', { recipients: recipients(n, 'amount', 1) })],
+    ['take', (n) => one('pooledHoldingsConsume', { costs: listOf(n) })],
+    ['consumer', (n) => many(n, 'consumerEffect')],
+    [
+      'empty',
+      (n) => listOf(n).map((effectId) => [effectId, 'recipeKnowledgeGrant', { recipients: [] }]),
+    ],
+  ].map(([label, plan]) => [label, plan(max), plan(max + 1)]);
+
+async function capAnswer(effects) {
+  const fabricate = fabricateOf();
+  const plan = rewardPlan(effects);
+  const answer = await fabricate.submitCompanionOperation({ operationId: OPERATION_ID, plan });
+  return { answer, sent: fabricate.sent.length };
+}
+
+test('a plan over a published cap is refused data-too-large naming it, with nothing sent', async () => {
+  const { planWrites, planCharacters, consumerData } = COMPANION_OPERATION_FEATURES.limits;
+  for (const [label, fits, over] of WRITE_CASES(planWrites)) {
+    assert.deepEqual((await capAnswer(fits)).sent, 1, label);
+    const { answer, sent } = await capAnswer(over);
+    assert.deepEqual(
+      [answer.reason, answer.messageData, sent],
+      ['data-too-large', { limit: 'planWrites', max: planWrites }, 0],
+      label
+    );
   }
+  const filler = (length) => one('recipeKnowledgeGrant', { text: 'x'.repeat(length) });
+  const size = JSON.stringify(rewardPlan(filler(0))).length;
+  assert.equal((await capAnswer(filler(planCharacters - size))).sent, 1);
+  const long = await capAnswer(filler(planCharacters - size + 1));
+  assert.deepEqual(
+    [long.answer.messageData, long.sent],
+    [{ limit: 'planCharacters', max: planCharacters }, 0]
+  );
+  const data = { module: 'm', handler: 'h', version: 1, data: 'x'.repeat(consumerData) };
+  const large = await capAnswer(one('consumerEffect', data));
+  assert.deepEqual(
+    [large.answer.messageData, large.sent],
+    [{ limit: 'consumerData', max: consumerData }, 0]
+  );
 });
