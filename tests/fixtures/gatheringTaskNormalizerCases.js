@@ -49,6 +49,7 @@ export const FULL_TASK = {
   dcOverride: '15.7',
   adjustmentOverride: 0.5,
   successesOverride: 3,
+  checkTierId: 'tier-hard',
 };
 
 /** The full fixture re-aimed at each of the four task modes. */
@@ -81,6 +82,9 @@ export const SPARSE_CASES = [
   { label: 'empty-string dcOverride', task: { id: 't', dcOverride: '' } },
   { label: 'zero dcOverride', task: { id: 't', dcOverride: 0 } },
   { label: 'NaN dcOverride', task: { id: 't', dcOverride: 'abc' } },
+  { label: 'padded checkTierId', task: { id: 't', checkTierId: ' tier-easy ' } },
+  { label: 'blank checkTierId', task: { id: 't', checkTierId: '  ' } },
+  { label: 'non-string checkTierId', task: { id: 't', checkTierId: 7 } },
   { label: 'missing nodes', task: { id: 't', nodes: undefined } },
   { label: 'disabled nodes', task: { id: 't', nodes: { enabled: false } } },
   { label: 'empty checkModifierIds', task: { id: 't', checkModifierIds: [] } },

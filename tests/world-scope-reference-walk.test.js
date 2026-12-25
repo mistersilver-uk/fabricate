@@ -293,6 +293,7 @@ async function producedGatheringConfig(system) {
     toolAlternatives: [{ id: 'ta-249', toolIds: ['tool-1'] }],
     dropRows: [{ id: 'drop-1', componentId: 'comp-1', quantity: 1, dropRate: 50 }],
     resolutionMode: 'straight',
+    checkTierId: 'gathering-tier-1',
     resultGroups: [
       {
         id: 'gathering-rg-1',
@@ -534,6 +535,7 @@ const NON_SITE_KEY_NAMES = new Set([
   'check',
   'chooser',
   'checkBreakable',
+  'checkTierId',
   'checkTrigger',
   'cmp',
   'colorToken',
