@@ -726,6 +726,7 @@ test('a command that may not write answers from the same read before its stale c
   const malformed = waiveInput(1, { commandId: 'Cmd0000000000003', command: 'abandon' });
   assert.deepEqual(await fixture.store.applyCommand(OPERATION_ID, malformed), { status: 'invalidInput' });
   assert.equal(fixture.calls.updates.length, 1);
+  assert.equal(fixture.calls.reads.length, answers.length + 2, 'one authoritative read a command');
 });
 
 test('a record error once a command passes its rules is a failed write at the maximum revision', async () => {

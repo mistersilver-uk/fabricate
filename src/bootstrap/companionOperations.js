@@ -33,14 +33,15 @@ function companionEffectSeamsFor(fabricate) {
 }
 
 /**
- * An executor whose seams are read when each run or `probe` starts. An absent system, recipe,
+ * An executor whose seams are read when each run, `probe` or `inspect` starts. An absent system, recipe,
  * knowledge-visibility or currency-config manager resolves nothing, which fails the effect before
  * any write; an absent crafting engine finds no stack, so an award creates a new item.
  */
-function createDeferredEffectExecutor(fabricate) {
+export function createDeferredEffectExecutor(fabricate) {
   const current = () => createCompanionOperationEffectExecutor(companionEffectSeamsFor(fabricate));
   const execute = (run) => current()(run);
   execute.probe = (query) => current().probe(query);
+  execute.inspect = (query) => current().inspect(query);
   return Object.freeze(execute);
 }
 

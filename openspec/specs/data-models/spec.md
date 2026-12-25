@@ -5898,6 +5898,7 @@ The write is verified against the returned page; an ambiguous result rereads and
 This is read-then-write, not compare-and-set: the held run claim is what serializes writers.
 A command write rechecks its duplicate, revision and refusal rules against the same read.
 From that read, and before any write, it answers `duplicate` or `stale` with the stored record, `unavailable` with reason `request-already-applied`, or `refused` with the refusal code and the stored record.
+A command the rules cannot read answers `invalidInput`, with nothing written.
 A record error once those rules pass answers `invalidTransition` with the stored record, and nothing is written or advanced.
 
 #### Pooled consume evidence

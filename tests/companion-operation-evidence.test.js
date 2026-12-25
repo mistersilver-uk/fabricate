@@ -235,6 +235,7 @@ test('an attested receipt or failure detail is exactly its stamp and prior failu
   for (const detail of [
     { attestation, prior: FAILURE, placed: 1 },
     { attestation: { ...attestation, reason: ' ' }, prior: FAILURE },
+    { attestation: { ...attestation, userId: '' }, prior: FAILURE },
     { attestation: { ...attestation, at: null }, prior: FAILURE },
     { attestation: 7, prior: FAILURE },
     { attestation, prior: null },

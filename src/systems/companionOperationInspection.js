@@ -23,14 +23,14 @@ const markedOr = (marked) => answer(marked ? 'marked' : 'unproven');
 export function createCompanionOperationInspection({ resolveActor } = {}) {
   return async function inspect(where) {
     try {
-      return inspectSubwrite(resolveActor, where);
+      return await inspectSubwrite(resolveActor, where);
     } catch {
       return answer('unavailable');
     }
   };
 }
 
-function inspectSubwrite(resolveActor, { record, effectId, subwriteId }) {
+async function inspectSubwrite(resolveActor, { record, effectId, subwriteId }) {
   const index = record.plan.effects.findIndex((effect) => effect.effectId === effectId);
   const effect = record.plan.effects[index];
   const subwrites = record.effectStates[index]?.evidence?.subwrites ?? [];
