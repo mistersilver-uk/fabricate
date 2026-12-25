@@ -1917,7 +1917,8 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
     { selector: `${LAB_WELL} [data-lab-well-content]`, styles: 'display: flex; row-gap: 8px' },
   ],
   // The published card tones and head: the untoned card's fill, edge, title and muted
-  // note; each tone's fill, edge and secondary note; the focused button's ring; and the accent well.
+  // note; each tone's fill, edge and secondary note; the narrow danger card's fill and edge; the
+  // focused button's ring; and the accent well.
   'manager-published-card-tones-specimen': [
     {
       selector: labCardTone('plain'),
@@ -1941,6 +1942,11 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
         styles: 'color: var(--fab-text-secondary)',
       },
     ]),
+    {
+      selector: labCardTone('narrow'),
+      styles:
+        'background-color: var(--fab-danger-soft); border-top-color: var(--fab-danger-border)',
+    },
     {
       selector: `${labCardHead('warning', '.fabricate-button')}:focus-visible`,
       styles: 'outline-style: solid; outline-width: 2px; outline-color: var(--fab-accent)',
@@ -8123,12 +8129,12 @@ test('the card tones specimen case measures the tone each section of the card to
     ]);
   assert.deepEqual(
     measured.filter(([key]) => key !== 'well'),
-    tones.filter(([key, tone]) => tone !== '' && key !== 'narrow'),
+    tones.filter(([, tone]) => tone !== ''),
     'each toned section is measured at the tone it mounts'
   );
   assert.deepEqual(
     [...new Set(tones.map(([, tone]) => tone).filter(Boolean))].sort(byCodePoint),
-    ['accent', 'info', 'success', 'warning'],
+    ['accent', 'danger', 'info', 'success', 'warning'],
     'every published tone'
   );
 });

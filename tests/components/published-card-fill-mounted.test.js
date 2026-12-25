@@ -152,6 +152,29 @@ describe('the published InspectorCard body as a keyboard stop', () => {
     handle.destroy();
   });
 
+  it('names the body by a given titleId, the heading’s own id', async () => {
+    const props = { fill: true, title: 'Limits', titleId: 'guild-limits', children: true };
+    const { handle, card } = await mountCard(props);
+    const body = card().querySelector('.fab-card-body');
+    await overflowing(body, true);
+    assert.deepEqual(
+      [card().querySelector('h3').id, body.getAttribute('aria-labelledby')],
+      ['guild-limits', 'guild-limits']
+    );
+    handle.destroy();
+  });
+
+  it('keeps its own heading id for a blank titleId, and names the body by it', async () => {
+    const props = { fill: true, title: 'Limits', titleId: ' ', children: true };
+    const { handle, card } = await mountCard(props);
+    const body = card().querySelector('.fab-card-body');
+    await overflowing(body, true);
+    const own = card().querySelector('h3').id;
+    assert.ok(own.trim() !== '', 'the card’s own id');
+    assert.equal(body.getAttribute('aria-labelledby'), own);
+    handle.destroy();
+  });
+
   it('stays a stop while it holds focus, and lets go when focus leaves', async () => {
     const { handle, card } = await mountCard({ fill: true, title: 'Limits', children: true });
     const body = card().querySelector('.fab-card-body');

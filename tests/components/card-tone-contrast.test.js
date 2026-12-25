@@ -19,6 +19,8 @@ const corpus = collectStyleCorpus();
 const sheet = rulesIn(corpus[SHEET]);
 const themes = themePalettes(sheet);
 const TONES = ['warning', 'success', 'accent', 'info'];
+/** The card's tones: the well's four and `danger`, which the well does not publish. */
+const CARD_TONES = [...TONES, 'danger'];
 const FOUR = ['--fab-bg-0', '--fab-bg-1', '--fab-surface', '--fab-bg-2'];
 const CARD = (tone) => `.fabricate-card.fabricate-card.is-tone-${tone}`;
 const WELL_TONE = (tone) => `.fab-well.fab-well.is-tone-${tone}`;
@@ -36,9 +38,11 @@ const shortOn = (ink, tone, ground, floor = 4.5) =>
   shortfalls(themes, ink, [fillOf(tone), ground], floor).length;
 
 test('each tone draws its own -border edge on its -soft fill, on the card and on the well alike', () => {
-  for (const tone of TONES) {
+  for (const tone of CARD_TONES) {
     assert.equal(fillOf(tone), `--fab-${tone}-soft`, tone);
     assert.equal(card(CARD(tone), 'border-color'), `--fab-${tone}-border`, tone);
+  }
+  for (const tone of TONES) {
     assert.equal(well(WELL_TONE(tone), 'background'), fillOf(tone), `the well at ${tone}`);
     assert.equal(well(WELL_TONE(tone), 'border-color'), `--fab-${tone}-border`, tone);
   }
@@ -46,7 +50,7 @@ test('each tone draws its own -border edge on its -soft fill, on the card and on
 
 test('the title inks --fab-text and clears 4.5:1 on every tone’s fill over the four grounds, and not over --fab-bg-3', () => {
   assert.equal(TITLE, '--fab-text');
-  for (const tone of TONES) {
+  for (const tone of CARD_TONES) {
     for (const ground of FOUR) assert.equal(shortOn(TITLE, tone, ground), 0, `${tone} ${ground}`);
     assert.ok(shortOn(TITLE, tone, '--fab-bg-3') > 0, `${tone} over --fab-bg-3`);
   }
@@ -55,7 +59,7 @@ test('the title inks --fab-text and clears 4.5:1 on every tone’s fill over the
 test('the note inks --fab-text-muted on the untoned card and --fab-text-secondary on a toned one, each clearing 4.5:1', () => {
   assert.deepEqual([NOTE, TONED_NOTE], ['--fab-text-muted', '--fab-text-secondary']);
   assert.deepEqual(shortfalls(themes, NOTE, ['--fab-bg-2']), [], 'on the card’s own --fab-bg-2');
-  for (const tone of TONES) {
+  for (const tone of CARD_TONES) {
     const note = card(`${CARD(tone)} .fab-card-note`, 'color');
     assert.equal(note, TONED_NOTE, tone);
     for (const ground of FOUR) assert.equal(shortOn(note, tone, ground), 0, `${tone} ${ground}`);
@@ -65,13 +69,14 @@ test('the note inks --fab-text-muted on the untoned card and --fab-text-secondar
 test('the muted ink an untoned label and a companion’s small text take falls short on a toned fill, theme for theme as stated', () => {
   assert.equal(LABEL, '--fab-text-muted', 'the label is a Kicker');
   const counts = Object.fromEntries(
-    TONES.map((tone) => [tone, FOUR.map((ground) => shortOn(LABEL, tone, ground))])
+    CARD_TONES.map((tone) => [tone, FOUR.map((ground) => shortOn(LABEL, tone, ground))])
   );
   assert.deepEqual(counts, {
     warning: [1, 1, 1, 6],
     success: [0, 1, 1, 6],
     accent: [1, 1, 1, 6],
     info: [1, 1, 1, 5],
+    danger: [0, 0, 0, 4],
   });
   for (const tone of TONES) {
     const onBg1 = shortfalls(themes, LABEL, [fillOf(tone), '--fab-bg-1']);
@@ -93,7 +98,7 @@ test('a toned well’s label inks --fab-text-secondary and clears 4.5:1 on every
 
 test('every tone’s edge falls short of 3:1 against the ground beyond it in some theme on each of the four grounds', () => {
   const counts = Object.fromEntries(
-    TONES.map((tone) => [
+    CARD_TONES.map((tone) => [
       tone,
       FOUR.map((ground) => shortfalls(themes, `--fab-${tone}-border`, [ground], 3).length),
     ])
@@ -103,6 +108,7 @@ test('every tone’s edge falls short of 3:1 against the ground beyond it in som
     success: [1, 3, 3, 4],
     accent: [3, 3, 3, 4],
     info: [6, 6, 6, 6],
+    danger: [7, 7, 7, 7],
   });
 });
 
@@ -111,7 +117,7 @@ test('a published Button’s ring clears 3:1 on every tone’s fill over the fou
     .filter((rule) => rule.selector === '.fabricate-button:focus-visible')
     .map((rule) => rule.body.match(/outline:\s*([^;]+)/u)?.[1]?.trim());
   assert.deepEqual(ring, ['2px solid var(--fab-accent)']);
-  for (const tone of TONES) {
+  for (const tone of CARD_TONES) {
     for (const ground of FOUR) assert.equal(shortOn('--fab-accent', tone, ground, 3), 0, tone);
   }
 });

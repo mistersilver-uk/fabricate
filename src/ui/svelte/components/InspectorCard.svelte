@@ -7,13 +7,14 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `flush` | boolean | `false` | Only `true` emits `is-flush`, padding 0, for content that runs to the card's edges: a head keeps the card's inset, and a footer holding an edge `Pagination` hands it the rule and the inset. |
-  | `tone` | `''` \| `'warning'` \| `'success'` \| `'accent'` \| `'info'` | `''` | Emits `is-tone-<tone>`: the family's `-border` edge on its `-soft` fill, and a second, inset edge under forced colours. Anything else draws no tone. In-app callers: `accent` is Crafting Settings' mode-change warning, `success` the salvage ribbon and `info` the waiting salvage roll summary. |
+  | `tone` | `''` \| `'warning'` \| `'success'` \| `'accent'` \| `'info'` \| `'danger'` | `''` | Emits `is-tone-<tone>`: the family's `-border` edge on its `-soft` fill, and a second, inset edge under forced colours. Anything else draws no tone. In-app callers: `accent` is Crafting Settings' mode-change warning, `success` the salvage ribbon and `info` the waiting salvage roll summary; `warning` and `danger` serve the published seam. |
   | `noteInline` | boolean | `false` | Unpublished. Emits `is-note-inline`: the `note` follows the title on its line, wrapping beneath it when the head is narrow, and the head centres its trailing controls on them. |
   | `fill` | boolean | `false` | Only `true` fills: the card takes the height of the box it is placed in, which must have one, its body scrolls under the head, and the footer stays at the bottom edge. Any other value, a string or a number included, draws the card at its content height. |
   | `bodyLabel` | string | `''` | Names a filled card's scrolling body while it is a Tab stop, when the card has no `title`; with a `title` the title names it. Blank draws no name. |
   | `divided` | boolean | `false` | Published. Only `true` puts the children in the body box and draws a 1px `--fab-border` rule between its direct children, with the same space above and below each and none before the first or after the last, whatever the children are: a hidden child is passed over and an empty body draws nothing. |
   | `chips` | snippet | `undefined` | Published slot (a `span`). Drawn beside the `title` on its line, inside the head, only when a `title` is given: the chips wrap beneath the title once the two do not fit, and never shorten it. |
   | `ariaLabel` | string | `''` | Published. Names a card that has no visible `title`, as its `aria-label`; blank or non-text gives no name, and a `title` always wins, so it never overrides one. |
+  | `titleId` | string | `undefined` | Published. The title heading's own `id`, a non-blank string, so a caller can point `aria-labelledby` at it, and a filled card's body is named by it; any other value writes no caller id, and a filled card keeps its own. |
   | `headingLevel` | `1`–`6` | `3` | Published. The title's heading level, so a card under another heading keeps the outline; any other value draws `h3`, and every level draws the same type. |
   | `class` | class string | `''` | An EXTRA class, appended to the primitive's own, never a replacement. |
 
@@ -59,6 +60,7 @@
     footer = undefined,
     bodyLabel = '',
     ariaLabel = '',
+    titleId = undefined,
     headingLevel = 3,
     children = undefined,
     class: extraClass = '',
@@ -88,6 +90,10 @@
   const cardName = $derived(
     title || typeof ariaLabel !== 'string' ? undefined : ariaLabel.trim() || undefined
   );
+  const ownTitleId = $derived(
+    typeof titleId === 'string' && titleId.trim() !== '' ? titleId : undefined
+  );
+  const headingId = $derived(ownTitleId ?? (filled ? `${id}-title` : undefined));
   const boxed = $derived(filled || divided === true || Boolean(footer));
   const classes = $derived(['fabricate-card', extraClass].filter(Boolean).join(' '));
 </script>
@@ -99,6 +105,7 @@
   class:is-tone-success={tone === 'success'}
   class:is-tone-accent={tone === 'accent'}
   class:is-tone-info={tone === 'info'}
+  class:is-tone-danger={tone === 'danger'}
   class:is-note-inline={noteInline === true}
   class:is-fill={filled}
   aria-label={cardName}
@@ -106,7 +113,7 @@
 >
   {#if title}
     {#snippet titleHeading()}
-      <svelte:element this={heading} class="fab-card-title" id={filled ? `${id}-title` : undefined}
+      <svelte:element this={heading} class="fab-card-title" id={headingId}
         >{@render title()}</svelte:element
       >
     {/snippet}
@@ -136,7 +143,7 @@
       use:watchOverflow={filled ? (next) => (overflowing = next) : null}
       role={stop && (title || stopName) ? 'region' : undefined}
       tabindex={stop ? 0 : undefined}
-      aria-labelledby={stop && title ? `${id}-title` : undefined}
+      aria-labelledby={stop && title ? headingId : undefined}
       aria-label={stop ? stopName : undefined}
       data-keyboard-focus="true"
       onfocus={() => (stopFocused = stop)}

@@ -1,4 +1,7 @@
-/** A mounted-component harness over `ChoiceGroup` alone, for the suites that mount the group itself. */
+/**
+ * A mounted-component harness over `ChoiceGroup` alone, for the suites that mount the group itself,
+ * or over one component of its tree named by `componentPath`.
+ */
 import { resolve } from 'node:path';
 
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from './foundryBridgeModules.js';
@@ -10,7 +13,7 @@ import {
 
 export const CHOICE_GROUP = 'src/ui/svelte/components/ChoiceGroup.svelte';
 
-export function choiceGroupHarness(tmpPrefix) {
+export function choiceGroupHarness(tmpPrefix, componentPath = CHOICE_GROUP) {
   return createMountedComponentHarness({
     repoRoot: resolve(import.meta.dirname, '../..'),
     tmpPrefix,
@@ -46,6 +49,6 @@ export function choiceGroupHarness(tmpPrefix) {
       'src/ui/svelte/components/PickerRow.svelte',
       CHOICE_GROUP,
     ],
-    componentPath: CHOICE_GROUP,
+    componentPath,
   });
 }

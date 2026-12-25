@@ -513,7 +513,7 @@ const CHIP = Object.freeze({
   drawsChildren: 'caller',
 });
 /** The tone classes `tone` writes beside the card's root. */
-const CARD_TONES = Object.freeze(['warning', 'success', 'accent', 'info']);
+const CARD_TONES = Object.freeze(['warning', 'success', 'accent', 'info', 'danger']);
 const CARD = Object.freeze({
   root: 'fabricate-card',
   writable: new Set([...CARD_TONES.map((tone) => `is-tone-${tone}`), 'is-flush']),
@@ -3329,13 +3329,13 @@ describe('the module sheet against the published Chip', () => {
 });
 
 describe('the module sheet and every component style against the published InspectorCard', () => {
-  it('names the card root in 56 selectors: its 39 family rules, two data-hook rules, and fourteen no published card can match', () => {
+  it('names the card root in 59 selectors: its 42 family rules, two data-hook rules, and fourteen no published card can match', () => {
     assert.ok(publishedManagerClasses().has('manager-chip'), 'the published closures were read');
     const selectors = shippedCensus(CARD, 'InspectorCard');
     assert.deepEqual(unsafeOf(selectors), [...CARD_FAMILY_RULES, ...CARD_DATA_HOOK_RULES]);
     assert.equal(
       selectors.length,
-      55,
+      58,
       'the census of the card family, its tones, head, body and footer, less the essences inspector’s four shared-definition rules, which a `Well` draws'
     );
     assert.deepEqual(
@@ -3403,6 +3403,7 @@ describe('the module sheet and every component style against the published Inspe
           'chips',
           'divided',
           'headingLevel',
+          'titleId',
         ],
         'fabricate',
       ],

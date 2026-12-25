@@ -205,6 +205,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       chips: Object.freeze({ kind: 'slot', element: 'span' }),
       divided: Object.freeze({ kind: 'data' }),
       headingLevel: Object.freeze({ kind: 'data' }),
+      titleId: Object.freeze({ kind: 'data' }),
     }),
     rest: true,
     root: 'any',

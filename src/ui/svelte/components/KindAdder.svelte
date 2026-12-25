@@ -14,6 +14,7 @@
   | `hook` / `triggerHook` | hook tokens | `''` | The items' hook prefix (`<hook>-<tone>`, each item's `data-menu-item`, the bare tone when empty, as a published adder's are), and the trigger's own `data-recipe-add`. |
   | `menuClass` | class string | `''` | The portaled panel's classes. |
   | `size` | `''` \| `'28'` | `''` | `Button`'s control-height rung: a choice group's adder takes `'28'`. |
+  | `onTint` | boolean | `false` | Unpublished. Only `true` marks a trigger drawn on a tinted fill, the choice group's box, whose resting label then takes the secondary ink, because the `dashed` role's muted ink falls under 4.5:1 there. |
   | `kindLabels` | `{ [kind]: string }` | `{}` | The caller's own word per kind, winning over the localized one where non-empty; a mount with no localizer, a published one, draws only these. |
 
   Callbacks:
@@ -39,11 +40,13 @@
     triggerHook = '',
     menuClass = '',
     size = '',
+    onTint = false,
     kindLabels = {},
     onAdd = () => {},
   } = $props();
 
   const items = $derived(kindMenuItems(kinds, localizeOr, hook, kindLabels));
+  const triggerClass = $derived(onTint === true ? 'manager-recipe-kind-adder-on-tint' : '');
 
   function add(kind) {
     onAdd(kind);
@@ -63,6 +66,7 @@
           icon="fas fa-plus"
           role="dashed"
           {size}
+          class={triggerClass}
           data-recipe-add={triggerHook}
           ariaLabel={ariaLabel || undefined}
           aria-haspopup="menu"
@@ -80,6 +84,7 @@
       icon="fas fa-plus"
       role="dashed"
       {size}
+      class={triggerClass}
       data-recipe-add={triggerHook}
       ariaLabel={ariaLabel || undefined}
       onclick={addOnly}

@@ -1,6 +1,7 @@
 /**
  * The published `InspectorCard`'s `headingLevel`: an optional data key whose integer 1 to 6 draws
- * the title at that level and anything else at level 3, on the same title box across an `update`.
+ * the title at that level and anything else at level 3, on the same title box across an `update`;
+ * and its `titleId`, whose non-blank string is the heading's own `id` and anything else writes none.
  * Limit: happy-dom paints nothing, so the levels' one look is
  * `published-heading-levels-rendered.test.js`'s.
  */
@@ -53,6 +54,36 @@ describe('the published InspectorCard headingLevel', () => {
     assert.ok(Boolean(titleOf(target).id), 'the title carries the id the body is named by');
     handle.destroy();
   });
+
+  it('publishes titleId as an optional data key', () => {
+    assert.deepEqual(ui().describe('InspectorCard').props.titleId, {
+      kind: 'data',
+      required: false,
+    });
+  });
+
+  it('writes a non-blank titleId as the heading’s id, and keeps it across an update', async () => {
+    const { target, handle } = mountEntry('InspectorCard', { title: TITLE, titleId: 'exam' });
+    await settle();
+    const heading = titleOf(target);
+    assert.equal(heading.id, 'exam');
+    assert.equal(handle.update({ title: TITLE, titleId: 'exam-2', headingLevel: 2 }), true);
+    await settle();
+    assert.equal(titleOf(target).id, 'exam-2');
+    assert.equal(handle.update({ title: TITLE }), true);
+    await settle();
+    assert.equal(titleOf(target).hasAttribute('id'), false, 'dropped with the key');
+    handle.destroy();
+  });
+
+  for (const titleId of ['', ' '.repeat(3), 7, true, null]) {
+    it(`writes no id for titleId ${JSON.stringify(titleId)}`, async () => {
+      const { target, handle } = mountEntry('InspectorCard', { title: TITLE, titleId });
+      await settle();
+      assert.equal(titleOf(target).hasAttribute('id'), false);
+      handle.destroy();
+    });
+  }
 
   it('moves the title to a new level on update', async () => {
     const { target, handle } = mountEntry('InspectorCard', { title: TITLE, headingLevel: 2 });

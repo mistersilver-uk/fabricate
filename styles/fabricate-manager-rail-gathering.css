@@ -548,12 +548,18 @@
   background: var(--fab-info-soft);
 }
 
+.fabricate-card.fabricate-card.is-tone-danger {
+  border-color: var(--fab-danger-border);
+  background: var(--fab-danger-soft);
+}
+
 /* Forced colours repaint every edge alike, so a toned card keeps a second edge inset in its padding. */
 @media (forced-colors: active) {
   .fabricate-card.fabricate-card.is-tone-warning,
   .fabricate-card.fabricate-card.is-tone-success,
   .fabricate-card.fabricate-card.is-tone-accent,
-  .fabricate-card.fabricate-card.is-tone-info {
+  .fabricate-card.fabricate-card.is-tone-info,
+  .fabricate-card.fabricate-card.is-tone-danger {
     outline: 1px solid canvastext;
     outline-offset: -4px;
   }
@@ -720,7 +726,8 @@
 .fabricate-card.fabricate-card.is-tone-warning .fab-card-note,
 .fabricate-card.fabricate-card.is-tone-success .fab-card-note,
 .fabricate-card.fabricate-card.is-tone-accent .fab-card-note,
-.fabricate-card.fabricate-card.is-tone-info .fab-card-note {
+.fabricate-card.fabricate-card.is-tone-info .fab-card-note,
+.fabricate-card.fabricate-card.is-tone-danger .fab-card-note {
   color: var(--fab-text-secondary);
 }
 
