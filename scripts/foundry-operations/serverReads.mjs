@@ -65,7 +65,7 @@ export async function readServerLedgers(session) {
       .filter((entry) => entry.flags?.fabricate?.[flag] === true)
       .map((entry) => entry.toObject());
   }, LEDGER_FLAG);
-  return sources.map(ledgerView);
+  return sources.map((source) => ledgerView(source));
 }
 
 /** The one ledger, or a thrown infrastructure problem when there is not exactly one. */
@@ -104,7 +104,7 @@ export function markerChanges(wire, { operationId, from = 0 }) {
     .select(() => true, from)
     .flatMap((entry) =>
       changedDocuments(entry)
-        .filter(carries)
+        .filter((document) => carries(document))
         .map((document) => ({ seq: entry.seq, document }))
     );
 }
