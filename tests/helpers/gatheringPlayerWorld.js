@@ -126,6 +126,7 @@ function gatheringCheck(mode) {
  * @param {object} [options.rules] Extra slice rules.
  * @param {object} [options.env] Environment overrides.
  * @param {Function} [options.toolCheck] The tool availability check.
+ * @param {object} [options.runManager] A run manager in place of the helper's fake.
  */
 export async function playerWorld({
   mode = 'd100',
@@ -140,6 +141,7 @@ export async function playerWorld({
   env = {},
   toolCheck = () => ({ available: true, missing: [], failedRequirements: [] }),
   rolls = [90, 90, 90, 90, 90, 90],
+  runManager = null,
 } = {}) {
   const config = {
     systems: {
@@ -168,6 +170,7 @@ export async function playerWorld({
     system,
     actingActor: actor,
     calls,
+    runManager,
   });
   engine.toolAvailability = { check: toolCheck };
   return { engine, actor, service: rich.service, calls, system };

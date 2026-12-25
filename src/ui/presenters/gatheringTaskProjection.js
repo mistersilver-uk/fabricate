@@ -12,7 +12,7 @@ import {
 } from '../../systems/gatheringEngineInternals.js';
 import { runtimeResolutionBranch, runtimeTaskMode } from '../../systems/gatheringResolutionMode.js';
 
-import { durationToSeconds } from './runJournalActions.js';
+import { durationToSeconds } from '../../utils/timeRequirementSeconds.js';
 
 /** Reason codes about the world, the place, the system or the player's own state, which an
  *  opaque row keeps; every other code collapses to `BLIND_NO_CANDIDATE`. */

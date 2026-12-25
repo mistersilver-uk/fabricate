@@ -3,32 +3,11 @@
  * this viewer may take with the one code that says why they may not. An iterative run is worked
  * one Iterative Attempt at a time, so it is never executed, paused or set to complete on its own.
  */
+import { durationToSeconds } from '../../utils/timeRequirementSeconds.js';
+
 import { readIterativeRun } from './iterative/iterativeRunRead.js';
 
-const DAY_SECONDS = 24 * 60 * 60;
-
-/**
- * Convert a recipe/step `timeRequirement` (`{minutes,hours,days,months,years}`)
- * into a non-negative second count. Mirrors `CraftingRunManager._durationToSeconds`
- * (months = 30 days, years = 365 days) so the projection's required-time read
- * matches the gate the engine arms.
- */
-export function durationToSeconds(timeRequirement = null) {
-  if (!timeRequirement || typeof timeRequirement !== 'object') return 0;
-  const minutes = Number(timeRequirement.minutes || 0);
-  const hours = Number(timeRequirement.hours || 0);
-  const days = Number(timeRequirement.days || 0);
-  const months = Number(timeRequirement.months || 0);
-  const years = Number(timeRequirement.years || 0);
-  return Math.max(
-    0,
-    minutes * 60 +
-      hours * 60 * 60 +
-      days * DAY_SECONDS +
-      months * 30 * DAY_SECONDS +
-      years * 365 * DAY_SECONDS
-  );
-}
+/** The one time-requirement arithmetic, shared with the gathering run manager's time gate. */
 
 /**
  * Whether the live stage still has its own start, and whether it has taken it. A
@@ -146,3 +125,6 @@ export function runActions(args) {
     args.runType === 'crafting' ? readIterativeRun(args.run, { terminal: args.terminal }) : null;
   return facts ? iterativeRunActions(actions, facts, args) : actions;
 }
+
+/** The shared arithmetic, re-exported for this module's older importers. */
+export { durationToSeconds };
