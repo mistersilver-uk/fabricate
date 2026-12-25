@@ -55,8 +55,9 @@ const REFUSED_COMPONENT_LOGS = Object.freeze([
 ]);
 
 const RESULT_ROW = '.fabricate-manager [data-recipe-tab="results"] [data-recipe-result-item]';
+// The card is `simple` while the system's Simple gathering check is on, `straight` while it is off.
 const TASK_RESULT_ROW =
-  '.fabricate-manager [data-gathering-task-results="straight"] [data-recipe-result-item]';
+  '.fabricate-manager :is([data-gathering-task-results="simple"], [data-gathering-task-results="straight"]) [data-recipe-result-item]';
 const SALVAGE_ROW = '.fabricate-manager [data-salvage-section] [data-salvage-result]';
 const FORMULA = '[data-recipe-option-formula]';
 const HEADER_BUTTON = '.fabricate-manager .manager-header-actions .fabricate-button';
