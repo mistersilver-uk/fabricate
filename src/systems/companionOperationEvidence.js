@@ -19,9 +19,9 @@ const SUBWRITE_PHASES = new Set(['pending', 'applying', 'applied', 'knownFailure
 const EVIDENCE_KEYS = ['evidenceVersion', 'failure', 'replayClass', 'subwrites'];
 const SUBWRITE_KEYS = ['failure', 'intent', 'phase', 'receipt', 'replays', 'subwriteId', 'target'];
 const REPLAYED_PHASES = new Set(['applying', 'applied', 'uncertain']);
-const TERMINAL_STATES = new Set(['completed', 'completedWithOmissions']);
-const TRANSITION = 'INVALID_COMPANION_EFFECT_TRANSITION';
-const STALE = 'COMPANION_OPERATION_STALE_REVISION';
+export const TERMINAL_STATES = new Set(['completed', 'completedWithOmissions']);
+export const TRANSITION = 'INVALID_COMPANION_EFFECT_TRANSITION';
+export const STALE = 'COMPANION_OPERATION_STALE_REVISION';
 const CHANGE_FIELDS = Object.freeze({
   applying: 'intent',
   applied: 'receipt',
@@ -31,6 +31,7 @@ const CHANGE_FIELDS = Object.freeze({
   replay: 'intent',
 });
 const SKELETAL_CHANGES = new Set(['applying', 'applied', 'knownFailure']);
+const OPERATOR_PREFIXES = ['-=', '=='];
 
 /** Invalid companion operation input or persisted evidence, identified by a stable internal code. */
 export class CompanionOperationRecordError extends Error {
@@ -139,27 +140,39 @@ export function nextEffectTransition(current, input) {
   return { ...next, state: deriveNonterminalState(next) };
 }
 
-/** The completed record, before re-observation, once every effect of an observed record is applied. */
+/**
+ * The completed record, before re-observation, once every effect of an observed record is applied
+ * or waived: `completedWithOmissions` when one is waived, whose outcome entry adds `waiver` and
+ * its `uncertain` subwrites to the applied ones.
+ */
 export function nextCompletedRecord(current, input) {
   const { at } = revisionInput(current, input, ['expectedRevision']);
-  if (current.effectStates.some(({ phase }) => phase !== 'applied')) {
-    fail('Only a record with every effect applied may complete', TRANSITION);
+  const phases = current.effectStates.map(({ phase }) => phase);
+  if (phases.some((phase) => phase !== 'applied' && phase !== 'waived')) {
+    fail('Only a record with every effect applied or waived may complete', TRANSITION);
   }
-  const effects = current.plan.effects.map(({ effectId, kind }, index) => ({
-    effectId,
-    kind,
-    subwrites: current.effectStates[index].evidence.subwrites.map(({ subwriteId, receipt }) => ({
-      subwriteId,
-      receipt,
-    })),
-  }));
+  const effects = current.plan.effects.map(({ effectId, kind }, index) =>
+    outcomeEntry(effectId, kind, current.effectStates[index])
+  );
   return {
     ...current,
-    state: 'completed',
+    state: phases.includes('waived') ? 'completedWithOmissions' : 'completed',
     revision: current.revision + 1,
     updatedAt: at,
     outcome: { schemaVersion: 1, effects },
   };
+}
+
+function outcomeEntry(effectId, kind, { phase, evidence, waiver }) {
+  const subwrites = evidence?.subwrites ?? [];
+  const receipts = subwrites
+    .filter((subwrite) => subwrite.phase === 'applied')
+    .map(({ subwriteId, receipt }) => ({ subwriteId, receipt }));
+  if (phase !== 'waived') return { effectId, kind, subwrites: receipts };
+  const uncertain = subwrites
+    .filter((subwrite) => subwrite.phase === 'uncertain')
+    .map(({ subwriteId, failure }) => ({ subwriteId, failure }));
+  return { effectId, kind, subwrites: receipts, waiver, uncertain };
 }
 
 function assertEvidenceShape(evidence, kind, code) {
@@ -171,7 +184,7 @@ function assertEvidenceShape(evidence, kind, code) {
     if (evidence.subwrites.length === 0) fail('Effect evidence requires a subwrite', code);
   } else {
     objectValue(evidence.failure, 'effect failure', code);
-    assertUndottedKeys(evidence.failure, code);
+    assertStorableKeys(evidence.failure, code);
     if (evidence.replayClass !== null || evidence.subwrites.length > 0) {
       fail('A failed effect carries no replay class or subwrites', code);
     }
@@ -191,7 +204,7 @@ function assertEvidenceShape(evidence, kind, code) {
     }
     assertReplays(subwrite, evidence.replayClass, kind, code);
     for (const field of ['target', 'intent', 'receipt', 'failure', 'replays']) {
-      assertUndottedKeys(subwrite[field], code);
+      assertStorableKeys(subwrite[field], code);
     }
   }
 }
@@ -216,18 +229,22 @@ function assertReplays({ replays, phase, intent }, replayClass, kind, code) {
 }
 
 /**
- * Refuse any object key holding `.` anywhere in a value: Foundry expands a dotted key on every
- * document write, so a record carrying one could never read back equal to what was sent.
+ * Refuse any object key holding `.`, or starting `-=` or `==`, anywhere in a value: Foundry
+ * expands a dotted key and applies an operator key on every document write, so a record carrying
+ * one could never read back equal to what was sent.
  */
-function assertUndottedKeys(value, code) {
+function assertStorableKeys(value, code) {
   if (Array.isArray(value)) {
-    for (const inner of value) assertUndottedKeys(inner, code);
+    for (const inner of value) assertStorableKeys(inner, code);
     return;
   }
   if (!isPlainObject(value)) return;
   for (const [key, inner] of Object.entries(value)) {
     if (key.includes('.')) fail('Effect evidence keys may not contain a dot', code);
-    assertUndottedKeys(inner, code);
+    if (OPERATOR_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+      fail('Effect evidence keys may not start with an operator', code);
+    }
+    assertStorableKeys(inner, code);
   }
 }
 
@@ -377,6 +394,6 @@ function objectValue(value, label, code) {
   if (!isPlainObject(value)) fail(`${label} must be a plain object`, code);
 }
 
-function fail(message, code) {
+export function fail(message, code) {
   throw new CompanionOperationRecordError(message, code);
 }

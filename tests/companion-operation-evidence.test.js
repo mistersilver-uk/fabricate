@@ -22,6 +22,7 @@ import {
   evidenceOf,
   replayDueEvidence,
   subwrite,
+  waiveEntry,
 } from './helpers/companionEffectEvidence.js';
 
 const OPERATION_ID = 'AbCdEfGhIjKlMn01';
@@ -192,6 +193,69 @@ test('a dotted key anywhere under target, intent, receipt or failure fails close
   const listed = evidenceOf(['applying']);
   listed.subwrites[0].intent = { ...INTENT, postValues: [{ path: 'system.currency.gp', value: 4 }] };
   assert.doesNotThrow(() => observeCompanionOperationRecord(withEvidence(listed)));
+});
+
+test('a key starting with a Foundry operator anywhere under evidence fails closed', () => {
+  for (const key of ['-=quantity', '==flags']) {
+    const operator = { [key]: null };
+    const cases = [
+      ['applying', 'intent', { ...INTENT, nested: [operator] }],
+      ['applied', 'receipt', { ...RECEIPT, ...operator }],
+      ['applied', 'target', { ...TARGET, ...operator }],
+      ['knownFailure', 'failure', { ...FAILURE, detail: { prior: operator } }],
+    ];
+    for (const [phase, field, value] of cases) {
+      const evidence = evidenceOf([phase]);
+      evidence.subwrites[0][field] = value;
+      invalidRecord(withEvidence(evidence, { phase: phaseOf([phase]) }));
+    }
+    const failed = { evidenceVersion: 1, replayClass: null, failure: operator, subwrites: [] };
+    invalidRecord(withEvidence(failed, { phase: 'knownFailure' }));
+    const replayed = replayDueEvidence();
+    replayed.subwrites[0].replays = [{ at: 1, failure: { ...THREW, ...operator } }];
+    invalidRecord(withEvidence(replayed, { kind: 'currencyCredit' }));
+  }
+  const inner = evidenceOf(['applied']);
+  inner.subwrites[0].receipt = { ...RECEIPT, note: 'a-=b', 'x==y': 1 };
+  assert.doesNotThrow(() => observeCompanionOperationRecord(withEvidence(inner)));
+});
+
+test('a record whose effects are applied or waived completes with omissions', () => {
+  const waiver = { userId: 'gm-1', at: 150, reason: 'Paid by hand' };
+  const partial = evidenceOf(['applied', 'uncertain', 'knownFailure']);
+  const record = accepted({ effects: ['award', 'credit', 'skipped'] });
+  record.revision = 4;
+  record.updatedAt = 150;
+  record.state = 'pending';
+  record.effectStates = [
+    { effectId: 'award', phase: 'applied', evidence: evidenceOf(['applied']), waiver: null },
+    { effectId: 'credit', phase: 'waived', evidence: partial, waiver },
+    { effectId: 'skipped', phase: 'waived', evidence: null, waiver },
+  ];
+  record.audit = [waiveEntry(['credit', 'skipped'], 4)];
+  const input = structuredClone(record);
+  const completed = completeCompanionOperationRecord(record, { expectedRevision: 4, at: 300 });
+  assert.deepEqual(record, input);
+  assert.equal(completed.state, 'completedWithOmissions');
+  assert.equal(completed.revision, 5);
+  assert.deepEqual(completed.effectStates, record.effectStates, 'waived evidence is kept');
+  const [award, credit, skipped] = completed.outcome.effects;
+  assert.deepEqual(Object.keys(award), ['effectId', 'kind', 'subwrites']);
+  assert.deepEqual(award.subwrites, [{ subwriteId: 'r0.a0', receipt: RECEIPT }]);
+  assert.deepEqual(credit, {
+    effectId: 'credit',
+    kind: 'componentAward',
+    subwrites: [{ subwriteId: 'r0.a0', receipt: RECEIPT }],
+    uncertain: [{ subwriteId: 'r0.a1', failure: FAILURE }],
+    waiver,
+  });
+  assert.deepEqual(skipped, {
+    effectId: 'skipped',
+    kind: 'componentAward',
+    subwrites: [],
+    uncertain: [],
+    waiver,
+  });
 });
 
 test('effect phase derivation follows the stated precedence', () => {
@@ -504,6 +568,7 @@ test('replay refuses every record not due one, before and after re-observation',
   indeterminate.subwrites[0].failure.reason = 'macroIndeterminate';
   const waived = withEvidence(replayDueEvidence(), { kind: 'currencyCredit', phase: 'waived' });
   waived.effectStates[0].waiver = { userId: 'gm', at: 105, reason: 'paid by hand' };
+  waived.audit = [waiveEntry(['award'], 1)];
   const due = credit(replayDueEvidence(['pending', 'applied']));
   const cases = [
     [withEvidence(replayDueEvidence(), { kind: 'pooledHoldingsConsume' }), REPLAY],

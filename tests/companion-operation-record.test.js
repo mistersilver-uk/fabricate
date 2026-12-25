@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  COMPANION_COMMAND_AUDIT_MAX,
   CompanionOperationRecordError,
   archiveCompanionOperationRecord,
   createCompanionOperationRecord,
   observeCompanionOperationRecord,
   sameCompanionOperationPlan,
 } from '../src/systems/companionOperationRecord.js';
-import { effectEvidence } from './helpers/companionEffectEvidence.js';
+import { effectEvidence, waiveEntry } from './helpers/companionEffectEvidence.js';
 
 const OPERATION_ID = 'AbCdEfGhIjKlMn01';
 
@@ -70,6 +71,7 @@ function terminalRecord(state = 'completed') {
         : { userId: 'gm-1', at: 80, reason: 'Reward repaired outside Fabricate' },
   };
   record.outcome = { awarded: state === 'completed' ? 1 : 0 };
+  record.audit = state === 'completed' ? [] : [waiveEntry(['reward'], 1)];
   return record;
 }
 
@@ -174,6 +176,7 @@ test('creates the exact initial record and canonicalizes object keys without mut
     decisionStates: [{ decisionId: 'check', state: 'pending', value: null, evidence: null }],
     effectStates: [{ effectId: 'reward', phase: 'pending', evidence: null, waiver: null }],
     outcome: null,
+    audit: [],
     acceptedAt: 100,
     updatedAt: 100,
     archive: { hiddenAt: null, hiddenBy: null },
@@ -471,4 +474,139 @@ test('archive is terminal-only, writes visibility once and returns detached idem
   assert.deepEqual(repeated, archived);
   repeated.outcome.awarded = 99;
   assert.equal(archived.outcome.awarded, 1);
+});
+
+const STAMP = Object.freeze({ userId: 'gm-1', at: 85, reason: 'Checked the hero sheet' });
+
+/** One audit entry with every key, `null` where its command takes none. */
+function auditEntry(command, revision, overrides = {}) {
+  return {
+    commandId: `Cmd${String(revision).padStart(13, '0')}`,
+    requestId: `request-${revision}`,
+    command,
+    userId: 'gm-1',
+    at: 85,
+    revision,
+    effectIds: ['reward'],
+    subwriteId: command === 'attest' ? 'r0.a0' : null,
+    attested: command === 'attest' ? 'applied' : null,
+    reason: null,
+    discarded:
+      command === 'retry'
+        ? [
+            {
+              effectId: 'reward',
+              subwriteId: 'r0.a0',
+              reason: 'attestedNotApplied',
+              attestation: STAMP,
+            },
+          ]
+        : null,
+    ...overrides,
+  };
+}
+
+function auditedRecord(entries, revision = 40) {
+  const record = activeRecord();
+  record.revision = revision;
+  record.audit = entries;
+  return record;
+}
+
+test('a valid audit observes as stored, and an accepted record carries an empty one', () => {
+  const entries = [
+    auditEntry('attest', 2, { attested: 'notApplied' }),
+    auditEntry('retry', 3),
+    auditEntry('attest', 5, { reason: STAMP.reason }),
+    auditEntry('retry', 6, {
+      discarded: [{ effectId: 'reward', subwriteId: null, reason: null, attestation: null }],
+    }),
+  ];
+  const record = auditedRecord(entries);
+  assert.deepEqual(observeCompanionOperationRecord(record), record);
+  const waived = terminalRecord('completedWithOmissions');
+  waived.revision = 4;
+  waived.audit = [auditEntry('waive', 4, { reason: null })];
+  assert.deepEqual(observeCompanionOperationRecord(waived), waived);
+
+  const capped = Array.from({ length: COMPANION_COMMAND_AUDIT_MAX }, (_, index) =>
+    auditEntry('attest', index + 1)
+  );
+  assert.equal(observeCompanionOperationRecord(auditedRecord(capped)).audit.length, capped.length);
+});
+
+test('a record without audit, or with an audit that breaks its shape or bounds, reads invalid', () => {
+  const contradictions = [];
+  const add = (record, mutate) => {
+    const candidate = structuredClone(record);
+    mutate(candidate);
+    contradictions.push(candidate);
+  };
+  const valid = auditedRecord([auditEntry('retry', 2), auditEntry('attest', 3)]);
+  assert.doesNotThrow(() => observeCompanionOperationRecord(valid));
+
+  add(acceptedRecord(), (record) => delete record.audit);
+  add(activeRecord(), (record) => delete record.audit);
+  add(acceptedRecord(), (record) => {
+    record.audit = [auditEntry('waive', 1)];
+  });
+  add(valid, (record) => {
+    record.audit = {};
+  });
+  for (const key of ['commandId', 'requestId', 'reason', 'discarded']) {
+    add(valid, (record) => delete record.audit[0][key]);
+  }
+  for (const key of ['-=reason', '==reason', 'extra']) {
+    add(valid, (record) => {
+      record.audit[0][key] = null;
+    });
+  }
+  add(valid, (record) => {
+    record.audit[0].discarded[0]['-=attestation'] = null;
+  });
+  const cleared = { effectId: 'reward', subwriteId: 'r0.a0' };
+  const entryBreaks = [
+    [1, { commandId: auditEntry('retry', 2).commandId }],
+    [0, { commandId: 'too-short' }],
+    [0, { command: 'abandon' }],
+    [0, { effectIds: ['missing'] }],
+    [0, { effectIds: [] }],
+    [1, { subwriteId: null }],
+    [1, { attested: 'maybe' }],
+    [0, { attested: 'applied' }],
+    [0, { reason: STAMP.reason }],
+    [1, { reason: ' ' }],
+    [0, { discarded: [] }],
+    [1, { discarded: [] }],
+    [0, { discarded: [{ effectId: 'other', subwriteId: null, reason: null, attestation: null }] }],
+    [0, { discarded: [{ effectId: 'reward', subwriteId: null, reason: null, attestation: {} }] }],
+    [1, { revision: 2 }],
+    [1, { revision: valid.revision + 1 }],
+    [0, { at: Infinity }],
+    [0, { discarded: [{ ...cleared, reason: 'other', attestation: STAMP }] }],
+    [0, { discarded: [{ ...cleared, reason: 'attestedNotApplied', attestation: null }] }],
+    [1, { attested: 'notApplied', reason: STAMP.reason }],
+  ];
+  for (const [index, patch] of entryBreaks) {
+    add(valid, (record) => Object.assign(record.audit[index], patch));
+  }
+  add(valid, (record) => {
+    record.audit = [auditEntry('waive', 2), auditEntry('waive', 3)];
+  });
+  add(valid, (record) => {
+    record.audit.push(waiveEntry(['reward'], 4));
+  });
+  add(terminalRecord('completedWithOmissions'), (record) => {
+    record.audit = [];
+  });
+  add(terminalRecord('completedWithOmissions'), (record) => {
+    record.audit[0].effectIds = ['reward', 'reward'];
+  });
+  add(valid, (record) => {
+    record.audit = Array.from({ length: COMPANION_COMMAND_AUDIT_MAX + 1 }, (_, index) =>
+      auditEntry('retry', index + 1)
+    );
+  });
+
+  for (const record of contradictions) expectInvalid(record);
 });

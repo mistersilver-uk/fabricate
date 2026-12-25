@@ -5760,13 +5760,13 @@ Tests MUST cover the counted invariant over a run of N summaries, and MUST prove
 ## Companion Operation Record
 
 One versioned Companion Operation Record is the durable authority for an accepted companion operation.
-It contains the operation id, immutable canonical plan, operation state, revision, decision and effect slots, evidence, final outcome, audit timestamps and archive visibility.
+It contains the operation id, immutable canonical plan, operation state, revision, decision and effect slots, evidence, final outcome, command audit, audit timestamps and archive visibility.
 No separate deduplication flag exists that could disagree with this record.
 Unknown versions, unknown structural fields, malformed JSON or slots that do not correspond one-for-one and in plan order fail closed.
 
-An accepted record is the exact revision-zero initial snapshot: accepted and updated timestamps are equal, every decision and effect is pending, all value, evidence, waiver and outcome fields are null, and both archive fields are null.
+An accepted record is the exact revision-zero initial snapshot: accepted and updated timestamps are equal, every decision and effect is pending, all value, evidence, waiver and outcome fields are null, its audit is empty, and both archive fields are null.
 Every later state has a positive safe-integer revision, and one successful serialized mutation advances it once.
-Duplicate observation, idempotent archive repetition and failed persistence do not advance revision.
+Duplicate observation, idempotent archive repetition and failed persistence do not advance revision, nor does a duplicate, stale or refused command.
 Finite timestamps are injected audit-only wall-clock values and never arbitrate acceptance, freshness, execution election or cross-client ordering; they need not increase across clients.
 
 A pending decision has null value and evidence, while a resolved decision has non-null saved value and evidence; false, zero and the empty string are valid saved JSON values.
@@ -5782,6 +5782,20 @@ Nonterminal blocker precedence is review-required, known failure, awaiting a dec
 Every nonterminal outcome is null.
 `completed` requires every effect applied, every decision needed by an applied effect resolved, no waiver and a non-null outcome.
 `completedWithOmissions` requires every effect applied or waived, at least one audited waiver, every decision needed by an applied effect resolved and a non-null outcome.
+
+The record carries `audit`, an append-only list of entries `{ commandId, requestId, command, userId, at, revision, effectIds, subwriteId, attested, reason, discarded }`, one for each command it admitted.
+Every key is present, and an empty value is `null`.
+`command` is `retry`, `attest` or `waive`, and `commandId` is an unmodified Foundry id unique within the audit.
+`revision` is the revision the command wrote, so entries rise in revision order and none exceeds the record's.
+`effectIds` names one plan effect, or one or more for a waive; `subwriteId` and `attested` (`applied` or `notApplied`) are set only for an attest, and `discarded` only for a retry.
+`reason` is set only for an `attest applied` that stored an inspection receipt.
+A `null` audit `reason` means the reason is stored in the waiver, the attestation or a `discarded` item the command names, not that none was given.
+`discarded` lists `{ effectId, subwriteId, reason, attestation }` for each known failure a retry cleared, with `subwriteId` null for an effect-level failure.
+`reason` there is the cleared failure's code, or `null` when it has none; a GM's own words are in `attestation.reason`.
+`attestation` is non-null only for an `attestedNotApplied` failure.
+The audit holds at most `COMPANION_COMMAND_AUDIT_MAX` (32) `retry` and `attest` entries, and its waive entries name every waived effect, each exactly once, and no other.
+A record without `audit` is invalid: no released build submits companion operations, so no stored record predates it.
+The command transitions are rules of the record (§ Companion Effect Evidence); no ingress sends a command yet.
 
 Only terminal records may be archived.
 Archive metadata is either two nulls or a finite `hiddenAt` paired with a nonblank `hiddenBy`.
@@ -5805,6 +5819,8 @@ Every key is always present: an empty value is `null`, never an absent key.
 A subwrite id is a nonblank string unique within its effect, its `target` is always a JSON object, and a non-null `intent`, `receipt` or `failure` is a JSON object.
 Unknown versions, missing or extra keys and any pairing below that does not hold fail closed as an invalid record.
 No object key at any depth under a subwrite's `target`, `intent`, `receipt` or `failure`, or under the effect-level `failure`, may contain a `.`: Foundry expands a dotted key on every document write, so such a record could never read back equal to the one sent, and it fails closed as an invalid record.
+No key under evidence or the audit, at any depth through objects and arrays, may start with `-=` or `==`, which Foundry reads as an operator, so a copied failure can never carry one.
+Audit entries hold normalized JSON and unique `commandId`s.
 A document path therefore travels as a value, never as a key: an `actorProperty` currency credit's intent is `{ unitId, amount, baseValue, creditedBase, strategy, postValues, macroUuid }`, where `postValues` is the list `[{ path, value }]` of the balances its one update intends, and every other credit's intent carries `postValues: null`.
 A credit intent's `macroUuid` is the trimmed `increment` macro uuid under the `macro` strategy, and `null` otherwise; a `macro` credit's intent holds no balance-derived value.
 
@@ -5853,15 +5869,28 @@ One effect change is one transition, applied to one subwrite named by effect and
 - `effectFailure { failure }` from a pending effect, naming no subwrite;
 - `replay { intent }` from an uncertain subwrite, as below.
 
-`replay` is the one change a `reviewRequired` effect accepts.
+`replay` is the one effect change a `reviewRequired` effect accepts.
 The effect is a `currencyCredit` under `opaqueMacro` with no `knownFailure` subwrite, the subwrite is its only uncertain one, with failure reason `macroThrew` and empty `replays`, nothing is in flight, and the intent equals the stored one as canonical JSON.
 The subwrite becomes `applying` with `failure: null`, and `{ failure, at }` is appended to its `replays`.
 A replayed `applying` subwrite may settle `applied` or `uncertain`, and `knownFailure` is refused, because the replayed macro may already have paid.
 
 The first change a pending effect takes carries a `skeleton` of its `replayClass` and every subwrite's id and target, which it fills in as pending subwrites; an effect that already has evidence refuses one.
-A settled subwrite (`applied`, `knownFailure` or `uncertain`) never changes here except an uncertain one by `replay`; waiver and explicit retry belong to a later increment.
+A settled subwrite (`applied`, `knownFailure` or `uncertain`) never changes here except an uncertain one by `replay`, and by a GM command: `retry`, `attest` and `waive` as below.
 A change on a terminal record, on an effect whose phase is neither pending nor applying, a change other than `replay` on a review-required effect, `knownFailure` on a replayed subwrite, or a change on an effect with an unresolved decision is refused as `INVALID_COMPANION_EFFECT_TRANSITION`, and an expected revision that is not the stored one as `COMPANION_OPERATION_STALE_REVISION`.
-A record whose every effect is `applied` completes with the outcome `{ schemaVersion: 1, effects: [{ effectId, kind, subwrites: [{ subwriteId, receipt }] }] }`, derived from the evidence rather than supplied.
+A record whose every effect is `applied` completes with the outcome `{ schemaVersion: 1, effects: [{ effectId, kind, subwrites: [{ subwriteId, receipt }] }] }`, derived from the evidence rather than supplied, and one whose every effect is applied or waived, at least one waived, completes `completedWithOmissions`.
+A completed-with-omissions outcome lists every effect.
+A waived effect's entry also carries `waiver` and `uncertain: [{ subwriteId, failure }]`, and its `subwrites` lists only the applied ones.
+
+A GM command is one transition that advances the revision once, sets `updatedAt` and appends one audit entry; it never changes the plan or an applied subwrite:
+
+- `retry` from a known-failure effect returns it to pending with null evidence when none of its subwrites is applied, and otherwise returns its known-failure subwrites to pending with intent and failure null;
+- `attest applied` from an uncertain subwrite of a review-required effect settles it `applied`, with an inspection receipt or `{ attestation: { userId, at, reason }, prior }`;
+- `attest notApplied` from the same settles it `knownFailure` `{ reason: 'attestedNotApplied', detail: { attestation, prior } }`;
+- `waive` from an effect that is not applied, waived or in flight sets the phase `waived` and the waiver, and keeps the evidence as stored.
+
+`prior` is the uncertain subwrite's stored failure.
+A receipt carrying `attestation` is attested by a GM and has no kind fields, so readers check for it first.
+A `completed` record may hold attested subwrites, so `completed` does not mean Fabricate proved every write.
 
 A transition write reads the page authoritatively, answers `stale` with the stored record when the revision moved, and otherwise replaces the record flag wholesale by forced replacement, so a key the next record omits cannot survive a merge.
 The write is verified against the returned page; an ambiguous result rereads and answers `updated` only when the stored record equals the intended one, `stale` when the revision moved, and `unavailable` otherwise.
