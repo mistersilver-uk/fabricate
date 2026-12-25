@@ -141,6 +141,8 @@ describe('gathering task browser row, mounted', () => {
       duration.textContent.trim(),
       rendered('FABRICATE.Admin.Manager.Environment.Tasks.DurationImmediate')
     );
+    // An untruncated name takes its own width, so the duration chip follows it on its line.
+    assert.ok(!row.classList.contains('is-truncated'), 'the name is not truncated');
   });
 
   it('draws its biome, time and weather tags beneath it, an unknown id as stored', async () => {

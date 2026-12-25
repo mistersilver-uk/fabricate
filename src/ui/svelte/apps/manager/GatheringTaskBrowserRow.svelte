@@ -142,7 +142,6 @@
   icon="fas fa-list-check"
   density="default"
   markSize={38}
-  truncateName
   muted={task?.enabled === false}
   {selected}
   selectionMark="bar"
