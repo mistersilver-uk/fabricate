@@ -109,10 +109,24 @@ async function inspection(executor, record, { effectId, subwriteId }) {
   }
 }
 
+/** The consumer effects this browser has no handler for; an executor that cannot tell names none. */
+function unregistered(executor, record) {
+  try {
+    const ids = executor?.unregistered?.(structuredClone(record));
+    return Array.isArray(ids) ? ids.filter((id) => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
 /** Reread, refuse or inspect, then write: the store answer the command reached. */
-async function written({ store, executor, heldClaim, operationId, input }) {
+async function written({ store, executor, heldClaim, operationId, input: command }) {
   const stored = await store.read(operationId);
   if (stored.status !== 'found') return stored;
+  const input =
+    command.command === 'waive'
+      ? { ...command, unregistered: unregistered(executor, stored.record) }
+      : command;
   const early = companionCommandAnswer(stored.record, input);
   if (early) return early;
   const write = { ...input };

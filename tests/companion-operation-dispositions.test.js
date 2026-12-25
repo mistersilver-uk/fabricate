@@ -28,7 +28,11 @@ const OPERATION_ID = 'AbCdEfGhIjKlMn01';
 const TRANSITION = 'INVALID_COMPANION_EFFECT_TRANSITION';
 const STALE = 'COMPANION_OPERATION_STALE_REVISION';
 const REASON = 'Checked the hero sheet';
-const KINDS = { credit: 'currencyCredit', take: 'pooledHoldingsConsume' };
+const KINDS = {
+  credit: 'currencyCredit',
+  take: 'pooledHoldingsConsume',
+  project: 'consumerEffect',
+};
 const LANDED = Object.freeze({ status: 'landed', receipt: { itemUuid: 'Actor.hero.Item.ore' } });
 
 /** A valid observed record whose effects, in order, hold `slots`; `gated` needs a pending decision. */
@@ -475,4 +479,25 @@ test('waive refuses an applied, waived or in-flight effect', () => {
     expectRefusal(record, input, 'not-waivable');
     refuses(() => nextCommandRecord(record, input));
   }
+});
+
+test('waive takes an applying subwrite only when its consumer handler is named unregistered', () => {
+  const record = recordOf({ project: slotOf(evidenceOf(['applying'])), rest: effectFailure() });
+  const registered = waive(record, ['project', 'rest']);
+  expectRefusal(record, registered, 'not-waivable');
+  expectRefusal(record, { ...registered, unregistered: ['rest'] }, 'not-waivable');
+  const input = { ...registered, unregistered: ['project'] };
+  const { next } = applied(record, input);
+  assert.deepEqual(next.effectStates[0].evidence, record.effectStates[0].evidence);
+  const completed = completeCompanionOperationRecord(next, {
+    expectedRevision: next.revision,
+    at: 600,
+  });
+  assert.equal(completed.state, 'completedWithOmissions');
+  const [uncertain] = completed.outcome.effects[0].uncertain;
+  assert.deepEqual(uncertain, { subwriteId: 'r0.a0', failure: null });
+
+  const unstarted = recordOf({ project: { phase: 'applying', evidence: null } });
+  const named = { ...waive(unstarted, ['project']), unregistered: ['project'] };
+  expectRefusal(unstarted, named, 'not-waivable');
 });

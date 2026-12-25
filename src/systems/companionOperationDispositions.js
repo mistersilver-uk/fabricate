@@ -3,6 +3,8 @@
  * and the next record an admitted one writes, before re-observation. `input` is a validated
  * command plus the sender's `userId`, the envelope's `requestId`, the timestamp `at` and, for
  * `attest`, the stored-intent `inspection` answer `{ status, receipt }` once it has been taken.
+ * A `waive` may carry `unregistered`, the effect ids of consumer effects whose handler the
+ * elected browser has not registered.
  */
 import { nonblank } from './companionEffectSupport.js';
 import {
@@ -214,15 +216,19 @@ function attested(record, input) {
   };
 }
 
-/** Applied, waived and in-flight effects cannot be waived; any other keeps its evidence as stored. */
-function waiveRefusal(record, { effectIds }) {
+/**
+ * Applied, waived and in-flight effects cannot be waived, except one whose `applying` subwrite
+ * waits for a handler that is gone; any other keeps its evidence as stored.
+ */
+function waiveRefusal(record, { effectIds, unregistered = [] }) {
   const slots = effectIds.map((effectId) => record.effectStates[effectIndex(record, effectId)]);
   if (slots.includes(undefined)) return 'unknown-effect';
+  const handlerGone = (slot) => slot.evidence !== null && unregistered.includes(slot.effectId);
   const fixed = slots.some(
     (slot) =>
       slot.phase === 'applied' ||
       slot.phase === 'waived' ||
-      hasInFlightCompanionEffect({ effectStates: [slot] })
+      (hasInFlightCompanionEffect({ effectStates: [slot] }) && !handlerGone(slot))
   );
   return fixed ? 'not-waivable' : null;
 }

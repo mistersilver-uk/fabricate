@@ -930,7 +930,8 @@ Only an `updated` command SHALL write.
 
 - SHALL waive the named effects in one revision, with the reason.
 - It SHALL keep their evidence and their applied subwrites.
-- It SHALL refuse `not-waivable` for an effect that is applied, waived or in flight (`hasInFlightCompanionEffect`).
+- It SHALL refuse `not-waivable` for an effect that is applied, waived or in flight (`hasInFlightCompanionEffect`), except an effect whose only `applying` subwrite belongs to a `consumerEffect` whose triple is not registered on the elected browser, which it SHALL accept and list under the waiver's `uncertain`.
+- A waived consumer effect's single `apply` subwrite left `applying` SHALL NOT count as in flight, so the record can reach `completedWithOmissions`; any other `applying` subwrite still counts.
 - It SHALL be allowed for a pending effect gated by a decision, and for a resumable `applying` effect.
 - The audit cap SHALL never refuse a waive.
 
