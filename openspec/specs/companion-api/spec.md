@@ -826,7 +826,7 @@ A subwrite left `applying` SHALL settle `applied` with the probe's receipt only 
 No subwrite whose intent was stored SHALL be treated as unapplied.
 A `recoveryUnproven` subwrite SHALL NOT replay.
 A settle the store did not record SHALL stop that operation with no claim retained.
-It is attempted again on a reload, when the browser regains the election, or when its revision moves.
+It is attempted again on a reload.
 After settling, a record the authority admits SHALL continue as an equal resubmission does, including a due macro replay.
 An unexpected throw outside the executor SHALL release the claim, since the record holds the uncertainty.
 A pass SHALL report the claim it released or the release refused, what it settled, the replays it ran, each attempt that left the revision unchanged with its reason, invalid stored evidence and a remainder over the bound.
@@ -842,8 +842,8 @@ These guarantees have stated limits:
 - two tabs of one GM can collide on the claim only at its hand-over while both hold work, never while it is held: one waits, nothing runs twice, and the losing tab shows one Foundry error notice, measured at about one per operation started while a second tab of the elected GM is open;
 - two browsers allowed to release one claim at once, both tabs of a new GM right after a hand-over or two browsers of one GM once the live window has passed, can still race (#1961): a whole-state write from a stale copy can drop a log entry, restore pruned requests or make a consumed prepare token active again, a delete by the fixed page id can remove a claim the other has just taken, and Foundry can show a "does not exist" notice;
 - while a submission in this browser hangs, its checks wait too;
-- a check reads the election when it runs, after the hook that woke it, so a loss and regain between two checks is not seen and remembered work waits for a reload;
-- a due macro replay runs by itself at the next start or after any trigger, so a GM who already paid the character by hand should expect the second payment;
+- a due macro replay runs by itself at the next start, so a GM who already paid the character by hand should expect the second payment;
+- a claim whose stamp cannot be read counts as past its live window, so any browser of the elected GM may release it;
 - a crash in the middle of a run leaves its request `processing`, and its claim waits for a GM.
 
 ## The Choice Group Validator

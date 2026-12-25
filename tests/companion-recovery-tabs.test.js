@@ -1,7 +1,7 @@
 /**
  * Companion recovery across browsers over one hooked world: two tabs of the same elected GM, an
  * election handoff while a write is out, and the answers a browser that lost keeps to itself.
- * Every ledger and page event wakes each browser's check, as hooks.js wires it.
+ * Every ledger and page event wakes each browser's check, simulating the hooks.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';

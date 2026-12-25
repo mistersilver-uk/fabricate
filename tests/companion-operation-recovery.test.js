@@ -572,7 +572,7 @@ describe('the bound, the turns and the election', () => {
 });
 
 /**
- * A world whose every ledger and page event wakes the check, as hooks.js wires it, once `armed`;
+ * A world whose every ledger and page event wakes the check, simulating the hooks, once `armed`;
  * `triggered` holds each check's answer.
  */
 function triggeredWorld(options = {}) {
