@@ -20,12 +20,14 @@ import {
 } from '../config/settingChangeBridge.js';
 import { getSetting, SETTING_KEYS, FABRICATE_SETTINGS_NAMESPACE } from '../config/settings.js';
 import { stackQuantityPathPresetFor } from '../config/stackQuantityPathPresets.js';
+import { COMPANION_OPERATION_RECORD_FLAG } from '../systems/companionOperationStore.js';
 import { registerCountRoll } from '../systems/countRoll.js';
 import {
   configureItemStackQuantityPath,
   probeStackQuantityPath,
   stackQuantityAdvisory,
 } from '../systems/itemStackQuantity.js';
+import { isRunLedger } from '../systems/journalRunAuthority.js';
 import { runContainersChanged } from '../systems/runFlagInvalidation.js';
 import {
   getFabricateAppClass,
@@ -421,18 +423,39 @@ function registerSettingChangeBridge(io) {
   Hooks.on('createSetting', handleFabricateSettingDocumentChange);
 }
 
+const RECORD_KEY = COMPANION_OPERATION_RECORD_FLAG.split('.').at(-1);
+
+/**
+ * Whether a page update's `changes` carry an operation record. A hook gets the expanded diff, so
+ * the record sits in `flags.fabricate` under its plain key (an archive, or V14's forced
+ * replacement) or under `==` and the key (V13's forced replacement).
+ */
+function carriesOperationRecord(changes) {
+  const flags = changes?.flags?.fabricate ?? {};
+  return [RECORD_KEY, `==${RECORD_KEY}`].some((key) => Object.hasOwn(flags, key));
+}
+
 /**
  * The Journal authority refresh registrations, the canvas marker sync and its eager call, and the
- * companion recovery ready check.
+ * companion recovery check: at ready, on each Run Authority ledger change, after the bootstrap
+ * closure settles either way, and on an operation record update. None is awaited or can throw.
  */
 function registerJournalAuthorityHooks(io) {
   const { fabricate } = io;
-  const refreshJournalRunAuthorityAvailability = () => {
+  const checkCompanionRecovery = () => {
+    void Promise.resolve()
+      .then(() => fabricate.companionOperations?.recover?.())
+      .catch((error) => console.error('Fabricate | Companion operation recovery failed', error));
+  };
+  const refreshJournalRunAuthorityAvailability = (document) => {
     void fabricate.journalRunCommands?.refreshJournalRunAuthorityAvailability?.();
+    if (isRunLedger(document) || isRunLedger(document?.parent)) checkCompanionRecovery();
   };
   // Recovery first, so a client that has just become the active GM then requests its due rests.
   const bootstrapJournalRunAuthority = () => {
-    void Promise.resolve(fabricate.journalRunCommands?.bootstrapJournalRunAuthority?.())
+    const booted = Promise.resolve(fabricate.journalRunCommands?.bootstrapJournalRunAuthority?.());
+    void booted.then(checkCompanionRecovery, checkCompanionRecovery);
+    void booted
       .then(() => io.processIterativeRests())
       .catch((error) => console.error('Fabricate | Failed to request due rests', error));
   };
@@ -443,14 +466,15 @@ function registerJournalAuthorityHooks(io) {
   Hooks.on('deleteJournalEntryPage', refreshJournalRunAuthorityAvailability);
   Hooks.on('updateUser', bootstrapJournalRunAuthority);
   Hooks.on('userConnected', bootstrapJournalRunAuthority);
+  Hooks.on('updateJournalEntryPage', (_page, changes) => {
+    if (carriesOperationRecord(changes)) checkCompanionRecovery();
+  });
   Hooks.on('canvasReady', () => {
     void io.runInteractableMarkerSync();
   });
   void io.runInteractableMarkerSync();
-  // The ready check: after the stamp and remap passes, never awaited, and never failing startup.
-  void Promise.resolve()
-    .then(() => fabricate.companionOperations?.recover?.())
-    .catch((error) => console.error('Fabricate | Companion operation recovery failed', error));
+  // The ready check: after the stamp and remap passes; it seeds the election latch.
+  checkCompanionRecovery();
 }
 
 /**
