@@ -2,7 +2,7 @@
  * The player's Gathering tab in states its main case file does not seed. Every danger tone and the
  * event inspector's criteria chips: `gatheringSystemMode=event-conditions` gives Old Karrun Mine's
  * events weather, time of day and biome criteria and danger tags above Safe, and each environment
- * a stored risk. A blocked blind place: `d100-blind-blocked` empties Shadow Thicket's hidden tasks.
+ * a stored risk. A blocked blind place: `d100-blind-blocked` empties Shadow Thicket's undiscovered tasks.
  */
 
 import { PLAYER_DETAIL_HEADER } from './caseConstants.js';

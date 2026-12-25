@@ -125,12 +125,6 @@ const CALLOUT_PRESENTATION = Object.freeze({
     tone: 'neutral',
     key: 'FABRICATE.App.Gathering.Detail.Chip.Pending',
   },
-  // A blind place's one generic answer, which names no hidden task's reason.
-  BLIND_NO_CANDIDATE: {
-    icon: 'fa-ban',
-    tone: 'neutral',
-    key: 'FABRICATE.App.Gathering.Detail.Chip.Unavailable',
-  },
 });
 
 /** Any other code: never the reason's `message`, which is a sentence the inspector shows. */

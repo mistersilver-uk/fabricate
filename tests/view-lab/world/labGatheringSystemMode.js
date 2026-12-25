@@ -56,7 +56,7 @@ const SEEDS = Object.freeze({
   'd100-idle': { mode: 'd100', check: true, idle: true },
   // Stamina and resource nodes on, Forage's pool never regenerating, run dry in two places.
   'd100-economy': { mode: 'd100', check: true, economy: true },
-  // Nodes on, and both of Shadow Thicket's hidden tasks run dry there, so the blind place is blocked.
+  // Nodes on, and both of Shadow Thicket's undiscovered tasks run dry there, so the blind place is blocked.
   'd100-blind-blocked': { mode: 'd100', check: true, blindBlocked: true },
   // Rewards and Events both keep the two rarest hits, so both limit steppers show.
   'd100-limited-rarest': { mode: 'd100', check: true, rules: 'limitedRarestDrops' },
