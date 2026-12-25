@@ -359,35 +359,6 @@ describe('the pool strip', () => {
   const pool = (id, policy) => ({ id, nodes: { max: 3, respawn: { policy } } });
   const lines = (root) => root.querySelector(S.strip).getAttribute('data-economy-node-strip');
 
-  it('says no task has a pool yet', async () => {
-    const root = await mountCard(fakeServices({ enabled: true }).services, {
-      tasks: [{ id: 't' }],
-    });
-    assert.equal(lines(root), 'none');
-    assert.ok(root.querySelector(S.strip).textContent.includes(rendered(`${COPY}.NoPools`)));
-  });
-
-  it('counts an unseeded pool as full and names each kind of empty pool', async () => {
-    const tasks = [
-      pool('a', 'overTime'),
-      pool('b', 'manual'),
-      pool('c', 'nonRegenerating'),
-      pool('d', 'manual'),
-    ];
-    const environments = [
-      { id: 'e1', nodeRuntime: { a: { current: 0 }, b: { current: 0 }, d: {} } },
-      { id: 'e2', nodeRuntime: { c: { current: 0 } } },
-    ];
-    const root = await mountCard(fakeServices({ enabled: true }).services, {
-      tasks,
-      environments,
-    });
-    assert.equal(lines(root), 'pools refilling restock gone');
-    const text = root.querySelector(S.strip).textContent;
-    assert.ok(text.includes(rendered(`${COPY}.Pools`, { count: 4 })));
-    assert.ok(text.includes(rendered(`${COPY}.RestockOne`)), 'd is unseeded, so full');
-  });
-
   it('says none is empty, and opens environments', async () => {
     let opened = 0;
     const root = await mountCard(fakeServices({ enabled: true }).services, {

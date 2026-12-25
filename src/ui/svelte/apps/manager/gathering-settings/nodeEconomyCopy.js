@@ -5,6 +5,7 @@
  */
 
 import { respawnGainAmount } from '../../../../../systems/gatheringNodeConfig.js';
+import { formulaRolls, hasRollDataPath } from '../../../../../utils/rollFormulaRollability.js';
 import { recordNodePool } from '../environment/recordNodePool.js';
 
 const counted = (text, count, [one, other], data = {}) =>
@@ -133,10 +134,19 @@ function respawnSentence(respawn, text) {
     );
   }
   if (respawn.gainMode === 'expression') {
+    // Dice that cannot be rolled are never repeated as a rule; the field shows them, marked.
+    const formula = String(respawn.amountExpression ?? '').trim();
+    if (formula === '' || hasRollDataPath(formula) || !formulaRolls(formula)) {
+      return text(
+        'FABRICATE.Admin.Manager.Economy.NodesCard.DiceUnreadable',
+        'They regain a rolled number of nodes every {interval}.',
+        { interval }
+      );
+    }
     return text(
       'FABRICATE.Admin.Manager.Economy.NodesCard.Dice',
       'They regain {formula} nodes every {interval}.',
-      { formula: String(respawn.amountExpression ?? '').trim(), interval }
+      { formula, interval }
     );
   }
   if (respawn.gainMode === 'chance') {
@@ -148,6 +158,14 @@ function respawnSentence(respawn, text) {
   }
   const amount = respawnGainAmount(respawn.gainAmount);
   return counted(text, amount, REGAIN, { amount, interval });
+}
+
+/** Whether a world-time rule ever brings nodes back: the engine never respawns at an interval of 0. */
+function comesBack(respawn) {
+  const every = respawn?.intervalUnit
+    ? Number(respawn.intervalAmount)
+    : Number(respawn?.intervalSeconds);
+  return respawn?.policy === 'overTime' && every > 0;
 }
 
 /** Whether `task`'s pool is empty in an environment that stores it; an unseeded one is full. */
@@ -171,9 +189,13 @@ export function nodePoolStrip({ tasks = [], environments = [] } = {}, text) {
   }
   const places = Array.isArray(environments) ? environments : [];
   const empty = { refilling: 0, restock: 0, gone: 0 };
-  const kind = { overTime: 'refilling', nonRegenerating: 'gone' };
+  // A world-time pool at an interval of 0 never comes back, so it waits for a restock.
+  const kindOf = ({ respawn } = {}) => {
+    if (respawn?.policy === 'nonRegenerating') return 'gone';
+    return comesBack(respawn) ? 'refilling' : 'restock';
+  };
   for (const task of pooled) {
-    if (emptySomewhere(task, places)) empty[kind[task.nodes?.respawn?.policy] ?? 'restock'] += 1;
+    if (emptySomewhere(task, places)) empty[kindOf(task.nodes)] += 1;
   }
   const line = (id, count) => ({ id, text: counted(text, count, STRIP[id]) });
   const lines = [line('pools', pooled.length)];

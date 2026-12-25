@@ -3308,6 +3308,7 @@
             "RegainOne": "They regain 1 node every {interval}.",
             "Refill": "They refill to full every {interval}.",
             "Dice": "They regain {formula} nodes every {interval}.",
+            "DiceUnreadable": "They regain a rolled number of nodes every {interval}.",
             "Chance": "They may regain one node every {interval}.",
             "Manual": "They come back only when you restock them.",
             "Never": "They never come back.",
