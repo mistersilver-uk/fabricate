@@ -4942,7 +4942,8 @@ Requirements:
    The Crafting tab is a shipped player surface (recipe browsing, detail, shopping list, craft execution, run summary), and the injected tool participates in tool-availability checks (`presentTools` derived from `_activeCanvasTool` in `src/ui/SvelteFabricateApp.svelte.js`).
    A **gathering-task** interactable opens the gathering app scoped to that environment + task, **auto-selecting both**.
    Its resource-node link is gated by `taskNodeLink`: by default (`linked`) it reads/decrements the **environment's `nodeRuntime[taskId]`** exactly like opening gathering directly (depletion and respawn follow the gathering task; the `node` field is null); when `taskNodeLink === "unlinked"` it reads/decrements its OWN independent pool stored in `node` (independent lifecycle — capacity, current, depletion timing, respawn policy).
-   The read normalizes through `normalizeNodeConfig`; a link that claims `unlinked` but whose `node` does not normalize **downgrades** to `linked`.
+   The read normalizes through `normalizeIndependentNode`; a link that claims `unlinked` but whose `node` does not normalize **downgrades** to `linked`.
+   An independent pool takes neither the `refill` rule nor a `gainAmount`: `refill` reads as one node per interval and `gainAmount` is dropped.
    Only a `gatheringTask` may carry an independent node.
 2. Spawning is **GM-only**.
 3. Deleting the linked visual does NOT destroy the interactable; recovery is governed by `linkedVisual.missingPolicy`. **Region-only** (`mode: "none"`) is supported — the interactable works with no visible marker.

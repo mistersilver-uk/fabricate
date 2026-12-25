@@ -522,6 +522,7 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/gathering-and
 ## Depleted Behavior (task/node config; node-driven marker swap)
 
 The depleted state is read from the shared `environment.nodeRuntime[taskId]` (linked) or the behaviour's `system.node.current` (unlinked, issue 302).
+A **refill** rule (`gainMode: 'refill'`) fills a resource-node pool once one interval has elapsed and still moves its accrual anchor by every elapsed interval; a **restock** is the GM's own action and never happens by time.
 
 Canonical mapping: `depletedBehavior`, `src/systems/gatheringNodeConfig.js`, `src/ui/svelte/stores/adminStore.js`, `src/ui/svelte/apps/manager/gathering-task/GatheringTaskNodesCard.svelte`, `src/ui/svelte/apps/InteractableConfigRoot.svelte`, `src/canvas/regions/interactableMarkerDepletion.js`
 

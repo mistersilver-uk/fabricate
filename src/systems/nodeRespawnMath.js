@@ -5,6 +5,8 @@
  * the random sources (`rollChance`, `rollExpression`) are injected.
  */
 
+import { respawnGainAmount } from './gatheringNodeConfig.js';
+
 /** The one depletion definition: `current` at or below zero. */
 export function isNodeDepleted(node) {
   if (!node || typeof node !== 'object') return false;
@@ -43,7 +45,8 @@ export function respawnIntervalSeconds(respawn, secondsPerUnit) {
 
 /**
  * One `overTime` respawn step, answering `{ changed, node }`. Per elapsed interval, `guaranteed`
- * adds 1, `chance` hits on a raw 1..100 `rollChance` at most `chance*100` (rolls persisted in
+ * adds its `gainAmount` (absent is 1), `refill` fills the pool once one interval has passed,
+ * `chance` hits on a raw 1..100 `rollChance` at most `chance*100` (rolls persisted in
  * `lastRoll`), and `expression` adds `rollExpression`'s integer, clamped to `max`. The anchor is a
  * monotonic accrual high-water mark: absent seeds at `now`, and time running backwards
  * freezes with no write, so the anchor may sit ahead of `now`.
@@ -84,32 +87,41 @@ export function respawnNodeOnce(node, { now, secondsPerUnit, rollChance, rollExp
   }
   intervals = Math.min(intervals, room); // bound stochastic loops to needed restocks
 
-  const gainMode = respawn.gainMode || 'guaranteed';
   let gain = 0;
   let lastRoll = respawn.lastRoll;
-  if (gainMode === 'guaranteed') {
-    gain = intervals;
-  } else if (gainMode === 'chance') {
-    const chance = Math.max(0, Math.min(1, Number(respawn.chance || 0)));
-    const rolls = [];
-    for (let i = 0; i < intervals; i++) {
-      const roll = typeof rollChance === 'function' ? Number(rollChance(chance)) : Infinity;
-      rolls.push(roll);
-      if (roll <= chance * 100) gain += 1;
+  switch (respawn.gainMode || 'guaranteed') {
+    case 'guaranteed': {
+      gain = intervals * respawnGainAmount(respawn.gainAmount);
+      break;
     }
-    lastRoll = { worldTime: nowTime, chance, rolls };
-  } else {
-    const rolls = [];
-    for (let i = 0; i < intervals; i++) {
-      const amount =
-        typeof rollExpression === 'function'
-          ? Math.max(0, Math.round(Number(rollExpression(respawn.amountExpression)) || 0))
-          : 0;
-      rolls.push(amount);
-      gain += amount;
-      if (before + gain >= max) break;
+    case 'refill': {
+      gain = room;
+      break;
     }
-    lastRoll = { worldTime: nowTime, expression: String(respawn.amountExpression || ''), rolls };
+    case 'chance': {
+      const chance = Math.max(0, Math.min(1, Number(respawn.chance || 0)));
+      const rolls = [];
+      for (let i = 0; i < intervals; i++) {
+        const roll = typeof rollChance === 'function' ? Number(rollChance(chance)) : Infinity;
+        rolls.push(roll);
+        if (roll <= chance * 100) gain += 1;
+      }
+      lastRoll = { worldTime: nowTime, chance, rolls };
+      break;
+    }
+    default: {
+      const rolls = [];
+      for (let i = 0; i < intervals; i++) {
+        const amount =
+          typeof rollExpression === 'function'
+            ? Math.max(0, Math.round(Number(rollExpression(respawn.amountExpression)) || 0))
+            : 0;
+        rolls.push(amount);
+        gain += amount;
+        if (before + gain >= max) break;
+      }
+      lastRoll = { worldTime: nowTime, expression: String(respawn.amountExpression || ''), rolls };
+    }
   }
   const nextCurrent = Math.min(max, before + gain);
   return {

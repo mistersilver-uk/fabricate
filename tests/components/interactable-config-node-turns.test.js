@@ -177,3 +177,16 @@ test('a node write from a player is relayed to the GM, and answers that it was',
   assert.equal(emitted.length, 1);
   assert.deepEqual(graph.updates, [], 'nothing is written on the player client');
 });
+
+test('a pool edit stores neither an amount nor a refill on the interactable', async () => {
+  for (const respawn of [
+    { policy: 'overTime', gainMode: 'guaranteed', gainAmount: 3, intervalSeconds: 60 },
+    { policy: 'overTime', gainMode: 'refill', intervalSeconds: 60 },
+  ]) {
+    const graph = panelGraph({ system: unlinked });
+    await drive(graph, (services) => services.updateScopedNode({ respawn }));
+    const stored = graph.behavior.system.node.respawn;
+    assert.equal(stored.gainMode, 'guaranteed', respawn.gainMode);
+    assert.equal(Object.hasOwn(stored, 'gainAmount'), false, respawn.gainMode);
+  }
+});

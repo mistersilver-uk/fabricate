@@ -4,7 +4,8 @@
  * Library tasks carry the config; each environment keeps its own state in
  * `environment.nodeRuntime[taskId]`, so a task depletes independently per environment. Respawn
  * `policy` is `manual` (GM restock only), `overTime` (per elapsed interval, by `gainMode`
- * `guaranteed`, `chance` or `expression`) or `nonRegenerating` (never regrows or restocks).
+ * `guaranteed` adding `gainAmount`, `chance`, `expression` or `refill`) or `nonRegenerating`
+ * (never regrows or restocks).
  * The interval is `intervalUnit` plus `intervalAmount`, resolved against the world calendar; a
  * legacy `intervalSeconds` is kept until the node-interval migration rewrites it.
  */
@@ -13,7 +14,7 @@ import { cloneJson, numberOrNull } from '../utils/scalars.js';
 
 export const VALID_DEPLETION_TIMINGS = new Set(['onStart', 'onSuccess']);
 export const VALID_RESPAWN_POLICIES = new Set(['manual', 'overTime', 'nonRegenerating']);
-export const VALID_RESPAWN_GAIN_MODES = new Set(['guaranteed', 'chance', 'expression']);
+export const VALID_RESPAWN_GAIN_MODES = new Set(['guaranteed', 'chance', 'expression', 'refill']);
 export const VALID_RESPAWN_UNITS = new Set(['minutes', 'hours', 'days', 'weeks']);
 
 // Pre-0.4.0 policies, mapped at read time too, as `POLICY_MAP` in `migrateNodeRespawnModes.js`
@@ -25,7 +26,20 @@ const LEGACY_RESPAWN_POLICY_MAP = Object.freeze({
   manualAndElapsedTime: { policy: 'overTime', gainMode: 'chance' },
 });
 
-/** A respawn block; an unknown policy is `manual` and an unknown gain mode `guaranteed`. */
+/**
+ * The nodes a `guaranteed` interval adds: a whole number of at least 1, fractions rounded down and
+ * anything unreadable 1, so an absent amount reads exactly as 1.
+ */
+export function respawnGainAmount(value) {
+  const amount = Math.floor(Number(value));
+  return Number.isFinite(amount) && amount >= 1 ? amount : 1;
+}
+
+/**
+ * A respawn block; an unknown policy is `manual` and an unknown gain mode `guaranteed`.
+ * `gainAmount` is kept under every gain mode, as `chance` and `amountExpression` are, and stored
+ * only above 1.
+ */
 export function normalizeRespawn(data = null) {
   if (!data || typeof data !== 'object') return { policy: 'manual' };
   const legacy = LEGACY_RESPAWN_POLICY_MAP[data.policy];
@@ -40,9 +54,11 @@ export function normalizeRespawn(data = null) {
   const chance = numberOrNull(data.chance);
   const amountExpression =
     typeof data.amountExpression === 'string' ? data.amountExpression.trim() : '';
+  const gainAmount = respawnGainAmount(data.gainAmount);
   const base = {
     policy,
     gainMode,
+    ...(gainAmount > 1 && { gainAmount }),
     chance: chance ?? 0,
     amountExpression,
     lastEvaluatedWorldTime: numberOrNull(data.lastEvaluatedWorldTime),
@@ -97,6 +113,19 @@ export function normalizeNodeConfig(data = null) {
   const depletedBehavior = normalizeDepletedBehavior(data.depletedBehavior);
   if (depletedBehavior) config.depletedBehavior = depletedBehavior;
   return config.enabled ? config : null;
+}
+
+/**
+ * A placed interactable's own pool: a node as {@link normalizeNodeConfig} reads it, except that
+ * it takes neither new respawn rule, so `refill` reads as one node per interval and `gainAmount`
+ * is dropped. Every canvas reader and writer goes through it.
+ */
+export function normalizeIndependentNode(data = null) {
+  const node = normalizeNodeConfig(data);
+  if (!node || node.respawn.policy === 'nonRegenerating') return node;
+  const { gainAmount: _dropped, ...respawn } = node.respawn;
+  if (respawn.gainMode === 'refill') respawn.gainMode = 'guaranteed';
+  return { ...node, respawn };
 }
 
 /**

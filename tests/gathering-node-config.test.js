@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 
 import { normalizeRespawn, normalizeDepletedBehavior, normalizeNodeConfig, VALID_RESPAWN_POLICIES, VALID_RESPAWN_GAIN_MODES, VALID_RESPAWN_UNITS } from '../src/systems/gatheringNodeConfig.js';
 
-test('the respawn schema exposes exactly three policies and three gain modes', () => {
+test('the respawn schema exposes exactly three policies and four gain modes', () => {
   assert.deepEqual([...VALID_RESPAWN_POLICIES].sort(), ['manual', 'nonRegenerating', 'overTime']);
-  assert.deepEqual([...VALID_RESPAWN_GAIN_MODES].sort(), ['chance', 'expression', 'guaranteed']);
+  assert.deepEqual([...VALID_RESPAWN_GAIN_MODES].sort(), ['chance', 'expression', 'guaranteed', 'refill']);
 });
 
 test('normalizeRespawn preserves the nonRegenerating policy but never derives it from legacy/unknown values', () => {
