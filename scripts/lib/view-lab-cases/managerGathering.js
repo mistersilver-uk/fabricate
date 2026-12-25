@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the task check override cases share this file's taskOverrideCase factory, and one DC for every attempt and fixed bands are two more of its states
+// ratchet-exempt(file-size): two more states of the task check override cases this file's taskOverrideCase factory builds
 /**
  * System scope: environments, gathering tasks, their editors and gathering events.
  */
