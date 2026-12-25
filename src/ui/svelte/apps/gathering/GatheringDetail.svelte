@@ -31,6 +31,7 @@
   import { withRollPromptOrigin } from '../../util/rollPromptOrigin.js';
   import { riskLabel, riskTone, biomeChipStyle, biomeTintKey } from '../../util/gatheringFormat.js';
   import { watchSceneImage } from './linkedSceneImage.js';
+  import { describeBlockedReasons } from './gatheringBlockedReasons.js';
   import PlayerDetailHeader from '../PlayerDetailHeader.svelte';
   import GatheringDetailTabs from './GatheringDetailTabs.svelte';
   import GatheringTasksPanel from './GatheringTasksPanel.svelte';
@@ -79,8 +80,12 @@
   const discoveredTaskCount = $derived(Number(env?.discoveredTaskCount ?? discoveredTasks.length));
   const composedTaskCount = $derived(Number(env?.composedTaskCount ?? 0));
   const blindAttemptable = $derived(env?.attemptable === true);
-  // A blind gather that cannot run names a generic reason only: its blockers may be task-derived.
+  // A blind gather that cannot run names the reasons its listing keeps, which never derive from a
+  // task, or the generic answer that stands for every task-derived one.
   const blindBlocked = $derived(isBlind && !blindAttemptable);
+  const blindReason = $derived(
+    blindBlocked ? describeBlockedReasons(envBlockedReasons, localize) : ''
+  );
   const blindAttemptKey = $derived(
     busy
       ? 'FABRICATE.App.Gathering.Detail.BlindAttemptBusy'
@@ -199,7 +204,7 @@
         primaryProps={{
           class: 'gathering-detail-blind-attempt',
           'data-gathering-blind-attempt': '',
-          title: blindBlocked ? localize('FABRICATE.App.Gathering.Detail.Blocked') : undefined,
+          title: blindBlocked ? blindReason : undefined,
           'aria-describedby': blindBlocked ? blindReasonId : undefined,
         }}
         onclick={(event) =>
@@ -207,11 +212,7 @@
       />
       {#if blindBlocked}
         <div id={blindReasonId} data-gathering-blind-attempt-reason>
-          <Notice
-            tone="warning"
-            icon="fa-solid fa-ban"
-            title={localize('FABRICATE.App.Gathering.Detail.Blocked')}
-          />
+          <Notice tone="warning" icon="fa-solid fa-ban" title={blindReason} />
         </div>
       {/if}
 

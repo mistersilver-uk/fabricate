@@ -205,8 +205,8 @@ Start actions must surface blocking reasons for missing stamina, depleted nodes,
 A blocked Attempt stays a disabled primary with its visible label, in the pane's identity header.
 An Attempt in flight, the task inspector's and a blind environment's alike, is busy rather than disabled: the pressed button keeps focus, announces `aria-busy`, reads "Attempting…" and ignores a second press.
 Its reason is a visible warning notice directly under the header, "Can't attempt — {reason}", which the Attempt references by `aria-describedby`.
-A blind environment's header Attempt says only that the place is unavailable, because its blockers may be derived from tasks the player cannot see.
-The listing still sends the reasons it keeps about the world, the environment, the system and the player's own selection, which `gathering-and-harvesting/spec.md` §Player Environment Listing lists, and its notice does not yet name them.
+A blind environment's header Attempt names, in its notice and its tooltip, the reasons the listing keeps for the environment, which are about the world, the environment, the system and the player's own selection and are listed in `gathering-and-harvesting/spec.md` §Player Environment Listing.
+Any other blocker may be derived from a task the player cannot see, so the listing sends it as the generic `BLIND_NO_CANDIDATE`, and the notice states that generic reason.
 A GM's refused Attempt whose reason is `TASK_MISCONFIGURED` also names what needs fixing in its notification: the start-path `data.errors` strings, or the resolution-path diagnostics when no errors are present.
 The notification lists at most the first two distinct entries and states how many more there are.
 The gathering view then keeps that refusal for the GM's task inspector, in its own window alone, for the actor, environment and task it was refused on.

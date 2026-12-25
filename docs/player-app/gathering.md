@@ -70,7 +70,8 @@ What you do next depends on how the GM set it up.
 A blocked task stays in the list, greyed, with its reasons beside it.
 Its **Attempt** button is disabled, and a **Can't attempt** note under the header says why.
 The usual reasons are the wrong time of day or weather, a missing or broken tool, too little stamina, a depleted node, a run of this task already in progress, and a paused game.
-A blind environment gives only a general reason, because the cause may be a task you cannot see.
+A blind environment names a reason that is about the world or your own character, such as a paused game, the wrong realm or a run already in progress.
+Any other cause may be a task you cannot see, so it reads only that there is nothing you can gather there right now.
 
 An environment tied to a scene can still be selected, but its tasks are blocked until you are viewing that scene and your character has a token on it.
 When you may view the scene, the panel shows a **View Scene** button.
