@@ -1,0 +1,108 @@
+/**
+ * A Simple task's inspector in the player's Gathering tab, under the `simple-detail` seeds of the
+ * `gatheringSystemMode` lab flag: Tend the Slow Bloom's gathering check card and what each outcome
+ * gives, with results on failure off, with a formula that cannot be read, and blocked by a tool,
+ * by stamina and by an empty node, where the card and outcomes still show. Shadow Thicket draws a
+ * discovered Simple task's inspector, and its opaque tasks at each event tier, which show no check
+ * and no outcome. The narrow case draws a task that needs no roll at 1024px, the window's least width.
+ */
+
+import { PLAYER_DETAIL_HEADER } from './caseConstants.js';
+import { playerCase } from './caseFactories.js';
+
+const envCard = (id) => ({ selector: `.gathering-env-card[data-environment-id="${id}"]` });
+const pick = (taskId) => ({
+  selector: `.gathering-task-row[data-task-id="${taskId}"] .gathering-task-summary`,
+});
+const SOURCES = [/^src\/ui\/svelte\/apps\/gathering\//, PLAYER_DETAIL_HEADER];
+const SLOWBLOOM = 'hb-task-slowbloom';
+const CARD = '[data-gathering-check-card="rolls"]';
+
+/** One player gathering case under a `gatheringSystemMode` seed. */
+function detailCase({ id, label, mode, env = 'hb-env-ridge', taskId, expectSelector, position }) {
+  return playerCase({
+    id,
+    label,
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'gathering', gatheringSystemMode: mode },
+    steps: [envCard(env), ...(taskId ? [pick(taskId)] : [])],
+    expectSelector,
+    ...(position && { position }),
+    kinds: position ? ['player', 'gathering', 'responsive'] : ['player', 'gathering'],
+    sourceMatches: SOURCES,
+  });
+}
+
+const tierCase = (tier, mode, label) =>
+  detailCase({
+    id: `player-gathering-simple-blind-${tier}`,
+    label: `Player app — Gathering blind place of Simple tasks, ${label}`,
+    mode,
+    env: 'hb-env-thicket',
+    expectSelector: '[data-gathering-blind-attempt]',
+  });
+
+export const CASES = Object.freeze([
+  detailCase({
+    id: 'player-gathering-simple-detail',
+    label: 'Player app — Gathering Simple task’s check and what each outcome gives',
+    mode: 'simple-detail',
+    taskId: SLOWBLOOM,
+    expectSelector: `${CARD} [data-check-dc]`,
+  }),
+  detailCase({
+    id: 'player-gathering-simple-failure-off',
+    label: 'Player app — Gathering Simple task whose failure awards nothing',
+    mode: 'simple-detail-failure-off',
+    taskId: SLOWBLOOM,
+    expectSelector: '[data-gathering-outcomes="rolls"] [data-outcome-empty]',
+  }),
+  detailCase({
+    id: 'player-gathering-simple-unreadable-formula',
+    label: 'Player app — Gathering Simple task whose formula cannot be read for this character',
+    mode: 'simple-detail-unreadable',
+    taskId: SLOWBLOOM,
+    expectSelector: `${CARD} [data-check-formula-error]`,
+  }),
+  detailCase({
+    id: 'player-gathering-simple-tool-blocked',
+    label: 'Player app — Gathering Simple task blocked by a missing tool',
+    mode: 'simple-detail-tool-blocked',
+    taskId: SLOWBLOOM,
+    expectSelector: `[data-gathering-attempt-reason] ~ ${CARD}`,
+  }),
+  detailCase({
+    id: 'player-gathering-simple-stamina-blocked',
+    label: 'Player app — Gathering Simple task blocked by stamina',
+    mode: 'simple-detail-stamina-blocked',
+    taskId: SLOWBLOOM,
+    expectSelector: `[data-gathering-attempt-reason] ~ ${CARD}`,
+  }),
+  detailCase({
+    id: 'player-gathering-simple-node-blocked',
+    label: 'Player app — Gathering Simple task blocked by an empty node',
+    mode: 'simple-detail-node-blocked',
+    taskId: SLOWBLOOM,
+    expectSelector: `[data-gathering-attempt-reason] ~ ${CARD}`,
+  }),
+  detailCase({
+    id: 'player-gathering-simple-blind-discovered',
+    label: 'Player app — Gathering discovered Simple task in a blind place',
+    mode: 'simple-detail-discovered',
+    env: 'hb-env-thicket',
+    taskId: 'hb-task-forage',
+    expectSelector: CARD,
+  }),
+  tierCase('danger-only', 'simple-detail-danger-only', 'danger level only'),
+  tierCase('encounter-chance', 'simple-detail-encounter-chance', 'with the event chance'),
+  tierCase('full', 'simple-detail-full', 'with every event named'),
+  detailCase({
+    id: 'player-gathering-simple-no-roll-narrow',
+    label: 'Player app — Gathering Simple task that needs no roll, at 1024px',
+    mode: 'simple',
+    taskId: 'hb-task-ridgemoss',
+    expectSelector: '[data-gathering-check-card="no-roll"]',
+    position: { width: 1024, height: 860 },
+  }),
+]);
