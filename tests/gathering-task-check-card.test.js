@@ -6,16 +6,21 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { buildCheckModifierContext } from '../src/systems/checkModifierResolver.js';
+import { countFormulaValues } from '../src/systems/countEvaluation.js';
 import { simpleTaskCard } from '../src/ui/presenters/gatheringTaskCheckCard.js';
+import { formatCheckAdjustment } from '../src/utils/checkAdjustmentFormat.js';
 
 import {
   PLAYER,
   SENTINEL,
   holds,
   playerPayload,
+  composedWorld,
   playerWorld,
   sentinelTask,
 } from './helpers/gatheringPlayerWorld.js';
+import { gatheringFixture, runRealGatheringAttempt } from './helpers/real-gathering-attempt.js';
 
 const OVERRIDE = 8111;
 const ids = (yields) => (yields ?? []).map((entry) => entry.id);
@@ -93,8 +98,8 @@ test("the formula is read with the task's own check modifiers, as the engine rol
   });
   assert.equal(card.check.rolls, true);
   assert.equal(card.check.resolvedFormula, '1d20 + 4');
-  assert.equal(contexts[0].activity, 'gathering');
-  assert.deepEqual(contexts[0].subjectModifierIds, ['task-keen']);
+  assert.deepEqual(contexts[0], buildCheckModifierContext(system, 'gathering', task));
+  assert.deepEqual(contexts[0].subjectModifierIds, ['task-keen'], 'the control: the task is read');
 });
 
 test('an unreadable formula sends no resolved number', async () => {
@@ -102,4 +107,219 @@ test('an unreadable formula sends no resolved number', async () => {
   assert.equal(row.check.rollFormula, '1d20 + @@unreadable');
   assert.notEqual(row.check.formulaResolved, true);
   assert.equal(row.check.resolvedFormula, null);
+});
+
+/** A `Roll` that substitutes roll data and reads a formula only when no `@` path is left. */
+const READING_ROLL = Object.assign(class {}, {
+  replaceFormulaData: (formula, data) =>
+    formula.replaceAll(/@([\w.]+)/g, (whole, path) => {
+      const value = path.split('.').reduce((at, key) => at?.[key], data);
+      return value === undefined ? 'NaN' : String(value);
+    }),
+  validate: () => true,
+});
+
+/** Runs `body` with `READING_ROLL` as Foundry's dice engine, then puts the old one back. */
+async function withReadingRoll(body) {
+  const saved = globalThis.Roll;
+  Object.assign(globalThis, { Roll: READING_ROLL });
+  try {
+    await body();
+  } finally {
+    Object.assign(globalThis, { Roll: saved });
+  }
+}
+
+test("a check the character's row cannot work out refuses the attempt, and says why", () =>
+  withReadingRoll(async () => {
+    const refused = await sentinelRow({ check: { rollFormula: '1d20 + @skills.missing' } });
+    assert.equal(refused.row.check.formulaResolved, false);
+    assert.equal(refused.row.attemptable, false);
+    const reason = refused.row.blockedReasons.find((entry) => entry.code === 'CHECK_UNAVAILABLE');
+    const messageKey = 'FABRICATE.App.Gathering.Detail.CheckUnavailableDetail';
+    assert.equal(reason?.messageKey, messageKey);
+    assert.equal(reason.message, refused.world.engine.localize(messageKey), 'the cause, said');
+    assert.ok(reason.message);
+    const read = await sentinelRow({ check: { rollFormula: '1d20 + 2' } });
+    assert.equal(read.row.check.formulaResolved, true, 'the control: a formula it can read');
+    assert.equal(holds(JSON.stringify(read.row), 'CHECK_UNAVAILABLE'), false);
+  }));
+
+test('a blind place no one has discovered keeps its Attempt and names no check', () =>
+  withReadingRoll(async () => {
+    const place = async (rollFormula) => {
+      const world = await playerWorld({ mode: 'simple-on', selectionMode: 'blind' });
+      world.system.gatheringCraftingCheck.simple.rollFormula = rollFormula;
+      const payload = await playerPayload(world, PLAYER);
+      return payload.listing.environments[0];
+    };
+    const unreadable = await place('1d20 + @skills.missing');
+    const readable = await place('1d20 + 2');
+    const attemptable = (environment) => environment.tasks.map((row) => row.attemptable);
+    assert.deepEqual(attemptable(readable), [true], 'the control: the opaque row can be attempted');
+    assert.deepEqual(attemptable(unreadable), attemptable(readable));
+    assert.equal(holds(JSON.stringify(unreadable), 'CHECK_UNAVAILABLE'), false);
+  }));
+
+/** A localizer that keeps each key's data, so a test reads the numbers a line was built from. */
+const KEYED = (key, data) => (data === undefined ? key : `${key}${JSON.stringify(data)}`);
+const dataOf = (text, key) => {
+  const at = String(text ?? '').indexOf(`${key}{`);
+  if (at === -1) return null;
+  const tail = String(text).slice(at + key.length);
+  return JSON.parse(tail.slice(0, tail.indexOf('}') + 1));
+};
+const CHECK = 'FABRICATE.App.Crafting.Check.';
+const COMPARISON = {
+  over: { meet: `${CHECK}MeetOrBeat`, exceed: `${CHECK}Beat` },
+  under: { meet: `${CHECK}StayAtOrUnder`, exceed: `${CHECK}StayUnder` },
+};
+
+/** The listing row's card and the engine's own roll prompt for the sentinel task, in one world. */
+async function cardAndPrompt({ check, task = {} }) {
+  const world = await playerWorld({
+    mode: 'simple-on',
+    selectionMode: 'targeted',
+    tasks: [sentinelTask(task)],
+  });
+  world.engine.localize = KEYED;
+  world.actor.getRollData = () => ({ skills: { sur: 12 } });
+  Object.assign(world.system.gatheringCraftingCheck.simple, { rollFormula: '1d20' }, check);
+  const listing = await world.engine.listForActor({ viewer: PLAYER, actor: world.actor });
+  const row = listing.environments[0].tasks.find((entry) => entry.id === SENTINEL.task);
+  const environment = composedWorld(world);
+  const composed = environment.tasks.find((entry) => entry.id === SENTINEL.task);
+  const { publicPrompt, privateEvaluation } = world.engine._versionedCheckDescriptor({
+    actor: world.actor,
+    run: { taskId: SENTINEL.task },
+    system: world.system,
+    environment,
+    task: composed,
+  });
+  return { card: row.check, prompt: publicPrompt, policy: privateEvaluation.decisionPolicy };
+}
+
+/** What the card states: its target, the successes it needs, the direction and the adjustment. */
+function cardFacts(card) {
+  if (Number.isInteger(card.successesNeeded)) {
+    const line = dataOf(card.resolvedFormula, 'FABRICATE.Check.CountRoll.Pool');
+    const { pool, comparison: sign, threshold } = line;
+    return { needed: card.successesNeeded, pool, sign, threshold };
+  }
+  if (card.dc !== null) {
+    return { target: card.dc, direction: 'over', comparison: card.comparison, adjustment: null };
+  }
+  const line = dataOf(card.target.text, `${CHECK}TargetLine`);
+  const adjustment = dataOf(card.target.source, `${CHECK}TargetDifficulty`)?.value ?? null;
+  const { target, comparison } = line;
+  return { target, direction: card.target.direction, comparison, adjustment };
+}
+
+/** The same facts as the roll prompt and its decision policy state them. */
+function promptFacts(prompt, policy) {
+  if (prompt.product === 'count') {
+    const { comparison: sign } = countFormulaValues(prompt);
+    return { needed: prompt.required, pool: prompt.pool, sign, threshold: prompt.threshold };
+  }
+  const facts = {
+    target: prompt.target,
+    direction: prompt.direction,
+    comparison: COMPARISON[prompt.direction][prompt.comparison],
+  };
+  if (prompt.targetSource !== 'attribute') return { ...facts, adjustment: null };
+  const term = (policy.targetTerms ?? []).find((entry) => entry.kind !== 'anchor') ?? null;
+  const kind = term?.kind === 'multiplier' ? 'multiply' : 'add';
+  return { ...facts, adjustment: term ? formatCheckAdjustment(kind, term.value) : null };
+}
+
+const ATTRIBUTE = (direction, adjustmentKind) => ({
+  evaluation: {
+    direction,
+    target: { source: 'attribute', expression: '@skills.sur', adjustmentKind, baseAdjustment: 2 },
+  },
+});
+const COUNT = (direction, threshold, required) => ({
+  evaluation: { product: 'count', direction, pool: { base: '4', die: 6, threshold, required } },
+});
+const VARIANTS = [
+  ['a DC to meet', { check: { dc: 11 } }],
+  ['a DC to exceed', { check: { dc: 11, thresholdMode: 'exceed' } }],
+  ['a target to stay under', { check: { dc: 9, evaluation: { direction: 'under' } } }],
+  ['a character value with an added adjustment', { check: ATTRIBUTE('over', 'add') }],
+  [
+    "a character value with the task's own adjustment",
+    { check: ATTRIBUTE('over', 'add'), task: { adjustmentOverride: 3 } },
+  ],
+  ['a character value multiplied, rolled under', { check: ATTRIBUTE('under', 'multiply') }],
+  ['a count over', { check: COUNT('over', '5', 2) }],
+  ['a count under', { check: COUNT('under', '3', 3), task: { successesOverride: 4 } }],
+  ["the task's own DC", { check: { dc: 11 }, task: { dcOverride: 14 } }],
+  [
+    "one DC for every attempt over the task's own",
+    { check: { dc: 11, dcScope: 'system' }, task: { dcOverride: 14, successesOverride: 4 } },
+  ],
+];
+
+test('the card states the target, need, direction and adjustment the roll prompt does', async () => {
+  for (const [name, variant] of VARIANTS) {
+    const { card, prompt, policy } = await cardAndPrompt(variant);
+    assert.deepEqual(cardFacts(card), promptFacts(prompt, policy), name);
+  }
+});
+
+test("a DC to exceed reads apart from a DC to meet, in the prompt's words", async () => {
+  const meet = await cardAndPrompt({ check: { dc: 11 } });
+  const exceed = await cardAndPrompt({ check: { dc: 11, thresholdMode: 'exceed' } });
+  assert.equal(meet.card.comparison, `${CHECK}MeetOrBeat`);
+  assert.equal(exceed.card.comparison, `${CHECK}Beat`);
+  assert.deepEqual([meet.prompt.comparison, exceed.prompt.comparison], ['meet', 'exceed']);
+});
+
+const SCRAP = { id: 'scrap', name: 'Scrap', difficulty: 1 };
+const ASH = { id: 'ash', name: 'Ash', difficulty: 1 };
+const PASS_SET = { id: 'win', name: 'Success', results: [{ id: 'r1', componentId: 'scrap' }] };
+const FAIL_SET = {
+  id: 'lose',
+  name: 'Failure',
+  role: 'failure',
+  results: [{ id: 'r2', componentId: 'ash', quantity: 1 }],
+};
+const names = (yields) => (yields ?? []).map((entry) => entry.name);
+const NAME = new Map([SCRAP, ASH].map((component) => [component.id, component.name]));
+
+/** The card's outcomes for a Simple task, and what a real attempt at `rollTotal` awards. */
+async function outcomesAndAward({ policy, rolls, rollTotal }) {
+  const fixture = gatheringFixture({
+    mode: 'simple',
+    components: [SCRAP, ASH],
+    resultGroups: [PASS_SET, FAIL_SET],
+    failureResultPolicy: policy,
+  });
+  fixture.task.checkEnabled = rolls;
+  fixture.system.gatheringCraftingCheck.simple = rolls ? { rollFormula: '1d20', dc: 15 } : {};
+  const { outcomes } = simpleTaskCard({
+    task: fixture.task,
+    system: fixture.system,
+    actor: null,
+    localize: (key) => key,
+    resolve: () => null,
+    components: () => new Map([SCRAP, ASH].map((component) => [component.id, component])),
+  });
+  const result = await runRealGatheringAttempt({ ...fixture, rollTotal });
+  const awarded = (result.record?.createdResults ?? []).map((entry) => NAME.get(entry.componentId));
+  return { outcomes, awarded, status: result.record?.status };
+}
+
+test('what the card lists is what a real attempt awards, on a pass and on a fail', async () => {
+  for (const policy of ['never', 'perRecord', 'always']) {
+    for (const rolls of [true, false]) {
+      for (const rollTotal of [18, 3]) {
+        const label = `${policy}, ${rolls ? 'rolls' : 'no roll'}, ${rollTotal}`;
+        const { outcomes, awarded, status } = await outcomesAndAward({ policy, rolls, rollTotal });
+        const shown = status === 'succeeded' ? outcomes.success : outcomes.failure;
+        assert.deepEqual(awarded, names(shown), label);
+        if (!rolls) assert.equal(status, 'succeeded', `${label}: no roll, no failure`);
+      }
+    }
+  }
 });

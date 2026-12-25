@@ -293,8 +293,12 @@ test('a blind start response names no task secret but the cost the player paid',
 });
 
 test('a discovered task is clear, and another actor or scope reveals nothing', async () => {
+  for (const mode of ['d100', 'simple-on']) await discoveredOnlyByItsActor(mode);
+});
+
+async function discoveredOnlyByItsActor(mode) {
   const discover = async (reveal) => {
-    const world = await playerWorld({ tier: 'full' });
+    const world = await playerWorld({ mode, tier: 'full' });
     await reveal(world);
     return place(await playerPayload(world));
   };
@@ -302,13 +306,15 @@ test('a discovered task is clear, and another actor or scope reveals nothing', a
     service.revealTask(actor, { environmentId: ENVIRONMENT_ID, taskId: SENTINEL.task })
   );
   const [row] = own.discoveredTasks;
-  assert.equal(row?.id, SENTINEL.task, 'the discovered task is listed');
+  assert.equal(row?.id, SENTINEL.task, `${mode}: the discovered task is listed`);
   assert.equal(row.rich.stamina.cost, SENTINEL.cost, 'a discovered task names its cost');
   assert.equal(row.rich.nodes.max, SENTINEL.nodeMax, 'a discovered task names its pool');
   assert.deepEqual(row.rich.events, [], "a discovered task sends no event, as its place doesn't");
   assert.equal(row.visibility.diagnostic, null, "a player's transparent row has no diagnostic");
   assert.equal(own.tasks[0].action, 'blindGather', 'the generic row stays opaque');
   assert.equal(own.discoveredTaskCount, 1);
+  const simple = mode === 'simple-on';
+  if (simple) assert.equal(row.check.dc, SENTINEL.dc, 'the control: its own card names the DC');
 
   const other = await discover(({ service }) =>
     service.revealTask(
@@ -329,14 +335,20 @@ test('a discovered task is clear, and another actor or scope reveals nothing', a
     })
   );
   for (const [label, entry] of [
-    ['another actor', other],
-    ['another scope', scoped],
+    [`${mode}: another actor`, other],
+    [`${mode}: another scope`, scoped],
   ]) {
     assert.deepEqual(entry.discoveredTasks, [], `${label} reveals nothing`);
     assert.equal(entry.discoveredTaskCount, 0, label);
-    assert.equal(holds(JSON.stringify(entry), SENTINEL.cost), false, label);
+    const text = JSON.stringify(entry);
+    const secrets = simple
+      ? [SENTINEL.cost, SENTINEL.dc, SENTINEL.yield, '"outcomes"', '"check"']
+      : [SENTINEL.cost];
+    for (const secret of secrets) {
+      assert.equal(holds(text, secret), false, `${label}: ${secret}`);
+    }
   }
-});
+}
 
 function blockedWorld(toolCheck, options = {}) {
   return playerWorld({

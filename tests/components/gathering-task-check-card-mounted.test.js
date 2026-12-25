@@ -56,12 +56,12 @@ const simpleTask = (overrides = {}) => ({
 
 const settle = () => new Promise((done) => setTimeout(done, 0)).then(() => flushSync());
 
-async function mountTask(task) {
+async function mountTask(task, services = null) {
   const root = await harness.mount({
     task,
     hasTasks: true,
     environmentId: 'env-1',
-    services: null,
+    services,
   });
   await settle();
   return root;
@@ -129,15 +129,58 @@ describe("a Simple task's check and outcomes in its inspector", () => {
     assert.equal(/\d+%/.test(root.textContent), false, 'no chance is drawn');
   });
 
-  it('names an unreadable formula instead of a number', async () => {
+  it('draws no Required badge, and names how the roll compares with the DC', async () => {
+    const comparison = localized('FABRICATE.App.Crafting.Check.Beat');
+    const root = await mountTask(simpleTask({ check: { ...ROLLING, comparison } }));
+    const card = root.querySelector(':scope [data-gathering-check-card="rolls"]');
+    const head = card.querySelector('.fabricate-info-strip-head');
+    assert.equal(
+      head.textContent.includes(localized('FABRICATE.App.Crafting.Check.Mandatory')),
+      false
+    );
+    assert.ok(card.querySelector('[data-check-dc]').textContent.includes(comparison));
+  });
+
+  it("refuses a check it cannot work out in the Can't attempt strip, not a second notice", async () => {
     const check = {
       ...ROLLING,
       rollFormula: '1d20 + @x',
       resolvedFormula: null,
       formulaResolved: false,
     };
-    const root = await mountTask(simpleTask({ check }));
-    assert.ok(root.querySelector(':scope [data-gathering-check-card] [data-check-formula-error]'));
+    const messageKey = `${DETAIL}CheckUnavailableDetail`;
+    const reason = { code: 'CHECK_UNAVAILABLE', messageKey, message: localized(messageKey) };
+    const root = await mountTask(
+      simpleTask({ check, attemptable: false, blockedReasons: [reason] })
+    );
+    const card = root.querySelector(':scope [data-gathering-check-card]');
+    assert.ok(card.querySelector('[data-check-formula-error]') === null, 'no second notice');
+    const formula = card.querySelector('[data-check-formula]');
+    assert.ok(formula.textContent.includes('1d20 + @x'), 'the formula as crafting shows it');
+    const strip = root.querySelector(':scope [data-gathering-attempt-reason]');
+    const label = localized(`${DETAIL}Callout.CheckUnavailable`);
+    assert.ok(strip.textContent.includes(localized(`${DETAIL}CannotAttempt`, { reason: label })));
+    const cause = root.querySelector(':scope [data-gathering-blocked]');
+    assert.ok(cause.textContent.includes(localized(messageKey)), 'the cause below, once');
+    assert.equal(strip.textContent.includes(localized(messageKey)), false);
+    const attempt = root.querySelector(':scope [data-gathering-attempt]');
+    assert.equal(attempt.disabled, true);
+    assert.equal(attempt.getAttribute('aria-describedby'), strip.id);
+  });
+
+  it('fetches no drop breakdown for a Simple task, whose outcomes ride on its row', async () => {
+    const asked = [];
+    const services = {
+      getGatheringDropBreakdown: (args) => {
+        asked.push(args.taskId);
+        return null;
+      },
+    };
+    await mountTask(simpleTask(), services);
+    assert.deepEqual(asked, []);
+    harness.remount();
+    await mountTask(simpleTask({ check: undefined, outcomes: undefined }), services);
+    assert.deepEqual(asked, ['slowbloom'], 'the control: a task without outcomes fetches');
   });
 
   it('keeps the check and outcomes for a blocked task, beneath its reason', async () => {
