@@ -401,8 +401,8 @@ async function mountGathering(overrides = {}) {
   const updates = [];
   const target = await gatheringHarness.mount({
     task: { id: 'task-1', name: 'Forage', dropRows: [] },
-    // The pick is a Requirements card.
-    activeTab: 'requirements',
+    // The pick is an Overview card.
+    activeTab: 'overview',
     resolutionMode: 'routed',
     checkModifierOptions: CATALOGUE,
     gatheringModifierPolicy: 'bySubject',

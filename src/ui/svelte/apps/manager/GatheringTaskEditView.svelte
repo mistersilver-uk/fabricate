@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The gathering task editor: a fixed tab strip over one scrolling tab panel — Overview,
-  Requirements, Results and Validation, each in `gathering-task/`. The tab is the caller's
+  The gathering task editor: a fixed tab strip over one scrolling tab panel — Overview, Results
+  and Validation, each in `gathering-task/`. The tab is the caller's
   (`activeTab`, `onTabChange`). The lists' searches, pages and tag picks live here, so they survive
   a tab switch. One readiness reading feeds the Validation tab, its marks and the Results notices.
 -->
@@ -13,7 +13,6 @@
   import { localize } from '../../util/foundryBridge.js';
   import GatheringTaskEditorTabs from './gathering-task/GatheringTaskEditorTabs.svelte';
   import GatheringTaskOverviewTab from './gathering-task/GatheringTaskOverviewTab.svelte';
-  import GatheringTaskRequirementsTab from './gathering-task/GatheringTaskRequirementsTab.svelte';
   import GatheringTaskResultsTab from './gathering-task/GatheringTaskResultsTab.svelte';
   import GatheringTaskValidationTab from './gathering-task/GatheringTaskValidationTab.svelte';
   import {
@@ -44,8 +43,8 @@
     validation = null,
     itemCards = [],
     managedItemOptions = [],
-    weatherOptions = [],
-    timeOfDayOptions = [],
+    // The system's weather and time-of-day settings: each kind's switch and its values.
+    conditionSettings = null,
     biomeOptions = [],
     selectedDropId = '',
     rewardRules = null,
@@ -202,32 +201,6 @@
     >
       {#if activeTab === 'validation'}
         <GatheringTaskValidationTab {text} validation={readiness} onSelectIssue={selectIssue} />
-      {:else if activeTab === 'requirements'}
-        <GatheringTaskRequirementsTab
-          {text}
-          {task}
-          {taskResolutionMode}
-          {staminaEnabled}
-          checkConfig={taskCheck}
-          {previewActors}
-          {resolvePreviewCharacter}
-          {weatherOptions}
-          {timeOfDayOptions}
-          {biomeOptions}
-          {characterModifierLibrary}
-          {checkModifierOptions}
-          {gatheringModifierPolicy}
-          {gatheringModifierMaxPicks}
-          {gatheringModifierDefaultIds}
-          {libraryTools}
-          {managedItemOptions}
-          bind:toolSearchTerm
-          bind:toolPageIndex
-          bind:toolPageSize
-          {onUpdateTask}
-          {onAddToolReference}
-          {onRemoveToolReference}
-        />
       {:else if activeTab === 'results'}
         <GatheringTaskResultsTab
           {text}
@@ -240,8 +213,8 @@
           {rewardRules}
           {itemCards}
           {managedItemOptions}
-          {weatherOptions}
-          {timeOfDayOptions}
+          weatherOptions={conditionSettings?.weather?.values ?? []}
+          timeOfDayOptions={conditionSettings?.timeOfDay?.values ?? []}
           {biomeOptions}
           {characterModifierLibrary}
           bind:searchTerm
@@ -269,8 +242,27 @@
           {switchOff}
           {nodeEconomy}
           {environmentOptions}
+          {taskResolutionMode}
+          {staminaEnabled}
+          checkConfig={taskCheck}
+          {previewActors}
+          {resolvePreviewCharacter}
+          {conditionSettings}
+          {biomeOptions}
+          {characterModifierLibrary}
+          {checkModifierOptions}
+          {gatheringModifierPolicy}
+          {gatheringModifierMaxPicks}
+          {gatheringModifierDefaultIds}
+          {libraryTools}
+          {managedItemOptions}
+          bind:toolSearchTerm
+          bind:toolPageIndex
+          bind:toolPageSize
           {onPickImagePath}
           {onUpdateTask}
+          {onAddToolReference}
+          {onRemoveToolReference}
         />
       {/if}
     </div>

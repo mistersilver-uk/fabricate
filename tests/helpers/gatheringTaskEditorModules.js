@@ -12,6 +12,8 @@ export const GATHERING_TASK_EDITOR_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/EditorTabs.svelte',
   'src/ui/svelte/components/EditorValidationSurface.svelte',
   'src/ui/svelte/components/Kicker.svelte',
+  // The Biomes card's rows.
+  'src/ui/svelte/components/ListRow.svelte',
   // The drop rules card's table, and the component browser's tag typeahead.
   'src/ui/svelte/components/DataTable.svelte',
   'src/ui/svelte/components/Typeahead.svelte',
@@ -30,7 +32,8 @@ export const GATHERING_TASK_EDITOR_COMPILED_MODULES = Object.freeze([
     'DropCell',
     'DropsCard',
     'OverviewTab',
-    'RequirementsTab',
+    'BiomesCard',
+    'CheckModifiersCard',
     'ResultsTab',
     'ValidationTab',
     'EditorTabs',
@@ -45,6 +48,7 @@ export const GATHERING_TASK_EDITOR_RAW_MODULES = Object.freeze([
   'src/systems/gatheringResolutionMode.js',
   'src/systems/gatheringEventVisibility.js',
   'src/ui/svelte/apps/manager/gathering-task/gatheringTaskReadiness.js',
+  'src/ui/svelte/apps/manager/gathering-task/gatheringTaskTabs.js',
   // The Overview's switched-off callout copy, and the mode labels and results pairing it reads.
   'src/ui/svelte/apps/manager/gathering-task/gatheringSwitchOffCopy.js',
   'src/ui/svelte/apps/manager/gathering-settings/gatheringModeChangeWarning.js',

@@ -478,7 +478,7 @@
       "evidence": "targeted",
       "scope": "manager-only",
       "why": [
-        "The subject-and-modifier picker, called by `ComponentSalvageCard.svelte` and `gathering-task/GatheringTaskRequirementsTab.svelte`.",
+        "The subject-and-modifier picker, called by `ComponentSalvageCard.svelte` and `gathering-task/GatheringTaskCheckModifiersCard.svelte`.",
         "`library.html`'s `<RuleRow> <RuleSentence>` entry specifies the condition editor, which is a different thing, so no entry is matched and it stays `target`, and both callers are manager editors, so it is manager-only."
       ]
     },

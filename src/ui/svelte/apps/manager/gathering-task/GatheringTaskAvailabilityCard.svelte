@@ -1,7 +1,9 @@
 <!--
-  The gathering task's availability card: biome, time-of-day and weather gates, each an
-  add menu over a removable chip row with one polite live summary. The menus' open flags are the
-  card's own, so leaving the tab closes them. Writes the kind's whole list through `onUpdateTask`.
+  The gathering task's "When it can be attempted" card: its time-of-day and weather gates, each an
+  add menu over a removable chip row with one polite live summary. A stored id the system's list
+  no longer holds is still drawn by its id. A kind switched off for the system says its list is not
+  checked. The menus' open flags are the card's own, so leaving the tab closes them. Writes the
+  kind's whole list through `onUpdateTask`.
 -->
 <script>
   import GatheringTaskCard from './GatheringTaskCard.svelte';
@@ -17,23 +19,18 @@
     task,
     weatherOptions = [],
     timeOfDayOptions = [],
-    biomeOptions = [],
+    conditionSettings = null,
     onUpdateTask = () => {},
   } = $props();
 
-  let menuOpen = $state({ biomes: false, timeOfDay: false, weather: false });
+  let menuOpen = $state({ timeOfDay: false, weather: false });
 
   function conditionOptions(kind) {
-    if (kind === 'weather') return weatherOptions;
-    if (kind === 'biomes') return biomeOptions;
-    return timeOfDayOptions;
+    return kind === 'weather' ? weatherOptions : timeOfDayOptions;
   }
 
   function selectedConditionIds(kind) {
-    let values;
-    if (kind === 'weather') values = task?.weather;
-    else if (kind === 'biomes') values = task?.biomes;
-    else values = task?.timeOfDay;
+    const values = kind === 'weather' ? task?.weather : task?.timeOfDay;
     return Array.isArray(values)
       ? values.map((value) => String(value || '').trim()).filter(Boolean)
       : [];
@@ -85,12 +82,6 @@
           'All weather selected'
         );
       }
-      if (kind === 'biomes') {
-        return text(
-          'FABRICATE.Admin.Manager.Environment.Tasks.AllBiomesSelected',
-          'All biomes selected'
-        );
-      }
       return text(
         'FABRICATE.Admin.Manager.Environment.Tasks.AllTimesSelected',
         'All times selected'
@@ -98,9 +89,6 @@
     }
     if (kind === 'weather') {
       return text('FABRICATE.Admin.Manager.Environment.Tasks.AddWeatherCondition', 'Add weather');
-    }
-    if (kind === 'biomes') {
-      return text('FABRICATE.Admin.Manager.Environment.Tasks.AddBiomeCondition', 'Add biome');
     }
     return text(
       'FABRICATE.Admin.Manager.Environment.Tasks.AddTimeOfDayCondition',
@@ -112,18 +100,12 @@
     if (kind === 'weather') {
       return text('FABRICATE.Admin.Manager.Environment.Tasks.Weather', 'Weather');
     }
-    if (kind === 'biomes') {
-      return text('FABRICATE.Admin.Manager.Environment.Tasks.Biome', 'Biome');
-    }
     return text('FABRICATE.Admin.Manager.Environment.Tasks.TimeOfDay', 'Time of day');
   }
 
   function emptyAvailabilityLabel(kind) {
     if (kind === 'weather') {
       return text('FABRICATE.Admin.Manager.Environment.Tasks.AnyWeatherTitle', 'Any Weather');
-    }
-    if (kind === 'biomes') {
-      return text('FABRICATE.Admin.Manager.Environment.Tasks.AnyBiomeTitle', 'Any Biome');
     }
     return text('FABRICATE.Admin.Manager.Environment.Tasks.AnyTimeTitle', 'Any Time');
   }
@@ -146,6 +128,20 @@
     ).replace('{name}', conditionLabel(option));
   }
 
+  // A kind the system switched off gates nothing, so its list says it is not checked.
+  function kindOffLine(kind) {
+    if (conditionSettings?.[kind]?.enabled !== false) return '';
+    return kind === 'weather'
+      ? text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.WeatherOff',
+          'Weather is off for this system, so this list is not checked.'
+        )
+      : text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.TimeOfDayOff',
+          'Time of day is off for this system, so this list is not checked.'
+        );
+  }
+
   function addAvailability(kind, id) {
     const normalizedId = String(id || '').trim();
     if (!normalizedId) return;
@@ -162,14 +158,17 @@
 
 <GatheringTaskCard
   class="manager-task-availability-card"
-  title={text('FABRICATE.Admin.Manager.Environment.Tasks.TaskAvailability', 'Task Availability')}
+  title={text(
+    'FABRICATE.Admin.Manager.Environment.Tasks.TaskAvailability',
+    'When it can be attempted'
+  )}
   hint={text(
     'FABRICATE.Admin.Manager.Environment.Tasks.AvailabilityHint',
-    'Availability controls whether this task can be attempted. Individual drops can still have their own time and weather modifiers.'
+    'The current weather must be one of these, and the time of day one of these. Leave a list empty to allow any.'
   )}
 >
   <div class="manager-task-availability-row" data-gathering-task-availability>
-    {#each ['biomes', 'timeOfDay', 'weather'] as kind (kind)}
+    {#each ['timeOfDay', 'weather'] as kind (kind)}
       <Field as="div" data-gathering-task-field={kind}>
         <span>{availabilityFieldLabel(kind)}</span>
         <!-- `SearchablePopover`. `showSearch={false}` keeps
@@ -203,6 +202,11 @@
             <EmptyState inline field hint={emptyAvailabilityLabel(kind)} />
           {/if}
         </div>
+        {#if kindOffLine(kind)}
+          <p class="manager-muted" data-gathering-task-availability-off={kind}>
+            {kindOffLine(kind)}
+          </p>
+        {/if}
         <p class="visually-hidden" aria-live="polite" data-gathering-task-availability-status>
           {availabilitySummary(kind)}
         </p>

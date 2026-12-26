@@ -1503,11 +1503,8 @@ export function registerEnvironmentsCases() {
     await tick();
     flushSync();
     assert.equal(taskNameInput.value, 'Gather Sun Herbs');
-    // Availability is a Requirements card.
-    target.querySelector('[data-gathering-task-tab="requirements"]').click();
-    await tick();
-    flushSync();
-    const biomeAvailability = target.querySelector('[data-gathering-task-field="biomes"]');
+    // Biomes and the weather and time gates are Overview cards, the tab the editor opens on.
+    const biomes = target.querySelector('[data-gathering-task-biomes]');
     const timeAvailability = target.querySelector('[data-gathering-task-field="timeOfDay"]');
     const weatherAvailability = target.querySelector('[data-gathering-task-field="weather"]');
     // Region is no longer a task availability/composition axis.
@@ -1518,7 +1515,7 @@ export function registerEnvironmentsCases() {
     // What each row is, rather than "not a native select": this editor renders none
     // at all, so asserting that a row is not one would hold of any tree. An availability row edits
     // a set — an add menu feeding the chip row beside it — never a picker holding one value.
-    for (const field of [timeAvailability, weatherAvailability, biomeAvailability]) {
+    for (const field of [timeAvailability, weatherAvailability]) {
       const menu = field.querySelector('button.manager-condition-menu-button');
       assert.ok(Boolean(menu), 'each availability row renders its own add-menu trigger');
       assert.equal(menu.getAttribute('aria-haspopup'), 'listbox');
@@ -1528,18 +1525,15 @@ export function registerEnvironmentsCases() {
         'and no shared one-of-N picker, which holds one value rather than a set'
       );
     }
-    const biomePill = biomeAvailability.querySelector(
-      '[data-gathering-task-availability-pill="biomes"][data-condition-id="forest"]'
-    );
+    const biomeRow = (id) => biomes.querySelector(`[data-gathering-task-biome="${id}"]`);
     const timePill = timeAvailability.querySelector(
       '[data-gathering-task-availability-pill="timeOfDay"][data-condition-id="day"]'
     );
     const weatherPill = weatherAvailability.querySelector(
       '[data-gathering-task-availability-pill="weather"][data-condition-id="clear"]'
     );
-    assert.ok(biomePill);
-    assert.ok(biomePill.textContent.includes('Moon Forest'));
-    assert.ok(biomePill.querySelector('i.fas.fa-tree'));
+    assert.ok(biomeRow('forest')?.textContent.includes('Moon Forest'));
+    assert.ok(biomeRow('forest').querySelector('i.fas.fa-tree'));
     assert.ok(timePill);
     assert.ok(timePill.textContent.includes('High Day'));
     assert.ok(timePill.querySelector('i.fas.fa-sun'));
@@ -1570,29 +1564,31 @@ export function registerEnvironmentsCases() {
       flushSync();
     };
 
-    await openAvailabilityMenu(biomeAvailability);
-    assert.ok(
-      !availabilityOption('biomes', 'forest'),
-      'the already-selected biome should not be offered again'
-    );
+    const biomeOption = (id) =>
+      document.querySelector(`[data-gathering-task-biome-option="${id}"]`);
+    const settle = async () => {
+      await tick();
+      flushSync();
+    };
+    biomes.querySelector('[data-gathering-task-biome-add]').click();
+    await settle();
+    assert.ok(!biomeOption('forest'), 'the already-selected biome should not be offered again');
     assert.deepEqual(
-      availabilityOptions('biomes').map((option) => option.textContent.trim()),
+      Array.from(document.querySelectorAll('[data-gathering-task-biome-option]'), (option) =>
+        option.textContent.trim()
+      ),
       ['Crystal Cavern']
     );
-    assert.ok(availabilityOption('biomes', 'cavern').querySelector('i.fas.fa-gem'));
-    availabilityOption('biomes', 'cavern').click();
-    await tick();
-    flushSync();
-    assert.ok(availabilityPill(biomeAvailability, 'biomes', 'cavern'));
-
-    await removeAvailabilityPill(biomeAvailability, 'biomes', 'forest');
-    assert.ok(
-      !availabilityPill(biomeAvailability, 'biomes', 'forest'),
-      'removing a pill should drop the condition'
-    );
-
-    await removeAvailabilityPill(biomeAvailability, 'biomes', 'cavern');
-    assert.ok(biomeAvailability.textContent.includes('Any Biome'));
+    assert.ok(biomeOption('cavern').querySelector('i.fas.fa-gem'));
+    biomeOption('cavern').click();
+    await settle();
+    assert.ok(biomeRow('cavern'));
+    biomes.querySelector('[data-gathering-task-biome-remove="forest"]').click();
+    await settle();
+    assert.ok(!biomeRow('forest'), 'removing a biome should drop it');
+    biomes.querySelector('[data-gathering-task-biome-remove="cavern"]').click();
+    await settle();
+    assert.ok(biomes.querySelector('[data-gathering-task-biomes-empty]'));
 
     await openAvailabilityMenu(timeAvailability);
     assert.ok(
@@ -1643,7 +1639,6 @@ export function registerEnvironmentsCases() {
     // conversion that moved the panel out of this subtree only asserting BOTH distinguishes
     // "the menu closed" from "the menu was never here".
     for (const [field, kind] of [
-      [biomeAvailability, 'biomes'],
       [timeAvailability, 'timeOfDay'],
       [weatherAvailability, 'weather'],
     ]) {

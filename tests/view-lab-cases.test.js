@@ -9682,7 +9682,6 @@ test('a change confined to one gathering task tab or card selects every task-edi
   const editorFrames = taskFrames(GATHERING_TASK_EDITOR_VIEW);
   for (const expected of [
     'manager-gathering-task-editor-normal',
-    'manager-gathering-task-editor-requirements',
     'manager-gathering-task-editor-results',
     'manager-gathering-task-editor-straight',
     'manager-gathering-task-editor-check-add',

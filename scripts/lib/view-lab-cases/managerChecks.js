@@ -1163,8 +1163,7 @@ export const CASES = Object.freeze([
         selector:
           '[data-gathering-task-id="hb-task-slowbloom"] .fabricate-icon-button[aria-label^="Edit"]',
       },
-      // The pick is a Requirements card.
-      { selector: '[data-gathering-task-tab="requirements"]' },
+      // The pick is an Overview card, the tab the editor opens on.
       { selector: '[data-gathering-task-check-modifiers]', scroll: true },
     ],
     expectView: 'gathering-task-edit',
@@ -1274,7 +1273,6 @@ export const CASES = Object.freeze([
         selector:
           '[data-gathering-task-id="hb-task-slowbloom"] .fabricate-icon-button[aria-label^="Edit"]',
       },
-      { selector: '[data-gathering-task-tab="requirements"]' },
       { selector: '[data-gathering-task-check-modifiers]', scroll: true },
     ],
     expectView: 'gathering-task-edit',

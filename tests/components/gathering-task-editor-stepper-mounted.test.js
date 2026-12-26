@@ -130,7 +130,7 @@ function lastWrite(updates, read) {
 const CLEARS_TO_ABSENCE = [
   {
     id: 'dcOverride',
-    tab: 'requirements',
+    tab: 'overview',
     selector: '[data-gathering-task-dc-override]',
     read: (patch) => patch.dcOverride,
     expected: null,
@@ -145,14 +145,14 @@ const CLEARS_TO_ABSENCE = [
   },
   {
     id: 'stamina modifier min',
-    tab: 'requirements',
+    tab: 'overview',
     selector: `input[aria-label="${localized(`${ECONOMY}.TaskStaminaModifierMin`)}"]`,
     read: (patch) => patch.staminaCostModifiers?.[0]?.min,
     expected: null,
   },
   {
     id: 'stamina modifier max',
-    tab: 'requirements',
+    tab: 'overview',
     selector: `input[aria-label="${localized(`${ECONOMY}.TaskStaminaModifierMax`)}"]`,
     read: (patch) => patch.staminaCostModifiers?.[0]?.max,
     expected: null,
@@ -163,7 +163,7 @@ const CLEARS_TO_ABSENCE = [
 const NEVER_RECEIVES_NULL = [
   {
     id: 'staminaCost',
-    tab: 'requirements',
+    tab: 'overview',
     selector: '[data-gathering-task-stamina-cost]',
     read: (patch) => patch.staminaCost,
   },
@@ -184,7 +184,7 @@ const NEVER_RECEIVES_NULL = [
 describe('Gathering task editor steppers', () => {
   // ── Two adds on one screen, two roles.
   it('paints Add modifier as a dashed append and Add drop rule as the toolbar primary', async () => {
-    const { root, showTab } = await mountEditor('d100', 'requirements');
+    const { root, showTab } = await mountEditor('d100', 'overview');
 
     const addModifier = root.querySelector('[data-gathering-add-stamina-modifier]');
     assert.ok(Boolean(addModifier), 'the stamina card renders its Add modifier control');
@@ -271,7 +271,7 @@ describe('Gathering task editor steppers', () => {
 
   it('still steps from the keyboard, which is native number-input behaviour', async () => {
     // Keyboard non-regression check. `Stepper` has no keydown handler of its own.
-    const { field, updates, sync } = await mountEditor('routed', 'requirements');
+    const { field, updates, sync } = await mountEditor('routed', 'overview');
     const dc = field('[data-gathering-task-dc-override]');
     assert.equal(
       stepMigratedNumberField(dc, 'up', 'the DC override'),
@@ -348,7 +348,7 @@ describe('Gathering task editor steppers', () => {
     },
     {
       id: 'stamina cost modifier',
-    tab: 'requirements',
+    tab: 'overview',
       name: localized(`${ECONOMY}.TaskStaminaModifiers`),
       trigger: `.fabricate-select-trigger[aria-label="${localized(`${ECONOMY}.TaskStaminaModifiers`)}"]`,
       offers: ['mod-a', 'mod-b'],
@@ -358,7 +358,7 @@ describe('Gathering task editor steppers', () => {
     },
     {
       id: 'stamina modifier sign',
-    tab: 'requirements',
+    tab: 'overview',
       name: localized(`${ECONOMY}.TaskStaminaModifierOperator`),
       trigger: `.fabricate-select-trigger[aria-label="${localized(`${ECONOMY}.TaskStaminaModifierOperator`)}"]`,
       offers: ['-', '+'],
@@ -615,12 +615,12 @@ describe('the task identity art picker', () => {
   });
 });
 
-describe('the task editor`s four tabs', () => {
+describe('the task editor`s three tabs', () => {
   // The cards each tab draws, under a routed task with every gated card on.
   const TAB_CARDS = {
-    overview: ['[data-gathering-task-core-editor]', '[data-gathering-task-nodes]'],
-    requirements: [
-      '[data-gathering-task-availability]',
+    overview: [
+      '[data-gathering-task-core-editor]', '[data-gathering-task-nodes]',
+      '[data-gathering-task-biomes]', '[data-gathering-task-availability]',
       '[data-gathering-task-stamina]',
       '[data-gathering-task-check-modifiers]',
       '[data-gathering-task-dc]',
@@ -652,7 +652,7 @@ describe('the task editor`s four tabs', () => {
     assert.ok(Boolean(strip), 'the strip is the shared EditorTabs');
     assert.deepEqual(
       [...strip.querySelectorAll('[role="tab"]')].map((tab) => tab.dataset.gatheringTaskTab),
-      ['overview', 'requirements', 'results', 'validation']
+      ['overview', 'results', 'validation']
     );
     for (const [tab, tabCards] of Object.entries(TAB_CARDS)) {
       await harness.setProps({ activeTab: tab });
@@ -811,7 +811,7 @@ describe('the Results tab`s notices and authoring', () => {
       routedOutcomeTiers: [],
       validation: { valid: false, errors: ['Rich tier needs a result set', 'A set has no results'] },
     });
-    for (const tab of ['overview', 'requirements', 'results', 'validation']) {
+    for (const tab of ['overview', 'results', 'validation']) {
       await harness.setProps({ activeTab: tab });
       assert.deepEqual(
         validationMarks(root),
@@ -970,7 +970,7 @@ describe('the Results tab`s notices and authoring', () => {
     await harness.setProps({ itemCards: cards.slice(0, 3) });
     assert.equal(count('[data-gathering-component-card]'), 3, 'the component browser');
 
-    await harness.setProps({ activeTab: 'requirements' });
+    await harness.setProps({ activeTab: 'overview' });
     await next('[data-gathering-task-required-tools]');
     await view.press('[data-gathering-task-required-tools-card="tool-6"]');
     assert.equal(count('[data-gathering-task-required-tools-card]'), 6, 'the tool library');
@@ -1240,7 +1240,7 @@ describe('the Results tab`s notices and authoring', () => {
     assert.equal(view.task().description, 'Under old roots');
     assert.equal(view.task().nodes.respawn.amountExpression, '1d6');
 
-    await harness.setProps({ activeTab: 'requirements', task: view.task() });
+    await harness.setProps({ activeTab: 'overview', task: view.task() });
     await view.press('[data-gathering-add-stamina-modifier]');
     assert.equal(view.task().staminaCostModifiers.length, 2, 'Add modifier appends a row');
     await view.press(

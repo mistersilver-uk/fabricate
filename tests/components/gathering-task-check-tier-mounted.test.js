@@ -1,5 +1,5 @@
 /**
- * The gathering task's difficulty tier, mounted in the task editor: the Requirements tab's tier
+ * The gathering task's difficulty tier, mounted in the task editor: the Overview tab's tier
  * select in the check override card for a Routed task and a Simple task whose check is on, a
  * deleted tier kept selected with its warning, and the Validation row that sends its View there.
  */
@@ -36,19 +36,20 @@ after(() => {
 });
 afterEach(() => harness.remount());
 
-/** Mount one task on `activeTab`, recording its patches and tab changes. */
-async function mountTask(task, { mode = 'routed', checkConfig, gatheringCheck, tab } = {}) {
+/** Mount one task on `activeTab`, recording its patches and tab changes; a `host` writes them back. */
+async function mountTask(task, { mode = 'routed', checkConfig, gatheringCheck, tab, host } = {}) {
   const updates = [];
   const tabs = [];
   let current = { id: 'task-1', name: 'Mine', dropRows: [], ...task };
   const root = await harness.mount({
     task: current,
-    activeTab: tab ?? 'requirements',
+    activeTab: tab ?? 'overview',
     resolutionMode: mode,
     ...(checkConfig && { checkConfig }),
     ...(gatheringCheck && { gatheringCheck }),
     onTabChange: (next) => {
       tabs.push(next);
+      if (host) void harness.setProps({ activeTab: next });
     },
     onUpdateTask: (patch) => {
       updates.push(patch);
@@ -208,16 +209,22 @@ describe('the task’s difficulty tier select', () => {
 });
 
 describe('the deleted tier’s Validation row', () => {
-  it('warns under Requirements and its View opens the Requirements tab', async () => {
+  it('warns under Overview and its View opens the Overview tab', async () => {
     const view = await mountTask(
       { checkTierId: 'tier-gone' },
-      { checkConfig: TIERED, tab: 'validation' }
+      { checkConfig: TIERED, tab: 'validation', host: true }
     );
     const row = view.root.querySelector('[data-gathering-task-validation-check="checkTier"]');
     assert.ok(Boolean(row), 'the row is drawn');
     assert.ok(row.className.includes('is-warn'));
     assert.ok(row.textContent.includes(localized(`${VALIDATION}.CheckTierMissing`)));
     row.querySelector('[data-gathering-task-validation-view]').click();
-    assert.deepEqual(view.tabs, ['requirements']);
+    await harness.setProps({});
+    assert.deepEqual(view.tabs, ['overview']);
+    const panel = view.root.querySelector('[data-gathering-task-panel="overview"]');
+    assert.ok(Boolean(panel), 'the Overview panel is drawn');
+    const tab = view.root.querySelector('[data-gathering-task-tab="overview"]');
+    assert.equal(tab.getAttribute('aria-selected'), 'true');
+    assert.ok(document.activeElement === view.trigger(), 'the tier select takes focus');
   });
 });

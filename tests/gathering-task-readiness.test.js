@@ -357,15 +357,15 @@ describe('the difficulty tier row', () => {
       (entry) => entry.id === 'checkTier'
     );
 
-  it('passes a tier the check holds and warns of a deleted one, under Requirements', () => {
+  it('passes a tier the check holds and warns of a deleted one, under Overview', () => {
     for (const mode of ['routed', 'simple']) {
       assert.deepEqual(
         statuses(tierRows({ task: { checkTierId: 'hard' }, mode, checkConfig: check })),
-        [['checkTier', 'requirements', 'pass']]
+        [['checkTier', 'overview', 'pass']]
       );
       assert.deepEqual(
         statuses(tierRows({ task: { checkTierId: 'gone' }, mode, checkConfig: check })),
-        [['checkTier', 'requirements', 'warn']]
+        [['checkTier', 'overview', 'warn']]
       );
     }
   });
@@ -398,7 +398,9 @@ describe('the difficulty tier row', () => {
       gatheringTaskValidation(
         { task: { name: 'Ore', checkTierId: 'gone', ...task }, mode: 'routed', checkConfig },
         text
-      ).groups.find((entry) => entry.id === 'requirements').rows[0].detail;
+      )
+        .groups.find((entry) => entry.id === 'overview')
+        .rows.find((entry) => entry.id === 'checkTier').detail;
     const evaluation = (fields) => ({ ...check, evaluation: { product: 'sum', ...fields } });
     const attribute = evaluation({
       direction: 'over',
@@ -433,29 +435,25 @@ describe('the difficulty tier row', () => {
       { task: { name: 'Ore', checkTierId: 'gone' }, mode: 'routed', checkConfig: check },
       text
     );
-    const group = validation.groups.find((entry) => entry.id === 'requirements');
+    const group = validation.groups.find((entry) => entry.id === 'overview');
     assert.deepEqual(
-      group.rows.map((entry) => [
-        entry.status,
-        entry.title,
-        entry.detail,
-        entry.target,
-        entry.focusTarget,
-      ]),
+      group.rows
+        .filter((entry) => entry.id === 'checkTier')
+        .map((entry) => [entry.status, entry.title, entry.detail, entry.target, entry.focusTarget]),
       [
         [
           'warn',
           localized(`${VALIDATION}.CheckTierPass`),
           localized(`${VALIDATION}.CheckTierMissing`),
-          'requirements',
+          'overview',
           TASK_CHECK_TIER_TARGET,
         ],
       ]
     );
     assert.deepEqual(
       validation.groups.map((entry) => entry.id),
-      ['overview', 'requirements', 'results'],
-      'Requirements sits in tab order'
+      ['overview', 'results'],
+      'the tier row sits under Overview, in tab order'
     );
   });
 });
