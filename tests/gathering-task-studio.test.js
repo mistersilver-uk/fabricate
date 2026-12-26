@@ -30,6 +30,10 @@ function fixture() {
     selectedGatheringSystemConfig: { conditions: { weather: { enabled: true } } },
     gatheringTaskSwitchOff: { ready: false },
     gatheringTaskRoutedOutcomeTiers: [{ id: 'great', name: 'Great' }],
+    gatheringTaskTab: 'results',
+    gatheringSystem: { id: 'sys', tools: [{ id: 'bow' }] },
+    selectedGatheringRules: { rewardSelectionMode: 'allDrops' },
+    selectedGatheringTaskNodeEconomy: { enabled: true, defaults: null },
   };
   let systemId = 'sys';
   let components = [{ id: 'c1' }];
@@ -56,6 +60,19 @@ describe('createTaskStudio', () => {
     assert.equal(studio.switchOff, gathering.gatheringTaskSwitchOff);
     assert.deepEqual(studio.components, [{ id: 'c1' }]);
     assert.equal(studio.routedTiers, gathering.gatheringTaskRoutedOutcomeTiers);
+    assert.equal(studio.editorTab, 'results');
+    assert.equal(studio.system, gathering.gatheringSystem);
+    assert.equal(studio.rules, gathering.selectedGatheringRules);
+    assert.equal(studio.nodeEconomy, gathering.selectedGatheringTaskNodeEconomy);
+    assert.equal(studio.tools, gathering.gatheringSystem.tools);
+  });
+
+  it('opens on Overview, and offers no tools, before the route model has them', () => {
+    const { studio, gathering } = fixture();
+    delete gathering.gatheringTaskTab;
+    gathering.gatheringSystem = { id: 'sys' };
+    assert.equal(studio.editorTab, 'overview');
+    assert.deepEqual(studio.tools, []);
   });
 
   it('follows a change to each field after it is created', () => {
@@ -131,17 +148,22 @@ describe('createTaskStudio', () => {
         'duplicate',
         'edit',
         'editing',
+        'editorTab',
         'environments',
         'mode',
+        'nodeEconomy',
         'openModeSettings',
         'remove',
         'routedTiers',
+        'rules',
         'select',
         'staminaOn',
         'switchOff',
+        'system',
         'systemConfig',
         'systemId',
         'toggle',
+        'tools',
       ]
     );
   });

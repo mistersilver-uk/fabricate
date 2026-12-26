@@ -325,6 +325,7 @@ const GATHERING_TASK_INSPECTOR_MODULES = Object.freeze([
   `${MANAGER_DIR}/InspectorPanel.svelte`,
   ...[
     'CompositionStatePill.svelte',
+    'GatheringTaskEnvironmentList.svelte',
     'compositionStateMeta.js',
     'gatheringTaskInspectorModel.js',
   ].map((name) => `${MANAGER_DIR}/environment/${name}`),

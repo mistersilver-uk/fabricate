@@ -42,6 +42,10 @@ const TASK_PREVIEW = '[data-gathering-task-dc] [data-override-preview-actor]';
 /** A click on one of the task editor's tabs; Overview is where it opens. */
 const taskTab = (tab) => ({ selector: `[data-gathering-task-tab="${tab}"]` });
 const OPEN_SLOWBLOOM_TASK = openTask('hb-task-slowbloom');
+// The Overview rail's player preview, with its note for `mode`.
+const PLAYER_PREVIEW = (mode) =>
+  `aside.manager-inspector [data-gathering-task-player-preview] [data-gathering-task-preview-note="${mode}"]`;
+const PLAYER_TASK_ROW_PATTERN = /^src\/ui\/svelte\/apps\/gathering\/GatheringTaskRow\.svelte$/;
 /** Blanks the task's name, the one Overview error the Validation tab can draw. */
 const BLANK_NAME = Object.freeze([{ selector: '[data-gathering-task-field="name"]', fill: '' }]);
 
@@ -218,11 +222,14 @@ export const CASES = Object.freeze([
     // Hearth & Herb, the palette where the control outline is weakest.
     themeVariants: ['hearth-herb'],
     expectView: 'gathering-task-edit',
+    // Overview keeps the rail, which shows the task as the player's gathering list draws it.
     expectSelector:
-      '.fabricate-manager [data-gathering-task-panel="overview"] [data-gathering-task-biomes]',
+      `.fabricate-manager:has(${PLAYER_PREVIEW('d100')})` +
+      ' [data-gathering-task-panel="overview"] [data-gathering-task-biomes]',
     kinds: ['manager', 'environments'],
     sourceMatches: [
       GATHERING_ROUTE_MODEL_PATTERN,
+      PLAYER_TASK_ROW_PATTERN,
       /^src\/ui\/svelte\/apps\/manager\/Environment/,
       /^src\/ui\/svelte\/apps\/manager\/Gathering(Economy|EventEditView|EventsBrowserView|MapLinksTab|PartiesTab|RealmsTab|TaskEditView|TasksBrowserView)/,
       GATHERING_TASK_EDITOR_PATTERN,
@@ -261,7 +268,7 @@ export const CASES = Object.freeze([
       `overview-${mode}`,
       mode === 'simple' ? 'straight' : mode,
       'overview',
-      '[data-gathering-task-panel="overview"]:not(:has([data-gathering-task-resolution])) [data-gathering-task-core-editor]',
+      `:has(${PLAYER_PREVIEW(mode)}) [data-gathering-task-panel="overview"]:not(:has([data-gathering-task-resolution])) [data-gathering-task-core-editor]`,
     ]),
     // Results under Routed, led by its mode callout; Simple's is `managerChecksGathering`'s case.
     [
@@ -297,10 +304,76 @@ export const CASES = Object.freeze([
       query: { system: 'lab-herbalism', gatheringTaskMode: mode },
       steps: ['Gathering', ...OPEN_SLOWBLOOM_TASK, ...(tab === 'overview' ? [] : [taskTab(tab)])],
       expectView: 'gathering-task-edit',
-      expectSelector: `.fabricate-manager ${claim}`,
+      expectSelector: `.fabricate-manager${claim.startsWith(':') ? '' : ' '}${claim}`,
       expectCenterHit: `[data-gathering-task-tab="${tab}"]`,
       kinds: ['manager', 'environments'],
-      sourceMatches: [GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN],
+      sourceMatches: [
+        GATHERING_ROUTE_MODEL_PATTERN,
+        GATHERING_TASK_EDITOR_PATTERN,
+        ...(tab === 'overview' ? [PLAYER_TASK_ROW_PATTERN] : []),
+      ],
+    })
+  ),
+  // The player preview at 1000 and 640, where the rail stacks beneath the editor.
+  ...[
+    ['1000', { width: 1000, height: 720 }],
+    ['640', { width: 640, height: 720 }],
+  ].map(([width, position]) =>
+    managerCase({
+      id: `manager-gathering-task-editor-overview-${width}`,
+      label: `Manager — Gathering task editor, overview at ${width}`,
+      reaches: 'beyond',
+      smokeLabels: [],
+      query: { system: 'lab-herbalism' },
+      position,
+      steps: ['Gathering', ...OPEN_SLOWBLOOM_TASK],
+      expectView: 'gathering-task-edit',
+      expectSelector: `.fabricate-manager ${PLAYER_PREVIEW('d100')}`,
+      expectVisible: '[data-gathering-task-preview-row]',
+      expectNoHorizontalOverflow: '[data-gathering-task-player-preview]',
+      kinds: ['manager', 'environments'],
+      sourceMatches: [GATHERING_TASK_EDITOR_PATTERN, PLAYER_TASK_ROW_PATTERN],
+    })
+  ),
+  // The preview's own controls, never written: Forage's never-regenerating pool stepped to 0,
+  // which the player's row reads as exhausted, and Icecap's required alembic switched off. And
+  // what blocks every character: a required tool the library lost, drawn with no switch, and
+  // Routed with the system's check off.
+  ...[
+    [
+      'preview-nodes',
+      { gatheringSystemMode: 'd100-economy' },
+      'hb-task-forage',
+      Array.from({ length: 3 }, () => ({
+        selector: '[data-gathering-task-preview-nodes] [data-stepper-decrement]',
+      })),
+    ],
+    [
+      'preview-tool-off',
+      {},
+      'hb-task-icecap',
+      [{ selector: '[data-gathering-task-preview-tool="hb-tool-alembic"] button' }],
+    ],
+    ['preview-tool-removed', { gatheringSystemMode: 'd100-removed-tool' }, 'hb-task-icecap', []],
+    [
+      'preview-routed-check-off',
+      { gatheringSystemMode: 'routed-check-off' },
+      'hb-task-slowbloom',
+      [],
+    ],
+  ].map(([suffix, seed, task, edits]) =>
+    managerCase({
+      id: `manager-gathering-task-editor-${suffix}`,
+      label: `Manager — Gathering task editor, ${suffix.replaceAll('-', ' ')}`,
+      reaches: 'beyond',
+      smokeLabels: [],
+      query: { system: 'lab-herbalism', ...seed },
+      steps: ['Gathering', ...openTask(task), ...edits],
+      expectView: 'gathering-task-edit',
+      expectSelector:
+        '.fabricate-manager aside.manager-inspector [data-gathering-task-preview-row] [data-blocked="true"]',
+      kinds: ['manager', 'environments'],
+      sourceMatches: [GATHERING_TASK_EDITOR_PATTERN, PLAYER_TASK_ROW_PATTERN],
     })
   ),
   // Simple with its check off rolls nothing: no Task DC and no Check modifiers card.

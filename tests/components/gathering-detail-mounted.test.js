@@ -368,20 +368,6 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       readFileSync(resolve(repoRoot, 'src/systems/invalidationDomains.js'), 'utf8')
     );
 
-    // GatheringTaskDetail + GatheringView share the blocked-reason localizer.
-    const blockedReasonsDestination = join(
-      tempRoot,
-      'src/ui/svelte/apps/gathering/gatheringBlockedReasons.js'
-    );
-    mkdirSync(dirname(blockedReasonsDestination), { recursive: true });
-    writeFileSync(
-      blockedReasonsDestination,
-      readFileSync(
-        resolve(repoRoot, 'src/ui/svelte/apps/gathering/gatheringBlockedReasons.js'),
-        'utf8'
-      )
-    );
-
     // The gathering presentation helpers (risk/biome/percent/description) shared
     // across the player + manager gathering components.
     const gatheringFormatDestination = join(tempRoot, 'src/ui/svelte/util/gatheringFormat.js');
@@ -402,10 +388,13 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
     // The attempt buttons record the window a roll prompt opens in.
     // The drop-rate ramp the chance bar's `BandedBar` reads its fills from.
+    // GatheringTaskDetail + GatheringView share the blocked-reason localizer and the row's reading.
     for (const rawModule of [
       ...SEARCHABLE_POPOVER_RAW_MODULES,
       'src/ui/svelte/util/rollPromptOrigin.js',
       'src/ui/svelte/util/dropRateTier.js',
+      'src/ui/svelte/apps/gathering/gatheringBlockedReasons.js',
+      'src/ui/svelte/apps/gathering/gatheringTaskRowReading.js',
     ]) {
       const rawDestination = join(tempRoot, rawModule);
       mkdirSync(dirname(rawDestination), { recursive: true });

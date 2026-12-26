@@ -100,6 +100,7 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/svelte/util/appLocalizer.js',
     'src/ui/svelte/util/overlayHost.js',
     'src/ui/svelte/apps/gathering/gatheringBlockedReasons.js',
+    'src/ui/svelte/apps/gathering/gatheringTaskRowReading.js',
     'src/ui/svelte/apps/gathering/scopedSelection.js',
     'src/ui/svelte/apps/gathering/selectionDefault.js',
     'src/ui/presenters/runStageAnchor.js',

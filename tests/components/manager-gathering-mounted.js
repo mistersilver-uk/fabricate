@@ -69,6 +69,7 @@ const { mountManager } = createManagerMounts({
 const useKeyedCopy = () => useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
 const ENVIRONMENT = 'FABRICATE.Admin.Manager.Environment';
 const TASKS = `${ENVIRONMENT}.Tasks`;
+const PLAYER_PREVIEW = ':scope aside.manager-inspector [data-gathering-task-player-preview]';
 const EVENTS = `${ENVIRONMENT}.Events`;
 const PAGER_RANGE = 'FABRICATE.Admin.Manager.Pagination.Range';
 
@@ -763,29 +764,28 @@ export function registerGatheringCases() {
   it('keeps the drop inspector to a task that rolls d100', async () => {
     await openTasks({ gatheringResolutionMode: 'progressive' });
     await openEditor('task', 'task-herbs');
-    assert.ok(!target.querySelector('aside.manager-inspector'), 'Overview is full width');
+    assert.ok(target.querySelector(PLAYER_PREVIEW), 'Overview keeps its rail for the preview');
     await openTaskTab('results');
     assert.ok(
-      !target.querySelector('[data-gathering-task-drop-inspector]'),
-      'a Progressive system`s task draws no drop inspector'
+      !target.querySelector(`[data-gathering-task-drop-inspector], ${PLAYER_PREVIEW}`),
+      'a Progressive system`s task Results draws neither the drop inspector nor the preview'
     );
     assert.equal(target.querySelector('.fabricate-manager').dataset.gatheringTaskLayout, 'full');
   });
 
-  // Only a d100 task's Results tab keeps the rail, whose drop editor is the declared leaf, and the
-  // tab is the shell's: it returns to Overview when the route or the task changes.
-  it('keeps the drop rail to a d100 task`s Results tab, and reopens the next task on Overview', async () => {
+  // Overview's rail holds the player preview, a d100 task's Results its drop editor; the tab is the shell's.
+  it('keeps the rail on Overview and a d100 task`s Results, and reopens the next task on Overview', async () => {
     await openTasks();
     await openEditor('task', 'task-herbs');
     const manager = () => target.querySelector('.fabricate-manager');
     const selectedTab = () =>
       target.querySelector('[data-gathering-task-tab][aria-selected="true"]')?.dataset
         .gatheringTaskTab;
-    for (const tab of ['overview', 'validation']) {
+    for (const [tab, layout] of [['validation', 'full'], ['overview', undefined]]) {
       await openTaskTab(tab);
       assert.equal(selectedTab(), tab, `${tab} opens`);
-      assert.equal(manager().dataset.gatheringTaskLayout, 'full', `${tab} is full width`);
-      assert.ok(!target.querySelector('aside.manager-inspector'), `${tab} draws no rail`);
+      assert.equal(manager().dataset.gatheringTaskLayout, layout, `${tab}'s layout`);
+      assert.equal(Boolean(target.querySelector(PLAYER_PREVIEW)), tab === 'overview', tab);
     }
     await openTaskTab('results');
     assert.equal(manager().dataset.gatheringTaskLayout, undefined, 'Results keeps its track');
@@ -807,7 +807,7 @@ export function registerGatheringCases() {
       await settleRouteExit();
       await openEditor('task', task);
       assert.equal(selectedTab(), 'overview', `${task} reopens on Overview`);
-      assert.ok(!target.querySelector('aside.manager-inspector'), 'with no rail');
+      assert.ok(target.querySelector(PLAYER_PREVIEW), 'with the player preview in its rail');
     }
   });
 
@@ -1223,7 +1223,7 @@ export function registerGatheringCases() {
     };
 
     await mountInMode('d100');
-    assert.ok(!target.querySelector('.manager-inspector'), 'Overview is full width under d100');
+    assert.ok(target.querySelector(PLAYER_PREVIEW), 'Overview keeps the player preview under d100');
     await openTaskTab('results');
     assert.ok(target.querySelector('[data-gathering-task-drops-table]'));
     assert.ok(!target.querySelector('[data-gathering-task-results]'));

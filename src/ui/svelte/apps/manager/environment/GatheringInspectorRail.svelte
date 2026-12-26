@@ -14,6 +14,7 @@
   import GatheringEventInspector from './GatheringEventInspector.svelte';
   import GatheringTaskBrowseInspector from './GatheringTaskBrowseInspector.svelte';
   import GatheringTaskInspector from './GatheringTaskInspector.svelte';
+  import GatheringTaskPlayerPreview from '../gathering-task/GatheringTaskPlayerPreview.svelte';
   import Button from '../../../components/Button.svelte';
   import TravelInspector from '../world/TravelInspector.svelte';
   import { localize } from '../../../util/foundryBridge.js';
@@ -120,6 +121,8 @@
     {environmentImage}
     {environmentName}
   />
+{:else if currentView === 'gathering-task-edit' && taskStudio.editorTab === 'overview'}
+  <GatheringTaskPlayerPreview studio={taskStudio} {environmentImage} {environmentName} />
 {:else if currentView === 'gathering-task-edit'}
   <GatheringTaskInspector
     task={selectedGatheringTask}

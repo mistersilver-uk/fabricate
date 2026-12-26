@@ -269,7 +269,7 @@
     overflow: hidden auto;
   }
 
-  /* A d100 task's Results tab keeps the side rail and stacks its drop rail beneath the editor, so a tab switch never moves the nav or the tab bar. */
+  /* A task's Overview and a d100 task's Results tab keep the side rail and stack their inspector beneath the editor, so a tab switch never moves the nav or the tab bar. */
   .fabricate-manager[data-manager-view="gathering-task-edit"]:not([data-gathering-task-layout])
     .manager-body {
     grid-template-columns: 220px minmax(0, 1fr);

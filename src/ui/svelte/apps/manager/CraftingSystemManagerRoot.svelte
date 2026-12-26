@@ -1277,10 +1277,10 @@
   // `tests/manager-full-width-gate.test.js` asserts set equality between these and the
   // stylesheet's own, so a route released here and not there (or the reverse) fails at test
   // time rather than as a dead 300px strip.
-  function isGatheringTaskFullWidth(view, context) {
+  function isGatheringTaskFullWidth(view, { gatheringTaskTab: tab, resultGroupTaskMode }) {
     return (
       view === 'gathering-task-edit' &&
-      (context.resultGroupTaskMode === true || context.gatheringTaskTab !== 'results')
+      (tab === 'validation' || (tab === 'results' && resultGroupTaskMode === true))
     );
   }
 
@@ -1292,8 +1292,8 @@
       predicate: (view) => view === 'environment-edit',
     },
     {
-      // ROUTE + EDITOR MODE + TAB. Only a d100 task's Results tab keeps the drop inspector;
-      // Direct and Check own all of their result authoring in the main pane.
+      // ROUTE + EDITOR MODE + TAB. Overview keeps the rail for the player preview, and a d100
+      // task's Results tab keeps the drop inspector; Validation and the other Results go full.
       id: 'gathering-task-edit',
       layoutClass: 'full-width-2-track',
       selector:

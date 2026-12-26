@@ -1,8 +1,9 @@
 /**
  * One getter object for every gathering task surface: the system's mode and stamina switch, what
- * the environment count reads, the system's vocabulary, components, Routed tiers and switched-off
- * state, and the task library's actions; Duplicate and Delete answer what became of them. Each
- * getter reads when it is read, so a holder stays current.
+ * the environment count reads, the system, its vocabulary, components, tools, rules, node economy,
+ * Routed tiers and switched-off state, the editor's tab, and the task library's actions; Duplicate
+ * and Delete answer what became of them. Each getter reads when it is read, so a holder stays
+ * current.
  */
 export function createTaskStudio({
   gathering,
@@ -42,6 +43,27 @@ export function createTaskStudio({
     /** The task open in the editor, or null. */
     get editing() {
       return gathering.editingGatheringTask ?? null;
+    },
+    /** The task editor's open tab. */
+    get editorTab() {
+      return gathering.gatheringTaskTab ?? 'overview';
+    },
+    /** The crafting system the tasks belong to, with its gathering check. */
+    get system() {
+      return gathering.gatheringSystem ?? null;
+    },
+    /** The system's reward rules, which d100 odds select drops by. */
+    get rules() {
+      return gathering.selectedGatheringRules ?? null;
+    },
+    /** The node economy: whether nodes are on, and a new pool's defaults. */
+    get nodeEconomy() {
+      return gathering.selectedGatheringTaskNodeEconomy ?? null;
+    },
+    /** The system's tools. */
+    get tools() {
+      const tools = gathering.gatheringSystem?.tools;
+      return Array.isArray(tools) ? tools : [];
     },
     /** The selected task's switch-on readiness while a stored system mode keeps it off. */
     get switchOff() {

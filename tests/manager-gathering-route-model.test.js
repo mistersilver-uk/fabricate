@@ -323,6 +323,14 @@ describe('gatheringRouteModel', () => {
       localized(`${GATHERING}.Events.BiomeModifiers`));
   });
 
+  it('hands the task studio the selected system, and null with none selected', () => {
+    const { model, live } = openModel({ system: { tools: [{ id: 'bow' }] } });
+    assert.equal(model.gatheringSystem, live.get('system'));
+    live.set('system', undefined);
+    flushSync();
+    assert.equal(model.gatheringSystem, null);
+  });
+
   // Each reason the environment draft stands in for the list's selection, and the one it does not.
   const DRAFT_DISPLAY = [
     { name: 'on the editor route', view: 'environment-edit', state: {}, usesDraft: true },

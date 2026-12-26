@@ -25,6 +25,7 @@ export const GATHERING_TASK_ROW_HARNESS = Object.freeze({
     'src/ui/svelte/util/disclosurePhrase.js',
     'src/ui/svelte/util/dropRateTier.js',
     'src/ui/svelte/apps/gathering/gatheringBlockedReasons.js',
+    'src/ui/svelte/apps/gathering/gatheringTaskRowReading.js',
   ],
   compiledModules: [
     'src/ui/svelte/components/Chip.svelte',
