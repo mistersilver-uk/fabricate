@@ -1730,12 +1730,15 @@ Current GM editor behavior:
   With no biome stored it says, in one line, that automatic environments include the task whatever their biomes.
   Adding a biome returns focus to the picker, and removing one moves focus to the next row's Remove, else to the picker.
   When it can be attempted holds the task's weather and time-of-day lists, says the current weather and time of day must each be one of them and an empty list allows any, and, for a kind the system has switched off, says that its list is not checked.
+  A d100 task's Results tab is labelled Drops and carries the count of its drop rules; its id, panel and routes stay `results`, and Validation groups its rows under that same label.
+  Before its drop rules it says how they are read: one intro for the system's Rewards rule, that every rule is read against the attempt's one d100 and how hits are kept, a well naming the Rewards, Modifier mode and Biome modifiers settings each with the line its value reads on the Rules tab, and the drop-rate ramp's seven bands as a legend of row chips, each its range and band name, in a list named once.
+  A rolled amount in the drop rules' Count column and in the rail stays on one line, and the column takes its expression's width.
   A d100 task's Results tab draws Simple's reserved Failure slot below its drop rules while the results-on-failure switch is on or while the task holds a Failure set, with Simple's policy note; removing its rows clears it.
   Its d100 Results tab alone keeps the selected-drop rail, so a world below the gathering-mode upgrade, whose Results tab is the not-upgraded callout, draws no empty rail beside it.
   Validation groups its rows in tab order: the name and the difficulty tier under Overview, the name read from the validation's own name errors and focusing the name input, and the drop-rule and result-set errors under Results, landing on its panel.
   A Progressive task blocks Save with no award step, with a step that names no component, and with a step whose component has no DC the award can spend, naming that component.
   It also blocks Save while it holds more than one result set, which the editor can remove, saying the runtime refuses the task until one result set is left.
-  Its warnings are a routed task under a check with no outcome tiers, and a d100 task with one component on more than one drop row under a reward rule that may award only one.
+  Its warnings are a routed task under a check with no outcome tiers, a d100 task with one component on more than one drop row under a reward rule that may award only one, and a d100 task with an enabled drop rule that some face of the one d100 hits but the reward rule never keeps, read at authored chances with the task's flat modifier, which says to move the rule higher or change its chance.
   A d100 task holding a Failure set, as one a Simple task kept, draws a passing row under Results that says a failed attempt awards its Failure set, or that the set awards nothing while the results-on-failure switch is off; its View lands on that set.
   A d100 task blocks Save while it holds more than one Failure set, or a Failure set result whose amount is not a positive number.
   The Validation tab carries a `danger` mark counting the blocking rows and a `warning` mark counting the warnings, so an issue is visible from every tab.
