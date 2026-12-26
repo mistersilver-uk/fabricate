@@ -1616,7 +1616,7 @@ Under a character-value target with a multiplier, the one relative **Outcome Tie
 
 #### Forced Outcome
 
-A **Check Breakage trigger's** `outcome` (`'success' | 'failure' | 'none'`, default `'none'`) overriding the threshold when its `condition` matches (`resolveForcedOutcome`); a gathering trigger's `forceEventId` instead forces an event.
+A **Check Breakage trigger's** `outcome` (`'success' | 'failure' | 'none'`, default `'none'`) that overrides the normal threshold when the trigger's `condition` matches, resolved by `resolveForcedOutcome(triggers, {total, value, diceGroups})`.
 
 [Notes](docs/domain/terms.md#forced-outcome)
 

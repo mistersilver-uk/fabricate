@@ -173,7 +173,7 @@ export const CHECK_ISSUE_LABELS = Object.freeze({
   ],
   unreachableForcedEvent: [
     'IssueUnreachableForcedEvent',
-    'A trigger forces an event that is missing, switched off, or in no environment with a task using this check, so it never forces anything. Pick another event or compose this one where the task is.',
+    'This trigger is meant to cause an event, but that event is missing, disabled, or not in any environment that has a task using this check. It will never happen. Choose another event, or add this one to an environment that has such a task.',
   ],
   multipleTierStepTargets: [
     'IssueMultipleTierStepTargets',

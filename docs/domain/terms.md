@@ -1514,8 +1514,13 @@ A **Complication** is COMPONENT-scoped, attached directly to one component with 
 An Event answers "what else happened while you were out there"; a Complication answers "what went wrong with THIS thing".
 Neither is a special case of the other, they are never merged, and a system may author both — which is exactly why the two rows sit adjacent: a GM seeing "Event" and "Complication" in one system must be able to tell them apart.
 The 1.0.0 hazards-to-events rename moved the gathering vocabulary toward "Event" deliberately, and this feature does not reclaim it.
+A **Forced Event** is a library event that a fired gathering trigger's `forceEventId` makes happen on that attempt, skipping its chance.
+It joins after the ordinary event selection, outside `eventLimit`, read from the run's start snapshot, and only while that snapshot holds it enabled with its weather and time open; the event rule then reads it as any other.
+"Forced event" names this trigger effect only: an environment's composition `forcedEventIds` force-add an event to its set and still leave it to its chance, and a **Forced Outcome** forces a check's disposition, not an event.
+No player screen, chat card, response or public hook states that an event was forced; only the actor's stored run marks it `forced` with `roll: null`.
+A trigger whose event cannot happen where its check is rolled raises the Checks warning `unreachableForcedEvent` and stays stored.
 
-Canonical mapping: `GatheringEventDefinition`; `gatheringConfig.events`; `migrateRenameGatheringHazardsToEvents`
+Canonical mapping: `GatheringEventDefinition`; `gatheringConfig.events`; `migrateRenameGatheringHazardsToEvents`; forced events: `forceEvents`/`withForcedEvents` in `src/systems/gatheringOutcomeEvents.js`, `withoutForcedMarks` in `src/systems/gatheringEventVisibility.js`, `unreachableForcedEventIds` in `src/ui/svelte/apps/manager/checks/forcedEventReadiness.js`
 
 Spec reference: openspec/specs/gathering-and-harvesting/spec.md, openspec/specs/ui-system-studio/spec.md
 
@@ -2878,12 +2883,8 @@ A `diceGroup` condition is **plain-die eligible only**: **modified pools (keep/d
 Forced outcome applies under **both** tool-breakage authorities; only the trigger's separate `breakTools` effect is gated to `checkDriven` (see **Check Breakage**).
 The macro/built-in guard is preserved: a macro/built-in check passes its `data` through verbatim and is never engine-forced (`engineEvaluated !== true`), so a macro result cannot force an outcome — forcing is an authored-trigger concept absent from the macro contract.
 Legacy per-die `DiceCrit` rows migrate ON READ into triggers (`success:true`→`outcome:'success'`, `success:false`→`outcome:'failure'`, carried `breakTools`, converted to a `diceGroup`+`total`+`==` condition; ineligible non-plain-die crits dropped; idempotent).
-A gathering trigger's `forceEventId` is a separate effect that forces a library event, never the outcome: the event joins after ordinary selection in every gathering mode, skips its chance and `eventLimit`, and is read from the run's start snapshot.
-Only the GM's run record marks it `forced` with `roll: null`; a player is never told an event was forced.
-It is not an environment's composition `forcedEventIds`, which compose an event into that environment's set and still leave it to its chance.
-A trigger whose event cannot happen where the check is rolled raises the Checks warning `unreachableForcedEvent` and stays stored.
 
-Canonical mapping: `forceEvents`/`withForcedEvents` in `src/systems/gatheringOutcomeEvents.js`, `withoutForcedMarks` in `src/systems/gatheringEventVisibility.js`, `unreachableForcedEventIds` in `src/ui/svelte/apps/manager/checks/forcedEventReadiness.js`; `resolveForcedOutcome`/`rolledDiceGroups` in `src/systems/checkRoll.js`; triggers normalized by `CraftingSystemManager._normalizeUnifiedTriggers`/`_convertDiceCritsToTriggers`/`_normalizeUnifiedTrigger`, `normalizeUnifiedTriggers`/`convertDiceCritsToTriggers`/`normalizeUnifiedTrigger` in `src/systems/normalize/craftingCheck.js`; plain-die classifier `parsePlainDiceGroups` in `src/utils/craftingCheckExpression.js`; `evaluateCheckBreakageCondition` in `src/toolBreakageRuntime.js`
+Canonical mapping: `resolveForcedOutcome`/`rolledDiceGroups` in `src/systems/checkRoll.js`; triggers normalized by `CraftingSystemManager._normalizeUnifiedTriggers`/`_convertDiceCritsToTriggers`/`_normalizeUnifiedTrigger`, `normalizeUnifiedTriggers`/`convertDiceCritsToTriggers`/`normalizeUnifiedTrigger` in `src/systems/normalize/craftingCheck.js`; plain-die classifier `parsePlainDiceGroups` in `src/utils/craftingCheckExpression.js`; `evaluateCheckBreakageCondition` in `src/toolBreakageRuntime.js`
 
 Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/gathering-and-harvesting/spec.md, openspec/specs/data-models/spec.md
 
