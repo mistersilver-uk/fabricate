@@ -19,7 +19,20 @@ function awardableSets(task) {
   return [{ results: rows.filter((row) => row?.enabled !== false) }, ...failureSets(task)];
 }
 
+/** Stands in for `Roll` when `actor`'s roll data cannot be read, as the award could not roll then. */
+class UnreadableRoll {
+  constructor() {
+    throw new Error('Fabricate | roll data could not be read');
+  }
+}
+
 /** One refusal per amount `actor` cannot roll on `task`, worded as a configuration error. */
 export function gatheringAmountRefusals(task, actor, Roll = diceEngine()) {
-  return rolledAmountRefusals(awardableSets(task), Roll, actor?.getRollData?.() ?? {});
+  const sets = awardableSets(task);
+  if (sets.length === 0 || typeof Roll !== 'function') return [];
+  try {
+    return rolledAmountRefusals(sets, Roll, actor?.getRollData?.() ?? {});
+  } catch {
+    return rolledAmountRefusals(sets, UnreadableRoll, {});
+  }
 }

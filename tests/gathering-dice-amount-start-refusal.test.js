@@ -81,7 +81,7 @@ for (const [label, place] of Object.entries(PLACES)) {
         const [reason] = refused.blockedReasons;
         assert.equal(reason.code, 'TASK_MISCONFIGURED');
         assert.equal(reason.data.errors.length, 1);
-        assert.match(reason.data.errors[0], /cannot be rolled for this character$/);
+        assert.ok(reason.data.errors[0].includes(FORMULA), 'the refusal names the amount');
         assert.equal(built.quantity(bait), 2, 'no bait was consumed');
         assert.equal(built.stamina().current, 10, 'no stamina was spent');
         assert.equal(built.world.runManager.getActiveRuns(built.world.actor).length, 0);
@@ -116,5 +116,21 @@ describe('a dice amount the task cannot award', () => {
     const refusals = (resolutionMode) =>
       gatheringAmountRefusals({ resolutionMode, resultGroups: [{ results }] }, actor, Roll).length;
     assert.deepEqual([refusals('simple'), refusals('progressive')], [1, 0]);
+  });
+
+  it('of a character whose roll data throws is refused, and a fixed amount is not', () => {
+    const { Roll } = countingRoll();
+    const actor = {
+      getRollData() {
+        throw new Error('unreadable roll data');
+      },
+    };
+    const refusals = (quantityFormula) =>
+      gatheringAmountRefusals(
+        { resolutionMode: 'simple', resultGroups: [{ results: [{ id: 'ore', quantityFormula }] }] },
+        actor,
+        Roll
+      ).length;
+    assert.deepEqual([refusals('1d4'), refusals(null)], [1, 0]);
   });
 });
