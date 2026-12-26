@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the specimen registry maps each lab fixture in one place, so the Duration card's odd-value flag adds its row here
+// ratchet-exempt(file-size): the specimen registry maps each lab fixture in one place, so the Duration card's odd and invalid values add their rows here
 /**
  * View Lab mount entry. The page signals completion with `data-view-lab-ready` /
  * `data-view-lab-error` on `<body>`; the driver waits on those and never on a timer.
@@ -133,8 +133,9 @@ function readParams() {
     depletedImage: params.get('depletedImage') === '1',
     // Give Tend the Slow Bloom three biomes, one the system no longer holds, for the Biomes card.
     taskBiomes: params.get('taskBiomes') === 'unknown',
-    // Store Tend the Slow Bloom's duration as weeks and a fractional hour, for the Duration card.
-    oddDuration: params.get('oddDuration') === '1',
+    // Store Tend the Slow Bloom's duration oddly, for the Duration card: `1` as weeks and a
+    // fractional hour, `invalid` as a non-numeric hour players cannot start.
+    oddDuration: params.get('oddDuration') ?? '',
     // Hold the world below the gathering mode upgrade, for the listing's not-upgraded block.
     gatheringNotUpgraded: params.get('gatheringNotUpgraded') === '1',
     // List the lab's script macro in `game.macros`, for a macro picker's option.

@@ -323,11 +323,18 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'environments'],
     sourceMatches: [GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN],
   }),
-  // The Duration card after one edit (Slow Bloom's 6 hr stepped to 7), and over a value stored as
-  // weeks and a fractional hour, which it warns about and leaves as stored.
+  // The Duration card after one edit (Slow Bloom's 6 hr stepped to 7), over a value stored as
+  // weeks and a fractional hour, which it warns about and leaves as stored, and over a non-numeric
+  // hour, which reads Invalid duration on the chip and the header.
   ...[
     ['duration', {}, [{ selector: `${DURATION_UNIT('hours')} [data-stepper-increment]` }], ''],
     ['duration-odd', { oddDuration: '1' }, [], ':has([data-gathering-task-duration-odd])'],
+    [
+      'duration-invalid',
+      { oddDuration: 'invalid' },
+      [],
+      ':has([data-gathering-task-duration-odd])',
+    ],
   ].map(([suffix, seed, edits, claim]) =>
     managerCase({
       id: `manager-gathering-task-editor-${suffix}`,
@@ -348,6 +355,26 @@ export const CASES = Object.freeze([
       sourceMatches: [GATHERING_TASK_EDITOR_PATTERN],
     })
   ),
+  // The task browser with Slow Bloom's non-numeric duration selected: its row and the inspector
+  // read Invalid duration.
+  managerCase({
+    id: 'manager-gathering-tasks-duration-invalid',
+    label: 'Manager — Gathering tasks, a duration players cannot start',
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { system: 'lab-herbalism', oddDuration: 'invalid' },
+    steps: [
+      'Gathering',
+      { selector: '#manager-gathering-nav-tasks' },
+      { selector: '[data-gathering-task-id="hb-task-slowbloom"] .fabricate-list-row-open' },
+    ],
+    expectView: 'environments',
+    expectSelector:
+      '.fabricate-manager:has([data-gathering-task-inspector])' +
+      ' [data-gathering-task-id="hb-task-slowbloom"] [data-gathering-task-duration="invalid"]',
+    kinds: ['manager', 'environments'],
+    sourceMatches: [GATHERING_ROUTE_MODEL_PATTERN],
+  }),
   // The Biomes card at the narrow width with three rows, one an id the system no longer holds.
   managerCase({
     id: 'manager-gathering-task-biomes-narrow',
@@ -374,11 +401,13 @@ export const CASES = Object.freeze([
   }),
   // The Validation tab's three verdicts, full width on a d100 and a routed task: a
   // clean d100 task, a d100 task warned of a repeated component, and a routed task whose blank
-  // name and unmatched tier block Save, at the normal and the narrow width.
+  // name and unmatched tier block Save, at the normal and the narrow width, and a duration players
+  // cannot start, which blocks under Overview.
   ...[
     ['validation', {}, [], 'pass', null],
     ['validation-warnings', { gatheringTaskMode: 'reward-rule' }, [], 'warn', null],
     ['validation-duplicate-result', { gatheringTaskMode: 'straight-duplicate' }, [], 'block', null],
+    ['validation-duration-invalid', { oddDuration: 'invalid' }, [], 'block', null],
     ['validation-blocking', { gatheringTaskMode: 'routed-unmatched' }, BLANK_NAME, 'block', null],
     [
       'validation-narrow',
