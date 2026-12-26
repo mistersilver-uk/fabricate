@@ -1200,7 +1200,8 @@ export function registerGatheringCases() {
     assert.ok(target.querySelector(PLAYER_PREVIEW), 'Overview keeps the player preview under d100');
     await openTaskTab('results');
     assert.ok(target.querySelector('[data-gathering-task-drops-table]'));
-    assert.ok(!target.querySelector('[data-gathering-task-results]'));
+    assert.ok(target.querySelector('[data-gathering-task-results="d100-failure"]'));
+    assert.ok(!target.querySelector('[data-gathering-task-results="straight"]'));
     assert.ok(target.querySelector('.manager-inspector'), 'd100 keeps the drop inspector');
     assert.equal(target.querySelector('.fabricate-manager').dataset.gatheringTaskLayout, undefined);
 

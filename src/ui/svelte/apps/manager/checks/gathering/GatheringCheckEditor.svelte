@@ -91,14 +91,20 @@
   });
   // What the one results-on-failure switch does in Simple or d100, and where it is set.
   const ON_FAILURE_KEYS = {
-    simple: ['SimpleOn', 'SimpleOff'],
-    d100: ['D100On', 'D100Off'],
+    simple: [
+      'FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.SimpleOn',
+      'FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.SimpleOff',
+    ],
+    d100: [
+      'FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.D100On',
+      'FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.D100Off',
+    ],
   };
   const failureResult = $derived.by(() => {
     const [on, off] = ON_FAILURE_KEYS[mode] ?? ON_FAILURE_KEYS.simple;
     const key = permitsFailureResults(failurePolicy) ? on : off;
     return [
-      localizeOr(`FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.${key}`),
+      localizeOr(key),
       localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.SimpleShared'),
     ].join(' ');
   });
