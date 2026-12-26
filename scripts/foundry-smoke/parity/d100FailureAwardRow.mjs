@@ -4,7 +4,8 @@
  * Icecap Frond, as a task kept from Simple. The GM gathers twice for the actor, each roll pinned to
  * a natural 1: under `perRecord` the run fails, it awards the frond once and the actor holds
  * one more; under `never` the next fails and creates nothing. Both are read again on the player's
- * client after it reloads, from the stored runs and the actor's items. The frame is the chat log.
+ * client after it reloads, from the stored runs and the actor's items. Neither run fires an event,
+ * so no event can add an award. The frame is the chat log.
  * The row puts back all it changed, the frond count included, and deletes the cards it posted.
  */
 
@@ -104,6 +105,15 @@ export function heldItems({ actorId, name }) {
     .map((item) => ({ id: item.id, quantity: item.system?.quantity ?? null }));
 }
 
+/** In-page: the ids of the events each run of `runIds` recorded, so no event's award can count. */
+export function runEventIds({ actorId, runIds }) {
+  const runs = game.fabricate.getGatheringRunManager();
+  const actor = game.actors.get(actorId);
+  return runIds.map((runId) =>
+    (runs.getRun(actor, runId)?.checkResult?.events ?? []).map((event) => event?.id ?? null)
+  );
+}
+
 /** Each run of `runIds` as `awaitRunSettled` reads it on `page`, then the frond count held. */
 async function readAward(page, { actorId, runIds, name }) {
   const runs = [];
@@ -154,13 +164,15 @@ const d100FailureAwardRow = {
       const withheld = await c.gm.evaluate(gatherOnNatural1, where100);
       const read = { actorId, name, runIds: [awarded.runId, withheld.runId] };
       const gm = await readAward(c.gm, read);
+      const events = await c.gm.evaluate(runEventIds, read);
       await c.reloadPlayer();
       const player = await readAward(c.player, read);
       const [perRecord, never] = gm.runs;
       const note = expectFacts(
-        { name, before, awarded, withheld, gm, player },
+        { name, before, awarded, withheld, gm, player, events },
         {
           'both attempts are accepted': awarded.accepted && withheld.accepted,
+          'neither run fired an event': events.every((ids) => ids.length === 0),
           'both fail on the natural 1': gm.runs.every((run) => run?.status === 'failed'),
           'under perRecord the run awards the Failure set once':
             JSON.stringify(perRecord?.awarded) === JSON.stringify([`${name} x1`]),
