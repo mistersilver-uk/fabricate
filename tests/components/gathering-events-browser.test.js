@@ -197,10 +197,10 @@ describe('GatheringEventsBrowserView source contract', () => {
     assert.equal(typeof events.NotUsedInEnvironments, 'string');
   });
 
-  it('shows usage tiles as squares in a three-column grid (shared with the task card)', () => {
-    const gridBlock = css.match(/\.manager-task-environment-usage-grid,[^{]*\{[^}]*\}/);
+  it('shows usage tiles as squares in a three-column grid', () => {
+    const gridBlock = css.match(/\.manager-event-environment-usage-grid\s*\{[^}]*\}/);
     assert.ok(gridBlock && /grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/.test(gridBlock[0]), 'usage grid should be three equal columns');
-    const thumbBlock = css.match(/\.manager-task-environment-usage-thumb,[^{]*\{[^}]*\}/);
+    const thumbBlock = css.match(/\.manager-event-environment-usage-thumb\s*\{[^}]*\}/);
     assert.ok(thumbBlock && /aspect-ratio:\s*1\s*\/\s*1/.test(thumbBlock[0]), 'usage thumbnails should be square');
   });
 });

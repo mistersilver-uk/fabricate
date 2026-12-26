@@ -1423,13 +1423,10 @@ test('the gathering inspector rail cards render as one card, not three treatment
         '<section class="fabricate-card" data-card="details">' +
         '<h3 class="manager-card-title">Gathering task details</h3><p>Three facts</p>' +
         '</section>' +
-        '<section class="fabricate-card" data-task-drops-summary data-card="drops">' +
-        '<h3 class="manager-card-title">Drops summary</h3>' +
-        '<div class="manager-task-drops-summary-list"><span class="manager-task-drop-summary-chip">' +
-        '<span class="manager-task-drop-summary-label">Nightshade</span>' +
-        '<strong class="manager-task-drop-summary-percent">80%</strong></span></div>' +
+        '<section class="fabricate-card" data-card="drops">' +
+        '<h3 class="manager-card-title">Drop rules</h3><p>Nightshade 80%</p>' +
         '</section>' +
-        '<section class="fabricate-card manager-task-environment-usage-card" data-card="usage">' +
+        '<section class="fabricate-card manager-event-environment-usage-card" data-card="usage">' +
         '<h3 class="manager-card-title">Used in environments</h3><p>Not used yet.</p>' +
         '</section>' +
         '</aside></div>'

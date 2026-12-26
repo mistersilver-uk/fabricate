@@ -1653,8 +1653,14 @@ Current GM editor behavior:
   Its duration chip SHALL read "Timed · " followed by the task's compact duration, or "Immediate" when the engine reads no duration.
   Its meta SHALL be the mode count ("drop rules" in d100 and before the gathering-mode upgrade, "result sets" in Simple and Routed, "award steps" in Progressive, a Failure set never counted), the count of active environments, and, while stamina is on, the stamina cost.
   An active environment is an enabled environment of the system that composes the task and whose conditions do not leave it waiting.
-  Its trailing controls SHALL be the task's switch, which keeps the switched-off guard (unavailable, described by its reason, inert when pressed), then Edit, then a menu offering Duplicate and Delete.
-  Its biome, time-of-day and weather tags SHALL sit beneath the row, an id outside the system's vocabulary drawn as stored.
+  Its trailing controls SHALL be the task's switch, which keeps the switched-off guard (unavailable, described by its reason, inert when pressed), then Edit; the row has no menu and draws no tags.
+- Selecting a Gathering Tasks library row SHALL fill the inspector with that task, and with no row selected the inspector SHALL draw its empty state.
+  The inspector SHALL show the task's art, name, enabled state, the switched-off chip when the task is marked, and its biome, time-of-day and weather tags, an id outside the system's vocabulary drawn as stored.
+  Its facts SHALL be the system's mode, the count of active environments, the duration, and the stamina cost while stamina is on, else the biome count.
+  Its list SHALL follow the mode: the drop rules with each component's chance in d100, the result sets with their result counts in Simple, the result sets by outcome in Routed, and the award steps with each component's DC in Progressive.
+  Its environments SHALL be every enabled environment of the system that includes or excludes the task, each with its composition state and a waiting mark while the conditions leave it waiting.
+  Its foot SHALL offer Edit, Duplicate and Delete, which are the library's only Duplicate and Delete; Delete asks for confirmation first.
+  After Duplicate focus SHALL move to the copy's row, and after a confirmed Delete to the next row, else to the library's Create.
 - Gathering Task authoring is a tabbed editor — Overview (identity, nodes), Requirements (availability, stamina, check modifiers, check override, required tools), Results, and Validation, which renders the shared surface over the task's readiness rows at full width; the blocking rows are the errors that disable Save.
   Its d100 Results tab alone keeps the selected-drop rail, so a world below the gathering-mode upgrade, whose Results tab is the not-upgraded callout, draws no empty rail beside it.
   Validation groups its rows in tab order: the name under Overview, read from the validation's own name errors and focusing the name input, and the drop-rule and result-set errors under Results, landing on its panel; Requirements runs no check and draws no group.

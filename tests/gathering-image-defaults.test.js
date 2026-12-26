@@ -73,7 +73,7 @@ describe('gathering default-image fallback sites use the shared constants', () =
   const taskConsumers = [
     'src/ui/svelte/apps/manager/gathering-task/GatheringTaskOverviewTab.svelte',
     'src/ui/svelte/apps/manager/GatheringTaskBrowserRow.svelte',
-    'src/ui/svelte/apps/manager/gatheringDisplay.js',
+    'src/ui/svelte/apps/manager/environment/GatheringTaskBrowseInspector.svelte',
     'src/ui/svelte/apps/gathering/GatheringTaskRow.svelte',
     'src/ui/svelte/apps/gathering/GatheringTaskDetail.svelte'
   ];

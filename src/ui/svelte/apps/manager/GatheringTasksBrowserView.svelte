@@ -348,7 +348,6 @@
             studio={taskStudio}
             selected={selectedTaskId === task.id}
             switchOff={switchOffOf(task)}
-            {systemConfig}
           />
         {/each}
       </div>

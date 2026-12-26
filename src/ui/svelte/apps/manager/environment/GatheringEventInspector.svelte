@@ -189,7 +189,6 @@
   </InspectorCard>
 
   <EnvironmentUsageCard
-    subject="event"
     environments={gatheringEventReferencingEnvironments(selectedEvent)}
     {environmentImage}
     {environmentName}

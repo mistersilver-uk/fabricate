@@ -4,15 +4,12 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { defineStructureContract } from '../helpers/structureContract.js';
-
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '../..');
 const editorPath = resolve(repoRoot, 'src/ui/svelte/apps/manager/GatheringTaskEditView.svelte');
 const economyPath = resolve(repoRoot, 'src/ui/svelte/apps/manager/GatheringEconomyView.svelte');
 const rootPath = resolve(repoRoot, 'src/ui/svelte/apps/manager/CraftingSystemManagerRoot.svelte');
-// The two inspector branches live in these leaves; the cards this file pins are theirs, and the
-// root's facts here are the editor mount and the draft.
+// The inspector leaves; the root's facts here are the editor mount and the draft.
 const taskInspectorPath = resolve(
   repoRoot,
   'src/ui/svelte/apps/manager/environment/GatheringTaskInspector.svelte'
@@ -20,12 +17,6 @@ const taskInspectorPath = resolve(
 const eventInspectorPath = resolve(
   repoRoot,
   'src/ui/svelte/apps/manager/environment/GatheringEventInspector.svelte'
-);
-// The "Used in environments" card both inspectors mount is one component, so the hook strings it
-// draws are pinned in its source and the inspectors pin only how they mount it.
-const envUsageCardPath = resolve(
-  repoRoot,
-  'src/ui/svelte/apps/manager/environment/EnvironmentUsageCard.svelte'
 );
 const langPath = resolve(repoRoot, 'lang/en.json');
 
@@ -42,44 +33,19 @@ const editorSource = [
 const economySource = readFileSync(economyPath, 'utf8');
 const rootSource = readFileSync(rootPath, 'utf8');
 const taskInspectorSource = readFileSync(taskInspectorPath, 'utf8');
-// ratchet-exempt(source-pin): the usage card's hook strings are pinned in its own source.
-const envUsageCardSource = readFileSync(envUsageCardPath, 'utf8');
-const inspectorSource = `${taskInspectorSource}\n${readFileSync(eventInspectorPath, 'utf8')}`;
+const browseInspectorPath = resolve(
+  repoRoot,
+  'src/ui/svelte/apps/manager/environment/GatheringTaskBrowseInspector.svelte'
+);
+const inspectorSource = [taskInspectorPath, browseInspectorPath, eventInspectorPath]
+  .map((path) => readFileSync(path, 'utf8'))
+  .join('\n');
 const lang = JSON.parse(readFileSync(langPath, 'utf8'));
 
-describe('Selected gathering task — drops summary lives in the inspector', () => {
-  // Its result is driven by `tests/gathering-display.test.js`.
-  defineStructureContract(
-    'derives task usage from enabledTaskIds',
-    'src/ui/svelte/apps/manager/gatheringDisplay.js',
-    { spellsExactly: ['enabledTaskIds'] }
-  );
-
-  it('renders the drops summary inside the task inspector card', () => {
-    assert.ok(taskInspectorSource.includes('data-task-drops-summary'), 'task inspector should expose the drops summary card');
-    assert.ok(taskInspectorSource.includes('data-task-drops-summary-list'), 'drop summary list should expose a data attribute');
-    assert.ok(taskInspectorSource.includes('data-task-drop-summary-chip'), 'each drop chip should expose a data attribute');
-    assert.ok(envUsageCardSource.includes('data-task-environment-usage'), 'environment usage block should expose a data attribute');
-    assert.ok(taskInspectorSource.includes('manager-task-drop-summary-thumb'), 'drop chip should include a thumbnail image');
-    assert.ok(envUsageCardSource.includes('manager-task-environment-usage-card'), 'environment usage should render tiled cards');
-    assert.ok(envUsageCardSource.includes('manager-task-environment-usage-thumb'), 'environment tile should include a thumbnail image');
-    assert.ok(envUsageCardSource.includes('manager-task-environment-usage-grid'), 'environment tiles should sit in a grid container');
-  });
-
-  it('renders the environment usage as its own inspector card after the drops summary card', () => {
-    const dropsIdx = taskInspectorSource.indexOf('data-task-drops-summary');
-    const usageIdx = taskInspectorSource.indexOf('<EnvironmentUsageCard');
-    assert.ok(dropsIdx >= 0, 'drops summary attribute should exist');
-    assert.ok(usageIdx > dropsIdx, 'environment usage should appear after the drops summary');
-    // The card pin above already fixes the tile class; this test owns the order of the two cards,
-    // and pinning the class twice in one file would be one fact in two places.
-  });
-
-  it('only shows the biome detail label when the value is user-defined (not "Any")', () => {
-    // The trailing "Biome" label is guarded so "Any biome" is not shown redundantly
-    // as "Any biome Biome". Region is not a composition fact in either inspector, and the
-    // three needles are one fact — asked of both leaves at once, because the task and event
-    // branches live in two files.
+describe('Selected gathering task — editor and inspector', () => {
+  it('draws no region fact in either inspector', () => {
+    // Region is not a composition fact in either inspector, and the three needles are one fact,
+    // asked of every inspector leaf at once.
     for (const needle of [
       'recordRegions(',
       'data-gathering-task-fact="region"',
@@ -87,14 +53,6 @@ describe('Selected gathering task — drops summary lives in the inspector', () 
     ]) {
       assert.equal(inspectorSource.includes(needle), false, `region fact ${needle} is removed`);
     }
-    assert.ok(/data-gathering-task-fact="biomes"[\s\S]*?\{#if Array\.isArray\(task\.biomes\) && task\.biomes\.length > 0\}/.test(taskInspectorSource), 'task biome label should be conditional on user-defined biomes');
-  });
-
-  it('reads drop labels/images and environment names from existing task helpers', () => {
-    assert.ok(taskInspectorSource.includes('gatheringDropImage(drop)'), 'inspector should reuse gatheringDropImage for the drop thumb');
-    assert.ok(taskInspectorSource.includes('gatheringDropName(drop)'), 'inspector should reuse gatheringDropName for the drop label');
-    assert.ok(envUsageCardSource.includes('environmentImage(environment)'), 'inspector should reuse environmentImage helper');
-    assert.ok(envUsageCardSource.includes('environmentName(environment)'), 'inspector should reuse environmentName helper');
   });
 
   it('removes the drops summary from the task editor view', () => {
@@ -125,12 +83,8 @@ describe('Selected gathering task — drops summary lives in the inspector', () 
     );
   });
 
-  it('keeps the existing localization keys (consumed by the inspector)', () => {
+  it('keeps one shared Active environments key', () => {
     const keys = lang.FABRICATE.Admin.Manager.Environment.Tasks;
-    assert.ok(taskInspectorSource.includes('FABRICATE.Admin.Manager.Environment.Tasks.DropsSummary'));
-    assert.ok(
-      taskInspectorSource.includes('FABRICATE.Admin.Manager.Environment.Tasks.NotUsedInEnvironments')
-    );
     assert.equal(keys.ActiveEnvironments, undefined, 'the Tasks copy of the shared key is folded away');
   });
 

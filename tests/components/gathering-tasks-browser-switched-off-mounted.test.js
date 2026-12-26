@@ -207,19 +207,15 @@ describe('task library with switched-off tasks, mounted', () => {
     assert.deepEqual(created, [['s1']]);
   });
 
-  it('presses the selected task and names a tag from the system it belongs to', async () => {
-    const biome = { id: 'forest', label: 'Old Forest' };
-    const { root } = await mountLibrary(FILTERED, {
-      selectedTaskId: 'any',
-      gatheringConfig: { systems: { s1: { vocabularies: { biomes: { values: [biome] } } } } },
-    });
+  // A task's tags are its inspector's, named from the selected system's vocabulary there.
+  it('presses the selected task and draws no tag on its row', async () => {
+    const { root } = await mountLibrary(FILTERED, { selectedTaskId: 'any' });
     const pressed = [...root.querySelectorAll('.fabricate-list-row-open[aria-pressed="true"]')];
     assert.deepEqual(
       pressed.map((button) => button.closest('[data-gathering-task-id]').dataset.gatheringTaskId),
       ['any']
     );
-    const tag = root.querySelector('[data-gathering-task-tag="biome"]');
-    assert.equal(tag.textContent.trim(), biome.label);
+    assert.ok(!root.querySelector('[data-gathering-task-tag]'), 'no row draws a tag');
   });
 
   it('shows nothing new without a stored mode', async () => {

@@ -67,10 +67,10 @@ describe('the four table-role browse views are lists', () => {
 
         assert.match(
           markup,
-          /class="manager-[a-z-]|class={`manager-[a-z-]/,
-          `${file} holds no manager-prefixed class once comments are stripped, so either the ` +
-            'strip ate the template or this file is no longer a manager view. Every assertion ' +
-            'below would be vacuous.'
+          /class="manager-[a-z-]|class={`manager-[a-z-]|<ListRow\b/,
+          `${file} holds no manager-prefixed class and no ListRow once comments are stripped, so ` +
+            'either the strip ate the template or this file is no longer a manager view. Every ' +
+            'assertion below would be vacuous.'
         );
 
         for (const role of TABLE_ROLES) {

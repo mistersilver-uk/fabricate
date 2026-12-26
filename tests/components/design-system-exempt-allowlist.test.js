@@ -141,7 +141,6 @@ const ALLOWLIST = Object.freeze({
   },
   'src/ui/svelte/apps/manager/environment/EnvironmentUsageCard.svelte': {
     '<script': 1,
-    '<InspectorCard': 1,
   },
   'src/ui/svelte/apps/manager/environment/GatheringModifierEditor.svelte': {
     '<InspectorCard': 2,
