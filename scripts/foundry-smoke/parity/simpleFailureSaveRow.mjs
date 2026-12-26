@@ -11,6 +11,7 @@ import { captureFailureCosts, restoreFailureCosts } from './failureCostRow.mjs';
 import { M, restoring, seeded, shown, TASK_EDITOR, taskEditor } from './gatheringNav.mjs';
 import { GATHERING_SYSTEM } from './gatheringSeed.mjs';
 import { patchGatheringSlice, storedSlice } from './gatheringWrites.mjs';
+import { MANAGER, closeApplication } from './nav.mjs';
 import { storeModeFacts } from './playerModeFactRows.mjs';
 import { SIMPLE_TASK_ID } from './playerSimpleDetailRows.mjs';
 import { expectFacts, expectState } from './rowState.mjs';
@@ -85,6 +86,8 @@ const simpleFailureSaveRow = {
     // The reload upgrades every system the world holds, so the whole stored config is put back.
     const stored = await c.gm.evaluate(captureFailureCosts, world);
     const after = async () => {
+      // An open manager keeps the check it read, and would save it over the one put back.
+      await c.gm.evaluate(closeApplication, { id: MANAGER.slice(1) });
       const failed = await c.gm.evaluate(restoreFailureCosts, { ...world, prior: stored });
       if (failed.length > 0) throw new Error(`GA108 could not restore ${failed.join('; ')}`);
     };
