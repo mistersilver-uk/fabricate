@@ -55,9 +55,9 @@
       }))
   );
 
+  // The picker offers only unpicked ids, so an add is always new.
   function add(id) {
-    const next = String(id ?? '').trim();
-    if (next && !storedIds.includes(next)) onUpdateTask({ biomes: [...storedIds, next] });
+    onUpdateTask({ biomes: [...storedIds, id] });
   }
 
   async function remove(index) {

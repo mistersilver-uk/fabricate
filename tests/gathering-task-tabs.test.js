@@ -1,5 +1,6 @@
 /** The gathering task editor's one tab list, and the readiness that groups and routes under it. */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import {
@@ -31,11 +32,17 @@ const READINGS = [
 describe('the gathering task tabs', () => {
   it('are Overview, Results and Validation, in that order', () => {
     assert.deepEqual(TASK_TAB_IDS, ['overview', 'results', 'validation']);
-    for (const tab of TASK_TABS) assert.ok(tab.labelKey && tab.label && tab.icon, tab.id);
+    const lang = JSON.parse(readFileSync(new URL('../lang/en.json', import.meta.url), 'utf8'));
+    for (const tab of TASK_TABS) {
+      const value = tab.labelKey.split('.').reduce((node, part) => node?.[part], lang);
+      assert.equal(typeof value, 'string', `${tab.labelKey} is in lang/en.json`);
+    }
   });
 
   it('carry every readiness group and every row the View routes to', () => {
     const groups = new Set();
+    // Which group each kind of row sits in, so a row moved to another tab is seen.
+    const rowGroups = new Map();
     const targets = new Set();
     for (const context of READINGS) {
       const validation = gatheringTaskValidation(
@@ -46,6 +53,7 @@ describe('the gathering task tabs', () => {
         groups.add(group.id);
         for (const row of group.rows) {
           assert.equal(row.group, group.id, `${row.id} sits in its own group`);
+          if (row.status !== 'pass') rowGroups.set(row.id.replace(/-\d+$/, ''), group.id);
           if (row.target) targets.add(row.target);
         }
       }
@@ -60,6 +68,19 @@ describe('the gathering task tabs', () => {
       ['overview', 'results'],
       'View targets seen'
     );
+    assert.deepEqual(Object.fromEntries(rowGroups), {
+      name: 'overview',
+      checkTier: 'overview',
+      result: 'results',
+      routedTiers: 'results',
+      switchedOff: 'overview',
+    });
+    // Every tab but Validation carries rows, and Validation is never a group or a View target.
+    assert.deepEqual(
+      [...groups].toSorted((x, y) => x.localeCompare(y)),
+      TASK_TAB_IDS.filter((id) => id !== 'validation').toSorted((x, y) => x.localeCompare(y))
+    );
+    assert.equal(gatheringTaskIssueTab('validation'), null, 'Validation routes nowhere');
     for (const id of [...groups, ...targets]) {
       assert.ok(TASK_TAB_IDS.includes(id), `${id} is a tab`);
       assert.equal(gatheringTaskIssueTab(id)?.id, id, `${id} routes to its tab`);

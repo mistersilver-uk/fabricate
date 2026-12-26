@@ -19,7 +19,8 @@ const CARDS = {
   stamina: '[data-gathering-task-stamina]',
   tools: '[data-gathering-task-required-tools]',
 };
-const CHECK = { dc: 15, thresholdMode: 'meet', tiers: [] };
+// One difficulty tier, so the Task DC card draws its tier select wherever it is drawn.
+const CHECK = { dc: 15, thresholdMode: 'meet', tiers: [{ id: 'hard', name: 'Hard', dc: 19 }] };
 const CHECK_ON = { enabled: true, simple: CHECK, routed: CHECK };
 const CHECK_OFF = { ...CHECK_ON, enabled: false };
 
@@ -68,6 +69,10 @@ describe('the task Overview’s cards', () => {
   for (const [label, props, expected] of cases) {
     it(`draws ${label} in one order`, async () => {
       assert.deepEqual(await overviewCards(props), expected);
+      const tierSelect = harness.target
+        .querySelector('[data-gathering-task-dc]')
+        ?.querySelector('[data-gathering-task-check-tier]');
+      assert.equal(Boolean(tierSelect), expected.includes('dc'), 'the DC card holds its tiers');
     });
   }
 

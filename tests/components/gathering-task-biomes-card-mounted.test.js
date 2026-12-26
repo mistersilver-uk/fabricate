@@ -100,6 +100,40 @@ describe('the task Biomes card', () => {
   });
 });
 
+describe('the task Biomes card’s rows and hint', () => {
+  it('draws each stored id once, trimmed, and removing it writes the cleaned list', async () => {
+    const view = await mountCard({ biomes: ['forest', ' forest ', '', 'forest'] });
+    assert.deepEqual(view.rows(), ['forest']);
+    view.remove('forest').click();
+    await view.settle();
+    assert.deepEqual(view.updates, [{ biomes: [] }]);
+  });
+
+  it('moves focus from a middle row to the next, and from the last row to the one before', async () => {
+    const view = await mountCard({ biomes: ['forest', 'cavern', 'marsh'] });
+    view.remove('cavern').click();
+    await view.settle();
+    assert.ok(document.activeElement === view.remove('marsh'), 'the next row takes focus');
+    view.remove('marsh').click();
+    await view.settle();
+    assert.ok(document.activeElement === view.remove('forest'), 'the previous row takes focus');
+  });
+
+  it('adds the d100 note to its hint only for a d100 task', async () => {
+    const d100Note = localized(`${TASKS}.BiomesHintD100`);
+    for (const [resolutionMode, noted] of [
+      ['d100', true],
+      ['routed', false],
+    ]) {
+      const view = await mountCard({ biomes: [] }, { resolutionMode });
+      const text = view.card().textContent;
+      assert.ok(text.includes(localized(`${TASKS}.BiomesHint`)), `${resolutionMode} has the hint`);
+      assert.equal(text.includes(d100Note), noted, `${resolutionMode} d100 note`);
+      await harness.remount();
+    }
+  });
+});
+
 describe('the task Biomes card’s empty states', () => {
   const panelText = () => document.querySelector('.manager-travel-popover')?.textContent ?? '';
 
@@ -153,6 +187,41 @@ describe('the task When card', () => {
       !view.root.querySelector('[data-gathering-task-availability-off]'),
       'weather is on, so nothing says it is not checked'
     );
+  });
+
+  it('offers each kind its own system values, time of day first', async () => {
+    const view = await mountCard(
+      { weather: [], timeOfDay: [] },
+      {
+        conditionSettings: {
+          weather: { enabled: true, values: [{ id: 'clear', label: 'Clear' }] },
+          timeOfDay: { enabled: true, values: [{ id: 'dawn', label: 'Dawn' }] },
+        },
+      }
+    );
+    const fields = [
+      ...view.root
+        .querySelector('[data-gathering-task-availability]')
+        .querySelectorAll('[data-gathering-task-field]'),
+    ];
+    assert.deepEqual(
+      fields.map((field) => field.dataset.gatheringTaskField),
+      ['timeOfDay', 'weather']
+    );
+    for (const [kind, expected] of [
+      ['weather', ['clear']],
+      ['timeOfDay', ['dawn']],
+    ]) {
+      const field = view.root.querySelector(`[data-gathering-task-field="${kind}"]`);
+      field.querySelector('.manager-condition-menu-button').click();
+      await view.settle();
+      const offered = [
+        ...document.querySelectorAll(`[data-gathering-task-availability-option="${kind}"]`),
+      ].map((option) => option.dataset.conditionId);
+      assert.deepEqual(offered, expected, `${kind} offers its own values`);
+      document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      await view.settle();
+    }
   });
 
   it('says a switched-off kind’s list is not checked', async () => {
