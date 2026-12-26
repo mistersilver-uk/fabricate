@@ -1,9 +1,9 @@
 /**
- * What a failed gathering attempt still spends, read from the gathering check its run started
- * with: `failureStamina` (`full`, `half` or `none`) and `failureDepletesNode`. The terminal plan
- * returns stamina (`refund`, seam `refundGatheringStamina`) and a node unit taken at start
- * (`nodeRestore`, seam `restoreGatheringNode`), each by a keyed write (`gatheringPoolWriteKey.js`).
- * `failureResultPolicy` decides what a failure produces; these decide what it spends.
+ * What a gathering attempt finally spends: the failure policy its run started with
+ * (`failureStamina`, `failureDepletesNode`) and its fired trigger effects (`triggerEffects`).
+ * The terminal plan settles stamina once (`refund`, seam `refundGatheringStamina`, signed) and
+ * returns a node unit taken at start (`nodeRestore`, seam `restoreGatheringNode`), each by a keyed
+ * write (`gatheringPoolWriteKey.js`). `failureResultPolicy` decides what a failure produces.
  */
 
 import { cloneJson, iterableToArray } from '../utils/scalars.js';
@@ -33,11 +33,21 @@ export function failureStaminaRefund(charged, policy) {
   return 0;
 }
 
-/** The stamina an attempt finally cost: `charged` less `refundedAmount`, else the older `spent`. */
+/** The stamina an attempt finally cost: `charged` less `refundedAmount` plus `extraCharged`. */
 export function netStaminaSpent(stamina) {
   if (!stamina || typeof stamina !== 'object') return null;
   if (stamina.charged === undefined) return stamina.spent ?? null;
-  return (Number(stamina.charged) || 0) - (Number(stamina.refundedAmount) || 0);
+  const returned = Number(stamina.refundedAmount) || 0;
+  return (Number(stamina.charged) || 0) - returned + (Number(stamina.extraCharged) || 0);
+}
+
+/**
+ * The receipt of a terminal stamina write that moved the pool by the signed `change`; a receipt
+ * that charged nothing extra keeps the shape it always had, without `extraCharged`.
+ */
+export function refundReceipt(change) {
+  const moved = Number(change) || 0;
+  return { refundedAmount: Math.max(moved, 0), ...(moved < 0 && { extraCharged: -moved }) };
 }
 
 /** A versioned run's applied start economy, `{ planned, receipt }`, or `null`. */
@@ -49,30 +59,46 @@ function startEconomy(run) {
 }
 
 /**
- * The terminal plan under the failure policy: `{ planned, journal, settlement }`. A failed
- * attempt whose node switch is off takes no node now, and gets back what its start took.
+ * The terminal plan: `{ planned, journal, settlement }`. A failed attempt whose node switch is
+ * off takes no node now and gets back what its start took, unless a fired trigger uses a node:
+ * then the attempt keeps the unit its start took, or takes one now if its start took none, never
+ * a second, planned by `context.planNodeTake`. Stamina settles once, by the signed `refund`.
  */
-export function planFailureSettlement(richState, planned, context) {
+export function planTerminalSettlement(richState, planned, context) {
   const none = { planned, journal: planned, settlement: { refund: null, nodeRestore: null } };
-  if (!planned || !failurePolicyApplies(context)) return none;
+  if (!planned) return none;
+  const effects = context.triggerEffects ?? {};
+  const failed = failurePolicyApplies(context);
   const check = context.activeRun?.economyEvidence?.runtimeSnapshot?.check ?? null;
-  const keepsNode = !failureDepletesNode(check);
-  const next = keepsNode && planned.node ? { ...planned, node: null } : planned;
+  const systemId = context.system?.id || context.environment?.craftingSystemId;
   const start = startEconomy(context.activeRun);
+  const usesNode = effects.depletesNode === true && richState.nodesEnabled(systemId);
+  const keepsNode = failed && !usesNode && !failureDepletesNode(check);
+  let next = keepsNode && planned.node ? { ...planned, node: null } : planned;
+  if (usesNode && !next.node && !(Number(start?.receipt?.node?.consumed) > 0)) {
+    next = { ...next, node: context.planNodeTake(richState, { ...context, systemId }) };
+  }
+  const base = effects.refundAll
+    ? chargedAtStart(start)
+    : failureStaminaRefund(failed ? chargedAtStart(start) : 0, failureStaminaPolicy(check));
   return {
     planned: next,
     journal: next,
     settlement: {
-      refund: planRefund(richState, context.actor, start, failureStaminaPolicy(check)),
+      refund: planRefund(context.actor, start, base - (Number(effects.staminaChange) || 0)),
       nodeRestore: keepsNode ? planNodeRestore(richState, start) : null,
     },
   };
 }
 
-function planRefund(richState, actor, start, policy) {
+const chargedAtStart = (start) =>
+  Math.max(0, Math.round(Number(start?.receipt?.stamina?.charged) || 0));
+
+/** One signed stamina write, never returning more than the start charged; null when it moves 0. */
+function planRefund(actor, start, wanted) {
   const systemId = start?.planned?.stamina?.systemId;
-  const amount = failureStaminaRefund(start?.receipt?.stamina?.charged, policy);
-  if (!systemId || amount <= 0) return null;
+  const amount = Math.min(chargedAtStart(start), wanted);
+  if (!systemId || !Number.isFinite(amount) || amount === 0) return null;
   return { systemId, amount, seq: poolWriteSeq(readState(actor).stamina?.[systemId]) };
 }
 
@@ -92,7 +118,7 @@ function planNodeRestore(richState, start) {
 }
 
 /** The `refund` and `nodeRestore` effects of a terminal plan, in that order. */
-export function failureSettlementEffects(richState, context) {
+export function terminalSettlementEffects(richState, context) {
   const { actor, state, versionedContext } = context;
   const { refund, nodeRestore } = state.economy?.settlement ?? {};
   const keyFor = (effectId, pool) => poolWriteKeyFor(versionedContext.operationId, effectId, pool);
@@ -106,9 +132,10 @@ export function failureSettlementEffects(richState, context) {
           key: keyFor('refund', 'stamina'),
           seq: refund.seq,
         });
-        const stamina = { ...state.richEvidence?.stamina, refundedAmount: change };
+        const receipt = refundReceipt(change);
+        const stamina = { ...state.richEvidence?.stamina, ...receipt };
         state.richEvidence = { ...state.richEvidence, stamina };
-        return { refundedAmount: change };
+        return receipt;
       })
     );
   }

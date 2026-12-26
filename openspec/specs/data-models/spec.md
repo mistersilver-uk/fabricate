@@ -340,6 +340,12 @@ CraftingSystem = {
   //     breakTools: boolean,                       // default false; breaks every required
   //                                                // tool. Authored + applied ONLY under
   //                                                // checkDriven authority.
+  //     stamina?: { mode: "refundAll" }            // gathering only, each kept only when
+  //             | { mode: "change", amount: number }, // set: all of the start charge back,
+  //                                                // or a non-zero whole change, positive
+  //                                                // spending more. Inert without stamina.
+  //     depletesNode?: true,                       // gathering only: the attempt uses one
+  //                                                // node unit, never a second.
   //   }
   //   // The third trigger effect: move the ROLLED outcome tier to the
   //   // FINAL tier. Flat rather than a discriminated union, so switching mode in the
@@ -797,7 +803,7 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     A newly-created system defaults to `perRecord`, and an absent or unrecognized value normalizes to `perRecord` on read (the `toolBreakage.authority` precedent, requirement 21).
     An UPGRADED world never reaches that default: the `1.25.0` migration seeds `never` onto every check block already on disk (`destructive-changes-and-migrations`), so no existing world changes behaviour.
     `gatheringCraftingCheck` also carries what a failed attempt SPENDS: `failureStamina` (`'full' | 'half' | 'none'`) and `failureDepletesNode` (boolean), each kept only when valid and otherwise absent, which reads as `full` and `true` (`gathering-and-harvesting` §Gathering Economy and Stamina, requirement 15).
-    Each gathering stamina pool and node pool may carry the Pool Write Key fields `poolWriteSeq`, `poolWriteKey` and `poolWriteChange`, and gathering stamina evidence adds `charged` and `refundedAmount` (`gathering-and-harvesting` §Gathering Failure Settlement and Pool Write Keys).
+    Each gathering stamina pool and node pool may carry the Pool Write Key fields `poolWriteSeq`, `poolWriteKey` and `poolWriteChange`, and gathering stamina evidence adds `charged`, `refundedAmount` and, after an extra charge, `extraCharged` (`gathering-and-harvesting` §Gathering Failure Settlement and Pool Write Keys).
 
 36. **EIGHT in-system keys are SHADOWED by a world scope setting and remain LIVE AND AUTHORITATIVE FOR EVERY KEY THEY DECIDE** (the blanket form is RETIRED).
     They are `components`, `essenceDefinitions`, `tools`, `componentCategories`, `itemTags`, `categories`, `componentCategoryIcons` and `categoryIcons`.

@@ -5,12 +5,18 @@
  * write on an unlinked token landing in its delta; and failed attempts under `half` and `none`,
  * targeted by the GM and blind by a joined player, reaching chat with their net stamina while the
  * player-side record of the opaque run holds no node plan. Last, the GM's page crashes part-way
- * through two starts and recovers them on reload (`foundryPoolCrashProbes.js`). A companion of the
+ * through two starts and recovers them on reload (`foundryPoolCrashProbes.js`). GA91's signed
+ * refund write runs with the store facts (`foundryTriggerSettlementProbes.js`). A companion of the
  * flag-merge check.
  */
 
 import { POOL_CRASHES, poolCrashAssertions, runPoolCrashProbes } from './foundryPoolCrashProbes.js';
 import { joinAs, openSessionContext, SESSION_USERS } from './foundrySessions.js';
+import {
+  negativeRefundArgs,
+  negativeRefundAssertions,
+  probeNegativeRefund,
+} from './foundryTriggerSettlementProbes.js';
 
 const SPEC = Object.freeze({
   system: 'Pool Write Key Probe',
@@ -467,6 +473,7 @@ export async function runPoolKeyProbes({ browser, page: gm, foundryUrl, log }) {
       environment: await settle(() => gm.evaluate(probeKeyedEnvironment, { spec: SPEC })),
       interactable: await settle(() => gm.evaluate(probeKeyedInteractable, { seeded, spec: SPEC })),
       token: await settle(() => gm.evaluate(probeKeyedToken, { seeded })),
+      refund: await settle(() => gm.evaluate(probeNegativeRefund, negativeRefundArgs(seeded))),
     };
     const session = { page: await context.newPage() };
     await joinAs(session, { foundryUrl, userName: SPEC.player.name, log });
@@ -575,6 +582,7 @@ export function poolKeyAssertions(pool) {
         JSON.stringify(token.afterFirst) === JSON.stringify(token.afterSecond),
       detail: token,
     },
+    ...negativeRefundAssertions(pool.stores.refund),
     ...attemptAssertions(pool.attempts, pool.taskId),
     ...poolCrashAssertions(pool.crashes ?? [], SPEC),
   ];

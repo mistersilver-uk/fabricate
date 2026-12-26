@@ -70,7 +70,7 @@ import {
   offersD100Prompt,
 } from './gatheringD100Check.js';
 import { anyFindChance } from './gatheringD100Settle.js';
-import { economyWriteKeys } from './gatheringEconomyCommit.js';
+import { economyWriteKeys, planNodeTake } from './gatheringEconomyCommit.js';
 import { createGatheringEffectRunner, versionedEffect } from './gatheringEffectRunner.js';
 import {
   actorMatchesId,
@@ -120,6 +120,7 @@ import {
   misconfiguredCheckDescription,
   validateTaskConfiguration,
 } from './gatheringTaskValidation.js';
+import { terminalTriggerEffects } from './gatheringTriggerEffects.js';
 import {
   conditionView,
   gatheringCheckBreakage,
@@ -1307,6 +1308,7 @@ export class GatheringEngine {
       resolveOutcome: this._resolveTaskOutcome.bind(this),
       checkPersistAvailable: noRefusal,
       planSideEffects: this._terminalSideEffectPlan.bind(this),
+      resolveTriggerEffects: terminalTriggerEffects,
       composeHistory: this._terminalHistoryWrite.bind(this),
       writeTerminalHistory: this._writeMaturedTerminalHistory.bind(this),
       commit: this._commitMaturedTerminal.bind(this),
@@ -2949,6 +2951,7 @@ export class GatheringEngine {
       });
     }
     const task = { ...sourceTask, resultGroups: linkResultGroups(sourceTask.resultGroups) };
+    const checked = { actor, system, task, interactive, resolvedCheckResult };
     let outcome;
     switch (runtimeResolutionBranch(task)) {
       case 'straight': {
@@ -2960,13 +2963,7 @@ export class GatheringEngine {
         break;
       }
       case 'simple': {
-        outcome = await this._resolveSimpleOutcome({
-          actor,
-          system,
-          task,
-          interactive,
-          resolvedCheckResult,
-        });
+        outcome = await this._resolveSimpleOutcome(checked);
         break;
       }
       case 'd100': {
@@ -2974,24 +2971,10 @@ export class GatheringEngine {
         return this._resolveD100Outcome({ viewer, actor, system, environment, task, ...answer });
       }
       case 'progressive': {
-        return this._resolveProgressiveOutcome({
-          viewer,
-          actor,
-          system,
-          environment,
-          task,
-          interactive,
-          resolvedCheckResult,
-        });
+        return this._resolveProgressiveOutcome({ ...checked, viewer, environment });
       }
       default: {
-        outcome = await this._resolveRoutedOutcome({
-          actor,
-          system,
-          task,
-          interactive,
-          resolvedCheckResult,
-        });
+        outcome = await this._resolveRoutedOutcome(checked);
       }
     }
     return this._resolveEnvironmentalEventsForOutcome({
@@ -3257,7 +3240,8 @@ export class GatheringEngine {
   /** The terminal plan; an opaque-blind node's goes to its GM-only record, never the journal. */
   async _planTerminalEconomy(context, opaqueBlind) {
     const planned = await this._planRichAttempt(context);
-    const economy = failureSettlement.planFailureSettlement(this.richState, planned, context);
+    const settle = { ...context, planNodeTake };
+    const economy = failureSettlement.planTerminalSettlement(this.richState, planned, settle);
     const node = economy.planned?.node;
     if (!opaqueBlind || !node) return economy;
     const record = await this.blindRunStore?.planNode?.(context.activeRun?.id, node);
@@ -3298,7 +3282,7 @@ export class GatheringEngine {
       this._economyEffect(context, state.economy, state, (evidence) =>
         opaqueBlind ? { applied: true } : (cloneJson(evidence) ?? null)
       ),
-      ...failureSettlement.failureSettlementEffects(this.richState, context),
+      ...failureSettlement.terminalSettlementEffects(this.richState, context),
       versionedEffect(
         'results',
         'createGatheredResults',

@@ -10,6 +10,7 @@ import {
 import { blindLibraryTask, makeBlindWorld } from './helpers/gathering-blind-runs.js';
 import { routedRoll } from './helpers/gathering.js';
 import { playerViewer } from './helpers/gatheringAttemptHarness.js';
+import { COST, economyWorld } from './helpers/gatheringEconomyWorld.js';
 import { keysDeep, snapshotWorld, startCheck } from './helpers/gatheringRunSnapshotWorld.js';
 
 // Each edit fails the start roll of 18 against the live check: dc 30, an unrouted tier name.
@@ -235,4 +236,46 @@ test('a run whose own start check is misconfigured clears at maturity', async ()
   });
   const result = await world.mature();
   assert.equal(result.cleared[0].blockedReasons[0].code, 'TASK_MISCONFIGURED');
+});
+
+const fired = (id, effects) => ({
+  id,
+  condition: { type: 'rollTotal', operator: '>=', value: 1 },
+  outcome: 'none',
+  breakTools: false,
+  ...effects,
+});
+
+/** A trigger world whose system slice is changed between start and execute. */
+async function switchedAfterStart(options, change) {
+  const economy = economyWorld({ passes: true, ...options });
+  const started = await economy.start();
+  const [, config] = [...economy.world.settings].find(([, value]) => value?.systems);
+  change(Object.values(config.systems)[0].economy, economy);
+  await economy.execute(started);
+  return economy;
+}
+
+test("stamina switched off after start still settles a trigger against the start's charge", async () => {
+  const triggers = [fired('back', { stamina: { mode: 'refundAll' } })];
+  const economy = await switchedAfterStart({ triggers }, (slice) => {
+    slice.stamina.enabled = false;
+  });
+  assert.equal(economy.stamina().current, 10, `the ${COST} charged come back`);
+});
+
+test('nodes switched off after start take no unit for a trigger', async () => {
+  const triggers = [fired('dig', { depletesNode: true })];
+  const options = { passes: false, depletionTiming: 'onSuccess', triggers };
+  const economy = await switchedAfterStart(options, (slice) => {
+    slice.nodes.enabled = false;
+  });
+  assert.equal(economy.node()?.current ?? 2, 2);
+});
+
+test('a trigger added after start does not fire on the run', async () => {
+  const economy = await switchedAfterStart({ triggers: [] }, (_slice, { check }) => {
+    check.simple.checkBreakage = { triggers: [fired('late', { stamina: { mode: 'refundAll' } })] };
+  });
+  assert.equal(economy.stamina().current, 10 - COST);
 });

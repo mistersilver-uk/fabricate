@@ -47,13 +47,27 @@ export function economyEvidenceBase({ environment, task, outcome }) {
   };
 }
 
-function planNode(richState, { systemId, environment, task, outcome, interactableRef, phase }) {
+function planNode(richState, args) {
+  const { outcome, phase } = args;
+  return planNodeUnit(richState, args, (read) =>
+    shouldDepleteNode({ nodes: read }, outcome) ? depletionPhaseMatches(read, phase) : false
+  );
+}
+
+/**
+ * A node unit a fired trigger uses: `planNode`'s plan with its nodes-on and pool checks, but none
+ * of its outcome or phase gates, which a trigger's effect overrides.
+ */
+export function planNodeTake(richState, args) {
+  return planNodeUnit(richState, args, () => true);
+}
+
+function planNodeUnit(richState, { systemId, environment, task, interactableRef }, takes) {
   if (!richState.nodesEnabled(systemId)) return null;
   const nodes = richState.nodeService;
   const source = nodes._resolveNodeSource({ environment, task, interactableRef });
   const read = source.read();
-  if (!read || !shouldDepleteNode({ nodes: read }, outcome)) return null;
-  if (!depletionPhaseMatches(read, phase)) return null;
+  if (!read || !takes(read)) return null;
   const interactable = source.kind === 'interactable';
   const pool = interactable
     ? nodes._interactableNode(interactableRef)

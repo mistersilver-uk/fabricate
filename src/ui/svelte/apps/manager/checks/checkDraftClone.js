@@ -29,8 +29,19 @@ export function cloneCheckBreakage(checkBreakage) {
             trigger?.tierStep && typeof trigger.tierStep === 'object'
               ? { ...trigger.tierStep }
               : { mode: 'none', steps: 1, tierId: null },
+          ...gatheringEffects(trigger),
         }))
       : [],
+  };
+}
+
+// Gathering's world effects, copied as authored when present; the save normalizer keeps or drops.
+function gatheringEffects(trigger) {
+  return {
+    ...(trigger?.stamina &&
+      typeof trigger.stamina === 'object' && { stamina: { ...trigger.stamina } }),
+    ...(trigger?.depletesNode !== undefined && { depletesNode: trigger.depletesNode }),
+    ...(trigger?.forceEventId !== undefined && { forceEventId: trigger.forceEventId }),
   };
 }
 
