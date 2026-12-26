@@ -54,6 +54,8 @@
   // GatheringView with a `services` bag that has no `actorBar`, so EVERY access
   // goes through `store?.` optional chaining to stay green unmodified.
   const store = $derived(services?.actorBar ?? null);
+  // Crafting's Component Sources, one selection with Crafting's: who pays with the gatherer.
+  const sources = $derived(services?.craftingSources ?? null);
 
   let loading = $state(true);
   let error = $state(false);
@@ -155,6 +157,7 @@
       // default for fresh loads.
       const result = await services?.listGatheringForActor?.({
         rememberedActorId: store?.selectedActorId ?? null,
+        ...(sources && { componentSourceActorIds: sources.selectedSourceIds }),
       });
       listing = result ?? null;
       const listingEnvironments = Array.isArray(listing?.environments) ? listing.environments : [];
@@ -262,6 +265,7 @@
         environmentId,
         taskId,
         rememberedActorId: store?.selectedActorId ?? null,
+        ...(sources && { componentSourceActorIds: sources.selectedSourceIds }),
         // A player check (an untimed d100, routed or progressive task) opens the roll prompt.
         interactive: true,
       });
@@ -282,10 +286,16 @@
     }
   }
 
-  // Re-fetch the listing on mount and whenever the shared selected actor changes.
+  // The gatherer is the sources' required first member, as the crafter is on Crafting.
   $effect(() => {
-    // Track the shared selection so a change re-runs this effect.
+    sources?.load();
+    sources?.setCraftingActor(store?.selectedActorId ?? null);
+  });
+
+  // Re-fetch the listing on mount and whenever the selected actor or the sources change.
+  $effect(() => {
     void store?.selectedActorId;
+    void sources?.selectedSourceIds;
     load();
   });
 
@@ -320,25 +330,19 @@
   $effect(() =>
     subscribeInventoryChange(() => load(true), {
       isRelevantActor: (actorId) =>
-        Boolean(store?.selectedActorId) && String(actorId) === String(store.selectedActorId),
+        [store?.selectedActorId, ...(sources?.selectedSourceIds ?? [])]
+          .filter(Boolean)
+          .includes(String(actorId)),
     })
   );
 
   // A GM editing/saving a crafting system can change the gathering tasks, tools, or
   // drop tables surfaced here; quietly re-fetch. Cross-client via the updateSetting
   // bridge (see subscribeCraftingDataChange).
-  //
-  // Scoped to the five invalidation domains the gathering listing depends on. Three are its own
-  // content — system and realm names, component/tool definitions
-  // and access configuration — and two are there for something this view renders none of: the
-  // listing runs the system-validity gate, which hides a whole system's environments from a
-  // non-GM viewer on a missing routed/progressive/alchemy check formula (`resolution-config`)
-  // or an alchemy signature collision (`materials-and-yield`).
-  //
-  // Taken from the derived transpose rather than listed here, so this view and the player shell
-  // cannot disagree about what `gathering` consumes. `held-inventory` is deliberately absent:
-  // the item subscription above is scoped to the SELECTED actor, which is narrower and correct,
-  // and adding the domain would double-subscribe this view to every item change.
+  // Scoped, through the derived transpose the player shell shares, to the gathering listing's five
+  // invalidation domains: its own names, definitions and access, and the system-validity gate's
+  // check formulas and alchemy signatures. `held-inventory` is absent: the item subscription
+  // above already follows the gatherer and the sources, and would be subscribed twice.
   $effect(() =>
     subscribeCraftingDataChange(() => ((refused = null), load(true)), {
       domains: STORE_DOMAINS[INVALIDATION_STORES.GATHERING],
@@ -377,16 +381,8 @@
     store?.setConditionVisibility(headerConditionVisibility);
   });
 
-  // Report the party's current-realm summary to the header bar so it can show the
-  // current realm (or "No current realm") whenever the realm/travel subsystem is
-  // enabled for the active gathering system. The baseline is the listing-level
-  // realm context (party/system-scoped, resolved by the engine independent of any
-  // selection — so the chip shows even when every environment is realm-locked and
-  // none is selectable). A selected environment refines it (identical value in the
-  // single-system case). The listing field already uses the store contract keys
-  // (enabled/realms), so it passes straight through setRealmContext. Mirrors the
-  // headerConditionVisibility derived→effect pattern: no branching in the effect,
-  // so it tracks both `listing` and `selectedEnvironment`.
+  // The header's current realm: the listing's own context, shown even when every environment is
+  // realm-locked, refined by a selected environment. No branch in the effect, so it tracks both.
   const headerRealmContext = $derived(
     selectedEnvironment
       ? {
@@ -398,6 +394,8 @@
   $effect(() => {
     store?.setRealmContext(headerRealmContext);
   });
+  // The header shows the Component Sources only while a task read by name consumes items.
+  $effect(() => store?.setGatheringConsumes?.(listing?.consumesItems === true));
 </script>
 
 <PlayerViewState branches={viewStates}>

@@ -59,6 +59,7 @@ import { unmetConditions } from './gatheringConditionGate.js';
 import {
   clearConsumedRun,
   consumedRunData,
+  consumedSpendLabel,
   listingConsumedReason,
   startConsumed,
   consumingStart,
@@ -1845,6 +1846,7 @@ export class GatheringEngine {
    *
    * @param {boolean} [args.transparent=false] Skip the `blindIgnoringReveals` redaction so a
    *   revealed blind task keeps its real weather/time and missing-tool details.
+   * @param {object[]|null} [args.componentSourceActors] Who else pays what the task consumes.
    * @returns {Promise<object[]>}
    */
   async _taskBlockedReasons({
@@ -1856,6 +1858,7 @@ export class GatheringEngine {
     transparent = false,
     presentTools = null,
     interactableRef = null,
+    componentSourceActors = null,
   }) {
     const blockedReasons = [];
     // A revealed blind task keeps its real reason data; an opaque one stays nulled.
@@ -1893,7 +1896,16 @@ export class GatheringEngine {
       interactableRef: this._listingInteractableRef({ environment, task, interactableRef }),
     });
     blockedReasons.push(...richAttempt.blockedReasons);
-    const consumed = { actor, viewer, system, environment, task, presentTools, redact };
+    const consumed = {
+      actor,
+      viewer,
+      system,
+      environment,
+      task,
+      presentTools,
+      redact,
+      componentSourceActors,
+    };
     blockedReasons.push(...[await listingConsumedReason(this, consumed)].filter(Boolean));
 
     return blockedReasons;
@@ -1987,7 +1999,9 @@ export class GatheringEngine {
     const facts = { task, environment, view, visibility, blockedReasons, tools, rich, time };
     const card = { system, actor, localize: this.localize, resolve: resolveCheckFormulaDisplay };
     const components = () => this._componentsById(system);
-    return projectClearTask({ ...facts, successChance, card: { ...card, components } });
+    const model = projectClearTask({ ...facts, successChance, card: { ...card, components } });
+    const consumes = consumedSpendLabel(this, { system, task });
+    return consumes ? { ...model, consumes } : model;
   }
 
   /** The session's interactable ref for THIS listing row only, so a scoped row gates on its own pool. */

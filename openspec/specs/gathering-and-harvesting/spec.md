@@ -1679,6 +1679,8 @@ Tools stay the gatherer's own: every item the gatherer holds that a required Too
 3. The option each group uses is the one crafting's ingredient assignment picks: authored order, unless a later option is needed so every group is covered.
 An essence total draws across carriers, and a tag option with `tagMatch: "all"` needs one item carrying every tag.
 4. The listing checks the gatherer and the Component Sources its request names (the gatherer alone until a request names any), and blocks a task they cannot cover with `CONSUMED_BLOCKED`, so the blind draw under `attemptableOnly` passes it over.
+The player's request names crafting's Component Sources; the listing leaves out a source the viewer cannot select, as crafting's listing does, while the start refuses it.
+A clear or discovered task row that consumes items carries `consumes`, every group's options in the locale's "or" list joined in its "and" list, and the listing carries `consumesItems`, whether any row does; an opaque blind row carries neither.
 5. A start of such a task without `lifecycleVersion` is refused with `LIFECYCLE_VERSION_REQUIRED` before anything is spent.
 6. A start the sources cannot cover is refused with `CONSUMED_BLOCKED` and spends nothing.
 Its data is `{ taskId, items, missing: [{ groupId, have, need, label }] }`, where `label` names the group's options in the locale's "or" list and `items` joins the labels; an opaque blind task's refusal carries the code without data.

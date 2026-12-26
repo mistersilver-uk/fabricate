@@ -1031,7 +1031,7 @@ export function seedSettings(content, actors, managedSystemId, experimentalFeatu
   put('lastGatheringActor', characterActors[0].id);
   put(
     'lastComponentSources',
-    characterActors.map((actor) => actor.id)
+    content.labComponentSources ?? characterActors.map((actor) => actor.id)
   );
   put('lastManagedCraftingSystem', managedSystemId ?? LAB_SYSTEM_IDS.SMITHING);
   put('lastAlchemySystem', LAB_SYSTEM_IDS.ALCHEMY);

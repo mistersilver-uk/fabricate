@@ -163,6 +163,8 @@ export const gatheringFacade = {
   /**
    * The current user is always the viewer. An omitted `rememberedActorId` falls back to the
    * persisted selection, resolved against the ownership list, not the player-character one.
+   * `componentSourceActorIds` are crafting's Component Sources, read as crafting's listing reads
+   * them: an id the user cannot select is left out.
    */
   listGatheringForActor(options = {}) {
     if (!this.ready) {
@@ -170,6 +172,11 @@ export const gatheringFacade = {
     }
 
     const withRememberedActor = this._withRememberedActorDefault(options);
+    if (Array.isArray(options.componentSourceActorIds)) {
+      withRememberedActor.componentSourceActors = options.componentSourceActorIds
+        .map((id) => this._resolveCraftingActor(id))
+        .filter(Boolean);
+    }
 
     return callGatheringRuntimeWithCurrentViewer(
       getGatheringEngine(),

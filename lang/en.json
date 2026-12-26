@@ -2477,6 +2477,7 @@
           "RequiredToolsHeading": "Required tools",
           "ConsumedShort": "Not enough at hand: {items}.",
           "ConsumedShortUnnamed": "Not enough at hand for this attempt.",
+          "ConsumedSpend": "Each attempt spends {items}.",
           "UnknownTool": "Unknown tool",
           "UnavailableTool": "Unavailable tool",
           "LinkedSceneHeading": "Visit linked scene",
@@ -2515,7 +2516,7 @@
             "NothingToGather": "Nothing to gather",
             "CheckUnavailable": "Check unavailable",
             "MissingMaterials": "Missing materials",
-            "MissingMaterialsNamed": "Missing {items}"
+            "MissingMaterialsNeeded": "Missing materials: this attempt needs {items}"
           },
           "Chip": {
             "MissingTools": "Missing tools",
@@ -12216,8 +12217,8 @@
         "ConditionsBlocked": "Current weather or time-of-day does not allow this task.",
         "LocationBlocked": "Not available in the party's current realm.",
         "NoCurrentRealm": "No party realm set.",
-        "ConsumedBlocked": "You need {items}.",
-        "ConsumedBlockedUnnamed": "You need materials you do not have."
+        "ConsumedBlocked": "This attempt needs {items}.",
+        "ConsumedBlockedUnnamed": "This attempt needs materials you do not have."
       },
       "Consumed": {
         "Option": "{quantity} {name}"

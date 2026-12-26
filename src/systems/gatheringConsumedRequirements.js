@@ -106,6 +106,25 @@ function optionLabel(engine, system, option) {
   return engine.localize(OPTION_KEY, { quantity, name });
 }
 
+/** One group as a player reads it: its options in the locale's "or" list. */
+const groupLabel = (engine, system, group) =>
+  joinList(
+    group.options.map((option) => optionLabel(engine, system, option)),
+    DISJUNCTION
+  );
+
+/**
+ * What each attempt at the task spends, "2 Bait or 3 Worms and 1 Salt", or '' when it consumes
+ * nothing. The listing gives it to a clear row only, since an opaque one would name the task.
+ */
+export function consumedSpendLabel(engine, { system, task }) {
+  const groups = normalizeConsumedRequirements(task?.consumedRequirements);
+  return joinList(
+    groups.map((group) => groupLabel(engine, system, group)),
+    CONJUNCTION
+  );
+}
+
 /**
  * `CONSUMED_BLOCKED`, naming each short group as "2 Bait or 3 Worms"; an opaque blind task's
  * carries the code alone, since what it consumes would name it.
@@ -116,8 +135,7 @@ function consumedBlocked(engine, { system, task, redact, groups, selection }) {
   const missing = arrayOrEmpty(selection.missingGroups).flatMap((entry) => {
     const group = groups.find((candidate) => candidate.id === entry?.group?.id);
     if (!group) return [];
-    const labels = group.options.map((option) => optionLabel(engine, system, option));
-    const label = joinList(labels, DISJUNCTION);
+    const label = groupLabel(engine, system, group);
     return [
       { groupId: group.id, have: Number(entry.have) || 0, need: Number(entry.need) || 0, label },
     ];

@@ -28,6 +28,8 @@ import { environmentEventChance, gatheringEventModel } from './gatheringEventMod
 import { clearReason, opaqueRunEvidence, opaqueRunRisk } from './gatheringTaskProjection.js';
 
 const BLIND_TASK_LABEL_KEY = 'FABRICATE.Gathering.BlindTaskLabel';
+const namesConsumingTask = (model) =>
+  [...(model.tasks ?? []), ...(model.discoveredTasks ?? [])].some((task) => task?.consumes);
 const DEFAULT_DROP_IMG = 'icons/svg/item-bag.svg';
 
 /**
@@ -61,27 +63,8 @@ export class GatheringListingBuilder {
    * @param {object} deps.environmentStore - GatheringEnvironmentStore (unused directly; reserved for parity with the engine seam).
    * @param {Function} deps.getSelectableActors - Returns the viewer's selectable actors.
    * @param {Function} deps.localize - Localization function (`(key, data?) => string`).
-   * @param {Function} deps.resolveSelectedActor - Engine `_resolveSelectedActor`.
-   * @param {Function} deps.findEnvironment - Engine `_findEnvironment`.
-   * @param {Function} deps.enabledGatheringSystems - Engine `_enabledGatheringSystems` accessor.
-   * @param {Function} deps.allSystems - Engine `_allSystems` accessor.
-   * @param {Function} deps.composeEnvironment - Engine `_composeEnvironment`.
-   * @param {Function} deps.playerCandidateEnvironments - Engine `_playerCandidateEnvironments`.
-   * @param {Function} deps.isSelectableActor - Engine `_isSelectableActor`.
-   * @param {Function} deps.locationBlockedReasons - Engine `_locationBlockedReasons`.
-   * @param {Function} deps.currentRealmSummary - Engine `_currentRealmSummary`.
-   * @param {Function} deps.listingRealmContext - Engine `_listingRealmContext`.
-   * @param {Function} deps.resolveRealmContext - Engine `_resolveRealmContext`.
-   * @param {Function} deps.resolveTaskTools - Engine `_resolveTaskTools`.
-   * @param {Function} deps.resolveTaskToolStates - Engine `_resolveTaskToolStates`.
-   * @param {Function} deps.componentsById - Engine `_componentsById`.
-   * @param {Function} deps.richListingMetadata - Engine `_richListingMetadata`.
-   * @param {Function} deps.taskModel - Engine `_taskModel`.
-   * @param {Function} deps.taskBlockedReasons - Engine `_taskBlockedReasons`.
-   * @param {Function} deps.visibleTaskListings - Engine `_visibleTaskListings`.
-   * @param {Function} deps.environmentBlockedReasons - Engine `_environmentBlockedReasons`.
-   * @param {Function} deps.resolveRevealPolicy - Engine `_resolveRevealPolicy`.
-   * @param {Function} deps.blockedReason - Engine `_blockedReason`.
+   * Every other member of `deps` is the engine's own `_<name>` member, bound: its selection,
+   * environment, realm, tool, task and blocked-reason readers.
    */
   constructor({
     richState = null,
@@ -142,14 +125,19 @@ export class GatheringListingBuilder {
     this._blockedReason = blockedReason;
   }
 
+  /**
+   * The player listing. `interactableRef` is the scoped session's interactable, kept by its own
+   * row alone, whose pool then drives it; `componentSourceActors` are crafting's Component
+   * Sources, who pay with the gatherer for what a task consumes. `consumesItems` says whether a
+   * row the viewer reads by name consumes items, so choosing who pays can matter.
+   */
   async listForActor({
     viewer = null,
     actor = null,
     rememberedActorId = null,
     presentTools = null,
-    // The scoped session's interactable. Each row keeps it only when the
-    // interactable is that row's, so its own node pool drives the counts and the depletion gate.
     interactableRef = null,
+    componentSourceActors = null,
   } = {}) {
     const selectableActors = normalizeActorList(
       await callMaybe(this.getSelectableActors, { viewer })
@@ -169,11 +157,7 @@ export class GatheringListingBuilder {
       viewer,
     });
     if (selected.blockedReason) {
-      return this._emptyListing({
-        viewer,
-        selectableActors,
-        reason: selected.blockedReason,
-      });
+      return this._emptyListing({ viewer, selectableActors, reason: selected.blockedReason });
     }
 
     const selectedActor = selected.actor;
@@ -200,6 +184,7 @@ export class GatheringListingBuilder {
         actor: selectedActor,
         presentTools,
         interactableRef,
+        componentSourceActors,
         realmContextCache,
       });
       if (model.visible) {
@@ -252,6 +237,7 @@ export class GatheringListingBuilder {
       history,
       gatheringSystems,
       realmContext,
+      consumesItems: environmentModels.some(namesConsumingTask),
     };
   }
 
@@ -495,13 +481,12 @@ export class GatheringListingBuilder {
     actor,
     presentTools = null,
     interactableRef = null,
+    componentSourceActors = null,
     realmContextCache = null,
   }) {
-    // Disabled environments surface to every viewer (players and GMs alike) as
-    // non-interactive "locked" teasers. Build them before any task-visibility
-    // gating so they are never dropped as BLIND_SOLE_TASK_HIDDEN /
-    // NO_VISIBLE_TARGETED_TASKS, and carry identity fields only — no tasks,
-    // weights, or composition internals leak.
+    // A disabled environment is a locked teaser to every viewer, built before task-visibility
+    // gating so it is never dropped as BLIND_SOLE_TASK_HIDDEN / NO_VISIBLE_TARGETED_TASKS, and
+    // carrying identity fields only: no tasks, weights or composition internals leak.
     if (environment.enabled === false) {
       return this._lockedEnvironmentListing({ environment, system });
     }
@@ -583,6 +568,7 @@ export class GatheringListingBuilder {
       environmentBlockedReasons,
       presentTools,
       interactableRef,
+      componentSourceActors,
     });
     const { attemptable, blockedReasons, tasks: listedTasks, discoveredTasks } = rows;
 
@@ -698,25 +684,13 @@ export class GatheringListingBuilder {
   }
 
   /**
-   * Build transparent, individually-attemptable task models for the tasks a
-   * non-GM viewer has already revealed in a blind environment (the "Discovered
-   * Tasks" list). Returns `[]` when the effective reveal policy is `never` or
-   * nothing has been revealed.
+   * The "Discovered Tasks" of a blind place: a transparent, attemptable row for each of
+   * `taskEntries` (its visible tasks) the actor has revealed, so an unrevealed task never leaks,
+   * and none under a `never` reveal policy. Their reasons are recomputed with `transparent: true`,
+   * so each carries its real weather, time and missing-tool details.
    *
-   * Models are built only from `taskEntries` — the already-computed visible
-   * tasks — intersected with the revealed task ids, so an unrevealed (or
-   * never-visible) task can never leak into the discovered list. Blocked reasons
-   * are recomputed with `transparent: true` so each row carries its real
-   * required weather/time and missing-tool details.
-   *
-   * @param {object} args
-   * @param {object} args.environment Composed blind environment.
-   * @param {object} args.system Owning crafting system.
-   * @param {object} args.viewer Foundry user requesting the listing.
-   * @param {object} args.actor Selected actor whose reveals are read.
-   * @param {Array<{task: object, visibility: object, blockedReasons: object[]}>} args.taskEntries
-   *   The environment's visible-task entries.
-   * @param {object[]} args.environmentBlockedReasons Shared environment-level reasons.
+   * @param {object} args The place, its system, viewer and actor, the entries, the place's shared
+   *   reasons, and the listing's present tools, interactable and Component Sources.
    * @returns {Promise<object[]>} Transparent discovered task models (each with `discovered: true`).
    */
   async _discoveredTaskModels({
@@ -728,6 +702,7 @@ export class GatheringListingBuilder {
     environmentBlockedReasons,
     presentTools = null,
     interactableRef = null,
+    componentSourceActors = null,
   }) {
     const { policy, scope } = this._resolveRevealPolicy(environment);
     if (policy === 'never') return [];
@@ -739,7 +714,15 @@ export class GatheringListingBuilder {
     const discovered = [];
     for (const entry of taskEntries) {
       if (!revealedIds.has(stringOrNull(entry.task.id))) continue;
-      const scope = { environment, system, actor, viewer, presentTools, interactableRef };
+      const scope = {
+        environment,
+        system,
+        actor,
+        viewer,
+        presentTools,
+        interactableRef,
+        componentSourceActors,
+      };
       const task = entry.task;
       const own = await this._taskBlockedReasons({ ...scope, task, transparent: true });
       const blockedReasons = [...environmentBlockedReasons, ...own];

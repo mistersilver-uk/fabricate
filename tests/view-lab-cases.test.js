@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the EditorValidationSurface specimen fixture and the DataTable and SetPicker specimen fixture join the lists this file pins by name
+// ratchet-exempt(file-size): the EditorValidationSurface, DataTable and SetPicker specimen fixtures and the Gathering Component Sources frames join the lists this file pins by name
 /** Invariants for the View Lab case registry. */
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -4701,7 +4701,7 @@ test('every crafting case claims exactly the resolution-mode body it renders', (
   // draft, and passed clean.
   assert.equal(
     examined.length,
-    179,
+    184,
     `expected every crafting-path case to be examined, saw ${examined.length}`
   );
   assert.ok(
@@ -5075,6 +5075,12 @@ test('the player top bar routes to the frame that opens its picker, not only to 
     [
       'fabricate-app-shell',
       'player-actor-picker',
+      // The Component Sources bar it shows on Gathering, and the picker opened there.
+      'player-gathering-sources-hidden-1280',
+      'player-gathering-sources-picker-1024',
+      'player-gathering-sources-picker-1280',
+      'player-gathering-sources-spend-1024',
+      'player-gathering-sources-spend-1280',
       // The station chip it draws, in the frames that open a recipe and a Journal run.
       'player-gathering-station-tool-absent',
       'player-gathering-station-tool-available',
