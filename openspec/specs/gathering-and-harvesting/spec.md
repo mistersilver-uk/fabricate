@@ -684,6 +684,7 @@ GatheringTaskDefinition = {
     componentId?: string,
     itemUuid?: string,
     quantity: number,
+    quantityFormula?: string, // trimmed, attached only when non-empty; its presence makes the amount rolled
     dropRate: number,
     conditionModifiers?: {
       timeOfDay?: Array<{ id: string, conditionId: string, value: number }>,
@@ -722,7 +723,11 @@ A task no longer carries a `region`/`regions` match tag (the inert legacy tag na
 A task whose required `weather` or `timeOfDay` values are not satisfied by the current enabled condition dimensions remains composed by biome, but is not attemptable until the condition gate passes.
 6. Persisted, imported, or seeded drop rows require a `dropRate` integer from 0 to 100, a positive quantity, and a reward target that resolves at the data boundary. `componentId` targets must match a component in the owning crafting system. `itemUuid` targets must resolve through Foundry UUID lookup to an Item document.
 Unresolved editor rows may omit component references while a GM is still authoring the row, but they must not be saved or imported until assigned a valid component or item reference.
-A drop row's quantity is always FIXED: the rolled form is a result amount only, so a drop row carries no amount expression.
+A drop row's amount follows the Rolled Amount model of a result: `quantity` is always stored and is the fixed amount, and a `quantityFormula` beside it makes the amount rolled.
+The formula must clear the same rollability floor a result's amount clears, at save, import, seeding and the start gate, and the row's `quantity` keeps its own positive check.
+A row without the key is fixed, so an older row is unchanged and needs no migration; an older build drops the key on save and awards the fixed `quantity`.
+A selected dice row is rolled once against the gathering character when the award is planned, the plan and the award reading that one roll; a total of zero creates no item, and the run records the roll.
+A start is refused before anything is spent when a dice amount the task can award, its enabled drop rows and its Failure set under d100 and its result sets under every other mode but Progressive, cannot total finitely against the character's roll data.
 7. Drop row condition modifier values are signed integer percentage-point adjustments.
 Every condition modifier (time-of-day, weather, biome) applies under the single global `rules.dropModifierMode`; the mode is NOT selectable per entry.
 In additive mode matching modifiers are summed into the final drop chance; in multiplicative mode matching modifiers scale it.

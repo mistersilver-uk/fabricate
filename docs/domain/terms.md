@@ -191,9 +191,10 @@ Validation is rollability and never parsability: `Roll.validate` passes expressi
 A craft is also refused before anything is consumed when a non-progressive result's formula cannot total finitely against the crafting character's roll data, maximised and minimised (`validateCraft`, `src/systems/rolledAmountResolver.js`).
 A progressive system skips that check, because its award drops every formula.
 A non-progressive salvage is refused the same way before anything is consumed, and saving an enabled salvage with a non-rollable formula is refused (`validateSalvage`, `assertSalvageAmounts`); a progressive salvage skips both.
-Result-only — a requirement amount and a gathering drop row's quantity are always fixed, and a progressive or salvage-progressive award strips the formula and awards 1.
+A gathering d100 drop row's amount is an award and follows the same model: `quantityFormula` beside its `quantity`, the same floor, one roll when the award is planned, and a start refused before anything is spent when the character's roll data cannot total it.
+A requirement amount is always fixed, and a progressive or salvage-progressive award strips the formula and awards 1.
 
-Canonical mapping: `Result.quantityFormula`, `Result.quantity`, `quantityFormulaErrors` (`src/models/Result.js`); `resolveRolledAmount` (`src/systems/rolledAmountResolver.js`); `maximisedTotal` (`src/utils/rollFormulaRollability.js`)
+Canonical mapping: `Result.quantityFormula`, `Result.quantity`, `quantityFormulaErrors` (`src/models/Result.js`); `resolveRolledAmount` (`src/systems/rolledAmountResolver.js`); `maximisedTotal` (`src/utils/rollFormulaRollability.js`); drop rows: `authoredQuantityFormula`, `dropFormulaErrors` (`src/utils/dropRowAmount.js`), `gatheringAmountRefusals` (`src/systems/gatheringAmountRefusal.js`)
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-steps/spec.md, openspec/specs/gathering-and-harvesting/spec.md, openspec/specs/ui-crafting-app/spec.md, openspec/specs/ui-entity-editors/spec.md, openspec/specs/design-system/spec.md
 

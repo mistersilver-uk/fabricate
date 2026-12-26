@@ -197,6 +197,7 @@ No drop is the share of faces on which no drop rule is awarded, a failed attempt
 With no `gatheringModifier` on the task that share is the rule's listed chance; a task's own `gatheringModifier` is counted in all four figures as an attempt counts it, moving the roll and never the listed chance, and the page does not mention it because the manager has no control for it.
 A task with no enabled drop rule draws a dash in Rarest and Its chance, with the hidden text "No drop rules" once in the row.
 Expected haul is a bar of the task's Drops against the best task's, hidden from assistive technology, beside hidden text stating both figures; it is not DataTable's progress cell, which would print its own label and percentage.
+Drops and Expected haul count drop rules, never items, so a rule with a dice amount counts once, as a fixed one does, and no expected value of a roll is computed.
 Rows sort by Nothing, highest first, then by the smallest haul; every figure is text in a real table row.
 Eight rows show per page, the pager states its range, and after a turn of page a polite live region states the range shown, cleared once one page holds the list; a list that shrinks shows its last page.
 Below 640px of table Rarest and Its chance are hidden, and below 480px Expected haul.
