@@ -159,7 +159,7 @@ Checks › Gathering keeps all five sections in every gathering mode while its c
 | --- | --- | --- | --- | --- |
 | The roll | formula, comparison, difficulty | failure rule, Modifier mode | formula, difficulty, comparison | formula, comparison |
 | Outcomes | the two-outcome statement | odds by task | check type, outcome tiers | award mode, worked example |
-| Triggers | trigger editor | callout | trigger editor | trigger editor |
+| Triggers | gathering trigger list | gathering trigger list | gathering trigger list | gathering trigger list |
 | Modifiers | modifier card | callout | modifier card | modifier card |
 | On failure | failure policy card | callout | failure policy card | failure policy card, inert note |
 
@@ -204,9 +204,8 @@ With no enabled task the table draws its empty state, whose button opens the gat
 Below the table a chance spread `InspectorCard` draws a `BandedBar` of the tasks' enabled drop rules in the drop-rate ramp's six bands above 0%, each rule read at the chance set on it, before the failure rule; each band names its range and its count of rules, and its share of them as its percentage.
 A drop rule set to 0% is not counted.
 
-Each other d100 section is the shared `Callout`, with one `Button` that opens The roll:
+d100's Modifiers and On failure are each the shared `Callout`, with one `Button` that opens The roll:
 
-- Triggers: a d100 attempt's triggers read the face it rolled, and this tab cannot add or list them, so any come from an import or the API; the button opens The roll, where the failure rule is set.
 - Modifiers: A d100 attempt rolls no formula, so check modifiers do not apply to it.
   A drop rule's character modifier, set on its task, shifts that rule's chance, in the units Modifier mode sets.
   With any check modifiers selected it adds that those {count} are kept and apply again in Routed by check or Progressive, in singular and plural forms, with no warning tone and no Clear action; the button opens The roll, where Modifier mode is set.
@@ -640,6 +639,21 @@ Each trigger pairs an expressive dice-matching condition with three effects: an 
 - A gathering check warns `unreachableForcedEvent`, on the Triggers section and the Validation route with its check entry `forcedEventsReachable`, when a trigger's `forceEventId` names an event that is missing, disabled, or composed into no enabled environment that also has a task running in that check's mode.
   The trigger is kept and the check stays enabled; it simply never forces that event.
   The library, environments and tasks it is graded against are read live, so composing the event beside such a task clears the warning before any save.
+
+#### Gathering Triggers
+
+Checks › Gathering › Triggers is `GatheringCheckTriggers` in every mode: the shared `CheckTriggers` list with gathering's condition kinds, presets and world effects; the crafting editors draw nothing on it.
+Its condition kinds are the mode's shared ones plus "the margin" (not on Progressive) and "the applied modifier", each with its help line; d100 offers "the d100 result" alone, a whole face from 1 to 100.
+"The margin" is disabled with its reason on Routed fixed bands, which read no DC, and both are disabled under count evaluation, which has no single total; a stored one still shows.
+d100's outcome step offers No change, Shift drop chances (a signed points `Stepper`, from −100 to 100) and Force failure.
+Every trigger has an "And in the world" step: a searchable event `Select` whose first option is "No forced event", a stamina `SegmentedControl` (No change, Refund all, Modify cost with a signed `Stepper`) and a use-up-a-node `ToggleCard`.
+With no event in the library the event `Select` is disabled and a muted line says where events are added; a stored event the library no longer holds shows as "Missing event".
+Adding a trigger, by the button or a preset, opens it and moves focus to its head.
+The controls sit in a wrapping row, so each keeps its caption at 640px; with stamina or nodes off for the system, the effect says it does nothing and stays stored.
+The presets read the first die group's die and direction: Natural {face} fails, Natural {face} forces a success (on Progressive, awards every result), and A bad roll uses up a node, forces the library's first enabled event (when it has one) or breaks the tools (under check-driven breakage only), a bad roll being that die's worst `max(1, ceil(sides / 10))` faces.
+d100 offers Natural 1 fails (only while its failure rule is None), Natural 100 refunds the stamina and the bad-roll presets on faces 1 to 10.
+Each collapsed row names every effect in its sentence, and its chip is one or two words; a trigger with only world effects never reads as changing nothing.
+A trigger the held preview roll fired carries a Fired state chip after its outcome chip, read from the roll's result as it stands, a Routed margin measured from the check's DC, so editing a trigger updates the chip without a new roll; d100 has no preview roll, and the preview reports no applied modifier.
 
 ### Iterative Checks › Crafting
 

@@ -914,7 +914,7 @@ describe('CheckTriggers (mounted): the collapsed head', () => {
       card.querySelector('.fabricate-rule-row-lead').textContent.trim(),
       summary('SummarySentence', {
         condition: summary('SummaryOutcomeTierInSentence', { tiers: ROUTED_TIERS[1].name }),
-        effect: summary('SummaryStepUp', { steps: '1' })
+        effect: summary('SummaryStepUpOne', { steps: '1' })
       }),
       'the sentence takes the in-sentence key and never lowers the tier the GM named'
     );

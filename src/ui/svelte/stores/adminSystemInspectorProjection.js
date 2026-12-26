@@ -347,6 +347,16 @@ function _buildCheckModifierSelectionView(check, system, activity) {
  * @param {object|null} systemToolBreakage The crafting system's own `toolBreakage` block.
  * @returns {'system'|'world'|'default'}
  */
+/** d100's rule block: its failure rule, and a copy of its triggers when it stores any. */
+function _d100RuleView(d100) {
+  const triggers = d100?.checkBreakage?.triggers;
+  const kept = Array.isArray(triggers) && triggers.length > 0;
+  return {
+    ...normalizeD100Rule(d100),
+    ...(kept && { checkBreakage: _clonePlain(d100.checkBreakage) }),
+  };
+}
+
 function _toolBreakageAuthoritySource(worldToolBreakage, systemToolBreakage) {
   if (TOOL_BREAKAGE_AUTHORITIES.includes(systemToolBreakage?.authority)) return 'system';
   if (TOOL_BREAKAGE_AUTHORITIES.includes(worldToolBreakage?.authority)) return 'world';
@@ -612,7 +622,8 @@ export function buildSelectedSystemViewData(
     // System-level gathering check. The gathering editor reads these back per
     // resolution mode: d100's failure rule, and the simple, progressive and routed checks.
     gatheringCraftingCheck: {
-      d100: normalizeD100Rule(selectedSystem.gatheringCraftingCheck?.d100),
+      // Its triggers ride along: a draft built without them would save them away.
+      d100: _d100RuleView(selectedSystem.gatheringCraftingCheck?.d100),
       enabled: selectedSystem.gatheringCraftingCheck?.enabled === true,
       // Gathering carries the produce axis and no consume axis — it has no
       // consumption block at all, so the On-failure section renders this control and no

@@ -332,8 +332,34 @@ const GATHERING_TASK_INSPECTOR_MODULES = Object.freeze([
   ...['dropRateTier', 'statusChipTone'].map((name) => `src/ui/svelte/util/${name}.js`),
   ...['routedOutcomeKeywords', 'failureResultPolicy'].map((name) => `src/utils/${name}.js`),
 ]);
+// Gathering's list stages through the slot clones, d100's through its rule's normalizer.
+const TRIGGER_STAGING_MODULES = [
+  'src/ui/svelte/apps/manager/checks/checkDraftClone.js',
+  'src/systems/gatheringD100Rule.js',
+];
+// Gathering's Triggers list: its components, its presets, its staging and the preview's fired rows.
+const GATHERING_TRIGGER_LIST_MODULES = Object.freeze([
+  ...TRIGGER_STAGING_MODULES,
+  ...['GatheringCheckTriggers', 'GatheringTriggerEffects', 'GatheringD100TriggerOutcome'].map(
+    (name) => `src/ui/svelte/apps/manager/checks/gathering/${name}.svelte`
+  ),
+  'src/ui/svelte/apps/manager/checks/gathering/gatheringTriggerPresets.js',
+  'src/ui/svelte/apps/manager/checks/gathering/gatheringPreviewFired.js',
+]);
+
 export const IMPLIED_MODULES = Object.freeze(
   new Map([
+    [
+      'src/ui/svelte/apps/manager/checks/gathering/GatheringCheckTriggers.svelte',
+      TRIGGER_STAGING_MODULES,
+    ],
+    // The trigger list's condition and tier-step steps, drawn by every tree that draws the list.
+    [
+      'src/ui/svelte/apps/manager/checks/CheckTriggers.svelte',
+      ['CheckTriggerCondition', 'CheckTriggerTierStep'].map(
+        (name) => `src/ui/svelte/apps/manager/checks/${name}.svelte`
+      ),
+    ],
     [
       `${MANAGER_DIR}/environment/GatheringTaskBrowseInspector.svelte`,
       GATHERING_TASK_INSPECTOR_MODULES,
@@ -545,6 +571,7 @@ export const IMPLIED_MODULES = Object.freeze(
           'GatheringAwardComparison',
           'GatheringDcScope',
         ].map((name) => `${CHECKS_GATHERING_DIR}/${name}.svelte`),
+        ...GATHERING_TRIGGER_LIST_MODULES,
         // Progressive's award cards: the worked example's model, its rows and its kicker.
         'src/ui/svelte/apps/manager/checks/gathering/gatheringAwardExample.js',
         // The tier list's copy, which a task's tier picker reads.
@@ -573,6 +600,7 @@ export const IMPLIED_MODULES = Object.freeze(
         'src/systems/gatheringCheckTarget.js',
         `${CHECKS_GATHERING_DIR}/gatheringTierListCopy.js`,
         ...ON_FAILURE_MODULES,
+        ...GATHERING_TRIGGER_LIST_MODULES,
       ],
     ],
     // The task override card asks the engine's own target rule whether the check reads it, and

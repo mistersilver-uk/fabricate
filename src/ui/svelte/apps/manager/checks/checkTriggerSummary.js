@@ -1,10 +1,11 @@
 /**
  * WHAT A TRIGGER SAYS ABOUT ITSELF: the summary heading each collapsed trigger card, plus the
- * sentence under it stating its effect. A card headed by the label of its first `<select>` made
- * a list of three triggers read `When`, `When`, `When`.
+ * sentence under it naming every effect it has, gathering's world effects included. A card
+ * headed by the label of its first `<select>` made a list of three triggers read `When`, `When`,
+ * `When`; a trigger whose only effect is gathering's must never read as one that changes nothing.
  *
  * COMPOSED FROM FRAGMENTS, NOT WRITTEN PER SHAPE — a sentence per combination of five condition
- * types, five aggregates, five operators and three effects is hundreds of strings — and PURE, so
+ * types, five aggregates, five operators and a dozen effects is hundreds of strings — and PURE, so
  * `tests/check-trigger-summary.test.js` pins every shape without mounting. IT DESCRIBES AND
  * NEVER DECIDES: every value it states is read off the same `condition` the controls bind to. */
 
@@ -42,7 +43,9 @@ function copy(entry, inSentence = false) {
 export const TIER_LIST_JOIN = Object.freeze(copy(['SummaryTierListJoin', ', ']));
 
 /** The same join mid-sentence, where a comma would read as the sentence's own clause join. */
-export const TIER_LIST_JOIN_IN_SENTENCE = Object.freeze(copy(['SummaryTierListJoin', ', ', ' or '], true));
+export const TIER_LIST_JOIN_IN_SENTENCE = Object.freeze(
+  copy(['SummaryTierListJoin', ', ', ' or '], true)
+);
 
 /**
  * The comparison word for an operator, defaulting to `exactly` rather than the raw symbol: a
@@ -61,6 +64,14 @@ export function operatorWord(operator) {
 export function aggregateWord(aggregate, inSentence = false) {
   return copy(AGGREGATE_WORDS[aggregate] ?? AGGREGATE_WORDS.total, inSentence);
 }
+
+/** A tier step's clause, one tier named in the singular. */
+const STEP_SENTENCES = Object.freeze({
+  up: ['SummaryStepUp', 'the result steps up {steps} tiers'],
+  upOne: ['SummaryStepUpOne', 'the result steps up one tier'],
+  down: ['SummaryStepDown', 'the result steps down {steps} tiers'],
+  downOne: ['SummaryStepDownOne', 'the result steps down one tier'],
+});
 
 /** Gathering's two trigger facts, each with its own standalone and mid-sentence copy. */
 const FACT_SENTENCES = Object.freeze({
@@ -129,6 +140,16 @@ export function summariseCondition(condition = {}, context = {}) {
   }
   if (type === 'margin' || type === 'appliedModifier')
     return factSentence(type, inSentence, comparison, value);
+  if (type === 'd100Face') {
+    return {
+      ...phrase([
+        'SummaryD100Face',
+        'd100 result is {comparison} {value}',
+        'the d100 result is {comparison} {value}',
+      ]),
+      data: { comparison, value },
+    };
+  }
   if (type === 'progressiveValue') {
     return {
       ...phrase([
@@ -150,7 +171,11 @@ export function summariseCondition(condition = {}, context = {}) {
           data: {},
         }
       : {
-          ...phrase(['SummaryOutcomeTier', 'Outcome tier is {tiers}', 'the outcome tier is {tiers}']),
+          ...phrase([
+            'SummaryOutcomeTier',
+            'Outcome tier is {tiers}',
+            'the outcome tier is {tiers}',
+          ]),
           data: { tiers: named.join(tierJoin) },
         };
   }
@@ -178,7 +203,7 @@ export function summariseCondition(condition = {}, context = {}) {
 }
 
 /**
- * The sentence under the title: what happens when the condition matches. The three effects are
+ * The sentence under the title: what happens when the condition matches. Its effects are
  * INDEPENDENT and a trigger may carry any combination, so the clauses are collected and joined
  * rather than selected — one that steps a tier AND breaks tools must say both.
  * @param {object} trigger The whole trigger.
@@ -215,11 +240,7 @@ export function summariseEffect(trigger = {}, context = {}) {
   const steps = Math.max(1, Number(step.steps) || 1);
   if (step.mode === 'up' || step.mode === 'down') {
     clauses.push({
-      ...copy(
-        step.mode === 'up'
-          ? ['SummaryStepUp', 'the result steps up {steps} tier(s)']
-          : ['SummaryStepDown', 'the result steps down {steps} tier(s)']
-      ),
+      ...copy(STEP_SENTENCES[`${step.mode === 'up' ? 'up' : 'down'}${steps === 1 ? 'One' : ''}`]),
       data: { steps: String(steps) },
     });
   } else if (step.mode === 'target') {
@@ -236,8 +257,89 @@ export function summariseEffect(trigger = {}, context = {}) {
   if (showBreakTools && trigger?.breakTools === true) {
     clauses.push(copy(['SummaryBreakTools', 'the required tools break']));
   }
+  clauses.push(...gatheringClauses(trigger, context));
 
-  return clauses.length === 0 ? [{ ...copy(['SummaryNoEffect', 'nothing changes']), data: {} }] : clauses;
+  return clauses.length === 0
+    ? [{ ...copy(['SummaryNoEffect', 'nothing changes']), data: {} }]
+    : clauses;
+}
+
+/** Whole points a gathering effect states, as text, or null for none. */
+function wholeAmount(value) {
+  const amount = Number(value);
+  return Number.isInteger(amount) && amount !== 0 ? amount : null;
+}
+
+/**
+ * GATHERING'S EFFECTS, EACH NAMED: a d100 shift, a forced event, a stamina change and a node unit.
+ * A trigger carrying only these is not one that changes nothing. Event names come from
+ * `context.eventNames`; a missing one says so rather than showing an id.
+ */
+function gatheringClauses(trigger, { eventNames = {} } = {}) {
+  const clauses = [];
+  const shift = wholeAmount(trigger?.dropChanceShift);
+  if (shift !== null) {
+    clauses.push({
+      ...copy(
+        shift > 0
+          ? ['SummaryShiftUp', 'every drop chance above 0% rises by {points} points']
+          : ['SummaryShiftDown', 'every drop chance above 0% falls by {points} points']
+      ),
+      data: { points: String(Math.abs(shift)) },
+    });
+  }
+  if (trigger?.forceEventId) {
+    const missing = copy(['SummaryEventMissing', 'an event that is not in the library']);
+    clauses.push({
+      ...copy([
+        'SummaryForceEvent',
+        '“{event}” happens whatever its chance, wherever it can happen',
+      ]),
+      data: { event: eventNames[trigger.forceEventId] ?? missing },
+    });
+  }
+  const stamina = trigger?.stamina;
+  if (stamina?.mode === 'refundAll')
+    clauses.push(copy(['SummaryRefundAll', "the attempt's stamina is refunded"]));
+  const change = stamina?.mode === 'change' ? wholeAmount(stamina.amount) : null;
+  if (change !== null) {
+    clauses.push({
+      ...copy(
+        change < 0
+          ? ['SummaryReturns', '{amount} stamina is refunded, up to what the attempt spent']
+          : ['SummarySpendsMore', 'the attempt spends up to {amount} more stamina']
+      ),
+      data: { amount: String(Math.abs(change)) },
+    });
+  }
+  if (trigger?.depletesNode === true)
+    clauses.push(copy(['SummaryUsesNode', 'the attempt uses up a unit of the node']));
+  return clauses;
+}
+
+/** The head chip for a trigger whose only effects are gathering's, by the same order. */
+function gatheringHeadline(trigger) {
+  const shift = wholeAmount(trigger?.dropChanceShift);
+  const chip = (entry, glyph, tone, data = {}) => ({ glyph, tone, chip: { ...copy(entry), data } });
+  if (shift !== null) {
+    return shift > 0
+      ? chip(['ChipShiftUp', 'Shift +{points}'], 'fas fa-arrow-up-right-dots', 'success', {
+          points: String(shift),
+        })
+      : chip(['ChipShiftDown', 'Shift −{points}'], 'fas fa-arrow-down-wide-short', 'warning', {
+          points: String(-shift),
+        });
+  }
+  if (trigger?.forceEventId)
+    return chip(['ChipForcesEvent', 'Forces event'], 'fas fa-bolt-lightning', 'warning');
+  if (trigger?.depletesNode === true)
+    return chip(['ChipUsesNode', 'Uses node'], 'fas fa-mountain', 'warning');
+  const stamina = trigger?.stamina;
+  const change = stamina?.mode === 'change' ? wholeAmount(stamina.amount) : null;
+  if (stamina?.mode === 'refundAll' || (change !== null && change < 0))
+    return chip(['ChipRefunds', 'Refunds'], 'fas fa-bolt', 'success');
+  if (change !== null) return chip(['ChipCostsMore', 'Costs more'], 'fas fa-bolt', 'warning');
+  return null;
 }
 
 /** A fragment as `RuleSentence` reads it, `{ key, params }`, its nested fragments converted too. */
@@ -308,7 +410,8 @@ export function summariseHeadline(trigger = {}, context = {}) {
         // A nested fragment rather than a bare fallback string, so the caller's `phrase()`
         // translates the unset reading instead of pinning it to English.
         data: {
-          tier: tierNames[step.tierId] ?? copy(['SummaryStepTargetUnset', 'a tier that is not set']),
+          tier:
+            tierNames[step.tierId] ?? copy(['SummaryStepTargetUnset', 'a tier that is not set']),
         },
       },
     };
@@ -321,8 +424,12 @@ export function summariseHeadline(trigger = {}, context = {}) {
       chip: {
         ...copy(
           success
-            ? (progressive ? ['ChipAwardAll', 'Award all'] : ['ChipForceSuccess', 'Automatic success'])
-            : (progressive ? ['ChipAwardNone', 'Award none'] : ['ChipForceFailure', 'Automatic failure'])
+            ? progressive
+              ? ['ChipAwardAll', 'Award all']
+              : ['ChipForceSuccess', 'Automatic success']
+            : progressive
+              ? ['ChipAwardNone', 'Award none']
+              : ['ChipForceFailure', 'Automatic failure']
         ),
         data: {},
       },
@@ -336,7 +443,7 @@ export function summariseHeadline(trigger = {}, context = {}) {
       chip: { ...copy(['ChipBreakTools', 'Tools break']), data: {} },
     };
   }
-  return { glyph: 'fas fa-bolt', tone: 'neutral', chip: null };
+  return gatheringHeadline(trigger) ?? { glyph: 'fas fa-bolt', tone: 'neutral', chip: null };
 }
 
 /**
@@ -353,14 +460,25 @@ export function summariseHeadline(trigger = {}, context = {}) {
  * @returns {Array<{id: string, activity: string, label: string, clause: string}>}
  */
 export function checkTriggerOptions(activity, block, { diceGroups = [], phrase }) {
-  const triggers = Array.isArray(block?.checkBreakage?.triggers) ? block.checkBreakage.triggers : [];
+  const triggers = Array.isArray(block?.checkBreakage?.triggers)
+    ? block.checkBreakage.triggers
+    : [];
   const outcomes = block?.[block?.type === 'fixed' ? 'fixedOutcomes' : 'relativeOutcomes'];
-  const tierNames = Object.fromEntries((Array.isArray(outcomes) ? outcomes : []).map((outcome) => [outcome?.id, outcome?.name]));
+  const tierNames = Object.fromEntries(
+    (Array.isArray(outcomes) ? outcomes : []).map((outcome) => [outcome?.id, outcome?.name])
+  );
   const words = (condition, inSentence) => {
     const tierJoin = phrase(inSentence ? TIER_LIST_JOIN_IN_SENTENCE : TIER_LIST_JOIN);
-    return phrase(summariseCondition(condition ?? {}, { diceGroups, tierNames, tierJoin, inSentence }));
+    return phrase(
+      summariseCondition(condition ?? {}, { diceGroups, tierNames, tierJoin, inSentence })
+    );
   };
   return triggers
     .filter((trigger) => trigger?.id)
-    .map(({ id, condition }) => ({ id, activity, label: words(condition, false), clause: words(condition, true) }));
+    .map(({ id, condition }) => ({
+      id,
+      activity,
+      label: words(condition, false),
+      clause: words(condition, true),
+    }));
 }

@@ -189,7 +189,7 @@ export const BARE_NUMBER_FIELD_REGISTER = Object.freeze([
     spinnerSuppressed: false,
   }),
   Object.freeze({
-    path: 'src/ui/svelte/apps/manager/checks/CheckTriggers.svelte',
+    path: 'src/ui/svelte/apps/manager/checks/CheckTriggerCondition.svelte',
     register: 'R3',
     reason:
       'the trigger condition VALUE, a plain field rather than a Stepper: a '

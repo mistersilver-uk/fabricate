@@ -137,6 +137,14 @@ test('the effect sentence collects EVERY effect in force, not the first', () => 
   ]);
 });
 
+test('a one-tier step is said in the singular', () => {
+  const step = (mode, steps) =>
+    summariseEffect({ outcome: 'none', tierStep: { mode, steps, tierId: null } }).map(render);
+  assert.deepEqual(step('up', 1), [say('SummaryStepUpOne', { steps: 1 })]);
+  assert.deepEqual(step('down', 1), [say('SummaryStepDownOne', { steps: 1 })]);
+  assert.deepEqual(step('up', 3), [say('SummaryStepUp', { steps: 3 })]);
+});
+
 test('tool breakage is stated only where the AUTHORITY lets it run', () => {
   const trigger = { outcome: 'none', breakTools: true, tierStep: { mode: 'none' } };
   assert.deepEqual(summariseEffect(trigger, { showBreakTools: false }).map(render), [

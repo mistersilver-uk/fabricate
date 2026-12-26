@@ -1903,10 +1903,8 @@ test('the Tool Studio walk pins shipped selectors, viewport evidence, pointer co
 
 // ── The Phase-D0 tier-step walk ────────────────────────────────────
 
-const CHECK_TRIGGERS_SRC = readFileSync(
-  'src/ui/svelte/apps/manager/checks/CheckTriggers.svelte',
-  'utf8',
-);
+const CHECK_TRIGGERS_SRC = ['CheckTriggers', 'CheckTriggerCondition', 'CheckTriggerTierStep']
+  .map((name) => readFileSync(`src/ui/svelte/apps/manager/checks/${name}.svelte`, 'utf8')).join('\n');
 // Each trigger is a `RuleRow`, which emits the remove hook the walk clicks.
 const TRIGGER_ROW_SRC = `${CHECK_TRIGGERS_SRC}\n${readFileSync('src/ui/svelte/components/RuleRow.svelte', 'utf8')}`;
 

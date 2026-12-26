@@ -4,7 +4,8 @@
   body. Routed, Progressive and Simple edit their drafts in the shared editors, Progressive's award
   cards and comparison in `GatheringAwardMode` and `GatheringAwardComparison`; d100 has no formula,
   so The roll sets its failure rule and Modifier mode (`GatheringD100Roll`), Outcomes reads each
-  task's odds (`GatheringD100Odds`) and Triggers and Modifiers are a `GatheringD100Callout`. On
+  task's odds (`GatheringD100Odds`) and Modifiers is a `GatheringD100Callout`. Triggers is
+  `GatheringCheckTriggers` in every mode, gathering's own list rather than the shared editors'. On
   failure, in every mode, stacks the failure result, what a failure spends (`GatheringFailureCosts`),
   the tool note and the task's failure feedback; the result is Routed's `failureCard`, Simple's
   switch with a button to Rules, d100's callout and a note for Progressive. Simple's and
@@ -16,7 +17,8 @@
   Props: `mode`, `section`, `keptModifiers` (the selected check modifiers' count); `drafts` and
   `update` keyed by slot (`routed`, `progressive`, `simple`, `d100`, `dropModifierMode`,
   `failureCosts`); `limits` (`{ stamina, nodes }`, whether each economy limitation is on);
-  `editorProps` (the editors' shared props, each slot's own under its key); `odds` (d100's tasks,
+  `editorProps` (the editors' shared props, each slot's own under its key, and `triggers`:
+  `{ events, previewResult }` for the Triggers list); `odds` (d100's tasks,
   components and gathering rules, for `GatheringD100Odds`); `failurePolicy`, which
   Simple's failed outcome reads; the `modifierCard` and `failureCard` snippets; `previewTask`, the
   rail's previewed task; `onOpenSection(section)`, `onOpenTasks`, `onOpenTask(taskId)` and
@@ -36,6 +38,7 @@
   import SimpleCraftingCheckEditor from '../SimpleCraftingCheckEditor.svelte';
   import GatheringAwardComparison from './GatheringAwardComparison.svelte';
   import GatheringAwardMode from './GatheringAwardMode.svelte';
+  import GatheringCheckTriggers from './GatheringCheckTriggers.svelte';
   import GatheringD100Callout from './GatheringD100Callout.svelte';
   import GatheringD100Odds from './GatheringD100Odds.svelte';
   import GatheringD100Roll from './GatheringD100Roll.svelte';
@@ -65,7 +68,7 @@
   } = $props();
 
   const shared = $derived.by(() => {
-    const { routed: _routed, progressive: _progressive, simple: _simple, ...props } = editorProps;
+    const { routed: _r, progressive: _p, simple: _s, triggers: _t, ...props } = editorProps;
     return props;
   });
   // A failed Simple attempt awards the task's Failure set only where the failure result permits.
@@ -97,9 +100,7 @@
     ].join(' ')
   );
   // The editors draw nothing on Modifiers or On failure; mounting them there added a stack gap.
-  const drawsEditor = $derived(
-    section === 'roll' || section === 'outcomes' || section === 'triggers'
-  );
+  const drawsEditor = $derived(section === 'roll' || section === 'outcomes');
 </script>
 
 {#snippet simpleSource()}
@@ -107,6 +108,18 @@
 {/snippet}
 {#snippet routedSource()}
   <GatheringDcScope value={drafts.routed} onChange={update.routed} />
+{/snippet}
+
+{#snippet triggerList()}
+  <GatheringCheckTriggers
+    {mode}
+    value={drafts[mode]}
+    breakageAuthority={editorProps.breakageAuthority}
+    events={editorProps.triggers?.events}
+    {limits}
+    previewResult={editorProps.triggers?.previewResult}
+    onChange={update[mode]}
+  />
 {/snippet}
 
 {#snippet openRules()}
@@ -168,13 +181,17 @@
         rules={odds.rules}
         {onOpenTasks}
       />
+    {:else if section === 'triggers'}
+      {@render triggerList()}
     {:else}
       <GatheringD100Callout {section} {keptModifiers} onOpenRoll={() => onOpenSection('roll')} />
     {/if}
   </div>
 {:else}
   <div class="manager-checks-editor-stack" data-checks-panel="gathering" {...rest}>
-    {#if !drawsEditor}
+    {#if section === 'triggers'}
+      {@render triggerList()}
+    {:else if !drawsEditor}
       <!-- The section's own card below is its body. -->
     {:else if mode === 'progressive' && section === 'outcomes'}
       <GatheringAwardMode value={drafts.progressive} onChange={update.progressive} />

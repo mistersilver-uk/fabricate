@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  What a d100 gathering check's Triggers, Modifiers or On failure tab says: one shared `Callout`
+  What a d100 gathering check's Modifiers or On failure tab says: one shared `Callout`
   stating what the tab means for a roll with no formula, and the button that opens The roll, where
   the failure rule and Modifier mode are set. Modifiers also says how many selected check modifiers
   are kept.
@@ -12,7 +12,7 @@
   import Callout from '../../../../components/Callout.svelte';
   import { localizeOr } from '../../../../util/localizeOr.js';
 
-  let { section = 'triggers', keptModifiers = 0, onOpenRoll = () => {} } = $props();
+  let { section = 'modifiers', keptModifiers = 0, onOpenRoll = () => {} } = $props();
 
   const roll = {
     label: 'FABRICATE.Admin.Manager.Checks.Gathering.D100.OpenRoll',
@@ -20,7 +20,6 @@
     target: 'roll',
   };
   const TABS = {
-    triggers: { text: 'FABRICATE.Admin.Manager.Checks.Gathering.D100.Triggers', action: roll },
     modifiers: {
       text: 'FABRICATE.Admin.Manager.Checks.Gathering.D100.Modifiers',
       action: roll,

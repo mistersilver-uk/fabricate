@@ -1256,7 +1256,7 @@
       "chip": "Step down 1",
       "sentence": {
         "frameKey": "FABRICATE.Admin.Manager.Checks.Breakage.SummarySentence",
-        "clauseKeys": ["FABRICATE.Admin.Manager.Checks.Breakage.SummaryStepDown"],
+        "clauseKeys": ["FABRICATE.Admin.Manager.Checks.Breakage.SummaryStepDownOne"],
         "joinKey": "FABRICATE.Admin.Manager.Checks.Breakage.SummaryJoin",
         "params": {
           "FABRICATE.Admin.Manager.Checks.Breakage.SummarySentence": {
@@ -1276,7 +1276,7 @@
               }
             }
           },
-          "FABRICATE.Admin.Manager.Checks.Breakage.SummaryStepDown": {
+          "FABRICATE.Admin.Manager.Checks.Breakage.SummaryStepDownOne": {
             "steps": "1"
           }
         }
@@ -1298,7 +1298,7 @@
     "props": {
       "sentence": {
         "frameKey": "FABRICATE.Admin.Manager.Checks.Breakage.SummarySentence",
-        "clauseKeys": ["FABRICATE.Admin.Manager.Checks.Breakage.SummaryStepUp"],
+        "clauseKeys": ["FABRICATE.Admin.Manager.Checks.Breakage.SummaryStepUpOne"],
         "joinKey": "FABRICATE.Admin.Manager.Checks.Breakage.SummaryJoin",
         "params": {
           "FABRICATE.Admin.Manager.Checks.Breakage.SummarySentence": {
@@ -1318,7 +1318,7 @@
               }
             }
           },
-          "FABRICATE.Admin.Manager.Checks.Breakage.SummaryStepUp": {
+          "FABRICATE.Admin.Manager.Checks.Breakage.SummaryStepUpOne": {
             "steps": "1"
           }
         }
@@ -1334,7 +1334,7 @@
     "props": {
       "sentence": {
         "frameKey": "FABRICATE.Admin.Manager.Checks.Breakage.SummarySentence",
-        "clauseKeys": ["FABRICATE.Admin.Manager.Checks.Breakage.SummaryStepUp"],
+        "clauseKeys": ["FABRICATE.Admin.Manager.Checks.Breakage.SummaryStepUpOne"],
         "joinKey": "FABRICATE.Admin.Manager.Checks.Breakage.SummaryJoin",
         "params": {
           "FABRICATE.Admin.Manager.Checks.Breakage.SummarySentence": {
@@ -1354,7 +1354,7 @@
               }
             }
           },
-          "FABRICATE.Admin.Manager.Checks.Breakage.SummaryStepUp": {
+          "FABRICATE.Admin.Manager.Checks.Breakage.SummaryStepUpOne": {
             "steps": "1"
           }
         }

@@ -16,6 +16,13 @@ const LONG_NAME =
 const NEW_COSTS = Object.freeze({ failureStamina: 'full', failureDepletesNode: false });
 /** Each flag value as the stored mode, the check switch, and the system name it sets. */
 const UNREADABLE_FORMULA = '1d20 + @skills.missing.level';
+const SIMPLE_TRIGGERS = Object.freeze({
+  mode: 'simple',
+  check: true,
+  rollSimple: true,
+  limits: true,
+  triggers: true,
+});
 const SEEDS = Object.freeze({
   d100: { mode: 'd100', check: true },
   simple: { mode: 'simple', check: false },
@@ -41,6 +48,14 @@ const SEEDS = Object.freeze({
   'routed-fixed': { mode: 'routed', check: true, fixedBands: true },
   // The five tiers and a trigger forcing an event the library no longer has.
   'routed-forced-event': { mode: 'routed', check: true, tiers: true, forcedEvent: 'hb-event-gone' },
+  // Triggers in each mode, with stamina and nodes on unless the seed says off (`TRIGGER_SETS`).
+  'simple-triggers': SIMPLE_TRIGGERS,
+  'simple-triggers-limits-off': { mode: 'simple', check: true, rollSimple: true, triggers: true },
+  'simple-triggers-no-events': { ...SIMPLE_TRIGGERS, noEvents: true },
+  'routed-triggers': { mode: 'routed', check: true, tiers: true, limits: true, triggers: true },
+  'routed-fixed-triggers': { mode: 'routed', check: true, fixedBands: true, triggers: true },
+  'progressive-triggers': { mode: 'progressive', check: true, limits: true, triggers: true },
+  'd100-triggers': { mode: 'd100', check: true, limits: true, triggers: true },
   // Simple with its own check on: Tend the Slow Bloom rolls 1d20 against DC 15 (see `rollSimple`).
   'simple-check-on': { mode: 'simple', check: true, rollSimple: true },
   // The same, with results on failure off, with no formula, and with one that cannot evaluate.
@@ -298,6 +313,82 @@ function seedEventConditions(content) {
   }));
 }
 
+const NO_STEP = Object.freeze({ mode: 'none', steps: 1, tierId: null });
+const labTrigger = (id, condition, effects = {}) => ({
+  id: `hb-trig-${id}`,
+  condition,
+  outcome: 'none',
+  breakTools: false,
+  tierStep: { ...NO_STEP },
+  ...effects,
+});
+const die = (operator, value) => ({
+  type: 'diceGroup',
+  groupId: 0,
+  aggregate: 'anyDie',
+  operator,
+  value,
+});
+/** Each mode's lab triggers: a natural fail, a bad roll with every world effect, and the mode's own
+ * kind. Simple's first fires on any roll, so a held preview marks it. */
+const TRIGGER_SETS = Object.freeze({
+  simple: () => [
+    labTrigger(
+      'any',
+      { type: 'rollTotal', operator: '>=', value: 1 },
+      { stamina: { mode: 'refundAll' } }
+    ),
+    labTrigger('natural', die('==', 1), { outcome: 'failure' }),
+    labTrigger('bad', die('<=', 2), {
+      forceEventId: 'hb-event-wolves',
+      stamina: { mode: 'change', amount: 2 },
+      depletesNode: true,
+    }),
+  ],
+  routed: () => [
+    labTrigger(
+      'margin',
+      { type: 'margin', operator: '>=', value: 10 },
+      {
+        tierStep: { mode: 'up', steps: 1, tierId: null },
+        stamina: { mode: 'refundAll' },
+      }
+    ),
+    labTrigger('natural', die('==', 1), { outcome: 'failure', depletesNode: true }),
+  ],
+  progressive: () => [
+    labTrigger(
+      'modifier',
+      { type: 'appliedModifier', operator: '>=', value: 3 },
+      {
+        stamina: { mode: 'change', amount: -1 },
+      }
+    ),
+    labTrigger('bad', die('<=', 2), { forceEventId: 'hb-event-storm' }),
+  ],
+  d100: () => [
+    labTrigger(
+      'hundred',
+      { type: 'd100Face', operator: '==', value: 100 },
+      { dropChanceShift: 20 }
+    ),
+    labTrigger(
+      'low',
+      { type: 'd100Face', operator: '<=', value: 5 },
+      {
+        outcome: 'failure',
+        depletesNode: true,
+      }
+    ),
+  ],
+});
+
+/** The seed's mode slot with its lab triggers, when the seed asks for them. */
+function withTriggers(slotValue, seed) {
+  if (!seed.triggers) return slotValue;
+  return { ...slotValue, checkBreakage: { triggers: TRIGGER_SETS[seed.mode]() } };
+}
+
 const forcingTrigger = (forceEventId) => ({
   id: 'hb-trigger-forced',
   condition: { type: 'rollTotal', operator: '>=', value: 20 },
@@ -308,10 +399,12 @@ const forcingTrigger = (forceEventId) => ({
 
 /** The system's gathering check with the seed's mode, tiers and failure policy written in. */
 function seededCheck(check, seed) {
+  const triggered = (mode, slotValue) =>
+    seed.mode === mode ? withTriggers(slotValue, seed) : slotValue;
   return {
     ...check,
     enabled: seed.check,
-    routed: {
+    routed: triggered('routed', {
       rollFormula: seed.formula ?? '1d20 + @skills.nat.total',
       ...(seed.tiers && { dc: 15, relativeOutcomes: ROUTED_TIERS.map((entry) => ({ ...entry })) }),
       ...(seed.fixedBands && {
@@ -321,12 +414,17 @@ function seededCheck(check, seed) {
       ...(seed.dcScope && { dcScope: seed.dcScope }),
       ...difficultyTiers(seed),
       ...(seed.forcedEvent && { checkBreakage: { triggers: [forcingTrigger(seed.forcedEvent)] } }),
-    },
+    }),
     ...(seed.mode === 'progressive' && {
-      progressive: { rollFormula: seed.formula ?? '1d20 + @skills.nat.total', ...seed.award },
+      progressive: triggered('progressive', {
+        rollFormula: seed.formula ?? '1d20 + @skills.nat.total',
+        ...seed.award,
+      }),
     }),
     ...(seed.policy && { failureResultPolicy: seed.policy }),
-    ...(seed.d100 && { d100: seed.d100 }),
+    ...((seed.d100 || seed.triggers) && {
+      d100: triggered('d100', seed.d100 ?? { ...check.d100 }),
+    }),
     ...seed.failureCosts,
   };
 }
@@ -396,11 +494,20 @@ export function seedGatheringSystemMode(content, flag) {
   system.gatheringCraftingCheck = seededCheck(system.gatheringCraftingCheck, seed);
   if (seed.name) system.name = seed.name;
   if (seed.rollSimple) rollSimpleTask(content, system, seed);
+  if (seed.rollSimple && seed.triggers) {
+    const check = system.gatheringCraftingCheck;
+    check.simple = withTriggers(check.simple, seed);
+  }
   if (seed.economy) exhaustForage(content, slice);
   if (seed.limits) {
     slice.economy = { ...slice.economy, stamina: { enabled: true }, nodes: { enabled: true } };
   }
   if (seed.blindBlocked) exhaustThicket(content, slice);
+  if (seed.noEvents) {
+    slice.events = [];
+    const own = (event) => event.craftingSystemId === LAB_SYSTEM_IDS.HERBALISM;
+    content.gatheringConfig.events = (content.gatheringConfig.events ?? []).filter((e) => !own(e));
+  }
   if (seed.realms) system.gatheringRealmSettings = { enabled: true };
   if (seed.rules) {
     const limits = { rewardLimit: 2, eventSelectionMode: seed.rules, eventLimit: 2 };

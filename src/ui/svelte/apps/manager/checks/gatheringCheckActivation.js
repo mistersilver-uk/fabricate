@@ -55,6 +55,11 @@ function switchHint({ mode, enabled, locked, fromSystem }) {
     : undefined;
 }
 
+const TRIGGERS_LEADS = Object.freeze({
+  simple: 'FABRICATE.Admin.Manager.Checks.Gathering.TriggersLead',
+  progressive: 'FABRICATE.Admin.Manager.Checks.Gathering.TriggersLeadProgressive',
+});
+
 /** `active` is the staged flag and `stored` the saved one, which defaults to the staged. */
 export function gatheringActivation({ mode, active = true, stored = active, fromSystem = false }) {
   const enabled = active;
@@ -68,6 +73,8 @@ export function gatheringActivation({ mode, active = true, stored = active, from
     locked,
     fromSystem,
     hint: switchHint({ mode, enabled, locked, fromSystem }),
+    // The Triggers lead names the facts this mode's conditions read; d100 draws no pane lead.
+    triggersLead: localizeOr(TRIGGERS_LEADS[mode] ?? TRIGGERS_LEADS.simple),
     // d100 has no formula, so its rail draws no preview panel and no digest; an off Simple check
     // folds the rail, whose digest says that an attempt makes no roll.
     previews: mode !== 'd100',

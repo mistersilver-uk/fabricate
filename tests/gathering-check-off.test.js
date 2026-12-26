@@ -70,6 +70,13 @@ describe('gatheringActivation', () => {
     );
   });
 
+  it("names the facts each mode's triggers read in its Triggers lead", () => {
+    assert.deepEqual(
+      ['simple', 'routed', 'progressive'].map((mode) => read(mode, true).triggersLead),
+      [`${G}TriggersLead`, `${G}TriggersLead`, `${G}TriggersLeadProgressive`].map(localized)
+    );
+  });
+
   it('leaves the optional hint to an off switch with no stored mode', () => {
     for (const mode of ['routed', 'progressive']) {
       assert.equal(read(mode, false, false).hint, undefined, `${mode}, no stored mode`);
