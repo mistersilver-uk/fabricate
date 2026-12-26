@@ -1854,7 +1854,7 @@
           "CheckFailed": "The run failed its check. Its recorded effects are shown below.",
           "D100FailedNatural1": "The d100 showed a natural 1, which fails the attempt. Its recorded effects are shown below.",
           "D100FailedBelow": "The d100 showed {face}, below {below}, which fails the attempt. Its recorded effects are shown below.",
-          "D100FailedTrigger": "The d100 showed {face}, and a check trigger fails the attempt on that face. Its recorded effects are shown below.",
+          "D100FailedTrigger": "The d100 showed {face}, and a trigger on this check fails the attempt on that face. Its recorded effects are shown below.",
           "YourMove": "Your move",
           "PastNote": "Finished — kept here as a record of what this step took.",
           "FutureNote": "Not reached yet. Its choices open when the run gets here.",
@@ -8973,7 +8973,7 @@
             "SwitchOffSimple": "Attempts award the Success set with no roll.",
             "SwitchOffBlocked": "No task can be attempted until this check is on.",
             "D100": {
-              "Triggers": "A d100 attempt's triggers read the face it rolled. This tab does not list them, so they come from an import or the API. Its failure rule is set on The roll.",
+              "Triggers": "A d100 attempt's triggers read the face it rolled. This tab cannot add or list them, so any come from an import or the API. Its failure rule is set on The roll.",
               "Modifiers": "A d100 attempt rolls no formula, so check modifiers do not apply to it. A drop rule's character modifier, set on its task, shifts that rule's chance, in the units Modifier mode sets. Modifier mode is set on The roll.",
               "ModifiersKept": "The {count} selected check modifiers are kept, and apply again in Routed by check or Progressive.",
               "ModifiersKeptOne": "The 1 selected check modifier is kept, and applies again in Routed by check or Progressive.",

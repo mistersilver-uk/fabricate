@@ -6,6 +6,12 @@ function number(value) {
   return Number.isFinite(Number(value)) ? Number(value) : null;
 }
 
+/** A row's effective roll with its recorded d100 shift added, or null when it records no roll. */
+function shiftedRoll(row) {
+  const roll = number(row.effectiveRoll);
+  return roll === null ? null : roll + (number(row.dropChanceShift) ?? 0);
+}
+
 // Every caller here owns an Item-bearing field. Only simple pack Item spellings are aliases.
 function itemAddress(value) {
   if (!named(value)) return null;
@@ -129,7 +135,8 @@ export function gatheringHistoryEvidence({
       img: consistentMetadata(row, receipts, 'img'),
       chance: number(row.finalDropRate),
       rawRoll: number(row.roll),
-      effectiveRoll: number(row.effectiveRoll),
+      // A fired d100 trigger's shift counts in the roll shown against the row's threshold.
+      effectiveRoll: shiftedRoll(row),
       threshold: number(row.threshold),
       cleared: typeof row.dropped === 'boolean' ? row.dropped : null,
       qty,

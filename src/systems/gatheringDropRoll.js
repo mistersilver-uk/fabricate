@@ -52,6 +52,8 @@ export function rollDropRow({
   const { finalRate } = applyDropModifierContributions(Number(row.dropRate), allEntries);
   const finalDropRate = finalRate;
   const threshold = dropThreshold(finalDropRate);
+  // A fired d100 trigger's shift reaches a row with a chance; a 0% row is left as it would be.
+  const shift = finalDropRate > 0 ? dropChanceShift : 0;
   return {
     ...cloneJson(row),
     rank: index,
@@ -63,9 +65,7 @@ export function rollDropRow({
     finalDropRate,
     effectiveRoll,
     threshold,
-    dropped: dropChanceShift
-      ? finalDropRate > 0 && effectiveRoll + dropChanceShift >= threshold
-      : effectiveRoll >= threshold,
-    ...(dropChanceShift && { dropChanceShift }),
+    dropped: effectiveRoll + shift >= threshold,
+    ...(shift && { dropChanceShift: shift }),
   };
 }

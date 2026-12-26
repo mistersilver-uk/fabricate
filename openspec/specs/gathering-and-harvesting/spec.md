@@ -1211,13 +1211,17 @@ A crafting system created in the manager stores `natural1`; any other new or imp
 2b. `gatheringCraftingCheck.d100.checkBreakage.triggers` is d100's check trigger list, stored only when it holds a trigger.
 Each trigger's condition is `{type: 'd100Face', operator, value}`, the attempt's face as rolled, a whole number from 1 to 100; a trigger with any other condition or face is dropped.
 Its `outcome` is `none` or `failure`, and a stored `success` reads as `none`.
-`dropChanceShift`, a whole number from -100 to 100 other than 0, is kept only on a trigger whose outcome is `none`; it is an effect, so a trigger carrying one breaks no Tool unless it says so.
+`dropChanceShift`, a whole number from -100 to 100 other than 0, is kept only on a trigger whose outcome is `none`; it is the number of points the trigger raises or lowers every drop chance by, and an effect, so a trigger carrying one breaks no Tool unless it says so.
 A trigger also carries the world effects every gathering trigger does (`stamina`, `depletesNode`, `forceEventId`).
 With a trigger and an enabled item row, the attempt draws its face before any row is thrown: a prompted attempt's answered face as is, otherwise one d100 roll, which the item rows then read, so no face is drawn twice.
 With no enabled item row no face is drawn and no trigger fires; with no trigger the attempt draws and records exactly as it does without the list.
-The fired triggers' shifts are summed and clamped to -100 to 100, and each item row drops when `finalDropRate > 0` and `effectiveRoll + shift >= 101 - finalDropRate`, so a row at 0% never drops; the row records its `dropChanceShift`.
+The fired triggers' points are summed and clamped to -100 to 100, and each item row whose `finalDropRate` is above 0 drops when `effectiveRoll + points >= 101 - finalDropRate` and records them as `dropChanceShift`.
+A 0% row is not shifted: it drops, or not, and records exactly as it would with no trigger.
+The points are added to the chance whatever the system's Modifier mode, which governs only character and condition modifiers.
+A row's listed chance and the task's "at least one find" chance do not count a trigger, since no trigger has fired before the roll.
+The Journal shows a shifted row's effective roll with its points added, against its unchanged threshold.
 Events, which roll their own d100 (requirement 3), and the failure rule (requirement 2a) read the face as rolled.
-A fired `failure` trigger fails an attempt the failure rule did not already fail: its status is `failed`, every item row is recorded as not dropped, no reward is selected and events still roll; the record keeps `failedBy = {rule: 'trigger', face}`, and the Journal says a check trigger failed the attempt on that face.
+A fired `failure` trigger fails an attempt the failure rule did not already fail: its status is `failed`, every item row is recorded as not dropped, no reward is selected and events still roll; the record keeps `failedBy = {rule: 'trigger', face}`, and the Journal says a trigger on this check failed the attempt on that face.
 The check result of an attempt with a trigger is engine-evaluated and records `data.d100Face`, so under `checkDriven` authority a fired trigger with `breakTools` breaks the task's breakable Tools, and on a versioned run its world effects apply as on any gathering check.
 The shift, forced failure and Tool breakage are check effects and also apply on a legacy unversioned run; world effects do not.
 The face and `failedBy.rule` are public; which trigger fired is not, and a targeted run's item row shows its shift beside its throw, as it shows its modifier.

@@ -26,14 +26,12 @@ export function prepareD100Triggers({ triggers, answeredFace = null, hasEnabledR
   const answered = Number.isInteger(answeredFace) ? answeredFace : null;
   const face = hasEnabledRows ? (answered ?? rollD100()) : null;
   const view = d100TriggerView(face);
-  const fired =
-    face === null ? [] : list.filter((t) => evaluateCheckBreakageCondition(t.condition, view));
-  const shift = fired.reduce((sum, trigger) => sum + (trigger.dropChanceShift ?? 0), 0);
-  return {
-    face,
-    attempt: { attemptRoll: face, dropChanceShift: clampShift(shift) },
-    failure: fired.some((trigger) => trigger.outcome === 'failure'),
-  };
+  // An absent face never matches, even on `!=`, so with no enabled row nothing fires.
+  const fired = list.filter((t) => evaluateCheckBreakageCondition(t.condition, view));
+  const failure = fired.some((trigger) => trigger.outcome === 'failure');
+  // A forced failure undrops every row, so its rows are thrown as no shift would have them.
+  const shift = failure ? 0 : fired.reduce((sum, t) => sum + (t.dropChanceShift ?? 0), 0);
+  return { face, attempt: { attemptRoll: face, dropChanceShift: clampShift(shift) }, failure };
 }
 
 /** `resolved` failed by `rule: 'trigger'`, nothing dropped, unless the failure rule failed it. */

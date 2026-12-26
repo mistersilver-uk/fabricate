@@ -206,7 +206,7 @@ A drop rule set to 0% is not counted.
 
 Each other d100 section is the shared `Callout`, with one `Button` that opens The roll:
 
-- Triggers: triggers read a formula's dice and a d100 attempt has none, so no trigger applies; the button opens The roll, where the failure rule is set.
+- Triggers: a d100 attempt's triggers read the face it rolled, and this tab cannot add or list them, so any come from an import or the API; the button opens The roll, where the failure rule is set.
 - Modifiers: A d100 attempt rolls no formula, so check modifiers do not apply to it.
   A drop rule's character modifier, set on its task, shifts that rule's chance, in the units Modifier mode sets.
   With any check modifiers selected it adds that those {count} are kept and apply again in Routed by check or Progressive, in singular and plural forms, with no warning tone and no Clear action; the button opens The roll, where Modifier mode is set.

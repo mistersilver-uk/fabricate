@@ -74,8 +74,9 @@ With no gathering task yet, the table opens the gathering tasks instead.
 
 Each of the other three sections says what it means for a d100 roll:
 
-- **Triggers** on a d100 roll read the face it rolled, and **Triggers** does not list them, so one comes from an import or the API; the failure rule is set on **The roll**.
-  A trigger that fires can raise or lower every drop rule's chance on that attempt, though a rule set to 0% never drops, or fail the attempt.
+- **Triggers** on a d100 roll read the face it rolled, and **Triggers** cannot add or list them, so any come from an import or the API; the failure rule is set on **The roll**.
+  A trigger that fires can raise or lower every drop rule's chance by a number of points on that attempt, or fail the attempt.
+  The points are added to the chance whatever **Modifier mode** says, and a rule at 0% is left as it is.
   It can also break Tools, force an event and change stamina or the node, as any gathering trigger can.
   Events and the failure rule read the face as rolled.
 - **Modifiers** do not apply to a d100 roll, which has no formula.
