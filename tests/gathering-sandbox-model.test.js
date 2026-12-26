@@ -218,12 +218,12 @@ describe('sandboxReadout', () => {
       );
     const hit = rolled('succeeded');
     assert.equal(hit.medallion.value, '37');
-    const shown = (checkResult) =>
+    const shown = (checkResult, part = 'medallion') =>
       sandboxReadout(attempt({ mode: 'd100', outcome: { status: 'succeeded', checkResult } }), {
         preview,
         mode: 'd100',
         slot: {},
-      }).medallion;
+      })[part];
     assert.equal(shown({ itemRows: rows, roll: 64 }).value, '64', 'the roll its rules shared');
     assert.equal(shown({ itemRows: [], roll: null }), null, 'nothing was rolled');
     assert.equal(hit.totalValue, 1);
@@ -236,6 +236,8 @@ describe('sandboxReadout', () => {
     assert.ok(hit.drops[0].label.includes('Wild Herb') && hit.drops[0].label.includes('62'));
     assert.ok(hit.drops[1].label.includes('Bitterroot'));
     assert.equal(hit.note, null, 'no trigger fired');
+    const missed = shown({ itemRows: [{ ...rows[1] }], roll: 64 }, 'card');
+    assert.deepEqual([missed.tone, missed.icon], ['danger', 'fas fa-xmark'], 'no tick on a miss');
     const failed = rolled('failed', { rule: 'trigger' });
     assert.equal(failed.card.tone, 'danger');
     assert.ok(mentions(failed.card.title, `${SANDBOX}.Failed`));

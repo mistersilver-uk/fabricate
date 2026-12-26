@@ -132,9 +132,11 @@
   const countFormula = $derived(
     countDigestFormula(activeCheck, normalizeCheckEvaluation(activeCheck?.evaluation), text)
   );
-  const hasFormula = $derived(Boolean(countFormula || activeCheck?.rollFormula));
+  // A check whose roll is fixed names that roll; the formula it keeps is never read.
+  const fixedRoll = $derived(activation?.rollDigest ?? countFormula);
+  const hasFormula = $derived(Boolean(fixedRoll || activeCheck?.rollFormula));
   const formulaFact = $derived.by(() => {
-    if (countFormula) return countFormula;
+    if (fixedRoll) return fixedRoll;
     return hasFormula
       ? `${text('FABRICATE.Admin.Manager.Checks.Digest.Formula', 'Formula')} · ${activeCheck.rollFormula}`
       : text('FABRICATE.Admin.Manager.Checks.Digest.NoFormula', 'No roll formula yet');

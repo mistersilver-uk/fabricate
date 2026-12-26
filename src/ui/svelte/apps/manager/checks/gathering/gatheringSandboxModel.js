@@ -341,12 +341,17 @@ function d100Readout(result, preview) {
     'FABRICATE.Admin.Manager.Checks.Gathering.Sandbox.NoHits',
     'No drop rule hit'
   );
-  if (failed)
+  let icon = 'fas fa-xmark';
+  if (failed) {
     title = localizeOr(
       'FABRICATE.Admin.Manager.Checks.Gathering.Sandbox.Failed',
       'The attempt failed'
     );
-  else if (hits > 0) title = resultMeta(result, 'd100');
+    icon = 'fas fa-ban';
+  } else if (hits > 0) {
+    title = resultMeta(result, 'd100');
+    icon = 'fas fa-check';
+  }
   const { data, roll } = result.outcome?.checkResult ?? {};
   // The attempt's one d100: the face its triggers read, else the roll its drop rules share.
   const face = data?.d100Face ?? roll;
@@ -364,7 +369,7 @@ function d100Readout(result, preview) {
     ),
     card: {
       tone: failed || hits === 0 ? 'danger' : 'success',
-      icon: failed ? 'fas fa-ban' : 'fas fa-check',
+      icon,
       title,
       detail,
     },

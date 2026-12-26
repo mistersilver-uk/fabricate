@@ -369,6 +369,8 @@ describe('Checks › Gathering tabs', () => {
       assert.ok(root.querySelector(`[data-checks-${hook}]`), hook);
     }
     assert.ok(!root.querySelector('[data-checks-odds]'), 'odds');
+    const roll = root.querySelector('[data-checks-digest-row="formula"]').textContent.trim();
+    assert.equal(roll, localized(`${CHECKS}.Mode.StateFixedD100`), 'never a formula it keeps');
     assert.ok(Boolean(root.querySelector('[data-checks-active="gathering"]')), 'the switch card');
     assert.ok(Boolean(root.querySelector('[data-checks-docs-link]')), 'the documentation');
   });

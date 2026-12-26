@@ -77,6 +77,9 @@ export function gatheringActivation({ mode, active = true, stored = active, from
     triggersLead: localizeOr(TRIGGERS_LEADS[mode] ?? TRIGGERS_LEADS.simple),
     // d100's rail tries an attempt and keeps its digest, but has no formula for a chance chart.
     odds: mode !== 'd100',
+    ...(mode === 'd100' && {
+      rollDigest: localizeOr('FABRICATE.Admin.Manager.Checks.Mode.StateFixedD100'),
+    }),
     ...(blocked && blockedCopy(mode)),
     ...(simpleOff && {
       offCopy: {
