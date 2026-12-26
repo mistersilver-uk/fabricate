@@ -225,7 +225,7 @@ Each attempt picks one task for the character in two steps.
 
 1. Fabricate builds a pool from the environment's visible, enabled tasks.
 **Blind candidate gate** decides which of them stay in it.
-By default only tasks the character can attempt right now stay, so the gather never lands on one that would fail at once for a missing tool, empty nodes or an unmet requirement.
+By default only tasks the character can attempt right now stay, so the gather never lands on one that would fail at once for a missing tool, empty nodes, the wrong weather or time of day, or another unmet requirement.
 Choose **Any matching task** to keep every task.
 If the pool is empty, the player is told there is nothing to gather here and learns nothing about the tasks.
 2. Fabricate draws one task from the pool at random, weighted by each task's **Weight** on the environment's **Tasks** tab.

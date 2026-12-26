@@ -159,6 +159,9 @@ A task matches an environment when they share at least one biome.
 - **Time of day** and **Weather** gate the task while players play.
 A task whose time of day or weather does not match the current gathering conditions stays in its environment, and players see why it cannot be attempted yet.
 In the environment editor the task shows a **Waiting** marker.
+An attempt checks the current conditions again when it starts, so it is refused without spending anything if they changed after the player opened the list.
+An attempt that has already started finishes, even if the weather or time of day changes before it does.
+While a condition's switch is **Off** for the system, that list gates nothing.
 
 Setting the current weather and time of day is covered in [Environments]({% link gathering/environments.md %}#current-weather-and-time-of-day).
 
