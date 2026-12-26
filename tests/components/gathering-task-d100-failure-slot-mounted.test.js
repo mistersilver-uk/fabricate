@@ -44,7 +44,9 @@ async function mountD100({ policy = 'perRecord', resultGroups = [FAILURE], tab =
     resolutionMode: 'd100',
     gatheringCheck: { failureResultPolicy: policy },
     managedItemOptions: COMPONENTS,
-    onUpdateTask: (patch) => patches.push(patch),
+    onUpdateTask: (patch) => {
+      patches.push(patch);
+    },
     onTabChange: (next) => {
       tabs.push(next);
       void harness.setProps({ activeTab: next });

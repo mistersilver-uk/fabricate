@@ -9,14 +9,28 @@ import { afterEach, describe, it } from 'node:test';
 import { createGatheringFailureFeedback } from '../src/bootstrap/gatheringRuntime.js';
 
 const KEY = 'FABRICATE.Gathering';
-const saved = { game: globalThis.game, ui: globalThis.ui };
-afterEach(() => Object.assign(globalThis, saved));
+const saved = ['game', 'ui'].map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
+afterEach(() => {
+  for (const [key, descriptor] of saved) {
+    if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+    else delete globalThis[key];
+  }
+});
+
+/** Foundry's `game` with keyed copy, and `ui` whose warnings land in `warned`. */
+function installFoundry(warned = []) {
+  const value = (held) => ({ value: held, configurable: true, writable: true });
+  Object.defineProperty(globalThis, 'game', value({ i18n: { localize: (key) => key } }));
+  const warn = (message) => {
+    warned.push(message);
+  };
+  Object.defineProperty(globalThis, 'ui', value({ notifications: { warn } }));
+}
 
 /** The warning `apply` shows for `outcome` under `policy`, the copy read as its key. */
 async function warningFor(outcome, policy) {
   const warned = [];
-  globalThis.game = { i18n: { localize: (key) => key } };
-  globalThis.ui = { notifications: { warn: (message) => warned.push(message) } };
+  installFoundry(warned);
   const system = { gatheringCraftingCheck: { failureResultPolicy: policy } };
   const { message } = await createGatheringFailureFeedback().apply({ outcome, system });
   assert.deepEqual(warned, [message]);
@@ -46,8 +60,7 @@ describe('the default failure warning', () => {
   });
 
   it('keeps the task’s own text', async () => {
-    globalThis.game = { i18n: { localize: (key) => key } };
-    globalThis.ui = { notifications: { warn: () => {} } };
+    installFoundry();
     const { message } = await createGatheringFailureFeedback().apply({
       failureOutcome: { mode: 'text', text: 'The vein crumbles.' },
       outcome: failed(SCRAP),
