@@ -7,6 +7,7 @@
  * which is what lets `createManagerServices` run with no Foundry global defined at all — the
  * `DialogV2` and `FilePicker` lookups stay inside their thunks for that reason.
  */
+import { getGatheringEngine } from '../bootstrap/gatheringRuntime.js';
 import { publishFoundrySeams } from '../bootstrap/publications.js';
 import { tokenDocumentCenter } from '../canvas/regionHitTest.js';
 import { isPlayerCharacterActor } from '../config/playerCharacterTypes.js';
@@ -16,6 +17,7 @@ import { resolveCharacterPrerequisiteLibrary } from '../systems/characterLibrari
 import { actorRollData } from '../systems/checkTarget.js';
 import { CompendiumImporter } from '../systems/CompendiumImporter.js';
 import { prepareForImport, validateImportData } from '../systems/CraftingSystemExporter.js';
+import { runGatheringSandbox } from '../systems/gatheringSandboxAttempt.js';
 import { unmetRecipePrerequisites } from '../systems/iterative/attemptPrerequisites.js';
 import { actorSupplyRead } from '../systems/iterative/sessionSupply.js';
 import { gatheringRunCounts } from '../systems/manager/gatheringModeChange.js';
@@ -192,6 +194,8 @@ function worldStoreServices() {
     getVocabularyScopeStore: () => game?.fabricate?.getVocabularyScopeStore?.() ?? null,
     getGatheringRealmStore: () => game?.fabricate?.getGatheringRealmStore?.() ?? null,
     getGatheringLocationService: () => game?.fabricate?.getGatheringLocationService?.() ?? null,
+    // The Checks Studio's sandbox: the engine's own attempt, ending before it writes anything.
+    runGatheringSandbox: (request) => runGatheringSandbox(getGatheringEngine(), request),
   };
 }
 
@@ -734,6 +738,7 @@ export const COMPONENT_SERVICE_KEYS = Object.freeze([
   'copyReference',
   'getCharacterPrerequisiteLibrary',
   'getRecipeAttemptRoster',
+  'runGatheringSandbox',
 ]);
 
 /**

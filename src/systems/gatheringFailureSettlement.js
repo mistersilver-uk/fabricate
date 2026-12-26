@@ -33,6 +33,17 @@ export function failureStaminaRefund(charged, policy) {
   return 0;
 }
 
+/**
+ * What the end of an attempt returns of the `charged` start cost, signed: all of it for a fired
+ * refund, else the failure policy's share, less every fired change, never more than `charged`.
+ */
+export function settledStaminaRefund({ charged, failed, check, effects = {} }) {
+  const base = effects.refundAll
+    ? charged
+    : failureStaminaRefund(failed ? charged : 0, failureStaminaPolicy(check));
+  return Math.min(charged, base - (Number(effects.staminaChange) || 0));
+}
+
 /** The stamina an attempt finally cost: `charged` less `refundedAmount` plus `extraCharged`. */
 export function netStaminaSpent(stamina) {
   if (!stamina || typeof stamina !== 'object') return null;
@@ -78,14 +89,12 @@ export function planTerminalSettlement(richState, planned, context) {
   if (usesNode && !next.node && !(Number(start?.receipt?.node?.consumed) > 0)) {
     next = { ...next, node: context.planNodeTake(richState, { ...context, systemId }) };
   }
-  const base = effects.refundAll
-    ? chargedAtStart(start)
-    : failureStaminaRefund(failed ? chargedAtStart(start) : 0, failureStaminaPolicy(check));
+  const refund = settledStaminaRefund({ charged: chargedAtStart(start), failed, check, effects });
   return {
     planned: next,
     journal: next,
     settlement: {
-      refund: planRefund(context.actor, start, base - (Number(effects.staminaChange) || 0)),
+      refund: planRefund(context.actor, start, refund),
       nodeRestore: keepsNode ? planNodeRestore(richState, start) : null,
     },
   };
@@ -94,10 +103,9 @@ export function planTerminalSettlement(richState, planned, context) {
 const chargedAtStart = (start) =>
   Math.max(0, Math.round(Number(start?.receipt?.stamina?.charged) || 0));
 
-/** One signed stamina write, never returning more than the start charged; null when it moves 0. */
-function planRefund(actor, start, wanted) {
+/** One signed stamina write of `amount`; null when it moves 0. */
+function planRefund(actor, start, amount) {
   const systemId = start?.planned?.stamina?.systemId;
-  const amount = Math.min(chargedAtStart(start), wanted);
   if (!systemId || amount === 0) return null;
   return { systemId, amount, seq: poolWriteSeq(readState(actor).stamina?.[systemId]) };
 }

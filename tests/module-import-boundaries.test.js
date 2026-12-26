@@ -25,10 +25,16 @@ const SVELTE_TREE = 'src/ui/svelte/';
 const APPS_TREE = 'src/ui/svelte/apps/';
 const PRESENTERS_DIR = 'src/ui/presenters';
 
-/** Each continuation module and the one module allowed to import it. */
+/**
+ * Each continuation module and the modules allowed to import it: its one engine, and for gathering
+ * the GM's sandbox, which drives the same pipeline and ends it before any write.
+ */
 const PRIVATE_CONTINUATIONS = Object.freeze({
   'src/systems/craftPipeline.js': ['src/systems/CraftingEngine.js'],
-  'src/systems/gatheringAttemptResolution.js': ['src/systems/GatheringEngine.js'],
+  'src/systems/gatheringAttemptResolution.js': [
+    'src/systems/GatheringEngine.js',
+    'src/systems/gatheringSandboxAttempt.js',
+  ],
 });
 
 /** Normalize modules only the manager and the normalize directory itself may import. */
@@ -183,7 +189,7 @@ test('every importer of src/ui/model starts with src/ui/', () => {
   assert.deepEqual(modelImportersOutsideUi(live, modelFiles), []);
 });
 
-test('the pipeline continuations are imported only by their one engine', () => {
+test('the pipeline continuations are imported only by the modules allowed to drive them', () => {
   for (const [file, allowed] of Object.entries(PRIVATE_CONTINUATIONS)) {
     assert.deepEqual(live.importersOf(file), allowed, file);
   }
