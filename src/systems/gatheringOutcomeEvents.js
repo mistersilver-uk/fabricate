@@ -15,6 +15,7 @@ import {
   plainObjectOrNull,
 } from './gatheringEngineInternals.js';
 import { eventGateOpen } from './gatheringMatch.js';
+import { eventPolicyFails } from './gatheringRules.js';
 
 const RESOLVED = new Set(['succeeded', 'failed']);
 
@@ -65,13 +66,15 @@ export async function resolveOutcomeEvents(
  */
 export function forceEvents({ environment, selected = [], forceEventIds = [] }) {
   const taken = new Set(iterableToArray(selected).map((event) => event?.id));
-  const events = iterableToArray(environment?.events);
+  // Ranked over the enabled, gate-open events, as the ordinary roll ranks the events it throws.
+  const events = iterableToArray(environment?.events).filter(
+    (event) => event && event.enabled !== false && eventGateOpen(event, environment)
+  );
   const forced = [];
   for (const id of new Set(iterableToArray(forceEventIds))) {
-    const rank = events.findIndex((event) => event?.id === id);
+    const rank = events.findIndex((event) => event.id === id);
     const event = events[rank];
-    if (taken.has(id) || !event || event.enabled === false) continue;
-    if (!eventGateOpen(event, environment)) continue;
+    if (taken.has(id) || !event) continue;
     taken.add(id);
     forced.push({ ...cloneJson(event), rank, forced: true, dropped: true, roll: null });
   }
@@ -90,10 +93,9 @@ export function withForcedEvents({ task, environment, outcome, triggerEffects })
   const forced = forceEvents({ environment, selected, forceEventIds });
   if (forced.length === 0) return outcome;
   const { eventPolicy } = resolveRulesForAttempt(task, environment);
-  const fails = eventPolicy === 'failureWithEvent';
   return {
     ...outcome,
-    status: fails ? 'failed' : outcome.status,
+    status: eventPolicyFails(forced, eventPolicy) ? 'failed' : outcome.status,
     checkResult: { ...checkResult, events: [...selected, ...forced], eventPolicy },
   };
 }

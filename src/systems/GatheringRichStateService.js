@@ -59,7 +59,7 @@ import {
   readState,
   stringOrFallback,
 } from './gatheringRichStateInternals.js';
-import { normalizeGatheringRules, selectDrops } from './gatheringRules.js';
+import { eventPolicyFails, normalizeGatheringRules, selectDrops } from './gatheringRules.js';
 import { normalizeRunSnapshot } from './gatheringRunSnapshot.js';
 import { GatheringStaminaService } from './GatheringStaminaService.js';
 import { snapshotlessRunTask } from './gatheringSwitchOffMarker.js';
@@ -612,8 +612,7 @@ export class GatheringRichStateService {
       .filter((result) => result.dropped);
     const events = selectDrops(droppedEvents, rules.eventSelectionMode, rules.eventLimit);
     return {
-      status:
-        events.length > 0 && rules.eventPolicy === 'failureWithEvent' ? 'failed' : 'succeeded',
+      status: eventPolicyFails(events, rules.eventPolicy) ? 'failed' : 'succeeded',
       events,
       eventPolicy: rules.eventPolicy,
       characterModifierSnapshot: { rows: [], events: eventSnapshots },

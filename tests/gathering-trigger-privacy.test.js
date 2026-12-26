@@ -101,15 +101,20 @@ test('an opaque blind run shows a forced event exactly as a rolled one', async (
 });
 
 test('a targeted run tells a player of a forced event but never that it was forced', async () => {
-  const view = await playerView({
+  const options = {
     policy: POLICY,
     selectionMode: 'targeted',
-    events: [{ ...QUAKE, dropRate: 0 }],
+    events: [QUAKE],
     triggers: [FORCES],
-    triggerFacts: FIRES,
-  });
+  };
+  const view = await playerView({ ...options, rolls: [1], triggerFacts: FIRES });
+  const rolled = await playerView({ ...options, rolls: [99], triggerFacts: MISSES });
   const { runs, ...received } = view.after;
   assertNothingPrivate(received, ['"forced"']);
+  const published = received.hooks.filter(([, payload]) => payload.event?.id === QUAKE.id);
+  assert.equal(published.length, 1, 'the event hook was published, without the mark');
+  assert.deepEqual(received.journal, rolled.after.journal, 'the Journal draws it as a rolled one');
+  assert.deepEqual(received.chat, rolled.after.chat, 'and so does the chat card');
   const told = received.response.checkResult.events;
   assert.deepEqual(
     told.map(({ id, roll }) => [id, roll]),
