@@ -12,6 +12,7 @@ import { alternativeLeaves } from '../utils/choiceGroupShape.js';
 import { optionLeaves } from '../utils/ingredientOptionLeaves.js';
 import { randomBase36 } from '../utils/randomId.js';
 
+import { reportGatheringLinks } from './importGatheringLinks.js';
 import { reportIterativeComponentRuleReferences } from './iterativeComponentRuleReferences.js';
 import { reportIterativeMaterialReferences } from './iterativeMaterialReferences.js';
 import { collectResultMacroDescriptors } from './resultMacroReferences.js';
@@ -587,7 +588,7 @@ function collectBrokenInternalReferences(payload, out) {
     });
   };
 
-  reportGatheringLinks(payload, slice, push);
+  reportGatheringLinks(payload, slice, push, REFERENCE_KINDS);
 
   // Drop-row componentId (only when no itemUuid) + tool componentId.
   for (const record of [...arrayOf(slice.tasks), ...arrayOf(slice.events)]) {
@@ -733,47 +734,6 @@ function rewardReferenceReporter(payload, recipeIds, push) {
       push(REFERENCE_KINDS.CURRENCY_UNIT, ownerType, owner, result.unit);
     }
   };
-}
-
-function taskLinkIds(env) {
-  const ids = new Set();
-  for (const key of ['enabledTaskIds', 'disabledTaskIds', 'forcedTaskIds', 'taskOrder']) {
-    for (const id of arrayOf(env[key])) ids.add(id);
-  }
-  for (const id of Object.keys(env.taskDropRateAdjustments || {})) ids.add(id);
-  return ids;
-}
-
-/** Environment links and trigger `forceEventId`s naming no library record (with a library). */
-function reportGatheringLinks(payload, slice, push) {
-  const taskIds = idSet(slice.tasks);
-  const eventIds = idSet(slice.events);
-  for (const env of arrayOf(payload.gatheringEnvironments)) {
-    if (!env || typeof env !== 'object') continue;
-    for (const id of taskLinkIds(env)) {
-      if (!taskIds.has(id)) push(REFERENCE_KINDS.TASK_LINK, 'environment', env, id);
-    }
-    for (const id of eventLinkIds(env)) {
-      if (!eventIds.has(id)) push(REFERENCE_KINDS.EVENT_LINK, 'environment', env, id);
-    }
-  }
-  if (!payload.gatheringConfig) return;
-  const check = payload.system?.gatheringCraftingCheck;
-  for (const slot of ['simple', 'routed', 'progressive']) {
-    for (const trigger of arrayOf(check?.[slot]?.checkBreakage?.triggers)) {
-      const id = trigger?.forceEventId;
-      if (id && !eventIds.has(id)) push(REFERENCE_KINDS.EVENT_LINK, 'trigger', trigger, id);
-    }
-  }
-}
-
-function eventLinkIds(env) {
-  const ids = new Set();
-  for (const key of ['enabledEventIds', 'disabledEventIds', 'forcedEventIds', 'eventOrder']) {
-    for (const id of arrayOf(env[key])) ids.add(id);
-  }
-  for (const id of Object.keys(env.eventDropRateAdjustments || {})) ids.add(id);
-  return ids;
 }
 
 export function systemSlice(gatheringConfig) {
