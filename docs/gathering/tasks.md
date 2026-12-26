@@ -46,11 +46,30 @@ A new task is on and matches every biome, so automatic environments include it a
 Turn it off on **Overview** while you build it if players could reach it in the meantime.
 A disabled task is never available to players, and it drops out of every environment that used it.
 
-From the task list you can also search, filter by status, biome or availability, switch a task on or off, and duplicate it.
-**Delete gathering task** asks first, names the environments that use the task, and cannot be undone.
+**Delete gathering task** in the editor's header asks first, names the environments that use the task, and cannot be undone.
 
 The **Default environment (canvas drop)** field on **Overview** only matters when you place gathering nodes on the canvas.
 See [Canvas Interactables]({% link canvas-interactables.md %}).
+
+## The task library
+
+**Gathering** > **Tasks** lists the system's tasks.
+Search them by name, or filter them by status, by biome, or by whether their time of day and weather match the current conditions.
+Each row shows the task's image and name, how long it takes, and a count for the system's mode: its drop rules, result sets or award steps.
+It also shows how many environments the task is active in, and its stamina cost while stamina is on.
+A row's switch turns the task on or off, and **Edit** opens the editor.
+
+{% include screenshot.html case="manager-gathering-tasks-browse-normal" caption="The task library, with the selected task's facts, drop rules and environments in the inspector." %}
+
+Select a row to see the task in the inspector beside the list.
+The inspector shows the task's biome, time-of-day and weather tags, its description, and four facts: the mode's count, the active environments, the duration, and the stamina cost while stamina is on or the number of biomes while it is off.
+Under them it lists what the task awards in the system's mode.
+A d100 roll task lists its drop rules with their chances, a Simple or Routed by check task its result sets and their results, and a Progressive task its award steps in order.
+A Routed by check result set whose name matches none of the check's outcomes is marked **No tier**.
+Last, it lists each environment that includes or excludes the task, marked **Included**, **Forced** or **Excluded**.
+An environment whose included task cannot be attempted under the current time of day or weather is also marked **Waiting**, and it is not counted as active.
+**Edit task**, **Duplicate** and **Delete gathering task** sit at the foot of the inspector.
+A duplicate is named after the task, with "(Copy)" added, and keeps whether it is on.
 
 ## How a task resolves
 
@@ -268,8 +287,10 @@ A duration with a negative or non-numeric unit reads **Invalid duration** on the
 The **Validation** tab then shows one blocking row under **Overview**, and **Save** stays off until you change a unit or clear the duration.
 
 The attempt starts a run that finishes after that much world time, and the player collects it from the [Journal]({% link player-app/journal.md %}).
+A timed attempt opens no roll prompt when it starts, and any roll or check comes when the player collects the run.
 Time requirements are separate from the stamina and node limits.
 A player sees how long a timed task takes in its panel before attempting it, unless the task is undiscovered in a blind environment.
+In a blind environment, the generic gather action can draw a timed task, and a character holds at most one active blind run in each blind environment.
 
 ## Failure feedback
 

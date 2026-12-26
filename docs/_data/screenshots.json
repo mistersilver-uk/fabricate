@@ -192,8 +192,12 @@
     },
     {
       "case": "manager-gathering-task-editor-normal",
-      "alt": "The Overview tab of the gathering task editor, showing a task’s name, description, image and on switch, its default environment, and the resource node card.",
+      "alt": "The Overview tab of the gathering task editor, showing a task’s name, description, image and on switch, its default environment and biomes, and beside them How players see it: the task’s card as the player’s gathering list draws it, a note on how its d100 roll is read, and the environment it is available in.",
       "sha256": "81d5b09c5660a1c21a859f327613c3f19a3ae7b0509eede45c5d874ae7ea3e8c"
+    },
+    {
+      "case": "manager-gathering-tasks-browse-normal",
+      "alt": "The gathering task library, listing each task with its image, name, duration, drop rule count, active environments and on switch, and the selected task in the inspector beside it with its four facts, its drop rules and their chances, the environments that include it, and Edit task, Duplicate and Delete gathering task at its foot."
     },
     {
       "case": "manager-gathering-event-editor-normal",
