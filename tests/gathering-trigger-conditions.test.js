@@ -134,6 +134,39 @@ describe('gathering trigger facts', () => {
     assert.equal(stepped.data.tierStepApplied?.triggerIds?.[0], 'sink');
   });
 
+  it('forces a Simple and a Progressive failure on the Applied Modifier', async () => {
+    const jam = trigger('jam', 'appliedModifier', '==', 2, { outcome: 'failure' });
+    const slot = { dc: 5, checkBreakage: { triggers: [jam] } };
+    const simple = await graded('simple', { ids: ['steady'], slot });
+    assert.equal(simple.success, false);
+    assert.equal(simple.data.forcedOutcome, 'failure');
+    world.restore();
+    const progressive = await graded('progressive', { ids: ['steady'], slot });
+    assert.equal(progressive.value, 0, 'a forced failure awards nothing');
+    assert.equal(progressive.triggerFacts.dcMargin, null, 'no target, so no margin');
+  });
+
+  it('forces a Routed failure and steps a Routed tier on the margin', async () => {
+    const relativeOutcomes = [
+      { id: 'tier-Yield', name: 'Yield', success: true, dc: 0 },
+      { id: 'tier-Ruined', name: 'Ruined', success: false, dc: -10 },
+    ];
+    const routed = (fired) =>
+      graded('routed', {
+        ids: [],
+        slot: { dc: 5, relativeOutcomes, checkBreakage: { triggers: fired } },
+      });
+    const plain = await routed([]);
+    assert.equal(plain.outcome, 'Yield', 'a margin of 6 lands on Yield');
+    world.restore();
+    const forced = await routed([trigger('m', 'margin', '==', 6, { outcome: 'failure' })]);
+    assert.equal(forced.success, false);
+    world.restore();
+    const down = { tierStep: { mode: 'down', steps: 1, tierId: null } };
+    const stepped = await routed([trigger('m', 'margin', '==', 6, down)]);
+    assert.equal(stepped.outcome, 'Ruined');
+  });
+
   it('grades with the triggers it was described with, not a later edit', async () => {
     world = triggerWorld('simple', { ids: ['steady'] });
     const { privateEvaluation } = world.describe();

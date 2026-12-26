@@ -381,7 +381,7 @@ export class GatheringEngine {
    * @param {?object} options.outcome carries the award report on `checkResult.resolutionMeta`
    * @returns {Promise<?object>} `fireComplications`'s return, or null when nothing ran.
    */
-  async _fireComplications({ actor, system, task, environment, outcome }) {
+  async _fireComplications({ actor, system, task, environment, outcome, versionedContext }) {
     try {
       if (!complicationsEnabled(task, environment)) return null;
       const meta = outcome?.checkResult?.resolutionMeta;
@@ -411,7 +411,7 @@ export class GatheringEngine {
         },
         ...resolveCheckTriggerMatches(
           system?.gatheringCraftingCheck?.progressive?.checkBreakage,
-          outcome?.checkResult
+          conditionView(outcome?.checkResult, versionedContext?.triggerFacts)
         ),
       });
       const fired = await fireComplications({

@@ -12,6 +12,7 @@ import {
   appliedLibraryModifier,
   libraryRollTermTotals,
 } from '../src/systems/appliedLibraryModifier.js';
+import { appendPlannedLibraryTerms } from '../src/systems/checkModifierResolver.js';
 
 import { RECORDED_ROLL_TERMS } from './helpers/recordedRollParse.js';
 import { termFromRecording } from './helpers/termBearingRoll.js';
@@ -111,6 +112,42 @@ for (const version of Object.keys(RECORDED_ROLL_TERMS)) {
       assert.equal(libraryRollTermTotals({ terms: tools, prefixTerms, appendTerms }), null);
       const unrolled = evaluated(version, '1d20 + (1d20)[Modifiers]', [11]);
       assert.equal(libraryRollTermTotals({ terms: unrolled, prefixTerms, appendTerms }), null);
+    });
+
+    it('locates exactly what the library append writes, in the trees Foundry builds for it', () => {
+      const cases = [
+        ['1d20', [], '1d20', [11], []],
+        ['1d20', [scalar(-2)], '1d20 - 2[Modifiers]', [11, 2], []],
+        ['1d20', [scalar(3)], '1d20 + 3[Modifiers]', [11, 3], []],
+        [
+          '1d20',
+          [scalar(2), rolled('(1d4)')],
+          '1d20 + 2[Modifiers] + (1d4)[Modifiers]',
+          [11, 2, 4],
+          [4],
+        ],
+        [
+          '1d20 + 3[Tools]',
+          [rolled('min(max((1d8), -1), 6)')],
+          '1d20 + 3[Tools] + min(max((1d8), -1), 6)[Modifiers]',
+          [11, 3, 6],
+          [6],
+        ],
+      ];
+      for (const [prefix, appendTerms, formula, totals, located] of cases) {
+        assert.equal(appendPlannedLibraryTerms(prefix, { appendTerms }), formula);
+        const terms = evaluated(version, formula, totals);
+        const prefixTerms = prefixOf(version, prefix);
+        assert.deepEqual(libraryRollTermTotals({ terms, prefixTerms, appendTerms }), located);
+      }
+    });
+
+    it('answers null for a flat value too small for the append to write', () => {
+      const appendTerms = [scalar(1e-7)];
+      assert.equal(appendPlannedLibraryTerms('1d20', { appendTerms }), '1d20');
+      const terms = evaluated(version, '1d20', [11]);
+      const prefixTerms = prefixOf(version, '1d20');
+      assert.equal(libraryRollTermTotals({ terms, prefixTerms, appendTerms }), null);
     });
 
     it('expects a negative flat term after a minus, as the append writes it', () => {

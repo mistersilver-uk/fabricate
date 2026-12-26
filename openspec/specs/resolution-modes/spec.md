@@ -558,10 +558,10 @@ A Routed check with fixed bands has no margin, and neither has a check whose anc
 The Applied Modifier is the benefit the library modifiers the roll used gave it: the selection's flat sum plus each rolled library term.
 Tools, the situational bonus and advantage never count.
 Under sum/over a rolled library term is read off the evaluated roll by its index after the authored formula, and an authored formula that itself carries a `[Modifiers]` term leaves the fact absent.
-Under any other destination it is read off the settled library pre-roll.
+Under sum/under it is read off the settled library pre-roll.
 A count check has neither fact.
 An absent fact matches no condition, whatever the operator.
-The prepared check's authority computes both facts, and its forced outcome, tier step and tool breakage read them.
+The prepared check's authority computes both facts, and its forced outcome, tier step, tool breakage and check-triggered component complications read them.
 They are the GM's: no run record, response, hook, chat card or player socket message carries them.
 A legacy unversioned roll and an engine-local roll compute neither, so these conditions never match there.
 The "is not" operator (`!=`) applies to every numeric condition in every activity.

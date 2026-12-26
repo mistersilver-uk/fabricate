@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { classifyCheckTotal, resolveForcedOutcome } from '../src/systems/checkRouting.js';
+import { countTriggerRescues, poolCanFire } from '../src/systems/countTriggerReach.js';
 import {
   evaluateCheckBreakage,
   evaluateCheckBreakageCondition,
@@ -51,6 +52,15 @@ describe('the "is not" operator', () => {
     const checked = result({ diceGroups: DICE });
     assert.equal(evaluateCheckBreakageCondition(condition('anyDie'), checked), true, 'the 4');
     assert.equal(evaluateCheckBreakageCondition(condition('allDice'), checked), false, 'the 3');
+  });
+
+  it('can fire on a counting pool, unless the die shows only that face', () => {
+    const condition = { type: 'diceGroup', groupId: 0, aggregate: 'anyDie', operator: '!=' };
+    assert.equal(poolCanFire({ ...condition, value: 1 }, { groupId: 0, sides: 6 }), true);
+    assert.equal(poolCanFire({ ...condition, value: 1 }, { groupId: 0, sides: 1 }), false);
+    const triggers = [{ id: 'ne', outcome: 'success', condition: { ...condition, value: 1 } }];
+    const evaluation = { product: 'count', pool: { die: 6 } };
+    assert.equal(countTriggerRescues({ triggers, evaluation }), true);
   });
 
   it('never matches an absent fact, whatever the operator', () => {

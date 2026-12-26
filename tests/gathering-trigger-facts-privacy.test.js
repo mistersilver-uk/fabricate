@@ -10,6 +10,7 @@ import { afterEach, describe, it } from 'node:test';
 
 import { evaluateCheckBreakage } from '../src/toolBreakageRuntime.js';
 
+import { authoredComplication } from './helpers/complicationFixtures.js';
 import { serialized, triggerWorld } from './helpers/gatheringTriggerWorld.js';
 
 const FACT_KEYS = /"(?:dcMargin|appliedModifier|triggerFacts)"/;
@@ -25,7 +26,7 @@ let world;
 afterEach(() => world?.restore());
 
 /** Gather once as the player, keeping what tool breakage was asked to plan and apply. */
-async function gatherOnce({ blind = false } = {}) {
+async function gatherOnce({ blind = false, afterStart = null } = {}) {
   world = triggerWorld('simple', { slot: { checkBreakage: { triggers: [BREAK_ON_MARGIN] } } });
   if (blind) {
     world.environment.selectionMode = 'blind';
@@ -38,6 +39,14 @@ async function gatherOnce({ blind = false } = {}) {
     return [];
   };
   world.engine.toolBreakage = { plan: keep, apply: keep };
+  if (afterStart) {
+    const requestStart = world.engine.requestStart.bind(world.engine);
+    world.engine.requestStart = async (request) => {
+      const started = await requestStart(request);
+      afterStart(world.system);
+      return started;
+    };
+  }
   const response = await world.gather({ blind });
   return { response, breakage };
 }
@@ -74,6 +83,45 @@ describe('gathering trigger facts stay with the GM', () => {
         assert.doesNotMatch(text, FACT_KEYS, surface);
       }
       assert.ok(world.socket.length > 0 && world.emitted.hooks.length + world.publications.length);
+    });
+  }
+
+  it('break tools by the triggers the run started with, not a later edit', async () => {
+    let edits = 0;
+    const { breakage } = await gatherOnce({
+      afterStart: (system) => {
+        edits += 1;
+        system.gatheringCraftingCheck.simple.checkBreakage = { triggers: [] };
+      },
+    });
+    assert.equal(edits, 1);
+    assert.deepEqual(world.system.gatheringCraftingCheck.simple.checkBreakage.triggers, []);
+    assert.equal(breakage.length, 2, 'planned, then applied');
+    for (const { checkResult, checkBreakage } of breakage) {
+      assert.equal(evaluateCheckBreakage({ checkBreakage, checkResult }).forceBreak, true);
+    }
+  });
+
+  for (const [value, fires] of [
+    [8, true],
+    [9, false],
+  ]) {
+    it(`${fires ? 'fire' : 'hold back'} a complication at an Applied Modifier of ${value}`, async () => {
+      const condition = { type: 'appliedModifier', operator: '>=', value };
+      const triggers = [{ ...BREAK_ON_MARGIN, breakTools: false, condition }];
+      world = triggerWorld('progressive', { slot: { checkBreakage: { triggers } } });
+      world.system.components[0].difficulty = 1;
+      world.system.components[0].complications = [
+        authoredComplication({
+          activity: 'gathering',
+          when: { checkTrigger: 'snap' },
+          effectRoll: { enabled: false },
+          macroUuid: null,
+        }),
+      ];
+      const response = await world.gather();
+      assert.equal(response.success, true);
+      assert.equal(surfaces(response).runFlag.includes('Shrapnel'), fires);
     });
   }
 });

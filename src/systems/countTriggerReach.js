@@ -6,6 +6,7 @@ import { normalizeCheckEvaluation } from './normalize/checkEvaluation.js';
 
 const FACE_TESTS = Object.freeze({
   '==': (face, value) => face === value,
+  '!=': (face, value) => face !== value,
   '<=': (face, value) => face <= value,
   '>=': (face, value) => face >= value,
   '<': (face, value) => face < value,
