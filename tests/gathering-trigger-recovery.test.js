@@ -117,11 +117,17 @@ for (const nth of [1, 2, 3, 4, 5, 6]) {
 // A forced event is not keyed: a crash leaves it for the GM, and recovery never applies it again.
 const QUAKE = { id: 'event-quake', name: 'Quake', dropRate: 0, enabled: true };
 const FORCES = { ...SPEND_MORE, id: 'forces', stamina: undefined, forceEventId: QUAKE.id };
-const FORCED = { timed: true, passes: true, events: [QUAKE], eventPolicy: 'failureWithEvent' };
+// Per event policy: its journal writes, the write from which the live path has applied the
+// event, the crashes after which recovery finds nothing left to settle, and the run's status.
+const POLICIES = {
+  failureWithEvent: { writes: 6, appliedFrom: 5, done: ['6 landed'], status: 'failed' },
+  successWithEvent: { writes: 5, appliedFrom: 4, done: ['5 landed'], status: 'succeeded' },
+};
 
 /** A forced-event world whose scene-event seam counts each event it applies. */
-function countingWorld() {
-  const economy = economyWorld({ ...FORCED, triggers: [FORCES] });
+function countingWorld(eventPolicy = 'failureWithEvent') {
+  const options = { timed: true, passes: true, events: [QUAKE], eventPolicy, triggers: [FORCES] };
+  const economy = economyWorld(options);
   const applied = [];
   economy.world.engine.eventSceneTrigger = {
     apply: async ({ events }) => {
@@ -138,26 +144,33 @@ test('a live attempt applies its forced event once', async () => {
   assert.deepEqual(applied, [QUAKE.id]);
 });
 
-for (const nth of [1, 2, 3, 4]) {
-  for (const landed of [true, false]) {
-    test(`a crash at journal write ${nth}, ${landed ? 'landed' : 'lost'}, never replays a forced event`, async () => {
-      const { economy, applied } = countingWorld();
-      const started = await economy.start();
-      const crashed = crashAt(economy, { kind: 'journal', nth, landed });
-      void economy.execute(started);
-      await crashed;
-      economy.check.simple.checkBreakage.triggers = [];
-      await bootRecovery(economy.world);
-      await bootRecovery(economy.world);
-      const journal = onlyRun(economy).executionJournal;
-      assert.deepEqual(applied, [], 'no forced event is applied after the crash');
-      if (nth === 1 && !landed) {
-        // The terminal plan never persisted: recovery completes the start alone.
-        assert.equal(journal.status, 'committed');
-        return;
-      }
-      assert.equal(journal.status, 'recoveryRequired', 'the GM settles it');
-      assert.equal(journal.intent.status, 'failed', 'as forced, not re-read');
-    });
+for (const [policy, { writes, appliedFrom, done, status }] of Object.entries(POLICIES)) {
+  for (let nth = 1; nth <= writes; nth += 1) {
+    for (const landed of [true, false]) {
+      const crash = `${nth} ${landed ? 'landed' : 'lost'}`;
+      test(`${policy}: a crash at journal write ${crash} never replays a forced event`, async () => {
+        // The default policy is stored as no policy at all.
+        const { economy, applied } = countingWorld(policy === 'successWithEvent' ? null : policy);
+        const started = await economy.start();
+        const crashed = crashAt(economy, { kind: 'journal', nth, landed });
+        void economy.execute(started);
+        await crashed;
+        const live = nth >= appliedFrom ? [QUAKE.id] : [];
+        assert.deepEqual(applied, live, 'the live path applied it at most once');
+        economy.check.simple.checkBreakage.triggers = [];
+        await bootRecovery(economy.world);
+        await bootRecovery(economy.world);
+        const journal = onlyRun(economy).executionJournal;
+        assert.deepEqual(applied, live, 'and recovery never applies it again');
+        if (nth === 1 && !landed) {
+          // The terminal plan never persisted: recovery completes the start alone.
+          assert.equal(journal.status, 'committed');
+          return;
+        }
+        const settled = done.includes(crash) ? 'committed' : 'recoveryRequired';
+        assert.equal(journal.status, settled, 'left to the GM unless nothing remained');
+        assert.equal(journal.intent.status, status, 'as forced, not re-read');
+      });
+    }
   }
 }

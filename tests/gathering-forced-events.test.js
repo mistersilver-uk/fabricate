@@ -10,7 +10,11 @@ import {
   withoutForcedMarks,
   withVisibleForcedMarks,
 } from '../src/systems/gatheringEventVisibility.js';
-import { forceEvents, withForcedEvents } from '../src/systems/gatheringOutcomeEvents.js';
+import {
+  forceEvents,
+  resolveOutcomeEvents,
+  withForcedEvents,
+} from '../src/systems/gatheringOutcomeEvents.js';
 import { terminalTriggerEffects } from '../src/systems/gatheringTriggerEffects.js';
 
 import { economyWorld } from './helpers/gatheringEconomyWorld.js';
@@ -40,7 +44,7 @@ async function forcedAttempt({
   // The run's stored record keeps the marks a player's response drops.
   const [record] = economy.world.actor.flags.fabricate.gatheringRuns.history;
   const events = record.checkResult?.events ?? [];
-  return { result, events, forced: events.filter((event) => event.forced) };
+  return { economy, result, events, forced: events.filter((event) => event.forced) };
 }
 
 for (const mode of ['simple', 'routed', 'progressive']) {
@@ -94,6 +98,11 @@ for (const [title, events, place] of [
     [{ ...QUAKE, biomes: ['tundra'] }],
     { forcedEventIds: [] },
   ],
+  [
+    'an event above the danger the place reaches',
+    [{ ...QUAKE, dangerTags: ['deadly'] }],
+    { forcedEventIds: [], dangerLevel: 'safe' },
+  ],
   ['an event whose weather is unmet', [{ ...QUAKE, weather: ['storm'] }], {}],
   ['an event whose time of day is unmet', [{ ...QUAKE, timeOfDay: ['midnight'] }], {}],
 ]) {
@@ -130,6 +139,7 @@ test('a d100 outcome takes the same final step', () => {
     next.checkResult.events.map(({ id, rank }) => [id, rank]),
     [[QUAKE.id, 1]]
   );
+  assert.equal(next.checkResult.eventPolicy, 'failureWithEvent', 'the rule it read is recorded');
   assert.equal(withForcedEvents({ task, environment, outcome, triggerEffects: {} }), outcome);
 });
 
@@ -166,7 +176,8 @@ test('forceEvents skips a disabled or gated event even in a set that holds it', 
   const open = { ...environment, conditions: { weather: 'storm' } };
   assert.deepEqual(
     forceEvents({ environment: open, forceEventIds }).map(({ id, rank }) => [id, rank]),
-    [[ROCKFALL.id, 1]]
+    [[ROCKFALL.id, 0]],
+    'ranked among the enabled, open events, as a rolled one is'
   );
 });
 
@@ -180,4 +191,49 @@ test("a GM's view keeps a forced event's marks and a player's view drops them", 
     { id: QUAKE.id, rank: 1, dropped: true },
   ]);
   assert.equal(withoutForcedMarks({ events: [rolled] }).events[0], rolled, 'nothing to drop');
+});
+
+test("a forced event is a copy, never the run set's own record", () => {
+  const environment = { events: [{ ...QUAKE, weather: [] }] };
+  const [forced] = forceEvents({ environment, forceEventIds: [QUAKE.id] });
+  forced.weather.push('storm');
+  assert.deepEqual(environment.events[0].weather, []);
+});
+
+const stubbed = (resolved) => ({ resolveEnvironmentalEvents: async () => resolved });
+const passed = { status: 'succeeded', checkResult: { success: true, events: [] } };
+
+test('the ordinary roll fails the outcome by its own event rule, and reports a bad reference', async () => {
+  const failed = await resolveOutcomeEvents(
+    stubbed({ status: 'failed', events: [ROCKFALL], eventPolicy: 'failureWithEvent' }),
+    { outcome: passed }
+  );
+  assert.equal(failed.status, 'failed');
+  assert.deepEqual(failed.checkResult.events, [ROCKFALL]);
+  const broken = await resolveOutcomeEvents(
+    stubbed({ status: 'misconfigured', diagnostics: [{ code: 'x' }] }),
+    { outcome: passed }
+  );
+  assert.equal(broken.status, 'misconfigured');
+  assert.equal(broken.code, 'CHARACTER_MODIFIER_MISCONFIGURED');
+});
+
+test('a rolled event fails the attempt under failureWithEvent when nothing is forced', async () => {
+  const { result, forced } = await forcedAttempt({
+    events: [ROCKFALL],
+    triggers: [forcing('event-gone')],
+    eventPolicy: 'failureWithEvent',
+  });
+  assert.deepEqual(forced, []);
+  assert.equal(result.run.status, 'failed');
+});
+
+test('a forced failure settles the failure stamina and node policy as any failure', async () => {
+  const { economy, result } = await forcedAttempt({
+    eventPolicy: 'failureWithEvent',
+    policy: { failureStamina: 'none', failureDepletesNode: false },
+  });
+  assert.equal(result.run.status, 'failed');
+  assert.equal(economy.stamina().current, economy.stamina().max, 'the whole charge came back');
+  assert.equal(economy.node().current, economy.node().max, 'and the node unit');
 });
