@@ -21,6 +21,10 @@ const LIBRARY = [
   { ...SHOVEL, label: 'Shovel', img: 'icons/shovel.webp' },
 ];
 
+// The viewer's rank is too low for this gate.
+const TRAINED = { id: 'trained', path: 'rank', op: 'gte', value: 2 };
+const GATE = { enabled: true, ids: ['trained'], gateMode: 'usability' };
+
 async function groupRow({ items, library = LIBRARY, task = gatherTask() }) {
   const { engine } = world({ task, library, items });
   const listing = await engine.listForActor({ viewer });
@@ -88,14 +92,12 @@ test('only a reference no item can meet is marked blocked', async () => {
 });
 
 test('a group row names and pictures the alternative the start uses, past a failing gate', async () => {
-  const trained = { id: 'trained', path: 'rank', op: 'gte', value: 2 };
-  const gate = { enabled: true, ids: ['trained'], gateMode: 'usability' };
-  const library = [{ ...LIBRARY[0], prerequisites: gate }, LIBRARY[1]];
+  const library = [{ ...LIBRARY[0], prerequisites: GATE }, LIBRARY[1]];
   const { engine, planned } = world({
     task: gatherTask(),
     library,
     items: [held('comp-pick'), held('comp-shovel')],
-    system: { characterPrerequisites: [trained] },
+    system: { characterPrerequisites: [TRAINED] },
   });
   const listing = await engine.listForActor({ viewer });
   const [tool] = listing.environments[0].tasks[0].tools;
@@ -110,4 +112,16 @@ test('a group row names and pictures the alternative the start uses, past a fail
     ['tool-shovel'],
     'the start wears the Tool the row names'
   );
+});
+
+test('a group whose held alternatives all fail their gates names the first, and the start refuses', async () => {
+  const { engine } = world({
+    task: gatherTask(),
+    library: LIBRARY.map((tool) => ({ ...tool, prerequisites: GATE })),
+    items: [held('comp-pick'), held('comp-shovel')],
+    system: { characterPrerequisites: [TRAINED] },
+  });
+  const listing = await engine.listForActor({ viewer });
+  assert.equal(listing.environments[0].tasks[0].tools[0].chosenName, 'Pickaxe');
+  assert.equal((await start(engine)).accepted, false);
 });
