@@ -55,9 +55,11 @@
         );
       if (lines.length > 0) return lines;
     }
-    // An opaque blind task's reason carries no data, so what is short stays unnamed.
+    // An opaque blind task's reason carries no data, so what is short stays unnamed; when every
+    // group is short, the spend line above already names them.
     if (reason?.code === 'CONSUMED_BLOCKED') {
-      const items = typeof data?.items === 'string' ? data.items : '';
+      const named = typeof data?.items === 'string' && !(data.allShort === true && consumes);
+      const items = named ? data.items : '';
       return [
         items
           ? localize('FABRICATE.App.Gathering.Detail.ConsumedShort', { items })

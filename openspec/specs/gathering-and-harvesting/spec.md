@@ -1682,10 +1682,11 @@ A task the player reads by name, a clear one or one discovered in a blind place,
 An essence total draws across carriers, and a tag option with `tagMatch: "all"` needs one item carrying every tag.
 4. The listing checks the gatherer and the Component Sources its request names (the gatherer alone until a request names any, and for an opaque blind row), and blocks a task they cannot cover with `CONSUMED_BLOCKED`, so the blind draw under `attemptableOnly`, which checks the gatherer alone, passes it over.
 The player's request names crafting's Component Sources; the listing leaves out a source the viewer cannot select, as crafting's listing does, while the start refuses it.
-A clear or discovered task row that consumes items carries `consumes`, every group's options in the locale's "or" list joined in its "and" list, and the listing carries `consumesItems`, whether any row does; an opaque blind row carries neither.
+A clear or discovered task row that consumes items carries `consumes`, its groups as a player reads them, and the listing carries `consumesItems`, whether any row does; an opaque blind row carries neither.
+Groups read as the locale's "and" list of each group's options in its "or" list; among several groups, a group with a choice reads "any one of {options}" and follows the groups without one, so a choice cannot be read as spanning the groups.
 5. A start of such a task without `lifecycleVersion` is refused with `LIFECYCLE_VERSION_REQUIRED` before anything is spent.
 6. A start the sources cannot cover is refused with `CONSUMED_BLOCKED` and spends nothing.
-Its data is `{ taskId, items, missing: [{ groupId, have, need, label }] }`, where `label` names the group's options in the locale's "or" list and `items` joins the labels; an opaque blind task's refusal carries the code without data.
+Its data is `{ taskId, items, missing: [{ groupId, have, need, label }], allShort }`, where `label` names the group's options in the locale's "or" list, `items` reads the short groups as `consumes` reads groups, and `allShort` says whether they are every group; an opaque blind task's refusal carries the code without data.
 7. The items are consumed once, by the start's first effect `consume` (kind `consumeIngredients`), for immediate and timed runs alike, and are not checked again at completion.
 Before any write the effect checks each Item holds the summed quantity planned from it; a shortfall is a Definite Effect Refusal, which clears the run in one write, spends nothing and answers `CONSUMED_BLOCKED`.
 The clear is tried twice, and a run that still will not clear is left `recoveryRequired` for the GM while the start still answers `CONSUMED_BLOCKED`.

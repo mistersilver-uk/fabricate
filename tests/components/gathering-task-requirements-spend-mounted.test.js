@@ -66,6 +66,23 @@ describe('GatheringTaskRequirements spend line', () => {
     assert.ok(root.querySelector(':scope [data-gathering-blocked]'), 'the shortfall follows');
   });
 
+  it('when every group is short, the line under it does not name them again', async () => {
+    const lines = async (allShort) => {
+      const short = { code: 'CONSUMED_BLOCKED', data: { taskId: 't', items, allShort } };
+      const root = await harness.mount({
+        task: { id: 't', attemptable: false, blockedReasons: [short], consumes: items },
+      });
+      const shown = [...root.querySelectorAll(':scope [data-gathering-blocked] li')].map((li) =>
+        li.textContent.trim()
+      );
+      harness.remount();
+      return shown;
+    };
+    const DETAIL = 'FABRICATE.App.Gathering.Detail.';
+    assert.deepEqual(await lines(true), [localized(`${DETAIL}ConsumedShortUnnamed`)]);
+    assert.deepEqual(await lines(false), [localized(`${DETAIL}ConsumedShort`, { items })]);
+  });
+
   it('a row with no spend says nothing of it', async () => {
     const root = await harness.mount({
       task: { id: 'blind', attemptable: true, blockedReasons: [] },

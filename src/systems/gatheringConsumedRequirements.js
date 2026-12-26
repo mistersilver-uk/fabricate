@@ -30,6 +30,7 @@ import { resolvedEssencesFor } from './scopedEntityReads.js';
 export const CONSUMED_BLOCKED_KEY = 'FABRICATE.Gathering.Blocked.ConsumedBlocked';
 const CONSUMED_BLOCKED_UNNAMED_KEY = 'FABRICATE.Gathering.Blocked.ConsumedBlockedUnnamed';
 const OPTION_KEY = 'FABRICATE.Gathering.Consumed.Option';
+const ANY_ONE_KEY = 'FABRICATE.Gathering.Consumed.AnyOne';
 const ESSENCE_KEY = 'FABRICATE.Labels.Essence.AmountNamed';
 const UNKNOWN_KEY = 'FABRICATE.Labels.UnknownComponent';
 
@@ -114,20 +115,32 @@ const groupLabel = (engine, system, group) =>
   );
 
 /**
- * What each attempt at the task spends, "2 Bait or 3 Worms and 1 Salt", or '' when it consumes
- * nothing. The listing gives it to a clear row only, since an opaque one would name the task.
+ * Groups as a player reads them, in the locale's "and" list. A lone group is its options; among
+ * several, each choice reads "any one of …" and follows the fixed groups, so "1 Salt and any one of
+ * 2 Bait or 3 Worms" cannot be read as "2 Bait, or 3 Worms and 1 Salt".
  */
-export function consumedSpendLabel(engine, { system, task }) {
-  const groups = normalizeConsumedRequirements(task?.consumedRequirements);
-  return joinList(
-    groups.map((group) => groupLabel(engine, system, group)),
-    CONJUNCTION
-  );
+function groupsLabel(engine, system, groups) {
+  const choice = (group) => groups.length > 1 && group.options.length > 1;
+  const label = (group) => {
+    const options = groupLabel(engine, system, group);
+    return choice(group) ? engine.localize(ANY_ONE_KEY, { options }) : options;
+  };
+  const ordered = [...groups.filter((g) => !choice(g)), ...groups.filter(choice)];
+  return joinList(ordered.map(label), CONJUNCTION);
 }
 
 /**
- * `CONSUMED_BLOCKED`, naming each short group as "2 Bait or 3 Worms"; an opaque blind task's
- * carries the code alone, since what it consumes would name it.
+ * What each attempt at the task spends, as {@link groupsLabel} reads it, or '' when it consumes
+ * nothing. The listing gives it to a clear row only, since an opaque one would name the task.
+ */
+export function consumedSpendLabel(engine, { system, task }) {
+  return groupsLabel(engine, system, normalizeConsumedRequirements(task?.consumedRequirements));
+}
+
+/**
+ * `CONSUMED_BLOCKED`, naming the short groups as {@link groupsLabel} reads them, with `allShort`
+ * when they are every group; an opaque blind task's carries the code alone, since what it
+ * consumes would name it.
  */
 function consumedBlocked(engine, { system, task, redact, groups, selection }) {
   if (redact)
@@ -140,11 +153,10 @@ function consumedBlocked(engine, { system, task, redact, groups, selection }) {
       { groupId: group.id, have: Number(entry.have) || 0, need: Number(entry.need) || 0, label },
     ];
   });
-  const items = joinList(
-    missing.map((entry) => entry.label),
-    CONJUNCTION
-  );
-  const data = { taskId: stringOrNull(task?.id), items, missing };
+  const short = groups.filter((group) => missing.some((entry) => entry.groupId === group.id));
+  const items = groupsLabel(engine, system, short);
+  const allShort = short.length === groups.length;
+  const data = { taskId: stringOrNull(task?.id), items, missing, allShort };
   return engine._blockedReason('CONSUMED_BLOCKED', { messageKey: CONSUMED_BLOCKED_KEY, data });
 }
 
