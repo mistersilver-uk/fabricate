@@ -123,6 +123,8 @@
         toolLibrary: studio ? studio.tools : null,
         failureResults: permitsFailureResults(gatheringCheck?.failureResultPolicy),
         consumedCatalogue: studio ? studio.consumedCatalogue : null,
+        gatheringCheck,
+        managedItemOptions,
       },
       text
     )

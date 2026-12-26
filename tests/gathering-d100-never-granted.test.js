@@ -70,6 +70,7 @@ describe('the never-granted Validation row', () => {
       id: 'neverGranted',
       group: 'results',
       status: 'warn',
+      ruleIds: ['b'],
     });
     assert.equal(rowOf([rule('a', 5), rule('b', 90)]), undefined);
     assert.equal(

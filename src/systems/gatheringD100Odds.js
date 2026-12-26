@@ -9,6 +9,19 @@ import { normalizeGatheringRules, selectDrops } from './gatheringRules.js';
 
 const FACES = 100;
 
+/** The fields `selectDrops` reads, as the engine's rolled rows carry them: the task's modifier
+ *  moves a rule's effective chance, which the rarest modes compare. `selectDrops` clones what it
+ *  keeps, so it is handed nothing more. */
+const slimRows = (rows, modifier) =>
+  rows.map(({ rank, finalDropRate }) => ({ rank, finalDropRate, modifier }));
+
+/** The rules one face drops: none below the failure rule, which reads the raw face; otherwise
+ *  each rule the face with the task's modifier reaches. */
+const droppedOn = (face, slim, failingFaces, modifier) =>
+  face <= failingFaces
+    ? []
+    : slim.filter((entry) => face + modifier >= dropThreshold(entry.finalDropRate));
+
 /** The task's enabled drop rules, ranked in authored order, at their authored chances. */
 function authoredRows(task) {
   const rows = task?.dropRows ?? task?.itemDrops;
@@ -27,8 +40,7 @@ export function d100TaskOdds(task, { system, rules } = {}) {
   const failingFaces = d100Rule.failingFaces(system);
   const { rewardSelectionMode, rewardLimit } = normalizeGatheringRules(rules);
   const modifier = numericModifier(task?.gatheringModifier, 0);
-  // `selectDrops` clones what it keeps, so it is handed only the fields it reads.
-  const slim = rows.map(({ rank, finalDropRate }) => ({ rank, finalDropRate }));
+  const slim = slimRows(rows, modifier);
   const rarest = rows.reduce(
     (least, entry) => (!least || entry.finalDropRate < least.finalDropRate ? entry : least),
     null
@@ -37,11 +49,7 @@ export function d100TaskOdds(task, { system, rules } = {}) {
   let empty = 0;
   let rarestHits = 0;
   for (let face = 1; face <= FACES; face += 1) {
-    // The failure rule reads the raw face; a drop rule reads it with the task's modifier.
-    const dropped =
-      face <= failingFaces
-        ? []
-        : slim.filter((entry) => face + modifier >= dropThreshold(entry.finalDropRate));
+    const dropped = droppedOn(face, slim, failingFaces, modifier);
     const count = selectDrops(dropped, rewardSelectionMode, rewardLimit).length;
     awarded += count;
     if (count === 0) empty += 1;
@@ -66,17 +74,19 @@ export function d100OddsByTask(tasks, options = {}) {
 
 /**
  * The ids of the task's enabled drop rules that some face of the one d100 hits but `rules` never
- * keep, at authored chances: whenever such a rule hits, the Rewards rule keeps another instead.
+ * keep, at authored chances under `system`'s failure rule: whenever such a rule hits, the Rewards
+ * rule keeps another instead.
  */
-export function d100NeverGranted(task, { rules } = {}) {
+export function d100NeverGranted(task, { system, rules } = {}) {
   const rows = authoredRows(task);
+  const failingFaces = d100Rule.failingFaces(system);
   const { rewardSelectionMode, rewardLimit } = normalizeGatheringRules(rules);
   const modifier = numericModifier(task?.gatheringModifier, 0);
-  const slim = rows.map(({ rank, finalDropRate }) => ({ rank, finalDropRate }));
+  const slim = slimRows(rows, modifier);
   const hit = new Set();
   const kept = new Set();
   for (let face = 1; face <= FACES; face += 1) {
-    const dropped = slim.filter((entry) => face + modifier >= dropThreshold(entry.finalDropRate));
+    const dropped = droppedOn(face, slim, failingFaces, modifier);
     for (const entry of dropped) hit.add(entry.rank);
     for (const entry of selectDrops(dropped, rewardSelectionMode, rewardLimit))
       kept.add(entry.rank);

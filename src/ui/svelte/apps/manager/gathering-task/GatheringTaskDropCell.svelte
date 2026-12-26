@@ -17,6 +17,7 @@
     conditionLabel,
     managedItemFor,
   } from './taskEditorLookups.js';
+  import { dropRuleTarget } from './gatheringTaskReadiness.js';
 
   let {
     text,
@@ -258,6 +259,7 @@
         assigned ? 'manager-drop-component-button' : 'manager-drop-empty-component is-empty'
       }`}
       data-keyboard-focus="true"
+      data-validation-target={dropRuleTarget(row.id)}
       aria-current={selected ? 'true' : undefined}
       aria-label={assigned
         ? componentLabel()
