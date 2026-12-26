@@ -891,6 +891,16 @@ The two surfaces are evaluated independently.
    A **Complication** is COMPONENT-scoped, attached directly to one component with no composition step, selected by the stage outcome a progressive award produced for that component, and fires across all three activities — progressive crafting, progressive salvage and progressive gathering.
    An Event answers "what else happened while you were out there"; a Complication answers "what went wrong with THIS thing".
    Neither is a special case of the other, and a system may author both.
+10. A gathering check trigger's `forceEventId` forces that event when the trigger fires on a resolved versioned attempt (see **Forced Outcome** in `DOMAIN.md`).
+    Several fired triggers naming one event force it once, and an event the attempt already selected is not added again.
+    Forced events join after ordinary event selection in every gathering mode, Progressive included, though Progressive still rolls no ordinary event.
+    A forced event skips its chance and does not count against `eventLimit`; the event policy then applies to it as to a rolled event, so `failureWithEvent` fails the attempt.
+    It is forced only while the run's start snapshot composes it, it is enabled, and its weather and time gates are met, each only while its kind is on; otherwise nothing is forced and nothing is thrown.
+    A run forces from its start snapshot, so an event deleted or disabled after the run started is still forced on that run, and a run started after the edit does not force it.
+    A legacy unversioned run forces nothing.
+    A forced event is not keyed: recovery never replays it, and a crash once its effects have started leaves the run `recoveryRequired` for the GM.
+    A player is never told an event was forced: what a player receives carries a forced event like a fired one, without `forced` or `roll`, while the GM's stored run record keeps `forced: true` and `roll: null`.
+    A forced event fired, so it is named at every `eventVisibility` tier, as any fired event is.
 
 ## EnvironmentTask
 

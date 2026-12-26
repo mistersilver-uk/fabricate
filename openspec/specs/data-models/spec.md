@@ -346,6 +346,8 @@ CraftingSystem = {
   //                                                // spending more. Inert without stamina.
   //     depletesNode?: true,                       // gathering only: the attempt uses one
   //                                                // node unit, never a second.
+  //     forceEventId?: string,                     // gathering only, trimmed, kept only when
+  //                                                // non-blank: the library event it forces.
   //   }
   //   // The third trigger effect: move the ROLLED outcome tier to the
   //   // FINAL tier. Flat rather than a discriminated union, so switching mode in the
