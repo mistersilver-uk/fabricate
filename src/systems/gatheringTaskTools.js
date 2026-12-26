@@ -141,8 +141,9 @@ export async function taskToolRefusal({ task, resolvedTools, redact, checkTools 
 /**
  * The required-tools list, each `{ id, name, img, state, required: true }` with `state` from
  * {@link classifyGatheringToolStates}, the matcher attempt validation uses. A group reads as one
- * entry named for its usable members, in the state of the one an attempt would use. A blocked
- * reference is `missing` under its raw id. Tolerates a null actor or system.
+ * entry named for its usable members, in the state of the one an attempt would use, and adds
+ * `anyOf: true` with `chosenName`, that member's name or null. A blocked reference is `missing`
+ * under its raw id. Tolerates a null actor or system.
  */
 export function taskToolStates({
   actor,
@@ -174,19 +175,24 @@ export function taskToolStates({
     craftingSystemManager,
     presentTools,
   });
-  const resolved = states.map(({ tool, state }) => ({
+  const resolved = states.map(({ tool, state, chosen }) => ({
     id: stringOrNull(tool?.id) || stringOrNull(tool?.componentId),
     name: nameOf(tool),
     img: imgOf(tool),
     state,
     required: true,
+    ...(Array.isArray(tool?.alternatives) && {
+      anyOf: true,
+      chosenName: chosen ? nameOf(chosen) : null,
+    }),
   }));
   for (const toolId of [...missingToolIds, ...disabledToolIds]) {
     const id = stringOrNull(toolId);
     if (!id) continue;
     const group = groups.get(id);
     const name = group ? blockedGroupName({ group, library, describe, unavailableLabel }) : id;
-    resolved.push({ id, name, img: DEFAULT_TOOL_IMG, state: 'missing', required: true });
+    const anyOf = group ? { anyOf: true, chosenName: null } : {};
+    resolved.push({ id, name, img: DEFAULT_TOOL_IMG, state: 'missing', required: true, ...anyOf });
   }
   return resolved;
 }

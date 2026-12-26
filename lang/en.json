@@ -2487,6 +2487,11 @@
             "damaged": "This tool is broken.",
             "missing": "You don't have this tool."
           },
+          "AnyOfToolHint": {
+            "present": "You'll use {name}.",
+            "damaged": "{name} is broken.",
+            "missing": "You have none of these tools."
+          },
           "Callout": {
             "MissingTools": "Missing tools",
             "VisitScene": "Visit linked scene",
