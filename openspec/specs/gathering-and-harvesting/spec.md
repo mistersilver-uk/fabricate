@@ -2,7 +2,8 @@
 
 ## Tool Eligibility, Bonuses, and Replacement
 
-Gathering resolves `task.toolIds` against the owning Crafting System's canonical Tool library and preserves the existing gathering-only Tool formula gate for backward compatibility.
+Gathering resolves `task.toolIds` and each `task.toolAlternatives` group against the owning Crafting System's canonical Tool library and preserves the existing gathering-only Tool formula gate for backward compatibility.
+A group's formula and prerequisite gates are evaluated on the alternative it uses, the first in authored order the actor holds or a station supplies.
 An enabled shared-prerequisite `usability` gate additionally evaluates all selected prerequisite ids with AND semantics against the matched owned Item's actor.
 A virtual-present Tool uses the primary acting actor, and an unresolved enabled prerequisite reference fails closed.
 Gathering does not evaluate or apply numeric Tool bonuses.
@@ -742,7 +743,7 @@ A planned amount of zero awards nothing, and the plan still records the roll tha
 
 ### Purpose
 
-Represent reusable Tools authored once per crafting system and referenced by gathering tasks through `toolIds`.
+Represent reusable Tools authored once per crafting system and referenced by gathering tasks through `toolIds` and `toolAlternatives[].toolIds`.
 Tools are **system-owned** (`system.tools`): this is the single canonical Tool library shared with crafting (recipe/step/ingredient-set/salvage `toolIds`), not a gathering-scoped store.
 It uses the unified `Tool` data model defined in `openspec/specs/data-models/spec.md`.
 
@@ -763,7 +764,7 @@ There is **no** gathering-scoped tools store; the 0.7.0 migration (`migrateTools
 4. The Manager authors tools into the system-owned library; the same library backs the recipe/step/ingredient-set/salvage tool gate, the canvas interactable browser, and gathering.
 5. The runtime `composeEnvironment` (`GatheringRichStateService`) sources the library from `system.tools` and exposes it as a non-enumerable `__libraryTools` Map keyed by tool id on the composed environment, alongside `__libraryCharacterModifiers` — which is sourced from the WORLD modifier library through `resolveModifierLibrary`, unioned with any surviving legacy in-system copy.
 The live registry lookup by crafting-system id that used to serve a caller holding no system is RETIRED: it existed only because the library was per system, and there is nothing system-specific left to look up.
-Gathering runtime consumers resolve task `toolIds` through this map before actor inventory checks, terminal breakage planning, terminal breakage application, and `usedTools` evidence.
+Gathering runtime consumers resolve task `toolIds` and `toolAlternatives` through this map before actor inventory checks, terminal breakage planning, terminal breakage application, and `usedTools` evidence.
 6. The library is per crafting system.
 Tools are not shared across crafting systems.
 
@@ -923,6 +924,7 @@ GatheringTask = {
   modeSwitchOff?: { mode: string, reason: string }, // a Switched-off Task's marker (§ Gathering Resolution Mode)
 
   toolIds: string[],  // references the system-owned Tools library (system.tools[].id, the craftingSystems setting); legacy tasks default to []
+  toolAlternatives?: ToolAlternatives[],  // any-one-of Tool groups beside `toolIds` (data-models § IngredientSet requirement 4); omitted while empty
   defaultEnvironmentId?: string | null,  // NEW optional field; drop-time env-resolution middle tier (placement hint only; see data-models Canvas Interactables)
   visibility?: GatheringVisibilityGate,
   timeRequirement?: {
@@ -969,7 +971,7 @@ Any configuration that depends on `IngredientSet` or `ingredientSet` routing is 
 Older aliases remain accepted for compatibility but are not the preferred authored form.
 7. Disabled tasks are ignored for normal player listing and may not be attempted.
 8. Optional node, stamina, risk, and encounter configuration is applied only when the selected gathering economy and authored task settings enable it.
-9. Required-but-reusable, breakable prerequisites for a gathering task are expressed solely through **Tools** referenced by `task.toolIds` (resolved against the **system-owned** Tools library `system.tools`, composed onto the environment as `__libraryTools` by `GatheringRichStateService.composeEnvironment`).
+9. Required-but-reusable, breakable prerequisites for a gathering task are expressed solely through **Tools** referenced by `task.toolIds` and `task.toolAlternatives` (resolved against the **system-owned** Tools library `system.tools`, composed onto the environment as `__libraryTools` by `GatheringRichStateService.composeEnvironment`).
 There is no gathering-side catalyst concept and no gathering-scoped tools store.
 10. `defaultEnvironmentId` is a **new optional field** (`string | null`) and a **placement hint only**.
 Tasks previously carried no environment reference (they are composed into environments many-to-many via `enabledTaskIds` in manual mode, or the automatic-mode biome match plus `forcedTaskIds`).
@@ -2011,7 +2013,9 @@ This boundary is integrity, not secrecy: a player with a console can still read 
 Gathering required-but-reusable prerequisites are **Tools** (the retired gathering-catalyst concept is fully removed; the dead/vestigial `task.catalysts` field carried no authored data — see *Destructive Changes and Migrations*).
 Tool usage/breakage semantics for terminal gathering attempts:
 
-- A task may reference zero or more required Tools via `toolIds`.
+- A task may reference zero or more required Tools via `toolIds`, and zero or more any-one-of groups via `toolAlternatives`.
+- A group's usage and breakage apply only to the alternative it uses, the first in authored order that the actor holds or a station supplies; the other alternatives are untouched.
+A timed run chooses that alternative at terminal settlement, from the items held then, because completion re-checks Tools.
 - A Tool's usage/breakage is applied only for a **terminal** attempt (`succeeded` or `failed`).
 - Blocked or misconfiguration-aborted attempts do not apply tool usage/breakage.
 - Usage tracking and breakage follow the Tool's retained `limitedUses`, `breakageChance`, or `diceExpression` configuration and its `onBreak` action.
@@ -2041,6 +2045,7 @@ The full `Tool` model and validation matrix are defined once in `openspec/specs/
 
 ```js
 GatheringTask.toolIds = string[] // references canonical system.tools[].id entries
+GatheringTask.toolAlternatives = ToolAlternatives[] // { id, toolIds }: any one of the group's Tools satisfies it
 ```
 
 ### Requirements
@@ -2050,6 +2055,13 @@ Each id references an entry in the system-owned library `system.tools[]` (the si
 References whose id is no longer in the library, or that resolve to a disabled library tool, block start with `TOOL_BLOCKED` because the task's required equipment is misconfigured.
 Task authoring UI lets the GM add and remove tool ids; inline `Tool` authoring on tasks is not supported — the per-system library is the single source of truth.
 All resolved Tools are required; the start-attempt gate blocks with `TOOL_BLOCKED` when one is missing, broken, fails the legacy formula gate, or fails an enabled shared-prerequisite usability gate.
+`toolAlternatives` normalizes as on a recipe (`data-models` § IngredientSet requirement 4) in the store, library and runtime projections alike, and is omitted while empty, so a task without groups reads byte-identical.
+A group uses only its members that are in the library and not disabled.
+With none it is a blocked reference under the id `alternatives:<groupId>`: the start blocks with `TOOL_BLOCKED` and completion clears the run as invalid.
+With one it is that Tool, and with more it is one requirement satisfied when the actor holds, or a station supplies, any of them.
+This differs deliberately from crafting, which drops a group none of whose Tools resolves: a gathering task never starts while a group its author required cannot be met.
+The listing shows one required-Tool entry per group, named for its usable members, `A or B`, in the state of the alternative an attempt would use.
+The refusal's `missing` lists the group, never one of its members, and the completion hook's `usedTools` keeps its shape, one entry per Tool that was used.
 2. Owned items with `flags.fabricate.toolBroken === true` do not satisfy tool presence; the gate must treat them as not-present until a GM clears the flag.
 3. The optional legacy `requirement` remains formula-only and is evaluated against the selected acting actor through the existing system-agnostic expression adapter.
 A truthy resolved value (non-zero number, non-empty string, `true`) satisfies the requirement.
@@ -2085,7 +2097,7 @@ A gathering-task interactable defaults to **linked** — a pure `(environment, t
 The link is resolved by `GatheringRichStateService._resolveNodeSource({ environment, task, interactableRef })`, which returns the environment branch whenever `interactableRef` is null, the behaviour is `taskNodeLink === 'linked'`, or the behaviour/node cannot be resolved (a safe fallback).
 The link is switchable post-placement and non-destructive — re-linking clears `behavior.system.node` and re-seeding an independent pool reuses any node still carried on the behaviour.
 Only a `gatheringTask` may carry an independent node; a `tool` is always linked with a null node.
-Tool requirements resolve from `task.toolIds` against `system.tools` at attempt time.
+Tool requirements resolve from `task.toolIds` and `task.toolAlternatives` against `system.tools` at attempt time.
 2. **GM-routed activation; independent-node writes route through the active GM.** Activation routes the request to the active GM, which validates and grants.
 For a task-linked interactable the depletion/respawn happen in the normal gathering attempt against the environment; for an unlinked node the independent pool's `current`/respawn timers are written back onto the behaviour `system.node` through the active-GM behaviour-update edge (players cannot write a behaviour they do not own).
 When a player interacts and no active GM is connected, surface a graceful "a GM must be online to gather here" message rather than silently failing.
@@ -2375,7 +2387,7 @@ There is no multi-step gathering state in this phase.
 5. Evaluate task visibility for the selected actor.
 6. For blind environments with unrevealed tasks, resolve the selected task through the configured blind-selection logic before task-specific spend, provider, or terminal resolution.
 7. Reject if the actor already has an active gathering run for the same `taskId`.
-8. Validate required Tools (`task.toolIds`) against the selected acting actor.
+8. Validate required Tools (`task.toolIds` and `task.toolAlternatives`) against the selected acting actor.
 9. Evaluate node availability after visibility/access/tool guards and before stamina spend, provider execution, terminal history, or result creation.
 10. Resolve condition modifiers before check/provider execution when they affect check difficulty, yield, stamina cost, risk, encounter chance, or availability.
 11. Validate and spend stamina only after all earlier start guards pass and before accepted terminal or timed run creation.

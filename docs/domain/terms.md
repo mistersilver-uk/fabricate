@@ -260,6 +260,7 @@ Replacement is lossless: create the quantity-one replacement with the target's c
 **Presence vs usage/breakage matching is asymmetric:** the wide presence matcher may accept a durable role, source reference, transitive duplicate source, or snapshot-name fallback, but destructive usage/breakage selection requires the Tool's own durable role or direct UUID/compendium-source identity.
 A presence-only match is spared, and the durable match wins when both exist.
 Tools are referenced by id from recipe, step, ingredient-set, salvage, and gathering-task scopes.
+A recipe, step, ingredient set or gathering task may also hold any-one-of `toolAlternatives` groups beside its `toolIds`, each satisfied by any one of its Tools; gathering uses only a group's members that are in the library and enabled, and refuses a task whose group has none.
 **Replaces the retired Catalyst concept** (migrated by 0.6.0; gathering-scoped copies reconciled by 0.7.0; legacy component-linked Tools converted to first-class by 1.15.0).
 
 Canonical mapping: `Tool`, `system.tools`, `CraftingSystemManager._normalizeSystem`/`upsertTool`/`addToolFromUuid`/`autoStampToolSources`, `src/systems/SourceIdentityService.js` (`autoStampToolSources`), `resolveToolForItem`/`itemIsToolByDurableIdentity`, `RecipeManager`, `src/toolBreakageRuntime.js`, `src/gatheringToolRuntime.js`

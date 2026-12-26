@@ -162,7 +162,7 @@ Task-level availability gates decide whether the task can be attempted; drop row
 Persisted/imported drop rows must resolve to an owning-system component or a Foundry Item UUID.
 A task's node pool starts as a copy of its system's Node Pool Defaults, stored at `gatheringConfig.systems[systemId].economy.nodes.defaults` as `{ max, depletionTiming, respawn }`, with no count, anchor or roll.
 
-Canonical mapping: `gatheringConfig.systems[systemId].tasks`.
+Canonical mapping: `gatheringConfig.systems[systemId].tasks`; required Tools are `toolIds` and the any-one-of `toolAlternatives` groups.
 Normalized by `adminStore`.
 Browsed and edited from Manager V2 Gathering Tasks.
 Duplicated by `duplicateGatheringLibraryTask()` with fresh task/drop-row ids.
