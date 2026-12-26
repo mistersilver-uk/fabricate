@@ -150,9 +150,10 @@ export function normalizeLibraryTask(task, helpers, keepMode = true) {
 
 /**
  * The engine-facing projection of a normalized library task, without `nodes` (the caller merges
- * the per-environment pool), its required weather and time of day hidden on it. `mapDropRow` applies the environment's drop-rate adjustment, and
- * `stamp`, from `runtimeResolutionStamp`, is the task's mode and check switch, never its own:
- * absent, the task has no mode and cannot be gathered.
+ * the per-environment pool), its required weather and time of day hidden on it. `mapDropRow`
+ * applies the environment's drop-rate adjustment, and `stamp`, from `runtimeResolutionStamp`, is
+ * the task's mode and check switch, never its own: absent, the task has no mode and cannot be
+ * gathered.
  */
 export function projectRuntimeTask(normalized, mapDropRow, stamp = NO_MODE_STAMP) {
   const runtimeTask = {

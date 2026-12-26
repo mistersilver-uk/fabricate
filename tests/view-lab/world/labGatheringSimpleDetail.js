@@ -1,8 +1,9 @@
 /**
  * The `gatheringSystemMode` seeds for a Simple task's detail in the player app. Each starts from a
  * Simple seed of `labGatheringSystemMode.js` and gives Tend the Slow Bloom a Success set whose
- * amount is a dice expression, then gives it a formula the gatherer cannot read, blocks it by a tool, by stamina, by an empty node or by the weather, reveals
- * Forage for Herbs in Shadow Thicket, or sets the event tier a player reads that blind place at.
+ * amount is a dice expression, then gives it a formula the gatherer cannot read, blocks it by a
+ * tool, by stamina, by an empty node or by the weather, reveals Forage for Herbs in Shadow
+ * Thicket, or sets the event tier a player reads that blind place at.
  */
 import { LAB_SYSTEM_IDS } from './labContent.js';
 

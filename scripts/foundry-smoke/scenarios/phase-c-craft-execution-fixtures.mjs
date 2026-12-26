@@ -1057,9 +1057,8 @@ export async function seedSmokeCraftExecutionFixtures(page, craftingSetup, craft
             description: 'Guaranteed-drop forage for the rc/ci gather-delta assertion.',
             img: 'icons/consumables/plants/herb-tied-bundle-green.webp',
             enabled: true,
-            // No weather/timeOfDay constraints (like the meadowlands library tasks):
-            // the direct start path does not apply CONDITIONS_BLOCKED, and leaving them
-            // off keeps this "guaranteed-success" task honestly unconditional.
+            // No weather/timeOfDay constraints (like the meadowlands library tasks), so
+            // this "guaranteed-success" task never waits on the current conditions.
             region: 'northreach',
             biomes: ['forest'],
             itemSelectionMode: 'highestRankedDrop',
