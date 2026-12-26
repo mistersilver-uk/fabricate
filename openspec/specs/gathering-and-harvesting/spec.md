@@ -187,6 +187,7 @@ Legacy `dangerTags` and `risk` values remain compatibility-read fallback inputs 
 11. Weather and time of day are not environment fields.
 They are gathering conditions the GM sets globally (see *Global Gathering Conditions* requirement 15); a validated change sets each configured system's own current where that system offers the tag.
 They act as **runtime gates** through the crafting system's own current condition (`systems[systemId].conditions[kind].current`, inherited from the global value when the system has no persisted `conditions` block) — a Gathering Task or event whose required `weather` / `timeOfDay` values are not satisfied by that system's current conditions stays in the environment's composition (it still matches by biome/danger) but is **inactive** at runtime: tasks become `visible: true` / `attemptable: false` with a `CONDITIONS_BLOCKED` reason, and events are skipped during d100 event selection.
+A start re-reads the conditions and refuses such a task with the same reason and data the listing carries, before anything is spent; a run that has already started finishes whatever the conditions do later.
 Matching itself is decided by biome (and, for events, danger) only — geography (`GatheringRealm`) is not a composition axis.
 The public `updateGatheringConditions({ environmentId, conditions })` branch persists an `environment.conditions` value with no vocabulary validation, and composition always overwrites that field with the system current condition, so the write is inert for gating and the listing.
 12. `enabledTaskIds`, `disabledTaskIds`, `enabledEventIds`, and `disabledEventIds` store environment-level composition toggles for reusable library records without rewriting the library definitions.
@@ -558,7 +559,7 @@ The legacy `task.itemSelectionMode` and `environment.eventSelectionMode` never t
 6. Limits normalize to positive integers.
 7. These rules are authoritative for d100 reward selection, event selection, event outcome, and tool breakage outcome once authored.
 8. Existing worlds without a system `rules` object may read legacy task/environment selection fields for backwards-compatible d100 behavior.
-9. `blindCandidateGate` controls the blind candidate pool: `attemptableOnly` (default) excludes tasks the character cannot currently attempt (unmet tool/resource/visibility gates) so the generic gather never resolves to a doomed task; `allMatching` keeps every matching task in the pool.
+9. `blindCandidateGate` controls the blind candidate pool: `attemptableOnly` (default) excludes tasks the character cannot currently attempt (unmet tool, resource, visibility, weather or time-of-day gates) so the generic gather never resolves to a doomed task; `allMatching` keeps every matching task in the pool.
 Unknown values normalize to `attemptableOnly`.
 10. `revealPolicy`/`revealScope` control revealing a blind task after an attempt terminates for every environment in the system.
 Environments do not override them.
