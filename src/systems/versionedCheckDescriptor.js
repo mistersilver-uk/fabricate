@@ -202,7 +202,7 @@ export function prepareGatheringModifiers({
       selectedModifiers: secret || choice ? [] : modifierChips(context, actor),
       ...(choice && { modifierChoice: publicModifierChoice(choice) }),
     },
-    // While a choice is offered the prompt's formula holds no library term: the chips are the pick.
+    // While a choice is offered the prompt's formula holds no library term: the choice is the pick.
     formula: choice ? shown : resolveRolledFormula(shown, actor, context, undefined, evaluation),
   };
 }

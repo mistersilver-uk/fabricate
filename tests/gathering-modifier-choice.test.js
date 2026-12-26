@@ -130,12 +130,12 @@ function installDice() {
   return { mainRolls: () => dice.evaluated.filter((formula) => formula.includes('1d20')) };
 }
 
-const libraryStore = () => ({
+const libraryStore = (library) => ({
   isSeeded: () => true,
-  listModifiers: () => structuredClone(LIBRARY),
+  listModifiers: () => structuredClone(library),
 });
 
-function installWorldGlobals({ actor, clock }) {
+function installWorldGlobals({ actor, clock, library }) {
   setGlobal('game', {
     user: PLAYER,
     users: new Map([
@@ -149,7 +149,7 @@ function installWorldGlobals({ actor, clock }) {
       },
     },
     settings: { get: () => 'publicroll' },
-    fabricate: { getCharacterLibrariesStore: () => libraryStore() },
+    fabricate: { getCharacterLibrariesStore: () => libraryStore(library) },
   });
   let sequence = 0;
   setGlobal('foundry', {
@@ -195,12 +195,16 @@ function gatheringWorldFixture(mode, policy) {
 }
 
 /** Player requests; the elected GM describes, evaluates and executes over a relayed socket. */
-function commandWorld(mode, { policy = 'playerPicks', answer = { confirmed: true } } = {}) {
+function commandWorld(
+  mode,
+  { policy = 'playerPicks', answer = { confirmed: true }, onPrompt = () => {} } = {}
+) {
+  const library = structuredClone(LIBRARY);
   const { system, environment, taskId } = gatheringWorldFixture(mode, policy);
   const actor = new GatheringDocumentActor('Gatherer', { ownerIds: [PLAYER.id] });
   actor.getRollData = () => ({ abilities: { wis: { mod: 3 } } });
   const clock = { now: 1000, worldTime: 100 };
-  installWorldGlobals({ actor, clock });
+  installWorldGlobals({ actor, clock, library });
   let runSequence = 0;
   const runManager = new GatheringRunManager({
     randomID: () => `run-${++runSequence}`,
@@ -229,6 +233,7 @@ function commandWorld(mode, { policy = 'playerPicks', answer = { confirmed: true
     [PLAYER.id, PLAYER],
   ]);
   const prompts = [];
+  const handoffs = [];
   const services = {};
   const operations = createGatheringJournalRunOperations({
     engine,
@@ -259,9 +264,13 @@ function commandWorld(mode, { policy = 'playerPicks', answer = { confirmed: true
       now: () => clock.now,
       promptCheck: async (descriptor) => {
         prompts.push(structuredClone(descriptor));
+        onPrompt(library);
         return answer;
       },
-      postRollHandoff: async () => ({ success: true }),
+      postRollHandoff: async (handoff) => {
+        handoffs.push(handoff);
+        return { success: true };
+      },
     });
   services.gm = make(GM);
   services.player = make(PLAYER);
@@ -293,7 +302,7 @@ function commandWorld(mode, { policy = 'playerPicks', answer = { confirmed: true
       interactive,
       additionalDice: 0,
     });
-  return { engine, actor, prompts, gather, system, environment };
+  return { engine, actor, prompts, handoffs, gather, system, environment };
 }
 
 /** The one main roll a gathering attempt under `answer` makes. */
@@ -303,7 +312,7 @@ async function rolledFormula(mode, options = {}) {
   await world.gather({ interactive: options.interactive ?? true });
   const rolls = dice.mainRolls();
   assert.equal(rolls.length, 1, 'one main check roll');
-  return { formula: rolls[0], prompts: world.prompts };
+  return { formula: rolls[0], prompts: world.prompts, handoffs: world.handoffs };
 }
 
 describe('Player picks on a versioned gathering roll', () => {
@@ -335,6 +344,32 @@ describe('Player picks on a versioned gathering roll', () => {
     assert.equal(overCap.formula, '1d20 + 5[Modifiers]', 'the first two in eligible order');
   });
 
+  it('names only the chosen modifiers on the posted roll', async () => {
+    const { handoffs } = await rolledFormula('simple', {
+      answer: { confirmed: true, modifierIds: ['steady', 'keen'] },
+    });
+    assert.equal(handoffs.length, 1);
+    assert.match(handoffs[0].flavor, /Steady hands, Keen eye/);
+    assert.doesNotMatch(handoffs[0].flavor, /Lucky/);
+  });
+
+  it('rolls no modifier when the player clears every pick', async () => {
+    const { formula } = await rolledFormula('simple', {
+      answer: { confirmed: true, modifierIds: [] },
+    });
+    assert.equal(formula, '1d20');
+  });
+
+  it('rolls the offered value when the library changes while the prompt is open', async () => {
+    const { formula } = await rolledFormula('simple', {
+      answer: { confirmed: true, modifierIds: ['steady'] },
+      onPrompt: (library) => {
+        library.find(({ id }) => id === 'steady').expression = '50';
+      },
+    });
+    assert.equal(formula, '1d20 + 2[Modifiers]');
+  });
+
   it('rolls the same default picks for a confirmed prompt as for a roll with no prompt', async () => {
     const confirmed = await rolledFormula('simple');
     const unprompted = await rolledFormula('simple', { interactive: false });
@@ -353,7 +388,7 @@ describe('Player picks on a versioned gathering roll', () => {
     const dice = installDice();
     const world = commandWorld('simple');
     const task = world.environment.tasks[0];
-    const describe = (taskId) =>
+    const describeRun = (taskId) =>
       world.engine._versionedCheckDescriptor({
         actor: world.actor,
         run: { taskId },
@@ -361,8 +396,8 @@ describe('Player picks on a versioned gathering roll', () => {
         environment: world.environment,
         task,
       });
-    const blind = describe(`blind:${world.environment.id}`);
-    const open = describe(task.id);
+    const blind = describeRun(`blind:${world.environment.id}`);
+    const open = describeRun(task.id);
     assert.equal(blind.publicPrompt.modifierChoice ?? null, null);
     assert.deepEqual(blind.publicPrompt.selectedModifiers, []);
     assert.equal(blind.privateEvaluation.checkConfig.modifierChoice ?? null, null);
