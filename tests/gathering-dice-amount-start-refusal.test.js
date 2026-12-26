@@ -6,6 +6,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { gatheringAmountRefusals } from '../src/systems/gatheringAmountRefusal.js';
+
 import { BAIT, consumedWorld } from './helpers/gatheringConsumedWorld.js';
 import { countingRoll, withRoll } from './helpers/seededRoll.js';
 
@@ -44,14 +46,20 @@ const PLACES = {
   },
 };
 
+/** A disabled row beside the live one, holding the same amount. */
+function authorDisabledRow(task) {
+  const [row] = task.dropRows;
+  task.dropRows = [row, { ...row, id: 'off', enabled: false, quantityFormula: FORMULA }];
+}
+
 /** A world whose start consumes one bait, with `place`'s dice amount and `rollData`. */
-function world(place, rollData) {
+function world({ options, author }, rollData) {
   const built = consumedWorld({
     requirements: [{ options: [{ quantity: 1, match: BAIT }] }],
     items: [{ id: 'bait', quantity: 2, componentId: 'comp-bait' }],
-    ...PLACES[place].options,
+    ...options,
   });
-  PLACES[place].author(built.task());
+  author(built.task());
   built.world.actor.getRollData = () => rollData;
   return built;
 }
@@ -59,8 +67,8 @@ function world(place, rollData) {
 /** `fn` as a test body run under a fresh counting `Roll`. */
 const rolling = (fn) => () => withRoll(countingRoll().Roll, fn);
 
-for (const place of Object.keys(PLACES)) {
-  describe(`a dice amount on ${place}`, () => {
+for (const [label, place] of Object.entries(PLACES)) {
+  describe(`a dice amount on ${label}`, () => {
     it(
       'this character cannot roll refuses the start before anything is spent',
       rolling(async () => {
@@ -91,3 +99,22 @@ for (const place of Object.keys(PLACES)) {
     );
   });
 }
+
+describe('a dice amount the task cannot award', () => {
+  it(
+    'on a disabled drop row does not refuse the start',
+    rolling(async () => {
+      const started = await world({ options: {}, author: authorDisabledRow }, WEAK).start();
+      assert.equal(started.accepted, true, JSON.stringify(started.blockedReasons));
+    })
+  );
+
+  it('on a Progressive result is not read, as Progressive rolls no amount', () => {
+    const { Roll } = countingRoll();
+    const actor = { getRollData: () => WEAK };
+    const results = [{ id: 'ore', componentId: 'comp-ore', quantity: 1, quantityFormula: FORMULA }];
+    const refusals = (resolutionMode) =>
+      gatheringAmountRefusals({ resolutionMode, resultGroups: [{ results }] }, actor, Roll).length;
+    assert.deepEqual([refusals('simple'), refusals('progressive')], [1, 0]);
+  });
+});
