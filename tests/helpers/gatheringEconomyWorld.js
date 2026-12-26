@@ -63,6 +63,10 @@ function reportedCheck(mode, passes) {
  * @param {object} [options.respawn] The task's node respawn rule.
  * @param {number} [options.cost] The task's stamina cost.
  * @param {string[]} [options.closedPlaces] Further places of the same kind, each disabled.
+ * @param {object[]} [options.triggers] Triggers on every check slot; the reported check is then
+ *   engine-evaluated, as an authority's answer is, so they fire.
+ * @param {object} [options.triggerFacts] The GM-only facts the authority's answer carries.
+ * @param {object} [options.graded] A check result the authority graded for real, answered as is.
  */
 export function economyWorld({
   selectionMode = 'targeted',
@@ -78,6 +82,9 @@ export function economyWorld({
   respawn = null,
   cost = COST,
   closedPlaces = [],
+  triggers = null,
+  triggerFacts = null,
+  graded = null,
 } = {}) {
   const check = passes !== null;
   const gatheringCraftingCheck = {
@@ -89,6 +96,9 @@ export function economyWorld({
     ...checkFields,
     ...policy,
   };
+  for (const slot of triggers ? ['simple', 'routed', 'progressive'] : []) {
+    gatheringCraftingCheck[slot] = { ...gatheringCraftingCheck[slot], checkBreakage: { triggers } };
+  }
   const world = makeBlindWorld({
     tasks: [economyTask({ depletionTiming, check, timed, mode, respawn, cost })],
     environmentIds: [BLIND_ENVIRONMENT_ID, ...closedPlaces],
@@ -114,7 +124,14 @@ export function economyWorld({
     // The tool roll has its own suites; here the tool the attempt used simply broke.
     world.engine._planTerminalTools = async () => [{ id: 'tool-pick', broken: true }];
   }
-  const resolvedCheckResult = check ? reportedCheck(mode, passes) : null;
+  const reported = check ? reportedCheck(mode, passes) : null;
+  const resolvedCheckResult =
+    graded ??
+    (reported && {
+      ...reported,
+      ...(triggers && { engineEvaluated: true }),
+      ...(triggerFacts && { triggerFacts }),
+    });
   // One operation per grant: the first start and execute keep the ids other tests assert.
   const FIRST = { start: START_OP, execute: EXECUTE_OP };
   const operationOf = (token) => FIRST[token] ?? `${token}-op`;

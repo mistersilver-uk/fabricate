@@ -281,7 +281,9 @@ This includes an explicit `null`, which forces no remembered actor.
 A Tool the station supplies counts as present for the attempt's start and, when the attempt is ready, for the execute the same call sends; a timed attempt needs the station again when it is resolved from the Journal.
 
 A run's `economyEvidence.stamina` keeps `spent`, the task's stamina cost, and adds `charged`, the stamina that really left the pool, which a short pool makes smaller.
-A failed attempt that got stamina back under its system's failure cost also carries `refundedAmount`, so the attempt finally cost `charged − refundedAmount`.
+An attempt that got stamina back, under its system's failure cost or a fired gathering trigger, also carries `refundedAmount`.
+An attempt a fired trigger charged more carries `extraCharged` instead, so the attempt finally cost `charged − refundedAmount + extraCharged`.
+That extra charge stops at an empty pool, and its `fabricate.gathering.staminaAdjusted` hook carries the lowered pool with a negative `poolWriteChange`.
 Evidence written before these fields carries `spent` alone.
 
 Every gathering start runs as a versioned run on the active GM, under the Journal run authority, so it needs a connected GM.

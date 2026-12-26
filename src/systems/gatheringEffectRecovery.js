@@ -19,6 +19,7 @@ import {
   economyWriteKeys,
 } from './gatheringEconomyCommit.js';
 import { redactRichEvidence } from './gatheringEngineInternals.js';
+import { refundReceipt } from './gatheringFailureSettlement.js';
 import { poolWriteKeyFor } from './gatheringPoolWriteKey.js';
 import { getRunLifecycleContract } from './runLifecycleState.js';
 
@@ -107,7 +108,7 @@ async function settleEffect({ actor, run, journal, effect, deps }) {
         key: poolWriteKeyFor(journal.operationId, 'refund', 'stamina'),
         seq: effect.planned?.seq,
       });
-      return { refundedAmount: change };
+      return refundReceipt(change);
     }
     const { node, change } = await deps.richState.nodeService.applyKeyedNodeChange({
       ...effect.planned,

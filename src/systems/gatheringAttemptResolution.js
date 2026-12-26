@@ -13,6 +13,8 @@ export function noRefusal() {
 /**
  * `prepare` answers the attempt context or a `{ refusal }`, `validate` and `checkPersistAvailable`
  * a `{ kind, details }` refusal or null, and a `writeTerminalHistory` response ends the pipeline.
+ * `resolveTriggerEffects`, when given, evaluates the triggers' world effects once, after the
+ * outcome and before the side-effect plan; they ride the context as `triggerEffects`.
  * A `writeTerminalHistory` answering `{ run: null, response: <falsy> }` is a contract violation:
  * the pipeline would commit against a null run.
  */
@@ -22,6 +24,7 @@ export function createGatheringAttemptResolution({
   resolveOutcome,
   checkPersistAvailable,
   planSideEffects,
+  resolveTriggerEffects = () => null,
   composeHistory,
   writeTerminalHistory,
   commit,
@@ -51,12 +54,13 @@ export function createGatheringAttemptResolution({
     // `outcome` travels on by identity: the plan writes a voided award back onto it, and every
     // stage below reads the written value.
     const checkResult = plainObjectOrNull(outcome.checkResult) ?? undefined;
-    const plan = await planSideEffects({ ...attempt, outcome, checkResult });
+    const triggerEffects = resolveTriggerEffects({ ...attempt, outcome });
+    const plan = await planSideEffects({ ...attempt, outcome, checkResult, triggerEffects });
     if (plan.status === 'misconfigured') {
       return refuse('task-misconfigured-plan', { ...attempt, outcome: plan });
     }
 
-    const settled = { ...attempt, outcome, checkResult, plan };
+    const settled = { ...attempt, outcome, checkResult, triggerEffects, plan };
     const { runData, payload } = await composeHistory(settled);
     const written = await writeTerminalHistory({ ...settled, runData, payload });
     if (written.response) return written.response;
