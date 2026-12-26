@@ -812,7 +812,7 @@ describe('the Results tab`s notices and authoring', () => {
     await harness.setProps({
       resolutionMode: 'd100',
       validation: null,
-      task: { ...taskFixture(), dropRows: [row('a'), row('b')] },
+      task: { ...taskFixture(), dropRows: [row('a'), row('b', { dropRate: 20 })] },
     });
     assert.deepEqual(validationMarks(root), [['warning', '1']], 'a d100 reward rule');
   });

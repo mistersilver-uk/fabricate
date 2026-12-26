@@ -21,7 +21,13 @@ const keyed = createKeyedI18n({ fillSlots: true });
 const text = (key) => keyed.localize(key);
 const VALIDATION = 'FABRICATE.Admin.Manager.Environment.Tasks.Validation';
 const TASKS = 'FABRICATE.Admin.Manager.Environment.Tasks';
-const row = (id, componentId) => ({ id, componentId, quantity: 1, dropRate: 10 });
+// Rarer first, so every rule can be granted: a is 10%, b 20%, c 30%.
+const row = (id, componentId) => ({
+  id,
+  componentId,
+  quantity: 1,
+  dropRate: 10 * (id.codePointAt(0) - 96),
+});
 const statuses = (rows) => rows.map((entry) => [entry.id, entry.group, entry.status]);
 
 describe('gatheringTaskReadiness', () => {

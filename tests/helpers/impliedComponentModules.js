@@ -639,7 +639,7 @@ export const IMPLIED_MODULES = Object.freeze(
       ['src/systems/gatheringFailureCosts.js'],
     ],
     // The task readiness reads a deleted difficulty tier through the engine's own target rule,
-    // and groups its rows under the editor's own tabs.
+    // groups its rows under the editor's own tabs, and settles each d100 face as the engine does.
     [
       'src/ui/svelte/apps/manager/gathering-task/gatheringTaskReadiness.js',
       [
@@ -647,6 +647,10 @@ export const IMPLIED_MODULES = Object.freeze(
         'src/ui/svelte/apps/manager/gathering-task/gatheringTaskTabs.js',
         // A Failure-set error's row lands on the set its words name.
         'src/ui/svelte/stores/gatheringResultSetLabel.js',
+        ...['gatheringD100Odds', 'gatheringD100Rule', 'gatheringD100Settle'].map(
+          (name) => `src/systems/${name}.js`
+        ),
+        'src/systems/gatheringRichStateInternals.js',
       ],
     ],
     // The task editor's tab strip draws the same tabs.

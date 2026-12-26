@@ -63,3 +63,23 @@ export function d100OddsByTask(tasks, options = {}) {
     .map((task) => d100TaskOdds(task, options))
     .sort((left, right) => right.nothing - left.nothing || left.drops - right.drops);
 }
+
+/**
+ * The ids of the task's enabled drop rules that some face of the one d100 hits but `rules` never
+ * keep, at authored chances: whenever such a rule hits, the Rewards rule keeps another instead.
+ */
+export function d100NeverGranted(task, { rules } = {}) {
+  const rows = authoredRows(task);
+  const { rewardSelectionMode, rewardLimit } = normalizeGatheringRules(rules);
+  const modifier = numericModifier(task?.gatheringModifier, 0);
+  const slim = rows.map(({ rank, finalDropRate }) => ({ rank, finalDropRate }));
+  const hit = new Set();
+  const kept = new Set();
+  for (let face = 1; face <= FACES; face += 1) {
+    const dropped = slim.filter((entry) => face + modifier >= dropThreshold(entry.finalDropRate));
+    for (const entry of dropped) hit.add(entry.rank);
+    for (const entry of selectDrops(dropped, rewardSelectionMode, rewardLimit))
+      kept.add(entry.rank);
+  }
+  return rows.filter(({ rank }) => hit.has(rank) && !kept.has(rank)).map(({ row }) => row.id);
+}

@@ -8,6 +8,7 @@ import {
   gatheringTaskTierMissing,
   readDcScope,
 } from '../../../../../systems/gatheringCheckTarget.js';
+import { d100NeverGranted } from '../../../../../systems/gatheringD100Odds.js';
 import { resolvesWithoutRoll } from '../../../../../systems/gatheringTaskModes.js';
 import { normalizeCheckEvaluation } from '../../../../../systems/normalize/checkEvaluation.js';
 import { isPlainObject } from '../../../../../utils/scalars.js';
@@ -253,6 +254,10 @@ export function gatheringTaskReadiness({
       status: hasRepeatedComponent(dropRows) ? 'warn' : 'pass',
     });
   }
+  // Only a failing row: a rule the Rewards rule never keeps whenever it hits.
+  if (mode === 'd100' && d100NeverGranted(task, { rules: rewardRules }).length > 0) {
+    rows.push({ id: 'neverGranted', group: 'results', status: 'warn' });
+  }
   if (mode === 'd100' && holdsFailureSet(task)) {
     rows.push({
       id: failureResults ? 'failureSet' : 'failureSetOff',
@@ -429,6 +434,16 @@ function copyFor(text, mode) {
       '',
     ],
     ...consumedCopy(text),
+    neverGranted: [
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.NeverGranted',
+        'Every drop rule can be granted'
+      ),
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.NeverGrantedDetail',
+        'A drop rule is never granted: whenever it hits, the Rewards rule keeps another rule. Move it higher, or change its chance.'
+      ),
+    ],
     rewardRule: [
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Validation.RewardRulePass',
