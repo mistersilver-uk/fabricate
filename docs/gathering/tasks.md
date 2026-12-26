@@ -145,7 +145,7 @@ See [One DC for every attempt]({% link checks/gathering.md %}#one-dc-for-every-a
 
 See [Salvage and gathering task overrides]({% link checks/crafting.md %}#salvage-and-gathering-task-overrides) and [Successes-needed overrides]({% link checks/crafting.md %}#successes-needed-overrides) for the full guide.
 
-If the system's gathering check lets each gathering task choose its own check modifiers, a **Check modifiers** card also appears on **Overview**, unless the system rolls d100.
+If the system's gathering check lets each gathering task choose its own check modifiers, a **Check modifiers** card also appears on **Overview**, unless the system rolls d100 or is **Simple** with its check off.
 See [Let each recipe, component or gathering task choose]({% link checks/index.md %}#let-each-recipe-component-or-gathering-task-choose).
 
 ## Set when a task can be attempted
