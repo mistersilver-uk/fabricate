@@ -53,6 +53,9 @@ const SELECT_SLOWBLOOM_DROP = Object.freeze({
 const AVAILABLE_SPRING_ROW = '[data-section="available-to-add"] [data-record-id="hb-task-spring"]';
 /** A straight task's result rows; a step or a single-element check reads the first. */
 const STRAIGHT_RESULT = '[data-gathering-task-results="straight"] [data-recipe-result-item]';
+const DURATION_UNIT = (unit) =>
+  `[data-gathering-task-duration] [data-recipe-duration-unit="${unit}"]`;
+
 const taskOverrideCase = ({ id, label, field, frame, sees, claim = '', state, position }) =>
   managerCase({
     id,
@@ -320,6 +323,31 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'environments'],
     sourceMatches: [GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN],
   }),
+  // The Duration card after one edit (Slow Bloom's 6 hr stepped to 7), and over a value stored as
+  // weeks and a fractional hour, which it warns about and leaves as stored.
+  ...[
+    ['duration', {}, [{ selector: `${DURATION_UNIT('hours')} [data-stepper-increment]` }], ''],
+    ['duration-odd', { oddDuration: '1' }, [], ':has([data-gathering-task-duration-odd])'],
+  ].map(([suffix, seed, edits, claim]) =>
+    managerCase({
+      id: `manager-gathering-task-editor-${suffix}`,
+      label: `Manager — Gathering task editor, ${suffix.replace('-', ' ')}`,
+      reaches: 'beyond',
+      smokeLabels: [],
+      query: { system: 'lab-herbalism', ...seed },
+      steps: [
+        'Gathering',
+        ...OPEN_SLOWBLOOM_TASK,
+        { selector: '[data-gathering-task-duration]', scroll: true },
+        ...edits,
+      ],
+      expectView: 'gathering-task-edit',
+      expectSelector: `.fabricate-manager [data-gathering-task-duration]${claim} [data-gathering-task-duration-summary]`,
+      expectVisible: '[data-gathering-task-duration]',
+      kinds: ['manager', 'environments'],
+      sourceMatches: [GATHERING_TASK_EDITOR_PATTERN],
+    })
+  ),
   // The Biomes card at the narrow width with three rows, one an id the system no longer holds.
   managerCase({
     id: 'manager-gathering-task-biomes-narrow',

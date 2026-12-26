@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the lab world's one assembly point; this round added the task difficulty tier states its check override seed wires
+// ratchet-exempt(file-size): the lab world's one assembly point; this round added the Duration card's odd stored value its seed wires
 /** Assemble the View Lab's world and boot the REAL Fabricate runtime against it. */
 import { installFoundryShim, settingsKey } from '../foundry/installFoundryShim.js';
 import { createLocalizer, toI18nStub } from '../labI18n.js';
@@ -796,6 +796,17 @@ function seedTaskBiomes(content) {
   content.gatheringConfig.tasks = content.gatheringConfig.tasks.map(withBiomes);
 }
 
+/** Store Tend the Slow Bloom's duration as the editor never writes it: weeks and 1.5 hours. */
+function seedOddDuration(content) {
+  const odd = (entry) =>
+    entry.id === 'hb-task-slowbloom'
+      ? { ...entry, timeRequirement: { weeks: 1, hours: 1.5 } }
+      : entry;
+  const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.HERBALISM];
+  slice.tasks = slice.tasks.map(odd);
+  content.gatheringConfig.tasks = content.gatheringConfig.tasks.map(odd);
+}
+
 function seedDepletedImage(content) {
   const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.SMITHING];
   const withImage = (entry) =>
@@ -1142,6 +1153,7 @@ export function labLocalizer(shippedLocalize, longTravelLabels) {
  *   {@link seedLearnableBook}.
  * @param {boolean} [options.depletedImage] See {@link seedDepletedImage}.
  * @param {boolean} [options.taskBiomes] See {@link seedTaskBiomes}.
+ * @param {boolean} [options.oddDuration] See {@link seedOddDuration}.
  * @param {boolean} [options.gatheringNotUpgraded] See {@link holdGatheringModeUpgrade}.
  * @param {boolean} [options.scriptMacros] List the lab's script macro in `game.macros`, so a macro
  *   picker offers an option.
@@ -1176,6 +1188,7 @@ export async function buildLabWorld({
   systemBlocked = false,
   depletedImage = false,
   taskBiomes = false,
+  oddDuration = false,
   gatheringNotUpgraded = false,
   scriptMacros = false,
   missingComplicationMacro = false,
@@ -1201,6 +1214,7 @@ export async function buildLabWorld({
   if (systemBlocked) blockHerbalism(content);
   if (depletedImage) seedDepletedImage(content);
   if (taskBiomes) seedTaskBiomes(content);
+  if (oddDuration) seedOddDuration(content);
   seedComplicationMacros(content, { missingComplicationMacro, namedComplicationMacro });
   if (tagStacks) seedTagStacks(content);
   seedTimeOfDayBar(content, timeOfDayBar);
