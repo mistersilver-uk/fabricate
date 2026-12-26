@@ -40,6 +40,7 @@ import { PLAYER_GATHERING_ROWS } from './playerGatheringRows.mjs';
 import { PROGRESSIVE_ROWS } from './progressiveRows.mjs';
 import { expectState } from './rowState.mjs';
 import { SWITCHED_OFF_ROWS } from './switchedOffRows.mjs';
+import { TASK_BROWSER_ROWS } from './taskBrowserRows.mjs';
 import { upgradeRows } from './upgradeRows.mjs';
 
 export { NARROW_SIZE } from './gatheringNav.mjs';
@@ -219,6 +220,7 @@ const MODE_CARD_ROWS = [
   }),
   ...CHECKS_TRIGGER_ROWS,
   ...NODE_POOL_ROWS,
+  ...TASK_BROWSER_ROWS,
 ];
 
 export const GATHERING_ROWS = Object.freeze([
