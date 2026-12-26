@@ -57,6 +57,7 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/apps/gathering/EnvironmentCard.svelte': {
     '<ListRow': 1,
   },
+  'src/ui/svelte/apps/gathering/GatheringTaskRow.svelte': { '<script': 1 },
   'src/ui/svelte/apps/inventory/detail/InventoryBookDetail.svelte': {
     '.inventory-detail-accordion-body padding: 0 var(--fab-space-2) var(--fab-space-2) calc(38px + var(--fab-space-2) + var(--fab-space-3))': 1,
   },
@@ -147,6 +148,7 @@ const ALLOWLIST = Object.freeze({
     '<InspectorCard': 2,
     '<Typeahead': 1,
   },
+  'src/ui/svelte/apps/manager/environment/GatheringTaskEnvironmentList.svelte': { '<script': 1 },
   'src/ui/svelte/apps/manager/essences/EssenceIdentityTab.svelte': {
     '<Medallion': 1,
   },

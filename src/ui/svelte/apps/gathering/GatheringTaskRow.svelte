@@ -1,3 +1,4 @@
+<!-- ratchet-exempt(design-system): the player's gathering task row, a composition of the ListRow, Chip and ChanceBar members, reused by the manager's player preview so it draws what players see -->
 <!-- Svelte 5 runes mode -->
 <!--
   GatheringTaskRow draws one task of the center column as a selectable ListRow;

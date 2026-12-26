@@ -1,3 +1,4 @@
+<!-- ratchet-exempt(design-system): a composition of the ListRow, Chip and EmptyState members and the composition pill, shared by the task inspector and the player preview rather than offered as a vocabulary member -->
 <!-- Svelte 5 runes mode -->
 <!--
   A gathering task's environments under a kicker: each row names the place, shows its composition
