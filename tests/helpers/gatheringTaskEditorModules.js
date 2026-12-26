@@ -56,6 +56,7 @@ export const GATHERING_TASK_EDITOR_COMPILED_MODULES = Object.freeze([
     'NodesCard',
     'ComponentBrowserCard',
     'DropCell',
+    'DropRuleNotes',
     'DropsCard',
     'OverviewTab',
     'BiomesCard',
@@ -78,6 +79,9 @@ export const GATHERING_TASK_EDITOR_RAW_MODULES = Object.freeze([
   'src/ui/svelte/apps/manager/gathering-task/taskConsumedReferences.js',
   'src/models/consumedRequirements.js',
   'src/ui/svelte/apps/manager/gathering-task/gatheringTaskTabs.js',
+  // The Drops tab's rule notes, read from the Rules tab's own rule definitions.
+  'src/ui/svelte/apps/manager/gathering-task/gatheringDropRuleNotes.js',
+  'src/ui/svelte/apps/manager/gathering-settings/gatheringRuleDefs.js',
   // The Overview's switched-off callout copy, and the mode labels and results pairing it reads.
   'src/ui/svelte/apps/manager/gathering-task/gatheringSwitchOffCopy.js',
   'src/ui/svelte/apps/manager/gathering-settings/gatheringModeChangeWarning.js',

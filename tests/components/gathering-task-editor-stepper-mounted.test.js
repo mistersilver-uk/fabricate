@@ -736,9 +736,8 @@ describe('the task editor`s three tabs', () => {
     assert.ok(overview.querySelector('[data-gathering-task-resolution]') === null, 'no task mode');
 
     await harness.setProps({ resolutionMode: 'd100', activeTab: 'results' });
-    const formula = root.querySelector('[data-gathering-task-drop-formula]');
-    assert.equal(formula.dataset.calloutTone, 'neutral', 'the formula is a permanent rule');
-    assert.ok(formula.nextElementSibling.matches('.manager-task-drops-card'));
+    const notes = root.querySelector('[data-gathering-task-drop-notes]');
+    assert.ok(notes.nextElementSibling.matches('.manager-task-drops-card'), 'notes lead the rules');
   });
 });
 

@@ -16,7 +16,7 @@ import { checkOverrideField } from '../component/overridePlayerSees.js';
 import { deletedTierRow, taskDifficultySubject } from '../component/taskOverrideCopy.js';
 
 import { readTaskDuration } from './gatheringTaskDurationModel.js';
-import { TASK_TABS } from './gatheringTaskTabs.js';
+import { TASK_TABS, taskTabFor } from './gatheringTaskTabs.js';
 import {
   incompleteConsumedReferences,
   namesConsumed,
@@ -557,12 +557,14 @@ export function gatheringTaskValidation(context, text) {
   return {
     counts,
     summary: summaryFor(text, counts),
-    groups: GROUPS.map((group) => ({
-      id: group.id,
-      label: text(group.labelKey, group.label),
-      icon: group.icon,
-      rows: presented.filter((row) => row.group === group.id),
-    })).filter((group) => group.rows.length > 0),
+    groups: GROUPS.map((tab) => taskTabFor(tab, context?.mode))
+      .map((group) => ({
+        id: group.id,
+        label: text(group.labelKey, group.label),
+        icon: group.icon,
+        rows: presented.filter((row) => row.group === group.id),
+      }))
+      .filter((group) => group.rows.length > 0),
     marks: [
       counts.blocking > 0 && { label: String(counts.blocking), tone: 'danger' },
       counts.warnings > 0 && { label: String(counts.warnings), tone: 'warning' },

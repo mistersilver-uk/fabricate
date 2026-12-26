@@ -19,6 +19,7 @@
     gatheringTaskIssueTab,
     gatheringTaskValidation,
   } from './gathering-task/gatheringTaskReadiness.js';
+  import { taskTabFor } from './gathering-task/gatheringTaskTabs.js';
   import { focusValidationTarget } from './validationFocus.js';
   import { announceValidationOutcome } from './validationAnnouncement.js';
 
@@ -134,7 +135,7 @@
 
   /** A validation row's action: the host's tab is written FIRST, so the focus move finds its panel. */
   function selectIssue(targetTab, focusTarget) {
-    const route = gatheringTaskIssueTab(targetTab);
+    const route = taskTabFor(gatheringTaskIssueTab(targetTab), taskResolutionMode);
     if (route) onTabChange(route.id);
     announceValidationOutcome({
       root: editorRoot,
@@ -171,6 +172,8 @@
   {#if task}
     <GatheringTaskEditorTabs
       {activeTab}
+      mode={taskResolutionMode}
+      dropCount={dropRows.length}
       badges={{ validation: readiness.marks }}
       onSelect={onTabChange}
     />

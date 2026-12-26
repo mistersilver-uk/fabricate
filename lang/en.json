@@ -6475,6 +6475,7 @@
               "Label": "Gathering task sections",
               "Overview": "Overview",
               "Results": "Results",
+              "Drops": "Drops",
               "Validation": "Validation"
             },
             "Validation": {
@@ -6616,7 +6617,22 @@
             "NoComponents": "No components available",
             "EmptyComponentSearchTitle": "No components match these filters",
             "EmptyDropSearchTitle": "No drop rules match this search",
-            "DropCalculationHelp": "Final drop chance = base chance + matching drop modifiers + environment and actor specific modifiers",
+            "DropRuleNotes": {
+              "Label": "How drop rules are read",
+              "Bands": "Rarity bands",
+              "IntroAll": "Every rule is read against the attempt’s one d100, and every rule that hits is granted, so their order changes nothing.",
+              "IntroRanked": "Every rule is read against the attempt’s one d100. Hits are kept from the top, so put rarer rules first, or a commoner rule above them takes their place.",
+              "IntroRarest": "Every rule is read against the attempt’s one d100. The rarest hits are kept, and order breaks ties between equal chances.",
+              "Band": {
+                "Guaranteed": "Guaranteed",
+                "Common": "Common",
+                "Uncommon": "Uncommon",
+                "Rare": "Rare",
+                "VeryRare": "Very rare",
+                "Legendary": "Legendary",
+                "None": "None"
+              }
+            },
             "RewardRuleNotice": "Multiple drop rows use this component. Current drop rules may award only one matching row."
           },
           "Events": {
