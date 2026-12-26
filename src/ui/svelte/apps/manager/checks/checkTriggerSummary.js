@@ -49,6 +49,8 @@ export const TIER_LIST_JOIN_IN_SENTENCE = Object.freeze(copy(['SummaryTierListJo
  * summary reading "Roll total is >= 15" is the control restated, not a sentence.
  * @param {string} operator The stored operator. @returns {{key: string, fallback: string}} */
 export function operatorWord(operator) {
+  if (operator === '!=')
+    return { key: 'FABRICATE.Admin.Manager.Checks.Breakage.OpNot', fallback: 'not' };
   return copy(OPERATOR_WORDS[operator] ?? OPERATOR_WORDS['==']);
 }
 
@@ -58,6 +60,35 @@ export function operatorWord(operator) {
  *  @returns {{key: string, fallback: string}} */
 export function aggregateWord(aggregate, inSentence = false) {
   return copy(AGGREGATE_WORDS[aggregate] ?? AGGREGATE_WORDS.total, inSentence);
+}
+
+/** Gathering's two trigger facts, each with its own standalone and mid-sentence copy. */
+const FACT_SENTENCES = Object.freeze({
+  margin: [
+    {
+      key: 'FABRICATE.Admin.Manager.Checks.Breakage.SummaryMargin',
+      fallback: 'Margin is {comparison} {value}',
+    },
+    {
+      key: 'FABRICATE.Admin.Manager.Checks.Breakage.SummaryMarginInSentence',
+      fallback: 'the margin is {comparison} {value}',
+    },
+  ],
+  appliedModifier: [
+    {
+      key: 'FABRICATE.Admin.Manager.Checks.Breakage.SummaryAppliedModifier',
+      fallback: 'Applied modifier is {comparison} {value}',
+    },
+    {
+      key: 'FABRICATE.Admin.Manager.Checks.Breakage.SummaryAppliedModifierInSentence',
+      fallback: 'the applied modifier is {comparison} {value}',
+    },
+  ],
+});
+
+/** A `margin` or `appliedModifier` condition's sentence. */
+function factSentence(type, inSentence, comparison, value) {
+  return { ...FACT_SENTENCES[type][inSentence ? 1 : 0], data: { comparison, value } };
 }
 
 /**
@@ -96,6 +127,8 @@ export function summariseCondition(condition = {}, context = {}) {
       },
     };
   }
+  if (type === 'margin' || type === 'appliedModifier')
+    return factSentence(type, inSentence, comparison, value);
   if (type === 'progressiveValue') {
     return {
       ...phrase([

@@ -4281,6 +4281,227 @@
         }
       ]
     },
+    "1d20 + 3[Tools]": {
+      "formula": "1d20 + 3[Tools]",
+      "data": "default",
+      "threw": false,
+      "_formula": "1d20 + 3[Tools]",
+      "rollFormula": "1d20 + 3[Tools]",
+      "terms": [
+        {
+          "class": "BasicDie",
+          "ancestry": ["BasicDie", "Die", "DiceTerm", "RollTerm"],
+          "number": {
+            "type": "number",
+            "value": 1
+          },
+          "faces": {
+            "type": "number",
+            "value": 20
+          },
+          "modifiers": [],
+          "keepModifiers": true,
+          "flavor": null,
+          "operator": null,
+          "value": null,
+          "term": null,
+          "fn": null,
+          "args": null,
+          "formula": "1d20",
+          "isIntermediate": false
+        },
+        {
+          "class": "OperatorTerm",
+          "ancestry": ["OperatorTerm", "RollTerm"],
+          "number": null,
+          "faces": null,
+          "modifiers": null,
+          "keepModifiers": null,
+          "flavor": null,
+          "operator": "+",
+          "value": null,
+          "term": null,
+          "fn": null,
+          "args": null,
+          "formula": " + ",
+          "isIntermediate": false
+        },
+        {
+          "class": "NumericTerm",
+          "ancestry": ["NumericTerm", "RollTerm"],
+          "number": null,
+          "faces": null,
+          "modifiers": null,
+          "keepModifiers": null,
+          "flavor": "Tools",
+          "operator": null,
+          "value": 3,
+          "term": null,
+          "fn": null,
+          "args": null,
+          "formula": "3[Tools]",
+          "isIntermediate": false
+        }
+      ]
+    },
+    "1d20 - 2[Modifiers]": {
+      "formula": "1d20 - 2[Modifiers]",
+      "data": "default",
+      "threw": false,
+      "_formula": "1d20 - 2[Modifiers]",
+      "rollFormula": "1d20 - 2[Modifiers]",
+      "terms": [
+        {
+          "class": "BasicDie",
+          "ancestry": ["BasicDie", "Die", "DiceTerm", "RollTerm"],
+          "number": {
+            "type": "number",
+            "value": 1
+          },
+          "faces": {
+            "type": "number",
+            "value": 20
+          },
+          "modifiers": [],
+          "keepModifiers": true,
+          "flavor": null,
+          "operator": null,
+          "value": null,
+          "term": null,
+          "fn": null,
+          "args": null,
+          "formula": "1d20",
+          "isIntermediate": false
+        },
+        {
+          "class": "OperatorTerm",
+          "ancestry": ["OperatorTerm", "RollTerm"],
+          "number": null,
+          "faces": null,
+          "modifiers": null,
+          "keepModifiers": null,
+          "flavor": null,
+          "operator": "-",
+          "value": null,
+          "term": null,
+          "fn": null,
+          "args": null,
+          "formula": " - ",
+          "isIntermediate": false
+        },
+        {
+          "class": "NumericTerm",
+          "ancestry": ["NumericTerm", "RollTerm"],
+          "number": null,
+          "faces": null,
+          "modifiers": null,
+          "keepModifiers": null,
+          "flavor": "Modifiers",
+          "operator": null,
+          "value": 2,
+          "term": null,
+          "fn": null,
+          "args": null,
+          "formula": "2[Modifiers]",
+          "isIntermediate": false
+        }
+      ]
+    },
+    "1d20 + 2[Modifiers] + (1d4)[Modifiers]": {
+      "formula": "1d20 + 2[Modifiers] + (1d4)[Modifiers]",
+      "data": "default",
+      "threw": false,
+      "_formula": "1d20 + 2[Modifiers] + (1d4)[Modifiers]",
+      "rollFormula": "1d20 + 2[Modifiers] + (1d4)[Modifiers]",
+      "terms": [
+        {
+          "class": "BasicDie",
+          "ancestry": ["BasicDie", "Die", "DiceTerm", "RollTerm"],
+          "number": {
+            "type": "number",
+            "value": 1
+          },
+          "faces": {
+            "type": "number",
+            "value": 20
+          },
+          "modifiers": [],
+          "keepModifiers": true,
+          "flavor": null,
+          "operator": null,
+          "value": null,
+          "term": null,
+          "fn": null,
+          "args": null,
+          "formula": "1d20",
+          "isIntermediate": false
+        },
+        {
+          "class": "OperatorTerm",
+          "ancestry": ["OperatorTerm", "RollTerm"],
+          "number": null,
+          "faces": null,
+          "modifiers": null,
+          "keepModifiers": null,
+          "flavor": null,
+          "operator": "+",
+          "value": null,
+          "term": null,
+          "fn": null,
+          "args": null,
+          "formula": " + ",
+          "isIntermediate": false
+        },
+        {
+          "class": "NumericTerm",
+          "ancestry": ["NumericTerm", "RollTerm"],
+          "number": null,
+          "faces": null,
+          "modifiers": null,
+          "keepModifiers": null,
+          "flavor": "Modifiers",
+          "operator": null,
+          "value": 2,
+          "term": null,
+          "fn": null,
+          "args": null,
+          "formula": "2[Modifiers]",
+          "isIntermediate": false
+        },
+        {
+          "class": "OperatorTerm",
+          "ancestry": ["OperatorTerm", "RollTerm"],
+          "number": null,
+          "faces": null,
+          "modifiers": null,
+          "keepModifiers": null,
+          "flavor": null,
+          "operator": "+",
+          "value": null,
+          "term": null,
+          "fn": null,
+          "args": null,
+          "formula": " + ",
+          "isIntermediate": false
+        },
+        {
+          "class": "ParentheticalTerm",
+          "ancestry": ["ParentheticalTerm", "RollTerm"],
+          "number": null,
+          "faces": null,
+          "modifiers": null,
+          "keepModifiers": null,
+          "flavor": "Modifiers",
+          "operator": null,
+          "value": null,
+          "term": "1d4",
+          "fn": null,
+          "args": null,
+          "formula": "(1d4)[Modifiers]",
+          "isIntermediate": true
+        }
+      ]
+    },
     "1d20 +": {
       "formula": "1d20 +",
       "data": "default",

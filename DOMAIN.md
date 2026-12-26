@@ -1596,8 +1596,8 @@ A GM may make it, and so may the actor's owner from their own client, where that
 
 #### Check Margin
 
-The benefit-positive distance between an executed check's raw total and its target: the total less the target over, and the target less the total under.
-It is `null` wherever **Executed Check Evidence** records no single target.
+The benefit-positive gap of a check's raw total from its target: total less target over, target less total under.
+It is `null` where **Executed Check Evidence** records no single target; a gathering trigger's margin uses the DC.
 
 [Notes](docs/domain/terms.md#check-margin)
 

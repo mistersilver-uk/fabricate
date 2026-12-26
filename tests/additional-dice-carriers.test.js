@@ -954,7 +954,7 @@ describe('the gathering facade and the prepared gathering read', () => {
     assert.deepEqual(executed, [{ interactive: false, additionalDice: 2 }, { interactive: false }]);
   });
 
-  test('a gathering descriptor adds only its modifiers to the check config', () => {
+  test('a gathering descriptor adds only its modifiers and fact flags to the config', () => {
     const engine = new GatheringEngine({ localize: (key) => key });
     const { actor } = heroWith(3);
     for (const evaluation of [
@@ -968,10 +968,10 @@ describe('the gathering facade and the prepared gathering read', () => {
         ...(evaluation && { rollFormula: '', dc: 1, evaluation }),
       };
       fixture.system.gatheringCraftingCheck.routed = routed;
-      const run = { taskId: fixture.task.id };
-      const descriptor = engine._versionedCheckDescriptor({ actor, run, ...fixture });
-      const { craftingModifier, ...checkConfig } = descriptor.privateEvaluation.checkConfig;
-      assert.deepEqual([checkConfig, craftingModifier.activity], [routed, 'gathering']);
+      const descriptor = engine._versionedCheckDescriptor({ actor, run: fixture, ...fixture });
+      const { craftingModifier, ...config } = descriptor.privateEvaluation.checkConfig;
+      const flags = { triggerFacts: true, captureAppliedModifier: true };
+      assert.deepEqual([config, craftingModifier.activity], [{ ...routed, ...flags }, 'gathering']);
     }
   });
 

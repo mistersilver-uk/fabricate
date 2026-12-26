@@ -34,13 +34,14 @@ export function effectiveTarget(anchor, grading, targetDelta = 0) {
  * The forced outcome from the unified trigger list: a matching `success`/`failure`
  * trigger forces that disposition, and a forced failure beats a forced success. `outcomeTier`
  * conditions are skipped here, because the tier is resolved after this, but stay live for tier
- * steps and tool breakage. Answers `{ disposition }` or `null`.
+ * steps and tool breakage. `facts` are gathering's trigger facts (`dcMargin`, `appliedModifier`),
+ * absent elsewhere. Answers `{ disposition }` or `null`.
  */
-export function resolveForcedOutcome(triggers, { total, value, diceGroups } = {}) {
+export function resolveForcedOutcome(triggers, { total, value, diceGroups, facts } = {}) {
   const list = Array.isArray(triggers) ? triggers : [];
   const checkResult = {
     value,
-    data: { total, diceGroups: Array.isArray(diceGroups) ? diceGroups : [] },
+    data: { ...facts, total, diceGroups: Array.isArray(diceGroups) ? diceGroups : [] },
   };
   let forcedSuccess = null;
   for (const trigger of list) {
@@ -210,11 +211,12 @@ export function triggerMovesOutcome(trigger) {
  * about the tier the dice landed on, never the stepped one, so steps cannot cycle. `value` stays
  * `undefined` so `progressiveValue` is invisible, as in `resolveForcedOutcome`.
  */
-function rolledTierSnapshot(rolled, total, diceGroups) {
+function rolledTierSnapshot(rolled, total, diceGroups, facts) {
   return Object.freeze({
     value: undefined,
     outcome: rolled?.name ?? null,
     data: Object.freeze({
+      ...facts,
       total,
       diceGroups: Array.isArray(diceGroups) ? diceGroups : [],
       outcomeId: rolled?.id ?? null,
@@ -285,11 +287,12 @@ function appliedTierStepTriggerIds(stepping, winningTarget) {
  */
 function applyTierStepTriggers(
   routing,
-  { rolled, forcedDisposition, triggers, total, diceGroups }
+  { rolled, forcedDisposition, triggers, total, diceGroups, facts }
 ) {
   if (!rolled) return { matched: null, tierStepApplied: null };
 
-  const stepping = matchedTierStepTriggers(triggers, rolledTierSnapshot(rolled, total, diceGroups));
+  const snapshot = rolledTierSnapshot(rolled, total, diceGroups, facts);
+  const stepping = matchedTierStepTriggers(triggers, snapshot);
   if (stepping.length === 0) return { matched: rolled, tierStepApplied: null };
 
   const ranked = rankedRoutedOutcomes(routing);
@@ -349,6 +352,7 @@ function minSuccessTierFailed(routing, { minOutcomeId, matched }) {
  * `rolledDiceGroups`, or per-die triggers go silently invisible. `matched` is the
  * effective tier (`null` when the gate blocked it, naming it in `blockedOutcomeId`). `dc` is the
  * resolved anchor; `evaluation` and the settled `targetDelta` supply direction and placement.
+ * `conditionFacts` are gathering's trigger facts, which the forced outcome and steps read.
  */
 export function classifyCheckTotal({
   type,
@@ -363,9 +367,11 @@ export function classifyCheckTotal({
   minOutcomeId = null,
   evaluation = SUM_OVER_EVALUATION,
   targetDelta = 0,
+  conditionFacts,
 }) {
   const routing = routingOf({ type, dc, evaluation, targetDelta, relativeOutcomes, fixedOutcomes });
-  const forced = resolveForcedOutcome(triggers, { total, diceGroups })?.disposition ?? null;
+  const facts = conditionFacts;
+  const forced = resolveForcedOutcome(triggers, { total, diceGroups, facts })?.disposition ?? null;
   const effectiveComparison = comparison === 'exceed' ? 'exceed' : 'meet';
   const rollMatched = matchRoutedOutcome(routing, {
     total,
@@ -379,6 +385,7 @@ export function classifyCheckTotal({
     triggers,
     total,
     diceGroups,
+    facts,
   });
   const matched = tierStep.matched;
   const minTierFailed = !forced && minSuccessTierFailed(routing, { minOutcomeId, matched });

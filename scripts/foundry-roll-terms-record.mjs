@@ -1,7 +1,8 @@
 /**
  * Record `new Roll(formula, data).terms` for the keep-transform corpus from the booted smoke
  * Foundry, into `tests/fixtures/recorded-roll-terms/foundry-<version>.json`. Run it
- * through `node scripts/foundry-test.mjs --check=roll-terms [--arm=v13]`.
+ * through `node scripts/foundry-test.mjs --check=roll-terms [--arm=v13]`, which also runs GA90's
+ * Applied Modifier term probes and fails if any does not hold.
  */
 
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -11,6 +12,13 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { format, resolveConfig } from 'prettier';
 
+import { libraryRollTermTotals } from '../src/systems/appliedLibraryModifier.js';
+
+import {
+  assertModifierTermVerdicts,
+  MODIFIER_TERM_PROBES,
+  probeModifierTermsInPage,
+} from './lib/foundryModifierTermProbes.js';
 import { bootToReadyWorld, suppressTours } from './lib/foundryReadyWorld.js';
 import { deriveRunIdentity, reconcileFoundryEndpoint } from './lib/foundryRunIdentity.js';
 import { resolveSmokeArmFromEnv } from './lib/foundrySmokeArms.js';
@@ -151,6 +159,10 @@ async function main() {
       dataSets: ROLL_TERMS_DATA,
     });
     const fragmentVerdicts = await page.evaluate(recordFragmentsInPage, FRAGMENT_VALIDITY_CORPUS);
+    await page.addScriptTag({
+      content: `globalThis.__fabricateLibraryRollTermTotals = ${libraryRollTermTotals.toString()};`,
+    });
+    const termVerdicts = await page.evaluate(probeModifierTermsInPage, MODIFIER_TERM_PROBES);
     if (recorded.version !== ARM.foundryVersion) {
       throw new Error(
         `expected Foundry ${ARM.foundryVersion}, the page reports ${recorded.version}`
@@ -177,6 +189,7 @@ async function main() {
     log(
       `Recorded ${recorded.entries.length} formulas and ${recorded.probeResults.length} probes to ${file}\n`
     );
+    assertModifierTermVerdicts(termVerdicts, log);
   } finally {
     await context.close().catch(() => {});
     await browser.close().catch(() => {});

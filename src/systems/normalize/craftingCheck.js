@@ -389,7 +389,7 @@ export function normalizeTierStep(input = {}) {
 /** @private */
 function normalizeCheckBreakageCondition(condition) {
   if (!condition || typeof condition !== 'object') return null;
-  const OPERATORS = new Set(['==', '<=', '>=', '<', '>']);
+  const OPERATORS = new Set(['==', '!=', '<=', '>=', '<', '>']);
   const type = condition.type;
   if (type === 'rollTotal' || type === 'progressiveValue') {
     if (!OPERATORS.has(condition.operator)) return null;
@@ -482,6 +482,17 @@ export function normalizeGatheringCraftingCheck(check = {}, validCatalogueIds = 
       progressive: normalizeProgressiveCraftingCheck,
       routed: normalizeRoutedCraftingCheck,
       simple: normalizeSimpleCraftingCheck,
+      triggers: {
+        normalizeTrigger: normalizeUnifiedTrigger,
+        // The converted crits, and on Routed alone the tier-stepping pair, as the shared slots do.
+        legacyTriggers: (stored, { rollFormula }, slot) =>
+          normalizeUnifiedTriggers(
+            rollFormula,
+            stored.diceCrits,
+            null,
+            slot === 'routed' ? stored : {}
+          ).triggers,
+      },
     }),
     d100: normalizeD100Rule(source.d100),
     // Gathering's own selection over the system catalogue, applying to the

@@ -125,6 +125,9 @@ export const CHECKS_TREE_RAW_MODULES = Object.freeze([
   'src/systems/checkEvaluation.js',
   'src/systems/expressionReader.js',
   'src/systems/checkRoll.js',
+  // `checkRoll.js` grades a prepared check and reads gathering's Applied Modifier through these.
+  'src/systems/preparedCheckGrading.js',
+  'src/systems/appliedLibraryModifier.js',
   // `checkRoll.js` resolves and validates check targets, and localizes a refusal.
   'src/systems/checkTarget.js',
   'src/utils/localizeWithFallback.js',

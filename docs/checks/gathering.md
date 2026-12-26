@@ -100,6 +100,16 @@ Where a system's mode lets you edit the gathering check, the page has the same f
 They behave the same way.
 See [The Checks screen]({% link checks/index.md %}#the-checks-screen) for the editor, and [Check modifiers]({% link checks/index.md %}#check-modifiers) for the named-modifier library that all three activities choose from.
 
+A gathering check's triggers can also test two things a crafting or salvage trigger cannot.
+The margin is how far the roll beat the DC, or the character's own value when the roll is measured against that, and it is negative when the roll fell short.
+On a Routed check it is measured from the check's DC, not from the tier the roll landed on, so it can differ from the margin the Journal shows.
+The applied modifier is how much the check's library modifiers helped the roll in total, so a penalty reads as a negative number.
+It counts their rolled dice but not Tools, a situational bonus or advantage.
+A Progressive check and Routed fixed bands have no margin, and a check that counts successes has neither number.
+A condition on a number the check does not have never matches, even with **is not**.
+The **Triggers** section summarises such a trigger but does not offer either condition, so one comes from an import or the API.
+Fabricate never sends either number to players as a trigger fact, though an open roll still shows its own modifiers and total.
+
 - Set **Which way is better** to **Lower is better**, or **What the roll is measured against** to **Character value**, to grade a roll under a target or against the gathering character's own value instead of a fixed DC.
 A task can set its own on its **Task target** or **Task adjustment** card.
 See [Roll-under and character-value checks]({% link checks/crafting.md %}#roll-under-and-character-value-checks).

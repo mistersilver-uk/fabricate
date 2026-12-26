@@ -229,6 +229,8 @@ export const RECIPE_RAW = [
   'src/systems/checkKeepTransform.js',
   'src/systems/checkModifierRolls.js',
   'src/systems/checkRoll.js',
+  'src/systems/appliedLibraryModifier.js',
+  'src/systems/preparedCheckGrading.js',
   'src/systems/checkRollDecision.js',
   'src/systems/checkRollOutput.js',
   'src/systems/checkRouting.js',

@@ -243,7 +243,7 @@ Set what a trigger watches with **When**.
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
-Roll total, awarded value and dice group triggers then take a comparison, such as at most or at least, and a value.
+Roll total, awarded value and dice group triggers then take a comparison, such as **is at most**, **is at least** or **is not**, and a value.
 A counting check adds a **Net successes** condition, as covered under [Botch and other count triggers](#botch-and-other-count-triggers).
 
 A trigger that breaks Tools breaks every required **Breakable** Tool, with no per-Tool targeting.

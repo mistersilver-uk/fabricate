@@ -120,6 +120,11 @@ import {
   misconfiguredCheckDescription,
   validateTaskConfiguration,
 } from './gatheringTaskValidation.js';
+import {
+  conditionView,
+  gatheringCheckBreakage,
+  splitTriggerFacts,
+} from './gatheringTriggerFacts.js';
 import { GatheringWorldTimeProcessor } from './GatheringWorldTimeProcessor.js';
 import { resolveCheckTriggerMatches } from './ResolutionModeService.js';
 import { getCommittedExecutionOutcome, planTransition } from './runExecutionJournal.js';
@@ -376,7 +381,7 @@ export class GatheringEngine {
    * @param {?object} options.outcome carries the award report on `checkResult.resolutionMeta`
    * @returns {Promise<?object>} `fireComplications`'s return, or null when nothing ran.
    */
-  async _fireComplications({ actor, system, task, environment, outcome }) {
+  async _fireComplications({ actor, system, task, environment, outcome, versionedContext }) {
     try {
       if (!complicationsEnabled(task, environment)) return null;
       const meta = outcome?.checkResult?.resolutionMeta;
@@ -406,7 +411,7 @@ export class GatheringEngine {
         },
         ...resolveCheckTriggerMatches(
           system?.gatheringCraftingCheck?.progressive?.checkBreakage,
-          outcome?.checkResult
+          conditionView(outcome?.checkResult, versionedContext?.triggerFacts)
         ),
       });
       const fired = await fireComplications({
@@ -673,7 +678,7 @@ export class GatheringEngine {
         operationId: trusted.operationId,
         requestId,
         expectedRevision,
-        resolvedCheckResult: trusted.resolvedCheckResult ?? null,
+        ...splitTriggerFacts(trusted.resolvedCheckResult),
         trigger,
         presentTools,
       },
@@ -3063,6 +3068,7 @@ export class GatheringEngine {
     outcome,
     checkResult,
     presentTools = null,
+    versionedContext = null,
   }) {
     try {
       const usedTools = await this._planTerminalTools({
@@ -3072,7 +3078,7 @@ export class GatheringEngine {
         environment,
         task,
         outcome,
-        checkResult,
+        checkResult: conditionView(checkResult, versionedContext?.triggerFacts),
         presentTools,
       });
       if (usedTools?.status === 'misconfigured') return usedTools;
@@ -3273,6 +3279,7 @@ export class GatheringEngine {
   _versionedToolsEffect(context) {
     const { viewer, actor, system, environment, task, outcome, plan, opaqueBlind } = context;
     const { presentTools = null } = context;
+    const facts = context.versionedContext?.triggerFacts ?? null;
     const safeTools = opaqueBlind ? [] : (plan.usedTools ?? []);
     const emptyReceipt = () => (opaqueBlind ? { count: 0 } : []);
     return versionedEffect(
@@ -3280,7 +3287,7 @@ export class GatheringEngine {
       'applyGatheringTools',
       safeTools,
       async () => {
-        const tools = { viewer, actor, system, environment, task, outcome, presentTools };
+        const tools = { viewer, actor, system, environment, task, outcome, presentTools, facts };
         const applied = await this._applyTerminalTools(tools);
         const actual = cloneJson(iterableToArray(applied));
         return opaqueBlind ? { count: actual.length } : actual;
@@ -4010,7 +4017,7 @@ export class GatheringEngine {
         outcomeStatus: outcome.status,
         checkResult: checkResult ?? outcome.checkResult ?? null,
         // The gathering check's `checkBreakage`, so checkDriven can fire.
-        checkBreakage: this._resolveGatheringCheckBreakage(system, task),
+        checkBreakage: gatheringCheckBreakage(system, task),
       });
       return Array.isArray(planned) ? planned : [];
     } catch (error) {
@@ -4029,6 +4036,7 @@ export class GatheringEngine {
     task,
     outcome,
     presentTools = null,
+    facts = null,
   }) {
     const resolvedTools = this._resolveTaskTools({ environment, task });
     const tools = resolvedTools.tools; // ratchet-exempt(world-scope): not-a-system
@@ -4044,17 +4052,9 @@ export class GatheringEngine {
       tools,
       presentTools,
       outcomeStatus: outcome.status,
-      checkResult: outcome.checkResult ?? null,
-      // Active gathering check's checkBreakage — see _planTerminalTools.
-      checkBreakage: this._resolveGatheringCheckBreakage(system, task),
+      checkResult: conditionView(outcome.checkResult ?? null, facts),
+      checkBreakage: gatheringCheckBreakage(system, task),
     });
-  }
-
-  /** The active gathering check's `checkBreakage`: the slot a rolling branch reads, none for
-   * d100 or a Simple attempt with no roll. */
-  _resolveGatheringCheckBreakage(system, task) {
-    const slot = checkSlotForMode(runtimeResolutionBranch(task));
-    return slot ? (system?.gatheringCraftingCheck?.[slot]?.checkBreakage ?? null) : null;
   }
 
   async _applyFailureFeedback({ viewer, actor, system, environment, task, outcome, checkResult }) {

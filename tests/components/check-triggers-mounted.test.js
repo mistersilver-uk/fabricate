@@ -770,7 +770,7 @@ describe('CheckTriggers (mounted): the collapsed head', () => {
     expandTrigger(root, 'u1');
     assert.deepEqual(
       selectOptionValues(root, OPERATOR),
-      ['==', '>=', '<=', '>', '<'],
+      ['==', '>=', '<=', '>', '<', '!='],
       'every persisted operator is still offered'
     );
     assert.deepEqual(
@@ -780,7 +780,7 @@ describe('CheckTriggers (mounted): the collapsed head', () => {
         breakage('OpSelectAtLeast'),
         breakage('OpSelectAtMost'),
         breakage('OpSelectOver'),
-        breakage('OpSelectUnder')
+        breakage('OpSelectUnder'), breakage('OpSelectNot')
       ],
       'and each reads as a comparison a GM can say out loud'
     );
