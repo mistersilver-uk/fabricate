@@ -117,7 +117,8 @@
         fill
         value={step.steps}
         min={1}
-        {...tierStepAdjunctLabels}
+        decrementLabel={tierStepAdjunctLabels.decrementLabel}
+        incrementLabel={tierStepAdjunctLabels.incrementLabel}
         ariaLabel={step.mode === 'up'
           ? localizeOr('FABRICATE.Admin.Manager.Checks.Breakage.TierStepStepsUp', 'Steps up')
           : localizeOr('FABRICATE.Admin.Manager.Checks.Breakage.TierStepStepsDown', 'Steps down')}
