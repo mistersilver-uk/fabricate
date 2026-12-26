@@ -17,6 +17,11 @@ const harness = createMountedComponentHarness({
   ...FABRICATE_APP_ROOT_HARNESS,
   repoRoot: resolve(import.meta.dirname, '../..'),
   tmpPrefix: 'fabricate-gathering-view-sources-',
+  // The real sources store, so a change to the selection after mount is seen.
+  runeModules: [
+    ...FABRICATE_APP_ROOT_HARNESS.runeModules,
+    'src/ui/svelte/stores/craftingSourcesStore.svelte.js',
+  ],
   componentPath: 'src/ui/svelte/apps/gathering/GatheringView.svelte',
 });
 
@@ -121,6 +126,29 @@ describe('GatheringView with Component Sources', () => {
     world.consumesItems = false;
     await mountView();
     assert.equal(world.told.at(-1), false);
+  });
+
+  it('reloads with the new sources when one is added after mount', async () => {
+    const { createCraftingSourcesStore } = await harness.loadRuneModule(
+      'src/ui/svelte/stores/craftingSourcesStore.svelte.js'
+    );
+    const actor = (id) => ({ id, uuid: `Actor.${id}`, name: id, img: null });
+    const sources = createCraftingSourcesStore({
+      services: {
+        listCraftingSourceActors: () => [actor('gatherer'), actor('pet')],
+        getSelectedCraftingActorId: () => 'gatherer',
+        getCraftingComponentSourceIds: () => [],
+        setCraftingComponentSourceIds: () => {},
+      },
+    });
+    await harness.mount({ services: { ...services(), craftingSources: sources } });
+    await settle();
+    assert.deepEqual(world.lists.at(-1).componentSourceActorIds, ['gatherer']);
+
+    sources.add('pet');
+    await settle();
+
+    assert.deepEqual(world.lists.at(-1).componentSourceActorIds, ['gatherer', 'pet']);
   });
 
   it("reloads when a source's items change", async () => {
