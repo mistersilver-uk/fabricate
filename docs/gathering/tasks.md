@@ -141,13 +141,14 @@ The **Overview** tab shows one card for this, with a field you leave empty to us
 While the check has **Task difficulty tiers**, the card opens with a **Difficulty source** switch: **From a difficulty tier** or **Override**.
 **From a difficulty tier** shows the **Difficulty tier** choice, and a task that picks a tier tracks it, so retuning the tier on **Checks** > **Gathering** retunes the task.
 **Override** shows the task's own number, named **Own DC** (or **Own target**, **Own adjustment** or **Own successes needed**), which starts from the tier's number and is read instead of the tier.
-Switching back to **From a difficulty tier** clears that number and keeps the chosen tier, and switching to **Override** again in the same visit brings the number back.
+Switching back to **From a difficulty tier** clears that number and keeps the chosen tier, and switching to **Override** again before you leave **Overview** brings the number back.
 In a **Routed by check** system whose check uses relative outcome tiers, the card says every tier is an offset from the task's DC.
 If the tier is deleted, the choice shows **Deleted tier** with a warning that the task rolls against the system's number, and the **Validation** tab names it until you choose another tier.
 See [Task difficulty tiers]({% link checks/gathering.md %}#task-difficulty-tiers).
 
 When the check uses **One DC for every attempt**, or routes on fixed roll bands, the card is hidden unless the task already stores its own number or a tier.
-Then it says the check ignores the task's own difficulty.
+Then it says, above the switch, that the check ignores the task's own difficulty.
+Once shown, the card stays until you leave **Overview**, so clearing the last stored value does not remove it while you work in it.
 The task's own number and its tier stay stored on the task, and you can still edit them; the check reads them again once each task's own difficulty is chosen.
 See [One DC for every attempt]({% link checks/gathering.md %}#one-dc-for-every-attempt).
 
@@ -186,7 +187,8 @@ See [Gathering Limitations]({% link gathering/settings.md %}#gathering-limitatio
 
 - **Stamina cost** on **Overview** holds a whole number, the **Cost per attempt**, spent once when the attempt starts.
 **Add modifier** under **Per-actor cost modifiers** raises or lowers that cost for a particular actor, using a modifier from the library, an **Increase** or **Decrease** switch and optional minimum and maximum bounds.
-Each modifier is held between its own bounds before it is added or taken away, and the total is rounded and never below 0.
+Each modifier raises or lowers the cost by the character's value, kept between its minimum and maximum, and the total never goes below 0.
+While the world has no character modifiers, **Add modifier** is unavailable and the card says to add them under **World > Rules & Resources > Modifiers**.
 A character with no stamina pool pays nothing.
 - **Resource node** on **Overview** gives the task a finite pool in each environment that uses it.
 A task with no pool never runs dry.
