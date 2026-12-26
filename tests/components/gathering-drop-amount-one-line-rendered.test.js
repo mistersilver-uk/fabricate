@@ -14,8 +14,10 @@ import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 const EXPRESSION = '2d6 + @abilities.str.mod';
-const amount = `<span class="manager-recipe-option-quantity is-readonly" data-recipe-currency-amount
-  data-recipe-currency-readonly-amount>${EXPRESSION}</span>`;
+// The amount is PickerRow's, so it sits under the row's root, drawn as no box of its own.
+const amount = `<span class="fabricate-picker-row" style="display:contents"><span
+  class="manager-recipe-option-quantity is-readonly" data-recipe-currency-amount
+  data-recipe-currency-readonly-amount>${EXPRESSION}</span></span>`;
 
 let browser;
 let tab;
