@@ -24,7 +24,7 @@ const ga = (from, to) =>
 const GATHERING_WALK = [
   ...ga(1, 5),
   ...ga(39, 65).toSpliced(21, 0, 'GA82', 'GA83'),
-  ...ga(84, 86).toSpliced(0, 0, 'GA06', 'GA68', 'GA66'),
+  ...ga(85, 87).toSpliced(0, 0, 'GA06', 'GA68', 'GA66'),
   ...ga(75, 81).toSpliced(7, 0, 'GA38', ...ga(70, 74), 'GA92', 'GA93'),
   ...ga(9, 17),
   ...ga(19, 21),

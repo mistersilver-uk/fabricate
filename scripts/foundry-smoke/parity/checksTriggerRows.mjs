@@ -2,7 +2,7 @@
  * The Checks › Gathering rows for trigger and modifier authoring. GA68: Wildwood in Simple, its
  * check selecting three library modifiers under Highest, the How many apply stepper set to 2 in
  * the page. The row restores the world library, the check selection and the mode once recorded.
- * GA66, GA84, GA85 and GA86 save a trigger's world effects in Simple, Routed, Progressive and
+ * GA66, GA85, GA86 and GA87 save a trigger's world effects in Simple, Routed, Progressive and
  * d100: each adds a trigger through the Triggers tab's own controls, forces an event, refunds the
  * stamina and uses up the node, saves, and reopens the manager to read them back from the page and
  * the stored check, the rest of the mode's check kept. Each restores the check, the events and the
@@ -214,7 +214,7 @@ const savingTriggerRow = (id, mode) => ({
 export const CHECKS_TRIGGER_ROWS = Object.freeze([
   highestCountRow,
   savingTriggerRow('GA66', 'simple'),
-  savingTriggerRow('GA84', 'routed'),
-  savingTriggerRow('GA85', 'progressive'),
-  savingTriggerRow('GA86', 'd100'),
+  savingTriggerRow('GA85', 'routed'),
+  savingTriggerRow('GA86', 'progressive'),
+  savingTriggerRow('GA87', 'd100'),
 ]);
