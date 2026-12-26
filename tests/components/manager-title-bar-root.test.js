@@ -102,9 +102,7 @@ describe('the manager title bar on each route', () => {
     await visit('#manager-nav-gathering');
     assertGathering('environments');
     await visit('#manager-gathering-nav-tasks');
-    await visit(
-      '.manager-action-group [class*="icon-button"]:has(.fa-edit), .manager-action-group button:has(.fa-edit)'
-    );
+    await visit('[data-gathering-task-id] .fabricate-icon-button:has(.fa-edit)');
     assert.ok(target.querySelector('[data-gathering-task-core-editor]'), 'the task editor is open');
     assertGathering('task editor');
   });
