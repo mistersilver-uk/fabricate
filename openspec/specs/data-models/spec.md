@@ -134,8 +134,8 @@ CraftingSystem = {
   },
 
   // Present only when features.gathering is true. System-level gathering check
-  // (gathering resolution modes simple/d100/progressive/routed). d100 stores only its
-  // failure rule; simple, progressive and routed are the authored checks.
+  // (gathering resolution modes simple/d100/progressive/routed). d100 stores its
+  // failure rule and its trigger list; simple, progressive and routed are the authored checks.
   // A per-task DC override lives on the gathering task (task.dcOverride).
   // A system created in the manager starts with d100.failureRule "natural1".
   gatheringCraftingCheck: {
@@ -143,7 +143,12 @@ CraftingSystem = {
     d100: {
       failureRule: "none" | "natural1" | "threshold", // default "none"; unknown reads "none"
       failureBelow: number,            // integer 2–99, default 5; read only under "threshold"
+      checkBreakage?: { triggers: D100Trigger[] }, // written only when a trigger is kept
     },
+    // D100Trigger: a CheckBreakageTrigger whose condition is { type: "d100Face", operator: Op,
+    //   value: integer 1–100 }, the d100 face as rolled; outcome is "none" or "failure"
+    //   (a stored "success" reads "none"); dropChanceShift?: integer −100–100, not 0, kept
+    //   only beside outcome "none", the points it raises or lowers every drop chance above 0%.
     simple: SimpleCheck & {
       dcScope: "task" | "system",     // gathering only; absent or unknown reads "task"
     },                                 // default rollFormula ""; Simple rolls only once it is active
@@ -404,6 +409,7 @@ CraftingSystem = {
   //     | { type: "progressiveValue", operator: Op, value: number }   // awarding value (absent on non-progressive -> never matches)
   //     | { type: "margin",           operator: Op, value: number }   // gathering only: benefit-signed margin from the DC anchor
   //     | { type: "appliedModifier",  operator: Op, value: number }   // gathering only: the library modifiers' benefit
+  //     | { type: "d100Face",         operator: Op, value: number }   // d100 only: the face as rolled, 1–100
   //     | { type: "outcomeTier",      tierIds?: string[], outcomeKeys?: string[] }                // resolved tier id / outcome key in the set
   //     | { type: "diceGroup",        groupId: number,                                            // index into the evaluated roll.dice term order
   //         aggregate: "total" | "anyDie" | "allDice" | "lowestDie" | "highestDie",
@@ -412,7 +418,7 @@ CraftingSystem = {
   //     // Crafting and salvage drop `margin` and `appliedModifier`. A gathering slot keeps
   //     // only its own kinds: Simple rollTotal, diceGroup, margin, appliedModifier; Routed
   //     // those plus outcomeTier; Progressive rollTotal, diceGroup, progressiveValue,
-  //     // appliedModifier. A value is a finite number and may be negative.
+  //     // appliedModifier; d100 only d100Face. A value is a finite number and may be negative.
   //     // `groupId` is the evaluated-term index (NOT re-parsed from the formula), so
   //     // duplicate `NdS` groups (1d20 + 1d20) are disambiguated 0/1. Per-die aggregates
   //     // read the active-only raw faces; with no per-die data they fail open (no break).

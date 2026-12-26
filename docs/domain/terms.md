@@ -2918,8 +2918,11 @@ The engine consults the system progressive/routed formula only when one is confi
 Its `d100` block is the **d100 failure rule**: `failureRule` is `none`, `natural1` or `threshold`, and `failureBelow` is a whole number from 2 to 99, read as 5 otherwise.
 The rule fails an attempt on the raw face, before any bonus; a failed attempt awards nothing and its events still roll, and each row's listed chance is capped at the faces that do not fail.
 A system made in the manager starts with `natural1`; any other system reads `none`.
+The block's `checkBreakage.triggers` are d100's check triggers, each on a `d100Face` condition, the d100 face as rolled.
+A fired one raises or lowers every drop chance above 0% by a number of points (`dropChanceShift`), which do not follow Modifier mode, and a 0% row is not shifted; events and the failure rule read the face as rolled.
+A fired failure trigger is a d100 attempt's Forced Outcome, recorded as `failedBy.rule: 'trigger'` with the d100 face.
 
-Canonical mapping: `system.gatheringCraftingCheck`, `_normalizeGatheringCraftingCheck`, `normalizeGatheringCraftingCheck` in `src/systems/normalize/craftingCheck.js`; `normalizeD100Rule` and `d100Rule` in `src/systems/gatheringD100Rule.js`; `newSystemPayload` in `src/ui/svelte/stores/adminGatheringModeActions.js`; `_resolveRoutedFormulaOutcome` in `GatheringEngine`; `gatheringBaseDc`/`gatheringCheckTarget` in `src/systems/gatheringCheckTarget.js`
+Canonical mapping: `system.gatheringCraftingCheck`, `_normalizeGatheringCraftingCheck`, `normalizeGatheringCraftingCheck` in `src/systems/normalize/craftingCheck.js`; `normalizeD100Rule` and `d100Rule` in `src/systems/gatheringD100Rule.js`; `withD100Triggers` in `src/systems/normalize/gatheringTriggers.js`, `prepareD100Triggers`/`applyD100TriggerFailure` in `src/systems/gatheringD100Triggers.js`; `newSystemPayload` in `src/ui/svelte/stores/adminGatheringModeActions.js`; `_resolveRoutedFormulaOutcome` in `GatheringEngine`; `gatheringBaseDc`/`gatheringCheckTarget` in `src/systems/gatheringCheckTarget.js`
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/gathering-and-harvesting/spec.md
 

@@ -174,3 +174,74 @@ for (const [policy, { writes, appliedFrom, done, status }] of Object.entries(POL
     }
   }
 }
+
+// A d100 run whose face 96 fires a failure trigger and a refund: recovery never draws again.
+// It makes five journal writes.
+const FACE = { type: 'd100Face', operator: '>=', value: 95 };
+const D100_SWEEP = {
+  timed: true,
+  passes: false,
+  mode: 'd100',
+  check: {
+    d100: {
+      checkBreakage: {
+        triggers: [
+          { id: 'fails', condition: FACE, outcome: 'failure', breakTools: false },
+          { ...SPEND_MORE, id: 'refunds', condition: FACE, stamina: { mode: 'refundAll' } },
+        ],
+      },
+    },
+  },
+};
+
+/** The world's d100 draws, counted, every one face 96. */
+function countDraws(economy) {
+  const draws = [];
+  economy.world.engine.richState.rollD100 = () => {
+    draws.push(96);
+    return 96;
+  };
+  return draws;
+}
+
+/** What a d100 sweep compares with the live run: its failure and the pool. */
+function d100Settled(economy) {
+  const run = onlyRun(economy);
+  const record = run.checkResult ?? run.executionJournal?.intent?.checkResult ?? null;
+  return { failedBy: record?.failedBy ?? null, stamina: economy.stamina().current };
+}
+
+async function liveD100() {
+  const economy = economyWorld(D100_SWEEP);
+  countDraws(economy);
+  await economy.execute(await economy.start());
+  return d100Settled(economy);
+}
+
+for (const nth of [1, 2, 3, 4, 5]) {
+  for (const landed of [true, false]) {
+    const crash = `${nth}, ${landed ? 'landed' : 'lost'}`;
+    test(`d100: a crash at journal write ${crash} recovers once, never drawing again`, async () => {
+      const economy = economyWorld(D100_SWEEP);
+      const draws = countDraws(economy);
+      const started = await economy.start();
+      const crashed = crashAt(economy, { kind: 'journal', nth, landed });
+      void economy.execute(started);
+      await crashed;
+      const drawn = draws.length;
+      await bootRecovery(economy.world);
+      await bootRecovery(economy.world);
+      assert.equal(draws.length, drawn, 'recovery draws no face');
+      if (nth === 1 && !landed) {
+        // The terminal plan never persisted: the face drawn is lost and the run waits.
+        assert.equal(onlyRun(economy).executionJournal.status, 'committed');
+        return;
+      }
+      assert.equal(drawn, 1, 'the face was drawn once');
+      assert.deepEqual(d100Settled(economy), await liveD100());
+      // The refund settles once; the rest is left to the GM, as after any crash in this world.
+      assert.equal(phases(onlyRun(economy)).refund, 'applied');
+      assert.equal(onlyRun(economy).executionJournal.status, 'recoveryRequired');
+    });
+  }
+}

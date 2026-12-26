@@ -233,8 +233,8 @@ See [Tool breakage source]({% link tools.md %}#tool-breakage-source).
 
 - With **Tool-specific**, each tool's own breakage rule decides.
 - With **Check-driven**, the gathering check decides for every required tool that is not **Immune**.
-This applies in **Routed by check** and **Progressive** systems, and in a **Simple** system whose check rolls.
-A **d100 roll** system, or a **Simple** system that rolls no check, never force-breaks its tools under this source.
+This applies in **Routed by check**, **Progressive** and **d100 roll** systems, and in a **Simple** system whose check rolls.
+A **Simple** system that rolls no check never force-breaks its tools under this source.
 
 The gathering rule **Tool breakage** then decides what a broken tool does to the attempt.
 By default the attempt fails and nothing is awarded.

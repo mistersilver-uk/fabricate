@@ -206,11 +206,11 @@ A drop rule set to 0% is not counted.
 
 Each other d100 section is the shared `Callout`, with one `Button` that opens The roll:
 
-- Triggers: triggers read a formula's dice and a d100 attempt has none, so no trigger applies; the button opens The roll, where the failure rule is set.
+- Triggers: a d100 attempt's triggers read the face it rolled, and this tab cannot add or list them, so any come from an import or the API; the button opens The roll, where the failure rule is set.
 - Modifiers: A d100 attempt rolls no formula, so check modifiers do not apply to it.
   A drop rule's character modifier, set on its task, shifts that rule's chance, in the units Modifier mode sets.
   With any check modifiers selected it adds that those {count} are kept and apply again in Routed by check or Progressive, in singular and plural forms, with no warning tone and no Clear action; the button opens The roll, where Modifier mode is set.
-- On failure: a d100 attempt fails when its roll lands on a face the failure rule fails, or when an event is set to fail it; a failed attempt awards nothing, and its events still roll; the button opens The roll.
+- On failure: a d100 attempt fails when its roll lands on a face that the failure rule or a trigger fails, or when an event is set to fail it; a failed attempt awards nothing, and its events still roll; the button opens The roll.
 
 A d100 section draws no modifier catalogue and no failure policy card, because neither reaches its roll, and its section leads, which describe a formula, are not drawn.
 A check-modifier selection kept under gathering `d100` is harmless, so it raises no inert notice, readiness issue, nav badge, or section count or dot; saving from a d100 system keeps the stored selection, and Routed by check or Progressive shows it again.

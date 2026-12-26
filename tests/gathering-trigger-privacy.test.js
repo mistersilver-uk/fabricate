@@ -128,3 +128,29 @@ test('a targeted run tells a player of a forced event but never that it was forc
     "the run's record keeps both marks"
   );
 });
+
+// d100's triggers read the face, which is public; which trigger fired is not. A targeted row
+// shows its shift beside its throw, as it shows its modifier; a blind run shows neither.
+test('a d100 run tells a player its face but never which trigger fired', async () => {
+  const face = { type: 'd100Face', operator: '>=', value: 95 };
+  const d100Trigger = { ...BOTH, condition: face, dropChanceShift: 5 };
+  const check = { d100: { checkBreakage: { triggers: [d100Trigger] } } };
+  for (const selectionMode of ['blind', 'targeted']) {
+    const options = { policy: POLICY, selectionMode, mode: 'd100', check };
+    const fired = await playerView({ ...options, rolls: [96] });
+    const missed = await playerView({ ...options, rolls: [94] });
+    assert.notEqual(fired.after.chat[0], missed.after.chat[0], 'the trigger did fire');
+    // A targeted run's start snapshot keeps the authored list, as on every check slot.
+    const authored = selectionMode === 'blind' ? ['dropChanceShift', ...AUTHORED_WORDS] : [];
+    assertNothingPrivate(fired, [...RUNTIME_WORDS, ...authored]);
+    assert.ok(fired.after.hooks.length > 0, 'the hooks were published, so the check above bites');
+    if (selectionMode === 'targeted') {
+      const rows = fired.after.response.checkResult.itemRows;
+      assert.deepEqual(
+        rows.map((row) => row.dropChanceShift),
+        [5],
+        'a targeted row shows its shift'
+      );
+    }
+  }
+});

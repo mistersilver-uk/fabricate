@@ -6,7 +6,6 @@
  * that `follows` is reseeded from it whenever it is clean and its stored value moves.
  */
 import { withDcScope } from '../../../../../../systems/gatheringCheckTarget.js';
-import { normalizeD100Rule } from '../../../../../../systems/gatheringD100Rule.js';
 import { normalizeGatheringEconomy } from '../../../../../../systems/gatheringEconomyConfig.js';
 import {
   failureDepletesNode,
@@ -15,6 +14,7 @@ import {
 import { withAwardStages } from '../../../../../../systems/gatheringProgressiveStages.js';
 import {
   cloneProgressiveCheck,
+  cloneD100Rule,
   cloneRoutedCheck,
   cloneSimpleCheck,
   readCheckActive,
@@ -47,13 +47,13 @@ export const GATHERING_DRAFT_SLOTS = Object.freeze([
     clone: keepValue,
     read: (_system, inputs) => inputs?.gatheringConfig?.()?.rules?.dropModifierMode || 'additive',
   },
-  // d100's failure rule, a rule block rather than a check slot; the `slot` name is the mode's.
+  // d100's failure rule and triggers, a rule block rather than a check slot; `slot` is the mode's.
   {
     key: 'gatheringD100',
     activity: 'gathering',
     slot: 'd100',
     save: 'saveGatheringCheckD100',
-    clone: normalizeD100Rule,
+    clone: cloneD100Rule,
     read: (system) => system?.gatheringCraftingCheck?.d100,
   },
   {

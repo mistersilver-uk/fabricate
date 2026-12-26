@@ -3,6 +3,7 @@
  * fills the defaults the editors render, so a draft and its baseline built from the same source
  * compare equal.
  */
+import { normalizeD100Rule } from '../../../../../systems/gatheringD100Rule.js';
 import { normalizeCheckAdvantage } from '../../../../../systems/normalize/checkAdvantage.js';
 import { normalizeCheckEvaluation } from '../../../../../systems/normalize/checkEvaluation.js';
 import { withCheckName } from '../../../../../systems/normalize/checkName.js';
@@ -42,6 +43,17 @@ function gatheringEffects(trigger) {
       typeof trigger.stamina === 'object' && { stamina: { ...trigger.stamina } }),
     ...(trigger?.depletesNode !== undefined && { depletesNode: trigger.depletesNode }),
     ...(trigger?.forceEventId !== undefined && { forceEventId: trigger.forceEventId }),
+    ...(trigger?.dropChanceShift !== undefined && { dropChanceShift: trigger.dropChanceShift }),
+  };
+}
+
+/** d100's rule block: its failure rule, and its triggers when it has any. */
+export function cloneD100Rule(d100) {
+  const triggers = d100?.checkBreakage?.triggers;
+  const kept = Array.isArray(triggers) && triggers.length > 0;
+  return {
+    ...normalizeD100Rule(d100),
+    ...(kept && { checkBreakage: cloneCheckBreakage(d100.checkBreakage) }),
   };
 }
 

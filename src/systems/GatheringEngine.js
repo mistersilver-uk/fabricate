@@ -70,6 +70,12 @@ import {
   offersD100Prompt,
 } from './gatheringD100Check.js';
 import { anyFindChance } from './gatheringD100Settle.js';
+import {
+  applyD100TriggerFailure,
+  d100TriggerEvidence,
+  hasEnabledDropRows,
+  prepareD100Triggers,
+} from './gatheringD100Triggers.js';
 import { economyWriteKeys, planNodeTake } from './gatheringEconomyCommit.js';
 import { createGatheringEffectRunner, versionedEffect } from './gatheringEffectRunner.js';
 import {
@@ -3677,7 +3683,14 @@ export class GatheringEngine {
     const eventModifier = Number(
       environment?.eventModifier?.value ?? environment?.eventModifier ?? 0
     );
-    const resolved = await this.richState.resolveD100Attempt({
+    // The check triggers read the face first, so a fired shift reaches every item row's throw.
+    const triggered = prepareD100Triggers({
+      triggers: gatheringCheckBreakage(system, task)?.triggers,
+      answeredFace: attemptRoll,
+      hasEnabledRows: hasEnabledDropRows(task),
+      rollD100: () => this.richState.rollD100(),
+    });
+    const attempt = await this.richState.resolveD100Attempt({
       task,
       environment,
       actor,
@@ -3687,7 +3700,9 @@ export class GatheringEngine {
       eventModifier: Number.isFinite(eventModifier) ? eventModifier : 0,
       attemptRoll,
       extraModifier,
+      ...triggered.attempt,
     });
+    const resolved = applyD100TriggerFailure(attempt, triggered);
     if (resolved?.status === 'misconfigured') {
       return misconfiguredOutcome({
         code: 'CHARACTER_MODIFIER_MISCONFIGURED',
@@ -3720,6 +3735,7 @@ export class GatheringEngine {
         eventPolicy: stringOrNull(resolved?.eventPolicy),
         characterModifierSnapshot: resolved?.characterModifierSnapshot || null,
         ...(resolved?.failedBy && { failedBy: resolved.failedBy }),
+        ...d100TriggerEvidence(triggered),
       },
     };
   }

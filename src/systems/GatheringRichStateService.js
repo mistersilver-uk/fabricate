@@ -34,6 +34,7 @@ import {
   resolveDropModifierMode,
   resolveRulesForAttempt,
 } from './gatheringDropChance.js';
+import { rollDropRow } from './gatheringDropRoll.js';
 import { commitAttemptEconomy, planAttemptEconomy } from './gatheringEconomyCommit.js';
 import {
   nextGatheringEconomy,
@@ -353,6 +354,8 @@ export class GatheringRichStateService {
     // `extraModifier` is its flat bonus on every throw.
     attemptRoll = null,
     extraModifier = 0,
+    // A fired d100 trigger's shift on item rows only; events and the failure rule read the face.
+    dropChanceShift = 0,
   } = {}) {
     const flatBonus = Number.isFinite(extraModifier) ? extraModifier : 0;
     const taskModifier = numericModifier(task?.gatheringModifier, gatheringModifier);
@@ -401,6 +404,7 @@ export class GatheringRichStateService {
       environment,
       modifier: taskModifier + flatBonus,
       presetRoll: attemptRoll,
+      dropChanceShift,
     });
 
     const settled = d100Rule.apply(itemRoll, system); // the raw face, before any bonus
@@ -468,7 +472,14 @@ export class GatheringRichStateService {
     return { rowSnapshots, rowContributions, diagnostics };
   }
 
-  _rollD100ItemRows({ rowContributions, rules, environment, modifier, presetRoll = null }) {
+  _rollD100ItemRows({
+    rowContributions,
+    rules,
+    environment,
+    modifier,
+    presetRoll = null,
+    dropChanceShift = 0,
+  }) {
     // All item rows share one attempt roll. Environmental events are resolved separately,
     // with one independent throw per event, so hazards never correlate with the item haul.
     const preset = Number.isInteger(presetRoll) ? presetRoll : null;
@@ -487,6 +498,7 @@ export class GatheringRichStateService {
         biomeAggregation: rules.biomeModifierAggregation,
         dropModifierMode: rules.dropModifierMode,
         characterModifierContributions: entry.contributions,
+        dropChanceShift,
       }),
       resultRowId: `${entry.row.id ?? 'drop'}:${index}`,
     }));
@@ -1690,62 +1702,6 @@ function normalizeModifierProvider(provider = null) {
     value: laxNumberOrNull(provider.value),
     formula: stringOrFallback(provider.formula, ''),
     macroUuid: stringOrFallback(provider.macroUuid, ''),
-  };
-}
-
-function rollDropRow({
-  row,
-  index,
-  roll,
-  modifier,
-  conditions = {},
-  biomes = [],
-  biomeAggregation = 'strongestOfEach',
-  dropModifierMode = 'additive',
-  characterModifierContributions = [],
-}) {
-  const effectiveRoll = Number(roll) + Number(modifier || 0);
-  const conditionEntries = matchingConditionModifierEntries(
-    row.conditionModifiers,
-    conditions,
-    biomes,
-    biomeAggregation,
-    dropModifierMode
-  );
-  // `conditionModifier` keeps its meaning, the signed additive condition delta only.
-  const conditionModifier = conditionEntries
-    .filter((entry) => entry.mode !== 'multiplicative')
-    .reduce((sum, entry) => sum + (Number(entry.contribution) || 0), 0);
-  // Character-only additive total and multiplicative product, kept as their own evidence fields.
-  const charList = Array.isArray(characterModifierContributions)
-    ? characterModifierContributions
-    : [];
-  const characterModifierTotal = charList
-    .filter((entry) => entry && typeof entry === 'object' && entry.mode !== 'multiplicative')
-    .reduce((sum, entry) => sum + (Number(entry.contribution) || 0), 0);
-  const characterModifierFactor = charList
-    .filter((entry) => entry && typeof entry === 'object' && entry.mode === 'multiplicative')
-    .reduce((product, entry) => {
-      const value = Number(entry.value) || 0;
-      const factor = entry.operator === '-' ? 1 - value / 100 : 1 + value / 100;
-      return product * Math.max(0, factor);
-    }, 1);
-  const allEntries = [...conditionEntries, ...charList];
-  const { finalRate } = applyDropModifierContributions(Number(row.dropRate), allEntries);
-  const finalDropRate = finalRate;
-  const threshold = dropThreshold(finalDropRate);
-  return {
-    ...cloneJson(row),
-    rank: index,
-    roll: Number(roll),
-    modifier: Number(modifier || 0),
-    conditionModifier,
-    characterModifierTotal,
-    characterModifierFactor,
-    finalDropRate,
-    effectiveRoll,
-    threshold,
-    dropped: effectiveRoll >= threshold,
   };
 }
 

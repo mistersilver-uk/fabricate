@@ -236,6 +236,14 @@ describe('a d100 attempt under the failure rule', () => {
   });
 });
 
+// A d100 check trigger that fails the attempt on the face 42; its id never reaches the Journal.
+const FAILS_ON_42 = {
+  id: 'trigger-secret',
+  condition: { type: 'd100Face', operator: '==', value: 42 },
+  outcome: 'failure',
+  breakTools: false,
+};
+
 describe('what the Journal and the listing say about the rule', () => {
   const localize = (key, data) => (data ? `${key} ${JSON.stringify(data)}` : key);
 
@@ -243,11 +251,13 @@ describe('what the Journal and the listing say about the rule', () => {
     for (const [d100, face, key] of [
       [{ failureRule: 'natural1' }, 1, 'D100FailedNatural1'],
       [{ failureRule: 'threshold', failureBelow: 20 }, 7, 'D100FailedBelow'],
+      [{ checkBreakage: { triggers: [FAILS_ON_42] } }, 42, 'D100FailedTrigger'],
     ]) {
       const result = await attemptAt(world({ d100 }), face);
       const { failureDetail } = presentHistory(result.project(), localize);
       assert.ok(failureDetail.startsWith(`FABRICATE.App.Journal.History.${key}`), failureDetail);
       assert.ok(failureDetail.includes(`"face":${face}`), failureDetail);
+      assert.ok(!failureDetail.includes(FAILS_ON_42.id), 'no trigger is named');
     }
     const unruled = await attemptAt(world({}), 1);
     assert.equal(unruled.project().gatheringYield.failedBy, undefined);

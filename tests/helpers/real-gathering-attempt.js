@@ -140,6 +140,8 @@ export function buildEngine({
       [
         'resolveD100Attempt',
         'resolveEnvironmentalEvents',
+        // d100's check triggers draw the face before the rows are thrown.
+        'rollD100',
         'commitAcceptedAttempt',
         'revealTask',
         'listRevealedTaskIds',
