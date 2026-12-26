@@ -2,6 +2,7 @@
  * The data rules a gathering task must pass to start: its result sets, its mode's own needs, its
  * duration and its failure outcome, each worded as a configuration error.
  */
+import { dropFormulaErrors } from '../utils/dropRowAmount.js';
 import { diceEngine, formulaReads } from '../utils/rollFormulaRollability.js';
 import { normalizeRoutedName } from '../utils/routedOutcomeKeywords.js';
 import { iterableToArray, stringOrNull } from '../utils/scalars.js';
@@ -82,6 +83,9 @@ export function validateTaskConfiguration(task, system = null, Roll = diceEngine
       if (!Number.isFinite(quantity) || quantity <= 0) {
         errors.push('D100 gathering item drop rows require positive quantity');
       }
+      errors.push(
+        ...dropFormulaErrors(row, Roll).map((error) => `D100 gathering drop row ${error}`)
+      );
     }
     errors.push(...d100FailureSetErrors(task, Roll));
   }

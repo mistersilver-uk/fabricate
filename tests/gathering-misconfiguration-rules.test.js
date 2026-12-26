@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it } from 'node:test';
 
+import { gatheringAmountRefusals } from '../src/systems/gatheringAmountRefusal.js';
 import { validateTaskConfiguration } from '../src/systems/GatheringEngine.js';
 import {
   ENGINE_RULES,
@@ -108,6 +109,16 @@ describe('misconfigurationRules', () => {
       resolutionMode: 'd100',
       dropRows: [{ id: 'r', componentId: 'c1', dropRate: 50, quantity: 0 }],
     },
+    DropRowAmount: {
+      resolutionMode: 'd100',
+      dropRows: [
+        { id: 'r', componentId: 'c1', dropRate: 50, quantity: 1, quantityFormula: 'unrollable' },
+      ],
+    },
+    DropRowAmountNeverPositive: {
+      resolutionMode: 'd100',
+      dropRows: [{ id: 'r', componentId: 'c1', dropRate: 50, quantity: 1, quantityFormula: '0' }],
+    },
     CheckFormula: {
       resolutionMode: 'routed',
       resultGroups: [{ id: 'g', name: 'Ore', results: [result()] }],
@@ -151,6 +162,13 @@ describe('misconfigurationRules', () => {
           keys.some((key) => key.split(' ', 1)[0] === `${PREFIX}${rule}`),
           `${rule}: its own rule is told, among ${keys.join(' | ')}`
         );
+      }
+      // The start gate's own sentence, for an amount this character's roll data cannot total.
+      const unrollable = { resolutionMode: 'd100', dropRows: [{ quantityFormula: 'unrollable' }] };
+      for (const error of gatheringAmountRefusals(unrollable, null, NumberRoll)) {
+        const entry = ENGINE_RULES.find(([pattern]) => pattern.test(plain(error)));
+        assert.equal(entry?.[1], `${PREFIX}AmountForCharacter`, `"${error}" has its rule`);
+        hit.add(entry[1]);
       }
       const missed = ENGINE_RULES.map(([, key]) => key).filter((key) => !hit.has(key));
       assert.deepEqual(missed, [], 'every rule is reached by a real engine sentence');
