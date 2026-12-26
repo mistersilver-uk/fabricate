@@ -26,6 +26,7 @@ manager-gathering-task-depleted-image-filled
 manager-gathering-task-depleted-image-empty
 manager-gathering-task-node-respawn-list
 manager-gathering-task-stamina-modifier-list
+manager-gathering-task-stamina-modifier-row
 manager-gathering-task-availability-feedback-normal
 manager-gathering-task-tools-feedback-normal
 manager-gathering-event-availability-feedback-normal
@@ -72,3 +73,4 @@ manager-gathering-task-editor-check-dc-system
 manager-gathering-task-editor-check-fixed-bands
 manager-gathering-task-editor-check-tier
 manager-gathering-task-editor-check-tier-missing
+manager-gathering-task-editor-check-override

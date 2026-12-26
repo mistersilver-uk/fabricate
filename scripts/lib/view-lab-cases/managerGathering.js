@@ -228,7 +228,9 @@ export const CASES = Object.freeze([
   ...[
     [
       'results',
-      '.fabricate-manager:not([data-gathering-task-layout]) aside.manager-inspector [data-gathering-task-drop-inspector]',
+      '.fabricate-manager:not([data-gathering-task-layout])' +
+        ':has([data-gathering-task-panel="results"] > [data-checks-mode-callout="gathering:d100"])' +
+        ' aside.manager-inspector [data-gathering-task-drop-inspector]',
     ],
   ].map(([tab, claim]) =>
     managerCase({
@@ -461,8 +463,8 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'environments'],
     sourceMatches: [GATHERING_TASK_EDITOR_PATTERN, ...ANCHORED_POPOVER_SOURCES],
   }),
-  // The stamina row's two pickers reached no frame at all until this case, and they
-  // are the only converted controls in this editor whose panel is TICKED. The row exists only under
+  // The stamina row's modifier picker reached no frame at all until this case, and it is
+  // the only converted control in this editor whose panel is TICKED. The row exists only under
   // the stamina economy, so the state is driven: enable the mode in Settings, then author a row.
   managerCase({
     id: 'manager-gathering-task-stamina-modifier-list',
@@ -478,8 +480,7 @@ export const CASES = Object.freeze([
           '[data-gathering-task-id="hb-task-slowbloom"] .fabricate-icon-button[aria-label^="Edit"]',
       },
       { selector: '[data-gathering-add-stamina-modifier]' },
-      // The row renders no caption, so its own accessible name is the address.
-      { selector: '.fabricate-select-trigger[aria-label="Per-actor cost modifiers"]' },
+      { selector: '[data-gathering-stamina-modifier-select]' },
     ],
     expectView: 'gathering-task-edit',
     // Three claims a closed frame cannot make: the panel exists, it is the ticked list, and the
@@ -494,6 +495,30 @@ export const CASES = Object.freeze([
       GATHERING_TASK_EDITOR_PATTERN,
       ...ANCHORED_POPOVER_SOURCES,
     ],
+  }),
+  // One authored stamina row, closed: its Decrease switch and the caption saying how rows resolve.
+  managerCase({
+    id: 'manager-gathering-task-stamina-modifier-row',
+    label: 'Manager — Gathering task stamina modifier row',
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { system: 'lab-herbalism' },
+    steps: [
+      ...taskLibrary({ stamina: true }),
+      {
+        selector:
+          '[data-gathering-task-id="hb-task-slowbloom"] .fabricate-icon-button[aria-label^="Edit"]',
+      },
+      { selector: '[data-gathering-add-stamina-modifier]' },
+      { selector: '[data-gathering-task-stamina]', scroll: true },
+    ],
+    expectView: 'gathering-task-edit',
+    expectSelector:
+      '.fabricate-manager [data-gathering-task-stamina]' +
+      ':has([data-gathering-stamina-modifier-operator="-"] input:checked)' +
+      ' [data-gathering-task-stamina-summary]',
+    kinds: ['manager', 'environments'],
+    sourceMatches: [GATHERING_TASK_EDITOR_PATTERN],
   }),
   ...[
     { suffix: 'normal', width: 1280, height: 820 },
@@ -1376,7 +1401,21 @@ export const CASES = Object.freeze([
       field: 'dcOverride',
       frame: 23,
       sees: 'fixed',
-      claim: `:has([data-gathering-task-check-tier-field="${tier}"])`,
+      claim:
+        ':has([data-gathering-task-dc-source="tier"] input:checked)' +
+        `:has([data-gathering-task-check-tier-field="${tier}"])`,
     })
   ),
+  // The task's own DC over its chosen tier: the switch's Override side and its stepper.
+  taskOverrideCase({
+    id: 'manager-gathering-task-editor-check-override',
+    label: 'its own DC over a chosen tier',
+    field: 'dcOverride',
+    frame: 23,
+    sees: 'fixed',
+    claim:
+      ':has([data-gathering-task-dc-source="override"] input:checked)' +
+      ':has([data-gathering-task-dc-override-hint])' +
+      ':not(:has([data-gathering-task-check-tier-field]))',
+  }),
 ]);

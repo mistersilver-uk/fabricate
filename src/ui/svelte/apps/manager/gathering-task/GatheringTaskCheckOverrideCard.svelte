@@ -337,6 +337,11 @@
     max-width: 160px;
   }
 
+  /* The two-option switch hugs its labels, as the approved card draws it, rather than spanning. */
+  :global(.fabricate-field.manager-task-dc-source) {
+    max-width: 320px;
+  }
+
   .manager-task-dc-invalid {
     display: flex;
     align-items: center;
