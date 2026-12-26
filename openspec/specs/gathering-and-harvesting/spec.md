@@ -2062,7 +2062,7 @@ A group uses only its members that are in the library and not disabled.
 With none it is a blocked reference under the id `alternatives:<groupId>`: the start blocks with `TOOL_BLOCKED` and completion clears the run as invalid.
 With one it is that Tool, and with more it is one requirement satisfied when the actor holds, or a station supplies, any of them that passes its gates.
 This differs deliberately from crafting, which drops a group none of whose Tools resolves: a gathering task never starts while a group its author required cannot be met.
-The listing shows one required-Tool entry per group, named for its usable members, `A or B`, in the state of the alternative an attempt would use.
+The listing shows one required-Tool entry per group, named for its usable members, `A or B`, in the state and with the image of the alternative an attempt would use.
 The task detail's hint for a group names the Tool an attempt would use, "You'll use {name}." or "{name} is broken.", and says the character has none of them when no alternative is held.
 That state reads presence only: the listing evaluates no gate, for a group as for a single Tool, so a held alternative whose gate fails reads as present until the start refuses it.
 A blocked group is listed under the names of its members the library still holds, switched off or not, else as an unavailable tool, never under its `alternatives:<groupId>` reference.

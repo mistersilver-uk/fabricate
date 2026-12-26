@@ -1,6 +1,7 @@
 /**
  * The listing's row for an any-one-of Tool group says which member an attempt would use: `anyOf`
  * marks the row, and `chosenName` names the first member held in authored order, else is null.
+ * The row is pictured by that member.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -15,24 +16,26 @@ import {
 } from './helpers/gatheringToolAlternativesWorld.js';
 
 const LIBRARY = [
-  { ...PICK, label: 'Pickaxe' },
-  { ...SHOVEL, label: 'Shovel' },
+  { ...PICK, label: 'Pickaxe', img: 'icons/pickaxe.webp' },
+  { ...SHOVEL, label: 'Shovel', img: 'icons/shovel.webp' },
 ];
 
 async function groupRow({ items, library = LIBRARY, task = gatherTask() }) {
   const { engine } = world({ task, library, items });
   const listing = await engine.listForActor({ viewer });
   const [tool] = listing.environments[0].tasks[0].tools;
-  return { anyOf: tool.anyOf, chosenName: tool.chosenName, state: tool.state };
+  return { anyOf: tool.anyOf, chosenName: tool.chosenName, state: tool.state, img: tool.img };
 }
 
+const marks = ({ anyOf, chosenName, state }) => ({ anyOf, chosenName, state });
+
 test('a group row names the member an attempt would use, in authored order', async () => {
-  assert.deepEqual(await groupRow({ items: [held('comp-shovel')] }), {
+  assert.deepEqual(marks(await groupRow({ items: [held('comp-shovel')] })), {
     anyOf: true,
     chosenName: 'Shovel',
     state: 'present',
   });
-  assert.deepEqual(await groupRow({ items: [held('comp-shovel'), held('comp-pick')] }), {
+  assert.deepEqual(marks(await groupRow({ items: [held('comp-shovel'), held('comp-pick')] })), {
     anyOf: true,
     chosenName: 'Pickaxe',
     state: 'present',
@@ -40,7 +43,7 @@ test('a group row names the member an attempt would use, in authored order', asy
 });
 
 test('a group row with no member held names none', async () => {
-  assert.deepEqual(await groupRow({ items: [] }), {
+  assert.deepEqual(marks(await groupRow({ items: [] })), {
     anyOf: true,
     chosenName: null,
     state: 'missing',
@@ -48,7 +51,7 @@ test('a group row with no member held names none', async () => {
 });
 
 test('a group whose members left the library is still a group row', async () => {
-  assert.deepEqual(await groupRow({ items: [held('comp-pick')], library: [] }), {
+  assert.deepEqual(marks(await groupRow({ items: [held('comp-pick')], library: [] })), {
     anyOf: true,
     chosenName: null,
     state: 'missing',
@@ -59,4 +62,11 @@ test('a single Tool row carries no group marks', async () => {
   const task = { ...gatherTask(), toolIds: ['tool-pick'], toolAlternatives: [] };
   const { anyOf, chosenName } = await groupRow({ items: [held('comp-pick')], task });
   assert.deepEqual([anyOf, chosenName], [undefined, undefined]);
+});
+
+test('a group row shows the image of the member an attempt would use', async () => {
+  const second = await groupRow({ items: [held('comp-shovel')] });
+  assert.equal(second.img, 'icons/shovel.webp');
+  const both = await groupRow({ items: [held('comp-shovel'), held('comp-pick')] });
+  assert.equal(both.img, 'icons/pickaxe.webp');
 });

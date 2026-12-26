@@ -141,8 +141,8 @@ export async function taskToolRefusal({ task, resolvedTools, redact, checkTools 
 /**
  * The required-tools list, each `{ id, name, img, state, required: true }` with `state` from
  * {@link classifyGatheringToolStates}, the matcher attempt validation uses. A group reads as one
- * entry named for its usable members, in the state of the one an attempt would use, and adds
- * `anyOf: true` with `chosenName`, that member's name or null. A blocked reference is `missing`
+ * entry named for its usable members, in the state and with the image of the one an attempt
+ * would use, and adds `anyOf: true` with `chosenName`, that member's name or null. A blocked reference is `missing`
  * under its raw id. Tolerates a null actor or system.
  */
 export function taskToolStates({
@@ -178,7 +178,7 @@ export function taskToolStates({
   const resolved = states.map(({ tool, state, chosen }) => ({
     id: stringOrNull(tool?.id) || stringOrNull(tool?.componentId),
     name: nameOf(tool),
-    img: imgOf(tool),
+    img: imgOf(chosen ?? tool),
     state,
     required: true,
     ...(Array.isArray(tool?.alternatives) && {
