@@ -53,7 +53,7 @@ const SELECT_SLOWBLOOM_DROP = Object.freeze({
 const AVAILABLE_SPRING_ROW = '[data-section="available-to-add"] [data-record-id="hb-task-spring"]';
 /** A straight task's result rows; a step or a single-element check reads the first. */
 const STRAIGHT_RESULT = '[data-gathering-task-results="straight"] [data-recipe-result-item]';
-const taskOverrideCase = ({ id, label, field, frame, sees, claim = '' }) =>
+const taskOverrideCase = ({ id, label, field, frame, sees, claim = '', state, position }) =>
   managerCase({
     id,
     label: `Manager — Gathering task check override, ${label} (prototype state ${frame})`,
@@ -61,8 +61,9 @@ const taskOverrideCase = ({ id, label, field, frame, sees, claim = '' }) =>
     smokeLabels: [],
     query: {
       system: 'lab-smithing',
-      checkOverride: id.slice('manager-gathering-task-editor-check-'.length),
+      checkOverride: state ?? id.slice('manager-gathering-task-editor-check-'.length),
     },
+    ...(position && { position }),
     steps: [
       'Gathering',
       ...OPEN_PROSPECT_TASK,
@@ -224,23 +225,27 @@ export const CASES = Object.freeze([
       GATHERING_TASK_EDITOR_PATTERN,
     ],
   }),
-  // A d100 task's Results, the one tab whose rail holds the selected-drop editor.
+  // A d100 task's Results, the one tab whose rail holds the selected-drop editor, wide and narrow.
   ...[
-    [
-      'results',
-      '.fabricate-manager:not([data-gathering-task-layout]) aside.manager-inspector [data-gathering-task-drop-inspector]',
-    ],
-  ].map(([tab, claim]) =>
+    ['results', null],
+    ['results-narrow', { width: 1000, height: 720 }],
+  ].map(([suffix, position]) =>
     managerCase({
-      id: `manager-gathering-task-editor-${tab}`,
-      label: `Manager — Gathering task editor ${tab} tab`,
+      id: `manager-gathering-task-editor-${suffix}`,
+      label: `Manager — Gathering task editor ${suffix.replace('-', ' tab, ')}`,
       reaches: 'beyond',
       smokeLabels: [],
       query: { system: 'lab-herbalism' },
-      steps: ['Gathering', ...OPEN_SLOWBLOOM_TASK, taskTab(tab)],
+      ...(position && { position }),
+      steps: ['Gathering', ...OPEN_SLOWBLOOM_TASK, taskTab('results')],
       expectView: 'gathering-task-edit',
-      expectSelector: claim,
-      expectCenterHit: `[data-gathering-task-tab="${tab}"]`,
+      // The d100 callout leads the panel; the wide frame's rail holds the selected-drop editor.
+      expectSelector: position
+        ? '.fabricate-manager [data-gathering-task-panel="results"] > [data-tab-heading] > [data-checks-mode-callout="gathering:d100"]'
+        : '.fabricate-manager:not([data-gathering-task-layout])' +
+          ':has([data-gathering-task-panel="results"] > [data-tab-heading] > [data-checks-mode-callout="gathering:d100"])' +
+          ' aside.manager-inspector [data-gathering-task-drop-inspector]',
+      expectCenterHit: '[data-gathering-task-tab="results"]',
       kinds: ['manager', 'environments'],
       sourceMatches: [GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN],
     })
@@ -255,6 +260,13 @@ export const CASES = Object.freeze([
       'overview',
       '[data-gathering-task-panel="overview"]:not(:has([data-gathering-task-resolution])) [data-gathering-task-core-editor]',
     ]),
+    // Results under Routed, led by its mode callout; Simple's is `managerChecksGathering`'s case.
+    [
+      'routed-results',
+      'routed',
+      'results',
+      '[data-gathering-task-panel="results"] > [data-tab-heading] > [data-checks-mode-callout="gathering:routed"]',
+    ],
     [
       'progressive-results',
       'progressive',
@@ -461,8 +473,8 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'environments'],
     sourceMatches: [GATHERING_TASK_EDITOR_PATTERN, ...ANCHORED_POPOVER_SOURCES],
   }),
-  // The stamina row's two pickers reached no frame at all until this case, and they
-  // are the only converted controls in this editor whose panel is TICKED. The row exists only under
+  // The stamina row's modifier picker reached no frame at all until this case, and it is
+  // the only converted control in this editor whose panel is TICKED. The row exists only under
   // the stamina economy, so the state is driven: enable the mode in Settings, then author a row.
   managerCase({
     id: 'manager-gathering-task-stamina-modifier-list',
@@ -478,8 +490,7 @@ export const CASES = Object.freeze([
           '[data-gathering-task-id="hb-task-slowbloom"] .fabricate-icon-button[aria-label^="Edit"]',
       },
       { selector: '[data-gathering-add-stamina-modifier]' },
-      // The row renders no caption, so its own accessible name is the address.
-      { selector: '.fabricate-select-trigger[aria-label="Per-actor cost modifiers"]' },
+      { selector: '[data-gathering-stamina-modifier-select]' },
     ],
     expectView: 'gathering-task-edit',
     // Three claims a closed frame cannot make: the panel exists, it is the ticked list, and the
@@ -495,6 +506,36 @@ export const CASES = Object.freeze([
       ...ANCHORED_POPOVER_SOURCES,
     ],
   }),
+  // One authored stamina row, closed, wide and narrow: its Decrease switch and the summary caption.
+  ...[
+    ['', null],
+    ['-narrow', { width: 640, height: 720 }],
+  ].map(([suffix, position]) =>
+    managerCase({
+      id: `manager-gathering-task-stamina-modifier-row${suffix}`,
+      label: `Manager — Gathering task stamina modifier row${suffix.replace('-', ', ')}`,
+      reaches: 'beyond',
+      smokeLabels: [],
+      query: { system: 'lab-herbalism' },
+      ...(position && { position }),
+      steps: [
+        ...taskLibrary({ stamina: true }),
+        {
+          selector:
+            '[data-gathering-task-id="hb-task-slowbloom"] .fabricate-icon-button[aria-label^="Edit"]',
+        },
+        { selector: '[data-gathering-add-stamina-modifier]' },
+        { selector: '[data-gathering-task-stamina]', scroll: true },
+      ],
+      expectView: 'gathering-task-edit',
+      expectSelector:
+        '.fabricate-manager [data-gathering-task-stamina]' +
+        ':has([data-gathering-stamina-modifier-operator="-"] input:checked)' +
+        ' [data-gathering-task-stamina-summary]',
+      kinds: ['manager', 'environments'],
+      sourceMatches: [GATHERING_TASK_EDITOR_PATTERN],
+    })
+  ),
   ...[
     { suffix: 'normal', width: 1280, height: 820 },
     { suffix: 'narrow', width: 1000, height: 720 },
@@ -1376,7 +1417,29 @@ export const CASES = Object.freeze([
       field: 'dcOverride',
       frame: 23,
       sees: 'fixed',
-      claim: `:has([data-gathering-task-check-tier-field="${tier}"])`,
+      claim:
+        ':has([data-gathering-task-dc-source="tier"] input:checked)' +
+        `:has([data-gathering-task-check-tier-field="${tier}"])`,
+    })
+  ),
+  // The task's own DC over its chosen tier: the switch's Override side and its stepper, wide and
+  // narrow, where the one row wraps.
+  ...[
+    ['', undefined],
+    ['-narrow', { width: 1000, height: 720 }],
+  ].map(([suffix, position]) =>
+    taskOverrideCase({
+      id: `manager-gathering-task-editor-check-override${suffix}`,
+      label: `its own DC over a chosen tier${suffix.replace('-', ', ')}`,
+      state: 'override',
+      position,
+      field: 'dcOverride',
+      frame: 23,
+      sees: 'fixed',
+      claim:
+        ':has([data-gathering-task-dc-source="override"] input:checked)' +
+        ':has([data-gathering-task-dc-override-hint])' +
+        ':not(:has([data-gathering-task-check-tier-field]))',
     })
   ),
 ]);

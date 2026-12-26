@@ -23,7 +23,7 @@ const ga = (from, to) =>
   Array.from({ length: to - from + 1 }, (_, i) => `GA${String(from + i).padStart(2, '0')}`);
 const GATHERING_WALK = [
   ...ga(1, 5),
-  ...ga(39, 65),
+  ...ga(39, 65).toSpliced(21, 0, 'GA82'),
   'GA06',
   ...[68, 75, 76, 77, 78, 79, 80, 81, 38, 70, 71, 72, 73, 74, 92, 93].map((n) => `GA${n}`),
   ...ga(9, 17),

@@ -126,7 +126,7 @@ const FAMILIES = {
         props: {
           task: { id: 'task-1', name: 'Forage', dropRows: [] },
           activeTab: 'results',
-          resolutionMode: 'd100',
+          studio: { mode: 'd100', routedTiers: [] },
           itemCards: NAMES.map((entry) => ({ ...entry, tags: [entry.id.replace('-', '')] })),
         },
       });

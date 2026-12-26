@@ -7,9 +7,11 @@ manager-gathering-tasks-availability-filter-list
 manager-gathering-task-editor-normal
 manager-gathering-task-editor-normal-hearth-herb
 manager-gathering-task-editor-results
+manager-gathering-task-editor-results-narrow
 manager-gathering-task-editor-overview-simple
 manager-gathering-task-editor-overview-routed
 manager-gathering-task-editor-overview-progressive
+manager-gathering-task-editor-routed-results
 manager-gathering-task-editor-progressive-results
 manager-gathering-task-editor-routed-no-tiers
 manager-gathering-task-editor-reward-rule
@@ -26,6 +28,8 @@ manager-gathering-task-depleted-image-filled
 manager-gathering-task-depleted-image-empty
 manager-gathering-task-node-respawn-list
 manager-gathering-task-stamina-modifier-list
+manager-gathering-task-stamina-modifier-row
+manager-gathering-task-stamina-modifier-row-narrow
 manager-gathering-task-availability-feedback-normal
 manager-gathering-task-tools-feedback-normal
 manager-gathering-event-availability-feedback-normal
@@ -72,3 +76,5 @@ manager-gathering-task-editor-check-dc-system
 manager-gathering-task-editor-check-fixed-bands
 manager-gathering-task-editor-check-tier
 manager-gathering-task-editor-check-tier-missing
+manager-gathering-task-editor-check-override
+manager-gathering-task-editor-check-override-narrow

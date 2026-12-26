@@ -29,6 +29,8 @@ What you author here depends on the system's gathering mode.
 6. Open **Validation** to see anything that blocks saving, then select **Save task**.
 You stay in the editor after saving.
 
+Under the editor's title, the header reads the task's duration, its stamina cost while stamina is on, and how many drop rules, result sets or steps it has.
+
 {% include screenshot.html case="manager-gathering-task-editor-normal" caption="The Gathering Task editor, opened from the task browser, on its Overview tab." %}
 
 A new task is on and matches every biome, so automatic environments include it as soon as it exists.
@@ -57,6 +59,8 @@ Simple and Routed by check tasks author **result sets** on the **Results** tab.
 While a Simple system's check is on, the tab shows a **Success** set, and a **Failure** set while results on failure are on.
 A failed check awards the **Failure** set, and an empty one awards nothing.
 A d100 roll task authors **drop rules** there instead.
+The **Results** tab opens with a callout naming the system's mode, and its **Resolution mode** button opens **Gathering** > **Settings** where the mode is chosen.
+A world that has not been upgraded to gathering modes shows no such callout.
 A Progressive task authors ordered steps, described under [Progressive tasks](#progressive-tasks).
 Switching the mode deletes nothing.
 A task keeps what it has for the other modes, and it comes back if you switch back.
@@ -134,12 +138,17 @@ The **Overview** tab shows one card for this, with a field you leave empty to us
 - **Task adjustment** when the roll is measured against a character value.
 - **Task successes needed** when the check counts successes.
 
-While the check has **Task difficulty tiers**, the card opens with a **Difficulty tier** choice, and its field is named **Own DC** (or **Own target**, **Own adjustment** or **Own successes needed**).
-A task that picks a tier tracks it, so retuning the tier on **Checks** > **Gathering** retunes the task, and a number written in the field is read instead while you set one.
+While the check has **Task difficulty tiers**, the card opens with a **Difficulty source** switch: **From a difficulty tier** or **Override**.
+**From a difficulty tier** shows the **Difficulty tier** choice, and a task that picks a tier tracks it, so retuning the tier on **Checks** > **Gathering** retunes the task.
+**Override** shows the task's own number, named **Own DC** (or **Own target**, **Own adjustment** or **Own successes needed**), which starts from the tier's number and is read instead of the tier.
+Switching back to **From a difficulty tier** clears that number and keeps the chosen tier, and switching to **Override** again before you leave **Overview** brings the number back.
+In a **Routed by check** system whose check uses relative outcome tiers, the card says every tier is an offset from the task's DC.
 If the tier is deleted, the choice shows **Deleted tier** with a warning that the task rolls against the system's number, and the **Validation** tab names it until you choose another tier.
 See [Task difficulty tiers]({% link checks/gathering.md %}#task-difficulty-tiers).
 
-When the check uses **One DC for every attempt**, or routes on fixed roll bands, the card says the check ignores the task's own difficulty.
+When the check uses **One DC for every attempt**, or routes on fixed roll bands, the card is hidden unless the task already stores its own number or a tier.
+Then it says, above the switch, that the check ignores the task's own difficulty.
+Once shown, the card stays until you leave **Overview**, so clearing the last stored value does not remove it while you work in it.
 The task's own number and its tier stay stored on the task, and you can still edit them; the check reads them again once each task's own difficulty is chosen.
 See [One DC for every attempt]({% link checks/gathering.md %}#one-dc-for-every-attempt).
 
@@ -177,7 +186,10 @@ While they are off, the card says so, and a pool the task already has is kept.
 See [Gathering Limitations]({% link gathering/settings.md %}#gathering-limitations) for the switches.
 
 - **Stamina cost** on **Overview** holds a whole number, the **Cost per attempt**, spent once when the attempt starts.
-**Add modifier** under **Per-actor cost modifiers** raises or lowers that cost for a particular actor, using a modifier from the library, an operator and optional minimum and maximum bounds.
+**Add modifier** under **Per-actor cost modifiers** raises or lowers that cost for a particular actor, using a modifier from the library, an **Increase** or **Decrease** switch and optional minimum and maximum bounds.
+Each modifier raises or lowers the cost by the character's value, kept between its minimum and maximum, and the total never goes below 0.
+While the world has no character modifiers, **Add modifier** is unavailable and the card says to add them under **World > Rules & Resources > Modifiers**.
+A character with no stamina pool pays nothing.
 - **Resource node** on **Overview** gives the task a finite pool in each environment that uses it.
 A task with no pool never runs dry.
 **Add node pool** gives it one, copied from the **Defaults for a new pool** on the **Resource nodes** card of the system's **Economy** tab.

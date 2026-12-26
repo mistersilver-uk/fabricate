@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { createGatheringTaskEditorHarness } from '../helpers/gatheringTaskEditorHarness.js';
 import { assertPageCard } from '../helpers/containerLevels.js';
 import { stepMigratedNumberField, stepNativeNumberInput } from '../helpers/numericKeyboardStep.js';
-// The editor's seven converted pickers are opened and clicked through the shared helper.
+// The editor's six converted pickers are opened and clicked through the shared helper.
 import {
   assertSelectHasResolvedName,
   chooseSelectOption,
@@ -334,7 +334,7 @@ describe('Gathering task editor steppers', () => {
     assert.match(rule[0], /width: auto/, 'and it is the width that is being released');
   });
 
-  // ── The seven converted pickers, each driven rather than read.
+  // ── The six converted pickers, each driven rather than read.
   const CONVERTED = [
     {
       id: 'default environment',
@@ -349,22 +349,12 @@ describe('Gathering task editor steppers', () => {
     {
       id: 'stamina cost modifier',
     tab: 'overview',
-      name: localized(`${ECONOMY}.TaskStaminaModifiers`),
-      trigger: `.fabricate-select-trigger[aria-label="${localized(`${ECONOMY}.TaskStaminaModifiers`)}"]`,
+      name: rendered(`${ECONOMY}.TaskStaminaModifierNamed`, { name: 'Herbalism' }),
+      trigger: '[data-gathering-stamina-modifier-select]',
       offers: ['mod-a', 'mod-b'],
       choose: 'mod-b',
       read: (patch) => patch.staminaCostModifiers?.[0]?.modifierId,
       expected: 'mod-b',
-    },
-    {
-      id: 'stamina modifier sign',
-    tab: 'overview',
-      name: localized(`${ECONOMY}.TaskStaminaModifierOperator`),
-      trigger: `.fabricate-select-trigger[aria-label="${localized(`${ECONOMY}.TaskStaminaModifierOperator`)}"]`,
-      offers: ['-', '+'],
-      choose: '-',
-      read: (patch) => patch.staminaCostModifiers?.[0]?.operator,
-      expected: '-',
     },
     {
       id: 'deplete',
@@ -699,7 +689,7 @@ describe('the task editor`s three tabs', () => {
     const page = panel.previousElementSibling;
     assert.ok(page.matches('.manager-editor-notice-position'), 'outside it, the page position');
     assert.ok(page.previousElementSibling.matches('[role="tablist"]'), 'between the strip and panel');
-    const [stack, firstCard] = panel.children;
+    const [stack, { firstElementChild: modeCallout }, firstCard] = panel.children;
     assert.equal(page.dataset.noticePosition, 'page');
     const blocking = page.querySelector('[data-gathering-task-results-validation]');
     assert.equal(blocking.getAttribute('role'), 'alert');
@@ -720,6 +710,7 @@ describe('the task editor`s three tabs', () => {
     const noTiers = stack.querySelector('[data-gathering-routed-no-tiers]');
     assert.equal(noTiers.getAttribute('role'), 'status');
     assert.equal(noTiers.dataset.noticeTone, 'warning');
+    assert.equal(modeCallout.dataset.checksModeCallout, 'gathering:routed', 'then the mode');
     assert.equal(firstCard.dataset.gatheringTaskResults, 'routed', 'and then the first card');
   });
 
@@ -1243,9 +1234,7 @@ describe('the Results tab`s notices and authoring', () => {
     await harness.setProps({ activeTab: 'overview', task: view.task() });
     await view.press('[data-gathering-add-stamina-modifier]');
     assert.equal(view.task().staminaCostModifiers.length, 2, 'Add modifier appends a row');
-    await view.press(
-      `[data-gathering-stamina-modifier="mod-row-1"] [aria-label="${localized(`${ECONOMY}.RemoveModifier`)}"]`
-    );
+    await view.press('[data-gathering-stamina-modifier-remove="mod-row-1"]');
     assert.deepEqual(
       view.task().staminaCostModifiers.map((entry) => entry.modifierId),
       ['mod-a'],

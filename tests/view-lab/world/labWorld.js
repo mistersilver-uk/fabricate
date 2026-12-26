@@ -742,6 +742,8 @@ const CHECK_OVERRIDE_STATES = Object.freeze({
   // The task picks the check's Hard tier, and a tier since deleted from it.
   tier: { ...FIXED_OVER, task: [null, null], tierId: 'lab-ov-hard' },
   'tier-missing': { ...FIXED_OVER, task: [null, null], tierId: 'lab-ov-retired' },
+  // The task's own DC read over its Hard tier.
+  override: { ...FIXED_OVER, tierId: 'lab-ov-hard' },
 });
 
 /** The counting evaluation the count override states read: d10s, success on 8 or more. */

@@ -2005,6 +2005,7 @@
       format: () => format,
       gatheringTabPageHint: () => gathering.gatheringTabPageHint,
       gatheringTabPageTitle: () => gathering.gatheringTabPageTitle,
+      gatheringTaskStudio: () => drafts.taskStudio,
       iterativeRoute: () => iterativeRoute,
       playerCharacterUuids: () => playerCharacterUuids,
       premiumInstalled: () => premiumInstalled,
@@ -4382,9 +4383,7 @@
         onTabChange={(tab) => (gathering.gatheringTaskTab = tab)}
         staminaEnabled={gathering.selectedGatheringTaskStaminaEnabled}
         nodeEconomy={gathering.selectedGatheringTaskNodeEconomy}
-        resolutionMode={gathering.gatheringTaskResolutionMode}
-        switchOff={gathering.gatheringTaskSwitchOff}
-        routedOutcomeTiers={gathering.gatheringTaskRoutedOutcomeTiers}
+        studio={drafts.taskStudio}
         gatheringCheck={selectedSystem?.gatheringCraftingCheck ?? null}
         previewActors={overridePreviewActors}
         {resolvePreviewCharacter}
