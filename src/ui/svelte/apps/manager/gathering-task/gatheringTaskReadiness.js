@@ -10,6 +10,7 @@ import {
 } from '../../../../../systems/gatheringCheckTarget.js';
 import { resolvesWithoutRoll } from '../../../../../systems/gatheringTaskModes.js';
 import { normalizeCheckEvaluation } from '../../../../../systems/normalize/checkEvaluation.js';
+import { isPlainObject } from '../../../../../utils/scalars.js';
 import { checkOverrideField } from '../component/overridePlayerSees.js';
 import { deletedTierRow, taskDifficultySubject } from '../component/taskOverrideCopy.js';
 
@@ -323,9 +324,6 @@ function addressOf(row) {
     ? { target: 'overview', focusTarget: TASK_NAME_TARGET }
     : { target: 'results' };
 }
-
-const isPlainObject = (value) =>
-  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
 /** A row's failing title; a duration players cannot start blocks under its own words. */
 function failOf(row, rowFail, text) {
