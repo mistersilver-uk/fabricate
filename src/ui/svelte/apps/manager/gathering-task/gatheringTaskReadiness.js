@@ -17,6 +17,11 @@ import { deletedTierRow, taskDifficultySubject } from '../component/taskOverride
 import { readTaskDuration } from './gatheringTaskDurationModel.js';
 import { TASK_TABS } from './gatheringTaskTabs.js';
 import {
+  incompleteConsumedReferences,
+  namesConsumed,
+  staleConsumedReferences,
+} from './taskConsumedReferences.js';
+import {
   namesTools,
   repeatedToolReferences,
   staleToolReferences,
@@ -147,6 +152,35 @@ function toolRows(task, toolLibrary) {
 }
 
 /**
+ * The Overview rows for what the task consumes: one warning per stored group a save would trim and,
+ * with the catalogue the card reads, per component or essence it no longer holds, each addressed to
+ * its group, else one passing row if a save keeps any.
+ */
+function consumedRows(task, catalogue) {
+  const incomplete = incompleteConsumedReferences(task).map(({ target }, index) => ({
+    id: `consumedIncomplete-${index + 1}`,
+    copy: 'consumedIncomplete',
+    focusTarget: target,
+  }));
+  const stale = (catalogue ? staleConsumedReferences(task, catalogue) : []).map(
+    ({ target }, index) => ({
+      id: `consumedStale-${index + 1}`,
+      copy: 'consumedStale',
+      focusTarget: target,
+    })
+  );
+  const failing = [...incomplete, ...stale].map((row) => ({
+    ...row,
+    group: 'overview',
+    status: 'warn',
+  }));
+  if (failing.length > 0) return failing;
+  return catalogue && namesConsumed(task)
+    ? [{ id: 'consumed', group: 'overview', status: 'pass' }]
+    : [];
+}
+
+/**
  * The rows, string-free: `{ id, group, status, message? }`. The store's `nameErrors` and
  * `durationErrors` are Overview rows, and every other error in `errors` is a Results row. A check that does not apply is
  * dropped. `switchedOff` adds the Overview warning for a task a mode conversion switched off, and
@@ -164,6 +198,7 @@ export function gatheringTaskReadiness({
   checkConfig = null,
   toolLibrary = null,
   failureResults = true,
+  consumedCatalogue = null,
 } = {}) {
   const nameErrors = messages(validation?.nameErrors);
   const nameError = nameErrors[0] ?? null;
@@ -197,6 +232,7 @@ export function gatheringTaskReadiness({
   }
   // Without the library the editor reads, no reference can be judged.
   if (Array.isArray(toolLibrary)) rows.push(...toolRows(task, toolLibrary));
+  rows.push(...consumedRows(task, consumedCatalogue));
   if (resultErrors.length === 0 && (RESULT_MODES.has(mode) || resolvesWithoutRoll(mode))) {
     rows.push({ id: 'results', group: 'results', status: 'pass' });
   }
@@ -267,6 +303,39 @@ function toolCopy(text) {
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Validation.ToolRepeatedDetail',
         'Two requirements name the same tool. When an attempt uses it for both, it is worn once.'
+      ),
+    ],
+  };
+}
+
+/** The consumed rows' title and detail pairs. */
+function consumedCopy(text) {
+  return {
+    consumed: [
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.ConsumedPass',
+        'Everything it consumes is in this system'
+      ),
+      '',
+    ],
+    consumedIncomplete: [
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.ConsumedIncomplete',
+        'A consumed requirement is incomplete'
+      ),
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.ConsumedIncompleteDetail',
+        'A row names nothing to consume, or counts below one, so saving drops it. Fix it or remove it.'
+      ),
+    ],
+    consumedStale: [
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.ConsumedStale',
+        'A consumed requirement is missing'
+      ),
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.ConsumedStaleDetail',
+        'A component or essence it consumes is no longer in this system. Remove it or pick another.'
       ),
     ],
   };
@@ -353,6 +422,7 @@ function copyFor(text, mode) {
       ),
       '',
     ],
+    ...consumedCopy(text),
     rewardRule: [
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Validation.RewardRulePass',

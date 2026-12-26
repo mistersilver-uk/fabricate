@@ -1,0 +1,12 @@
+manager-gathering-task-editor-consumed-empty-1280
+manager-gathering-task-editor-consumed-empty-1000
+manager-gathering-task-editor-consumed-empty-640
+manager-gathering-task-editor-consumed-rows-1280
+manager-gathering-task-editor-consumed-rows-1000
+manager-gathering-task-editor-consumed-rows-640
+manager-gathering-task-editor-consumed-kind-menu-1280
+manager-gathering-task-editor-consumed-kind-menu-1000
+manager-gathering-task-editor-consumed-kind-menu-640
+manager-gathering-task-editor-validation-consumed-640
+player-gathering-consumed-blocked-1280
+player-gathering-consumed-blocked-1024

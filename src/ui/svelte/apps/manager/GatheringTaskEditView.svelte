@@ -121,6 +121,7 @@
         checkConfig: taskCheck,
         toolLibrary: studio ? studio.tools : null,
         failureResults: permitsFailureResults(gatheringCheck?.failureResultPolicy),
+        consumedCatalogue: studio ? studio.consumedCatalogue : null,
       },
       text
     )
@@ -260,6 +261,7 @@
           {gatheringModifierMaxPicks}
           {gatheringModifierDefaultIds}
           toolsLibrary={studio?.toolsLibrary ?? []}
+          consumedCatalogue={studio?.consumedCatalogue ?? null}
           {onPickImagePath}
           {onUpdateTask}
         />

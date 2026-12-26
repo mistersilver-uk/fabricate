@@ -28,6 +28,7 @@ import {
 import { resolvedEssencesFor } from './scopedEntityReads.js';
 
 export const CONSUMED_BLOCKED_KEY = 'FABRICATE.Gathering.Blocked.ConsumedBlocked';
+const CONSUMED_BLOCKED_UNNAMED_KEY = 'FABRICATE.Gathering.Blocked.ConsumedBlockedUnnamed';
 const OPTION_KEY = 'FABRICATE.Gathering.Consumed.Option';
 const ESSENCE_KEY = 'FABRICATE.Labels.Essence.AmountNamed';
 const UNKNOWN_KEY = 'FABRICATE.Labels.UnknownComponent';
@@ -111,7 +112,7 @@ function optionLabel(engine, system, option) {
  */
 function consumedBlocked(engine, { system, task, redact, groups, selection }) {
   if (redact)
-    return engine._blockedReason('CONSUMED_BLOCKED', { messageKey: CONSUMED_BLOCKED_KEY });
+    return engine._blockedReason('CONSUMED_BLOCKED', { messageKey: CONSUMED_BLOCKED_UNNAMED_KEY });
   const missing = arrayOrEmpty(selection.missingGroups).flatMap((entry) => {
     const group = groups.find((candidate) => candidate.id === entry?.group?.id);
     if (!group) return [];

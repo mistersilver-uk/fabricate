@@ -5,6 +5,7 @@
  * names a ready task and a returning one beside those needing results.
  */
 import { LAB_SYSTEM_IDS } from './labContent.js';
+import { CONSUMED_SEEDS, seedConsumed } from './labGatheringConsumed.js';
 import { SIMPLE_DETAIL_SEEDS, seedSimpleDetail } from './labGatheringSimpleDetail.js';
 import { TOOL_ALTERNATIVE_SEEDS, seedToolAlternatives } from './labGatheringToolAlternatives.js';
 import { seedNodeEconomy } from './labNodeEconomy.js';
@@ -533,6 +534,10 @@ export function seedGatheringSystemMode(content, flag) {
   if (detail) {
     seedGatheringSystemMode(content, detail.base);
     seedSimpleDetail(content, detail);
+    return;
+  }
+  if (CONSUMED_SEEDS[flag]) {
+    seedConsumed(content, CONSUMED_SEEDS[flag]);
     return;
   }
   if (TOOL_ALTERNATIVE_SEEDS[flag]) {

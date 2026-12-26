@@ -150,6 +150,29 @@ describe('createTaskStudio', () => {
     assert.deepEqual(calls.at(-1), ['openGatheringSection', ['settings', 'readiness']]);
   });
 
+  it('reads what a consumed row may name, its essences only while the feature is on', () => {
+    const { studio, gathering, setComponents } = fixture();
+    gathering.gatheringSystem = {
+      id: 'sys',
+      features: { essences: true },
+      essenceDefinitions: [{ id: 'fire' }],
+      itemTags: ['lure'],
+      componentTagOptions: [
+        { id: 'c1', tags: ['lure'] },
+        { id: 'c2', tags: ['lure'] },
+      ],
+    };
+    setComponents([{ id: 'c2' }]);
+    assert.deepEqual(studio.consumedCatalogue, {
+      componentOptions: [{ id: 'c2' }],
+      essenceOptions: [{ id: 'fire' }],
+      itemTags: ['lure'],
+      tagComponentCounts: { lure: 2 },
+    });
+    gathering.gatheringSystem = { ...gathering.gatheringSystem, features: { essences: false } };
+    assert.deepEqual(studio.consumedCatalogue.essenceOptions, []);
+  });
+
   it('offers exactly the members its surfaces read', () => {
     const { studio } = fixture();
     assert.deepEqual(
@@ -157,6 +180,7 @@ describe('createTaskStudio', () => {
       [
         'components',
         'conditionSettings',
+        'consumedCatalogue',
         'create',
         'duplicate',
         'edit',

@@ -1,7 +1,7 @@
 <!--
   The gathering task editor's Overview tab: every card that says what the task is and what an
   attempt needs, in order: identity, biomes, when it can be attempted, resource node, Task DC,
-  check modifiers, stamina, duration and required tools. The mode is its system's, so no task
+  check modifiers, stamina, duration, required tools and what an attempt consumes. The mode is its system's, so no task
   chooses one here; `checkConfig` is the check the mode reads a difficulty from, null where none
   does. A task a mode conversion switched off is told why above its identity, and its switch stays
   unavailable until `switchOff` reads ready. Every write goes through `onUpdateTask(patch)`.
@@ -23,6 +23,7 @@
   import GatheringTaskBiomesCard from './GatheringTaskBiomesCard.svelte';
   import GatheringTaskCheckModifiersCard from './GatheringTaskCheckModifiersCard.svelte';
   import GatheringTaskCheckOverrideCard from './GatheringTaskCheckOverrideCard.svelte';
+  import GatheringTaskConsumedCard from './GatheringTaskConsumedCard.svelte';
   import GatheringTaskDurationCard from './GatheringTaskDurationCard.svelte';
   import GatheringTaskStaminaCard from './GatheringTaskStaminaCard.svelte';
   import GatheringTaskToolsCard from './GatheringTaskToolsCard.svelte';
@@ -47,6 +48,7 @@
     gatheringModifierMaxPicks = null,
     gatheringModifierDefaultIds = [],
     toolsLibrary = [],
+    consumedCatalogue = null,
     onPickImagePath = null,
     onUpdateTask = () => {},
   } = $props();
@@ -280,4 +282,9 @@
 <!-- Keyed by task, so a row still choosing its Tool does not carry into the next task. -->
 {#key task.id}
   <GatheringTaskToolsCard {text} {task} {toolsLibrary} {onUpdateTask} />
+{/key}
+
+<!-- Keyed by task, so a row still choosing what it consumes does not carry into the next task. -->
+{#key task.id}
+  <GatheringTaskConsumedCard {text} {task} catalogue={consumedCatalogue} {onUpdateTask} />
 {/key}

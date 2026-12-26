@@ -1,3 +1,5 @@
+import { countComponentsByTag } from '../../../../model/vocabularyUsage.js';
+
 /**
  * One getter object for every gathering task surface: the system's mode and stamina switch, what
  * the environment count reads, the system, its vocabulary, components, tools, rules, node economy,
@@ -76,6 +78,20 @@ export function createTaskStudio({
           componentImg: component?.img || '',
         };
       });
+    },
+    /**
+     * What a Consumed requirement may name: the system's components, its essences while the
+     * essence feature is on, and its item tags with how many components carry each.
+     */
+    get consumedCatalogue() {
+      const system = gathering.gatheringSystem ?? {};
+      const essences = system.features?.essences === true ? system.essenceDefinitions : null;
+      return {
+        componentOptions: componentOptions(),
+        essenceOptions: Array.isArray(essences) ? essences : [],
+        itemTags: Array.isArray(system.itemTags) ? system.itemTags : [],
+        tagComponentCounts: countComponentsByTag(system.componentTagOptions || []),
+      };
     },
     /** The selected task's switch-on readiness while a stored system mode keeps it off. */
     get switchOff() {

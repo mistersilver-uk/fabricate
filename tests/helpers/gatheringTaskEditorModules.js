@@ -44,6 +44,7 @@ export const GATHERING_TASK_EDITOR_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/apps/manager/recipe/DisclosureDialog.svelte',
   'src/ui/svelte/components/Modal.svelte',
   'src/ui/svelte/apps/manager/recipe/RecipeToolsSection.svelte',
+  'src/ui/svelte/apps/manager/recipe/RecipeIngredientSetCard.svelte',
   ...[
     'Card',
     'AvailabilityCard',
@@ -51,6 +52,7 @@ export const GATHERING_TASK_EDITOR_COMPILED_MODULES = Object.freeze([
     'DurationCard',
     'CheckOverrideCard',
     'ToolsCard',
+    'ConsumedCard',
     'NodesCard',
     'ComponentBrowserCard',
     'DropCell',
@@ -73,6 +75,8 @@ export const GATHERING_TASK_EDITOR_RAW_MODULES = Object.freeze([
   'src/systems/gatheringEventVisibility.js',
   'src/ui/svelte/apps/manager/gathering-task/gatheringTaskReadiness.js',
   'src/ui/svelte/apps/manager/gathering-task/taskToolReferences.js',
+  'src/ui/svelte/apps/manager/gathering-task/taskConsumedReferences.js',
+  'src/models/consumedRequirements.js',
   'src/ui/svelte/apps/manager/gathering-task/gatheringTaskTabs.js',
   // The Overview's switched-off callout copy, and the mode labels and results pairing it reads.
   'src/ui/svelte/apps/manager/gathering-task/gatheringSwitchOffCopy.js',

@@ -1711,7 +1711,7 @@ Current GM editor behavior:
   Below the rows a caption says that with no modifiers every character pays the cost, or that each modifier raises or lowers it by the character's value, kept between its bounds, and the total never goes below 0.
   While the world's character modifier library is empty, Add modifier is unavailable and described by a caption naming where character modifiers are made.
   Add modifier focuses the new row's `Select`, and a row's Remove focuses the next row's Remove, else Add modifier.
-  Overview's cards are, in order: identity, Biomes, When it can be attempted, Resource node, the difficulty card, Check modifiers, Stamina, and Required tools.
+  Overview's cards are, in order: identity, Biomes, When it can be attempted, Resource node, the difficulty card, Check modifiers, Stamina, Required tools, and Consumed on the attempt.
   The Required tools card draws the crafting recipe editor's Tools section over the task's `toolIds` and `toolAlternatives`: a single Tool is a bare picker row, `or…` on a row forms an any-one-of group whose box says the character needs any one of its Tools, and Add required tool offers the system's library.
   Each edit writes both fields as one patch, and removing a requirement focuses the requirement in its place, else the one before it, else the adder; an edit that leaves a group one Tool focuses the single it becomes.
   A Tool the library no longer has wears the picker row's missing face.
@@ -1719,6 +1719,11 @@ Current GM editor behavior:
   A Tool asked for twice, as a single and in a group or in two groups, draws a warning callout on the card and a Validation warning, saying that when an attempt uses it for both it is worn once, whose View focuses its first requirement.
   With an empty library the card draws an empty state, and, while the task still names Tools, a warning callout whose Clear required tools writes both lists empty; that reference's Validation View focuses Clear.
   With no tool warning, a task naming any Tool shows a passing Required tools row.
+  Consumed on the attempt wears an Optional chip and draws the Tool repair set's ingredient rows over the task's `consumedRequirements`: its adder offers Component, Tag and, while the system has essences, Essence, never currency or an All-of, and `or…` on a row forms an any-one-of group whose box says any one of them is spent.
+  With no requirement it says nothing is consumed and the attempt costs stamina and tool wear only; a system with no components, essences or tags draws an empty state instead while the task stores none.
+  A component the system no longer has wears the picker row's missing face, and an essence it no longer has draws that row's search again.
+  The Validation tab warns once per group holding a row a save would drop, one naming nothing or counting below one, and once per reference to a component or essence the system no longer has; each View focuses the group.
+  With no consumed warning, a task a save leaves consuming anything shows a passing consumed row.
   The difficulty card shows for a Routed task and for a Simple task while Simple's check is on; Check modifiers shows under the `bySubject` policy for those and for a Progressive task, never for d100; Stamina shows while stamina is on.
   The Biomes card lists each stored biome id as a dense row with its own Remove, under an Add biome picker in the card's head that offers the biomes not yet picked; an id outside the system's vocabulary is drawn by its id with an Unknown chip, and a d100 task's hint adds that per-biome chance modifiers live on each drop rule.
   With no biome stored it says, in one line, that automatic environments include the task whatever their biomes.
