@@ -294,19 +294,18 @@ describe('gatheringRouteModel', () => {
     assert.deepEqual(seen, ['t1']);
   });
 
-  it('counts a task in an environment with no system, and an event not', () => {
+  it('counts an event in no environment that has no system', () => {
     const environments = [
       { id: 'unowned', enabled: true },
       { id: 'owned', enabled: true, craftingSystemId: 'alchemy' },
     ];
     const { model } = openModel({ viewState: viewStateFor({ environments }) });
     const record = { id: 'r', enabled: true };
-    assert.equal(model.activeGatheringTaskEnvironmentCount(record), 2);
     assert.equal(model.activeGatheringEventEnvironmentCount(record), 1);
   });
 
   it('binds the presenters to the selected system', () => {
-    const environments = [{ id: 'e1', craftingSystemId: 'alchemy', enabledTaskIds: ['t1'] }];
+    const environments = [{ id: 'e1', craftingSystemId: 'alchemy', enabledEventIds: ['v1'] }];
     const { model } = openModel({
       viewState: viewStateFor({ environments }),
       system: {
@@ -317,7 +316,7 @@ describe('gatheringRouteModel', () => {
     assert.equal(model.environmentImage({ sceneUuid: 'Scene.a' }), 'scene.webp');
     assert.equal(model.gatheringDropName({ componentId: 'c1' }), 'Moonleaf');
     assert.deepEqual(
-      model.gatheringTaskReferencingEnvironments({ id: 't1' }).map((entry) => entry.id),
+      model.gatheringEventReferencingEnvironments({ id: 'v1' }).map((entry) => entry.id),
       ['e1']
     );
     assert.equal(model.gatheringModifierCardTitle('biome', 'event'),

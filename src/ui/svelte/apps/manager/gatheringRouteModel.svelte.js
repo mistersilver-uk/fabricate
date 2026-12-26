@@ -31,10 +31,7 @@ import {
   gatheringModifierCardHint,
   gatheringModifierCardTitle,
   gatheringModifierKindIcon,
-  gatheringTaskAvailability,
   gatheringTaskDropRows,
-  gatheringTaskName,
-  gatheringTaskReferencingEnvironments,
   hasEnvironmentImage,
 } from './gatheringDisplay.js';
 
@@ -572,7 +569,6 @@ function createPresenters({ viewState, selectedSystem, selectedSystemId, text },
     environmentDirtyFor: (environment) => environmentDirtyFor(environment, viewState()),
     environmentInvalidFor: (environment) =>
       environmentInvalidFor(environment, viewState(), environments.environmentValidationCount),
-    gatheringTaskName: (task) => gatheringTaskName(task, text),
     gatheringDropName: (row) => gatheringDropName(row, managedItemOptions(), text),
     gatheringDropImage: (row) => gatheringDropImage(row, managedItemOptions()),
     gatheringConditionLabel: conditionLabel,
@@ -580,13 +576,9 @@ function createPresenters({ viewState, selectedSystem, selectedSystemId, text },
       gatheringModifierKindIcon(kind, conditionId, library.selectedGatheringSystemConfig),
     gatheringModifierCardTitle: (kind, scope) => gatheringModifierCardTitle(kind, scope, text),
     gatheringModifierCardHint: (kind, scope) => gatheringModifierCardHint(kind, scope, text),
-    gatheringTaskAvailability: (task) => gatheringTaskAvailability(task, conditionLabel, text),
-    gatheringTaskReferencingEnvironments: (task) =>
-      gatheringTaskReferencingEnvironments(task, library.environmentList, selectedSystemId()),
     gatheringEventReferencingEnvironments: (event) =>
       gatheringEventReferencingEnvironments(event, library.environmentList, selectedSystemId()),
-    // A task counts an environment with no system as the selected system's; an event does not.
-    activeGatheringTaskEnvironmentCount: (task) => activeCount(task, 'task', selectedSystemId()),
+    // An event counts an environment with no system as no system's.
     activeGatheringEventEnvironmentCount: (event) => activeCount(event, 'event', ''),
   };
 }
