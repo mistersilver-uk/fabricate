@@ -1,3 +1,4 @@
+<!-- ratchet-exempt(design-system): a composition of the Button member and the check-mode copy, reused by the gathering task editor's Results tab rather than offered as a vocabulary member -->
 <!-- Svelte 5 runes mode -->
 <!--
   WHAT THIS MODE DOES — the roll section's opening callout, and every gathering section's: a dice
