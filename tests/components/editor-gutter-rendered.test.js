@@ -126,8 +126,9 @@ async function openGatheringTask() {
 
 /**
  * Runs IN THE PAGE: how far the tab panel, its blocks and its cards run past their own boxes, and
- * every drawn element that runs past the panel's content edge, clipped or not. Spoken-only text and
- * a control's enlarged hit area are drawn nowhere, so they are left out.
+ * every drawn element that runs past the panel's content edge, clipped or not; and the same for the
+ * side rail, where the tab keeps one, against its own edge and the body's. Spoken-only text and a
+ * control's enlarged hit area are drawn nowhere, so they are left out.
  */
 function measureOverflow() {
   const panel = document.querySelector(
@@ -137,24 +138,33 @@ function measureOverflow() {
   const past = (element) => element.scrollWidth - element.clientWidth;
   const label = (element, index) =>
     `${index} ${[...element.classList].filter((name) => name !== 'fabricate-card').join(' ')}`;
-  const edge =
-    panel.getBoundingClientRect().right - parseFloat(getComputedStyle(panel).paddingRight);
+  const edgeOf = (box) =>
+    box.getBoundingClientRect().right - parseFloat(getComputedStyle(box).paddingRight);
   const unseen = '.visually-hidden, .manager-chip-name, .fab-hit-area';
+  const drawnPast = (box) =>
+    [...box.querySelectorAll('*')]
+      .filter((element) => !element.closest(unseen) && element.getBoundingClientRect().width > 0)
+      .map((element, index) => [
+        label(element, index),
+        element.getBoundingClientRect().right - edgeOf(box),
+      ])
+      .filter(([, beyond]) => beyond > 0.5);
+  const rail = document.querySelector('.manager-body > aside.manager-inspector');
+  const body = document.querySelector('.manager-body');
   return {
     panel: past(panel),
     cards: Object.fromEntries(
       [...panel.querySelectorAll(':scope > *, .fabricate-card')].map((card, index) => [
         label(card, index),
-        Math.max(past(card), card.getBoundingClientRect().right - edge),
+        Math.max(past(card), card.getBoundingClientRect().right - edgeOf(panel)),
       ])
     ),
-    drawn: [...panel.querySelectorAll('*')]
-      .filter((element) => !element.closest(unseen) && element.getBoundingClientRect().width > 0)
-      .map((element, index) => [
-        label(element, index),
-        element.getBoundingClientRect().right - edge,
-      ])
-      .filter(([, beyond]) => beyond > 0.5),
+    drawn: drawnPast(panel),
+    rail: rail && {
+      scrolls: past(rail),
+      beyondBody: rail.getBoundingClientRect().right - body.getBoundingClientRect().right,
+      drawn: drawnPast(rail),
+    },
   };
 }
 
@@ -264,12 +274,13 @@ describe('the shared editor gutter, rendered', () => {
       for (const tabId of GATHERING_TABS) {
         await press(target.querySelector(`[data-gathering-task-tab="${tabId}"]`), tabId);
         const main = target.querySelector(':scope main.manager-main');
+        const rail = target.querySelector(':scope aside.manager-inspector');
         await tab.setContent(
           managerShellPage({
             fabricateCss,
             scopedCss,
             view: 'gathering-task-edit',
-            productMarkup: main.outerHTML,
+            productMarkup: main.outerHTML + (rail?.outerHTML ?? ''),
             hostWidth: NARROW,
           }),
           { waitUntil: 'load' }
@@ -321,6 +332,14 @@ describe('the shared editor gutter, rendered', () => {
       assert.ok(panel <= 0.5, `the panel scrolls sideways by ${panel}px`);
     });
   }
+
+  it("holds the Overview tab's side rail, the player preview, at the narrow width", () => {
+    const { rail } = measured['tab overview'];
+    assert.ok(rail, 'Overview keeps its side rail');
+    assert.deepEqual(rail.drawn, [], 'nothing drawn runs past the rail, clipped or not');
+    assert.ok(rail.scrolls <= 0.5, `the rail scrolls sideways by ${rail.scrolls}px`);
+    assert.ok(rail.beyondBody <= 0.5, `the rail runs ${rail.beyondBody}px past the body`);
+  });
 
   it('keeps the shared rule inside its panes: the Knowledge, Tool and essence insets hold', () => {
     assert.deepEqual(measured['recipe wide'].controls, {
