@@ -1,9 +1,11 @@
 /**
  * GA93: the weather gate on the real player page. Wildwood's weather is switched on and clear, and
  * Dig Bitterroot needs rain: its inspector cannot attempt it and a start through the API is refused
- * with `CONDITIONS_BLOCKED`. With the weather set to rain, the reopened inspector can attempt it.
- * An open window does not re-read a setting written behind it, so each write reopens the player
- * app. The row puts the slice's conditions and the task's weather back after it is recorded.
+ * with `CONDITIONS_BLOCKED`, its requirements naming the GM's Rain label. With the weather set to
+ * rain, the reopened inspector can attempt it. An open window does not re-read a setting written
+ * behind it, so each write waits for the player's client to hold it, then reopens the player app.
+ * The row puts the slice's conditions and the task's weather back after it is recorded, and
+ * fails if they do not read back as they were.
  */
 
 import { restoring, seeded, SPEC } from './gatheringNav.mjs';
@@ -39,6 +41,12 @@ export function storedWeather({ systemId, taskId }) {
   };
 }
 
+/** In-page: whether this client's copy of the slice holds `current` as its weather. */
+export function holdsWeather({ systemId, current }) {
+  const slice = game.settings.get('fabricate', 'gatheringConfig')?.systems?.[systemId];
+  return slice?.conditions?.weather?.current === current;
+}
+
 /** In-page: a start of `taskId` through the public API, as the refusal code or `accepted`. */
 export async function startOutcome({ environmentId, taskId }) {
   const result = await game.fabricate.startGatheringAttempt({ environmentId, taskId });
@@ -46,11 +54,13 @@ export async function startOutcome({ environmentId, taskId }) {
   return result?.blockedReasons?.[0]?.code ?? result?.reason?.code ?? result?.code ?? 'unknown';
 }
 
-/** In-page: the task's inspector, as `{ blocked, reason }`. */
+/** In-page: the task's inspector: its Attempt state, reason and requirement lines. */
 export function attemptFacts({ attempt, detail }) {
+  const lines = document.querySelectorAll(`${detail} [data-gathering-blocked] li`);
   return {
     blocked: document.querySelector(attempt)?.dataset.gatheringAttemptBlocked ?? null,
     reason: document.querySelector(`${detail} [data-gathering-attempt-reason]`) !== null,
+    requires: [...lines].map((line) => line.textContent.trim()),
   };
 }
 
@@ -77,6 +87,10 @@ export const conditionGateRow = {
         ...(conditions ? { set: { conditions } } : { unset: ['conditions'] }),
         tasks: { [TASK]: { weather: weather ?? undefined } },
       });
+    const storeWeather = async (current) => {
+      await store(weatherAt(current), ['rain']);
+      await c.player.waitForFunction(holdsWeather, { systemId, current }, { timeout: 15_000 });
+    };
     const after = async () => {
       // The world is put back even when the player page cannot close its app.
       try {
@@ -84,19 +98,25 @@ export const conditionGateRow = {
       } finally {
         await store(prior.conditions, prior.weather);
       }
+      const restored = await c.gm.evaluate(storedWeather, { systemId, taskId: TASK });
+      if (JSON.stringify(restored) !== JSON.stringify(prior)) {
+        throw new Error(`GA93 left the weather changed: ${JSON.stringify({ prior, restored })}`);
+      }
     };
     return restoring(c, after, async () => {
       const where = { environmentId: SPEC.environmentId, taskId: TASK };
-      await store(weatherAt('clear'), ['rain']);
+      await storeWeather('clear');
       const clear = await openTask(c);
       const refused = await c.player.evaluate(startOutcome, where);
-      await store(weatherAt('rain'), ['rain']);
+      await storeWeather('rain');
       const rain = await openTask(c);
       const note = expectFacts(
         { clear, refused, rain },
         {
           'under clear weather the inspector cannot attempt the rain task':
             clear.blocked === 'true' && clear.reason,
+          'its requirements name the Rain label alone':
+            clear.requires.length === 1 && clear.requires[0].includes('Rain'),
           'and a start through the API is refused for its conditions':
             refused === 'CONDITIONS_BLOCKED',
           'under rain the inspector can attempt it': rain.blocked === 'false' && !rain.reason,
