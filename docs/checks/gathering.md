@@ -74,13 +74,16 @@ With no gathering task yet, the table opens the gathering tasks instead.
 
 Each of the other three sections says what it means for a d100 roll:
 
-- **Triggers** read a formula's dice, so no trigger applies to a d100 roll; the failure rule is set on **The roll**.
+- **Triggers** on a d100 roll read the face it rolled, and **Triggers** does not list them, so one comes from an import or the API; the failure rule is set on **The roll**.
+  A trigger that fires can raise or lower every drop rule's chance on that attempt, though a rule set to 0% never drops, or fail the attempt.
+  It can also break Tools, force an event and change stamina or the node, as any gathering trigger can.
+  Events and the failure rule read the face as rolled.
 - **Modifiers** do not apply to a d100 roll, which has no formula.
   A drop rule's character modifier, set on its task, shifts that rule's chance, in the units **Modifier mode** sets on **The roll**.
   Check modifiers you selected are kept, and apply again in **Routed by check** or **Progressive**.
-- **On failure**: a d100 attempt fails when its roll lands on a face the failure rule fails, or when an event is set to fail it.
+- **On failure**: a d100 attempt fails when its roll lands on a face the failure rule fails, when a trigger fails it, or when an event is set to fail it.
 
-A run's history names the face that failed it and the rule it failed under.
+A run's history names the face that failed it and the rule or trigger it failed under, but not which trigger.
 A timed run keeps the failure rule it started under.
 
 To write your own check, choose **Simple**, **Routed by check** or **Progressive** under **Gathering** > **Settings**.

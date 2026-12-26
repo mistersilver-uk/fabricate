@@ -23,6 +23,7 @@ import {
 } from './checkEvaluation.js';
 import { normalizeCheckName } from './checkName.js';
 import { normalizeGatheringSlots } from './gatheringCheckSlots.js';
+import { withD100Triggers } from './gatheringTriggers.js';
 
 export function normalizeCraftingCheck(check = {}, validCatalogueIds = null) {
   const outcomes = Array.isArray(check?.outcomes) ? check.outcomes : [];
@@ -494,7 +495,7 @@ export function normalizeGatheringCraftingCheck(check = {}, validCatalogueIds = 
           ).triggers,
       },
     }),
-    d100: normalizeD100Rule(source.d100),
+    d100: withD100Triggers(normalizeD100Rule(source.d100), source.d100, normalizeUnifiedTrigger),
     // Gathering's own selection over the system catalogue, applying to the
     // formula-rolled modes only: `d100` rolls no authored formula. The selection is persisted
     // regardless of the current mode so switching never destroys it.

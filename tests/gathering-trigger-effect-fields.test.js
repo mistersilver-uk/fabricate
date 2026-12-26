@@ -26,6 +26,7 @@ const CONDITIONS = {
   progressiveValue: { type: 'progressiveValue', operator: '>', value: 2 },
   outcomeTier: { type: 'outcomeTier', tierIds: ['t1'], outcomeKeys: [] },
   diceGroup: { type: 'diceGroup', groupId: 0, aggregate: 'total', operator: '==', value: 20 },
+  d100Face: { type: 'd100Face', operator: '>=', value: 95 },
 };
 
 const STORED = [

@@ -894,7 +894,7 @@ The two surfaces are evaluated independently.
 10. A gathering check trigger's `forceEventId` makes that event happen when the trigger fires on a resolved versioned attempt, a **Forced Event** (`docs/domain/terms.md`, Gathering Event).
     It is not the composition's `forcedEventIds` (GatheringEnvironment requirement 12b), which only force-add an event to an environment's set and leave it to its chance.
     Several fired triggers naming one event force it once, and an event the attempt already selected is not added again.
-    Forced events join after ordinary event selection in Simple, Routed and Progressive, the modes whose checks carry triggers, though Progressive still rolls no ordinary event.
+    Forced events join after ordinary event selection in Simple, Routed, Progressive and d100, the modes whose checks carry triggers, though Progressive still rolls no ordinary event.
     A forced event skips its chance and does not count against `eventLimit`; it is ranked among the enabled, open events as a rolled one is, and the event policy then applies to it as to a rolled event, so `failureWithEvent` fails the attempt.
     It is forced only while the run's start snapshot composes it, it is enabled, and its weather and time gates are met, each only while that condition dimension is enabled; otherwise nothing is forced and nothing is thrown.
     A run forces from its start snapshot, so an event deleted or disabled after the run started is still forced on that run, and a run started after the edit does not force it.
@@ -1009,7 +1009,7 @@ Recorded d100 roll, threshold and cleared/missed evidence remains usable when in
 Native d100 item rows clear when `effectiveRoll >= 101 - finalDropRate`; historical presentation MUST honor recorded outcomes rather than reinterpret them as a low-roll check.
 The drop preview MUST carry each row's `threshold` from the same expression the roll evaluation uses, so the preview and the roll cannot disagree.
 The drop breakdown of a visible d100 task carries `failureRule`: `{ rule, below }`, the normalised rule (`natural1` or `threshold`) and the bar below which a face fails, read through the shared d100 rule, or `null` when the rule is `none`; no other mode's breakdown carries it.
-The d100 resolver's status is independent of item hits: it returns failed when the d100 failure rule fails the shared roll (requirement 2a) or when selected events exist under `failureWithEvent`, otherwise succeeded, including an all-miss item result.
+The d100 resolver's status is independent of item hits: it returns failed when the d100 failure rule fails the shared roll (requirement 2a), when a fired check trigger forces failure (requirement 2b) or when selected events exist under `failureWithEvent`, otherwise succeeded, including an all-miss item result.
 Subsequent engine failure rules still apply; the Journal MUST use the recorded terminal status rather than derive success or failure from item quantities.
 Stale, duplicate or ambiguous operations cannot repeat spending or awards; uncertain writes require recovery.
 A gathering pool effect is the exception: recovery re-reads its pool and settles it once under its Pool Write Key (see §Gathering Terminal Settlement and Pool Write Keys, requirement 12), and applies a refund or restore only because it was planned, since uncertainty never creates one.
@@ -1206,8 +1206,21 @@ A task with no enabled drop rule rolls no d100 for its rows, so no face can fail
 A failed attempt's status is `failed`; every item row is recorded as not dropped and no reward is selected or awarded; events still roll and are selected as in requirements 3 and 8.
 The run record keeps `failedBy = {rule, below, face}`, except for an opaque blind run, whose record keeps only its status.
 A row's listed chance is `min(finalDropRate, 100 - failingFaces)`, and its threshold is unchanged; the task's "at least one find" chance reads the listed chances.
-A Tool that breaks on its own still breaks, and the attempt hands no check breakage to Tools, as before.
+A Tool that breaks on its own still breaks.
 A crafting system created in the manager stores `natural1`; any other new or imported system stores none and reads `none`.
+2b. `gatheringCraftingCheck.d100.checkBreakage.triggers` is d100's check trigger list, stored only when it holds a trigger.
+Each trigger's condition is `{type: 'd100Face', operator, value}`, the attempt's face as rolled, a whole number from 1 to 100; a trigger with any other condition or face is dropped.
+Its `outcome` is `none` or `failure`, and a stored `success` reads as `none`.
+`dropChanceShift`, a whole number from -100 to 100 other than 0, is kept only on a trigger whose outcome is `none`; it is an effect, so a trigger carrying one breaks no Tool unless it says so.
+A trigger also carries the world effects every gathering trigger does (`stamina`, `depletesNode`, `forceEventId`).
+With a trigger and an enabled item row, the attempt draws its face before any row is thrown: a prompted attempt's answered face as is, otherwise one d100 roll, which the item rows then read, so no face is drawn twice.
+With no enabled item row no face is drawn and no trigger fires; with no trigger the attempt draws and records exactly as it does without the list.
+The fired triggers' shifts are summed and clamped to -100 to 100, and each item row drops when `finalDropRate > 0` and `effectiveRoll + shift >= 101 - finalDropRate`, so a row at 0% never drops; the row records its `dropChanceShift`.
+Events, which roll their own d100 (requirement 3), and the failure rule (requirement 2a) read the face as rolled.
+A fired `failure` trigger fails an attempt the failure rule did not already fail: its status is `failed`, every item row is recorded as not dropped, no reward is selected and events still roll; the record keeps `failedBy = {rule: 'trigger', face}`, and the Journal says a check trigger failed the attempt on that face.
+The check result of an attempt with a trigger is engine-evaluated and records `data.d100Face`, so under `checkDriven` authority a fired trigger with `breakTools` breaks the task's breakable Tools, and on a versioned run its world effects apply as on any gathering check.
+The shift, forced failure and Tool breakage are check effects and also apply on a legacy unversioned run; world effects do not.
+The face and `failedBy.rule` are public; which trigger fired is not, and a targeted run's item row shows its shift beside its throw, as it shows its modifier.
 3. For every enabled composed event in the environment whose runtime condition gates are satisfied, resolve event character modifier references and matching condition modifiers, calculate `finalEventRate = round(clamp((foldedBase + additiveTotal) * multiplicativeFactor, 0, 100))` where `foldedBase = clamp(dropRate + environmentDropRateAdjustment, 0, 100)` is folded at compose time, using the same two-clamp additive-then-multiplicative-then-round aggregation (over both character and condition modifiers) as item rows, roll `d100`, add the event modifier, and drop the event when `effectiveRoll >= 101 - finalEventRate`.
 Each event rolls its OWN `d100`, independent of every other event and of the attempt's item-row roll.
 Events are environment hazards rather than part of the gathering check, and one shared roll would fire every matched event together on a high roll and none at all on a low one.
@@ -2008,8 +2021,7 @@ A presence-only match is spared from usage/breakage and recorded as skipped, and
 - Under `CraftingSystem.toolBreakage.authority === "checkDriven"`, the active gathering check's `checkBreakage` triggers decide whether **all required Tools with `checkBreakable !== false`** break for the attempt via the single shared evaluator (`evaluateCheckBreakage`), reaching parity with crafting and salvage; each Tool's own `breakage.mode` is ignored.
 This is orthogonal to the realm rule `toolBreakagePolicy` (`failureOnBreak | successDespiteBreak`), which still governs whether a broken tool fails the gather outcome and is applied independently.
 Crafting and gathering route the same trigger + roll through the same evaluator, so the break decision cannot drift between surfaces.
-- **Acknowledged limit:** `d100` has no Check shape (its `d100` block holds only the failure rule), so `checkDriven` triggers cannot fire for it; only `progressive`/`routed` gathering checks (which run through the shared Check engine) carry a `checkBreakage` block.
-A `d100` task's required tools therefore never force-break under `checkDriven`, and because each tool's own mode is also bypassed under that authority, no per-attempt force-break occurs.
+- A `d100` task reads its rule block's own trigger list (§ D100 Gathering Resolution, requirement 2b), whose `d100Face` conditions read the face as rolled, so under `checkDriven` its required tools break when a fired trigger says so; with no list, no per-attempt force-break occurs.
 
 ## Gathering Task Tools
 

@@ -22,9 +22,10 @@ export function conditionView(checkResult, facts) {
   return { ...checkResult, data: { ...checkResult.data, dcMargin, appliedModifier } };
 }
 
-/** The active gathering check's `checkBreakage`: the slot a rolling branch reads, none for d100
- * or a Simple attempt with no roll. */
+/** The active gathering check's `checkBreakage`: the slot a rolling branch reads, the d100 rule's
+ * own list for d100, none for a Simple attempt with no roll. */
 export function gatheringCheckBreakage(system, task) {
-  const slot = checkSlotForMode(runtimeResolutionBranch(task));
+  const branch = runtimeResolutionBranch(task);
+  const slot = branch === 'd100' ? 'd100' : checkSlotForMode(branch);
   return slot ? (system?.gatheringCraftingCheck?.[slot]?.checkBreakage ?? null) : null;
 }

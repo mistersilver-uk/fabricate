@@ -197,9 +197,11 @@ export function evaluateCheckBreakageCondition(condition, checkResult) {
       return compareNumeric(total, condition.operator, condition.value);
     }
     case 'margin':
-    case 'appliedModifier': {
-      // Gathering's trigger facts, absent outside a prepared gathering roll: absent never matches.
-      const fact = data[condition.type === 'margin' ? 'dcMargin' : 'appliedModifier'];
+    case 'appliedModifier':
+    case 'd100Face': {
+      // Gathering's trigger facts and d100's face as rolled, absent elsewhere: absent never matches.
+      const key = { margin: 'dcMargin', d100Face: 'd100Face' }[condition.type] ?? condition.type;
+      const fact = data[key];
       if (typeof fact !== 'number' || !Number.isFinite(fact)) return false;
       return compareNumeric(fact, condition.operator, condition.value);
     }

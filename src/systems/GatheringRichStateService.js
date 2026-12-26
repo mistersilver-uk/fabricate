@@ -354,6 +354,8 @@ export class GatheringRichStateService {
     // `extraModifier` is its flat bonus on every throw.
     attemptRoll = null,
     extraModifier = 0,
+    // A fired d100 trigger's shift on item rows only; events and the failure rule read the face.
+    dropChanceShift = 0,
   } = {}) {
     const flatBonus = Number.isFinite(extraModifier) ? extraModifier : 0;
     const taskModifier = numericModifier(task?.gatheringModifier, gatheringModifier);
@@ -402,6 +404,7 @@ export class GatheringRichStateService {
       environment,
       modifier: taskModifier + flatBonus,
       presetRoll: attemptRoll,
+      dropChanceShift,
     });
 
     const settled = d100Rule.apply(itemRoll, system); // the raw face, before any bonus
@@ -469,7 +472,14 @@ export class GatheringRichStateService {
     return { rowSnapshots, rowContributions, diagnostics };
   }
 
-  _rollD100ItemRows({ rowContributions, rules, environment, modifier, presetRoll = null }) {
+  _rollD100ItemRows({
+    rowContributions,
+    rules,
+    environment,
+    modifier,
+    presetRoll = null,
+    dropChanceShift = 0,
+  }) {
     // All item rows share one attempt roll. Environmental events are resolved separately,
     // with one independent throw per event, so hazards never correlate with the item haul.
     const preset = Number.isInteger(presetRoll) ? presetRoll : null;
@@ -488,6 +498,7 @@ export class GatheringRichStateService {
         biomeAggregation: rules.biomeModifierAggregation,
         dropModifierMode: rules.dropModifierMode,
         characterModifierContributions: entry.contributions,
+        dropChanceShift,
       }),
       resultRowId: `${entry.row.id ?? 'drop'}:${index}`,
     }));
