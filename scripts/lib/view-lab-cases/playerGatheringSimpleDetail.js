@@ -2,10 +2,10 @@
  * A Simple task's inspector in the player's Gathering tab, under the `simple-detail` seeds of the
  * `gatheringSystemMode` lab flag: Tend the Slow Bloom's gathering check card and what each outcome
  * gives, with results on failure off, with a formula that cannot be read, which refuses the
- * attempt, and blocked by a tool, by stamina and by an empty node, where the card and outcomes
- * still show. Shadow Thicket draws a discovered Simple task's inspector, and its opaque tasks at
- * each event tier, which show no check and no outcome. The narrow case draws a task that needs no
- * roll at 1024px, the window's least width.
+ * attempt, and blocked by a tool, by stamina, by an empty node and by the weather, where the card
+ * and outcomes still show. Shadow Thicket draws a discovered Simple task's inspector, and its
+ * opaque tasks at each event tier, which show no check and no outcome. The narrow case draws a task
+ * that needs no roll at 1024px, the window's least width.
  */
 
 import { PLAYER_DETAIL_HEADER } from './caseConstants.js';
@@ -84,6 +84,13 @@ export const CASES = Object.freeze([
     id: 'player-gathering-simple-node-blocked',
     label: 'Player app — Gathering Simple task blocked by an empty node',
     mode: 'simple-detail-node-blocked',
+    taskId: SLOWBLOOM,
+    expectSelector: `[data-gathering-attempt-reason] ~ ${CARD}`,
+  }),
+  detailCase({
+    id: 'player-gathering-simple-conditions-blocked',
+    label: 'Player app — Gathering Simple task waiting on the weather',
+    mode: 'simple-detail-conditions-blocked',
     taskId: SLOWBLOOM,
     expectSelector: `[data-gathering-attempt-reason] ~ ${CARD}`,
   }),

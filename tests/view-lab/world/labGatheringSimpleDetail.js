@@ -1,7 +1,7 @@
 /**
  * The `gatheringSystemMode` seeds for a Simple task's detail in the player app. Each starts from a
  * Simple seed of `labGatheringSystemMode.js` and gives Tend the Slow Bloom a Success set whose
- * amount is a dice expression, then gives it a formula the gatherer cannot read, blocks it by a tool, by stamina or by an empty node, reveals
+ * amount is a dice expression, then gives it a formula the gatherer cannot read, blocks it by a tool, by stamina, by an empty node or by the weather, reveals
  * Forage for Herbs in Shadow Thicket, or sets the event tier a player reads that blind place at.
  */
 import { LAB_SYSTEM_IDS } from './labContent.js';
@@ -21,6 +21,7 @@ export const SIMPLE_DETAIL_SEEDS = Object.freeze({
   'simple-detail-tool-blocked': { base: 'simple-check-on', block: 'tool' },
   'simple-detail-stamina-blocked': { base: 'simple-check-on', block: 'stamina' },
   'simple-detail-node-blocked': { base: 'simple-check-on', block: 'node' },
+  'simple-detail-conditions-blocked': { base: 'simple-check-on', block: 'conditions' },
   'simple-detail-discovered': { base: 'simple-check-on', discovered: true },
   'simple-detail-danger-only': { base: 'simple-check-on', tier: 'dangerLevelOnly' },
   'simple-detail-encounter-chance': { base: 'simple-check-on', tier: 'encounterChance' },
@@ -54,6 +55,8 @@ const BLOCKS = Object.freeze({
   node: () => ({
     nodes: { enabled: true, max: 3, depletionTiming: 'onSuccess', respawn: { policy: 'manual' } },
   }),
+  // Herbalism's current weather is clear, so a task that needs rain waits on it.
+  conditions: () => ({ weather: ['rain'] }),
 });
 
 function slowbloom(task, seed) {

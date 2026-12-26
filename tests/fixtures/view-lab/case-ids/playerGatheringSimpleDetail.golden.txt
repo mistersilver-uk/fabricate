@@ -4,6 +4,7 @@ player-gathering-simple-unreadable-formula
 player-gathering-simple-tool-blocked
 player-gathering-simple-stamina-blocked
 player-gathering-simple-node-blocked
+player-gathering-simple-conditions-blocked
 player-gathering-simple-blind-discovered
 player-gathering-simple-blind-danger-only
 player-gathering-simple-blind-encounter-chance
