@@ -32,7 +32,7 @@
   import InspectorPanel from '../InspectorPanel.svelte';
   import { switchedOffChipLabel } from '../gathering-task/gatheringSwitchOffCopy.js';
   import { taskTagChips } from '../gatheringTasksBrowserModel.js';
-  import CompositionStatePill from './CompositionStatePill.svelte';
+  import GatheringTaskEnvironmentList from './GatheringTaskEnvironmentList.svelte';
   import {
     inspectorEnvironments,
     taskInspectorFacts,
@@ -220,56 +220,24 @@
         {/each}
       </section>
 
-      <section
-        class="fab-stack"
-        data-gap="1"
-        aria-labelledby={`${headingId}-environments`}
-        data-gathering-task-environments
-      >
-        <div id={`${headingId}-environments`}>
-          <Kicker as="h3"
-            >{localizeOr(
-              'FABRICATE.Admin.Manager.Environment.Tasks.Environments',
-              'Environments'
-            )}</Kicker
-          >
-        </div>
-        {#each environments.entries as entry (entry.environment.id)}
-          <ListRow
-            name={environmentName(entry.environment)}
-            art={environmentImage(entry.environment)}
-            icon="fas fa-mountain-sun"
-            data-gathering-task-environment={entry.environment.id}
-            data-gathering-task-environment-state={entry.state}
-          >
-            {#snippet trailing()}
-              <CompositionStatePill state={entry.state} brief />
-              {#if entry.waiting}
-                <Chip tone="warning" icon="fas fa-hourglass-half" data-gathering-task-waiting=""
-                  >{localizeOr(
-                    'FABRICATE.Admin.Manager.EnvironmentEditor.Runtime.ConditionsBlocked',
-                    'Waiting'
-                  )}</Chip
-                >
-              {/if}
-            {/snippet}
-          </ListRow>
-        {:else}
-          <EmptyState
-            inline
-            hint={task.enabled === false
-              ? localizeOr(
-                  'FABRICATE.Admin.Manager.Environment.Tasks.Browse.NoEnvironmentsDisabled',
-                  'No environment includes this task while it is disabled.'
-                )
-              : localizeOr(
-                  'FABRICATE.Admin.Manager.Environment.Tasks.Browse.NoEnvironments',
-                  'No environment includes this task.'
-                )}
-            data-gathering-task-environments-empty=""
-          />
-        {/each}
-      </section>
+      <GatheringTaskEnvironmentList
+        heading={localizeOr(
+          'FABRICATE.Admin.Manager.Environment.Tasks.Environments',
+          'Environments'
+        )}
+        entries={environments.entries}
+        emptyHint={task.enabled === false
+          ? localizeOr(
+              'FABRICATE.Admin.Manager.Environment.Tasks.Browse.NoEnvironmentsDisabled',
+              'No environment includes this task while it is disabled.'
+            )
+          : localizeOr(
+              'FABRICATE.Admin.Manager.Environment.Tasks.Browse.NoEnvironments',
+              'No environment includes this task.'
+            )}
+        {environmentImage}
+        {environmentName}
+      />
     </div>
     {#snippet foot()}
       <Button
