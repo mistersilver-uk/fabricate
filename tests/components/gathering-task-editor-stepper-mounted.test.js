@@ -1,4 +1,3 @@
-// ratchet-exempt(file-size): the gathering task editor's Results tab now opens with the mode callout and its header reads the task's own facts, each pinned where the editor is mounted.
 /** The gathering task editor's seven migrated numeric fields, mounted. */
 import { after, afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -350,8 +349,8 @@ describe('Gathering task editor steppers', () => {
     {
       id: 'stamina cost modifier',
     tab: 'overview',
-      name: localized(`${ECONOMY}.TaskStaminaModifiers`),
-      trigger: `.fabricate-select-trigger[aria-label="${localized(`${ECONOMY}.TaskStaminaModifiers`)}"]`,
+      name: rendered(`${ECONOMY}.TaskStaminaModifierNamed`, { name: 'Herbalism' }),
+      trigger: '[data-gathering-stamina-modifier-select]',
       offers: ['mod-a', 'mod-b'],
       choose: 'mod-b',
       read: (patch) => patch.staminaCostModifiers?.[0]?.modifierId,
@@ -1235,9 +1234,7 @@ describe('the Results tab`s notices and authoring', () => {
     await harness.setProps({ activeTab: 'overview', task: view.task() });
     await view.press('[data-gathering-add-stamina-modifier]');
     assert.equal(view.task().staminaCostModifiers.length, 2, 'Add modifier appends a row');
-    await view.press(
-      `[data-gathering-stamina-modifier="mod-row-1"] [aria-label="${localized(`${ECONOMY}.RemoveModifier`)}"]`
-    );
+    await view.press('[data-gathering-stamina-modifier-remove="mod-row-1"]');
     assert.deepEqual(
       view.task().staminaCostModifiers.map((entry) => entry.modifierId),
       ['mod-a'],

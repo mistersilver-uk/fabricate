@@ -49,9 +49,25 @@
         )
       : text(
           'FABRICATE.Admin.Manager.Economy.TaskStaminaSummary',
-          'Each modifier resolves against the gathering character and is held between its own minimum and maximum before it is added or taken away; the total is rounded and never below 0.'
+          'Each modifier raises or lowers the cost by the character’s value, kept between its minimum and maximum. The total never goes below 0.'
         )
   );
+  const libraryEmpty = $derived((characterModifierLibrary || []).length === 0);
+  // Each row's controls are named for the modifier it picks, so two rows read apart.
+  const modifierName = (ref) =>
+    (characterModifierLibrary || []).find((entry) => entry.id === ref.modifierId)?.label ||
+    ref.modifierId ||
+    '';
+  const named = (key, fallback, ref) => fill(text(key, fallback), { name: modifierName(ref) });
+
+  /** `scm-<modifier>-<n>`, at the first `n` no row already holds. */
+  function freshModifierId(modifierId) {
+    const taken = new Set(staminaCostModifiers.map((ref) => ref.id));
+    let count = staminaCostModifiers.length + 1;
+    while (taken.has(`scm-${modifierId}-${count}`)) count += 1;
+    return `scm-${modifierId}-${count}`;
+  }
+  const uid = $props.id();
   let list = $state(null);
   const addButton = () => list?.querySelector('[data-gathering-add-stamina-modifier]');
 
@@ -66,7 +82,7 @@
       staminaCostModifiers: [
         ...staminaCostModifiers,
         {
-          id: `scm-${first.id}-${staminaCostModifiers.length + 1}`,
+          id: freshModifierId(first.id),
           modifierId: first.id,
           operator: '-',
           min: null,
@@ -112,7 +128,7 @@
         value={staminaCostValue}
         min={0}
         step={1}
-        fill
+        size={34}
         {...stepperLabels(
           text('FABRICATE.Admin.Manager.Economy.TaskStaminaCost', 'Cost per attempt')
         )}
@@ -135,27 +151,28 @@
       <div class="manager-task-stamina-modifier-list" bind:this={list}>
         {#each staminaCostModifiers as ref, index (ref.id)}
           <div class="manager-task-stamina-modifier-row" data-gathering-stamina-modifier={ref.id}>
-            <!-- Both keep their own `aria-label`: the row renders no caption, and the mounted suites
-                 address these two hookless triggers by it. -->
+            <!-- Every control of the row is 34px, and each is named for the row's modifier. -->
             <Select
-              size="inline"
+              size="toolbar"
               minWidth={200}
               value={ref.modifierId}
               options={modifierSelectOptions}
-              ariaLabel={text(
-                'FABRICATE.Admin.Manager.Economy.TaskStaminaModifiers',
-                'Per-actor cost modifiers'
+              ariaLabel={named(
+                'FABRICATE.Admin.Manager.Economy.TaskStaminaModifierNamed',
+                'Cost modifier: {name}',
+                ref
               )}
               triggerProps={{ 'data-gathering-stamina-modifier-select': '' }}
               onChange={(next) => updateStaminaCostModifier(index, { modifierId: next })}
             />
             <SegmentedControl
-              density="inline"
+              density="field"
               options={operatorOptions}
               value={ref.operator}
-              ariaLabel={text(
-                'FABRICATE.Admin.Manager.Economy.TaskStaminaModifierOperator',
-                'Operator'
+              ariaLabel={named(
+                'FABRICATE.Admin.Manager.Economy.TaskStaminaModifierDirection',
+                'Increase or decrease by {name}',
+                ref
               )}
               optionDataAttr="data-gathering-stamina-modifier-operator"
               onChange={(next) => updateStaminaCostModifier(index, { operator: next })}
@@ -165,7 +182,7 @@
               value={ref.min}
               allowUnset
               step={1}
-              fill
+              size={34}
               placeholder={text(
                 'FABRICATE.Admin.Manager.Economy.TaskStaminaModifierMinPlaceholder',
                 'min'
@@ -180,7 +197,7 @@
               value={ref.max}
               allowUnset
               step={1}
-              fill
+              size={34}
               placeholder={text(
                 'FABRICATE.Admin.Manager.Economy.TaskStaminaModifierMaxPlaceholder',
                 'max'
@@ -192,7 +209,11 @@
             />
             <IconButton
               role="danger"
-              ariaLabel={text('FABRICATE.Admin.Manager.Economy.RemoveModifier', 'Remove')}
+              ariaLabel={named(
+                'FABRICATE.Admin.Manager.Economy.RemoveModifierNamed',
+                'Remove {name}',
+                ref
+              )}
               onclick={() => removeStaminaCostModifier(index)}
               icon="fas fa-times"
               data-gathering-stamina-modifier-remove={ref.id}
@@ -203,13 +224,24 @@
              would read as a fourth row rather than as the slot that adds one. -->
         <Button
           role="dashed"
-          disabled={(characterModifierLibrary || []).length === 0}
+          disabled={libraryEmpty}
+          aria-describedby={libraryEmpty ? `${uid}-empty` : undefined}
           onclick={addStaminaCostModifier}
           data-gathering-add-stamina-modifier
         >
           <i class="fas fa-plus" aria-hidden="true"></i>
           <span>{text('FABRICATE.Admin.Manager.Economy.AddModifier', 'Add modifier')}</span>
         </Button>
+        {#if libraryEmpty}
+          <Caption
+            id={`${uid}-empty`}
+            text={text(
+              'FABRICATE.Admin.Manager.Economy.TaskStaminaNoModifiers',
+              'This world has no character modifiers yet. Add them under World > Rules & Resources > Modifiers.'
+            )}
+            data-gathering-task-stamina-no-modifiers
+          />
+        {/if}
       </div>
       <Caption text={summary} data-gathering-task-stamina-summary />
     </Field>

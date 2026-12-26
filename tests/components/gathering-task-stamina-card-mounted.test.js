@@ -29,7 +29,7 @@ after(() => {
 });
 afterEach(() => harness.remount());
 
-async function mountStamina(task) {
+async function mountStamina(task, library = LIBRARY) {
   const updates = [];
   let current = { id: 'task-1', name: 'Fell a Tree', dropRows: [], staminaCost: 3, ...task };
   const root = await harness.mount({
@@ -37,7 +37,7 @@ async function mountStamina(task) {
     activeTab: 'overview',
     resolutionMode: 'routed',
     staminaEnabled: true,
-    characterModifierLibrary: LIBRARY,
+    characterModifierLibrary: library,
     onUpdateTask: (patch) => {
       updates.push(patch);
       current = { ...current, ...patch };
@@ -130,5 +130,53 @@ describe('focus in the stamina modifier list', () => {
     view.remove('r3').click();
     await view.settle();
     assert.ok(document.activeElement === view.add(), 'Add modifier after the last row');
+  });
+});
+
+describe('each stamina modifier row', () => {
+  it('names its modifier select, direction switch and Remove for the modifier it picks', async () => {
+    const view = await mountStamina({
+      staminaCostModifiers: [row('r1'), { ...row('r2'), modifierId: 'mod-b' }],
+    });
+    const namesOf = (id) => {
+      const rowNode = view.card().querySelector(`[data-gathering-stamina-modifier="${id}"]`);
+      return [
+        rowNode
+          .querySelector('[data-gathering-stamina-modifier-select]')
+          .getAttribute('aria-label'),
+        rowNode.querySelector('[role="radiogroup"]').getAttribute('aria-label'),
+        view.remove(id).getAttribute('aria-label'),
+      ];
+    };
+    const named = (name) => [
+      rendered(`${ECONOMY}.TaskStaminaModifierNamed`, { name }),
+      rendered(`${ECONOMY}.TaskStaminaModifierDirection`, { name }),
+      rendered(`${ECONOMY}.RemoveModifierNamed`, { name }),
+    ];
+    assert.deepEqual(namesOf('r1'), named(LIBRARY[0].label));
+    assert.deepEqual(namesOf('r2'), named(LIBRARY[1].label));
+  });
+
+  it('gives an added row an id no other row holds, after an earlier row is removed', async () => {
+    const view = await mountStamina({ staminaCostModifiers: [] });
+    for (const step of ['add', 'add', 'remove', 'add']) {
+      if (step === 'add') view.add().click();
+      else view.remove(view.rows()[0]).click();
+      await view.settle();
+    }
+    const ids = view.rows();
+    assert.equal(ids.length, 2);
+    assert.equal(new Set(ids).size, ids.length, `every row id is its own: ${ids.join(', ')}`);
+  });
+
+  it('says why Add modifier is unavailable while the world has no character modifiers', async () => {
+    const view = await mountStamina({ staminaCostModifiers: [] });
+    assert.ok(!view.card().querySelector('[data-gathering-task-stamina-no-modifiers]'));
+    harness.remount();
+    const empty = await mountStamina({ staminaCostModifiers: [] }, []);
+    const note = empty.card().querySelector('[data-gathering-task-stamina-no-modifiers]');
+    assert.equal(note.textContent.trim(), localized(`${ECONOMY}.TaskStaminaNoModifiers`));
+    assert.ok(empty.add().disabled);
+    assert.equal(empty.add().getAttribute('aria-describedby'), note.id);
   });
 });
