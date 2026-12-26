@@ -1,10 +1,30 @@
 import { cloneJson } from '../utils/scalars.js';
 
 import { createJournalEffectSequence } from './journalEffectSequence.js';
+import { isDefiniteEffectRefusal } from './runHistoryEvidence.js';
 
 /** One effect definition; `planned` is copied, so the journal never shares the caller's object. */
 export function versionedEffect(effectId, kind, planned, apply, noop = null) {
   return { effectId, kind, planned: cloneJson(planned) ?? null, apply, ...(noop && { noop }) };
+}
+
+/** Marks the run `recoveryRequired` through `write`, when that write can land. */
+async function writeRecoveryRequired(write) {
+  try {
+    await write([{ type: 'recoveryRequired' }]);
+  } catch {
+    // The persisted applying phase already prevents replay if recovery persistence fails.
+  }
+}
+
+/** Clears the run whose first effect provably wrote nothing; false when it could not. */
+async function abandon({ runManager, actor, state, operationId }) {
+  const expected = { expectedRevision: state.run.runRevision, executionOperationId: operationId };
+  try {
+    return Boolean(await runManager.clearActiveRun(actor, state.run.id, expected));
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -12,9 +32,11 @@ export function versionedEffect(effectId, kind, planned, apply, noop = null) {
  * than two per effect (see {@link createJournalEffectSequence}). `state.run` always holds the run
  * as last persisted, and each write's expected revision is read from it.
  *
- * An effect definition is `{ effectId, apply, noop? }`. `noop()` is evaluated when the sequence
- * reaches the effect and answers the exact receipt its seam would return, or `undefined` when the
- * seam must run; a no-op effect is recorded in the next write and its seam is never invoked.
+ * An effect definition is `{ effectId, apply, noop?, abandon? }`. `noop()` is evaluated when the
+ * sequence reaches the effect and answers the exact receipt its seam would return, or `undefined`
+ * when the seam must run; a no-op effect is recorded in the next write and its seam is never
+ * invoked. `abandon`, on a first effect only, clears the run when its seam answers a Definite
+ * Effect Refusal, and rethrows the refusal marked `abandoned`.
  * The first effect is never a no-op candidate: the plan write already carries its `applying`.
  * @param {object} deps
  * @param {object} deps.runManager Supplies `updateExecutionJournal` and `retainUncertainReceipt`.
@@ -52,18 +74,19 @@ export function createGatheringEffectRunner({
       ),
   });
 
-  async function markRecovery() {
-    try {
-      await write([{ type: 'recoveryRequired' }]);
-    } catch {
-      // The persisted applying phase already prevents replay if recovery persistence fails.
-    }
-  }
+  const markRecovery = () => writeRecoveryRequired(write);
 
   async function invoke(definition) {
     try {
       return (await definition.apply()) ?? null;
     } catch (error) {
+      if (
+        definition.abandon &&
+        isDefiniteEffectRefusal(error) &&
+        (await abandon({ runManager, actor, state, operationId }))
+      ) {
+        throw Object.assign(error, { abandoned: true });
+      }
       if (error.receipts?.length > 0 && state.run.checkResult?.blind !== true) {
         state.run = await runManager.retainUncertainReceipt(
           actor,

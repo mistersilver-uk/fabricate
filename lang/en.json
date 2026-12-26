@@ -2506,7 +2506,9 @@
             "NoRealm": "No party realm set",
             "NotUpgraded": "World upgrade pending",
             "NothingToGather": "Nothing to gather",
-            "CheckUnavailable": "Check unavailable"
+            "CheckUnavailable": "Check unavailable",
+            "MissingMaterials": "Missing materials",
+            "MissingMaterialsNamed": "Missing {items}"
           },
           "Chip": {
             "MissingTools": "Missing tools",
@@ -2522,6 +2524,7 @@
             "Disabled": "Disabled",
             "NeedsSetup": "Needs setup",
             "CheckUnavailable": "Check unavailable",
+            "MissingMaterials": "Missing materials",
             "Unavailable": "Unavailable"
           },
           "NodesRemaining": "Nodes remaining",
@@ -12183,7 +12186,11 @@
         "BlindNoCandidate": "There is nothing you can gather here right now.",
         "ConditionsBlocked": "Current weather or time-of-day does not allow this task.",
         "LocationBlocked": "Not available in the party's current realm.",
-        "NoCurrentRealm": "No party realm set."
+        "NoCurrentRealm": "No party realm set.",
+        "ConsumedBlocked": "You need {items}."
+      },
+      "Consumed": {
+        "Option": "{quantity} {name}"
       },
       "Diagnostics": {
         "ResultSourceUnresolved": "A gathering result points at an item that no longer resolves.",

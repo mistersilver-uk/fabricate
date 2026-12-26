@@ -28,6 +28,12 @@ export const BLOCK_LABEL_KEYS = Object.freeze({
   GATHERING_NOT_UPGRADED: 'FABRICATE.App.Gathering.Detail.Callout.NotUpgraded',
   BLIND_NO_CANDIDATE: 'FABRICATE.App.Gathering.Detail.Callout.NothingToGather',
   CHECK_UNAVAILABLE: 'FABRICATE.App.Gathering.Detail.Callout.CheckUnavailable',
+  CONSUMED_BLOCKED: 'FABRICATE.App.Gathering.Detail.Callout.MissingMaterials',
+});
+
+/** The label of a reason whose data names what is short, used in place of its plain label. */
+const NAMED_LABEL_KEYS = Object.freeze({
+  CONSUMED_BLOCKED: 'FABRICATE.App.Gathering.Detail.Callout.MissingMaterialsNamed',
 });
 
 const GENERIC_BLOCKED_KEY = 'FABRICATE.App.Gathering.Detail.Blocked';
@@ -131,6 +137,11 @@ const CALLOUT_PRESENTATION = Object.freeze({
     tone: 'warning',
     key: 'FABRICATE.App.Gathering.Detail.Chip.CheckUnavailable',
   },
+  CONSUMED_BLOCKED: {
+    icon: 'fa-box-open',
+    tone: 'warning',
+    key: 'FABRICATE.App.Gathering.Detail.Chip.MissingMaterials',
+  },
 });
 
 /** Any other code: never the reason's `message`, which is a sentence the inspector shows. */
@@ -193,6 +204,11 @@ export function localizeBlockedReasons(reasons, localize) {
     const code = reason?.code;
     if (!code || seen.has(code)) continue;
     seen.add(code);
+    const items = reason?.data?.items;
+    if (NAMED_LABEL_KEYS[code] && typeof items === 'string' && items !== '') {
+      labels.push(localize(NAMED_LABEL_KEYS[code], { items }));
+      continue;
+    }
     const key = BLOCK_LABEL_KEYS[code];
     labels.push(key ? localize(key) : reason?.message || localize(GENERIC_BLOCKED_KEY));
   }

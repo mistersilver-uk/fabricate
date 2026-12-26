@@ -46,11 +46,10 @@ export class GatheringRunManagerError extends Error {
 }
 
 /**
- * Owns actor-scoped gathering run persistence at flags.fabricate.gatheringRuns.
- * Active waitingTime runs are surfaced for completion only after their
- * timeGate.availableAt world-time target matures; terminal writes remove the
- * active run, prepend history, and preserve the active run's identity refs
- * unless a caller supplies explicit terminal redaction refs.
+ * Owns actor-scoped gathering run persistence at flags.fabricate.gatheringRuns. Active waitingTime
+ * runs are surfaced for completion only after their timeGate.availableAt world-time target
+ * matures; terminal writes remove the active run, prepend history, and preserve the active run's
+ * identity refs unless a caller supplies explicit terminal redaction refs.
  */
 export class GatheringRunManager {
   constructor({
@@ -746,6 +745,7 @@ function pickRunPayload(data = {}) {
     'characterModifierSnapshot',
     'riskLevel',
     'realmIds',
+    'componentSourceActorUuids',
     'encounterOutcome',
     'chatMessageIds',
     'revealEvents',
@@ -875,7 +875,7 @@ function copyGatheringRunEvidence(run, record) {
     }
   }
   if (record.riskLevel) run.riskLevel = stringOrNull(record.riskLevel);
-  for (const field of ['chatMessageIds', 'realmIds']) {
+  for (const field of ['chatMessageIds', 'realmIds', 'componentSourceActorUuids']) {
     if (Array.isArray(record[field])) run[field] = record[field].map(stringOrNull).filter(Boolean);
   }
   if (Array.isArray(record.revealEvents)) run.revealEvents = cloneJson(record.revealEvents);

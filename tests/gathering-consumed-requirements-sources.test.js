@@ -1,0 +1,122 @@
+/**
+ * Who pays for a gathering task's Consumed Requirements at the start command, and how a player
+ * reads its refusal: Component Sources are re-checked as the sender's own and handed to the
+ * engine, the gatherer alone pays when none are named, and `CONSUMED_BLOCKED` is a "Missing
+ * materials" chip whose callout names what is short.
+ */
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { withGatheringSources } from '../src/bootstrap/journalOperations.js';
+import { installGatheringJournalRunAuthority } from '../src/systems/journalRunCommands.js';
+import {
+  calloutFor,
+  describeBlockedReasons,
+  reportRefusal,
+} from '../src/ui/svelte/apps/gathering/gatheringBlockedReasons.js';
+
+const actorOf = (uuid, owners = []) => ({
+  uuid,
+  testUserPermission: (user, level) => level === 'OWNER' && owners.includes(user.id),
+});
+const player = { id: 'player', isGM: false };
+const gatherer = actorOf('Actor.gatherer', ['player']);
+const pet = actorOf('Actor.pet', ['player']);
+const stranger = actorOf('Actor.stranger');
+
+function withActors(actors) {
+  Object.assign(globalThis, {
+    fromUuid: async (uuid) => actors.find((actor) => actor.uuid === uuid) ?? null,
+  });
+}
+
+function sourcesOperations() {
+  const starts = [];
+  const operations = withGatheringSources({
+    start: async (args) => {
+      starts.push(args.componentSourceActors.map((actor) => actor.uuid));
+      return { success: true };
+    },
+  });
+  return { operations, starts };
+}
+
+const startContext = (sourceActorUuids = null) => ({
+  actor: gatherer,
+  sender: player,
+  request: { action: 'start' },
+  payload: sourceActorUuids ? { sourceActorUuids } : {},
+});
+
+test('a start naming a source the sender does not own is refused', async () => {
+  withActors([gatherer, pet, stranger]);
+  const { operations } = sourcesOperations();
+
+  assert.equal(await operations.authorize(startContext(['Actor.pet'])), true);
+  assert.equal(await operations.authorize(startContext(['Actor.stranger'])), false);
+  assert.ok((await operations.authorize({ ...startContext(), request: {} })) === null, 'skip');
+});
+
+test('the engine receives the named sources, else the gatherer alone', async () => {
+  withActors([gatherer, pet]);
+  const { operations, starts } = sourcesOperations();
+
+  await operations.start(startContext(['Actor.gatherer', 'Actor.pet']));
+  await operations.start(startContext());
+
+  assert.deepEqual(starts, [['Actor.gatherer', 'Actor.pet'], ['Actor.gatherer']]);
+});
+
+test('a start request carries its sources as uuids, and none when none are chosen', async () => {
+  const sent = [];
+  const engine = { installVersionedRunAuthority: (authority) => Object.assign(engine, authority) };
+  installGatheringJournalRunAuthority({
+    engine,
+    service: {
+      executeJournalRunCommand: async (command) => {
+        sent.push(command.payload);
+      },
+    },
+    evaluatePreparedRunCheck: () => null,
+  });
+
+  await engine.requestStart({ actor: gatherer, componentSourceActors: [gatherer, pet] });
+  await engine.requestStart({ actor: gatherer });
+
+  assert.deepEqual(sent[0].sourceActorUuids, ['Actor.gatherer', 'Actor.pet']);
+  assert.equal('sourceActorUuids' in sent[1], false);
+});
+
+const localize = (key, data) => (data ? `${key}|${JSON.stringify(data)}` : key);
+const consumed = (data) => ({ code: 'CONSUMED_BLOCKED', data });
+
+test('a consumed refusal is a Missing materials chip whose callout names what is short', () => {
+  const named = consumed({ taskId: 't', items: '2 Bait', missing: [] });
+  const notices = [];
+
+  assert.equal(
+    calloutFor('CONSUMED_BLOCKED', localize).label,
+    'FABRICATE.App.Gathering.Detail.Chip.MissingMaterials'
+  );
+  reportRefusal(
+    [named],
+    localize,
+    (message) => {
+      notices.push(message);
+    },
+    false
+  );
+
+  const reason = 'FABRICATE.App.Gathering.Detail.Callout.MissingMaterialsNamed|{"items":"2 Bait"}';
+  assert.deepEqual(notices, [
+    `FABRICATE.App.Gathering.Detail.CannotAttempt|${JSON.stringify({ reason })}`,
+  ]);
+});
+
+test('an opaque consumed refusal names nothing', () => {
+  const reason = 'FABRICATE.App.Gathering.Detail.Callout.MissingMaterials';
+  assert.equal(
+    describeBlockedReasons([consumed(null)], localize),
+    `FABRICATE.App.Gathering.Detail.CannotAttempt|${JSON.stringify({ reason })}`
+  );
+});

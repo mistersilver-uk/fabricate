@@ -641,12 +641,14 @@ export function createJournalCommandsForFabricate(
       ),
       gathering: withPromptActivity(
         withUnrollableCheckRefusal(
-          createGatheringJournalRunOperations({
-            getEngine: () => getGatheringEngine(),
-            runManager: fabricate.gatheringRunManager,
-            getService: () => service,
-            getUser: (userId) => game.users?.get(userId) ?? null,
-          })
+          withGatheringSources(
+            createGatheringJournalRunOperations({
+              getEngine: () => getGatheringEngine(),
+              runManager: fabricate.gatheringRunManager,
+              getService: () => service,
+              getUser: (userId) => game.users?.get(userId) ?? null,
+            })
+          )
         ),
         () =>
           localizeWith(
@@ -677,6 +679,30 @@ export function createJournalCommandsForFabricate(
     }
   });
   return service;
+}
+
+/**
+ * Gathering's start with crafting's Component Sources: every named source re-checked as the
+ * sender's own, and resolved for the engine; without any, the gatherer alone pays.
+ */
+export function withGatheringSources(operations) {
+  return {
+    ...operations,
+    authorize: async ({ actor, payload, sender, request }) => {
+      if (request?.action !== 'start') return null;
+      const sources = await resolveJournalSourceActors(null, payload, actor);
+      return Boolean(sources && journalSourcesOwnedBy(sender, sources));
+    },
+    start: async (args) => {
+      const componentSourceActors = await resolveJournalSourceActors(
+        null,
+        args.payload,
+        args.actor
+      );
+      if (!componentSourceActors) return { success: false, reason: sourceActorNotFound };
+      return operations.start({ ...args, componentSourceActors });
+    },
+  };
 }
 
 /**
