@@ -2472,6 +2472,8 @@
           "RequirementsHeading": "Requirements",
           "RequirementsHeadingReady": "Requirements",
           "RequiredToolsHeading": "Required tools",
+          "ConsumedShort": "Each attempt spends {items}. Not enough is at hand.",
+          "ConsumedShortUnnamed": "Each attempt spends materials. Not enough is at hand.",
           "UnknownTool": "Unknown tool",
           "UnavailableTool": "Unavailable tool",
           "LinkedSceneHeading": "Visit linked scene",

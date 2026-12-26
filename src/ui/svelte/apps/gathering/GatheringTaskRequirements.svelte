@@ -3,7 +3,8 @@
   GatheringTaskRequirements renders a task's "Requirements" section — the
   required-tool rows (with present/damaged/missing state) plus any remaining
   blocking reasons as text lines. It is the right-column task inspector's
-  requirements card, rendered by GatheringTaskDetail.
+  requirements card, rendered by GatheringTaskDetail. A Missing materials reason reads what each
+  attempt spends and is short, or nothing named for an opaque blind task.
 
   Tool-blocked and the environment-level scene gate are excluded from the text
   lines: tools have their own panel, and the scene gate is shown once above the
@@ -51,6 +52,16 @@
           localize('FABRICATE.App.Gathering.Detail.RequiresWeather', { values: weather.join(', ') })
         );
       if (lines.length > 0) return lines;
+    }
+    // Built from its data, since an opaque blind task's reason carries none and its message would
+    // show the bare template; what is short then stays unnamed.
+    if (reason?.code === 'CONSUMED_BLOCKED') {
+      const items = typeof data?.items === 'string' ? data.items : '';
+      return [
+        items
+          ? localize('FABRICATE.App.Gathering.Detail.ConsumedShort', { items })
+          : localize('FABRICATE.App.Gathering.Detail.ConsumedShortUnnamed'),
+      ];
     }
     return [reason?.message || localize('FABRICATE.App.Gathering.Detail.Blocked')];
   }
