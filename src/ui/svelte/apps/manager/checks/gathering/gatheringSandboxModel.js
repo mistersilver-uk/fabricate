@@ -347,10 +347,11 @@ function d100Readout(result, preview) {
       'The attempt failed'
     );
   else if (hits > 0) title = resultMeta(result, 'd100');
-  const face = result.outcome?.checkResult?.data?.d100Face;
+  const { data, roll } = result.outcome?.checkResult ?? {};
+  // The attempt's one d100: the face its triggers read, else the roll its drop rules share.
+  const face = data?.d100Face ?? roll;
   return {
     ...preview,
-    // A face is drawn only where a trigger reads it; without one each rule throws its own.
     medallion: Number.isInteger(face) ? { value: String(face), caption: 'd100' } : null,
     rollLabel: localizeOr('FABRICATE.Admin.Manager.Checks.Simulator.RollAgain', 'Roll again'),
     breakdown: '',
@@ -367,6 +368,17 @@ function d100Readout(result, preview) {
       title,
       detail,
     },
+  };
+}
+
+/** Progressive's card states what the engine awarded, never the page's own spend of the roll. */
+function progressiveCard(result) {
+  const failed = result.outcome?.status === 'failed';
+  return {
+    tone: failed ? 'danger' : 'success',
+    icon: failed ? 'fas fa-circle-xmark' : 'fas fa-circle-check',
+    title: resultMeta(result, 'progressive'),
+    detail: '',
   };
 }
 
@@ -459,6 +471,7 @@ export function sandboxReadout(
     // The numbers shown are the engine's attempt, not the page's reading of the formula.
     resolved: true,
     award: null,
+    ...(mode === 'progressive' && { card: progressiveCard(result) }),
     note: fired ?? (mode === 'd100' ? null : preview.note),
     drops: dropRows(result, components),
     rows: whatHappens(result, mode, events, place),

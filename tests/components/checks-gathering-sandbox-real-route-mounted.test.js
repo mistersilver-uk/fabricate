@@ -83,7 +83,7 @@ const settle = async () => {
 };
 
 /** ChecksView over a real route model, its gathering props passed as the shell spreads them. */
-async function open({ tasks = TASKS, mode = 'simple' } = {}) {
+async function open({ tasks = TASKS, mode = 'simple', check = {} } = {}) {
   const requests = [];
   const services = {
     runGatheringSandbox: async (request) => {
@@ -91,7 +91,8 @@ async function open({ tasks = TASKS, mode = 'simple' } = {}) {
       return ATTEMPT;
     },
   };
-  const live = new SvelteMap([['system', SYSTEM]]);
+  const gatheringCraftingCheck = { ...SYSTEM.gatheringCraftingCheck, ...check };
+  const live = new SvelteMap([['system', { ...SYSTEM, gatheringCraftingCheck }]]);
   const route = createChecksRouteModel({
     store: () => ({}),
     services: () => services,
@@ -179,6 +180,26 @@ describe("Checks › Gathering's sandbox, over the real route", () => {
     assert.equal($('[data-checks-simulator-target]')?.dataset.checksSimulatorTarget, '12');
     await press('[data-checks-section-button="triggers"]');
     assert.ok($(`[data-trigger="${FIRED}"] [data-rule-row-status]`), 'the fired chip');
+  });
+
+  it("draws the outcome strip at the chosen task's own difficulty", async () => {
+    const { simple } = SYSTEM.gatheringCraftingCheck;
+    const tiers = [{ id: 'easy', name: 'Easy', dc: 5 }];
+    await open({ check: { simple: { ...simple, evaluation: { direction: 'under' }, tiers } } });
+    await press('[data-checks-section-button="outcomes"]');
+    assert.ok($('[data-simple-band-scale]').textContent.includes('"target":"12"'));
+    assert.equal($('[data-simple-band-record]'), null, 'no second choice of what to preview');
+  });
+
+  it("draws a Routed check's tiers from the chosen task's own difficulty", async () => {
+    const relativeOutcomes = [
+      { id: 'win', name: 'Win', dc: 0, success: true },
+      { id: 'lose', name: 'Lose', dc: -5, success: false },
+    ];
+    const routed = { rollFormula: '1d20', dc: 15, type: 'relative', relativeOutcomes };
+    await open({ check: { routed }, mode: 'routed' });
+    await press('[data-checks-section-button="outcomes"]');
+    assert.equal($('[data-band-strip-handle]').getAttribute('aria-valuenow'), '12');
   });
 
   it('draws a refusal that says why when there is no task to roll', async () => {

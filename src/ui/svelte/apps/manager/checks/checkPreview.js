@@ -135,7 +135,8 @@ export function resolvePreviewCharacter(id, options) {
  * @param {string} [params.defaultLabel] The localized name of the default record.
  * @returns {Array<{id: string, name: string, dc: number, adjustment: ?number, successes: ?number}>}
  *   Default first. */
-export function buildPreviewRecords({ check, defaultLabel = 'Default' }) {
+export function buildPreviewRecords({ check, only = null, defaultLabel = 'Default' }) {
+  if (only) return [only];
   const baseDc = Number(check?.dc ?? 0);
   const records = [
     {

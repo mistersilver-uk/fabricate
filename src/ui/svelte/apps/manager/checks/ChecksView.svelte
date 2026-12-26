@@ -836,6 +836,7 @@
     labelPreviewRecords(
       buildPreviewRecords({
         check: activeCheck,
+        only: sandbox?.record,
         defaultLabel: text('FABRICATE.Admin.Manager.Checks.PreviewAs.DefaultRecord', 'Default'),
       }),
       { evaluation: activeEvaluation, progressive: isProgressive },
@@ -854,7 +855,7 @@
       system: draftSystem,
       subject: null,
       actor: previewActor,
-      record: sandbox?.record ?? previewRecord,
+      record: previewRecord,
     })
   );
   const previewAbstaining = $derived(previewAbstention(previewPlan, previewCharacter));
@@ -951,9 +952,7 @@
     }
   }
 
-  function selectPreviewRecord(id) {
-    previewRecordId = id;
-  }
+  const selectPreviewRecord = (id) => void (previewRecordId = id);
 
   const countPreview = $derived({ placement: countPreviewPlacement(previewPlan), odds: oddsModel });
 

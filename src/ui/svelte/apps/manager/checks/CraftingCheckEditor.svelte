@@ -246,7 +246,7 @@
 
   // The read-only picture, painted with the shared band ramp.
   const previewedTier = $derived(
-    recipeTiers.find((tier) => tier.id === selectedPreviewRecordId) ?? null
+    [...previewRecords, ...recipeTiers].find((tier) => tier.id === selectedPreviewRecordId) ?? null
   );
   const paintBand = (band, tone, range) => ({ ...band, range, ...paintBandTone(tone) });
   const picture = $derived(

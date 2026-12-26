@@ -218,11 +218,14 @@ describe('sandboxReadout', () => {
       );
     const hit = rolled('succeeded');
     assert.equal(hit.medallion.value, '37');
-    const faceless = sandboxReadout(
-      attempt({ mode: 'd100', outcome: { status: 'succeeded', checkResult: { itemRows: rows } } }),
-      { preview, mode: 'd100', slot: {} }
-    );
-    assert.equal(faceless.medallion, null, 'no trigger drew a face');
+    const shown = (checkResult) =>
+      sandboxReadout(attempt({ mode: 'd100', outcome: { status: 'succeeded', checkResult } }), {
+        preview,
+        mode: 'd100',
+        slot: {},
+      }).medallion;
+    assert.equal(shown({ itemRows: rows, roll: 64 }).value, '64', 'the roll its rules shared');
+    assert.equal(shown({ itemRows: [], roll: null }), null, 'nothing was rolled');
     assert.equal(hit.totalValue, 1);
     assert.equal(hit.card.tone, 'success');
     assert.ok(mentions(hit.card.title, `${SANDBOX}.DropsOne`));
@@ -264,6 +267,18 @@ describe('sandboxReadout', () => {
     });
     assert.equal(held.award, null);
     assert.equal(held.resolved, true, "the engine's numbers, not the page's reading");
+    const card = (outcome) =>
+      sandboxReadout(attempt({ outcome }), {
+        preview: { ...preview, card: { title: '2 of 3', detail: '4 left over', tone: 'success' } },
+        mode: 'progressive',
+        slot,
+      }).card;
+    const awarded = card({ status: 'succeeded', resultGroups: [{ id: 'a' }] });
+    assert.ok(mentions(awarded.title, `${SANDBOX}.StagesOne`), "the engine's count");
+    assert.deepEqual([awarded.tone, awarded.detail], ['success', '']);
+    const none = card({ status: 'failed', resultGroups: [] });
+    assert.ok(mentions(none.title, `${SANDBOX}.Nothing`));
+    assert.equal(none.tone, 'danger');
   });
 });
 
