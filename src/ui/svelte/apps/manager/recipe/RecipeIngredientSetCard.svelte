@@ -53,6 +53,9 @@
     // Forwarded to every choice group: whether a member offers `and`, and the editor's announcer.
     allowAllOf = false,
     announce = null,
+    // The empty set's sentence and the adder's word, for a caller that is not a recipe.
+    emptyHint = '',
+    adderLabel = '',
     onChange = () => {},
     onRemove = () => {},
     onDuplicate = () => {},
@@ -122,7 +125,7 @@
   });
 
   const addAnIngredient = $derived(
-    localizeOr('FABRICATE.Admin.Manager.Recipe.AddAnIngredient', 'Add an ingredient')
+    adderLabel || localizeOr('FABRICATE.Admin.Manager.Recipe.AddAnIngredient', 'Add an ingredient')
   );
 
   function setName(name) {
@@ -197,10 +200,11 @@
 >
   {#if groups.length === 0}
     <p class="manager-muted manager-recipe-ingredient-set-empty">
-      {text(
-        'FABRICATE.Admin.Manager.Recipe.SetEmptyHint',
-        'Add a component or a tag requirement this set must satisfy.'
-      )}
+      {emptyHint ||
+        text(
+          'FABRICATE.Admin.Manager.Recipe.SetEmptyHint',
+          'Add a component or a tag requirement this set must satisfy.'
+        )}
     </p>
   {:else}
     <!-- Requirements stack with no invented "AND" dividers: the tab intro already says they
@@ -235,7 +239,8 @@
   {#snippet adder()}
     <KindAdder
       {kinds}
-      label={localizeOr('FABRICATE.Admin.Manager.Recipe.IngredientAdder', 'Ingredient')}
+      label={adderLabel ||
+        localizeOr('FABRICATE.Admin.Manager.Recipe.IngredientAdder', 'Ingredient')}
       ariaLabel={addAnIngredient}
       heading={addAnIngredient}
       hook="ingredient"
