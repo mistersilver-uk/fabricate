@@ -62,6 +62,14 @@ export async function removeTools({ systemId, ids, madeItemIds }) {
       await csm.deleteTool(systemId, id);
     }
   }
+  // A system's Tool is also a world catalogue record, which deleting it there leaves behind.
+  const scope = foundry.utils.deepClone(game.settings.get('fabricate', 'toolScope'));
+  scope.entities = scope.entities.filter((entry) => !ids.includes(entry.id));
+  for (const id of ids) delete scope.defaults[id];
+  scope.membership = Object.fromEntries(
+    Object.entries(scope.membership).filter(([, record]) => !ids.includes(record.entityId))
+  );
+  await game.settings.set('fabricate', 'toolScope', scope);
   if (madeItemIds.length > 0) await Item.deleteDocuments(madeItemIds);
 }
 
@@ -85,12 +93,16 @@ export function awaitStoredTools({ systemId, taskId }) {
   });
 }
 
-/** In-page: the card's requirement boxes, as `[groupId, anyOneOf, [optionIds]]`. */
-export function cardGroups({ card }) {
+/** In-page: the card's requirement boxes, as `[groupId, anyOneOf, [names]]`; a row that
+ * holds none of `names` gives its text. */
+export function cardGroups({ card, names }) {
   return [...document.querySelectorAll(`${card} [data-recipe-group-id]`)].map((box) => [
     box.dataset.recipeGroupId,
     box.querySelector('[data-recipe-any-one-of]') !== null,
-    [...box.querySelectorAll('[data-recipe-option]')].map((row) => row.dataset.recipeOption),
+    [...box.querySelectorAll('[data-recipe-option]')].map((row) => {
+      const text = row.textContent.trim();
+      return names.find((name) => text.includes(name)) ?? text;
+    }),
   ]);
 }
 
@@ -119,15 +131,15 @@ export async function dropHeld({ actorId, itemIds }) {
   if (held.length > 0) await actor.deleteEmbeddedDocuments('Item', held);
 }
 
-/** In-page: each held copy's wear and broken flag, keyed by its world Item's name. */
-export function heldToolFacts({ actorId, itemIds }) {
+/** In-page: each held copy's wear and broken flag, keyed by `names`, as a broken copy is renamed. */
+export function heldToolFacts({ actorId, itemIds, names }) {
   const actor = game.actors.get(actorId);
   return Object.fromEntries(
-    itemIds.map((id) => {
+    itemIds.map((id, index) => {
       const item = actor.items.get(id);
-      const usage = item?.getFlag('fabricate', 'toolUsage') ?? null;
-      const broken = item?.getFlag('fabricate', 'toolBroken') === true;
-      return [item?.name ?? id, { used: Number(usage?.timesUsed ?? 0), broken }];
+      const usage = item?.getFlag('fabricate', 'fabricate.toolUsage') ?? null;
+      const broken = item?.getFlag('fabricate', 'fabricate.toolBroken') === true;
+      return [names[index], { used: Number(usage?.timesUsed ?? 0), broken }];
     })
   );
 }
@@ -186,7 +198,10 @@ const editorGroupRow = {
       const stored = await c.gm.evaluate(awaitStoredTools, { systemId, taskId: TASK });
       await taskEditor(c, system, TASK);
       await expectState(c.gm, `${CARD} [data-recipe-any-one-of]`, 'the reloaded group');
-      const reloaded = await c.gm.evaluate(cardGroups, { card: CARD });
+      const reloaded = await c.gm.evaluate(cardGroups, {
+        card: CARD,
+        names: ITEMS.map((item) => item.name),
+      });
       const note = expectFacts(
         { stored, reloaded },
         {
@@ -196,7 +211,7 @@ const editorGroupRow = {
           'after a reload the card draws one any-one-of box holding both':
             reloaded.length === 1 &&
             reloaded[0][1] === true &&
-            JSON.stringify(reloaded[0][2]) === JSON.stringify([LENS, TROWEL]),
+            JSON.stringify(reloaded[0][2]) === JSON.stringify(ITEMS.map((item) => item.name)),
         },
         "the Required tools card's any-one-of group"
       );
@@ -228,7 +243,11 @@ async function attemptHolding(c, systemId, held, usedName) {
     taskId: TASK,
   });
   await c.reloadGm();
-  const facts = await c.gm.evaluate(heldToolFacts, { actorId: c.ids.actorId, itemIds });
+  const facts = await c.gm.evaluate(heldToolFacts, {
+    actorId: c.ids.actorId,
+    itemIds,
+    names: held.map((id) => ITEMS.find((item) => item._id === id).name),
+  });
   await c.gm.evaluate(dropHeld, { actorId: c.ids.actorId, itemIds });
   return { entry, start, facts };
 }
