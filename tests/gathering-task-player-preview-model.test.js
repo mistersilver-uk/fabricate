@@ -114,6 +114,9 @@ describe('the player preview task', () => {
     assert.ok(!off.rich.stamina);
     const costly = playerPreviewTask({ task: draft(), mode: 'd100', staminaOn: false, pool });
     assert.ok(!costly.rich.stamina, 'a cost is not drawn while stamina is off');
+    const free = draft({ staminaCost: 0 });
+    const unpaid = playerPreviewTask({ task: free, mode: 'd100', staminaOn: true, pool: null });
+    assert.ok(!unpaid.rich.stamina, 'no cost draws no stamina');
   });
 
   for (const mode of ['routed', 'progressive', 'd100']) {
