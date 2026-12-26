@@ -62,6 +62,15 @@ describe('the gathering task editor subline', () => {
     }
   });
 
+  it('reads a duration players cannot start as invalid, not immediate', () => {
+    const broken = { ...TASK, timeRequirement: { hours: 'x' } };
+    const subtitle = gatheringTaskEditSubtitle(broken, { mode: 'd100', staminaOn: false });
+    assert.equal(
+      subtitle.split(' · ', 1)[0],
+      localized('FABRICATE.Admin.Manager.Environment.Tasks.DurationInvalid')
+    );
+  });
+
   it('says nothing with no task open', () => {
     assert.equal(gatheringTaskEditSubtitle(null, { mode: 'd100', staminaOn: true }), null);
   });

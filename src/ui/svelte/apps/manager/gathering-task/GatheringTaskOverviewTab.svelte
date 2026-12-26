@@ -1,10 +1,10 @@
 <!--
   The gathering task editor's Overview tab: every card that says what the task is and what an
   attempt needs, in order: identity, biomes, when it can be attempted, resource node, Task DC,
-  check modifiers, stamina and required tools. The mode is its system's, so no task chooses one
-  here; `checkConfig` is the check the mode reads a difficulty from, null where none does. A task a
-  mode conversion switched off is told why above its identity, and its switch stays unavailable
-  until `switchOff` reads ready. Every write goes through `onUpdateTask(patch)`.
+  check modifiers, stamina, duration and required tools. The mode is its system's, so no task
+  chooses one here; `checkConfig` is the check the mode reads a difficulty from, null where none
+  does. A task a mode conversion switched off is told why above its identity, and its switch stays
+  unavailable until `switchOff` reads ready. Every write goes through `onUpdateTask(patch)`.
 -->
 <script>
   import { untrack } from 'svelte';
@@ -23,6 +23,7 @@
   import GatheringTaskBiomesCard from './GatheringTaskBiomesCard.svelte';
   import GatheringTaskCheckModifiersCard from './GatheringTaskCheckModifiersCard.svelte';
   import GatheringTaskCheckOverrideCard from './GatheringTaskCheckOverrideCard.svelte';
+  import GatheringTaskDurationCard from './GatheringTaskDurationCard.svelte';
   import GatheringTaskRequiredToolsCard from './GatheringTaskRequiredToolsCard.svelte';
   import GatheringTaskStaminaCard from './GatheringTaskStaminaCard.svelte';
   import { drawsTaskDifficulty } from './gatheringTaskReadiness.js';
@@ -276,6 +277,11 @@
 {#if staminaEnabled}
   <GatheringTaskStaminaCard {text} {task} {characterModifierLibrary} {onUpdateTask} />
 {/if}
+
+<!-- Keyed by task, so the value it compares an edit against is the one this task opened with. -->
+{#key task.id}
+  <GatheringTaskDurationCard {text} {task} {onUpdateTask} />
+{/key}
 
 <GatheringTaskRequiredToolsCard
   {text}

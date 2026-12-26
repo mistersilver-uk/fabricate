@@ -10,9 +10,11 @@ import {
 } from '../../../../../systems/gatheringCheckTarget.js';
 import { resolvesWithoutRoll } from '../../../../../systems/gatheringTaskModes.js';
 import { normalizeCheckEvaluation } from '../../../../../systems/normalize/checkEvaluation.js';
+import { isPlainObject } from '../../../../../utils/scalars.js';
 import { checkOverrideField } from '../component/overridePlayerSees.js';
 import { deletedTierRow, taskDifficultySubject } from '../component/taskOverrideCopy.js';
 
+import { readTaskDuration } from './gatheringTaskDurationModel.js';
 import { TASK_TABS } from './gatheringTaskTabs.js';
 
 /** The groups, in the editor's tab order: every tab but Validation, which draws them. */
@@ -24,6 +26,8 @@ export const TASK_NAME_TARGET = 'gathering-task-name';
 export const TASK_ENABLED_TARGET = 'gathering-task-enabled';
 /** The control a missing difficulty tier's row focuses: the Overview's tier select. */
 export const TASK_CHECK_TIER_TARGET = 'gathering-task-check-tier';
+/** The control a duration row focuses: the Duration card's first unit. */
+export const TASK_DURATION_TARGET = 'gathering-task-duration';
 
 /** The modes whose check reads a task's difficulty tier. */
 const TIER_MODES = new Set(['routed', 'simple']);
@@ -103,8 +107,8 @@ function checkTierRow(task, mode, checkConfig) {
 }
 
 /**
- * The rows, string-free: `{ id, group, status, message? }`. The store's `nameErrors` is the
- * Overview row, and every other error in `errors` is a Results row. A check that does not apply is
+ * The rows, string-free: `{ id, group, status, message? }`. The store's `nameErrors` and
+ * `durationErrors` are Overview rows, and every other error in `errors` is a Results row. A check that does not apply is
  * dropped. `switchedOff` adds the Overview warning for a task a mode conversion switched off, and
  * `checkConfig`, the mode's check, the Overview row for the task's difficulty tier.
  */
@@ -119,7 +123,11 @@ export function gatheringTaskReadiness({
 } = {}) {
   const nameErrors = messages(validation?.nameErrors);
   const nameError = nameErrors[0] ?? null;
-  const resultErrors = messages(validation?.errors).filter((error) => !nameErrors.includes(error));
+  const durationErrors = messages(validation?.durationErrors);
+  const overviewErrors = [...nameErrors, ...durationErrors];
+  const resultErrors = messages(validation?.errors).filter(
+    (error) => !overviewErrors.includes(error)
+  );
   const dropRows = Array.isArray(task?.dropRows) ? task.dropRows : [];
 
   const rows = [
@@ -135,6 +143,14 @@ export function gatheringTaskReadiness({
   ];
   if (switchedOff) rows.push({ id: 'switchedOff', group: 'overview', status: 'warn' });
   rows.push(...checkTierRow(task, mode, checkConfig));
+  // Only a stored duration is read: the store's duration error blocks Save, and a value the
+  // engine reads other than it is stored warns.
+  if (durationErrors.length > 0) {
+    rows.push({ id: 'duration', group: 'overview', status: 'block', message: durationErrors[0] });
+  } else if (isPlainObject(task?.timeRequirement)) {
+    const exact = readTaskDuration(task.timeRequirement).exact;
+    rows.push({ id: 'duration', group: 'overview', status: exact ? 'pass' : 'warn' });
+  }
   if (resultErrors.length === 0 && (RESULT_MODES.has(mode) || resolvesWithoutRoll(mode))) {
     rows.push({ id: 'results', group: 'results', status: 'pass' });
   }
@@ -215,6 +231,16 @@ function copyFor(text, mode) {
       ),
       '',
     ],
+    duration: [
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.DurationPass',
+        'Its duration is stored as the editor writes it'
+      ),
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.DurationOdd',
+        'Its duration was stored outside the editor. The Duration card says what players wait.'
+      ),
+    ],
     rewardRule: [
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Validation.RewardRulePass',
@@ -293,14 +319,24 @@ function addressOf(row) {
   if (row.status === 'pass') return {};
   if (row.id === 'switchedOff') return { target: 'overview', focusTarget: TASK_ENABLED_TARGET };
   if (row.id === 'checkTier') return { target: 'overview', focusTarget: TASK_CHECK_TIER_TARGET };
+  if (row.id === 'duration') return { target: 'overview', focusTarget: TASK_DURATION_TARGET };
   return row.id === 'name'
     ? { target: 'overview', focusTarget: TASK_NAME_TARGET }
     : { target: 'results' };
 }
 
+/** A row's failing title; a duration players cannot start blocks under its own words. */
+function failOf(row, rowFail, text) {
+  if (row.id !== 'duration' || row.status !== 'block') return rowFail;
+  return text(
+    'FABRICATE.Admin.Manager.Environment.Tasks.Validation.DurationUnusable',
+    'Its duration is invalid, so no player can start it'
+  );
+}
+
 function detailOf(row, fail) {
   if (row.status === 'warn') return fail;
-  return row.status === 'block' && row.id !== 'name' ? rowDetailOf(row.message) : '';
+  return row.status === 'block' && row.group !== 'overview' ? rowDetailOf(row.message) : '';
 }
 
 /**
@@ -312,7 +348,9 @@ export function gatheringTaskValidation(context, text) {
   const copy = copyFor(text, context?.mode);
   const presented = rows.map((row) => {
     const [pass, rowFail] = copy[row.id.startsWith('result-') ? 'results' : row.id];
-    const fail = row.subject ? deletedTierRow(row.subject, row.own, text) : rowFail;
+    const fail = row.subject
+      ? deletedTierRow(row.subject, row.own, text)
+      : failOf(row, rowFail, text);
     return {
       id: row.id,
       group: row.group,

@@ -25,6 +25,7 @@ const CARDS = Object.freeze({
   dc: '[data-gathering-task-dc]',
   checkModifiers: '[data-gathering-task-check-modifiers]',
   stamina: '[data-gathering-task-stamina]',
+  duration: '[data-gathering-task-duration]',
   tools: '[data-gathering-task-required-tools]',
 });
 

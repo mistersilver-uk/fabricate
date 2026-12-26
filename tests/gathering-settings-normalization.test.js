@@ -240,6 +240,7 @@ test('admin gathering task validation reads only the selected result source', as
     valid: true,
     errors: [],
     nameErrors: [],
+    durationErrors: [],
     resultErrors: []
   });
 
@@ -253,6 +254,7 @@ test('admin gathering task validation reads only the selected result source', as
     valid: true,
     errors: [],
     nameErrors: [],
+    durationErrors: [],
     resultErrors: []
   });
 

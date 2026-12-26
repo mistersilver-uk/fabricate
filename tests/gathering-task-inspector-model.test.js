@@ -12,7 +12,7 @@ import {
 } from '../src/ui/svelte/apps/manager/environment/gatheringTaskInspectorModel.js';
 import { readTaskDuration } from '../src/ui/svelte/apps/manager/gathering-task/gatheringTaskDurationModel.js';
 
-import { installKeyedI18n, rendered } from './helpers/localizedCopy.js';
+import { installKeyedI18n, localized, rendered } from './helpers/localizedCopy.js';
 
 const BROWSE = 'FABRICATE.Admin.Manager.Environment.Tasks.Browse';
 const components = [
@@ -66,6 +66,17 @@ describe('gathering task inspector model', () => {
     // The Failure set is not counted, and a progressive task's steps are its success set's results.
     assert.deepEqual(factValues('routed')[0], ['mode', 2]);
     assert.deepEqual(factValues('progressive')[0], ['mode', 1]);
+  });
+
+  it('reads a duration players cannot start as invalid', () => {
+    const broken = { ...task, timeRequirement: { days: -1 } };
+    const duration = taskInspectorFacts(broken, studioIn('d100'), 2).find(
+      (fact) => fact.id === 'duration'
+    );
+    assert.equal(
+      duration.value,
+      localized('FABRICATE.Admin.Manager.Environment.Tasks.DurationInvalid')
+    );
   });
 
   it('takes a singular label for a count of one', () => {

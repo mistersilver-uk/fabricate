@@ -120,6 +120,18 @@ describe('gathering task browser row, mounted', () => {
     assert.ok(row.textContent.includes(localized('FABRICATE.Admin.Manager.NoDescription')));
   });
 
+  it('marks a duration players cannot start as invalid, behind a warning', async () => {
+    const { row } = await mountRow({ id: 't1', name: 'Forage', timeRequirement: { hours: 'x' } });
+    assert.ok(!row.querySelector('[data-gathering-task-duration="timed"]'), 'not timed');
+    assert.ok(!row.querySelector('[data-gathering-task-duration="immediate"]'), 'not immediate');
+    const duration = row.querySelector('[data-gathering-task-duration="invalid"]');
+    assert.ok(duration.querySelector('.fa-triangle-exclamation'), 'the warning glyph');
+    assert.equal(
+      duration.textContent.trim(),
+      localized('FABRICATE.Admin.Manager.Environment.Tasks.DurationInvalid')
+    );
+  });
+
   it('holds a waiting switch: unavailable, described, and forwarding nothing', async () => {
     const task = { id: 'm', name: 'Cut Icecap', enabled: false, modeSwitchOff: marker };
     const { row, calls } = await mountRow(task, { switchOff: { ready: false, marker } });

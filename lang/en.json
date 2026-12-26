@@ -6336,6 +6336,16 @@
             "EditNamed": "Edit {name}",
             "UnnamedTask": "Unnamed gathering task",
             "DurationImmediate": "Immediate",
+            "DurationInvalid": "Invalid duration",
+            "DurationCard": {
+              "Title": "Duration",
+              "Hint": "How long this task takes in world time. Leave it empty for an immediate task.",
+              "Clear": "Clear duration",
+              "ChipName": "Duration: {duration}",
+              "OddWait": "This duration was stored outside the editor: {details}. Players wait {effective}. Changing a unit here rewrites it as whole minutes, hours, days, months and years.",
+              "OddNoWait": "This duration was stored outside the editor: {details}. Players do not wait: the task is immediate. Changing a unit here rewrites it as whole minutes, hours, days, months and years.",
+              "OddUnusable": "This duration was stored outside the editor: {details}. Players cannot start this task until it is fixed. Changing a unit here rewrites it as whole minutes, hours, days, months and years."
+            },
             "Row": {
               "DropRuleOne": "{count} drop rule",
               "DropRuleMany": "{count} drop rules",
@@ -6441,6 +6451,9 @@
               "RoutedTiersPass": "The gathering check defines outcome tiers",
               "RewardRulePass": "Each component has one drop row",
               "CheckTierPass": "Its difficulty tier exists",
+              "DurationPass": "Its duration is stored as the editor writes it",
+              "DurationOdd": "Its duration was stored outside the editor. The Duration card says what players wait.",
+              "DurationUnusable": "Its duration is invalid, so no player can start it",
               "CheckTierMissing": "Its difficulty tier was deleted, so it rolls against the system DC. Choose another tier.",
               "CheckTierMissingSuccesses": "Its difficulty tier was deleted, so it needs the system’s successes. Choose another tier.",
               "CheckTierMissingAdjustment": "Its difficulty tier was deleted, so it takes the system adjustment. Choose another tier.",

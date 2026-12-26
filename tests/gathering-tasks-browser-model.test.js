@@ -145,14 +145,13 @@ describe('gathering task browser row model', () => {
   });
 
   const DURATIONS = [
-    [{ hours: 0.5 }, true],
-    [{ hours: 2, weeks: 1 }, true],
-    [{ weeks: 2 }, false],
-    [{}, false],
-    [null, false],
-    [{ hours: 'x' }, false],
+    [{ hours: 0.5 }, 'timed'],
+    [{ hours: 2, weeks: 1 }, 'timed'],
+    [{ weeks: 2 }, 'immediate'],
+    [{}, 'immediate'],
+    [null, 'immediate'],
   ];
-  for (const [stored, timed] of DURATIONS) {
+  for (const [stored, state] of DURATIONS) {
     it(`labels ${JSON.stringify(stored)} as the engine waits it`, () => {
       const effective = normalizeTimeRequirement(stored);
       const { label } = readTaskDuration(stored);
@@ -161,20 +160,33 @@ describe('gathering task browser row model', () => {
         : localized('FABRICATE.Admin.Manager.Environment.Tasks.DurationImmediate');
       assert.equal(label, expected);
       const chip = taskDurationChip({ timeRequirement: stored });
-      assert.equal(chip.timed, timed);
+      assert.equal(chip.state, state);
       assert.equal(
         chip.label,
-        timed
+        state === 'timed'
           ? rendered('FABRICATE.Admin.Manager.Environment.Tasks.Row.Timed', { duration: label })
           : label
       );
     });
   }
 
+  it('marks a duration players cannot start as invalid, neither timed nor immediate', () => {
+    for (const stored of [{ hours: 'x' }, { hours: 2, days: -1 }]) {
+      const chip = taskDurationChip({ timeRequirement: stored });
+      assert.equal(chip.state, 'invalid', JSON.stringify(stored));
+      assert.equal(chip.tone, 'warning');
+      assert.equal(
+        chip.label,
+        localized('FABRICATE.Admin.Manager.Environment.Tasks.DurationInvalid')
+      );
+    }
+  });
+
   it('reports what the engine reading leaves out of a stored duration', () => {
     assert.deepEqual(readTaskDuration({ hours: 2 }), {
       effective: { hours: 2 },
       label: formatTimeRequirementCompact({ hours: 2 }, localizeOr),
+      invalid: false,
       exact: true,
       ignored: [],
       fractional: [],

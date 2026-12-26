@@ -5,7 +5,7 @@
 import { diceEngine, formulaReads } from '../utils/rollFormulaRollability.js';
 import { normalizeRoutedName } from '../utils/routedOutcomeKeywords.js';
 import { iterableToArray, stringOrNull } from '../utils/scalars.js';
-import { unusableTimeRequirementFields } from '../utils/timeRequirement.js';
+import { timeRequirementErrors } from '../utils/timeRequirement.js';
 
 import { resolveActiveGatheringCheckFormula } from './checkModifierResolver.js';
 import { activeCheckEvaluation } from './checkTarget.js';
@@ -111,12 +111,7 @@ export function validateTaskConfiguration(task, system = null, Roll = diceEngine
     }
   }
 
-  const unusableDurations = unusableTimeRequirementFields(task?.timeRequirement);
-  if (unusableDurations.length > 0) {
-    errors.push(
-      `Gathering time requirement fields must be non-negative numbers: ${unusableDurations.join(', ')}`
-    );
-  }
+  errors.push(...timeRequirementErrors(task?.timeRequirement));
 
   if (task?.failureOutcome) {
     errors.push(...validateFailureOutcome(task.failureOutcome));

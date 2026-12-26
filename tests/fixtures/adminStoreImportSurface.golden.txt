@@ -28,6 +28,7 @@ import { readLearnedRecipeEntries } from '../../../systems/recipeKeyedFlagEntrie
 import { resultLeaves } from '../../../utils/choiceGroupShape.js';
 import { groupParts } from '../../../utils/ingredientOptionLeaves.js';
 import { recipeReferencesEssence } from '../../../utils/recipeEssenceReferences.js';
+import { timeRequirementErrors } from '../../../utils/timeRequirement.js';
 import { describeEssenceDeleteImpact } from '../../model/essenceBulkEditModel.js';
 import { describeComponentDeleteImpact } from '../../../utils/recipeComponentReferences.js';
 import {
