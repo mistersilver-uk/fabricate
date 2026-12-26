@@ -67,6 +67,23 @@ export function drawsTaskTierSelect(checkConfig, task) {
   );
 }
 
+const OWN_DIFFICULTY_FIELDS = Object.freeze([
+  'dcOverride',
+  'adjustmentOverride',
+  'successesOverride',
+]);
+
+/**
+ * Whether the task's difficulty card is drawn: wherever the check reads each task's own difficulty,
+ * and under fixed bands or one DC for every attempt only while the task stores a value it ignores.
+ */
+export function drawsTaskDifficulty(checkConfig, task) {
+  if (!checkConfig || (checkConfig.type !== 'fixed' && readDcScope(checkConfig) === 'task')) {
+    return true;
+  }
+  return Boolean(task?.checkTierId) || OWN_DIFFICULTY_FIELDS.some((field) => task?.[field] != null);
+}
+
 /**
  * The Overview row for a task that names a difficulty tier its mode's check reads, drawn only
  * beside the select it points at. A deleted tier's row says what the task reads in its place.

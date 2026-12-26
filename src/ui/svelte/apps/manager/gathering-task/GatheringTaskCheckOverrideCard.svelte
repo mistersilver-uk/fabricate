@@ -3,16 +3,24 @@
   evaluation: `dcOverride` under a fixed target, `adjustmentOverride` under a
   character value, `successesOverride` under a count; null reads the task's difficulty tier, else
   the system's. Above it, the tier select (`GatheringTaskCheckTier`) while the check has tiers or
-  the task names one, except under fixed bands. A dormant field is kept and named by its own
-  notice. Under one DC for every attempt, or fixed bands, the check reads no override or tier, and
-  a callout says so; both stay editable. Writes through `onUpdateTask`.
+  the task names one, except under fixed bands. While the select is offered, a Difficulty source
+  switch chooses between the tier and the task's own value: the tier clears the field and keeps the
+  number in this card, and Override writes the kept number, else the value the tier gives. Opening
+  the card, or choosing the source already chosen, writes nothing, and the switch never touches
+  `checkTierId`. A dormant field is kept and named by its own notice. Under one DC for every
+  attempt, or fixed bands, the check reads no override or tier, and a callout says so; both stay
+  editable. Writes through `onUpdateTask`.
 -->
 <script>
   import Callout from '../../../components/Callout.svelte';
+  import Caption from '../../../components/Caption.svelte';
   import Field from '../../../components/Field.svelte';
+  import SegmentedControl from '../../../components/SegmentedControl.svelte';
   import Stepper from '../../../components/Stepper.svelte';
   import { stepperLabels } from '../../../components/stepperLabels.js';
   import {
+    gatheringBaseDc,
+    gatheringRequiredCount,
     gatheringTaskDifficulty,
     gatheringTaskTier,
     readDcScope,
@@ -32,12 +40,14 @@
   } from '../component/taskOverrideCopy.js';
   import GatheringTaskCard from './GatheringTaskCard.svelte';
   import GatheringTaskCheckTier from './GatheringTaskCheckTier.svelte';
-  import { drawsTaskTierSelect } from './gatheringTaskReadiness.js';
+  import { TASK_CHECK_TIER_TARGET, drawsTaskTierSelect } from './gatheringTaskReadiness.js';
 
   let {
     text,
     task,
     checkConfig = null,
+    // Whether the system routes on its check, whose relative tiers are offsets from this DC.
+    routed = false,
     previewActors = [],
     resolvePreviewCharacter = () => null,
     onUpdateTask = () => {},
@@ -116,13 +126,69 @@
       .filter(Boolean)
       .join(' ') || undefined
   );
-  const hint = $derived(
-    ignoredNote
-      ? text(
-          'FABRICATE.Admin.Manager.Gathering.TaskOverrideIgnoredHint',
-          'Used when the system reads each task’s own difficulty.'
-        )
-      : overrideCopy.hint
+  const subject = $derived(taskDifficultySubject(checkEvaluation));
+  const relativeTiers = $derived(routed && checkConfig?.type !== 'fixed' && subject === 'dc');
+  const hint = $derived.by(() => {
+    if (ignoredNote) {
+      return text(
+        'FABRICATE.Admin.Manager.Gathering.TaskOverrideIgnoredHint',
+        'Used when the system reads each task’s own difficulty.'
+      );
+    }
+    if (!relativeTiers) return overrideCopy.hint;
+    return text(
+      'FABRICATE.Admin.Manager.Gathering.TaskDcRelativeHint',
+      'This system’s check uses relative outcome tiers, so every tier is an offset from this task’s DC.'
+    );
+  });
+
+  // The task's own value the check reads, and so the source the switch shows.
+  const ownValue = $derived(task?.[overrideField] ?? null);
+  const source = $derived(ownValue == null ? 'tier' : 'override');
+  // The last own value of each field, kept while the tier is read so Override can bring it back.
+  let remembered = $state({});
+  function seedValue() {
+    const kept = remembered[overrideField];
+    if (kept != null) return kept;
+    const tier = gatheringTaskTier(checkConfig, task);
+    if (overrideField === 'successesOverride') {
+      return tier?.successes ?? gatheringRequiredCount(checkConfig, task);
+    }
+    if (overrideField === 'adjustmentOverride') {
+      return tier?.adjustment ?? (overrideKind === 'multiply' ? 1 : 0);
+    }
+    return gatheringBaseDc(checkConfig, task);
+  }
+  function chooseSource(next) {
+    if (next === 'tier') {
+      remembered = { ...remembered, [overrideField]: ownValue };
+      onUpdateTask({ [overrideField]: null });
+      return;
+    }
+    onUpdateTask({ [overrideField]: seedValue() });
+  }
+  const sourceLabel = $derived(
+    text('FABRICATE.Admin.Manager.Gathering.TaskDcSource', 'Difficulty source')
+  );
+  // The Validation row's View lands on the switch while the select it names is hidden.
+  const sourceOptions = $derived([
+    {
+      value: 'tier',
+      icon: 'fas fa-layer-group',
+      label: text('FABRICATE.Admin.Manager.Gathering.TaskDcSourceTier', 'From a difficulty tier'),
+    },
+    {
+      value: 'override',
+      icon: 'fas fa-pen',
+      label: text('FABRICATE.Admin.Manager.Gathering.TaskDcSourceOverride', 'Override'),
+      validationTarget: source === 'override' ? TASK_CHECK_TIER_TARGET : undefined,
+    },
+  ]);
+  const overrideHint = $derived(
+    text(
+      'FABRICATE.Admin.Manager.Gathering.TaskDcOverrideFixed',
+      'Fixed to this task only, ignoring the named difficulty tiers.'
+    )
   );
 </script>
 
@@ -138,81 +204,100 @@
     <Callout id={ignoredNoteId} text={ignoredNote} data-gathering-task-override-ignored-note />
   {/if}
   {#if offersTiers}
+    <Field as="div" class="manager-task-dc-source">
+      <span>{sourceLabel}</span>
+      <SegmentedControl
+        density="field"
+        options={sourceOptions}
+        value={source}
+        ariaLabel={sourceLabel}
+        optionDataAttr="data-gathering-task-dc-source"
+        onChange={chooseSource}
+      />
+    </Field>
+  {/if}
+  {#if offersTiers}
     <GatheringTaskCheckTier
       {text}
       {task}
       {checkConfig}
       {overrideField}
-      subject={taskDifficultySubject(checkEvaluation)}
+      {subject}
+      showSelect={source === 'tier'}
       ignoredNoteId={ignoredNote ? ignoredNoteId : ''}
       {onUpdateTask}
     />
   {/if}
-  <div class="manager-task-dc-row">
-    <!-- `<div>`, not `<label>`: see the NAMING contract in `Stepper.svelte`. -->
-    <Field as="div" class="manager-task-dc-field">
-      <span>{overrideCopy.label}</span>
-      {#if overrideField === 'successesOverride'}
-        <!-- An integer 0–20, the range the normalizer keeps; no presets. -->
-        <!-- ratchet-exempt(design-system): the spread is `stepperLabels`, the Stepper names the shared derivation requires, moved from GatheringTaskEditView -->
-        <Stepper
-          value={successesOverrideValue}
-          allowUnset
-          step={1}
-          min={0}
-          max={20}
-          fill
-          density="comfortable"
-          {placeholder}
-          {...stepperLabels(overrideCopy.label)}
-          inputProps={{
-            'data-gathering-task-successes-override': '',
-            'aria-describedby': describedBy,
-          }}
-          onChange={(next) => updateSuccessesOverride(next)}
-        />
-      {:else if overrideAttribute}
-        <!-- Keyed by kind, so a switch re-reads the kept value through the other formatter. -->
-        {#key overrideKind}
+  {#if !offersTiers || source === 'override'}
+    <div class="manager-task-dc-row">
+      <!-- `<div>`, not `<label>`: see the NAMING contract in `Stepper.svelte`. -->
+      <Field as="div" class="manager-task-dc-field">
+        <span>{overrideCopy.label}</span>
+        {#if overrideField === 'successesOverride'}
+          <!-- An integer 0–20, the range the normalizer keeps; no presets. -->
           <!-- ratchet-exempt(design-system): the spread is `stepperLabels`, the Stepper names the shared derivation requires, moved from GatheringTaskEditView -->
           <Stepper
-            value={adjustmentOverrideValue}
+            value={successesOverrideValue}
             allowUnset
+            step={1}
+            min={0}
+            max={20}
             fill
             density="comfortable"
-            formatValue={formatOverride}
-            parseValue={parseOverride}
-            stops={overrideKind === 'multiply' ? MULTIPLIER_STOPS : []}
             {placeholder}
             {...stepperLabels(overrideCopy.label)}
             inputProps={{
-              'data-gathering-task-adjustment-override': '',
-              'aria-invalid': overrideInvalid ? 'true' : undefined,
+              'data-gathering-task-successes-override': '',
               'aria-describedby': describedBy,
             }}
-            onChange={(next) => updateAdjustmentOverride(next)}
+            onChange={(next) => updateSuccessesOverride(next)}
           />
-        {/key}
-      {:else}
-        <!-- `min={0}`: a DC below zero is not a DC, and an unset field steps from `min ?? 0`, so
+        {:else if overrideAttribute}
+          <!-- Keyed by kind, so a switch re-reads the kept value through the other formatter. -->
+          {#key overrideKind}
+            <!-- ratchet-exempt(design-system): the spread is `stepperLabels`, the Stepper names the shared derivation requires, moved from GatheringTaskEditView -->
+            <Stepper
+              value={adjustmentOverrideValue}
+              allowUnset
+              fill
+              density="comfortable"
+              formatValue={formatOverride}
+              parseValue={parseOverride}
+              stops={overrideKind === 'multiply' ? MULTIPLIER_STOPS : []}
+              {placeholder}
+              {...stepperLabels(overrideCopy.label)}
+              inputProps={{
+                'data-gathering-task-adjustment-override': '',
+                'aria-invalid': overrideInvalid ? 'true' : undefined,
+                'aria-describedby': describedBy,
+              }}
+              onChange={(next) => updateAdjustmentOverride(next)}
+            />
+          {/key}
+        {:else}
+          <!-- `min={0}`: a DC below zero is not a DC, and an unset field steps from `min ?? 0`, so
              one `−` on the blank field would commit -1. `fill` takes its width from the
              `.manager-task-dc-field` cap below. -->
-        <!-- ratchet-exempt(design-system): the spread is `stepperLabels`, the Stepper names the shared derivation requires, moved from GatheringTaskEditView -->
-        <Stepper
-          value={dcOverrideValue}
-          allowUnset
-          step={1}
-          min={0}
-          fill
-          density="comfortable"
-          {placeholder}
-          {...stepperLabels(overrideCopy.label)}
-          inputProps={{ 'data-gathering-task-dc-override': '', 'aria-describedby': describedBy }}
-          onChange={(next) => updateDcOverride(next)}
-        />
-      {/if}
-    </Field>
-  </div>
+          <!-- ratchet-exempt(design-system): the spread is `stepperLabels`, the Stepper names the shared derivation requires, moved from GatheringTaskEditView -->
+          <Stepper
+            value={dcOverrideValue}
+            allowUnset
+            step={1}
+            min={0}
+            fill
+            density="comfortable"
+            {placeholder}
+            {...stepperLabels(overrideCopy.label)}
+            inputProps={{ 'data-gathering-task-dc-override': '', 'aria-describedby': describedBy }}
+            onChange={(next) => updateDcOverride(next)}
+          />
+        {/if}
+      </Field>
+    </div>
+    {#if offersTiers && !ignoredNote}
+      <Caption text={overrideHint} data-gathering-task-dc-override-hint />
+    {/if}
+  {/if}
   {#if overrideInvalid}
     <p
       class="manager-muted manager-task-dc-invalid"

@@ -212,7 +212,7 @@ describe('the task check override follows the routed check evaluation', () => {
       { evaluation: evaluation({ direction: 'over', source: 'fixed' }) }
     );
     assert.equal(view.heading(), localized(`${GATHERING}.TaskDcOverrideTitle`));
-    assert.equal(view.hint(), localized(`${GATHERING}.TaskDcOverrideHint`));
+    assert.equal(view.hint(), localized(`${GATHERING}.TaskDcRelativeHint`));
     assert.equal(view.label(), localized(`${GATHERING}.TaskDcOverride`));
     assert.equal(view.input().value, '14');
     assert.equal(view.kept(), keptAdjustment('−2'));
@@ -359,5 +359,102 @@ describe('the task check override follows the routed check evaluation', () => {
     commit(successesInput(view), '1');
     await view.sync();
     assert.equal(view.sees(), successesLine(SUBJECT, 1));
+  });
+});
+
+describe('the Difficulty source switch over the tier and the task’s own value', () => {
+  const HARD = { id: 'tier-hard', name: 'Hard', dc: 19, adjustment: 3, successes: null };
+  const FIXED_OVER = { product: 'sum', direction: 'over', target: { source: 'fixed' } };
+  const TIERED = { dc: 15, thresholdMode: 'meet', tiers: [HARD], evaluation: FIXED_OVER };
+
+  async function mountSource(task, { mode = 'routed', checkConfig = TIERED } = {}) {
+    const updates = [];
+    let current = { id: 'task-1', name: 'Fell a Tree', dropRows: [], ...task };
+    const root = await harness.mount({
+      task: current,
+      activeTab: 'overview',
+      resolutionMode: mode,
+      checkConfig,
+      gatheringCheck: { enabled: true, simple: checkConfig, routed: checkConfig },
+      onUpdateTask: (patch) => {
+        updates.push(patch);
+        current = { ...current, ...patch };
+      },
+    });
+    const radio = (value) => root.querySelector(`[data-gathering-task-dc-source="${value}"] input`);
+    return {
+      root,
+      updates,
+      radio,
+      card: () => root.querySelector('[data-gathering-task-dc]'),
+      choose: async (value) => {
+        radio(value).checked = true;
+        radio(value).dispatchEvent(new globalThis.Event('change', { bubbles: true }));
+        await harness.setProps({});
+      },
+      sync: () => harness.setProps({ task: current }),
+    };
+  }
+
+  it('writes nothing on mount, or when the source already chosen is chosen again', async () => {
+    const tier = await mountSource({ checkTierId: HARD.id });
+    assert.ok(tier.radio('tier').checked, 'a task with no value of its own reads its tier');
+    await tier.choose('tier');
+    harness.remount();
+    const own = await mountSource({ checkTierId: HARD.id, dcOverride: 12 });
+    assert.ok(own.radio('override').checked, 'a stored value reads as Override');
+    await own.choose('override');
+    assert.deepEqual([...tier.updates, ...own.updates], []);
+  });
+
+  it('seeds Override with the tier’s DC, else the system’s, and never touches the tier', async () => {
+    const tier = await mountSource({ checkTierId: HARD.id });
+    await tier.choose('override');
+    assert.deepEqual(tier.updates, [{ dcOverride: HARD.dc }]);
+    harness.remount();
+    const none = await mountSource({});
+    await none.choose('override');
+    assert.deepEqual(none.updates, [{ dcOverride: TIERED.dc }]);
+  });
+
+  it('clears the value for the tier, and brings the same number back on Override', async () => {
+    const view = await mountSource({ checkTierId: HARD.id, dcOverride: 12 });
+    await view.choose('tier');
+    assert.deepEqual(view.updates, [{ dcOverride: null }]);
+    await view.sync();
+    assert.ok(!view.root.querySelector('[data-gathering-task-dc-override]'), 'the stepper goes');
+    await view.choose('override');
+    assert.deepEqual(view.updates.at(-1), { dcOverride: 12 });
+  });
+
+  it('writes the field the check’s evaluation reads', async () => {
+    const evaluation = {
+      product: 'sum',
+      direction: 'under',
+      target: { source: 'attribute', expression: '@abilities.int.mod', adjustmentKind: 'add' },
+    };
+    const view = await mountSource(
+      { checkTierId: HARD.id },
+      { checkConfig: { ...TIERED, evaluation } }
+    );
+    await view.choose('override');
+    assert.deepEqual(view.updates, [{ adjustmentOverride: HARD.adjustment }]);
+  });
+
+  it('hides the card where the check reads no task difficulty, unless the task stores one', async () => {
+    const ignoring = [
+      ['routed', { ...TIERED, type: 'fixed', tiers: [] }],
+      ['routed', { ...TIERED, dcScope: 'system' }],
+      ['simple', { ...TIERED, dcScope: 'system' }],
+    ];
+    for (const [mode, checkConfig] of ignoring) {
+      const empty = await mountSource({}, { mode, checkConfig });
+      assert.ok(!empty.card(), `${mode} ${checkConfig.type ?? checkConfig.dcScope}: no card`);
+      harness.remount();
+      const stored = await mountSource({ dcOverride: 12 }, { mode, checkConfig });
+      const note = stored.card()?.querySelector('[data-gathering-task-override-ignored-note]');
+      assert.ok(note, `${mode} ${checkConfig.type ?? checkConfig.dcScope}: card and notice`);
+      harness.remount();
+    }
   });
 });
