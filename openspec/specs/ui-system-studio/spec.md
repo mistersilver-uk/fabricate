@@ -1650,7 +1650,7 @@ Current GM editor behavior:
 - Each Gathering Tasks library row SHALL be the shared `ListRow` at the default density with a 38px mark, and a disabled task's row SHALL be muted.
   Its badges SHALL be the switched-off chip, when the task is marked, and a duration chip.
   Its duration chip SHALL read "Timed · " followed by the task's compact duration, or "Immediate" when the engine reads no duration.
-  Its meta SHALL be the mode count ("drop rules" in d100 and before the gathering-mode upgrade, "result sets" in Simple and Routed, "award steps" in Progressive), the count of active environments, and, while stamina is on, the stamina cost.
+  Its meta SHALL be the mode count ("drop rules" in d100 and before the gathering-mode upgrade, "result sets" in Simple and Routed, "award steps" in Progressive, a Failure set never counted), the count of active environments, and, while stamina is on, the stamina cost.
   An active environment is an enabled environment of the system that composes the task and whose conditions do not leave it waiting.
   Its trailing controls SHALL be the task's switch, which keeps the switched-off guard (unavailable, described by its reason, inert when pressed), then Edit, then a menu offering Duplicate and Delete.
   Its biome, time-of-day and weather tags SHALL sit beneath the row, an id outside the system's vocabulary drawn as stored.

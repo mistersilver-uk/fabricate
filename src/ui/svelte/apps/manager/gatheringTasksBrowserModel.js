@@ -10,6 +10,10 @@ import { localizeOr } from '../../util/localizeOr.js';
 import { readTaskDuration } from './gathering-task/gatheringTaskDurationModel.js';
 import { gatheringModeOptions } from './gatheringModeOptions.js';
 
+/** A task's result sets but its Failure set, which only a failed Simple check awards. */
+const awardedSets = (task) =>
+  iterableToArray(task?.resultGroups).filter((group) => group?.role !== 'failure');
+
 /** Each mode's count, its singular and plural keys, and the English fallbacks. */
 const MODE_COUNTS = Object.freeze({
   d100: {
@@ -20,17 +24,17 @@ const MODE_COUNTS = Object.freeze({
   simple: {
     one: ['FABRICATE.Admin.Manager.Environment.Tasks.Row.ResultSetOne', '{count} result set'],
     many: ['FABRICATE.Admin.Manager.Environment.Tasks.Row.ResultSetMany', '{count} result sets'],
-    count: (task) => iterableToArray(task?.resultGroups).length,
+    count: (task) => awardedSets(task).length,
   },
   routed: {
     one: ['FABRICATE.Admin.Manager.Environment.Tasks.Row.ResultSetOne', '{count} result set'],
     many: ['FABRICATE.Admin.Manager.Environment.Tasks.Row.ResultSetMany', '{count} result sets'],
-    count: (task) => iterableToArray(task?.resultGroups).length,
+    count: (task) => awardedSets(task).length,
   },
   progressive: {
     one: ['FABRICATE.Admin.Manager.Environment.Tasks.Row.AwardStepOne', '{count} award step'],
     many: ['FABRICATE.Admin.Manager.Environment.Tasks.Row.AwardStepMany', '{count} award steps'],
-    count: (task) => iterableToArray(iterableToArray(task?.resultGroups)[0]?.results).length,
+    count: (task) => iterableToArray(awardedSets(task)[0]?.results).length,
   },
 });
 const ENVIRONMENTS = Object.freeze({

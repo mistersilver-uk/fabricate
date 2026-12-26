@@ -90,6 +90,14 @@ describe('gathering task browser row model', () => {
     });
   }
 
+  it('leaves the Failure set out of every count of what a success awards', () => {
+    const failure = { id: 'f', role: 'failure', results: [{ id: 'x' }] };
+    const task = { ...TASK, resultGroups: [failure, ...sets(2)] };
+    assert.equal(taskModeCount(task, 'simple'), 1);
+    assert.equal(taskModeCount(task, 'routed'), 1);
+    assert.equal(taskModeCount(task, 'progressive'), 2);
+  });
+
   it('counts the active environments, singular for one', () => {
     assert.equal(
       factText(TASK, studio('d100'), 'environments'),
