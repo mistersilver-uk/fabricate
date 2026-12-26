@@ -1,18 +1,20 @@
 /**
  * GA91: a trigger's extra stamina charge as a terminal settlement writes it, on real Foundry. In
  * the GM's page, a world actor's pool stands at 1 and the terminal `refund` write asks for -3
- * under its Pool Write Key, twice, as a live settlement and a recovery replay would. The pool must
- * clamp at 0, move once, fire one `updateActor` and one `fabricate.gathering.staminaAdjusted`
- * with the signed change, and the receipt the module records from that change must be negative.
+ * under the key `poolWriteKeyFor` gives that effect, twice, as a live settlement and a recovery
+ * replay would. The pool must clamp at 0, move once, and fire one `updateActor` and one
+ * `fabricate.gathering.staminaAdjusted` with the signed change. The receipt is not read from a
+ * journal: `refundReceipt` maps the change the real service answered, in Node.
  * `foundryPoolKeyProbes.js` runs it with the other Pool Write Key facts.
  */
 import { refundReceipt } from '../../src/systems/gatheringFailureSettlement.js';
+import { poolWriteKeyFor } from '../../src/systems/gatheringPoolWriteKey.js';
 
 const ASKED = -3;
 const STANDING = 1;
 
 /** In page: the signed refund write applied twice on the keyed actor, with both hooks counted. */
-export async function probeNegativeRefund({ seeded, standing, asked }) {
+export async function probeNegativeRefund({ seeded, standing, asked, key }) {
   const { Hooks, foundry, game } = globalThis;
   const rich = game.fabricate.getGatheringRichStateService();
   const actor = game.actors.get(seeded.actorIds.keyed);
@@ -31,7 +33,7 @@ export async function probeNegativeRefund({ seeded, standing, asked }) {
   try {
     const seq =
       Number(actor.getFlag('fabricate', 'gatheringState')?.stamina?.[systemId]?.poolWriteSeq) || 0;
-    const write = { systemId, delta: asked, key: 'probe-op:refund:stamina', seq };
+    const write = { systemId, delta: asked, key, seq };
     const first = await rich.staminaService.applyKeyedChange(actor, write);
     const second = await rich.staminaService.applyKeyedChange(actor, write);
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -46,7 +48,12 @@ export async function probeNegativeRefund({ seeded, standing, asked }) {
 }
 
 /** The arguments {@link probeNegativeRefund} runs with in the page. */
-export const negativeRefundArgs = (seeded) => ({ seeded, standing: STANDING, asked: ASKED });
+export const negativeRefundArgs = (seeded) => ({
+  seeded,
+  standing: STANDING,
+  asked: ASKED,
+  key: poolWriteKeyFor('probe-op', 'refund', 'stamina'),
+});
 
 /** GA91's verdicts for {@link probeNegativeRefund}'s answer. */
 export function negativeRefundAssertions(probe) {
@@ -68,7 +75,7 @@ export function negativeRefundAssertions(probe) {
       },
     },
     {
-      id: 'ga91-negative-refund-receipt-and-hook-are-signed',
+      id: 'ga91-service-change-and-hook-are-signed-and-map-to-an-extra-charge',
       passed:
         receipts.length === 2 &&
         receipts.every(
