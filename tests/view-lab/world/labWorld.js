@@ -979,6 +979,10 @@ export function seedSettings(content, actors, managedSystemId, experimentalFeatu
             // A party cannot enable without one. The mule carries the load, which is also why he holds
             // the multi-source stock the crafting frames draw from.
             travelActorUuid: characterActors[2]?.uuid ?? characterActors[0].uuid,
+            // A seed that puts the party in a realm by hand, for the header's realm chip.
+            ...(content.labPartyRealmIds && {
+              currentRealmOverride: { mode: 'manual', realmIds: content.labPartyRealmIds },
+            }),
           },
           {
             id: 'lab-party-long-haul',

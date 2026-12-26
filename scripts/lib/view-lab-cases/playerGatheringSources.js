@@ -2,7 +2,8 @@
  * Crafting's Component Sources on the player's Gathering tab: Cut Icecap Fronds consumes a group
  * Brenna cannot pay for and Idrin, a source, can, so the top bar shows the sources, the task is
  * ready and its requirements say what each attempt spends; the sources picker opened there; and a
- * place whose tasks consume nothing, where the bar is not shown. At 1280 and the narrowest, 1024.
+ * place whose tasks consume nothing, where the bar is not shown; and the fullest header, with
+ * stamina, the realm, the conditions and six sources. At 1280 and the narrowest, 1024.
  */
 
 import { playerCase } from './caseFactories.js';
@@ -21,6 +22,11 @@ const SOURCES = Object.freeze([
   /^src\/ui\/svelte\/apps\/ActorSelectTopBar\.svelte$/,
   /^src\/ui\/svelte\/apps\/crafting\/ComponentSourcesBar\.svelte$/,
   /^src\/ui\/svelte\/apps\/gathering\/(?:GatheringView|GatheringTaskRequirements)\.svelte$/,
+]);
+// The store whose state the fullest header draws: stamina, the realm and the sources bar.
+const HEADER_SOURCES = Object.freeze([
+  ...SOURCES,
+  /^src\/ui\/svelte\/stores\/actorBarStore\.svelte\.js$/,
 ]);
 
 function spendCase({ id, size }) {
@@ -57,6 +63,23 @@ function pickerCase({ id, size }) {
   });
 }
 
+function fullHeaderCase({ id, size }) {
+  return playerCase({
+    id,
+    label: `Player app — Gathering's fullest header at ${size}`,
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { tab: 'gathering', gatheringSystemMode: 'consumed-full-header' },
+    position: PLAYER_SIZES[size],
+    steps: [...OPEN_ICECAP],
+    expectSelector: `.fabricate-app ${BAR}`,
+    expectVisible: '.actor-bar-right [data-actor-bar-stamina]',
+    expectNoHorizontalOverflow: '.fabricate-app-topbar',
+    kinds: ['player', 'gathering'],
+    sourceMatches: HEADER_SOURCES,
+  });
+}
+
 function hiddenCase({ id, size }) {
   return playerCase({
     id,
@@ -87,6 +110,14 @@ export const CASES = Object.freeze([
   }),
   pickerCase({
     id: 'player-gathering-sources-picker-1024',
+    size: '1024',
+  }),
+  fullHeaderCase({
+    id: 'player-gathering-sources-full-header-1280',
+    size: '1280',
+  }),
+  fullHeaderCase({
+    id: 'player-gathering-sources-full-header-1024',
     size: '1024',
   }),
   hiddenCase({

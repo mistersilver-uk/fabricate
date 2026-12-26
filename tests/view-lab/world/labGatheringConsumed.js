@@ -3,11 +3,21 @@
  * Consumed card over a component, an essence total, a tag set read Any and one read All, an
  * any-one-of group and a component the system lost, and the player page with a group the gatherer
  * cannot pay for, its Tools cleared so that is the one reason: alone, or with every character as a
- * Component Source, when Idrin's Moonleaf pays.
+ * Component Source, when Idrin's Moonleaf pays, and with stamina and realms on as well, for the
+ * fullest Gathering header.
  */
 import { LAB_SYSTEM_IDS } from './labContent.js';
 
 const ICECAP = 'hb-task-icecap';
+
+/** Herbalism with a stamina pool and realms, the party at Frostmark, so the header shows both. */
+function turnOnStaminaAndRealms(content) {
+  const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.HERBALISM];
+  slice.economy = { ...slice.economy, stamina: { enabled: true, max: '10', start: '10' } };
+  const system = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.HERBALISM);
+  system.gatheringRealmSettings = { enabled: true };
+  content.labPartyRealmIds = ['hb-realm-frostmark'];
+}
 const component = (componentId, quantity = 1) => ({
   quantity,
   match: { type: 'component', componentId },
@@ -40,6 +50,7 @@ export const CONSUMED_SEEDS = Object.freeze({
   },
   'consumed-blocked': { requirements: [SHORT_GROUP], clearTools: true, alone: true },
   'consumed-companion': { requirements: [SHORT_GROUP], clearTools: true },
+  'consumed-full-header': { requirements: [SHORT_GROUP], clearTools: true, fullHeader: true },
 });
 
 /**
@@ -48,8 +59,10 @@ export const CONSUMED_SEEDS = Object.freeze({
  * @param {object} content The lab world content.
  * @param {object} seed An entry of {@link CONSUMED_SEEDS}; `alone` selects no Component Source.
  */
-export function seedConsumed(content, { requirements, clearTools = false, alone = false }) {
+export function seedConsumed(content, seed) {
+  const { requirements, clearTools = false, alone = false, fullHeader = false } = seed;
   if (alone) content.labComponentSources = [];
+  if (fullHeader) turnOnStaminaAndRealms(content);
   const fields = {
     consumedRequirements: requirements,
     ...(clearTools && { toolIds: [], toolAlternatives: [] }),

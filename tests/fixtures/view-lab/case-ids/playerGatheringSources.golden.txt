@@ -2,4 +2,6 @@ player-gathering-sources-spend-1280
 player-gathering-sources-spend-1024
 player-gathering-sources-picker-1280
 player-gathering-sources-picker-1024
+player-gathering-sources-full-header-1280
+player-gathering-sources-full-header-1024
 player-gathering-sources-hidden-1280

@@ -201,6 +201,14 @@ const MODULE_FRAMES = Object.freeze({
     ],
     views: ['theme-or-global-ui'],
   },
+  // The actor bar's state, which Gathering's fullest header draws.
+  'src/ui/svelte/stores/actorBarStore.svelte.js': {
+    cases: [
+      'player-gathering-sources-full-header-1024',
+      'player-gathering-sources-full-header-1280',
+    ],
+    views: ['theme-or-global-ui'],
+  },
   'src/ui/svelte/apps/manager/bulkSelection.svelte.js': {
     cases: [
       'manager-components-bulk-edit',

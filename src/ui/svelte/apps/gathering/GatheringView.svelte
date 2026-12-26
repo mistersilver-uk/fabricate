@@ -286,7 +286,9 @@
     }
   }
 
-  // The gatherer is the sources' required first member, as the crafter is on Crafting.
+  // The gatherer is the sources' required first member, as the crafter is on Crafting. The store
+  // is shared and both tabs follow the one selected character, so this re-points nothing Crafting
+  // would not.
   $effect(() => {
     sources?.load();
     sources?.setCraftingActor(store?.selectedActorId ?? null);
