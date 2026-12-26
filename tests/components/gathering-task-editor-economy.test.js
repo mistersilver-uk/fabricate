@@ -23,7 +23,6 @@ const langPath = resolve(repoRoot, 'lang/en.json');
 const GATHERING_ROUTE_MODEL = 'src/ui/svelte/apps/manager/gatheringRouteModel.svelte.js';
 
 const editorSource = readFileSync(editorPath, 'utf8');
-const requirementsSource = taskPart('GatheringTaskRequirementsTab');
 const nodesSource = taskPart('GatheringTaskNodesCard');
 const poolSource = taskPart('NodePoolFields');
 const overrideSource = taskPart('GatheringTaskCheckOverrideCard');
@@ -38,25 +37,11 @@ describe('Gathering task editor — economy sections are flag-gated', () => {
     assert.ok(!/economyMode\s*=\s*'none'/.test(editorSource), 'the economyMode prop is removed');
   });
 
-  it('shows the stamina cost card only when stamina is enabled', () => {
-    const guardIdx = requirementsSource.indexOf('{#if staminaEnabled}');
-    const staminaIdx = requirementsSource.indexOf('<GatheringTaskStaminaCard');
-    assert.ok(guardIdx >= 0, 'stamina section should be guarded by staminaEnabled');
-    assert.ok(staminaIdx > guardIdx, 'the stamina card should render inside the staminaEnabled guard');
-  });
-
   it('shows the resource node fields only when nodes are enabled and the task has a pool', () => {
     const guardIdx = nodesSource.indexOf('{#if nodesEnabled && hasPool}');
     const nodesIdx = nodesSource.indexOf('data-gathering-task-nodes');
     assert.ok(guardIdx >= 0, 'node section should be guarded by nodesEnabled');
     assert.ok(nodesIdx > guardIdx, 'the node card should render inside the nodesEnabled guard');
-  });
-
-  it('renders both economy cards independently (both guards present, no shared else)', () => {
-    // The two cards are gated by two independent {#if} blocks, on two tabs.
-    const staminaGuard = requirementsSource.indexOf('{#if staminaEnabled}');
-    const nodesGuard = nodesSource.indexOf('{#if nodesEnabled && hasPool}');
-    assert.ok(staminaGuard >= 0 && nodesGuard >= 0, 'both flag guards exist');
   });
 
   it('shows the one-line hint in the {:else} of the nodes guard (no pool, or nodes off)', () => {
@@ -206,12 +191,9 @@ describe('Gathering task editor — economy sections are flag-gated', () => {
   it("shows the per-task DC override only under the system's routed mode, or Simple's with its check on", () => {
     assert.match(editorSource, /resolutionMode\s*=\s*null/, 'the system mode is a prop, null before the upgrade');
     assert.match(editorSource, /isGatheringRunMode\(resolutionMode\)/, 'the editor reads only the system mode');
-    const guard = "{#if taskResolutionMode === 'routed' || (taskResolutionMode === 'simple' && checkConfig)}";
-    assert.match(requirementsSource.slice(requirementsSource.indexOf(guard)), /^\{#if[^}]*\}\s*<GatheringTaskCheckOverrideCard/, 'the DC card renders only where a check reads a difficulty');
-    const guardIdx = requirementsSource.indexOf(guard);
+    // Which modes draw the DC card is mounted per mode in `gathering-task-overview-cards-mounted`.
     const dcCardIdx = overrideSource.indexOf('data-gathering-task-dc');
     const dcFieldIdx = overrideSource.indexOf('data-gathering-task-dc-override');
-    assert.ok(guardIdx >= 0, 'the DC card is guarded by the routed mode');
     assert.ok(dcCardIdx !== -1, 'the override card is the DC card');
     assert.ok(dcFieldIdx > dcCardIdx, 'the numeric DC override input renders inside it');
   });

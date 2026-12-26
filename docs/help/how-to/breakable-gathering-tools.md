@@ -24,8 +24,7 @@ See [Create a Tool]({% link tools.md %}#create-a-tool) and [Add a Tool to a craf
 2. In **Tool Rules**, choose **Edit rules** on the Tool and open **Breakage**.
 Set how it breaks and what happens when it breaks, as in [Tools]({% link tools.md %}#how-a-tool-wears-out), then choose **Save rules**.
 3. Open the system's **Gathering** section, choose **Tasks**, and choose **Edit** on the task.
-4. Open the **Requirements** tab.
-Under **Required Tools**, select the Tool, and choose **Save task**.
+4. On the **Overview** tab, under **Required Tools**, select the Tool, and choose **Save task**.
 5. Open the gathering **Settings** page and its **Rules** tab.
 In the **Tool breakage** card, set it to **Attempt fails on break** or **Attempt succeeds despite break**.
 

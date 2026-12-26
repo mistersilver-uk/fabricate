@@ -593,10 +593,19 @@ export const IMPLIED_MODULES = Object.freeze(
       'src/ui/svelte/stores/adminSystemInspectorProjection.js',
       ['src/systems/gatheringFailureCosts.js'],
     ],
-    // The task readiness reads a deleted difficulty tier through the engine's own target rule.
+    // The task readiness reads a deleted difficulty tier through the engine's own target rule,
+    // and groups its rows under the editor's own tabs.
     [
       'src/ui/svelte/apps/manager/gathering-task/gatheringTaskReadiness.js',
-      ['src/systems/gatheringCheckTarget.js'],
+      [
+        'src/systems/gatheringCheckTarget.js',
+        'src/ui/svelte/apps/manager/gathering-task/gatheringTaskTabs.js',
+      ],
+    ],
+    // The task editor's tab strip draws the same tabs.
+    [
+      'src/ui/svelte/apps/manager/gathering-task/GatheringTaskEditorTabs.svelte',
+      ['src/ui/svelte/apps/manager/gathering-task/gatheringTaskTabs.js'],
     ],
     // The gathering slots and props the route model stages.
     [

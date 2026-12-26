@@ -112,14 +112,21 @@ export default {
         .waitFor({ state: 'visible', timeout: 5000 });
     };
     for (const [tab, expected] of [
-      ['requirements', 'Task Availability'],
-      ['results', 'Drop Rules'],
-      ['overview', 'Task Identity'],
+      ['results', '[data-gathering-task-drops-table]'],
+      ['overview', '[data-gathering-task-core-editor]'],
+      ['overview', '[data-gathering-task-biomes]'],
+      ['overview', '[data-gathering-task-availability]'],
     ]) {
       await openTaskTab(tab);
-      if ((await page.locator('.fabricate-manager').filter({ hasText: expected }).count()) === 0) {
-        throw new Error(`Manager gathering task editor is missing "${expected}".`);
+      const panel = `.fabricate-manager [data-gathering-task-panel="${tab}"]`;
+      if ((await page.locator(`${panel} ${expected}`).count()) === 0) {
+        throw new Error(`Manager gathering task editor ${tab} is missing ${expected}.`);
       }
+    }
+    if ((await page.locator('.fabricate-manager [data-gathering-task-tab]').count()) !== 3) {
+      throw new Error(
+        'Manager gathering task editor should draw Overview, Results and Validation.'
+      );
     }
     await captureStableManagerView(ctx, {
       layout: 'gathering task editor normal',

@@ -4391,8 +4391,7 @@
         validation={gathering.gatheringTaskValidation}
         {itemCards}
         managedItemOptions={selectedSystem.managedItemOptions || []}
-        weatherOptions={modifiers.gatheringConditionOptions('weather')}
-        timeOfDayOptions={modifiers.gatheringConditionOptions('timeOfDay')}
+        conditionSettings={gathering.selectedGatheringSystemConfig?.conditions ?? null}
         biomeOptions={modifiers.gatheringVocabularyOptions('biomes')}
         selectedDropId={gathering.selectedGatheringDrop?.id || gathering.selectedGatheringDropId}
         rewardRules={gathering.selectedGatheringRules}

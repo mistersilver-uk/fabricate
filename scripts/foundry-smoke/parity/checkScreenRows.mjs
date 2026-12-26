@@ -220,11 +220,14 @@ export const DIFFICULTY_TIER_ROWS = Object.freeze([
   }),
   tierRow('GA59', {
     async open(c, system) {
+      // The tier select is an Overview card, the tab the editor opens on.
       await taskEditor(c, system, MOSS);
-      await c.gm.locator(`${M} [data-gathering-task-tab="requirements"]`).first().click();
+      const overview = '[data-gathering-task-tab="overview"][aria-selected="true"]';
+      await expectState(c.gm, `${M} ${overview}`, 'the editor opened on Overview');
     },
     expect:
-      '[data-gathering-task-dc]:has([data-gathering-task-check-tier-field="chosen"])' +
+      '[data-gathering-task-panel="overview"] [data-gathering-task-dc]' +
+      ':has([data-gathering-task-check-tier-field="chosen"])' +
       ` [data-gathering-task-check-tier="${PARITY_TIER.id}"]`,
     what: 'the task’s stored difficulty tier, chosen in its select',
   }),

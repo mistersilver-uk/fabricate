@@ -783,6 +783,17 @@ function seedTagStacks(content) {
 }
 
 /** Prospect the Seam's depleted-marker art, for the art picker's filled frame. */
+/** Tend the Slow Bloom in two of Herbalism's biomes and one id its vocabulary no longer holds. */
+function seedTaskBiomes(content) {
+  const withBiomes = (entry) =>
+    entry.id === 'hb-task-slowbloom'
+      ? { ...entry, biomes: ['mountain', 'forest', 'sunken-grove'] }
+      : entry;
+  const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.HERBALISM];
+  slice.tasks = slice.tasks.map(withBiomes);
+  content.gatheringConfig.tasks = content.gatheringConfig.tasks.map(withBiomes);
+}
+
 function seedDepletedImage(content) {
   const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.SMITHING];
   const withImage = (entry) =>
@@ -1128,6 +1139,7 @@ export function labLocalizer(shippedLocalize, longTravelLabels) {
  * @param {boolean} [options.learnableBook] Hand Brenna a book she can learn whole. See
  *   {@link seedLearnableBook}.
  * @param {boolean} [options.depletedImage] See {@link seedDepletedImage}.
+ * @param {boolean} [options.taskBiomes] See {@link seedTaskBiomes}.
  * @param {boolean} [options.gatheringNotUpgraded] See {@link holdGatheringModeUpgrade}.
  * @param {boolean} [options.scriptMacros] List the lab's script macro in `game.macros`, so a macro
  *   picker offers an option.
@@ -1161,6 +1173,7 @@ export async function buildLabWorld({
   learnableBook = false,
   systemBlocked = false,
   depletedImage = false,
+  taskBiomes = false,
   gatheringNotUpgraded = false,
   scriptMacros = false,
   missingComplicationMacro = false,
@@ -1185,6 +1198,7 @@ export async function buildLabWorld({
   seedCheckOverride(content, checkOverride);
   if (systemBlocked) blockHerbalism(content);
   if (depletedImage) seedDepletedImage(content);
+  if (taskBiomes) seedTaskBiomes(content);
   seedComplicationMacros(content, { missingComplicationMacro, namedComplicationMacro });
   if (tagStacks) seedTagStacks(content);
   seedTimeOfDayBar(content, timeOfDayBar);

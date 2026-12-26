@@ -1,8 +1,10 @@
 <!--
-  The gathering task editor's Overview tab: the task's identity and its resource node. The mode is
-  its system's, so no task chooses one here. A task a mode conversion switched off is told why
-  above its identity, and its switch stays unavailable until `switchOff` reads ready. Every write
-  goes through `onUpdateTask(patch)`.
+  The gathering task editor's Overview tab: every card that says what the task is and what an
+  attempt needs, in order: identity, biomes, when it can be attempted, resource node, Task DC,
+  check modifiers, stamina and required tools. The mode is its system's, so no task chooses one
+  here; `checkConfig` is the check the mode reads a difficulty from, null where none does. A task a
+  mode conversion switched off is told why above its identity, and its switch stays unavailable
+  until `switchOff` reads ready. Every write goes through `onUpdateTask(patch)`.
 -->
 <script>
   import ArtPicker from '../../../components/ArtPicker.svelte';
@@ -15,6 +17,12 @@
   import GatheringTaskCard from './GatheringTaskCard.svelte';
   import GatheringTaskNodesCard from './GatheringTaskNodesCard.svelte';
   import { switchOffCallout, switchOffSwitchHint } from './gatheringSwitchOffCopy.js';
+  import GatheringTaskAvailabilityCard from './GatheringTaskAvailabilityCard.svelte';
+  import GatheringTaskBiomesCard from './GatheringTaskBiomesCard.svelte';
+  import GatheringTaskCheckModifiersCard from './GatheringTaskCheckModifiersCard.svelte';
+  import GatheringTaskCheckOverrideCard from './GatheringTaskCheckOverrideCard.svelte';
+  import GatheringTaskRequiredToolsCard from './GatheringTaskRequiredToolsCard.svelte';
+  import GatheringTaskStaminaCard from './GatheringTaskStaminaCard.svelte';
 
   let {
     text,
@@ -22,8 +30,27 @@
     switchOff = null,
     nodeEconomy = null,
     environmentOptions = [],
+    taskResolutionMode = null,
+    staminaEnabled = false,
+    checkConfig = null,
+    previewActors = [],
+    resolvePreviewCharacter = () => null,
+    conditionSettings = null,
+    biomeOptions = [],
+    characterModifierLibrary = [],
+    checkModifierOptions = [],
+    gatheringModifierPolicy = 'addAll',
+    gatheringModifierMaxPicks = null,
+    gatheringModifierDefaultIds = [],
+    libraryTools = [],
+    managedItemOptions = [],
+    toolSearchTerm = $bindable(''),
+    toolPageIndex = $bindable(0),
+    toolPageSize = $bindable(6),
     onPickImagePath = null,
     onUpdateTask = () => {},
+    onAddToolReference = () => {},
+    onRemoveToolReference = () => {},
   } = $props();
 
   // The caption ids the name input and the default-environment picker are named by.
@@ -38,6 +65,19 @@
   // a marked one with no stored mode included, draws nothing new.
   const marker = $derived(switchOff?.marker ?? null);
   const waiting = $derived(Boolean(marker) && switchOff.ready !== true);
+  // Routed, and Simple while its check is on: d100 has no check and progressive no target.
+  const drawsTaskDc = $derived(
+    taskResolutionMode === 'routed' || (taskResolutionMode === 'simple' && Boolean(checkConfig))
+  );
+  // The task's own pick under `bySubject`, wherever the mode rolls a check.
+  const drawsCheckModifiers = $derived(
+    gatheringModifierPolicy === 'bySubject' &&
+      (taskResolutionMode === 'routed' ||
+        taskResolutionMode === 'progressive' ||
+        (taskResolutionMode === 'simple' && Boolean(checkConfig)))
+  );
+  const conditionValues = (kind) =>
+    Array.isArray(conditionSettings?.[kind]?.values) ? conditionSettings[kind].values : [];
   const environmentSelectOptions = $derived(
     defaultEnvironmentOptions(environmentOptions || [], text)
   );
@@ -183,4 +223,59 @@
   </div>
 </GatheringTaskCard>
 
+<GatheringTaskBiomesCard
+  {text}
+  {task}
+  {biomeOptions}
+  d100={taskResolutionMode === 'd100'}
+  {onUpdateTask}
+/>
+
+<GatheringTaskAvailabilityCard
+  {text}
+  {task}
+  weatherOptions={conditionValues('weather')}
+  timeOfDayOptions={conditionValues('timeOfDay')}
+  {conditionSettings}
+  {onUpdateTask}
+/>
+
 <GatheringTaskNodesCard {text} {task} {nodeEconomy} {onPickImagePath} {onUpdateTask} />
+
+{#if drawsTaskDc}
+  <GatheringTaskCheckOverrideCard
+    {text}
+    {task}
+    {checkConfig}
+    {previewActors}
+    {resolvePreviewCharacter}
+    {onUpdateTask}
+  />
+{/if}
+
+{#if drawsCheckModifiers}
+  <GatheringTaskCheckModifiersCard
+    {text}
+    {task}
+    options={checkModifierOptions}
+    maxPicks={gatheringModifierMaxPicks}
+    inheritedIds={gatheringModifierDefaultIds}
+    {onUpdateTask}
+  />
+{/if}
+
+{#if staminaEnabled}
+  <GatheringTaskStaminaCard {text} {task} {characterModifierLibrary} {onUpdateTask} />
+{/if}
+
+<GatheringTaskRequiredToolsCard
+  {text}
+  {task}
+  {libraryTools}
+  {managedItemOptions}
+  bind:toolSearchTerm
+  bind:toolPageIndex
+  bind:toolPageSize
+  {onAddToolReference}
+  {onRemoveToolReference}
+/>

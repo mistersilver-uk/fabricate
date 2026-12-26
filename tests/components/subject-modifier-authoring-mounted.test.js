@@ -18,7 +18,10 @@ import {
   COMPONENT_EDIT_VIEW_RAW_MODULES,
   COMPONENT_EDIT_VIEW_RUNE_MODULES,
 } from '../helpers/componentEditViewModules.js';
-import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import {
+  FOUNDRY_BRIDGE_RAW_MODULES,
+  LOCALIZE_OR_RAW_MODULES,
+} from '../helpers/foundryBridgeModules.js';
 import {
   GATHERING_TASK_EDITOR_COMPILED_MODULES,
   GATHERING_TASK_EDITOR_RAW_MODULES,
@@ -54,7 +57,11 @@ function salvageProps(overrides = {}) {
       salvage: {
         enabled: true,
         resultGroups: [
-          { id: 'grp-1', name: 'Scraps', results: [{ id: 'r1', componentId: 'cmp-a', quantity: 1 }] },
+          {
+            id: 'grp-1',
+            name: 'Scraps',
+            results: [{ id: 'r1', componentId: 'cmp-a', quantity: 1 }],
+          },
         ],
       },
       ...component,
@@ -145,7 +152,9 @@ describe('salvage check-modifier pick — the ComponentEditView host', () => {
   });
 
   it('offers the SYSTEM catalogue it was handed', async () => {
-    const { target } = await mountSalvage({ component: { salvage: { enabled: true, checkModifierIds: ['med'] } } });
+    const { target } = await mountSalvage({
+      component: { salvage: { enabled: true, checkModifierIds: ['med'] } },
+    });
     assert.ok(
       Boolean(target.querySelector(`${PICKER} [data-modifier-pill="med"]`)),
       'the authored pick renders as a pill from the catalogue, by id'
@@ -401,8 +410,8 @@ async function mountGathering(overrides = {}) {
   const updates = [];
   const target = await gatheringHarness.mount({
     task: { id: 'task-1', name: 'Forage', dropRows: [] },
-    // The pick is a Requirements card.
-    activeTab: 'requirements',
+    // The pick is an Overview card.
+    activeTab: 'overview',
     resolutionMode: 'routed',
     checkModifierOptions: CATALOGUE,
     gatheringModifierPolicy: 'bySubject',
@@ -441,13 +450,35 @@ describe('gathering check-modifier pick — the GatheringTaskEditView host', () 
     const { target: authored, updates: second } = await mountGathering({
       task: { id: 'task-1', name: 'Forage', dropRows: [], checkModifierIds: ['med'] },
     });
-    setChecked(authored.querySelector(`${GATHERING_PICKER} [data-subject-modifier-authored]`), false);
+    setChecked(
+      authored.querySelector(`${GATHERING_PICKER} [data-subject-modifier-authored]`),
+      false
+    );
     assert.deepEqual(
       second.at(-1),
       { checkModifierIds: undefined },
       'OFF patches UNDEFINED, which is what makes the normalizer drop the key and inherit — ' +
         'a `null` or a `[]` here would be a different roll'
     );
+    gatheringHarness.remount();
+  });
+
+  it('lists and writes a pick for a Simple task while its check is on', async () => {
+    const check = { dc: 12, thresholdMode: 'meet', tiers: [] };
+    const { target, updates } = await mountGathering({
+      task: { id: 'task-1', name: 'Forage', dropRows: [], checkModifierIds: [] },
+      resolutionMode: 'simple',
+      gatheringCheck: { enabled: true, simple: check, routed: check },
+    });
+    target.querySelector(`${GATHERING_PICKER} [data-modifier-pill-menu-button]`).click();
+    await flushEffects();
+    const offered = [...document.querySelectorAll('[data-modifier-pill-option]')].map(
+      (option) => option.dataset.modifierPillOption
+    );
+    assert.deepEqual(offered, MARKED_IDS, 'the add menu lists the marked catalogue');
+    document.querySelector('[data-modifier-pill-option="med"]').click();
+    await flushEffects();
+    assert.deepEqual(updates.at(-1), { checkModifierIds: ['med'] });
     gatheringHarness.remount();
   });
 

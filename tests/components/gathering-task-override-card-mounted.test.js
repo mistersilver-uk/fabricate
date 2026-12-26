@@ -69,7 +69,7 @@ describe('the task check override follows the routed check evaluation', () => {
     let current = { id: 'task-1', name: SUBJECT, dropRows: [], ...task };
     const root = await harness.mount({
       task: current,
-      activeTab: 'requirements',
+      activeTab: 'overview',
       resolutionMode: 'routed',
       checkConfig: { thresholdMode: 'meet', ...config },
       previewActors: roster,

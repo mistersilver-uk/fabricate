@@ -66,7 +66,6 @@ const taskOverrideCase = ({ id, label, field, frame, sees, claim = '' }) =>
     steps: [
       'Gathering',
       ...OPEN_PROSPECT_TASK,
-      taskTab('requirements'),
       { selector: '[data-gathering-task-dc]', scroll: true },
       ...(sees === 'resolved' ? previewAsActor('lab-actor-idrin', TASK_PREVIEW) : []),
     ],
@@ -215,6 +214,8 @@ export const CASES = Object.freeze([
     // Hearth & Herb, the palette where the control outline is weakest.
     themeVariants: ['hearth-herb'],
     expectView: 'gathering-task-edit',
+    expectSelector:
+      '.fabricate-manager [data-gathering-task-panel="overview"] [data-gathering-task-biomes]',
     kinds: ['manager', 'environments'],
     sourceMatches: [
       GATHERING_ROUTE_MODEL_PATTERN,
@@ -223,13 +224,8 @@ export const CASES = Object.freeze([
       GATHERING_TASK_EDITOR_PATTERN,
     ],
   }),
-  // The editor's other two tabs: Requirements full width, and a d100 task's Results,
-  // the one tab whose rail holds the selected-drop editor.
+  // A d100 task's Results, the one tab whose rail holds the selected-drop editor.
   ...[
-    [
-      'requirements',
-      '[data-gathering-task-panel="requirements"] [data-gathering-task-availability]',
-    ],
     [
       'results',
       '.fabricate-manager:not([data-gathering-task-layout]) aside.manager-inspector [data-gathering-task-drop-inspector]',
@@ -292,6 +288,50 @@ export const CASES = Object.freeze([
       sourceMatches: [GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN],
     })
   ),
+  // Simple with its check off rolls nothing: no Task DC and no Check modifiers card.
+  managerCase({
+    id: 'manager-gathering-task-editor-overview-simple-check-off',
+    label: 'Manager — Gathering task editor, overview with Simple`s check off',
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { system: 'lab-herbalism', gatheringSystemMode: 'simple' },
+    steps: [
+      'Gathering',
+      ...OPEN_SLOWBLOOM_TASK,
+      { selector: '[data-gathering-task-required-tools]', scroll: true },
+    ],
+    expectView: 'gathering-task-edit',
+    expectSelector:
+      '.fabricate-manager [data-gathering-task-panel="overview"]' +
+      ':not(:has([data-gathering-task-dc], [data-gathering-task-check-modifiers])) ' +
+      '[data-gathering-task-required-tools]',
+    kinds: ['manager', 'environments'],
+    sourceMatches: [GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN],
+  }),
+  // The Biomes card at the narrow width with three rows, one an id the system no longer holds.
+  managerCase({
+    id: 'manager-gathering-task-biomes-narrow',
+    label: 'Manager — Gathering task Biomes card, unknown biome, narrow',
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { system: 'lab-herbalism', taskBiomes: 'unknown' },
+    position: { width: 1000, height: 720 },
+    steps: [
+      'Gathering',
+      ...OPEN_SLOWBLOOM_TASK,
+      { selector: '[data-gathering-task-biomes]', scroll: true },
+    ],
+    expectView: 'gathering-task-edit',
+    expectSelector:
+      '.fabricate-manager [data-gathering-task-biomes]:has([data-gathering-task-biome="forest"])' +
+      ' [data-gathering-task-biome="sunken-grove"] [data-gathering-task-biome-unknown]',
+    expectNoHorizontalOverflow: '[data-gathering-task-biomes]',
+    expectContained: [
+      { container: '.manager-main', target: '[data-gathering-task-biome="sunken-grove"]' },
+    ],
+    kinds: ['manager', 'environments', 'responsive'],
+    sourceMatches: [GATHERING_TASK_EDITOR_PATTERN],
+  }),
   // The Validation tab's three verdicts, full width on a d100 and a routed task: a
   // clean d100 task, a d100 task warned of a repeated component, and a routed task whose blank
   // name and unmatched tier block Save, at the normal and the narrow width.
@@ -437,7 +477,6 @@ export const CASES = Object.freeze([
         selector:
           '[data-gathering-task-id="hb-task-slowbloom"] .fabricate-icon-button[aria-label^="Edit"]',
       },
-      taskTab('requirements'),
       { selector: '[data-gathering-add-stamina-modifier]' },
       // The row renders no caption, so its own accessible name is the address.
       { selector: '.fabricate-select-trigger[aria-label="Per-actor cost modifiers"]' },
@@ -467,9 +506,15 @@ export const CASES = Object.freeze([
       const toolPill = '[data-gathering-task-required-tool-pill="hb-tool-mortar"]';
       const toolCard = '[data-gathering-task-required-tools-card="hb-tool-mortar"]';
       const focus = tools ? '[data-gathering-task-required-tools-attached]' : availability;
-      const emptyFields = ['biomes', 'timeOfDay', 'weather'].map(
+      // A task's biomes are a list card of its own; its weather and time keep the menus.
+      const fields =
+        kind === 'task' ? ['timeOfDay', 'weather'] : ['biomes', 'timeOfDay', 'weather'];
+      const emptyFields = fields.map(
         (field) => `[data-gathering-${kind}-availability-pills="${field}"] .manager-empty.is-field`
       );
+      // The task's emptied Biomes card sits above the scrolled-to card, so it is claimed, not contained.
+      const claimed =
+        kind === 'task' ? [...emptyFields, '[data-gathering-task-biomes-empty]'] : emptyFields;
       return managerCase({
         id: `manager-gathering-${state}-feedback-${suffix}`,
         label: `Manager — Gathering ${state} feedback ${suffix}`,
@@ -487,14 +532,13 @@ export const CASES = Object.freeze([
           },
           ...(kind === 'task'
             ? [
-                taskTab('requirements'),
-                { selector: '[data-gathering-task-availability-pill="biomes"] [data-chip-remove]' },
+                { selector: '[data-gathering-task-biome-remove]' },
                 { selector: toolCard },
                 { selector: `${toolPill} [data-chip-remove]`, press: 'Space' },
                 { selector: toolCard, press: 'Enter' },
               ]
             : []),
-          ...['biomes', 'timeOfDay', 'weather'].flatMap((field) => [
+          ...fields.flatMap((field) => [
             {
               selector: `[data-gathering-${kind}-field="${field}"] .manager-condition-menu-button`,
             },
@@ -508,7 +552,7 @@ export const CASES = Object.freeze([
         ],
         expectView: `gathering-${kind}-edit`,
         expectSelector:
-          `.fabricate-manager${emptyFields.map((selector) => `:has(${selector})`).join('')}` +
+          `.fabricate-manager${claimed.map((selector) => `:has(${selector})`).join('')}` +
           (kind === 'task' ? `:has(${toolPill} img)` : ''),
         expectVisible: focus,
         expectCenterHit: tools ? `${toolPill} [data-chip-remove]` : null,
@@ -675,12 +719,12 @@ export const CASES = Object.freeze([
   }),
   managerCase({
     id: 'manager-gathering-task-availability-menu',
-    label: 'Manager — Gathering task availability menu open',
+    label: 'Manager — Gathering task Add biome picker open',
     // Beyond the smoke: no smoke routine opens an availability menu, so there is no counterpart frame.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-herbalism' },
-    // `hb-task-slowbloom` authors one of four biomes, so the menu opens on the three unselected ones.
+    // `hb-task-slowbloom` authors one of four biomes, so the picker opens on the three unselected ones.
     steps: [
       'Gathering',
       { selector: '#manager-gathering-nav-tasks' },
@@ -688,14 +732,12 @@ export const CASES = Object.freeze([
         selector:
           '[data-gathering-task-id="hb-task-slowbloom"] .fabricate-icon-button[aria-label^="Edit"]',
       },
-      taskTab('requirements'),
-      { selector: '[data-gathering-task-availability]', scroll: true },
-      { selector: '[data-gathering-task-field="biomes"] .manager-condition-menu-button' },
+      { selector: '[data-gathering-task-biomes]', scroll: true },
+      { selector: '[data-gathering-task-biome-add]' },
     ],
     expectView: 'gathering-task-edit',
     // The portaled panel and an option inside it: either alone is satisfied by a state this case is not about.
-    expectSelector:
-      '.fabricate-manager .manager-travel-popover [data-gathering-task-availability-option="biomes"]',
+    expectSelector: '.fabricate-manager .manager-travel-popover [data-gathering-task-biome-option]',
     // A field-sized panel keeps its own padding when the hero's moves.
     expectLayout: {
       controls: [

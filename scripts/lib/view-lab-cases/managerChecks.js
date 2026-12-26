@@ -53,6 +53,14 @@ const AUTHOR_SECOND_TRANSFORMED_MODIFIER = Object.freeze([
  */
 const PARITY_NAV = Object.freeze(['Checks', { selector: '#manager-checks-nav-crafting' }]);
 const PARITY_SOURCES = Object.freeze([/^src\/ui\/svelte\/apps\/manager\/checks\//]);
+// Tend the Slow Bloom from the task library; its check modifiers sit on Overview below Task DC.
+const SLOWBLOOM_EDIT =
+  '[data-gathering-task-id="hb-task-slowbloom"] .fabricate-icon-button[aria-label^="Edit"]';
+const OPEN_SLOWBLOOM = Object.freeze([
+  { selector: '#manager-gathering-nav-tasks' },
+  { selector: SLOWBLOOM_EDIT },
+  { selector: '[data-gathering-task-check-modifiers]', scroll: true },
+]);
 const nthMatch = (selector, index) => `:nth-match(${selector}, ${index})`;
 const parityFormula = (formula) => [{ selector: '[data-check-roll-formula]', fill: formula }];
 const parityType = (selector, index, value) => [
@@ -1150,7 +1158,7 @@ export const CASES = Object.freeze([
     label: 'Manager — Gathering task edit modifier pick',
     reaches: 'beyond',
     smokeLabels: [],
-    query: { system: 'lab-herbalism' },
+    query: { system: 'lab-herbalism', gatheringSystemMode: 'routed-check-on' },
     // The rail's gathering group is a submenu, so reaching the task library is two clicks, then the rule click.
     steps: [
       'Checks',
@@ -1158,19 +1166,12 @@ export const CASES = Object.freeze([
       { selector: '#checks-section-modifiers' },
       { selector: '[data-crafting-modifier-policy-option="bySubject"] input' },
       'Gathering',
-      { selector: '#manager-gathering-nav-tasks' },
-      {
-        selector:
-          '[data-gathering-task-id="hb-task-slowbloom"] .fabricate-icon-button[aria-label^="Edit"]',
-      },
-      // The pick is a Requirements card.
-      { selector: '[data-gathering-task-tab="requirements"]' },
-      { selector: '[data-gathering-task-check-modifiers]', scroll: true },
+      ...OPEN_SLOWBLOOM,
     ],
     expectView: 'gathering-task-edit',
     // The task card, the picker inside it and the picker's inherit note, where the inherited entries are named.
     expectSelector:
-      '.fabricate-manager [data-gathering-task-check-modifiers] ' +
+      '.fabricate-manager [data-gathering-task-dc] ~ [data-gathering-task-check-modifiers] ' +
       '[data-subject-modifier-picker="gathering-check-modifier"] ' +
       '[data-subject-modifier-inherited]',
     kinds: ['manager', 'environments'],
@@ -1260,7 +1261,12 @@ export const CASES = Object.freeze([
     label: 'Manager — Gathering task edit modifier suppressed pick',
     reaches: 'beyond',
     smokeLabels: [],
-    query: { system: 'lab-herbalism', subjectModifierPicks: 'suppressed' },
+    // Simple with its check on rolls the pick, as Routed does; a d100 task draws no pick.
+    query: {
+      system: 'lab-herbalism',
+      subjectModifierPicks: 'suppressed',
+      gatheringSystemMode: 'simple-check-on',
+    },
     steps: [
       'Checks',
       { selector: '#manager-checks-nav-gathering' },
@@ -1269,13 +1275,7 @@ export const CASES = Object.freeze([
       // Un-marks `hb-mod-tools`, one of the task's two authored picks.
       { selector: '[data-crafting-modifier-eligibility-input="hb-mod-tools"]' },
       'Gathering',
-      { selector: '#manager-gathering-nav-tasks' },
-      {
-        selector:
-          '[data-gathering-task-id="hb-task-slowbloom"] .fabricate-icon-button[aria-label^="Edit"]',
-      },
-      { selector: '[data-gathering-task-tab="requirements"]' },
-      { selector: '[data-gathering-task-check-modifiers]', scroll: true },
+      ...OPEN_SLOWBLOOM,
     ],
     expectView: 'gathering-task-edit',
     expectSelector:

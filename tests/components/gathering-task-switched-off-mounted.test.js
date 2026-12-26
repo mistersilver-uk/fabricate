@@ -10,6 +10,7 @@ import { after, afterEach, before, describe, it } from 'node:test';
 import { TASK_ENABLED_TARGET } from '../../src/ui/svelte/apps/manager/gathering-task/gatheringTaskReadiness.js';
 import { foundryTooltips } from '../../src/ui/svelte/util/foundryTooltip.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { createGatheringTaskEditorHarness } from '../helpers/gatheringTaskEditorHarness.js';
 import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
@@ -17,24 +18,6 @@ const repoRoot = resolve(import.meta.dirname, '../..');
 const DIR = 'src/ui/svelte/apps/manager/gathering-task';
 const COMPONENTS = 'src/ui/svelte/components';
 const NS = 'FABRICATE.Admin.Manager.GatheringMode.SwitchedOff.';
-const compiled = [
-  ...['ArtPicker', 'Button', 'Callout', 'Chip', 'ChipFrame', 'EmptyState', 'Field'].map(
-    (name) => `${COMPONENTS}/${name}.svelte`
-  ),
-  ...['InspectorCard', 'Medallion', 'RadioCardGroup', 'SearchablePopover', 'Select'].map(
-    (name) => `${COMPONENTS}/${name}.svelte`
-  ),
-  ...['SearchablePopoverFooterOffer', 'SearchablePopoverPanel', 'SelectOptionLevel'].map(
-    (name) => `${COMPONENTS}/${name}.svelte`
-  ),
-  ...['SelectionCheckbox', 'StatusToggle', 'Stepper'].map((name) => `${COMPONENTS}/${name}.svelte`),
-  `${DIR}/GatheringTaskCard.svelte`,
-  ...['Caption', 'Kicker', 'RollDataExpressionInput', 'Well'].map(
-    (name) => `${COMPONENTS}/${name}.svelte`
-  ),
-  `${DIR}/NodePoolFields.svelte`,
-  `${DIR}/GatheringTaskNodesCard.svelte`,
-];
 const raw = [
   ...FOUNDRY_BRIDGE_RAW_MODULES,
   'src/gatheringImageDefaults.js',
@@ -66,13 +49,11 @@ const raw = [
   'src/utils/localizeWithFallback.js',
 ];
 
-const overview = createMountedComponentHarness({
-  repoRoot,
-  tmpPrefix: 'fabricate-gathering-switched-off-overview-',
-  rawModules: raw,
-  compiledModules: [...compiled, `${DIR}/GatheringTaskOverviewTab.svelte`],
-  componentPath: `${DIR}/GatheringTaskOverviewTab.svelte`,
-});
+// The Overview draws every card the editor's Overview does, so it mounts over the editor's closure.
+const overview = createGatheringTaskEditorHarness(
+  'fabricate-gathering-switched-off-overview-',
+  `${DIR}/GatheringTaskOverviewTab.svelte`
+);
 const cell = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-gathering-switched-off-cell-',

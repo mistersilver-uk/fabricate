@@ -995,7 +995,7 @@ export function registerRailCases() {
       [manager('Environment.Tasks.SearchComponentsByName'), 'results'],
       [manager('Environment.Tasks.SearchComponentTags'), 'results'],
       [manager('Environment.Tasks.SearchDrops'), 'results'],
-      [manager('Environment.Tasks.SearchToolsByName'), 'requirements'],
+      [manager('Environment.Tasks.SearchToolsByName'), 'overview'],
     ];
     const openTab = async (tab) => {
       target.querySelector(`[data-gathering-task-tab="${tab}"]`).click();

@@ -13,33 +13,16 @@ import { normalizeCheckEvaluation } from '../../../../../systems/normalize/check
 import { checkOverrideField } from '../component/overridePlayerSees.js';
 import { deletedTierRow, taskDifficultySubject } from '../component/taskOverrideCopy.js';
 
-/** The groups, in the editor's tab order. */
-const GROUPS = [
-  {
-    id: 'overview',
-    labelKey: 'FABRICATE.Admin.Manager.Environment.Tasks.Tabs.Overview',
-    label: 'Overview',
-    icon: 'fas fa-circle-info',
-  },
-  {
-    id: 'requirements',
-    labelKey: 'FABRICATE.Admin.Manager.Environment.Tasks.Tabs.Requirements',
-    label: 'Requirements',
-    icon: 'fas fa-list-check',
-  },
-  {
-    id: 'results',
-    labelKey: 'FABRICATE.Admin.Manager.Environment.Tasks.Tabs.Results',
-    label: 'Results',
-    icon: 'fas fa-box-open',
-  },
-];
+import { TASK_TABS } from './gatheringTaskTabs.js';
+
+/** The groups, in the editor's tab order: every tab but Validation, which draws them. */
+const GROUPS = TASK_TABS.filter((tab) => tab.id !== 'validation');
 
 /** The control a failing name row focuses: the Overview name input writes it as a literal. */
 export const TASK_NAME_TARGET = 'gathering-task-name';
 /** The control a switched-off task's row focuses: the Overview's enabled switch. */
 export const TASK_ENABLED_TARGET = 'gathering-task-enabled';
-/** The control a missing difficulty tier's row focuses: the Requirements tab's tier select. */
+/** The control a missing difficulty tier's row focuses: the Overview's tier select. */
 export const TASK_CHECK_TIER_TARGET = 'gathering-task-check-tier';
 
 /** The modes whose check reads a task's difficulty tier. */
@@ -85,7 +68,7 @@ export function drawsTaskTierSelect(checkConfig, task) {
 }
 
 /**
- * The Requirements row for a task that names a difficulty tier its mode's check reads, drawn only
+ * The Overview row for a task that names a difficulty tier its mode's check reads, drawn only
  * beside the select it points at. A deleted tier's row says what the task reads in its place.
  */
 function checkTierRow(task, mode, checkConfig) {
@@ -94,19 +77,19 @@ function checkTierRow(task, mode, checkConfig) {
   }
   if (readDcScope(checkConfig) === 'system') return [];
   if (!gatheringTaskTierMissing(checkConfig, task)) {
-    return [{ id: 'checkTier', group: 'requirements', status: 'pass' }];
+    return [{ id: 'checkTier', group: 'overview', status: 'pass' }];
   }
   const evaluation = normalizeCheckEvaluation(checkConfig.evaluation);
   const subject = taskDifficultySubject(evaluation);
   const own = task[checkOverrideField(evaluation)] != null;
-  return [{ id: 'checkTier', group: 'requirements', status: 'warn', subject, own }];
+  return [{ id: 'checkTier', group: 'overview', status: 'warn', subject, own }];
 }
 
 /**
  * The rows, string-free: `{ id, group, status, message? }`. The store's `nameErrors` is the
  * Overview row, and every other error in `errors` is a Results row. A check that does not apply is
  * dropped. `switchedOff` adds the Overview warning for a task a mode conversion switched off, and
- * `checkConfig`, the mode's check, the Requirements row for the task's difficulty tier.
+ * `checkConfig`, the mode's check, the Overview row for the task's difficulty tier.
  */
 export function gatheringTaskReadiness({
   task = null,
@@ -292,8 +275,7 @@ function summaryFor(text, counts) {
 function addressOf(row) {
   if (row.status === 'pass') return {};
   if (row.id === 'switchedOff') return { target: 'overview', focusTarget: TASK_ENABLED_TARGET };
-  if (row.id === 'checkTier')
-    return { target: 'requirements', focusTarget: TASK_CHECK_TIER_TARGET };
+  if (row.id === 'checkTier') return { target: 'overview', focusTarget: TASK_CHECK_TIER_TARGET };
   return row.id === 'name'
     ? { target: 'overview', focusTarget: TASK_NAME_TARGET }
     : { target: 'results' };

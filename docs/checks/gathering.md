@@ -148,7 +148,7 @@ Gathering has no **How the number is set** choice, because no macro sets a gathe
 - **One DC for every attempt** uses the check's own number, the **System DC**, for every task.
   The check ignores each task's own number, and keeps it stored on the task, so choosing **From the task’s difficulty** again brings it back.
 
-In a **Routed by check** system a task's **Requirements** tab still shows its own number and its tier, with a note that the check ignores them.
+In a **Routed by check** system a task's **Overview** tab still shows its own number and its tier, with a note that the check ignores them.
 
 A **Routed by check** system whose check type is **Fixed** routes on its fixed roll bands, so it has no difficulty to set and no task's override decides the outcome.
 A timed run keeps the choice it started under.

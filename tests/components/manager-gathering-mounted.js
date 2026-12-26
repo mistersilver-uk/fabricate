@@ -781,7 +781,7 @@ export function registerGatheringCases() {
     const selectedTab = () =>
       target.querySelector('[data-gathering-task-tab][aria-selected="true"]')?.dataset
         .gatheringTaskTab;
-    for (const tab of ['overview', 'requirements']) {
+    for (const tab of ['overview', 'validation']) {
       await openTaskTab(tab);
       assert.equal(selectedTab(), tab, `${tab} opens`);
       assert.equal(manager().dataset.gatheringTaskLayout, 'full', `${tab} is full width`);
@@ -882,14 +882,14 @@ export function registerGatheringCases() {
     },
     {
       state: 'toolPageIndex',
-      tab: 'requirements',
+      tab: 'overview',
       set: () => pressIn(`${TOOLS} [data-pagination-next]`),
       read: () => pageOf(TOOLS),
       expected: pagerPage(2, 2),
     },
     {
       state: 'toolPageSize',
-      tab: 'requirements',
+      tab: 'overview',
       set: () => choosePageSize(target, TOOLS, 9),
       read: () => pageSizeOf(TOOLS),
       expected: '9',
@@ -930,17 +930,16 @@ export function registerGatheringCases() {
   it('closes an open availability menu when its tab is left', async () => {
     await openTasks();
     await openEditor('task', 'task-herbs');
-    await openTaskTab('requirements');
     const trigger = () =>
-      target.querySelector(':scope [data-gathering-task-field="biomes"] .manager-condition-menu-button');
-    await pressIn('[data-gathering-task-field="biomes"] .manager-condition-menu-button');
+      target.querySelector(':scope [data-gathering-task-field="weather"] .manager-condition-menu-button');
+    await pressIn('[data-gathering-task-field="weather"] .manager-condition-menu-button');
     assert.equal(trigger().getAttribute('aria-expanded'), 'true', 'precondition: the menu opens');
-    await openTaskTab('overview');
+    await openTaskTab('results');
     assert.ok(
       !document.querySelector('[data-gathering-task-availability-option]'),
       'its portaled panel leaves with the tab'
     );
-    await openTaskTab('requirements');
+    await openTaskTab('overview');
     assert.equal(trigger().getAttribute('aria-expanded'), 'false', 'and it is shut on return');
     assert.ok(!document.querySelector('[data-gathering-task-availability-option]'));
   });
@@ -1053,7 +1052,7 @@ export function registerGatheringCases() {
     useKeyedCopy();
     await openTasks({ gatheringResolutionMode: 'routed', gatheringTaskValidation: NAME_OR_RESULT_ERRORS });
     await openEditor('task', 'task-herbs');
-    for (const tab of ['overview', 'requirements', 'validation']) {
+    for (const tab of ['overview', 'validation']) {
       await openTaskTab(tab);
       const stray = target.querySelector(':scope [data-gathering-task-results-validation]');
       assert.ok(!stray, `the Results notice stays on Results, not on ${tab}`);
@@ -1092,7 +1091,6 @@ export function registerGatheringCases() {
     await settleRouteExit();
     await openEditor('task', 'task-herbs');
     assert.ok(Boolean(target.querySelector('[data-gathering-task-node-add]')), 'resource nodes');
-    await openTaskTab('requirements');
     assert.ok(Boolean(target.querySelector('[data-gathering-task-stamina]')), 'stamina');
   });
 
@@ -1791,7 +1789,7 @@ export function registerGatheringCases() {
   };
   const toolFooter = {
     card: 'required tools',
-    tab: 'requirements',
+    tab: 'overview',
     selector: '.manager-task-required-tools-footer',
   };
   const footerRangeCases = [
@@ -2145,7 +2143,7 @@ export function registerGatheringCases() {
     flushSync();
 
     await openTaskEditor();
-    await openTaskTab('requirements');
+    await openTaskTab('overview');
 
     const section = target.querySelector('[data-gathering-task-required-tools]');
     assert.ok(section, 'required tools section should render in the task editor');
@@ -2254,7 +2252,7 @@ export function registerGatheringCases() {
     flushSync();
     await openGatheringTab('tasks');
     await openEditor('task', 'task-herbs');
-    await openTaskTab('requirements');
+    await openTaskTab('overview');
 
     const section = target.querySelector('[data-gathering-task-required-tools]');
     assert.ok(section, 'the required tools section renders');
@@ -2300,7 +2298,7 @@ export function registerGatheringCases() {
     flushSync();
 
     await openTaskEditor();
-    await openTaskTab('requirements');
+    await openTaskTab('overview');
 
     const section = target.querySelector('[data-gathering-task-required-tools]');
     const stalePill = section.querySelector(
@@ -2397,7 +2395,7 @@ export function registerGatheringCases() {
       .click();
     await tick();
     flushSync();
-    await openTaskTab('requirements');
+    await openTaskTab('overview');
 
     const section = target.querySelector('[data-gathering-task-required-tools]');
     const initialCards = section.querySelectorAll('[data-gathering-task-required-tools-card]');
@@ -2514,8 +2512,8 @@ export function registerGatheringCases() {
   ]) {
     it(`${kind} availability restores field-sized empties after pointer and keyboard selection`, async () => {
       await openEditor([], {});
-      if (kind === 'task') await openTaskTab('requirements');
-      for (const field of ['biomes', 'timeOfDay', 'weather']) {
+      // A task's biomes are a list card of their own; its weather and time keep these menus.
+      for (const field of kind === 'task' ? ['timeOfDay', 'weather'] : ['biomes', 'timeOfDay', 'weather']) {
         const host = target.querySelector(`[data-gathering-${kind}-field="${field}"]`);
         const trigger = host.querySelector('.manager-condition-menu-button');
         const pillSelector = `[data-gathering-${kind}-availability-pill="${field}"]`;

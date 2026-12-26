@@ -131,6 +131,8 @@ function readParams() {
     systemBlocked: params.get('systemBlocked') === '1',
     // Give Prospect the Seam a depleted-marker image, for the art picker's filled frame.
     depletedImage: params.get('depletedImage') === '1',
+    // Give Tend the Slow Bloom three biomes, one the system no longer holds, for the Biomes card.
+    taskBiomes: params.get('taskBiomes') === 'unknown',
     // Hold the world below the gathering mode upgrade, for the listing's not-upgraded block.
     gatheringNotUpgraded: params.get('gatheringNotUpgraded') === '1',
     // List the lab's script macro in `game.macros`, for a macro picker's option.
@@ -1207,6 +1209,7 @@ async function boot() {
         learnableBook: params.learnableBook,
         systemBlocked: params.systemBlocked,
         depletedImage: params.depletedImage,
+        taskBiomes: params.taskBiomes,
         gatheringNotUpgraded: params.gatheringNotUpgraded,
         scriptMacros: params.scriptMacros,
         missingComplicationMacro: params.missingComplicationMacro,

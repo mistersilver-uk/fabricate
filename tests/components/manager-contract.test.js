@@ -229,7 +229,8 @@ const GATHERING_TASK_PARTS = Object.freeze(
     'EditorTabs',
     'OverviewTab',
     'NodesCard',
-    'RequirementsTab',
+    'BiomesCard',
+    'CheckModifiersCard',
     'AvailabilityCard',
     'StaminaCard',
     'CheckOverrideCard',
@@ -1906,13 +1907,12 @@ describe('CraftingSystemManager source contract', () => {
     calls: ['taskRowMeta', 'taskDurationChip'],
   });
 
-  // The editor is four tabs over one panel, and the drop table is the row itself
+  // The editor is three tabs over one panel, and the drop table is the row itself
   // rather than a row plus a responsive duplicate of every one of its labels.
-  defineStructureContract('authors a gathering task across four tabs', GATHERING_TASK_EDIT, {
+  defineStructureContract('authors a gathering task across three tabs', GATHERING_TASK_EDIT, {
     renders: [
       'GatheringTaskEditorTabs',
       'GatheringTaskOverviewTab',
-      'GatheringTaskRequirementsTab',
       'GatheringTaskResultsTab',
       'GatheringTaskValidationTab',
     ],
@@ -1920,7 +1920,7 @@ describe('CraftingSystemManager source contract', () => {
     writes: ['data-gathering-task-editor', 'data-gathering-task-panel'],
   });
   defineStructureContract('draws the task identity on Overview', taskPart('OverviewTab'), {
-    renders: ['GatheringTaskNodesCard'],
+    renders: ['GatheringTaskNodesCard', 'GatheringTaskBiomesCard', 'GatheringTaskAvailabilityCard'],
     calls: ['onPickImagePath'],
     writes: ['data-gathering-task-core-editor'],
     spellsExactly: ['manager-task-media-column'],
