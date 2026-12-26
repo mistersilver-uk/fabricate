@@ -1150,7 +1150,8 @@ export const CASES = Object.freeze([
     label: 'Manager — Gathering task edit modifier pick',
     reaches: 'beyond',
     smokeLabels: [],
-    query: { system: 'lab-herbalism' },
+    // A Routed task draws the pick below its Task DC; a d100 task draws neither.
+    query: { system: 'lab-herbalism', gatheringSystemMode: 'routed-check-on' },
     // The rail's gathering group is a submenu, so reaching the task library is two clicks, then the rule click.
     steps: [
       'Checks',
@@ -1169,7 +1170,7 @@ export const CASES = Object.freeze([
     expectView: 'gathering-task-edit',
     // The task card, the picker inside it and the picker's inherit note, where the inherited entries are named.
     expectSelector:
-      '.fabricate-manager [data-gathering-task-check-modifiers] ' +
+      '.fabricate-manager [data-gathering-task-dc] ~ [data-gathering-task-check-modifiers] ' +
       '[data-subject-modifier-picker="gathering-check-modifier"] ' +
       '[data-subject-modifier-inherited]',
     kinds: ['manager', 'environments'],
@@ -1259,7 +1260,12 @@ export const CASES = Object.freeze([
     label: 'Manager — Gathering task edit modifier suppressed pick',
     reaches: 'beyond',
     smokeLabels: [],
-    query: { system: 'lab-herbalism', subjectModifierPicks: 'suppressed' },
+    // Simple with its check on rolls the pick, as Routed does.
+    query: {
+      system: 'lab-herbalism',
+      subjectModifierPicks: 'suppressed',
+      gatheringSystemMode: 'simple-check-on',
+    },
     steps: [
       'Checks',
       { selector: '#manager-checks-nav-gathering' },
