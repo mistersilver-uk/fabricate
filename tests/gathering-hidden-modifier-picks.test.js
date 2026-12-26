@@ -27,6 +27,7 @@ const SYSTEM = {
 async function recordingRolls(body) {
   const rolled = [];
   const previous = globalThis.Roll;
+  // ratchet-exempt(lint): the engine reads Foundry's global Roll, which this records.
   globalThis.Roll = class {
     constructor(formula) {
       this.formula = formula;
@@ -49,6 +50,7 @@ async function recordingRolls(body) {
   try {
     await body();
   } finally {
+    // ratchet-exempt(lint): restores the global Roll the test replaced.
     globalThis.Roll = previous;
   }
   return rolled;
@@ -79,8 +81,8 @@ test('a d100 task resolves the same whatever its pick, and rolls no check formul
   const attempts = [];
   const engine = new GatheringEngine({
     richState: {
-      resolveD100Attempt: async ({ task, ...rest }) => {
-        attempts.push(rest);
+      resolveD100Attempt: async (attempt) => {
+        attempts.push({ ...attempt, task: null });
         return { status: 'succeeded', roll: 40, items: [] };
       },
     },
@@ -107,7 +109,13 @@ test('a hidden pick is kept through an edit and a save', async () => {
     ['d100', undefined],
     ['simple', false],
   ]) {
-    const task = { id: 't', name: 'T', resolutionMode: mode, checkModifierIds: ['med'] };
+    const task = {
+      id: 't',
+      name: 'T',
+      resolutionMode: mode,
+      checkEnabled,
+      checkModifierIds: ['med'],
+    };
     const settings = new Map([
       ['gatheringConfig', { systems: { 'sys-1': { resolutionMode: mode, tasks: [task] } } }],
       ['lastManagedCraftingSystem', ''],
