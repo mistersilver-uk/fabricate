@@ -10,8 +10,13 @@
 <script>
   import { DEFAULT_GATHERING_TASK_IMG } from '../../../../gatheringImageDefaults.js';
   import { localize } from '../../util/foundryBridge.js';
-  import { descriptionOrDefault, toPercent } from '../../util/gatheringFormat.js';
-  import { calloutFor } from './gatheringBlockedReasons.js';
+  import { descriptionOrDefault } from '../../util/gatheringFormat.js';
+  import {
+    taskRowAccessibleName,
+    taskRowCallouts,
+    taskRowCheck,
+    taskRowCheckValue,
+  } from './gatheringTaskRowReading.js';
   import { statusChipTone } from '../../util/statusChipTone.js';
   import ChanceBar from './ChanceBar.svelte';
   import Chip from '../../components/Chip.svelte';
@@ -32,25 +37,10 @@
   const img = $derived(String(task?.img ?? ''));
   const attemptable = $derived(task?.attemptable === true);
   const blocked = $derived(!attemptable);
-  const blockedReasons = $derived(Array.isArray(task?.blockedReasons) ? task.blockedReasons : []);
-  // Until the world upgrade no other reason can be acted on, so Pending is the row's one chip.
-  const chipReasons = $derived(
-    blockedReasons.some((reason) => reason?.code === 'GATHERING_NOT_UPGRADED')
-      ? blockedReasons.filter((reason) => reason?.code === 'GATHERING_NOT_UPGRADED')
-      : blockedReasons
-  );
   const successChance = $derived(task?.successChance ?? null);
   // Only a Simple task carries `check`; a d100 strip keeps its chance and the other modes draw none.
-  const check = $derived(successChance == null && task?.check ? task.check : null);
-  const checkValue = $derived(
-    check
-      ? localize(
-          check.rolls === true
-            ? 'FABRICATE.App.Gathering.Detail.CheckPassFail'
-            : 'FABRICATE.App.Gathering.Detail.CheckNoRoll'
-        )
-      : ''
-  );
+  const check = $derived(taskRowCheck(task));
+  const checkValue = $derived(taskRowCheckValue(task, localize));
 
   // Economy badges: a node "current/max" count and/or a stamina cost, present
   // only when the system runs that mode and (for blind tasks) the count is not
@@ -63,40 +53,10 @@
   );
   const staminaCost = $derived(task?.rich?.stamina?.cost ?? null);
 
-  // Each blocking issue becomes a callout badge. Icon/tone/label come from
-  // calloutFor in the shared gatheringBlockedReasons vocabulary. The linked-scene
-  // gate is an environment-level restriction, surfaced once above the task list
-  // by GatheringDetail — never as a per-task callout here, so it is skipped.
-  const callouts = $derived.by(() => {
-    // Function-local de-duplication scratch, discarded when the $derived.by returns.
-    // It is never held in state, so reactivity does not apply.
-    // eslint-disable-next-line svelte/prefer-svelte-reactivity
-    const seen = new Set();
-    const out = [];
-    for (const reason of chipReasons) {
-      const code = reason?.code;
-      if (!code || code === 'SCENE_TOKEN_BLOCKED' || seen.has(code)) continue;
-      seen.add(code);
-      const callout = calloutFor(code, localize);
-      if (!out.some(({ label }) => label === callout.label)) out.push(callout);
-    }
-    return out;
-  });
-
-  // The control's name is the visible name, then every state the row only draws:
-  // the callouts, the chance, and the lock, whose generic sentence closes it.
-  const accessibleName = $derived(
-    [
-      name,
-      ...callouts.map((callout) => callout.label),
-      successChance != null &&
-        localize('FABRICATE.App.Gathering.Detail.SuccessChance', { x: toPercent(successChance) }),
-      check && localize('FABRICATE.App.Gathering.Detail.CheckSummary', { value: checkValue }),
-      blocked && localize('FABRICATE.App.Gathering.Detail.Blocked'),
-    ]
-      .filter(Boolean)
-      .join(', ')
-  );
+  // Each blocking issue becomes a callout badge, and the control's name says every state the row
+  // only draws; both are the shared row reading's, which the manager's preview speaks too.
+  const callouts = $derived(taskRowCallouts(task, localize));
+  const accessibleName = $derived(taskRowAccessibleName(task, localize));
 
   function select() {
     onSelect?.(id);

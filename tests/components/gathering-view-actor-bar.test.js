@@ -130,7 +130,7 @@ describe('GatheringView ↔ actor bar wiring', () => {
     copyModule('src/ui/svelte/util/disclosurePhrase.js');
     copyModule('src/ui/svelte/util/gatheringFormat.js');
     copyModule('src/ui/svelte/util/gatheringConditionIcons.js');
-    copyModule('src/ui/svelte/apps/gathering/gatheringBlockedReasons.js');
+    for (const name of ['gatheringBlockedReasons.js', 'gatheringTaskRowReading.js']) copyModule(`src/ui/svelte/apps/gathering/${name}`);
     // The authority-refusal wording GatheringView falls back to when a
     // versioned start is refused. Omitting it HANGS this suite (# cancelled).
     copyModule('src/ui/presenters/journalRunReasons.js');
