@@ -57,6 +57,8 @@ function reportedCheck(mode, passes) {
  * @param {boolean} [options.timed] A one-minute task, which `execute` matures first.
  * @param {boolean} [options.chat] Whether the system posts each completion to chat.
  * @param {string|null} [options.eventPolicy] A certain event under this policy, else no event.
+ * @param {object[]} [options.events] Library events composed into the place in place of that
+ *   certain one, under `eventPolicy` when given.
  * @param {boolean} [options.toolBreaks] A tool breaks under `failureOnBreak`.
  * @param {string} [options.mode] `simple`, `routed` or `progressive` for a checked task.
  * @param {object} [options.check] Fields over the system's gathering check, e.g. a d100 rule.
@@ -76,6 +78,7 @@ export function economyWorld({
   timed = false,
   chat = false,
   eventPolicy = null,
+  events = eventPolicy ? [ROCKFALL] : [],
   toolBreaks = false,
   mode = 'simple',
   check: checkFields = {},
@@ -110,7 +113,7 @@ export function economyWorld({
     slice: {
       economy: { nodes: { enabled: true }, stamina: { enabled: true, max: '10' } },
       ...(check && { resolutionMode: mode }),
-      ...(eventPolicy && { events: [ROCKFALL] }),
+      ...(events.length > 0 && { events }),
     },
   });
   const [environment] = world.environments;
@@ -118,7 +121,8 @@ export function economyWorld({
     place.selectionMode = selectionMode;
     if (closedPlaces.includes(place.id)) place.enabled = false;
   }
-  if (eventPolicy) Object.assign(environment, { eventPolicy, forcedEventIds: [ROCKFALL.id] });
+  if (eventPolicy) Object.assign(environment, { eventPolicy });
+  if (events.length > 0) environment.forcedEventIds = events.map(({ id }) => id);
   if (toolBreaks) {
     environment.toolBreakagePolicy = 'failureOnBreak';
     // The tool roll has its own suites; here the tool the attempt used simply broke.
