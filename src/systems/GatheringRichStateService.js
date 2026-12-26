@@ -41,6 +41,7 @@ import {
   normalizeGatheringEconomy,
   sameGatheringEconomy,
 } from './gatheringEconomyConfig.js';
+import { tieFailureEvents, withFailureForcedEvents } from './gatheringFailureEventTies.js';
 import { evaluateEnvironmentMatch, eventGateOpen } from './gatheringMatch.js';
 import { GatheringNodeService } from './GatheringNodeService.js';
 import { updateActorState } from './gatheringPoolQueue.js';
@@ -54,6 +55,7 @@ import {
   clampDropRate,
   cloneJson,
   dropThreshold,
+  libraryModifiersOf,
   numericModifier,
   arrayOrEmpty,
   numberOrNull,
@@ -356,6 +358,8 @@ export class GatheringRichStateService {
     extraModifier = 0,
     // A fired d100 trigger's shift on item rows only; events and the failure rule read the face.
     dropChanceShift = 0,
+    // The task's failure ties on a versioned run (`d100FailureTies`), else null.
+    failureTies = null,
   } = {}) {
     const flatBonus = Number.isFinite(extraModifier) ? extraModifier : 0;
     const taskModifier = numericModifier(task?.gatheringModifier, gatheringModifier);
@@ -408,8 +412,10 @@ export class GatheringRichStateService {
     });
 
     const settled = d100Rule.apply(itemRoll, system); // the raw face, before any bonus
+    // Read once the attempt has failed or not, and before its events roll.
+    const tied = tieFailureEvents(failureTies, settled.failedBy, eventContributions, rules);
     const eventResolution = this._resolvePreparedEnvironmentalEvents({
-      eventContributions,
+      eventContributions: tied.eventContributions,
       eventSnapshots,
       rules,
       environment,
@@ -423,17 +429,14 @@ export class GatheringRichStateService {
       itemRows: settled.itemRows,
       items: settled.selectedItems,
       ...(settled.failedBy && { failedBy: settled.failedBy }),
-      events: eventResolution.events,
+      events: withFailureForcedEvents(eventResolution.events, tied, environment),
       eventPolicy: eventResolution.eventPolicy,
       characterModifierSnapshot: { rows: rowSnapshots, events: eventSnapshots },
     };
   }
 
   async _prepareD100ItemRows({ task, environment, actor, viewer, system, dropModifierMode }) {
-    const library =
-      environment?.__libraryCharacterModifiers instanceof Map
-        ? environment.__libraryCharacterModifiers
-        : new Map();
+    const library = libraryModifiersOf(environment);
     const enabledRows = arrayOrEmpty(task?.dropRows ?? task?.itemDrops)
       .filter((row) => row?.enabled !== false)
       .map((row) => normalizeItemDrop(row));
@@ -553,10 +556,7 @@ export class GatheringRichStateService {
     system,
     dropModifierMode,
   }) {
-    const library =
-      environment?.__libraryCharacterModifiers instanceof Map
-        ? environment.__libraryCharacterModifiers
-        : new Map();
+    const library = libraryModifiersOf(environment);
     const enabledEvents = arrayOrEmpty(environment?.events)
       .filter((event) => event?.enabled !== false)
       .map((event) => normalizeEvent(event));
@@ -662,10 +662,7 @@ export class GatheringRichStateService {
     const conditions = environment?.conditions || {};
     const biomes = Array.isArray(environment?.biomes) ? environment.biomes : [];
     const biomeAggregation = rules.biomeModifierAggregation;
-    const library =
-      environment?.__libraryCharacterModifiers instanceof Map
-        ? environment.__libraryCharacterModifiers
-        : new Map();
+    const library = libraryModifiersOf(environment);
 
     const dropModifierMode = rules.dropModifierMode;
     const drops = [];

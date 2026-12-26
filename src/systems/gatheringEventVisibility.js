@@ -31,17 +31,23 @@ export function withVisibleEventModifiers(record, environment, viewer) {
   return { ...record, characterModifierSnapshot: { ...snapshot, events: [] } };
 }
 
+/** Whether an event carries a mark a player is never shown: forced, or moved by a failure tie. */
+const marked = (event) => event?.forced === true || event?.failureChance !== undefined;
+
 /**
  * A check result as a player's response carries it: a forced event keeps its place but loses
- * `forced` and `roll`, so nothing it states says an event was forced. The run's record keeps both.
+ * `forced`, `forcedBy` and `roll`, and an event a failure tie moved loses `failureChance`, so
+ * nothing it states says an event was forced or tied. The run's record keeps them all.
  */
 export function withoutForcedMarks(checkResult) {
   const events = checkResult?.events;
-  if (!Array.isArray(events) || events.every((event) => event?.forced !== true)) return checkResult;
+  if (!Array.isArray(events) || !events.some(marked)) return checkResult;
   const unmarked = events.map((event) => {
-    if (event?.forced !== true) return event;
-    const { forced: _forced, roll: _roll, ...rest } = event;
-    return rest;
+    if (!marked(event)) return event;
+    const { failureChance: _chance, ...rest } = event;
+    if (event.forced !== true) return rest;
+    const { forced: _forced, forcedBy: _forcedBy, roll: _roll, ...kept } = rest;
+    return kept;
   });
   return { ...checkResult, events: unmarked };
 }

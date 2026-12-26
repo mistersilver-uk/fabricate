@@ -905,6 +905,16 @@ The two surfaces are evaluated independently.
     A forced event is not keyed: recovery never replays it, and a crash once its effects have started leaves the run `recoveryRequired` for the GM.
     No player screen, chat card, response or public hook states that an event was forced: each carries a forced event without `forced` or `roll`, and only the actor's stored run keeps `forced: true` and `roll: null`.
     A forced event is named at every `eventVisibility` tier, as any event that happened is.
+11. A d100 task's `failureEvents` ties events to its failure, a **Failure Tie** (`docs/domain/terms.md`, Gathering Event).
+    Each tie is `{ id, eventId, mode, value? }`: `forced` makes the event happen as a Forced Event does, and `chance` adds its whole signed `value` to the event's chance as one more contribution under the system's `dropModifierMode`.
+    A task keeps one tie per event, drops a tie with no event or an unknown mode, and carries no `failureEvents` key when it has no tie, so an older task is unchanged.
+    The ties are read inside the d100 attempt, after the failure rule and before its events roll, only when the attempt has failed by then: by the failure rule or by a fired trigger.
+    An attempt its events fail never reads them, and neither does an attempt that passes.
+    They are world-side event effects read on a versioned run only: a legacy run, and a Simple, Routed or Progressive task, ignores them.
+    A tie's event is forced or thrown only while the run's start snapshot composes it, as for a Forced Event, and the event policy then reads it as any other event.
+    The actor's stored run marks a tie-forced event `forcedBy: 'failure'` beside `forced: true`, and records a chance tie's addition as the event's `failureChance`, apart from its character modifiers.
+    No player screen, chat card, response, listing or public hook carries a task's ties, `forcedBy` or `failureChance`.
+    The Checks sandbox reads the ties as a real attempt does, so its event row names a tie-forced event as forced.
 
 ## EnvironmentTask
 
@@ -955,6 +965,14 @@ GatheringTask = {
   },
 
   failureOutcome?: SpecialOutcome,
+
+  // d100 only, versioned runs only; absent when empty (Reusable Gathering Event Library, requirement 11).
+  failureEvents?: Array<{
+    id: string,
+    eventId: string,
+    mode: "forced" | "chance",
+    value?: number, // chance ties only, a whole signed number
+  }>,
 }
 ```
 

@@ -85,6 +85,7 @@ import {
   blindWaitingTaskId,
   callMaybe,
   cloneJson,
+  finiteModifier,
   idOf,
   isBlindWaitingTaskId,
   misconfiguredOutcome,
@@ -102,6 +103,7 @@ import {
   successSets,
 } from './gatheringEngineInternals.js';
 import { withoutForcedMarks } from './gatheringEventVisibility.js';
+import { d100FailureTies } from './gatheringFailureEventTies.js';
 import * as failureSettlement from './gatheringFailureSettlement.js';
 import {
   buildRealmDisclosure,
@@ -2771,6 +2773,7 @@ export class GatheringEngine {
     task: sourceTask,
     interactive = false,
     resolvedCheckResult = null,
+    versionedContext = null,
   }) {
     if (runtimeTaskMode(sourceTask) !== 'd100' && resolvedCheckResult?.data?.d100) {
       return misconfiguredOutcome({
@@ -2795,7 +2798,7 @@ export class GatheringEngine {
         break;
       }
       case 'd100': {
-        const answer = answeredD100Roll(resolvedCheckResult);
+        const answer = { ...answeredD100Roll(resolvedCheckResult), versionedContext };
         return this._resolveD100Outcome({ viewer, actor, system, environment, task, ...answer });
       }
       case 'progressive': {
@@ -3490,6 +3493,7 @@ export class GatheringEngine {
     task,
     attemptRoll = null, // the answered face and bonus, else a silent roll with no bonus
     extraModifier = 0,
+    versionedContext = null,
   }) {
     if (typeof this.richState?.resolveD100Attempt !== 'function') {
       return misconfiguredOutcome({
@@ -3497,12 +3501,6 @@ export class GatheringEngine {
         message: 'D100 gathering resolution requires a rich gathering resolver',
       });
     }
-    const gatheringModifier = Number(
-      task?.gatheringModifier?.value ?? task?.gatheringModifier ?? 0
-    );
-    const eventModifier = Number(
-      environment?.eventModifier?.value ?? environment?.eventModifier ?? 0
-    );
     // The check triggers read the face first, so a fired shift reaches every item row's throw.
     const triggered = prepareD100Triggers({
       triggers: gatheringCheckBreakage(system, task)?.triggers,
@@ -3516,11 +3514,12 @@ export class GatheringEngine {
       actor,
       viewer,
       system,
-      gatheringModifier: Number.isFinite(gatheringModifier) ? gatheringModifier : 0,
-      eventModifier: Number.isFinite(eventModifier) ? eventModifier : 0,
+      gatheringModifier: finiteModifier(task?.gatheringModifier),
+      eventModifier: finiteModifier(environment?.eventModifier),
       attemptRoll,
       extraModifier,
       ...triggered.attempt,
+      failureTies: d100FailureTies({ task, triggered, versionedContext }),
     });
     const resolved = applyD100TriggerFailure(attempt, triggered);
     if (resolved?.status === 'misconfigured') {

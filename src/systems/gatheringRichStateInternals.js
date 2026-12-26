@@ -41,6 +41,12 @@ export function numericModifier(provider = null, fallback = 0) {
   return Number.isFinite(fallbackNumber) ? fallbackNumber : 0;
 }
 
+/** The library character modifiers an environment carries, else an empty map. */
+export function libraryModifiersOf(environment) {
+  const library = environment?.__libraryCharacterModifiers;
+  return library instanceof Map ? library : new Map();
+}
+
 /** An authored drop chance as a whole 0–100 percentage; an unreadable one reads as 1. */
 export function clampDropRate(value) {
   const number = Number(value);

@@ -2,7 +2,8 @@
  * One drop row's (or event's) d100 throw: its condition and character modifiers folded into a
  * final chance, and whether `roll + modifier` reaches that chance's threshold. A d100 trigger's
  * `dropChanceShift` moves the throw against an item row's chance, never a row at 0%, and is
- * recorded on the row only when it is not 0.
+ * recorded on the row only when it is not 0. An event's failure tie chance is recorded as
+ * `failureChance`, apart from its character modifiers.
  */
 import {
   applyDropModifierContributions,
@@ -34,10 +35,15 @@ export function rollDropRow({
   const conditionModifier = conditionEntries
     .filter((entry) => entry.mode !== 'multiplicative')
     .reduce((sum, entry) => sum + (Number(entry.contribution) || 0), 0);
-  // Character-only additive total and multiplicative product, kept as their own evidence fields.
-  const charList = Array.isArray(characterModifierContributions)
+  // Character-only additive total and multiplicative product, kept as their own evidence fields;
+  // a failure tie's chance (`source: 'failure'`) counts in the chance but is recorded apart.
+  const allCharacter = Array.isArray(characterModifierContributions)
     ? characterModifierContributions
     : [];
+  const charList = allCharacter.filter((entry) => entry?.source !== 'failure');
+  const failureChance = allCharacter
+    .filter((entry) => entry?.source === 'failure')
+    .reduce((sum, entry) => sum + (Number(entry.contribution) || 0), 0);
   const characterModifierTotal = charList
     .filter((entry) => entry && typeof entry === 'object' && entry.mode !== 'multiplicative')
     .reduce((sum, entry) => sum + (Number(entry.contribution) || 0), 0);
@@ -48,7 +54,7 @@ export function rollDropRow({
       const factor = entry.operator === '-' ? 1 - value / 100 : 1 + value / 100;
       return product * Math.max(0, factor);
     }, 1);
-  const allEntries = [...conditionEntries, ...charList];
+  const allEntries = [...conditionEntries, ...allCharacter];
   const { finalRate } = applyDropModifierContributions(Number(row.dropRate), allEntries);
   const finalDropRate = finalRate;
   const threshold = dropThreshold(finalDropRate);
@@ -67,5 +73,6 @@ export function rollDropRow({
     threshold,
     dropped: effectiveRoll + shift >= threshold,
     ...(shift && { dropChanceShift: shift }),
+    ...(failureChance && { failureChance }),
   };
 }

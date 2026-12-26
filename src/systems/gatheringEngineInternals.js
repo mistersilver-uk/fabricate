@@ -200,6 +200,12 @@ export function runStartCommit(run) {
   return start ? { stamina: plainObjectOrNull(start.receipt)?.stamina ?? null } : {};
 }
 
+/** A flat modifier's number: its `value`, else the provider itself, and 0 unless finite. */
+export function finiteModifier(provider) {
+  const number = Number(provider?.value ?? provider ?? 0);
+  return Number.isFinite(number) ? number : 0;
+}
+
 /** A task's success sets: every result set but its Failure set (`role: 'failure'`), which every
  *  reader outside a failed Simple check or d100 attempt drops first. */
 export function successSets(task) {
