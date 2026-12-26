@@ -43,9 +43,8 @@
     INERT_COPY,
     NOT_ELIGIBLE_COPY,
     PLAYER_PICKS_CAP_COPY,
-    PLAYER_PICKS_GATHERING_COPY,
-    POLICY_OPTIONS,
     SUBJECT_COPY,
+    policyOptionsFor,
   } from './modifierPolicyCopy.js';
 
   const DEFAULT_MODIFIER_ICON = 'fa-solid fa-dice-d20';
@@ -85,14 +84,7 @@
   const highestCount = $derived(resolveHighestModifierCount(selection));
   const highestMany = (key, fallback) => localizeOr(key, fallback, { n: highestCount });
   const policyOptions = $derived(
-    POLICY_OPTIONS.map((option) => {
-      if (option.value === 'bySubject') {
-        const label = text(subjectCopy.labelKey, subjectCopy.label);
-        return { ...option, label, description: text(subjectCopy.descKey, subjectCopy.desc) };
-      }
-      if (option.value === 'playerPicks' && activity === 'gathering') {
-        return { ...option, ...PLAYER_PICKS_GATHERING_COPY };
-      }
+    policyOptionsFor(activity).map((option) => {
       if (option.value !== 'highest' || highestCount < 2) return option;
       // An empty `descKey` keeps `localizeOptions` from re-reading the single-winner sentence.
       const description = highestMany(HIGHEST_MANY_COPY.descKey, HIGHEST_MANY_COPY.desc);

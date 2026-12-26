@@ -14,7 +14,7 @@ import { structureDigest, structureOutline, structureText } from './structure.mj
 const EXPECTED_FONTS = ['Signika'];
 
 /** In-page: wait for fonts and animations, and copy every live form value into markup. */
-async function settleAndMirror(root) {
+export async function settleAndMirror(root) {
   await document.fonts.ready;
   const element = document.querySelector(root);
   if (!element) return { missing: true };

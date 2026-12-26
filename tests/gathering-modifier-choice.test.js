@@ -20,6 +20,7 @@ import {
   JOURNAL_RUN_SOCKET_KIND,
 } from '../src/systems/journalRunCommands.js';
 import { executePublicGather } from '../src/systems/publicGatheringAttempt.js';
+import { prepareGatheringModifiers } from '../src/systems/versionedCheckDescriptor.js';
 
 import {
   buildEngine,
@@ -382,6 +383,46 @@ describe('Player picks on a versioned gathering roll', () => {
     const { prompts } = await rolledFormula('simple', { policy: 'addAll' });
     assert.equal(prompts[0].modifierChoice ?? null, null);
     assert.equal(prompts[0].selectedModifiers.length, 3, 'the chips name what applies');
+    assert.match(prompts[0].formula, /\[Modifiers\]/, 'the shown formula holds them');
+  });
+
+  describe('when a choice is offered', () => {
+    /** The prompt fields over the first `eligible` library modifiers. */
+    function prepared({ eligible = 3, cap = 2, rollFormula = '1d20', evaluation } = {}) {
+      installDice();
+      const world = commandWorld('simple');
+      const check = world.system.gatheringCraftingCheck;
+      check.defaultModifierIds = LIBRARY_IDS.slice(0, eligible);
+      check.maxModifierPicks = cap;
+      return prepareGatheringModifiers({
+        system: world.system,
+        task: world.environment.tasks[0],
+        actor: world.actor,
+        secret: false,
+        rollFormula,
+        shown: rollFormula,
+        evaluation,
+      }).promptFields;
+    }
+
+    it('needs two eligible modifiers: one is a chip, not a choice', () => {
+      const one = prepared({ eligible: 1 });
+      assert.equal(one.modifierChoice ?? null, null);
+      assert.equal(one.selectedModifiers.length, 1);
+      assert.equal(prepared({ eligible: 2 }).modifierChoice.modifiers.length, 2);
+    });
+
+    it('never says more picks than there are modifiers', () => {
+      assert.equal(prepared({ eligible: 2, cap: 9 }).modifierChoice.maxPicks, 2);
+    });
+
+    it('needs a formula, except on a count check', () => {
+      for (const rollFormula of [null, '', '  ', '@craftingmod']) {
+        assert.equal(prepared({ rollFormula }).modifierChoice ?? null, null, String(rollFormula));
+      }
+      const counted = prepared({ rollFormula: '', evaluation: { product: 'count' } });
+      assert.equal(counted.modifierChoice.modifiers.length, 3);
+    });
   });
 
   it('describes a blind run with no choice and no chips, and rolls the default picks', async () => {

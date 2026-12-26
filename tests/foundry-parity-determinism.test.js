@@ -19,6 +19,7 @@ import {
   seedDice,
   seededUniform,
 } from '../scripts/foundry-smoke/parity/determinism.mjs';
+import { settleAndMirror } from '../scripts/foundry-smoke/parity/record.mjs';
 import { ROW_IDS } from '../scripts/foundry-smoke/parity/rows.mjs';
 import {
   structureDifferences,
@@ -376,4 +377,48 @@ describe('compare-structure.mjs', () => {
       assert.notEqual(compare(dir, dir).status, 0);
     });
   }
+});
+
+test('a record waits for an animation that ends and holds one that never does', async (t) => {
+  setupDOM();
+  t.after(teardownDOM);
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'requestAnimationFrame');
+  Object.defineProperty(globalThis, 'requestAnimationFrame', {
+    configurable: true,
+    value: (run) => setImmediate(run),
+  });
+  t.after(() => {
+    delete globalThis.requestAnimationFrame;
+    if (before) Object.defineProperty(globalThis, 'requestAnimationFrame', before);
+  });
+  const steps = [];
+  let end;
+  const animation = (name, endTime, finished) => ({
+    name,
+    currentTime: 40,
+    finished,
+    effect: { getComputedTiming: () => ({ endTime }) },
+    pause: () => {
+      steps.push(`pause ${name}`);
+    },
+  });
+  const ending = new Promise((resolve) => {
+    end = resolve;
+  });
+  const fade = animation('fade', 300, ending);
+  const spinner = animation('spinner', Infinity, new Promise(() => {}));
+  document.body.innerHTML = '<div id="window"></div>';
+  document.querySelector('#window').getAnimations = () => [fade, spinner];
+  document.fonts = Object.assign([], { ready: Promise.resolve() });
+  const settled = shipped(settleAndMirror)('#window').then((facts) => {
+    steps.push('settled');
+    return facts;
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(steps, ['pause spinner'], 'the fade still runs');
+  end();
+  assert.ok((await settled).rect);
+  assert.deepEqual(steps, ['pause spinner', 'settled']);
+  assert.equal(spinner.currentTime, 0, 'the spinner is held on its first frame');
+  assert.equal(fade.currentTime, 40);
 });
