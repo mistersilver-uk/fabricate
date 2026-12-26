@@ -246,11 +246,8 @@ export class GatheringRichStateService {
     const stamp = runtimeResolutionStamp({ slice: libraries, system, world: this });
     const systemConditions = resolveSystemConditionSettings(config, systemId);
     const currentConditions = conditionSettingsToCurrent(systemConditions);
-    const rawSystemConfig = rawConfig?.systems?.[systemId] || {};
-    const hasSystemRules =
-      rawSystemConfig?.rules &&
-      typeof rawSystemConfig.rules === 'object' &&
-      !Array.isArray(rawSystemConfig.rules);
+    const rawRules = rawConfig?.systems?.[systemId]?.rules;
+    const hasSystemRules = rawRules && typeof rawRules === 'object' && !Array.isArray(rawRules);
     const rules = hasSystemRules
       ? normalizeGatheringRules(libraries.rules)
       : normalizeGatheringRules({
@@ -331,6 +328,7 @@ export class GatheringRichStateService {
       __libraryCharacterModifiers: hidden(libraryCharacterModifiers),
       __libraryTools: hidden(libraryTools),
       __systemId: hidden(systemId),
+      __conditionSettings: hidden(systemConditions),
     });
     return composed;
   }

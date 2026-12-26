@@ -2,6 +2,7 @@ import { authoredCheckModifierIds } from '../utils/checkModifierPicks.js';
 import { authoredFailureOutcome } from '../utils/gatheringFailureOutcome.js';
 import { cloneJson, normalizeTag } from '../utils/scalars.js';
 
+import { hideConditionRequirements } from './gatheringConditionGate.js';
 import { normalizeNodeConfig } from './gatheringNodeConfig.js';
 import { normalizeGatheringResultGroups } from './gatheringResultGroups.js';
 import { nonNegativeNumber } from './gatheringRichStateInternals.js';
@@ -149,7 +150,7 @@ export function normalizeLibraryTask(task, helpers, keepMode = true) {
 
 /**
  * The engine-facing projection of a normalized library task, without `nodes` (the caller merges
- * the per-environment pool). `mapDropRow` applies the environment's drop-rate adjustment, and
+ * the per-environment pool), its required weather and time of day hidden on it. `mapDropRow` applies the environment's drop-rate adjustment, and
  * `stamp`, from `runtimeResolutionStamp`, is the task's mode and check switch, never its own:
  * absent, the task has no mode and cannot be gathered.
  */
@@ -180,5 +181,5 @@ export function projectRuntimeTask(normalized, mapDropRow, stamp = NO_MODE_STAMP
   };
   if (normalized.timeRequirement)
     runtimeTask.timeRequirement = cloneJson(normalized.timeRequirement);
-  return runtimeTask;
+  return hideConditionRequirements(runtimeTask, normalized);
 }
