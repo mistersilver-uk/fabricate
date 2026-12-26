@@ -51,17 +51,19 @@ export async function gatherWithCompanion({ actorId, companionId, environmentId,
   return { accepted: started?.accepted === true, code: started?.code ?? null };
 }
 
-/** In-page: the companion's herbs, and the newest run's sources and the items it consumed. */
+/** In-page: the companion's herbs, and the sources and consumed items of the run that
+ * names it: the companion is new, so only one can. */
 export function companionFacts({ actorId, companionId }) {
   const companion = game.actors.get(companionId);
   const herbs = companion.items
     .filter((item) => item.getFlag('fabricate', 'parityHerb'))
     .reduce((sum, item) => sum + Number(item.system?.quantity ?? 0), 0);
-  const [latest] = game.fabricate.getGatheringRunManager().getRunHistory(game.actors.get(actorId));
-  const consumed = latest?.economyEvidence?.consumed?.items ?? [];
+  const history = game.fabricate.getGatheringRunManager().getRunHistory(game.actors.get(actorId));
+  const run = history.find((entry) => entry.componentSourceActorUuids?.includes(companion.uuid));
+  const consumed = run?.economyEvidence?.consumed?.items ?? [];
   return {
     herbs,
-    sources: latest?.componentSourceActorUuids ?? [],
+    sources: run?.componentSourceActorUuids ?? [],
     consumedFrom: consumed.map((entry) => String(entry.itemUuid ?? '')),
     consumed: consumed.reduce((sum, entry) => sum + Number(entry.quantity), 0),
   };
