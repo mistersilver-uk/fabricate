@@ -210,6 +210,7 @@
           {taskResolutionMode}
           routedOutcomeTiers={routedTiers}
           {simpleAward}
+          failureResults={permitsFailureResults(gatheringCheck?.failureResultPolicy)}
           {outcomeCount}
           onOpenMode={studio?.openModeSettings ?? null}
           warnings={readiness.warnings}

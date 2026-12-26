@@ -1,6 +1,7 @@
 /**
  * A d100 task's Validation row for a Failure set it holds, as one a Simple task kept: a passing
- * row that says whether the results-on-failure switch lets a failed attempt award it.
+ * row that says whether the results-on-failure switch lets a failed attempt award it, and whose
+ * View lands on the set.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -47,7 +48,11 @@ describe('a d100 task’s Failure set row', () => {
       const drawn = results.rows.find((row) => row.id === id);
       assert.equal(drawn.title, localized(`${VALIDATION}.${key}`), id);
       assert.equal(drawn.detail, '', `${id}: a pass draws no detail`);
-      assert.equal(drawn.target, undefined, `${id}: nothing to fix`);
+      assert.deepEqual(
+        [drawn.target, drawn.focusTarget],
+        ['results', 'result-group-kept'],
+        `${id}: its View lands on the set`
+      );
     }
   });
 

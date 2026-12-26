@@ -216,6 +216,7 @@ export function gatheringTaskReadiness({
       id: failureResults ? 'failureSet' : 'failureSetOff',
       group: 'results',
       status: 'pass',
+      setId: task.resultGroups.find((group) => group?.role === 'failure').id ?? '',
     });
   }
   return {
@@ -425,8 +426,9 @@ function summaryFor(text, counts) {
   };
 }
 
-/** A failing row's address; a passing row has nothing to fix, so it draws no View. */
+/** A failing row's address. A passing row draws no View, but a Failure set row lands on its set. */
 function addressOf(row) {
+  if (row.setId) return { target: 'results', focusTarget: `result-group-${row.setId}` };
   if (row.status === 'pass') return {};
   if (row.id === 'switchedOff') return { target: 'overview', focusTarget: TASK_ENABLED_TARGET };
   if (row.id === 'checkTier') return { target: 'overview', focusTarget: TASK_CHECK_TIER_TARGET };

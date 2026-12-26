@@ -6450,6 +6450,8 @@
               "SimpleHintSeveral": "Simple needs exactly one Success set, so no attempt can start until you remove the others.",
               "SimpleSuccess": "Success",
               "SimpleFailure": "Failure",
+              "D100FailureTitle": "On a failed attempt",
+              "D100FailureHint": "A failed attempt awards this set in place of any drop. It awards nothing while results on failure are off for this system.",
               "RoutedTitle": "Results by check",
               "RoutedHint": "Name each result set after a gathering-check tier. Matching ignores surrounding spaces and letter case.",
               "NoRoutedTiers": "Define outcome tiers in the gathering check before routing result sets.",
