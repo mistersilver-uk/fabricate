@@ -1710,7 +1710,7 @@ Current GM editor behavior:
   Add modifier focuses the new row's `Select`, and a row's Remove focuses the next row's Remove, else Add modifier.
   Overview's cards are, in order: identity, Biomes, When it can be attempted, Resource node, the difficulty card, Check modifiers, Stamina, and Required tools.
   The Required tools card draws the crafting recipe editor's Tools section over the task's `toolIds` and `toolAlternatives`: a single Tool is a bare picker row, `or…` on a row forms an any-one-of group whose box says the character needs any one of its Tools, and Add a required tool offers the system's library.
-  Each edit writes both fields as one patch, and removing a requirement focuses the requirement in its place, else the one before it, else the adder.
+  Each edit writes both fields as one patch, and removing a requirement focuses the requirement in its place, else the one before it, else the adder; an edit that leaves a group one Tool focuses the single it becomes.
   A Tool the library no longer has wears the picker row's missing face, and the Validation tab warns once per such reference with a View that focuses its requirement; a Tool asked for twice, as a single and in a group or in two groups, draws a warning callout on the card and a Validation warning whose View focuses its first requirement.
   With an empty library the card draws an empty state, and, while the task still names Tools, a warning callout whose Clear required tools writes both lists empty; that reference's Validation View focuses Clear.
   With no tool warning, a task naming any Tool shows a passing Required tools row.

@@ -103,10 +103,18 @@
   );
   const groups = $derived(toolRequirementGroups(scope, pending));
 
-  function edit(id, next) {
+  // An edit that re-files a requirement (a group down to one Tool, a single grown into a group)
+  // remounts its card elsewhere, so focus follows it to the card now holding its first Tool.
+  async function edit(id, next) {
     const result = editToolRequirement(scope, pending, id, next, randomId);
     pending = result.pending;
     onChange(result.patch);
+    const kept = (next?.options ?? []).map((option) => option?.match?.toolId).find(Boolean);
+    const after = toolRequirementGroups(result.patch, result.pending);
+    if (!kept || after.some((group) => group.id === id)) return;
+    const holder = after.find((group) => group.options.some((o) => o.match?.toolId === kept));
+    await tick();
+    root?.querySelector(`[data-recipe-group-id="${holder?.id}"]`)?.focus();
   }
 
   // Removing a requirement removes its card, so focus moves to the one taking its place, else the

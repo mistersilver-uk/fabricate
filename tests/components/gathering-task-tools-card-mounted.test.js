@@ -168,6 +168,21 @@ describe('the Required tools card', () => {
     assert.ok(document.activeElement === adder, 'the adder, once none is left');
   });
 
+  it('moves focus to the single a group becomes when one alternative is removed', async () => {
+    const view = await mountTask({
+      toolIds: ['lamp'],
+      toolAlternatives: [{ id: 'g1', toolIds: ['pick', 'shovel'] }],
+    });
+    const rows = view.group('g1').querySelectorAll('[data-recipe-option]');
+    rows[1].querySelector('[data-recipe-remove]').click();
+    await view.settle();
+    await view.settle();
+    assert.deepEqual(view.updates.at(-1), { toolIds: ['lamp', 'pick'], toolAlternatives: [] });
+    const single = view.group('single:pick');
+    assert.ok(single !== null, 'the alternative left is a single');
+    assert.ok(single.contains(document.activeElement), 'focus follows it');
+  });
+
   it('drops a row still choosing its Tool when another task opens', async () => {
     const view = await mountTask({ toolIds: [] });
     view.card().querySelector('[data-recipe-add="tool"]').click();
