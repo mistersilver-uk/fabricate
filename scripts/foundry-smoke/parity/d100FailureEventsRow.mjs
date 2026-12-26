@@ -36,8 +36,9 @@ export async function tieEventToFailure({ systemId, environmentId, taskId, event
   );
   await game.settings.set('fabricate', 'gatheringConfig', config);
   const places = game.fabricate.getGatheringEnvironmentStore();
-  const forced = places.get(environmentId)?.forcedEventIds ?? [];
-  await places.update(environmentId, { forcedEventIds: [...forced, event.id] });
+  // Mossback Glade composes by hand, so its enabled list is what holds the event.
+  const enabledEventIds = [...(places.get(environmentId)?.enabledEventIds ?? []), event.id];
+  await places.update(environmentId, { enabledEventIds });
 }
 
 /**
