@@ -1011,6 +1011,7 @@ The snapshot never reaches a player: start results, run responses and listings s
 Applying phases and actual receipts are updated in that same history record by run ID.
 Versioned Journal history MUST prefer the applied createGatheredResults receipt over pre-effect planned createdResults, including failure awards; missing or opaque receipts MUST NOT establish itemized awards.
 Recorded d100 roll, threshold and cleared/missed evidence remains usable when individual awarded quantities cannot be attributed; the Journal retains unknown per-row amounts and shows the unattributed actual receipt once.
+A failed d100 attempt's awards are its task's Failure set, which the Journal lists under that set rather than as unattributed receipts.
 Native d100 item rows clear when `effectiveRoll >= 101 - finalDropRate`; historical presentation MUST honor recorded outcomes rather than reinterpret them as a low-roll check.
 The drop preview MUST carry each row's `threshold` from the same expression the roll evaluation uses, so the preview and the roll cannot disagree.
 The drop breakdown of a visible d100 task carries `failureRule`: `{ rule, below }`, the normalised rule (`natural1` or `threshold`) and the bar below which a face fails, read through the shared d100 rule, or `null` when the rule is `none`; no other mode's breakdown carries it.
