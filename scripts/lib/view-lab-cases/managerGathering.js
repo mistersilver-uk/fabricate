@@ -214,6 +214,8 @@ export const CASES = Object.freeze([
     // Hearth & Herb, the palette where the control outline is weakest.
     themeVariants: ['hearth-herb'],
     expectView: 'gathering-task-edit',
+    expectSelector:
+      '.fabricate-manager [data-gathering-task-panel="overview"] [data-gathering-task-biomes]',
     kinds: ['manager', 'environments'],
     sourceMatches: [
       GATHERING_ROUTE_MODEL_PATTERN,
@@ -286,6 +288,50 @@ export const CASES = Object.freeze([
       sourceMatches: [GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN],
     })
   ),
+  // Simple with its check off rolls nothing: no Task DC and no Check modifiers card.
+  managerCase({
+    id: 'manager-gathering-task-editor-overview-simple-check-off',
+    label: 'Manager — Gathering task editor, overview with Simple`s check off',
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { system: 'lab-herbalism', gatheringSystemMode: 'simple' },
+    steps: [
+      'Gathering',
+      ...OPEN_SLOWBLOOM_TASK,
+      { selector: '[data-gathering-task-required-tools]', scroll: true },
+    ],
+    expectView: 'gathering-task-edit',
+    expectSelector:
+      '.fabricate-manager [data-gathering-task-panel="overview"]' +
+      ':not(:has([data-gathering-task-dc], [data-gathering-task-check-modifiers])) ' +
+      '[data-gathering-task-required-tools]',
+    kinds: ['manager', 'environments'],
+    sourceMatches: [GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN],
+  }),
+  // The Biomes card at the narrow width with three rows, one an id the system no longer holds.
+  managerCase({
+    id: 'manager-gathering-task-biomes-narrow',
+    label: 'Manager — Gathering task Biomes card, unknown biome, narrow',
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { system: 'lab-herbalism', taskBiomes: 'unknown' },
+    position: { width: 1000, height: 720 },
+    steps: [
+      'Gathering',
+      ...OPEN_SLOWBLOOM_TASK,
+      { selector: '[data-gathering-task-biomes]', scroll: true },
+    ],
+    expectView: 'gathering-task-edit',
+    expectSelector:
+      '.fabricate-manager [data-gathering-task-biomes]:has([data-gathering-task-biome="forest"])' +
+      ' [data-gathering-task-biome="sunken-grove"] [data-gathering-task-biome-unknown]',
+    expectNoHorizontalOverflow: '[data-gathering-task-biomes]',
+    expectContained: [
+      { container: '.manager-main', target: '[data-gathering-task-biome="sunken-grove"]' },
+    ],
+    kinds: ['manager', 'environments', 'responsive'],
+    sourceMatches: [GATHERING_TASK_EDITOR_PATTERN],
+  }),
   // The Validation tab's three verdicts, full width on a d100 and a routed task: a
   // clean d100 task, a d100 task warned of a repeated component, and a routed task whose blank
   // name and unmatched tier block Save, at the normal and the narrow width.

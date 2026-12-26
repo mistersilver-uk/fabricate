@@ -13,6 +13,8 @@ manager-gathering-task-editor-overview-progressive
 manager-gathering-task-editor-progressive-results
 manager-gathering-task-editor-routed-no-tiers
 manager-gathering-task-editor-reward-rule
+manager-gathering-task-editor-overview-simple-check-off
+manager-gathering-task-biomes-narrow
 manager-gathering-task-editor-validation
 manager-gathering-task-editor-validation-warnings
 manager-gathering-task-editor-validation-duplicate-result
