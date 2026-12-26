@@ -28,6 +28,7 @@ import { fixedRangeGaps } from './checkRangeGaps.js';
 import { missingTargetPaths, targetExpressionFault } from './checkTargetStatus.js';
 import { formulaCountsSuccesses, planCountConversion } from './countFormulaConversion.js';
 import { countReadiness, countRequiredReadiness as countRequiredRows } from './countReadiness.js';
+import { unreachableForcedEventIds } from './forcedEventReadiness.js';
 
 /**
  * Pure readiness evaluator for one subsystem check, mirroring `recipeReadiness.js`: it returns
@@ -61,6 +62,7 @@ export const CHECK_READINESS_ISSUE_IDS = Object.freeze([
   // Triggers
   'danglingTierStepTarget',
   'multipleTierStepTargets',
+  'unreachableForcedEvent',
   // Check modifiers
   'modifierBoundsInverted',
   'modifierBoundsUnsafe',
@@ -133,6 +135,7 @@ export const CHECK_ISSUE_SECTIONS = Object.freeze({
   rangeOverlap: 'outcomes',
   rangeGap: 'outcomes',
   danglingTierStepTarget: 'triggers',
+  unreachableForcedEvent: 'triggers',
   multipleTierStepTargets: 'triggers',
   modifierBoundsInverted: 'modifiers',
   modifierBoundsUnsafe: 'modifiers',
@@ -197,6 +200,7 @@ export const CHECK_ISSUE_CONTROLS = Object.freeze({
   advantageKeepAfterReference: 'checks-advantage-mode',
   advantageBonusInvalid: 'checks-advantage-bonus',
   danglingTierStepTarget: 'checks-triggers',
+  unreachableForcedEvent: 'checks-triggers',
   multipleTierStepTargets: 'checks-triggers',
   countTriggerGroupUnreachable: 'checks-triggers',
   attributeTargetMissing: 'checks-target-expression',
@@ -377,7 +381,7 @@ function checkModifierReadiness(modifierContext, { rollsNoCheck, hasRollFormula 
   // The offending ENTRIES rather than a boolean: a long shared library needs naming.
   const faulted = eligible
     .map((id) => ({ entry: byId.get(id), bounds: resolveModifierBounds(byId.get(id)) }))
-    .filter(({ entry }) => Boolean(entry));
+    .filter(({ entry }) => entry);
   const inverted = namesOf(faulted.filter(({ bounds }) => bounds.inverted));
   const unsafe = namesOf(faulted.filter(({ bounds }) => bounds.unsafe));
   // An entry whose EXPRESSION cannot contribute, bounds set aside; asked of the resolver, so
@@ -681,6 +685,8 @@ function routedTierReadiness(check) {
  *   whose unreadable target value raises a `transient` warning naming them.
  * @param {object[]} [options.components] Every component; `activity: 'salvage'` grades each
  *   salvage-enabled one's kept override.
+ * @param {object} [options.forcedEvents] The gathering library's events, environments and tasks,
+ *   against which `activity: 'gathering'` grades each trigger's forced event.
  * @param {object[]} [options.gatheringTasks] Every gathering task; `activity: 'gathering'`
  *   grades each routed one's kept override the same way.
  * @returns {{ checks: CheckReadinessCheck[], issues: CheckReadinessIssue[],
@@ -733,6 +739,11 @@ export function evaluateCheckReadiness(check = {}, options = {}) {
   });
   checks.push(...target.checks);
   issues.push(...target.issues);
+  const reach = options.activity === 'gathering' ? (options.forcedEvents ?? null) : null;
+  const unreachable = unreachableForcedEventIds(check, reach, mode);
+  if (unreachable)
+    checks.push({ id: 'forcedEventsReachable', satisfied: unreachable.length === 0 });
+  if (unreachable?.length) pushIssue(issues, 'unreachableForcedEvent', 'warning');
 
   // The check-modifier selection, last: it reads `hasRollFormula` above to decide whether
   // an eligible selection reaches a roll at all.
@@ -744,4 +755,17 @@ export function evaluateCheckReadiness(check = {}, options = {}) {
   issues.push(...modifiers.issues);
 
   return { checks, issues, transient: target.transient };
+}
+
+/** The readiness options of one activity row of the Checks route, as every surface passes them. */
+export function readinessOptionsFor(row, previewActor = null) {
+  return {
+    mode: row.mode,
+    modifierContext: row.modifierContext ?? null,
+    activity: row.subsystem,
+    previewActor,
+    components: row.components,
+    gatheringTasks: row.gatheringTasks,
+    forcedEvents: row.forcedEvents,
+  };
 }

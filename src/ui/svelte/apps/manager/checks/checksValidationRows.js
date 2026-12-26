@@ -25,6 +25,7 @@ export const CHECK_TO_ISSUES = Object.freeze({
   rangesNoOverlap: ['rangeOverlap'],
   rangesContiguous: ['rangeGap'],
   tierStepTargetsResolve: ['danglingTierStepTarget', 'multipleTierStepTargets'],
+  forcedEventsReachable: ['unreachableForcedEvent'],
   modifierBoundsValid: ['modifierBoundsInverted', 'modifierBoundsUnsafe'],
   modifierExpressionsResolve: ['modifierExpressionInvalid'],
   attributeTargetSet: ['attributeTargetMissing'],

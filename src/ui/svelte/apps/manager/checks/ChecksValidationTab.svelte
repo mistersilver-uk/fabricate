@@ -18,7 +18,12 @@
   import { localize } from '../../../util/foundryBridge.js';
   import { checkIssueText, checkTickCopy, convertActionCopy } from './checksCopy.js';
   import { ACTIVITY_ICONS } from './checksNav.js';
-  import { evaluateCheckReadiness, issueControl, sectionForIssue } from './checksReadiness.js';
+  import {
+    evaluateCheckReadiness,
+    issueControl,
+    readinessOptionsFor,
+    sectionForIssue,
+  } from './checksReadiness.js';
   import { checksValidationRowStates, issueRowStatus } from './checksValidationRows.js';
 
   let {
@@ -53,14 +58,10 @@
   const evaluated = $derived(
     sections.map((section) => ({
       subsystem: section.subsystem,
-      readiness: evaluateCheckReadiness(section.check || {}, {
-        mode: section.mode,
-        modifierContext: section.modifierContext ?? null,
-        activity: section.subsystem,
-        previewActor,
-        components: section.components,
-        gatheringTasks: section.gatheringTasks,
-      }),
+      readiness: evaluateCheckReadiness(
+        section.check || {},
+        readinessOptionsFor(section, previewActor)
+      ),
     }))
   );
 

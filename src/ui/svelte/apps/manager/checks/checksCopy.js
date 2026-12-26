@@ -28,6 +28,10 @@ export const CHECK_TICK_LABELS = Object.freeze({
     'CheckTierStepTargetsResolve',
     'Tier-step targets name exactly one existing tier',
   ],
+  forcedEventsReachable: [
+    'CheckForcedEventsReachable',
+    'Every forced event can happen where this check is rolled',
+  ],
   attributeTargetSet: ['CheckAttributeTargetSet', 'Has a character value to measure against'],
   attributeTargetReadable: [
     'CheckAttributeTargetReadable',
@@ -166,6 +170,10 @@ export const CHECK_ISSUE_LABELS = Object.freeze({
   danglingTierStepTarget: [
     'IssueDanglingTierStepTarget',
     "A trigger's target tier is not set, or names a tier this check does not have; that step does nothing until you pick one of this check's outcome tiers.",
+  ],
+  unreachableForcedEvent: [
+    'IssueUnreachableForcedEvent',
+    'A trigger forces an event that is missing, switched off, or in no environment with a task using this check, so it never forces anything. Pick another event or compose this one where the task is.',
   ],
   multipleTierStepTargets: [
     'IssueMultipleTierStepTargets',
@@ -327,6 +335,7 @@ const TITLE_FALLBACKS = {
   modifiersInertNoCheck: 'Check modifiers have no check to apply to',
   modifiersInertNoFormula: 'Check modifiers have no formula to apply to',
   danglingTierStepTarget: "A trigger's target tier is missing",
+  unreachableForcedEvent: 'A forced event can never happen',
   multipleTierStepTargets: 'More than one trigger sets a target tier',
   attributeTargetMissing: 'No character value to measure against',
   attributeTargetInvalid: 'The character value cannot be worked out',

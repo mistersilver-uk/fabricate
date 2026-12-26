@@ -752,11 +752,11 @@ describe('CHECK_READINESS_ISSUE_IDS is the source of truth for every issue id', 
         checkBreakage: {
           triggers: [
             { tierStep: { mode: 'target', tierId: 'a' } },
-            { tierStep: { mode: 'target', tierId: 'b' } },
+            { tierStep: { mode: 'target', tierId: 'b' }, forceEventId: 'gone' },
           ],
         },
       },
-      { mode: 'routed' }
+      { mode: 'routed', activity: 'gathering', forcedEvents: {} }
     );
     // Two VALID ranges that overlap.
     collect(

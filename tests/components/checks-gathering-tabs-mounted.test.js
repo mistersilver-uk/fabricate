@@ -476,3 +476,52 @@ describe("Checks › Gathering's difficulty", () => {
     });
   }
 });
+
+// A trigger forcing an event no environment can reach warns where triggers are edited.
+describe("Checks › Gathering's forced events", () => {
+  const forcing = { ...routed, checkBreakage: { triggers: [{ id: 't1', forceEventId: 'quake' }] } };
+  const task = { id: 'dig', name: 'Dig', resolutionMode: 'routed' };
+  const place = { id: 'mine', compositionMode: 'manual', enabledTaskIds: ['dig'] };
+  const reach = (enabledEventIds) => ({
+    events: [{ id: 'quake', name: 'Quake' }],
+    environments: [{ ...place, enabledEventIds }],
+    tasks: [task],
+  });
+  const notices = (root) =>
+    [...root.querySelectorAll('[data-checks-section-notice]')].map((notice) =>
+      notice.getAttribute('data-checks-section-notice')
+    );
+
+  it('names an unreachable forced event on the Triggers tab, and only there', async () => {
+    const gatheringCheck = { drafts: { simple }, update: {}, forcedEvents: reach([]) };
+    const { root, open } = await mountMode('routed', {
+      gatheringCheckRouted: forcing,
+      gatheringCheck,
+    });
+    await open('triggers');
+    assert.deepEqual(notices(root), ['unreachableForcedEvent']);
+    const title = root.querySelector('.fab-notice-title').textContent.trim();
+    assert.equal(title, localized(`${CHECKS}.Validation.IssueUnreachableForcedEventTitle`));
+    await open('roll');
+    assert.deepEqual(notices(root), [], 'no other tab carries it');
+  });
+
+  it('lists it on the Validation route, beside an unmet tick', async () => {
+    const gatheringCheck = { drafts: { simple }, update: {}, forcedEvents: reach([]) };
+    const props = { gatheringCheckRouted: forcing, gatheringCheck, activity: 'validation' };
+    const { root } = await mountMode('routed', props);
+    assert.ok(root.querySelector('[data-issue="unreachableForcedEvent"]'), 'the issue row');
+    const tick = root.querySelector('[data-check="forcedEventsReachable"]');
+    assert.equal(tick?.dataset.satisfied, 'false');
+  });
+
+  it('says nothing once the event is composed beside the task', async () => {
+    const gatheringCheck = { drafts: { simple }, update: {}, forcedEvents: reach(['quake']) };
+    const { root, open } = await mountMode('routed', {
+      gatheringCheckRouted: forcing,
+      gatheringCheck,
+    });
+    await open('triggers');
+    assert.deepEqual(notices(root), []);
+  });
+});
