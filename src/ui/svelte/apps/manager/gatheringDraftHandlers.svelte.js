@@ -225,25 +225,22 @@ function createRecordHandlers(inputs, kind) {
     gathering[fields.selectedId] = id;
   };
 
+  /** Selects the record a create or duplicate made; answers it, or null, as it arrives. */
   function selectCreated(created) {
-    if (isPromise(created)) {
-      created.then((record) => {
-        if (record?.id) selectId(record.id);
-      });
-      return;
-    }
-    if (created?.id) selectId(created.id);
+    const select = (record) => {
+      if (record?.id) selectId(record.id);
+      return record?.id ? record : null;
+    };
+    return isPromise(created) ? created.then(select) : select(created);
   }
 
+  /** Lets go of a deleted record; answers the store's result, false when declined or refused. */
   function deselectDeleted(deleted, id) {
     const deselect = (value) => {
       if (value !== false && gathering[fields.selectedId] === id) selectId('');
+      return value;
     };
-    if (isPromise(deleted)) {
-      deleted.then(deselect);
-      return;
-    }
-    deselect(deleted);
+    return isPromise(deleted) ? deleted.then(deselect) : deselect(deleted);
   }
 
   const lifecycle = createDraftLifecycle(inputs, kind);
@@ -276,12 +273,12 @@ function createRecordHandlers(inputs, kind) {
       });
     },
     duplicate(systemId = selectedSystemId(), id = selectedRecordId()) {
-      if (!systemId || !id) return;
-      selectCreated(kind.duplicate(store(), systemId, id));
+      if (!systemId || !id) return null;
+      return selectCreated(kind.duplicate(store(), systemId, id));
     },
     remove(systemId = selectedSystemId(), id = selectedRecordId()) {
-      if (!systemId || !id) return;
-      deselectDeleted(kind.remove(store(), systemId, id), id);
+      if (!systemId || !id) return false;
+      return deselectDeleted(kind.remove(store(), systemId, id), id);
     },
     // A switched-off task comes back only through the store's switch-on, from the row or editor.
     toggle(systemId = selectedSystemId(), id = selectedRecordId(), enabled = true) {

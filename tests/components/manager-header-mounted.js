@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the rise is the generated header census, where every state the systems header draws gains the Export menu's wrapper and chevron, and the Export menu's own cases, and the task library's Create gains the hook its inspector returns focus to
+// ratchet-exempt(file-size): the file grew because every header state the census draws gained the Export menu, and because the task library's Create gained the focus hook its inspector uses.
 /** The manager page header: its trail, identity heading and action ladder, per route. */
 
 import { afterEach, before, describe, it } from 'node:test';

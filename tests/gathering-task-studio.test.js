@@ -29,6 +29,7 @@ function fixture() {
     environmentList: [{ id: 'e1' }],
     selectedGatheringSystemConfig: { conditions: { weather: { enabled: true } } },
     gatheringTaskSwitchOff: { ready: false },
+    gatheringTaskRoutedOutcomeTiers: [{ id: 'great', name: 'Great' }],
   };
   let systemId = 'sys';
   let components = [{ id: 'c1' }];
@@ -54,6 +55,7 @@ describe('createTaskStudio', () => {
     assert.equal(studio.systemConfig, gathering.selectedGatheringSystemConfig);
     assert.equal(studio.switchOff, gathering.gatheringTaskSwitchOff);
     assert.deepEqual(studio.components, [{ id: 'c1' }]);
+    assert.equal(studio.routedTiers, gathering.gatheringTaskRoutedOutcomeTiers);
   });
 
   it('follows a change to each field after it is created', () => {
@@ -86,8 +88,10 @@ describe('createTaskStudio', () => {
       selectedGatheringTaskStaminaEnabled: 'yes',
       selectedGatheringSystemConfig: null,
       gatheringTaskSwitchOff: undefined,
+      gatheringTaskRoutedOutcomeTiers: undefined,
     });
     assert.equal(studio.mode, null);
+    assert.deepEqual(studio.routedTiers, []);
     assert.deepEqual(studio.systemConfig, {});
     assert.equal(studio.switchOff, null);
     assert.equal(studio.staminaOn, false);
@@ -117,6 +121,7 @@ describe('createTaskStudio', () => {
         'environments',
         'mode',
         'remove',
+        'routedTiers',
         'select',
         'staminaOn',
         'switchOff',

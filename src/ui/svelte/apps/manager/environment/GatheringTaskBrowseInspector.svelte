@@ -14,6 +14,7 @@
   Invariants:
   - After Duplicate, focus moves to the copy's row button once it is selected; after Delete, to
     the next row's button, or to the header's Create button when the list is empty.
+  - A Duplicate that made nothing, or a Delete declined or refused, moves no focus, then or later.
 -->
 <script>
   import { tick } from 'svelte';
@@ -58,6 +59,7 @@
   const list = $derived(task ? taskInspectorList(task, studio) : null);
 
   let root = $state(null);
+  const headingId = $props.id();
   // A focus move waiting for the selection a Duplicate or Delete changes: `from` is the task the
   // verb was pressed on, `host` the window it was pressed in, and `next` the row a Delete hands to.
   let pendingFocus = null;
@@ -84,16 +86,27 @@
         rowButton(host, id)?.focus();
         return;
       }
-      // A Delete that was declined leaves its row, and then nothing moves.
-      if (rowIds(host).includes(pending.from)) return;
       const next = pending.next ? rowButton(host, pending.next) : null;
       (next ?? host?.querySelector('[data-gathering-task-create]'))?.focus();
     });
   });
 
+  // The verb's outcome, a value or a promise: one that says nothing happened drops its focus move.
+  function settle(pending, outcome, happened) {
+    pendingFocus = pending;
+    void Promise.resolve(outcome).then(
+      (value) => {
+        if (!happened(value) && pendingFocus === pending) pendingFocus = null;
+      },
+      () => {
+        if (pendingFocus === pending) pendingFocus = null;
+      }
+    );
+  }
+
   function duplicate() {
-    pendingFocus = { verb: 'duplicate', from: task.id, host: hostOf() };
-    studio.duplicate(studio.systemId, task.id);
+    const pending = { verb: 'duplicate', from: task.id, host: hostOf() };
+    settle(pending, studio.duplicate(studio.systemId, task.id), (copy) => Boolean(copy));
   }
 
   function remove() {
@@ -101,10 +114,16 @@
     const ids = rowIds(host);
     const at = ids.indexOf(task.id);
     const next = ids[at + 1] ?? ids[at - 1] ?? '';
-    pendingFocus = { verb: 'delete', from: task.id, host, next };
-    studio.remove(studio.systemId, task.id);
+    const pending = { verb: 'delete', from: task.id, host, next };
+    settle(pending, studio.remove(studio.systemId, task.id), (result) => result !== false);
   }
 </script>
+
+{#snippet unmatchedChip()}
+  <Chip tone="warning" icon="fas fa-triangle-exclamation" data-gathering-task-unmatched=""
+    >{localizeOr('FABRICATE.Admin.Manager.Environment.Tasks.Browse.NoTier', 'No tier')}</Chip
+  >
+{/snippet}
 
 {#if task}
   <InspectorPanel data-gathering-task-inspector="">
@@ -176,8 +195,13 @@
         {/each}
       </div>
 
-      <section class="fab-stack" data-gap="1" data-gathering-task-list={list.mode}>
-        <p class="manager-kicker">{list.title}</p>
+      <section
+        class="fab-stack"
+        data-gap="1"
+        aria-labelledby={`${headingId}-list`}
+        data-gathering-task-list={list.mode}
+      >
+        <div id={`${headingId}-list`}><Kicker as="h3">{list.title}</Kicker></div>
         {#each list.rows as row (row.id)}
           <ListRow
             name={row.name}
@@ -186,14 +210,27 @@
             detail={row.value}
             detailAlign="end"
             data-gathering-task-list-row={row.id}
+            trailing={row.unmatched ? unmatchedChip : undefined}
           />
+        {:else}
+          <EmptyState inline hint={list.empty} data-gathering-task-list-empty="" />
         {/each}
       </section>
 
-      <section class="fab-stack" data-gap="1" data-gathering-task-environments>
-        <p class="manager-kicker">
-          {localizeOr('FABRICATE.Admin.Manager.Environment.Tasks.Environments', 'Environments')}
-        </p>
+      <section
+        class="fab-stack"
+        data-gap="1"
+        aria-labelledby={`${headingId}-environments`}
+        data-gathering-task-environments
+      >
+        <div id={`${headingId}-environments`}>
+          <Kicker as="h3"
+            >{localizeOr(
+              'FABRICATE.Admin.Manager.Environment.Tasks.Environments',
+              'Environments'
+            )}</Kicker
+          >
+        </div>
         {#each environments.entries as entry (entry.environment.id)}
           <ListRow
             name={environmentName(entry.environment)}
@@ -215,8 +252,9 @@
             {/snippet}
           </ListRow>
         {:else}
-          <p class="manager-muted" data-gathering-task-environments-empty>
-            {task.enabled === false
+          <EmptyState
+            inline
+            hint={task.enabled === false
               ? localizeOr(
                   'FABRICATE.Admin.Manager.Environment.Tasks.Browse.NoEnvironmentsDisabled',
                   'No environment includes this task while it is disabled.'
@@ -225,7 +263,8 @@
                   'FABRICATE.Admin.Manager.Environment.Tasks.Browse.NoEnvironments',
                   'No environment includes this task.'
                 )}
-          </p>
+            data-gathering-task-environments-empty=""
+          />
         {/each}
       </section>
     </div>

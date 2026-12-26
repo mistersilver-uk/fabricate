@@ -394,7 +394,7 @@ export function registerGatheringCases() {
     target
       .querySelector(`:is(.manager-gathering-${kind}-row.is-selected, .is-selection-bar)[data-gathering-${kind}-id]`)
       ?.getAttribute(`data-gathering-${kind}-id`);
-
+  const focusedRecord = (kind) => document.activeElement?.closest(`[data-gathering-${kind}-id]`)?.getAttribute(`data-gathering-${kind}-id`);
   const headerButton = (label) =>
     Array.from(target.querySelectorAll('.manager-header-actions .fabricate-button')).find((button) =>
       button.textContent.includes(label)
@@ -445,7 +445,7 @@ export function registerGatheringCases() {
         await pickRecord(kind, second);
         await press(second, 'Duplicate');
         await settleRouteExit();
-        assert.equal(selectedRecord(kind), `${second}-copy`, 'the duplicate');
+        assert.deepEqual([selectedRecord(kind), kind === 'task' && focusedRecord(kind)], [`${second}-copy`, kind === 'task' && `${second}-copy`], 'the duplicate, its row focused');
       });
 
       it(`lets go of a deleted ${kind}, answered ${delivery}`, async () => {
@@ -453,7 +453,7 @@ export function registerGatheringCases() {
         await pickRecord(kind, second);
         await press(second, 'Delete');
         await settleRouteExit();
-        assert.equal(selectedRecord(kind), first, 'the library falls back to its first record');
+        assert.deepEqual([selectedRecord(kind), kind === 'task' && focusedRecord(kind)], [first, kind === 'task' && 'task-south'], 'the first record, the next row focused');
       });
     }
 

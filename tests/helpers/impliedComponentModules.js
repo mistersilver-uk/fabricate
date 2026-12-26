@@ -329,6 +329,7 @@ const GATHERING_TASK_INSPECTOR_MODULES = Object.freeze([
   ].map((name) => `${MANAGER_DIR}/environment/${name}`),
   `${MANAGER_DIR}/gatheringDisplay.js`,
   ...['dropRateTier', 'statusChipTone'].map((name) => `src/ui/svelte/util/${name}.js`),
+  ...['routedOutcomeKeywords', 'failureResultPolicy'].map((name) => `src/utils/${name}.js`),
 ]);
 export const IMPLIED_MODULES = Object.freeze(
   new Map([

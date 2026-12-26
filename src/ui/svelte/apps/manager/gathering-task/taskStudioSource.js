@@ -1,7 +1,8 @@
 /**
  * One getter object for every gathering task surface: the system's mode and stamina switch, what
- * the environment count reads, the system's vocabulary, components and switched-off state, and the
- * task library's actions. Each getter reads when it is read, so a holder stays current.
+ * the environment count reads, the system's vocabulary, components, Routed tiers and switched-off
+ * state, and the task library's actions; Duplicate and Delete answer what became of them. Each
+ * getter reads when it is read, so a holder stays current.
  */
 export function createTaskStudio({
   gathering,
@@ -33,6 +34,10 @@ export function createTaskStudio({
     /** The system's components, each with its name, art and progressive difficulty. */
     get components() {
       return componentOptions();
+    },
+    /** The Routed check's success tiers a result set is named after to award on. */
+    get routedTiers() {
+      return gathering.gatheringTaskRoutedOutcomeTiers ?? [];
     },
     /** The selected task's switch-on readiness while a stored system mode keeps it off. */
     get switchOff() {
