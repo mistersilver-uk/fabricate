@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 
 import {
   TASK_CHECK_TIER_TARGET,
+  TASK_DURATION_TARGET,
   TASK_NAME_TARGET,
   drawsTaskDifficulty,
   drawsTaskTierSelect,
@@ -478,5 +479,31 @@ describe('whether the task difficulty card is drawn', () => {
       }
     }
     assert.equal(drawsTaskDifficulty({ type: 'relative', dcScope: 'task' }, {}), true);
+  });
+});
+
+describe('the duration row', () => {
+  const durationRows = (timeRequirement) =>
+    gatheringTaskValidation(
+      { task: { name: 'Fell', dropRows: [], timeRequirement }, mode: 'd100', validation: null },
+      text
+    ).groups.flatMap((group) => group.rows.filter((entry) => entry.id === 'duration'));
+
+  it('reads only a stored duration, and passes one stored as the editor writes it', () => {
+    assert.deepEqual(durationRows(null), [], 'an immediate task draws no row');
+    const [stored] = durationRows({ hours: 2 });
+    assert.deepEqual([stored.group, stored.status], ['overview', 'pass']);
+    assert.equal(stored.title, localized(`${VALIDATION}.DurationPass`));
+    assert.ok(!stored.focusTarget, 'a passing row draws no View');
+  });
+
+  it('warns under Overview of a value the engine reads otherwise, and its View finds the units', () => {
+    for (const odd of [{ hours: 1.5 }, { weeks: 2 }, { hours: 'x' }]) {
+      const [warned] = durationRows(odd);
+      const where = JSON.stringify(odd);
+      assert.deepEqual([warned.group, warned.status], ['overview', 'warn'], where);
+      assert.equal(warned.detail, localized(`${VALIDATION}.DurationOdd`), where);
+      assert.deepEqual([warned.target, warned.focusTarget], ['overview', TASK_DURATION_TARGET]);
+    }
   });
 });

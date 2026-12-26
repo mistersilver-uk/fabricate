@@ -13,6 +13,7 @@ import { normalizeCheckEvaluation } from '../../../../../systems/normalize/check
 import { checkOverrideField } from '../component/overridePlayerSees.js';
 import { deletedTierRow, taskDifficultySubject } from '../component/taskOverrideCopy.js';
 
+import { readTaskDuration } from './gatheringTaskDurationModel.js';
 import { TASK_TABS } from './gatheringTaskTabs.js';
 
 /** The groups, in the editor's tab order: every tab but Validation, which draws them. */
@@ -24,6 +25,8 @@ export const TASK_NAME_TARGET = 'gathering-task-name';
 export const TASK_ENABLED_TARGET = 'gathering-task-enabled';
 /** The control a missing difficulty tier's row focuses: the Overview's tier select. */
 export const TASK_CHECK_TIER_TARGET = 'gathering-task-check-tier';
+/** The control a duration row focuses: the Duration card's first unit. */
+export const TASK_DURATION_TARGET = 'gathering-task-duration';
 
 /** The modes whose check reads a task's difficulty tier. */
 const TIER_MODES = new Set(['routed', 'simple']);
@@ -135,6 +138,11 @@ export function gatheringTaskReadiness({
   ];
   if (switchedOff) rows.push({ id: 'switchedOff', group: 'overview', status: 'warn' });
   rows.push(...checkTierRow(task, mode, checkConfig));
+  // Only a stored duration is read: it warns where the engine reads it other than it is stored.
+  if (task?.timeRequirement && typeof task.timeRequirement === 'object') {
+    const exact = readTaskDuration(task.timeRequirement).exact;
+    rows.push({ id: 'duration', group: 'overview', status: exact ? 'pass' : 'warn' });
+  }
   if (resultErrors.length === 0 && (RESULT_MODES.has(mode) || resolvesWithoutRoll(mode))) {
     rows.push({ id: 'results', group: 'results', status: 'pass' });
   }
@@ -215,6 +223,16 @@ function copyFor(text, mode) {
       ),
       '',
     ],
+    duration: [
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.DurationPass',
+        'Its duration is stored as the editor writes it'
+      ),
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.DurationOdd',
+        'Its duration was stored outside the editor. The Duration card says what players wait.'
+      ),
+    ],
     rewardRule: [
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Validation.RewardRulePass',
@@ -293,6 +311,7 @@ function addressOf(row) {
   if (row.status === 'pass') return {};
   if (row.id === 'switchedOff') return { target: 'overview', focusTarget: TASK_ENABLED_TARGET };
   if (row.id === 'checkTier') return { target: 'overview', focusTarget: TASK_CHECK_TIER_TARGET };
+  if (row.id === 'duration') return { target: 'overview', focusTarget: TASK_DURATION_TARGET };
   return row.id === 'name'
     ? { target: 'overview', focusTarget: TASK_NAME_TARGET }
     : { target: 'results' };

@@ -40,3 +40,36 @@ export function readTaskDuration(stored, translate = localizeOr) {
     unusable,
   };
 }
+
+/** The positive whole counts of the five units in `value`, or null when none counts. */
+function wholeUnits(value) {
+  if (!value || typeof value !== 'object') return null;
+  const counts = {};
+  for (const unit of TIME_UNITS) {
+    const count = Math.floor(Number(value[unit]));
+    if (Number.isFinite(count) && count > 0) counts[unit] = count;
+  }
+  return Object.keys(counts).length > 0 ? counts : null;
+}
+
+const sameCounts = (left, right) =>
+  TIME_UNITS.every((unit) => (left?.[unit] ?? 0) === (right?.[unit] ?? 0));
+
+/**
+ * The `timeRequirement` an edit writes: positive whole counts of the five units, or null. A result
+ * that means what `initial`, the value at mount, already said exactly returns `initial` itself, so
+ * stepping a unit up and back leaves the draft equal to its baseline.
+ */
+export function durationPatch(next, initial) {
+  const written = wholeUnits(next);
+  if (readTaskDuration(initial).exact && sameCounts(written, normalizeTimeRequirement(initial))) {
+    return initial ?? null;
+  }
+  return written;
+}
+
+/** The stored fields the engine reads differently from how they are stored, as `field: value`. */
+export function oddDurationDetails(stored, reading = readTaskDuration(stored)) {
+  const odd = [...reading.ignored, ...reading.fractional, ...reading.unusable];
+  return odd.map((field) => `${field}: ${String(stored[field])}`).join(', ');
+}

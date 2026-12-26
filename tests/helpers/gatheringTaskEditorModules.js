@@ -23,10 +23,14 @@ export const GATHERING_TASK_EDITOR_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/apps/manager/gathering-task/NodePoolFields.svelte',
   // The Results tab's mode callout.
   'src/ui/svelte/apps/manager/checks/CheckModeCallout.svelte',
+  // The Duration card's unit field, and the popover its other form opens.
+  'src/ui/svelte/components/Popover.svelte',
+  'src/ui/svelte/components/DurationField.svelte',
   ...[
     'Card',
     'AvailabilityCard',
     'StaminaCard',
+    'DurationCard',
     'CheckOverrideCard',
     'RequiredToolsCard',
     'NodesCard',
@@ -65,4 +69,12 @@ export const GATHERING_TASK_EDITOR_RAW_MODULES = Object.freeze([
   'src/systems/gatheringPoolWriteKey.js',
   'src/ui/svelte/apps/manager/checks/checkModeCallout.js',
   'src/ui/svelte/apps/manager/checks/checksCopy.js',
+  // The Duration card's reading of the stored value, and the unit field's value rules.
+  'src/ui/svelte/apps/manager/gathering-task/gatheringTaskDurationModel.js',
+  'src/utils/timeRequirement.js',
+  'src/ui/svelte/components/durationFieldValue.js',
+  'src/ui/svelte/util/recipeDuration.js',
+  'src/ui/svelte/actions/followAnchor.js',
+  'src/ui/svelte/actions/popoverFocus.js',
+  'src/ui/svelte/util/popoverLayout.js',
 ]);
