@@ -11,6 +11,7 @@ import {
   held,
   PICK,
   SHOVEL,
+  start,
   viewer,
   world,
 } from './helpers/gatheringToolAlternativesWorld.js';
@@ -83,5 +84,30 @@ test('only a reference no item can meet is marked blocked', async () => {
     (await groupRow({ items: [] })).blocked,
     undefined,
     'a group a held Tool could meet'
+  );
+});
+
+test('a group row names and pictures the alternative the start uses, past a failing gate', async () => {
+  const trained = { id: 'trained', path: 'rank', op: 'gte', value: 2 };
+  const gate = { enabled: true, ids: ['trained'], gateMode: 'usability' };
+  const library = [{ ...LIBRARY[0], prerequisites: gate }, LIBRARY[1]];
+  const { engine, planned } = world({
+    task: gatherTask(),
+    library,
+    items: [held('comp-pick'), held('comp-shovel')],
+    system: { characterPrerequisites: [trained] },
+  });
+  const listing = await engine.listForActor({ viewer });
+  const [tool] = listing.environments[0].tasks[0].tools;
+  assert.deepEqual(
+    [tool.state, tool.chosenName, tool.img],
+    ['present', 'Shovel', 'icons/shovel.webp']
+  );
+  const result = await start(engine);
+  assert.equal(result.accepted, true);
+  assert.deepEqual(
+    planned[0].map((entry) => entry.toolId),
+    ['tool-shovel'],
+    'the start wears the Tool the row names'
   );
 });

@@ -141,12 +141,13 @@ export async function taskToolRefusal({ task, resolvedTools, redact, checkTools 
 /**
  * The required-tools list, each `{ id, name, img, state, required: true }` with `state` from
  * {@link classifyGatheringToolStates}, the matcher attempt validation uses. A group reads as one
- * entry named for its usable members, in the state and with the image of the one an attempt
- * would use, and adds `anyOf: true` with `chosenName`, that member's name or null. A blocked
- * reference, which no item can meet, is `missing` and `blocked: true` under its raw id. Tolerates
- * a null actor or system.
+ * entry named for its usable members, and adds `anyOf: true` with `chosenName`. Its state, image
+ * and `chosenName` are the alternative the start would use, the gate-aware choice of
+ * `toolAvailability.choose`; when no held alternative passes its gates, the first held one, whose
+ * failure the start's refusal names; else null. A blocked reference, which no item can meet, is
+ * `missing` and `blocked: true` under its raw id. Tolerates a null actor or system.
  */
-export function taskToolStates({
+export async function taskToolStates({
   actor,
   system,
   environment,
@@ -154,6 +155,7 @@ export function taskToolStates({
   componentsById,
   craftingSystemManager,
   presentTools = null,
+  toolAvailability = null,
   unknownLabel,
   unavailableLabel,
 }) {
@@ -168,13 +170,13 @@ export function taskToolStates({
   });
   const groups = new Map(alternativesOf(task).map((group) => [groupReferenceId(group), group]));
   const library = libraryOf(environment);
-  const states = classifyGatheringToolStates({
-    actor,
-    system,
-    task,
-    tools,
-    craftingSystemManager,
-    presentTools,
+  const context = { actor, system, task, craftingSystemManager, presentTools };
+  const picked = await chosenTaskTools({ toolAvailability, tools, environment, ...context });
+  const states = classifyGatheringToolStates({ ...context, tools }).map((entry, index) => {
+    const pick = picked[index];
+    if (!entry.tool?.alternatives || !pick || pick === entry.tool) return entry;
+    const [own] = classifyGatheringToolStates({ ...context, tools: [pick] });
+    return { ...entry, state: own.state, chosen: pick };
   });
   const resolved = states.map(({ tool, state, chosen }) => ({
     id: stringOrNull(tool?.id) || stringOrNull(tool?.componentId),

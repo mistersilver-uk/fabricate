@@ -1886,6 +1886,7 @@ export class GatheringEngine {
       environment,
       task,
       presentTools,
+      toolAvailability: this.toolAvailability,
       componentsById: this._componentsById(system),
       craftingSystemManager: this.systemManager,
       unknownLabel: this.localize(UNKNOWN_TOOL_LABEL_KEY),
