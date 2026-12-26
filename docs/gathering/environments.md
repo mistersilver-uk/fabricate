@@ -87,6 +87,7 @@ Start hours never change the current time of day, which you set by hand.
 
 A task or event whose weather or time of day does not match the current condition is still part of the environment.
 It shows a **Waiting** marker in the editor, players see the task but cannot attempt it, and a waiting event is skipped.
+A blind environment never draws a waiting task while **Blind candidate gate** keeps only tasks the character can attempt.
 It becomes available as soon as the current condition matches.
 
 ## Composition

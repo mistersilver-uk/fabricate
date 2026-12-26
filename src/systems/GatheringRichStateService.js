@@ -14,6 +14,7 @@ import {
   conditionSettingsToCurrent,
   environmentComposesRecord,
   resolveGatheringCompositionMode,
+  withSystemCurrentCondition,
 } from './gatheringComposition.js';
 import { NO_CHANGE, updateGatheringConfig } from './gatheringConfigWriteQueue.js';
 import { d100Rule } from './gatheringD100Rule.js';
@@ -246,11 +247,8 @@ export class GatheringRichStateService {
     const stamp = runtimeResolutionStamp({ slice: libraries, system, world: this });
     const systemConditions = resolveSystemConditionSettings(config, systemId);
     const currentConditions = conditionSettingsToCurrent(systemConditions);
-    const rawSystemConfig = rawConfig?.systems?.[systemId] || {};
-    const hasSystemRules =
-      rawSystemConfig?.rules &&
-      typeof rawSystemConfig.rules === 'object' &&
-      !Array.isArray(rawSystemConfig.rules);
+    const rawRules = rawConfig?.systems?.[systemId]?.rules;
+    const hasSystemRules = rawRules && typeof rawRules === 'object' && !Array.isArray(rawRules);
     const rules = hasSystemRules
       ? normalizeGatheringRules(libraries.rules)
       : normalizeGatheringRules({
@@ -331,6 +329,7 @@ export class GatheringRichStateService {
       __libraryCharacterModifiers: hidden(libraryCharacterModifiers),
       __libraryTools: hidden(libraryTools),
       __systemId: hidden(systemId),
+      __conditionSettings: hidden(systemConditions),
     });
     return composed;
   }
@@ -555,11 +554,10 @@ export class GatheringRichStateService {
     const diagnostics = [];
 
     for (const event of enabledEvents) {
-      // Weather and time remain runtime gates after environment composition.
-      if (
-        evaluateEnvironmentMatch(event, environment, conditions, { includeDanger: true })
-          .conditionsMet === false
-      ) {
+      // Weather and time remain runtime gates after composition, each only while its kind is on.
+      const conditionSettings = environment?.__conditionSettings ?? null;
+      const gate = { includeDanger: true, conditionSettings };
+      if (evaluateEnvironmentMatch(event, environment, conditions, gate).conditionsMet === false) {
         continue;
       }
       const contributions = [];
@@ -1536,23 +1534,6 @@ function withCurrentConditions(config, { weather, timeOfDay } = {}) {
     systems = withSystemCurrentCondition(systems, kind, tag);
   }
   return { ...config, conditions, systems };
-}
-
-/**
- * Carry a validated global condition onto every system offering it, because composition gates
- * on `systems[id].conditions[kind].current`. A system whose `values` exclude the id keeps its
- * current, and a disabled dimension is updated too, since `enabled` governs gating, not storage.
- */
-function withSystemCurrentCondition(systems, kind, current) {
-  const next = {};
-  for (const [systemId, config] of Object.entries(systems || {})) {
-    const dimension = config?.conditions?.[kind];
-    const offersCurrent = (dimension?.values || []).some((option) => option?.id === current);
-    next[systemId] = offersCurrent
-      ? { ...config, conditions: { ...config.conditions, [kind]: { ...dimension, current } } }
-      : config;
-  }
-  return next;
 }
 
 const LIBRARY_TASK_HELPERS = {

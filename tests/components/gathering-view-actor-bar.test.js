@@ -409,6 +409,7 @@ describe('GatheringView ↔ actor bar wiring', () => {
   // The attempt must run as the SAME actor the listing was computed for.
   function attemptableEnv() {
     return environment({
+      conditionLabels: { weather: 'Ashfall', timeOfDay: 'Dusk' },
       tasks: [{ id: 'task-1', name: 'Extract Ore', attemptable: true, blockedReasons: [] }]
     });
   }
@@ -432,14 +433,12 @@ describe('GatheringView ↔ actor bar wiring', () => {
     assert.equal(attempts[0].rememberedActorId, 'a1', 'attempt uses the selected actor, not an engine fallback');
     assert.equal(attempts[0].environmentId, 'env-meadow');
     assert.equal(attempts[0].taskId, 'task-1');
+    assert.deepEqual(store.conditionVisibility.labels, { weather: 'Ashfall', timeOfDay: 'Dusk' }, 'the bar names the place’s conditions');
   });
 
-  // When no environment is selected (every environment locked, or the
-  // empty/loading state) the header condition chips must still respect the
-  // active system's weather / time-of-day settings instead of defaulting to
-  // shown. The engine stamps weatherEnabled / timeOfDayEnabled on every
-  // environment summary (including locked teasers), so the view derives header
-  // visibility from the listing when there is no selection.
+  // With no environment selected, the header condition chips still respect the active system's
+  // settings: every environment summary, a locked teaser's included, carries weatherEnabled and
+  // timeOfDayEnabled, so the view derives the header's visibility from the listing.
   it('no selection (all envs locked) hides a system-disabled weather chip, keeping time-of-day', async () => {
     const store = makeStore({ actors: [{ id: 'a1', name: 'Aria', img: null }], seededId: 'a1' });
     store.loadSelectableActors();
@@ -457,6 +456,7 @@ describe('GatheringView ↔ actor bar wiring', () => {
     // No environment is auto-selected when every environment is locked.
     assert.equal(store.conditionVisibility.weather, false, 'weather chip hidden: every listed system disables weather');
     assert.equal(store.conditionVisibility.timeOfDay, true, 'time-of-day chip still shown independently');
+    assert.equal(store.conditionVisibility.labels, null, 'no selection, so no place names the conditions');
   });
 
   it('no selection (all envs locked) hides a system-disabled time-of-day chip, keeping weather', async () => {

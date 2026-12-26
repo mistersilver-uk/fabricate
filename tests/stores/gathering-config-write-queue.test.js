@@ -14,7 +14,7 @@ import {
 // change a single byte of what an existing world stores, beyond the task and economy modes that a
 // slice storing a system mode no longer writes back.
 const LONE_WRITE_DIGESTS = Object.freeze({
-  updateGatheringConditions: 'c27bd2355933410b',
+  updateGatheringConditions: '5049c2fd542078c2',
   updateGatheringVocabulary: '5d9fe2b90c61d00c',
   toggleGatheringConditionEnabled: '32a7431e5a8cc0e6',
   addGatheringConditionValue: '333bfbb0593b81dc',

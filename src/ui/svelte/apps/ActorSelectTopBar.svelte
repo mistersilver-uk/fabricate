@@ -83,10 +83,14 @@
   // day) rather than per-value icons; the label still shows the current value.
   const weatherId = $derived(store?.conditions?.weather ?? null);
   const weatherIcon = WEATHER_FALLBACK_ICON;
-  const weatherLabel = $derived(localize(getWeatherLabelKey(weatherId)));
+  const weatherLabel = $derived(
+    store?.conditionVisibility?.labels?.weather || localize(getWeatherLabelKey(weatherId))
+  );
   const timeOfDayId = $derived(store?.conditions?.timeOfDay ?? null);
   const timeOfDayIcon = TIME_OF_DAY_FALLBACK_ICON;
-  const timeOfDayLabel = $derived(localize(getTimeOfDayLabelKey(timeOfDayId)));
+  const timeOfDayLabel = $derived(
+    store?.conditionVisibility?.labels?.timeOfDay || localize(getTimeOfDayLabelKey(timeOfDayId))
+  );
 
   // Each condition chip displays only when the active gathering system enables
   // that dimension (pushed from the gathering view via setConditionVisibility).

@@ -28,7 +28,7 @@ export function createActorBarStore({ services } = {}) {
   // chips, mirroring the active gathering system's enable toggles. Defaults to
   // shown so non-gathering tabs and the pre-load window keep prior behavior; the
   // gathering tab pushes the selected environment's flags via setConditionVisibility.
-  let conditionVisibility = $state({ weather: true, timeOfDay: true });
+  let conditionVisibility = $state({ weather: true, timeOfDay: true, labels: null });
   // The party's current-realm summary for the header bar, mirroring the active
   // gathering system's realm/travel subsystem. `enabled` gates the chip;
   // `realms` is the redaction-safe disclosure list (empty → "no realm
@@ -159,16 +159,15 @@ export function createActorBarStore({ services } = {}) {
   }
 
   /**
-   * Set whether the header bar's weather / time-of-day chips should display,
-   * mirroring the selected gathering environment's per-system enable toggles. A
-   * missing flag defaults to shown (`true`).
-   *
-   * @param {{ weather?: boolean, timeOfDay?: boolean }|null} next Visibility flags.
+   * Set which condition chips the header shows, a missing flag showing one, and the `labels`
+   * naming the selected environment's current values, without which a chip names the global one.
+   * @param {{ weather?: boolean, timeOfDay?: boolean, labels?: object|null }|null} next Its chips.
    */
   function setConditionVisibility(next) {
     conditionVisibility = {
       weather: next?.weather !== false,
-      timeOfDay: next?.timeOfDay !== false
+      timeOfDay: next?.timeOfDay !== false,
+      labels: next?.labels ?? null
     };
   }
 

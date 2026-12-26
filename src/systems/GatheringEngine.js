@@ -61,6 +61,7 @@ import {
 import { BLIND_RESERVATION_UNITS, newNodeWriteKey } from './GatheringBlindRunStore.js';
 import { blindIgnoringReveals, blindView } from './gatheringBlindView.js';
 import { gatheringCheckTarget, gatheringTargetBasis } from './gatheringCheckTarget.js';
+import { unmetConditions } from './gatheringConditionGate.js';
 import {
   answeredD100Roll,
   describeD100Check,
@@ -100,7 +101,6 @@ import {
   environmentHasLocationRules,
   evaluateLocationAvailability,
 } from './gatheringLocation.js';
-import { evaluateEnvironmentMatch } from './gatheringMatch.js';
 import { grantedSteps, readAwardRule } from './gatheringProgressiveStages.js';
 import { getDiscoveredRealmIds } from './gatheringRealmDiscovery.js';
 import { getRealmRevealMode, isGatheringRealmsEnabled } from './gatheringRealms.js';
@@ -1225,6 +1225,13 @@ export class GatheringEngine {
       }
     }
 
+    const redact = blindIgnoringReveals({ environment, viewer });
+    const unmet = unmetConditions({ task, environment, redact });
+    if (unmet) {
+      const reason = this._blockedReason('CONDITIONS_BLOCKED', unmet);
+      return this._blockedStart({ viewer, actor: selectedActor, environment, task, reason });
+    }
+
     const richAttempt = await this._evaluateRichAttempt({
       actor: selectedActor,
       viewer,
@@ -1871,25 +1878,8 @@ export class GatheringEngine {
     }
 
     // Weather and time of day are runtime gates on the task's required values.
-    const conditionsResult = evaluateEnvironmentMatch(
-      task,
-      environment,
-      environment?.conditions || {},
-      { includeDanger: false }
-    );
-    if (conditionsResult.conditionsMet === false) {
-      blockedReasons.push(
-        this._blockedReason('CONDITIONS_BLOCKED', {
-          data: redact
-            ? null
-            : {
-                taskId: task.id,
-                requiredWeather: conditionsResult.evidence?.weather?.recordValues ?? [],
-                requiredTimeOfDay: conditionsResult.evidence?.time?.recordValues ?? [],
-              },
-        })
-      );
-    }
+    const unmet = unmetConditions({ task, environment, redact });
+    if (unmet) blockedReasons.push(this._blockedReason('CONDITIONS_BLOCKED', unmet));
 
     const richAttempt = await this._evaluateRichAttempt({
       actor,

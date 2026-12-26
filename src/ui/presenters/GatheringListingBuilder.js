@@ -1,4 +1,5 @@
 import { blindIgnoringReveals, blindView } from '../../systems/gatheringBlindView.js';
+import { listedConditions } from '../../systems/gatheringConditionGate.js';
 import { d100Rule } from '../../systems/gatheringD100Rule.js';
 import {
   actorToOption,
@@ -612,14 +613,12 @@ export class GatheringListingBuilder {
       economyMode: this.richState?.economyMode?.(environment.craftingSystemId) || 'none',
       staminaEnabled: this.richState?.staminaEnabled?.(environment.craftingSystemId) === true,
       nodesEnabled: this.richState?.nodesEnabled?.(environment.craftingSystemId) === true,
-      weatherEnabled: this.richState?.weatherEnabled?.(environment.craftingSystemId) !== false,
-      timeOfDayEnabled: this.richState?.timeOfDayEnabled?.(environment.craftingSystemId) !== false,
+      ...listedConditions(environment, this.richState),
       staminaPool:
         this.richState?.staminaEnabled?.(environment.craftingSystemId) === true && actor
           ? this.richState?.getActorStamina?.(actor, stringOrNull(environment.craftingSystemId)) ||
             null
           : null,
-      conditions: plainObjectOrNull(environment.conditions) || {},
       realmsEnabled: realmSummary.realmsEnabled,
       currentRealms: realmSummary.currentRealms,
       selectionMode: environment.selectionMode === 'blind' ? 'blind' : 'targeted',
@@ -809,8 +808,7 @@ export class GatheringListingBuilder {
       economyMode: this.richState?.economyMode?.(environment.craftingSystemId) || 'none',
       staminaEnabled: this.richState?.staminaEnabled?.(environment.craftingSystemId) === true,
       nodesEnabled: this.richState?.nodesEnabled?.(environment.craftingSystemId) === true,
-      weatherEnabled: this.richState?.weatherEnabled?.(environment.craftingSystemId) !== false,
-      timeOfDayEnabled: this.richState?.timeOfDayEnabled?.(environment.craftingSystemId) !== false,
+      ...listedConditions(environment, this.richState),
       // A disabled teaser resolves no actor, so its current realm is empty ("no
       // realm selected"); a location-lock teaser DOES have an actor + resolved
       // location, so it carries the disclosed current realms. The flag mirrors
@@ -818,7 +816,6 @@ export class GatheringListingBuilder {
       realmsEnabled: isGatheringRealmsEnabled(system),
       currentRealms: Array.isArray(location?.currentRealms) ? location.currentRealms : [],
       staminaPool: null,
-      conditions: plainObjectOrNull(environment.conditions) || {},
       selectionMode: environment.selectionMode === 'blind' ? 'blind' : 'targeted',
       sceneUuid: stringOrNull(environment.sceneUuid),
       visible: true,

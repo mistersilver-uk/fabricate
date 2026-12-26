@@ -26,7 +26,7 @@ If yours is missing, ask your GM to add its actor type in Fabricate's module set
 If your remembered character is no longer in the list, Fabricate picks the first one instead.
 
 On the **Gathering** tab the right side of the bar shows the conditions that decide what you can do.
-It shows the current weather and time of day, the party's current realm (or **No current realm**), and the character's stamina.
+It shows the selected environment's current weather and time of day, the party's current realm (or **No current realm**), and the character's stamina.
 Each one appears only when the crafting system uses it.
 A realm the party has not discovered reads **Undiscovered realm**.
 

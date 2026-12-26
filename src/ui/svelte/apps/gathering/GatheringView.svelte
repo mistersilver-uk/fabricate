@@ -366,12 +366,12 @@
   // is — every environment locked, or the empty/loading state — fall back to
   // the listing's environments (the engine sets these flags on every summary,
   // including locked teasers) so a system that disables a dimension still hides
-  // its header chip rather than defaulting to shown. A dimension shows only if
-  // at least one listed environment's system enables it; with no environments
-  // at all there is no system context, so it defaults to shown.
+  // its header chip rather than defaulting to shown. The chips read the selected
+  // environment's own current conditions, the ones its tasks are gated on.
   const headerConditionVisibility = $derived({
     weather: resolveConditionVisibility(selectedEnvironment, environments, 'weatherEnabled'),
     timeOfDay: resolveConditionVisibility(selectedEnvironment, environments, 'timeOfDayEnabled'),
+    labels: selectedEnvironment?.conditionLabels ?? null,
   });
   $effect(() => {
     store?.setConditionVisibility(headerConditionVisibility);

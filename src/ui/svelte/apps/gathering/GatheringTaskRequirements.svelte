@@ -29,14 +29,17 @@
   const blockedReasons = $derived(Array.isArray(task?.blockedReasons) ? task.blockedReasons : []);
   const tools = $derived(Array.isArray(task?.tools) ? task.tools : []);
 
+  // A condition reason names its values by the GM's labels, or by id when it carries none.
+  const namesOf = (labels, ids) => (Array.isArray(labels) ? labels : Array.isArray(ids) ? ids : []);
+
   // Remaining blocking reasons (not tools, which have their own panel, nor the
   // environment-level scene gate) rendered as text lines.
   function blockedLines(reason) {
     const data = reason?.data ?? null;
     if (reason?.code === 'CONDITIONS_BLOCKED' && data) {
       const lines = [];
-      const timeOfDay = Array.isArray(data.requiredTimeOfDay) ? data.requiredTimeOfDay : [];
-      const weather = Array.isArray(data.requiredWeather) ? data.requiredWeather : [];
+      const timeOfDay = namesOf(data.requiredTimeOfDayLabels, data.requiredTimeOfDay);
+      const weather = namesOf(data.requiredWeatherLabels, data.requiredWeather);
       if (timeOfDay.length > 0)
         lines.push(
           localize('FABRICATE.App.Gathering.Detail.RequiresTimeOfDay', {
