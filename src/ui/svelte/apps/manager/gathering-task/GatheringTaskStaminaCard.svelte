@@ -152,19 +152,21 @@
         {#each staminaCostModifiers as ref, index (ref.id)}
           <div class="manager-task-stamina-modifier-row" data-gathering-stamina-modifier={ref.id}>
             <!-- Every control of the row is 34px, and each is named for the row's modifier. -->
-            <Select
-              size="toolbar"
-              minWidth={200}
-              value={ref.modifierId}
-              options={modifierSelectOptions}
-              ariaLabel={named(
-                'FABRICATE.Admin.Manager.Economy.TaskStaminaModifierNamed',
-                'Cost modifier: {name}',
-                ref
-              )}
-              triggerProps={{ 'data-gathering-stamina-modifier-select': '' }}
-              onChange={(next) => updateStaminaCostModifier(index, { modifierId: next })}
-            />
+            <div class="manager-task-stamina-modifier-pick">
+              <Select
+                size="toolbar"
+                minWidth={200}
+                value={ref.modifierId}
+                options={modifierSelectOptions}
+                ariaLabel={named(
+                  'FABRICATE.Admin.Manager.Economy.TaskStaminaModifierNamed',
+                  'Cost modifier: {name}',
+                  ref
+                )}
+                triggerProps={{ 'data-gathering-stamina-modifier-select': '' }}
+                onChange={(next) => updateStaminaCostModifier(index, { modifierId: next })}
+              />
+            </div>
             <SegmentedControl
               density="field"
               options={operatorOptions}
@@ -177,47 +179,49 @@
               optionDataAttr="data-gathering-stamina-modifier-operator"
               onChange={(next) => updateStaminaCostModifier(index, { operator: next })}
             />
-            <!-- ratchet-exempt(design-system): the spread is `stepperLabels`, the Stepper names the shared derivation requires, moved from GatheringTaskEditView -->
-            <Stepper
-              value={ref.min}
-              allowUnset
-              step={1}
-              size={34}
-              placeholder={text(
-                'FABRICATE.Admin.Manager.Economy.TaskStaminaModifierMinPlaceholder',
-                'min'
-              )}
-              {...stepperLabels(
-                text('FABRICATE.Admin.Manager.Economy.TaskStaminaModifierMin', 'Minimum')
-              )}
-              onChange={(next) => updateStaminaCostModifier(index, { min: next })}
-            />
-            <!-- ratchet-exempt(design-system): the spread is `stepperLabels`, the Stepper names the shared derivation requires, moved from GatheringTaskEditView -->
-            <Stepper
-              value={ref.max}
-              allowUnset
-              step={1}
-              size={34}
-              placeholder={text(
-                'FABRICATE.Admin.Manager.Economy.TaskStaminaModifierMaxPlaceholder',
-                'max'
-              )}
-              {...stepperLabels(
-                text('FABRICATE.Admin.Manager.Economy.TaskStaminaModifierMax', 'Maximum')
-              )}
-              onChange={(next) => updateStaminaCostModifier(index, { max: next })}
-            />
-            <IconButton
-              role="danger"
-              ariaLabel={named(
-                'FABRICATE.Admin.Manager.Economy.RemoveModifierNamed',
-                'Remove {name}',
-                ref
-              )}
-              onclick={() => removeStaminaCostModifier(index)}
-              icon="fas fa-times"
-              data-gathering-stamina-modifier-remove={ref.id}
-            />
+            <div class="manager-task-stamina-modifier-limits">
+              <!-- ratchet-exempt(design-system): the spread is `stepperLabels`, the Stepper names the shared derivation requires, moved from GatheringTaskEditView -->
+              <Stepper
+                value={ref.min}
+                allowUnset
+                step={1}
+                size={34}
+                placeholder={text(
+                  'FABRICATE.Admin.Manager.Economy.TaskStaminaModifierMinPlaceholder',
+                  'min'
+                )}
+                {...stepperLabels(
+                  text('FABRICATE.Admin.Manager.Economy.TaskStaminaModifierMin', 'Minimum')
+                )}
+                onChange={(next) => updateStaminaCostModifier(index, { min: next })}
+              />
+              <!-- ratchet-exempt(design-system): the spread is `stepperLabels`, the Stepper names the shared derivation requires, moved from GatheringTaskEditView -->
+              <Stepper
+                value={ref.max}
+                allowUnset
+                step={1}
+                size={34}
+                placeholder={text(
+                  'FABRICATE.Admin.Manager.Economy.TaskStaminaModifierMaxPlaceholder',
+                  'max'
+                )}
+                {...stepperLabels(
+                  text('FABRICATE.Admin.Manager.Economy.TaskStaminaModifierMax', 'Maximum')
+                )}
+                onChange={(next) => updateStaminaCostModifier(index, { max: next })}
+              />
+              <IconButton
+                role="danger"
+                ariaLabel={named(
+                  'FABRICATE.Admin.Manager.Economy.RemoveModifierNamed',
+                  'Remove {name}',
+                  ref
+                )}
+                onclick={() => removeStaminaCostModifier(index)}
+                icon="fas fa-times"
+                data-gathering-stamina-modifier-remove={ref.id}
+              />
+            </div>
           </div>
         {/each}
         <!-- Dashed and not `fullWidth`: a full-width dashed control under the grid rows
@@ -250,18 +254,18 @@
 
 <style>
   /* Cost beside the per-actor modifiers, captions top-aligned so the cost input and the first
-     modifier row share a line. A grid, so the global `input { width: 100% }` cannot wrap them. */
+     modifier row share a line. The modifiers drop below the cost when the window is narrow. */
   .manager-task-stamina-row {
-    display: grid;
-    grid-template-columns: 112px minmax(0, 1fr);
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--fab-space-3);
-    align-items: start;
+    align-items: flex-start;
   }
 
   /* `:global(...)` chained with `.fabricate-field`: the class sits on a `<Field>`, and the compound
      restores the (0,2,0) the scoped form had. */
   :global(.fabricate-field.manager-task-stamina-cost-field) {
-    width: 100%;
+    flex: 0 0 112px;
   }
 
   /* The WHOLE selector is global: Svelte scopes the last compound of a rule opening on `:global()`
@@ -271,6 +275,7 @@
   }
 
   :global(.fabricate-field.manager-task-stamina-modifiers) {
+    flex: 1 1 340px;
     min-width: 0;
     display: flex;
     flex-direction: column;
@@ -284,8 +289,22 @@
   }
 
   .manager-task-stamina-modifier-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--fab-space-2);
+    align-items: center;
+  }
+
+  /* The select takes what the row has left, and the limits wrap below it before it is squeezed. */
+  .manager-task-stamina-modifier-pick {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto 102px 102px auto;
+    flex: 1 1 120px;
+    min-width: 0;
+  }
+
+  .manager-task-stamina-modifier-limits {
+    display: grid;
+    grid-template-columns: 102px 102px auto;
     gap: var(--fab-space-2);
     align-items: center;
   }

@@ -189,6 +189,7 @@
 /* ── What this mode does: the roll section's opening callout ── The prototype opens The roll with a titled explanation of the resolution mode: a glyph in a rounded tile, the mode's name, one paragraph, and a row of three facts. */
 .fabricate-manager .manager-checks-mode-callout {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--fab-space-3);
   min-width: 0;
@@ -213,10 +214,11 @@
 }
 
 .fabricate-manager .manager-checks-mode-callout-body {
+  flex: 1 1 180px;
   min-width: 0;
 }
 
-/* The way to where the mode is chosen, held at the callout's far edge. */
+/* The way to where the mode is chosen, held at the callout's far edge, under the text when narrow. */
 .fabricate-manager .manager-checks-mode-callout-action {
   flex: 0 0 auto;
   margin-left: auto;

@@ -173,7 +173,7 @@
 
 {#if taskResolutionMode}
   <!-- The tab's heading block: one callout stating the system's mode. -->
-  <div data-tab-heading>
+  <div class="manager-task-results-heading" data-tab-heading>
     <CheckModeCallout
       activity="gathering"
       mode={taskResolutionMode === 'straight' ? 'simple' : taskResolutionMode}
@@ -429,6 +429,11 @@
       > .manager-checks-mode-callout
   ) {
     margin-bottom: 0;
+  }
+
+  /* The panel is a grid, so a wide heading would widen every card below it. */
+  .manager-task-results-heading {
+    min-width: 0;
   }
 
   /* Layout only: each notice is the shared `Notice` and states its own appearance. */

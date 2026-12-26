@@ -509,7 +509,7 @@ export const CASES = Object.freeze([
   // One authored stamina row, closed, wide and narrow: its Decrease switch and the summary caption.
   ...[
     ['', null],
-    ['-narrow', { width: 1000, height: 720 }],
+    ['-narrow', { width: 640, height: 720 }],
   ].map(([suffix, position]) =>
     managerCase({
       id: `manager-gathering-task-stamina-modifier-row${suffix}`,
