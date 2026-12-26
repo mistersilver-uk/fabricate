@@ -729,6 +729,10 @@ export function createGatheringRouteModel(inputs = {}) {
       get gatheringTaskRoutedOutcomeTiers() {
         return gatheringTaskRoutedOutcomeTiers;
       },
+      // The crafting system the tasks belong to, with its gathering check and tools.
+      get gatheringSystem() {
+        return selectedSystem() ?? null;
+      },
       // Component Studio's gathering pill: `true` while Progressive fires complications, `'off'`
       // while the Rules tab's switch is off, and `false` in every other mode.
       get gatheringComplicationActivity() {
