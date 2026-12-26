@@ -48,6 +48,7 @@ export const GATHERING_TASK_PLAYER_PREVIEW_RAW_MODULES = Object.freeze([
   'src/systems/journalEffectSequence.js',
   'src/systems/runExecutionJournal.js',
   'src/ui/model/environmentComposition.js',
+  'src/models/toolAlternatives.js',
   'src/ui/model/environmentValidation.js',
   'src/ui/model/gatheringTaskEnvironments.js',
   'src/ui/presenters/checkDescriptor.js',

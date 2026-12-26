@@ -2413,11 +2413,11 @@ export class InventoryListingBuilder {
 
   /**
    * Required-for (gathering): a task's required tools, resolved via the system Tool
-   * library (`task.toolIds`) or read from inline `task.tools`.
+   * library (`task.toolIds` and its any-one-of groups) or read from inline `task.tools`.
    * @private
    */
   _indexGatheringTools(task, key, value, toolComponentById, addRequiredFor, addRequiredForTool) {
-    for (const toolId of Array.isArray(task?.toolIds) ? task.toolIds : []) {
+    for (const toolId of allToolIdsOf(task)) {
       // Keyed by tool id too, so an item-sourced tool's card lists the task.
       addRequiredForTool(toolId, key, value);
       const componentId = toolComponentById.get(toolId);

@@ -3,6 +3,7 @@
  * why, and each row's drop-rate adjustment. Every collaborator arrives as an argument, so the
  * gathering library's confirms read it without reaching into a store.
  */
+import { allToolIdsOf } from '../../models/toolAlternatives.js';
 import {
   DEFAULT_GATHERING_CONDITIONS,
   ENVIRONMENT_COMPOSED_COMPOSITION_STATES,
@@ -321,7 +322,7 @@ function requiredToolCount(tasks) {
   const toolIds = new Set();
   for (const row of tasks) {
     if (row.runtimeState !== 'available') continue;
-    for (const toolId of Array.isArray(row.record?.toolIds) ? row.record.toolIds : []) {
+    for (const toolId of allToolIdsOf(row.record)) {
       // Trimmed before counting: an untrimmed pair would count ' pick ' and 'pick' as two tools.
       const trimmed = String(toolId ?? '').trim();
       if (trimmed) toolIds.add(trimmed);

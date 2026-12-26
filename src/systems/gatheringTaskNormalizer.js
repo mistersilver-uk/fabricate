@@ -1,3 +1,4 @@
+import { toolAlternativesEntry } from '../models/toolAlternatives.js';
 import { authoredCheckModifierIds } from '../utils/checkModifierPicks.js';
 import { authoredFailureOutcome } from '../utils/gatheringFailureOutcome.js';
 import { cloneJson, normalizeTag } from '../utils/scalars.js';
@@ -105,6 +106,7 @@ export function normalizeStoreTask(task, randomID, helpers, keepMode = true) {
     gatheringModifier: plainClone(task.gatheringModifier),
     timeRequirement: plainClone(task.timeRequirement),
     toolIds: toolIdsOf(task.toolIds),
+    ...toolAlternativesEntry(task.toolAlternatives),
     defaultEnvironmentId:
       (typeof task.defaultEnvironmentId === 'string' ? task.defaultEnvironmentId.trim() : '') ||
       null,
@@ -142,6 +144,7 @@ export function normalizeLibraryTask(task, helpers, keepMode = true) {
     gatheringModifier: helpers.modifierProvider(task.gatheringModifier ?? task.modifier),
     timeRequirement: helpers.plainObjectOrNull(task.timeRequirement),
     toolIds: toolIdsOf(task.toolIds),
+    ...toolAlternativesEntry(task.toolAlternatives),
     nodes: normalizeNodeConfig(task.nodes),
     ...authoredFields(task),
     ...overrideFields(task),
@@ -179,6 +182,7 @@ export function projectRuntimeTask(normalized, mapDropRow, stamp = NO_MODE_STAMP
     ...checkTierFields(normalized.checkTierId),
     catalysts: [],
     toolIds: Array.isArray(normalized.toolIds) ? [...normalized.toolIds] : [],
+    ...toolAlternativesEntry(normalized.toolAlternatives),
   };
   if (normalized.timeRequirement)
     runtimeTask.timeRequirement = cloneJson(normalized.timeRequirement);
