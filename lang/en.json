@@ -6479,7 +6479,7 @@
               "DurationUnusable": "Its duration is invalid, so no player can start it",
               "ToolsPass": "Each required tool is in this system, once",
               "ToolStale": "A required tool is missing",
-              "ToolStaleDetail": "A required tool is no longer in this system. The task can't be attempted until you remove it or pick another tool.",
+              "ToolStaleDetail": "A required tool is no longer in this system. Remove it or pick another tool.",
               "ToolOff": "A required tool is switched off",
               "ToolOffDetail": "Players can't use it until you switch it on in Tool Rules or pick another tool.",
               "ToolRepeated": "A tool is asked for twice",

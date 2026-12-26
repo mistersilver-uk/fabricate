@@ -1712,7 +1712,7 @@ Current GM editor behavior:
   The Required tools card draws the crafting recipe editor's Tools section over the task's `toolIds` and `toolAlternatives`: a single Tool is a bare picker row, `or…` on a row forms an any-one-of group whose box says the character needs any one of its Tools, and Add required tool offers the system's library.
   Each edit writes both fields as one patch, and removing a requirement focuses the requirement in its place, else the one before it, else the adder; an edit that leaves a group one Tool focuses the single it becomes.
   A Tool the library no longer has wears the picker row's missing face.
-  The Validation tab warns once per reference to a Tool the library no longer has, which the task can't be attempted with until it is removed or another picked, and once per reference to a switched-off Tool, which players can't use until it is switched on; each View focuses the requirement holding it.
+  The Validation tab warns once per reference to a Tool the library no longer has, which the GM is told to remove or replace, and once per reference to a switched-off Tool, which players can't use until it is switched on; each View focuses the requirement holding it.
   A Tool asked for twice, as a single and in a group or in two groups, draws a warning callout on the card and a Validation warning, saying that when an attempt uses it for both it is worn once, whose View focuses its first requirement.
   With an empty library the card draws an empty state, and, while the task still names Tools, a warning callout whose Clear required tools writes both lists empty; that reference's Validation View focuses Clear.
   With no tool warning, a task naming any Tool shows a passing Required tools row.

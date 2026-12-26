@@ -231,7 +231,7 @@ function toolCopy(text) {
       ),
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Validation.ToolStaleDetail',
-        "A required tool is no longer in this system. The task can't be attempted until you remove it or pick another tool."
+        'A required tool is no longer in this system. Remove it or pick another tool.'
       ),
     ],
     toolOff: [

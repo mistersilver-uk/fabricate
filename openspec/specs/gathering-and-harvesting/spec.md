@@ -2065,6 +2065,7 @@ This differs deliberately from crafting, which drops a group none of whose Tools
 The listing shows one required-Tool entry per group, named for its usable members, `A or B`, in the state and with the image of the alternative an attempt would use.
 The task detail's hint for a group names the Tool an attempt would use, "You'll use {name}." or "{name} is broken.", and says the character has none of them when no alternative is held; a reference no item can meet, a lost Tool or a group with no usable member, reads Unavailable.
 For a group the listing makes the start's own gate-aware choice, so its entry names and pictures the alternative the start will use; when every held alternative fails its gates, it names the first held one, and the start's refusal says why.
+A gate formula that rolls dice is rolled again at the start, so there the start may use another alternative.
 A single Tool's state reads presence only, so a held Tool whose gate fails reads as present until the start refuses it.
 A blocked group is listed under the names of its members the library still holds, switched off or not, else as an unavailable tool, never under its `alternatives:<groupId>` reference.
 Authored order decides the alternative, as in crafting: a presence-only match on an earlier member is used, and so spared from usage and breakage, before a durable-identity match on a later one.
