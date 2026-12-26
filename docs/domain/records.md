@@ -286,6 +286,7 @@ Canonical mapping: `GatheringRunManager`.
 Persisted at `Actor.flags.fabricate.gatheringRuns`.
 Projected by `GatheringEngine.listForActor()` as `activeRuns` and recent `history`.
 The start snapshot a stored run resolves against is taken and read by `src/systems/gatheringRunSnapshot.js`.
+A run whose start consumed items records its sources as `componentSourceActorUuids` and what it consumed as `economyEvidence.consumed`, counts only when opaque, through `src/systems/gatheringConsumedRequirements.js`.
 
 Spec reference: openspec/specs/overview/spec.md, openspec/specs/data-models/spec.md, openspec/specs/gathering-and-harvesting/spec.md
 

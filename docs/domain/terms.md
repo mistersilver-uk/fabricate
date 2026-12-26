@@ -84,6 +84,7 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-s
 ## Ingredient Group
 
 All groups in an ingredient set must be satisfied.
+A gathering task's Consumed Requirements are Ingredient Groups too, limited to component, tag and essence options, and spent once at the start of an attempt.
 
 Canonical mapping: `IngredientGroup`
 
@@ -261,6 +262,7 @@ Replacement is lossless: create the quantity-one replacement with the target's c
 A presence-only match is spared, and the durable match wins when both exist.
 Tools are referenced by id from recipe, step, ingredient-set, salvage, and gathering-task scopes.
 A recipe, step, ingredient set or gathering task may also hold any-one-of `toolAlternatives` groups beside its `toolIds`, each satisfied by any one of its Tools; gathering uses only a group's members that are in the library and enabled, and refuses a task whose group has none.
+An item a gathering task matches as one of its Tools is never consumed by that task's Consumed Requirements.
 **Replaces the retired Catalyst concept** (migrated by 0.6.0; gathering-scoped copies reconciled by 0.7.0; legacy component-linked Tools converted to first-class by 1.15.0).
 
 Canonical mapping: `Tool`, `system.tools`, `CraftingSystemManager._normalizeSystem`/`upsertTool`/`addToolFromUuid`/`autoStampToolSources`, `src/systems/SourceIdentityService.js` (`autoStampToolSources`), `resolveToolForItem`/`itemIsToolByDurableIdentity`, `RecipeManager`, `src/toolBreakageRuntime.js`, `src/gatheringToolRuntime.js`

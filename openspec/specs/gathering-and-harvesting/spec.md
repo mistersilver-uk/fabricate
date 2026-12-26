@@ -562,7 +562,7 @@ The legacy `task.itemSelectionMode` and `environment.eventSelectionMode` never t
 6. Limits normalize to positive integers.
 7. These rules are authoritative for d100 reward selection, event selection, event outcome, and tool breakage outcome once authored.
 8. Existing worlds without a system `rules` object may read legacy task/environment selection fields for backwards-compatible d100 behavior.
-9. `blindCandidateGate` controls the blind candidate pool: `attemptableOnly` (default) excludes tasks the character cannot currently attempt (unmet tool, resource, visibility, weather or time-of-day gates) so the generic gather never resolves to a doomed task; `allMatching` keeps every matching task in the pool.
+9. `blindCandidateGate` controls the blind candidate pool: `attemptableOnly` (default) excludes tasks the character cannot currently attempt (unmet tool, consumed item, resource, visibility, weather or time-of-day gates) so the generic gather never resolves to a doomed task; `allMatching` keeps every matching task in the pool.
 Unknown values normalize to `attemptableOnly`.
 10. `revealPolicy`/`revealScope` control revealing a blind task after an attempt terminates for every environment in the system.
 Environments do not override them.
@@ -927,6 +927,7 @@ GatheringTask = {
 
   toolIds: string[],  // references the system-owned Tools library (system.tools[].id, the craftingSystems setting); legacy tasks default to []
   toolAlternatives?: ToolAlternatives[],  // any-one-of Tool groups beside `toolIds` (data-models § IngredientSet requirement 4); omitted while empty
+  consumedRequirements?: IngredientGroup[], // items each attempt uses up at its start (§ Gathering Consumed Requirements); absent consumes nothing
   defaultEnvironmentId?: string | null,  // NEW optional field; drop-time env-resolution middle tier (placement hint only; see data-models Canvas Interactables)
   visibility?: GatheringVisibilityGate,
   timeRequirement?: {
@@ -1576,7 +1577,7 @@ EconomyPlan = {
 
 ### Requirements
 
-1. A versioned start runs `blind` when opaque, then `economy`, which takes the node and then the stamina.
+1. A versioned start runs `consume` first, planned only when its task has Consumed Requirements, then `blind` when opaque, then `economy`, which takes the node and then the stamina.
 A versioned terminal runs `economy`, `refund` (seam `refundGatheringStamina`), `nodeRestore` (seam `restoreGatheringNode`) and then `results` and the effects after it.
 `refund` is the attempt's terminal stamina settlement, signed, so a negative amount charges more, and is planned only when it is not zero; `nodeRestore` is planned only when its amount is above zero.
 An immediate run settles its stamina and node at its terminal commit, and a timed run at maturity.
@@ -1607,7 +1608,7 @@ A clear run's terminal plan records its start's stamina evidence as `startStamin
 Two tabs can both regenerate or respawn a pool, which can lose an update but never doubles a keyed effect.
 A GM change made from another client can overwrite a concurrent pool change, since changes from a second client are not queued behind pool effects.
 A player's listing can seed a stamina pool before the GM's charge reads it, and a charge on a pool that does not yet exist starts from the seeded one.
-Awards, tool wear, macros and chat have no keyed write, so a crash during them still needs the GM, and invalid-run cleanup keeps its behaviour, which departs from the epic's "settles through the same journal".
+Awards, consumed items, tool wear, macros and chat have no keyed write, so a crash during them still needs the GM, and invalid-run cleanup keeps its behaviour, which departs from the epic's "settles through the same journal", except for a run whose start consumed items (§Gathering Consumed Requirements).
 11. Pool Write Key fields are never exported: an export empties `nodeRuntime`, and stamina lives on actors.
 12. Recovery runs on the GM holding the run claim, at boot reconstruction and when a retained claim is reconciled, before the gathering run manager marks a journal, in the same operation or orphan scope.
 Boot reconstruction is a load that finds no claim held, since a retained claim waits for the GM's release.
@@ -1616,9 +1617,52 @@ For each current-contract run whose journal stopped with an effect applying, it 
 Recovery never evaluates a trigger: a signed refund is replayed from its planned amount and records the receipt the live path records.
 An applied key writes nothing, an unchanged sequence applies the planned move once, and anything else leaves the run `recoveryRequired`, as does a pool that is gone or an opaque run whose blind record is gone.
 When only these effects remained it commits the run with `recovered: true`, so the run carries on as an ordinary committed one.
-When any other effect remains, such as `blind`, `results`, tool wear, macros or chat, it writes `recoveryRequired` and never runs that effect.
+When any other effect remains, such as `consume`, `blind`, `results`, tool wear, macros or chat, it writes `recoveryRequired` and never runs that effect.
 Recovery never replays the original request, and an opaque run's recovered receipts name no task and no node.
 A run that recovery cannot settle, or a recovery that fails before its runs, logs a console warning with the run id and error code, and the run manager still marks what remains.
+
+## Gathering Consumed Requirements
+
+### Purpose
+
+Let a gathering task use up items on each attempt, such as bait, paid from the gatherer's items and the Component Sources the player chooses, spent once at the start and never returned.
+
+### Properties
+
+```js
+GatheringTask.consumedRequirements?: [{
+  id: string, // "consumed-<n>", in authored order
+  options: [{ quantity: number, match: ComponentMatch | TagsMatch | EssenceMatch }],
+}]
+
+// A run whose start consumed items.
+GatheringRun.componentSourceActorUuids?: string[] // the gatherer first, then each Component Source
+GatheringRun.economyEvidence.consumed?: { items: ConsumedIngredientRef[] } | { count: number }
+```
+
+### Requirements
+
+1. A task may hold `consumedRequirements`, Ingredient Groups whose options match a component, a tag set or an essence total, and absence means the task consumes nothing.
+Every task projection keeps the field only when a group is left, so a task without one is stored and read exactly as before.
+The normalizer drops currency, item-uuid and All-of options, incomplete matches, quantities below 1 and groups left empty; an essence option's quantity is 1 and its `amount` is the total.
+2. The gatherer's items pay first and always, then each Component Source named at the start, each actor once.
+A player may name only actors they own, the start command checks the sender owns every source and refuses a source it cannot resolve, and without any the gatherer alone pays.
+Tools stay the gatherer's own, and an item matched as one of the task's required Tools is never consumed, wherever it is held.
+3. The option each group uses is the one crafting's ingredient assignment picks: authored order, unless a later option is needed so every group is covered.
+An essence total draws across carriers, and a tag option with `tagMatch: "all"` needs one item carrying every tag.
+4. The listing checks the gatherer's own items and blocks a task they cannot cover with `CONSUMED_BLOCKED`, so the blind draw under `attemptableOnly` passes it over.
+5. A start of such a task without `lifecycleVersion` is refused with `LIFECYCLE_VERSION_REQUIRED` before anything is spent.
+6. A start the sources cannot cover is refused with `CONSUMED_BLOCKED` and spends nothing.
+Its data is `{ taskId, items, missing: [{ groupId, have, need, label }] }`, where `label` names the group's options in the locale's "or" list and `items` joins the labels; an opaque blind task's refusal carries the code without data.
+7. The items are consumed once, by the start's first effect `consume` (kind `consumeIngredients`), for immediate and timed runs alike, and are not checked again at completion.
+Before any write the effect checks each Item holds the summed quantity planned from it; a shortfall is a Definite Effect Refusal, which clears the run in one write, spends nothing and answers `CONSUMED_BLOCKED`.
+A failure after the first write leaves the run `recoveryRequired` with its confirmed receipts.
+8. The run records its sources as `componentSourceActorUuids` and what its start consumes under `economyEvidence.consumed`, which its history entry keeps.
+An opaque blind run records `{ count }` only, in its run and in its journal, and no sources.
+9. Nothing consumed is returned by a failed roll, a fired trigger, the failure-cost policy, a cancel or invalid-run cleanup, and editing the task does not change what a run consumed.
+Invalid-run cleanup of a run that consumed items writes a `cancelled` history entry, its journal intent `cleared` for reason `misconfigured`, in place of clearing the run.
+10. A consumed reference to a component or essence that no longer exists stays on the task and is never covered, so the task stays blocked with `CONSUMED_BLOCKED` until the GM fixes it.
+A component's "Required by" lists every task that consumes it, and a copy-mode import remaps the component and essence ids of each option.
 
 ## World-Time Anchors and Rewind Policy
 
