@@ -1,4 +1,5 @@
 import { markDotlessForcedDeletion } from '../config/flags.js';
+import { dropAmountFields } from '../utils/dropRowAmount.js';
 import { randomBase36 } from '../utils/randomId.js';
 import {
   isPlainObject,
@@ -663,7 +664,6 @@ export class GatheringRichStateService {
     const biomes = Array.isArray(environment?.biomes) ? environment.biomes : [];
     const biomeAggregation = rules.biomeModifierAggregation;
     const library = libraryModifiersOf(environment);
-
     const dropModifierMode = rules.dropModifierMode;
     const drops = [];
     for (const row of rows) {
@@ -722,7 +722,7 @@ export class GatheringRichStateService {
         name: row.name,
         componentId: row.componentId,
         itemUuid: row.itemUuid,
-        quantity: row.quantity,
+        ...dropAmountFields(row),
         baseChance: base / 100,
         finalChance: d100Rule.listedRate(finalRate, d100Rule.failingFaces(system)) / 100,
         threshold: dropThreshold(finalRate),

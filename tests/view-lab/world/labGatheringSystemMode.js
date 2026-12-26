@@ -108,6 +108,8 @@ const SEEDS = Object.freeze({
   'd100-long': { mode: 'd100', check: true, name: LONG_NAME },
   // Scrape Ridge Moss keeps a Failure set from Simple under a natural 1, awarded and then not.
   'd100-failure-set': { mode: 'd100', check: true, d100: { failureRule: 'natural1' }, kept: true },
+  // Scrape Ridge Moss's one drop row rolls its amount.
+  'd100-dice-drop': { mode: 'd100', check: true, diceDrop: '1d4 + 1' },
   'd100-failure-set-off': {
     mode: 'd100',
     check: true,
@@ -562,6 +564,12 @@ export function seedGatheringSystemMode(content, flag) {
     check.simple = withTriggers(check.simple, seed);
   }
   if (seed.kept) keepFailureSet(slice);
+  if (seed.diceDrop) {
+    const rolled = (row) => ({ ...row, quantityFormula: seed.diceDrop });
+    slice.tasks = slice.tasks.map((task) =>
+      task.id === 'hb-task-ridgemoss' ? { ...task, dropRows: task.dropRows.map(rolled) } : task
+    );
+  }
   if (seed.economy) exhaustForage(content, slice);
   if (seed.limits) {
     slice.economy = { ...slice.economy, stamina: { enabled: true }, nodes: { enabled: true } };

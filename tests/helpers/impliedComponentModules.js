@@ -315,9 +315,14 @@ const GATHERING_TASK_ROW_MODULES = Object.freeze([
     'runHistoryEvidence',
     'runLifecycleState',
   ].map((name) => `src/systems/${name}.js`),
-  ...['fillPlaceholders', 'objectPath', 'scalars', 'timeRequirement'].map(
-    (name) => `src/utils/${name}.js`
-  ),
+  ...[
+    'dropRowAmount',
+    'fillPlaceholders',
+    'objectPath',
+    'rollFormulaRollability',
+    'scalars',
+    'timeRequirement',
+  ].map((name) => `src/utils/${name}.js`),
   ...['gatheringFormat', 'localizeOr', 'localizeOrWith', 'recipeDuration'].map(
     (name) => `src/ui/svelte/util/${name}.js`
   ),

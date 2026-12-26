@@ -2593,6 +2593,7 @@ A unit renders to the RIGHT of the stepper it qualifies and never beneath the va
 A unit is a property of the amount, not of the thing: `currency` has one, and an `essence` amount is a bare number with no unit at all.
 
 A RESULT amount is either a fixed positive integer or a ROLLED expression, and the row toggles between the two in place.
+A gathering drop row's amount is an award and follows the same model; the task editor draws no toggle for it, and shows a rolled drop amount read-only, as its expression.
 A REQUIREMENT amount is always FIXED, and an ingredient row MUST NOT offer the toggle.
 This is deliberate, because that a rolled requirement has no coherent moment to resolve.
 Resolve it at craft time and a crafter holding two of a thing is failed by a `1d4` that came up three, having been given no way to know what to bring.
@@ -3202,6 +3203,7 @@ Both are painted from the component's own style block, as `:global` rules rooted
 The gathering task editor's drop rules are a table, paged, searchable, selectable, ranked under highest-ranked rewards and a drop target per row, and so are `IoTable`'s essence, tool and output groups in the crafting detail, which are bounded and carry no pager.
 The crafting detail's ingredient rail stays the requirement chooser's, and `OutcomeTierTable` is a ladder rather than a table, owned by `OutcomeLadder`.
 A table whose rows hold controls — the drop rules' chance sliders, count fields and rank rockers — keeps a taller row than the specimen's text rows, because its controls set the row's height.
+A drop rule with a dice amount draws its expression read-only in the count field's place, in the table and in the selected rule's inspector, through the amount slot's static read-only form.
 
 A column's cells are declarative: a column's `cell` is `text`, the default, `chip`, `figure`, `progress`, `identity` or `actions`, each read from the row's member under the column's `key`, so a table needs no snippet of its own for a status, a figure or a row's verbs.
 A chip cell is the shared `Chip` at the `row` density, on one of the tones a companion may pass, `positive`, `warning`, `info`, `danger`, `neutral` or `accent`, and any other tone draws the untoned chip.

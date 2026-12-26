@@ -115,7 +115,11 @@
       cleared: (entry) =>
         localize('FABRICATE.App.Journal.Yields.Awarded', { chance: entry.chance }),
       missed: (entry) => localize('FABRICATE.App.Journal.Yields.Missed', { chance: entry.chance }),
-      quantity: (entry) => quantityText(entry.qty, localize),
+      // An authored dice amount shows its expression; no roll has been made for it yet.
+      quantity: (entry) =>
+        entry.amountLabel
+          ? localize('FABRICATE.App.Journal.Quantity', { n: entry.amountLabel })
+          : quantityText(entry.qty, localize),
       chance: (entry) => (entry.chance == null ? '' : `${entry.chance}%`),
       cut: (roll) => String(roll),
     }}

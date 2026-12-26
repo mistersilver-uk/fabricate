@@ -2,11 +2,11 @@
  * The d100 Failure set where the GM edits and reads it, under the `d100-failure-set` lab seeds:
  * Scrape Ridge Moss's Results tab drawing its Failure slot below the drop rules at 1280, 1000 and
  * 640, its Validation tab at 640 and with results on failure off, and Checks › Gathering On failure
- * at 1000 and 640.
+ * at 1000 and 640; and a drop row's dice amount where the player and the GM read it.
  */
 
-import { GATHERING_TASK_EDITOR_PATTERN } from './caseConstants.js';
-import { managerCase } from './caseFactories.js';
+import { GATHERING_TASK_EDITOR_PATTERN, PLAYER_DETAIL_HEADER } from './caseConstants.js';
+import { managerCase, playerCase } from './caseFactories.js';
 
 const ON = 'd100-failure-set';
 const OFF = 'd100-failure-set-off';
@@ -20,7 +20,7 @@ const WIDTHS = Object.freeze([
 const kindsAt = (position, kinds) => (position ? [...kinds, 'responsive'] : kinds);
 
 /** Scrape Ridge Moss's editor under `seed`, on `tab`. */
-function mossEditor({ id, label, seed, tab, expectSelector, scrollTo, position }) {
+function mossEditor({ id, label, seed, tab, expectSelector, scrollTo, position, sources = [] }) {
   return managerCase({
     id,
     label: `Manager — Gathering task editor, ${label}`,
@@ -38,7 +38,7 @@ function mossEditor({ id, label, seed, tab, expectSelector, scrollTo, position }
     expectSelector,
     ...(position && { position }),
     kinds: kindsAt(position, ['manager', 'environments']),
-    sourceMatches: [GATHERING_TASK_EDITOR_PATTERN],
+    sourceMatches: [GATHERING_TASK_EDITOR_PATTERN, ...sources],
   });
 }
 
@@ -76,6 +76,52 @@ const onFailureCases = WIDTHS.slice(1).map(([width, position]) =>
   })
 );
 
+// A d100 drop row's dice amount, under the `d100-dice-drop` seed, where Scrape Ridge Moss's one
+// drop row rolls `1d4 + 1`: the player's drop line, and the editor's count cell and rail.
+const SEED = 'd100-dice-drop';
+const DROP = '[data-gathering-drops-state="ready"] [data-yield-entry]';
+const CELL = '[data-gathering-drop-amount="rolled"] [data-recipe-currency-readonly-amount]';
+
+const dicePlayerCases = [
+  [1280, null],
+  [1024, { width: 1024, height: 860 }],
+].map(([width, position]) =>
+  playerCase({
+    id: `player-gathering-d100-dice-amount-${width}`,
+    label: `Player app — Gathering d100 drop with a dice amount at ${width}px`,
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'gathering', gatheringSystemMode: SEED },
+    steps: [
+      { selector: '.gathering-env-card[data-environment-id="hb-env-ridge"]' },
+      { selector: `.gathering-task-row[data-task-id="${MOSS}"] .gathering-task-summary` },
+      { selector: DROP, scroll: true },
+    ],
+    expectSelector: DROP,
+    ...(position && { position }),
+    kinds: position ? ['player', 'gathering', 'responsive'] : ['player', 'gathering'],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/gathering\/GatheringTaskDrops\.svelte$/,
+      PLAYER_DETAIL_HEADER,
+    ],
+  })
+);
+
+const diceEditorCases = WIDTHS.map(([width, position]) =>
+  mossEditor({
+    id: `manager-gathering-task-editor-d100-dice-amount-${width}`,
+    label: `a d100 drop’s dice amount, read-only, at ${width}px`,
+    seed: SEED,
+    tab: 'results',
+    expectSelector: `[data-gathering-task-panel="results"] ${CELL}`,
+    scrollTo: CELL,
+    position,
+    sources: [
+      /^src\/ui\/svelte\/apps\/manager\/environment\/Gathering(?:TaskInspector|InspectorRail)\.svelte$/,
+    ],
+  })
+);
+
 export const CASES = Object.freeze([
   ...resultsCases,
   mossEditor({
@@ -94,4 +140,6 @@ export const CASES = Object.freeze([
     expectSelector: '[data-gathering-task-validation-check="failureSetOff"]',
   }),
   ...onFailureCases,
+  ...dicePlayerCases,
+  ...diceEditorCases,
 ]);

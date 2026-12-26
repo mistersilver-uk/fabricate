@@ -1,12 +1,15 @@
 <!--
   One cell of a d100 drop rule's `DataTable` row, chosen by `column`: the rank
   rocker under ranked rewards, the component button that is the row's keyboard path, the chance
-  slider, the count, or the modifier chips. Writes go through `onUpdateDrop(rowId, patch)`.
+  slider, the count (a rolled amount as its expression, read-only), or the modifier chips. Writes
+  go through `onUpdateDrop(rowId, patch)`.
 -->
 <script>
   import Chip from '../../../components/Chip.svelte';
   import ChanceSlider from '../../../components/ChanceSlider.svelte';
   import IconButton from '../../../components/IconButton.svelte';
+  import PickerRowAmount from '../../../components/PickerRowAmount.svelte';
+  import { normalizeQuantityFormula } from '../../../../../utils/rollFormulaRollability.js';
   import { dropRateTierClass, dropRateTierColor } from '../../../util/dropRateTier.js';
   import {
     conditionIcon,
@@ -34,6 +37,8 @@
 
   const maxVisibleModifiers = 4;
   const assigned = $derived(Boolean(row.componentId || row.itemUuid));
+  // A rolled amount reads as its expression; this cell never edits it.
+  const rolled = $derived(Boolean(normalizeQuantityFormula(row?.quantityFormula)));
 
   function componentLabel() {
     const item = managedItemFor(managedItemOptions, row?.componentId);
@@ -314,18 +319,22 @@
     />
   </span>
 {:else if column === 'count'}
-  <span class="manager-drop-quantity-cell">
-    <input
-      type="text"
-      inputmode="numeric"
-      pattern={'[1-9][0-9]{0,2}'}
-      value={quantityValue()}
-      aria-label={text('FABRICATE.Admin.Manager.Environment.Tasks.Quantity', 'Quantity')}
-      oninput={onQuantityInput}
-      onblur={onQuantityBlur}
-      onclick={(event) => event.stopPropagation()}
-      onkeydown={onQuantityKeydown}
-    />
+  <span class="manager-drop-quantity-cell" data-gathering-drop-amount={rolled ? 'rolled' : 'fixed'}>
+    {#if rolled}
+      <PickerRowAmount value={{ ...row, kind: 'component' }} name={componentLabel()} readonly />
+    {:else}
+      <input
+        type="text"
+        inputmode="numeric"
+        pattern={'[1-9][0-9]{0,2}'}
+        value={quantityValue()}
+        aria-label={text('FABRICATE.Admin.Manager.Environment.Tasks.Quantity', 'Quantity')}
+        oninput={onQuantityInput}
+        onblur={onQuantityBlur}
+        onclick={(event) => event.stopPropagation()}
+        onkeydown={onQuantityKeydown}
+      />
+    {/if}
   </span>
 {:else}
   <span class="manager-drop-modifier-list">

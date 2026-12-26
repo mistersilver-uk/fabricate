@@ -8,6 +8,7 @@ import { resolveCheckFormulaDisplay } from './checkRoll.js';
 import { actorRollData, refusalMessage } from './checkTarget.js';
 import { progressiveCheckRefusal } from './countCheck.js';
 import { COUNT_REFUSALS } from './countEvaluation.js';
+import { gatheringAmountRefusals } from './gatheringAmountRefusal.js';
 import { blindIgnoringReveals } from './gatheringBlindView.js';
 import { runtimeResolutionBranch } from './gatheringResolutionMode.js';
 
@@ -31,8 +32,8 @@ function progressiveErrors({ actor, system, task }) {
   return STATIC_REFUSALS.has(refusal?.reason) ? [refusalMessage(refusal, 'Gathering')] : null;
 }
 
-/** The refused start, or null: a misconfigured task, a Progressive check refused for anyone, or a
- *  check the card cannot work out for this character. */
+/** The refused start, or null: a misconfigured task, an amount this character cannot roll, a
+ *  Progressive check refused for anyone, or a check the card cannot work out for this character. */
 export function startConfigurationRefusal(engine, { viewer, actor, system, environment, task }) {
   const blind = blindIgnoringReveals({ environment, viewer });
   const refuse = (reason) => engine._blockedStart({ viewer, actor, environment, task, reason });
@@ -44,6 +45,8 @@ export function startConfigurationRefusal(engine, { viewer, actor, system, envir
     );
   const configuration = engine._validateStartTask(task, system);
   if (configuration.valid !== true) return misconfigured(configuration.errors);
+  const amounts = gatheringAmountRefusals(task, actor);
+  if (amounts.length > 0) return misconfigured(amounts);
   const errors = orNull(() => progressiveErrors({ actor, system, task }));
   if (errors) return misconfigured(errors);
   const { localize } = engine;

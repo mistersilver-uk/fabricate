@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The gathering-task inspector column while the task editor is open: the selected drop's rate,
-  count and shared modifier panel. Browsing draws `GatheringTaskBrowseInspector` instead.
+  count (a rolled amount as its expression, read-only) and shared modifier panel. Browsing draws `GatheringTaskBrowseInspector` instead.
 
   `task` being null draws nothing. Every writer arrives from the shell; the eight
   `*Drop*Modifier*` ones take the drop id first, because this unit owns the row and binds it into
@@ -13,6 +13,8 @@
   import InspectorCard from '../../../components/InspectorCard.svelte';
   import GatheringModifierEditor from './GatheringModifierEditor.svelte';
   import Button from '../../../components/Button.svelte';
+  import PickerRowAmount from '../../../components/PickerRowAmount.svelte';
+  import { normalizeQuantityFormula } from '../../../../../utils/rollFormulaRollability.js';
   import { localize } from '../../../util/foundryBridge.js';
 
   let {
@@ -160,19 +162,23 @@
                   'Count'
                 )}</span
               >
-              <input
-                type="text"
-                inputmode="numeric"
-                pattern={'[1-9][0-9]{0,2}'}
-                value={gatheringDropCountValue(selectedDrop)}
-                aria-label={text(
-                  'FABRICATE.Admin.Manager.Environment.Tasks.DropQuantityColumn',
-                  'Count'
-                )}
-                oninput={(event) => onDropCountInput(selectedDrop.id, event)}
-                onblur={(event) => onDropCountBlur(selectedDrop, event)}
-                onkeydown={(event) => onDropCountKeydown(selectedDrop, event)}
-              />
+              {#if normalizeQuantityFormula(selectedDrop.quantityFormula)}
+                <PickerRowAmount value={{ ...selectedDrop, kind: 'component' }} readonly />
+              {:else}
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  pattern={'[1-9][0-9]{0,2}'}
+                  value={gatheringDropCountValue(selectedDrop)}
+                  aria-label={text(
+                    'FABRICATE.Admin.Manager.Environment.Tasks.DropQuantityColumn',
+                    'Count'
+                  )}
+                  oninput={(event) => onDropCountInput(selectedDrop.id, event)}
+                  onblur={(event) => onDropCountBlur(selectedDrop, event)}
+                  onkeydown={(event) => onDropCountKeydown(selectedDrop, event)}
+                />
+              {/if}
             </Field>
           </div>
         </InspectorCard>

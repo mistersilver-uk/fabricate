@@ -3,6 +3,7 @@ import {
   setSetting as defaultSetSetting,
   SETTING_KEYS,
 } from '../config/settings.js';
+import { dropFormulaErrors } from '../utils/dropRowAmount.js';
 import { cloneJson, normalizeIdList, stringOrEmpty } from '../utils/scalars.js';
 
 import { createRealmMembership } from './environmentRealmMembership.js';
@@ -652,6 +653,9 @@ export function validateDropRows(
     const quantity = Number(row?.quantity);
     if (!Number.isFinite(quantity) || quantity <= 0) {
       errors.push(`${label} drop row "${row?.id || 'row'}" quantity must be positive`);
+    }
+    for (const error of dropFormulaErrors(row)) {
+      errors.push(`${label} drop row "${row?.id || 'row'}" ${error}`);
     }
   }
   errors.push(

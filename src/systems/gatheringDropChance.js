@@ -3,6 +3,7 @@
  * and drop mode of an environment, capped by the system's failure rule. It reads no
  * service state.
  */
+import { authoredQuantityFormula } from '../utils/dropRowAmount.js';
 import { normalizeConditionId, normalizeTag } from '../utils/scalars.js';
 
 import { d100Rule } from './gatheringD100Rule.js';
@@ -74,6 +75,7 @@ export function normalizeItemDrop(row = {}) {
     componentId: stringOrFallback(row.componentId ?? row.systemItemId, ''),
     itemUuid: stringOrFallback(row.itemUuid, ''),
     quantity: Math.max(1, nonNegativeInteger(row.quantity, 1)),
+    ...authoredQuantityFormula(row.quantityFormula),
     dropRate: clampDropRate(row.dropRate),
     conditionModifiers: normalizeDropConditionModifiers(row.conditionModifiers),
     characterModifiers: normalizeDropCharacterModifiers(row.characterModifiers),

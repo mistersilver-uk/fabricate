@@ -1,3 +1,5 @@
+import { dropFormulaErrors } from '../utils/dropRowAmount.js';
+
 import { resolvedComponentsFor } from './scopedEntityReads.js';
 
 function componentList(systemOrComponents = null) {
@@ -72,6 +74,7 @@ function normalizeRows(task = {}) {
 export const GATHERING_DROP_ISSUE_CODES = Object.freeze({
   TASK_NO_ENABLED_ROW: 'TASK_NO_ENABLED_ROW',
   QUANTITY_NOT_POSITIVE: 'QUANTITY_NOT_POSITIVE',
+  QUANTITY_FORMULA: 'QUANTITY_FORMULA',
   DROP_RATE_OUT_OF_RANGE: 'DROP_RATE_OUT_OF_RANGE',
   UNKNOWN_COMPONENT: 'UNKNOWN_COMPONENT',
   TARGET_MISSING: 'TARGET_MISSING',
@@ -82,6 +85,7 @@ const CODES = GATHERING_DROP_ISSUE_CODES;
 
 const ROW_RENDERERS = {
   [CODES.QUANTITY_NOT_POSITIVE]: () => 'quantity must be positive',
+  [CODES.QUANTITY_FORMULA]: (issue) => issue.problem,
   [CODES.DROP_RATE_OUT_OF_RANGE]: () => 'dropRate must be an integer from 0 to 100',
   [CODES.UNKNOWN_COMPONENT]: (issue) => `references unknown componentId "${issue.componentId}"`,
   [CODES.TARGET_MISSING]: () => 'requires componentId or itemUuid',
@@ -106,6 +110,9 @@ function baseDropIssues(row, where) {
   }
   if (!Number.isInteger(dropRate) || dropRate < 0 || dropRate > 100) {
     issues.push({ code: CODES.DROP_RATE_OUT_OF_RANGE, ...where });
+  }
+  for (const problem of dropFormulaErrors(row)) {
+    issues.push({ code: CODES.QUANTITY_FORMULA, ...where, problem });
   }
   return issues;
 }

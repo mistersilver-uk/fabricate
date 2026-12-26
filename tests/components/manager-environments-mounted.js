@@ -74,7 +74,7 @@ const COLOR_PANEL = '.fabricate-color-picker-popover.fabricate-picker-popover';
  * A stand-in shell for ONE subject: it answers the panel's readers and, like the real shell,
  * persists a picked character modifier before the panel is rendered again.
  */
-function modifierEditorShell(subject, attached = []) {
+export function modifierEditorShell(subject, attached = []) {
   const picked = [];
   const refs = [];
   const keydowns = [];

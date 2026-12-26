@@ -295,6 +295,18 @@ export const ENGINE_RULES = Object.freeze([
     /^Gathering result quantity formula can never award a positive amount$/,
     'FABRICATE.App.Gathering.Detail.Rule.ResultAmountNeverPositive',
   ],
+  [
+    /drop row quantity formula cannot be rolled$/,
+    'FABRICATE.App.Gathering.Detail.Rule.DropRowAmount',
+  ],
+  [
+    /drop row quantity formula can never award a positive amount$/,
+    'FABRICATE.App.Gathering.Detail.Rule.DropRowAmountNeverPositive',
+  ],
+  [
+    /cannot be rolled for this character$/,
+    'FABRICATE.App.Gathering.Detail.Rule.AmountForCharacter',
+  ],
   [/requires at least one item drop row$/, 'FABRICATE.App.Gathering.Detail.Rule.DropRowNone'],
   [/drop rows require dropRate from 0 to 100$/, 'FABRICATE.App.Gathering.Detail.Rule.DropRowRate'],
   [

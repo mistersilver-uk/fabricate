@@ -102,6 +102,8 @@ Add a rule with **Add drop rule**.
 Set a rule's component by dragging a component from the **Components** browser onto its row.
 Each rule has a drop chance from 0 to 100 and a **Count**.
 Select a rule to edit its chance, count and modifiers in the inspector beside the list.
+A rule whose amount is rolled, such as one imported or set in the task's data, shows its dice expression in place of the count, and the count cannot be typed there.
+A rolled amount is rolled once when the rule is awarded, against the gathering character, and a task whose expression that character cannot roll is refused before it starts.
 Assigning the first component to a drop rule on a task that still has its default name renames the task "Gather" followed by the component name, so check the name before you save.
 
 A d100 roll task needs at least one drop rule to save.

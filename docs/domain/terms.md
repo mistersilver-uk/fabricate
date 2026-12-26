@@ -186,14 +186,15 @@ Spec reference: openspec/specs/data-models/spec.md
 ## Rolled Amount
 
 Presence of `quantityFormula` IS the mode: absent or empty leaves the amount fixed at `quantity`, which stays the AUTHORED amount, is never omitted from disk, and is what a cleared formula returns to.
-The RESOLVED amount is a different value from the authored one and only it may be zero — an **empty award**, which creates no item, is still stated on the chat card with the roll that produced nothing, and writes no award receipt, because there was no Item write to acknowledge.
+The RESOLVED amount is a different value from the authored one and only it may be zero — an **empty award**, which creates no item, is still stated on a craft's chat card with the roll that produced nothing, and writes no award receipt, because there was no Item write to acknowledge.
 Validation is rollability and never parsability: `Roll.validate` passes expressions that cannot evaluate, so the floor is a maximised evaluation of the formula AS AUTHORED, applied by the authoring surface and by the gathering data boundary alike.
 A craft is also refused before anything is consumed when a non-progressive result's formula cannot total finitely against the crafting character's roll data, maximised and minimised (`validateCraft`, `src/systems/rolledAmountResolver.js`).
 A progressive system skips that check, because its award drops every formula.
 A non-progressive salvage is refused the same way before anything is consumed, and saving an enabled salvage with a non-rollable formula is refused (`validateSalvage`, `assertSalvageAmounts`); a progressive salvage skips both.
-Result-only — a requirement amount and a gathering drop row's quantity are always fixed, and a progressive or salvage-progressive award strips the formula and awards 1.
+A gathering d100 drop row's amount is an award and follows the same model: `quantityFormula` beside its `quantity`, the same floor, one roll when the award is planned, and a start refused before anything is spent when the character's roll data cannot total it.
+A requirement amount is always fixed, and a progressive or salvage-progressive award strips the formula and awards 1.
 
-Canonical mapping: `Result.quantityFormula`, `Result.quantity`, `quantityFormulaErrors` (`src/models/Result.js`); `resolveRolledAmount` (`src/systems/rolledAmountResolver.js`); `maximisedTotal` (`src/utils/rollFormulaRollability.js`)
+Canonical mapping: `Result.quantityFormula`, `Result.quantity`, `quantityFormulaErrors` (`src/models/Result.js`); `resolveRolledAmount` (`src/systems/rolledAmountResolver.js`); `maximisedTotal` (`src/utils/rollFormulaRollability.js`); drop rows: `authoredQuantityFormula`, `dropFormulaErrors` (`src/utils/dropRowAmount.js`), `gatheringAmountRefusals` (`src/systems/gatheringAmountRefusal.js`)
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-steps/spec.md, openspec/specs/gathering-and-harvesting/spec.md, openspec/specs/ui-crafting-app/spec.md, openspec/specs/ui-entity-editors/spec.md, openspec/specs/design-system/spec.md
 

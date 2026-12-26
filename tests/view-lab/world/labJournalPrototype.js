@@ -575,12 +575,14 @@ function seedGathering(content, components, template) {
       description: 'Break and haul rough stone from an open face.',
       dropRows: [
         ['rough_stone', 6, 90],
-        ['whetstone', 1, 35],
+        // A dice amount, which the live preview shows as its expression.
+        ['whetstone', 1, 35, '1d2'],
         ['dewglass', 1, 10],
-      ].map(([id, quantity, dropRate]) => ({
+      ].map(([id, quantity, dropRate, quantityFormula]) => ({
         id: `jp-${id}-drop`,
         componentId: componentId(id),
         quantity,
+        ...(quantityFormula && { quantityFormula }),
         dropRate,
         enabled: true,
       })),
