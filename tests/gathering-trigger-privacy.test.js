@@ -143,5 +143,14 @@ test('a d100 run tells a player its face but never which trigger fired', async (
     // A targeted run's start snapshot keeps the authored list, as on every check slot.
     const authored = selectionMode === 'blind' ? ['dropChanceShift', ...AUTHORED_WORDS] : [];
     assertNothingPrivate(fired, [...RUNTIME_WORDS, ...authored]);
+    assert.ok(fired.after.hooks.length > 0, 'the hooks were published, so the check above bites');
+    if (selectionMode === 'targeted') {
+      const rows = fired.after.response.checkResult.itemRows;
+      assert.deepEqual(
+        rows.map((row) => row.dropChanceShift),
+        [5],
+        'a targeted row shows its shift'
+      );
+    }
   }
 });

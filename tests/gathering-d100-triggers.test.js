@@ -8,7 +8,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { gatheringCheckBreakage } from '../src/systems/gatheringTriggerFacts.js';
+import {
+  applyD100TriggerFailure,
+  d100TriggerView,
+  prepareD100Triggers,
+} from '../src/systems/gatheringD100Triggers.js';
 import { normalizeGatheringCraftingCheck } from '../src/systems/normalize/craftingCheck.js';
 import { evaluateCheckBreakage } from '../src/toolBreakageRuntime.js';
 
@@ -41,8 +45,19 @@ const SHIFT_ON_100 = trigger('shift-100', '==', 100, { dropChanceShift: 100 });
 const FAIL_ON_90 = trigger('fail', '>=', 90, { outcome: 'failure' });
 
 /** One attempt at `face` with the event thrown at `eventThrow`, under `d100` and its triggers. */
-async function attempt({ face, eventThrow = 1, d100 = {}, triggers = [], answered = false }) {
+async function attempt({
+  face,
+  eventThrow = 1,
+  d100 = {},
+  triggers = [],
+  answered = false,
+  modifier = 0,
+  setup = () => {},
+  toolBreakage = null,
+}) {
   const world = gatheringFixture({ components: COMPONENTS, dropRows: structuredClone(ROWS) });
+  world.task.gatheringModifier = modifier;
+  setup(world);
   Object.assign(world.environment, { events: [{ ...WOLVES }], rules: { eventLimit: 9 } });
   const checkBreakage = triggers.length > 0 ? { triggers } : undefined;
   world.system.gatheringCraftingCheck = normalizeGatheringCraftingCheck({
@@ -54,6 +69,7 @@ async function attempt({ face, eventThrow = 1, d100 = {}, triggers = [], answere
   const result = await runRealGatheringAttempt({
     ...world,
     sources: SOURCES,
+    toolBreakage,
     versioned: answered,
     resolvedCheckResult: answered
       ? { success: true, value: face, data: { d100: { roll: face } }, engineEvaluated: true }
@@ -79,6 +95,7 @@ async function attempt({ face, eventThrow = 1, d100 = {}, triggers = [], answere
     ]),
     events: checkResult.events.map(({ id }) => id),
     awarded: result.actor.items.map((item) => item.name),
+    journal: result.project().gatheringYield?.entries ?? [],
     world,
   };
 }
@@ -104,7 +121,8 @@ test('an answered prompt face is read as is, never re-rolled', async () => {
   assert.deepEqual(answered.rows[0], ['row-herb', true, 20]);
 });
 
-test("a fired shift moves the item rows' throws, never an event's, and never revives 0%", async () => {
+// Every attempt here without `answered` is an unversioned (legacy) run: check effects apply there.
+test("unversioned: a fired shift moves the item rows' throws, never an event's or a 0% row's", async () => {
   const plain = await attempt({ face: 40, eventThrow: 55 });
   assert.deepEqual(plain.rows, [
     ['row-herb', false, undefined],
@@ -113,12 +131,12 @@ test("a fired shift moves the item rows' throws, never an event's, and never rev
   const shifted = await attempt({ face: 40, eventThrow: 55, triggers: [SHIFT_ON_40] });
   assert.deepEqual(shifted.rows, [
     ['row-herb', true, 20],
-    ['row-ore', false, 20],
+    ['row-ore', false, undefined],
   ]);
   assert.deepEqual(shifted.events, [], 'the event keeps its own throw');
   assert.deepEqual(shifted.awarded, ['herb']);
   const top = await attempt({ face: 100, triggers: [SHIFT_ON_100] });
-  assert.deepEqual(top.rows[1], ['row-ore', false, 100], 'a 0% row stays at 0%');
+  assert.deepEqual(top.rows[1], ['row-ore', false, undefined], 'a 0% row is not shifted');
 });
 
 test('the failure rule reads the face as rolled, whatever the shift', async () => {
@@ -129,7 +147,7 @@ test('the failure rule reads the face as rolled, whatever the shift', async () =
   assert.deepEqual(result.awarded, []);
 });
 
-test('a forced failure undrops every row, awards nothing and names the trigger rule', async () => {
+test('unversioned: a forced failure undrops every row, awards nothing and names its rule', async () => {
   const result = await attempt({ face: 95, eventThrow: 90, triggers: [FAIL_ON_90] });
   assert.equal(result.status, 'failed');
   assert.deepEqual(result.checkResult.failedBy, { rule: 'trigger', face: 95 });
@@ -148,16 +166,33 @@ test('the failure rule keeps its own reason when a trigger would also fail the a
   assert.deepEqual(result.checkResult.failedBy, { rule: 'threshold', below: 99, face: 95 });
 });
 
-// What the engine hands `checkDriven` tool breakage: the d100 list and the recorded check result.
-test('a fired d100 trigger breaks tools under checkDriven, as any check trigger does', async () => {
-  const breaks = trigger('break', '>=', 95, { outcome: 'none', breakTools: true });
-  const decide = async (face) => {
-    const { world, checkResult } = await attempt({ face, triggers: [breaks] });
-    const checkBreakage = gatheringCheckBreakage(world.system, world.task);
-    return evaluateCheckBreakage({ checkBreakage, checkResult }).forceBreak;
+const PICK = { id: 'tool-pick', name: 'Pick', enabled: true };
+
+/** A task needing the pick, whose breakage seam records what `checkDriven` would decide. */
+async function breakageDecision(face, triggers) {
+  const decided = [];
+  const toolBreakage = {
+    plan: async ({ checkBreakage, checkResult }) => {
+      decided.push(evaluateCheckBreakage({ checkBreakage, checkResult }).forceBreak);
+      return [];
+    },
+    apply: async () => [],
   };
-  assert.equal(await decide(96), true);
-  assert.equal(await decide(94), false);
+  const setup = (world) => {
+    world.task.toolIds = [PICK.id];
+    Object.defineProperty(world.environment, '__libraryTools', {
+      value: new Map([[PICK.id, PICK]]),
+      enumerable: false,
+    });
+  };
+  await attempt({ face, triggers, setup, toolBreakage });
+  return decided;
+}
+
+test('the engine hands checkDriven breakage the d100 list, so a fired trigger breaks tools', async () => {
+  const breaks = trigger('break', '>=', 95, { outcome: 'none', breakTools: true });
+  assert.deepEqual(await breakageDecision(96, [breaks]), [true]);
+  assert.deepEqual(await breakageDecision(94, [breaks]), [false]);
 });
 
 test('a fired d100 trigger forces its event on a versioned run, and only when it fires', async () => {
@@ -166,4 +201,76 @@ test('a fired d100 trigger forces its event on a versioned run, and only when it
   assert.deepEqual(fired.events, [WOLVES.id], 'the event missed its throw and is forced');
   const missed = await attempt({ face: 41, answered: true, triggers: [forces] });
   assert.deepEqual(missed.events, []);
+});
+
+test('the fired triggers on one face sum their points, clamped to 100 either way', async () => {
+  const shift = (id, points) => trigger(id, '==', 40, { dropChanceShift: points });
+  const summed = await attempt({ face: 40, triggers: [shift('a', 20), shift('b', 15)] });
+  assert.deepEqual(summed.rows[0], ['row-herb', true, 35]);
+  const high = await attempt({ face: 40, triggers: [shift('a', 80), shift('b', 80)] });
+  assert.deepEqual(high.rows[0], ['row-herb', true, 100]);
+  const low = (id, points) => trigger(id, '==', 70, { dropChanceShift: points });
+  assert.deepEqual((await attempt({ face: 70 })).rows[0], ['row-herb', true, undefined]);
+  const lowered = await attempt({ face: 70, triggers: [low('a', -20)] });
+  assert.deepEqual(lowered.rows[0], ['row-herb', false, -20], '70 - 20 is under 51');
+  const floored = await attempt({ face: 70, triggers: [low('a', -80), low('b', -80)] });
+  assert.deepEqual(floored.rows[0], ['row-herb', false, -100]);
+});
+
+test('a forced failure throws the rows unshifted, whatever else fired on its face', async () => {
+  const fails = trigger('fail', '==', 40, { outcome: 'failure' });
+  const result = await attempt({ face: 40, triggers: [fails, SHIFT_ON_40] });
+  assert.deepEqual(result.checkResult.failedBy, { rule: 'trigger', face: 40 });
+  assert.deepEqual(result.rows, [
+    ['row-herb', false, undefined],
+    ['row-ore', false, undefined],
+  ]);
+});
+
+test('a 0% row is left exactly as it would be with no trigger', async () => {
+  // A +5 task modifier lifts face 97 to 102, past a 0% row's bar of 101.
+  const ore = async (triggers) => (await attempt({ face: 97, modifier: 5, triggers })).rows[1];
+  const shift = (points) => [trigger('s', '==', 97, { dropChanceShift: points })];
+  assert.deepEqual(await ore([]), ['row-ore', true, undefined]);
+  assert.deepEqual(await ore(shift(-50)), ['row-ore', true, undefined]);
+  assert.deepEqual(await ore(shift(20)), ['row-ore', true, undefined]);
+});
+
+test("a shifted row drops exactly at its bar: a 50% row's 51 reached from 31 with 20", async () => {
+  const at = async (face) =>
+    (await attempt({ face, triggers: [trigger('s', '<=', 31, { dropChanceShift: 20 })] })).rows[0];
+  assert.deepEqual(await at(31), ['row-herb', true, 20]);
+  assert.deepEqual(await at(30), ['row-herb', false, 20]);
+});
+
+// The engine refuses a d100 task with no enabled row before it rolls, so this is the guard alone.
+test('with no enabled row no face is drawn, and no trigger fires, even on is not', () => {
+  const draws = [];
+  const prepared = prepareD100Triggers({
+    triggers: [trigger('fail', '!=', 50, { outcome: 'failure' })],
+    hasEnabledRows: false,
+    rollD100: () => {
+      draws.push(1);
+      return 1;
+    },
+  });
+  assert.deepEqual(draws, []);
+  assert.deepEqual([prepared.face, prepared.failure], [null, false]);
+});
+
+test('a face that is not a whole number is no face, and only a resolved attempt is failed', () => {
+  assert.deepEqual(d100TriggerView(70.5).data, { d100Face: null });
+  assert.deepEqual(d100TriggerView('70').data, { d100Face: null });
+  const misconfigured = { status: 'misconfigured' };
+  assert.equal(applyD100TriggerFailure(misconfigured, { failure: true }), misconfigured);
+});
+
+test("the Journal shows a shifted row's roll with its points added, against its own bar", async () => {
+  const result = await attempt({ face: 40, triggers: [SHIFT_ON_40] });
+  const herb = result.journal.find((entry) => entry.id.startsWith('row-herb'));
+  assert.deepEqual([herb.rawRoll, herb.effectiveRoll, herb.threshold], [40, 60, 51]);
+  const plain = (await attempt({ face: 40 })).journal.find((entry) =>
+    entry.id.startsWith('row-herb')
+  );
+  assert.deepEqual([plain.effectiveRoll, plain.threshold], [40, 51]);
 });
