@@ -87,6 +87,7 @@ Simple and Routed by check tasks author **result sets** on the **Results** tab.
 While a Simple system's check is on, the tab shows a **Success** set, and a **Failure** set while results on failure are on.
 A failed check awards the **Failure** set, and an empty one awards nothing.
 A d100 roll task authors **drop rules** there instead.
+A failed d100 attempt awards no drop rule; while results on failure are on, it awards the task's **Failure** set, such as one it kept from Simple, and its **Validation** tab says so.
 The **Results** tab opens with a callout naming the system's mode, and its **Resolution mode** button opens **Gathering** > **Settings** where the mode is chosen.
 A world that has not been upgraded to gathering modes shows no such callout.
 A Progressive task authors ordered steps, described under [Progressive tasks](#progressive-tasks).
