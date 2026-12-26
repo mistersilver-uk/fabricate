@@ -4,13 +4,14 @@
  * Ridge Moss is given a Failure set whose one result's amount cannot be rolled. In the task editor
  * the Validation tab blocks Save, and its row leads to the Failure set; a rename leaves Save off.
  * After a reload the stored task is unchanged, and the reopened editor still blocks. The row puts
- * back the system's check, its mode and the task after it is recorded.
+ * back the system's check and the whole stored gathering config after it is recorded.
  */
 
+import { captureFailureCosts, restoreFailureCosts } from './failureCostRow.mjs';
 import { M, restoring, seeded, shown, TASK_EDITOR, taskEditor } from './gatheringNav.mjs';
 import { GATHERING_SYSTEM } from './gatheringSeed.mjs';
 import { patchGatheringSlice, storedSlice } from './gatheringWrites.mjs';
-import { restoreModeFacts, storeModeFacts } from './playerModeFactRows.mjs';
+import { storeModeFacts } from './playerModeFactRows.mjs';
 import { SIMPLE_TASK_ID } from './playerSimpleDetailRows.mjs';
 import { expectFacts, expectState } from './rowState.mjs';
 
@@ -80,19 +81,17 @@ const simpleFailureSaveRow = {
   async drive(c) {
     const { systemId } = await seeded(c);
     const where = { systemId, taskId: SIMPLE_TASK_ID };
-    const made = await c.gm.evaluate(storeModeFacts, { systemId, mode: 'simple', check: CHECK });
-    const prior = (await c.gm.evaluate(storedSlice, { systemId })).tasks.find(
-      (task) => task.id === SIMPLE_TASK_ID
-    );
+    const world = { systemId, actorId: c.ids.actorId };
+    // The reload upgrades every system the world holds, so the whole stored config is put back.
+    const stored = await c.gm.evaluate(captureFailureCosts, world);
     const after = async () => {
-      try {
-        const tasks = { [SIMPLE_TASK_ID]: { name: prior.name, resultGroups: prior.resultGroups } };
-        await c.gm.evaluate(patchGatheringSlice, { systemId, tasks });
-      } finally {
-        await c.gm.evaluate(restoreModeFacts, made);
-      }
+      const failed = await c.gm.evaluate(restoreFailureCosts, { ...world, prior: stored });
+      if (failed.length > 0) throw new Error(`GA108 could not restore ${failed.join('; ')}`);
     };
     return restoring(c, after, async () => {
+      await c.gm.evaluate(storeModeFacts, { systemId, mode: 'simple', check: CHECK });
+      const { tasks: storedTasks } = await c.gm.evaluate(storedSlice, { systemId });
+      const prior = storedTasks.find((task) => task.id === SIMPLE_TASK_ID);
       const resultGroups = [...prior.resultGroups, BROKEN_SET];
       const tasks = { [SIMPLE_TASK_ID]: { resultGroups } };
       await c.gm.evaluate(patchGatheringSlice, { systemId, tasks });
