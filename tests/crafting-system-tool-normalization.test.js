@@ -410,7 +410,7 @@ test('_normalizeCheckBreakage normalizes unified triggers and drops malformed on
         condition: { type: 'diceGroup', groupId: 0, aggregate: 'anyDie', operator: '==', value: 1 },
       },
       // malformed → dropped:
-      { id: 'bad-op', condition: { type: 'rollTotal', operator: '!=', value: 1 } },
+      { id: 'bad-op', condition: { type: 'rollTotal', operator: '<>', value: 1 } },
       { id: 'bad-type', condition: { type: 'unknown' } },
       { id: 'bad-agg', condition: { type: 'diceGroup', groupId: 0, aggregate: 'sum', operator: '==', value: 1 } },
       { id: 'bad-tier', condition: { type: 'outcomeTier' } },
