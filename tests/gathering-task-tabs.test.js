@@ -6,12 +6,10 @@ import {
   gatheringTaskIssueTab,
   gatheringTaskValidation,
 } from '../src/ui/svelte/apps/manager/gathering-task/gatheringTaskReadiness.js';
-import {
-  TASK_TAB_IDS,
-  TASK_TABS,
-} from '../src/ui/svelte/apps/manager/gathering-task/gatheringTaskTabs.js';
+import { TASK_TABS } from '../src/ui/svelte/apps/manager/gathering-task/gatheringTaskTabs.js';
 
 const text = (key, fallback) => fallback ?? key;
+const TASK_TAB_IDS = TASK_TABS.map((tab) => tab.id);
 const check = { dc: 15, thresholdMode: 'meet', tiers: [{ id: 'hard', name: 'Hard', dc: 19 }] };
 
 // One reading per failing row kind: a blank name, a deleted tier, a Save error and a switch-off.
@@ -33,10 +31,6 @@ const READINGS = [
 describe('the gathering task tabs', () => {
   it('are Overview, Results and Validation, in that order', () => {
     assert.deepEqual(TASK_TAB_IDS, ['overview', 'results', 'validation']);
-    assert.deepEqual(
-      TASK_TABS.map((tab) => tab.id),
-      TASK_TAB_IDS
-    );
     for (const tab of TASK_TABS) assert.ok(tab.labelKey && tab.label && tab.icon, tab.id);
   });
 

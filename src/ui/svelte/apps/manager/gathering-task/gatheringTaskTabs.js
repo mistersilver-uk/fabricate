@@ -23,6 +23,3 @@ export const TASK_TABS = Object.freeze([
     label: 'Validation',
   },
 ]);
-
-/** The ids of {@link TASK_TABS}, in order. */
-export const TASK_TAB_IDS = Object.freeze(TASK_TABS.map((tab) => tab.id));
