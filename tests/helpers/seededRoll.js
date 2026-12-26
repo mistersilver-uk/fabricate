@@ -67,6 +67,20 @@ export function rollDataRollClass() {
   return { Roll: RollDataRoll };
 }
 
+/** `rollDataRollClass`'s Roll, naming each formula it really rolls in `rolls`, in order. */
+export function countingRoll() {
+  const rolls = [];
+  class CountingRoll extends rollDataRollClass().Roll {
+    dice = [];
+
+    async evaluate() {
+      rolls.push(this.formula);
+      return super.evaluate();
+    }
+  }
+  return { Roll: CountingRoll, rolls };
+}
+
 export function withRoll(Roll, fn) {
   const previous = globalThis.Roll;
   globalThis.Roll = Roll;
