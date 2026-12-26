@@ -727,7 +727,7 @@ A drop row's amount follows the Rolled Amount model of a result: `quantity` is a
 The formula must clear the same rollability floor a result's amount clears, at save, import, seeding and the start gate, and the row's `quantity` keeps its own positive check.
 A row without the key is fixed, so an older row is unchanged and needs no migration; an older build drops the key on save and awards the fixed `quantity`.
 A selected dice row is rolled once against the gathering character when the award is planned, the plan and the award reading that one roll; a total of zero creates no item, and the run records the roll.
-A start is refused before anything is spent when a dice amount the task can award, its enabled drop rows and its Failure set under d100 and its result sets under every other mode but Progressive, cannot total finitely against the character's roll data.
+A start is refused before anything is spent when a dice amount the task can award, its enabled drop rows, whatever their drop chance, and its Failure set under d100 and its result sets under every other mode but Progressive, cannot total finitely against the character's roll data.
 7. Drop row condition modifier values are signed integer percentage-point adjustments.
 Every condition modifier (time-of-day, weather, biome) applies under the single global `rules.dropModifierMode`; the mode is NOT selectable per entry.
 In additive mode matching modifiers are summed into the final drop chance; in multiplicative mode matching modifiers scale it.
