@@ -174,12 +174,17 @@ function dropRows(result, components) {
   }));
 }
 
-/** What the attempt awards, in its mode's words. */
+/** What the attempt awards, in its mode's words; a failure names its set only when it is awarded. */
 function resultMeta(result, mode) {
   const { status, checkResult, resultGroups = [] } = result.outcome ?? {};
+  if (status === 'failed') {
+    return result.awards === true
+      ? localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.Sandbox.FailureSet', 'The Failure set')
+      : localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.Sandbox.Nothing', 'Nothing');
+  }
   if (mode === 'd100') {
     const hits = (checkResult?.itemRows ?? []).filter((row) => row.dropped === true).length;
-    if (status === 'failed' || hits === 0)
+    if (hits === 0)
       return localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.Sandbox.Nothing', 'Nothing');
     return plural(
       hits,
@@ -188,11 +193,6 @@ function resultMeta(result, mode) {
         n: hits,
       })
     );
-  }
-  if (status === 'failed') {
-    return resultGroups.length > 0
-      ? localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.Sandbox.FailureSet', 'The Failure set')
-      : localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.Sandbox.Nothing', 'Nothing');
   }
   if (mode === 'routed')
     return localizeOr(

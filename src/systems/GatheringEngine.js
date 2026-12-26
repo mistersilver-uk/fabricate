@@ -12,7 +12,6 @@ import {
   checkFlavorSuffix,
 } from '../ui/svelte/apps/crafting/rollPrompt.js';
 import { planComplications, publicComplications } from '../utils/complicationPlan.js';
-import { activityPermitsFailureResults } from '../utils/failureResultPolicy.js';
 import { resolveProgressiveAward as resolveProgressiveAwardLoop } from '../utils/progressiveAward.js';
 import { matchResultGroupsByName } from '../utils/routedOutcomeKeywords.js';
 import { normalizeTimeRequirement } from '../utils/timeRequirement.js';
@@ -52,6 +51,7 @@ import {
   noRefusal,
   passThroughAttempt,
 } from './gatheringAttemptResolution.js';
+import { awardsResultsFor } from './gatheringAwardGate.js';
 import { BLIND_RESERVATION_UNITS, newNodeWriteKey } from './GatheringBlindRunStore.js';
 import { blindIgnoringReveals, blindView } from './gatheringBlindView.js';
 import { gatheringCheckTarget, gatheringTargetBasis } from './gatheringCheckTarget.js';
@@ -4770,24 +4770,6 @@ export function difficultyForResult(system, result) {
 
 function hasAwardedResults(resultGroups) {
   return iterableToArray(resultGroups).some((group) => iterableToArray(group?.results).length > 0);
-}
-
-/**
- * May this terminal outcome award its result groups: the one predicate both halves of
- * gathering's award gate read. A success always may; a failure only when
- * `gatheringCraftingCheck.failureResultPolicy` permits it and the outcome still carries a group
- * with `failureAward`, which the routed failure seam and a failed d100 attempt's Failure set set.
- * That excludes a `failureOnBreak`-voided attempt, a null outcome name, a `misconfigured`
- * unrouted tier, and a failed d100 attempt whose task has no Failure set.
- *
- * @param {?{status?: string, resultGroups?: Array}} outcome
- */
-function awardsResultsFor(outcome, system) {
-  if (outcome?.status === 'succeeded') return true;
-  if (outcome?.status !== 'failed') return false;
-  if (outcome?.failureAward !== true) return false;
-  if (!activityPermitsFailureResults(system, 'gathering')) return false;
-  return iterableToArray(outcome?.resultGroups).length > 0;
 }
 
 function normalizeVisibilityResult(result) {
