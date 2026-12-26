@@ -1,15 +1,23 @@
 <!--
   The gathering task's Stamina cost card, rendered only where the system has stamina
-  on: the cost per attempt and its per-actor modifiers over the d100 character modifier library.
-  Writes `staminaCost` and the whole `staminaCostModifiers` list through `onUpdateTask`.
+  on: the cost per attempt and its per-actor modifiers over the d100 character modifier library,
+  each one increasing or decreasing the cost between its own minimum and maximum, and a caption
+  saying what a character pays. Writes `staminaCost` and the whole `staminaCostModifiers` list
+  through `onUpdateTask`. Adding a modifier focuses its row's modifier select; removing one focuses
+  the next row's Remove, else Add modifier.
 -->
 <script>
+  import { tick } from 'svelte';
+
   import Button from '../../../components/Button.svelte';
   import Field from '../../../components/Field.svelte';
+  import Caption from '../../../components/Caption.svelte';
   import IconButton from '../../../components/IconButton.svelte';
+  import SegmentedControl from '../../../components/SegmentedControl.svelte';
   import Select from '../../../components/Select.svelte';
   import Stepper from '../../../components/Stepper.svelte';
   import { stepperLabels } from '../../../components/stepperLabels.js';
+  import { fill } from '../../../../../utils/fillPlaceholders.js';
   import {
     staminaModifierOptions,
     STAMINA_MODIFIER_OPERATORS,
@@ -24,11 +32,34 @@
     Array.isArray(task?.staminaCostModifiers) ? task.staminaCostModifiers : []
   );
 
+  const operatorOptions = $derived(
+    STAMINA_MODIFIER_OPERATORS.map((operator) => ({
+      value: operator.value,
+      label: text(operator.labelKey, operator.label),
+    }))
+  );
+  const summary = $derived(
+    staminaCostModifiers.length === 0
+      ? fill(
+          text(
+            'FABRICATE.Admin.Manager.Economy.TaskStaminaSummaryNone',
+            'No modifiers, so every character pays {count}.'
+          ),
+          { count: staminaCostValue }
+        )
+      : text(
+          'FABRICATE.Admin.Manager.Economy.TaskStaminaSummary',
+          'Each modifier resolves against the gathering character and is held between its own minimum and maximum before it is added or taken away; the total is rounded and never below 0.'
+        )
+  );
+  let list = $state(null);
+  const addButton = () => list?.querySelector('[data-gathering-add-stamina-modifier]');
+
   function updateStaminaCost(value) {
     const next = Number(value);
     onUpdateTask({ staminaCost: Number.isFinite(next) && next > 0 ? Math.floor(next) : 0 });
   }
-  function addStaminaCostModifier() {
+  async function addStaminaCostModifier() {
     const first = (characterModifierLibrary || [])[0];
     if (!first) return;
     onUpdateTask({
@@ -44,6 +75,9 @@
         },
       ],
     });
+    await tick();
+    const selects = list?.querySelectorAll('[data-gathering-stamina-modifier-select]') ?? [];
+    selects[selects.length - 1]?.focus();
   }
   function updateStaminaCostModifier(index, patch) {
     onUpdateTask({
@@ -52,8 +86,11 @@
       ),
     });
   }
-  function removeStaminaCostModifier(index) {
+  async function removeStaminaCostModifier(index) {
     onUpdateTask({ staminaCostModifiers: staminaCostModifiers.filter((_, i) => i !== index) });
+    await tick();
+    const removes = list?.querySelectorAll('[data-gathering-stamina-modifier-remove]') ?? [];
+    (removes[index] ?? addButton())?.focus();
   }
 </script>
 
@@ -62,7 +99,7 @@
   title={text('FABRICATE.Admin.Manager.Economy.TaskStaminaTitle', 'Stamina cost')}
   hint={text(
     'FABRICATE.Admin.Manager.Economy.TaskStaminaHint',
-    'Stamina spent per attempt when this system has stamina enabled.'
+    'Stamina spent per attempt when this system has stamina enabled. A character with no stamina pool pays nothing.'
   )}
   data-gathering-task-stamina
 >
@@ -95,7 +132,7 @@
           'Per-actor cost modifiers'
         )}</span
       >
-      <div class="manager-task-stamina-modifier-list">
+      <div class="manager-task-stamina-modifier-list" bind:this={list}>
         {#each staminaCostModifiers as ref, index (ref.id)}
           <div class="manager-task-stamina-modifier-row" data-gathering-stamina-modifier={ref.id}>
             <!-- Both keep their own `aria-label`: the row renders no caption, and the mounted suites
@@ -109,17 +146,18 @@
                 'FABRICATE.Admin.Manager.Economy.TaskStaminaModifiers',
                 'Per-actor cost modifiers'
               )}
+              triggerProps={{ 'data-gathering-stamina-modifier-select': '' }}
               onChange={(next) => updateStaminaCostModifier(index, { modifierId: next })}
             />
-            <Select
-              size="inline"
+            <SegmentedControl
+              density="inline"
+              options={operatorOptions}
               value={ref.operator}
-              options={STAMINA_MODIFIER_OPERATORS}
-              showTick={false}
               ariaLabel={text(
                 'FABRICATE.Admin.Manager.Economy.TaskStaminaModifierOperator',
                 'Operator'
               )}
+              optionDataAttr="data-gathering-stamina-modifier-operator"
               onChange={(next) => updateStaminaCostModifier(index, { operator: next })}
             />
             <!-- ratchet-exempt(design-system): the spread is `stepperLabels`, the Stepper names the shared derivation requires, moved from GatheringTaskEditView -->
@@ -157,6 +195,7 @@
               ariaLabel={text('FABRICATE.Admin.Manager.Economy.RemoveModifier', 'Remove')}
               onclick={() => removeStaminaCostModifier(index)}
               icon="fas fa-times"
+              data-gathering-stamina-modifier-remove={ref.id}
             />
           </div>
         {/each}
@@ -172,6 +211,7 @@
           <span>{text('FABRICATE.Admin.Manager.Economy.AddModifier', 'Add modifier')}</span>
         </Button>
       </div>
+      <Caption text={summary} data-gathering-task-stamina-summary />
     </Field>
   </div>
 </GatheringTaskCard>
@@ -213,7 +253,7 @@
 
   .manager-task-stamina-modifier-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 56px 102px 102px auto;
+    grid-template-columns: minmax(0, 1fr) auto 102px 102px auto;
     gap: var(--fab-space-2);
     align-items: center;
   }

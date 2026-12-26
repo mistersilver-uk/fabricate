@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { createGatheringTaskEditorHarness } from '../helpers/gatheringTaskEditorHarness.js';
 import { assertPageCard } from '../helpers/containerLevels.js';
 import { stepMigratedNumberField, stepNativeNumberInput } from '../helpers/numericKeyboardStep.js';
-// The editor's seven converted pickers are opened and clicked through the shared helper.
+// The editor's six converted pickers are opened and clicked through the shared helper.
 import {
   assertSelectHasResolvedName,
   chooseSelectOption,
@@ -334,7 +334,7 @@ describe('Gathering task editor steppers', () => {
     assert.match(rule[0], /width: auto/, 'and it is the width that is being released');
   });
 
-  // ── The seven converted pickers, each driven rather than read.
+  // ── The six converted pickers, each driven rather than read.
   const CONVERTED = [
     {
       id: 'default environment',
@@ -355,16 +355,6 @@ describe('Gathering task editor steppers', () => {
       choose: 'mod-b',
       read: (patch) => patch.staminaCostModifiers?.[0]?.modifierId,
       expected: 'mod-b',
-    },
-    {
-      id: 'stamina modifier sign',
-    tab: 'overview',
-      name: localized(`${ECONOMY}.TaskStaminaModifierOperator`),
-      trigger: `.fabricate-select-trigger[aria-label="${localized(`${ECONOMY}.TaskStaminaModifierOperator`)}"]`,
-      offers: ['-', '+'],
-      choose: '-',
-      read: (patch) => patch.staminaCostModifiers?.[0]?.operator,
-      expected: '-',
     },
     {
       id: 'deplete',

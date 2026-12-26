@@ -8,10 +8,18 @@
 /** The unit keys the respawn interval offers, and the order the row reads them in. */
 const RESPAWN_INTERVAL_UNITS = Object.freeze(['minutes', 'hours', 'days', 'weeks']);
 
-/** The sign a stamina modifier row applies, minus first as authored; neither glyph is copy. */
+/** The sign a stamina modifier row applies, Increase first, each named by its own key. */
 export const STAMINA_MODIFIER_OPERATORS = Object.freeze([
-  Object.freeze({ value: '-', label: '−' }),
-  Object.freeze({ value: '+', label: '+' }),
+  Object.freeze({
+    value: '+',
+    labelKey: 'FABRICATE.Admin.Manager.Economy.TaskStaminaIncrease',
+    label: 'Increase',
+  }),
+  Object.freeze({
+    value: '-',
+    labelKey: 'FABRICATE.Admin.Manager.Economy.TaskStaminaDecrease',
+    label: 'Decrease',
+  }),
 ]);
 
 /** The canvas-drop default, with the sentinel row that stands for "ask on drop" first. */
