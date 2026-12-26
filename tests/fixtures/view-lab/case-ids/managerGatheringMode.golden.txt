@@ -34,3 +34,4 @@ manager-component-complications-trigger-sentence
 manager-gathering-tasks-browse-simple-selected
 manager-gathering-tasks-browse-routed-selected
 manager-gathering-tasks-browse-progressive-selected
+manager-gathering-tasks-browse-simple-empty

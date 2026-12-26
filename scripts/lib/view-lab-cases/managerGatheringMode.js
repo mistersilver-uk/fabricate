@@ -6,8 +6,8 @@
  * own rules, with Component Studio's pill once Progressive's complications are off. `gatheringNotUpgraded`
  * holds the world below the upgrade, where settings and a task's Results draw the callout instead.
  * Two frame a Progressive task's steps: emptied, which blocks Save, and a component complication
- * whose one-line sentence names a check trigger. The last three frame the browsed task's inspector
- * in Simple, Routed and Progressive.
+ * whose one-line sentence names a check trigger. The last four frame the browsed task's inspector
+ * in Simple, Routed and Progressive, and its empty list.
  */
 
 import { GATHERING_TASK_EDITOR_PATTERN } from './caseConstants.js';
@@ -37,6 +37,7 @@ const READINESS = '.fabricate-manager [data-gathering-settings-panel="readiness"
 const REMOVE_STEP =
   '[data-gathering-task-results="progressive"] .fabricate-sortable-list-remove:not([disabled])';
 const SECTION = '.fabricate-manager [data-gathering-mode-section]';
+const MOSS = 'hb-task-ridgemoss';
 const OPTION = (mode) => `[data-gathering-mode-option="${mode}"]`;
 // The section once no change is staged.
 const CLOSED = `${SECTION}:not(:has([data-gathering-mode-change]))`;
@@ -466,25 +467,38 @@ export const CASES = Object.freeze([
     ],
   }),
   // The browsed task's inspector in each mode past d100, Scrape Ridge Moss's one-result Success set
-  // listed as a result set, or as Progressive's one award step.
+  // listed as a result set, marked No tier in Routed, or as Progressive's one award step; and Forage
+  // under Simple, which has no result set, so the list says it is empty.
   ...[
-    ['simple', 'simple', 'Simple'],
-    ['routed', 'routed-tiers', 'Routed'],
-    ['progressive', 'progressive', 'Progressive'],
-  ].map(([mode, seed, label]) =>
+    ...[
+      ['simple', 'simple', 'Simple'],
+      ['routed', 'routed-tiers', 'Routed'],
+      ['progressive', 'progressive', 'Progressive'],
+    ].map(([mode, seed, label]) => [
+      mode,
+      seed,
+      label,
+      'selected',
+      MOSS,
+      'Scrape Ridge Moss selected',
+    ]),
+    ['simple', 'simple', 'Simple', 'empty', 'hb-task-forage', 'Forage, no result set'],
+  ].map(([mode, seed, label, state, taskId, what]) =>
     managerCase({
-      id: `manager-gathering-tasks-browse-${mode}-selected`,
-      label: `Manager — Gathering tasks browse, ${label}, Scrape Ridge Moss selected`,
+      id: `manager-gathering-tasks-browse-${mode}-${state}`,
+      label: `Manager — Gathering tasks browse, ${label}, ${what}`,
       reaches: 'beyond',
       smokeLabels: [],
       query: { system: 'lab-herbalism', gatheringSystemMode: seed },
       steps: [
         'Gathering',
         { selector: '#manager-gathering-nav-tasks' },
-        { selector: '[data-gathering-task-id="hb-task-ridgemoss"] .fabricate-list-row-open' },
+        { selector: `[data-gathering-task-id="${taskId}"] .fabricate-list-row-open` },
       ],
       expectView: 'environments',
-      expectSelector: `.fabricate-manager [data-gathering-task-list="${mode}"] [data-gathering-task-list-row]`,
+      expectSelector: `.fabricate-manager [data-gathering-task-list="${mode}"] ${
+        state === 'empty' ? '[data-gathering-task-list-empty]' : '[data-gathering-task-list-row]'
+      }`,
       kinds: ['manager', 'environments'],
       sourceMatches: [
         /^src\/ui\/svelte\/apps\/manager\/environment\/(?:(?:GatheringTaskBrowseInspector|GatheringInspectorRail)\.svelte|gatheringTaskInspectorModel\.js)$/,
