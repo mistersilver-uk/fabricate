@@ -18,7 +18,6 @@
 
   let { text, task, biomeOptions = [], d100 = false, onUpdateTask = () => {} } = $props();
 
-  const KEY = 'FABRICATE.Admin.Manager.Environment.Tasks.';
   let open = $state(false);
   let list = $state(null);
   let picker = $state(null);
@@ -67,12 +66,18 @@
       bind:open
       options={choices}
       triggerButton={{ role: 'neutral' }}
-      triggerLabel={text(`${KEY}AddBiomeCondition`, 'Add biome')}
+      triggerLabel={text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.AddBiomeCondition',
+        'Add biome'
+      )}
       triggerProps={{ 'data-gathering-task-biome-add': '' }}
-      panelLabel={text(`${KEY}BiomesTitle`, 'Biomes')}
-      searchPlaceholder={text(`${KEY}SearchBiomes`, 'Search biomes')}
-      searchLabel={text(`${KEY}SearchBiomes`, 'Search biomes')}
-      emptyHint={text(`${KEY}NoBiomesLeft`, 'No biomes left')}
+      panelLabel={text('FABRICATE.Admin.Manager.Environment.Tasks.BiomesTitle', 'Biomes')}
+      searchPlaceholder={text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.SearchBiomes',
+        'Search biomes'
+      )}
+      searchLabel={text('FABRICATE.Admin.Manager.Environment.Tasks.SearchBiomes', 'Search biomes')}
+      emptyHint={text('FABRICATE.Admin.Manager.Environment.Tasks.NoBiomesLeft', 'No biomes left')}
       horizontalAlign="right"
       onSelect={add}
     />
@@ -81,13 +86,18 @@
 
 <GatheringTaskCard
   class="manager-task-biomes-card"
-  title={text(`${KEY}BiomesTitle`, 'Biomes')}
+  title={text('FABRICATE.Admin.Manager.Environment.Tasks.BiomesTitle', 'Biomes')}
   hint={[
     text(
-      `${KEY}BiomesHint`,
+      'FABRICATE.Admin.Manager.Environment.Tasks.BiomesHint',
       'This system’s biomes. In automatic environments a task is included where one of its biomes matches; manual picks and force-includes ignore them.'
     ),
-    d100 ? text(`${KEY}BiomesHintD100`, 'Per-biome chance modifiers live on each drop rule.') : '',
+    d100
+      ? text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.BiomesHintD100',
+          'Per-biome chance modifiers live on each drop rule.'
+        )
+      : '',
   ]
     .filter(Boolean)
     .join(' ')}
@@ -108,17 +118,20 @@
             {#snippet badges()}
               {#if !row.known}
                 <Chip tone="warning" density="row" data-gathering-task-biome-unknown
-                  >{text(`${KEY}UnknownCondition`, 'Unknown')}</Chip
+                  >{text(
+                    'FABRICATE.Admin.Manager.Environment.Tasks.UnknownCondition',
+                    'Unknown'
+                  )}</Chip
                 >
               {/if}
             {/snippet}
             {#snippet trailing()}
               <IconButton
                 icon="fas fa-xmark"
-                ariaLabel={text(`${KEY}RemoveAvailabilityCondition`, 'Remove {name}').replace(
-                  '{name}',
-                  row.label
-                )}
+                ariaLabel={text(
+                  'FABRICATE.Admin.Manager.Environment.Tasks.RemoveAvailabilityCondition',
+                  'Remove {name}'
+                ).replace('{name}', row.label)}
                 data-gathering-task-biome-remove={row.id}
                 onclick={() => remove(index)}
               />
@@ -132,7 +145,7 @@
       inline
       field
       hint={text(
-        `${KEY}BiomesEmpty`,
+        'FABRICATE.Admin.Manager.Environment.Tasks.BiomesEmpty',
         'No biomes, so automatic environments include this task whatever their biomes.'
       )}
       data-gathering-task-biomes-empty
