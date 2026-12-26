@@ -4,6 +4,7 @@
  * the command.
  */
 import { matchGatheringTools } from '../gatheringToolRuntime.js';
+import { hasBlockedToolReferences } from '../systems/gatheringTaskTools.js';
 
 /** True when execute would refuse the run for a Tool neither held nor supplied; false on any doubt. */
 export function gatheringRunToolsMissing({
@@ -18,7 +19,7 @@ export function gatheringRunToolsMissing({
     if (!resolved || resolved.missingReference) return false;
     const resolvedTools = engine._resolveTaskTools(resolved);
     // Execute clears a run with a stale or disabled Tool reference instead of refusing it.
-    if (engine._hasBlockedToolReferences(resolvedTools)) return false;
+    if (hasBlockedToolReferences(resolvedTools)) return false;
     const { tools } = resolvedTools;
     if (tools.length === 0) return false;
     const { system, task } = resolved;

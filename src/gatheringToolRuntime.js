@@ -78,7 +78,9 @@ export function createGatheringToolAvailability({ craftingSystemManager, evaluat
 
 /**
  * A tool in the canvas Tool's `presentTools` matches virtually, with `item: null`: available,
- * but outside breakage and usage. An owned, non-broken item takes precedence.
+ * but outside breakage and usage. An owned, non-broken item takes precedence. A stand-in for an
+ * any-one-of group matches through its first alternative that matches, in authored order, and its
+ * entry names that alternative, so only it takes usage and breakage; with none it is missing.
  */
 export function matchGatheringTools({ actor, system, task, tools = [], craftingSystemManager, presentTools = null } = {}) {
   const matchedItems = [];
@@ -86,26 +88,27 @@ export function matchGatheringTools({ actor, system, task, tools = [], craftingS
   const syntheticRecipe = syntheticToolRecipe({ system, task });
   const matcher = resolveToolMatcher(craftingSystemManager);
   const identityMatcher = resolveToolIdentityMatcher(craftingSystemManager);
-  const items = normalizeFoundryCollection(actor?.items);
+  // Attempt validation: a broken tool counts as unavailable (missing).
+  const available = normalizeFoundryCollection(actor?.items).filter(candidate => !isToolBroken(candidate));
   const presentScope = { presentTools, systemId: system?.id ?? task?.craftingSystemId ?? null };
   const presentSet = resolvePresentComponentIds(presentScope);
   const presentToolSet = resolvePresentToolIds(presentScope);
 
-  for (const tool of tools) {
-    // Attempt validation: a broken tool counts as unavailable (missing).
-    const available = items.filter(candidate => !isToolBroken(candidate));
+  const matchOne = (tool) => {
     // Prefer a durable-identity match, the only kind that may be consumed; else a
     // presence-only match tagged `breakable: false`.
     const identityItem = available.find(candidate => identityMatcher(syntheticRecipe, tool, candidate)) || null;
     const item = identityItem || available.find(candidate => matcher(syntheticRecipe, tool, candidate)) || null;
-    if (item) {
-      matchedItems.push({ tool, item, breakable: identityItem != null });
-    } else if (presentToolSet.has(tool?.id) || presentSet.has(tool?.componentId)) {
-      // Virtual-present: satisfied by the active canvas Tool, no owned item.
-      matchedItems.push({ tool, item: null, virtual: true });
-    } else {
-      missing.push(tool);
-    }
+    if (item) return { tool, item, breakable: identityItem != null };
+    // Virtual-present: satisfied by the active canvas Tool, no owned item.
+    if (presentToolSet.has(tool?.id) || presentSet.has(tool?.componentId)) return { tool, item: null, virtual: true };
+    return null;
+  };
+
+  for (const tool of tools) {
+    const entry = (tool?.alternatives ?? [tool]).reduce((found, each) => found ?? matchOne(each), null);
+    if (entry) matchedItems.push(entry);
+    else missing.push(tool);
   }
 
   return { items: matchedItems, missing };
@@ -114,9 +117,21 @@ export function matchGatheringTools({ actor, system, task, tools = [], craftingS
 /**
  * `present`, `damaged` or `missing`, through `matchGatheringTools`' matcher so the UI agrees
  * with validation. `damaged` only when nothing working matched: every match is `toolBroken`, or a
- * held `replaceWith` target, which is display-only.
+ * held `replaceWith` target, which is display-only. A stand-in reads through its alternatives.
  */
 export function classifyGatheringToolStates({ actor, system, task, tools = [], craftingSystemManager, presentTools = null } = {}) {
+  const context = { actor, system, task, craftingSystemManager, presentTools };
+  return tools.map((tool) => (tool?.alternatives ? classifyStandIn(tool, context) : classifyConcreteTools({ ...context, tools: [tool] })[0]));
+}
+
+/** A stand-in takes the state of its first working alternative, else its first damaged one. */
+function classifyStandIn(tool, context) {
+  const states = classifyConcreteTools({ ...context, tools: tool.alternatives });
+  const chosen = states.find(({ state }) => state === 'present') ?? states.find(({ state }) => state === 'damaged');
+  return { tool, state: chosen?.state ?? 'missing' };
+}
+
+function classifyConcreteTools({ actor, system, task, tools = [], craftingSystemManager, presentTools = null }) {
   const syntheticRecipe = syntheticToolRecipe({ system, task });
   const matcher = resolveToolMatcher(craftingSystemManager);
   const items = normalizeFoundryCollection(actor?.items);
