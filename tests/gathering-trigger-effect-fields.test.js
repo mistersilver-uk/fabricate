@@ -6,6 +6,8 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
+import { prepareForImport } from '../src/systems/CraftingSystemExporter.js';
+import { CraftingSystemManager } from '../src/systems/CraftingSystemManager.js';
 import { firedTriggerEffects } from '../src/systems/gatheringTriggerEffects.js';
 import {
   normalizeCraftingCheck,
@@ -13,6 +15,9 @@ import {
   normalizeSalvageCraftingCheck,
 } from '../src/systems/normalize/craftingCheck.js';
 import { GATHERING_TRIGGER_KINDS } from '../src/systems/normalize/gatheringTriggers.js';
+
+import { exportCurrent, makeHarness } from './helpers/authoringExportHarness.js';
+import { buildFullAuthoringFixture, FIXTURE_SYSTEM_ID } from './helpers/fullAuthoringFixture.js';
 
 const CONDITIONS = {
   rollTotal: { type: 'rollTotal', operator: '>=', value: 15 },
@@ -37,14 +42,17 @@ const effectsOf = ({ stamina, depletesNode }) => ({
   ...(stamina !== undefined && { stamina }),
   ...(depletesNode !== undefined && { depletesNode }),
 });
+// A trigger with an effect and neither `outcome` nor `breakTools` breaks no tool; one left with
+// no effect is an old break-only entry and keeps breaking.
+const breaksOf = (kept) => Object.keys(kept).length === 0;
 
-let savedFoundry;
+let saved;
 beforeEach(() => {
-  savedFoundry = globalThis.foundry;
+  saved = { foundry: globalThis.foundry, game: globalThis.game };
   Object.assign(globalThis, { foundry: { utils: { randomID: () => 'generated' } } });
 });
 afterEach(() => {
-  Object.assign(globalThis, { foundry: savedFoundry });
+  Object.assign(globalThis, saved);
 });
 
 describe('gathering trigger world effects', () => {
@@ -62,6 +70,10 @@ describe('gathering trigger world effects', () => {
         assert.deepEqual(
           once.map(effectsOf),
           STORED.map((entry) => entry[2])
+        );
+        assert.deepEqual(
+          once.map((trigger) => trigger.breakTools),
+          STORED.map((entry) => breaksOf(entry[2]))
         );
         const twice = normalizeGatheringCraftingCheck({
           [slot]: { ...check[slot], checkBreakage: { triggers: once } },
@@ -111,5 +123,54 @@ describe('firedTriggerEffects', () => {
     const triggers = [at('a', { depletesNode: true })];
     const none = firedTriggerEffects(triggers, { ...view, engineEvaluated: false });
     assert.deepEqual([none.firedIds, none.depletesNode], [[], false]);
+  });
+});
+
+describe('an effect-only trigger breaks no tool through import or the system API', () => {
+  const EFFECT_ONLY = {
+    id: 'effect-only',
+    condition: CONDITIONS.rollTotal,
+    stamina: { mode: 'refundAll' },
+  };
+  const BREAK_ONLY = { id: 'break-only', condition: CONDITIONS.rollTotal };
+  const simple = (triggers) => ({ rollFormula: '1d20', checkBreakage: { triggers } });
+  const breaks = (manager, id) =>
+    manager
+      .getSystem(id)
+      .gatheringCraftingCheck.simple.checkBreakage.triggers.map((t) => [t.id, t.breakTools]);
+
+  async function importedManager() {
+    Object.assign(globalThis, {
+      foundry: { utils: { randomID: () => 'rid', deepClone: structuredClone } },
+      game: { user: { id: 'gm', isGM: true }, system: { id: 'generic' }, actors: [] },
+    });
+    const fixture = buildFullAuthoringFixture();
+    const payload = exportCurrent(makeHarness(fixture), FIXTURE_SYSTEM_ID);
+    payload.system.gatheringCraftingCheck.simple = simple([EFFECT_ONLY, BREAK_ONLY]);
+    const manager = new CraftingSystemManager({ getRecipes: () => [], getRecipe: () => null });
+    Object.assign(manager, { initialized: true, save: async () => {} });
+    const created = await manager.createSystem(prepareForImport(payload, 'keep').system);
+    return { manager, id: created.id };
+  }
+
+  it('an imported system keeps the old reading only for the entry with no effect', async () => {
+    const { manager, id } = await importedManager();
+    assert.deepEqual(breaks(manager, id), [
+      ['effect-only', false],
+      ['break-only', true],
+    ]);
+  });
+
+  it('a system updated through the API does the same', async () => {
+    const { manager, id } = await importedManager();
+    const triggers = [
+      { ...EFFECT_ONLY, id: 'api-effect' },
+      { ...BREAK_ONLY, id: 'api-break' },
+    ];
+    await manager.updateSystem(id, { gatheringCraftingCheck: { simple: simple(triggers) } });
+    assert.deepEqual(breaks(manager, id), [
+      ['api-effect', false],
+      ['api-break', true],
+    ]);
   });
 });

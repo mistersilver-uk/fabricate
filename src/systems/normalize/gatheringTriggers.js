@@ -29,15 +29,23 @@ function worldEffects(trigger) {
   };
 }
 
-/** One trigger, or null; a gathering-only kind borrows the shared `rollTotal` validation. */
+/**
+ * One trigger, or null; a gathering-only kind borrows the shared `rollTotal` validation. A
+ * trigger with a world effect and neither `outcome` nor `breakTools` is not an old break-only
+ * entry, so it breaks no tool; an entry with no effect keeps that old reading.
+ */
 export function normalizeGatheringTrigger(trigger, slot, normalizeTrigger) {
   const type = trigger?.condition?.type;
   if (!GATHERING_TRIGGER_KINDS[slot]?.includes(type)) return null;
+  const effects = worldEffects(trigger);
+  const unmarked = trigger.outcome === undefined && trigger.breakTools === undefined;
+  const source =
+    unmarked && Object.keys(effects).length > 0 ? { ...trigger, breakTools: false } : trigger;
   const borrowed = GATHERING_ONLY_KINDS.has(type)
-    ? normalizeTrigger({ ...trigger, condition: { ...trigger.condition, type: 'rollTotal' } })
-    : normalizeTrigger(trigger);
+    ? normalizeTrigger({ ...source, condition: { ...source.condition, type: 'rollTotal' } })
+    : normalizeTrigger(source);
   if (!borrowed) return null;
-  return { ...borrowed, condition: { ...borrowed.condition, type }, ...worldEffects(trigger) };
+  return { ...borrowed, condition: { ...borrowed.condition, type }, ...effects };
 }
 
 /**
