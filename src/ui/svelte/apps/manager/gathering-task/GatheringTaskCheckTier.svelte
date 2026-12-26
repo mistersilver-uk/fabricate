@@ -7,11 +7,13 @@
 
   Props: `text`, `task`, `checkConfig` (the mode's check), `overrideField` (the task's own value
   the check reads), `subject` (that value's word: dc, target, adjustment or successes),
-  `ignoredNoteId` (the card's notice while the check reads no task difficulty), `showSelect`
-  (false while the task's own value is read: the deleted-tier warning alone), `onUpdateTask(patch)`.
+  `ignoredNoteId` (the card's notice while the check reads no task difficulty), `part` (`select`
+  in the card's control row, `hint` and `notice` beneath it), `hintId` and `missingId` (the ids the
+  select is described by, shared across the parts), `onUpdateTask(patch)`.
 -->
 <script>
   import Callout from '../../../components/Callout.svelte';
+  import Caption from '../../../components/Caption.svelte';
   import Select from '../../../components/Select.svelte';
   import { gatheringTaskTierMissing } from '../../../../../systems/gatheringCheckTarget.js';
   import { deletedTierNotice } from '../component/taskOverrideCopy.js';
@@ -25,7 +27,9 @@
     overrideField,
     subject = 'dc',
     ignoredNoteId = '',
-    showSelect = true,
+    part = 'select',
+    hintId = '',
+    missingId = '',
     onUpdateTask = () => {},
   } = $props();
 
@@ -57,29 +61,32 @@
       ? ''
       : text(
           'FABRICATE.Admin.Manager.Gathering.TaskCheckTierTracks',
-          'Tracks the named difficulty tier, so retuning the check retunes this task.'
+          'Follows this difficulty tier. If the tier changes, so does this task.'
         );
   });
-  const instanceId = $props.id();
-  const missingId = `${instanceId}-task-check-tier-missing`;
+  const describedBy = $derived(
+    ignoredNoteId || [missing && missingId, hint && hintId].filter(Boolean).join(' ')
+  );
 </script>
 
-{#if showSelect}
-  <Select
-    label={text('FABRICATE.Admin.Manager.Gathering.TaskCheckTier', 'Difficulty tier')}
-    value={task?.checkTierId || ''}
-    {options}
-    {hint}
-    ariaDescribedBy={ignoredNoteId || (missing ? missingId : '')}
-    invalid={missing}
-    fill
-    validationTarget={TASK_CHECK_TIER_TARGET}
-    triggerProps={{ 'data-gathering-task-check-tier': task?.checkTierId || '' }}
-    data-gathering-task-check-tier-field={fieldState}
-    onChange={(next) => onUpdateTask({ checkTierId: next || null })}
-  />
-{/if}
-{#if missing}
+{#if part === 'select'}
+  <div class="manager-task-dc-tier">
+    <Select
+      label={text('FABRICATE.Admin.Manager.Gathering.TaskCheckTier', 'Difficulty tier')}
+      value={task?.checkTierId || ''}
+      {options}
+      ariaDescribedBy={describedBy}
+      invalid={missing}
+      fill
+      validationTarget={TASK_CHECK_TIER_TARGET}
+      triggerProps={{ 'data-gathering-task-check-tier': task?.checkTierId || '' }}
+      data-gathering-task-check-tier-field={fieldState}
+      onChange={(next) => onUpdateTask({ checkTierId: next || null })}
+    />
+  </div>
+{:else if part === 'hint' && hint}
+  <Caption id={hintId} text={hint} data-gathering-task-check-tier-hint />
+{:else if part === 'notice' && missing}
   <Callout
     id={missingId}
     tone="warning"
@@ -88,3 +95,12 @@
     data-gathering-task-check-tier-missing
   />
 {/if}
+
+<style>
+  /* The tier select's slot in the card's control row: it grows beside the source switch. */
+  .manager-task-dc-tier {
+    flex: 1 1 220px;
+    max-width: 360px;
+    min-width: 0;
+  }
+</style>

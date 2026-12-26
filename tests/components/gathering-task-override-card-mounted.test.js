@@ -396,6 +396,8 @@ describe('the Difficulty source switch over the tier and the task’s own value'
     };
   }
 
+  // Re-choosing relies on `SegmentedControl` reporting only a change of value: the card adds no
+  // guard of its own, so this pins that the primitive's guard still reaches it.
   it('writes nothing on mount, or when the source already chosen is chosen again', async () => {
     const tier = await mountSource({ checkTierId: HARD.id });
     assert.ok(tier.radio('tier').checked, 'a task with no value of its own reads its tier');
@@ -405,6 +407,8 @@ describe('the Difficulty source switch over the tier and the task’s own value'
     assert.ok(own.radio('override').checked, 'a stored value reads as Override');
     await own.choose('override');
     assert.deepEqual([...tier.updates, ...own.updates], []);
+    const stepper = own.root.querySelector('[data-gathering-task-dc-override]');
+    assert.equal(Number(stepper.value), 12, 'the stored value is not reseeded from the tier');
   });
 
   it('seeds Override with the tier’s DC, else the system’s, and never touches the tier', async () => {
@@ -439,6 +443,60 @@ describe('the Difficulty source switch over the tier and the task’s own value'
     );
     await view.choose('override');
     assert.deepEqual(view.updates, [{ adjustmentOverride: HARD.adjustment }]);
+  });
+
+  it('seeds a count with the tier’s successes, and an adjustment with no tier at its identity', async () => {
+    const adjust = (adjustmentKind) => ({
+      product: 'sum',
+      direction: 'under',
+      target: { source: 'attribute', expression: '@abilities.int.mod', adjustmentKind },
+    });
+    const count = {
+      product: 'count',
+      direction: 'over',
+      target: { source: 'fixed' },
+      pool: { die: 6, base: '3', threshold: '5', required: 2 },
+    };
+    const cases = [
+      [{ checkTierId: 'tier-three' }, count, [{ ...HARD, id: 'tier-three', successes: 3 }], 3],
+      [{}, adjust('multiply'), [HARD], 1],
+      [{}, adjust('add'), [HARD], 0],
+    ];
+    for (const [task, evaluation, tiers, seeded] of cases) {
+      const view = await mountSource(task, { checkConfig: { ...TIERED, tiers, evaluation } });
+      await view.choose('override');
+      const [patch] = view.updates;
+      assert.deepEqual(Object.values(patch), [seeded], `${evaluation.product}: ${seeded}`);
+      harness.remount();
+    }
+  });
+
+  it('draws the ignored notice above the switch, and keeps both editable', async () => {
+    const view = await mountSource(
+      { checkTierId: HARD.id },
+      { checkConfig: { ...TIERED, dcScope: 'system' } }
+    );
+    const note = view.card().querySelector('[data-gathering-task-override-ignored-note]');
+    const controls = view.card().querySelector('[data-gathering-task-dc-controls]');
+    const order = note.compareDocumentPosition(controls);
+    assert.ok(order & globalThis.Node.DOCUMENT_POSITION_FOLLOWING, 'the notice comes first');
+    assert.ok(!view.radio('override').disabled, 'the switch stays editable');
+    await view.choose('override');
+    assert.deepEqual(view.updates, [{ dcOverride: TIERED.dc }], 'the system’s DC, read alone');
+  });
+
+  it('keeps the card, and the focus in it, when the last value the check ignores is cleared', async () => {
+    const view = await mountSource(
+      { dcOverride: 12 },
+      { checkConfig: { ...TIERED, tiers: [], dcScope: 'system' } }
+    );
+    const input = view.card().querySelector('[data-gathering-task-dc-override]');
+    input.focus();
+    clear(input);
+    await view.sync();
+    assert.deepEqual(view.updates.at(-1), { dcOverride: null });
+    assert.ok(view.card(), 'the card stays drawn while the GM is on Overview');
+    assert.ok(document.activeElement === input, 'focus stays on the cleared stepper');
   });
 
   it('hides the card where the check reads no task difficulty, unless the task stores one', async () => {

@@ -63,7 +63,8 @@ async function mountTask(task, { mode = 'routed', checkConfig, gatheringCheck, t
     tabs,
     field,
     state: () => field()?.dataset.gatheringTaskCheckTierField ?? null,
-    hint: () => field()?.querySelector('.fabricate-select-note')?.textContent.trim() ?? '',
+    hint: () =>
+      root.querySelector('[data-gathering-task-check-tier-hint]')?.textContent.trim() ?? '',
     missing: () =>
       root.querySelector('[data-gathering-task-check-tier-missing]')?.textContent.trim() ?? '',
     ownDc: () => root.querySelector('[data-gathering-task-dc-override]'),
@@ -93,6 +94,9 @@ describe('the task’s difficulty tier select', () => {
     await view.sync();
     assert.equal(view.state(), 'chosen');
     assert.equal(view.hint(), localized(`${GATHERING}.TaskCheckTierTracks`));
+    const hintId = view.root.querySelector('[data-gathering-task-check-tier-hint]').id;
+    const describedBy = view.trigger().getAttribute('aria-describedby').split(' ');
+    assert.ok(describedBy.includes(hintId), 'the select is described by the hint beneath the row');
   });
 
   it('draws the task’s own DC in place of the select while it is read', async () => {

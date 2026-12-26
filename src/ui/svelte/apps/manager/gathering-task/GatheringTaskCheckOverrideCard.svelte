@@ -7,8 +7,9 @@
   switch chooses between the tier and the task's own value: the tier clears the field and keeps the
   number in this card, and Override writes the kept number, else the value the tier gives. Opening
   the card, or choosing the source already chosen, writes nothing, and the switch never touches
-  `checkTierId`. A dormant field is kept and named by its own notice. Under one DC for every
-  attempt, or fixed bands, the check reads no override or tier, and a callout says so; both stay
+  `checkTierId`. The switch and the select or stepper share one wrapping row, with the help beneath.
+  A dormant field is kept and named by its own notice. Under one DC for every attempt, or fixed
+  bands, the check reads no override or tier, and a callout above the switch says so; both stay
   editable. Writes through `onUpdateTask`.
 -->
 <script>
@@ -71,6 +72,8 @@
   );
   const overrideInvalidId = `${instanceId}-task-override-invalid`;
   const ignoredNoteId = `${instanceId}-task-override-ignored`;
+  const tierHintId = `${instanceId}-task-check-tier-hint`;
+  const tierMissingId = `${instanceId}-task-check-tier-missing`;
   function updateDcOverride(value) {
     if (value === null || value === undefined) {
       onUpdateTask({ dcOverride: null });
@@ -187,7 +190,7 @@
   const overrideHint = $derived(
     text(
       'FABRICATE.Admin.Manager.Gathering.TaskDcOverrideFixed',
-      'Fixed to this task only, ignoring the named difficulty tiers.'
+      'This task uses its own DC and ignores the difficulty tier.'
     )
   );
 </script>
@@ -203,33 +206,38 @@
   {#if ignoredNote}
     <Callout id={ignoredNoteId} text={ignoredNote} data-gathering-task-override-ignored-note />
   {/if}
-  {#if offersTiers}
-    <Field as="div" class="manager-task-dc-source">
-      <span>{sourceLabel}</span>
-      <SegmentedControl
-        density="field"
-        options={sourceOptions}
-        value={source}
-        ariaLabel={sourceLabel}
-        optionDataAttr="data-gathering-task-dc-source"
-        onChange={chooseSource}
-      />
-    </Field>
-  {/if}
-  {#if offersTiers}
+  {#snippet tierPart(part)}
     <GatheringTaskCheckTier
       {text}
       {task}
       {checkConfig}
       {overrideField}
       {subject}
-      showSelect={source === 'tier'}
+      {part}
+      hintId={tierHintId}
+      missingId={tierMissingId}
       ignoredNoteId={ignoredNote ? ignoredNoteId : ''}
       {onUpdateTask}
     />
-  {/if}
-  {#if !offersTiers || source === 'override'}
-    <div class="manager-task-dc-row">
+  {/snippet}
+  <!-- One wrapping row: the source switch, then the tier select or the task's own value. -->
+  <div class="manager-task-dc-row" data-gathering-task-dc-controls>
+    {#if offersTiers}
+      <Field as="div" class="manager-task-dc-source">
+        <span>{sourceLabel}</span>
+        <SegmentedControl
+          density="field"
+          options={sourceOptions}
+          value={source}
+          ariaLabel={sourceLabel}
+          optionDataAttr="data-gathering-task-dc-source"
+          onChange={chooseSource}
+        />
+      </Field>
+    {/if}
+    {#if offersTiers && source === 'tier'}
+      {@render tierPart('select')}
+    {:else}
       <!-- `<div>`, not `<label>`: see the NAMING contract in `Stepper.svelte`. -->
       <Field as="div" class="manager-task-dc-field">
         <span>{overrideCopy.label}</span>
@@ -293,10 +301,15 @@
           />
         {/if}
       </Field>
-    </div>
-    {#if offersTiers && !ignoredNote}
-      <Caption text={overrideHint} data-gathering-task-dc-override-hint />
     {/if}
+  </div>
+  {#if offersTiers && source === 'tier'}
+    {@render tierPart('hint')}
+  {:else if offersTiers && !ignoredNote}
+    <Caption text={overrideHint} data-gathering-task-dc-override-hint />
+  {/if}
+  {#if offersTiers}
+    {@render tierPart('notice')}
   {/if}
   {#if overrideInvalid}
     <p
@@ -334,12 +347,21 @@
      width `fill` was measured against. `:global()` chained with `.fabricate-field`, because the
      class sits on a `<Field>`, keeps the (0,2,0) the scoped form had. */
   :global(.fabricate-field.manager-task-dc-field) {
+    flex: 0 1 160px;
     max-width: 160px;
+  }
+
+  /* The switch and the select or stepper share one row, bottoms aligned, and wrap when narrow. */
+  .manager-task-dc-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--fab-space-3);
   }
 
   /* The two-option switch hugs its labels, as the approved card draws it, rather than spanning. */
   :global(.fabricate-field.manager-task-dc-source) {
-    max-width: 320px;
+    flex: 0 0 auto;
   }
 
   .manager-task-dc-invalid {

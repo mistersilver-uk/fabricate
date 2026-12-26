@@ -417,6 +417,14 @@
 {/if}
 
 <style>
+  /* The tab panel's own gap spaces the mode callout from the first card, so the callout's Checks
+     margin would double it. Whole-global: the callout is another component's root. */
+  :global(
+    .manager-gathering-task-edit-view > .manager-editor-tab-panel > .manager-checks-mode-callout
+  ) {
+    margin-bottom: 0;
+  }
+
   /* Layout only: each notice is the shared `Notice` and states its own appearance. */
   .manager-task-notices {
     display: flex;

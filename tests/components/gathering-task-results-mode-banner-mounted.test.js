@@ -7,7 +7,9 @@ import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
 
 import { createGatheringTaskEditorHarness } from '../helpers/gatheringTaskEditorHarness.js';
-import { installKeyedI18n } from '../helpers/localizedCopy.js';
+import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
+
+const MODE = 'FABRICATE.Admin.Manager.Checks.Mode';
 
 const harness = createGatheringTaskEditorHarness('fabricate-gathering-task-mode-banner-');
 
@@ -22,7 +24,7 @@ after(() => {
 });
 afterEach(() => harness.remount());
 
-async function mountResults(mode) {
+async function mountResults(mode, { check = { enabled: true }, routed = { dc: 15 } } = {}) {
   const opened = [];
   const studio = {
     mode,
@@ -36,7 +38,7 @@ async function mountResults(mode) {
     task: { id: 'task-1', name: 'Fell a Tree', dropRows: [], resultGroups: [] },
     activeTab: 'results',
     studio,
-    gatheringCheck: { enabled: true, simple: { dc: 15 }, routed: { dc: 15 } },
+    gatheringCheck: { ...check, simple: { dc: 15 }, routed },
   });
   const panel = root.querySelector('[data-gathering-task-panel="results"]');
   return { root, panel, opened, callout: () => panel.querySelector('[data-checks-mode-callout]') };
@@ -56,6 +58,36 @@ describe('the Results tab’s mode callout', () => {
       assert.deepEqual(view.opened, [mode]);
     });
   }
+
+  /** The callout's `kind` fact, as its drawn value. */
+  const factValue = (view, kind) =>
+    view.callout().querySelector(`[data-checks-mode-fact="${kind}"] b`)?.textContent.trim();
+
+  it('states an older run’s straight mode as Simple, and Simple’s check off by its own facts', async () => {
+    const straight = await mountResults('straight');
+    assert.equal(straight.callout()?.dataset.checksModeCallout, 'gathering:simple');
+    assert.equal(factValue(straight, 'check'), localized(`${MODE}.StateOptional`));
+    harness.remount();
+    const off = await mountResults('simple', { check: { enabled: false } });
+    assert.equal(factValue(off, 'check'), localized(`${MODE}.StateOff`));
+  });
+
+  it('counts the outcome tiers the routed check grades on, fixed bands or relative', async () => {
+    const tiers = (count) => Array.from({ length: count }, (_, index) => ({ id: `t${index}` }));
+    const both = { fixedOutcomes: tiers(3), relativeOutcomes: tiers(1) };
+    const cases = [
+      [{ type: 'fixed', ...both }, 'OutcomesTiers', 3],
+      [{ type: 'relative', ...both }, 'OutcomesTier', 1],
+    ];
+    for (const [routed, key, count] of cases) {
+      const view = await mountResults('routed', { routed });
+      assert.equal(
+        factValue(view, 'outcomes'),
+        rendered(`${MODE}.${key}`, { count: String(count) })
+      );
+      harness.remount();
+    }
+  });
 
   it('draws no callout in a world below the mode upgrade, only the not-upgraded callout', async () => {
     const view = await mountResults(null);
