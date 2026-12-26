@@ -71,11 +71,11 @@ export const POLICY_OPTIONS = Object.freeze([
   },
 ]);
 
-/** Player picks on gathering, where a blind roll opens no prompt and takes the best pick. */
+/** Player picks on gathering, where a blind roll's prompt offers no choice and takes the best picks. */
 export const PLAYER_PICKS_GATHERING_COPY = Object.freeze({
   descKey: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierPolicyPlayerPicksDescGathering',
   descFallback:
-    'The player takes up to a number you set from the modifiers you mark selectable, at roll time. A blind roll takes the best pick.',
+    'The player takes up to a number you set from the modifiers you mark selectable, at roll time. A blind roll takes the best picks.',
 });
 
 /** `highest`'s rule description and card lead once its count is 2 or more, filled with `{n}`. */

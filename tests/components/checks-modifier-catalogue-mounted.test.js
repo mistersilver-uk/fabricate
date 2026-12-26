@@ -445,7 +445,7 @@ describe('the check-modifier catalogue card (mounted)', () => {
     harness.remount();
   });
 
-  it('tells gathering alone that a blind roll takes the best pick under Player picks', async () => {
+  it('tells gathering alone that a blind roll takes the best picks under Player picks', async () => {
     const picksText = async (activity) => {
       const target = await mountChecks({ activity });
       const option = target.querySelector('[data-crafting-modifier-policy-option="playerPicks"]');
