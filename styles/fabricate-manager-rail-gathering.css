@@ -1833,6 +1833,11 @@
   background: var(--fab-bg-3);
 }
 
+/* The task panel's rows size to their cards, but a scroll container's automatic minimum is 0, so a hidden overflow let the drop rules collapse under a card below them; `clip` clips the same corners without being one. */
+.fabricate-manager .manager-gathering-task-panel > .manager-task-drops-card {
+  overflow: clip;
+}
+
 .fabricate-manager .manager-task-component-browser-card {
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
