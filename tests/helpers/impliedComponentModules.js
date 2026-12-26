@@ -297,6 +297,7 @@ const GATHERING_TASK_ROW_MODULES = Object.freeze([
   ...['environmentComposition', 'environmentValidation', 'gatheringTaskEnvironments'].map(
     (name) => `src/ui/model/${name}.js`
   ),
+  ...['flags', 'stackQuantityPathPresets'].map((name) => `src/config/${name}.js`),
   'src/models/toolAlternatives.js',
   ...[
     'gatheringComposition',
@@ -308,11 +309,15 @@ const GATHERING_TASK_ROW_MODULES = Object.freeze([
     'gatheringPoolWriteKey',
     'gatheringRichStateInternals',
     'gatheringTaskModes',
+    'itemStackQuantity',
     'journalEffectSequence',
     'runExecutionJournal',
+    'runHistoryEvidence',
     'runLifecycleState',
   ].map((name) => `src/systems/${name}.js`),
-  ...['fillPlaceholders', 'scalars', 'timeRequirement'].map((name) => `src/utils/${name}.js`),
+  ...['fillPlaceholders', 'objectPath', 'scalars', 'timeRequirement'].map(
+    (name) => `src/utils/${name}.js`
+  ),
   ...['gatheringFormat', 'localizeOr', 'localizeOrWith', 'recipeDuration'].map(
     (name) => `src/ui/svelte/util/${name}.js`
   ),
