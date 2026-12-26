@@ -12,13 +12,14 @@
   parent for the selected task); `breakdown` is
   `{ drops, awardMode, awardLimit, eventPolicy, failureRule }`. The hints read in that order: how
   finds are awarded, the failure rule, then events, which no longer promise success where the rule
-  can fail the attempt. The section renders nothing
-  when there are no drops, not loading and not in error.
+  can fail the attempt. With no drops, not loading and not in error, the section renders only that
+  fail tier, or nothing.
 
   Below a d100 task's drops, one `OutcomeLadder` fail tier says what a failed attempt awards:
   `failureYields`, its Failure set as the listing row sends it where the failure policy permits
   it, else nothing. It is drawn when the set awards something, or when the failure rule or the
-  events can fail the attempt, so the hints need not say a failure awards nothing.
+  events can fail the attempt, so the hints need not say a failure awards nothing; a task with no
+  drops draws that tier alone.
 
   A Simple task's outcomes come from its listing row instead, as `outcomes` with `rolls`: one
   `OutcomeLadder` tier for a task that does not roll, else a pass tier and a fail tier, the fail tier
@@ -272,6 +273,20 @@
         {/each}
       </div>
     {/if}
+  </InspectorCard>
+{:else if failureTiers.length > 0}
+  <InspectorCard
+    class="gathering-task-drops"
+    data-gathering-drops=""
+    data-gathering-drops-state="failure-only"
+  >
+    <Kicker as="p">{localize('FABRICATE.App.Gathering.Detail.WhatYouMightFind')}</Kicker>
+    <OutcomeLadder
+      tiers={failureTiers}
+      emptyTierText={localize('FABRICATE.App.Gathering.Detail.OutcomeEmpty')}
+      failureLabel={localize('FABRICATE.Check.Evidence.Failure')}
+      data-gathering-outcomes="d100-failure"
+    />
   </InspectorCard>
 {/if}
 

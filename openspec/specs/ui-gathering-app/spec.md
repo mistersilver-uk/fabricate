@@ -193,6 +193,7 @@ A selected visible d100 task's inspector previews its drop rows under "What you 
   The hint for `rarestDrop` and `limitedRarestDrops` says the rarest successful find, or the N rarest, is awarded, the first on the list winning a tie.
 - Below the scale, an `OutcomeLadder` with one "On a fail" tier says what a failed attempt awards: the task's Failure set, which the row sends as `failureYields` only when the failure policy permits it and the task has one, each result with its amount, a dice amount as its expression.
   The tier is drawn when the set awards something, or when the failure rule or a `failureWithEvent` event can fail the attempt, and then reads "Awards nothing." with no set to award; otherwise no tier is drawn.
+  A task with no drop rows draws that tier alone under "What you might find", on the same terms.
 - The scale carries no control.
   One labelled `RowDisclosure` beneath it opens one region holding every drop's modifier breakdown, each headed by its drop's name, in scale order.
 - Loading, a failed fetch and an empty drop table stay distinct: a loading line, an error notice, and no section.
