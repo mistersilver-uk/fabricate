@@ -247,9 +247,15 @@ For a worked example, see [Breakable Gathering Tools]({% link help/how-to/breaka
 ## Time Requirements
 
 Gathering tasks are immediate by default.
-The task editor has no field for a time requirement.
-A task that came in with an imported crafting system can carry one, and it then runs as a timed attempt instead.
-Saving the task in the editor keeps its time requirement.
+The **Duration** card on **Overview** sets how long a task takes, in minutes, hours, days, months and years, in every mode.
+Leave every unit at 0 for an immediate task, or press **Clear duration**.
+A task with a duration runs as a timed attempt.
+The **Time requirements** switch in **Optional features** applies to recipes only, so a gathering task's duration still applies with it off.
+
+A task that came in with an imported crafting system can carry a duration the editor does not write, such as weeks or a fractional count.
+The card then warns what was stored and what players wait, and the **Validation** tab warns under **Overview**.
+The stored value stays as it is until you change a unit, which rewrites it as whole minutes, hours, days, months and years.
+
 The attempt starts a run that finishes after that much world time, and the player collects it from the [Journal]({% link player-app/journal.md %}).
 Time requirements are separate from the stamina and node limits.
 A player sees how long a timed task takes in its panel before attempting it, unless the task is undiscovered in a blind environment.
