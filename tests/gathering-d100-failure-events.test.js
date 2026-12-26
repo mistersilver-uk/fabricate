@@ -7,6 +7,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { GATHERING_HOOKS } from '../src/config/hooks.js';
+import { GatheringHookPublisher } from '../src/systems/GatheringHookPublisher.js';
+
+import { recordingHooks } from './helpers/gatheringAttemptHarness.js';
 import {
   compendiumSourceItem,
   gatheringFixture,
@@ -102,6 +106,16 @@ describe('a failed d100 attempt reads its forced ties', () => {
     });
   }
 
+  it('reads the ties a timed run started with, not an edit made while it waits', async () => {
+    const { ids } = await attempt(world({ timeRequirement: { minutes: 1 } }), {
+      matureWorldTime: 1000,
+      beforeMature: ({ task }) => {
+        task.failureEvents = [];
+      },
+    });
+    assert.deepEqual(ids, ['wolves']);
+  });
+
   it('reads them when a trigger fails the attempt the rule would pass', async () => {
     const fixture = world({ failureBelow: 2 });
     fixture.system.gatheringCraftingCheck.d100.checkBreakage = {
@@ -126,6 +140,26 @@ describe('a failed d100 attempt reads its forced ties', () => {
       assert.equal(Object.hasOwn(shown, mark), false, `${mark} reached the response`);
     }
     assert.equal(result.record.checkResult.events[0].forcedBy, 'failure');
+  });
+});
+
+describe('a tied event that is already happening', () => {
+  const certain = { ...WOLVES, dropRate: 100 };
+
+  it('happens once when its own chance fires it', async () => {
+    const { ids, events } = await attempt(world({ events: [certain] }));
+    assert.deepEqual(ids, ['wolves']);
+    assert.equal(events[0].forced, undefined, 'it fired by its own chance');
+  });
+
+  it('happens once when a fired trigger forces it too', async () => {
+    const fixture = world();
+    const condition = { type: 'd100Face', operator: '==', value: 50 };
+    fixture.system.gatheringCraftingCheck.d100.checkBreakage = {
+      triggers: [{ id: 'trigger-50', condition, outcome: 'none', forceEventId: 'wolves' }],
+    };
+    const { ids } = await attempt(fixture);
+    assert.deepEqual(ids, ['wolves']);
   });
 });
 
@@ -178,11 +212,40 @@ describe('a chance tie moves its event under the Modifier mode', () => {
     }
   });
 
+  it('a negative tie lowers its event under either mode', async () => {
+    // Storm at 60% needs 41, so face 50 fires it; -50 leaves 10% or 30%, needing 91 or 71.
+    const likely = { ...storm, dropRate: 60 };
+    for (const dropModifierMode of ['additive', 'multiplicative']) {
+      const settings = { events: [likely], rules: { dropModifierMode } };
+      const untied = await attempt(world({ ...settings, failureEvents: [] }));
+      assert.deepEqual(untied.ids, ['storm'], dropModifierMode);
+      const failureEvents = [{ ...tie, value: -50 }];
+      const lowered = await attempt(world({ ...settings, failureEvents }));
+      assert.deepEqual(lowered.ids, [], dropModifierMode);
+    }
+  });
+
   it('never reads a chance tie on an attempt that passes', async () => {
     const fixture = world({ failureEvents: [tie], events: [storm] });
     const { ids } = await attempt(fixture, { face: 70 });
     assert.deepEqual(ids, [], 'Storm at 20% needs 81');
   });
+});
+
+it('says nothing of a tie on the public hooks', async () => {
+  const storm = { id: 'storm', name: 'Storm', dropRate: 20, enabled: true };
+  const failureEvents = [FORCED, { eventId: 'storm', mode: 'chance', value: 50 }];
+  const { result, ids } = await attempt(world({ failureEvents, events: [WOLVES, storm] }));
+  assert.deepEqual(new Set(ids), new Set(['storm', 'wolves']));
+  const hooks = recordingHooks();
+  const publisher = new GatheringHookPublisher({ hooks });
+  for (const publication of result.publications) publisher.publishAttemptCompleted(publication);
+  const named = hooks.calls.filter(({ name }) => name === GATHERING_HOOKS.EVENT_TRIGGERED);
+  assert.equal(named.length, 2, 'each event has its hook');
+  const sent = JSON.stringify(hooks.calls);
+  for (const mark of ['"forced"', 'forcedBy', 'failureChance', 'failureEvents']) {
+    assert.equal(sent.includes(mark), false, `${mark} reached a hook`);
+  }
 });
 
 describe('ties are read on a versioned d100 run only', () => {

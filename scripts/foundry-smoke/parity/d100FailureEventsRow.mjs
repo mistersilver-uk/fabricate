@@ -103,10 +103,10 @@ export async function restoreActorItems({ actorId, held }) {
 }
 
 /** In-page: which of `marks` this page's own gathering listing for `actorId` holds. */
-export async function listingMarks({ actorId, marks }) {
+export async function listingMarks({ actorId, taskId, marks }) {
   const listing = await game.fabricate.listGatheringForActor({ rememberedActorId: actorId });
   const json = JSON.stringify(listing ?? {});
-  return marks.filter((mark) => json.includes(mark));
+  return { listed: json.includes(taskId), marks: marks.filter((mark) => json.includes(mark)) };
 }
 
 const d100FailureEventsRow = {
@@ -155,8 +155,12 @@ const d100FailureEventsRow = {
       }
       const events = await c.gm.evaluate(storedRunEvents, { actorId, runIds });
       await c.reloadPlayer();
-      const playerMarks = await c.player.evaluate(listingMarks, { actorId, marks: MARKS });
-      const hookMarks = MARKS.filter((mark) =>
+      const playerMarks = await c.player.evaluate(listingMarks, {
+        actorId,
+        taskId: TASK,
+        marks: MARKS,
+      });
+      const hookMarks = ['"forced"', ...MARKS].filter((mark) =>
         [...failed.hooks, ...passed.hooks].some((json) => json.includes(mark))
       );
       const [onFailure, onPass] = events;
@@ -173,7 +177,8 @@ const d100FailureEventsRow = {
           'the failed run still awards the Failure set': (settled[0]?.awarded ?? []).length === 1,
           'the hooks fired and say nothing of the tie':
             failed.hooks.length > 0 && hookMarks.length === 0,
-          "the player's listing carries no tie after a reload": playerMarks.length === 0,
+          "the player's listing carries no tie after a reload":
+            playerMarks.listed && playerMarks.marks.length === 0,
         },
         'a failed d100 attempt forcing its tied event'
       );
