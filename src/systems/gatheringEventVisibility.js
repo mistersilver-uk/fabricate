@@ -33,7 +33,7 @@ export function withVisibleEventModifiers(record, environment, viewer) {
 
 /**
  * A check result as a player's response carries it: a forced event keeps its place but loses
- * `forced` and `roll`, so a player is never told an event was forced. The run's record keeps both.
+ * `forced` and `roll`, so nothing it states says an event was forced. The run's record keeps both.
  */
 export function withoutForcedMarks(checkResult) {
   const events = checkResult?.events;
