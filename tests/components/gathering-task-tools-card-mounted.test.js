@@ -154,6 +154,22 @@ describe('the Required tools card', () => {
     assert.match(row.className, /\bis-pass\b/);
   });
 
+  it('removes a lost single Tool from a library that still holds others', async () => {
+    const view = await mountTask({ toolIds: ['gone', 'pick'] });
+    view.group('single:gone').querySelector('[data-recipe-remove]').click();
+    await view.settle();
+    assert.deepEqual(view.updates.at(-1), { toolIds: ['pick'], toolAlternatives: [] });
+  });
+
+  it('warns about a switched-off Tool instead of passing, and its View lands on it', async () => {
+    const library = [...LIBRARY, { id: 'saw', label: 'Saw', enabled: false }];
+    const view = await mountTask({ toolIds: ['saw'] }, { library });
+    await view.viewRow('toolOff-1');
+    const pass = view.root.querySelector('[data-gathering-task-validation-check="tools"]');
+    assert.ok(pass === null, 'no passing row for a task the engine refuses');
+    assert.ok(view.group('single:saw').contains(document.activeElement), 'its requirement');
+  });
+
   it('moves focus to the next requirement when one is removed, else to the adder', async () => {
     const view = await mountTask({ toolIds: ['lamp', 'pick'] });
     view.group('single:lamp').querySelector('[data-recipe-remove]').click();

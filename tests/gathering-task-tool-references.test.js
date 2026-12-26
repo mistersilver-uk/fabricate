@@ -20,7 +20,7 @@ import {
   flattenToolForRecipeLibrary,
 } from './helpers/toolDisplayPrecedenceCases.js';
 
-const LIBRARY = [{ id: 'pick' }, { id: 'shovel' }];
+const LIBRARY = [{ id: 'pick' }, { id: 'shovel' }, { id: 'saw', enabled: false }];
 const task = (toolIds, groups = []) => ({ id: 't', toolIds, toolAlternatives: groups });
 const toolRows = (draft, toolLibrary) =>
   gatheringTaskReadiness({ task: draft, toolLibrary })
@@ -67,6 +67,17 @@ describe('the Tool references the editor flags', () => {
     assert.deepEqual(toolRows(task(['pick']), LIBRARY), [['tools', 'pass', undefined]]);
     assert.deepEqual(toolRows(task([]), LIBRARY), [], 'a task naming no Tool has no row');
     assert.deepEqual(toolRows(draft, null), [], 'no library, no judgement');
+  });
+
+  it('warns about each switched-off reference, so no task the engine refuses passes', () => {
+    assert.deepEqual(toolRows(task(['saw']), LIBRARY), [
+      ['toolOff-1', 'warn', 'ingredient-group-single:saw'],
+    ]);
+    const allOff = task([], [{ id: 'g1', toolIds: ['saw', 'gone'] }]);
+    assert.deepEqual(toolRows(allOff, LIBRARY), [
+      ['toolStale-1', 'warn', 'ingredient-group-g1'],
+      ['toolOff-1', 'warn', 'ingredient-group-g1'],
+    ]);
   });
 });
 

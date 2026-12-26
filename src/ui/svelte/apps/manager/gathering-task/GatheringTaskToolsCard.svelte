@@ -82,7 +82,7 @@
         icon="fas fa-triangle-exclamation"
         text={text(
           'FABRICATE.Admin.Manager.Environment.Tasks.Validation.ToolRepeatedDetail',
-          'Two requirements name the same tool. An attempt uses and wears it once, so it meets both.'
+          'Two requirements name the same tool. When an attempt uses it for both, it is worn once.'
         )}
         data-gathering-task-required-tools-repeated=""
       />

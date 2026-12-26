@@ -1,8 +1,8 @@
 /**
  * A gathering task's any-one-of Tool groups on Cut Icecap Fronds: the editor's Required tools card
  * over a single Tool and a group holding a Tool the library lost, the preview's switches by group,
- * and the player's group row met by its second member, by both or by neither. The manager at 1280,
- * 1000 and 640, the player app at 1280 and its narrowest, 1024.
+ * the Validation tab's warning at 640, and the player's group row met by its second member, by both
+ * or by neither. The manager at 1280, 1000 and 640, the player app at 1280 and its narrowest, 1024.
  */
 
 import { GATHERING_TASK_EDITOR_PATTERN } from './caseConstants.js';
@@ -77,6 +77,25 @@ function editorCase({ id, size }) {
   });
 }
 
+/** The Validation tab at the manager's narrowest, warning about the group's lost Tool. */
+function validationCase({ id }) {
+  const panel = '[data-gathering-task-panel="validation"]';
+  return managerCase({
+    id,
+    label: 'Manager — Gathering task editor, Validation warning about a lost Tool at 640',
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { system: 'lab-herbalism', gatheringSystemMode: 'tool-alternatives-editor' },
+    position: SIZES[640],
+    steps: [...OPEN_ICECAP, { selector: '[data-gathering-task-tab="validation"]' }],
+    expectView: 'gathering-task-edit',
+    expectSelector: `.fabricate-manager ${panel} [data-gathering-task-validation-check="toolStale-1"]`,
+    expectNoHorizontalOverflow: panel,
+    kinds: ['manager', 'environments', 'responsive'],
+    sourceMatches: EDITOR_SOURCES,
+  });
+}
+
 /** The preview: one switch per Tool, each naming its group, and the alembic switched off while
  *  the mortar still meets the group, so the row stays attemptable. */
 function previewCase({ id, size }) {
@@ -132,6 +151,9 @@ export const CASES = Object.freeze([
   editorCase({
     id: 'manager-gathering-task-editor-tools-alternatives-640',
     size: '640',
+  }),
+  validationCase({
+    id: 'manager-gathering-task-editor-tools-validation-640',
   }),
   previewCase({
     id: 'manager-gathering-task-preview-tools-alternatives-1280',

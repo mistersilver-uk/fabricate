@@ -40,8 +40,25 @@ export function staleToolReferences(task, library) {
 }
 
 /**
+ * Each reference to a Tool the library holds switched off, `{ toolId, target }`, in drawn order,
+ * aimed at the requirement that holds it: no player can use it.
+ */
+export function switchedOffToolReferences(task, library) {
+  const off = new Set(
+    (Array.isArray(library) ? library : [])
+      .filter((tool) => tool?.enabled === false)
+      .map((tool) => tool.id)
+  );
+  return requirementsOf(task).flatMap((entry) =>
+    entry.toolIds
+      .filter((toolId) => off.has(toolId))
+      .map((toolId) => ({ toolId, target: `ingredient-group-${entry.id}` }))
+  );
+}
+
+/**
  * Each Tool more than one requirement names, `{ toolId, target }`, addressed to the first group
- * that names it: an attempt uses and wears such a Tool once.
+ * that names it.
  */
 export function repeatedToolReferences(task) {
   const holders = new Map();

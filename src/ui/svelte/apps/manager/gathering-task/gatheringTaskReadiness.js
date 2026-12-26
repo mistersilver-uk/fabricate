@@ -16,7 +16,12 @@ import { deletedTierRow, taskDifficultySubject } from '../component/taskOverride
 
 import { readTaskDuration } from './gatheringTaskDurationModel.js';
 import { TASK_TABS } from './gatheringTaskTabs.js';
-import { namesTools, repeatedToolReferences, staleToolReferences } from './taskToolReferences.js';
+import {
+  namesTools,
+  repeatedToolReferences,
+  staleToolReferences,
+  switchedOffToolReferences,
+} from './taskToolReferences.js';
 
 /** The groups, in the editor's tab order: every tab but Validation, which draws them. */
 const GROUPS = TASK_TABS.filter((tab) => tab.id !== 'validation');
@@ -108,8 +113,9 @@ function checkTierRow(task, mode, checkConfig) {
 }
 
 /**
- * The Overview rows for the task's Tools: one warning per reference the library no longer holds and
- * per Tool two requirements name, each addressed to its row, else one passing row if it names any.
+ * The Overview rows for the task's Tools: one warning per reference the library no longer holds or
+ * has switched off and per Tool two requirements name, each addressed to its row, else one passing
+ * row if it names any.
  */
 function toolRows(task, toolLibrary) {
   const stale = staleToolReferences(task, toolLibrary).map(({ target }, index) => ({
@@ -117,12 +123,17 @@ function toolRows(task, toolLibrary) {
     copy: 'toolStale',
     focusTarget: target,
   }));
+  const off = switchedOffToolReferences(task, toolLibrary).map(({ target }, index) => ({
+    id: `toolOff-${index + 1}`,
+    copy: 'toolOff',
+    focusTarget: target,
+  }));
   const repeated = repeatedToolReferences(task).map(({ toolId, target }) => ({
     id: `toolRepeated-${toolId}`,
     copy: 'toolRepeated',
     focusTarget: target,
   }));
-  const failing = [...stale, ...repeated].map((row) => ({
+  const failing = [...stale, ...off, ...repeated].map((row) => ({
     ...row,
     group: 'overview',
     status: 'warn',
@@ -220,7 +231,17 @@ function toolCopy(text) {
       ),
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Validation.ToolStaleDetail',
-        'A required tool is no longer in this system, so the task can never be attempted with it. Remove it.'
+        "A required tool is no longer in this system. The task can't be attempted until you remove it or pick another tool."
+      ),
+    ],
+    toolOff: [
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.ToolOff',
+        'A required tool is switched off'
+      ),
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.ToolOffDetail',
+        "Players can't use it until you switch it on in Tool Rules or pick another tool."
       ),
     ],
     toolRepeated: [
@@ -230,7 +251,7 @@ function toolCopy(text) {
       ),
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Validation.ToolRepeatedDetail',
-        'Two requirements name the same tool. An attempt uses and wears it once, so it meets both.'
+        'Two requirements name the same tool. When an attempt uses it for both, it is worn once.'
       ),
     ],
   };
