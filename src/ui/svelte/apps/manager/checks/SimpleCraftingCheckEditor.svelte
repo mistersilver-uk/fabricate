@@ -129,7 +129,7 @@
 
   // The read-only picture: the previewed record's target, graded by the runtime.
   const previewedTier = $derived(
-    [...previewRecords, ...(Array.isArray(value?.tiers) ? value.tiers : [])].find(
+    [...(Array.isArray(value?.tiers) ? value.tiers : []), ...previewRecords].find(
       (tier) => tier.id === previewRecordId
     ) ?? null
   );
