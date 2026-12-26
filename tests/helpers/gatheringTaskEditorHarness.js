@@ -22,11 +22,54 @@ import {
 const repoRoot = resolve(import.meta.dirname, '../..');
 export const GATHERING_TASK_EDITOR_PATH = 'src/ui/svelte/apps/manager/GatheringTaskEditView.svelte';
 
+/** The fields of a test's props that the editor reads from its task studio. */
+const STUDIO_FIELDS = Object.freeze({
+  resolutionMode: 'mode',
+  switchOff: 'switchOff',
+  routedOutcomeTiers: 'routedTiers',
+});
+
+/** A task studio as the editor reads one: the system's mode, switch-off readiness and tiers. */
+export function taskStudioOf({ mode = null, switchOff = null, routedTiers = [], ...rest } = {}) {
+  return { mode, switchOff, routedTiers, openModeSettings: () => {}, ...rest };
+}
+
+/**
+ * `props` with `resolutionMode`, `switchOff` and `routedOutcomeTiers` folded into a `studio`,
+ * remembered in `held` across updates. A `studio` the props pass wins.
+ */
+function withStudio(props, held) {
+  const rest = { ...props };
+  let touched = !held.mounted;
+  for (const [prop, field] of Object.entries(STUDIO_FIELDS)) {
+    if (!(prop in rest)) continue;
+    held.fields[field] = rest[prop];
+    delete rest[prop];
+    touched = true;
+  }
+  held.mounted = true;
+  if ('studio' in rest || !touched) return rest;
+  return { ...rest, studio: taskStudioOf(held.fields) };
+}
+
 /** A harness mounting the editor, or one of its tabs, its temp directory named by `tmpPrefix`. */
 export function createGatheringTaskEditorHarness(
   tmpPrefix,
   componentPath = GATHERING_TASK_EDITOR_PATH
 ) {
+  const harness = createEditorHarness(tmpPrefix, componentPath);
+  if (componentPath !== GATHERING_TASK_EDITOR_PATH) return harness;
+  let held = { mounted: false, fields: {} };
+  return Object.assign(Object.create(harness), {
+    mount(props = {}, options) {
+      held = { mounted: false, fields: {} };
+      return harness.mount(withStudio(props, held), options);
+    },
+    setProps: (props) => harness.setProps(withStudio(props, held)),
+  });
+}
+
+function createEditorHarness(tmpPrefix, componentPath) {
   return createMountedComponentHarness({
     repoRoot,
     tmpPrefix,

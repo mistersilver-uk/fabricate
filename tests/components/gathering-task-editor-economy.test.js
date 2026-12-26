@@ -189,8 +189,8 @@ describe('Gathering task editor — economy sections are flag-gated', () => {
   });
 
   it("shows the per-task DC override only under the system's routed mode, or Simple's with its check on", () => {
-    assert.match(editorSource, /resolutionMode\s*=\s*null/, 'the system mode is a prop, null before the upgrade');
-    assert.match(editorSource, /isGatheringRunMode\(resolutionMode\)/, 'the editor reads only the system mode');
+    assert.match(editorSource, /studio\?\.mode \?\? null/, 'the system mode is the studio’s, null before the upgrade');
+    assert.match(editorSource, /isGatheringRunMode\(systemMode\)/, 'the editor reads only the system mode');
     // Which modes draw the DC card is mounted per mode in `gathering-task-overview-cards-mounted`.
     const dcCardIdx = overrideSource.indexOf('data-gathering-task-dc');
     const dcFieldIdx = overrideSource.indexOf('data-gathering-task-dc-override');
@@ -202,7 +202,7 @@ describe('Gathering task editor — economy sections are flag-gated', () => {
     assert.match(overrideSource, /function updateDcOverride/, 'has a DC override setter');
     assert.match(overrideSource, /onUpdateTask\(\{ dcOverride: null \}\)/, 'a blank DC clears the override (null = system default)');
     assert.match(overrideSource, /dcOverride:\s*Number\.isFinite\(next\)\s*\?\s*Math\.trunc\(next\)\s*:\s*null/, 'a numeric DC is truncated to an integer');
-    assert.match(rootSource, /resolutionMode=\{gathering\.gatheringTaskResolutionMode\}/, 'parent passes the selected task mode to the task editor');
+    assert.match(rootSource, /studio=\{drafts\.taskStudio\}/, 'parent passes the task studio, whose mode the editor reads');
   });
 
   it('adds the per-task DC override i18n keys', () => {

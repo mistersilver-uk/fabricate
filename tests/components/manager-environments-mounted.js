@@ -294,10 +294,8 @@ export function registerEnvironmentsCases() {
       .closest('button')
       .click();
     await settle();
-    assert.equal(
-      target.querySelector('.manager-subtitle').textContent.trim(),
-      rendered(`${environment}.Tasks.EditSubtitle`)
-    );
+    const subtitle = target.querySelector('.manager-subtitle').textContent;
+    assert.ok(mentions(subtitle, `${environment}.Tasks.DurationImmediate`), 'reads the open task');
     target.querySelector('[data-gathering-task-tab="results"]').click();
     await settle();
     assert.equal(

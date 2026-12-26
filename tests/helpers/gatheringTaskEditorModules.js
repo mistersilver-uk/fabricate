@@ -21,6 +21,8 @@ export const GATHERING_TASK_EDITOR_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/Caption.svelte',
   'src/ui/svelte/components/RollDataExpressionInput.svelte',
   'src/ui/svelte/apps/manager/gathering-task/NodePoolFields.svelte',
+  // The Results tab's mode callout.
+  'src/ui/svelte/apps/manager/checks/CheckModeCallout.svelte',
   ...[
     'Card',
     'AvailabilityCard',
@@ -61,4 +63,6 @@ export const GATHERING_TASK_EDITOR_RAW_MODULES = Object.freeze([
   // Add node pool's copy of the system's node pool defaults.
   'src/systems/gatheringNodeConfig.js',
   'src/systems/gatheringPoolWriteKey.js',
+  'src/ui/svelte/apps/manager/checks/checkModeCallout.js',
+  'src/ui/svelte/apps/manager/checks/checksCopy.js',
 ]);

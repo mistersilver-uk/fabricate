@@ -7,6 +7,8 @@
   until `switchOff` reads ready. Every write goes through `onUpdateTask(patch)`.
 -->
 <script>
+  import { untrack } from 'svelte';
+
   import ArtPicker from '../../../components/ArtPicker.svelte';
   import Callout from '../../../components/Callout.svelte';
   import Field from '../../../components/Field.svelte';
@@ -23,6 +25,7 @@
   import GatheringTaskCheckOverrideCard from './GatheringTaskCheckOverrideCard.svelte';
   import GatheringTaskRequiredToolsCard from './GatheringTaskRequiredToolsCard.svelte';
   import GatheringTaskStaminaCard from './GatheringTaskStaminaCard.svelte';
+  import { drawsTaskDifficulty } from './gatheringTaskReadiness.js';
 
   let {
     text,
@@ -65,9 +68,14 @@
   // a marked one with no stored mode included, draws nothing new.
   const marker = $derived(switchOff?.marker ?? null);
   const waiting = $derived(Boolean(marker) && switchOff.ready !== true);
-  // Routed, and Simple while its check is on: d100 has no check and progressive no target.
+  // Routed, and Simple while its check is on: d100 has no check and progressive no target. A check
+  // that reads no task's difficulty draws the card only for a value the task still stores, and a
+  // card drawn on opening Overview stays until the GM leaves it, so clearing never drops the focus.
+  const drawnOnOpen = untrack(() => drawsTaskDifficulty(checkConfig, task));
   const drawsTaskDc = $derived(
-    taskResolutionMode === 'routed' || (taskResolutionMode === 'simple' && Boolean(checkConfig))
+    (taskResolutionMode === 'routed' ||
+      (taskResolutionMode === 'simple' && Boolean(checkConfig))) &&
+      (drawnOnOpen || drawsTaskDifficulty(checkConfig, task))
   );
   // The task's own pick under `bySubject`, wherever the mode rolls a check.
   const drawsCheckModifiers = $derived(
@@ -247,6 +255,7 @@
     {text}
     {task}
     {checkConfig}
+    routed={taskResolutionMode === 'routed'}
     {previewActors}
     {resolvePreviewCharacter}
     {onUpdateTask}

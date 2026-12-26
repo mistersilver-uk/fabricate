@@ -113,6 +113,7 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/apps/manager/checks/CheckCharacterValueField.svelte': {
     '<RollDataExpressionInput': 2,
   },
+  'src/ui/svelte/apps/manager/checks/CheckModeCallout.svelte': { '<script': 1 },
   'src/ui/svelte/apps/manager/checks/CheckOptionGroup.svelte': {
     '<script': 1,
   },

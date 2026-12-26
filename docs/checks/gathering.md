@@ -147,7 +147,7 @@ A **Simple** or **Routed by check** system chooses where its difficulty comes fr
 Gathering has no **How the number is set** choice, because no macro sets a gathering DC: the number is the one you type.
 
 - **From the task’s difficulty** is the default.
-  A task picks one of the check's **Task difficulty tiers** on its **Task DC** card, or writes its own number in **Own DC** (or **DC** when the check has no tiers), which replaces the tier's, as a tier replaces the check's DC, target, adjustment or successes needed.
+  A task picks one of the check's **Task difficulty tiers** on its **Task DC** card under **From a difficulty tier**, or writes its own number in **Own DC** under **Override** (or in **DC** when the check has no tiers), which replaces the tier's, as a tier replaces the check's DC, target, adjustment or successes needed.
   A task's own number is read before its tier, and the check's own number is the **Default DC** for a task with neither.
 - **One DC for every attempt** uses the check's own number, the **System DC**, for every task.
   The check ignores each task's own number, and keeps it stored on the task, so choosing **From the task’s difficulty** again brings it back.

@@ -5,7 +5,9 @@
   and, while results on failure are on, its Failure set, each a reserved slot.
   A system with no mode yet, below the world's upgrade, draws none of them.
   Its readiness warnings (`warnings`, the Validation tab's own rows) lead it in the stacking region;
-  the view holds the save-blocking notice above the panel. Result sets are written whole via
+  the view holds the save-blocking notice above the panel. The system's mode callout follows them,
+  before the first card, its Resolution mode button calling `onOpenMode`; a world below the upgrade
+  draws none. Result sets are written whole via
   `onUpdateTask`.
 -->
 <script>
@@ -14,6 +16,7 @@
   import Chip from '../../../components/Chip.svelte';
   import EmptyState from '../../../components/EmptyState.svelte';
   import Notice from '../../../components/Notice.svelte';
+  import CheckModeCallout from '../checks/CheckModeCallout.svelte';
   import RecipeResultGroupCard from '../recipe/RecipeResultGroupCard.svelte';
   import RecipeResultsSection from '../recipe/RecipeResultsSection.svelte';
   import { uniqueRowKeys } from '../../../components/resultRows.js';
@@ -58,6 +61,9 @@
     // The system's script macros and check triggers, which a step's complication sentence names.
     macroOptions = [],
     complicationTriggerOptions = [],
+    // The Routed check's outcome tiers, and what opens Gathering settings where the mode is chosen.
+    outcomeCount = 0,
+    onOpenMode = null,
   } = $props();
 
   // The engine spends the check's value down the steps in order, each costing its component's
@@ -162,6 +168,19 @@
         data-gathering-task-reward-rule-notice={warning.id === 'rewardRule' ? '' : undefined}
       />
     {/each}
+  </div>
+{/if}
+
+{#if taskResolutionMode}
+  <!-- The tab's heading block: one callout stating the system's mode. -->
+  <div class="manager-task-results-heading" data-tab-heading>
+    <CheckModeCallout
+      activity="gathering"
+      mode={taskResolutionMode === 'straight' ? 'simple' : taskResolutionMode}
+      {outcomeCount}
+      checkOn={simpleAward !== 'noCheck'}
+      {onOpenMode}
+    />
   </div>
 {/if}
 
@@ -401,6 +420,22 @@
 {/if}
 
 <style>
+  /* The tab panel's own gap spaces the mode callout from the first card, so the callout's Checks
+     margin would double it. Whole-global: the callout is another component's root. */
+  :global(
+    .manager-gathering-task-edit-view
+      > .manager-editor-tab-panel
+      > [data-tab-heading]
+      > .manager-checks-mode-callout
+  ) {
+    margin-bottom: 0;
+  }
+
+  /* The panel is a grid, so a wide heading would widen every card below it. */
+  .manager-task-results-heading {
+    min-width: 0;
+  }
+
   /* Layout only: each notice is the shared `Notice` and states its own appearance. */
   .manager-task-notices {
     display: flex;

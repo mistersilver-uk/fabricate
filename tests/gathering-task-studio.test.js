@@ -108,6 +108,18 @@ describe('createTaskStudio', () => {
     assert.equal(calls.length, Object.keys(ACTIONS).length);
   });
 
+  it('reads the open task, and opens Gathering settings on the tab that sets the mode', () => {
+    const { studio, gathering, drafts, calls } = fixture();
+    assert.equal(studio.editing, null);
+    gathering.editingGatheringTask = { id: 't1' };
+    assert.equal(studio.editing, gathering.editingGatheringTask);
+    drafts.openGatheringSection = (...args) => {
+      calls.push(['openGatheringSection', args]);
+    };
+    studio.openModeSettings();
+    assert.deepEqual(calls.at(-1), ['openGatheringSection', ['settings', 'readiness']]);
+  });
+
   it('offers exactly the members its surfaces read', () => {
     const { studio } = fixture();
     assert.deepEqual(
@@ -118,8 +130,10 @@ describe('createTaskStudio', () => {
         'create',
         'duplicate',
         'edit',
+        'editing',
         'environments',
         'mode',
+        'openModeSettings',
         'remove',
         'routedTiers',
         'select',

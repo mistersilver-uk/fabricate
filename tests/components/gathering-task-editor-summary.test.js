@@ -102,7 +102,7 @@ describe('Selected gathering task — editor and inspector', () => {
   it("draws no per-task mode on the task editor, reads the system's, and keeps the economy inert", () => {
     assert.equal(editorSource.includes('data-gathering-task-resolution-mode'), false);
     assert.equal(editorSource.includes('onUpdateTask({ resolutionMode'), false);
-    assert.ok(editorSource.includes('isGatheringRunMode(resolutionMode) ? resolutionMode : null'));
+    assert.ok(editorSource.includes('isGatheringRunMode(systemMode) ? systemMode : null'));
     assert.equal(economySource.includes('data-gathering-resolution-mode'), false);
     assert.equal(economySource.includes('setResolutionMode'), false);
   });

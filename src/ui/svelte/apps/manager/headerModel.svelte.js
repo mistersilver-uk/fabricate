@@ -5,6 +5,7 @@
  * module's own `$derived.by` rather than captured once at construction.
  */
 import { interpolate } from './checks/checksCopy.js';
+import { gatheringTaskEditSubtitle } from './gathering-task/gatheringTaskEditSubtitle.js';
 import { iterativeHeaderCopy, iterativeHeadingVariant } from './iterative/iterativeHeaderCopy.js';
 import { PREMIUM_ICONS_AD_DISMISSED_KEY, isPremiumIconsAdVisible } from './premiumIconsAdModel.js';
 import { componentListSubtitle } from './scoped/componentScoped.js';
@@ -341,6 +342,7 @@ function viewSubtitle(inputs) {
     downtimeChrome,
     format,
     gatheringTabPageHint,
+    gatheringTaskStudio,
     isChecksRoute,
     isWorldScopedRoute,
     recipeEditSubtitle,
@@ -415,6 +417,11 @@ function viewSubtitle(inputs) {
         'Browse scene-linked gathering environments and open the existing editor for task authoring.'
       )
     );
+  // A task's own facts; with none open, the editor's sentence below.
+  if (currentView === 'gathering-task-edit') {
+    const facts = gatheringTaskEditSubtitle(gatheringTaskStudio?.editing, gatheringTaskStudio);
+    if (facts) return facts;
+  }
   if (Object.hasOwn(SUBTITLE_KEYS, currentView)) {
     const keyed = SUBTITLE_KEYS[currentView];
     return text(keyed[0], keyed[1]);

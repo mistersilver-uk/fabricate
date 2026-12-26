@@ -412,7 +412,7 @@ async function mountGathering(overrides = {}) {
     task: { id: 'task-1', name: 'Forage', dropRows: [] },
     // The pick is an Overview card.
     activeTab: 'overview',
-    resolutionMode: 'routed',
+    studio: { mode: 'routed', routedTiers: [] },
     checkModifierOptions: CATALOGUE,
     gatheringModifierPolicy: 'bySubject',
     gatheringModifierMaxPicks: null,
@@ -467,7 +467,7 @@ describe('gathering check-modifier pick — the GatheringTaskEditView host', () 
     const check = { dc: 12, thresholdMode: 'meet', tiers: [] };
     const { target, updates } = await mountGathering({
       task: { id: 'task-1', name: 'Forage', dropRows: [], checkModifierIds: [] },
-      resolutionMode: 'simple',
+      studio: { mode: 'simple', routedTiers: [] },
       gatheringCheck: { enabled: true, simple: check, routed: check },
     });
     target.querySelector(`${GATHERING_PICKER} [data-modifier-pill-menu-button]`).click();

@@ -1083,8 +1083,8 @@ describe('CraftingSystemManager source contract', () => {
   });
 
   // The system owns the gathering mode; neither the inert gathering economy nor a task offers an
-  // authoring selector for one. `resolutionMode={gatheringTaskResolutionMode}` is stated by the
-  // task-library contract below, which owns every prop the root threads into this editor.
+  // authoring selector for one. The editor reads the mode from `studio={drafts.taskStudio}`, stated
+  // by the task-library contract below, which owns every prop the root threads into this editor.
   defineStructureContract(
     'offers no resolution mode on the inert gathering economy',
     GATHERING_ECONOMY,
@@ -1830,7 +1830,7 @@ describe('CraftingSystemManager source contract', () => {
     passesProps: [
       ['EnvironmentsBrowserView', 'taskStudio'],
       ['GatheringTaskEditView', 'itemCards'],
-      ['GatheringTaskEditView', 'resolutionMode'],
+      ['GatheringTaskEditView', 'studio'],
     ],
   });
   defineStructureContract('handles the gathering task library and its drops', GATHERING_UNITS, {

@@ -289,7 +289,7 @@ Tool bonuses, eligible named modifiers and bonuses a macro or companion module s
 ### Salvage and gathering task overrides
 
 A salvage component and a gathering task can each override the check's difficulty for themselves, with a **System default** choice to fall back.
-Under **Fixed difficulty** the field is **Salvage DC override** on a component, or **Task DC** on a gathering task, where it is named **Own DC** beside a **Difficulty tier** choice.
+Under **Fixed difficulty** the field is **Salvage DC override** on a component, or **Task DC** on a gathering task, where it is named **Own DC** on the **Override** side of its **Difficulty source** switch.
 Under **Lower is better** a component's field is **Target override** and a task's card is **Task target**, and under **Character value** they are **Difficulty adjustment override** and **Task adjustment**.
 A value you authored for the other source is kept for when you switch back.
 See [Salvage]({% link components/salvage.md %}) and [Routed Result Selection]({% link gathering/tasks.md %}#routed-result-selection).

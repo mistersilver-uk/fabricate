@@ -5,6 +5,7 @@ import { describe, it } from 'node:test';
 import {
   TASK_CHECK_TIER_TARGET,
   TASK_NAME_TARGET,
+  drawsTaskDifficulty,
   drawsTaskTierSelect,
   gatheringTaskReadiness,
   gatheringTaskValidation,
@@ -455,5 +456,27 @@ describe('the difficulty tier row', () => {
       ['overview', 'results'],
       'the tier row sits under Overview, in tab order'
     );
+  });
+});
+
+describe('whether the task difficulty card is drawn', () => {
+  it('draws it where the check ignores task difficulty only for a stored value of any field', () => {
+    const ignoring = [
+      { type: 'fixed', fixedOutcomes: [] },
+      { type: 'relative', dcScope: 'system' },
+    ];
+    const stored = [
+      { dcOverride: 12 },
+      { adjustmentOverride: 0 },
+      { successesOverride: 2 },
+      { checkTierId: 'hard' },
+    ];
+    for (const check of ignoring) {
+      assert.equal(drawsTaskDifficulty(check, {}), false, `${JSON.stringify(check)}: nothing`);
+      for (const task of stored) {
+        assert.equal(drawsTaskDifficulty(check, task), true, `${JSON.stringify(task)} is kept`);
+      }
+    }
+    assert.equal(drawsTaskDifficulty({ type: 'relative', dcScope: 'task' }, {}), true);
   });
 });

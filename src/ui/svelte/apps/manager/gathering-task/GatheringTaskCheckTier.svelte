@@ -2,20 +2,21 @@
   A gathering task's difficulty tier: one select over the check's named tiers that stores
   `checkTierId`, the default row clearing it. A stored id the check no longer holds stays selected
   as a deleted tier, marked invalid and described by a warning while the check would read it; the
-  warning says what the task reads in its place. The hint says whether the tier or the task's own
-  value is read. Under one DC for every attempt it stays editable, and the card's notice,
+  warning says what the task reads in its place. The hint says a chosen tier is tracked. Under one DC for every attempt it stays editable, and the card's notice,
   `ignoredNoteId`, describes it instead.
 
   Props: `text`, `task`, `checkConfig` (the mode's check), `overrideField` (the task's own value
   the check reads), `subject` (that value's word: dc, target, adjustment or successes),
-  `ignoredNoteId` (the card's notice while the check reads no task difficulty),
-  `onUpdateTask(patch)`.
+  `ignoredNoteId` (the card's notice while the check reads no task difficulty), `part` (`select`
+  in the card's control row, `hint` and `notice` beneath it), `hintId` and `missingId` (the ids the
+  select is described by, shared across the parts), `onUpdateTask(patch)`.
 -->
 <script>
   import Callout from '../../../components/Callout.svelte';
+  import Caption from '../../../components/Caption.svelte';
   import Select from '../../../components/Select.svelte';
   import { gatheringTaskTierMissing } from '../../../../../systems/gatheringCheckTarget.js';
-  import { deletedTierNotice, taskOwnReadHint } from '../component/taskOverrideCopy.js';
+  import { deletedTierNotice } from '../component/taskOverrideCopy.js';
   import { buildCheckTierOptions } from '../recipe/recipeOverviewSelectOptions.js';
   import { TASK_CHECK_TIER_TARGET } from './gatheringTaskReadiness.js';
 
@@ -26,6 +27,9 @@
     overrideField,
     subject = 'dc',
     ignoredNoteId = '',
+    part = 'select',
+    hintId = '',
+    missingId = '',
     onUpdateTask = () => {},
   } = $props();
 
@@ -53,32 +57,36 @@
   const own = $derived(task?.[overrideField] != null);
   const hint = $derived.by(() => {
     if (!task?.checkTierId || ignoredNoteId) return '';
-    if (own) return taskOwnReadHint(subject, text);
     return deleted
       ? ''
       : text(
           'FABRICATE.Admin.Manager.Gathering.TaskCheckTierTracks',
-          'Tracks the named difficulty tier, so retuning the check retunes this task.'
+          'Follows this difficulty tier. If the tier changes, so does this task.'
         );
   });
-  const instanceId = $props.id();
-  const missingId = `${instanceId}-task-check-tier-missing`;
+  const describedBy = $derived(
+    ignoredNoteId || [missing && missingId, hint && hintId].filter(Boolean).join(' ')
+  );
 </script>
 
-<Select
-  label={text('FABRICATE.Admin.Manager.Gathering.TaskCheckTier', 'Difficulty tier')}
-  value={task?.checkTierId || ''}
-  {options}
-  {hint}
-  ariaDescribedBy={ignoredNoteId || (missing ? missingId : '')}
-  invalid={missing}
-  fill
-  validationTarget={TASK_CHECK_TIER_TARGET}
-  triggerProps={{ 'data-gathering-task-check-tier': task?.checkTierId || '' }}
-  data-gathering-task-check-tier-field={fieldState}
-  onChange={(next) => onUpdateTask({ checkTierId: next || null })}
-/>
-{#if missing}
+{#if part === 'select'}
+  <div class="manager-task-dc-tier">
+    <Select
+      label={text('FABRICATE.Admin.Manager.Gathering.TaskCheckTier', 'Difficulty tier')}
+      value={task?.checkTierId || ''}
+      {options}
+      ariaDescribedBy={describedBy}
+      invalid={missing}
+      fill
+      validationTarget={TASK_CHECK_TIER_TARGET}
+      triggerProps={{ 'data-gathering-task-check-tier': task?.checkTierId || '' }}
+      data-gathering-task-check-tier-field={fieldState}
+      onChange={(next) => onUpdateTask({ checkTierId: next || null })}
+    />
+  </div>
+{:else if part === 'hint' && hint}
+  <Caption id={hintId} text={hint} data-gathering-task-check-tier-hint />
+{:else if part === 'notice' && missing}
   <Callout
     id={missingId}
     tone="warning"
@@ -87,3 +95,12 @@
     data-gathering-task-check-tier-missing
   />
 {/if}
+
+<style>
+  /* The tier select's slot in the card's control row: it grows beside the source switch. */
+  .manager-task-dc-tier {
+    flex: 1 1 220px;
+    max-width: 360px;
+    min-width: 0;
+  }
+</style>

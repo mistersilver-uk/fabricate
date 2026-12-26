@@ -125,32 +125,6 @@ export function taskOverrideCopy(evaluation, thresholdMode, text, { tiered = fal
   };
 }
 
-/** The tier select's hint while the task's own `subject` value is read instead of its tier. */
-export function taskOwnReadHint(subject, text) {
-  return {
-    dc: () =>
-      text(
-        'FABRICATE.Admin.Manager.Gathering.TaskCheckTierOwnDc',
-        'This task’s own DC is read instead of its tier.'
-      ),
-    target: () =>
-      text(
-        'FABRICATE.Admin.Manager.Gathering.TaskCheckTierOwnTarget',
-        'This task’s own target is read instead of its tier.'
-      ),
-    adjustment: () =>
-      text(
-        'FABRICATE.Admin.Manager.Gathering.TaskCheckTierOwnAdjustment',
-        'This task’s own adjustment is read instead of its tier.'
-      ),
-    successes: () =>
-      text(
-        'FABRICATE.Admin.Manager.Gathering.TaskCheckTierOwnSuccesses',
-        'This task’s own successes needed are read instead of its tier.'
-      ),
-  }[subject]();
-}
-
 /**
  * The callout under a deleted tier: what the task rolls against now, the system's `subject`
  * value, or, while its own value is read (`own`), only that the tier is gone.
