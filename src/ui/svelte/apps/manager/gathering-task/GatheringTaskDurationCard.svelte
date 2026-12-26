@@ -23,32 +23,39 @@
 
   let { text, task, onUpdateTask = () => {} } = $props();
 
-  const KEY = 'FABRICATE.Admin.Manager.Environment.Tasks.DurationCard';
   const initial = untrack(() => task?.timeRequirement ?? null);
   const stored = $derived(task?.timeRequirement ?? null);
   const reading = $derived(readTaskDuration(stored));
-  const title = $derived(text(`${KEY}.Title`, 'Duration'));
+  const title = $derived(
+    text('FABRICATE.Admin.Manager.Environment.Tasks.DurationCard.Title', 'Duration')
+  );
 
   /** The warning: what was stored, what players meet, and what an edit rewrites. */
   const oddNotice = $derived.by(() => {
     if (reading.exact) return '';
-    let wait = text(`${KEY}.PlayersNoWait`, 'Players do not wait: the task is immediate.');
+    let wait = text(
+      'FABRICATE.Admin.Manager.Environment.Tasks.DurationCard.PlayersNoWait',
+      'Players do not wait: the task is immediate.'
+    );
     if (reading.unusable.length > 0) {
-      wait = text(`${KEY}.PlayersCannotStart`, 'Players cannot start this task until it is fixed.');
-    } else if (reading.effective) {
-      wait = text(`${KEY}.PlayersWait`, 'Players wait {effective}.').replace(
-        '{effective}',
-        reading.label
+      wait = text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.DurationCard.PlayersCannotStart',
+        'Players cannot start this task until it is fixed.'
       );
+    } else if (reading.effective) {
+      wait = text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.DurationCard.PlayersWait',
+        'Players wait {effective}.'
+      ).replace('{effective}', reading.label);
     }
     return [
       text(
-        `${KEY}.StoredOutside`,
+        'FABRICATE.Admin.Manager.Environment.Tasks.DurationCard.StoredOutside',
         'This duration was stored outside the editor: {details}.'
       ).replace('{details}', oddDurationDetails(stored, reading)),
       wait,
       text(
-        `${KEY}.Rewrite`,
+        'FABRICATE.Admin.Manager.Environment.Tasks.DurationCard.Rewrite',
         'Changing a unit here rewrites it as whole minutes, hours, days, months and years.'
       ),
     ].join(' ');
@@ -63,7 +70,7 @@
   class="manager-task-duration-card"
   {title}
   hint={text(
-    `${KEY}.Hint`,
+    'FABRICATE.Admin.Manager.Environment.Tasks.DurationCard.Hint',
     'How long this task takes in world time. Leave it empty for an immediate task.'
   )}
   data-gathering-task-duration=""
@@ -90,7 +97,7 @@
       data-gathering-task-duration-clear
       onclick={() => write(null)}
     >
-      {text(`${KEY}.Clear`, 'Clear duration')}
+      {text('FABRICATE.Admin.Manager.Environment.Tasks.DurationCard.Clear', 'Clear duration')}
     </Button>
   </div>
 </GatheringTaskCard>
