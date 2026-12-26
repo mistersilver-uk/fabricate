@@ -157,9 +157,10 @@ function evaluateConditionField(recordValues, currentValue, enabled) {
   return { state, recordValues, envValues, applicable: true };
 }
 
-/** Whether a composed event's weather and time, each while its kind is on, allow it now. */
+/** Whether a composed event's weather and time, each while its kind is on, allow it now; danger
+ * is a composition criterion, settled before the event reaches the run's set. */
 export function eventGateOpen(event, environment) {
   const conditions = environment?.conditions || {};
-  const gate = { includeDanger: true, conditionSettings: environment?.__conditionSettings ?? null };
+  const gate = { conditionSettings: environment?.__conditionSettings ?? null };
   return evaluateEnvironmentMatch(event, environment, conditions, gate).conditionsMet !== false;
 }
