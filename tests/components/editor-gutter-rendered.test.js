@@ -1,6 +1,7 @@
 /**
  * The shared editor gutter, rendered: the recipe, recipe-item and gathering-task editors, opened in
- * the real manager tree with their page notice raised, laid out in Chromium at both widths.
+ * the real manager tree with their page notice raised, laid out in Chromium at both widths. Each of
+ * the gathering task's tabs then holds at the narrow width: no card is wider than its panel.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -10,6 +11,7 @@ import { flushSync, tick, unmount } from 'svelte';
 
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
 import { borrowBrowser } from '../helpers/layout-harness.js';
+import { englishOf, shippedString } from '../helpers/manager/managerLocalization.js';
 import { createManagerMounts } from '../helpers/manager/managerMount.js';
 import { createManagerQueries, setInputValue } from '../helpers/manager/managerQueries.js';
 import { managerShellPage, managerTreeScopedCss } from '../helpers/renderedManagerShell.js';
@@ -18,6 +20,7 @@ import {
   booksScrollsFixtures,
   disposeManagerSuite,
   managerComponents,
+  swapI18n,
 } from './manager-mounted-shared.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -108,6 +111,52 @@ const EDITORS = [
     },
   },
 ];
+
+const GATHERING_TABS = ['overview', 'results', 'validation'];
+
+/** Opens the first gathering task's editor. */
+async function openGatheringTask() {
+  mountManager([], { gatheringResolutionMode: 'simple' });
+  // The way in is by id, whatever the copy.
+  await press(target.querySelector('#manager-nav-gathering'), 'Gathering');
+  await press(target.querySelector('#manager-gathering-nav-tasks'), 'Tasks');
+  const edit = '[data-gathering-task-id] .fabricate-list-row-trailing .fabricate-icon-button';
+  await press(target.querySelector(edit), 'the editor');
+}
+
+/**
+ * Runs IN THE PAGE: how far the tab panel, its blocks and its cards run past their own boxes, and
+ * every drawn element that runs past the panel's content edge, clipped or not. Spoken-only text and
+ * a control's enlarged hit area are drawn nowhere, so they are left out.
+ */
+function measureOverflow() {
+  const panel = document.querySelector(
+    '.manager-gathering-task-edit-view > .manager-editor-tab-panel'
+  );
+  if (!panel) throw new Error('the tab panel did not render');
+  const past = (element) => element.scrollWidth - element.clientWidth;
+  const label = (element, index) =>
+    `${index} ${[...element.classList].filter((name) => name !== 'fabricate-card').join(' ')}`;
+  const edge =
+    panel.getBoundingClientRect().right - parseFloat(getComputedStyle(panel).paddingRight);
+  const unseen = '.visually-hidden, .manager-chip-name, .fab-hit-area';
+  return {
+    panel: past(panel),
+    cards: Object.fromEntries(
+      [...panel.querySelectorAll(':scope > *, .fabricate-card')].map((card, index) => [
+        label(card, index),
+        Math.max(past(card), card.getBoundingClientRect().right - edge),
+      ])
+    ),
+    drawn: [...panel.querySelectorAll('*')]
+      .filter((element) => !element.closest(unseen) && element.getBoundingClientRect().width > 0)
+      .map((element, index) => [
+        label(element, index),
+        element.getBoundingClientRect().right - edge,
+      ])
+      .filter(([, beyond]) => beyond > 0.5),
+  };
+}
 
 /** The shared rule's selector scope: the classes of the editors it leaves alone, outside its panes. */
 const UNSCOPED = `
@@ -209,6 +258,27 @@ describe('the shared editor gutter, rendered', () => {
         unmount(mounted);
         target.remove();
       }
+      // Fabricate's shipped English, the copy a GM reads, filled as Foundry fills it.
+      const restoreCopy = swapI18n({ localize: shippedString, format: englishOf });
+      await openGatheringTask();
+      for (const tabId of GATHERING_TABS) {
+        await press(target.querySelector(`[data-gathering-task-tab="${tabId}"]`), tabId);
+        const main = target.querySelector(':scope main.manager-main');
+        await tab.setContent(
+          managerShellPage({
+            fabricateCss,
+            scopedCss,
+            view: 'gathering-task-edit',
+            productMarkup: main.outerHTML,
+            hostWidth: NARROW,
+          }),
+          { waitUntil: 'load' }
+        );
+        measured[`tab ${tabId}`] = await tab.evaluate(measureOverflow);
+      }
+      unmount(mounted);
+      target.remove();
+      restoreCopy();
     } finally {
       await browser.close();
     }
@@ -238,6 +308,17 @@ describe('the shared editor gutter, rendered', () => {
         overflows: true,
         scrolled: true,
       });
+    });
+  }
+
+  for (const tabId of GATHERING_TABS) {
+    it(`holds the gathering task's ${tabId} tab at the narrow width without widening a card`, () => {
+      const { panel, cards, drawn } = measured[`tab ${tabId}`];
+      assert.ok(Object.keys(cards).length > 0, 'the tab drew its cards');
+      const wide = Object.entries(cards).filter(([, past]) => past > 0.5);
+      assert.deepEqual(wide, [], 'no card runs past its own box or the panel');
+      assert.deepEqual(drawn, [], 'nothing drawn runs past the panel, clipped or not');
+      assert.ok(panel <= 0.5, `the panel scrolls sideways by ${panel}px`);
     });
   }
 
