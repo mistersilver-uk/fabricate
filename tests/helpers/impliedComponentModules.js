@@ -297,6 +297,7 @@ const GATHERING_TASK_ROW_MODULES = Object.freeze([
   ...['environmentComposition', 'environmentValidation', 'gatheringTaskEnvironments'].map(
     (name) => `src/ui/model/${name}.js`
   ),
+  'src/models/toolAlternatives.js',
   ...[
     'gatheringComposition',
     'gatheringEffectRunner',

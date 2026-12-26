@@ -72,6 +72,7 @@ export const WORLD_SCOPE_REFERENCE_SITES = Object.freeze([
   'recipes[].steps[].resultGroups[].results[].alternatives[].allOf[].systemItemId',
   // --- gatheringConfig ---
   'gatheringConfig.systems.*.tasks[].toolIds[]',
+  'gatheringConfig.systems.*.tasks[].toolAlternatives[].toolIds[]',
   'gatheringConfig.systems.*.tasks[].dropRows[].componentId',
   'gatheringConfig.systems.*.tasks[].resultGroups[].results[].componentId',
   'gatheringConfig.systems.*.tasks[].resultGroups[].results[].systemItemId',

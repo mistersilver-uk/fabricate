@@ -2899,7 +2899,7 @@ export function createAdminStore(services) {
       }
       const tasks = gatheringSystems?.[systemId]?.tasks;
       for (const task of Array.isArray(tasks) ? tasks : []) {
-        for (const raw of Array.isArray(task?.toolIds) ? task.toolIds : []) {
+        for (const raw of new Set([task?.toolIds, ...groupToolLists(task)].flat())) {
           const toolId = String(raw ?? '').trim();
           if (!toolId) continue;
           reference(toolId, {
@@ -3030,7 +3030,7 @@ export function createAdminStore(services) {
           systemId,
           systemName,
         };
-        for (const raw of Array.isArray(task?.toolIds) ? task.toolIds : []) {
+        for (const raw of new Set([task?.toolIds, ...groupToolLists(task)].flat())) {
           const componentId = componentIdByToolId.get(String(raw ?? '').trim());
           if (componentId) reference(componentId, 'requiredBy', named);
         }
@@ -3162,7 +3162,7 @@ export function createAdminStore(services) {
     for (const task of Array.isArray(tasks) ? tasks : []) {
       const id = String(task?.id ?? '');
       const name = String(task?.name ?? '').trim() || id;
-      for (const toolId of Array.isArray(task?.toolIds) ? task.toolIds : []) {
+      for (const toolId of new Set([task?.toolIds, ...groupToolLists(task)].flat())) {
         record(toolId, { id, kind: 'gathering', name });
       }
     }

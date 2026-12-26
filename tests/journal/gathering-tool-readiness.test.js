@@ -6,7 +6,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { gatheringRunToolsMissing } from '../../src/bootstrap/journalGatheringTools.js';
-import { GatheringEngine } from '../../src/systems/GatheringEngine.js';
 import { RunJournalBuilder } from '../../src/ui/presenters/RunJournalBuilder.js';
 import { runAttentionPresentation } from '../../src/ui/svelte/apps/journal/journalRunStatus.js';
 
@@ -30,7 +29,6 @@ function makeEngine({
   missingReference = null,
 } = {}) {
   return {
-    _hasBlockedToolReferences: GatheringEngine.prototype._hasBlockedToolReferences,
     _resolveWaitingRunContext: () =>
       missingReference
         ? { missingReference }

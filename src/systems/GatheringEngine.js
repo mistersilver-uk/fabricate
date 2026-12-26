@@ -1,11 +1,5 @@
 // ratchet-exempt(file-size): an attempt records its realms on its run through the one realm reading eligibility uses, and its completion hook says whether it was blind, from facts the engine already holds.
 import { DEFAULT_GATHERING_EVENT_IMG } from '../gatheringImageDefaults.js';
-import {
-  classifyGatheringToolStates,
-  resolvePresentComponentIds,
-  resolvePresentToolIds,
-} from '../gatheringToolRuntime.js';
-import { resolveToolDisplayImage, resolveToolDisplayName } from '../models/toolDisplay.js';
 import { buildGatheringChatContent } from '../ui/presenters/GatheringChatCard.js';
 import { GatheringListingBuilder } from '../ui/presenters/GatheringListingBuilder.js';
 import {
@@ -89,7 +83,6 @@ import {
   normalizeActorList,
   normalizeInteractableRef,
   iterableToArray,
-  normalizeStringList,
   plainObjectOrNull,
   redactRichEvidence,
   runStartCommit,
@@ -123,6 +116,15 @@ import { complicationsEnabled } from './gatheringRules.js';
 import { resolveRunSnapshotContext, takeRunSnapshot } from './gatheringRunSnapshot.js';
 import { rollSimpleCheck, simpleCheckOutcome } from './gatheringSimpleCheck.js';
 import { startConfigurationRefusal } from './gatheringStartRefusal.js';
+import {
+  chosenTaskTools,
+  hasBlockedToolReferences,
+  normalizeToolResult,
+  presentToolsAvailability,
+  resolveTaskTools,
+  taskToolRefusal,
+  taskToolStates,
+} from './gatheringTaskTools.js';
 import {
   FAILURE_KEYWORDS,
   misconfiguredCheckDescription,
@@ -182,6 +184,7 @@ const DEFAULT_BLOCKED_REASON_KEYS = Object.freeze({
 
 const BLIND_TASK_LABEL_KEY = 'FABRICATE.Gathering.BlindTaskLabel';
 const UNKNOWN_TOOL_LABEL_KEY = 'FABRICATE.App.Gathering.Detail.UnknownTool';
+const UNAVAILABLE_TOOL_LABEL_KEY = 'FABRICATE.App.Gathering.Detail.UnavailableTool';
 const DEFAULT_TOOL_IMG = 'icons/svg/item-bag.svg';
 const VERSIONED_START_CONTEXT = Symbol('versionedGatheringStartContext');
 
@@ -649,7 +652,7 @@ export class GatheringEngine {
       environment: resolved.environment,
       task: resolved.task,
     });
-    if (this._hasBlockedToolReferences(resolvedTools)) {
+    if (hasBlockedToolReferences(resolvedTools)) {
       const viewer = await this._viewerForRun({ actor, run: resolvedRun });
       return asVersionedGatheringResult(
         await this._clearInvalidVersionedRun({
@@ -1194,44 +1197,29 @@ export class GatheringEngine {
       });
     }
 
-    const taskTools = this._resolveTaskTools({ environment, task });
-    if (this._hasBlockedToolReferences(taskTools)) {
+    const toolRefusal = await taskToolRefusal({
+      task,
+      resolvedTools: this._resolveTaskTools({ environment, task }),
+      redact: blindIgnoringReveals({ environment, viewer }),
+      checkTools: (tools) =>
+        this._checkTools({
+          actor: selectedActor,
+          viewer,
+          system,
+          environment,
+          task,
+          tools,
+          presentTools,
+        }),
+    });
+    if (toolRefusal) {
       return this._blockedStart({
         viewer,
         actor: selectedActor,
         environment,
         task,
-        reason: this._blockedReason('TOOL_BLOCKED', {
-          data: blindIgnoringReveals({ environment, viewer })
-            ? null
-            : this._toolBlockedData({ task, resolvedTools: taskTools }),
-        }),
+        reason: this._blockedReason('TOOL_BLOCKED', toolRefusal),
       });
-    }
-    // ratchet-exempt(world-scope): not-a-system
-    if (taskTools.tools.length > 0) {
-      const toolResult = await this._checkTools({
-        actor: selectedActor,
-        viewer,
-        system,
-        environment,
-        task,
-        tools: taskTools.tools, // ratchet-exempt(world-scope): not-a-system
-        presentTools,
-      });
-      if (toolResult.available !== true) {
-        return this._blockedStart({
-          viewer,
-          actor: selectedActor,
-          environment,
-          task,
-          reason: this._blockedReason('TOOL_BLOCKED', {
-            data: blindIgnoringReveals({ environment, viewer })
-              ? null
-              : this._toolBlockedData({ task, resolvedTools: taskTools, toolResult }),
-          }),
-        });
-      }
     }
 
     const redact = blindIgnoringReveals({ environment, viewer });
@@ -1859,34 +1847,14 @@ export class GatheringEngine {
     const refusal = modeRefusal(task);
     if (refusal) blockedReasons.push(this._blockedReason(refusal, { data: taskData }));
 
-    const taskTools = this._resolveTaskTools({ environment, task });
-    if (this._hasBlockedToolReferences(taskTools)) {
-      blockedReasons.push(
-        this._blockedReason('TOOL_BLOCKED', {
-          data: redact ? null : this._toolBlockedData({ task, resolvedTools: taskTools }),
-        })
-      );
-      // ratchet-exempt(world-scope): not-a-system
-    } else if (taskTools.tools.length > 0) {
-      const toolResult = await this._checkTools({
-        actor,
-        viewer,
-        system,
-        environment,
-        task,
-        tools: taskTools.tools, // ratchet-exempt(world-scope): not-a-system
-        presentTools,
-      });
-      if (toolResult.available !== true) {
-        blockedReasons.push(
-          this._blockedReason('TOOL_BLOCKED', {
-            data: redact
-              ? null
-              : this._toolBlockedData({ task, resolvedTools: taskTools, toolResult }),
-          })
-        );
-      }
-    }
+    const toolRefusal = await taskToolRefusal({
+      task,
+      resolvedTools: this._resolveTaskTools({ environment, task }),
+      redact,
+      checkTools: (tools) =>
+        this._checkTools({ actor, viewer, system, environment, task, tools, presentTools }),
+    });
+    if (toolRefusal) blockedReasons.push(this._blockedReason('TOOL_BLOCKED', toolRefusal));
 
     // Weather and time of day are runtime gates on the task's required values.
     const unmet = unmetConditions({ task, environment, redact });
@@ -1907,84 +1875,22 @@ export class GatheringEngine {
   }
 
   _resolveTaskTools({ environment, task }) {
-    const tools = [];
-    const missingToolIds = [];
-    const disabledToolIds = [];
-    const library =
-      environment?.__libraryTools instanceof Map ? environment.__libraryTools : new Map();
-
-    for (const toolId of normalizeStringList(task?.toolIds)) {
-      const tool = library.get(toolId) ?? null;
-      if (!tool) {
-        missingToolIds.push(toolId);
-        continue;
-      }
-      if (tool.enabled === false) {
-        disabledToolIds.push(toolId);
-        continue;
-      }
-      tools.push(tool);
-    }
-
-    tools.push(...iterableToArray(task?.tools)); // ratchet-exempt(world-scope): not-a-system
-    return { tools, missingToolIds, disabledToolIds };
+    return resolveTaskTools({ environment, task });
   }
 
-  /**
-   * The required-tools list for a task, each `{ id, name, img, state, required: true }` with
-   * `state` from {@link classifyGatheringToolStates}, the matcher attempt validation uses;
-   * unresolved or disabled tool refs are `missing`. Tolerates a null actor or system.
-   *
-   * @returns {Array<{id: string|null, name: string, img: string,
-   *                  state: 'present'|'damaged'|'missing', required: boolean}>}
-   */
+  /** The task's required-tools list for the listing; see {@link taskToolStates}. */
   _resolveTaskToolStates({ actor, system, environment, task, presentTools = null }) {
-    const { tools, missingToolIds, disabledToolIds } = this._resolveTaskTools({
-      environment,
-      task,
-    });
-    const componentsById = this._componentsById(system);
-    const states = classifyGatheringToolStates({
+    return taskToolStates({
       actor,
       system,
+      environment,
       task,
-      tools,
-      craftingSystemManager: this.systemManager,
       presentTools,
+      componentsById: this._componentsById(system),
+      craftingSystemManager: this.systemManager,
+      unknownLabel: this.localize(UNKNOWN_TOOL_LABEL_KEY),
+      unavailableLabel: this.localize(UNAVAILABLE_TOOL_LABEL_KEY),
     });
-
-    const resolved = states.map(({ tool, state }) => {
-      const component = componentsById.get(stringOrNull(tool?.componentId)) ?? null;
-      // `data-models` requirement 13 precedence: authored label, registration snapshot, then the
-      // linked component; item-sourced Tools have `componentId: null`.
-      const name = resolveToolDisplayName(tool, component, this.localize(UNKNOWN_TOOL_LABEL_KEY));
-      const img = resolveToolDisplayImage(tool, component);
-      return {
-        id: stringOrNull(tool?.id) || stringOrNull(tool?.componentId),
-        name,
-        img,
-        state,
-        required: true,
-      };
-    });
-
-    // Unresolved and disabled tool refs cannot be matched, so they show as missing by raw id.
-    for (const toolId of [
-      ...iterableToArray(missingToolIds),
-      ...iterableToArray(disabledToolIds),
-    ]) {
-      const id = stringOrNull(toolId);
-      if (!id) continue;
-      resolved.push({
-        id,
-        name: id,
-        img: DEFAULT_TOOL_IMG,
-        state: 'missing',
-        required: true,
-      });
-    }
-
-    return resolved;
   }
 
   _componentsById(system) {
@@ -2010,49 +1916,13 @@ export class GatheringEngine {
     return map;
   }
 
-  _hasBlockedToolReferences(resolvedTools) {
-    return (
-      iterableToArray(resolvedTools?.missingToolIds).length > 0 ||
-      iterableToArray(resolvedTools?.disabledToolIds).length > 0
-    );
-  }
-
-  _toolBlockedData({ task, resolvedTools, toolResult = null }) {
-    return {
-      taskId: stringOrNull(task?.id),
-      missingToolIds: iterableToArray(resolvedTools?.missingToolIds),
-      disabledToolIds: iterableToArray(resolvedTools?.disabledToolIds),
-      missing: iterableToArray(toolResult?.missing),
-      failedRequirements: iterableToArray(toolResult?.failedRequirements),
-    };
-  }
-
-  async _checkTools({ actor, viewer, system, environment, task, tools, presentTools = null }) {
-    if (typeof this.toolAvailability?.check === 'function') {
-      return normalizeToolResult(
-        await this.toolAvailability.check({
-          actor,
-          viewer,
-          system,
-          environment,
-          task,
-          tools,
-          presentTools,
-        })
-      );
+  async _checkTools({ tools, presentTools = null, ...context }) {
+    if (typeof this.toolAvailability?.check !== 'function') {
+      return presentToolsAvailability({ ...context, tools, presentTools });
     }
-    // A tool is also satisfied when virtually present, only for this task's system, since
-    // componentId is per system.
-    const presentScope = { presentTools, systemId: system?.id ?? task?.craftingSystemId ?? null };
-    const presentSet = resolvePresentComponentIds(presentScope);
-    // An item-sourced Tool station has no componentId to key on.
-    const presentToolSet = resolvePresentToolIds(presentScope);
-    const missing = tools.filter(
-      (tool) => !presentToolSet.has(tool?.id) && !presentSet.has(tool?.componentId)
+    return normalizeToolResult(
+      await this.toolAvailability.check({ ...context, tools, presentTools })
     );
-    return missing.length === 0
-      ? { available: true, missing: [], failedRequirements: [] }
-      : { available: false, missing, failedRequirements: [] };
   }
 
   /** One listing row through the projection; an opaque row takes the place's `attemptable`. */
@@ -3931,7 +3801,7 @@ export class GatheringEngine {
     presentTools = null,
   }) {
     const resolvedTools = this._resolveTaskTools({ environment, task });
-    if (this._hasBlockedToolReferences(resolvedTools)) {
+    if (hasBlockedToolReferences(resolvedTools)) {
       return misconfiguredOutcome({
         code: 'TOOL_REFERENCE_UNRESOLVED',
         diagnostics: [
@@ -3943,10 +3813,19 @@ export class GatheringEngine {
         ],
       });
     }
-    const tools = resolvedTools.tools; // ratchet-exempt(world-scope): not-a-system
-    if (tools.length === 0 || typeof this.toolBreakage?.plan !== 'function') {
+    // ratchet-exempt(world-scope): not-a-system
+    if (resolvedTools.tools.length === 0 || typeof this.toolBreakage?.plan !== 'function') {
       return [];
     }
+    const tools = await chosenTaskTools({
+      toolAvailability: this.toolAvailability,
+      tools: resolvedTools.tools, // ratchet-exempt(world-scope): not-a-system
+      actor,
+      system,
+      environment,
+      task,
+      presentTools,
+    });
     try {
       const planned = await this.toolBreakage.plan({
         actor,
@@ -3981,10 +3860,19 @@ export class GatheringEngine {
     facts = null,
   }) {
     const resolvedTools = this._resolveTaskTools({ environment, task });
-    const tools = resolvedTools.tools; // ratchet-exempt(world-scope): not-a-system
-    if (tools.length === 0 || typeof this.toolBreakage?.apply !== 'function') {
+    // ratchet-exempt(world-scope): not-a-system
+    if (resolvedTools.tools.length === 0 || typeof this.toolBreakage?.apply !== 'function') {
       return [];
     }
+    const tools = await chosenTaskTools({
+      toolAvailability: this.toolAvailability,
+      tools: resolvedTools.tools, // ratchet-exempt(world-scope): not-a-system
+      actor,
+      system,
+      environment,
+      task,
+      presentTools,
+    });
     return this.toolBreakage.apply({
       actor,
       viewer,
@@ -4699,18 +4587,6 @@ function normalizeGateResult(result) {
     messageKey: stringOrNull(result.messageKey),
     message: stringOrNull(result.message),
     data: plainObjectOrNull(result.data),
-  };
-}
-
-function normalizeToolResult(result) {
-  if (result === true) return { available: true, missing: [], failedRequirements: [] };
-  if (result === false || !result || typeof result !== 'object') {
-    return { available: false, missing: [], failedRequirements: [] };
-  }
-  return {
-    available: result.available === true,
-    missing: iterableToArray(result.missing),
-    failedRequirements: iterableToArray(result.failedRequirements),
   };
 }
 

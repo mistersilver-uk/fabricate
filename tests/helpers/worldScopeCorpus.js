@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): one `toolAlternatives` line sits beside each of the four `toolIds` sites `rawRecipe` builds, so every scope the migration walks carries a group
+// ratchet-exempt(file-size): one `toolAlternatives` line sits beside each of the four `toolIds` sites `rawRecipe` builds and beside the gathering task's, so every scope the migration walks carries a group
 /**
  * The one shared fixture builder for the `1.30.0` world-scope entity migration. The
  * generator is seeded, never `Math.random`, which SonarCloud reports as S2245 (insecure randomness)
@@ -356,6 +356,7 @@ function rawGatheringSlice({ systemId, componentIds, toolIds }) {
         id: `task-${systemId}`,
         name: 'Gather',
         toolIds: [...toolIds],
+        toolAlternatives: [{ id: `tta-${systemId}`, toolIds: [...toolIds] }],
         dropRows: componentIds.map((componentId, index) => ({
           id: `drop-${systemId}-${index}`,
           componentId,
