@@ -89,18 +89,14 @@
   function toggleTool(id) {
     offIds = offIds.includes(id) ? offIds.filter((each) => each !== id) : [...offIds, id];
   }
-  // A switched-off tool says so; a group member names the group it can stand in for.
+  // A switched-off tool says so; a group member names the Tools that can stand in for it.
   function toolDetail(tool) {
     if (tool.unavailable === 'disabled')
       return localizeOr('FABRICATE.Admin.Manager.StatusDisabled', 'Disabled');
-    if (!tool.oneOf) return '';
-    return localizeOr(
-      'FABRICATE.Admin.Manager.Environment.Tasks.Preview.OneOfTools',
-      'One of: {names}',
-      {
-        names: tool.oneOf,
-      }
-    );
+    if (!tool.orNames) return '';
+    return localizeOr('FABRICATE.Admin.Manager.Environment.Tasks.Preview.OrTools', 'Or {names}', {
+      names: tool.orNames,
+    });
   }
 </script>
 

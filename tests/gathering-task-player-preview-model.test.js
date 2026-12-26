@@ -168,8 +168,8 @@ describe('the preview tools', () => {
       { id: 'c-bow', name: 'Bow', img: 'bow.webp' },
     ];
     assert.deepEqual(previewTools(draft({ toolIds: ['bow', 'axe'] }), library, components), [
-      { id: 'bow', name: 'Hunting bow', img: 'bow.webp', unavailable: null, oneOf: '' },
-      { id: 'axe', name: 'Axe', img: 'axe.webp', unavailable: null, oneOf: '' },
+      { id: 'bow', name: 'Hunting bow', img: 'bow.webp', unavailable: null, orNames: '' },
+      { id: 'axe', name: 'Axe', img: 'axe.webp', unavailable: null, orNames: '' },
     ]);
     assert.deepEqual(previewTools(draft({ toolIds: [] }), library, components), []);
   });
@@ -184,7 +184,7 @@ describe('the preview tools', () => {
         ['saw', 'disabled'],
       ]
     );
-    assert.match(tools[0].name, /^FABRICATE\.Admin\.Manager\.Environment\.Tasks\.StaleToolChip/);
+    assert.match(tools[0].name, /^FABRICATE\.Admin\.Manager\.Recipe\.MissingTool/);
     assert.equal(tools[1].name, 'Saw');
   });
 

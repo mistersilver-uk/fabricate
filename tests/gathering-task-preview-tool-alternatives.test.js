@@ -27,13 +27,13 @@ const task = (toolIds, groups) => ({ id: 't', toolIds, toolAlternatives: groups 
 const ids = (tools) => tools.map((tool) => tool.id);
 
 describe('the preview tools over any-one-of groups', () => {
-  it('lists each Tool once, in authored order, a group member naming its group', () => {
+  it('lists each Tool once in the editor’s order, a group member naming its alternatives', () => {
     const draft = task(['lamp', 'pick'], [{ id: 'g', toolIds: ['pick', 'shovel'] }]);
     const tools = previewTools(draft, LIBRARY);
-    assert.deepEqual(ids(tools), ['lamp', 'pick', 'shovel'], 'a Tool named twice is drawn once');
-    assert.equal(tools[0].oneOf, '', 'a single Tool belongs to no group');
-    assert.equal(tools[1].oneOf, join(['Pickaxe', 'Shovel']));
-    assert.equal(tools[2].oneOf, join(['Pickaxe', 'Shovel']));
+    assert.deepEqual(ids(tools), ['pick', 'shovel', 'lamp'], 'groups first, each Tool once');
+    assert.equal(tools[0].orNames, '', 'a Tool also required alone is no alternative');
+    assert.equal(tools[1].orNames, join(['Pickaxe']));
+    assert.equal(tools[2].orNames, '', 'a single Tool belongs to no group');
   });
 
   it('marks a stale or switched-off member and names the group by what the library holds', () => {
@@ -47,7 +47,25 @@ describe('the preview tools over any-one-of groups', () => {
         ['shovel', null],
       ]
     );
-    assert.equal(tools[2].oneOf, join([tools[0].name, 'Saw', 'Shovel']));
+    assert.equal(
+      tools[2].orNames,
+      '',
+      'one usable member is that Tool alone, as the engine reads it'
+    );
+    const two = previewTools(
+      task([], [{ id: 'g', toolIds: ['gone', 'pick', 'saw', 'shovel'] }]),
+      LIBRARY
+    );
+    assert.deepEqual(
+      two.map(({ id, orNames }) => [id, orNames]),
+      [
+        ['gone', ''],
+        ['pick', join(['Shovel'])],
+        ['saw', ''],
+        ['shovel', join(['Pickaxe'])],
+      ],
+      'only usable members are named'
+    );
   });
 
   it('lacks tools only when a single is out of reach or every member of a group is', () => {

@@ -40,7 +40,7 @@ const draft = (toolIds, toolAlternatives) => ({
 });
 let restoreI18n;
 
-async function mountPreview(task) {
+async function mountPreview(task, { library = LIBRARY } = {}) {
   const root = await harness.mount({
     studio: {
       editing: task,
@@ -52,7 +52,7 @@ async function mountPreview(task) {
       system: { id: 's1' },
       rules: null,
       nodeEconomy: null,
-      tools: LIBRARY,
+      tools: library,
       components: [{ id: 'ore', name: 'Ore' }],
     },
     environmentImage: () => '',
@@ -80,17 +80,18 @@ describe('the player preview over any-one-of Tool groups', () => {
   });
   afterEach(() => harness.remount());
 
-  it('draws each Tool once, a group member naming its group', async () => {
+  it('draws each Tool once in the editor’s order, a group member naming its alternatives', async () => {
     const preview = await mountPreview(
       draft(['lamp', 'pick'], [{ id: 'g', toolIds: ['pick', 'shovel'] }])
     );
     const ids = [...preview.querySelectorAll('[data-gathering-task-preview-tool]')].map(
       (node) => node.dataset.gatheringTaskPreviewTool
     );
-    assert.deepEqual(ids, ['lamp', 'pick', 'shovel']);
-    const oneOf = 'FABRICATE.Admin.Manager.Environment.Tasks.Preview.OneOfTools';
-    assert.ok(mentions(entry(preview, 'shovel').textContent, oneOf));
-    assert.ok(!mentions(entry(preview, 'lamp').textContent, oneOf));
+    assert.deepEqual(ids, ['pick', 'shovel', 'lamp'], 'groups first, then singles');
+    const or = 'FABRICATE.Admin.Manager.Environment.Tasks.Preview.OrTools';
+    assert.ok(mentions(entry(preview, 'shovel').textContent, or));
+    assert.ok(!mentions(entry(preview, 'lamp').textContent, or), 'a single stands alone');
+    assert.ok(!mentions(entry(preview, 'pick').textContent, or), 'required alone, it is no option');
   });
 
   it('blocks only once every member of a group is switched off', async () => {
@@ -105,6 +106,19 @@ describe('the player preview over any-one-of Tool groups', () => {
     const preview = await mountPreview(draft([], [{ id: 'g', toolIds: ['gone', 'shovel'] }]));
     assert.equal(entry(preview, 'gone').dataset.gatheringTaskPreviewToolUnavailable, 'deleted');
     assert.ok(entry(preview, 'gone').querySelector('button') === null, 'a lost Tool has no switch');
+    assert.equal(blocked(preview), 'false');
+    const missing = 'FABRICATE.Admin.Manager.Recipe.MissingTool';
+    assert.ok(
+      mentions(entry(preview, 'gone').textContent, missing),
+      'named as the editor names it'
+    );
+  });
+
+  it('lets a group pass while one member is on beside a switched-off one', async () => {
+    const preview = await mountPreview(draft([], [{ id: 'g', toolIds: ['saw', 'shovel'] }]), {
+      library: [...LIBRARY, { id: 'saw', label: 'Saw', enabled: false }],
+    });
+    assert.ok(entry(preview, 'saw').querySelector('button') === null, 'it is off for everyone');
     assert.equal(blocked(preview), 'false');
   });
 });

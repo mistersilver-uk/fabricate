@@ -36,36 +36,44 @@ export function previewNodePool(task, nodeEconomy) {
 }
 
 /**
- * Every Tool the task names, once each in authored order (`allToolIdsOf`), as
- * `{ id, name, img, unavailable, oneOf }`, named as every surface names a Tool, its id the last
- * resort, and pictured by its snapshot, else its component. `unavailable` is `'deleted'` for an id
- * the library no longer has or `'disabled'` for a switched-off tool. `oneOf` joins the names of the first any-one-of group that
- * holds the tool, else is empty.
+ * Every Tool the task names, once each, in the editor's order: the any-one-of groups' members,
+ * then the single Tools. Each is `{ id, name, img, unavailable, orNames }`, named as every surface
+ * names a Tool, its id the last resort, and pictured by its snapshot, else its component.
+ * `unavailable` is `'deleted'` for an id the library no longer has, named as the editor's missing
+ * row, or `'disabled'` for a switched-off tool. `orNames` joins the names of the other usable
+ * members of the first group that holds a usable Tool, as the engine reads a group;
+ * a Tool the task also requires alone has none.
  */
 export function previewTools(task, tools, components = [], text = (key, fallback) => fallback) {
   const library = new Map((Array.isArray(tools) ? tools : []).map((tool) => [tool?.id, tool]));
   const items = new Map((Array.isArray(components) ? components : []).map((c) => [c?.id, c]));
+  const named = allToolIdsOf(task);
+  const grouped = alternativesOf(task).flatMap((group) => group.toolIds ?? []);
+  const ordered = [...new Set([...grouped.filter((id) => named.includes(id)), ...named])];
   const entries = new Map(
-    allToolIdsOf(task).map((id) => {
+    ordered.map((id) => {
       const tool = library.get(id);
       if (!tool) {
-        const name = text(
-          'FABRICATE.Admin.Manager.Environment.Tasks.StaleToolChip',
-          'Deleted tool'
-        );
-        return [id, { id, name, img: '', unavailable: 'deleted', oneOf: '' }];
+        const name = text('FABRICATE.Admin.Manager.Recipe.MissingTool', 'Missing tool');
+        return [id, { id, name, img: '', unavailable: 'deleted', orNames: '' }];
       }
       const component = items.get(tool.componentId);
       const name = resolveToolDisplayName(tool, component, id);
       const img = String(tool.img || component?.img || '');
       const unavailable = tool.enabled === false ? 'disabled' : null;
-      return [id, { id, name, img, unavailable, oneOf: '' }];
+      return [id, { id, name, img, unavailable, orNames: '' }];
     })
   );
+  const singles = new Set(Array.isArray(task?.toolIds) ? task.toolIds : []);
   for (const group of alternativesOf(task)) {
-    const members = (group.toolIds ?? []).map((id) => entries.get(id)).filter(Boolean);
-    const oneOf = joinAlternativeNames(members.map((entry) => entry.name));
-    for (const entry of members) entry.oneOf ||= oneOf;
+    const usable = (group.toolIds ?? [])
+      .map((id) => entries.get(id))
+      .filter((e) => !e?.unavailable);
+    for (const entry of usable) {
+      if (singles.has(entry.id)) continue;
+      const others = usable.filter((other) => other !== entry).map((other) => other.name);
+      entry.orNames ||= joinAlternativeNames(others);
+    }
   }
   return [...entries.values()];
 }
