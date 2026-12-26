@@ -45,6 +45,7 @@ import { PLAYER_GATHERING_ROWS } from './playerGatheringRows.mjs';
 import { PROGRESSIVE_ROWS } from './progressiveRows.mjs';
 import { expectState } from './rowState.mjs';
 import { SANDBOX_RAIL_ROWS } from './sandboxRailRows.mjs';
+import { SIMPLE_FAILURE_SAVE_ROWS } from './simpleFailureSaveRow.mjs';
 import { SWITCHED_OFF_ROWS } from './switchedOffRows.mjs';
 import { TASK_BROWSER_ROWS } from './taskBrowserRows.mjs';
 import { TASK_DC_ROWS } from './taskDcRow.mjs';
@@ -231,6 +232,7 @@ const MODE_CARD_ROWS = [
   ...D100_DICE_AMOUNT_ROWS,
   ...D100_FAILURE_AWARD_ROWS,
   ...D100_FAILURE_EVENTS_ROWS,
+  ...SIMPLE_FAILURE_SAVE_ROWS,
   taskRow('GA06', {
     taskId: SPEC.timedTaskId,
     // Every task editor row checks its Overview draws no mode picker as it opens it.

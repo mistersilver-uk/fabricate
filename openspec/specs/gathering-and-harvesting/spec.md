@@ -1193,6 +1193,9 @@ An attempt that a broken tool voids awards nothing.
 A roll that throws leaves no roll evidence: the attempt fails, starts and spends as a Routed attempt whose roll throws does, and awards nothing under any failure policy.
 Under `routed` and `progressive` a Failure set is kept and never read: routed tiers match, and progressive counts, only the success sets.
 Under `d100` a failed attempt reads it (requirement 2a of the d100 rules).
+The start gate and Save check a rolling Simple task's Failure set: at most one, each result with a positive fixed quantity or an amount Foundry can roll, while an empty one passes.
+The task editor's Validation tab blocks with Save's own errors, and an error that names the Failure set leads to that set.
+A Failure set its task never awards, under a Simple check that does not roll, `routed` or `progressive`, is checked by neither.
 3. A rolling `simple`, `routed` or `progressive` task whose check formula Foundry cannot read is refused with `TASK_MISCONFIGURED` before anything is spent, and so is a Simple task stamped to roll whose system has no active Simple check when the attempt starts.
 A start is also refused with `CHECK_UNAVAILABLE` before anything is spent or a run is made, on every start path, when the check it rolls cannot be worked out for the acting character: its formula, read as the player's check card reads it with the attempt's modifiers, or, outside Progressive, its target.
 An undiscovered blind place is refused with a `TASK_MISCONFIGURED` that carries no data, so the cause never reaches it.
