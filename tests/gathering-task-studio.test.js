@@ -67,6 +67,19 @@ describe('createTaskStudio', () => {
     assert.equal(studio.tools, gathering.gatheringSystem.tools);
   });
 
+  it("adds each tool's component name and image, blank when the component is unknown", () => {
+    const { studio, gathering, setComponents } = fixture();
+    gathering.gatheringSystem.tools = [
+      { id: 'bow', componentId: 'c1' },
+      { id: 'axe', componentId: 'gone' },
+    ];
+    setComponents([{ id: 'c1', name: 'Yew bow', img: 'bow.webp' }]);
+    assert.deepEqual(studio.toolsLibrary, [
+      { id: 'bow', componentId: 'c1', componentName: 'Yew bow', componentImg: 'bow.webp' },
+      { id: 'axe', componentId: 'gone', componentName: '', componentImg: '' },
+    ]);
+  });
+
   it('opens on Overview, and offers no tools, before the route model has them', () => {
     const { studio, gathering } = fixture();
     delete gathering.gatheringTaskTab;
@@ -164,6 +177,7 @@ describe('createTaskStudio', () => {
         'systemId',
         'toggle',
         'tools',
+        'toolsLibrary',
       ]
     );
   });
