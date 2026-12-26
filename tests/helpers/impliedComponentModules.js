@@ -282,7 +282,7 @@ const D100_ODDS_MODULES = [
 // closure, the duration reader, and the primitives the row draws.
 const MANAGER_DIR = 'src/ui/svelte/apps/manager';
 const GATHERING_TASK_ROW_MODULES = Object.freeze([
-  ...['ActionMenu', 'Chip', 'IconButton', 'Kicker', 'ListRow', 'Medallion', 'StatusToggle'].map(
+  ...['Chip', 'IconButton', 'Kicker', 'ListRow', 'Medallion', 'StatusToggle'].map(
     (name) => `${COMPONENTS}/${name}.svelte`
   ),
   CHIP_FRAME_MODULE,
@@ -317,8 +317,27 @@ const GATHERING_TASK_ROW_MODULES = Object.freeze([
   ),
   'src/gatheringImageDefaults.js',
 ]);
+// The browsed task's inspector: the row's model and primitives, and its own.
+const GATHERING_TASK_INSPECTOR_MODULES = Object.freeze([
+  'src/ui/svelte/util/modalFocus.js',
+  ...GATHERING_TASK_ROW_MODULES,
+  ...['Button', 'EmptyState', 'StatBox'].map((name) => `${COMPONENTS}/${name}.svelte`),
+  `${MANAGER_DIR}/InspectorPanel.svelte`,
+  ...[
+    'CompositionStatePill.svelte',
+    'compositionStateMeta.js',
+    'gatheringTaskInspectorModel.js',
+  ].map((name) => `${MANAGER_DIR}/environment/${name}`),
+  `${MANAGER_DIR}/gatheringDisplay.js`,
+  ...['dropRateTier', 'statusChipTone'].map((name) => `src/ui/svelte/util/${name}.js`),
+  ...['routedOutcomeKeywords', 'failureResultPolicy'].map((name) => `src/utils/${name}.js`),
+]);
 export const IMPLIED_MODULES = Object.freeze(
   new Map([
+    [
+      `${MANAGER_DIR}/environment/GatheringTaskBrowseInspector.svelte`,
+      GATHERING_TASK_INSPECTOR_MODULES,
+    ],
     [
       `${MANAGER_DIR}/GatheringTasksBrowserView.svelte`,
       [`${MANAGER_DIR}/GatheringTaskBrowserRow.svelte`, ...GATHERING_TASK_ROW_MODULES],

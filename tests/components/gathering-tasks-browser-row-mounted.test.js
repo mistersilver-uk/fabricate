@@ -1,7 +1,7 @@
 /**
  * One gathering task browser row, mounted: the row button selects the task, the hooks the View Lab
  * and parity rows read survive, the switch acts without selecting, a waiting switch forwards
- * nothing, and the facts render through their keys.
+ * nothing, the facts render through their keys, and the verbs and tags are the inspector's.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -165,35 +165,11 @@ describe('gathering task browser row, mounted', () => {
     assert.ok(!row.classList.contains('is-truncated'), 'the name is not truncated');
   });
 
-  it('draws its biome, time and weather tags beneath it, an unknown id as stored', async () => {
-    const task = { id: 't1', name: 'Forage', biomes: ['moor'], timeOfDay: ['dawn'], weather: [] };
-    const { row } = await mountRow(task, { systemConfig: {} });
-    const tags = row.querySelector(':scope .fabricate-list-row-aside [data-gathering-task-tags]');
-    assert.deepEqual(
-      [...tags.querySelectorAll('[data-gathering-task-tag]')].map((chip) => [
-        chip.dataset.gatheringTaskTag,
-        chip.textContent.trim(),
-      ]),
-      [
-        ['biome', task.biomes[0]],
-        ['timeOfDay', task.timeOfDay[0]],
-      ]
-    );
-  });
-
-  it('offers Duplicate and Delete from its menu with the system and task', async () => {
-    const { root, row, calls } = await mountRow({ id: 't1', name: 'Forage', enabled: true });
-    row.querySelector(':scope .fabricate-list-row-trailing [aria-haspopup]').click();
-    await new Promise((done) => setTimeout(done, 0));
-    const items = [...root.ownerDocument.querySelectorAll('[role="menuitem"]')];
-    assert.equal(items.length, 2);
-    items[0].click();
-    row.querySelector(':scope .fabricate-list-row-trailing [aria-haspopup]').click();
-    await new Promise((done) => setTimeout(done, 0));
-    root.ownerDocument.querySelectorAll('[role="menuitem"]')[1].click();
-    assert.deepEqual(calls, [
-      ['duplicate', 's1', 't1'],
-      ['remove', 's1', 't1'],
-    ]);
+  it('leaves Duplicate, Delete and the tags to the inspector', async () => {
+    const task = { id: 't1', name: 'Forage', biomes: ['moor'], timeOfDay: ['dawn'] };
+    const { row } = await mountRow(task);
+    assert.ok(!row.querySelector('[aria-haspopup]'), 'the row draws no actions menu');
+    assert.ok(!row.querySelector('[data-gathering-task-tags]'), 'the row draws no tags');
+    assert.ok(!row.querySelector('.fabricate-list-row-aside'), 'the row draws no aside');
   });
 });

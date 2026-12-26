@@ -42,6 +42,7 @@ let EnvironmentEditViewComponent;
 let GatheringModifierEditorComponent;
 let GatheringTaskInspectorComponent;
 let GatheringEventInspectorComponent;
+let GatheringTaskBrowseInspectorComponent;
 let mounted;
 let target;
 
@@ -165,6 +166,7 @@ export function registerEnvironmentsCases() {
       GatheringModifierEditorComponent,
       GatheringTaskInspectorComponent,
       GatheringEventInspectorComponent,
+      GatheringTaskBrowseInspectorComponent,
     } = await managerComponents());
   });
 
@@ -284,9 +286,7 @@ export function registerEnvironmentsCases() {
     );
     await openSection('tasks');
     assert.equal(
-      target
-        .querySelector(':scope [data-gathering-task-inspector] .manager-kicker')
-        .textContent.trim(),
+      target.querySelector(':scope [data-gathering-task-inspector] .fab-kicker').textContent.trim(),
       rendered(`${environment}.Tasks.Selected`)
     );
     target
@@ -953,16 +953,18 @@ export function registerEnvironmentsCases() {
     );
     assert.equal(target.querySelectorAll('[data-gathering-task-id][role="listitem"]').length, 3);
     const firstTaskRow = target.querySelector('[data-gathering-task-id]');
-    const tagsCell = firstTaskRow.querySelector('[data-gathering-task-tags]');
-    assert.ok(tagsCell, 'tags chip row renders beneath the row');
-    // By the facet hook, not by a variant class. The three facet chips render
-    // through the shared `Chip`, whose face is a `tone` or a `tint` rather than an
-    // `is-<facet>` class, so the row's own data hook is what
-    // says which dimension each chip states.
-    const tagPills = Array.from(
-      tagsCell.querySelectorAll('.manager-chip[data-gathering-task-tag]')
+    assert.ok(
+      !firstTaskRow.querySelector('[data-gathering-task-tags]'),
+      'the tags are the inspector’s'
     );
-    const tagKinds = new Set(tagPills.map((pill) => pill.getAttribute('data-gathering-task-tag')));
+    const inspector = target.querySelector('[data-gathering-task-inspector]');
+    // By the facet hook, not by a variant class: the shared `Chip`'s face is a `tone` or a
+    // `tint`, so the inspector's own data hook says which dimension each chip states.
+    const tagKinds = new Set(
+      [...inspector.querySelectorAll('[data-gathering-task-tags] [data-gathering-task-tag]')].map(
+        (pill) => pill.getAttribute('data-gathering-task-tag')
+      )
+    );
     assert.equal(
       tagKinds.size,
       3,
@@ -973,68 +975,42 @@ export function registerEnvironmentsCases() {
       description && description.textContent.trim().length > 0,
       'short description should render under the task name'
     );
-    assert.equal(
-      target.querySelector('.manager-inspector').textContent.includes('Gathering task actions'),
-      false,
-      'selected gathering task inspector should not duplicate row actions'
+    // Duplicate and Delete live in the inspector's foot alone, each once.
+    for (const verb of ['edit', 'duplicate', 'delete']) {
+      assert.equal(inspector.querySelectorAll(`[data-gathering-task-action="${verb}"]`).length, 1);
+    }
+    assert.ok(!firstTaskRow.querySelector('[aria-haspopup="menu"]'), 'the row offers no menu');
+    const drop = inspector.querySelector(
+      '[data-gathering-task-list="d100"] [data-gathering-task-list-row]'
     );
     assert.ok(
-      target.querySelector('.manager-inspector [aria-label="Edit Gather Moon Herbs"]') === null,
-      'selected gathering task inspector should not render edit action buttons'
-    );
-    assert.ok(
-      target.querySelector('.manager-inspector [aria-label="Duplicate Gather Moon Herbs"]') ===
-        null,
-      'selected gathering task inspector should not render duplicate action buttons'
-    );
-    assert.ok(
-      target.querySelector('.manager-inspector [aria-label="Delete Gather Moon Herbs"]') === null,
-      'selected gathering task inspector should not render delete action buttons'
-    );
-    assert.ok(
-      target.querySelector('[data-gathering-task-inspector] .manager-action-group') === null,
-      'selected gathering task identity card should not contain an action group'
-    );
-    const dropChips = target.querySelectorAll(
-      '[data-task-drops-summary] [data-task-drop-summary-chip]'
-    );
-    assert.ok(
-      Array.from(dropChips).some(
-        (chip) =>
-          chip.textContent.includes(
-            'Nightshade With An Exceptionally Long Localized Component Name'
-          ) && chip.textContent.includes('80%')
-      ),
-      'drops summary should show the nightshade drop name + chance'
+      drop.textContent.includes('Nightshade With An Exceptionally Long Localized Component Name') &&
+        drop.textContent.includes('80%'),
+      'the drop rules list shows the nightshade drop name + chance'
     );
     assert.equal(
-      target.querySelector('[data-gathering-task-fact="environments"] strong').textContent.trim(),
-      '1'
+      inspector
+        .querySelector('[data-gathering-task-fact="environments"]')
+        .textContent.includes('1'),
+      true
     );
     // Region is no longer a composition fact in the task inspector.
     assert.ok(
       target.querySelector('[data-gathering-task-fact="region"]') === null,
       'region fact is removed from the task inspector'
     );
-    // A user-defined biome keeps its contextual label inline (e.g. "2 Biome").
-    const taskBiomeFact = target.querySelector('[data-gathering-task-fact="biomes"]');
     assert.ok(
-      taskBiomeFact.querySelector('.manager-fact-label'),
-      'a user-defined biome count should keep its contextual label'
-    );
-    assert.ok(
-      Boolean(target.querySelector('[data-task-environment-usage-chips]')),
-      'Gather Moon Herbs is referenced by env-forest, so its card renders chips'
+      inspector.querySelector('[data-gathering-task-environment="env-forest"]'),
+      'Gather Moon Herbs is included by env-forest, so it lists that environment'
     );
 
-    // Prospect Crystal Veins is referenced by no environment, so selecting it flips the same
-    // card to its empty state.
+    // Prospect Crystal Veins is in no environment, so selecting it flips the list to its empty line.
     target.querySelector('[data-gathering-task-id="task-cavern"] .fabricate-list-row-open').click();
     await tick();
     flushSync();
     assert.ok(
-      Boolean(target.querySelector('[data-task-environment-usage-empty]')),
-      'Prospect Crystal Veins is unreferenced, so its card renders the empty state'
+      Boolean(target.querySelector('[data-gathering-task-environments-empty]')),
+      'Prospect Crystal Veins is in no environment, so its list says so'
     );
     target.querySelector('[data-gathering-task-id="task-herbs"] .fabricate-list-row-open').click();
     await tick();
@@ -1078,10 +1054,23 @@ export function registerEnvironmentsCases() {
     flushSync();
     target.querySelector('[data-gathering-task-id="task-herbs"] .fabricate-toggle').click();
     const taskCalls = (name) => callArgs(calls, name, 2);
-    await runRowMenuIcon('[data-gathering-task-id="task-herbs"]', 'fa-copy');
+    // Duplicate and Delete are the inspector's verbs, on the selected task.
+    const inspectorVerb = async (verb) => {
+      target
+        .querySelector('[data-gathering-task-id="task-herbs"] .fabricate-list-row-open')
+        .click();
+      await tick();
+      flushSync();
+      target
+        .querySelector(`[data-gathering-task-inspector] [data-gathering-task-action="${verb}"]`)
+        .click();
+      await tick();
+      flushSync();
+    };
+    await inspectorVerb('duplicate');
     assert.deepEqual(taskCalls('duplicateGatheringLibraryTask'), [['alchemy', 'task-herbs']]);
-    assert.deepEqual(taskCalls('deleteGatheringLibraryTask'), [], 'the copy glyph deletes nothing');
-    await runRowMenuIcon('[data-gathering-task-id="task-herbs"]', 'fa-trash');
+    assert.deepEqual(taskCalls('deleteGatheringLibraryTask'), [], 'Duplicate deletes nothing');
+    await inspectorVerb('delete');
     assert.deepEqual(taskCalls('deleteGatheringLibraryTask'), [['alchemy', 'task-herbs']]);
     assert.ok(
       calls.some(
@@ -3800,7 +3789,7 @@ export function registerEnvironmentsCases() {
   // The forward crosses two boundaries (leaf -> panel); pin it at the leaf too, not only at
   // the panel the loop above mounts directly.
   for (const [label, component] of [
-    ['task', () => GatheringTaskInspectorComponent],
+    ['task', () => GatheringTaskBrowseInspectorComponent],
     ['event', () => GatheringEventInspectorComponent],
   ]) {
     it(`fills the ${label} inspector when no row is selected`, () => {

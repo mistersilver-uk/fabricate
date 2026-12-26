@@ -11,7 +11,7 @@ import { readTaskDuration } from './gathering-task/gatheringTaskDurationModel.js
 import { gatheringModeOptions } from './gatheringModeOptions.js';
 
 /** A task's result sets but its Failure set, which only a failed Simple check awards. */
-const awardedSets = (task) =>
+export const awardedSets = (task) =>
   iterableToArray(task?.resultGroups).filter((group) => group?.role !== 'failure');
 
 /** Each mode's count, its singular and plural keys, and the English fallbacks. */

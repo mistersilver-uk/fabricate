@@ -381,8 +381,9 @@ test('every sourceMatches pattern resolves to at least one source file', () => {
   );
 });
 
-/** The three gathering/travel leaves the rail renders. */
+/** The gathering/travel leaves the rail renders. */
 const GATHERING_INSPECTOR_LEAF_PATHS = Object.freeze([
+  'src/ui/svelte/apps/manager/environment/GatheringTaskBrowseInspector.svelte',
   'src/ui/svelte/apps/manager/environment/GatheringTaskInspector.svelte',
   'src/ui/svelte/apps/manager/environment/GatheringEventInspector.svelte',
   'src/ui/svelte/apps/manager/world/TravelInspector.svelte',

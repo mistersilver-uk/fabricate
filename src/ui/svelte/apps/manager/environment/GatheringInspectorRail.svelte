@@ -12,6 +12,7 @@
   import InspectorCard from '../../../components/InspectorCard.svelte';
   import GatheringSystemSnapshot from '../gathering-settings/GatheringSystemSnapshot.svelte';
   import GatheringEventInspector from './GatheringEventInspector.svelte';
+  import GatheringTaskBrowseInspector from './GatheringTaskBrowseInspector.svelte';
   import GatheringTaskInspector from './GatheringTaskInspector.svelte';
   import Button from '../../../components/Button.svelte';
   import TravelInspector from '../world/TravelInspector.svelte';
@@ -23,15 +24,9 @@
     displayedGatheringTab,
     isWorldTravelRoute,
     selectedGatheringTask,
-    selectedTaskSwitchOff = null,
-    gatheringTaskResolutionMode = null,
+    // The task library's source, from `createTaskStudio`.
+    taskStudio,
     selectedGatheringDrop,
-    activeGatheringTaskEnvironmentCount,
-    gatheringTaskAvailability,
-    gatheringTaskDropRows,
-    gatheringTaskImage,
-    gatheringTaskName,
-    gatheringTaskReferencingEnvironments,
     gatheringDropCountValue,
     gatheringDropImage,
     gatheringDropName,
@@ -118,28 +113,24 @@
   }
 </script>
 
-{#if (currentView === 'environments' && displayedGatheringTab === 'tasks') || currentView === 'gathering-task-edit'}
-  <GatheringTaskInspector
-    editing={currentView === 'gathering-task-edit'}
+{#if currentView === 'environments' && displayedGatheringTab === 'tasks'}
+  <GatheringTaskBrowseInspector
     task={selectedGatheringTask}
-    switchOff={selectedTaskSwitchOff}
-    taskResolutionMode={gatheringTaskResolutionMode}
-    selectedDrop={selectedGatheringDrop}
-    {activeGatheringTaskEnvironmentCount}
+    studio={taskStudio}
     {environmentImage}
     {environmentName}
+  />
+{:else if currentView === 'gathering-task-edit'}
+  <GatheringTaskInspector
+    task={selectedGatheringTask}
+    taskResolutionMode={taskStudio.mode}
+    selectedDrop={selectedGatheringDrop}
     {gatheringDropCountValue}
     {gatheringDropImage}
     {gatheringDropName}
     {gatheringDropRateTierClass}
     {gatheringDropRateTierColor}
     {gatheringDropRateValue}
-    {gatheringTaskAvailability}
-    {gatheringTaskDropRows}
-    {gatheringTaskImage}
-    {gatheringTaskName}
-    {gatheringTaskReferencingEnvironments}
-    {truncateDescription}
     {onDuplicateDrop}
     {onDeleteDrop}
     {onUpdateDrop}

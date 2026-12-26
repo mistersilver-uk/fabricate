@@ -7,11 +7,10 @@ import { resolve } from 'node:path';
 const repoRoot = resolve(import.meta.dirname, '../..');
 const managerDir = 'src/ui/svelte/apps/manager';
 
-/** The four converted browse views, and the handler each view's Delete branch must call. */
+/** The browse views with a row menu, and the handler each view's Delete branch must call. */
 const VIEWS = [
   { file: 'SystemsBrowserView.svelte', deleteHandler: 'onDeleteSystem' },
   { file: 'EnvironmentsBrowserView.svelte', deleteHandler: 'onDeleteEnvironment' },
-  { file: 'GatheringTaskBrowserRow.svelte', deleteHandler: 'studio.remove' },
   { file: 'GatheringEventsBrowserView.svelte', deleteHandler: 'onDeleteEvent' },
 ];
 

@@ -56,6 +56,7 @@
   <Button
     role="primary"
     size="38"
+    data-gathering-task-create=""
     onclick={createGatheringTaskForSystem}
     disabled={!canShowEnvironments}
   >

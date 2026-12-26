@@ -75,6 +75,10 @@ async function prepareManagerSuite() {
     GatheringEventInspectorComponent: await load(
       'src/ui/svelte/apps/manager/environment/GatheringEventInspector.svelte'
     ),
+    // Mounted directly for the browsed task's empty state.
+    GatheringTaskBrowseInspectorComponent: await load(
+      'src/ui/svelte/apps/manager/environment/GatheringTaskBrowseInspector.svelte'
+    ),
     ChecksRightMenuComponent: await load(
       'src/ui/svelte/apps/manager/checks/ChecksRightMenu.svelte'
     ),

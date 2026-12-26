@@ -2102,50 +2102,6 @@
   align-items: center;
 }
 
-/* The drops summary card is the shared card with no rule of its own. */
-
-.fabricate-manager .manager-task-drops-summary-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fab-space-chip);
-}
-
-.fabricate-manager .manager-task-drop-summary-chip {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  gap: var(--fab-space-2);
-  padding: var(--fab-space-1) var(--fab-space-2) var(--fab-space-1) var(--fab-space-1);
-  border: 1px solid var(--fab-border);
-  border-radius: 9px;
-  background: var(--fab-bg-2);
-  color: var(--fab-text);
-  min-width: 0;
-}
-
-.fabricate-manager .manager-task-drop-summary-thumb {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  object-fit: cover;
-  flex: 0 0 28px;
-  background: var(--fab-overlay-dark-12);
-}
-
-.fabricate-manager .manager-task-drop-summary-label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.fabricate-manager .manager-task-drop-summary-percent {
-  margin-left: auto;
-  font-variant-numeric: tabular-nums;
-  color: var(--fab-text-muted);
-}
-
-.fabricate-manager .manager-task-environment-usage-grid,
 .fabricate-manager .manager-event-environment-usage-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2153,12 +2109,10 @@
   margin-top: var(--fab-space-3);
 }
 
-.fabricate-manager [data-task-environment-usage] > [data-task-environment-usage-empty],
 .fabricate-manager [data-event-environment-usage] > [data-event-environment-usage-empty] {
   margin-top: var(--fab-space-3);
 }
 
-.fabricate-manager .manager-task-environment-usage-card,
 .fabricate-manager .manager-event-environment-usage-card {
   display: flex;
   flex-direction: column;
@@ -2166,7 +2120,6 @@
   min-width: 0;
 }
 
-.fabricate-manager .manager-task-environment-usage-thumb,
 .fabricate-manager .manager-event-environment-usage-thumb {
   width: 100%;
   aspect-ratio: 1 / 1;
@@ -2177,7 +2130,6 @@
   border: 1px solid var(--fab-border);
 }
 
-.fabricate-manager .manager-task-environment-usage-name,
 .fabricate-manager .manager-event-environment-usage-name {
   min-width: 0;
   overflow: hidden;

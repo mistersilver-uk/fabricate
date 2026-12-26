@@ -331,6 +331,7 @@ export function registerGatheringCases() {
       inspector: `${TASKS}.Inspector`,
       first: 'task-herbs',
       second: 'task-cavern',
+      press: (id, verb) => document.querySelector(`[data-gathering-task-action="${verb.toLowerCase()}"]`).click(),
       storeOptions: {},
     }),
     Object.freeze({
@@ -341,6 +342,7 @@ export function registerGatheringCases() {
       inspector: `${ENVIRONMENT}.Inspector`,
       first: 'event-owl',
       second: 'event-rockfall',
+      press: (id, verb) => runRowMenuCommand(`[data-gathering-event-id="${id}"]`, rendered(`${EVENTS}.${verb}`)),
       storeOptions: {
         gatheringLibraryEvents: [
           { id: 'event-owl', name: 'Owl Omen', enabled: true, dropRate: 10 },
@@ -392,7 +394,7 @@ export function registerGatheringCases() {
     target
       .querySelector(`:is(.manager-gathering-${kind}-row.is-selected, .is-selection-bar)[data-gathering-${kind}-id]`)
       ?.getAttribute(`data-gathering-${kind}-id`);
-
+  const focusedRecord = (kind) => document.activeElement?.closest(`[data-gathering-${kind}-id]`)?.getAttribute(`data-gathering-${kind}-id`);
   const headerButton = (label) =>
     Array.from(target.querySelectorAll('.manager-header-actions .fabricate-button')).find((button) =>
       button.textContent.includes(label)
@@ -423,9 +425,7 @@ export function registerGatheringCases() {
   }
 
   for (const entry of LIBRARY_KINDS) {
-    const { kind, title, first, second, copy } = entry;
-    const row = (id) => `[data-gathering-${kind}-id="${id}"]`;
-    const verb = (name) => rendered(`${copy}.${name}`);
+    const { kind, title, first, second, copy, press } = entry;
 
     for (const [delivery, deliver] of [
       ['at once', (value) => value],
@@ -438,22 +438,22 @@ export function registerGatheringCases() {
           rendered(entry.inspector),
           'the aside names what the section selects'
         );
-        headerButton(verb('Create')).click();
+        headerButton(rendered(`${copy}.Create`)).click();
         await settleRouteExit();
         assert.equal(selectedRecord(kind), `${kind}-new`, 'the created record');
 
         await pickRecord(kind, second);
-        await runRowMenuCommand(row(second), verb('Duplicate'));
+        await press(second, 'Duplicate');
         await settleRouteExit();
-        assert.equal(selectedRecord(kind), `${second}-copy`, 'the duplicate');
+        assert.deepEqual([selectedRecord(kind), kind === 'task' && focusedRecord(kind)], [`${second}-copy`, kind === 'task' && `${second}-copy`], 'the duplicate, its row focused');
       });
 
       it(`lets go of a deleted ${kind}, answered ${delivery}`, async () => {
         await openLibrary(entry, { deliver });
         await pickRecord(kind, second);
-        await runRowMenuCommand(row(second), verb('Delete'));
+        await press(second, 'Delete');
         await settleRouteExit();
-        assert.equal(selectedRecord(kind), first, 'the library falls back to its first record');
+        assert.deepEqual([selectedRecord(kind), kind === 'task' && focusedRecord(kind)], [first, kind === 'task' && 'task-south'], 'the first record, the next row focused');
       });
     }
 
@@ -498,7 +498,7 @@ export function registerGatheringCases() {
         await openLibrary(entry);
         await pickRecord(kind, second);
         await openEditor(kind, second);
-        headerButton(verb('Delete')).click();
+        headerButton(rendered(`${copy}.Delete`)).click();
         await settleRouteExit();
       } finally {
         globalThis.confirm = originalConfirm;
@@ -719,8 +719,8 @@ export function registerGatheringCases() {
       inspector().querySelector('[data-gathering-task-inspector] .manager-inspector-name').textContent.trim(),
       'Gather Moon Herbs'
     );
-    // Each time and weather condition is a chip of its own, never one joined list.
-    const conditions = inspector().querySelectorAll(':scope [data-gathering-task-inspector] [data-gathering-task-availability-chip]');
+    // Each time and weather condition is a tag chip of its own, named from the system's vocabulary.
+    const conditions = inspector().querySelectorAll(':scope [data-gathering-task-inspector] [data-gathering-task-tag]:not([data-gathering-task-tag="biome"])');
     assert.deepEqual([...conditions].map((chip) => chip.textContent.trim()), ['High Day', 'Clear Sky']);
 
     await openEditor('task', 'task-herbs');

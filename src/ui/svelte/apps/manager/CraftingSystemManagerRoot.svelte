@@ -127,8 +127,6 @@
     gatheringDropRateValue,
     gatheringModifierDisplayValue,
     gatheringModifierValueClass,
-    gatheringTaskDropRows,
-    gatheringTaskImage,
     signedToOperatorValue,
     sortedDangerTags,
     truncateDescription,
@@ -446,6 +444,7 @@
     gathering,
     navRail: () => navRail,
     selectedSystemId: () => selectedSystemId,
+    componentOptions: () => selectedSystem?.managedItemOptions || [],
     canShowEnvironments: () => canShowEnvironments,
     isPromise,
     afterTruthyResult,
@@ -4834,15 +4833,8 @@
             displayedGatheringTab={gathering.displayedGatheringTab}
             {isWorldTravelRoute}
             selectedGatheringTask={gathering.selectedGatheringTask}
-            selectedTaskSwitchOff={gathering.gatheringTaskSwitchOff}
-            gatheringTaskResolutionMode={gathering.gatheringTaskResolutionMode}
+            taskStudio={drafts.taskStudio}
             selectedGatheringDrop={gathering.selectedGatheringDrop}
-            activeGatheringTaskEnvironmentCount={gathering.activeGatheringTaskEnvironmentCount}
-            gatheringTaskAvailability={gathering.gatheringTaskAvailability}
-            {gatheringTaskDropRows}
-            {gatheringTaskImage}
-            gatheringTaskName={gathering.gatheringTaskName}
-            gatheringTaskReferencingEnvironments={gathering.gatheringTaskReferencingEnvironments}
             {gatheringDropCountValue}
             gatheringDropImage={gathering.gatheringDropImage}
             gatheringDropName={gathering.gatheringDropName}

@@ -28,10 +28,20 @@ function fixture() {
     selectedGatheringTaskStaminaEnabled: true,
     environmentList: [{ id: 'e1' }],
     selectedGatheringSystemConfig: { conditions: { weather: { enabled: true } } },
+    gatheringTaskSwitchOff: { ready: false },
+    gatheringTaskRoutedOutcomeTiers: [{ id: 'great', name: 'Great' }],
   };
   let systemId = 'sys';
-  const studio = createTaskStudio({ gathering, drafts, selectedSystemId: () => systemId });
-  return { studio, gathering, drafts, calls, setSystem: (id) => (systemId = id) };
+  let components = [{ id: 'c1' }];
+  const studio = createTaskStudio({
+    gathering,
+    drafts,
+    selectedSystemId: () => systemId,
+    componentOptions: () => components,
+  });
+  const setSystem = (id) => (systemId = id);
+  const setComponents = (next) => (components = next);
+  return { studio, gathering, drafts, calls, setSystem, setComponents };
 }
 
 describe('createTaskStudio', () => {
@@ -42,10 +52,14 @@ describe('createTaskStudio', () => {
     assert.equal(studio.environments, gathering.environmentList);
     assert.equal(studio.conditionSettings, gathering.selectedGatheringSystemConfig.conditions);
     assert.equal(studio.systemId, 'sys');
+    assert.equal(studio.systemConfig, gathering.selectedGatheringSystemConfig);
+    assert.equal(studio.switchOff, gathering.gatheringTaskSwitchOff);
+    assert.deepEqual(studio.components, [{ id: 'c1' }]);
+    assert.equal(studio.routedTiers, gathering.gatheringTaskRoutedOutcomeTiers);
   });
 
   it('follows a change to each field after it is created', () => {
-    const { studio, gathering, setSystem } = fixture();
+    const { studio, gathering, setSystem, setComponents } = fixture();
     const environments = [{ id: 'e2' }];
     const conditions = { timeOfDay: { enabled: true } };
     Object.assign(gathering, {
@@ -53,13 +67,18 @@ describe('createTaskStudio', () => {
       selectedGatheringTaskStaminaEnabled: false,
       environmentList: environments,
       selectedGatheringSystemConfig: { conditions },
+      gatheringTaskSwitchOff: null,
     });
     setSystem('other');
+    setComponents([{ id: 'c2' }]);
     assert.equal(studio.mode, 'routed');
     assert.equal(studio.staminaOn, false);
     assert.equal(studio.environments, environments);
     assert.equal(studio.conditionSettings, conditions);
     assert.equal(studio.systemId, 'other');
+    assert.equal(studio.systemConfig.conditions, conditions);
+    assert.equal(studio.switchOff, null);
+    assert.deepEqual(studio.components, [{ id: 'c2' }]);
   });
 
   it('reads a missing mode and conditions as null, and stamina as off unless exactly true', () => {
@@ -68,8 +87,13 @@ describe('createTaskStudio', () => {
       gatheringTaskResolutionMode: undefined,
       selectedGatheringTaskStaminaEnabled: 'yes',
       selectedGatheringSystemConfig: null,
+      gatheringTaskSwitchOff: undefined,
+      gatheringTaskRoutedOutcomeTiers: undefined,
     });
     assert.equal(studio.mode, null);
+    assert.deepEqual(studio.routedTiers, []);
+    assert.deepEqual(studio.systemConfig, {});
+    assert.equal(studio.switchOff, null);
     assert.equal(studio.staminaOn, false);
     assert.equal(studio.conditionSettings, null);
   });
@@ -89,6 +113,7 @@ describe('createTaskStudio', () => {
     assert.deepEqual(
       Object.keys(studio).toSorted((a, b) => a.localeCompare(b)),
       [
+        'components',
         'conditionSettings',
         'create',
         'duplicate',
@@ -96,8 +121,11 @@ describe('createTaskStudio', () => {
         'environments',
         'mode',
         'remove',
+        'routedTiers',
         'select',
         'staminaOn',
+        'switchOff',
+        'systemConfig',
         'systemId',
         'toggle',
       ]

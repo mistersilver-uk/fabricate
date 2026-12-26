@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the rise is the generated header census, where every state the systems header draws gains the Export menu's wrapper and chevron, and the Export menu's own cases
+// ratchet-exempt(file-size): the file grew because every header state the census draws gained the Export menu, and because the task library's Create gained the focus hook its inspector uses.
 /** The manager page header: its trail, identity heading and action ladder, per route. */
 
 import { afterEach, before, describe, it } from 'node:test';
@@ -1402,9 +1402,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
       "- 4 span | Export",
       "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
+      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "+ 2 h1 class=\"manager-title\" | Gathering Tasks",
       "+ 2 p class=\"manager-subtitle\" title=\"Browse gathering tasks before attaching them to environments.\" | Browse gathering tasks before attaching them to environments.",
       "+ 1 div aria-label=\"Gathering task actions\" class=\"manager-header-actions\" role=\"group\"",
+      "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-gathering-task-create=\"\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 span | Create",
       "+ 3 span | Create gathering task",
     ],

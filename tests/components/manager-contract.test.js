@@ -1868,11 +1868,11 @@ describe('CraftingSystemManager source contract', () => {
     }
   );
 
-  // The task and drop inspector markup lives in `environment/GatheringTaskInspector.svelte`:
-  // its hooks and the drop editor's classes are that leaf's own.
-  defineStructureContract('draws the gathering task inspector and its drop editor', GATHERING_TASK_INSPECTOR, {
+  // The browsed task's inspector draws the task; the editor's inspector draws its selected drop.
+  defineStructureContract('draws the browsed task inspector', 'src/ui/svelte/apps/manager/environment/GatheringTaskBrowseInspector.svelte', {
+    writes: ['data-gathering-task-inspector', 'data-gathering-task-tags', 'data-gathering-task-fact'], calls: ['taskTagChips', 'taskInspectorFacts', 'taskInspectorList', 'inspectorEnvironments'] });
+  defineStructureContract('draws the gathering task drop editor', GATHERING_TASK_INSPECTOR, {
     writes: [
-      'data-gathering-task-inspector',
       'data-gathering-task-drop-inspector',
       'data-gathering-drop-inspector-rate',
       'data-gathering-drop-inspector-count',
@@ -1902,8 +1902,8 @@ describe('CraftingSystemManager source contract', () => {
     renders: ['GatheringTaskBrowserRow'],
   });
   defineStructureContract('draws a task row from the row model', GATHERING_TASK_BROWSER_ROW, {
-    writes: ['data-gathering-task-tags'],
-    calls: ['taskRowMeta', 'taskDurationChip', 'taskTagChips'],
+    writes: ['data-gathering-task-id'], writesNo: ['data-gathering-task-tags'], rendersNo: ['ActionMenu'],
+    calls: ['taskRowMeta', 'taskDurationChip'],
   });
 
   // The editor is four tabs over one panel, and the drop table is the row itself

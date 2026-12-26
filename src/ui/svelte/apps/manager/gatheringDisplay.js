@@ -3,10 +3,7 @@
  * signed condition-modifier value. Copy takes the shell's `text`, and every state a presenter
  * reads is an argument, so the gathering route model binds them to the selected system.
  */
-import {
-  DEFAULT_GATHERING_ENVIRONMENT_IMG,
-  DEFAULT_GATHERING_TASK_IMG,
-} from '../../../../gatheringImageDefaults.js';
+import { DEFAULT_GATHERING_ENVIRONMENT_IMG } from '../../../../gatheringImageDefaults.js';
 import { activeEnvironmentsForRecord } from '../../../../systems/gatheringComposition.js';
 import { dropRateTierClass, dropRateTierColor } from '../../util/dropRateTier.js';
 
@@ -161,17 +158,6 @@ export function environmentInvalidFor(environment, viewState, validationCount) {
   );
 }
 
-export function gatheringTaskName(task, text) {
-  return String(
-    task?.name ||
-      text('FABRICATE.Admin.Manager.Environment.Tasks.UnnamedTask', 'Unnamed gathering task')
-  ).trim();
-}
-
-export function gatheringTaskImage(task) {
-  return task?.img || DEFAULT_GATHERING_TASK_IMG;
-}
-
 export function gatheringTaskDropRows(task) {
   return Array.isArray(task?.dropRows) ? task.dropRows : [];
 }
@@ -293,30 +279,6 @@ export function gatheringDropRateTierColor(value) {
   return dropRateTierColor(gatheringDropRateValue({ dropRate: value }));
 }
 
-function conditionLabels(task, kind, conditionLabel, anyText) {
-  const values = Array.isArray(task?.[kind]) ? task[kind] : [];
-  if (values.length === 0) return [anyText];
-  return values.map((id) => conditionLabel(kind, id)).filter(Boolean);
-}
-
-/** The task's availability as chip labels, one condition to a label: its times, then its weather. */
-export function gatheringTaskAvailability(task, conditionLabel, text) {
-  return [
-    ...conditionLabels(
-      task,
-      'timeOfDay',
-      conditionLabel,
-      text('FABRICATE.Admin.Manager.Environment.Tasks.AnyTime', 'Any time')
-    ),
-    ...conditionLabels(
-      task,
-      'weather',
-      conditionLabel,
-      text('FABRICATE.Admin.Manager.Environment.Tasks.AnyWeather', 'Any weather')
-    ),
-  ];
-}
-
 export function sortedDangerTags(tags) {
   if (!Array.isArray(tags)) return [];
   return [...tags].sort((a, b) => {
@@ -338,10 +300,6 @@ function referencingEnvironments(record, environments, systemId, idsKey) {
     const enabledIds = Array.isArray(environment?.[idsKey]) ? environment[idsKey].map(String) : [];
     return enabledIds.includes(recordId);
   });
-}
-
-export function gatheringTaskReferencingEnvironments(task, environments, systemId) {
-  return referencingEnvironments(task, environments, systemId, 'enabledTaskIds');
 }
 
 export function gatheringEventReferencingEnvironments(event, environments, systemId) {

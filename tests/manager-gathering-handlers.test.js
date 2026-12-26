@@ -217,6 +217,31 @@ describe('gathering draft and modifier handlers', () => {
     assert.equal(gathering.selectedGatheringTaskId, 't-new');
   });
 
+  it('answers what became of a Duplicate and a Delete, sync or async', async () => {
+    const answers = [
+      [{ id: 't-copy' }, true, { id: 't-copy' }, true],
+      [null, false, null, false],
+      [Promise.resolve({ id: 't-copy' }), Promise.resolve(false), { id: 't-copy' }, false],
+      [Promise.resolve(undefined), Promise.resolve(true), null, true],
+    ];
+    for (const [copy, deleted, wantCopy, wantDeleted] of answers) {
+      const { gathering, drafts } = openHandlers({
+        store: {
+          duplicateGatheringLibraryTask: () => copy,
+          deleteGatheringLibraryTask: () => deleted,
+        },
+      });
+      gathering.selectedGatheringTaskId = 't1';
+      assert.deepEqual(await drafts.duplicateGatheringTask('alchemy', 't1'), wantCopy);
+      assert.equal(await drafts.deleteGatheringTask('alchemy', 't1'), wantDeleted);
+    }
+    const { drafts } = openHandlers();
+    assert.deepEqual(
+      [drafts.duplicateGatheringTask('', 't1'), drafts.deleteGatheringTask('', 't1')],
+      [null, false]
+    );
+  });
+
   it('fails a task save the store answers with nothing, and keeps the baseline', async () => {
     const { gathering, drafts } = openHandlers({
       store: { updateGatheringLibraryTask: async () => undefined },

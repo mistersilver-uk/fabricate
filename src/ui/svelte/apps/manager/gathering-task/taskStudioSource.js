@@ -1,9 +1,15 @@
 /**
  * One getter object for every gathering task surface: the system's mode and stamina switch, what
- * the environment count reads, and the task library's actions. Each getter reads the route model
- * when it is read, so a surface holding it stays current.
+ * the environment count reads, the system's vocabulary, components, Routed tiers and switched-off
+ * state, and the task library's actions; Duplicate and Delete answer what became of them. Each
+ * getter reads when it is read, so a holder stays current.
  */
-export function createTaskStudio({ gathering, drafts, selectedSystemId }) {
+export function createTaskStudio({
+  gathering,
+  drafts,
+  selectedSystemId,
+  componentOptions = () => [],
+}) {
   return {
     /** The system's mode, every task's; null until the world is upgraded. */
     get mode() {
@@ -20,6 +26,22 @@ export function createTaskStudio({ gathering, drafts, selectedSystemId }) {
     },
     get systemId() {
       return selectedSystemId();
+    },
+    /** The system's gathering slice: its vocabularies and conditions. */
+    get systemConfig() {
+      return gathering.selectedGatheringSystemConfig ?? {};
+    },
+    /** The system's components, each with its name, art and progressive difficulty. */
+    get components() {
+      return componentOptions();
+    },
+    /** The Routed check's success tiers a result set is named after to award on. */
+    get routedTiers() {
+      return gathering.gatheringTaskRoutedOutcomeTiers ?? [];
+    },
+    /** The selected task's switch-on readiness while a stored system mode keeps it off. */
+    get switchOff() {
+      return gathering.gatheringTaskSwitchOff ?? null;
     },
     select: drafts.selectGatheringTask,
     create: drafts.createGatheringTask,

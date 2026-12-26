@@ -1259,7 +1259,7 @@ describe('the vocabulary consumers that cannot import it', () => {
     const lang = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
     const catalogue = lang.FABRICATE.Admin.Manager.EnvironmentEditor.Composition;
     for (const meta of [...Object.values(COMPOSITION_STATE_META), UNKNOWN_COMPOSITION_STATE_META]) {
-      assert.ok(catalogue[meta.key], `FABRICATE...Composition.${meta.key} is authored`);
+      for (const { key } of [meta, meta.brief ?? meta]) assert.ok(catalogue[key], `${key} is authored`);
     }
   });
 

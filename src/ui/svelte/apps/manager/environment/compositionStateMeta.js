@@ -22,14 +22,14 @@
  * chip. The mirror is proved by the test that imports both instead, and presentation
  * stays out of `src/systems/`.
  *
- * @typedef {{ tone: string, icon: string, key: string, fallback: string, unknown?: true }} CompositionStateMeta
+ * @typedef {{ tone: string, icon: string, key: string, fallback: string, brief?: { key: string, fallback: string }, unknown?: true }} CompositionStateMeta
  */
 
 /**
  * One entry per composition state, keyed by the state id the admin store's row
  * classifier produces. `key` is the leaf under
  * `FABRICATE.Admin.Manager.EnvironmentEditor.Composition`; `fallback` is what
- * renders when that catalogue entry is missing.
+ * renders when that catalogue entry is missing. `brief` is the one-word pair a narrow list draws.
  *
  * @type {Readonly<Record<string, CompositionStateMeta>>}
  */
@@ -39,6 +39,7 @@ export const COMPOSITION_STATE_META = Object.freeze({
     icon: 'fas fa-link',
     key: 'IncludedByMatch',
     fallback: 'Included by match',
+    brief: { key: 'Included', fallback: 'Included' },
   },
   explicitlyIncluded: {
     tone: 'active',
@@ -51,6 +52,7 @@ export const COMPOSITION_STATE_META = Object.freeze({
     icon: 'fas fa-bolt',
     key: 'ForceIncluded',
     fallback: 'Force included',
+    brief: { key: 'Forced', fallback: 'Forced' },
   },
   candidate: {
     tone: 'neutral',
@@ -72,6 +74,7 @@ export const COMPOSITION_STATE_META = Object.freeze({
     icon: 'fas fa-circle-info',
     key: 'IncludedNotMatching',
     fallback: 'Included, not matching',
+    brief: { key: 'Included', fallback: 'Included' },
   },
   notMatching: {
     tone: 'disabled',

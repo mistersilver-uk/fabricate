@@ -2,10 +2,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import {
-  DEFAULT_GATHERING_ENVIRONMENT_IMG,
-  DEFAULT_GATHERING_TASK_IMG,
-} from '../src/gatheringImageDefaults.js';
+import { DEFAULT_GATHERING_ENVIRONMENT_IMG } from '../src/gatheringImageDefaults.js';
 import {
   activeEnvironmentCount,
   environmentFacts,
@@ -22,9 +19,6 @@ import {
   gatheringModifierCardTitle,
   gatheringModifierDisplayValue,
   gatheringModifierValueClass,
-  gatheringTaskAvailability,
-  gatheringTaskImage,
-  gatheringTaskReferencingEnvironments,
   hasEnvironmentImage,
   signedToOperatorValue,
   sortedDangerTags,
@@ -56,12 +50,6 @@ describe('gathering images', () => {
     );
     assert.equal(hasEnvironmentImage({}, sceneOptions), false);
     assert.equal(hasEnvironmentImage({ sceneUuid: 'Scene.a' }, sceneOptions), true);
-  });
-
-  it('falls a task back to the shared default', () => {
-    assert.equal(gatheringTaskImage({}), DEFAULT_GATHERING_TASK_IMG);
-    assert.equal(gatheringTaskImage(null), DEFAULT_GATHERING_TASK_IMG);
-    assert.equal(gatheringTaskImage({ img: 'task.webp' }), 'task.webp');
   });
 
   it('names and pictures a drop from its row before its managed item', () => {
@@ -126,11 +114,6 @@ describe('environment usage', () => {
   ];
   const ids = (list) => list.map((environment) => environment.id);
 
-  it('reads a task’s environments from enabledTaskIds within the selected system', () => {
-    assert.deepEqual(ids(gatheringTaskReferencingEnvironments({ id: 't1' }, environments, 'alchemy')), ['e1']);
-    assert.deepEqual(gatheringTaskReferencingEnvironments({}, environments, 'alchemy'), []);
-  });
-
   it('reads an event’s environments from enabledEventIds within the selected system', () => {
     assert.deepEqual(ids(gatheringEventReferencingEnvironments({ id: 'v1' }, environments, 'alchemy')), ['e1']);
     assert.deepEqual(ids(gatheringEventReferencingEnvironments({ id: 't1' }, environments, 'alchemy')), ['e2']);
@@ -174,16 +157,7 @@ describe('gathering copy', () => {
     assert.equal(gatheringConditionLabel('biome', 'forest', config), 'Moon Forest');
     assert.equal(gatheringConditionLabel('biome', 'cave', config), 'cave');
     assert.equal(gatheringConditionLabel('weather', 'rain', config), 'Storm Rain');
-    const label = (kind, id) => gatheringConditionLabel(kind, id, config);
-    assert.deepEqual(
-      gatheringTaskAvailability({ timeOfDay: [], weather: ['rain'] }, label, text),
-      [localized('FABRICATE.Admin.Manager.Environment.Tasks.AnyTime'), 'Storm Rain'],
-      'one chip label per condition, never one joined string'
-    );
-    assert.deepEqual(
-      gatheringTaskAvailability({ timeOfDay: ['dawn', 'dusk'], weather: ['rain'] }, label, text),
-      ['First Light', 'Gloaming', 'Storm Rain']
-    );
+    assert.equal(gatheringConditionLabel('timeOfDay', 'dusk', config), 'Gloaming');
   });
 
   it('states environment facts and the scene state in the shell’s copy', () => {
