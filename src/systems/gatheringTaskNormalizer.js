@@ -1,3 +1,4 @@
+import { consumedRequirementsEntry } from '../models/consumedRequirements.js';
 import { toolAlternativesEntry } from '../models/toolAlternatives.js';
 import { authoredCheckModifierIds } from '../utils/checkModifierPicks.js';
 import { authoredFailureOutcome } from '../utils/gatheringFailureOutcome.js';
@@ -46,11 +47,12 @@ function switchOffFields(task) {
   };
 }
 
-/** Fields attached only when authored: the subject's check-modifier pick and failure feedback. */
+/** Fields attached only when authored: the check-modifier pick, failure feedback and what is consumed. */
 function authoredFields(task) {
   return {
     ...authoredCheckModifierIds(task.checkModifierIds),
     ...authoredFailureOutcome(task.failureOutcome),
+    ...consumedRequirementsEntry(task.consumedRequirements),
   };
 }
 
