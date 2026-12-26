@@ -172,13 +172,16 @@
 {/if}
 
 {#if taskResolutionMode}
-  <CheckModeCallout
-    activity="gathering"
-    mode={taskResolutionMode === 'straight' ? 'simple' : taskResolutionMode}
-    {outcomeCount}
-    checkOn={simpleAward !== 'noCheck'}
-    {onOpenMode}
-  />
+  <!-- The tab's heading block: one callout stating the system's mode. -->
+  <div data-tab-heading>
+    <CheckModeCallout
+      activity="gathering"
+      mode={taskResolutionMode === 'straight' ? 'simple' : taskResolutionMode}
+      {outcomeCount}
+      checkOn={simpleAward !== 'noCheck'}
+      {onOpenMode}
+    />
+  </div>
 {/if}
 
 {#if (taskResolutionMode === 'straight' || taskResolutionMode === 'simple') && simpleAward !== 'noCheck'}
@@ -420,7 +423,10 @@
   /* The tab panel's own gap spaces the mode callout from the first card, so the callout's Checks
      margin would double it. Whole-global: the callout is another component's root. */
   :global(
-    .manager-gathering-task-edit-view > .manager-editor-tab-panel > .manager-checks-mode-callout
+    .manager-gathering-task-edit-view
+      > .manager-editor-tab-panel
+      > [data-tab-heading]
+      > .manager-checks-mode-callout
   ) {
     margin-bottom: 0;
   }

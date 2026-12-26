@@ -241,9 +241,9 @@ export const CASES = Object.freeze([
       expectView: 'gathering-task-edit',
       // The d100 callout leads the panel; the wide frame's rail holds the selected-drop editor.
       expectSelector: position
-        ? '.fabricate-manager [data-gathering-task-panel="results"] > [data-checks-mode-callout="gathering:d100"]'
+        ? '.fabricate-manager [data-gathering-task-panel="results"] > [data-tab-heading] > [data-checks-mode-callout="gathering:d100"]'
         : '.fabricate-manager:not([data-gathering-task-layout])' +
-          ':has([data-gathering-task-panel="results"] > [data-checks-mode-callout="gathering:d100"])' +
+          ':has([data-gathering-task-panel="results"] > [data-tab-heading] > [data-checks-mode-callout="gathering:d100"])' +
           ' aside.manager-inspector [data-gathering-task-drop-inspector]',
       expectCenterHit: '[data-gathering-task-tab="results"]',
       kinds: ['manager', 'environments'],
@@ -265,7 +265,7 @@ export const CASES = Object.freeze([
       'routed-results',
       'routed',
       'results',
-      '[data-gathering-task-panel="results"] > [data-checks-mode-callout="gathering:routed"]',
+      '[data-gathering-task-panel="results"] > [data-tab-heading] > [data-checks-mode-callout="gathering:routed"]',
     ],
     [
       'progressive-results',

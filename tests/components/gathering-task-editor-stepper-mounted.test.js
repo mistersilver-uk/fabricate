@@ -689,7 +689,7 @@ describe('the task editor`s three tabs', () => {
     const page = panel.previousElementSibling;
     assert.ok(page.matches('.manager-editor-notice-position'), 'outside it, the page position');
     assert.ok(page.previousElementSibling.matches('[role="tablist"]'), 'between the strip and panel');
-    const [stack, modeCallout, firstCard] = panel.children;
+    const [stack, { firstElementChild: modeCallout }, firstCard] = panel.children;
     assert.equal(page.dataset.noticePosition, 'page');
     const blocking = page.querySelector('[data-gathering-task-results-validation]');
     assert.equal(blocking.getAttribute('role'), 'alert');

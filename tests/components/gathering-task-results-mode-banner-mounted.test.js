@@ -53,7 +53,8 @@ describe('the Results tab’s mode callout', () => {
       const first = [...view.panel.children].find(
         (child) => !child.matches('[data-notice-position]')
       );
-      assert.ok(first === callout, 'the callout leads every card');
+      assert.ok(first.hasAttribute('data-tab-heading'), 'the heading block leads every card');
+      assert.ok(first === callout.parentElement, 'and holds the callout');
       callout.querySelector('[data-checks-mode-open]').click();
       assert.deepEqual(view.opened, [mode]);
     });
