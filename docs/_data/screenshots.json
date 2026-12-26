@@ -193,21 +193,22 @@
     {
       "case": "manager-gathering-task-editor-normal",
       "alt": "The Overview tab of the gathering task editor, showing a task’s name, description, image and on switch, its default environment and biomes, and beside them How players see it: the task’s card as the player’s gathering list draws it, a note on how its d100 roll is read, and the environment it is available in.",
-      "sha256": "81d5b09c5660a1c21a859f327613c3f19a3ae7b0509eede45c5d874ae7ea3e8c"
+      "sha256": "0440045169a08ce23332a862677bd2fd2de4d37660ecfb0d61c9c23ba53170dc"
     },
     {
       "case": "manager-gathering-tasks-browse-normal",
-      "alt": "The gathering task library, listing each task with its image, name, duration, drop rule count, active environments and on switch, and the selected task in the inspector beside it with its four facts, its drop rules and their chances, the environments that include it, and Edit task, Duplicate and Delete gathering task at its foot."
+      "alt": "The gathering task library, listing each task with its image, name, duration, drop rule count, active environments and on switch, and the selected task in the inspector beside it with its four facts, its drop rules and their chances, the environments that include it, and Edit task, Duplicate and Delete gathering task at its foot.",
+      "sha256": "71d4e0f74015a898c912f92f69fc7c940144c4dc505856a7d8bf6f47085deac6"
     },
     {
       "case": "manager-gathering-event-editor-normal",
       "alt": "The gathering event editor, showing the biome, time of day, weather and danger an event matches on, its drop rate and linked scene, and the biome, time, weather and character modifiers that adjust its chance.",
-      "sha256": "28cee9ef7625bbfc81c790542a2bfc53eccfd8118a2df63914c3476cc90adc38"
+      "sha256": "2dc902c85e48ba01e7cc5e66ccbe9ee6472c33b7dbcaf2c3549105b6c5715d87"
     },
     {
       "case": "manager-checks-gathering",
       "alt": "The Gathering page of the Checks screen in a d100 roll system, showing that the gathering check is a fixed roll against each drop’s own chance, with nothing to configure and a check switch that is locked on.",
-      "sha256": "dc31ee16f918999283e0db1a3a2dc3972af5759b011295e3c01443802dccb0fb"
+      "sha256": "3ff7a2d3aa5d32cf374caafe2d8bada25a66cd8e34640b18f01895d96b654d5e"
     },
     {
       "case": "fabricate-journal",
@@ -232,27 +233,27 @@
     {
       "case": "player-gathering-task-ready",
       "alt": "The player Gathering tab with Frostmark Ridge selected. Its task rows each carry a success chance, and the panel on the right shows the chosen task with an Attempt button, a requirements card reading no special requirements, and what the task might yield.",
-      "sha256": "7592fe488e18fb5570933030767d2658673412703d3953bb3f2c4f506c7af545"
+      "sha256": "32d722b67703e7d43f93309d8d84a80a771e034cba2a2ed7c00db7d7f37f54c1"
     },
     {
       "case": "player-gathering-events",
       "alt": "The player Gathering tab with the Old Karrun Mine detail column on its Events tab. The environment's danger level and event chance sit above a searchable list of three events, and the panel on the right shows the selected event with its own chance.",
-      "sha256": "b3d66e39a5549a7d0fa2d1654126d51e7b0a469fe9a024e15a3a6b735399d65d"
+      "sha256": "6e2976b6d999a0e3f2a25049ad7d1edbad9adbc4260496a3f752ea4a4208ab65"
     },
     {
       "case": "player-gathering-tool-blocked",
       "alt": "The player Gathering tab showing a task the selected character cannot attempt. Its row carries a missing tools pill and a padlock, the Attempt button is greyed out, and the requirements card on the right lists a required Glass Alembic marked missing.",
-      "sha256": "15095908510d9c802c551ab499f9cafcfd30a78cc7bb8c2550009510a133be25"
+      "sha256": "af22f5f87de681fc4ff77baa733accfed1e2db61531d593575c647276d993b14"
     },
     {
       "case": "player-gathering-timed-active",
       "alt": "The player Gathering tab showing a timed task the selected character has already started. Its row carries an already in progress pill and a padlock, the Attempt button is greyed out, and the requirements card on the right says this actor already has an active gathering run for this task.",
-      "sha256": "ff1a3a597da6da2c8f76e84201094e9af9dd3c8f9feeb7e62ca6f2666341aaa2"
+      "sha256": "7250dfe63b8171b17ab12c96198bcbcd5a9cb03e91bb0fb96059f3209fe57bb2"
     },
     {
       "case": "player-gathering-blind",
       "alt": "The player Gathering tab with the blind environment Shadow Thicket selected. A single Attempt gathering action stands in place of task rows, a discovered tasks heading reads zero of two with nothing found yet, and the panel on the right reads no available tasks.",
-      "sha256": "3406404c1a9b1bdfa64391102b0242f93dfd90c5171cb8bcc645d7ea8059f09f"
+      "sha256": "63a6e0ba391726b4c6565d0b8115109b615dad8dc3ac59da119fd0ddc69737f3"
     },
     {
       "case": "player-gathering-simple-detail",
@@ -262,7 +263,7 @@
     {
       "case": "player-gathering-realm-locked",
       "alt": "The player Gathering tab with a realm-locked environment called The Deepvault in the environment list, greyed out under a not in current realm pill with a padlock over its image. The environment open in the detail column beside the list is blocked for a different reason, a linked scene the character has not visited.",
-      "sha256": "8b14e2bef87bc15602089bee3671ea1b27f1589199686ac952c37212069dd25e"
+      "sha256": "5317f81a6ea57cc90e44d8f98b9fb27af4a421b275e802fa89f0023128c271a8"
     },
     {
       "case": "manager-environment-edit-placeholder",
@@ -387,22 +388,22 @@
     {
       "case": "manager-gathering-settings-normal",
       "alt": "The gathering Settings page for a crafting system, opened on the Readiness tab, showing the Resolution mode card with d100 roll as the current mode beside Simple, Routed by check and Progressive, the findings beneath it, and the system snapshot beside them.",
-      "sha256": "58fac8bd0caad703aaf29a40c9a2ffaf0b3028c456d16882bbfb22f59c0c6989"
+      "sha256": "c634681f6b514ba89b5cd4e4dc367e81bc9220a6d1ec1af19e2b3d3fd5f4ecc0"
     },
     {
       "case": "manager-gathering-settings-economy",
       "alt": "The Economy tab of the gathering Settings page, showing a note that the two limits are independent above the Stamina and Resource nodes cards, both switched off, beside the system snapshot.",
-      "sha256": "97f407a3ab9535be0c8505b1dde441a539ca83af4da7d68a488eb5ae85b46697"
+      "sha256": "0063b0a503c91bc46d763712187f0b54d9520e374993c9b3aafaf1f1a47867be"
     },
     {
       "case": "manager-gathering-settings-conditions",
       "alt": "The Conditions tab of the gathering Settings page, showing the times of day on a day bar with their start hours, and the weather and biome panels beneath it.",
-      "sha256": "525e578edadf680252b8144395e50f5fc907cf803ef8e817e00148881a1cac39"
+      "sha256": "69440db9e23ac61f196a42346e7e091c78d5a86f8328a247a350c5ba594c9e48"
     },
     {
       "case": "manager-gathering-settings-readiness-blocked",
       "alt": "The Readiness tab of the gathering Settings page for a blocked system, showing a critical finding with an Open check button above warnings for two environments and a task, and a Blocked summary with a Show findings button.",
-      "sha256": "01339aa4a75e80ffe0b1e37af81e075b3f4b6be5a67774cd320415b76e9c39d4"
+      "sha256": "8a4759706d562c82ee4c34e4f3f1f56342855bfc90b95af586cc8be4270a276f"
     },
     {
       "case": "manager-environment-edit-events",
@@ -437,7 +438,7 @@
     {
       "case": "player-gathering-chat-card-event",
       "alt": "The Gathering tab beside two chat cards: the result card listing what was gathered and the event that occurred, and the d100 gathering check that decided the finds.",
-      "sha256": "7688c874a70a77108521b183bcfc2c672d3b126b0fda440219fce4ec49e9b715"
+      "sha256": "abf3d8fb5337a46da2cdf5df0b3dc80ca03a4342817ec0f4835725a056ac5b69"
     },
     {
       "case": "player-journal-award-choice",
