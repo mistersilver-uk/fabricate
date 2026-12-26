@@ -3,6 +3,12 @@
  * a character in a targeted place at authored chances, with the preview's own node count and
  * owned tools, and the mode's note beneath it.
  */
+import {
+  allToolIdsOf,
+  alternativesOf,
+  joinAlternativeNames,
+} from '../../../../../models/toolAlternatives.js';
+import { resolveToolDisplayName } from '../../../../../models/toolDisplay.js';
 import { resolveCheckFormulaDisplay } from '../../../../../systems/checkRoll.js';
 import { d100TaskOdds } from '../../../../../systems/gatheringD100Odds.js';
 import { d100TaskSuccessChance } from '../../../../../systems/gatheringDropChance.js';
@@ -30,33 +36,59 @@ export function previewNodePool(task, nodeEconomy) {
 }
 
 /**
- * The task's required tools, `{ id, name, img, unavailable }` in authored order: each named by its
- * label, else its component's name, as the tool inspector names it, with its component's image.
- * `unavailable` is `'deleted'` for an id the library no longer has, named as the Required Tools
- * card names it, or `'disabled'` for a switched-off tool; either blocks the task for everyone.
+ * Every Tool the task names, once each, in the editor's order: the any-one-of groups' members,
+ * then the single Tools. Each is `{ id, name, img, unavailable, orNames }`, named as every surface
+ * names a Tool, its id the last resort, and pictured by its snapshot, else its component.
+ * `unavailable` is `'deleted'` for an id the library no longer has, named as the editor's missing
+ * row, or `'disabled'` for a switched-off tool. `orNames` joins the names of the other usable
+ * members of the first group that holds a usable Tool, as the engine reads a group;
+ * a Tool the task also requires alone has none.
  */
 export function previewTools(task, tools, components = [], text = (key, fallback) => fallback) {
   const library = new Map((Array.isArray(tools) ? tools : []).map((tool) => [tool?.id, tool]));
   const items = new Map((Array.isArray(components) ? components : []).map((c) => [c?.id, c]));
-  return (Array.isArray(task?.toolIds) ? task.toolIds : []).map((id) => {
-    const tool = library.get(id);
-    if (!tool) {
-      const name = text('FABRICATE.Admin.Manager.Environment.Tasks.StaleToolChip', 'Deleted tool');
-      return { id, name, img: '', unavailable: 'deleted' };
+  const named = allToolIdsOf(task);
+  const grouped = alternativesOf(task).flatMap((group) => group.toolIds ?? []);
+  const ordered = [...new Set([...grouped.filter((id) => named.includes(id)), ...named])];
+  const entries = new Map(
+    ordered.map((id) => {
+      const tool = library.get(id);
+      if (!tool) {
+        const name = text('FABRICATE.Admin.Manager.Recipe.MissingTool', 'Missing tool');
+        return [id, { id, name, img: '', unavailable: 'deleted', orNames: '' }];
+      }
+      const component = items.get(tool.componentId);
+      const name = resolveToolDisplayName(tool, component, id);
+      const img = String(tool.img || component?.img || '');
+      const unavailable = tool.enabled === false ? 'disabled' : null;
+      return [id, { id, name, img, unavailable, orNames: '' }];
+    })
+  );
+  const singles = new Set(Array.isArray(task?.toolIds) ? task.toolIds : []);
+  for (const group of alternativesOf(task)) {
+    const usable = (group.toolIds ?? [])
+      .map((id) => entries.get(id))
+      .filter((e) => !e?.unavailable);
+    for (const entry of usable) {
+      if (singles.has(entry.id)) continue;
+      const others = usable.filter((other) => other !== entry).map((other) => other.name);
+      entry.orNames ||= joinAlternativeNames(others);
     }
-    const component = items.get(tool.componentId);
-    return {
-      id,
-      name: String(tool.label || component?.name || id),
-      img: String(component?.img || ''),
-      unavailable: tool.enabled === false ? 'disabled' : null,
-    };
-  });
+  }
+  return [...entries.values()];
 }
 
-/** Whether the character lacks a required tool: one no one can use, or one switched off here. */
-export function toolsMissing(tools, offIds = []) {
-  return tools.some((tool) => tool.unavailable || offIds.includes(tool.id));
+/**
+ * Whether the character lacks a required tool: a `toolIds` tool no one can use or switched off
+ * here, or an any-one-of group whose every member is.
+ */
+export function toolsMissing(task, tools, offIds = []) {
+  const byId = new Map(tools.map((tool) => [tool.id, tool]));
+  const lacks = (id) => !byId.has(id) || Boolean(byId.get(id).unavailable) || offIds.includes(id);
+  const singles = Array.isArray(task?.toolIds) ? task.toolIds : [];
+  return (
+    singles.some(lacks) || alternativesOf(task).some((group) => (group.toolIds ?? []).every(lacks))
+  );
 }
 
 /**

@@ -33,7 +33,6 @@ const SEARCH = Object.freeze({
     'manager-access-roster',
     'manager-knowledge-roster',
     'manager-gathering-task-edit-view',
-    'manager-task-required-tools-search',
     'manager-drop-inspector-stack',
     'manager-realm-env-column',
     'manager-tools-library-card',

@@ -16,6 +16,12 @@ import { deletedTierRow, taskDifficultySubject } from '../component/taskOverride
 
 import { readTaskDuration } from './gatheringTaskDurationModel.js';
 import { TASK_TABS } from './gatheringTaskTabs.js';
+import {
+  namesTools,
+  repeatedToolReferences,
+  staleToolReferences,
+  switchedOffToolReferences,
+} from './taskToolReferences.js';
 
 /** The groups, in the editor's tab order: every tab but Validation, which draws them. */
 const GROUPS = TASK_TABS.filter((tab) => tab.id !== 'validation');
@@ -107,6 +113,36 @@ function checkTierRow(task, mode, checkConfig) {
 }
 
 /**
+ * The Overview rows for the task's Tools: one warning per reference the library no longer holds or
+ * has switched off and per Tool two requirements name, each addressed to its row, else one passing
+ * row if it names any.
+ */
+function toolRows(task, toolLibrary) {
+  const stale = staleToolReferences(task, toolLibrary).map(({ target }, index) => ({
+    id: `toolStale-${index + 1}`,
+    copy: 'toolStale',
+    focusTarget: target,
+  }));
+  const off = switchedOffToolReferences(task, toolLibrary).map(({ target }, index) => ({
+    id: `toolOff-${index + 1}`,
+    copy: 'toolOff',
+    focusTarget: target,
+  }));
+  const repeated = repeatedToolReferences(task).map(({ toolId, target }) => ({
+    id: `toolRepeated-${toolId}`,
+    copy: 'toolRepeated',
+    focusTarget: target,
+  }));
+  const failing = [...stale, ...off, ...repeated].map((row) => ({
+    ...row,
+    group: 'overview',
+    status: 'warn',
+  }));
+  if (failing.length > 0) return failing;
+  return namesTools(task) ? [{ id: 'tools', group: 'overview', status: 'pass' }] : [];
+}
+
+/**
  * The rows, string-free: `{ id, group, status, message? }`. The store's `nameErrors` and
  * `durationErrors` are Overview rows, and every other error in `errors` is a Results row. A check that does not apply is
  * dropped. `switchedOff` adds the Overview warning for a task a mode conversion switched off, and
@@ -120,6 +156,7 @@ export function gatheringTaskReadiness({
   rewardRules = null,
   switchedOff = false,
   checkConfig = null,
+  toolLibrary = null,
 } = {}) {
   const nameErrors = messages(validation?.nameErrors);
   const nameError = nameErrors[0] ?? null;
@@ -151,6 +188,8 @@ export function gatheringTaskReadiness({
     const exact = readTaskDuration(task.timeRequirement).exact;
     rows.push({ id: 'duration', group: 'overview', status: exact ? 'pass' : 'warn' });
   }
+  // Without the library the editor reads, no reference can be judged.
+  if (Array.isArray(toolLibrary)) rows.push(...toolRows(task, toolLibrary));
   if (resultErrors.length === 0 && (RESULT_MODES.has(mode) || resolvesWithoutRoll(mode))) {
     rows.push({ id: 'results', group: 'results', status: 'pass' });
   }
@@ -172,6 +211,49 @@ export function gatheringTaskReadiness({
       warnings: rows.filter((row) => row.status === 'warn').length,
       blocking: rows.filter((row) => row.status === 'block').length,
     },
+  };
+}
+
+/** The required-tool rows' title and detail pairs. */
+function toolCopy(text) {
+  return {
+    tools: [
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.ToolsPass',
+        'Each required tool is in this system, once'
+      ),
+      '',
+    ],
+    toolStale: [
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.ToolStale',
+        'A required tool is missing'
+      ),
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.ToolStaleDetail',
+        'A required tool is no longer in this system. Remove it or pick another tool.'
+      ),
+    ],
+    toolOff: [
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.ToolOff',
+        'A required tool is switched off'
+      ),
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.ToolOffDetail',
+        "Players can't use it until you switch it on in Tool Rules or pick another tool."
+      ),
+    ],
+    toolRepeated: [
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.ToolRepeated',
+        'A tool is asked for twice'
+      ),
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.ToolRepeatedDetail',
+        'Two requirements name the same tool. When an attempt uses it for both, it is worn once.'
+      ),
+    ],
   };
 }
 
@@ -241,6 +323,7 @@ function copyFor(text, mode) {
         'Its duration was stored outside the editor. The Duration card says what players wait.'
       ),
     ],
+    ...toolCopy(text),
     rewardRule: [
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Validation.RewardRulePass',
@@ -320,6 +403,7 @@ function addressOf(row) {
   if (row.id === 'switchedOff') return { target: 'overview', focusTarget: TASK_ENABLED_TARGET };
   if (row.id === 'checkTier') return { target: 'overview', focusTarget: TASK_CHECK_TIER_TARGET };
   if (row.id === 'duration') return { target: 'overview', focusTarget: TASK_DURATION_TARGET };
+  if (row.focusTarget) return { target: 'overview', focusTarget: row.focusTarget };
   return row.id === 'name'
     ? { target: 'overview', focusTarget: TASK_NAME_TARGET }
     : { target: 'results' };
@@ -347,7 +431,7 @@ export function gatheringTaskValidation(context, text) {
   const { rows, counts } = gatheringTaskReadiness(context);
   const copy = copyFor(text, context?.mode);
   const presented = rows.map((row) => {
-    const [pass, rowFail] = copy[row.id.startsWith('result-') ? 'results' : row.id];
+    const [pass, rowFail] = copy[row.copy ?? (row.id.startsWith('result-') ? 'results' : row.id)];
     const fail = row.subject
       ? deletedTierRow(row.subject, row.own, text)
       : failOf(row, rowFail, text);

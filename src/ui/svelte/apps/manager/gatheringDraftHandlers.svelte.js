@@ -351,24 +351,6 @@ function createDropCountHandlers(updateGatheringTaskDrop) {
   };
 }
 
-function createToolReferenceHandlers({ gathering }, updateTask) {
-  const editingTask = () => gathering.editingGatheringTask;
-  const toolIds = () => (Array.isArray(editingTask().toolIds) ? editingTask().toolIds : []);
-
-  return {
-    addToolReferenceToSelectedTask(toolId) {
-      if (!editingTask() || !toolId) return;
-      const existing = toolIds();
-      if (existing.includes(toolId)) return;
-      updateTask({ toolIds: [...existing, toolId] });
-    },
-    removeToolReferenceFromSelectedTask(toolId) {
-      if (!editingTask() || !toolId) return;
-      updateTask({ toolIds: toolIds().filter((id) => id !== toolId) });
-    },
-  };
-}
-
 function createDropHandlers({ gathering, store, services, selectedSystemId }, updateTask) {
   const editingTask = () => gathering.editingGatheringTask;
   const selectedDropId = () => gathering.selectedGatheringDrop?.id;
@@ -493,7 +475,6 @@ export function createGatheringDraftHandlers(inputs) {
     ...createEnvironmentHandlers(inputs),
     ...createSectionHandlers(inputs),
     ...createDropHandlers(inputs, tasks.updateSelected),
-    ...createToolReferenceHandlers(inputs, tasks.updateSelected),
     selectGatheringTask: tasks.select,
     createGatheringTask: tasks.create,
     editGatheringTask: tasks.edit,

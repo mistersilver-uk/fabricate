@@ -333,7 +333,8 @@ export function buildCastActors(content, { definitions, inventories }) {
   for (const tool of content.tools) componentsById.set(tool.id, tool);
 
   return definitions.map((definition) => {
-    const stacks = inventories[definition.id] ?? {};
+    // A seed's extra stacks (`content.labActorStacks`) join the actor's own.
+    const stacks = { ...inventories[definition.id], ...content.labActorStacks?.[definition.id] };
     const broken = new Set(BROKEN_STACKS[definition.id] ?? []);
     const items = Object.entries(stacks).map(([componentId, quantity], index) => {
       const item = ownedItem(componentId, componentsById.get(componentId), quantity, index);

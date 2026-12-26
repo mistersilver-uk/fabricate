@@ -200,9 +200,7 @@ describe('gathering task player preview, mounted', () => {
     harness.remount();
     const { preview } = await mountPreview(draft({ toolIds: ['gone'] }), { tools });
     const gone = preview.querySelector('[data-gathering-task-preview-tool="gone"]');
-    assert.ok(
-      mentions(gone.textContent, 'FABRICATE.Admin.Manager.Environment.Tasks.StaleToolChip')
-    );
+    assert.ok(mentions(gone.textContent, 'FABRICATE.Admin.Manager.Recipe.MissingTool'));
   });
 
   it('starts each task afresh, so A to B to A reads every switch on and the full pool', async () => {

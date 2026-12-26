@@ -116,7 +116,8 @@ test('none of the six views emits the availability family any more', () => {
 
 test('the editable sets render removable chips, each with a name for the member it removes', () => {
   // The membership tokens, per view. A removable chip REFUSES to render without a name.
-  const expected = { taskEdit: 3, eventEdit: 1, environmentOverview: 2, worldCurrency: 1 };
+  // The task editor's required tools are picker rows, so only its conditions are chips.
+  const expected = { taskEdit: 1, eventEdit: 1, environmentOverview: 2, worldCurrency: 1 };
   for (const [key, floor] of Object.entries(expected)) {
     const removable = elements(sources[key], 'Chip').filter((span) => /\n\s*removable\b/.test(span));
     assert.ok(
@@ -185,8 +186,8 @@ test('the pill rows are the shared chip container', () => {
     0
   );
   assert.ok(
-    rows >= 8,
-    `the six views declare ${rows} shared chip row container(s), fewer than the 8 the family carried`
+    rows >= 7,
+    `the six views declare ${rows} shared chip row container(s), fewer than the 7 the family carried`
   );
 });
 
@@ -216,7 +217,7 @@ test('the sub-unit amount is still an editable number, under a name outside the 
 test('every host row that lost its hand-written control books a live region', () => {
   // The obligation is the CALLER'S — a chip primitive cannot own one.
   const expected = {
-    taskEdit: 2,
+    taskEdit: 1,
     eventEdit: 2,
     environmentOverview: 2,
     worldCurrency: 1

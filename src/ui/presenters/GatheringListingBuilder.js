@@ -668,7 +668,7 @@ export class GatheringListingBuilder {
     if (!blindIgnoringReveals({ environment, viewer })) {
       const tasks = [];
       for (const entry of taskEntries) {
-        const tools = this._resolveTaskToolStates({ ...base, task: entry.task, presentTools });
+        const tools = await this._resolveTaskToolStates({ ...base, ...entry, presentTools });
         tasks.push(await this._listedTaskModel({ ...base, ...entry, tools }));
       }
       // A GM keeps the provider's records; any other viewer receives tool ids alone.
@@ -743,7 +743,7 @@ export class GatheringListingBuilder {
       const task = entry.task;
       const own = await this._taskBlockedReasons({ ...scope, task, transparent: true });
       const blockedReasons = [...environmentBlockedReasons, ...own];
-      const tools = this._resolveTaskToolStates({ ...scope, task });
+      const tools = await this._resolveTaskToolStates({ ...scope, task });
       const model = await this._listedTaskModel({
         ...scope,
         ...entry,

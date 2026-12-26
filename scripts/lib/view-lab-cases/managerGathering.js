@@ -682,9 +682,9 @@ export const CASES = Object.freeze([
       const kind = state.startsWith('task') ? 'task' : 'event';
       const tools = state === 'task-tools';
       const availability = `[data-gathering-${kind}-availability]`;
-      const toolPill = '[data-gathering-task-required-tool-pill="hb-tool-mortar"]';
-      const toolCard = '[data-gathering-task-required-tools-card="hb-tool-mortar"]';
-      const focus = tools ? '[data-gathering-task-required-tools-attached]' : availability;
+      const toolCard = '[data-gathering-task-required-tools]';
+      const toolPill = `${toolCard} [data-recipe-group-id="single:hb-tool-mortar"]`;
+      const focus = tools ? toolCard : availability;
       // A task's biomes are a list card of its own; its weather and time keep the menus.
       const fields =
         kind === 'task' ? ['timeOfDay', 'weather'] : ['biomes', 'timeOfDay', 'weather'];
@@ -712,9 +712,9 @@ export const CASES = Object.freeze([
           ...(kind === 'task'
             ? [
                 { selector: '[data-gathering-task-biome-remove]' },
-                { selector: toolCard },
-                { selector: `${toolPill} [data-chip-remove]`, press: 'Space' },
-                { selector: toolCard, press: 'Enter' },
+                { selector: `${toolCard} [data-recipe-add="tool"]` },
+                { selector: `${toolCard} [data-recipe-option-search]`, fill: 'Mortar' },
+                { selector: '[data-recipe-option-suggestion="hb-tool-mortar"]' },
               ]
             : []),
           ...fields.flatMap((field) => [
@@ -732,11 +732,11 @@ export const CASES = Object.freeze([
         expectView: `gathering-${kind}-edit`,
         expectSelector:
           `.fabricate-manager${claimed.map((selector) => `:has(${selector})`).join('')}` +
-          (kind === 'task' ? `:has(${toolPill} img)` : ''),
+          (kind === 'task' ? `:has(${toolPill})` : ''),
         expectVisible: focus,
-        expectCenterHit: tools ? `${toolPill} [data-chip-remove]` : null,
+        expectCenterHit: tools ? `${toolPill} [data-recipe-remove]` : null,
         expectNoHorizontalOverflow: focus,
-        expectContained: (tools ? [toolPill, `${toolPill} [data-chip-remove]`] : emptyFields).map(
+        expectContained: (tools ? [toolPill, `${toolPill} [data-recipe-remove]`] : emptyFields).map(
           (target) => ({ container: '.manager-main', target })
         ),
         kinds: ['manager', 'environments', 'responsive'],

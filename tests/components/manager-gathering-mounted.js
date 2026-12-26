@@ -4,10 +4,6 @@ import { afterEach, before, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { flushSync, mount, tick, unmount } from 'svelte';
-import {
-  TOOL_DISPLAY_PRECEDENCE_CASES,
-  TOOL_PRECEDENCE_MANAGED_ITEMS,
-} from '../helpers/toolDisplayPrecedenceCases.js';
 // A converted control is a shared `<Select>`.
 import { chooseSelectOption, selectTriggerText } from '../helpers/select-control.js';
 import { createStore } from '../helpers/manager/managerStoreFake.js';
@@ -32,7 +28,6 @@ import {
   titledIconButtons,
   assertNoTitledIconButton,
   settleRouteExit,
-  compareStrings,
   useKeyedLocalization,
 } from './manager-mounted-shared.js';
 
@@ -837,7 +832,6 @@ export function registerGatheringCases() {
   // Every list state the view owns, each set away from its default on its own tab.
   const DROPS = '.manager-task-drops-card';
   const BROWSER = '[data-gathering-task-component-browser]';
-  const TOOLS = '[data-gathering-task-required-tools]';
   const pageOf = (card) => target.querySelector(`${card} [data-pagination-page]`).textContent.trim();
   const pageSizeOf = (card) => pageSizeValue(target, card);
   const pressIn = async (selector) => {
@@ -880,20 +874,6 @@ export function registerGatheringCases() {
           .join(','),
       expected: 'moon',
     },
-    {
-      state: 'toolPageIndex',
-      tab: 'overview',
-      set: () => pressIn(`${TOOLS} [data-pagination-next]`),
-      read: () => pageOf(TOOLS),
-      expected: pagerPage(2, 2),
-    },
-    {
-      state: 'toolPageSize',
-      tab: 'overview',
-      set: () => choosePageSize(target, TOOLS, 9),
-      read: () => pageSizeOf(TOOLS),
-      expected: '9',
-    },
   ];
 
   it('keeps every list state the view owns across a tab round trip', async () => {
@@ -906,12 +886,6 @@ export function registerGatheringCases() {
         quantity: 1,
         dropRate: 10,
         enabled: true,
-      })),
-      gatheringLibraryTools: Array.from({ length: 8 }, (_, index) => ({
-        id: `tool-${index}`,
-        label: `Tool ${index}`,
-        enabled: true,
-        componentId: 'c1',
       })),
     });
     await openEditor('task', 'task-herbs');
@@ -1771,32 +1745,15 @@ export function registerGatheringCases() {
     );
   });
 
-  // Each gathering-task footer's only range is the shared pager's summary, shown only above the smallest page.
-  const libraryTools = (count) =>
-    Array.from({ length: count }, (_, index) => ({
-      id: `tool-${index}`,
-      label: `Tool ${index}`,
-      enabled: true,
-      componentId: 'c1',
-      requirement: null,
-      breakage: { mode: 'limitedUses', maxUses: null },
-      onBreak: { mode: 'destroy' },
-    }));
+  // The component browser footer's only range is the shared pager's summary, shown only above the smallest page.
   const componentFooter = {
     card: 'component browser',
     tab: 'results',
     selector: '.manager-task-component-browser-footer',
   };
-  const toolFooter = {
-    card: 'required tools',
-    tab: 'overview',
-    selector: '.manager-task-required-tools-footer',
-  };
   const footerRangeCases = [
     { ...componentFooter, total: 2, storeOptions: {} },
     { ...componentFooter, total: 8, storeOptions: { extendedComponentCards: true } },
-    { ...toolFooter, total: 2, storeOptions: { gatheringLibraryTools: libraryTools(2) } },
-    { ...toolFooter, total: 8, storeOptions: { gatheringLibraryTools: libraryTools(8) } },
   ];
   for (const { card, tab, selector, total, storeOptions } of footerRangeCases) {
     it(`shows the ${card} range only through the shared pager, over ${total} rows`, async () => {
@@ -2105,10 +2062,10 @@ export function registerGatheringCases() {
     assert.equal(cells, ranked ? dropRows.length : 0, mode);
   });
 
-  it('renders the Required Tools picker in the gathering task editor and adds/removes references', async () => {
+  it('saves an any-one-of group the Required tools card forms with “or…”', async () => {
     useKeyedCopy();
     const calls = [];
-    const toolLabel = 'Pickaxe — ' + 'exceptionally long required tool name '.repeat(12);
+    const tool = (id, label, componentId) => ({ id, label, enabled: true, componentId });
     target = document.createElement('div');
     document.body.appendChild(target);
     mounted = mount(Component, {
@@ -2116,24 +2073,8 @@ export function registerGatheringCases() {
       props: {
         store: createStore(calls, {
           gatheringLibraryTools: [
-            {
-              id: 'tool-pickaxe',
-              label: toolLabel,
-              enabled: true,
-              componentId: 'c1',
-              requirement: null,
-              breakage: { mode: 'limitedUses', maxUses: null },
-              onBreak: { mode: 'destroy' },
-            },
-            {
-              id: 'tool-lantern',
-              label: 'Lantern',
-              enabled: true,
-              componentId: 'c2',
-              requirement: null,
-              breakage: { mode: 'limitedUses', maxUses: null },
-              onBreak: { mode: 'destroy' },
-            },
+            tool('tool-pickaxe', 'Pickaxe', 'c1'),
+            tool('tool-lantern', 'Lantern', 'c2'),
           ],
           taskInitialToolIds: ['tool-pickaxe'],
         }),
@@ -2146,272 +2087,31 @@ export function registerGatheringCases() {
     await openTaskTab('overview');
 
     const section = target.querySelector('[data-gathering-task-required-tools]');
-    assert.ok(section, 'required tools section should render in the task editor');
-
-    const attached = section.querySelectorAll('[data-gathering-task-required-tool-pill]');
-    assert.equal(attached.length, 1);
-    assert.equal(
-      attached[0].getAttribute('data-gathering-task-required-tool-pill'),
-      'tool-pickaxe'
-    );
-    assert.ok(attached[0].textContent.includes('Pickaxe'));
-    assert.ok(attached[0].classList.contains('is-truncated'));
-    assert.equal(attached[0].getAttribute('title'), toolLabel.trim());
-    const toolContent = attached[0].querySelector('.manager-required-tool-content');
-    assert.ok(toolContent, 'the thumbnail and name share one shrinkable row');
-    assert.equal(toolContent.querySelector('img').getAttribute('alt'), '');
-    assert.equal(
-      toolContent.querySelector('.manager-required-tool-name').textContent,
-      toolLabel.trim()
-    );
-    assert.equal(
-      attached[0].querySelector('[data-chip-remove]').getAttribute('aria-label'),
-      rendered(`${TASKS}.RemoveToolFromTask`, { name: toolLabel.trim() })
-    );
-
-    const resultCards = section.querySelectorAll('[data-gathering-task-required-tools-card]');
-    assert.equal(resultCards.length, 1);
-    assert.equal(
-      resultCards[0].getAttribute('data-gathering-task-required-tools-card'),
-      'tool-lantern'
-    );
-
-    resultCards[0].click();
-    await tick();
-    flushSync();
-
-    const afterAddPills = target.querySelectorAll('[data-gathering-task-required-tool-pill]');
-    assert.equal(afterAddPills.length, 2);
-    const afterAddPillIds = Array.from(afterAddPills).map((node) =>
-      node.getAttribute('data-gathering-task-required-tool-pill')
-    );
-    assert.deepEqual(afterAddPillIds.sort(compareStrings), ['tool-lantern', 'tool-pickaxe']);
-    assert.equal(
-      target.querySelectorAll('[data-gathering-task-required-tools-card]').length,
-      0,
-      'attached tools should be removed from the result grid'
-    );
-
-    const lanternPill = Array.from(afterAddPills).find(
-      (node) => node.getAttribute('data-gathering-task-required-tool-pill') === 'tool-pickaxe'
-    );
-    lanternPill.querySelector('[data-chip-remove]').click();
-    await tick();
-    flushSync();
-    const afterRemovePills = target.querySelectorAll('[data-gathering-task-required-tool-pill]');
-    assert.equal(afterRemovePills.length, 1);
-    assert.equal(
-      afterRemovePills[0].getAttribute('data-gathering-task-required-tool-pill'),
-      'tool-lantern'
-    );
-    assert.ok(
-      document.activeElement === afterRemovePills[0].querySelector('[data-chip-remove]'),
-      'removing the long-label member hands focus to the remaining remover'
-    );
-
-    target.querySelector('.manager-header-actions .fabricate-button.is-primary').click();
-    await tick();
-    flushSync();
-    assert.ok(
-      calls.some(
-        (call) =>
-          call[0] === 'updateGatheringLibraryTask' &&
-          call[1] === 'alchemy' &&
-          call[2] === 'task-herbs' &&
-          Array.isArray(call[3].toolIds) &&
-          call[3].toolIds.length === 1 &&
-          call[3].toolIds[0] === 'tool-lantern'
-      ),
-      `expected Save to persist toolIds: ['tool-lantern'], got ${JSON.stringify(calls.filter((c) => c[0] === 'updateGatheringLibraryTask'))}`
-    );
-  });
-
-  // The gathering task editor shares the recipe editor's tool-display precedence.
-  it('resolves every tool-display precedence case in the gathering task tool picker', async () => {
-    const calls = [];
-    useKeyedCopy();
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls, {
-          managedItemOptions: TOOL_PRECEDENCE_MANAGED_ITEMS,
-          gatheringLibraryTools: TOOL_DISPLAY_PRECEDENCE_CASES.map((testCase) => ({
-            ...testCase.tool,
-            enabled: true,
-            requirement: null,
-            breakage: { mode: 'limitedUses', maxUses: null },
-            onBreak: { mode: 'destroy' },
-          })),
-          taskInitialToolIds: [],
-        }),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
-    await openGatheringTab('tasks');
-    await openEditor('task', 'task-herbs');
-    await openTaskTab('overview');
-
-    const section = target.querySelector('[data-gathering-task-required-tools]');
-    assert.ok(section, 'the required tools section renders');
-
-    for (const testCase of TOOL_DISPLAY_PRECEDENCE_CASES) {
-      const card = section.querySelector(
-        `[data-gathering-task-required-tools-card="${testCase.tool.id}"]`
-      );
-      assert.ok(card, `${testCase.id}: a picker card renders`);
-      assert.equal(
-        card.querySelector('strong').textContent.trim(),
-        testCase.expectedName ?? rendered(`${TASKS}.UnnamedTool`),
-        `${testCase.id}: ${testCase.summary}`
-      );
-      assert.equal(
-        card.querySelector('img').getAttribute('src'),
-        testCase.expectedImg,
-        `${testCase.id}: the card renders the expected image`
-      );
-      assert.equal(
-        card.querySelector('.manager-task-component-card-copy span').textContent.trim(),
-        testCase.expectedDescription || rendered('FABRICATE.Admin.Manager.NoDescriptionAdded'),
-        `${testCase.id}: the card renders the expected description`
-      );
-    }
-  });
-
-  it('renders a stale chip for task toolIds whose library entry is missing and lets the user clear it', async () => {
-    useKeyedCopy();
-    const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls, {
-          gatheringLibraryTools: [],
-          taskInitialToolIds: ['tool-ghost'],
-        }),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
-
-    await openTaskEditor();
-    await openTaskTab('overview');
-
-    const section = target.querySelector('[data-gathering-task-required-tools]');
-    const stalePill = section.querySelector(
-      '[data-gathering-task-required-tool-pill="tool-ghost"]'
-    );
-    assert.ok(stalePill, 'stale tool reference should render as a pill');
-    assert.ok(stalePill.classList.contains('is-stale'));
-    assert.equal(
-      stalePill.querySelector('.manager-chip-label').textContent.trim(),
-      rendered(`${TASKS}.StaleToolChip`)
-    );
-
-    assert.ok(
-      section.querySelector('[data-gathering-task-required-tools-library-empty]'),
-      'library-empty placeholder should render when no tools exist'
-    );
-    assert.ok(
-      section.querySelector('[data-gathering-task-required-tools-search]') === null,
-      'search input should hide when library is empty'
-    );
-
-    stalePill.querySelector('[data-chip-remove]').click();
-    await tick();
-    flushSync();
-
-    const afterClearPills = target.querySelectorAll('[data-gathering-task-required-tool-pill]');
-    assert.equal(
-      afterClearPills.length,
-      0,
-      'removing the stale chip should clear the dangling reference'
-    );
-    assert.equal(
-      target.querySelector(':scope [data-gathering-task-required-tools-attached] .manager-empty p').textContent.trim(),
-      rendered(`${TASKS}.RequiredToolsEmpty`)
-    );
-
-    target.querySelector('.manager-header-actions .fabricate-button.is-primary').click();
-    await tick();
-    flushSync();
-    assert.ok(
-      calls.some(
-        (call) =>
-          call[0] === 'updateGatheringLibraryTask' &&
-          call[1] === 'alchemy' &&
-          call[2] === 'task-herbs' &&
-          Array.isArray(call[3].toolIds) &&
-          call[3].toolIds.length === 0
-      ),
-      'saving after stale-chip removal should persist toolIds: []'
-    );
-  });
-
-  it('filters required-tools results by the search input', async () => {
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore([], {
-          gatheringLibraryTools: [
-            {
-              id: 'tool-pickaxe',
-              label: 'Pickaxe',
-              enabled: true,
-              componentId: 'c1',
-              requirement: null,
-              breakage: { mode: 'limitedUses', maxUses: null },
-              onBreak: { mode: 'destroy' },
-            },
-            {
-              id: 'tool-lantern',
-              label: 'Lantern',
-              enabled: true,
-              componentId: 'c2',
-              requirement: null,
-              breakage: { mode: 'limitedUses', maxUses: null },
-              onBreak: { mode: 'destroy' },
-            },
-          ],
-        }),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
-
-    navButton('Gathering').click();
-    await tick();
-    flushSync();
-    gatheringSubitem('Tasks').click();
-    await tick();
-    flushSync();
-    target
-      .querySelector('[data-gathering-task-id="task-herbs"] [aria-label="Edit Gather Moon Herbs"]')
+    section
+      .querySelector(':scope [data-recipe-group-id="single:tool-pickaxe"] .manager-recipe-or-trigger')
       .click();
     await tick();
     flushSync();
-    await openTaskTab('overview');
-
-    const section = target.querySelector('[data-gathering-task-required-tools]');
-    const initialCards = section.querySelectorAll('[data-gathering-task-required-tools-card]');
-    assert.equal(initialCards.length, 2);
-
-    const searchInput = section.querySelector('[data-gathering-task-required-tools-search] input');
-    searchInput.value = 'lant';
-    searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+    const search = [...section.querySelectorAll('[data-recipe-option-search]')].at(-1);
+    search.focus();
+    search.value = 'Lantern';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    await tick();
+    flushSync();
+    document.querySelector('[data-recipe-option-suggestion="tool-lantern"]').click();
     await tick();
     flushSync();
 
-    const filteredCards = section.querySelectorAll('[data-gathering-task-required-tools-card]');
-    assert.equal(filteredCards.length, 1);
-    assert.equal(
-      filteredCards[0].getAttribute('data-gathering-task-required-tools-card'),
-      'tool-lantern'
+    target.querySelector('.manager-header-actions .fabricate-button.is-primary').click();
+    await tick();
+    flushSync();
+    const saved = calls.findLast((call) => call[0] === 'updateGatheringLibraryTask');
+    assert.ok(saved, 'Save writes the task');
+    assert.deepEqual(saved.slice(1, 3), ['alchemy', 'task-herbs']);
+    assert.deepEqual(saved[3].toolIds, [], 'the single Tool joined the group');
+    assert.deepEqual(
+      saved[3].toolAlternatives.map((group) => group.toolIds),
+      [['tool-pickaxe', 'tool-lantern']]
     );
   });
 

@@ -217,11 +217,10 @@ test('no call site restates the class the primitive emits itself', () => {
   );
 });
 
-/** The ruled compact exception: four fields, two typeaheads. */
+/** The ruled compact exception: three fields, two typeaheads. */
 const RULED_COMPACT_SITES = Object.freeze([
   'SearchField src/ui/svelte/apps/manager/gathering-task/GatheringTaskComponentBrowserCard.svelte',
   'SearchField src/ui/svelte/apps/manager/gathering-task/GatheringTaskDropsCard.svelte',
-  'SearchField src/ui/svelte/apps/manager/gathering-task/GatheringTaskRequiredToolsCard.svelte',
   'SearchField src/ui/svelte/apps/manager/scoped/ScopedEntrySystemsCard.svelte',
   'Typeahead src/ui/svelte/apps/manager/environment/GatheringModifierEditor.svelte',
   'Typeahead src/ui/svelte/apps/manager/gathering-task/GatheringTaskComponentBrowserCard.svelte',

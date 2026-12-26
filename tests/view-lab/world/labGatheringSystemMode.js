@@ -6,6 +6,7 @@
  */
 import { LAB_SYSTEM_IDS } from './labContent.js';
 import { SIMPLE_DETAIL_SEEDS, seedSimpleDetail } from './labGatheringSimpleDetail.js';
+import { TOOL_ALTERNATIVE_SEEDS, seedToolAlternatives } from './labGatheringToolAlternatives.js';
 import { seedNodeEconomy } from './labNodeEconomy.js';
 import { seedNodePoolState } from './labNodePools.js';
 
@@ -500,6 +501,10 @@ export function seedGatheringSystemMode(content, flag) {
   if (detail) {
     seedGatheringSystemMode(content, detail.base);
     seedSimpleDetail(content, detail);
+    return;
+  }
+  if (TOOL_ALTERNATIVE_SEEDS[flag]) {
+    seedToolAlternatives(content, TOOL_ALTERNATIVE_SEEDS[flag]);
     return;
   }
   if (flag === 'event-conditions') {

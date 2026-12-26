@@ -74,8 +74,19 @@
   function toolStateLabel(state) {
     return localize(`FABRICATE.App.Gathering.Detail.ToolState.${state}`);
   }
-  function toolHint(state) {
-    return localize(`FABRICATE.App.Gathering.Detail.ToolHint.${state}`);
+  // A group's row says which member an attempt would use: the chosen name, or none held.
+  function toolHint(tool) {
+    if (tool.blocked === true)
+      return localize('FABRICATE.App.Gathering.Detail.ToolHint.unavailable');
+    if (tool.anyOf !== true)
+      return localize(`FABRICATE.App.Gathering.Detail.ToolHint.${tool.state}`);
+    if (tool.state === 'missing' || !tool.chosenName)
+      return localize('FABRICATE.App.Gathering.Detail.AnyOfToolHint.missing');
+    const key =
+      tool.state === 'damaged'
+        ? 'FABRICATE.App.Gathering.Detail.AnyOfToolHint.damaged'
+        : 'FABRICATE.App.Gathering.Detail.AnyOfToolHint.present';
+    return localize(key, { name: tool.chosenName });
   }
 </script>
 
@@ -106,8 +117,9 @@
                   bodyBasis="fill"
                   data-gathering-tool=""
                   data-tool-state={tool.state}
+                  data-tool-any-of={tool.anyOf === true ? '' : undefined}
                 >
-                  {#snippet meta()}{toolHint(tool.state)}{/snippet}
+                  {#snippet meta()}{toolHint(tool)}{/snippet}
                   {#snippet trailing()}
                     <Chip tone={TOOL_STATE_TONES[tool.state]}>{toolStateLabel(tool.state)}</Chip>
                   {/snippet}

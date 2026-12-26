@@ -4401,7 +4401,6 @@
         gatheringModifierMaxPicks={selectedSystem?.gatheringCraftingCheck?.maxModifierPicks ?? null}
         gatheringModifierDefaultIds={selectedSystem?.gatheringCraftingCheck?.defaultModifierIds ||
           []}
-        libraryTools={selectedGatheringSystemTools}
         environmentOptions={gathering.selectedSystemEnvironmentOptions}
         onPickImagePath={services?.pickImagePath}
         onUpdateTask={drafts.updateSelectedGatheringTask}
@@ -4413,8 +4412,6 @@
         onUpdateDrop={drafts.updateGatheringTaskDrop}
         onMoveDrop={drafts.moveGatheringTaskDrop}
         onImportDrop={drafts.importGatheringTaskDrop}
-        onAddToolReference={drafts.addToolReferenceToSelectedTask}
-        onRemoveToolReference={drafts.removeToolReferenceFromSelectedTask}
       />
     {:else if currentView === 'gathering-event-edit' && selectedSystem}
       <GatheringEventEditView

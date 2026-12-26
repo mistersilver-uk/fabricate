@@ -146,7 +146,7 @@ export function classifyGatheringToolStates({ actor, system, task, tools = [], c
 function classifyStandIn(tool, context) {
   const states = classifyConcreteTools({ ...context, tools: tool.alternatives });
   const chosen = states.find(({ state }) => state === 'present') ?? states.find(({ state }) => state === 'damaged');
-  return { tool, state: chosen?.state ?? 'missing' };
+  return { tool, state: chosen?.state ?? 'missing', chosen: chosen?.tool ?? null };
 }
 
 function classifyConcreteTools({ actor, system, task, tools = [], craftingSystemManager, presentTools = null }) {

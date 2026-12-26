@@ -405,14 +405,16 @@ describe('gathering draft and modifier handlers', () => {
     assert.equal(gathering.gatheringTaskDraft.dropRows[0].quantity, 3, 'no write');
   });
 
-  it('adds and removes a Required Tools reference once', () => {
+  it('writes a Required tools edit as one patch of singles and any-one-of groups', () => {
     const { gathering, drafts } = openHandlers();
     drafts.editGatheringTask('t1');
-    drafts.addToolReferenceToSelectedTask('tool-sickle');
-    drafts.addToolReferenceToSelectedTask('tool-lantern');
-    assert.deepEqual(gathering.gatheringTaskDraft.toolIds, ['tool-sickle', 'tool-lantern']);
-    drafts.removeToolReferenceFromSelectedTask('tool-sickle');
-    assert.deepEqual(gathering.gatheringTaskDraft.toolIds, ['tool-lantern']);
+    const groups = [{ id: 'g1', toolIds: ['tool-sickle', 'tool-lantern'] }];
+    drafts.updateSelectedGatheringTask({ toolIds: ['tool-axe'], toolAlternatives: groups });
+    assert.deepEqual(gathering.gatheringTaskDraft.toolIds, ['tool-axe']);
+    assert.deepEqual(gathering.gatheringTaskDraft.toolAlternatives, groups);
+    assert.equal(gathering.gatheringTaskDraftDirty, true);
+    drafts.updateSelectedGatheringTask({ toolIds: [], toolAlternatives: [] });
+    assert.deepEqual(gathering.gatheringTaskDraft.toolAlternatives, []);
   });
 
   it('reconciles each picker to an option its subject can still attach', () => {

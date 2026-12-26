@@ -24,8 +24,8 @@
   import GatheringTaskCheckModifiersCard from './GatheringTaskCheckModifiersCard.svelte';
   import GatheringTaskCheckOverrideCard from './GatheringTaskCheckOverrideCard.svelte';
   import GatheringTaskDurationCard from './GatheringTaskDurationCard.svelte';
-  import GatheringTaskRequiredToolsCard from './GatheringTaskRequiredToolsCard.svelte';
   import GatheringTaskStaminaCard from './GatheringTaskStaminaCard.svelte';
+  import GatheringTaskToolsCard from './GatheringTaskToolsCard.svelte';
   import { drawsTaskDifficulty } from './gatheringTaskReadiness.js';
 
   let {
@@ -46,15 +46,9 @@
     gatheringModifierPolicy = 'addAll',
     gatheringModifierMaxPicks = null,
     gatheringModifierDefaultIds = [],
-    libraryTools = [],
-    managedItemOptions = [],
-    toolSearchTerm = $bindable(''),
-    toolPageIndex = $bindable(0),
-    toolPageSize = $bindable(6),
+    toolsLibrary = [],
     onPickImagePath = null,
     onUpdateTask = () => {},
-    onAddToolReference = () => {},
-    onRemoveToolReference = () => {},
   } = $props();
 
   // The caption ids the name input and the default-environment picker are named by.
@@ -283,14 +277,7 @@
   <GatheringTaskDurationCard {text} {task} {onUpdateTask} />
 {/key}
 
-<GatheringTaskRequiredToolsCard
-  {text}
-  {task}
-  {libraryTools}
-  {managedItemOptions}
-  bind:toolSearchTerm
-  bind:toolPageIndex
-  bind:toolPageSize
-  {onAddToolReference}
-  {onRemoveToolReference}
-/>
+<!-- Keyed by task, so a row still choosing its Tool does not carry into the next task. -->
+{#key task.id}
+  <GatheringTaskToolsCard {text} {task} {toolsLibrary} {onUpdateTask} />
+{/key}

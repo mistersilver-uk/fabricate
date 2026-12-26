@@ -137,7 +137,6 @@ const SESSION_SCOPED_STATE = [
   ],
   ['GatheringTaskEditView', 'componentSearchTerm', 'the component picker, same session, same rule'],
   ['GatheringTaskEditView', 'componentTagSearchTerm', 'the tag picker, same session, same rule'],
-  ['GatheringTaskEditView', 'toolSearchTerm', 'the tool picker, same session, same rule'],
   [
     'environment/GatheringConditionPanel',
     'input',

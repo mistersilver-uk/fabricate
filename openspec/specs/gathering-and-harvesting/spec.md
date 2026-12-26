@@ -2055,15 +2055,18 @@ GatheringTask.toolAlternatives = ToolAlternatives[] // { id, toolIds }: any one 
 1. A task may reference zero or more required tools via `toolIds: string[]`.
 Each id references an entry in the system-owned library `system.tools[]` (the single canonical Tools library); the composed environment's `__libraryTools` Map (sourced from `system.tools` by `GatheringRichStateService.composeEnvironment`) resolves each id to a `Tool` object at runtime.
 References whose id is no longer in the library, or that resolve to a disabled library tool, block start with `TOOL_BLOCKED` because the task's required equipment is misconfigured.
-Task authoring UI lets the GM add and remove tool ids; inline `Tool` authoring on tasks is not supported — the per-system library is the single source of truth.
+Task authoring UI lets the GM add and remove tool ids and any-one-of groups; inline `Tool` authoring on tasks is not supported — the per-system library is the single source of truth.
 All resolved Tools are required; the start-attempt gate blocks with `TOOL_BLOCKED` when one is missing, broken, fails the legacy formula gate, or fails an enabled shared-prerequisite usability gate.
 `toolAlternatives` normalizes as on a recipe (`data-models` § IngredientSet requirement 4) in the store, library and runtime projections alike, and is omitted while empty, so a task without groups reads byte-identical.
 A group uses only its members that are in the library and not disabled.
 With none it is a blocked reference under the id `alternatives:<groupId>`: the start blocks with `TOOL_BLOCKED` and completion clears the run as invalid.
 With one it is that Tool, and with more it is one requirement satisfied when the actor holds, or a station supplies, any of them that passes its gates.
 This differs deliberately from crafting, which drops a group none of whose Tools resolves: a gathering task never starts while a group its author required cannot be met.
-The listing shows one required-Tool entry per group, named for its usable members, `A or B`, in the state of the alternative an attempt would use.
-That state reads presence only: the listing evaluates no gate, for a group as for a single Tool, so a held alternative whose gate fails reads as present until the start refuses it.
+The listing shows one required-Tool entry per group, named for its usable members, `A or B`, in the state and with the image of the alternative an attempt would use.
+The task detail's hint for a group names the Tool an attempt would use, "You'll use {name}." or "{name} is broken.", and says the character has none of them when no alternative is held; a reference no item can meet, a lost Tool or a group with no usable member, reads Unavailable.
+For a group the listing makes the start's own gate-aware choice, so its entry names and pictures the alternative the start will use; when every held alternative fails its gates, it names the first held one, and the start's refusal says why.
+A gate formula that rolls dice is rolled again at the start, so there the start may use another alternative.
+A single Tool's state reads presence only, so a held Tool whose gate fails reads as present until the start refuses it.
 A blocked group is listed under the names of its members the library still holds, switched off or not, else as an unavailable tool, never under its `alternatives:<groupId>` reference.
 Authored order decides the alternative, as in crafting: a presence-only match on an earlier member is used, and so spared from usage and breakage, before a durable-identity match on a later one.
 A group that names a usable Tool the task also requires in `toolIds` is met by that requirement and adds no entry of its own.

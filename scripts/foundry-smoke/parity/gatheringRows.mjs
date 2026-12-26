@@ -45,6 +45,7 @@ import { TASK_BROWSER_ROWS } from './taskBrowserRows.mjs';
 import { TASK_DC_ROWS } from './taskDcRow.mjs';
 import { TASK_DURATION_ROWS } from './taskDurationRow.mjs';
 import { TASK_PREVIEW_ROWS } from './taskPreviewRow.mjs';
+import { TOOL_ALTERNATIVE_EDITOR_ROWS } from './toolAlternativeRows.mjs';
 import { upgradeRows } from './upgradeRows.mjs';
 
 export { NARROW_SIZE } from './gatheringNav.mjs';
@@ -217,6 +218,7 @@ const MODE_CARD_ROWS = [
   ...TASK_DC_ROWS,
   ...TASK_DURATION_ROWS,
   ...TASK_PREVIEW_ROWS,
+  ...TOOL_ALTERNATIVE_EDITOR_ROWS,
   ...ON_FAILURE_ROWS,
   ...FAILURE_COST_ROWS,
   taskRow('GA06', {

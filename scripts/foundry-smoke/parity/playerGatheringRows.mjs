@@ -1,9 +1,9 @@
 /**
  * The player's gathering listing rows: an environment card drawn locked because the party is not
  * in the realm it requires, which no other row draws, then GA70's blind place, GA71 and GA72's
- * mode facts, GA73 and GA74's Simple inspector, GA92's Player picks prompt and GA93's weather
- * gate. The environment and its realm are written by the row and removed after it is recorded,
- * so no GM row sees them.
+ * mode facts, GA73 and GA74's Simple inspector, GA92's Player picks prompt, GA93's weather gate
+ * and GA97's any-one-of Tool group. The environment and its realm are written by the row and
+ * removed after it is recorded, so no GM row sees them.
  */
 
 import { blindPlaceRow } from './blindGatheringRow.mjs';
@@ -15,6 +15,7 @@ import { PLAYER_MODE_FACT_ROWS } from './playerModeFactRows.mjs';
 import { PLAYER_PICKS_ROWS } from './playerPicksRow.mjs';
 import { PLAYER_SIMPLE_DETAIL_ROWS } from './playerSimpleDetailRows.mjs';
 import { expectFacts, expectState } from './rowState.mjs';
+import { TOOL_ALTERNATIVE_PLAYER_ROWS } from './toolAlternativeRows.mjs';
 
 const CHIP_KEY = 'FABRICATE.App.Gathering.Environments.RealmLockedChip';
 const CARD = (id) => `${PLAYER_APP} .gathering-env-card.is-locked[data-environment-id="${id}"]`;
@@ -98,4 +99,5 @@ export const PLAYER_GATHERING_ROWS = Object.freeze([
   ...PLAYER_SIMPLE_DETAIL_ROWS,
   ...PLAYER_PICKS_ROWS,
   conditionGateRow,
+  ...TOOL_ALTERNATIVE_PLAYER_ROWS,
 ]);
