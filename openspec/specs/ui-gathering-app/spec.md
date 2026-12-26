@@ -222,7 +222,7 @@ A blind environment's header Attempt names in its notice the reasons the listing
 The notice's first line names each reason by its short label, "Can't attempt — {label}", and its second line states each reason's sentence; the Attempt carries no tooltip that repeats them, as it references the notice by `aria-describedby`.
 Any other blocker may be derived from a task the player cannot see, so the listing sends it as the generic `BLIND_NO_CANDIDATE`, which the notice states as "Can't attempt — Nothing to gather" over "There is nothing you can gather here right now."
 A task the gatherer's items, with those of any Component Sources the request names, cannot pay for (`CONSUMED_BLOCKED`) wears the "Missing materials" chip, and its notice reads "Can't attempt — Missing {items}", naming each short group as its options in the locale's "or" list, or "Missing materials" when the reason names nothing.
-The task inspector's requirements card states that reason as what each attempt spends of those same short groups and that not enough is at hand, naming nothing when the reason names nothing.
+The task inspector's requirements card says not enough of those same short groups is at hand, naming nothing when the reason names nothing.
 A GM's refused Attempt whose reason is `TASK_MISCONFIGURED` also names what needs fixing in its notification: the start-path `data.errors` strings, or the resolution-path diagnostics when no errors are present.
 The notification lists at most the first two distinct entries and states how many more there are.
 The gathering view then keeps that refusal for the GM's task inspector, in its own window alone, for the actor, environment and task it was refused on.

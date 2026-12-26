@@ -170,6 +170,26 @@ describe('the Consumed on the attempt card', () => {
       { catalogue: empty }
     );
     assert.ok(Boolean(held.group('g1')), 'a stored row is still drawn');
+    await harness.remount();
+    const tagged = await mountTask({}, { catalogue: { ...empty, itemTags: ['lure'] } });
+    const adder = tagged.card().querySelector('[data-recipe-add="ingredient"]');
+    assert.ok(Boolean(adder), 'a system with only tags can still name one');
+  });
+
+  it('drops a half-typed search when another task opens on the same group id', async () => {
+    const blank = { quantity: 1, match: { type: 'component', componentId: null } };
+    const consumedRequirements = [{ id: 'consumed-1', options: [blank] }];
+    const view = await mountTask({ consumedRequirements });
+    const search = () => view.card().querySelector('[data-recipe-option-search]');
+    search().value = 'Coa';
+    search().dispatchEvent(new globalThis.window.Event('input', { bubbles: true }));
+    await settle();
+    assert.equal(search().value, 'Coa');
+    await harness.setProps({
+      task: { id: 'task-2', name: 'Dig', dropRows: [], consumedRequirements },
+    });
+    await settle();
+    assert.equal(search().value, '', 'the next task opens with an empty search');
   });
 });
 
@@ -181,6 +201,29 @@ describe('the consumed Validation warnings', () => {
     await view.viewRow('consumedStale-1');
     const box = view.root.querySelector('[data-validation-target="ingredient-group-g1"]');
     assert.ok(box.contains(document.activeElement), 'the group holding it takes focus');
+  });
+
+  it('warns about an essence the system lost, and its View lands on that group', async () => {
+    const gone = { quantity: 1, match: { type: 'essence', essenceId: 'gone', amount: 2 } };
+    const view = await mountTask({
+      consumedRequirements: [
+        { id: 'g1', options: [coal()] },
+        { id: 'g2', options: [gone] },
+      ],
+    });
+    const search = view.group('g2').querySelector('[data-recipe-option-search]');
+    assert.ok(Boolean(search), 'the row asks for another essence');
+    await view.viewRow('consumedStale-1');
+    const box = view.root.querySelector('[data-validation-target="ingredient-group-g2"]');
+    assert.ok(box.contains(document.activeElement), 'the second group takes focus');
+  });
+
+  it('warns about an alternative left unpicked beside a picked one', async () => {
+    const blank = { quantity: 1, match: { type: 'component', componentId: null } };
+    const view = await mountTask({
+      consumedRequirements: [{ id: 'g1', options: [coal(), blank] }],
+    });
+    await view.viewRow('consumedIncomplete-1');
   });
 
   it('warns about a row a save would drop, and its View lands on the group', async () => {

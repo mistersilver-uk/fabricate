@@ -1721,7 +1721,7 @@ Current GM editor behavior:
   With no tool warning, a task naming any Tool shows a passing Required tools row.
   Consumed on the attempt wears an Optional chip and draws the Tool repair set's ingredient rows over the task's `consumedRequirements`: its adder offers Component, Tag and, while the system has essences, Essence, never currency or an All-of, and `or…` on a row forms an any-one-of group whose box says any one of them is spent.
   With no requirement it says nothing is consumed and the attempt costs stamina and tool wear only; a system with no components, essences or tags draws an empty state instead while the task stores none.
-  A component or essence the system no longer has wears the picker row's missing face.
+  A component the system no longer has wears the picker row's missing face, and an essence it no longer has draws that row's search again.
   The Validation tab warns once per group holding a row a save would drop, one naming nothing or counting below one, and once per reference to a component or essence the system no longer has; each View focuses the group.
   With no consumed warning, a task a save leaves consuming anything shows a passing consumed row.
   The difficulty card shows for a Routed task and for a Simple task while Simple's check is on; Check modifiers shows under the `bySubject` policy for those and for a Progressive task, never for d100; Stamina shows while stamina is on.

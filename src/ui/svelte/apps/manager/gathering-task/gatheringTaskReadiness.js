@@ -325,7 +325,7 @@ function consumedCopy(text) {
       ),
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Validation.ConsumedIncompleteDetail',
-        'A row names nothing to consume, so saving drops it. Pick what it consumes or remove it.'
+        'A row names nothing to consume, or counts below one, so saving drops it. Fix it or remove it.'
       ),
     ],
     consumedStale: [
@@ -335,7 +335,7 @@ function consumedCopy(text) {
       ),
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Validation.ConsumedStaleDetail',
-        'A component or essence it consumes is no longer in this system, so no character can cover it. Remove it or pick another.'
+        'A component or essence it consumes is no longer in this system. Remove it or pick another.'
       ),
     ],
   };
