@@ -1,6 +1,7 @@
 <!--
   A d100 gathering task's Drop Rules card: a searchable, paged `DataTable` of
-  drop rules, with a rank column under ranked rewards. The search and page are bound from the view,
+  drop rules, with a rank column under ranked rewards. The search and Add drop rule sit in the
+  table's footer, outside its sideways scroll, so a wide rolled amount never pushes them out of view. The search and page are bound from the view,
   so they survive a tab switch. `selectedRowId` is the row the rail edits; a component drop on a row
   assigns and selects it, and any other drop goes to `onImportDrop(rowId, data)`.
 -->
@@ -140,7 +141,7 @@
   >
 {/snippet}
 
-{#snippet search()}
+{#snippet toolbar()}
   <span class="manager-task-drop-controls">
     <SearchField
       density="compact"
@@ -190,7 +191,7 @@
     'data-gathering-task-drop-zone': row.id,
   }))}
   rowKey={(row) => row.id}
-  {search}
+  footer={toolbar}
   {cell}
   {empty}
   selectedKey={selectedRowId}

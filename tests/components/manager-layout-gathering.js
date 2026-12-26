@@ -727,9 +727,9 @@ test('manager gathering task browser defines bounded toolbar and compact table g
     'the drop rules search and add action sit at the end of the caption'
   );
   assert.ok(
-    dropControlsBlock.includes('display: inline-flex;') &&
-      dropControlsBlock.includes('justify-content: flex-end;'),
-    'drop rules search and add action should share a compact toolbar'
+    dropControlsBlock.includes('flex: 1 1 auto;') &&
+      dropControlsBlock.includes('justify-content: space-between;'),
+    'drop rules search and add action share the table footer, add at its end'
   );
   assert.ok(
     dropSearchBlock.includes('min-width: 220px;'),
