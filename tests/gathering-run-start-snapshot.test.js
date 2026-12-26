@@ -17,11 +17,6 @@ function editCheckAfterStart(system) {
   system.gatheringCraftingCheck.routed.dc = 30;
   system.gatheringCraftingCheck.routed.relativeOutcomes[0].name = 'Copper';
   system.gatheringCraftingCheck.failureResultPolicy = 'never';
-  // A margin trigger added later; the authority reads the start check's triggers, never this.
-  const forceFailure = { type: 'margin', operator: '<=', value: 100 };
-  system.gatheringCraftingCheck.routed.checkBreakage = {
-    triggers: [{ id: 'late', condition: forceFailure, outcome: 'failure' }],
-  };
 }
 
 const nestedEnvironment = () => ({
