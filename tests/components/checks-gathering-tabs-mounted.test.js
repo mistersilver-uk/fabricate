@@ -9,12 +9,17 @@ import { after, afterEach, before, describe, it } from 'node:test';
 
 import { flushSync, tick } from 'svelte';
 
+import {
+  sandboxChoices,
+  sandboxReadout,
+} from '../../src/ui/svelte/apps/manager/checks/gathering/gatheringSandboxModel.js';
 import { gatheringActivation } from '../../src/ui/svelte/apps/manager/checks/gatheringCheckActivation.js';
 import {
   CHECK_EDITOR_COMPILED_MODULES,
   CHECK_EDITOR_RAW_MODULES,
 } from '../helpers/checksHarnessModules.js';
 import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
+import { chooseSelectOption, selectTriggerText } from '../helpers/select-control.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const harness = createMountedComponentHarness({
@@ -78,6 +83,17 @@ async function settle() {
 }
 
 /** Mount Checks › Gathering in a stored `mode`, recording which target each opener was asked for. */
+/** d100's rail is the sandbox alone: one with nothing to roll and nothing held. */
+const idleSandbox = (mode) => ({
+  choices: sandboxChoices({ tasks: [], environments: [] }),
+  rolling: false,
+  chooseTask() {},
+  chooseEnvironment() {},
+  resultFor: () => null,
+  readout: (preview) => sandboxReadout(null, { preview, mode }),
+  roll() {},
+});
+
 async function mountMode(mode, { active = true, ...props } = {}) {
   const opened = [];
   const root = await harness.mount({
@@ -86,7 +102,11 @@ async function mountMode(mode, { active = true, ...props } = {}) {
     gatheringResolutionMode: mode,
     gatheringCheckRouted: routed,
     gatheringCheckProgressive: progressive,
-    gatheringCheck: { drafts: { simple }, update: {} },
+    gatheringCheck: {
+      drafts: { simple },
+      update: {},
+      ...(mode === 'd100' && { sandbox: idleSandbox(mode) }),
+    },
     activation: { gathering: gatheringActivation({ mode, active, fromSystem: true }) },
     ...props,
     onOpenGatheringSettings: () => {
@@ -201,17 +221,19 @@ describe('Checks › Gathering tabs', () => {
     });
   }
 
-  it('keeps the preview panels on a Simple rail whose check is on, and folds them while off', async () => {
+  it('keeps the preview panels on a Simple rail whose check is on, and folds Simple and d100 off', async () => {
     const on = (await mountMode('simple')).root;
     for (const hook of ['preview-as', 'simulator', 'odds', 'digest']) {
       assert.ok(Boolean(on.querySelector(`[data-checks-${hook}]`)), `on: ${hook}`);
     }
-    harness.remount();
-    const off = (await mountMode('simple', { active: false })).root;
-    for (const hook of ['preview-as', 'simulator', 'odds']) {
-      assert.ok(!off.querySelector(`[data-checks-${hook}]`), `off: ${hook}`);
+    for (const mode of ['simple', 'd100']) {
+      harness.remount();
+      const off = (await mountMode(mode, { active: false })).root;
+      for (const hook of ['preview-as', 'simulator', 'odds']) {
+        assert.ok(!off.querySelector(`[data-checks-${hook}]`), `${mode} off: ${hook}`);
+      }
+      assert.ok(Boolean(off.querySelector('[data-checks-digest]')), `${mode} off: the digest`);
     }
-    assert.ok(Boolean(off.querySelector('[data-checks-digest]')), 'off: the digest');
   });
 
   for (const [mode, hooks] of [
@@ -341,11 +363,14 @@ describe('Checks › Gathering tabs', () => {
     });
   }
 
-  it('leaves a d100 rail with the switch and the documentation alone', async () => {
+  it('gives a d100 rail its sandbox and digest, but no chance chart', async () => {
     const { root } = await mountMode('d100');
-    for (const hook of ['preview-as', 'simulator', 'odds', 'digest']) {
-      assert.ok(!root.querySelector(`[data-checks-${hook}]`), hook);
+    for (const hook of ['preview-as', 'simulator', 'digest']) {
+      assert.ok(root.querySelector(`[data-checks-${hook}]`), hook);
     }
+    assert.ok(!root.querySelector('[data-checks-odds]'), 'odds');
+    const roll = root.querySelector('[data-checks-digest-row="formula"]').textContent.trim();
+    assert.equal(roll, localized(`${CHECKS}.Mode.StateFixedD100`), 'never a formula it keeps');
     assert.ok(Boolean(root.querySelector('[data-checks-active="gathering"]')), 'the switch card');
     assert.ok(Boolean(root.querySelector('[data-checks-docs-link]')), 'the documentation');
   });
@@ -542,5 +567,107 @@ describe("Checks › Gathering's forced events", () => {
     });
     await open('triggers');
     assert.deepEqual(notices(root), []);
+  });
+});
+
+describe("Checks › Gathering's sandbox rail", () => {
+  const TASKS = [
+    { id: 'moss', name: 'Moss' },
+    { id: 'root', name: 'Root' },
+  ];
+  const place = (id) => ({
+    id,
+    name: id,
+    craftingSystemId: 'sys',
+    enabled: true,
+    compositionMode: 'manual',
+    enabledTaskIds: ['moss', 'root'],
+  });
+  const face = { id: 'face', condition: { type: 'd100Face', operator: '<=', value: 50 } };
+  const other = { ...face, id: 'other' };
+  const d100 = { failureRule: 'none', checkBreakage: { triggers: [face, other] } };
+  const attempt = {
+    mode: 'd100',
+    firedIds: ['face'],
+    outcome: {
+      status: 'succeeded',
+      checkResult: {
+        data: { d100Face: 30 },
+        itemRows: [
+          { id: 'r1', name: 'Herb', finalDropRate: 60, dropped: true },
+          { id: 'r2', name: 'Root', finalDropRate: 10, dropped: false },
+        ],
+        events: [],
+      },
+    },
+    stamina: { enabled: false },
+    node: { enabled: false },
+  };
+
+  /** A sandbox route holding `attempt` for every actor, logging what the rail asks of it. */
+  function heldSandbox(mode, slot) {
+    const calls = [];
+    const log =
+      (kind) =>
+      (...args) => {
+        calls.push([kind, args.at(-1)]);
+      };
+    const choices = sandboxChoices({
+      tasks: TASKS,
+      environments: [place('glade'), place('cave')],
+      systemId: 'sys',
+    });
+    return {
+      calls,
+      sandbox: {
+        choices,
+        rolling: false,
+        chooseTask: log('task'),
+        chooseEnvironment: log('place'),
+        resultFor: () => attempt,
+        readout: (preview) => sandboxReadout(attempt, { preview, mode, slot }),
+        roll: log('roll'),
+      },
+    };
+  }
+
+  async function mountHeld() {
+    const { sandbox, calls } = heldSandbox('d100', d100);
+    const mounted = await mountMode('d100', {
+      gatheringCheck: { drafts: { simple, d100 }, update: {}, sandbox },
+    });
+    return { ...mounted, calls };
+  }
+
+  it("draws the attempt's drop rules, hit and missed, and its task and place choices", async () => {
+    const { root } = await mountHeld();
+    assert.equal(root.querySelectorAll('[data-checks-simulator-drop="hit"]').length, 1);
+    assert.equal(root.querySelectorAll('[data-checks-simulator-drop="miss"]').length, 1);
+    assert.match(selectTriggerText(root, '[data-checks-sandbox-task]'), /Moss/);
+    assert.match(selectTriggerText(root, '[data-checks-sandbox-environment]'), /glade/);
+    assert.ok(root.querySelector('[data-checks-sandbox-place]') === null, 'the picker names it');
+  });
+
+  it('marks the d100 trigger the attempt fired, and no other', async () => {
+    const { root, open } = await mountHeld();
+    await open('triggers');
+    const fired = (id) =>
+      root.querySelector(`:scope [data-trigger="${id}"] [data-rule-row-status]`);
+    assert.ok(fired('face') !== null, 'the fired row');
+    assert.ok(fired('other') === null, 'the row that did not fire');
+  });
+
+  it('rolls through the sandbox, and hands it the task and place a GM picks', async () => {
+    const { root, calls } = await mountHeld();
+    root.querySelector('[data-checks-simulator-roll]').click();
+    await settle();
+    chooseSelectOption(root, '[data-checks-sandbox-task]', 'root');
+    chooseSelectOption(root, '[data-checks-sandbox-environment]', 'cave');
+    await settle();
+    assert.deepEqual(calls, [
+      ['roll', ''],
+      ['task', 'root'],
+      ['place', 'cave'],
+    ]);
   });
 });

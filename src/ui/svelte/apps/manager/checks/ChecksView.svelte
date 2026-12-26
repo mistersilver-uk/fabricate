@@ -676,13 +676,10 @@
     return entry ? { title: entry[0], lead } : null;
   });
 
-  // WHAT THE FORMULA CARD'S `WHAT ACTUALLY GETS ROLLED` INSET RESTATES: check modifiers are
-  // added automatically and never appear in the formula text, so the field a GM types into is
-  // not the expression the engine rolls. Fed from the SAME `resolveEligibleModifierIds` pass
-  // the section strip counts from. IT MAPS TO THE VIEW SHAPE, and that is the contract:
-  // `CheckFormulaFields` takes `[{ id, name, icon }]` where a persistence entry carries
-  // `label`, so raw entries rendered `undefined` into every chip's span. Mapped HERE because
-  // the component is presentational and its prop is the seam.
+  // WHAT THE FORMULA CARD'S `WHAT ACTUALLY GETS ROLLED` INSET RESTATES: the modifiers the engine
+  // adds, from the SAME `resolveEligibleModifierIds` pass the strip counts, mapped to the
+  // `[{ id, name, icon }]` view shape `CheckFormulaFields` takes, a persistence entry's `label`
+  // having rendered `undefined` into every chip.
   const appliedModifiers = $derived.by(() => {
     const context = activeActivity?.modifierContext;
     if (!context) return [];
@@ -804,16 +801,15 @@
     };
   }
 
-  // ONE previewed record, three readers, so it lives HERE, where two surfaces cannot disagree.
+  // ONE previewed record, three readers, so it lives HERE; gathering tries an engine attempt.
   let previewRecordId = $state(DEFAULT_RECORD_ID);
+  const sandbox = $derived(activity === 'gathering' ? (gatheringCheck?.sandbox ?? null) : null);
   let previewResult = $state(null);
   let previewRolling = $state(false);
 
   const previewActors = $derived(activity === 'validation' ? [] : listPreviewActors());
 
-  // THE PROGRESSIVE PREVIEW SANDBOX: a progressive histogram needs an ORDERED list of result
-  // difficulties, and that list is SANDBOX STATE ON THE CHECK rather than a record's. Read
-  // from the live DRAFT, written back through the usual callback, read by nothing else.
+  // A progressive histogram's ORDERED result difficulties: sandbox state on the check's draft.
   const isProgressive = $derived(activeMode === 'progressive');
   const previewDifficulties = $derived(
     isProgressive && Array.isArray(activeCheck?.preview?.difficulties)
@@ -840,6 +836,7 @@
     labelPreviewRecords(
       buildPreviewRecords({
         check: activeCheck,
+        only: sandbox?.record,
         defaultLabel: text('FABRICATE.Admin.Manager.Checks.PreviewAs.DefaultRecord', 'Default'),
       }),
       { evaluation: activeEvaluation, progressive: isProgressive },
@@ -862,8 +859,7 @@
     })
   );
   const previewAbstaining = $derived(previewAbstention(previewPlan, previewCharacter));
-  // The same context the runner is handed: it places the modifiers, so a histogram computed
-  // without this describes a formula nothing rolls.
+  // The runner's own modifier context; a histogram without it describes a formula nothing rolls.
   const previewModifier = $derived(previewPlan.args?.craftingModifier ?? null);
   // The previewed actor's flat check-modifier total, which a roll-under strip adds to its target.
   const previewModifierTotal = $derived.by(() => {
@@ -882,7 +878,7 @@
   const previewTrackRange = $derived(previewTrack(enumeration));
 
   const previewSandbox = $derived({
-    difficulties: previewDifficulties,
+    ...(sandbox?.order ?? { difficulties: previewDifficulties }),
     awardMode: activeCheck?.awardMode || 'equal',
     awardStages: activeCheck?.awardStages,
   });
@@ -894,12 +890,12 @@
     )
   );
 
-  const previewModel = $derived(
+  const previewReadout = $derived(
     buildReadoutModel(
       {
         plan: previewPlan,
-        result: previewResult,
-        rolling: previewRolling,
+        result: sandbox ? (sandbox.resultFor(previewActorId)?.check ?? null) : previewResult,
+        rolling: sandbox?.rolling ?? previewRolling,
         resolved: previewResolved,
         abstention: previewAbstaining,
         character: previewCharacter,
@@ -916,6 +912,8 @@
     )
   );
 
+  const previewModel = $derived(sandbox?.readout(previewReadout, previewActorId) ?? previewReadout);
+  const firedIds = $derived(sandbox?.resultFor(previewActorId)?.firedIds ?? []);
   // A rolled result describes ONE (formula, actor, record, target) tuple, so any move drops it.
   const previewSignatureNow = $derived(
     previewSignature({
@@ -941,6 +939,7 @@
   });
 
   async function rollPreview(additionalDice = 0) {
+    if (sandbox) return sandbox.roll(previewActor, previewActorId);
     if (previewRolling || previewAbstaining) return;
     const rolledFor = previewSignatureNow;
     previewRolling = true;
@@ -953,9 +952,7 @@
     }
   }
 
-  function selectPreviewRecord(id) {
-    previewRecordId = id;
-  }
+  const selectPreviewRecord = (id) => void (previewRecordId = id);
 
   const countPreview = $derived({ placement: countPreviewPlacement(previewPlan), odds: oddsModel });
 
@@ -1004,7 +1001,7 @@
     routed: { recordNounPlural, ...routedPreviewProps },
     progressive: { previewCharacter, countPreview },
     simple: simplePreviewProps,
-    triggers: { previewResult, events: gatheringCheck?.forcedEvents?.events },
+    triggers: { firedIds, events: gatheringCheck?.forcedEvents?.events },
   });
   const previewActorSummary = $derived(
     previewActorNote({ plan: previewPlan, actor: previewActor }, text)
@@ -1593,6 +1590,7 @@
       previewRecordId={previewRecord?.id ?? ''}
       {previewDifficultiesText}
       previewIsProgressive={isProgressive}
+      {sandbox}
       preview={previewModel}
       odds={oddsModel}
       onSelectPreviewActor={(id) => (previewActorId = id)}

@@ -236,7 +236,16 @@ The gathering switch's sentence follows the mode:
 | d100 | "Every attempt rolls a d100." | "No task can be attempted until this check is on." |
 
 The off sentence is for a system that stores its gathering mode; with no stored mode an off switch keeps the optional hint.
-A gathering `d100` rail holds the documentation pair and the activation card alone, with no Preview as, outcome preview, odds or digest, because a d100 attempt has no formula to preview; no d100 rail or preview says that an attempt resolves without a roll.
+A gathering rail's Preview as picks a Task and, where more than one enabled place of the system holds it, an Environment, in place of the record.
+Where no picker names the place, a muted line does: "In {environment}" for the one place that holds the task, or that no environment uses the task, so no biome, weather or time modifier applies.
+The rail grades Simple and Routed at the chosen task's own difficulty (its override, else its tier's, else the check's DC), so the target, margin, odds and band strip match the attempt, and Progressive's odds spend the chosen task's own order: its first success set's results at each component's difficulty, or a sentence naming that order while a result has none.
+Its outcome preview rolls one sandbox attempt through the gathering engine's own attempt (`runGatheringSandbox`), with the page's staged check and drop modifier mode, the chosen task and place, the edited mode and the actor, and writes nothing to the world: no setting, flag, node pool, run, chat card or hook.
+The sandbox does not simulate tool breakage, and a modifier's macro runs as it does in an attempt.
+A held attempt is dropped once the actor, the task, the place, the staged check, the drop modifier mode or the mode moves, and one whose inputs moved while it rolled is never held.
+A roll that cannot run or is refused (no task, no engine, a refusal, a thrown error) is held as a card that says why in one short sentence, the engine's own diagnostic where it gives one, and never as the waiting state; a cancelled roll leaves the rail as it was.
+The card states the first trigger the attempt fired and how many more fired, a d100 attempt's drop rules each with its final chance and a Hit or Miss badge, and "What happens" rows for the result, the stamina and the node (each only where the system has it) and the event, which names each event the attempt drew or says that none can happen with no environment.
+The engine's attempt is the card's only award, and the card offers no additional dice, because the sandbox attempt rolls none.
+A gathering `d100` rail keeps Preview as, the outcome preview and the digest but draws no odds chart, because a d100 attempt has no formula; its digest names the fixed d100 and never a formula kept from another mode, and no d100 rail or preview says that an attempt resolves without a roll.
 Its odds by task are on Outcomes, not in the rail.
 A gathering `simple` rail with its check on keeps the Preview as, outcome preview, odds and digest of the other rolled modes; with the check off it folds as every off check's rail does, and its digest says that no roll is made while the check is off.
 A gathering `simple` check that is on edits its formula, comparison, Outcomes and Triggers in the shared Simple editor, with no DC source; its Outcomes say a pass awards the task's Success set and a failure its Failure set, or nothing while the failure result policy is `never`.
@@ -653,7 +662,7 @@ The controls sit in a wrapping row, so each keeps its caption at 640px; with sta
 The presets read the first die group's die and direction: Natural {face} fails, Natural {face} forces a success (on Progressive, awards every result), and A bad roll uses up a node, forces the library's first enabled event (when it has one) or breaks the tools (under check-driven breakage only), a bad roll being that die's worst `max(1, ceil(sides / 10))` faces.
 d100 offers Natural 1 fails (only while its failure rule is None), Natural 100 refunds the stamina and the bad-roll presets on faces 1 to 10.
 Each collapsed row names every effect in its sentence, and its chip is one or two words; a trigger with only world effects never reads as changing nothing.
-A trigger the held preview roll fired carries a Fired state chip after its outcome chip, read from the roll's result as it stands, a Routed margin measured from the check's DC, so editing a trigger updates the chip without a new roll; d100 has no preview roll, and the preview reports no applied modifier.
+A trigger the held sandbox attempt fired carries a Fired state chip after its outcome chip, in every mode, d100 included; the engine fires it, so a Routed margin is measured from the check's DC, and an edit to the check drops the held attempt and its chips.
 
 ### Iterative Checks › Crafting
 

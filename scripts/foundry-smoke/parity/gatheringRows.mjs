@@ -39,6 +39,7 @@ import { NODE_POOL_ROWS } from './nodePoolRows.mjs';
 import { PLAYER_GATHERING_ROWS } from './playerGatheringRows.mjs';
 import { PROGRESSIVE_ROWS } from './progressiveRows.mjs';
 import { expectState } from './rowState.mjs';
+import { SANDBOX_RAIL_ROWS } from './sandboxRailRows.mjs';
 import { SWITCHED_OFF_ROWS } from './switchedOffRows.mjs';
 import { TASK_BROWSER_ROWS } from './taskBrowserRows.mjs';
 import { TASK_DC_ROWS } from './taskDcRow.mjs';
@@ -225,6 +226,7 @@ const MODE_CARD_ROWS = [
     what: "the task editor, its mode its system's",
   }),
   ...CHECKS_TRIGGER_ROWS,
+  ...SANDBOX_RAIL_ROWS,
   ...NODE_POOL_ROWS,
   ...TASK_BROWSER_ROWS,
 ];

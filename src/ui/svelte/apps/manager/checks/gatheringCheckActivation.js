@@ -75,10 +75,11 @@ export function gatheringActivation({ mode, active = true, stored = active, from
     hint: switchHint({ mode, enabled, locked, fromSystem }),
     // The Triggers lead names the facts this mode's conditions read; d100 draws no pane lead.
     triggersLead: localizeOr(TRIGGERS_LEADS[mode] ?? TRIGGERS_LEADS.simple),
-    // d100 has no formula, so its rail draws no preview panel and no digest; an off Simple check
-    // folds the rail, whose digest says that an attempt makes no roll.
-    previews: mode !== 'd100',
-    digest: mode !== 'd100',
+    // d100's rail tries an attempt and keeps its digest, but has no formula for a chance chart.
+    odds: mode !== 'd100',
+    ...(mode === 'd100' && {
+      rollDigest: localizeOr('FABRICATE.Admin.Manager.Checks.Mode.StateFixedD100'),
+    }),
     ...(blocked && blockedCopy(mode)),
     ...(simpleOff && {
       offCopy: {

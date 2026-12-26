@@ -16,6 +16,15 @@ manager-checks-gathering-triggers-limits-off
 manager-checks-gathering-triggers-fired
 manager-checks-gathering-triggers-no-events
 manager-checks-gathering-triggers-no-events-640
+manager-checks-gathering-sandbox-simple
+manager-checks-gathering-sandbox-simple-1000
+manager-checks-gathering-sandbox-simple-640
+manager-checks-gathering-sandbox-d100
+manager-checks-gathering-sandbox-routed
+manager-checks-gathering-sandbox-progressive
+manager-checks-gathering-sandbox-refused
+manager-checks-gathering-sandbox-no-place
+manager-checks-gathering-sandbox-d100-640
 manager-checks-gathering-routed-triggers-1000
 manager-checks-gathering-routed-triggers-640
 manager-checks-gathering-d100-triggers-640

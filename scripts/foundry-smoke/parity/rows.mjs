@@ -17,6 +17,7 @@ import {
   craftingSection,
   leaveEditors,
   openPlayerApp,
+  previewAs,
   recipeTab,
   selectSystem,
   selectWorkpiece,
@@ -156,26 +157,6 @@ async function orRestore(restore, steps) {
     await restore();
     throw error;
   }
-}
-
-/** Preview the Checks Studio as `actorId`, so the histogram draws; throws when the pick never lands. */
-async function previewAs(page, actorId) {
-  const trigger = `${M} [data-checks-preview-actor]`;
-  const summary = `${M} [data-checks-preview-actor-summary]`;
-  await expectState(page, trigger, 'the Preview as picker');
-  await expectState(page, summary, 'the no-actor summary');
-  await page.locator(trigger).first().click();
-  await page.locator(`[data-popover-option="${actorId}"]`).first().click({ timeout: 10_000 });
-  // The summary speaks only while no actor is chosen, so its leaving is the pick landing.
-  await page
-    .locator(summary)
-    .first()
-    .waitFor({ state: 'detached', timeout: 10_000 })
-    .catch(() => {
-      throw Object.assign(new Error(`the row never previewed as the crafter (${summary} stayed)`), {
-        code: PARITY_ROW_CODES.PICK_NOT_LANDED,
-      });
-    });
 }
 
 async function openHammer(c) {

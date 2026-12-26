@@ -18,7 +18,7 @@
   `update` keyed by slot (`routed`, `progressive`, `simple`, `d100`, `dropModifierMode`,
   `failureCosts`); `limits` (`{ stamina, nodes }`, whether each economy limitation is on);
   `editorProps` (the editors' shared props, each slot's own under its key, and `triggers`:
-  `{ events, previewResult }` for the Triggers list); `odds` (d100's tasks,
+  `{ events, firedIds }` for the Triggers list); `odds` (d100's tasks,
   components and gathering rules, for `GatheringD100Odds`); `failurePolicy`, which
   Simple's failed outcome reads; the `modifierCard` and `failureCard` snippets; `previewTask`, the
   rail's previewed task; `onOpenSection(section)`, `onOpenTasks`, `onOpenTask(taskId)` and
@@ -117,7 +117,7 @@
     breakageAuthority={editorProps.breakageAuthority}
     events={editorProps.triggers?.events}
     {limits}
-    previewResult={editorProps.triggers?.previewResult}
+    firedIds={editorProps.triggers?.firedIds}
     onChange={update[mode]}
   />
 {/snippet}

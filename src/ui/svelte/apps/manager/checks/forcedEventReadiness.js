@@ -11,7 +11,7 @@ import { evaluateEnvironmentMatch } from '../../../../../systems/gatheringMatch.
 import { runtimeTaskMode } from '../../../../../systems/gatheringResolutionMode.js';
 
 /** Whether `environment` composes the library `record`, by the runtime's own rule. */
-function composes(environment, record, kind) {
+export function environmentComposes(environment, record, kind) {
   const includeDanger = kind === 'event';
   const { matches } = evaluateEnvironmentMatch(record, environment, {}, { includeDanger });
   const mode = resolveGatheringCompositionMode(environment);
@@ -36,10 +36,11 @@ export function unreachableForcedEventIds(check, reach, mode) {
   const tasks = (reach.tasks ?? []).filter((task) => runtimeTaskMode(task) === mode);
   const places = (reach.environments ?? []).filter(
     (environment) =>
-      environment?.enabled !== false && tasks.some((task) => composes(environment, task, 'task'))
+      environment?.enabled !== false &&
+      tasks.some((task) => environmentComposes(environment, task, 'task'))
   );
   // A missing or switched-off event is composed nowhere, so it falls out here too.
   const reachable = (id) =>
-    places.some((environment) => composes(environment, events.get(id), 'event'));
+    places.some((environment) => environmentComposes(environment, events.get(id), 'event'));
   return ids.filter((id) => !reachable(id));
 }

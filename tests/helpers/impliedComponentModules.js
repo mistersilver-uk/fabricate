@@ -338,14 +338,13 @@ const TRIGGER_STAGING_MODULES = [
   'src/ui/svelte/apps/manager/checks/checkDraftClone.js',
   'src/systems/gatheringD100Rule.js',
 ];
-// Gathering's Triggers list: its components, its presets, its staging and the preview's fired rows.
+// Gathering's Triggers list: its components, its presets and its staging.
 const GATHERING_TRIGGER_LIST_MODULES = Object.freeze([
   ...TRIGGER_STAGING_MODULES,
   ...['GatheringCheckTriggers', 'GatheringTriggerEffects', 'GatheringD100TriggerOutcome'].map(
     (name) => `src/ui/svelte/apps/manager/checks/gathering/${name}.svelte`
   ),
   'src/ui/svelte/apps/manager/checks/gathering/gatheringTriggerPresets.js',
-  'src/ui/svelte/apps/manager/checks/gathering/gatheringPreviewFired.js',
 ]);
 
 export const IMPLIED_MODULES = Object.freeze(
@@ -354,6 +353,12 @@ export const IMPLIED_MODULES = Object.freeze(
       'src/ui/svelte/apps/manager/checks/gathering/GatheringCheckTriggers.svelte',
       TRIGGER_STAGING_MODULES,
     ],
+    // The rail's Preview as card body, and the fired trigger's sentence in the Outcome preview.
+    [
+      `${MANAGER_DIR}/checks/ChecksRightMenu.svelte`,
+      [`${MANAGER_DIR}/checks/ChecksPreviewSubject.svelte`],
+    ],
+    [`${MANAGER_DIR}/checks/CheckOutcomePreview.svelte`, [`${COMPONENTS}/RuleSentence.svelte`]],
     // The trigger list's condition and tier-step steps, drawn by every tree that draws the list.
     [
       'src/ui/svelte/apps/manager/checks/CheckTriggers.svelte',
@@ -652,6 +657,13 @@ export const IMPLIED_MODULES = Object.freeze(
         ...['gatheringEconomyConfig', 'gatheringNodeConfig', 'gatheringPoolWriteKey'].map(
           (name) => `src/systems/${name}.js`
         ),
+        // The rail's sandbox route and the words its held attempt becomes.
+        'src/ui/svelte/apps/manager/checks/gathering/gatheringSandboxRoute.svelte.js',
+        'src/ui/svelte/apps/manager/checks/gathering/gatheringSandboxModel.js',
+        'src/systems/iterative/actionCategory.js',
+        'src/systems/normalize/iterativeAdjustments.js',
+        'src/models/iterativeStepConfig.js',
+        'src/ui/presenters/iterative/iterativeRest.js',
       ],
     ],
     // Readiness and Convert read a gathering task's override through the engine's own target rule.

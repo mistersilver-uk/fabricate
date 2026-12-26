@@ -15,7 +15,7 @@
  */
 
 import { GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN } from './caseConstants.js';
-import { managerCase } from './caseFactories.js';
+import { managerCase, previewAsActor } from './caseFactories.js';
 
 const SOURCES = Object.freeze([
   /^src\/ui\/svelte\/apps\/manager\/checks\/gathering\//,
@@ -94,6 +94,7 @@ const triggersCase = ({ id, seed, label, open, after = [], expect, ...rest }) =>
     ...(rest.position && { expectNoHorizontalOverflow: '[data-check-triggers]' }),
     ...rest,
   });
+const RAIL = '.fabricate-manager [data-checks-rail="gathering"]';
 const WORLD = (id) => `${TRIGGER(id)} [data-gathering-trigger-world]`;
 
 const STAMINA = (choice) => `[data-gathering-failure-stamina="${choice}"]`;
@@ -270,8 +271,8 @@ export const CASES = Object.freeze([
   triggersCase({
     id: 'manager-checks-gathering-triggers-fired',
     seed: 'simple-triggers',
-    label: 'a held preview roll marking the trigger it fired',
-    after: [{ selector: '[data-checks-simulator-roll]' }],
+    label: 'a held sandbox attempt marking the trigger it fired',
+    after: [...previewAsActor('lab-actor-idrin'), { selector: '[data-checks-simulator-roll]' }],
     expect: `${TRIGGER('any')} [data-rule-row-status]`,
   }),
   ...[null, NARROWEST].map((position) =>
@@ -285,6 +286,91 @@ export const CASES = Object.freeze([
       after: [{ selector: WORLD('any'), scroll: true }],
       expect: `${TRIGGER('any')} [data-gathering-trigger-events-note]`,
       ...(position && { position }),
+    })
+  ),
+  ...[
+    ['simple', 'simple-triggers', null, 'the fired note and What happens'],
+    ['simple', 'simple-triggers', NARROW, 'the fired note and What happens at 1000x720'],
+    ['simple', 'simple-triggers', NARROWEST, 'the fired note and What happens at 640x820'],
+    ['d100', 'd100-triggers', null, 'the face, the drop rules hit and missed, and What happens'],
+  ].map(([mode, seed, position, label]) =>
+    triggersCase({
+      id: `manager-checks-gathering-sandbox-${mode}${position ? `-${position.width}` : ''}`,
+      seed,
+      label: `the rail's sandbox attempt, ${label}`,
+      after: [
+        ...previewAsActor('lab-actor-idrin'),
+        { selector: '[data-checks-simulator-roll]' },
+        { selector: `${RAIL} [data-checks-simulator-panel]`, scroll: true },
+      ],
+      expect: '[data-check-triggers]',
+      expectSelector: `${RAIL} ${mode === 'd100' ? '[data-checks-simulator-drop]' : '[data-checks-simulator-note="fired"]'}`,
+      ...(position && { position }),
+    })
+  ),
+  // Each mode's held attempt beside the prototype's, a refusal, and a task no environment holds.
+  // `again` rolls a second time, so d100's narrow frame reads a later face, which misses a rule.
+  ...[
+    [
+      'routed',
+      'routed-sandbox',
+      null,
+      false,
+      'Routed, the tier it reached',
+      '[data-checks-simulator-band="success"]',
+    ],
+    [
+      'progressive',
+      'progressive-triggers',
+      'hb-task-ridgemoss',
+      false,
+      "Progressive, the engine's award",
+      '[data-checks-simulator-readout]',
+    ],
+    [
+      'refused',
+      'routed-triggers',
+      null,
+      false,
+      'a Routed tier with no result set, refused with the reason',
+      '[data-checks-simulator-band="refused"]',
+    ],
+    [
+      'no-place',
+      'd100-idle',
+      null,
+      false,
+      'd100 on a task no environment holds',
+      '[data-checks-sandbox-place="none"]',
+    ],
+    [
+      'd100-640',
+      'd100-triggers',
+      null,
+      true,
+      'd100 at 640x820, rolled again, a rule missed',
+      '[data-checks-simulator-drop="miss"]',
+    ],
+  ].map(([name, seed, task, again, label, shows]) =>
+    triggersCase({
+      id: `manager-checks-gathering-sandbox-${name}`,
+      seed,
+      label: `the rail's sandbox attempt, ${label}`,
+      after: [
+        ...previewAsActor('lab-actor-idrin'),
+        ...(task
+          ? [
+              { selector: `${RAIL} [data-checks-sandbox-task]` },
+              { selector: `[data-popover-option="${task}"]` },
+            ]
+          : []),
+        { selector: '[data-checks-simulator-roll]' },
+        ...(again ? [{ selector: '[data-checks-simulator-roll]' }] : []),
+        { selector: `${RAIL} [data-checks-simulator-panel]`, scroll: true },
+      ],
+      expect: '[data-check-triggers]',
+      expectSelector: `${RAIL} ${shows}`,
+      ...(name.endsWith('640') && { position: NARROWEST }),
     })
   ),
   ...[
@@ -325,7 +411,8 @@ export const CASES = Object.freeze([
   gatheringCheckCase({
     id: 'manager-checks-gathering-d100-roll-narrow',
     seed: 'd100-threshold',
-    label: 'd100 roll at 1000x720: the failure rule and its bar in one track, with no preview',
+    label:
+      'd100 roll at 1000x720: the failure rule and its bar in one track, the rail with no odds',
     position: NARROW,
     steps: [
       'Checks',
@@ -334,7 +421,7 @@ export const CASES = Object.freeze([
     ],
     expect: '[data-gathering-percentile-roll]',
     expectSelector:
-      '.fabricate-manager:has([data-checks-active="gathering"]):not(:has([data-checks-preview-as]))' +
+      '.fabricate-manager:has([data-checks-preview-as]):not(:has([data-checks-odds]))' +
       ` [role="tabpanel"]:has(${CALLOUT('d100')}) [data-gathering-percentile-roll]`,
   }),
   gatheringCheckCase({

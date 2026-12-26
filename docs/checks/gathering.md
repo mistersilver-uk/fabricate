@@ -119,7 +119,12 @@ An effect your system has switched off says so and does nothing.
 Events come from **Gathering › Events**; until you add one there, the event list is turned off.
 **Add a common trigger** offers a natural fail and success on the roll's die and three "bad roll" triggers, a bad roll being that die's worst tenth of faces.
 The tools one appears only under **Check-driven** breakage.
-When you roll a test check, each trigger that roll would fire is marked **Fired**.
+**Roll a test gathering check** in the rail runs one real attempt for the character in **Preview as**, at the **Task** and **Environment** you pick there, with your unsaved changes, and changes nothing in the world.
+It reads the chosen task's own DC, or for **Progressive** its own order of result difficulties, as a real attempt does.
+It shows what the attempt awarded, what it cost in stamina and the node, each event it drew, and on d100 each drop rule's chance and whether it hit.
+If the attempt cannot resolve, for example because a success tier has no result set of that name, the rail says why instead.
+Each trigger that attempt fired is marked **Fired**; changing the check clears the marks until you roll again.
+The test does not break tools, and a modifier's macro runs just as it does in a real attempt.
 
 - Set **Which way is better** to **Lower is better**, or **What the roll is measured against** to **Character value**, to grade a roll under a target or against the gathering character's own value instead of a fixed DC.
 A task can set its own on its **Task target** or **Task adjustment** card.

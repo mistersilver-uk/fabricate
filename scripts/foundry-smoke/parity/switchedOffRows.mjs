@@ -173,29 +173,22 @@ const editorRow = {
   },
 };
 
-/**
- * A Checks › Gathering row with its check off: blocked, and the rail holds no preview. A mode that
- * rolls no formula has no `digest` in its rail either.
- */
-const checkOffRow = (id, key, { digest = true } = {}) => ({
+/** A Checks › Gathering row with its check off: blocked, and the rail holds its digest alone. */
+const checkOffRow = (id, key) => ({
   id,
   app: 'gm',
   setup: systems,
   async drive(c) {
     await gatheringChecks(c, (await systems(c))[key]);
     await expectState(c.gm, BLOCKED, 'the blocking notice');
-    if (digest) {
-      await c.gm.locator(`${RAIL} [data-checks-digest]`).first().scrollIntoViewIfNeeded();
-    }
+    await c.gm.locator(`${RAIL} [data-checks-digest]`).first().scrollIntoViewIfNeeded();
     const facts = await c.gm.evaluate(railFacts);
     const note = expectFacts(
       facts,
       {
         'the rail is drawn': facts.rail,
-        'its digest is drawn, and in view, only where a formula rolls': digest
-          ? facts.digestShown
-          : facts.digests === 0,
-        'Preview as is absent where no formula rolls': digest || facts.previewAs === 0,
+        'its digest is drawn, and in view': facts.digestShown,
+        'Preview as is absent': facts.previewAs === 0,
         'Outcome preview is absent': facts.simulator === 0,
         'Chance per outcome is absent': facts.odds === 0,
         'the live switch is offered': facts.liveSwitch === 1,
@@ -362,7 +355,7 @@ export const SWITCHED_OFF_ROWS = Object.freeze([
     what: "Simple's off pane, its live switch and the mode link",
   }),
   checkOffRow('GA16', 'routedOff'),
-  checkOffRow('GA17', 'd100Off', { digest: false }),
+  checkOffRow('GA17', 'd100Off'),
   switchOnRow,
   fallbackRow,
   turnOnRow,

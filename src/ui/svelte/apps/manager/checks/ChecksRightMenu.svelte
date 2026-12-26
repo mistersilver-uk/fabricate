@@ -16,15 +16,12 @@
   height.
 -->
 <script>
-  import Field from '../../../components/Field.svelte';
-  import { untrack } from 'svelte';
   import Chip from '../../../components/Chip.svelte';
   import { localize } from '../../../util/foundryBridge.js';
   import CheckOddsPanel from './CheckOddsPanel.svelte';
   import CheckOutcomePreview from './CheckOutcomePreview.svelte';
   import CheckLandingField from './iterative/CheckLandingField.svelte';
-  import PreviewAsPicker from './PreviewAsPicker.svelte';
-  import Select from '../../../components/Select.svelte';
+  import ChecksPreviewSubject from './ChecksPreviewSubject.svelte';
   import StatusToggle from '../../../components/StatusToggle.svelte';
   import InspectorCard from '../../../components/InspectorCard.svelte';
   import { NO_ACTOR_ID } from './checkPreview.js';
@@ -32,11 +29,6 @@
   import { digestCountRows } from './checksDigestCountRows.js';
   import { QUICKSTART_HREF, docsHrefFor } from './checksDocsLinks.js';
   import { normalizeCheckEvaluation } from '../../../../../systems/normalize/checkEvaluation.js';
-  import { previewRecordSelectOptions } from './checksSelectOptions.js';
-  import {
-    formatPreviewDifficulties,
-    parsePreviewDifficulties,
-  } from '../../../../../systems/progressiveCheckSandbox.js';
 
   let {
     activeTab = 'crafting',
@@ -59,6 +51,8 @@
     // the ordered result difficulties take that slot.
     previewIsProgressive = false,
     previewDifficultiesText = '',
+    // Gathering's sandbox route: its task and place stand where a record would.
+    sandbox = null,
     preview = null,
     odds = null,
     onSelectPreviewActor = () => {},
@@ -69,7 +63,6 @@
     onOpen = () => {},
   } = $props();
 
-  const recordCaptionId = $props.id();
   const rowClass = (row) => [
     'manager-checks-rail-row',
     row.tone === 'set' && 'is-set',
@@ -109,10 +102,7 @@
         'The current resolution mode requires this check, so it cannot be turned off here.'
       )
   );
-  // d100 has nothing to preview, so its rail holds the switch and the documentation alone.
   const previews = $derived(activation?.previews !== false);
-
-  const previewRecordOptions = $derived(previewRecordSelectOptions(previewRecords));
 
   const docsHref = $derived(docsHrefFor(activeTab));
   const docsLabel = text('FABRICATE.Admin.Manager.Checks.Documentation', 'Documentation');
@@ -142,9 +132,11 @@
   const countFormula = $derived(
     countDigestFormula(activeCheck, normalizeCheckEvaluation(activeCheck?.evaluation), text)
   );
-  const hasFormula = $derived(Boolean(countFormula || activeCheck?.rollFormula));
+  // A check whose roll is fixed names that roll; the formula it keeps is never read.
+  const fixedRoll = $derived(activation?.rollDigest ?? countFormula);
+  const hasFormula = $derived(Boolean(fixedRoll || activeCheck?.rollFormula));
   const formulaFact = $derived.by(() => {
-    if (countFormula) return countFormula;
+    if (fixedRoll) return fixedRoll;
     return hasFormula
       ? `${text('FABRICATE.Admin.Manager.Checks.Digest.Formula', 'Formula')} · ${activeCheck.rollFormula}`
       : text('FABRICATE.Admin.Manager.Checks.Digest.NoFormula', 'No roll formula yet');
@@ -243,27 +235,6 @@
       tone: 'activity',
     }))
   );
-
-  // THE SANDBOX ORDER FIELD HOLDS THE GM'S OWN TEXT. The stored datum is `number[]`, so
-  // echoing the field back through it REWRITES what was typed. It therefore keeps its raw
-  // text and reseeds from upstream only when the two describe DIFFERENT ORDERS, so an order
-  // from a route change, a discarded draft or a reload still lands. Seeded through `untrack`
-  // and resynced by the effect, the shipped `InlineRenameField` idiom — but the guard is needed
-  // here and is not there, this field committing on every keystroke rather than on blur.
-  let sandboxText = $state(untrack(() => previewDifficultiesText));
-  $effect(() => {
-    const incoming = previewDifficultiesText;
-    const localOrder = formatPreviewDifficulties(
-      parsePreviewDifficulties(untrack(() => sandboxText))
-    );
-    if (localOrder === incoming) return;
-    sandboxText = incoming;
-  });
-
-  function editSandbox(raw) {
-    sandboxText = raw;
-    onEditPreviewDifficulties(raw);
-  }
 </script>
 
 <!-- The heading row every section shares: a leading glyph and a flat kicker, with a caller's
@@ -398,62 +369,19 @@
         )}
       </div>
       <InspectorCard data-checks-preview-as="">
-        <PreviewAsPicker
-          actors={previewActors}
-          value={previewActorId}
-          onChoose={(id) => onSelectPreviewActor(id)}
+        <ChecksPreviewSubject
+          {previewActors}
+          {previewActorId}
+          {previewActorSummary}
+          {previewRecords}
+          {previewRecordId}
+          {previewIsProgressive}
+          {previewDifficultiesText}
+          {sandbox}
+          {onSelectPreviewActor}
+          {onSelectPreviewRecord}
+          {onEditPreviewDifficulties}
         />
-        {#if previewActorSummary}
-          <p class="manager-muted" data-checks-preview-actor-summary>{previewActorSummary}</p>
-        {/if}
-        {#if previewIsProgressive}
-          <!-- THE SANDBOX ORDER, in the slot the record selector cannot fill: a progressive check
-               has no DC, so its histogram needs an ORDERED list of result difficulties. -->
-          <Field as="label">
-            <span
-              >{text(
-                'FABRICATE.Admin.Manager.Checks.PreviewAs.Difficulties',
-                'Result difficulties'
-              )}</span
-            >
-            <input
-              type="text"
-              inputmode="numeric"
-              data-checks-preview-difficulties
-              placeholder={text(
-                'FABRICATE.Admin.Manager.Checks.PreviewAs.DifficultiesPlaceholder',
-                'e.g. 6, 9, 14, 40'
-              )}
-              value={sandboxText}
-              oninput={(event) => editSandbox(event.currentTarget.value)}
-            />
-          </Field>
-          <p class="manager-muted" data-checks-preview-difficulties-hint>
-            {text(
-              'FABRICATE.Admin.Manager.Checks.PreviewAs.DifficultiesHint',
-              'A try-it-out order for this check only. The roll is spent down it in the order you type, and nothing else reads these numbers.'
-            )}
-          </p>
-        {:else}
-          <!-- `class` rides the picker root, where the sheet hangs the rail's width. -->
-          <Field as="div">
-            <span id={recordCaptionId} data-checks-preview-record-caption=""
-              >{text(
-                'FABRICATE.Admin.Manager.Checks.Crafting.PreviewAgainst',
-                'Preview against'
-              )}</span
-            >
-            <Select
-              size="toolbar"
-              class="manager-checks-preview-record-select"
-              value={previewRecordId}
-              options={previewRecordOptions}
-              ariaLabelledBy={recordCaptionId}
-              triggerProps={{ 'data-checks-preview-record': '' }}
-              onChange={onSelectPreviewRecord}
-            />
-          </Field>
-        {/if}
       </InspectorCard>
 
       <div class="manager-checks-rail-head">
@@ -466,22 +394,24 @@
         <CheckOutcomePreview {preview} onRoll={onRollPreview} />
       </InspectorCard>
 
-      <div class="manager-checks-rail-head">
-        {@render railHead(
-          'fas fa-chart-column',
-          text('FABRICATE.Admin.Manager.Checks.Odds.Title', 'Chance per outcome')
-        )}
-        {#if oddsDomain}
-          <span
-            class="manager-checks-rail-head-note"
-            data-checks-odds-domain
-            data-checks-odds-expected={odds?.expected}>{oddsDomain}</span
-          >
-        {/if}
-      </div>
-      <InspectorCard data-checks-odds="">
-        <CheckOddsPanel {odds} />
-      </InspectorCard>
+      {#if activation?.odds !== false}
+        <div class="manager-checks-rail-head">
+          {@render railHead(
+            'fas fa-chart-column',
+            text('FABRICATE.Admin.Manager.Checks.Odds.Title', 'Chance per outcome')
+          )}
+          {#if oddsDomain}
+            <span
+              class="manager-checks-rail-head-note"
+              data-checks-odds-domain
+              data-checks-odds-expected={odds?.expected}>{oddsDomain}</span
+            >
+          {/if}
+        </div>
+        <InspectorCard data-checks-odds="">
+          <CheckOddsPanel {odds} />
+        </InspectorCard>
+      {/if}
     {/if}
 
     {#if activation?.digest !== false}

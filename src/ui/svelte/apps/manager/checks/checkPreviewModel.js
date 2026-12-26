@@ -5,11 +5,11 @@
  */
 import { formatCheckAdjustment } from './checkAdjustmentLabel.js';
 import {
+  absentOrder,
   describeFormulaEnumerability,
   enumeratePassFailOdds,
   enumerateProgressiveOdds,
   enumerateRoutedOdds,
-  SANDBOX_ABSENT,
 } from './checkOdds.js';
 import { gradesLikeFixedOver, readsAttributeTarget } from './checkPreview.js';
 import { interpolate } from './checksCopy.js';
@@ -135,7 +135,7 @@ export function previewTrack(enumeration) {
 function progressiveOdds({ outcomes, faces, combinations }, sandbox, text) {
   const { difficulties, awardMode, awardStages } = sandbox;
   if (difficulties.length === 0) {
-    return { kind: 'progressive', enumerable: false, reason: SANDBOX_ABSENT };
+    return { kind: 'progressive', enumerable: false, reason: absentOrder(sandbox) };
   }
   const odds = enumerateProgressiveOdds({ outcomes, difficulties, awardMode, awardStages });
   const rows = odds.map((row) => ({

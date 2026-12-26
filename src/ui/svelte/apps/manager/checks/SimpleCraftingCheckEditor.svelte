@@ -129,8 +129,9 @@
 
   // The read-only picture: the previewed record's target, graded by the runtime.
   const previewedTier = $derived(
-    (Array.isArray(value?.tiers) ? value.tiers : []).find((tier) => tier.id === previewRecordId) ??
-      null
+    [...(Array.isArray(value?.tiers) ? value.tiers : []), ...previewRecords].find(
+      (tier) => tier.id === previewRecordId
+    ) ?? null
   );
   const readonlyTarget = $derived(
     editableBands || counts

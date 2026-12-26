@@ -53,6 +53,15 @@ const SEEDS = Object.freeze({
   'simple-triggers-limits-off': { mode: 'simple', check: true, rollSimple: true, triggers: true },
   'simple-triggers-no-events': { ...SIMPLE_TRIGGERS, noEvents: true },
   'routed-triggers': { mode: 'routed', check: true, tiers: true, limits: true, triggers: true },
+  // The same, with Forage for Herbs holding a result set for each success tier, so it resolves.
+  'routed-sandbox': {
+    mode: 'routed',
+    check: true,
+    tiers: true,
+    limits: true,
+    triggers: true,
+    tierSets: true,
+  },
   'routed-fixed-triggers': { mode: 'routed', check: true, fixedBands: true, triggers: true },
   'progressive-triggers': { mode: 'progressive', check: true, limits: true, triggers: true },
   'd100-triggers': { mode: 'd100', check: true, limits: true, triggers: true },
@@ -185,9 +194,19 @@ const successGroup = (id, componentId) => [
   { id: `${id}-success`, name: 'Success', results: [{ componentId, quantity: 1 }] },
 ];
 
+/** A result set named for each success tier, so a Routed attempt on the task always resolves. */
+const tierSets = (id, componentId) =>
+  ROUTED_TIERS.filter((entry) => entry.success).map((entry) => ({
+    ...successGroup(`${id}-${entry.id}`, componentId)[0],
+    name: entry.name,
+  }));
+
 /** Herbalism's tasks with the two authored for other modes, as new objects. */
-function seededTasks(tasks, { waiting = false, marker = null, taskName = null } = {}) {
+function seededTasks(tasks, { waiting = false, marker = null, taskName = null, ...seed } = {}) {
   return tasks.map((task) => {
+    if (seed.tierSets && task.id === 'hb-task-forage') {
+      return { ...task, resultGroups: tierSets(task.id, 'hb-moonleaf') };
+    }
     if (task.id === 'hb-task-ridgemoss') {
       return { ...task, resultGroups: successGroup(task.id, 'hb-bitterbark') };
     }

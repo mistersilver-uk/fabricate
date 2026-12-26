@@ -59,14 +59,9 @@ describe('gatheringActivation', () => {
       assert.equal(off.hint, localized(`${G}SwitchOffSimple`), `Simple off, ${fromSystem}`);
     }
     assert.deepEqual(
-      ['d100', 'simple', 'routed', 'progressive'].map((mode) => read(mode, true).previews),
+      ['d100', 'simple', 'routed', 'progressive'].map((mode) => read(mode, true).odds),
       [false, true, true, true],
-      'd100 has no formula, so it alone has nothing to preview'
-    );
-    assert.deepEqual(
-      ['d100', 'simple', 'routed', 'progressive'].map((mode) => read(mode, true).digest),
-      [false, true, true, true],
-      'only d100 drops the digest'
+      'd100 has no formula, so it alone has no chance chart; every mode tries an attempt'
     );
   });
 

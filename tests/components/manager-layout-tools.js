@@ -1570,11 +1570,10 @@ test('previewRecordControl spells classes the primitives still emit, not dead ma
   }
 });
 
-// ratchet-exempt(source-pin): the drift guard below reads this source on purpose
-const CHECKS_RAIL_SOURCE = readFileSync(
-  resolve(__dirname, '../../src/ui/svelte/apps/manager/checks/ChecksRightMenu.svelte'),
-  'utf8'
-);
+const RAIL_DIR = '../../src/ui/svelte/apps/manager/checks';
+// ratchet-exempt(source-pin): the drift guard below reads the rail's sources on purpose
+const railSource = (name) => readFileSync(resolve(__dirname, RAIL_DIR, `${name}.svelte`), 'utf8');
+const CHECKS_RAIL_SOURCE = railSource('ChecksRightMenu') + railSource('ChecksPreviewSubject');
 const OFF_SENTENCE = en.FABRICATE.Admin.Manager.Checks.Digest.Off;
 const LONG_FORMULA = 'Formula · ' + '(1d20 + @abilities.int.mod) * 2 + '.repeat(30) + '1d6';
 
@@ -1598,7 +1597,7 @@ test('the rail fixtures spell the caption and off-row markup the component still
     assert.match(
       CHECKS_RAIL_SOURCE,
       pattern,
-      `${pattern} (from the rail fixtures) is no longer in ChecksRightMenu.svelte`
+      `${pattern} (from the rail fixtures) is no longer in the rail's components`
     );
   }
   assert.ok(OFF_SENTENCE.length > 40, 'the shipped off sentence is a real sentence to wrap');

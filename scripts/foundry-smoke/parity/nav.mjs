@@ -3,6 +3,8 @@
  * open a crafting section or a recipe tab. Selectors are the product's own hooks.
  */
 
+import { PARITY_ROW_CODES, expectState } from './rowState.mjs';
+
 export const MANAGER = '#fabricate-crafting-system-manager';
 export const PLAYER_APP = '#fabricate-app';
 const M = '.fabricate-manager';
@@ -201,4 +203,24 @@ export async function selectWorkpiece(page, runId) {
   await card.waitFor({ state: 'visible', timeout: 15_000 });
   await card.click();
   await page.waitForTimeout(500);
+}
+
+/** Preview the Checks Studio as `actorId`, so the histogram draws; throws when the pick never lands. */
+export async function previewAs(page, actorId) {
+  const trigger = `${M} [data-checks-preview-actor]`;
+  const summary = `${M} [data-checks-preview-actor-summary]`;
+  await expectState(page, trigger, 'the Preview as picker');
+  await expectState(page, summary, 'the no-actor summary');
+  await page.locator(trigger).first().click();
+  await page.locator(`[data-popover-option="${actorId}"]`).first().click({ timeout: 10_000 });
+  // The summary speaks only while no actor is chosen, so its leaving is the pick landing.
+  await page
+    .locator(summary)
+    .first()
+    .waitFor({ state: 'detached', timeout: 10_000 })
+    .catch(() => {
+      throw Object.assign(new Error(`the row never previewed as the crafter (${summary} stayed)`), {
+        code: PARITY_ROW_CODES.PICK_NOT_LANDED,
+      });
+    });
 }
