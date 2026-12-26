@@ -189,7 +189,7 @@ A saved, enabled Tool can be required wherever it is needed.
 - On a recipe, open the **Tools** tab to require it for the whole recipe or for one step.
 In **Routed by ingredients**, a named ingredient set can require its own Tools.
 See [Recipes]({% link crafting/recipes/index.md %}#tools).
-- On a gathering task, open the **Tools** tab and add it.
+- On a gathering task, add it in the **Required tools** card on **Overview**, alone or in an any-one-of group.
 See [Gathering tasks]({% link gathering/tasks.md %}#tools).
 - For salvage, the manager has no control yet, so a component's Tool requirement is set only through the [System Manager API]({% link api/system-manager.md %}).
 Players see it on the component's salvage tab, as described in [Salvage]({% link components/salvage.md %}).
