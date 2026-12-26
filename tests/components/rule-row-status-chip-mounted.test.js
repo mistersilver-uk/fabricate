@@ -77,4 +77,10 @@ describe('RuleRow status (mounted)', () => {
       harness.remount();
     }
   });
+
+  it('draws neither on a row that does not collapse', async () => {
+    const root = await mountRow({ status: { label: 'Fired' }, collapsible: false });
+    assert.ok(root.querySelector('[data-rule-row-status]') === null, 'no state pill');
+    assert.ok(!root.querySelector('.fabricate-rule-row').classList.contains('has-status'));
+  });
 });

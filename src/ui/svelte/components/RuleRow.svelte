@@ -66,7 +66,7 @@
   const classes = $derived([
     'fabricate-rule-row',
     open && 'is-expanded',
-    status?.label && 'has-status',
+    collapsible && status?.label && 'has-status',
     extraClass,
   ]);
 
