@@ -201,12 +201,13 @@ export function runStartCommit(run) {
 }
 
 /** A task's success sets: every result set but its Failure set (`role: 'failure'`), which every
- *  reader outside a failed Simple check drops first. */
+ *  reader outside a failed Simple check or d100 attempt drops first. */
 export function successSets(task) {
   return iterableToArray(task?.resultGroups).filter((group) => group?.role !== 'failure');
 }
 
-/** A task's Failure set, as a list: awarded only when a rolled Simple check fails. */
+/** A task's Failure set, as a list: awarded only when a rolled Simple check or a d100 attempt
+ *  fails, and the failure result policy permits it. */
 export function failureSets(task) {
   return iterableToArray(task?.resultGroups).filter((group) => group?.role === 'failure');
 }

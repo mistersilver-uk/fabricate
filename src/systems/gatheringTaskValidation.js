@@ -38,8 +38,8 @@ export const FAILURE_KEYWORDS = new Set([
 
 /**
  * A runtime task's configuration errors under its branch, as the start gate and the mode change
- * read them. Every branch but Simple's reads the success sets alone; `Roll` probes the
- * formula a rolling branch grades with.
+ * read them. Simple reads every set and d100 its Failure set, which a failed attempt awards; every
+ * other branch reads the success sets alone. `Roll` probes the formula a rolling branch grades with.
  */
 export function validateTaskConfiguration(task, system = null, Roll = diceEngine()) {
   const errors = [];
@@ -83,6 +83,7 @@ export function validateTaskConfiguration(task, system = null, Roll = diceEngine
         errors.push('D100 gathering item drop rows require positive quantity');
       }
     }
+    errors.push(...d100FailureSetErrors(task, Roll));
   }
 
   if (resolutionMode === 'straight' || resolutionMode === 'simple') {
@@ -132,6 +133,16 @@ function simpleSetErrors(task) {
     errors.push('Simple gathering task allows at most one Failure set');
   }
   return errors;
+}
+
+/** A d100 task's Failure set: at most one, each result with an amount the award can make. */
+function d100FailureSetErrors(task, Roll) {
+  const sets = failureSets(task);
+  const errors = sets.length > 1 ? ['D100 gathering task allows at most one Failure set'] : [];
+  if (hasInvalidFixedResultQuantity(sets)) {
+    errors.push('Gathering results require finite positive numeric quantities');
+  }
+  return [...errors, ...gatheringResultAmountErrors(sets, Roll)];
 }
 
 /** A rolling Simple check's need: an active check. */

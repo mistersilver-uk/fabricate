@@ -4593,9 +4593,9 @@ function normalizeTerminalOutcome(raw, { retainFailureResultGroups = false } = {
     return {
       status: 'failed',
       resultGroups: retained,
-      // The opt-in marker: d100's `failureWithEvent` also returns a failed outcome
-      // with groups (the rows the nothing-found card reports), which must not be awarded; only
-      // the routed failure-tier seam sets this.
+      // The opt-in marker, set here by the routed failure-tier seam; a failed d100 outcome's
+      // groups are replaced by its task's Failure set (`settleD100FailureAward`), which sets it
+      // too, so a row a `failureWithEvent` attempt found is never awarded.
       ...(retained.length > 0 && { failureAward: true }),
       checkResult: normalizeOutcomeCheckResult(raw),
     };
@@ -4776,9 +4776,9 @@ function hasAwardedResults(resultGroups) {
  * May this terminal outcome award its result groups: the one predicate both halves of
  * gathering's award gate read. A success always may; a failure only when
  * `gatheringCraftingCheck.failureResultPolicy` permits it and the outcome still carries a group
- * with `failureAward`. That excludes a `failureOnBreak`-voided attempt, a null outcome name, a
- * `misconfigured` unrouted tier, and every d100 outcome, since only the routed failure seam sets
- * `failureAward`.
+ * with `failureAward`, which the routed failure seam and a failed d100 attempt's Failure set set.
+ * That excludes a `failureOnBreak`-voided attempt, a null outcome name, a `misconfigured`
+ * unrouted tier, and a failed d100 attempt whose task has no Failure set.
  *
  * @param {?{status?: string, resultGroups?: Array}} outcome
  */
