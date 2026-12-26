@@ -2485,7 +2485,8 @@
           "ToolHint": {
             "present": "You have this tool.",
             "damaged": "This tool is broken.",
-            "missing": "You don't have this tool."
+            "missing": "You don't have this tool.",
+            "unavailable": "Unavailable."
           },
           "AnyOfToolHint": {
             "present": "You'll use {name}.",

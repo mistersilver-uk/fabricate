@@ -1138,7 +1138,14 @@ test('an unresolved library tool reference surfaces as a missing tool entry', as
 
   const tools = (await engine.listForActor({ viewer, actor: actorWithItems([]) })).environments[0].tasks[0].tools;
   assert.deepEqual(tools, [
-    { id: 'ghost-tool', name: 'ghost-tool', img: 'icons/svg/item-bag.svg', state: 'missing', required: true }
+    {
+      id: 'ghost-tool',
+      name: 'ghost-tool',
+      img: 'icons/svg/item-bag.svg',
+      state: 'missing',
+      required: true,
+      blocked: true
+    }
   ]);
 });
 

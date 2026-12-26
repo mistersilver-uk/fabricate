@@ -76,6 +76,8 @@
   }
   // A group's row says which member an attempt would use: the chosen name, or none held.
   function toolHint(tool) {
+    if (tool.blocked === true)
+      return localize('FABRICATE.App.Gathering.Detail.ToolHint.unavailable');
     if (tool.anyOf !== true)
       return localize(`FABRICATE.App.Gathering.Detail.ToolHint.${tool.state}`);
     if (tool.state === 'missing' || !tool.chosenName)

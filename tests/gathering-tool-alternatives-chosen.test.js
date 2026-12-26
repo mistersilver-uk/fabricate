@@ -24,7 +24,13 @@ async function groupRow({ items, library = LIBRARY, task = gatherTask() }) {
   const { engine } = world({ task, library, items });
   const listing = await engine.listForActor({ viewer });
   const [tool] = listing.environments[0].tasks[0].tools;
-  return { anyOf: tool.anyOf, chosenName: tool.chosenName, state: tool.state, img: tool.img };
+  return {
+    anyOf: tool.anyOf,
+    chosenName: tool.chosenName,
+    state: tool.state,
+    img: tool.img,
+    blocked: tool.blocked,
+  };
 }
 
 const marks = ({ anyOf, chosenName, state }) => ({ anyOf, chosenName, state });
@@ -69,4 +75,13 @@ test('a group row shows the image of the member an attempt would use', async () 
   assert.equal(second.img, 'icons/shovel.webp');
   const both = await groupRow({ items: [held('comp-shovel'), held('comp-pick')] });
   assert.equal(both.img, 'icons/pickaxe.webp');
+});
+
+test('only a reference no item can meet is marked blocked', async () => {
+  assert.equal((await groupRow({ items: [], library: [] })).blocked, true);
+  assert.equal(
+    (await groupRow({ items: [] })).blocked,
+    undefined,
+    'a group a held Tool could meet'
+  );
 });

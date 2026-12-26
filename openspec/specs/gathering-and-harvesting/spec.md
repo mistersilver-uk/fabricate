@@ -2063,7 +2063,7 @@ With none it is a blocked reference under the id `alternatives:<groupId>`: the s
 With one it is that Tool, and with more it is one requirement satisfied when the actor holds, or a station supplies, any of them that passes its gates.
 This differs deliberately from crafting, which drops a group none of whose Tools resolves: a gathering task never starts while a group its author required cannot be met.
 The listing shows one required-Tool entry per group, named for its usable members, `A or B`, in the state and with the image of the alternative an attempt would use.
-The task detail's hint for a group names the Tool an attempt would use, "You'll use {name}." or "{name} is broken.", and says the character has none of them when no alternative is held.
+The task detail's hint for a group names the Tool an attempt would use, "You'll use {name}." or "{name} is broken.", and says the character has none of them when no alternative is held; a reference no item can meet, a lost Tool or a group with no usable member, reads Unavailable.
 That state reads presence only: the listing evaluates no gate, for a group as for a single Tool, so a held alternative whose gate fails reads as present until the start refuses it.
 A blocked group is listed under the names of its members the library still holds, switched off or not, else as an unavailable tool, never under its `alternatives:<groupId>` reference.
 Authored order decides the alternative, as in crafting: a presence-only match on an earlier member is used, and so spared from usage and breakage, before a durable-identity match on a later one.

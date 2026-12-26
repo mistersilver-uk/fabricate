@@ -85,6 +85,16 @@ describe('GatheringTaskRequirements for an any-one-of Tool group', () => {
     assert.equal(meta, localized(`${DETAIL}AnyOfToolHint.missing`));
   });
 
+  it('says a reference no item can meet is unavailable, never what to acquire', async () => {
+    for (const tool of [
+      { ...group('missing', null), blocked: true },
+      { id: 'tool-gone', name: 'tool-gone', state: 'missing', blocked: true },
+    ]) {
+      const { meta } = await rowOf(tool);
+      assert.equal(meta, localized(`${DETAIL}ToolHint.unavailable`));
+    }
+  });
+
   it('keeps a single Tool’s own line', async () => {
     const { row, meta } = await rowOf({ id: 'tool-pick', name: 'Pickaxe', state: 'present' });
     assert.ok(!row.hasAttribute('data-tool-any-of'));
