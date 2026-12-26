@@ -237,10 +237,11 @@ The prompt appears only when all of the following hold.
 - The check has a roll formula.
 - The system's rule is **Player picks**.
 - At least two modifiers are eligible.
+- For gathering, the run is not blind.
 
 Otherwise the check rolls without asking and applies the best selection the player could legally have made.
 A bulk salvage is one of those cases, because its single prompt never asks for modifiers, so every roll in the batch applies that best selection.
-Gathering never prompts, so a gathering check under **Player picks** always applies the best selection.
+A gathering roll offers the same choice in its own roll prompt, and a blind gathering run, which shows no modifiers at all, applies the best selection.
 
 ### When check modifiers do nothing
 

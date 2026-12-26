@@ -228,13 +228,14 @@ test('the modifier card fallbacks match lang/en.json exactly', () => {
   );
   const tables = moduleAstOf('src/ui/svelte/apps/manager/checks/modifierPolicyCopy.js');
   const tablePairs = (admits) => copyPairs(tables, admits);
-  // The INLINE option table: three rules whose copy is activity-independent.
+  // The INLINE option table: three rules whose copy is activity-independent, plus gathering's own
+  // Player picks description.
   const optionRow = (key, next) =>
     ['labelKey', 'descKey'].includes(key) && ['fallback', 'descFallback'].includes(next);
   assertMirrored(
     tablePairs(optionRow),
-    6,
-    'label + description pairs across the three activity-independent combination rules'
+    7,
+    'label + description pairs across the three combination rules and gathering Player picks'
   );
   // SUBJECT_COPY: FOUR key/literal pairs per activity, on THREE activities — the
   // per-activity `bySubject` label, its description, its pick-cap hint and the card DESCRIPTION it

@@ -14,13 +14,20 @@ import { structureDigest, structureOutline, structureText } from './structure.mj
 const EXPECTED_FONTS = ['Signika'];
 
 /** In-page: wait for fonts and animations, and copy every live form value into markup. */
-async function settleAndMirror(root) {
+export async function settleAndMirror(root) {
   await document.fonts.ready;
   const element = document.querySelector(root);
   if (!element) return { missing: true };
-  await Promise.all(
-    element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => {}))
-  );
+  // A busy spinner never finishes, so it is held on its first frame instead of waited for.
+  const finished = (animation) => {
+    if (animation.effect?.getComputedTiming().endTime !== Infinity) {
+      return animation.finished.catch(() => {});
+    }
+    animation.pause();
+    animation.currentTime = 0;
+    return null;
+  };
+  await Promise.all(element.getAnimations({ subtree: true }).map(finished));
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   for (const input of document.querySelectorAll(
     'input:not([type="password"]):not([type="hidden"])'

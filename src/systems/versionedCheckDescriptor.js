@@ -5,14 +5,17 @@
  */
 import { checkFlavorSuffix } from '../ui/svelte/apps/crafting/rollPrompt.js';
 import { resolveRecipeImage } from '../ui/svelte/util/craftingImageDefaults.js';
+import { stripRetiredModifierPlaceholder } from '../utils/craftingCheckExpression.js';
 import { cloneJson } from '../utils/scalars.js';
 
 import { advantageOfferFields } from './checkAdvantage.js';
 import {
+  buildCheckModifierChoice,
   buildCheckModifierContext,
   makeRollDataExpressionResolver,
   resolveActiveCraftingCheckFormula,
   resolveCheckModifierContribution,
+  resolveModifierPolicy,
 } from './checkModifierResolver.js';
 import { planModifierPlacement } from './checkModifierRouter.js';
 import { resolveCheckFormulaDisplay, resolveRolledFormula } from './checkRoll.js';
@@ -174,15 +177,46 @@ export function promptTargetBasis(config, recipe, actor, target, dc) {
 }
 
 /**
- * The library modifiers a prepared gathering check rolls, and the prompt chips that name them.
- * A `secret` run names none.
+ * The library modifiers a prepared gathering check rolls: `privateFields` join its check config,
+ * `promptFields` its public prompt, and `formula` is the prompt's formula from `shown`. Under
+ * Player picks the prompt offers the choice, as crafting's does, unless the run is `secret`: a
+ * secret run names no modifier and rolls the rule's default picks.
  */
-export function prepareGatheringModifiers({ system, task, actor, secret }) {
+export function prepareGatheringModifiers({
+  system,
+  task,
+  actor,
+  secret,
+  rollFormula,
+  shown,
+  evaluation,
+}) {
   const context = capturePreparedModifierContext(
     buildCheckModifierContext(system, 'gathering', task),
     actor
   );
-  return { context, selectedModifiers: secret ? [] : modifierChips(context, actor) };
+  const choice = secret ? null : promptedModifierChoice(context, actor, rollFormula, evaluation);
+  return {
+    privateFields: { craftingModifier: context, ...(choice && { modifierChoice: choice }) },
+    promptFields: {
+      selectedModifiers: secret || choice ? [] : modifierChips(context, actor),
+      ...(choice && { modifierChoice: publicModifierChoice(choice) }),
+    },
+    // While a choice is offered the prompt's formula holds no library term: the choice is the pick.
+    formula: choice ? shown : resolveRolledFormula(shown, actor, context, undefined, evaluation),
+  };
+}
+
+/**
+ * The Player picks choice a prompt offers over a usable formula (a count check's always is), or
+ * null under any other rule or with fewer than two eligible modifiers.
+ */
+function promptedModifierChoice(context, actor, rollFormula, evaluation) {
+  const usable =
+    evaluation?.product === 'count' ||
+    stripRetiredModifierPlaceholder(String(rollFormula ?? '')).trim() !== '';
+  if (!usable || resolveModifierPolicy(context) !== 'playerPicks') return null;
+  return buildCheckModifierChoice(context, makeRollDataExpressionResolver(actor));
 }
 
 function capturePreparedModifierContext(context, actor) {

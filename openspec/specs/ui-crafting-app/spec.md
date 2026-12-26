@@ -331,7 +331,7 @@ That is a UI affordance only: `evaluateCheckRoll` re-imposes the same cap on the
 A descriptor carrying no usable `maxPicks` renders — and is reduced as — a single pick, so a descriptor built before the field existed cannot silently widen.
 This group is only the presentation of the crafting-check `playerPicks` combination rule: which modifiers are eligible, when the group is offered at all, the pre-selection and its tie-break, and how the picks SUM into the appended modifier term are normative in `resolution-modes/spec.md` §Check Source, not here.
 **CRAFTING and SALVAGE supply a `modifierChoice`** under `playerPicks`, and their dialogs render the modifier fieldset on the same terms; salvage passes one exactly as crafting does.
-**GATHERING supplies none**: it threads the modifier context and resolves a `playerPicks` selection deterministically, and its roll-time prompt is deferred with the rest of the seam (`resolution-modes/spec.md` §Check Source is normative).
+**GATHERING supplies one for a formula-rolled run that is not blind**, built by `prepareGatheringModifiers`; a blind run supplies none and rolls the best legal selection (`resolution-modes/spec.md` §Check Source is normative).
 A roll under any other combination rule passes none — including `bySubject`, whose selection was already made at authoring time — so no `modifierChoice`, no fieldset.
 On a direct runner the formula line ends in a trailing `+ (modifier)[Modifiers]` slot while the choice is unanswered.
 A versioned Journal prompt shows its prepared formula without the slot or any flavour label, with the choice offered beneath it.

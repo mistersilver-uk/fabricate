@@ -30,7 +30,6 @@ import {
 } from './checkModifierResolver.js';
 import {
   resolveCheckFormulaDisplay,
-  resolveRolledFormula,
   runFormulaProgressive,
   runFormulaRouted,
 } from './checkRoll.js';
@@ -819,8 +818,8 @@ export class GatheringEngine {
     // A count check shows its pool line, never a formula, and a hidden task names neither the
     // formula nor the actor, as crafting's versioned check names both for every other task.
     const shown = secret || count ? '' : rollFormula;
-    const modifiers = prepareGatheringModifiers({ system, task, actor, secret });
-    const formula = resolveRolledFormula(shown, actor, modifiers.context, undefined, evaluation);
+    const modifierInput = { system, task, actor, secret, rollFormula, shown, evaluation };
+    const { formula, promptFields, privateFields } = prepareGatheringModifiers(modifierInput);
     return {
       required: requiresCheck,
       publicPrompt: {
@@ -835,7 +834,7 @@ export class GatheringEngine {
         allowsSituationalModifier: hasActiveCheck(config, rollFormula),
         offerSituationalBonus: config?.offerSituationalBonus !== false,
         ...advantageOfferFields(config, evaluation, rollFormula),
-        selectedModifiers: modifiers.selectedModifiers,
+        ...promptFields,
         target: showTarget ? dc : null,
         direction: showTarget ? evaluation.direction : null,
         comparison: showTarget ? (config?.thresholdMode === 'exceed' ? 'exceed' : 'meet') : null,
@@ -864,7 +863,7 @@ export class GatheringEngine {
         mode: checkMode,
         slot,
         rollFormula,
-        checkConfig: config && { ...cloneJson(config), craftingModifier: modifiers.context },
+        checkConfig: config && { ...cloneJson(config), ...privateFields },
         decisionPolicy: {
           dc: target.source === 'fixed' ? dc : null,
           target: dc,
