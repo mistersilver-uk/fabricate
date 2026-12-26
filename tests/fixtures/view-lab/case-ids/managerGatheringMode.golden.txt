@@ -31,3 +31,6 @@ manager-gathering-mode-not-upgraded
 manager-gathering-task-results-not-upgraded
 manager-gathering-task-editor-validation-progressive-empty
 manager-component-complications-trigger-sentence
+manager-gathering-tasks-browse-simple-selected
+manager-gathering-tasks-browse-routed-selected
+manager-gathering-tasks-browse-progressive-selected

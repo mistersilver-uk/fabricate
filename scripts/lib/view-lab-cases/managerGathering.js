@@ -161,8 +161,8 @@ export const CASES = Object.freeze([
         : [
             GATHERING_ROUTE_MODEL_PATTERN,
             /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader|GatheringTasksBrowserView|GatheringTaskBrowserRow)\.svelte|headerBreadcrumbs\.js|gatheringTasksBrowserModel\.js)$/,
-            // The task inspector's fact, its "Used in environments" card and the rail that renders them.
-            /^src\/ui\/svelte\/apps\/manager\/environment\/(?:GatheringTaskInspector|EnvironmentUsageCard|GatheringInspectorRail)\.svelte$/,
+            // The browsed task's inspector, its model and the rail that renders it.
+            /^src\/ui\/svelte\/apps\/manager\/environment\/(?:(?:GatheringTaskBrowseInspector|GatheringInspectorRail)\.svelte|gatheringTaskInspectorModel\.js)$/,
             BROWSER_LIST_STATE_MATCH,
           ],
     })
