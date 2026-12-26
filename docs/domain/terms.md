@@ -1514,8 +1514,13 @@ A **Complication** is COMPONENT-scoped, attached directly to one component with 
 An Event answers "what else happened while you were out there"; a Complication answers "what went wrong with THIS thing".
 Neither is a special case of the other, they are never merged, and a system may author both — which is exactly why the two rows sit adjacent: a GM seeing "Event" and "Complication" in one system must be able to tell them apart.
 The 1.0.0 hazards-to-events rename moved the gathering vocabulary toward "Event" deliberately, and this feature does not reclaim it.
+A **Forced Event** is a library event that a fired gathering trigger's `forceEventId` makes happen on that attempt, skipping its chance.
+It joins after the ordinary event selection, outside `eventLimit`, read from the run's start snapshot, and only while that snapshot holds it enabled with its weather and time open; the event rule then reads it as any other.
+"Forced event" names this trigger effect only: an environment's composition `forcedEventIds` force-add an event to its set and still leave it to its chance, and a **Forced Outcome** forces a check's disposition, not an event.
+No player screen, chat card, response or public hook states that an event was forced; only the actor's stored run marks it `forced` with `roll: null`.
+A trigger whose event cannot happen where its check is rolled raises the Checks warning `unreachableForcedEvent` and stays stored.
 
-Canonical mapping: `GatheringEventDefinition`; `gatheringConfig.events`; `migrateRenameGatheringHazardsToEvents`
+Canonical mapping: `GatheringEventDefinition`; `gatheringConfig.events`; `migrateRenameGatheringHazardsToEvents`; forced events: `forceEvents`/`withForcedEvents` in `src/systems/gatheringOutcomeEvents.js`, `withoutForcedMarks` in `src/systems/gatheringEventVisibility.js`, `unreachableForcedEventIds` in `src/ui/svelte/apps/manager/checks/forcedEventReadiness.js`
 
 Spec reference: openspec/specs/gathering-and-harvesting/spec.md, openspec/specs/ui-system-studio/spec.md
 

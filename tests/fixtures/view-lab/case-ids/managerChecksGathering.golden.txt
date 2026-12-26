@@ -22,6 +22,8 @@ manager-checks-gathering-simple-tiers
 manager-checks-gathering-routed-tiers-narrow
 manager-checks-gathering-dc-system-no-tiers
 manager-checks-gathering-routed-fixed
+manager-checks-gathering-forced-event-notice
+manager-checks-gathering-forced-event-validation
 manager-checks-gathering-routed-outcomes
 manager-checks-gathering-routed-no-tiers
 manager-checks-gathering-routed-off

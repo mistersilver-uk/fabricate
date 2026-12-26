@@ -280,6 +280,29 @@ export const CASES = Object.freeze([
     expect: '[data-gathering-fixed-bands]',
     expectSelector: `${PANEL}:has(${CALLOUT('routed')}):not(:has([data-check-difficulty-card])) [data-gathering-fixed-bands]`,
   }),
+  // A trigger forcing an event no environment can reach: its warning on Triggers, then on Validation.
+  gatheringCheckCase({
+    id: 'manager-checks-gathering-forced-event-notice',
+    seed: 'routed-forced-event',
+    section: 'triggers',
+    label: 'Routed triggers warning that a forced event can never happen',
+    expect:
+      '[data-checks-section-notices="triggers"] > [data-checks-section-notice="unreachableForcedEvent"][data-notice-tone="warning"]',
+  }),
+  gatheringCheckCase({
+    id: 'manager-checks-gathering-forced-event-validation',
+    seed: 'routed-forced-event',
+    label: 'Validation listing the forced event that can never happen',
+    steps: [
+      'Checks',
+      { selector: '#manager-checks-nav-gathering' },
+      { selector: '#manager-checks-nav-validation' },
+      { selector: '[data-issue="unreachableForcedEvent"]', scroll: true },
+    ],
+    expectView: 'checks-validation',
+    expectSelector:
+      '.fabricate-manager [data-checks-panel="validation"] [data-issue="unreachableForcedEvent"]',
+  }),
   gatheringCheckCase({
     id: 'manager-checks-gathering-routed-outcomes',
     seed: 'routed-tiers',

@@ -185,3 +185,8 @@ export function complicationsEnabled(task, environment) {
     environment?.rules?.progressiveComplications !== false
   );
 }
+
+/** Whether `events`, the events an attempt keeps, fail it under the event `policy`. */
+export function eventPolicyFails(events, policy) {
+  return policy === 'failureWithEvent' && Array.isArray(events) && events.length > 0;
+}

@@ -1,7 +1,7 @@
 /**
  * A gathering trigger's world effects survive the Checks Studio round trip: the draft clone
- * carries `stamina`, `depletesNode` and `forceEventId`, and the real manager's save keeps the
- * stamina and node effects it validates, on every gathering slot.
+ * carries `stamina`, `depletesNode` and `forceEventId`, and the real manager's save keeps every
+ * effect it validates, on every gathering slot.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -67,11 +67,16 @@ async function realStore() {
 }
 
 const effectsOf = (triggers) =>
-  triggers.map(({ id, stamina, depletesNode }) => ({ id, stamina, depletesNode }));
+  triggers.map(({ id, stamina, depletesNode, forceEventId }) => ({
+    id,
+    stamina,
+    depletesNode,
+    forceEventId,
+  }));
 
 describe('a gathering trigger keeps its world effects through clone and save', () => {
   for (const [slot, clone, save] of SLOTS) {
-    it(`${slot}: the clone carries every effect and the save keeps stamina and node`, async () => {
+    it(`${slot}: the clone carries every effect and the save keeps them`, async () => {
       const { manager, store } = await realStore();
       const draft = clone(manager.getSystem('sys1').gatheringCraftingCheck[slot]);
       draft.checkBreakage = { triggers: structuredClone(AUTHORED) };
@@ -92,8 +97,18 @@ describe('a gathering trigger keeps its world effects through clone and save', (
       await store[save](recloned);
       const saved = manager.getSystem('sys1').gatheringCraftingCheck[slot];
       assert.deepEqual(effectsOf(saved.checkBreakage.triggers), [
-        { id: 'refund', stamina: { mode: 'refundAll' }, depletesNode: undefined },
-        { id: 'spend', stamina: { mode: 'change', amount: -2 }, depletesNode: true },
+        {
+          id: 'refund',
+          stamina: { mode: 'refundAll' },
+          depletesNode: undefined,
+          forceEventId: 'event-rockfall',
+        },
+        {
+          id: 'spend',
+          stamina: { mode: 'change', amount: -2 },
+          depletesNode: true,
+          forceEventId: undefined,
+        },
       ]);
       const reseeded = clone(saved);
       assert.deepEqual(

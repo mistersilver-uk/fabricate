@@ -118,6 +118,15 @@ export function gatheringDraftWriters(drafts) {
 /** The props `ChecksView` takes for the gathering check, read from the route model's drafts, the
  * selected `system` and the route's `inputs`, which hold the system's gathering config: the tasks,
  * components and rules d100's odds read, and the economy limits On failure reads. */
+/** What a gathering check's forced events are graded against: the library and its places. */
+export function forcedEventReach(inputs) {
+  return {
+    events: inputs?.gatheringConfig?.()?.events ?? [],
+    environments: inputs?.environments?.() ?? [],
+    tasks: inputs?.gatheringTasks?.() ?? [],
+  };
+}
+
 export function gatheringCheckProps(drafts, system, inputs) {
   const writers = gatheringDraftWriters(drafts);
   const economy = normalizeGatheringEconomy(inputs?.gatheringConfig?.()?.economy ?? null);
@@ -141,6 +150,7 @@ export function gatheringCheckProps(drafts, system, inputs) {
         failureCosts: writers.onUpdateGatheringFailureCosts,
       },
       limits: { stamina: economy.stamina.enabled, nodes: economy.nodes.enabled },
+      forcedEvents: forcedEventReach(inputs),
       odds: {
         tasks: inputs?.gatheringTasks?.() ?? [],
         components: inputs?.components?.() ?? [],

@@ -40,7 +40,7 @@ import {
   normalizeGatheringEconomy,
   sameGatheringEconomy,
 } from './gatheringEconomyConfig.js';
-import { evaluateEnvironmentMatch } from './gatheringMatch.js';
+import { evaluateEnvironmentMatch, eventGateOpen } from './gatheringMatch.js';
 import { GatheringNodeService } from './GatheringNodeService.js';
 import { updateActorState } from './gatheringPoolQueue.js';
 import {
@@ -59,7 +59,7 @@ import {
   readState,
   stringOrFallback,
 } from './gatheringRichStateInternals.js';
-import { normalizeGatheringRules, selectDrops } from './gatheringRules.js';
+import { eventPolicyFails, normalizeGatheringRules, selectDrops } from './gatheringRules.js';
 import { normalizeRunSnapshot } from './gatheringRunSnapshot.js';
 import { GatheringStaminaService } from './GatheringStaminaService.js';
 import { snapshotlessRunTask } from './gatheringSwitchOffMarker.js';
@@ -541,7 +541,6 @@ export class GatheringRichStateService {
     system,
     dropModifierMode,
   }) {
-    const conditions = environment?.conditions || {};
     const library =
       environment?.__libraryCharacterModifiers instanceof Map
         ? environment.__libraryCharacterModifiers
@@ -554,12 +553,7 @@ export class GatheringRichStateService {
     const diagnostics = [];
 
     for (const event of enabledEvents) {
-      // Weather and time remain runtime gates after composition, each only while its kind is on.
-      const conditionSettings = environment?.__conditionSettings ?? null;
-      const gate = { includeDanger: true, conditionSettings };
-      if (evaluateEnvironmentMatch(event, environment, conditions, gate).conditionsMet === false) {
-        continue;
-      }
+      if (!eventGateOpen(event, environment)) continue;
       const contributions = [];
       const eventEvidence = [];
       for (const reference of arrayOrEmpty(event.characterModifiers)) {
@@ -618,8 +612,7 @@ export class GatheringRichStateService {
       .filter((result) => result.dropped);
     const events = selectDrops(droppedEvents, rules.eventSelectionMode, rules.eventLimit);
     return {
-      status:
-        events.length > 0 && rules.eventPolicy === 'failureWithEvent' ? 'failed' : 'succeeded',
+      status: eventPolicyFails(events, rules.eventPolicy) ? 'failed' : 'succeeded',
       events,
       eventPolicy: rules.eventPolicy,
       characterModifierSnapshot: { rows: [], events: eventSnapshots },

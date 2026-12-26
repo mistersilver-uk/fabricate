@@ -30,3 +30,23 @@ export function withVisibleEventModifiers(record, environment, viewer) {
   if (!Array.isArray(snapshot?.events) || namesEvents(environment, viewer)) return record;
   return { ...record, characterModifierSnapshot: { ...snapshot, events: [] } };
 }
+
+/**
+ * A check result as a player's response carries it: a forced event keeps its place but loses
+ * `forced` and `roll`, so nothing it states says an event was forced. The run's record keeps both.
+ */
+export function withoutForcedMarks(checkResult) {
+  const events = checkResult?.events;
+  if (!Array.isArray(events) || events.every((event) => event?.forced !== true)) return checkResult;
+  const unmarked = events.map((event) => {
+    if (event?.forced !== true) return event;
+    const { forced: _forced, roll: _roll, ...rest } = event;
+    return rest;
+  });
+  return { ...checkResult, events: unmarked };
+}
+
+/** {@link withoutForcedMarks} for a viewer who is not a GM; a GM's view keeps the marks. */
+export function withVisibleForcedMarks(checkResult, viewer) {
+  return viewer?.isGM === true ? checkResult : withoutForcedMarks(checkResult);
+}

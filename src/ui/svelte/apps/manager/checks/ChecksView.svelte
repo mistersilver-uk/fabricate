@@ -28,6 +28,7 @@
     evaluateCheckReadiness,
     issueControl,
     readinessModeForSlot,
+    readinessOptionsFor,
     sectionForIssue,
   } from './checksReadiness.js';
   import { convertCountingFormula } from './countFormulaConversion.js';
@@ -406,6 +407,7 @@
           ? null
           : buildCheckModifierContext(draftSystem, 'gathering', null),
         gatheringTasks,
+        forcedEvents: gatheringCheck.forcedEvents ?? null,
       });
     }
     return list;
@@ -444,14 +446,10 @@
 
   const activeReadiness = $derived(
     activeActivity
-      ? evaluateCheckReadiness(activeCheck || {}, {
-          mode: activeMode,
-          modifierContext: activeActivity.modifierContext,
-          activity: activeActivity.subsystem,
-          previewActor: previewCharacter,
-          components: activeActivity.components,
-          gatheringTasks: activeActivity.gatheringTasks,
-        })
+      ? evaluateCheckReadiness(
+          activeCheck || {},
+          readinessOptionsFor(activeActivity, previewCharacter)
+        )
       : { checks: [], issues: [], transient: [] }
   );
 
@@ -547,13 +545,7 @@
   // The Validation rail's "All checks" card, from the SAME pass the route's groups use.
   const allChecksSummary = $derived(
     validationSections.map((row) => {
-      const readiness = evaluateCheckReadiness(row.check || {}, {
-        mode: row.mode,
-        modifierContext: row.modifierContext,
-        activity: row.subsystem,
-        components: row.components,
-        gatheringTasks: row.gatheringTasks,
-      });
+      const readiness = evaluateCheckReadiness(row.check || {}, readinessOptionsFor(row));
       const label = text(
         `FABRICATE.Admin.Manager.Checks.Tabs.${row.subsystem[0].toUpperCase()}${row.subsystem.slice(1)}`,
         row.subsystem

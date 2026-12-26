@@ -197,10 +197,10 @@ In **manual** mode, the environment composes exactly the library-enabled records
 The library-enabled gate precedes **both** modes: a record with `enabled === false` composes in no environment in either mode, so "exactly `enabled*Ids`, and nothing else" over-claims — it is exactly the library-enabled members of `enabled*Ids`.
 `environmentComposesRecord` in `src/systems/gatheringComposition.js` is the one implementation of this rule, and every layer that answers "does this environment compose this record" reads it from there.
 12b. `forcedTaskIds` / `forcedEventIds` are GM "force-add" overrides of **automatic** mode's match filter, and are honored in that mode alone: a record listed there is composed into the environment even when it does not match the environment's biome/danger context (composition state `forceIncluded`).
-Manual mode has no match filter and therefore nothing for a force to override, so it ignores the lists entirely and offers no force-add control.
+Manual mode has no match filter and therefore nothing for a force-add to override, so it ignores the lists entirely and offers no force-add control.
 Force add and exclude are automatic mode's two overrides of its own filter and can name the same record; **exclude wins**, so a record listed in both `forced*Ids` and `disabled*Ids` does not compose.
-A force cannot revive a library-disabled record either, because the library-enabled gate in §12a precedes both overrides.
-A forced record remains force-included until removed even if later environment edits make it match normally.
+A force-add cannot revive a library-disabled record either, because the library-enabled gate in §12a precedes both overrides.
+A force-added record remains force-included until removed even if later environment edits make it match normally.
 Weather and time-of-day remain runtime gates for force-included records, so a force-included record can still be condition-blocked and inactive at runtime.
 Removing a forced task or event in automatic mode clears it from `forced*Ids` without adding it to `disabled*Ids`.
 The `1.29.0` migration folded every **manual** environment's force lists into its `enabled*Ids` and then cleared `forced*Ids` on **every** environment, manual and automatic alike, so an upgraded world's force lists are empty by construction and a non-empty one is a force add the GM made in automatic mode after the upgrade.
@@ -891,6 +891,17 @@ The two surfaces are evaluated independently.
    A **Complication** is COMPONENT-scoped, attached directly to one component with no composition step, selected by the stage outcome a progressive award produced for that component, and fires across all three activities — progressive crafting, progressive salvage and progressive gathering.
    An Event answers "what else happened while you were out there"; a Complication answers "what went wrong with THIS thing".
    Neither is a special case of the other, and a system may author both.
+10. A gathering check trigger's `forceEventId` makes that event happen when the trigger fires on a resolved versioned attempt, a **Forced Event** (`docs/domain/terms.md`, Gathering Event).
+    It is not the composition's `forcedEventIds` (GatheringEnvironment requirement 12b), which only force-add an event to an environment's set and leave it to its chance.
+    Several fired triggers naming one event force it once, and an event the attempt already selected is not added again.
+    Forced events join after ordinary event selection in Simple, Routed and Progressive, the modes whose checks carry triggers, though Progressive still rolls no ordinary event.
+    A forced event skips its chance and does not count against `eventLimit`; it is ranked among the enabled, open events as a rolled one is, and the event policy then applies to it as to a rolled event, so `failureWithEvent` fails the attempt.
+    It is forced only while the run's start snapshot composes it, it is enabled, and its weather and time gates are met, each only while that condition dimension is enabled; otherwise nothing is forced and nothing is thrown.
+    A run forces from its start snapshot, so an event deleted or disabled after the run started is still forced on that run, and a run started after the edit does not force it.
+    A legacy unversioned run forces nothing.
+    A forced event is not keyed: recovery never replays it, and a crash once its effects have started leaves the run `recoveryRequired` for the GM.
+    No player screen, chat card, response or public hook states that an event was forced: each carries a forced event without `forced` or `roll`, and only the actor's stored run keeps `forced: true` and `roll: null`.
+    A forced event is named at every `eventVisibility` tier, as any event that happened is.
 
 ## EnvironmentTask
 

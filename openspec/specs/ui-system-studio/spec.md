@@ -637,6 +637,9 @@ Each trigger pairs an expressive dice-matching condition with three effects: an 
 - Two readiness rules back the control, both `warning` severity and both reported only once at least one trigger sets `target`: `danglingTierStepTarget` (the target names no tier on the active list, including "no tier chosen at all") and `multipleTierStepTargets` (two or more triggers set a target; if more than one matches, the lowest-ranked wins).
   The second is guidance rather than breakage — it is a static authoring count that cannot know which conditions will match or whether a roll will be forced.
   Both are satisfied by a single paired check entry (`tierStepTargetsResolve`), because to a GM they assert one thing: the targets on this check name exactly one existing tier.
+- A gathering check warns `unreachableForcedEvent`, on the Triggers section and the Validation route with its check entry `forcedEventsReachable`, when a trigger's `forceEventId` names an event that is missing, disabled, or composed into no enabled environment that also has a task running in that check's mode.
+  The trigger is kept and the check stays enabled; it simply never forces that event.
+  The library, environments and tasks it is graded against are read live, so composing the event beside such a task clears the warning before any save.
 
 ### Iterative Checks › Crafting
 

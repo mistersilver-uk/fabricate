@@ -210,3 +210,29 @@ export function successSets(task) {
 export function failureSets(task) {
   return iterableToArray(task?.resultGroups).filter((group) => group?.role === 'failure');
 }
+
+/** An attempt outcome that refuses as misconfigured, with its code and diagnostics. */
+export function misconfiguredOutcome({
+  code = null,
+  message = null,
+  diagnostic = null,
+  diagnostics = null,
+  checkResult = null,
+} = {}) {
+  const outcome = {
+    status: 'misconfigured',
+    resultGroups: [],
+    code: stringOrNull(code) || 'TASK_MISCONFIGURED',
+    checkResult:
+      checkResult && typeof checkResult === 'object' ? cloneJson(checkResult) : undefined,
+  };
+  const normalizedDiagnostics = iterableToArray(diagnostics);
+  if (diagnostic) normalizedDiagnostics.push(diagnostic);
+  if (message || normalizedDiagnostics.length > 0) {
+    outcome.diagnostics = [
+      ...normalizedDiagnostics,
+      ...(message ? [{ code: outcome.code, message }] : []),
+    ];
+  }
+  return outcome;
+}

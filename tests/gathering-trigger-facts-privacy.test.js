@@ -82,7 +82,8 @@ describe('gathering trigger facts stay with the GM', () => {
       for (const [surface, text] of Object.entries(surfaces(response))) {
         assert.doesNotMatch(text, FACT_KEYS, surface);
       }
-      assert.ok(world.socket.length > 0 && world.emitted.hooks.length + world.publications.length);
+      assert.ok(world.socket.length > 0, 'the socket carried the run');
+      assert.ok(world.emitted.hooks.length > 0, 'the attempt published its hooks');
     });
   }
 
