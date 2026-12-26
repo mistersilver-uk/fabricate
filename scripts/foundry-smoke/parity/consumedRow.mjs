@@ -2,7 +2,7 @@
  * GA96: Scrape Ridge Moss consumes one Wild Herb on each attempt, under GA65's check no roll can
  * pass. The GM gathers once holding two: the run fails and, read after a reload, one herb is left
  * and the history entry names the one consumed. With none left the start is refused as Missing
- * materials and the stamina pool and node count are as before. Made timed, a start takes the last
+ * materials (`CONSUMED_BLOCKED`) and the stamina pool and node count are as before. Made timed, a start takes the last
  * herb and a cancel gives nothing back. The row puts back the setting, the actor and the chat it
  * changed, after it is recorded.
  */
@@ -147,7 +147,8 @@ const consumedAttemptRow = {
             afterFailure.herbs === 1 &&
             afterFailure.status === 'failed' &&
             afterFailure.consumed === 1,
-          'holding none, the start is refused': refused.accepted === false,
+          'holding none, the start is refused as Missing materials':
+            refused.accepted === false && refused.code === 'CONSUMED_BLOCKED',
           'and the stamina pool and node count are as before':
             refused.after.pool === refused.before.pool &&
             refused.after.node === refused.before.node,

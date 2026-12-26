@@ -4,8 +4,8 @@
  * journal records them, and the GM reloads and releases the claim the dead command left. Each recovery must spend the task's
  * stamina and node exactly once, commit the run as recovered, and change nothing when run again.
  * GA98: the page also dies while the start's `consume` effect is using up the bait the task
- * consumes, after its write lands; recovery never settles that effect, so the run is left
- * `recoveryRequired` for the GM, the bait taken once and the stamina and node untouched.
+ * consumes, before its write and after it lands; recovery never settles that effect, so the run
+ * is left `recoveryRequired` for the GM, the bait taken at most once, stamina and node untouched.
  * A companion of the Pool Write Key probes, which seed the world it reuses.
  */
 
@@ -21,17 +21,20 @@ export const POOL_CRASHES = Object.freeze([
   { id: 'crash-after-pool', write: 2, landed: false, node: true, stamina: true },
 ]);
 
-/** GA98: the crash inside `consume`, on a place and actor of its own. */
-export const CONSUME_CRASHES = Object.freeze([{ id: 'crash-in-consume', consume: true }]);
+/** GA98: crashes inside `consume`, before and after its write lands, each with its own place. */
+export const CONSUME_CRASHES = Object.freeze([
+  { id: 'crash-before-consume', consume: true, landed: false },
+  { id: 'crash-in-consume', consume: true, landed: true },
+]);
 
 /** The bait the consuming task holds the actor to: one of a stack of three per start. */
 const BAIT = Object.freeze({ held: 3, taken: 1 });
 
 /**
  * In page, as the GM: make the task consume one of the seeded item, give the actor a stack of
- * three, and start with the stack's first write landing and then hanging forever.
+ * three, and start with the stack's first write hanging forever, after landing when `landed`.
  */
-async function crashConsume({ actorId, environmentId, systemId, taskId, itemId, bait }) {
+async function crashConsume({ actorId, environmentId, systemId, taskId, itemId, bait, landed }) {
   const { foundry, game } = globalThis;
   const config = foundry.utils.deepClone(game.settings.get('fabricate', 'gatheringConfig'));
   const task = config.systems[systemId].tasks.find((entry) => entry.id === taskId);
@@ -45,7 +48,7 @@ async function crashConsume({ actorId, environmentId, systemId, taskId, itemId, 
   const reached = new Promise((resolve) => {
     const original = stack.update;
     stack.update = async function crashing(...args) {
-      await original.apply(this, args);
+      if (landed) await original.apply(this, args);
       resolve(true);
       return new Promise(() => {});
     };
@@ -142,7 +145,12 @@ async function runCrash({ page, seeded, spec, crash }) {
     taskId: spec.taskId,
   };
   const reached = crash.consume
-    ? await page.evaluate(crashConsume, { ...where, itemId: seeded.itemId, bait: BAIT })
+    ? await page.evaluate(crashConsume, {
+        ...where,
+        itemId: seeded.itemId,
+        bait: BAIT,
+        landed: crash.landed,
+      })
     : await page.evaluate(crashStart, { ...where, ...crash });
   await page.reload();
   await waitForGameReady(page);
@@ -213,15 +221,15 @@ export function poolCrashAssertions(crashes, spec) {
   });
 }
 
-/** GA98's verdicts: the bait is taken once, and recovery leaves the run for the GM. */
+/** GA98's verdicts: the bait is taken once if its write landed, and the run is left for the GM. */
 function consumeCrashAssertions(crash, spec) {
   const { crashed = {}, recovered = {}, after = {} } = crash;
-  const left = [BAIT.held - BAIT.taken];
+  const left = [crash.landed ? BAIT.held - BAIT.taken : BAIT.held];
   // A pool the start never charged: full, or not yet seeded.
   const untouched = (stamina) => stamina === null || stamina === spec.max;
   return [
     {
-      id: 'GA98-crash-leaves-consume-applying-with-the-bait-taken-once',
+      id: `GA98-${crash.id}-leaves-consume-applying-with-the-bait-taken-at-most-once`,
       passed:
         crash.reached === true &&
         crashed.status === 'planned' &&
@@ -231,7 +239,7 @@ function consumeCrashAssertions(crash, spec) {
       detail: { want: left, crashed },
     },
     {
-      id: 'GA98-recovery-flags-the-run-for-the-gm-and-spends-nothing-more',
+      id: `GA98-${crash.id}-recovery-flags-the-run-for-the-gm-and-spends-nothing-more`,
       passed:
         crash.released?.result?.success === true &&
         recovered.status === 'recoveryRequired' &&
