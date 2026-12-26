@@ -553,11 +553,10 @@ export class GatheringRichStateService {
     const diagnostics = [];
 
     for (const event of enabledEvents) {
-      // Weather and time remain runtime gates after environment composition.
-      if (
-        evaluateEnvironmentMatch(event, environment, conditions, { includeDanger: true })
-          .conditionsMet === false
-      ) {
+      // Weather and time remain runtime gates after composition, each only while its kind is on.
+      const conditionSettings = environment?.__conditionSettings ?? null;
+      const gate = { includeDanger: true, conditionSettings };
+      if (evaluateEnvironmentMatch(event, environment, conditions, gate).conditionsMet === false) {
         continue;
       }
       const contributions = [];
