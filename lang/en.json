@@ -6336,6 +6336,7 @@
               "OwnsTool": "The character has {name}",
               "AvailableIn": "Available in",
               "D100": "One d100 roll is read against every drop rule. At authored chances, {nothing}% of attempts find nothing; the rarest rule, {name}, drops on {chance}%.",
+              "D100One": "One d100 roll is read against every drop rule. At authored chances, {nothing}% of attempts find nothing; its one rule, {name}, drops on {chance}%.",
               "D100None": "This task has no drop rules, so every attempt finds nothing.",
               "SimpleNoRoll": "No roll is needed: an attempt awards the Success set.",
               "RoutedRelative": "Outcome tiers are offsets from the DC this check reads: this task's, or the system's when the check uses one DC for every attempt.",

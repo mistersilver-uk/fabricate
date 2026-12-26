@@ -11,6 +11,7 @@ import {
   previewModeNote,
   previewNodePool,
   previewTools,
+  toolsMissing,
 } from '../src/ui/svelte/apps/manager/gathering-task/gatheringTaskPlayerPreviewModel.js';
 
 const KEY = 'FABRICATE.Admin.Manager.Environment.Tasks.Preview';
@@ -111,6 +112,28 @@ describe('the player preview task', () => {
     const off = playerPreviewTask({ task: draft(), mode: 'd100', staminaOn: false, pool: null });
     assert.ok(!off.rich.nodes);
     assert.ok(!off.rich.stamina);
+    const costly = playerPreviewTask({ task: draft(), mode: 'd100', staminaOn: false, pool });
+    assert.ok(!costly.rich.stamina, 'a cost is not drawn while stamina is off');
+  });
+
+  for (const mode of ['routed', 'progressive', 'd100']) {
+    it(`blocks ${mode} with the start gate's own refusal while the system's check is off`, () => {
+      const off = { gatheringCraftingCheck: { enabled: false } };
+      const row = playerPreviewTask({ task: draft(), mode, system: off, toolsMissing: true });
+      assert.equal(row.attemptable, false);
+      assert.deepEqual(
+        row.blockedReasons.map((reason) => reason.code),
+        ['GATHERING_CHECK_OFF', 'TOOL_BLOCKED']
+      );
+      const on = playerPreviewTask({ task: draft(), mode, system: { gatheringCraftingCheck: {} } });
+      assert.deepEqual(on.blockedReasons, []);
+    });
+  }
+
+  it('lets Simple run without its check, since it then needs no roll', () => {
+    const off = simpleSystem({ enabled: false });
+    const row = playerPreviewTask({ task: draft(), mode: 'simple', system: off });
+    assert.deepEqual(row.blockedReasons, []);
   });
 });
 
@@ -119,6 +142,15 @@ describe('the preview node pool', () => {
     assert.deepEqual(previewNodePool(draft(), { enabled: true }), { max: 8, exhausts: false });
     assert.equal(previewNodePool(draft(), { enabled: false }), null);
     assert.equal(previewNodePool(draft({ nodes: null }), { enabled: true }), null);
+  });
+
+  it('reads a negative or unreadable maximum as an empty pool', () => {
+    for (const max of [-2, 'x']) {
+      assert.equal(
+        previewNodePool(draft({ nodes: { enabled: true, max } }), { enabled: true }).max,
+        0
+      );
+    }
   });
 });
 
@@ -133,10 +165,32 @@ describe('the preview tools', () => {
       { id: 'c-bow', name: 'Bow', img: 'bow.webp' },
     ];
     assert.deepEqual(previewTools(draft({ toolIds: ['bow', 'axe'] }), library, components), [
-      { id: 'bow', name: 'Hunting bow', img: 'bow.webp' },
-      { id: 'axe', name: 'Axe', img: 'axe.webp' },
+      { id: 'bow', name: 'Hunting bow', img: 'bow.webp', unavailable: null },
+      { id: 'axe', name: 'Axe', img: 'axe.webp', unavailable: null },
     ]);
     assert.deepEqual(previewTools(draft({ toolIds: [] }), library, components), []);
+  });
+
+  it('names a tool the library lost as the tools card does, and marks a switched-off one', () => {
+    const library = [{ id: 'saw', label: 'Saw', componentId: 'c-saw', enabled: false }];
+    const tools = previewTools(draft({ toolIds: ['gone', 'saw'] }), library, [], text);
+    assert.deepEqual(
+      tools.map(({ id, unavailable }) => [id, unavailable]),
+      [
+        ['gone', 'deleted'],
+        ['saw', 'disabled'],
+      ]
+    );
+    assert.match(tools[0].name, /^FABRICATE\.Admin\.Manager\.Environment\.Tasks\.StaleToolChip/);
+    assert.equal(tools[1].name, 'Saw');
+  });
+
+  it('lacks a tool while any one is switched off or unusable by anyone', () => {
+    const owned = { id: 'bow', unavailable: null };
+    const spare = { id: 'net', unavailable: null };
+    assert.equal(toolsMissing([owned, spare], []), false);
+    assert.equal(toolsMissing([owned, spare], ['net']), true);
+    assert.equal(toolsMissing([owned, { id: 'gone', unavailable: 'deleted' }], []), true);
   });
 });
 
@@ -146,6 +200,13 @@ describe('the preview mode note', () => {
     const components = [{ id: 'c-tooth', name: 'Tooth' }];
     const note = previewModeNote({ mode: 'd100', task, components, text });
     assert.equal(note, [`${KEY}.D100`, '10', 'Tooth', '20', SLOTS[3]].join(' '));
+  });
+
+  it('names a lone drop rule as its one rule, not the rarest', () => {
+    const task = { ...draft({ dropRows: [draft().dropRows[1]] }), resolutionMode: 'd100' };
+    const components = [{ id: 'c-tooth', name: 'Tooth' }];
+    const note = previewModeNote({ mode: 'd100', task, components, text });
+    assert.equal(note, [`${KEY}.D100One`, '80', 'Tooth', '20', SLOTS[3]].join(' '));
   });
 
   it('says a d100 task without drop rules finds nothing', () => {

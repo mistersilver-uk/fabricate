@@ -7,7 +7,10 @@ import { resolveCheckFormulaDisplay } from '../../../../../systems/checkRoll.js'
 import { d100TaskOdds } from '../../../../../systems/gatheringD100Odds.js';
 import { d100TaskSuccessChance } from '../../../../../systems/gatheringDropChance.js';
 import { normalizeNodeConfig } from '../../../../../systems/gatheringNodeConfig.js';
-import { runtimeResolutionStamp } from '../../../../../systems/gatheringResolutionMode.js';
+import {
+  modeRefusal,
+  runtimeResolutionStamp,
+} from '../../../../../systems/gatheringResolutionMode.js';
 import { activityPermitsFailureResults } from '../../../../../utils/failureResultPolicy.js';
 import { fill } from '../../../../../utils/fillPlaceholders.js';
 import { normalizeTimeRequirement } from '../../../../../utils/timeRequirement.js';
@@ -27,27 +30,44 @@ export function previewNodePool(task, nodeEconomy) {
 }
 
 /**
- * The task's required tools, `{ id, name, img }` in authored order: each named by its label, else
- * its component's name, as the tool inspector names it, and drawn with its component's image.
+ * The task's required tools, `{ id, name, img, unavailable }` in authored order: each named by its
+ * label, else its component's name, as the tool inspector names it, with its component's image.
+ * `unavailable` is `'deleted'` for an id the library no longer has, named as the Required Tools
+ * card names it, or `'disabled'` for a switched-off tool; either blocks the task for everyone.
  */
-export function previewTools(task, tools, components = []) {
+export function previewTools(task, tools, components = [], text = (key, fallback) => fallback) {
   const library = new Map((Array.isArray(tools) ? tools : []).map((tool) => [tool?.id, tool]));
   const items = new Map((Array.isArray(components) ? components : []).map((c) => [c?.id, c]));
   return (Array.isArray(task?.toolIds) ? task.toolIds : []).map((id) => {
     const tool = library.get(id);
-    const component = items.get(tool?.componentId);
+    if (!tool) {
+      const name = text('FABRICATE.Admin.Manager.Environment.Tasks.StaleToolChip', 'Deleted tool');
+      return { id, name, img: '', unavailable: 'deleted' };
+    }
+    const component = items.get(tool.componentId);
     return {
       id,
-      name: String(tool?.label || component?.name || id),
+      name: String(tool.label || component?.name || id),
       img: String(component?.img || ''),
+      unavailable: tool.enabled === false ? 'disabled' : null,
     };
   });
 }
 
-/** The reasons the listing would block the preview's character with, by the listing's own codes. */
-function previewReasons({ pool, nodes, toolsMissing }) {
+/** Whether the character lacks a required tool: one no one can use, or one switched off here. */
+export function toolsMissing(tools, offIds = []) {
+  return tools.some((tool) => tool.unavailable || offIds.includes(tool.id));
+}
+
+/**
+ * The reasons the listing would block the preview's character with, by the listing's own codes
+ * and in its order: the start gate's mode refusal, the tools, then the node pool.
+ */
+function previewReasons({ runtime, pool, nodes, toolsMissing: lacksTool }) {
   const reasons = [];
-  if (toolsMissing) reasons.push({ code: 'TOOL_BLOCKED', data: null });
+  const refusal = modeRefusal(runtime);
+  if (refusal) reasons.push({ code: refusal, data: null });
+  if (lacksTool) reasons.push({ code: 'TOOL_BLOCKED', data: null });
   if (pool && nodes <= 0) {
     reasons.push({ code: pool.exhausts ? 'NODE_EXHAUSTED' : 'NODE_DEPLETED', data: null });
   }
@@ -65,7 +85,7 @@ export function playerPreviewTask({
   staminaOn = false,
   pool = null,
   nodes = 0,
-  toolsMissing = false,
+  toolsMissing: lacksTool = false,
   components = [],
   localize = (key) => key,
 }) {
@@ -87,7 +107,7 @@ export function playerPreviewTask({
     environment: { selectionMode: 'targeted' },
     view: { gm: false },
     visibility: null,
-    blockedReasons: previewReasons({ pool, nodes, toolsMissing }),
+    blockedReasons: previewReasons({ runtime, pool, nodes, toolsMissing: lacksTool }),
     time: normalizeTimeRequirement(task.timeRequirement),
     successChance: d100TaskSuccessChance(runtime, null, system),
     tools: [],
@@ -113,17 +133,21 @@ function d100Note(task, { system, rules, components, text }) {
   }
   const { row } = odds.rarest;
   const component = components.find((entry) => entry?.id === row?.componentId);
-  return fill(
-    text(
-      'FABRICATE.Admin.Manager.Environment.Tasks.Preview.D100',
-      'One d100 roll is read against every drop rule. At authored chances, {nothing}% of attempts find nothing; the rarest rule, {name}, drops on {chance}%.'
-    ),
-    {
-      nothing: percent(odds.nothing),
-      name: String(component?.name || row?.name || row?.itemUuid || ''),
-      chance: percent(odds.rarest.chance),
-    }
-  );
+  const template =
+    odds.rules === 1
+      ? text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.Preview.D100One',
+          'One d100 roll is read against every drop rule. At authored chances, {nothing}% of attempts find nothing; its one rule, {name}, drops on {chance}%.'
+        )
+      : text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.Preview.D100',
+          'One d100 roll is read against every drop rule. At authored chances, {nothing}% of attempts find nothing; the rarest rule, {name}, drops on {chance}%.'
+        );
+  return fill(template, {
+    nothing: percent(odds.nothing),
+    name: String(component?.name || row?.name || row?.itemUuid || ''),
+    chance: percent(odds.rarest.chance),
+  });
 }
 
 /** Simple's note: what a passed and a failed check award, or that no roll is needed. */
