@@ -22,6 +22,7 @@ import {
 import { CHECKS_TRIGGER_ROWS } from './checksTriggerRows.mjs';
 import { CONSUMED_ROWS } from './consumedRow.mjs';
 import { D100_FAILURE_AWARD_ROWS } from './d100FailureAwardRow.mjs';
+import { D100_FAILURE_EVENTS_ROWS } from './d100FailureEventsRow.mjs';
 import { FAILURE_COST_ROWS } from './failureCostRow.mjs';
 import {
   NARROW_SIZE,
@@ -225,6 +226,7 @@ const MODE_CARD_ROWS = [
   ...FAILURE_COST_ROWS,
   ...CONSUMED_ROWS,
   ...D100_FAILURE_AWARD_ROWS,
+  ...D100_FAILURE_EVENTS_ROWS,
   taskRow('GA06', {
     taskId: SPEC.timedTaskId,
     // Every task editor row checks its Overview draws no mode picker as it opens it.
