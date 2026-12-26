@@ -1271,7 +1271,7 @@ export class GatheringEngine {
     const start = { viewer, actor: selectedActor, system, environment, task };
     const refused = startConfigurationRefusal(this, start);
     if (refused) return refused;
-    const consumption = { ...start, presentTools, componentSourceActors, versionedContext };
+    const consumption = { ...start, presentTools, componentSourceActors, versionedContext, taskId };
     const { refusal: unpaid, versioned } = await consumingStart(this, consumption);
     if (unpaid) return unpaid;
 

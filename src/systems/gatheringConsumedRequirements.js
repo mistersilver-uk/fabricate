@@ -150,20 +150,32 @@ function consumedBlocked(engine, { system, task, redact, groups, selection }) {
 
 /**
  * The listing's reason when the gatherer and the Component Sources its request names cannot
- * cover the task, else null; the gatherer alone until a request names any.
+ * cover the task, else null; the gatherer alone until a request names any, and for an opaque
+ * blind row, which only the gatherer's own items may pay for.
  */
 export async function listingConsumedReason(engine, context) {
   const { actor, system, task, redact, componentSourceActors = null } = context;
   if (normalizeConsumedRequirements(task?.consumedRequirements).length === 0) return null;
   const excludedItems = toolItems(engine, context);
   const { groups, selection } = consumedSelection(engine, {
-    actors: consumedSourceActors(actor, componentSourceActors),
+    actors: consumedSourceActors(actor, redact ? null : componentSourceActors),
     system,
     task,
     excludedItems,
   });
   if (selection.success === true) return null;
   return consumedBlocked(engine, { system, task, redact, groups, selection });
+}
+
+/**
+ * Whether only the gatherer's own items may pay for a start's task: a blind draw, which judges the
+ * gatherer alone, or a blind task its player has not revealed and so cannot read by name.
+ */
+function gathererPaysAlone(engine, { environment, viewer, actor, task, taskId }) {
+  if (environment?.selectionMode !== 'blind') return false;
+  return (
+    !stringOrNull(taskId) || engine._isBlindIdentityHidden({ environment, viewer, actor, task })
+  );
 }
 
 /**
@@ -178,10 +190,12 @@ async function startConsumption(engine, context) {
     const message = 'A gathering task that consumes items needs run lifecycle version 1.';
     return { refusal: versionedGatheringFailure(message, 'LIFECYCLE_VERSION_REQUIRED') };
   }
-  const actors = consumedSourceActors(actor, componentSourceActors);
+  const alone = gathererPaysAlone(engine, context);
+  // A player's record of such a task names no item and no source; a GM's names them.
+  const opaque = alone && blindIgnoringReveals({ environment, viewer });
+  const actors = consumedSourceActors(actor, alone ? null : componentSourceActors);
   const excludedItems = toolItems(engine, context);
   const { groups, selection } = consumedSelection(engine, { actors, system, task, excludedItems });
-  const opaque = blindIgnoringReveals({ environment, viewer });
   if (selection.success !== true) {
     const reason = consumedBlocked(engine, { system, task, redact: opaque, groups, selection });
     return { refusal: engine._blockedStart({ viewer, actor, environment, task, reason }) };
