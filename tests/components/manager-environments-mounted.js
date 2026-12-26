@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the gathering task editor's Results tab now opens with the mode callout and its header reads the task's own facts, each pinned where the editor is mounted.
 /** The environment routes: the browser, the v2 editor and its validation surfaces. */
 
 import { afterEach, before, it } from 'node:test';
@@ -11,7 +12,7 @@ import {
   tallyMatchingRail as sharedTallyMatchingRail,
 } from '../helpers/validationSurfaceReadings.js';
 import { dispatchDrop } from '../helpers/dropPayloads.js';
-import { createKeyedI18n, mentions, rendered } from '../helpers/localizedCopy.js';
+import { createKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 import { createStore } from '../helpers/manager/managerStoreFake.js';
 import {
   createManagerQueries,
@@ -296,7 +297,11 @@ export function registerEnvironmentsCases() {
     await settle();
     assert.equal(
       target.querySelector('.manager-subtitle').textContent.trim(),
-      rendered(`${environment}.Tasks.EditSubtitle`)
+      [
+        localized(`${environment}.Tasks.DurationImmediate`),
+        rendered(`${environment}.Tasks.Row.DropRuleOne`, { count: 1 }),
+      ].join(' · '),
+      'the subtitle reads the open task’s duration and drop rules'
     );
     target.querySelector('[data-gathering-task-tab="results"]').click();
     await settle();

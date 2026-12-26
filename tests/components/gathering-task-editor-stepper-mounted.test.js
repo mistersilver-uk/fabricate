@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the gathering task editor's Results tab now opens with the mode callout and its header reads the task's own facts, each pinned where the editor is mounted.
 /** The gathering task editor's seven migrated numeric fields, mounted. */
 import { after, afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -689,7 +690,7 @@ describe('the task editor`s three tabs', () => {
     const page = panel.previousElementSibling;
     assert.ok(page.matches('.manager-editor-notice-position'), 'outside it, the page position');
     assert.ok(page.previousElementSibling.matches('[role="tablist"]'), 'between the strip and panel');
-    const [stack, firstCard] = panel.children;
+    const [stack, modeCallout, firstCard] = panel.children;
     assert.equal(page.dataset.noticePosition, 'page');
     const blocking = page.querySelector('[data-gathering-task-results-validation]');
     assert.equal(blocking.getAttribute('role'), 'alert');
@@ -710,6 +711,7 @@ describe('the task editor`s three tabs', () => {
     const noTiers = stack.querySelector('[data-gathering-routed-no-tiers]');
     assert.equal(noTiers.getAttribute('role'), 'status');
     assert.equal(noTiers.dataset.noticeTone, 'warning');
+    assert.equal(modeCallout.dataset.checksModeCallout, 'gathering:routed', 'then the mode');
     assert.equal(firstCard.dataset.gatheringTaskResults, 'routed', 'and then the first card');
   });
 
