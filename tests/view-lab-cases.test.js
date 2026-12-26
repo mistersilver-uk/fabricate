@@ -5075,14 +5075,9 @@ test('the player top bar routes to the frame that opens its picker, not only to 
     [
       'fabricate-app-shell',
       'player-actor-picker',
-      // The Component Sources bar it shows on Gathering, and the picker opened there.
+      // Its fullest header, on Gathering.
       'player-gathering-sources-full-header-1024',
       'player-gathering-sources-full-header-1280',
-      'player-gathering-sources-hidden-1280',
-      'player-gathering-sources-picker-1024',
-      'player-gathering-sources-picker-1280',
-      'player-gathering-sources-spend-1024',
-      'player-gathering-sources-spend-1280',
       // The station chip it draws, in the frames that open a recipe and a Journal run.
       'player-gathering-station-tool-absent',
       'player-gathering-station-tool-available',

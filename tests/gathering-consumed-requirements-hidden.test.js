@@ -53,20 +53,49 @@ test('the blind draw passes over it, and spends nothing of the companion', async
   assert.equal(world.quantity(theirs), 5);
 });
 
-test('a draw of every matching task refuses it at the start, naming nothing', async () => {
-  const { world, friend, theirs } = hiddenWorld();
-  const { settings } = world.world;
+/** Draws from every matching task, so a draw reaches the start's own check. */
+function drawFromEveryMatch({ settings }) {
   const config = structuredClone(settings.get(SETTING_KEYS.GATHERING_CONFIG));
   config.systems[BLIND_SYSTEM_ID].rules = { blindCandidateGate: 'allMatching' };
   settings.set(SETTING_KEYS.GATHERING_CONFIG, config);
+}
 
-  const refused = await world.start({ sources: [friend] });
-
-  const [reason] = refused.blockedReasons;
-  assert.equal(reason.code, 'CONSUMED_BLOCKED');
-  assert.ok(unnamed(reason), 'the refusal names nothing');
+/** Asserts `refused` kept the companion's stack whole, stored no run and gave its reason's code. */
+function assertRefusedUnpaid({ world, theirs }, refused) {
+  const [reason] = refused.blockedReasons ?? [];
+  assert.equal(reason?.code, 'CONSUMED_BLOCKED');
   assert.equal(world.quantity(theirs), 5);
   assert.equal(world.world.runManager.getActiveRuns(world.world.actor).length, 0);
+  return reason;
+}
+
+test('a draw of every matching task refuses it at the start, naming nothing', async () => {
+  const hidden = hiddenWorld();
+  drawFromEveryMatch(hidden.world.world);
+  const refused = await hidden.world.start({ sources: [hidden.friend] });
+  assert.ok(unnamed(assertRefusedUnpaid(hidden, refused)), 'the refusal names nothing');
+});
+
+test('a draw that lands on a discovered task still reads the gatherer alone', async () => {
+  const hidden = hiddenWorld();
+  drawFromEveryMatch(hidden.world.world);
+  hidden.world.world.engine.richState.listRevealedTaskIds = () => [hidden.world.task().id];
+  assertRefusedUnpaid(hidden, await hidden.world.start({ sources: [hidden.friend] }));
+});
+
+test('a hidden task a player starts by id is refused, naming nothing', async () => {
+  const hidden = hiddenWorld();
+  const { engine, actor } = hidden.world.world;
+  const refused = await engine.startVersionedRun({
+    viewer: playerViewer,
+    actor,
+    environmentId: BLIND_ENVIRONMENT_ID,
+    taskId: hidden.world.task().id,
+    componentSourceActors: [hidden.friend],
+    executionGrant: { token: 'hidden' },
+    requestId: 'request-hidden',
+  });
+  assert.ok(unnamed(assertRefusedUnpaid(hidden, refused)), 'the refusal names nothing');
 });
 
 test('a discovered task, read by name, still takes the companion and names it', async () => {

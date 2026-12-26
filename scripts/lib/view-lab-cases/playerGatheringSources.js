@@ -19,13 +19,13 @@ const OPEN_ICECAP = Object.freeze([
   { selector: '.gathering-task-row[data-task-id="hb-task-icecap"] .gathering-task-summary' },
 ]);
 const SOURCES = Object.freeze([
-  /^src\/ui\/svelte\/apps\/ActorSelectTopBar\.svelte$/,
   /^src\/ui\/svelte\/apps\/crafting\/ComponentSourcesBar\.svelte$/,
   /^src\/ui\/svelte\/apps\/gathering\/(?:GatheringView|GatheringTaskRequirements)\.svelte$/,
 ]);
-// The store whose state the fullest header draws: stamina, the realm and the sources bar.
+// The top bar and the store whose state its fullest header draws: stamina, the realm and the sources.
 const HEADER_SOURCES = Object.freeze([
   ...SOURCES,
+  /^src\/ui\/svelte\/apps\/ActorSelectTopBar\.svelte$/,
   /^src\/ui\/svelte\/stores\/actorBarStore\.svelte\.js$/,
 ]);
 
