@@ -13,6 +13,7 @@
   import GatheringTaskDropCell from './GatheringTaskDropCell.svelte';
   import { managedItemFor } from './taskEditorLookups.js';
   import { isRankedSelection } from '../../../../../systems/gatheringRules.js';
+  import { normalizeQuantityFormula } from '../../../../../utils/rollFormulaRollability.js';
 
   let {
     text,
@@ -45,6 +46,9 @@
   const paginatedRows = $derived(
     filteredRows.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize)
   );
+  const rolledAny = $derived(
+    dropRows.some((row) => normalizeQuantityFormula(row?.quantityFormula))
+  );
   const rankedMode = $derived(isRankedSelection(rewardRules?.rewardSelectionMode));
   const columns = $derived([
     ...(rankedMode
@@ -72,7 +76,8 @@
       key: 'count',
       label: text('FABRICATE.Admin.Manager.Environment.Tasks.DropQuantityColumn', 'Count'),
       align: 'center',
-      width: '56px',
+      // A rolled amount's expression sets the column's width, so it reads whole on one line.
+      ...(rolledAny ? {} : { width: '56px' }),
     },
     {
       key: 'modifiers',

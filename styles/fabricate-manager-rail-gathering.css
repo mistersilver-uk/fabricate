@@ -2668,6 +2668,12 @@
   justify-content: center;
 }
 
+/* A rolled amount is one expression: it never breaks between its tokens, in the cell or the rail. */
+.fabricate-manager .manager-drop-quantity-cell [data-recipe-currency-readonly-amount],
+.fabricate-manager .manager-drop-count-editor [data-recipe-currency-readonly-amount] {
+  white-space: nowrap;
+}
+
 .fabricate-manager .manager-gathering-task-edit-view .manager-drop-quantity-cell input[type="text"] {
   min-height: 28px;
   padding: var(--fab-space-1);
