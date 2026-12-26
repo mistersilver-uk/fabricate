@@ -346,6 +346,43 @@ export async function confirmItemConsumption(item, quantity, path = itemStackQua
   throw unconfirmedHistoryError('Consumption decrement is uncertain', [], thrown);
 }
 
+/**
+ * Consume an item plan, each Item confirmed from its persisted state by `consumeItem`. A Definite
+ * Effect Refusal of the first Item stays definite; after an earlier decrement any failure is
+ * uncertain and carries the confirmed receipts. `snapshot`, when given, keeps each Item's JSON.
+ * @param {Array<{item: Item, quantity: number, ingredient: object}>} plan
+ */
+export async function consumeItemPlan(
+  plan = [],
+  { consumeItem = confirmItemConsumption, snapshot = null } = {}
+) {
+  const consumedItems = [];
+  try {
+    for (const { item, quantity, ingredient } of plan) {
+      const captured = mapConsumedIngredientRef({ item, quantity });
+      const kept = snapshot ? { snapshot: { value: snapshot(item) } } : {};
+      const actual = await consumeItem(item, quantity);
+      const consumed = { item, quantity: actual, ...(ingredient !== undefined && { ingredient }) };
+      Object.defineProperties(consumed, {
+        receipt: { value: Object.freeze({ ...captured, quantity: actual }) },
+        ...kept,
+      });
+      consumedItems.push(consumed);
+      if (actual !== quantity) throw unconfirmedHistoryError('Partial consumption');
+    }
+  } catch (error) {
+    if (isDefiniteEffectRefusal(error) && consumedItems.length === 0) throw error;
+    const failure = unconfirmedHistoryError(
+      'Consumption requires reconciliation',
+      [...consumedItems.map(mapConsumedIngredientRef), ...(error.receipts ?? [])],
+      error
+    );
+    failure.historyField = 'consumption';
+    throw failure;
+  }
+  return consumedItems;
+}
+
 /** A fizzle's settlement once its consumption threw: a Definite Effect Refusal consumed nothing,
  *  and any other failure leaves consumption uncertain with its confirmed prefix. */
 export function failedFizzleSettlement(error, consumed) {
