@@ -84,6 +84,7 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-s
 ## Ingredient Group
 
 All groups in an ingredient set must be satisfied.
+A gathering task's Consumed Requirements are Ingredient Groups too, limited to component, tag and essence options, and spent once at the start of an attempt.
 
 Canonical mapping: `IngredientGroup`
 
@@ -261,6 +262,7 @@ Replacement is lossless: create the quantity-one replacement with the target's c
 A presence-only match is spared, and the durable match wins when both exist.
 Tools are referenced by id from recipe, step, ingredient-set, salvage, and gathering-task scopes.
 A recipe, step, ingredient set or gathering task may also hold any-one-of `toolAlternatives` groups beside its `toolIds`, each satisfied by any one of its Tools; gathering uses only a group's members that are in the library and enabled, and refuses a task whose group has none.
+Every item the gatherer holds that a task's required Tool, or any member of one of its any-one-of groups, matches is never consumed by that task's Consumed Requirements; a companion's copy may be.
 **Replaces the retired Catalyst concept** (migrated by 0.6.0; gathering-scoped copies reconciled by 0.7.0; legacy component-linked Tools converted to first-class by 1.15.0).
 
 Canonical mapping: `Tool`, `system.tools`, `CraftingSystemManager._normalizeSystem`/`upsertTool`/`addToolFromUuid`/`autoStampToolSources`, `src/systems/SourceIdentityService.js` (`autoStampToolSources`), `resolveToolForItem`/`itemIsToolByDurableIdentity`, `RecipeManager`, `src/toolBreakageRuntime.js`, `src/gatheringToolRuntime.js`
@@ -2324,7 +2326,7 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipe-visibi
 Fabricate searches the selected component source actors for ingredients and, when visibility rules allow, recipe-item matches.
 The crafting actor receives created results, but ingredient consumption may come from any selected component source actor.
 This is distinct from a component's `originItemUuid` or an owned item's source UUID.
-Component source actors apply to crafting and recipe-knowledge evaluation; they are not the source of gathering Tools.
+Component source actors apply to crafting and recipe-knowledge evaluation, and pay a gathering task's Consumed Requirements after the gatherer; they are not the source of gathering Tools.
 
 Canonical mapping: `componentSourceActors`, `componentSourceActorUuids`, `lastComponentSources`
 

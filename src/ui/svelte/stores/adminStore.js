@@ -10,6 +10,7 @@ import {
   getCharacterModifierPresetsForFoundrySystem,
   seedCharacterModifierPresets,
 } from '../../../config/gatheringCharacterModifierPresets.js';
+import { consumedComponentIds } from '../../../models/consumedRequirements.js';
 import { createPublishController } from '../../../publishing/publishController.js';
 import {
   normalizeCharacterPrerequisite,
@@ -2965,13 +2966,11 @@ export function createAdminStore(services) {
    * that disagree is a wrong number rather than a missing one.
    *
    * ── WHY A GATHERING TASK'S CONSUMPTION IS RESOLVED THROUGH THE TOOL LIBRARY ───────────────
-   * A gathering task names TOOLS by id, and a library Tool names the component it is sourced
-   * from. So the component a task requires is one join away, and reading `task.toolIds` as
-   * component ids would key every reference by a Tool id no component carries.
+   * A gathering task names TOOLS by id and a library Tool names its component, one join away;
+   * reading `task.toolIds` as component ids would key references by ids no component carries.
    *
-   * Legacy/`d100` tasks produce from `dropRows`; straight, progressive, and routed tasks produce
-   * from `resultGroups`. Both shapes stay persisted for lossless mode changes, while reporting
-   * follows only the task's active mode.
+   * A task's Consumed Requirements name components directly. `d100` tasks produce from `dropRows`,
+   * the other modes from `resultGroups`; both persist, and reporting follows the active mode.
    *
    * @returns {Record<string, {recipeCount: number, recipeCountBySystem: Record<string, number>,
    *   requiredBy: Array<object>, producedBy: Array<object>}>} keyed by world component id.
@@ -3034,6 +3033,7 @@ export function createAdminStore(services) {
           const componentId = componentIdByToolId.get(String(raw ?? '').trim());
           if (componentId) reference(componentId, 'requiredBy', named);
         }
+        for (const id of consumedComponentIds(task)) reference(id, 'requiredBy', named);
         for (const row of _gatheringProductionResults(task, gatheringSystems[systemId])) {
           // `componentId ?? systemItemId` is the pair `normalizeItemDrop` coalesces, so a row
           // authored under either name reaches the same component.

@@ -2441,10 +2441,8 @@ export class RunJournalBuilder {
     // A stage with its own start is not resolvable until the player has begun it: the roll
     // is withheld rather than offered and then refused.
     const awaitingStageStart = current && live && stageStart?.required === true;
-    // Waiting on the player's own pick — a route, an option or an essence allocation — rather
-    // than on the clock or on stock. It is reported only where they can act on it: their
-    // own live current-contract crafting stage, unpaused and unlocked, because a paused or
-    // started stage holds the choices it made.
+    // Waiting on the player's own pick (a route, an option or an essence allocation), reported
+    // only on their own live, unpaused current-contract crafting stage, which holds its choices.
     const choiceRequired =
       mutableCurrent &&
       runType === 'crafting' &&
@@ -2633,6 +2631,8 @@ function runIdentityFields({ run, runType, actorUuid, activityKind, lifecycleCon
     completionMode: run?.completionMode === 'worldTime' ? 'worldTime' : 'manual',
     pauseState: normalizePauseState(run?.pauseState),
     pausedDurationSeconds: Math.max(0, Number(run?.pausedDurationSeconds) || 0),
+    // Closed by invalid-run cleanup, not by anyone's cancel; absent otherwise.
+    ...(run?.executionJournal?.intent?.status === 'cleared' && { cleared: true }),
   };
 }
 

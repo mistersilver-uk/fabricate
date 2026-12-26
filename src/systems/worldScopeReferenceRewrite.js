@@ -73,6 +73,7 @@ export const WORLD_SCOPE_REFERENCE_SITES = Object.freeze([
   // --- gatheringConfig ---
   'gatheringConfig.systems.*.tasks[].toolIds[]',
   'gatheringConfig.systems.*.tasks[].toolAlternatives[].toolIds[]',
+  'gatheringConfig.systems.*.tasks[].consumedRequirements[].options[].match.componentId',
   'gatheringConfig.systems.*.tasks[].dropRows[].componentId',
   'gatheringConfig.systems.*.tasks[].resultGroups[].results[].componentId',
   'gatheringConfig.systems.*.tasks[].resultGroups[].results[].systemItemId',
@@ -179,6 +180,7 @@ export const WORLD_SCOPE_DEFENSIVE_SITES = Object.freeze([
  */
 export const WORLD_SCOPE_ESSENCE_REFERENCE_SITES = Object.freeze([
   // --- leaf-value sites: `{ quantity, match: { type: 'essence', essenceId, amount } }` ---
+  'gatheringConfig.systems.*.tasks[].consumedRequirements[].options[].match.essenceId',
   'gatheringConfig.systems.*.tools[].repairRequirements[].options[].alternatives[].match.essenceId',
   'gatheringConfig.systems.*.tools[].repairRequirements[].options[].match.essenceId',
   'recipes[].ingredientSets[].ingredientGroups[].options[].alternatives[].match.essenceId',
@@ -445,7 +447,7 @@ export function rewriteToolReferences(
 /** Rewrite every reference one gathering TASK or EVENT carries, in place. */
 export function rewriteGatheringRecordReferences(
   record,
-  { remapComponent = identity, remapTool = identity } = {}
+  { remapComponent = identity, remapTool = identity, remapEssence = identity } = {}
 ) {
   if (!isPlainObject(record)) return;
   for (const row of arrayOf(record.dropRows)) {
@@ -455,6 +457,11 @@ export function rewriteGatheringRecordReferences(
   }
   rewriteResultGroups(record.resultGroups, remapComponent);
   rewriteToolIds(record, remapTool);
+  for (const group of arrayOf(record.consumedRequirements)) {
+    for (const option of arrayOf(group?.options)) {
+      rewriteIngredientRef(option, { remapComponent, remapEssence });
+    }
+  }
 }
 
 /** Rewrite every reference one CRAFTING SYSTEM record carries, in place. */
@@ -491,7 +498,7 @@ export function rewriteGatheringSliceReferences(
 ) {
   if (!isPlainObject(slice)) return;
   for (const record of [...arrayOf(slice.tasks), ...arrayOf(slice.events)]) {
-    rewriteGatheringRecordReferences(record, { remapComponent, remapTool });
+    rewriteGatheringRecordReferences(record, { remapComponent, remapTool, remapEssence });
   }
   // ratchet-exempt(world-scope): rewrite-walk
   for (const tool of arrayOf(slice.tools)) {

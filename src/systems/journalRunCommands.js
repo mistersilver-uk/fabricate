@@ -29,9 +29,8 @@ export const JOURNAL_RUN_SOCKET_KIND = Object.freeze({
 });
 
 /**
- * How long a caller waits for its authority reply before treating the outcome as unknown.
- * Exported because `JOURNAL_RUN_CLAIM_LIVE_WINDOW_MS` is derived from it and
- * `tests/journal-run-authority.test.js` pins the two together.
+ * How long a caller waits for its authority reply before treating the outcome as unknown; exported
+ * as `JOURNAL_RUN_CLAIM_LIVE_WINDOW_MS` derives from it, which a journal-run test pins together.
  */
 export const JOURNAL_RUN_COMMAND_TIMEOUT_MS = 15_000;
 
@@ -107,13 +106,11 @@ export function executeCommandUnavailable(started) {
 }
 
 /**
- * Preserve one-call execution when the stage is ready and all choices are supplied. New starts
- * select version 1 and use the installed active-GM boundary for start and execution; a waiting
- * stage or incomplete choices return the run for later Journal execution without spending
- * editable materials, and existing unstamped runs keep legacy behaviour. `actor` and
- * `sourceActors` are resolved documents, never ids. `options.interactive` is `true` from the
- * crafting UI, which opens the roll dialog for a required check, and absent or `false` (the public
- * API's default) settles it on the engine's own defaults.
+ * One-call execution when the stage is ready and every choice is supplied: version-1 starts run on
+ * the active GM; a waiting stage or missing choices return the run for Journal execution, spending
+ * nothing editable, and unstamped runs keep legacy behaviour. `actor` and `sourceActors` are
+ * documents, never ids. `options.interactive` true (the crafting UI) opens the roll dialog for a
+ * required check; absent or false (the API's default) settles it on the engine's own defaults.
  */
 export async function executePublicCraft({
   engine,
@@ -335,6 +332,7 @@ export function installGatheringJournalRunAuthority({
       presentTools,
       interactableRef,
       completionMode = 'manual',
+      componentSourceActors = null,
     }) =>
       service.executeJournalRunCommand({
         actorUuid: actor?.uuid,
@@ -349,6 +347,7 @@ export function installGatheringJournalRunAuthority({
           presentTools,
           interactableRef,
           completionMode,
+          ...(componentSourceActors && { sourceActorUuids: actorUuidList(componentSourceActors) }),
         },
       }),
     requestExecute: ({ actor, runId, expectedRevision, trigger = 'manual' }) =>
@@ -405,12 +404,13 @@ export function createGatheringJournalRunOperations({
       runManager?.invalidateCache?.(actor);
       return runManager?.getRun?.(actor, runId) ?? runManager?.getActiveRun?.(actor, runId) ?? null;
     },
-    start: ({ actor, payload, executionGrant, requestId, senderId }) => {
+    start: ({ actor, payload, executionGrant, requestId, senderId, componentSourceActors }) => {
       const runtime = currentEngine();
       if (typeof runtime?.startVersionedRun !== 'function') return operationUnavailable();
       return runtime.startVersionedRun({
         viewer: getUser?.(senderId) ?? null,
         actor,
+        componentSourceActors,
         rememberedActorId: payload.rememberedActorId,
         environmentId: payload.environmentId,
         taskId: payload.taskId,

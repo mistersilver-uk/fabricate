@@ -273,6 +273,7 @@ function closedKey(run, stages, results) {
 // Plurals are TWO whole literal keys chosen by a ternary. A concatenated suffix
 // credits only the prefix under the lang-key orphan guard and strands the leaf.
 function cancelledClosedKey(run, stages) {
+  if (run?.cleared === true) return 'ClosedCleared';
   if (run?.lifecycleContract === 'legacy') return 'ClosedLegacyCancelled';
   if (stages.length === 0) return 'ClosedCancelledBefore';
   return stages.length === 1 ? 'ClosedCancelledOne' : 'ClosedCancelledMany';

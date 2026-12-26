@@ -705,7 +705,10 @@ export async function retainUncertainReceipt(
   const effect = run.executionJournal?.effects.find((entry) => entry.effectId === effectId);
   if (run.executionJournal?.operationId !== executionOperationId || effect?.phase !== 'applying')
     throw unconfirmedHistoryError('The uncertain effect is not owned by this operation');
-  effect.receipt = { confirmed: list(receipts).map(historyReceipt), uncertain: true };
+  // A count stands for writes an opaque run may not name.
+  effect.receipt = Number.isInteger(receipts?.count)
+    ? { count: receipts.count, uncertain: true }
+    : { confirmed: list(receipts).map(historyReceipt), uncertain: true };
   incrementRunRevision(run);
   return location.persist();
 }

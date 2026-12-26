@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): one `toolAlternatives` site sits beside each of the four `toolIds` sites the walk must reach in its produced recipe and gathering task, and the produced recipe carries a disclosure on every carrier, its Tool-keyed map the walk re-keys included
+// ratchet-exempt(file-size): one `toolAlternatives` site sits beside each of the four `toolIds` sites the walk must reach in its produced recipe and gathering task, and the produced recipe carries a disclosure on every carrier, its Tool-keyed map the walk re-keys included, and the produced gathering task consumes a component and an essence
 /** THE DERIVED MARKER FIXTURE and its completeness closures. */
 
 import assert from 'node:assert/strict';
@@ -291,6 +291,10 @@ async function producedGatheringConfig(system) {
   await store.updateGatheringLibraryTask('sys-1', task.id, {
     toolIds: ['tool-1'],
     toolAlternatives: [{ id: 'ta-249', toolIds: ['tool-1'] }],
+    consumedRequirements: [
+      { options: [{ quantity: 2, match: { type: 'component', componentId: 'comp-1' } }] },
+      { options: [{ match: { type: 'essence', essenceId: ESSENCE_KEY, amount: 3 } }] },
+    ],
     dropRows: [{ id: 'drop-1', componentId: 'comp-1', quantity: 1, dropRate: 50 }],
     resolutionMode: 'straight',
     checkTierId: 'gathering-tier-1',

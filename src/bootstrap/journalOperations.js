@@ -641,12 +641,14 @@ export function createJournalCommandsForFabricate(
       ),
       gathering: withPromptActivity(
         withUnrollableCheckRefusal(
-          createGatheringJournalRunOperations({
-            getEngine: () => getGatheringEngine(),
-            runManager: fabricate.gatheringRunManager,
-            getService: () => service,
-            getUser: (userId) => game.users?.get(userId) ?? null,
-          })
+          withGatheringSources(
+            createGatheringJournalRunOperations({
+              getEngine: () => getGatheringEngine(),
+              runManager: fabricate.gatheringRunManager,
+              getService: () => service,
+              getUser: (userId) => game.users?.get(userId) ?? null,
+            })
+          )
         ),
         () =>
           localizeWith(
@@ -677,6 +679,44 @@ export function createJournalCommandsForFabricate(
     }
   });
   return service;
+}
+
+/**
+ * A gathering start's named sources, each a world actor (an unlinked token's included), or null
+ * when any is missing or lies in a compendium; with none named, the gatherer alone.
+ */
+async function gatheringSourceActors(payload, actor) {
+  const uuids = Array.isArray(payload?.sourceActorUuids) ? payload.sourceActorUuids : [];
+  const actors = [];
+  for (const uuid of uuids) {
+    const source = await Promise.resolve(globalThis.fromUuid?.(uuid)).catch(() => null);
+    if (!source || source.pack) return null;
+    actors.push(source);
+  }
+  return actors.length > 0 ? actors : [actor];
+}
+
+/**
+ * Gathering's start with crafting's Component Sources: a source that is missing or in a
+ * compendium is refused for any sender, then every source is re-checked as the sender's own and
+ * resolved for the engine; without any, the gatherer alone pays.
+ */
+export function withGatheringSources(operations) {
+  const refused = { success: false, reason: sourceActorNotFound };
+  return {
+    ...operations,
+    authorize: async ({ actor, payload, sender, request }) => {
+      if (request?.action !== 'start') return null;
+      const sources = await gatheringSourceActors(payload, actor);
+      if (!sources) return refused;
+      return journalSourcesOwnedBy(sender, sources);
+    },
+    start: async (args) => {
+      const componentSourceActors = await gatheringSourceActors(args.payload, args.actor);
+      if (!componentSourceActors) return refused;
+      return operations.start({ ...args, componentSourceActors });
+    },
+  };
 }
 
 /**

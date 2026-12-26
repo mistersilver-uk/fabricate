@@ -8,6 +8,7 @@ import {
   getCharacterModifierPresetsForFoundrySystem,
   seedCharacterModifierPresets,
 } from '../../../config/gatheringCharacterModifierPresets.js';
+import { consumedComponentIds } from '../../../models/consumedRequirements.js';
 import { createPublishController } from '../../../publishing/publishController.js';
 import {
   normalizeCharacterPrerequisite,

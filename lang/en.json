@@ -1894,6 +1894,7 @@
           "ClosedCancelledOne": "You cancelled this run after 1 attempted stage. The time it had run is forfeit and it cannot be resumed; anything earlier stages had already spent stays spent. Dismiss the entry from the list when you no longer need the record.",
           "ClosedCancelledMany": "You cancelled this run after {count} attempted stages. The time it had run is forfeit and it cannot be resumed; anything earlier stages had already spent stays spent. Dismiss the entry from the list when you no longer need the record.",
           "ClosedCancelledBefore": "You cancelled this run before it resolved. The time it had run is forfeit and it cannot be resumed; anything earlier stages had already spent stays spent. Dismiss the entry from the list when you no longer need the record.",
+          "ClosedCleared": "Fabricate closed this run because a change to its task or place left it unable to finish; nobody cancelled it. Nothing its start used up was returned. Dismiss the entry when you no longer need the record.",
           "ClosedLegacyCancelled": "This legacy run was cancelled and cannot be resumed. Recorded prior effects are shown above; whether inputs were refunded is not recorded here. Dismiss the entry when you no longer need the record.",
           "ClosedRedacted": "A closed run. Protected details are hidden; this entry retains the timing and status you may view.",
           "ClosedMissing": "A closed run. Only recorded evidence is shown; missing details do not establish what was spent or produced.",
@@ -2506,7 +2507,9 @@
             "NoRealm": "No party realm set",
             "NotUpgraded": "World upgrade pending",
             "NothingToGather": "Nothing to gather",
-            "CheckUnavailable": "Check unavailable"
+            "CheckUnavailable": "Check unavailable",
+            "MissingMaterials": "Missing materials",
+            "MissingMaterialsNamed": "Missing {items}"
           },
           "Chip": {
             "MissingTools": "Missing tools",
@@ -2522,6 +2525,7 @@
             "Disabled": "Disabled",
             "NeedsSetup": "Needs setup",
             "CheckUnavailable": "Check unavailable",
+            "MissingMaterials": "Missing materials",
             "Unavailable": "Unavailable"
           },
           "NodesRemaining": "Nodes remaining",
@@ -12183,7 +12187,11 @@
         "BlindNoCandidate": "There is nothing you can gather here right now.",
         "ConditionsBlocked": "Current weather or time-of-day does not allow this task.",
         "LocationBlocked": "Not available in the party's current realm.",
-        "NoCurrentRealm": "No party realm set."
+        "NoCurrentRealm": "No party realm set.",
+        "ConsumedBlocked": "You need {items}."
+      },
+      "Consumed": {
+        "Option": "{quantity} {name}"
       },
       "Diagnostics": {
         "ResultSourceUnresolved": "A gathering result points at an item that no longer resolves.",

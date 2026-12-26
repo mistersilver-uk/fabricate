@@ -10,7 +10,12 @@
  * flag-merge check.
  */
 
-import { POOL_CRASHES, poolCrashAssertions, runPoolCrashProbes } from './foundryPoolCrashProbes.js';
+import {
+  CONSUME_CRASHES,
+  POOL_CRASHES,
+  poolCrashAssertions,
+  runPoolCrashProbes,
+} from './foundryPoolCrashProbes.js';
 import { joinAs, openSessionContext, SESSION_USERS } from './foundrySessions.js';
 import {
   negativeRefundArgs,
@@ -461,7 +466,7 @@ async function settle(probe) {
 
 /** Every probe, with the GM's page booted and a player joined in a context of its own. */
 export async function runPoolKeyProbes({ browser, page: gm, foundryUrl, log }) {
-  const crashPlaces = POOL_CRASHES.map(({ id }) => ({ id, blind: false }));
+  const crashPlaces = [...POOL_CRASHES, ...CONSUME_CRASHES].map(({ id }) => ({ id, blind: false }));
   const seeded = await gm.evaluate(seedPoolKeyWorld, {
     spec: SPEC,
     attempts: [...ATTEMPTS, ...crashPlaces],

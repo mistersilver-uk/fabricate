@@ -57,6 +57,14 @@ import { blindIgnoringReveals, blindView } from './gatheringBlindView.js';
 import { gatheringCheckTarget, gatheringTargetBasis } from './gatheringCheckTarget.js';
 import { unmetConditions } from './gatheringConditionGate.js';
 import {
+  clearConsumedRun,
+  consumedRunData,
+  listingConsumedReason,
+  startConsumed,
+  consumingStart,
+  withStartConsumed,
+} from './gatheringConsumedRequirements.js';
+import {
   answeredD100Roll,
   describeD100Check,
   evaluatePreparedD100Check,
@@ -136,6 +144,18 @@ import {
   gatheringCheckBreakage,
   splitTriggerFacts,
 } from './gatheringTriggerFacts.js';
+import {
+  asVersionedGatheringResult,
+  gatheringAuthorityUnavailable,
+  gatheringLifecycleError,
+  mergeRunEconomyEvidence,
+  versionedGatheringFailure,
+  versionedJournalOutcome,
+} from './gatheringVersionedResults.js';
+import {
+  persistAndApplyVersionedStart,
+  waitingStartCommitTask,
+} from './gatheringVersionedStart.js';
 import { GatheringWorldTimeProcessor } from './GatheringWorldTimeProcessor.js';
 import { resolveCheckTriggerMatches } from './ResolutionModeService.js';
 import { getCommittedExecutionOutcome, planTransition } from './runExecutionJournal.js';
@@ -187,13 +207,6 @@ const UNKNOWN_TOOL_LABEL_KEY = 'FABRICATE.App.Gathering.Detail.UnknownTool';
 const UNAVAILABLE_TOOL_LABEL_KEY = 'FABRICATE.App.Gathering.Detail.UnavailableTool';
 const DEFAULT_TOOL_IMG = 'icons/svg/item-bag.svg';
 const VERSIONED_START_CONTEXT = Symbol('versionedGatheringStartContext');
-
-class GatheringLifecycleExecutionError extends Error {
-  constructor(message, code, cause) {
-    super(message, cause ? { cause } : {});
-    this.code = code;
-  }
-}
 
 /**
  * Composes gathering stores, visibility and runtime gates into player listings and guarded
@@ -474,6 +487,7 @@ export class GatheringEngine {
       presentTools: options.presentTools,
       interactableRef: options.interactableRef,
       completionMode: options.completionMode || 'manual',
+      componentSourceActors: options.componentSourceActors,
     });
   }
 
@@ -486,6 +500,7 @@ export class GatheringEngine {
     presentTools = null,
     interactableRef = null,
     completionMode = 'manual',
+    componentSourceActors = null,
     executionGrant,
     requestId,
   } = {}) {
@@ -525,6 +540,7 @@ export class GatheringEngine {
         interactableRef,
         interactive: false,
         lifecycleVersion: 1,
+        componentSourceActors,
       },
       {
         [VERSIONED_START_CONTEXT]: true,
@@ -1043,6 +1059,7 @@ export class GatheringEngine {
       interactive = false,
       additionalDice = 0,
       lifecycleVersion,
+      componentSourceActors = null,
     } = {},
     versionedContext = null
   ) {
@@ -1250,6 +1267,9 @@ export class GatheringEngine {
     const start = { viewer, actor: selectedActor, system, environment, task };
     const refused = startConfigurationRefusal(this, start);
     if (refused) return refused;
+    const consumption = { ...start, presentTools, componentSourceActors, versionedContext };
+    const { refusal: unpaid, versioned } = await consumingStart(this, consumption);
+    if (unpaid) return unpaid;
 
     if (hasTimeRequirement(task)) {
       // Its execute consults and records the station that execute command carries, if any.
@@ -1261,7 +1281,7 @@ export class GatheringEngine {
         task,
         richAttempt,
         interactableRef,
-        versionedContext,
+        versionedContext: versioned,
       });
     }
 
@@ -1274,7 +1294,7 @@ export class GatheringEngine {
         task,
         richAttempt,
         interactableRef,
-        versionedContext,
+        versionedContext: versioned,
       });
     }
 
@@ -1870,6 +1890,8 @@ export class GatheringEngine {
       interactableRef: this._listingInteractableRef({ environment, task, interactableRef }),
     });
     blockedReasons.push(...richAttempt.blockedReasons);
+    const consumed = { actor, viewer, system, environment, task, presentTools, redact };
+    blockedReasons.push(...[await listingConsumedReason(this, consumed)].filter(Boolean));
 
     return blockedReasons;
   }
@@ -2311,7 +2333,7 @@ export class GatheringEngine {
       : null;
     if (blindGuard) return blindGuard;
 
-    return this._persistAndApplyVersionedStart({
+    return persistAndApplyVersionedStart(this, {
       viewer,
       actor,
       system,
@@ -2374,7 +2396,7 @@ export class GatheringEngine {
     const timeRequirement = normalizeTimeRequirement(task.timeRequirement);
 
     if (versionedContext) {
-      return this._persistAndApplyVersionedStart({
+      return persistAndApplyVersionedStart(this, {
         viewer,
         actor,
         system,
@@ -2490,80 +2512,6 @@ export class GatheringEngine {
     }
   }
 
-  async _persistAndApplyVersionedStart({
-    viewer,
-    actor,
-    system,
-    environment,
-    task,
-    richAttempt,
-    interactableRef,
-    opaqueBlind,
-    versionedContext,
-    status,
-    createRun,
-    buildResponse,
-  }) {
-    const state = { run: null, richEvidence: null };
-    const definitions = [];
-    if (opaqueBlind) {
-      definitions.push(
-        versionedEffect('blind', 'recordGatheringBlindRun', null, async () => {
-          const stored = await this._recordBlindRunSecret({
-            run: state.run,
-            actor,
-            system,
-            environment,
-            task,
-            interactableRef,
-            opaqueBlind,
-          });
-          if (stored === false) {
-            throw gatheringLifecycleError(
-              'The blind gathering run could not be recorded',
-              'BLIND_RUN_NOT_RECORDED'
-            );
-          }
-          return {
-            recorded: true,
-            reservationUnits: Number(stored?.reservation?.units) || 0,
-          };
-        })
-      );
-    }
-    const startTask = waitingStartCommitTask(task, opaqueBlind);
-    const commit = { actor, system, environment, viewer, interactableRef, versionedContext };
-    const start = { ...commit, task: startTask, outcome: { status }, phase: 'waitingStart' };
-    const cost = richAttempt?.evidence?.stamina?.cost;
-    const planned = await this._planRichAttempt({ ...start, cost });
-    const receipt = (evidence) =>
-      opaqueBlind ? redactRichEvidence(evidence || {}, { viewer }) : (cloneJson(evidence) ?? null);
-    definitions.push(this._economyEffect(start, { planned }, state, receipt));
-    const executionPlan = {
-      operationId: versionedContext.operationId,
-      requestId: versionedContext.requestId,
-      baseRunRevision: 0,
-      intent: {
-        activity: 'gathering',
-        trigger: 'start',
-        status,
-        taskId: opaqueBlind ? 'blind' : stringOrNull(task.id),
-      },
-      effects: definitions.map(({ effectId, kind, planned }) => ({ effectId, kind, planned })),
-    };
-    state.run = await createRun(executionPlan);
-    const effects = this._versionedEffectRunner({
-      actor,
-      state,
-      operationId: versionedContext.operationId,
-    });
-    await effects.apply(definitions, { begun: true });
-    await effects.commit(() =>
-      versionedJournalOutcome(buildResponse(mergeRunEconomyEvidence(state.run, state.richEvidence)))
-    );
-    return buildResponse(mergeRunEconomyEvidence(state.run, state.richEvidence));
-  }
-
   /**
    * The payload persisted on the actor for a waiting run. For an opaque-blind run this is the
    * integrity boundary: the player-readable flag carries the `blind:<environmentId>`
@@ -2613,7 +2561,7 @@ export class GatheringEngine {
       }
       Object.assign(runData, richPayload);
     }
-    return runData;
+    return consumedRunData(runData, versionedContext?.consumption);
   }
 
   /** Guards for an opaque-blind waiting start: the marker-keyed duplicate check and the
@@ -3026,7 +2974,8 @@ export class GatheringEngine {
       },
       effects: definitions.map(({ effectId, kind, planned }) => ({ effectId, kind, planned })),
     };
-    state.run = await this.runManager.completeRun(actor, activeRun, outcome.status, payload, {
+    const terminal = withStartConsumed(payload, activeRun);
+    state.run = await this.runManager.completeRun(actor, activeRun, outcome.status, terminal, {
       terminalRunData: runData,
       executionPlan,
       expectedRevision: activeRun.runRevision,
@@ -4231,6 +4180,10 @@ export class GatheringEngine {
     outcome = null,
     versionedContext,
   }) {
+    if (startConsumed(run)) {
+      const cleared = { viewer, actor, run, environment, task, errors, outcome };
+      return clearConsumedRun(this, { ...cleared, versionedContext });
+    }
     const definitions = [
       versionedEffect('reservation', 'releaseGatheringReservation', null, async () => {
         const released = await this._releaseBlindReservation(run);
@@ -4885,18 +4838,6 @@ function maturityCommitPhase(run) {
   return isBlindWaitingTaskId(run?.taskId) ? 'immediate' : 'timedMaturity';
 }
 
-/** A task copy without node configuration: a blind run's START commit spends stamina but must not
- * decrement `nodeRuntime`, as its claim is a releasable reservation. */
-function withoutNodeReservation(task) {
-  return { ...task, nodes: null };
-}
-
-/** The task a waiting START commit spends against: the real task, or a node-free copy for a blind
- * run. */
-function waitingStartCommitTask(task, opaqueBlind) {
-  return opaqueBlind ? withoutNodeReservation(task) : task;
-}
-
 function runHasDiagnostics(run) {
   if (!run || typeof run !== 'object') return false;
   if (run.diagnostic) return true;
@@ -4994,26 +4935,6 @@ function normalizeRunItems(items, { actor = null } = {}) {
     .filter((item) => item.actorUuid && (item.itemUuid || item.componentId));
 }
 
-/** `noop` answers the receipt `apply` would return when it provably writes nothing, else undefined. */
-function mergeRunEconomyEvidence(run, richEvidence) {
-  if (!richEvidence || typeof richEvidence !== 'object') return run;
-  return {
-    ...run,
-    economyEvidence: {
-      ...plainObjectOrNull(run?.economyEvidence),
-      ...richEvidence,
-    },
-  };
-}
-
-function versionedJournalOutcome(response) {
-  if (!response || typeof response !== 'object') return null;
-  const outcome = { ...response };
-  delete outcome.run;
-  outcome.success ??= outcome.accepted === true;
-  return cloneJson(outcome);
-}
-
 function refreshVersionedTerminalResponse(
   response,
   run,
@@ -5033,35 +4954,6 @@ function refreshVersionedTerminalResponse(
     runStatus: run?.status ?? response.runStatus,
     run: publicRun,
   };
-}
-
-function asVersionedGatheringResult(result) {
-  if (!result || typeof result !== 'object') return versionedGatheringFailure('Gathering failed.');
-  if (Object.hasOwn(result, 'success')) return result;
-  return { ...result, success: result.accepted === true };
-}
-
-function versionedGatheringFailure(message, code = 'GATHERING_EXECUTION_REFUSED') {
-  return {
-    success: false,
-    accepted: false,
-    started: false,
-    state: 'blocked',
-    code,
-    message,
-    blockedReasons: [],
-  };
-}
-
-function gatheringAuthorityUnavailable() {
-  return versionedGatheringFailure(
-    'Versioned gathering authority is unavailable.',
-    'AUTHORITY_UNAVAILABLE'
-  );
-}
-
-function gatheringLifecycleError(message, code, cause = null) {
-  return new GatheringLifecycleExecutionError(message, code, cause);
 }
 
 function normalizeOutcomeText(value) {

@@ -218,6 +218,12 @@ export const gatheringFacade = {
           ) ?? null)
         : (selectableActors[0] ?? null));
     Object.assign(withRememberedActor, { actor: selectedActor, lifecycleVersion: 1 });
+    // Crafting's Component Sources, each kept even unresolved, so the start refuses a missing one.
+    if (Array.isArray(options.componentSourceActorIds)) {
+      withRememberedActor.componentSourceActors = options.componentSourceActorIds.map(
+        (id) => this._resolveCraftingActor(id) ?? { uuid: String(id) }
+      );
+    }
 
     // `requestStart` goes through the Journal run authority, which runs the start on the active GM.
     // `lifecycleVersion: 1` parks a ready attempt awaiting execution, so `executePublicGather`
