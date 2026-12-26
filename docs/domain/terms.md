@@ -331,6 +331,8 @@ Gathering triggers add `margin` (the DC margin, see [Check Margin](#check-margin
 Each gathering slot keeps only the kinds its roll can answer: Simple keeps `diceGroup`, `rollTotal`, `margin` and `appliedModifier`; Routed keeps those and `outcomeTier`; Progressive keeps `diceGroup`, `rollTotal`, `progressiveValue` and `appliedModifier`.
 A condition on an absent fact never matches, whatever its operator.
 A gathering trigger may also carry world effects, the **Gathering Trigger Effects**: `stamina` (`{ mode: 'refundAll' }`, or `{ mode: 'change', amount }` with a non-zero whole amount, positive spending more) and `depletesNode: true`, each stored only when set; crafting and salvage keep neither.
+The stored `change` is cost-signed, the opposite of the `refund` amount and of the `staminaAdjusted` hook's pool-signed change, so a label for it reads "spends N more" or "returns N", never a bare "change".
+A trigger with an effect and neither `outcome` nor `breakTools` breaks no tool; only an entry with no effect keeps the old break-only reading.
 `firedTriggerEffects` evaluates each trigger once on the final check result and sums what fired, and the terminal settlement turns the sum into one signed stamina write and at most one node unit; the effects never reach the check result, the run or a player.
 The `breakTools` effect is authored and applied **only under `checkDriven`** authority (`showBreakTools={checkDriven}`); under `toolSpecific` a check never breaks tools, though forced outcomes still apply.
 The shared evaluator additionally reads a routed tier's `data.breakTools` as an implicit always-on trigger (the only remaining legacy bridge), and force-breaks only for engine-evaluated checks (`engineEvaluated !== true` is skipped, preserving the macro/built-in guard).
@@ -1480,6 +1482,7 @@ Under `never` that toggle is disabled while the group is absent and still remove
 Distinct from the **Reserved Failure Keyword**, a tier-NAME convention, and from an outcome TIER whose `success` is false: the policy is what makes the latter assignable.
 Gathering's spend axis sits beside it on `gatheringCraftingCheck`: **Failure Stamina** (`failureStamina`, `full` | `half` | `none`) and **Failure Node Depletion** (`failureDepletesNode`) say what a failed attempt still spends, read from the run's start snapshot, absent reading as `full` and `true`.
 A refund is figured from **Charged Stamina** (`charged`), what really left the pool at start, which a short pool makes less than the task's cost (`spent`).
+The **Terminal Settlement** is an attempt's one signed stamina write and at most one node unit, settled on its final status by the failure policy and its fired triggers.
 A **Pool Write Key** is the `poolWriteKey` a versioned run's keyed pool write stores in the same document update as the value, with `poolWriteSeq` (how many keyed writes the pool has taken) and `poolWriteChange` (what the write moved), so a reread tells a landed write from one that never ran.
 Distinct from an execution-journal effect's applied state and from the prefix rule of applied effects: the key lives on the pool, never on the journal.
 Every other writer, regeneration, a GM set, respawn and restock included, leaves the three fields as stored.
