@@ -10822,6 +10822,16 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <span class="k-hint">A rule not yet authored draws its presets and nothing else; a chosen preset is a new rule for the caller to add.</span>
         </div>
       <div class="unit">
+        <span class="cap">fired &mdash; a state chip beside the outcome chip</span>
+        <div style="overflow:hidden;border:1px solid var(--fab-accent-border);border-radius:11px;background:var(--fab-bg-2)">
+          <div style="display:flex;align-items:center;gap:12px;padding:12px">
+            <button type="button" aria-expanded="false" style="display:flex;flex:1 1 auto;align-items:center;gap:12px;min-width:0;margin:0;padding:0;border:0;background:none;color:var(--fab-text);font:inherit;line-height:1.3;text-align:left;cursor:pointer"><span style="display:flex;flex:0 0 28px;align-items:center;justify-content:center;width:28px;height:28px;border-radius:7px;font-size:12px;color:var(--fab-success-text);background:var(--fab-success-soft)" aria-hidden="true"><svg class="i"><use href="#i-bolt"/></svg></span><span style="display:block;flex:1 1 auto;min-width:0"><span style="display:block;font-family:var(--fab-font-serif);font-size:12.5px;font-weight:600;color:var(--fab-text)">Roll total is at least 1</span><span style="display:block;margin-top:4px;font-size:10.5px;line-height:1.5;color:var(--fab-text-muted)">When the roll total is at least 1, the attempt&rsquo;s stamina is refunded.</span></span><span style="flex:0 0 auto;padding:4px 8px;border-radius:6px;font-size:10px;font-weight:600;white-space:nowrap;color:var(--fab-success-text);border:1px solid var(--fab-success-border);background:var(--fab-success-soft)">Refunds</span><span style="flex:0 0 auto;padding:4px 8px;border-radius:6px;font-size:10px;font-weight:600;white-space:nowrap;color:var(--fab-text);border:1px solid var(--fab-accent-border);background:var(--fab-accent-soft)">Fired</span><svg class="i" style="width:10px;height:10px;flex:none;color:var(--fab-text-subtle)" aria-hidden="true"><use href="#i-cd"/></svg></button>
+            <button class="k-btn icon" style="width:26px;height:26px;min-height:26px;color:var(--fab-danger-text);border-color:var(--fab-danger-border);background:var(--fab-danger-soft)" aria-label="Remove trigger"><svg class="i"><use href="#i-trash"/></svg></button>
+          </div>
+        </div>
+        <span class="k-hint">A <code>status</code> the rule is in now, such as Fired on the trigger a held preview roll matched: an accent pill after the outcome chip, never in its place, and an accent edge on the row. Without <code>status</code> neither is drawn.</span>
+        </div>
+      <div class="unit">
         <span class="cap">one line &mdash; a rule that does not collapse</span>
         <div style="display:flex;gap:8px;align-items:center;padding:12px;border:1px solid var(--fab-success-border);border-radius:6px;background:color-mix(in srgb,var(--fab-success-soft) 40%,var(--fab-bg-2))">
           <svg class="i" style="width:24px"><use href="#i-leaf"/></svg>
@@ -10859,7 +10869,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <div>
         <h5>Canonical spec</h5>
         <ul>
-          <li><b>head</b> one disclosure button &mdash; a toned 28px glyph tile at radius 7, the title (serif 12.5/600) over the sentence as a 10.5px lead 4 below it, a 4/8 pill chip at radius 6 and a 10px chevron &mdash; padded 12, gap 12, with the 26px remove its sibling</li>
+          <li><b>head</b> one disclosure button &mdash; a toned 28px glyph tile at radius 7, the title (serif 12.5/600) over the sentence as a 10.5px lead 4 below it, a 4/8 pill chip at radius 6, an optional state chip after it, and a 10px chevron &mdash; padded 12, gap 12, with the 26px remove its sibling</li>
           <li><b>one-line title</b> a heading at weight 600; a connective title (<code>head.connective</code>, such as &ldquo;When&rdquo;) is muted, weight 500 at .72rem and still grows</li>
           <li><b>body</b> bg-0 under a 1px rule · padding 12 · gap 12</li>
           <li><b>field</b> kicker above · select 30 · number field 32 · radius 7</li>
@@ -10874,7 +10884,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li class="k-hint"><b>SHIPPED</b> &mdash; read from <code>RuleRow.svelte</code>&rsquo;s and <code>RuleSentence.svelte</code>&rsquo;s <code>$props()</code>.</li>
           <li><b>schema</b> the rule&rsquo;s anatomy: <code>head(value)</code> (<code>connective</code> is read by the one-line form only), <code>boxed</code> (one-line form only: the line as a well with a 24px ghost-danger cross), the <code>steps</code> of the field chain (each a snippet the caller derives, so each step narrows the next), <code>sentence(value)</code> and the localized <code>labels</code></li>
           <li><b>value</b> <span class="req">bindable</span> · <b>onChange</b> <span class="req">required</span> &mdash; the whole next rule, or <code>null</code> to remove it</li>
-          <li><b>presets</b> starting points offered while the rule is unauthored &middot; <b>collapsible</b> a disclosing head, or an <code>{open, onToggle}</code> object so a list keeps one rule open</li>
+          <li><b>status</b> <code>{label, tone}</code>, a state drawn as a second pill after the outcome chip with an accent edge on the row (collapsible form only) &middot; <b>presets</b> starting points offered while the rule is unauthored &middot; <b>collapsible</b> a disclosing head, or an <code>{open, onToggle}</code> object so a list keeps one rule open</li>
           <li><b>sentence</b> {frameKey, clauseKeys, joinKey, params} — <b>never a string</b>; a param may be a nested <code>{key, params}</code> fragment, and casing is a key, never a lowered string &middot; <b>missingClauseKey</b> the sentence drawn for a rule with a missing clause</li>
           <li><b>class</b> plus a rest spread on each root, written after the class.</li>
         </ul>

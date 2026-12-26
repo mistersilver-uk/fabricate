@@ -1280,6 +1280,16 @@
   background: var(--fab-danger-soft);
 }
 
+/* A rule's present state, such as Fired: an accent pill after the outcome chip, and an accent edge. */
+.fabricate-rule-row .fabricate-rule-row-chip.is-accent {
+  background: var(--fab-accent-soft);
+  border-color: var(--fab-accent-border);
+  color: var(--fab-text);
+}
+.fabricate-rule-row.has-status {
+  border-color: var(--fab-accent-border);
+}
+
 .fabricate-rule-row .fabricate-rule-row-chevron {
   flex: 0 0 auto;
   color: var(--fab-text-subtle);

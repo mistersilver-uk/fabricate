@@ -8,6 +8,7 @@
   | `schema` | `{ head, steps, sentence?, missingClauseKey?, boxed?, labels }` | `{}` | `head(value)` returns `{ glyph, tone?, title, chip?, connective? }`, already localized; `connective` is read by the one-line form only, which draws a title such as "When" muted and smaller than a heading. `steps` is the field chain in order, each `{ key, legend?, render }` with `render` a snippet taking `(value, change)`; the caller derives it, so each step narrows the next. `sentence(value)` returns a `RuleSentence` sentence. `boxed` (one-line form only) draws the row as a `Well` with the field chain left-aligned and a 24px ghost-danger × at the right end in place of the trash, and draws no glyph when `head` gives none; its `title`, if any, is a joining word ("and", "or") that leads the row. `labels` is `{ remove?, expand?, collapse? }`, localized; each unset name reads its own key under `Common.RuleRow`. |
   | `value` | rule object or `null` | `null` | Bindable. `null` is a rule not yet authored, drawn as its presets alone. |
   | `presets` | `{ id, label, icon?, value }[]` | `[]` | Starting points for an unauthored rule; a function `value` is called on choice, so every chosen rule is fresh. |
+  | `status` | `{ label, tone? }` or `null` | `null` | A state the rule is in now, such as Fired: a second pill after the outcome chip, already localized, with an accent edge on the row. Collapsible form only. |
   | `collapsible` | boolean or `{ open, onToggle(next) }` | `false` | A head that discloses the field chain, which scrolls itself into the nearest view on opening; the object form lets a list keep one rule open. Without it the head, the chain and the remove sit on one line. |
 
   Callbacks:
@@ -37,6 +38,7 @@
     onChange,
     presets = [],
     collapsible = false,
+    status = null,
     class: extraClass = '',
     ...rest
   } = $props();
@@ -61,7 +63,12 @@
     labels.collapse || localizeOr('FABRICATE.Common.RuleRow.Collapse', 'Hide rule')
   );
   const boxed = $derived(schema.boxed === true);
-  const classes = $derived(['fabricate-rule-row', open && 'is-expanded', extraClass]);
+  const classes = $derived([
+    'fabricate-rule-row',
+    open && 'is-expanded',
+    status?.label && 'has-status',
+    extraClass,
+  ]);
 
   $effect(() => {
     if (open && node) node.scrollIntoView?.({ block: 'nearest' });
@@ -161,6 +168,12 @@
         {#if head.chip}
           <span class={`fabricate-rule-row-chip is-${head.tone ?? 'neutral'}`} data-rule-row-chip=""
             >{head.chip}</span
+          >
+        {/if}
+        {#if status?.label}
+          <span
+            class={`fabricate-rule-row-chip fabricate-rule-row-status is-${status.tone ?? 'accent'}`}
+            data-rule-row-status="">{status.label}</span
           >
         {/if}
         <i
