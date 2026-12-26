@@ -1652,13 +1652,14 @@ Current GM editor behavior:
   Its badges SHALL be the switched-off chip, when the task is marked, and a duration chip.
   Its duration chip SHALL read "Timed · " followed by the task's compact duration, or "Immediate" when the engine reads no duration.
   Its meta SHALL be the mode count ("drop rules" in d100 and before the gathering-mode upgrade, "result sets" in Simple and Routed, "award steps" in Progressive, a Failure set never counted), the count of active environments, and, while stamina is on, the stamina cost.
-  An active environment is an enabled environment of the system that composes the task and whose conditions do not leave it waiting.
+  An active environment is an enabled environment of the system, or one with no system, that composes the task and whose conditions do not leave it waiting.
   Its trailing controls SHALL be the task's switch, which keeps the switched-off guard (unavailable, described by its reason, inert when pressed), then Edit; the row has no menu and draws no tags.
 - Selecting a Gathering Tasks library row SHALL fill the inspector with that task, and with no row selected the inspector SHALL draw its empty state.
-  The inspector SHALL show the task's art, name, enabled state, the switched-off chip when the task is marked, and its biome, time-of-day and weather tags, an id outside the system's vocabulary drawn as stored.
-  Its facts SHALL be the system's mode, the count of active environments, the duration, and the stamina cost while stamina is on, else the biome count.
-  Its list SHALL follow the mode: the drop rules with each component's chance in d100, the result sets with their result counts in Simple, the result sets by outcome in Routed, and the award steps with each component's DC in Progressive.
-  Its environments SHALL be every enabled environment of the system that includes or excludes the task, each with its composition state and a waiting mark while the conditions leave it waiting.
+  The inspector SHALL show the task's art, name, its enabled state or, when the task is marked, the switched-off chip in place of it, and its biome, time-of-day and weather tags, an id outside the system's vocabulary drawn as stored.
+  Its facts SHALL be the mode's count (drop rules, result sets or award steps, as for the row), the count of active environments, the duration, and the stamina cost while stamina is on, else the biome count; a world not yet upgraded keeps drop rules, and a label takes its singular at a count of one.
+  Its list SHALL follow the mode: in d100 the drop rules, each with its authored chance before condition modifiers and events; in Simple the result sets with their result counts; in Routed the same, each set whose name matches no outcome tier marked No tier; and in Progressive the award steps in authored order, each with the difficulty its component carries.
+  The Failure set is left out of the list and the count, as the row leaves it out, and an empty list says so in one line for its mode.
+  Its environments SHALL be every enabled environment of the system, or with no system, that includes or excludes the task, each with its composition state and a waiting mark while the conditions leave it waiting, and with none it says so in one line.
   Its foot SHALL offer Edit, Duplicate and Delete, which are the library's only Duplicate and Delete; Delete asks for confirmation first.
   After Duplicate focus SHALL move to the copy's row, and after a confirmed Delete to the next row, else to the library's Create.
 - Gathering Task authoring is a tabbed editor — Overview (identity, nodes), Requirements (availability, stamina, check modifiers, check override, required tools), Results, and Validation, which renders the shared surface over the task's readiness rows at full width; the blocking rows are the errors that disable Save.
