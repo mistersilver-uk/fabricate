@@ -30,6 +30,7 @@ import { isGatheringRealmsEnabled } from '../../../systems/gatheringRealms.js';
 import { normalizeGatheringRules as _normalizeGatheringRules } from '../../../systems/gatheringRules.js';
 import { readLearnedRecipeEntries } from '../../../systems/recipeKeyedFlagEntries.js';
 import { resultLeaves } from '../../../utils/choiceGroupShape.js';
+import { storeDropAmount } from '../../../utils/dropRowAmount.js';
 import { groupParts } from '../../../utils/ingredientOptionLeaves.js';
 import { recipeReferencesEssence } from '../../../utils/recipeEssenceReferences.js';
 import { timeRequirementErrors } from '../../../utils/timeRequirement.js';
@@ -414,8 +415,7 @@ function _normalizeGatheringDropRow(row = {}, randomID = _fallbackRandomID) {
     name: String(row.name || ''),
     componentId: String(row.componentId || row.systemItemId || ''),
     itemUuid: String(row.itemUuid || ''),
-    quantity:
-      Number.isFinite(Number(row.quantity)) && Number(row.quantity) > 0 ? Number(row.quantity) : 1,
+    ...storeDropAmount(row),
     dropRate: Number.isFinite(Number(row.dropRate))
       ? Math.min(100, Math.max(0, Math.floor(Number(row.dropRate))))
       : 1,

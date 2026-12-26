@@ -85,6 +85,7 @@ import {
   blindWaitingTaskId,
   callMaybe,
   cloneJson,
+  d100AwardRow,
   finiteModifier,
   idOf,
   isBlindWaitingTaskId,
@@ -3532,13 +3533,7 @@ export class GatheringEngine {
       {
         id: `${task.id}-d100-results`,
         name: task.name || 'Gathered',
-        results: iterableToArray(resolved?.items).map((item) => ({
-          id: item.id,
-          resultRowId: item.resultRowId,
-          componentId: stringOrNull(item.componentId),
-          itemUuid: stringOrNull(item.itemUuid),
-          quantity: Number(item.quantity || 1),
-        })),
+        results: iterableToArray(resolved?.items).map(d100AwardRow),
       },
     ];
     return {

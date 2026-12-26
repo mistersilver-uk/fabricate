@@ -27,6 +27,7 @@ import { isGatheringRealmsEnabled } from '../../../systems/gatheringRealms.js';
 import { normalizeGatheringRules as _normalizeGatheringRules } from '../../../systems/gatheringRules.js';
 import { readLearnedRecipeEntries } from '../../../systems/recipeKeyedFlagEntries.js';
 import { resultLeaves } from '../../../utils/choiceGroupShape.js';
+import { storeDropAmount } from '../../../utils/dropRowAmount.js';
 import { groupParts } from '../../../utils/ingredientOptionLeaves.js';
 import { recipeReferencesEssence } from '../../../utils/recipeEssenceReferences.js';
 import { timeRequirementErrors } from '../../../utils/timeRequirement.js';

@@ -3,6 +3,7 @@
  * definition; the duplication gate forbids a copy.
  */
 
+import { authoredQuantityFormula } from '../utils/dropRowAmount.js';
 import { cloneJson, iterableToArray, stringOrEmpty, stringOrNull } from '../utils/scalars.js';
 
 import { publicPoolPlans } from './gatheringFailureSettlement.js';
@@ -198,6 +199,18 @@ export function runStartCommit(run) {
     (effect) => effect?.kind === 'commitGatheringEconomy' && effect.phase === 'applied'
   );
   return start ? { stamina: plainObjectOrNull(start.receipt)?.stamina ?? null } : {};
+}
+
+/** A selected d100 drop as the result row the award seam rolls: a dice row keeps its formula. */
+export function d100AwardRow(item) {
+  return {
+    id: item.id,
+    resultRowId: item.resultRowId,
+    componentId: stringOrNull(item.componentId),
+    itemUuid: stringOrNull(item.itemUuid),
+    quantity: Number(item.quantity || 1),
+    ...authoredQuantityFormula(item.quantityFormula),
+  };
 }
 
 /** A flat modifier's number: its `value`, else the provider itself, and 0 unless finite. */
