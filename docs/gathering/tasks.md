@@ -37,7 +37,9 @@ While you work on **Overview**, the column beside it shows **How players see it*
 It follows your unsaved edits.
 If the task has a resource node pool, **Preview available nodes** sets how many are left, and at 0 the card shows what players see once the pool runs out.
 **Owned tools** has a switch per required tool; switch one off to see the card a character without it sees.
-Neither is saved.
+Neither is saved, and both start over when you open another task.
+A required tool that is switched off in the tool library, or deleted from it, has no switch, because no character can use it, so the card shows the task blocked.
+The card is also blocked while the system's gathering check is off and its mode needs a roll, as the player's list is.
 Under the card, a note explains how the system's gathering mode reads an attempt, and **Available in** lists the environments that include the task.
 
 A new task is on and matches every biome, so automatic environments include it as soon as it exists.
