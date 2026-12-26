@@ -8,7 +8,7 @@
 import { restoreTriggerWorld, storedTriggerWorld } from './checksTriggerRows.mjs';
 import { M, gatheringChecks, restoring, seeded, shown } from './gatheringNav.mjs';
 import { GATHERING_SYSTEM, restoreGatheringMode } from './gatheringSeed.mjs';
-import { previewAs } from './nav.mjs';
+import { MANAGER, closeApplication, previewAs } from './nav.mjs';
 import { expectFacts, expectState } from './rowState.mjs';
 
 const RAIL = `${M} [data-checks-rail="gathering"]`;
@@ -47,6 +47,8 @@ const sandboxRow = (id, { mode, trigger, expect, what }) => ({
     return restoring(c, after, async () => {
       if (mode !== 'd100') await restoreGatheringMode(c.gm, { systemId, mode });
       await c.gm.evaluate(storeSandboxTrigger, { systemId, mode, trigger });
+      // An open manager keeps the check it read, so the row reads the stored one afresh.
+      await c.gm.evaluate(closeApplication, { id: MANAGER.slice(1) });
       await gatheringChecks(c, { id: systemId, name: GATHERING_SYSTEM });
       await c.gm.locator(`${M} [data-checks-section-button="triggers"]`).first().click();
       await previewAs(c.gm, c.ids.actorId);
