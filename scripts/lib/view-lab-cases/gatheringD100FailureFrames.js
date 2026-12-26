@@ -2,7 +2,8 @@
  * The d100 Failure set where the GM edits and reads it, under the `d100-failure-set` lab seeds:
  * Scrape Ridge Moss's Results tab drawing its Failure slot below the drop rules at 1280, 1000 and
  * 640, its Validation tab at 640 and with results on failure off, and Checks › Gathering On failure
- * at 1000 and 640; and a drop row's dice amount where the player and the GM read it.
+ * at 1000 and 640; a drop row's dice amount where the player and the GM read it; and the Drops
+ * tab's top, its notes on how the rules are read, a never-granted rule and a long dice amount.
  */
 
 import { GATHERING_TASK_EDITOR_PATTERN, PLAYER_DETAIL_HEADER } from './caseConstants.js';
@@ -19,8 +20,18 @@ const WIDTHS = Object.freeze([
 ]);
 const kindsAt = (position, kinds) => (position ? [...kinds, 'responsive'] : kinds);
 
-/** Scrape Ridge Moss's editor under `seed`, on `tab`. */
-function mossEditor({ id, label, seed, tab, expectSelector, scrollTo, position, sources = [] }) {
+/** Scrape Ridge Moss's editor under `seed`, on `tab`; `checks` adds a case's own assertions. */
+function mossEditor({
+  id,
+  label,
+  seed,
+  tab,
+  expectSelector,
+  scrollTo,
+  position,
+  sources = [],
+  checks = {},
+}) {
   return managerCase({
     id,
     label: `Manager — Gathering task editor, ${label}`,
@@ -36,6 +47,7 @@ function mossEditor({ id, label, seed, tab, expectSelector, scrollTo, position, 
     ],
     expectView: 'gathering-task-edit',
     expectSelector,
+    ...checks,
     ...(position && { position }),
     kinds: kindsAt(position, ['manager', 'environments']),
     sourceMatches: [GATHERING_TASK_EDITOR_PATTERN, ...sources],
@@ -122,6 +134,27 @@ const diceEditorCases = WIDTHS.map(([width, position]) =>
   })
 );
 
+// The d100 Drops tab: its top at 1280, with the mode banner and Components card; its notes over a
+// never-granted rule at each width; that rule on Validation; and a long dice amount at 640.
+const NEVER = 'd100-never-granted';
+const NOTES = '[data-gathering-task-drop-notes]';
+const notesCases = WIDTHS.map(([width, position]) =>
+  mossEditor({
+    id: `manager-gathering-task-editor-d100-drop-notes-${width}`,
+    label: `the d100 Drops tab’s notes over a never-granted rule at ${width}px`,
+    seed: NEVER,
+    tab: 'results',
+    expectSelector: `${NOTES} [data-gathering-task-drop-bands]`,
+    scrollTo: NOTES,
+    position,
+    // The notes read the Rules tab's own definitions, which select the widest frame.
+    sources: position
+      ? []
+      : [/^src\/ui\/svelte\/apps\/manager\/gathering-settings\/gatheringRuleDefs\.js$/],
+    checks: { expectNoHorizontalOverflow: NOTES },
+  })
+);
+
 export const CASES = Object.freeze([
   ...resultsCases,
   mossEditor({
@@ -142,4 +175,30 @@ export const CASES = Object.freeze([
   ...onFailureCases,
   ...dicePlayerCases,
   ...diceEditorCases,
+  ...notesCases,
+  mossEditor({
+    id: 'manager-gathering-task-editor-d100-drops-top-1280',
+    label: 'the d100 Drops tab at its top, with its mode banner and Components card',
+    seed: NEVER,
+    tab: 'results',
+    expectSelector:
+      '[data-gathering-task-panel="results"] [data-tab-heading] [data-checks-mode-callout]',
+  }),
+  mossEditor({
+    id: 'manager-gathering-task-editor-d100-never-granted-validation',
+    label: 'a never-granted d100 drop rule on Validation at 1000px',
+    seed: NEVER,
+    tab: 'validation',
+    expectSelector: '[data-gathering-task-validation-check="neverGranted"]',
+    position: { width: 1000, height: 820 },
+  }),
+  mossEditor({
+    id: 'manager-gathering-task-editor-d100-dice-long-640',
+    label: 'a long d100 dice amount on one line at 640px',
+    seed: 'd100-dice-long',
+    tab: 'results',
+    expectSelector: `[data-gathering-task-panel="results"] ${CELL}`,
+    scrollTo: CELL,
+    position: { width: 640, height: 820 },
+  }),
 ]);
