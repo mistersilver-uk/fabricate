@@ -336,7 +336,9 @@ export const CASES = Object.freeze([
     })
   ),
   // The preview's own controls, never written: Forage's never-regenerating pool stepped to 0,
-  // which the player's row reads as exhausted, and Icecap's required alembic switched off.
+  // which the player's row reads as exhausted, and Icecap's required alembic switched off. And
+  // what blocks every character: a required tool the library lost, drawn with no switch, and
+  // Routed with the system's check off.
   ...[
     [
       'preview-nodes',
@@ -351,6 +353,13 @@ export const CASES = Object.freeze([
       {},
       'hb-task-icecap',
       [{ selector: '[data-gathering-task-preview-tool="hb-tool-alembic"] button' }],
+    ],
+    ['preview-tool-removed', { gatheringSystemMode: 'd100-removed-tool' }, 'hb-task-icecap', []],
+    [
+      'preview-routed-check-off',
+      { gatheringSystemMode: 'routed-check-off' },
+      'hb-task-slowbloom',
+      [],
     ],
   ].map(([suffix, seed, task, edits]) =>
     managerCase({

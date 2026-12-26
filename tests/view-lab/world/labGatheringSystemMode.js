@@ -56,6 +56,8 @@ const SEEDS = Object.freeze({
   'routed-fixed-triggers': { mode: 'routed', check: true, fixedBands: true, triggers: true },
   'progressive-triggers': { mode: 'progressive', check: true, limits: true, triggers: true },
   'd100-triggers': { mode: 'd100', check: true, limits: true, triggers: true },
+  // Cut Icecap Fronds still requiring a tool the library no longer has.
+  'd100-removed-tool': { mode: 'd100', check: true, removedTool: 'hb-task-icecap' },
   // Simple with its own check on: Tend the Slow Bloom rolls 1d20 against DC 15 (see `rollSimple`).
   'simple-check-on': { mode: 'simple', check: true, rollSimple: true },
   // The same, with results on failure off, with no formula, and with one that cannot evaluate.
@@ -522,6 +524,11 @@ export function seedGatheringSystemMode(content, flag) {
   if (seed.bare) {
     slice.tasks = slice.tasks.map((task) =>
       task.id === seed.bare ? { ...task, dropRows: [] } : task
+    );
+  }
+  if (seed.removedTool) {
+    slice.tasks = slice.tasks.map((task) =>
+      task.id === seed.removedTool ? { ...task, toolIds: [...task.toolIds, 'hb-tool-gone'] } : task
     );
   }
   if (seed.idle) {

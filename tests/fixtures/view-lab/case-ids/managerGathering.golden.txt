@@ -19,6 +19,8 @@ manager-gathering-task-editor-overview-1000
 manager-gathering-task-editor-overview-640
 manager-gathering-task-editor-preview-nodes
 manager-gathering-task-editor-preview-tool-off
+manager-gathering-task-editor-preview-tool-removed
+manager-gathering-task-editor-preview-routed-check-off
 manager-gathering-task-editor-overview-simple-check-off
 manager-gathering-task-editor-duration
 manager-gathering-task-editor-duration-odd
