@@ -255,6 +255,8 @@ The **Time requirements** switch in **Optional features** applies to recipes onl
 A task that came in with an imported crafting system can carry a duration the editor does not write, such as weeks or a fractional count.
 The card then warns what was stored and what players wait, and the **Validation** tab warns under **Overview**.
 The stored value stays as it is until you change a unit, which rewrites it as whole minutes, hours, days, months and years.
+A duration with a negative or non-numeric unit reads **Invalid duration** on the card, the task header, the task list and the inspector, because players cannot start the task.
+The **Validation** tab then shows one blocking row under **Overview**, and **Save** stays off until you change a unit or clear the duration.
 
 The attempt starts a run that finishes after that much world time, and the player collects it from the [Journal]({% link player-app/journal.md %}).
 Time requirements are separate from the stamina and node limits.

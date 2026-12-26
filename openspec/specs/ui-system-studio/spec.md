@@ -1671,6 +1671,8 @@ Current GM editor behavior:
   The Duration card, after the Stamina card in every mode and not gated by the system's Time requirements switch, draws the five-unit `DurationField`, a head chip reading the compact duration or `Immediate`, and a Clear duration action that writes null.
   An edit writes positive whole counts of the five units, or null, and an edit that means the value the card opened with writes that value back unchanged.
   A stored value the engine reads otherwise (weeks, another key, a fractional count or an unusable field) draws a warning `Callout` naming the stored fields and what players wait, or that they cannot start the task, and is not rewritten until the GM edits a unit; the Validation tab warns under Overview and its View focuses the first unit.
+  An unusable field reads `Invalid duration` on the head chip, the editor header, the task browser row and the inspector, and the Validation tab shows it as one blocking row under Overview, not as a result issue, while Save stays blocked.
+  Clear duration moves focus to the first unit, and the warning describes the units' group.
   The Stamina card's per-actor modifier rows each choose `Increase` (`+`) or `Decrease` (`-`) with a `SegmentedControl`, Increase first, beside the modifier `Select` and the `Minimum` and `Maximum` bounds, every control of the row at the 34px rung.
   A row's `Select`, switch and Remove are each named for the modifier the row picks.
   A new row takes an id no other row holds.
