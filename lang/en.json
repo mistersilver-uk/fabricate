@@ -9058,10 +9058,10 @@
               },
               "Odds": {
                 "Heading": "Odds by task",
-                "Hint": "Each task at the chances set on its drop rules, under the failure rule and the Rewards setting. Conditions and character modifiers are not included. Drops is the average for one attempt. The task likeliest to find nothing comes first.",
+                "Hint": "Each task at the chances set on its drop rules, under the failure rule and the Rewards setting. Conditions and character modifiers are not included. Drops is the average for one attempt. No drop is the share of attempts that award no drop rule, a failed attempt included whatever its Failure set awards, and the task likeliest to award no drop comes first.",
                 "Task": "Task",
                 "Haul": "Expected haul",
-                "Nothing": "Nothing",
+                "Nothing": "No drop",
                 "Drops": "Drops",
                 "Rarest": "Rarest",
                 "Chance": "Its chance",
