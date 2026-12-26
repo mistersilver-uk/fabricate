@@ -1681,6 +1681,7 @@ A task the player reads by name, a clear one or one discovered in a blind place,
 3. The option each group uses is the one crafting's ingredient assignment picks: authored order, unless a later option is needed so every group is covered.
 An essence total draws across carriers, and a tag option with `tagMatch: "all"` needs one item carrying every tag.
 4. The listing checks the gatherer and the Component Sources its request names (the gatherer alone until a request names any, and for an opaque blind row), and blocks a task they cannot cover with `CONSUMED_BLOCKED`, so the blind draw under `attemptableOnly`, which checks the gatherer alone, passes it over.
+A blind place's own answer, its `attemptable` and the reasons its Attempt names, checks the gatherer alone for every viewer, as the draw it starts does, while each row a viewer reads by name keeps its sources, as a start by id takes them.
 The player's request names crafting's Component Sources; the listing leaves out a source the viewer cannot select, as crafting's listing does, while the start refuses it.
 A clear or discovered task row that consumes items carries `consumes`, its groups as a player reads them, and the listing carries `consumesItems`, whether any row does; an opaque blind row carries neither.
 Groups read as the locale's "and" list of each group's options in its "or" list; among several groups, a group with a choice reads "any one of {options}" and follows the groups without one, so a choice cannot be read as spanning the groups.

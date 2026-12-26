@@ -10,7 +10,7 @@ import test from 'node:test';
 import { SETTING_KEYS } from '../src/config/settings.js';
 
 import { BLIND_ENVIRONMENT_ID, BLIND_SYSTEM_ID } from './helpers/gathering-blind-runs.js';
-import { playerViewer } from './helpers/gatheringAttemptHarness.js';
+import { gmViewer, playerViewer } from './helpers/gatheringAttemptHarness.js';
 import { BAIT, companion, consumedWorld, holdItem } from './helpers/gatheringConsumedWorld.js';
 
 const one = (quantity, match) => ({ options: [{ quantity, match }] });
@@ -87,3 +87,38 @@ test('a discovered task, read by name, still takes the companion and names it', 
   assert.equal(world.quantity(theirs), 2);
   assert.ok(world.run(started.runId).componentSourceActorUuids.includes(friend.uuid));
 });
+
+/** The listing, and a blind draw, for a viewer who reads the task by name, with the companion. */
+async function readByName(viewer) {
+  const { world, friend, theirs } = hiddenWorld();
+  const { engine, actor } = world.world;
+  engine.listingBuilder._resolveRevealPolicy = () => ({ policy: 'onAttempt', scope: 'actor' });
+  engine.listingBuilder._listRevealedTaskIds = () => [world.task().id];
+  const listing = await engine.listForActor({ viewer, actor, componentSourceActors: [friend] });
+  const draw = await engine.startVersionedRun({
+    viewer,
+    actor,
+    environmentId: BLIND_ENVIRONMENT_ID,
+    taskId: null,
+    componentSourceActors: [friend],
+    executionGrant: { token: 'draw' },
+    requestId: 'request-draw',
+  });
+  return { place: listing.environments[0], draw, spent: 5 - world.quantity(theirs) };
+}
+
+for (const [who, viewer, rows, why] of [
+  ['a GM', gmViewer, 'tasks', 'CONSUMED_BLOCKED'],
+  ['a player who discovered it', playerViewer, 'discoveredTasks', 'BLIND_NO_CANDIDATE'],
+]) {
+  test(`for ${who}, the place's Attempt reads the gatherer alone while the row takes the companion`, async () => {
+    const { place, draw, spent } = await readByName(viewer);
+
+    assert.equal(place[rows][0].attemptable, true, 'the row, started by id, takes the companion');
+    assert.equal(place.attemptable, false, "the place's Attempt draws on the gatherer alone");
+    const codes = place.blockedReasons.map((reason) => reason.code);
+    assert.deepEqual(codes, [why], 'the header names why, as its viewer may read it');
+    assert.equal(draw.accepted, false);
+    assert.equal(spent, 0);
+  });
+}

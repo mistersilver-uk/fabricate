@@ -639,13 +639,16 @@ export class GatheringListingBuilder {
         blockedReasons: [...environmentBlockedReasons, ...own],
       });
     }
-    const attemptable = taskEntries.some((entry) => entry.blockedReasons.length === 0);
+    const placeEntries = await this._blindPlaceEntries(scope, taskEntries);
+    const attemptable =
+      environmentBlockedReasons.length === 0 &&
+      placeEntries.some((entry) => entry.blockedReasons.length === 0);
     const aggregate =
       environmentBlockedReasons.length > 0
         ? environmentBlockedReasons
         : attemptable
           ? []
-          : uniqueReasons(taskEntries.flatMap((entry) => entry.blockedReasons));
+          : uniqueReasons(placeEntries.flatMap((entry) => entry.blockedReasons));
     const counted =
       viewer?.isGM === true
         ? iterableToArray(environment.tasks)
@@ -674,6 +677,19 @@ export class GatheringListingBuilder {
     });
     const { blockedReasons } = opaque;
     return { attemptable, blockedReasons, tasks: [opaque], discoveredTasks, counted };
+  }
+
+  /** A blind place's draw checks the gatherer alone, so its answer does where the rows had sources. */
+  async _blindPlaceEntries(scope, taskEntries) {
+    const { environment, viewer, componentSourceActors } = scope;
+    const counted = !blindIgnoringReveals({ environment, viewer }) && componentSourceActors?.length;
+    if (environment?.selectionMode !== 'blind' || !counted) return taskEntries;
+    const entries = [];
+    for (const { task } of taskEntries) {
+      const own = await this._taskBlockedReasons({ ...scope, task, componentSourceActors: null });
+      entries.push({ task, blockedReasons: own });
+    }
+    return entries;
   }
 
   /** A clear row, its stamina cost refined to the viewing character's effective cost. */
