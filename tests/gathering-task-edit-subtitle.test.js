@@ -1,0 +1,54 @@
+/**
+ * The gathering task editor's header subline: the duration as the engine reads it, the stamina
+ * cost only while stamina is on, and the mode's count.
+ */
+import assert from 'node:assert/strict';
+import { after, before, describe, it } from 'node:test';
+
+import { readTaskDuration } from '../src/ui/svelte/apps/manager/gathering-task/gatheringTaskDurationModel.js';
+import { gatheringTaskEditSubtitle } from '../src/ui/svelte/apps/manager/gathering-task/gatheringTaskEditSubtitle.js';
+
+import { installKeyedI18n, localized, rendered } from './helpers/localizedCopy.js';
+
+const ROW = 'FABRICATE.Admin.Manager.Environment.Tasks.Row';
+const TASK = {
+  id: 't1',
+  staminaCost: 4,
+  timeRequirement: { hours: 2 },
+  dropRows: [{ id: 'a' }, { id: 'b' }],
+  resultGroups: [{ id: 'g1', name: 'Success', results: [] }],
+};
+
+let restore;
+before(() => {
+  restore = installKeyedI18n({ fillSlots: true });
+});
+after(() => restore?.());
+
+describe('the gathering task editor subline', () => {
+  it('reads duration, stamina and the mode count while stamina is on', () => {
+    assert.equal(
+      gatheringTaskEditSubtitle(TASK, { mode: 'd100', staminaOn: true }),
+      [
+        readTaskDuration(TASK.timeRequirement).label,
+        rendered(`${ROW}.Stamina`, { count: 4 }),
+        rendered(`${ROW}.DropRuleMany`, { count: 2 }),
+      ].join(' · ')
+    );
+  });
+
+  it('leaves the stamina out while stamina is off, and counts the mode’s own list', () => {
+    const immediate = { ...TASK, timeRequirement: null };
+    assert.equal(
+      gatheringTaskEditSubtitle(immediate, { mode: 'simple', staminaOn: false }),
+      [
+        localized('FABRICATE.Admin.Manager.Environment.Tasks.DurationImmediate'),
+        rendered(`${ROW}.ResultSetOne`, { count: 1 }),
+      ].join(' · ')
+    );
+  });
+
+  it('says nothing with no task open', () => {
+    assert.equal(gatheringTaskEditSubtitle(null, { mode: 'd100', staminaOn: true }), null);
+  });
+});

@@ -27,9 +27,11 @@
     activeTab = 'overview',
     staminaEnabled = false,
     nodeEconomy = null,
-    // The system's gathering mode, every task's; null until the world is upgraded.
+    // The task studio: the system's mode (null until the world is upgraded), the saved task's
+    // switch-on readiness after a mode conversion switched it off, the Routed success tiers, and
+    // `openModeSettings`. Each of the three props below stands in for its getter without one.
+    studio = null,
     resolutionMode = null,
-    // The saved task's switch-on readiness after a mode conversion switched it off, or null.
     switchOff = null,
     routedOutcomeTiers = [],
     // The system's gathering check; its routed half, or `checkConfig` where given, has the
@@ -78,7 +80,10 @@
     onRemoveToolReference = () => {},
   } = $props();
 
-  const taskResolutionMode = $derived(isGatheringRunMode(resolutionMode) ? resolutionMode : null);
+  const systemMode = $derived(studio ? studio.mode : resolutionMode);
+  const taskSwitchOff = $derived(studio ? studio.switchOff : switchOff);
+  const routedTiers = $derived(studio ? studio.routedTiers : routedOutcomeTiers);
+  const taskResolutionMode = $derived(isGatheringRunMode(systemMode) ? systemMode : null);
 
   // The route change that switches the task unmounts this view, so it is these lists' reset.
   let searchTerm = $state('');
@@ -104,6 +109,10 @@
     if (gatheringCheck?.enabled !== true) return 'noCheck';
     return permitsFailureResults(gatheringCheck?.failureResultPolicy) ? 'failure' : 'noFailure';
   });
+  const outcomeCount = $derived.by(() => {
+    const key = routedCheck?.type === 'fixed' ? 'fixedOutcomes' : 'relativeOutcomes';
+    return Array.isArray(routedCheck?.[key]) ? routedCheck[key].length : 0;
+  });
   const dropRows = $derived(Array.isArray(task?.dropRows) ? task.dropRows : []);
   const selectedDrop = $derived(
     dropRows.find((row) => row.id === selectedDropId) || dropRows[0] || null
@@ -115,9 +124,9 @@
         task,
         mode: taskResolutionMode,
         validation,
-        routedOutcomeTiers,
+        routedOutcomeTiers: routedTiers,
         rewardRules,
-        switchedOff: Boolean(switchOff),
+        switchedOff: Boolean(taskSwitchOff),
         checkConfig: taskCheck,
       },
       text
@@ -206,8 +215,10 @@
           {text}
           {task}
           {taskResolutionMode}
-          {routedOutcomeTiers}
+          routedOutcomeTiers={routedTiers}
           {simpleAward}
+          {outcomeCount}
+          onOpenMode={studio?.openModeSettings ?? null}
           warnings={readiness.warnings}
           selectedRowId={selectedDrop?.id || ''}
           {rewardRules}
@@ -239,7 +250,7 @@
         <GatheringTaskOverviewTab
           {text}
           {task}
-          {switchOff}
+          switchOff={taskSwitchOff}
           {nodeEconomy}
           {environmentOptions}
           {taskResolutionMode}

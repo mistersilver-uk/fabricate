@@ -39,6 +39,10 @@ export function createTaskStudio({
     get routedTiers() {
       return gathering.gatheringTaskRoutedOutcomeTiers ?? [];
     },
+    /** The task open in the editor, or null. */
+    get editing() {
+      return gathering.editingGatheringTask ?? null;
+    },
     /** The selected task's switch-on readiness while a stored system mode keeps it off. */
     get switchOff() {
       return gathering.gatheringTaskSwitchOff ?? null;
@@ -49,5 +53,7 @@ export function createTaskStudio({
     duplicate: drafts.duplicateGatheringTask,
     remove: drafts.deleteGatheringTask,
     toggle: drafts.toggleGatheringTaskEnabled,
+    /** Gathering settings' Readiness tab, where the system's mode is chosen. */
+    openModeSettings: () => drafts.openGatheringSection('settings', 'readiness'),
   };
 }

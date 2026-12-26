@@ -5,7 +5,9 @@
   and, while results on failure are on, its Failure set, each a reserved slot.
   A system with no mode yet, below the world's upgrade, draws none of them.
   Its readiness warnings (`warnings`, the Validation tab's own rows) lead it in the stacking region;
-  the view holds the save-blocking notice above the panel. Result sets are written whole via
+  the view holds the save-blocking notice above the panel. The system's mode callout follows them,
+  before the first card, its Resolution mode button calling `onOpenMode`; a world below the upgrade
+  draws none. Result sets are written whole via
   `onUpdateTask`.
 -->
 <script>
@@ -14,6 +16,7 @@
   import Chip from '../../../components/Chip.svelte';
   import EmptyState from '../../../components/EmptyState.svelte';
   import Notice from '../../../components/Notice.svelte';
+  import CheckModeCallout from '../checks/CheckModeCallout.svelte';
   import RecipeResultGroupCard from '../recipe/RecipeResultGroupCard.svelte';
   import RecipeResultsSection from '../recipe/RecipeResultsSection.svelte';
   import { uniqueRowKeys } from '../../../components/resultRows.js';
@@ -58,6 +61,9 @@
     // The system's script macros and check triggers, which a step's complication sentence names.
     macroOptions = [],
     complicationTriggerOptions = [],
+    // The Routed check's outcome tiers, and what opens Gathering settings where the mode is chosen.
+    outcomeCount = 0,
+    onOpenMode = null,
   } = $props();
 
   // The engine spends the check's value down the steps in order, each costing its component's
@@ -163,6 +169,16 @@
       />
     {/each}
   </div>
+{/if}
+
+{#if taskResolutionMode}
+  <CheckModeCallout
+    activity="gathering"
+    mode={taskResolutionMode === 'straight' ? 'simple' : taskResolutionMode}
+    {outcomeCount}
+    checkOn={simpleAward !== 'noCheck'}
+    {onOpenMode}
+  />
 {/if}
 
 {#if (taskResolutionMode === 'straight' || taskResolutionMode === 'simple') && simpleAward !== 'noCheck'}

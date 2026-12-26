@@ -7,6 +7,7 @@ import { resolve } from 'node:path';
 import { flushSync, tick, unmount } from 'svelte';
 
 import { createManagerExtensionsRegistry } from '../../src/ui/managerExtensions.js';
+import { createLangBackedI18n } from '../helpers/langBackedI18n.js';
 import { createKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 import { useKeyedLocalization, useShippedLocalization } from '../helpers/manager/managerLocalization.js';
 import { downtimeProvider } from '../helpers/manager/managerStoreFake.js';
@@ -46,6 +47,13 @@ const { mountDowntimeManager, mountManager, openRecipeEditor } = createManagerMo
     store = nextStore;
   },
 });
+
+// The task editor's subline in shipped English: the fixture task takes no time and holds one drop.
+const shipped = createLangBackedI18n(resolve(import.meta.dirname, '../..'));
+const TASK_SUBTITLE = [
+  shipped.localize('FABRICATE.Admin.Manager.Environment.Tasks.DurationImmediate'),
+  shipped.format('FABRICATE.Admin.Manager.Environment.Tasks.Row.DropRuleOne', { count: 1 }),
+].join(' · ');
 
 // ── The page header's rendered DOM, pinned per reachable state ───────────────────────────────
 // The walk, the delta and the literal writer are `tests/helpers/domCensus.js`, shared with the
@@ -1504,7 +1512,7 @@ const HEADER_CENSUS = Object.freeze({
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
       "+ 2 h1 class=\"manager-title\" | Edit gathering task",
-      "+ 2 p class=\"manager-subtitle\" title=\"Set up the selected gathering task on Overview and Results, then check it on Validation.\" | Set up the selected gathering task on Overview and Results, then check it on Validation.",
+      `+ 2 p class="manager-subtitle" title="${TASK_SUBTITLE}" | ${TASK_SUBTITLE}`,
       "+ 1 div aria-label=\"Environment actions\" class=\"manager-header-actions\" role=\"group\"",
       "+ 2 span class=\"manager-chip is-warning is-header svelte-13kzmru\" | Unsaved",
       "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-gathering-task-back=\"true\" data-keyboard-focus=\"true\" type=\"button\"",
@@ -1543,7 +1551,7 @@ const HEADER_CENSUS = Object.freeze({
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
       "+ 2 h1 class=\"manager-title\" | Edit gathering task",
-      "+ 2 p class=\"manager-subtitle\" title=\"Set up the selected gathering task on Overview and Results, then check it on Validation.\" | Set up the selected gathering task on Overview and Results, then check it on Validation.",
+      `+ 2 p class="manager-subtitle" title="${TASK_SUBTITLE}" | ${TASK_SUBTITLE}`,
       "+ 1 div aria-label=\"Environment actions\" class=\"manager-header-actions\" role=\"group\"",
       "+ 2 span class=\"manager-chip is-warning is-header svelte-13kzmru\" | Unsaved",
       "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-gathering-task-back=\"true\" data-keyboard-focus=\"true\" type=\"button\"",

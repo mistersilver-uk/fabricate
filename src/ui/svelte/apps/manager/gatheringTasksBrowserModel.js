@@ -68,6 +68,17 @@ export function taskModeCount(task, mode) {
   return MODE_COUNTS[countedMode(mode)].count(task);
 }
 
+/** The mode count as one phrase, such as "5 drop rules". */
+export function taskModeCountLabel(task, mode) {
+  const known = countedMode(mode);
+  return counted(MODE_COUNTS[known], taskModeCount(task, known));
+}
+
+/** The task's stamina cost as one phrase, such as "4 stamina". */
+export function taskStaminaLabel(task) {
+  return localizeOr(...STAMINA, { count: Number(task?.staminaCost) || 0 });
+}
+
 /**
  * The row's facts, in order, each `{ id, icon, text }`: the mode count, the active environments
  * and, while stamina is on, the task's stamina cost.
@@ -84,14 +95,12 @@ export function taskRowMeta(task, studio) {
     {
       id: 'mode',
       icon: gatheringModeOptions.find((option) => option.value === mode).icon,
-      text: counted(MODE_COUNTS[mode], taskModeCount(task, mode)),
+      text: taskModeCountLabel(task, mode),
     },
     { id: 'environments', icon: 'fas fa-mountain-sun', text: counted(ENVIRONMENTS, activeCount) },
   ];
-  if (studio.staminaOn) {
-    const count = Number(task?.staminaCost) || 0;
-    facts.push({ id: 'stamina', icon: 'fas fa-bolt', text: localizeOr(...STAMINA, { count }) });
-  }
+  if (studio.staminaOn)
+    facts.push({ id: 'stamina', icon: 'fas fa-bolt', text: taskStaminaLabel(task) });
   return facts;
 }
 
