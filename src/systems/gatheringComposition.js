@@ -89,6 +89,23 @@ export function conditionSettingsToCurrent(settings) {
 }
 
 /**
+ * Carry a validated global condition onto every system offering it, because composition gates
+ * on `systems[id].conditions[kind].current`. A system whose `values` exclude the id keeps its
+ * current, and a disabled dimension is updated too, since `enabled` governs gating, not storage.
+ */
+export function withSystemCurrentCondition(systems, kind, current) {
+  const next = {};
+  for (const [systemId, config] of Object.entries(systems || {})) {
+    const dimension = config?.conditions?.[kind];
+    const offersCurrent = (dimension?.values || []).some((option) => option?.id === current);
+    next[systemId] = offersCurrent
+      ? { ...config, conditions: { ...config.conditions, [kind]: { ...dimension, current } } }
+      : config;
+  }
+  return next;
+}
+
+/**
  * Whether `environment` composes `record`. A library-disabled record composes nowhere. Automatic is
  * `(matches ∪ forced*Ids) − disabled*Ids`, exclude winning; manual is exactly `enabled*Ids`,
  * matching or not. Conditions are not consulted.

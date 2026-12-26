@@ -59,6 +59,7 @@ import { validateDropRows } from '../../../systems/GatheringEnvironmentStore.js'
 import {
   conditionSettingsToCurrent,
   DEFAULT_GATHERING_CONDITIONS,
+  withSystemCurrentCondition,
 } from '../../../systems/gatheringComposition.js';
 import {
   buildEnvironmentCompositionViewModel,
@@ -4322,18 +4323,13 @@ export function createAdminStore(services) {
   function _updateConditions(config, updates, systemId) {
     const systemConfig = _gatheringSystemConfig(config, systemId);
     if (!systemConfig) return false;
-    const nextConditions = systemConfig.conditions;
-    if (updates.weather !== undefined) {
-      const weather = _normalizeGatheringConditionId(updates.weather);
-      if (nextConditions.weather.values.some((option) => option.id === weather))
-        nextConditions.weather.current = weather;
+    for (const kind of GATHERING_CONDITION_DIMENSIONS) {
+      const id = _normalizeGatheringConditionId(updates[kind]);
+      if (systemConfig.conditions[kind].values.some((option) => option.id === id)) {
+        config.systems = withSystemCurrentCondition(config.systems, kind, id);
+        config.conditions = { ...config.conditions, [kind]: id };
+      }
     }
-    if (updates.timeOfDay !== undefined) {
-      const timeOfDay = _normalizeGatheringConditionId(updates.timeOfDay);
-      if (nextConditions.timeOfDay.values.some((option) => option.id === timeOfDay))
-        nextConditions.timeOfDay.current = timeOfDay;
-    }
-    config.conditions = conditionSettingsToCurrent(nextConditions);
     return true;
   }
 

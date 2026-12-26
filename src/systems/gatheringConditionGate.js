@@ -17,15 +17,37 @@ export function hideConditionRequirements(runtimeTask, normalized) {
   return Object.defineProperty(runtimeTask, '__conditionRequirements', hidden(requirements));
 }
 
+/**
+ * The conditions a listed place shows: whether each kind is on for its system, the current ids
+ * and their labels in that system's vocabulary, which are the values its tasks are gated on.
+ */
+export function listedConditions(environment, richState) {
+  const systemId = environment.craftingSystemId;
+  const conditions = environment.conditions ?? {};
+  const settings = environment.__conditionSettings;
+  const labelOf = (kind) =>
+    conditions[kind] ? valueLabel(settings?.[kind], conditions[kind]) : null;
+  return {
+    weatherEnabled: richState?.weatherEnabled?.(systemId) !== false,
+    timeOfDayEnabled: richState?.timeOfDayEnabled?.(systemId) !== false,
+    conditions,
+    conditionLabels: settings
+      ? { weather: labelOf('weather'), timeOfDay: labelOf('timeOfDay') }
+      : null,
+  };
+}
+
+/** The label `settings`' vocabulary gives `id`, or the id as stored. */
+function valueLabel(settings, id) {
+  const vocabulary = Array.isArray(settings?.values) ? settings.values : [];
+  const label = vocabulary.find((option) => option?.id === id)?.label;
+  return typeof label === 'string' && label.trim() ? label : id;
+}
+
 /** The values `field` requires while its kind gates, with their vocabulary labels. */
 function requiredValues(field, settings) {
   const ids = field?.applicable === false ? [] : (field?.recordValues ?? []);
-  const vocabulary = Array.isArray(settings?.values) ? settings.values : [];
-  const labelOf = (id) => {
-    const label = vocabulary.find((option) => option?.id === id)?.label;
-    return typeof label === 'string' && label.trim() ? label : id;
-  };
-  return { ids, labels: ids.map(labelOf) };
+  return { ids, labels: ids.map((id) => valueLabel(settings, id)) };
 }
 
 /**

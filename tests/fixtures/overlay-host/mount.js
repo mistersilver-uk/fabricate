@@ -150,7 +150,7 @@ function actorBarStore() {
     },
     staminaPool: { current: 4, max: 10 },
     conditions: { weather: 'clear', timeOfDay: 'dusk' },
-    conditionVisibility: { weather: true, timeOfDay: true },
+    conditionVisibility: { weather: true, timeOfDay: true, labels: null },
     realmContext: { enabled: false, realms: [] },
     loaded: true,
     selectActor: () => {},

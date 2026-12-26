@@ -342,18 +342,19 @@ describe('actorBarStore', () => {
 
     assert.deepEqual(
       store.conditionVisibility,
-      { weather: true, timeOfDay: true },
+      { weather: true, timeOfDay: true, labels: null },
       'both chips shown by default'
     );
 
-    store.setConditionVisibility({ weather: false, timeOfDay: true });
+    const labels = { weather: 'Ashfall', timeOfDay: null };
+    store.setConditionVisibility({ weather: false, timeOfDay: true, labels });
     flushSync();
-    assert.deepEqual(store.conditionVisibility, { weather: false, timeOfDay: true });
+    assert.deepEqual(store.conditionVisibility, { weather: false, timeOfDay: true, labels });
 
-    // A missing flag defaults back to shown (true).
+    // A missing flag defaults back to shown (true), and missing labels to none.
     store.setConditionVisibility({ timeOfDay: false });
     flushSync();
-    assert.deepEqual(store.conditionVisibility, { weather: true, timeOfDay: false });
+    assert.deepEqual(store.conditionVisibility, { weather: true, timeOfDay: false, labels: null });
   });
 
   it('setRealmContext defaults to disabled/empty and reflects pushed summaries', () => {

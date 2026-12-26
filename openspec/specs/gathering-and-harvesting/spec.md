@@ -630,10 +630,11 @@ Top-level `conditions` is not legacy: it is the **global current condition** the
 13. Deleting the last value of an enabled per-system condition dimension must be rejected; GMs may disable that dimension instead.
 14. `game.fabricate.gathering.getConditions()` returns the **global** current conditions and available tag vocabularies for GM and player-facing callers.
 15. `game.fabricate.gathering.setWeather(weatherTag)`, `setTimeOfDay(timeOfDayTag)`, and `setConditions({ weather, timeOfDay })` require a GM user, validate tags against the configured vocabularies, persist the setting, dispatch `fabricate.gathering.conditionsUpdated`, and refresh gathering listings.
-A validated change also sets `systems[systemId].conditions[kind].current` for every configured system whose own `values` contain that id, so the global setter drives the per-system current condition the runtime gates on.
+A validated change also sets `systems[systemId].conditions[kind].current` for every configured system whose own `values` contain that id, so the global setter, and the manager's current-condition controls, which apply the same rule, drive the per-system current condition the runtime gates on.
 A system whose values do not contain the id keeps its current unchanged; per-system `values` are never modified; `enabled: false` does not exempt a dimension: it is updated on the same values-membership condition, because `enabled` governs runtime gating (requirement 19), not storage.
 A crafting system with no persisted `conditions` block continues to inherit the global current directly, so propagation is what keeps systems that do carry a block in step with it.
 16. Player-facing callers may read conditions but may not mutate them.
+The player app's header names the selected environment's own current weather and time of day by that system's labels, and the global current conditions while no environment is selected.
 17. Condition values are authored or selected by the GM unless an approved integration provider supplies them.
 18. Weather and time-of-day are runtime gates only; they never affect whether a Gathering Task or event matches an environment, and player environment browse filters must not expose weather/time as environment filters.
 19. Disabled per-system weather or time-of-day dimensions are ignored at runtime (records with constraints on a disabled dimension are not condition-blocked by it).

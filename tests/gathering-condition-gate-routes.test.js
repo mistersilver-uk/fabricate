@@ -145,6 +145,23 @@ describe('gathering condition gate routes', () => {
     assert.deepEqual(codes((await startAs(built)).blockedReasons), ['CONDITIONS_BLOCKED']);
   });
 
+  it('lists a place with its own system’s current conditions, by that system’s labels', async () => {
+    const weather = {
+      enabled: true,
+      current: 'rain',
+      values: [
+        { id: 'clear', label: 'Clear' },
+        { id: 'rain', label: 'Acid rain' },
+      ],
+    };
+    const built = world({ slice: { conditions: { ...CLEAR, weather } } });
+    const listing = await built.engine.listForActor({ viewer: BLIND_PLAYER, actor: built.actor });
+    const [place] = listing.environments;
+    assert.deepEqual(place.conditions, { weather: 'rain', timeOfDay: 'day' });
+    assert.deepEqual(place.conditionLabels, { weather: 'Acid rain', timeOfDay: 'day' });
+    assert.deepEqual([place.weatherEnabled, place.timeOfDayEnabled], [true, true]);
+  });
+
   it('keeps the requirement on a task the place merges drop rates and nodes into', async () => {
     const built = world({
       env: { taskDropRateAdjustments: { [TASK_ID]: { [`${TASK_ID}-row`]: -10 } } },

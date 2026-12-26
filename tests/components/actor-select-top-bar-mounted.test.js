@@ -513,6 +513,13 @@ describe('ActorSelectTopBar mounted behavior', () => {
     );
   });
 
+  it('names a condition by its pushed label, and by the global condition without one', async () => {
+    const conditionVisibility = { labels: { weather: 'Ashfall', timeOfDay: null } };
+    await mountBar({ store: fakeStore({ conditions: { timeOfDay: 'dusk' }, conditionVisibility }).store, activeTab: 'gathering' });
+    const drawn = [...target.querySelectorAll('.actor-bar-condition-label')].map((n) => n.textContent);
+    assert.deepEqual(drawn, ['Ashfall', 'FABRICATE.App.ActorBar.TimeOfDay.dusk']);
+  });
+
   it('shows weather and time-of-day on the gathering tab', async () => {
     const { store } = fakeStore({
       selectableActors: ACTORS,

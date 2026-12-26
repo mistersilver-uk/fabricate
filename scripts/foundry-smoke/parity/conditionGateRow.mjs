@@ -54,12 +54,13 @@ export async function startOutcome({ environmentId, taskId }) {
   return result?.blockedReasons?.[0]?.code ?? result?.reason?.code ?? result?.code ?? 'unknown';
 }
 
-/** In-page: the task's inspector: its Attempt state, reason and requirement lines. */
+/** In-page: the task's inspector: its Attempt state, reason and requirement lines, with the header's weather. */
 export function attemptFacts({ attempt, detail }) {
   const lines = document.querySelectorAll(`${detail} [data-gathering-blocked] li`);
   return {
     blocked: document.querySelector(attempt)?.dataset.gatheringAttemptBlocked ?? null,
     reason: document.querySelector(`${detail} [data-gathering-attempt-reason]`) !== null,
+    header: document.querySelector('.actor-bar-weather')?.textContent.trim() ?? null,
     requires: [...lines].map((line) => line.textContent.trim()),
   };
 }
@@ -119,6 +120,8 @@ export const conditionGateRow = {
             clear.requires.length === 1 && clear.requires[0].includes('Rain'),
           'and a start through the API is refused for its conditions':
             refused === 'CONDITIONS_BLOCKED',
+          'the header names the weather the task is gated on each time':
+            clear.header === 'Clear' && rain.header === 'Rain',
           'under rain the inspector can attempt it': rain.blocked === 'false' && !rain.reason,
         },
         'the weather gate on a rain task'
