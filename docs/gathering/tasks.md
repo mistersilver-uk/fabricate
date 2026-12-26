@@ -23,11 +23,10 @@ Players attempt them from the [Gathering window]({% link player-app/gathering.md
 2. Select **Create gathering task**.
 The task is added to the library at once, named **New Gathering Task**, and selected in the list.
 3. Select **Edit** on its row to open the editor.
-4. On **Overview**, name the task.
+4. On **Overview**, name the task, then set where and when it can be attempted and what it needs.
 5. On **Results**, say what the task awards.
 What you author here depends on the system's gathering mode.
-6. On **Requirements**, set when it can be attempted and what it needs.
-7. Open **Validation** to see anything that blocks saving, then select **Save task**.
+6. Open **Validation** to see anything that blocks saving, then select **Save task**.
 You stay in the editor after saving.
 
 {% include screenshot.html case="manager-gathering-task-editor-normal" caption="The Gathering Task editor, opened from the task browser, on its Overview tab." %}
@@ -128,7 +127,7 @@ In a **d100 roll** system there is no formula to author: **Checks** > **Gatherin
 In a **Routed by check** system you author the check there.
 
 A task can replace the check's own difficulty for that task alone.
-The **Requirements** tab shows one card for this, with a field you leave empty to use the check's own setting, and the card's title depends on how the check is graded.
+The **Overview** tab shows one card for this, with a field you leave empty to use the check's own setting, and the card's title depends on how the check is graded.
 
 - **Task DC** when the roll is measured against a fixed difficulty.
 - **Task target** when the roll must stay under a target.
@@ -146,17 +145,20 @@ See [One DC for every attempt]({% link checks/gathering.md %}#one-dc-for-every-a
 
 See [Salvage and gathering task overrides]({% link checks/crafting.md %}#salvage-and-gathering-task-overrides) and [Successes-needed overrides]({% link checks/crafting.md %}#successes-needed-overrides) for the full guide.
 
-If the system's gathering check lets each gathering task choose its own check modifiers, a **Check modifiers** card also appears on **Requirements**.
+If the system's gathering check lets each gathering task choose its own check modifiers, a **Check modifiers** card also appears on **Overview**, unless the system rolls d100.
 See [Let each recipe, component or gathering task choose]({% link checks/index.md %}#let-each-recipe-component-or-gathering-task-choose).
 
 ## Set when a task can be attempted
 
-The **Task Availability** card on **Requirements** holds three optional lists.
+Two cards on **Overview** set this.
 An empty list means any.
 
-- **Biome** decides which environments pick the task up.
+- **Biomes** decides which environments pick the task up.
 A task matches an environment when they share at least one biome.
-- **Time of day** and **Weather** gate the task while players play.
+**Add biome** in the card's head adds one, and each biome's **×** removes it.
+A biome the system no longer has is shown by its id and marked **Unknown**, so you can still remove it.
+- **When it can be attempted** holds **Time of day** and **Weather**, which gate the task while players play.
+If the system has switched weather or time of day off, the card says that list is not checked.
 A task whose time of day or weather does not match the current gathering conditions stays in its environment, and players see why it cannot be attempted yet.
 In the environment editor the task shows a **Waiting** marker.
 An attempt checks the current conditions again when it starts, so it is refused without spending anything if they changed after the player opened the list.
@@ -174,7 +176,7 @@ The **Stamina cost** card appears only when stamina is switched on for the syste
 While they are off, the card says so, and a pool the task already has is kept.
 See [Gathering Limitations]({% link gathering/settings.md %}#gathering-limitations) for the switches.
 
-- **Stamina cost** on **Requirements** holds a whole number, the **Cost per attempt**, spent once when the attempt starts.
+- **Stamina cost** on **Overview** holds a whole number, the **Cost per attempt**, spent once when the attempt starts.
 **Add modifier** under **Per-actor cost modifiers** raises or lowers that cost for a particular actor, using a modifier from the library, an operator and optional minimum and maximum bounds.
 - **Resource node** on **Overview** gives the task a finite pool in each environment that uses it.
 A task with no pool never runs dry.
@@ -201,7 +203,7 @@ See [Environments]({% link gathering/environments.md %}#composition).
 ## Tools
 
 A task can require tools.
-On **Requirements**, the **Required Tools** card searches the system's tools, and you add each one the character must have.
+On **Overview**, the **Required Tools** card searches the system's tools, and you add each one the character must have.
 Every listed tool is required.
 
 Tools are made in the world **Tools Catalogue** and added to each crafting system on its **Tool Rules** page.

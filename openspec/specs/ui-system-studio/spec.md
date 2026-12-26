@@ -1662,9 +1662,15 @@ Current GM editor behavior:
   Its environments SHALL be every enabled environment of the system, or with no system, that includes or excludes the task, each with its composition state in one word (Included, Forced or Excluded) and a waiting mark while the conditions leave it waiting, and with none it says so in one line.
   Its foot SHALL offer Edit, Duplicate and Delete, which are the library's only Duplicate and Delete; Delete asks for confirmation first.
   After Duplicate focus SHALL move to the copy's row, and after a confirmed Delete to the next row, else to the library's Create; a declined Delete returns focus to Delete.
-- Gathering Task authoring is a tabbed editor — Overview (identity, nodes), Requirements (availability, stamina, check modifiers, check override, required tools), Results, and Validation, which renders the shared surface over the task's readiness rows at full width; the blocking rows are the errors that disable Save.
+- Gathering Task authoring is a tabbed editor of three tabs — Overview, Results, and Validation, which renders the shared surface over the task's readiness rows at full width; the blocking rows are the errors that disable Save.
+  Overview's cards are, in order: identity, Biomes, When it can be attempted, Resource node, the difficulty card, Check modifiers, Stamina, and Required tools.
+  The difficulty card shows for a Routed task and for a Simple task while Simple's check is on; Check modifiers shows under the `bySubject` policy for those and for a Progressive task, never for d100; Stamina shows while stamina is on.
+  The Biomes card lists each stored biome id as a dense row with its own Remove, under an Add biome picker in the card's head that offers the biomes not yet picked; an id outside the system's vocabulary is drawn by its id with an Unknown chip, and a d100 task's hint adds that per-biome chance modifiers live on each drop rule.
+  With no biome stored it says, in one line, that automatic environments include the task whatever their biomes.
+  Adding a biome returns focus to the picker, and removing one moves focus to the next row's Remove, else to the picker.
+  When it can be attempted holds the task's weather and time-of-day lists, says the current weather and time of day must each be one of them and an empty list allows any, and, for a kind the system has switched off, says that its list is not checked.
   Its d100 Results tab alone keeps the selected-drop rail, so a world below the gathering-mode upgrade, whose Results tab is the not-upgraded callout, draws no empty rail beside it.
-  Validation groups its rows in tab order: the name under Overview, read from the validation's own name errors and focusing the name input, and the drop-rule and result-set errors under Results, landing on its panel; Requirements runs no check and draws no group.
+  Validation groups its rows in tab order: the name and the difficulty tier under Overview, the name read from the validation's own name errors and focusing the name input, and the drop-rule and result-set errors under Results, landing on its panel.
   A Progressive task blocks Save with no award step, with a step that names no component, and with a step whose component has no DC the award can spend, naming that component.
   It also blocks Save while it holds more than one result set, which the editor can remove, saying the runtime refuses the task until one result set is left.
   Its warnings are a routed task under a check with no outcome tiers, and a d100 task with one component on more than one drop row under a reward rule that may award only one.
@@ -1691,7 +1697,7 @@ Current GM editor behavior:
 - The difficulty card opens with a `Difficulty tier` `Select` while a check is there, it does not route on fixed bands, and it stores tiers or the task names one, each tier labelled `name · DC n`, its default row clearing `checkTierId`.
   Its hint says the task tracks the named tier, or that the task's own DC (target, adjustment, successes needed) is read instead of its tier, and the Stepper's placeholder reads `Tier default` while the tier is read.
   A tier since deleted stays selected as `Deleted tier`, marked invalid and described by a warning `Callout` that says what the task rolls against instead (`This tier was deleted, so this task rolls against the system DC. Choose another tier.`), or, while the task's own value is read, only that the tier was deleted.
-  The task's Validation tab raises the matching Requirements warning, whose View opens the select, only while that select is drawn.
+  The task's Validation tab raises the matching warning under Overview, whose View opens Overview and focuses the select, only while that select is drawn.
   Under one DC for every attempt the select stays editable, is described by the card's ignored notice, and raises no warning; under fixed bands, or with no check, it is not drawn.
 - Reusable event authoring includes name, image, description, enabled state, danger/match tags, d100 drop rate, and modifier provider evidence.
 - The selected-system inspector exposes the WORLD character modifier library for gathering, with add/edit/delete controls, opt-in preset seeding when supported by the active Foundry system, and stale-reference evidence for rows that still point at deleted modifiers.

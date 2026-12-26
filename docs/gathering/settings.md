@@ -112,7 +112,7 @@ Blank means full.
 **Manual only** leaves refilling to you.
 **Over world time** adds the **Amount per interval** to each character every **Per** interval of world time.
 The interval is a **Minute**, **Hour**, **Day** or **Week**, and the amount is a number or a formula.
-5. Give each task a cost on its **Requirements** tab.
+5. Give each task a cost on its **Overview** tab.
 See [Set stamina and nodes]({% link gathering/tasks.md %}#set-stamina-and-nodes).
 
 A task with no stamina cost never needs stamina.
