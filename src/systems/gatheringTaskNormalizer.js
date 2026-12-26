@@ -48,8 +48,7 @@ function switchOffFields(task) {
   };
 }
 
-/** Fields attached only when authored: the check-modifier pick, failure feedback and what is consumed. */
-/** Fields attached only when authored: the check-modifier pick, failure feedback and ties. */
+/** Fields attached only when authored: the modifier pick, failure feedback, ties, what is consumed. */
 function authoredFields(task) {
   return {
     ...authoredCheckModifierIds(task.checkModifierIds),
