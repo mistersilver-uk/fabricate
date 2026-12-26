@@ -81,7 +81,7 @@ export async function gatherWithDice({ actorId, environmentId, taskId, uniforms 
     return {
       accepted: started?.accepted === true,
       status: record?.status ?? null,
-      planned: (record?.createdResults ?? []).map((entry) => [
+      planned: (applied(record)?.planned ?? []).map((entry) => [
         entry.quantity,
         entry.rolled ?? null,
       ]),
