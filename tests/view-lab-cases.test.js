@@ -3475,7 +3475,10 @@ test('gathering feedback evidence reaches selected tools and all-empty fields at
       if (state.endsWith('availability')) assert.ok(emptyStateCases.includes(id));
       assert.deepEqual(viewCase.position, { width, height });
       assert.equal(viewCase.expectView, `gathering-${kind}-edit`);
-      for (const field of ['biomes', 'timeOfDay', 'weather']) {
+      // A task's biomes are their own list card; its weather and time keep the menus.
+      for (const field of kind === 'task'
+        ? ['timeOfDay', 'weather']
+        : ['biomes', 'timeOfDay', 'weather']) {
         assert.ok(
           viewCase.expectSelector.includes(
             `[data-gathering-${kind}-availability-pills="${field}"] .manager-empty.is-field`
@@ -3492,6 +3495,10 @@ test('gathering feedback evidence reaches selected tools and all-empty fields at
         );
       }
       if (kind === 'task') {
+        assert.ok(viewCase.expectSelector.includes('[data-gathering-task-biomes-empty]'));
+        assert.ok(
+          viewCase.steps.some((step) => step.selector === '[data-gathering-task-biome-remove]')
+        );
         assert.ok(
           viewCase.steps.some(
             (step) =>

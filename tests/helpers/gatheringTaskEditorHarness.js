@@ -22,8 +22,11 @@ import {
 const repoRoot = resolve(import.meta.dirname, '../..');
 export const GATHERING_TASK_EDITOR_PATH = 'src/ui/svelte/apps/manager/GatheringTaskEditView.svelte';
 
-/** A harness mounting the editor, its temp directory named by `tmpPrefix`. */
-export function createGatheringTaskEditorHarness(tmpPrefix) {
+/** A harness mounting the editor, or one of its tabs, its temp directory named by `tmpPrefix`. */
+export function createGatheringTaskEditorHarness(
+  tmpPrefix,
+  componentPath = GATHERING_TASK_EDITOR_PATH
+) {
   return createMountedComponentHarness({
     repoRoot,
     tmpPrefix,
@@ -134,6 +137,6 @@ export function createGatheringTaskEditorHarness(tmpPrefix) {
       ...GATHERING_TASK_EDITOR_COMPILED_MODULES,
       GATHERING_TASK_EDITOR_PATH,
     ],
-    componentPath: GATHERING_TASK_EDITOR_PATH,
+    componentPath,
   });
 }

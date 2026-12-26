@@ -463,13 +463,12 @@ export const CASES = Object.freeze([
       // A task's biomes are a list card of its own; its weather and time keep the menus.
       const fields =
         kind === 'task' ? ['timeOfDay', 'weather'] : ['biomes', 'timeOfDay', 'weather'];
-      const emptyFields = [
-        ...fields.map(
-          (field) =>
-            `[data-gathering-${kind}-availability-pills="${field}"] .manager-empty.is-field`
-        ),
-        ...(kind === 'task' ? ['[data-gathering-task-biomes-empty]'] : []),
-      ];
+      const emptyFields = fields.map(
+        (field) => `[data-gathering-${kind}-availability-pills="${field}"] .manager-empty.is-field`
+      );
+      // The task's emptied Biomes card sits above the scrolled-to card, so it is claimed, not contained.
+      const claimed =
+        kind === 'task' ? [...emptyFields, '[data-gathering-task-biomes-empty]'] : emptyFields;
       return managerCase({
         id: `manager-gathering-${state}-feedback-${suffix}`,
         label: `Manager — Gathering ${state} feedback ${suffix}`,
@@ -507,7 +506,7 @@ export const CASES = Object.freeze([
         ],
         expectView: `gathering-${kind}-edit`,
         expectSelector:
-          `.fabricate-manager${emptyFields.map((selector) => `:has(${selector})`).join('')}` +
+          `.fabricate-manager${claimed.map((selector) => `:has(${selector})`).join('')}` +
           (kind === 'task' ? `:has(${toolPill} img)` : ''),
         expectVisible: focus,
         expectCenterHit: tools ? `${toolPill} [data-chip-remove]` : null,

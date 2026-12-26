@@ -128,6 +128,7 @@
             {#snippet trailing()}
               <IconButton
                 icon="fas fa-xmark"
+                size="28"
                 ariaLabel={text(
                   'FABRICATE.Admin.Manager.Environment.Tasks.RemoveAvailabilityCondition',
                   'Remove {name}'
