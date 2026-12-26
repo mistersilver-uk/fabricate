@@ -1140,8 +1140,8 @@
   background: var(--fab-bg-2);
 }
 
-/* The card being EDITED takes the stronger edge, which is the prototype's own distinction between a card being read and a card being authored. */
-.fabricate-manager .manager-checks-breakage-trigger.is-expanded {
+/* The card being EDITED takes the stronger edge, which is the prototype's own distinction between a card being read and a card being authored; a fired card keeps its accent edge open. */
+.fabricate-manager .manager-checks-breakage-trigger.is-expanded:not(.has-status) {
   border-color: var(--fab-border-strong);
 }
 

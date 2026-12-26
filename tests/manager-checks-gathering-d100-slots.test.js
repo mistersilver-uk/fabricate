@@ -16,6 +16,15 @@ import { flushSync } from '../node_modules/svelte/src/index-client.js';
 import { createSvelteModuleCompiler } from './helpers/compile-svelte-module.js';
 
 const MODULE_PATH = 'src/ui/svelte/apps/manager/checks/checksRouteModel.svelte.js';
+const CLONE_PATH = 'src/ui/svelte/apps/manager/checks/checkDraftClone.js';
+// A trigger as the list emits it: effect keys in the order a GM clicked them, not the clone's.
+const CLICKED = Object.freeze({
+  forceEventId: 'storm',
+  stamina: { mode: 'change', amount: 2 },
+  id: 'face',
+  dropChanceShift: 10,
+  condition: { type: 'd100Face', operator: '==', value: 40 },
+});
 
 const SYSTEM = Object.freeze({
   id: 'herbalism',
@@ -27,10 +36,12 @@ const SYSTEM = Object.freeze({
 describe('the d100 slots of Checks › Gathering', () => {
   let compiler;
   let createChecksRouteModel;
+  let withCheckBreakage;
 
   before(async () => {
     compiler = createSvelteModuleCompiler('fabricate-checks-d100-slots-');
     ({ createChecksRouteModel } = await compiler.loadWithClosure(MODULE_PATH));
+    ({ withCheckBreakage } = await compiler.loadWithClosure(CLONE_PATH));
   });
   after(() => compiler.cleanup());
 
@@ -50,6 +61,9 @@ describe('the d100 slots of Checks › Gathering', () => {
     const store = {
       saveGatheringCheckD100: (d100) => {
         calls.push(['d100', d100]);
+      },
+      saveGatheringCheckSimple: (simple) => {
+        calls.push(['simple', simple]);
       },
       updateGatheringRules: (systemId, patch) => {
         calls.push(['rules', systemId, patch]);
@@ -97,6 +111,43 @@ describe('the d100 slots of Checks › Gathering', () => {
     assert.deepEqual(calls, [['d100', { failureRule: 'threshold', failureBelow: 12 }]]);
     flushSync();
     assert.equal(model.checksDirty, false);
+  });
+
+  it('reads clean once a trigger is saved, whatever order its effects were set in', async () => {
+    const { model, bag } = openModel();
+    const staged = (triggers) => withCheckBreakage('d100', bag().drafts.d100, { triggers });
+    bag().update.d100(staged([CLICKED]));
+    flushSync();
+    assert.equal(await model.saveChecks(), true);
+    flushSync();
+    assert.equal(model.checksDirty, false, 'the saved draft is its own baseline');
+    bag().update.d100(staged([]));
+    bag().update.d100(staged([CLICKED]));
+    bag().update.d100(staged(bag().drafts.d100.checkBreakage.triggers));
+    flushSync();
+    assert.equal(model.checksDirty, false, 'the same list again is no change');
+  });
+
+  it('reads clean once a Simple trigger is saved, in any click order', async () => {
+    const { model, bag, calls } = openModel({ mode: 'simple' });
+    const { condition, id, stamina } = CLICKED;
+    const trigger = { stamina, id, condition: { ...condition, type: 'rollTotal' } };
+    bag().update.simple(withCheckBreakage('simple', bag().drafts.simple, { triggers: [trigger] }));
+    flushSync();
+    assert.equal(await model.saveChecks(), true);
+    assert.equal(calls[0][0], 'simple');
+    flushSync();
+    assert.equal(model.checksDirty, false);
+  });
+
+  it('reads clean after a trigger is added and then removed', () => {
+    const { model, bag } = openModel();
+    bag().update.d100(withCheckBreakage('d100', bag().drafts.d100, { triggers: [CLICKED] }));
+    flushSync();
+    assert.equal(model.checksDirty, true);
+    bag().update.d100(withCheckBreakage('d100', bag().drafts.d100, { triggers: [] }));
+    flushSync();
+    assert.equal(model.checksDirty, false, 'an emptied list is no list');
   });
 
   it('leaves a staged failure rule unsaved and clean outside d100, where it is not drawn', async () => {

@@ -2,7 +2,8 @@
  * Checks › Gathering in each stored gathering mode: `gatheringSystemMode` seeds Herbalism's mode.
  * d100's The roll sets its failure rule and Modifier mode, Outcomes reads each task's odds, with
  * several tasks, two pages, none, one without drops, a certain drop, the failure rule on and a
- * narrow window, and d100's Triggers and Modifiers are a callout with the button that opens The roll; Routed
+ * narrow window, and d100's Modifiers is a callout with the button that opens The roll; Triggers in every mode
+ * (presets, an open row with its world effects, a disabled margin, limits off, a fired row, 640px); Routed
  * draws its formula and outcome tiers, with and without any, and its off pane under the callout; Simple's check on, its two
  * outcomes with and without results on failure, no formula, one that cannot evaluate, and a narrow
  * window; one DC for every attempt on Simple and Routed, and Routed's fixed bands; the task
@@ -65,6 +66,35 @@ const d100Tab = (section) =>
     label: `d100 ${section}: the callout and the button that opens The roll`,
     expect: `[data-gathering-percentile-callout="${section}"] [data-gathering-percentile-open="roll"]`,
   });
+
+// The Triggers list draws the shared trigger editor; `RuleRow` is a broad signal already.
+const TRIGGER_SOURCES = Object.freeze([
+  ...SIMPLE_SOURCES,
+  /^src\/ui\/svelte\/apps\/manager\/checks\/(?:CheckTriggers|CheckTriggerCondition|CheckTriggerTierStep)\.svelte$/,
+  /^src\/ui\/svelte\/apps\/manager\/checks\/checkTriggerSummary\.js$/,
+]);
+const NARROWEST = Object.freeze({ width: 640, height: 820 });
+const TRIGGER = (id) => `[data-trigger="hb-trig-${id}"]`;
+/** Triggers under `seed`, with the row `open` disclosed and `after` steps after it. */
+const triggersCase = ({ id, seed, label, open, after = [], expect, ...rest }) =>
+  gatheringCheckCase({
+    id,
+    seed,
+    section: 'triggers',
+    label: `Triggers: ${label}`,
+    sourceMatches: TRIGGER_SOURCES,
+    steps: [
+      'Checks',
+      { selector: '#manager-checks-nav-gathering' },
+      { selector: '#checks-section-triggers' },
+      ...(open ? [{ selector: `${TRIGGER(open)} [data-rule-row-disclosure]` }] : []),
+      ...after,
+    ],
+    expect,
+    ...(rest.position && { expectNoHorizontalOverflow: '[data-check-triggers]' }),
+    ...rest,
+  });
+const WORLD = (id) => `${TRIGGER(id)} [data-gathering-trigger-world]`;
 
 const STAMINA = (choice) => `[data-gathering-failure-stamina="${choice}"]`;
 const NODE = (state) => `[data-gathering-failure-node="${state}"]`;
@@ -183,8 +213,96 @@ export const CASES = Object.freeze([
       scrollTo: '[data-gathering-odds] table',
     }
   ),
-  d100Tab('triggers'),
   d100Tab('modifiers'),
+  triggersCase({
+    id: 'manager-checks-gathering-simple-triggers',
+    seed: 'simple-triggers',
+    label: 'Simple, its presets and a bad roll open with every world effect',
+    open: 'bad',
+    after: [{ selector: WORLD('bad'), scroll: true }],
+    expect: `${WORLD('bad')} [data-gathering-trigger-stamina-amount]`,
+  }),
+  triggersCase({
+    id: 'manager-checks-gathering-routed-triggers',
+    seed: 'routed-triggers',
+    label: 'Routed, a margin trigger open with its tier step',
+    open: 'margin',
+    after: [{ selector: WORLD('margin'), scroll: true }],
+    expect: `${TRIGGER('margin')} [data-trigger-tier-step] ~ [data-gathering-trigger-world]`,
+  }),
+  triggersCase({
+    id: 'manager-checks-gathering-routed-fixed-margin',
+    seed: 'routed-fixed-triggers',
+    label: 'Routed on fixed bands, the margin disabled with its reason',
+    open: 'margin',
+    after: [{ selector: `${TRIGGER('margin')} [data-trigger-condition-type]` }],
+    expect: `${TRIGGER('margin')} [data-trigger-condition-type][aria-expanded="true"]`,
+    expectSelector: '[role="option"][aria-disabled="true"]',
+  }),
+  triggersCase({
+    id: 'manager-checks-gathering-progressive-triggers',
+    seed: 'progressive-triggers',
+    label: 'Progressive, an applied-modifier trigger open',
+    open: 'modifier',
+    expect: WORLD('modifier'),
+  }),
+  triggersCase({
+    id: 'manager-checks-gathering-d100-triggers',
+    seed: 'd100-triggers',
+    label: 'd100, a shift of 20 open',
+    open: 'hundred',
+    expect: `${TRIGGER('hundred')} [data-gathering-trigger-shift]`,
+  }),
+  triggersCase({
+    id: 'manager-checks-gathering-triggers-empty',
+    seed: 'simple-check-on',
+    label: 'none yet, the presets above the empty state',
+    expect: '[data-check-trigger-presets] ~ [data-check-triggers] [data-triggers-empty]',
+  }),
+  triggersCase({
+    id: 'manager-checks-gathering-triggers-limits-off',
+    seed: 'simple-triggers-limits-off',
+    label: 'stamina and nodes off, each effect saying it does nothing',
+    open: 'bad',
+    after: [{ selector: WORLD('bad'), scroll: true }],
+    expect: `${TRIGGER('bad')} [data-gathering-trigger-stamina-note]`,
+  }),
+  triggersCase({
+    id: 'manager-checks-gathering-triggers-fired',
+    seed: 'simple-triggers',
+    label: 'a held preview roll marking the trigger it fired',
+    after: [{ selector: '[data-checks-simulator-roll]' }],
+    expect: `${TRIGGER('any')} [data-rule-row-status]`,
+  }),
+  ...[null, NARROWEST].map((position) =>
+    triggersCase({
+      id: position
+        ? 'manager-checks-gathering-triggers-no-events-640'
+        : 'manager-checks-gathering-triggers-no-events',
+      seed: 'simple-triggers-no-events',
+      label: `no events in the library, the event list off and saying where to add them${position ? ' at 640x820' : ''}`,
+      open: 'any',
+      after: [{ selector: WORLD('any'), scroll: true }],
+      expect: `${TRIGGER('any')} [data-gathering-trigger-events-note]`,
+      ...(position && { position }),
+    })
+  ),
+  ...[
+    ['routed', 'routed-triggers', 'margin', NARROW, '1000x720'],
+    ['routed', 'routed-triggers', 'margin', NARROWEST, '640x820'],
+    ['d100', 'd100-triggers', 'hundred', NARROWEST, '640x820'],
+    ['simple', 'simple-triggers', 'bad', NARROWEST, '640x820'],
+  ].map(([mode, seed, open, position, size]) =>
+    triggersCase({
+      id: `manager-checks-gathering-${mode}-triggers-${position.width}`,
+      seed,
+      label: `${mode} at ${size}, a row open and its controls wrapping`,
+      open,
+      after: [{ selector: TRIGGER(open), scroll: true }],
+      expect: `${TRIGGER(open)}.is-expanded`,
+      position,
+    })
+  ),
   onFailure(
     'd100-on-failure',
     'd100-on-failure',
@@ -439,7 +557,6 @@ export const CASES = Object.freeze([
     scrollTo: '[data-gathering-award-mode]',
     expect: '[data-gathering-award-mode="highest"] [data-gathering-award-example]',
   }),
-  progressiveTab('triggers', '[data-progressive-check-editor]'),
   progressiveTab('modifiers', '[data-crafting-modifier-catalogue="gathering"]'),
   onFailure(
     'progressive-on-failure',

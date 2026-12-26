@@ -283,8 +283,7 @@
   );
   const gatheringModifierInertCause = $derived(inertCauseFor(activeGatheringCheck));
 
-  // The eligibility bag, from the SAME builder the engine uses; subject `null`, this route
-  // validating the SYSTEM's selection.
+  // The eligibility bag, from the engine's own builder; subject `null` validates the SYSTEM's.
   const draftSystem = $derived({
     modifiers,
     craftingCheck: {
@@ -468,13 +467,12 @@
       (activity === 'salvage' && salvageRouted) ||
       (activity === 'gathering' && gatheringRouted)
   );
-  // Gathering d100 and a locked Simple are the only inert routes: an off d100 under a stored mode,
-  // like alchemy `none`, is an OFF check, and `routeIsOff` (drawn first) offers the way back.
+  // Gathering d100 and a locked Simple are the only inert routes; an off d100 under a stored mode,
+  // like alchemy `none`, is OFF, and `routeIsOff` (drawn first) offers the way back.
   const routeIsInert = $derived(
     activity === 'gathering' && (gatheringD100 || Boolean(activation?.gathering?.locked))
   );
-  // The check-OFF state, distinct from INERT: inert is what the MODE does, off is what the GM
-  // chose, and the predicate is per activity for the reason "GM Checks Studio" gives.
+  // The check-OFF state: what the GM chose, where inert is what the MODE does ("GM Checks Studio").
   const routeIsOff = $derived.by(() => {
     // ALCHEMY ANSWERS FROM ITS OWN MODE, BEFORE THE ACTIVATION BAG: `activation` defaults to
     // `{}`, and with no crafting state the checks below return false, which dropped an alchemy
@@ -491,9 +489,11 @@
     const key = activeCheck.type === 'fixed' ? 'fixedOutcomes' : 'relativeOutcomes';
     return Array.isArray(activeCheck[key]) ? activeCheck[key].length : 0;
   });
+  // d100 rolls no formula, but its rule keeps triggers of its own.
   const triggerCount = $derived.by(() => {
-    if (routeIsInert || !activeCheck) return null;
-    const triggers = activeCheck?.checkBreakage?.triggers;
+    const check = activity === 'gathering' && gatheringD100 ? gatheringCheck?.drafts?.d100 : null;
+    if (!check && (routeIsInert || !activeCheck)) return null;
+    const triggers = (check ?? activeCheck)?.checkBreakage?.triggers;
     return Array.isArray(triggers) ? triggers.length : 0;
   });
   const modifierCount = $derived(
@@ -526,8 +526,8 @@
   // back the instant the GM clicks anything else; latching on the VALUE is the mirror defect,
   // and `-1` rather than `0` so a first request carrying nonce 0 still lands.
   let adoptedSectionNonce = $state(-1);
-  // A section the route does not render must not stay selected, and a NEW router request wins
-  // where the route offers it, carrying a deep link across its own route change.
+  // A section the route does not render must not stay selected; a NEW router request wins where
+  // offered.
   $effect(() => {
     if (activity === 'validation') return;
     if (
@@ -649,10 +649,11 @@
       ],
       triggers: [
         text('FABRICATE.Admin.Manager.Checks.Sections.Triggers', 'Triggers'),
-        text(
-          'FABRICATE.Admin.Manager.Checks.Sections.TriggersLead',
-          'Conditions that override what the roll would otherwise produce. Each one watches a die group, the roll total or the applied modifier.'
-        ),
+        activation?.[activity]?.triggersLead ??
+          text(
+            'FABRICATE.Admin.Manager.Checks.Sections.TriggersLead',
+            'Conditions that override what the roll would otherwise produce. Each one watches what the roll shows: a die group, the total, or the result it reached.'
+          ),
       ],
       modifiers: [
         text('FABRICATE.Admin.Manager.Checks.Sections.Modifiers', 'Modifiers'),
@@ -803,8 +804,7 @@
     };
   }
 
-  // ONE previewed record, three readers, so it lives HERE; two copies is how two surfaces
-  // disagree about which record is previewed.
+  // ONE previewed record, three readers, so it lives HERE, where two surfaces cannot disagree.
   let previewRecordId = $state(DEFAULT_RECORD_ID);
   let previewResult = $state(null);
   let previewRolling = $state(false);
@@ -957,7 +957,6 @@
     previewRecordId = id;
   }
 
-  // A counting Formula card's inset and reading: this preview's placement and its own odds model.
   const countPreview = $derived({ placement: countPreviewPlacement(previewPlan), odds: oddsModel });
 
   // Spread rather than restated at ten call sites: the prop list IS the contract.
@@ -1005,6 +1004,7 @@
     routed: { recordNounPlural, ...routedPreviewProps },
     progressive: { previewCharacter, countPreview },
     simple: simplePreviewProps,
+    triggers: { previewResult, events: gatheringCheck?.forcedEvents?.events },
   });
   const previewActorSummary = $derived(
     previewActorNote({ plan: previewPlan, actor: previewActor }, text)

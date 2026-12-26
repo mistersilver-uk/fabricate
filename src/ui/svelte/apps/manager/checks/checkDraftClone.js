@@ -57,6 +57,16 @@ export function cloneD100Rule(d100) {
   };
 }
 
+/**
+ * A gathering slot `value` holding the trigger list's `checkBreakage`, staged in the clone's own key
+ * order, so a saved draft equals the baseline cloned from it and d100 drops an emptied list.
+ */
+export function withCheckBreakage(slot, value, checkBreakage) {
+  return slot === 'd100'
+    ? cloneD100Rule({ ...value, checkBreakage })
+    : { ...value, checkBreakage: cloneCheckBreakage(checkBreakage) };
+}
+
 // `rollExpression` is a read alias folded into `rollFormula` and never emitted.
 function routedRollFormula(source) {
   if (typeof source.rollFormula === 'string') return source.rollFormula;

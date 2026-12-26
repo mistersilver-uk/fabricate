@@ -160,11 +160,60 @@ export function conditionTypesFor(kind, { counting = false } = {}) {
   ].filter(Boolean);
 }
 
+// Gathering's own condition kinds, the facts a gathering check reports and the d100 face.
+const GATHERING_KINDS = Object.freeze({
+  margin: {
+    value: 'margin',
+    labelKey: 'FABRICATE.Admin.Manager.Checks.Breakage.TypeMargin',
+    fallback: 'Margin',
+    hintKey: 'FABRICATE.Admin.Manager.Checks.Breakage.TypeMarginHint',
+  },
+  appliedModifier: {
+    value: 'appliedModifier',
+    labelKey: 'FABRICATE.Admin.Manager.Checks.Breakage.TypeAppliedModifier',
+    fallback: 'Applied modifier',
+    hintKey: 'FABRICATE.Admin.Manager.Checks.Breakage.TypeAppliedModifierHint',
+  },
+  d100Face: {
+    value: 'd100Face',
+    labelKey: 'FABRICATE.Admin.Manager.Checks.Breakage.TypeD100Face',
+    fallback: 'd100 result',
+  },
+});
+
+const NO_DC_KEY = 'FABRICATE.Admin.Manager.Checks.Breakage.TypeMarginFixedBands';
+const NO_TOTAL_KEY = 'FABRICATE.Admin.Manager.Checks.Breakage.TypeCountNoTotal';
+
+/**
+ * A gathering slot's condition kinds, in the order `addTrigger` reads: the shared kinds, then
+ * the margin and applied modifier where the slot reports them, or the d100 face alone. A kind
+ * the check cannot read is kept, disabled with its reason, so a stored one still shows.
+ */
+export function gatheringConditionTypes(slot, { counting = false, fixedBands = false } = {}) {
+  if (slot === 'd100') return [GATHERING_KINDS.d100Face];
+  const facts = slot === 'progressive' ? ['appliedModifier'] : ['margin', 'appliedModifier'];
+  const reason = (kind) => {
+    if (counting) return NO_TOTAL_KEY;
+    return kind === 'margin' && fixedBands ? NO_DC_KEY : null;
+  };
+  return [
+    ...conditionTypesFor(slot, { counting }),
+    ...facts.map((kind) => {
+      const disabledKey = reason(kind);
+      if (!disabledKey) return GATHERING_KINDS[kind];
+      const { hintKey: _help, ...kindOption } = GATHERING_KINDS[kind];
+      return { ...kindOption, disabled: true, disabledKey };
+    }),
+  ];
+}
+
 /** A `{value, labelKey, fallback, ...}` vocabulary as `{value, label, ...}` options; extras pass through. */
 export function localizedOptions(vocabulary, text) {
-  return vocabulary.map(({ labelKey, fallback, ...rest }) => ({
+  return vocabulary.map(({ labelKey, fallback, hintKey, disabledKey, ...rest }) => ({
     ...rest,
     label: text(labelKey, fallback),
+    // A disabled kind's reason is its second line: the reason chip does not fit a narrow list.
+    ...((disabledKey || hintKey) && { hint: text(disabledKey || hintKey) }),
   }));
 }
 

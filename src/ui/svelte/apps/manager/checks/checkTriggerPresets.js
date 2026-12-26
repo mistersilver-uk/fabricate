@@ -60,7 +60,7 @@ export function presetPolarity(evaluation) {
 }
 
 /** The face the `high` (best) or `low` (worst) preset names on a die of `sides`. */
-function presetFace(presetId, sides, evaluation) {
+export function presetFace(presetId, sides, evaluation) {
   const best = presetPolarity(evaluation) === 'low' ? 1 : sides;
   const worst = best === 1 ? sides : 1;
   return presetId === 'high' ? best : worst;

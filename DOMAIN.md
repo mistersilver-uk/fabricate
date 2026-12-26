@@ -642,8 +642,8 @@ The per-check, GM-authored **unified trigger model** persisted as `checkBreakage
 
 #### Preset Polarity
 
-Which end of a die the **Add a common trigger** presets treat as best: `'low'` (the `high`-id preset names the lowest face) under a roll-under evaluation, else `'high'`, whatever the check's product.
-A preset produces an ordinary trigger with no marker, so the polarity decides only the face a NEW preset names, never an already-authored trigger.
+Which end of a die the **Add a common trigger** presets treat as best, gathering's included: `'low'` (the `high`-id preset names the lowest face) under a roll-under evaluation, else `'high'`, whatever the check's product.
+A preset makes an ordinary unmarked trigger, so polarity decides only a NEW preset's face, never an authored one.
 
 [Notes](docs/domain/terms.md#preset-polarity)
 

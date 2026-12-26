@@ -132,7 +132,7 @@ describe('Checks › Gathering tabs', () => {
 
   it('opens The roll from each d100 callout button', async () => {
     const { root, opened, open } = await mountMode('d100');
-    for (const section of ['triggers', 'modifiers', 'on-failure']) {
+    for (const section of ['modifiers', 'on-failure']) {
       await open(section);
       const callout = root.querySelector(`[data-gathering-percentile-callout="${section}"]`);
       assert.ok(Boolean(callout), `${section}: the d100 callout`);
@@ -166,6 +166,18 @@ describe('Checks › Gathering tabs', () => {
       .click();
     await settle();
     assert.deepEqual(empty.opened, ['tasks']);
+  });
+
+  it("counts d100's own triggers on its Triggers tab, as every mode counts its slot's", async () => {
+    const face = { id: 'f', condition: { type: 'd100Face', operator: '==', value: 1 } };
+    const d100 = { failureRule: 'none', checkBreakage: { triggers: [face, { ...face, id: 'g' }] } };
+    const { root } = await mountMode('d100', {
+      gatheringCheck: { drafts: { simple, d100 }, update: {} },
+    });
+    const count = root.querySelector(
+      ':scope [data-checks-section-button="triggers"] .manager-editor-tab-count'
+    );
+    assert.equal(count?.textContent.trim(), '2');
   });
 
   it('draws no modifier catalogue or failure policy in d100, where neither reaches the roll', async () => {
@@ -249,6 +261,13 @@ describe('Checks › Gathering tabs', () => {
       }
     });
   }
+
+  it("leads the Triggers tab with the facts gathering's conditions read", async () => {
+    const { root, open } = await mountMode('progressive');
+    await open('triggers');
+    const lead = root.querySelector('.manager-checks-pane-lead')?.textContent ?? '';
+    assert.match(lead, /Gathering\.TriggersLeadProgressive/);
+  });
 
   it('blanks the pane lead on d100 alone, where each lead would describe a formula', async () => {
     const { root, open } = await mountMode('d100');

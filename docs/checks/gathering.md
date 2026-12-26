@@ -74,7 +74,7 @@ With no gathering task yet, the table opens the gathering tasks instead.
 
 Each of the other three sections says what it means for a d100 roll:
 
-- **Triggers** on a d100 roll read the face it rolled, and **Triggers** cannot add or list them, so any come from an import or the API; the failure rule is set on **The roll**.
+- **Triggers** on a d100 roll read the face it rolled, and you add and edit them on **Triggers** as in any mode; the failure rule is set on **The roll**.
   A trigger that fires can raise or lower every drop rule's chance by a number of points on that attempt, or fail the attempt.
   The points are added to the chance whatever **Modifier mode** says, and a rule at 0% is left as it is.
   It can also break Tools, force an event and change stamina or the node, as any gathering trigger can.
@@ -111,8 +111,15 @@ The applied modifier is how much the check's library modifiers helped the roll i
 It counts their rolled dice but not Tools, a situational bonus or advantage.
 A Progressive check and Routed fixed bands have no margin, and a check that counts successes has neither number.
 A condition on a number the check does not have never matches, even with **is not**.
-The **Triggers** section summarises such a trigger but does not offer either condition, so one comes from an import or the API.
+**Triggers** offers both as **the margin** and **the applied modifier**, and turns off any the check cannot read, saying why.
 Fabricate never sends either number to players as a trigger fact, though an open roll still shows its own modifiers and total.
+
+Each trigger also has an **And in the world** step: it can force an event, refund or change the attempt's stamina, and use up a unit of the node.
+An effect your system has switched off says so and does nothing.
+Events come from **Gathering › Events**; until you add one there, the event list is turned off.
+**Add a common trigger** offers a natural fail and success on the roll's die and three "bad roll" triggers, a bad roll being that die's worst tenth of faces.
+The tools one appears only under **Check-driven** breakage.
+When you roll a test check, each trigger that roll would fire is marked **Fired**.
 
 - Set **Which way is better** to **Lower is better**, or **What the roll is measured against** to **Character value**, to grade a roll under a target or against the gathering character's own value instead of a fixed DC.
 A task can set its own on its **Task target** or **Task adjustment** card.

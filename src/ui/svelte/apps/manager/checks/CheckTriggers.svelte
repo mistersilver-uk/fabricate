@@ -15,9 +15,11 @@
   is a collapsible `RuleRow`, and the presets are the unauthored one.
 -->
 <script>
+  import { tick } from 'svelte';
   import Field from '../../../components/Field.svelte';
   import Button from '../../../components/Button.svelte';
-  import Select from '../../../components/Select.svelte';
+  import CheckTriggerCondition from './CheckTriggerCondition.svelte';
+  import CheckTriggerTierStep from './CheckTriggerTierStep.svelte';
   import { localizeOr } from '../../../util/localizeOr.js';
   import { interpolate } from './checksCopy.js';
   import { randomId as newId } from '../../../../../utils/randomId.js';
@@ -40,14 +42,11 @@
     conditionTypesFor,
     diceGroupOptions,
     localizedOptions,
-    tierStepTargetOptions,
   } from './checksSelectOptions.js';
   import SegmentedControl from '../../../components/SegmentedControl.svelte';
-  import Stepper from '../../../components/Stepper.svelte';
   import ToggleCard from '../../../components/ToggleCard.svelte';
   import InspectorCard from '../../../components/InspectorCard.svelte';
   import RuleRow from '../../../components/RuleRow.svelte';
-  import { stepperLabels } from '../../../components/stepperLabels.js';
 
   let {
     value = null,
@@ -59,6 +58,16 @@
     evaluation = null,
     // A routed check's lowest-ranked tier, which the count Botch preset targets.
     lowestTierId = null,
+    // A gathering check's own kinds, presets and world step; each defaults to the shared output.
+    conditionKinds = null,
+    presets: givenPresets = null,
+    outcomeStep: givenOutcomeStep = null,
+    effectsStep = null,
+    effectsLegend = '',
+    // Ids of the triggers the held preview roll fired, drawn as a Fired state on their rows.
+    firedIds = [],
+    eventNames = {},
+    copy = {},
     onChange = () => {},
   } = $props();
 
@@ -72,7 +81,7 @@
 
   // The five select lists' vocabularies and their picker rows. `conditionTypes`
   // keeps its `{value, labelKey}` shape because `addTrigger` reads the first entry's value.
-  const conditionTypes = $derived(conditionTypesFor(kind, { counting }));
+  const conditionTypes = $derived(conditionKinds ?? conditionTypesFor(kind, { counting }));
   const conditionTypeOptions = $derived(localizedOptions(conditionTypes, localizeOr));
   const aggregateOptions = $derived(localizedOptions(DICE_AGGREGATES, localizeOr));
   const operatorOptions = $derived(localizedOptions(CONDITION_OPERATORS, localizeOr));
@@ -95,44 +104,6 @@
     }));
   }
 
-  // The tier-step effect's four modes, for routed checks only.
-  const TIER_STEP_MODES = [
-    {
-      value: 'none',
-      label: localizeOr('FABRICATE.Admin.Manager.Checks.Breakage.TierStepModeNone', 'No step'),
-    },
-    {
-      value: 'up',
-      label: localizeOr('FABRICATE.Admin.Manager.Checks.Breakage.TierStepModeUp', 'Step up'),
-    },
-    {
-      value: 'down',
-      label: localizeOr('FABRICATE.Admin.Manager.Checks.Breakage.TierStepModeDown', 'Step down'),
-    },
-    {
-      value: 'target',
-      label: localizeOr(
-        'FABRICATE.Admin.Manager.Checks.Breakage.TierStepModeTarget',
-        'Target tier'
-      ),
-    },
-  ];
-
-  const tierStepLabel = $derived(
-    localizeOr('FABRICATE.Admin.Manager.Checks.Breakage.TierStep', 'Tier step')
-  );
-  const tierStepModeLabel = $derived(
-    localizeOr('FABRICATE.Admin.Manager.Checks.Breakage.TierStepMode', 'Tier step mode')
-  );
-
-  // The tier-step operand's only name is "Steps up"/"Steps down", so the shared adjuncts
-  // parametrized with it read as "Decrease Steps up"; they take the ROW's label instead, and
-  // only `ariaLabel` is overridden after the spread.
-  const tierStepAdjunctLabels = $derived(stepperLabels(tierStepLabel));
-  const conditionValueLabel = $derived(
-    localizeOr('FABRICATE.Admin.Manager.Checks.Breakage.Value', 'Value')
-  );
-
   // The expanded body's micro-labels. `TierStep`/`OutcomeColumn` stay the CONTROL's own
   // accessible names, a radiogroup announced as "And the tier moves" reading as a fragment.
   const conditionLegend = $derived(
@@ -141,13 +112,6 @@
   const outcomeLegend = $derived(
     localizeOr('FABRICATE.Admin.Manager.Checks.Breakage.OutcomeLegend', 'And the outcome')
   );
-  const tierStepLegend = $derived(
-    localizeOr('FABRICATE.Admin.Manager.Checks.Breakage.TierStepLegend', 'And the tier moves')
-  );
-  const tierStepAmountLabel = $derived(
-    localizeOr('FABRICATE.Admin.Manager.Checks.Breakage.TierStepAmount', 'By how many')
-  );
-
   // THE LIST COLLAPSES: at most ONE trigger is open and none on arrival, three full editors
   // being taller than the pane — which is why authoring a preset looked inert. So a new
   // trigger OPENS, and an opened `RuleRow` scrolls itself to the nearest view.
@@ -166,6 +130,8 @@
     if (type === 'rollTotal') return { type, operator: '<=', value: 1 };
     if (type === 'progressiveValue') return { type, operator: '>=', value: 1 };
     if (type === 'outcomeTier') return { type, tierIds: [], outcomeKeys: [] };
+    if (type === 'margin' || type === 'appliedModifier') return { type, operator: '>=', value: 0 };
+    if (type === 'd100Face') return { type, operator: '==', value: 100 };
     return {
       type: 'diceGroup',
       groupId: firstD20GroupId ?? diceGroups[0]?.groupId ?? 0,
@@ -175,11 +141,16 @@
     };
   }
 
-  /** Appends an authored trigger and opens it, for `addTrigger`'s reason. */
-  function appendTrigger(trigger) {
+  /** Appends an authored trigger, opens it and focuses its head, where a keyboard user goes on. */
+  async function appendTrigger(trigger) {
     if (!trigger) return;
     expandedId = trigger.id;
     emit([...triggers, trigger]);
+    await tick();
+    const row = [...(route?.querySelectorAll('[data-trigger]') ?? [])].find(
+      (node) => node.dataset.trigger === trigger.id
+    );
+    row?.querySelector('[data-rule-row-disclosure]')?.focus();
   }
 
   function addTrigger() {
@@ -207,10 +178,6 @@
     if (last) route?.querySelector('[data-add-trigger]')?.focus();
   }
 
-  function withCondition(trigger, patch) {
-    return { ...trigger, condition: { ...(trigger.condition || {}), ...patch } };
-  }
-
   // Switching to an outcomeTier condition cannot force an outcome → pin to none.
   function withConditionType(trigger, type) {
     const next = { ...trigger, condition: defaultConditionFor(type) };
@@ -220,42 +187,6 @@
   function outcomeFor(trigger) {
     const current = trigger?.outcome;
     return current === 'success' || current === 'failure' ? current : 'none';
-  }
-
-  function isOutcomeSelected(condition, id) {
-    return Array.isArray(condition?.tierIds) && condition.tierIds.includes(id);
-  }
-
-  // The trigger's tierStep effect, read defensively because an older trigger may carry none,
-  // and FLAT, so switching mode never destroys the other mode's operand.
-  function tierStepFor(trigger) {
-    const source =
-      trigger?.tierStep && typeof trigger.tierStep === 'object' ? trigger.tierStep : {};
-    const steps = Number(source.steps);
-    const tierId = typeof source.tierId === 'string' ? source.tierId.trim() : '';
-    return {
-      mode: ['none', 'target', 'up', 'down'].includes(source.mode) ? source.mode : 'none',
-      steps: Number.isFinite(steps) ? Math.max(1, Math.trunc(steps)) : 1,
-      tierId: tierId || null,
-    };
-  }
-
-  function withTierStep(trigger, patch) {
-    return { ...trigger, tierStep: { ...tierStepFor(trigger), ...patch } };
-  }
-
-  // A target naming no tier on the ACTIVE list, reachable by ordinary authoring: the
-  // relative↔fixed switch dangles every `tierId` at once.
-  function isDanglingTarget(step) {
-    return Boolean(step.tierId) && !outcomeOptions.some((option) => option.id === step.tierId);
-  }
-
-  function withOutcomeTierToggled(trigger, optionId) {
-    const current = Array.isArray(trigger?.condition?.tierIds) ? trigger.condition.tierIds : [];
-    const next = current.includes(optionId)
-      ? current.filter((value) => value !== optionId)
-      : [...current, optionId];
-    return withCondition(trigger, { tierIds: next });
   }
 
   // What each trigger says about itself, composed by the pure `checkTriggerSummary` module;
@@ -275,6 +206,7 @@
     counting,
     progressive: kind === 'progressive',
     showBreakTools,
+    eventNames,
   });
 
   /** Resolve one fragment, filling any nested fragment in its data first. */
@@ -303,8 +235,9 @@
     head: headOf,
     steps: [
       { key: 'condition', legend: conditionLegend, render: conditionStep },
-      { key: 'outcome', render: outcomeStep },
+      { key: 'outcome', render: givenOutcomeStep ?? outcomeStep },
       ...(kind === 'routed' ? [{ key: 'tierStep', render: tierStepStep }] : []),
+      ...(effectsStep ? [{ key: 'world', legend: effectsLegend, render: effectsStep }] : []),
       { key: 'breakTools', render: breakToolsStep },
     ],
     sentence: (trigger) => summariseRule(trigger, summaryContext),
@@ -324,136 +257,48 @@
   // The preset row, withheld when the formula rolls no dice: a preset offered against one
   // would author a condition pointing at a group that does not exist. Each builds its trigger
   // when chosen, so every preset trigger takes a fresh id.
+  const firedLabel = $derived(localizeOr('FABRICATE.Admin.Manager.Checks.Breakage.StateFired'));
   const presets = $derived(
-    checkTriggerPresets({ kind, diceGroups, evaluation, lowestTierId }).map((preset) => ({
+    givenPresets?.map((preset) => ({
       id: preset.id,
       icon: preset.icon,
       label: phrase(preset),
-      value: () =>
-        buildPresetTrigger({
-          presetId: preset.id,
-          kind,
-          diceGroups,
-          showBreakTools,
-          newId,
-          evaluation,
-          lowestTierId,
-        }),
-    }))
+      value: preset.build,
+    })) ??
+      checkTriggerPresets({ kind, diceGroups, evaluation, lowestTierId }).map((preset) => ({
+        id: preset.id,
+        icon: preset.icon,
+        label: phrase(preset),
+        value: () =>
+          buildPresetTrigger({
+            presetId: preset.id,
+            kind,
+            diceGroups,
+            showBreakTools,
+            newId,
+            evaluation,
+            lowestTierId,
+          }),
+      }))
   );
 </script>
 
 {#snippet conditionStep(trigger, change)}
-  {@const condition = trigger.condition || {}}
-  <div class="manager-checks-breakage-condition">
-    <!-- A `<div>` per cell rather than the `<label>` it was, for `Select.svelte`'s own
-     `<div>`-host reason; the caption names the trigger off the id the card body keys on. -->
-    <Field as="div">
-      <span id={`fab-trigger-${trigger.id}-when`}
-        >{localizeOr('FABRICATE.Admin.Manager.Checks.Breakage.ConditionType', 'When')}</span
-      >
-      <Select
-        size="inline"
-        value={condition.type || 'rollTotal'}
-        options={conditionTypeOptions}
-        ariaLabelledBy={`fab-trigger-${trigger.id}-when`}
-        minWidth={140}
-        triggerProps={{ 'data-trigger-condition-type': '' }}
-        onChange={(next) => change(withConditionType(trigger, next))}
-      />
-    </Field>
-
-    {#if condition.type === 'diceGroup'}
-      <Field as="div">
-        <span id={`fab-trigger-${trigger.id}-group`}
-          >{localizeOr('FABRICATE.Admin.Manager.Checks.Breakage.Group', 'Group')}</span
-        >
-        <Select
-          size="inline"
-          value={String(condition.groupId ?? '')}
-          options={diceGroupRows}
-          ariaLabelledBy={`fab-trigger-${trigger.id}-group`}
-          minWidth={140}
-          triggerProps={{ 'data-trigger-group': '' }}
-          onChange={(next) => change(withCondition(trigger, { groupId: Number(next) }))}
-        />
-      </Field>
-      <Field as="div">
-        <span id={`fab-trigger-${trigger.id}-aggregate`}
-          >{localizeOr('FABRICATE.Admin.Manager.Checks.Breakage.Aggregate', 'Measure')}</span
-        >
-        <Select
-          size="inline"
-          value={condition.aggregate || 'anyDie'}
-          options={aggregateOptions}
-          ariaLabelledBy={`fab-trigger-${trigger.id}-aggregate`}
-          minWidth={140}
-          triggerProps={{ 'data-trigger-aggregate': '' }}
-          onChange={(next) => change(withCondition(trigger, { aggregate: next }))}
-        />
-      </Field>
-    {/if}
-
-    {#if condition.type === 'outcomeTier'}
-      <div
-        class="fab-cluster"
-        data-gap="2"
-        role="group"
-        aria-label={localizeOr('FABRICATE.Admin.Manager.Checks.Breakage.Tiers', 'Outcome tiers')}
-      >
-        {#if outcomeOptions.length === 0}
-          <p class="manager-muted" data-trigger-no-tiers>
-            {localizeOr(
-              'FABRICATE.Admin.Manager.Checks.Breakage.NoTiers',
-              'Add named outcome tiers to target them.'
-            )}
-          </p>
-        {:else}
-          {#each outcomeOptions as option (option.id)}
-            <button
-              type="button"
-              data-keyboard-focus="true"
-              class={`manager-checks-state-pill ${isOutcomeSelected(condition, option.id) ? 'is-positive' : 'is-negative'}`}
-              data-trigger-tier={option.id}
-              aria-pressed={isOutcomeSelected(condition, option.id)}
-              onclick={() => change(withOutcomeTierToggled(trigger, option.id))}
-            >
-              {option.name || unnamedTier}
-            </button>
-          {/each}
-        {/if}
-      </div>
-    {:else}
-      <Field as="div">
-        <span id={`fab-trigger-${trigger.id}-operator`}
-          >{localizeOr('FABRICATE.Admin.Manager.Checks.Breakage.Operator', 'Is')}</span
-        >
-        <Select
-          size="inline"
-          value={condition.operator || '=='}
-          options={operatorOptions}
-          ariaLabelledBy={`fab-trigger-${trigger.id}-operator`}
-          minWidth={140}
-          triggerProps={{ 'data-trigger-operator': '' }}
-          onChange={(next) => change(withCondition(trigger, { operator: next }))}
-        />
-      </Field>
-      <!-- A PLAIN NUMBER FIELD: a threshold is typed rather than walked to, and reaching 20 from
-           1 is nineteen clicks. `Stepper` still owns the tier-step operand below. -->
-      <Field as="label" class="manager-checks-trigger-value">
-        <span>{conditionValueLabel}</span>
-        <input
-          type="number"
-          data-trigger-value
-          value={condition.value ?? 0}
-          oninput={(event) =>
-            change(withCondition(trigger, { value: Number(event.currentTarget.value) || 0 }))}
-        />
-      </Field>
-    {/if}
-  </div>
+  <CheckTriggerCondition
+    {trigger}
+    {change}
+    kindOptions={conditionTypeOptions}
+    {diceGroupRows}
+    {aggregateOptions}
+    {operatorOptions}
+    {outcomeOptions}
+    {unnamedTier}
+    onKind={withConditionType}
+  />
 {/snippet}
-
+{#snippet tierStepStep(trigger, change)}
+  <CheckTriggerTierStep {trigger} {change} {outcomeOptions} {unnamedTier} />
+{/snippet}
 <!-- THE FORCED OUTCOME, where the effect groups read as a sequence: the condition, what it does
      to the outcome, what it does to the tier. -->
 {#snippet outcomeStep(trigger, change)}
@@ -471,94 +316,6 @@
         onChange={(next) => change({ ...trigger, outcome: next })}
       />
     </Field>
-  </div>
-{/snippet}
-
-<!-- Its OWN row: at the pinned manager geometry the outcome toggle and the break pill already
-     spend most of the card's width. -->
-{#snippet tierStepStep(trigger, change)}
-  {@const step = tierStepFor(trigger)}
-  {@const dangling = isDanglingTarget(step)}
-  <div class="manager-checks-trigger-effect-row" data-trigger-tier-step>
-    <Field as="div" class="manager-checks-trigger-step-mode">
-      <span>{tierStepLegend}</span>
-      <SegmentedControl
-        density="field"
-        options={TIER_STEP_MODES}
-        value={step.mode}
-        groupName={`tierstep-${trigger.id}`}
-        ariaLabel={tierStepModeLabel}
-        optionDataAttr="data-trigger-tier-step-mode"
-        onChange={(mode) => change(withTierStep(trigger, { mode }))}
-      />
-    </Field>
-
-    <!-- The operand slot is ALWAYS present at one pinned width and only its contents swap, so
-         changing mode never moves the control out from under the pointer. -->
-    <Field as="div" class="manager-checks-trigger-step-operand">
-      <span>{tierStepAmountLabel}</span>
-      {#if step.mode === 'up' || step.mode === 'down'}
-        <!-- `fill` is what keeps the canonical no-movement guarantee
-             (`openspec/specs/ui-system-studio/spec.md`, "a stable operand slot at one pinned
-             width"): the slot stays pinned and the primitive stretches into it, so a mode swap
-             leaves POSITION and WIDTH unchanged, not height — this fill draws the primitive's 38px,
-             as does the inert placeholder, against the target `Select`'s 30px `inline` rung; the row's
-             own `align-items: flex-end` is what keeps their bottoms level.
-             `data-trigger-tier-step-steps` rides `inputProps` onto the real `<input>`, and
-             `Math.trunc` stays: `Stepper` clamps but does not truncate. -->
-        <Stepper
-          fill
-          value={step.steps}
-          min={1}
-          {...tierStepAdjunctLabels}
-          ariaLabel={step.mode === 'up'
-            ? localizeOr('FABRICATE.Admin.Manager.Checks.Breakage.TierStepStepsUp', 'Steps up')
-            : localizeOr('FABRICATE.Admin.Manager.Checks.Breakage.TierStepStepsDown', 'Steps down')}
-          inputProps={{ 'data-trigger-tier-step-steps': '' }}
-          onChange={(next) =>
-            change(withTierStep(trigger, { steps: Math.max(1, Math.trunc(next)) }))}
-        />
-      {:else if step.mode === 'target' && outcomeOptions.length > 0}
-        <!-- `placeholder` is what makes "nothing chosen" read as nothing chosen: a null `tierId`
-             must never display a tier the check has not persisted. Its own `ariaLabel`, the slot
-             caption naming the amount for whichever operand the mode renders. -->
-        <Select
-          size="inline"
-          value={step.tierId ?? ''}
-          options={tierStepTargetOptions({
-            outcomeOptions,
-            danglingTierId: dangling ? step.tierId : null,
-            unnamedLabel: unnamedTier,
-            missingLabel: localizeOr(
-              'FABRICATE.Admin.Manager.Checks.Breakage.TierStepMissingTier',
-              'Missing tier'
-            ),
-          })}
-          placeholder={localizeOr(
-            'FABRICATE.Admin.Manager.Checks.Breakage.TierStepChoose',
-            'Choose a tier…'
-          )}
-          invalid={dangling}
-          ariaLabel={localizeOr('FABRICATE.Admin.Manager.Checks.Breakage.TierStepTier', 'Tier')}
-          triggerProps={{ 'data-trigger-tier-step-target': '' }}
-          onChange={(next) => change(withTierStep(trigger, { tierId: next || null }))}
-        />
-      {:else}
-        <input type="text" value="" disabled aria-hidden="true" tabindex="-1" />
-      {/if}
-    </Field>
-
-    {#if step.mode === 'target' && outcomeOptions.length === 0}
-      <!-- Its own hook, distinct from the outcomeTier condition's: a trigger that is both
-           outcomeTier-conditioned and target-stepping on a tier-less check would otherwise carry
-           two identically-hooked nodes in one card. -->
-      <p class="manager-muted manager-checks-trigger-step-hint" data-trigger-step-no-tiers>
-        {localizeOr(
-          'FABRICATE.Admin.Manager.Checks.Breakage.TierStepNoTiers',
-          'Add named outcome tiers to step to one.'
-        )}
-      </p>
-    {/if}
   </div>
 {/snippet}
 
@@ -588,10 +345,11 @@
   {:else}
     <!-- WHY THERE IS NO BREAK CARD, stated where the missing control would be. -->
     <p class="manager-muted manager-checks-trigger-hint" data-trigger-break-unavailable>
-      {localizeOr(
-        'FABRICATE.Admin.Manager.Checks.Breakage.LeadOutcomeOnly',
-        'Each trigger can force the check outcome. Switch the tool-breakage authority to check-driven to let triggers break tools.'
-      )}
+      {copy.breakUnavailable ??
+        localizeOr(
+          'FABRICATE.Admin.Manager.Checks.Breakage.LeadOutcomeOnly',
+          'Each trigger can force the check outcome. Switch the tool-breakage authority to check-driven to let triggers break tools.'
+        )}
     </p>
   {/if}
 {/snippet}
@@ -610,10 +368,11 @@
           )}
         </h3>
         <p class="manager-checks-card-description">
-          {localizeOr(
-            'FABRICATE.Admin.Manager.Checks.Breakage.PresetsLead',
-            'One click for the conditions almost every system writes.'
-          )}
+          {copy.presetsLead ??
+            localizeOr(
+              'FABRICATE.Admin.Manager.Checks.Breakage.PresetsLead',
+              'One click for the conditions almost every system writes.'
+            )}
         </p>
       </div>
     </div>
@@ -649,16 +408,18 @@
 >
   {#if triggers.length === 0}
     <p class="manager-muted" data-triggers-empty>
-      {localizeOr(
-        'FABRICATE.Admin.Manager.Checks.Breakage.Empty',
-        'No triggers yet. Add one to force an outcome or break tools on this check.'
-      )}
+      {copy.empty ??
+        localizeOr(
+          'FABRICATE.Admin.Manager.Checks.Breakage.Empty',
+          'No triggers yet. Add one to force an outcome or break tools on this check.'
+        )}
     </p>
   {:else}
     <div class="manager-checks-trigger-list" role="list">
       {#each triggers as trigger (trigger.id)}
         <RuleRow
           class="manager-checks-breakage-trigger"
+          status={firedIds.includes(trigger.id) ? { label: firedLabel } : null}
           role="listitem"
           data-trigger={trigger.id}
           schema={triggerSchema}
