@@ -1,10 +1,11 @@
 /**
  * Dig Bitterroot's any-one-of Tool group. GA94: the GM adds a Lens to the task's Required tools,
- * makes it a group with `or…` and a Trowel, and saves; the setting stores the one group, and after
- * a reload the card draws it again. GA97: on the player page, with only the Trowel held, the detail
- * says the Trowel is used, a start through the authority socket is accepted and the Trowel's item is
- * worn; with both held and both certain to break, the Lens breaks and the Trowel is untouched.
- * Each row puts back the setting, the actor and the library it changed, after it is recorded.
+ * makes it a group with `or…` and a Trowel, and saves; after a reload the setting holds the one
+ * group and the card draws it. GA97: on the player page, with only the Trowel held, the hint says
+ * the Trowel is used, a start through the authority socket is accepted and, read after a GM reload,
+ * the Trowel's item is worn; with both held and both certain to break, the hint names the Lens, the
+ * Lens breaks and the Trowel is untouched. Each row puts back the setting, the actor and the
+ * library it changed, after it is recorded.
  */
 
 import { parityId } from './determinism.mjs';
@@ -138,10 +139,15 @@ export async function playerStart({ environmentId, taskId }) {
   return result?.blockedReasons?.[0]?.code ?? result?.code ?? 'unknown';
 }
 
-/** In-page: the group's entry in the open task detail, as its state and hint. */
-export function groupEntryFacts({ selector }) {
+/** In-page: the group's entry in the open task detail, as its state, its hint line alone, and the
+ * hint the world's own template draws for `name`. */
+export function groupEntryFacts({ selector, name }) {
   const entry = document.querySelector(selector);
-  return entry ? { state: entry.dataset.toolState, text: entry.textContent.trim() } : null;
+  const hint = entry?.querySelector('.fabricate-list-row-meta')?.textContent.trim() ?? null;
+  const key = 'FABRICATE.App.Gathering.Detail.AnyOfToolHint.present';
+  return entry
+    ? { state: entry.dataset.toolState, hint, expected: game.i18n.format(key, { name }) }
+    : null;
 }
 
 const editorGroupRow = {
@@ -174,8 +180,10 @@ const editorGroupRow = {
       await expectState(c.gm, single, 'the Lens as a single requirement');
       await choose(`${single} .manager-recipe-or-trigger`, TROWEL, ITEMS[1].name);
       await c.gm.locator(SAVE_TASK).first().click();
-      const stored = await c.gm.evaluate(awaitStoredTools, { systemId, taskId: TASK });
+      await c.gm.evaluate(awaitStoredTools, { systemId, taskId: TASK });
+      // What a fresh client reads from the stored setting, not the page's memory.
       await c.reloadGm();
+      const stored = await c.gm.evaluate(awaitStoredTools, { systemId, taskId: TASK });
       await taskEditor(c, system, TASK);
       await expectState(c.gm, `${CARD} [data-recipe-any-one-of]`, 'the reloaded group');
       const reloaded = await c.gm.evaluate(cardGroups, { card: CARD });
@@ -198,8 +206,9 @@ const editorGroupRow = {
   },
 };
 
-/** Store the group, stock `held`, open the detail on the player page and start once. */
-async function attemptHolding(c, systemId, held) {
+/** Store the group, stock `held`, open the detail on the player page and start once; the held
+ * copies are read back after a GM reload, so the facts are what the world stored. */
+async function attemptHolding(c, systemId, held, usedName) {
   const itemIds = await c.gm.evaluate(storeGroupAndStock, {
     systemId,
     taskId: TASK,
@@ -213,11 +222,12 @@ async function attemptHolding(c, systemId, held) {
     .first()
     .click();
   await expectState(c.player, GROUP_TOOL, "the group's entry");
-  const entry = await c.player.evaluate(groupEntryFacts, { selector: GROUP_TOOL });
+  const entry = await c.player.evaluate(groupEntryFacts, { selector: GROUP_TOOL, name: usedName });
   const start = await c.player.evaluate(playerStart, {
     environmentId: SPEC.environmentId,
     taskId: TASK,
   });
+  await c.reloadGm();
   const facts = await c.gm.evaluate(heldToolFacts, { actorId: c.ids.actorId, itemIds });
   await c.gm.evaluate(dropHeld, { actorId: c.ids.actorId, itemIds });
   return { entry, start, facts };
@@ -249,9 +259,10 @@ const playerSecondAlternativeRow = {
       const [lens, trowel] = ITEMS.map((item) => item._id);
       const ids = [LENS, TROWEL];
       await c.gm.evaluate(storeTools, { systemId, items: ITEMS, ids, rules: WEAR });
-      const second = await attemptHolding(c, systemId, [trowel]);
+      const [lensName, trowelName] = ITEMS.map((item) => item.name);
+      const second = await attemptHolding(c, systemId, [trowel], trowelName);
       await c.gm.evaluate(storeTools, { systemId, items: ITEMS, ids, rules: CERTAIN });
-      const both = await attemptHolding(c, systemId, [lens, trowel]);
+      const both = await attemptHolding(c, systemId, [lens, trowel], lensName);
       // The frame: the detail with the Trowel alone held again, left open.
       await c.gm.evaluate(storeTools, { systemId, items: ITEMS, ids, rules: WEAR });
       frameIds = await c.gm.evaluate(storeGroupAndStock, { ...where, ids, held: [trowel] });
@@ -261,14 +272,15 @@ const playerSecondAlternativeRow = {
         .first()
         .click();
       await expectState(c.player, GROUP_TOOL, "the group's entry");
-      const [lensName, trowelName] = ITEMS.map((item) => item.name);
       const note = expectFacts(
         { second, both, frameIds },
         {
-          'with the Trowel alone held the entry is present and names the Trowel':
-            second.entry?.state === 'present' && second.entry.text.includes(trowelName),
+          "with the Trowel alone held the entry is present and its hint reads You'll use the Trowel":
+            second.entry?.state === 'present' && second.entry.hint === second.entry.expected,
           'and a start from the player page is accepted': second.start === 'accepted',
           "and the Trowel's item is worn once": second.facts[trowelName]?.used === 1,
+          "with both held the hint reads You'll use the Lens":
+            both.entry?.hint === both.entry?.expected,
           'with both held and both certain to break, the start is accepted':
             both.start === 'accepted',
           'the Lens, authored first, breaks': both.facts[lensName]?.broken === true,
