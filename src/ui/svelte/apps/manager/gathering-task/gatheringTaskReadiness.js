@@ -40,6 +40,10 @@ const TIER_MODES = new Set(['routed', 'simple']);
 
 const RESULT_MODES = new Set(['d100', 'routed', 'progressive']);
 
+/** Whether the task holds a Failure set, the result group a failed attempt can award. */
+const holdsFailureSet = (task) =>
+  Array.isArray(task?.resultGroups) && task.resultGroups.some((group) => group?.role === 'failure');
+
 function hasRepeatedComponent(dropRows) {
   const ids = dropRows.map((row) => row?.componentId).filter(Boolean);
   return new Set(ids).size < ids.length;
@@ -146,7 +150,9 @@ function toolRows(task, toolLibrary) {
  * The rows, string-free: `{ id, group, status, message? }`. The store's `nameErrors` and
  * `durationErrors` are Overview rows, and every other error in `errors` is a Results row. A check that does not apply is
  * dropped. `switchedOff` adds the Overview warning for a task a mode conversion switched off, and
- * `checkConfig`, the mode's check, the Overview row for the task's difficulty tier.
+ * `checkConfig`, the mode's check, the Overview row for the task's difficulty tier. A d100 task
+ * holding a Failure set gets a passing row that says whether, under `failureResults`, the
+ * system's results-on-failure switch, a failed attempt awards it.
  */
 export function gatheringTaskReadiness({
   task = null,
@@ -157,6 +163,7 @@ export function gatheringTaskReadiness({
   switchedOff = false,
   checkConfig = null,
   toolLibrary = null,
+  failureResults = true,
 } = {}) {
   const nameErrors = messages(validation?.nameErrors);
   const nameError = nameErrors[0] ?? null;
@@ -202,6 +209,14 @@ export function gatheringTaskReadiness({
       id: 'rewardRule',
       group: 'results',
       status: hasRepeatedComponent(dropRows) ? 'warn' : 'pass',
+    });
+  }
+  if (mode === 'd100' && holdsFailureSet(task)) {
+    rows.push({
+      id: failureResults ? 'failureSet' : 'failureSetOff',
+      group: 'results',
+      status: 'pass',
+      setId: task.resultGroups.find((group) => group?.role === 'failure').id ?? '',
     });
   }
   return {
@@ -324,6 +339,20 @@ function copyFor(text, mode) {
       ),
     ],
     ...toolCopy(text),
+    failureSet: [
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.FailureSetAwarded',
+        'A failed attempt awards its Failure set'
+      ),
+      '',
+    ],
+    failureSetOff: [
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.FailureSetUnread',
+        'Its Failure set awards nothing while results on failure are off'
+      ),
+      '',
+    ],
     rewardRule: [
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Validation.RewardRulePass',
@@ -397,8 +426,9 @@ function summaryFor(text, counts) {
   };
 }
 
-/** A failing row's address; a passing row has nothing to fix, so it draws no View. */
+/** A failing row's address. A passing row draws no View, but a Failure set row lands on its set. */
 function addressOf(row) {
+  if (row.setId) return { target: 'results', focusTarget: `result-group-${row.setId}` };
   if (row.status === 'pass') return {};
   if (row.id === 'switchedOff') return { target: 'overview', focusTarget: TASK_ENABLED_TARGET };
   if (row.id === 'checkTier') return { target: 'overview', focusTarget: TASK_CHECK_TIER_TARGET };

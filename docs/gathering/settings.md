@@ -173,7 +173,7 @@ A **Progressive** system rolls no events yet, so those three show their values b
 | :--- | :--- | :--- |
 | **Events** | Which triggered events fire: **All triggered events**, **Highest ranked triggered event**, **Rarest triggered event**, **Limit to first N by rank** or **Limit to N rarest**. | **All triggered events** |
 | **Event limit** | How many events fire under either limit. It appears in the **Events** card only then. | 1 |
-| **Event outcome** | Whether an attempt still succeeds when an event triggers (**Gathering succeeds**), or fails and awards nothing (**Gathering fails**). | **Gathering succeeds** |
+| **Event outcome** | Whether an attempt still succeeds when an event triggers (**Gathering succeeds**), or fails the attempt (**Gathering fails**). | **Gathering succeeds** |
 | **Event visibility** | How much players see of an environment's events: **Danger level only**, **Encounter chance** or **Full details**. GMs always see full details, and an event that happens is always named in the result. | **Encounter chance** |
 | **Biome modifiers** | How several matching biome modifiers combine. **Strongest of each** applies the largest boost and the largest penalty. **Cumulative** adds them all. **Dominant biome** applies only the one with the largest effect. | **Strongest of each** |
 | **Blind candidate gate** | Which tasks a blind gather can pick from, either **Only attemptable tasks** or **Any matching task**. | **Only attemptable tasks** |
@@ -190,7 +190,10 @@ A **Progressive** system rolls no events yet, so those three show their values b
 
 The mode section follows the saved mode, so a mode change waiting on the **Readiness** tab does not change it until you save it.
 
-- **d100 roll rules** holds **Rewards** and its **Reward limit**, because only d100 tasks have drop rules.
+- **d100 roll rules** holds **Rewards** and its **Reward limit**, because only d100 tasks have drop rules, and then **Award gathering results on failure?**.
+  On, a failed attempt awards the task's **Failure** set.
+  Off, a failed attempt produces nothing.
+  It does not depend on the gathering check, because the failure rule, triggers and events fail a d100 attempt with the check on or off.
 - **Routed by check rules** holds **Map failure tiers**.
   When it is on, outcome tiers marked as failure appear in each task's mapping, and a failed check awards the result set mapped to its tier.
   When it is off, failure tiers are left out of the mapping, and a failed check produces nothing.
@@ -202,9 +205,9 @@ The mode section follows the saved mode, so a mode change waiting on the **Readi
   Off, a failed check produces nothing.
   While the gathering check is off, a Simple attempt cannot fail, so this switch is unavailable until you turn the check on in **Checks › Gathering**.
 
-**Map failure tiers** and **Award gathering results on failure?** are the gathering check's failure result, the same setting as **Produce a result on a failed check** on **Checks › Gathering**.
+**Map failure tiers** and both **Award gathering results on failure?** switches are the gathering check's failure result, the same setting as **Produce a result on a failed check** on **Checks › Gathering**.
 Changing either switch changes that setting, and changing it on **Checks** changes the switch.
-It applies in **Routed by check**, and in **Simple** while its check is on.
+It applies in **Routed by check**, in **Simple** while its check is on, and in **d100 roll**.
 Turning the switch off sets **Never**.
 Turning it on sets **Decided per task**, unless **Checks** already sets **Always**, which is kept.
 

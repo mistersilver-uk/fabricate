@@ -1,0 +1,9 @@
+player-gathering-d100-failure-set
+player-gathering-d100-failure-set-narrow
+player-gathering-d100-failure-set-off
+manager-gathering-settings-rules-d100-failure-off
+manager-gathering-settings-rules-d100-failure-1000
+manager-gathering-settings-rules-d100-failure-640
+manager-checks-gathering-d100-on-failure-result-on
+manager-checks-gathering-d100-on-failure-result-off
+manager-gathering-task-editor-d100-failure-set

@@ -72,10 +72,18 @@ function validateProgressiveSteps(groups, system, label) {
   });
 }
 
-/** The Save-blocking result-set errors of a task validated under `branch`; d100 has none here.
- * Only Simple keeps a Failure set beside its one success set; every branch checks its success sets. */
+/** The Save-blocking result-set errors of a task validated under `branch`. Simple keeps a Failure
+ * set beside its one success set, and d100 checks the Failure set a failed attempt awards; every
+ * other branch checks its success sets. */
 export function taskResultSetErrors(branch, resultGroups, system, label) {
   const groups = successSets({ resultGroups });
+  if (branch === 'd100') {
+    const failure = failureSets({ resultGroups });
+    return [
+      ...(failure.length > 1 ? [`${label} allows at most one Failure set`] : []),
+      ...validateGatheringResultGroups(failure, label),
+    ];
+  }
   if (branch === 'straight' || branch === 'simple') {
     const extraFailureSets = failureSets({ resultGroups }).length > 1;
     return [

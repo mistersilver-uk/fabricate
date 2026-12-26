@@ -12,7 +12,6 @@ import {
   checkFlavorSuffix,
 } from '../ui/svelte/apps/crafting/rollPrompt.js';
 import { planComplications, publicComplications } from '../utils/complicationPlan.js';
-import { activityPermitsFailureResults } from '../utils/failureResultPolicy.js';
 import { resolveProgressiveAward as resolveProgressiveAwardLoop } from '../utils/progressiveAward.js';
 import { matchResultGroupsByName } from '../utils/routedOutcomeKeywords.js';
 import { normalizeTimeRequirement } from '../utils/timeRequirement.js';
@@ -52,6 +51,7 @@ import {
   noRefusal,
   passThroughAttempt,
 } from './gatheringAttemptResolution.js';
+import { awardsResultsFor } from './gatheringAwardGate.js';
 import { BLIND_RESERVATION_UNITS, newNodeWriteKey } from './GatheringBlindRunStore.js';
 import { blindIgnoringReveals, blindView } from './gatheringBlindView.js';
 import { gatheringCheckTarget, gatheringTargetBasis } from './gatheringCheckTarget.js';
@@ -4593,9 +4593,9 @@ function normalizeTerminalOutcome(raw, { retainFailureResultGroups = false } = {
     return {
       status: 'failed',
       resultGroups: retained,
-      // The opt-in marker: d100's `failureWithEvent` also returns a failed outcome
-      // with groups (the rows the nothing-found card reports), which must not be awarded; only
-      // the routed failure-tier seam sets this.
+      // The opt-in marker, set here by the routed failure-tier seam; a failed d100 outcome's
+      // groups are replaced by its task's Failure set (`settleD100FailureAward`), which sets it
+      // too, so a row a `failureWithEvent` attempt found is never awarded.
       ...(retained.length > 0 && { failureAward: true }),
       checkResult: normalizeOutcomeCheckResult(raw),
     };
@@ -4770,24 +4770,6 @@ export function difficultyForResult(system, result) {
 
 function hasAwardedResults(resultGroups) {
   return iterableToArray(resultGroups).some((group) => iterableToArray(group?.results).length > 0);
-}
-
-/**
- * May this terminal outcome award its result groups: the one predicate both halves of
- * gathering's award gate read. A success always may; a failure only when
- * `gatheringCraftingCheck.failureResultPolicy` permits it and the outcome still carries a group
- * with `failureAward`. That excludes a `failureOnBreak`-voided attempt, a null outcome name, a
- * `misconfigured` unrouted tier, and every d100 outcome, since only the routed failure seam sets
- * `failureAward`.
- *
- * @param {?{status?: string, resultGroups?: Array}} outcome
- */
-function awardsResultsFor(outcome, system) {
-  if (outcome?.status === 'succeeded') return true;
-  if (outcome?.status !== 'failed') return false;
-  if (outcome?.failureAward !== true) return false;
-  if (!activityPermitsFailureResults(system, 'gathering')) return false;
-  return iterableToArray(outcome?.resultGroups).length > 0;
 }
 
 function normalizeVisibilityResult(result) {

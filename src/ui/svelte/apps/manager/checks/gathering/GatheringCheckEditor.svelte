@@ -8,7 +8,7 @@
   `GatheringCheckTriggers` in every mode, gathering's own list rather than the shared editors'. On
   failure, in every mode, stacks the failure result, what a failure spends (`GatheringFailureCosts`),
   the tool note and the task's failure feedback; the result is Routed's `failureCard`, Simple's
-  switch with a button to Rules, d100's callout and a note for Progressive. Simple's and
+  and d100's switch with a button to Rules, d100's after its callout, and a note for Progressive. Simple's and
   Routed's Difficulty card opens with the difficulty source (`GatheringDcScope`), names its number
   by it, and has no number source, since gathering runs no DC macro; Routed's fixed bands read no
   DC, so its The roll draws a note in place of the card. While each task's own difficulty is read,
@@ -89,16 +89,25 @@
     simple: readDcScope(drafts.simple) === 'task',
     routed: readDcScope(drafts.routed) === 'task',
   });
-  const simpleFailure = $derived(
-    [
-      localizeOr(
-        permitsFailureResults(failurePolicy)
-          ? 'FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.SimpleOn'
-          : 'FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.SimpleOff'
-      ),
+  // What the one results-on-failure switch does in Simple or d100, and where it is set.
+  const ON_FAILURE_KEYS = {
+    simple: [
+      'FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.SimpleOn',
+      'FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.SimpleOff',
+    ],
+    d100: [
+      'FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.D100On',
+      'FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.D100Off',
+    ],
+  };
+  const failureResult = $derived.by(() => {
+    const [on, off] = ON_FAILURE_KEYS[mode] ?? ON_FAILURE_KEYS.simple;
+    const key = permitsFailureResults(failurePolicy) ? on : off;
+    return [
+      localizeOr(key),
       localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.SimpleShared'),
-    ].join(' ')
-  );
+    ].join(' ');
+  });
   // The editors draw nothing on Modifiers or On failure; mounting them there added a stack gap.
   const drawsEditor = $derived(section === 'roll' || section === 'outcomes');
 </script>
@@ -128,16 +137,19 @@
     <i class="fas fa-arrow-right" aria-hidden="true"></i>
   </Button>
 {/snippet}
+{#snippet failureResultCallout()}
+  <Callout
+    title={localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.SimpleTitle')}
+    text={failureResult}
+    actions={openRules}
+    data-gathering-failure-result={mode}
+  />
+{/snippet}
 {#snippet onFailure()}
   {#if mode === 'routed'}
     {@render failureCard?.()}
   {:else if mode === 'simple'}
-    <Callout
-      title={localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.SimpleTitle')}
-      text={simpleFailure}
-      actions={openRules}
-      data-gathering-failure-result="simple"
-    />
+    {@render failureResultCallout()}
   {:else if mode === 'progressive'}
     <Callout
       text={localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.Progressive')}
@@ -145,6 +157,7 @@
     />
   {:else}
     <GatheringD100Callout section="on-failure" onOpenRoll={() => onOpenSection('roll')} />
+    {@render failureResultCallout()}
   {/if}
   <GatheringFailureCosts
     value={drafts.failureCosts}

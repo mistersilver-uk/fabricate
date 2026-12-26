@@ -1,5 +1,6 @@
 /** The terminal half of a gathering attempt, as one ordered pipeline over injected collaborators. */
 
+import { settleD100FailureAward } from './gatheringD100FailureAward.js';
 import { plainObjectOrNull } from './gatheringEngineInternals.js';
 
 export function passThroughAttempt(context) {
@@ -15,7 +16,8 @@ export function noRefusal() {
  * a `{ kind, details }` refusal or null, and a `writeTerminalHistory` response ends the pipeline.
  * `resolveTriggerEffects`, when given, evaluates the triggers' world effects once, after the
  * outcome and before the side-effect plan; they ride the context as `triggerEffects`, and
- * `forceTriggerEvents` then answers the outcome with the events they force.
+ * `forceTriggerEvents` then answers the outcome with the events they force. A failed d100 outcome
+ * then carries its task's Failure set (`settleD100FailureAward`), on every path, before the plan.
  * A `writeTerminalHistory` answering `{ run: null, response: <falsy> }` is a contract violation:
  * the pipeline would commit against a null run.
  */
@@ -57,7 +59,8 @@ export function createGatheringAttemptResolution({
     // `outcome` travels on by identity: the plan writes a voided award back onto it, and every
     // stage below reads the written value.
     const triggerEffects = resolveTriggerEffects({ ...attempt, outcome: resolved });
-    const outcome = forceTriggerEvents({ ...attempt, outcome: resolved, triggerEffects });
+    const forced = forceTriggerEvents({ ...attempt, outcome: resolved, triggerEffects });
+    const outcome = settleD100FailureAward({ task: attempt.task, outcome: forced });
     const checkResult = plainObjectOrNull(outcome.checkResult) ?? undefined;
     const plan = await planSideEffects({ ...attempt, outcome, checkResult, triggerEffects });
     if (plan.status === 'misconfigured') {

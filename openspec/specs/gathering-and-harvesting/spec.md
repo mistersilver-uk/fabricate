@@ -1011,6 +1011,7 @@ The snapshot never reaches a player: start results, run responses and listings s
 Applying phases and actual receipts are updated in that same history record by run ID.
 Versioned Journal history MUST prefer the applied createGatheredResults receipt over pre-effect planned createdResults, including failure awards; missing or opaque receipts MUST NOT establish itemized awards.
 Recorded d100 roll, threshold and cleared/missed evidence remains usable when individual awarded quantities cannot be attributed; the Journal retains unknown per-row amounts and shows the unattributed actual receipt once.
+A failed d100 attempt's awards are its task's Failure set, which the Journal lists under that set rather than as unattributed receipts.
 Native d100 item rows clear when `effectiveRoll >= 101 - finalDropRate`; historical presentation MUST honor recorded outcomes rather than reinterpret them as a low-roll check.
 The drop preview MUST carry each row's `threshold` from the same expression the roll evaluation uses, so the preview and the roll cannot disagree.
 The drop breakdown of a visible d100 task carries `failureRule`: `{ rule, below }`, the normalised rule (`natural1` or `threshold`) and the bar below which a face fails, read through the shared d100 rule, or `null` when the rule is `none`; no other mode's breakdown carries it.
@@ -1167,7 +1168,8 @@ The outcome reads the roll's `success` alone, a forced outcome included, and rec
 A failure awards the task's Failure set only when the gathering check's failure-result policy permits it, and awards nothing otherwise or when the task has no Failure set.
 An attempt that a broken tool voids awards nothing.
 A roll that throws leaves no roll evidence: the attempt fails, starts and spends as a Routed attempt whose roll throws does, and awards nothing under any failure policy.
-Under `d100`, `routed` and `progressive` a Failure set is kept and never read: routed tiers match, and progressive counts, only the success sets.
+Under `routed` and `progressive` a Failure set is kept and never read: routed tiers match, and progressive counts, only the success sets.
+Under `d100` a failed attempt reads it (requirement 2a of the d100 rules).
 3. A rolling `simple`, `routed` or `progressive` task whose check formula Foundry cannot read is refused with `TASK_MISCONFIGURED` before anything is spent, and so is a Simple task stamped to roll whose system has no active Simple check when the attempt starts.
 A start is also refused with `CHECK_UNAVAILABLE` before anything is spent or a run is made, on every start path, when the check it rolls cannot be worked out for the acting character: its formula, read as the player's check card reads it with the attempt's modifiers, or, outside Progressive, its target.
 An undiscovered blind place is refused with a `TASK_MISCONFIGURED` that carries no data, so the cause never reaches it.
@@ -1208,7 +1210,10 @@ An additive system mode yields `multiplicativeFactor === 1` and is byte-identica
 `none` fails no face, `natural1` fails a face of 1 exactly as `threshold` with `failureBelow` 2 does, and `threshold` fails every face below `failureBelow`.
 The rule reads the raw face before the situational bonus or any roll-side modifier is added, so no bonus rescues a failing face.
 A task with no enabled drop rule rolls no d100 for its rows, so no face can fail it.
-A failed attempt's status is `failed`; every item row is recorded as not dropped and no reward is selected or awarded; events still roll and are selected as in requirements 3 and 8.
+A failed attempt's status is `failed`; every item row is recorded as not dropped and no item row reward is selected; events still roll and are selected as in requirements 3 and 8.
+A failed d100 attempt, whatever failed it (this rule, a trigger, or an event under `failureWithEvent`), awards the task's Failure set while the failure result policy permits it, and nothing otherwise or when the task has no Failure set (Failure-Result Path).
+Its groups replace the outcome's, so no item row the attempt found is awarded, and a timed run reads the policy from its start snapshot.
+The start gate and Save check a d100 task's Failure set as Simple's: at most one, each result with a positive fixed quantity or an amount Foundry can roll.
 The run record keeps `failedBy = {rule, below, face}`, except for an opaque blind run, whose record keeps only its status.
 A row's listed chance is `min(finalDropRate, 100 - failingFaces)`, and its threshold is unchanged; the task's "at least one find" chance reads the listed chances.
 A Tool that breaks on its own still breaks.
@@ -1226,7 +1231,7 @@ The points are added to the chance whatever the system's Modifier mode, which go
 A row's listed chance and the task's "at least one find" chance do not count a trigger, since no trigger has fired before the roll.
 The Journal shows a shifted row's effective roll with its points added, against its unchanged threshold.
 Events, which roll their own d100 (requirement 3), and the failure rule (requirement 2a) read the face as rolled.
-A fired `failure` trigger fails an attempt the failure rule did not already fail: its status is `failed`, every item row is recorded as not dropped, no reward is selected and events still roll; the record keeps `failedBy = {rule: 'trigger', face}`, and the Journal says a trigger on this check failed the attempt on that face.
+A fired `failure` trigger fails an attempt the failure rule did not already fail: its status is `failed`, every item row is recorded as not dropped, no item row reward is selected, the task's Failure set is awarded as in requirement 2a, and events still roll; the record keeps `failedBy = {rule: 'trigger', face}`, and the Journal says a trigger on this check failed the attempt on that face.
 The check result of an attempt with a trigger is engine-evaluated and records `data.d100Face`, so under `checkDriven` authority a fired trigger with `breakTools` breaks the task's breakable Tools, and on a versioned run its world effects apply as on any gathering check.
 The shift, forced failure and Tool breakage are check effects and also apply on a legacy unversioned run; world effects do not.
 The face and `failedBy.rule` are public; which trigger fired is not, and a targeted run's item row shows its shift beside its throw, as it shows its modifier.
@@ -1247,7 +1252,7 @@ Events are environment hazards rather than part of the gathering check, and one 
 11b. `limitedRarestDrops` for events keeps the `eventLimit` dropped events with the lowest effective chance, in composed event order.
 Condition-blocked events are skipped before event rolling and selection in every mode.
 12. Event policy `successWithEvent` reports a successful gathering outcome with event evidence when events drop.
-13. Event policy `failureWithEvent` reports a failed gathering outcome with event evidence when events drop and must not award selected reward rows.
+13. Event policy `failureWithEvent` reports a failed gathering outcome with event evidence when events drop; it awards no selected reward row, and awards the task's Failure set as any failed d100 attempt does (requirement 2a).
 14. Legacy `task.itemSelectionMode`, `environment.eventSelectionMode`, and `environment.eventPolicy` fields may be read only when a system has no authored `rules` object; authored system rules override them.
 15. If no events are enabled or matched, the environment is mechanically safe even when danger tags are present.
 16. Attempt history and player-facing output must redact d100 rows, events, provider diagnostics, and task identity when the environment is blind and the viewer is not allowed to inspect the underlying task.
@@ -2268,10 +2273,10 @@ produce a result, and gathering has the path that makes it meaningful:
 `_resolveRoutedFormulaOutcome` carries a matched FAILURE tier's result group through
 instead of returning bare.
 
-The policy applies in Routed by check, and in Simple when its check rolls.
+The policy applies in Routed by check, in Simple when its check rolls, and in d100.
 Checks › Gathering's failure result card and Gathering Settings › Rules both write it, through the
 same store method: Rules' Map failure tiers in a Routed system, and its Award gathering results on
-failure in a Simple system, unavailable until then (`ui-system-studio`).
+failure in a Simple system, unavailable until then, and in a d100 system (`ui-system-studio`).
 Turning either off writes `never`; turning it on writes `perRecord` from `never` and keeps
 `always`.
 
@@ -2283,7 +2288,7 @@ feeds the run record, the API response and the chat card.
 Gating only the commit half creates items on the actor that the run record, the response
 and the chat card all report as zero — a state an item-count-only assertion cannot detect.
 
-**Four dispositions never participate in failure awarding, whatever the policy:**
+**Three dispositions never participate in failure awarding, whatever the policy:**
 
 1. A `failureOnBreak`-flipped attempt — the tool-breakage realm rule sets
    `status = 'failed'` and clears `resultGroups`.
@@ -2291,9 +2296,12 @@ and the chat card all report as zero — a state an item-count-only assertion ca
 2. A `null` outcome name — a fixed-tier total outside every authored range.
    There is no tier, so there is no authored failure output to select.
 3. A `ROUTED_TIER_UNROUTED` misconfigured outcome (item 6 above).
-4. Every `d100` outcome.
-   A d100 failure, whether from the failure rule (requirement 2a) or from a `failureWithEvent` policy, awards nothing and carries no failure result group, so only the routed failure seam's own opt-in marker, never the presence of groups or a failed status, admits an outcome to this path.
-   Task failure feedback still runs on a failed d100 outcome.
+
+A `failureOnBreak` void also empties the Failure set of a d100 attempt that had already failed.
+Only an opt-in marker, never the presence of groups or a failed status, admits an outcome to this path: the routed failure seam's, and a failed d100 outcome's.
+A failed d100 outcome, whatever failed it, carries the task's Failure set as its result groups and sets the marker while it holds a set, replacing the rows a `failureWithEvent` outcome reports.
+Task failure feedback still runs on a failed d100 outcome.
+The default feedback, which a task with no `failureOutcome` shows, says the attempt brought back its failure results when its Failure set was awarded with at least one result, and that nothing was produced otherwise, in every mode.
 
 Gathering has no consumption block and gains none; `task.failureOutcome` dispatches
 through `_applyFailureFeedback` exactly as before and **is emitted by ALL THREE
@@ -2301,7 +2309,6 @@ gathering-task rebuilds** — both library whitelist rebuilds AND the engine-fac
 task builder — where it was emitted by none, so the field was unpersisted AND unread at
 roll time.
 The Checks Studio's gathering On-failure section cross-references it read-only.
-The `d100` branch awards no failure result.
 
 Task normalization and composition preserve routed mode and authored result groups, so this path executes for routed tasks.
 A policy-permitted failure result requires exactly one normalized-name match.

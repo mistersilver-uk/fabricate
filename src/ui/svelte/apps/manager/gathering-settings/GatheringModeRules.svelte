@@ -1,10 +1,12 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The Rules tab's section for the saved mode's own rules, under a "{mode} rules" heading: d100's
-  Rewards, Routed's Map failure tiers, Progressive's Component complications and Simple's results
-  on failure. Map failure tiers and Simple's switch are the gathering check's failure result,
-  which Checks › Gathering also sets. Simple's switch is unavailable while the gathering check is
-  off, when no attempt can fail. `gatheringModeToggles.js` says what each switch reads and writes.
+  Rewards and results on failure, Routed's Map failure tiers, Progressive's Component
+  complications and Simple's results on failure. Map failure tiers and both results-on-failure
+  switches are the gathering check's failure result, which Checks › Gathering also sets. Simple's
+  switch is unavailable while the gathering check is off, when no attempt can fail; d100's reads no
+  check, since its failure rule, triggers and events fail an attempt with the check on or off.
+  `gatheringModeToggles.js` says what each switch reads and writes.
 
   Props:
   | prop | values | default | contract |
@@ -80,6 +82,18 @@
     on: localizeOr('FABRICATE.Admin.Manager.GatheringSettings.Rules.SimpleFailureOn'),
     off: localizeOr('FABRICATE.Admin.Manager.GatheringSettings.Rules.SimpleFailureOff'),
   };
+  const D100_FAILURE = {
+    id: 'manager-gathering-rule-d100-failure',
+    field: 'failureResultPolicy',
+    icon: 'fas fa-dice-d20',
+    title: SIMPLE_FAILURE.title,
+    help: `${localizeOr(
+      'FABRICATE.Admin.Manager.GatheringSettings.Rules.D100FailureHelp',
+      'Off, a failed attempt produces nothing. On, a failed attempt awards the task’s Failure set.'
+    )} ${sameAsChecks}`,
+    on: localizeOr('FABRICATE.Admin.Manager.GatheringSettings.Rules.D100FailureOn'),
+    off: localizeOr('FABRICATE.Admin.Manager.GatheringSettings.Rules.D100FailureOff'),
+  };
   const COMPLICATIONS = {
     id: 'manager-gathering-rule-complications',
     field: 'progressiveComplications',
@@ -130,6 +144,7 @@
     <div class="gathering-mode-rules-grid">
       {#if mode === 'd100'}
         <GatheringRuleCard rule={rewards} {rules} {onUpdate} />
+        <GatheringModeToggleCard rule={D100_FAILURE} on={failureOn} onToggle={writeFailure} />
       {:else if mode === 'routed'}
         <GatheringModeToggleCard rule={FAILURE_TIERS} on={failureOn} onToggle={writeFailure} />
       {:else if mode === 'progressive'}

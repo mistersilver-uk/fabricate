@@ -14,7 +14,11 @@ import { publicPoolPlans } from '../../systems/gatheringFailureSettlement.js';
 import { runtimeTaskMode } from '../../systems/gatheringResolutionMode.js';
 import { durationToSeconds } from '../../utils/timeRequirementSeconds.js';
 
-import { checkUnavailableReasons, simpleTaskCard } from './gatheringTaskCheckCard.js';
+import {
+  checkUnavailableReasons,
+  d100FailureYields,
+  simpleTaskCard,
+} from './gatheringTaskCheckCard.js';
 
 /** Reason codes about the world, the place, the system or the player's own state, which an
  *  opaque row keeps; every other code collapses to `BLIND_NO_CANDIDATE`. */
@@ -124,7 +128,8 @@ export function projectOpaqueTask({
  * @param {object[]} args.tools
  * @param {object} args.rich
  * @param {object} [args.card] What a Simple task's card reads beside the task: `simpleTaskCard`'s
- *   system, actor, `localize`, formula resolver and components.
+ *   system, actor, `localize`, formula resolver and components. A d100 task reads it for
+ *   `failureYields`, what a failed attempt awards, sent only when it awards something.
  */
 export function projectClearTask({
   task,
@@ -140,6 +145,7 @@ export function projectClearTask({
 }) {
   const mode = runtimeTaskMode(task);
   const preview = mode === 'simple' ? simpleTaskCard({ ...card, task }) : null;
+  const failureYields = mode === 'd100' ? d100FailureYields({ ...card, task }) : [];
   // A check the actor's own row cannot work out refuses the attempt; an opaque row never reads it.
   const reasons = [...blockedReasons, ...checkUnavailableReasons({ ...card, task })];
   return {
@@ -161,6 +167,7 @@ export function projectClearTask({
     hasTimeRequirement: Boolean(time),
     duration: time ? { seconds: durationToSeconds(time) } : null,
     ...preview,
+    ...(failureYields.length > 0 && { failureYields }),
     successChance,
     tools: Array.isArray(tools) ? tools : [],
     rich,

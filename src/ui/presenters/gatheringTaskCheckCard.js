@@ -1,6 +1,7 @@
 /**
  * What a transparent Simple task tells a player before the attempt: whether it rolls, the check
- * card's facts in the shape the crafting check card reads, and what each outcome gives. The target
+ * card's facts in the shape the crafting check card reads, and what each outcome gives; and what
+ * a failed d100 attempt awards. The target
  * comes from `gatheringCheckTarget` alone, which reads the check's DC scope and the task's
  * overrides, and the formula is resolved with the modifier context the engine rolls with. Pure
  * over its arguments; the Foundry-facing formula resolver is injected.
@@ -175,4 +176,16 @@ export function simpleTaskCard({ task, system, actor, localize, resolve, compone
       ...(failure.length > 0 && { failure: setYields(failure, read) }),
     },
   };
+}
+
+/**
+ * A d100 task's Failure set as an outcome tier's yields, where the failure policy permits it, and
+ * none otherwise: what a failed attempt awards, read as the award stage reads it. The caller
+ * passes only a d100 task.
+ *
+ * @param {object} args `simpleTaskCard`'s task, system, `localize` and components.
+ */
+export function d100FailureYields({ task, system, localize, components }) {
+  if (!activityPermitsFailureResults(system, 'gathering')) return [];
+  return setYields(failureSets(task), { components, localize });
 }

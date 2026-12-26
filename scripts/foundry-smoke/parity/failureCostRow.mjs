@@ -143,7 +143,7 @@ export async function failOnce({ systemId, actorId, environmentId, taskId, nodes
 }
 
 /** The GM's chat sidebar on its newest card. */
-async function chatLog(c, note) {
+export async function chatLog(c, note) {
   await c.gm.evaluate(async () => {
     await ui.sidebar.expand?.();
     ui.sidebar.changeTab?.('chat', 'primary');

@@ -52,7 +52,8 @@ There is no formula and no DC, and each drop rule's chance is set on its task.
   **None** fails no face, **Natural 1** fails a rolled 1, and **Below a number** fails every face below the number you set, from 2 to 99.
   The rule reads the face the d100 shows, so no bonus or modifier rescues a failing face.
   A task with no drop rules rolls no d100, so no face can fail it.
-  A failed attempt awards nothing, and its events still roll.
+  A failed attempt awards no drop rule, and its events still roll.
+  **On failure** says whether it awards the task's **Failure** set, as **Award gathering results on failure?** under **Gathering** > **Settings** > **Rules** sets.
   A drop rule's listed chance counts the failing faces, so a 100% drop under **Natural 1** lists 99%.
   A system made in the manager starts with **Natural 1**; any other system starts with **None**.
 - **Modifier mode** sets the units a drop rule's character modifier shifts its chance in.
@@ -62,7 +63,7 @@ There is no formula and no DC, and each drop rule's chance is set on its task.
 Conditions and character modifiers are not included.
 A task from an older world or an import can carry its own flat bonus or penalty to the roll, and the odds include it.
 
-- **Nothing** is the chance an attempt finds nothing, and the task likeliest to find nothing comes first.
+- **No drop** is the chance an attempt awards no drop rule, a failed attempt included whatever its **Failure** set awards, and the task likeliest to award no drop comes first.
 - **Drops** is how many drop rules one attempt awards on average, not how many items, and **Expected haul** draws it against the best task.
 - **Rarest** names the task's least likely drop rule, the first one on a tie.
 - **Its chance** is how often that rule drops, so a 100% drop rule under **Natural 1** reads 99%.

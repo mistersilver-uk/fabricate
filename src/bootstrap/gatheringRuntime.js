@@ -8,6 +8,7 @@ import { isGatheringActorSelectableByUser } from '../config/preferencesCleanup.j
 import { createGatheringSelectableActorsGetter } from '../gatheringBootstrapAdapters.js';
 import { resolveGatheringResultSource, gatheringRunItemRef } from '../gatheringResultCreation.js';
 import { matchGatheringTools } from '../gatheringToolRuntime.js';
+import { awardsResultsFor } from '../systems/gatheringAwardGate.js';
 import { createToolBreakageRuntime } from '../toolBreakageRuntime.js';
 import { MacroExecutor } from '../utils/MacroExecutor.js';
 
@@ -73,6 +74,22 @@ export function createGatheringToolBreakage({ craftingSystemManager, evaluateExp
   });
 }
 
+/** The default warning: a failed attempt that awarded results says so, any other says none. */
+function defaultFailureMessage(outcome, system) {
+  const groups = Array.isArray(outcome?.resultGroups) ? outcome.resultGroups : [];
+  const awarded =
+    awardsResultsFor(outcome, system) && groups.some((group) => group?.results?.length > 0);
+  if (awarded) {
+    return (
+      game.i18n?.localize?.('FABRICATE.Gathering.FailureAwarded') ||
+      'Gathering failed and brought back only its failure results.'
+    );
+  }
+  return (
+    game.i18n?.localize?.('FABRICATE.Gathering.FailureDefault') || 'Gathering produced no results.'
+  );
+}
+
 export function createGatheringFailureFeedback() {
   return {
     async apply({
@@ -99,17 +116,12 @@ export function createGatheringFailureFeedback() {
           });
         } catch (error) {
           console.error('Fabricate | Gathering failure-feedback macro failed:', error);
-          const fallback =
-            game.i18n?.localize?.('FABRICATE.Gathering.FailureDefault') ||
-            'Gathering produced no results.';
+          const fallback = defaultFailureMessage(outcome, system);
           ui.notifications?.warn?.(fallback);
           return { message: fallback, error: error?.message || 'Macro threw' };
         }
       }
-      const message =
-        failureOutcome?.text ||
-        game.i18n?.localize?.('FABRICATE.Gathering.FailureDefault') ||
-        'Gathering produced no results.';
+      const message = failureOutcome?.text || defaultFailureMessage(outcome, system);
       ui.notifications?.warn?.(message);
       return { message };
     },

@@ -2,7 +2,8 @@
   The gathering task editor's Results tab, by its system's mode: a Simple or routed task's result
   sets, a d100 task's component browser and drop rules, or a Progressive task's ordered steps.
   A Simple task under a check that is on (`simpleAward` other than `noCheck`) draws its Success set
-  and, while results on failure are on, its Failure set, each a reserved slot.
+  and, while results on failure are on, its Failure set, each a reserved slot. A d100 task draws
+  the same Failure slot below its drop rules while those results are on or it holds a set.
   A system with no mode yet, below the world's upgrade, draws none of them.
   Its readiness warnings (`warnings`, the Validation tab's own rows) lead it in the stacking region;
   the view holds the save-blocking notice above the panel. The system's mode callout follows them,
@@ -33,6 +34,8 @@
     routedOutcomeTiers = [],
     // `failure`, `noFailure` or `noCheck`: what a Simple task's sets award, from its system's check.
     simpleAward = 'noCheck',
+    // Whether the system's results on failure are on, which a d100 task's Failure set reads.
+    failureResults = false,
     warnings = [],
     selectedRowId = '',
     rewardRules = null,
@@ -106,6 +109,8 @@
   const failureGroup = $derived(
     resultGroups.find(isFailureGroup) || { name: '', role: 'failure', results: [] }
   );
+  // A d100 task's Failure set shows while results on failure are on, or while it holds one.
+  const d100FailureSlot = $derived(failureResults || resultGroups.some(isFailureGroup));
   const SLOT_NAMES = {
     success: 'FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleSuccess',
     failure: 'FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleFailure',
@@ -407,6 +412,25 @@
     {onMoveDrop}
     {onImportDrop}
   />
+
+  {#if d100FailureSlot}
+    <GatheringTaskCard
+      class="manager-task-results-card"
+      title={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.D100FailureTitle')}
+      hint={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.D100FailureHint')}
+      data-gathering-task-results="d100-failure"
+      data-set-card-scope
+    >
+      <RecipeResultGroupCard
+        group={failureGroup}
+        componentOptions={managedItemOptions}
+        failureResultsAllowed={failureResults}
+        reservedRole="failure"
+        staticLabel={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleFailure')}
+        onChange={(nextGroup) => updateSimpleSlot('failure', nextGroup)}
+      />
+    </GatheringTaskCard>
+  {/if}
 {:else}
   <!-- A world below the upgrade has no mode, so no result editor: say why, never a blank tab. -->
   <Callout

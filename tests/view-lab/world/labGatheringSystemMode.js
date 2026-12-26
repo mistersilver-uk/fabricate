@@ -105,6 +105,15 @@ const SEEDS = Object.freeze({
     d100: { failureRule: 'threshold', failureBelow: 15 },
   },
   'd100-long': { mode: 'd100', check: true, name: LONG_NAME },
+  // Scrape Ridge Moss keeps a Failure set from Simple under a natural 1, awarded and then not.
+  'd100-failure-set': { mode: 'd100', check: true, d100: { failureRule: 'natural1' }, kept: true },
+  'd100-failure-set-off': {
+    mode: 'd100',
+    check: true,
+    d100: { failureRule: 'natural1' },
+    kept: true,
+    policy: 'never',
+  },
   // On failure in each mode, stamina and nodes on, with a new system's failure costs.
   'd100-on-failure': { mode: 'd100', check: true, limits: true, failureCosts: NEW_COSTS },
   'routed-on-failure': { mode: 'routed', check: true, limits: true, failureCosts: NEW_COSTS },
@@ -495,6 +504,29 @@ function rollSimpleTask(content, system, seed) {
   content.gatheringConfig.tasks = content.gatheringConfig.tasks.map(rolled);
 }
 
+/** Scrape Ridge Moss's Failure set, as a Simple task keeps one: a fixed and a dice amount. */
+function keepFailureSet(slice) {
+  const failure = {
+    id: 'lab-ridgemoss-failure',
+    name: 'Failure',
+    role: 'failure',
+    results: [
+      { id: 'lab-ridgemoss-frostcap', componentId: 'hb-frostcap', quantity: 1 },
+      {
+        id: 'lab-ridgemoss-bark',
+        componentId: 'hb-bitterbark',
+        quantity: 1,
+        quantityFormula: '1d3',
+      },
+    ],
+  };
+  slice.tasks = slice.tasks.map((task) =>
+    task.id === 'hb-task-ridgemoss'
+      ? { ...task, resultGroups: [...(task.resultGroups ?? []), failure] }
+      : task
+  );
+}
+
 export function seedGatheringSystemMode(content, flag) {
   if (seedNodePoolState(content, flag) || seedNodeEconomy(content, flag)) return;
   const detail = SIMPLE_DETAIL_SEEDS[flag];
@@ -524,6 +556,7 @@ export function seedGatheringSystemMode(content, flag) {
     const check = system.gatheringCraftingCheck;
     check.simple = withTriggers(check.simple, seed);
   }
+  if (seed.kept) keepFailureSet(slice);
   if (seed.economy) exhaustForage(content, slice);
   if (seed.limits) {
     slice.economy = { ...slice.economy, stamina: { enabled: true }, nodes: { enabled: true } };

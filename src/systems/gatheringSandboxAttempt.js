@@ -10,6 +10,7 @@ import { evaluateCheckBreakageCondition } from '../toolBreakageRuntime.js';
 import { iterableToArray } from '../utils/scalars.js';
 
 import { createGatheringAttemptResolution, noRefusal } from './gatheringAttemptResolution.js';
+import { awardsResultsFor } from './gatheringAwardGate.js';
 import { failureDepletesNode } from './gatheringFailureCosts.js';
 import { failurePolicyApplies, settledStaminaRefund } from './gatheringFailureSettlement.js';
 import { shouldDepleteNode } from './gatheringNodeConfig.js';
@@ -141,6 +142,7 @@ async function rollSandbox(engine, { system: staged, environmentId, taskId, mode
   return {
     mode,
     outcome,
+    awards: awardsResultsFor(outcome, system),
     check: resolvedCheckResult,
     firedIds: firedTriggerIds(system, task, view),
     stamina: await sandboxStamina(engine.richState, facts),

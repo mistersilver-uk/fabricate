@@ -265,6 +265,9 @@
           cutNote: () => text('Cut'),
         }}
       />
+      {#if account.failureSetResults.length}
+        {@render items(text('FromFailureSet'), account.failureSetResults, 'produced')}
+      {/if}
       {#if account.unattributedResults.length}
         <!-- Whole-haul and subset need DIFFERENT copy and different headings: the gate is now
              per-award, and a partial list under "Actual awards are listed once below" with the

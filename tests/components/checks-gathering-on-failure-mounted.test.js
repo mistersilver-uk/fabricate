@@ -4,10 +4,8 @@
  * a limitation switched off draws in their place, and each staged value saved and read by the engine.
  */
 import assert from 'node:assert/strict';
-import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
-import { flushSync, tick } from 'svelte';
 import { writable } from 'svelte/store';
 
 import {
@@ -16,40 +14,18 @@ import {
   failureStaminaRefund,
 } from '../../src/systems/gatheringFailureSettlement.js';
 import { normalizeGatheringCraftingCheck } from '../../src/systems/normalize/craftingCheck.js';
-import { gatheringActivation } from '../../src/ui/svelte/apps/manager/checks/gatheringCheckActivation.js';
 import { createGatheringCheckActions } from '../../src/ui/svelte/stores/adminGatheringCheckActions.js';
 import {
-  CHECK_EDITOR_COMPILED_MODULES,
-  CHECK_EDITOR_RAW_MODULES,
-} from '../helpers/checksHarnessModules.js';
+  COSTS,
+  mountOnFailure as mountOnFailureIn,
+  onFailureHarness,
+  settle,
+} from '../helpers/checksGatheringOnFailure.js';
 import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
-import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
-const harness = createMountedComponentHarness({
-  repoRoot: resolve(import.meta.dirname, '../..'),
-  tmpPrefix: 'fabricate-checks-gathering-on-failure-',
-  rawModules: [
-    ...CHECK_EDITOR_RAW_MODULES,
-    'src/ui/svelte/actions/dragDrop.js',
-    'src/ui/svelte/util/dropUtils.js',
-    'src/ui/model/macroReference.js',
-  ],
-  compiledModules: [
-    ...CHECK_EDITOR_COMPILED_MODULES,
-    'src/ui/svelte/apps/manager/checks/CheckModeCallout.svelte',
-    'src/ui/svelte/apps/manager/checks/ChecksView.svelte',
-  ],
-  componentPath: 'src/ui/svelte/apps/manager/checks/ChecksView.svelte',
-});
+const harness = onFailureHarness('fabricate-checks-gathering-on-failure-');
 
 const KEY = 'FABRICATE.Admin.Manager.Checks.Gathering.OnFailure';
-const check = {
-  rollFormula: '1d20',
-  dc: 15,
-  thresholdMode: 'meet',
-  checkBreakage: { triggers: [] },
-};
-const routed = { ...check, type: 'relative', relativeOutcomes: [] };
 const RESULT = {
   routed: '[data-failure-result-policy="gathering"]',
   simple: '[data-gathering-failure-result="simple"]',
@@ -58,7 +34,6 @@ const RESULT = {
 };
 const STAMINA = '[data-gathering-failure-stamina]';
 const NODE = '[data-gathering-failure-node]';
-const COSTS = Object.freeze({ failureStamina: 'full', failureDepletesNode: true });
 
 let restoreI18n;
 before(async () => {
@@ -72,50 +47,7 @@ after(() => {
 });
 afterEach(() => harness.remount());
 
-async function settle() {
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    flushSync();
-    await tick();
-  }
-}
-
-/**
- * On failure in `mode`, its failure costs staged as the route model stages them: each emitted value
- * is recorded in `staged` and drawn back. `opened` records each settings tab asked for.
- */
-async function mountOnFailure(mode, { costs = COSTS, limits, policy = 'perRecord' } = {}) {
-  const staged = [];
-  const opened = [];
-  const props = {
-    activity: 'gathering',
-    features: { salvage: true, gathering: true },
-    gatheringResolutionMode: mode,
-    gatheringCheckRouted: routed,
-    gatheringCheckProgressive: { ...check, awardMode: 'equal' },
-    gatheringFailureResultPolicy: policy,
-    gatheringCheck: {
-      drafts: { simple: check, failureCosts: costs },
-      update: { failureCosts: write },
-      limits,
-    },
-    activation: { gathering: gatheringActivation({ mode, active: true, fromSystem: true }) },
-    onOpenGatheringSettings: (tab) => {
-      opened.push(tab);
-    },
-  };
-  async function write(next) {
-    staged.push(next);
-    props.gatheringCheck = {
-      ...props.gatheringCheck,
-      drafts: { simple: check, failureCosts: next },
-    };
-    await harness.setProps({ gatheringCheck: props.gatheringCheck });
-  }
-  const root = await harness.mount(props);
-  root.querySelector('[data-checks-section-button="on-failure"]').click();
-  await settle();
-  return { root, staged, opened };
-}
+const mountOnFailure = (mode, options = {}) => mountOnFailureIn(harness, mode, options);
 
 const click = async (node) => {
   assert.ok(Boolean(node), 'the control is drawn');

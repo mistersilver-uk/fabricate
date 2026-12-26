@@ -424,7 +424,9 @@ export function presentHistory(run, localize) {
   const cancelled = run?.status === 'cancelled';
   const failed = run?.status === 'failed';
   const stage = stages[0];
-  const unattributed = unattributedScaleResults(run, results);
+  // A failed d100 run awards no drop row, so all it brought back is its task's Failure set.
+  const failureSet = mode === 'd100' && failed ? results : [];
+  const unattributed = failureSet.length > 0 ? [] : unattributedScaleResults(run, results);
   return {
     stages,
     consumed: presentMaterials(run?.consumedIngredients, localize),
@@ -434,6 +436,7 @@ export function presentHistory(run, localize) {
     gathering,
     mode,
     usableScale: usableHistoricalScale(run),
+    failureSetResults: failureSet,
     unattributedResults: unattributed,
     unattributedWholeHaul: unattributedIsWholeHaul(unattributed, results),
     settling: run?.recoveryEvidence?.status === 'planned',

@@ -161,7 +161,7 @@ Checks › Gathering keeps all five sections in every gathering mode while its c
 | Outcomes | the two-outcome statement | odds by task | check type, outcome tiers | award mode, worked example |
 | Triggers | gathering trigger list | gathering trigger list | gathering trigger list | gathering trigger list |
 | Modifiers | modifier card | callout | modifier card | modifier card |
-| On failure | failure policy card | callout | failure policy card | failure policy card, inert note |
+| On failure | results-on-failure strip | callout, results-on-failure strip | failure policy card | failure policy card, inert note |
 
 While a mode's check is off, its route keeps The roll alone, whose body is the off pane under the mode callout.
 
@@ -191,9 +191,9 @@ d100's The roll leads with the shared `Callout` saying there is no formula and n
 
 Both stage under the route's Save: the rule saves with the gathering check, and Modifier mode saves through the system's gathering rules.
 A clean Modifier mode follows a change saved on the Rules tab; a staged one is kept until it is saved or discarded.
-d100's Outcomes draws each enabled task's odds as a `DataTable` whose columns are Task, Expected haul, Nothing, Drops, Rarest and Its chance.
-The odds are read at the chances authored on each task's drop rules, under the staged failure rule and the system's reward rule (the Rewards setting), by settling each of the 100 faces of the attempt's one d100 as an attempt does, the task's own flat `gatheringModifier` included and the failure rule read on the raw face; the table's hint says that conditions and character modifiers are not included, and that Drops is the average for one attempt.
-Nothing is the share of faces that award nothing, Drops the drop rules an attempt awards on average, Rarest the task's least likely drop rule, the first authored on a tie, and Its chance the share of faces on which that rule drops, so a 100% rule under Natural 1 reads 99%.
+d100's Outcomes draws each enabled task's odds as a `DataTable` whose columns are Task, Expected haul, No drop, Drops, Rarest and Its chance.
+The odds are read at the chances authored on each task's drop rules, under the staged failure rule and the system's reward rule (the Rewards setting), by settling each of the 100 faces of the attempt's one d100 as an attempt does, the task's own flat `gatheringModifier` included and the failure rule read on the raw face; the table's hint says that conditions and character modifiers are not included, that Drops is the average for one attempt, and that No drop counts a failed attempt whatever its Failure set awards.
+No drop is the share of faces on which no drop rule is awarded, a failed attempt's included whatever its Failure set awards, Drops the drop rules an attempt awards on average, Rarest the task's least likely drop rule, the first authored on a tie, and Its chance the share of faces on which that rule drops, so a 100% rule under Natural 1 reads 99%.
 With no `gatheringModifier` on the task that share is the rule's listed chance; a task's own `gatheringModifier` is counted in all four figures as an attempt counts it, moving the roll and never the listed chance, and the page does not mention it because the manager has no control for it.
 A task with no enabled drop rule draws a dash in Rarest and Its chance, with the hidden text "No drop rules" once in the row.
 Expected haul is a bar of the task's Drops against the best task's, hidden from assistive technology, beside hidden text stating both figures; it is not DataTable's progress cell, which would print its own label and percentage.
@@ -209,9 +209,10 @@ d100's Modifiers and On failure are each the shared `Callout`, with one `Button`
 - Modifiers: A d100 attempt rolls no formula, so check modifiers do not apply to it.
   A drop rule's character modifier, set on its task, shifts that rule's chance, in the units Modifier mode sets.
   With any check modifiers selected it adds that those {count} are kept and apply again in Routed by check or Progressive, in singular and plural forms, with no warning tone and no Clear action; the button opens The roll, where Modifier mode is set.
-- On failure: a d100 attempt fails when its roll lands on a face that the failure rule or a trigger fails, or when an event is set to fail it; a failed attempt awards nothing, and its events still roll; the button opens The roll.
+- On failure: a d100 attempt fails when its roll lands on a face that the failure rule or a trigger fails, or when an event is set to fail it, and its events still roll; the button opens The roll.
+  Below it, the strip Simple draws states the results-on-failure switch as stored, a failed attempt awarding the task's Failure set or producing nothing, with the button that opens Gathering settings › Rules.
 
-A d100 section draws no modifier catalogue and no failure policy card, because neither reaches its roll, and its section leads, which describe a formula, are not drawn.
+A d100 section draws no modifier catalogue, because check modifiers do not reach its roll, and no failure policy card: as in Simple, its failure result is the one results-on-failure switch on Gathering settings › Rules; its section leads, which describe a formula, are not drawn.
 A check-modifier selection kept under gathering `d100` is harmless, so it raises no inert notice, readiness issue, nav badge, or section count or dot; saving from a d100 system keeps the stored selection, and Routed by check or Progressive shows it again.
 The gathering modifier card names its subject in one line, against a drop rule's character modifiers, and names the modes "Routed by check" and "Progressive".
 
@@ -245,6 +246,7 @@ A held attempt is dropped once the actor, the task, the place, the staged check,
 A roll that cannot run or is refused (no task, no engine, a refusal, a thrown error) is held as a card that says why in one short sentence, the engine's own diagnostic where it gives one, and never as the waiting state; a cancelled roll leaves the rail as it was.
 The card states the first trigger the attempt fired and how many more fired, a d100 attempt's drop rules each with its final chance and a Hit or Miss badge, and "What happens" rows for the result, the stamina and the node (each only where the system has it) and the event, which names each event the attempt drew or says that none can happen with no environment.
 The engine's attempt is the card's only award, and the card offers no additional dice, because the sandbox attempt rolls none.
+A failed attempt's result row names the Failure set only when the engine's own award gate, under the staged check's failure result policy, would award it, and says nothing is awarded otherwise.
 A gathering `d100` rail keeps Preview as, the outcome preview and the digest but draws no odds chart, because a d100 attempt has no formula; its digest names the fixed d100 and never a formula kept from another mode, and no d100 rail or preview says that an attempt resolves without a roll.
 Its odds by task are on Outcomes, not in the rail.
 A gathering `simple` rail with its check on keeps the Preview as, outcome preview, odds and digest of the other rolled modes; with the check off it folds as every off check's rail does, and its digest says that no roll is made while the check is off.
@@ -1246,7 +1248,7 @@ Crafting adds `consumeIngredientsOnFail` and `breakToolsOnFail`; the alchemy bra
 Alchemy's own behaviour flags include a fourth `ToggleCard`, "Break tools on a failed brew", wired to the SAME `craftingCheck.consumption.breakToolsOnFail` field the crafting branch's card writes — not a separate alchemy-owned flag — because a failed simple or tiered alchemy check breaks tools under exactly the same policy a failed crafting check does.
 Salvage renders `consumeComponentOnFail` and `breakToolsOnFail`, persisted since 1.7.0 and reachable from no editor before this; **gathering renders NEITHER**, because it has no consumption block.
 Gathering's section stacks, in every mode, the failure result, a stamina card, a node card, a tool note and a read-only cross-reference to the previewed task's `task.failureOutcome`.
-Its failure result is the policy `RadioCardGroup` in `Routed by check`, a strip stating Simple's results-on-failure switch with a button that opens Gathering settings › Rules, d100's callout, and a note that `Progressive` has no failure result to choose.
+Its failure result is the policy `RadioCardGroup` in `Routed by check`, a strip stating the results-on-failure switch with a button that opens Gathering settings › Rules in `Simple`, the same strip after its callout in `d100 roll`, and a note that `Progressive` has no failure result to choose.
 The stamina card is a `SegmentedControl` of the check's `failureStamina` (full cost, half rounded up, nothing spent), named by its title and described by the sentence for the chosen value below it.
 The node card is drawn as the Economy tab's Resource nodes card is, an `InspectorCard` with a glyph-led title and a `StatusToggle` of `failureDepletesNode` trailing, which announces `aria-pressed` and is described by the state sentence; both cards stage under **Save checks**.
 While stamina or resource nodes are switched off for the system, a strip saying so replaces that card, keeps the stored value, names it while it differs from a new system's, and opens Gathering settings › Economy.
@@ -1608,11 +1610,12 @@ Current GM editor behavior:
   Under an `Applies in every mode` heading, a grid of rule cards draws Events, Event outcome, Event visibility, Biome modifiers, Blind candidate gate, Blind reveal, Reveal scope, Tool breakage outcome and Modifier mode, in that order.
   Each card, `gathering-settings/GatheringRuleCard.svelte`, is an `InspectorCard` with the rule's glyph and title, a help line, a full-width `Select`, and a `Caption` saying what the chosen value does.
   Rewards and Events offer All, Highest ranked, Rarest, Limit, and Limit to the rarest; the two limited values reveal the limit `Stepper` inside the card, and Event outcome offers no per-event value.
-  Below them, `gathering-settings/GatheringModeRules.svelte` draws the saved mode's own rules under a `{mode} rules` heading: `d100 roll` draws Rewards, `Routed by check` draws Map failure tiers, `Progressive` draws Component complications, and `Simple` draws Award gathering results on failure; a system that stores no mode draws Rewards first in the shared grid and no mode section, and no other mode draws Rewards.
-  Each of the three switches is a card in the rule cards' frame, `gathering-settings/GatheringModeToggleCard.svelte`: the glyph and title with a `StatusToggle` announced as a switch after them, the help line, and a `Caption` saying what the switch does now.
-  Map failure tiers and Simple's switch are the gathering check's `failureResultPolicy`, the setting Checks › Gathering's failure result card also writes, through the same store method; each screen shows the other's write, and a write while a Checks draft is staged leaves the draft as it was.
+  Below them, `gathering-settings/GatheringModeRules.svelte` draws the saved mode's own rules under a `{mode} rules` heading: `d100 roll` draws Rewards and then Award gathering results on failure, `Routed by check` draws Map failure tiers, `Progressive` draws Component complications, and `Simple` draws Award gathering results on failure; a system that stores no mode draws Rewards first in the shared grid and no mode section, and no other mode draws Rewards.
+  Each switch is a card in the rule cards' frame, `gathering-settings/GatheringModeToggleCard.svelte`: the glyph and title with a `StatusToggle` announced as a switch after them, the help line, and a `Caption` saying what the switch does now.
+  Map failure tiers and both results-on-failure switches are the gathering check's `failureResultPolicy`, the setting Checks › Gathering's failure result card also writes, through the same store method; each screen shows the other's write, and a write while a Checks draft is staged leaves the draft as it was.
   The switch is on unless the policy is `never`, and a junk value reads as the `perRecord` it normalizes to; turning it off writes `never`, and turning it on writes `perRecord` only from `never`, so an `always` set on Checks is kept.
-  The policy applies in `Routed by check`, and in `Simple` when its check rolls; while the gathering check is off, Simple's switch is unavailable, keeping its tab stop, and its caption says a Simple attempt can't fail while its check is off and where to turn it on, whatever the policy.
+  The policy applies in `Routed by check`, in `Simple` when its check rolls, and in `d100 roll`; while the gathering check is off, Simple's switch is unavailable, keeping its tab stop, and its caption says a Simple attempt can't fail while its check is off and where to turn it on, whatever the policy.
+  d100's switch reads no check, because its failure rule, triggers and events fail an attempt with the check on or off.
   The help of both names Checks › Gathering's failure result as the same setting.
   Component complications reads the rules' `progressiveComplications`, off only for a literal `false`, and writes that field; while it is off, Component Studio's complications section marks gathering `off` in its header pill and its Applies-to chip, with a sentence under the section's lead saying the complications are switched off in the gathering rules, rather than counting it as active.
   The tab follows the saved mode, never one staged on `Readiness`.
@@ -1721,11 +1724,14 @@ Current GM editor behavior:
   With no biome stored it says, in one line, that automatic environments include the task whatever their biomes.
   Adding a biome returns focus to the picker, and removing one moves focus to the next row's Remove, else to the picker.
   When it can be attempted holds the task's weather and time-of-day lists, says the current weather and time of day must each be one of them and an empty list allows any, and, for a kind the system has switched off, says that its list is not checked.
+  A d100 task's Results tab draws Simple's reserved Failure slot below its drop rules while the results-on-failure switch is on or while the task holds a Failure set, with Simple's policy note; removing its rows clears it.
   Its d100 Results tab alone keeps the selected-drop rail, so a world below the gathering-mode upgrade, whose Results tab is the not-upgraded callout, draws no empty rail beside it.
   Validation groups its rows in tab order: the name and the difficulty tier under Overview, the name read from the validation's own name errors and focusing the name input, and the drop-rule and result-set errors under Results, landing on its panel.
   A Progressive task blocks Save with no award step, with a step that names no component, and with a step whose component has no DC the award can spend, naming that component.
   It also blocks Save while it holds more than one result set, which the editor can remove, saying the runtime refuses the task until one result set is left.
   Its warnings are a routed task under a check with no outcome tiers, and a d100 task with one component on more than one drop row under a reward rule that may award only one.
+  A d100 task holding a Failure set, as one a Simple task kept, draws a passing row under Results that says a failed attempt awards its Failure set, or that the set awards nothing while the results-on-failure switch is off; its View lands on that set.
+  A d100 task blocks Save while it holds more than one Failure set, or a Failure set result whose amount is not a positive number.
   The Validation tab carries a `danger` mark counting the blocking rows and a `warning` mark counting the warnings, so an issue is visible from every tab.
   On Results, the blocking notice counts the Results rows that block Save and offers an action to Validation, and each warning notice is the Validation tab's own warning row, in the same words.
   The editor's tab bar is fixed, as the recipe and environment editors' are: the tab bar and the page notice position sit above the tab panel, and the tab panel is the scroller.
