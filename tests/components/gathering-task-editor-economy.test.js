@@ -189,7 +189,7 @@ describe('Gathering task editor — economy sections are flag-gated', () => {
   });
 
   it("shows the per-task DC override only under the system's routed mode, or Simple's with its check on", () => {
-    assert.match(editorSource, /resolutionMode\s*=\s*null/, 'the system mode is a prop, null before the upgrade');
+    assert.match(editorSource, /studio\?\.mode \?\? null/, 'the system mode is the studio’s, null before the upgrade');
     assert.match(editorSource, /isGatheringRunMode\(systemMode\)/, 'the editor reads only the system mode');
     // Which modes draw the DC card is mounted per mode in `gathering-task-overview-cards-mounted`.
     const dcCardIdx = overrideSource.indexOf('data-gathering-task-dc');
