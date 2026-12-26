@@ -28,6 +28,7 @@
   import StatBox from '../../../components/StatBox.svelte';
   import { DEFAULT_GATHERING_TASK_IMG } from '../../../../../gatheringImageDefaults.js';
   import { localizeOr } from '../../../util/localizeOr.js';
+  import { isPage, restoreFocus } from '../../../util/modalFocus.js';
   import { statusChipTone } from '../../../util/statusChipTone.js';
   import InspectorPanel from '../InspectorPanel.svelte';
   import { switchedOffChipLabel } from '../gathering-task/gatheringSwitchOffCopy.js';
@@ -91,30 +92,33 @@
     });
   });
 
-  // The verb's outcome, a value or a promise: one that says nothing happened drops its focus move.
+  // The verb's outcome, a value or a promise: one that says nothing happened drops its focus move
+  // and gives the verb back the focus Foundry's confirm dialog took, unless the GM has moved on.
   function settle(pending, outcome, happened) {
     pendingFocus = pending;
-    void Promise.resolve(outcome).then(
-      (value) => {
-        if (!happened(value) && pendingFocus === pending) pendingFocus = null;
-      },
-      () => {
-        if (pendingFocus === pending) pendingFocus = null;
-      }
-    );
+    const drop = () => {
+      if (pendingFocus !== pending) return;
+      pendingFocus = null;
+      const { host, press } = pending;
+      const active = press.ownerDocument.activeElement;
+      if (isPage(active) || !host.contains(active)) restoreFocus(press, null);
+    };
+    void Promise.resolve(outcome).then((value) => {
+      if (!happened(value)) drop();
+    }, drop);
   }
 
-  function duplicate() {
-    const pending = { verb: 'duplicate', from: task.id, host: hostOf() };
+  function duplicate({ currentTarget: press }) {
+    const pending = { verb: 'duplicate', from: task.id, host: hostOf(), press };
     settle(pending, studio.duplicate(studio.systemId, task.id), (copy) => Boolean(copy));
   }
 
-  function remove() {
+  function remove({ currentTarget: press }) {
     const host = hostOf();
     const ids = rowIds(host);
     const at = ids.indexOf(task.id);
     const next = ids[at + 1] ?? ids[at - 1] ?? '';
-    const pending = { verb: 'delete', from: task.id, host, next };
+    const pending = { verb: 'delete', from: task.id, host, next, press };
     settle(pending, studio.remove(studio.systemId, task.id), (result) => result !== false);
   }
 </script>

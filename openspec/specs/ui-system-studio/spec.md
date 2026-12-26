@@ -1661,7 +1661,7 @@ Current GM editor behavior:
   The Failure set is left out of the list and the count, as the row leaves it out, and an empty list says so in one line for its mode.
   Its environments SHALL be every enabled environment of the system, or with no system, that includes or excludes the task, each with its composition state and a waiting mark while the conditions leave it waiting, and with none it says so in one line.
   Its foot SHALL offer Edit, Duplicate and Delete, which are the library's only Duplicate and Delete; Delete asks for confirmation first.
-  After Duplicate focus SHALL move to the copy's row, and after a confirmed Delete to the next row, else to the library's Create.
+  After Duplicate focus SHALL move to the copy's row, and after a confirmed Delete to the next row, else to the library's Create; a declined Delete returns focus to Delete.
 - Gathering Task authoring is a tabbed editor — Overview (identity, nodes), Requirements (availability, stamina, check modifiers, check override, required tools), Results, and Validation, which renders the shared surface over the task's readiness rows at full width; the blocking rows are the errors that disable Save.
   Its d100 Results tab alone keeps the selected-drop rail, so a world below the gathering-mode upgrade, whose Results tab is the not-upgraded callout, draws no empty rail beside it.
   Validation groups its rows in tab order: the name under Overview, read from the validation's own name errors and focusing the name input, and the drop-rule and result-set errors under Results, landing on its panel; Requirements runs no check and draws no group.

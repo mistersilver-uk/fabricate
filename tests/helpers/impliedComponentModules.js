@@ -319,6 +319,7 @@ const GATHERING_TASK_ROW_MODULES = Object.freeze([
 ]);
 // The browsed task's inspector: the row's model and primitives, and its own.
 const GATHERING_TASK_INSPECTOR_MODULES = Object.freeze([
+  'src/ui/svelte/util/modalFocus.js',
   ...GATHERING_TASK_ROW_MODULES,
   ...['Button', 'EmptyState', 'StatBox'].map((name) => `${COMPONENTS}/${name}.svelte`),
   `${MANAGER_DIR}/InspectorPanel.svelte`,

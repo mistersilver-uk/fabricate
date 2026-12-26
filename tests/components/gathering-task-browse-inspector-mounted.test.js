@@ -397,6 +397,34 @@ describe('gathering task browse inspector, mounted', () => {
     }
   });
 
+  it('gives the verb back the focus a dialog took, unless the GM has moved on', async () => {
+    const outcomes = [() => Promise.resolve(false), () => Promise.reject(new Error('refused'))];
+    for (const remove of outcomes) {
+      for (const moved of [false, true]) {
+        harness.remount();
+        let answer;
+        const asked = new Promise((resolve) => (answer = resolve));
+        const { root, inspector } = await mountInspector(baseTask, {
+          remove: () => asked.then(remove),
+        });
+        root.classList.add('fabricate-manager');
+        drawRows(root, ['t1', 't2']);
+        const press = inspector.querySelector('[data-gathering-task-action="delete"]');
+        press.focus();
+        press.click();
+        const dialogButton = root.ownerDocument.createElement('button');
+        root.ownerDocument.body.append(dialogButton);
+        dialogButton.focus();
+        if (moved) rowButton(root, 't2').focus();
+        answer();
+        await settle();
+        const expected = moved ? rowButton(root, 't2') : press;
+        assert.ok(root.ownerDocument.activeElement === expected, `moved on: ${moved}`);
+        dialogButton.remove();
+      }
+    }
+  });
+
   it('sends focus to a later selection the Duplicate did not make only once it made one', async () => {
     const { root, inspector } = await mountInspector(baseTask);
     drawRows(root, ['t1', 't2', 't1-copy']);

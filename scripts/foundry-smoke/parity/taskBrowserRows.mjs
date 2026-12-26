@@ -47,6 +47,8 @@ export function taskBrowserFacts({ systemId }) {
     ...manager.querySelectorAll(':scope [data-gathering-tasks-browser] [data-gathering-task-id]'),
   ];
   const inspector = manager.querySelector('[data-gathering-task-inspector]');
+  // The pane, not the panel: the panel's foot bleeds into the pane's padding by design.
+  const pane = inspector?.closest('.manager-inspector');
   const selected = inspector?.querySelector('[data-gathering-task-action]') ? inspector : null;
   return {
     stored: tasks.map((task) => ({
@@ -64,7 +66,7 @@ export function taskBrowserFacts({ systemId }) {
       clipped: row.scrollWidth > row.clientWidth + 1,
     })),
     inspector: selected && {
-      overflows: selected.scrollWidth > selected.clientWidth + 1,
+      overflows: !pane || pane.scrollWidth > pane.clientWidth + 1,
       facts: hooks(selected, 'gathering-task-fact'),
       active: Number(
         selected.querySelector(
