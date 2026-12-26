@@ -5325,6 +5325,25 @@ describe('createAdminStore', () => {
       );
     });
 
+    it('files a duration players cannot start apart from the result errors, and still blocks Save', async () => {
+      const services = createMockServices();
+      const sys = services.getCraftingSystemManager().getSystem('sys1');
+      sys.features = { gathering: true };
+      sys.components = [{ id: 'herb', name: 'Herb', img: 'herb.webp' }];
+      const store = createAdminStore(services);
+      await store.selectSystem('sys1');
+      upgradeGatheringWorld(services);
+      const drop = { id: 'row-1', componentId: 'herb', quantity: 1, dropRate: 50, enabled: true };
+      const task = { id: 't1', name: 'Gather', dropRows: [drop], timeRequirement: { hours: 'x' } };
+      const broken = store.validateGatheringLibraryTask(task);
+      assert.equal(broken.valid, false);
+      assert.equal(broken.durationErrors.length, 1);
+      assert.deepEqual(broken.errors, broken.durationErrors);
+      assert.deepEqual(broken.resultErrors, []);
+      const fixed = store.validateGatheringLibraryTask({ ...task, timeRequirement: { hours: 2 } });
+      assert.deepEqual([fixed.valid, fixed.durationErrors], [true, []]);
+    });
+
     it('does not persist gathering library task drops with stale reward targets', async () => {
       const errors = [];
       const services = createMockServices({

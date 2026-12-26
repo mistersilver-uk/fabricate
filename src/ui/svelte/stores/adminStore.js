@@ -31,6 +31,7 @@ import { readLearnedRecipeEntries } from '../../../systems/recipeKeyedFlagEntrie
 import { resultLeaves } from '../../../utils/choiceGroupShape.js';
 import { groupParts } from '../../../utils/ingredientOptionLeaves.js';
 import { recipeReferencesEssence } from '../../../utils/recipeEssenceReferences.js';
+import { timeRequirementErrors } from '../../../utils/timeRequirement.js';
 import { describeEssenceDeleteImpact } from '../../model/essenceBulkEditModel.js';
 import { describeComponentDeleteImpact } from '../../../utils/recipeComponentReferences.js';
 import {
@@ -4607,9 +4608,10 @@ export function createAdminStore(services) {
       return { valid: false, errors: ['Task is required'], nameErrors: [], resultErrors: [] };
     }
     const name = String(task.name || '').trim();
-    // The editor files `nameErrors` under Overview; `errors` stays the union the Save reads.
+    // The editor files `nameErrors` and `durationErrors` under Overview; `errors` is Save's union.
     const nameErrors = name ? [] : ['Task name is required'];
-    const errors = [...nameErrors];
+    const durationErrors = timeRequirementErrors(task.timeRequirement);
+    const errors = [...nameErrors, ...durationErrors];
     const label = `Task "${name || task.id || 'unnamed'}"`;
     const system = _selectedGatheringSystem(systemId);
     const slice = _currentGatheringConfig()?.systems?.[systemId];
@@ -4622,17 +4624,15 @@ export function createAdminStore(services) {
           validateDisabledRows: true,
         })
       );
-      if (Array.isArray(task.dropRows)) {
-        for (const row of task.dropRows) {
-          if (row?.enabled === false && !row?.componentId && !row?.itemUuid) {
-            errors.push(`${label} drop row "${row?.id || 'row'}" requires componentId or itemUuid`);
-          }
+      for (const row of Array.isArray(task.dropRows) ? task.dropRows : []) {
+        if (row?.enabled === false && !row?.componentId && !row?.itemUuid) {
+          errors.push(`${label} drop row "${row?.id || 'row'}" requires componentId or itemUuid`);
         }
       }
     }
     const resultErrors = taskResultSetErrors(branch, task.resultGroups, system, label);
     errors.push(...resultErrors);
-    return { valid: errors.length === 0, errors, nameErrors, resultErrors };
+    return { valid: errors.length === 0, errors, nameErrors, durationErrors, resultErrors };
   }
 
   function validateGatheringLibraryTask(task) {

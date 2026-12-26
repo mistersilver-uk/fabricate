@@ -33,3 +33,11 @@ export function unusableTimeRequirementFields(timeRequirement) {
     return !Number.isFinite(value) || value < 0;
   });
 }
+
+/** The one validation message for a duration with unusable fields, else none. */
+export function timeRequirementErrors(timeRequirement) {
+  const unusable = unusableTimeRequirementFields(timeRequirement);
+  return unusable.length > 0
+    ? [`Gathering time requirement fields must be non-negative numbers: ${unusable.join(', ')}`]
+    : [];
+}

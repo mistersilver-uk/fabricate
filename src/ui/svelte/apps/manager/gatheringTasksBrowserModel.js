@@ -104,12 +104,17 @@ export function taskRowMeta(task, studio) {
   return facts;
 }
 
-/** The duration chip: the engine's duration behind a clock, or "Immediate" behind a bolt. */
+/**
+ * The duration chip, by `state`: `timed`, the engine's duration behind a clock; `immediate`, behind
+ * a bolt; or `invalid`, a warning that no player can start the task, neither timed nor immediate.
+ */
 export function taskDurationChip(task) {
-  const { effective, label } = readTaskDuration(task?.timeRequirement);
+  const { effective, invalid, label } = readTaskDuration(task?.timeRequirement);
+  if (invalid)
+    return { icon: 'fas fa-triangle-exclamation', state: 'invalid', tone: 'warning', label };
   return effective
-    ? { icon: 'fas fa-clock', timed: true, label: localizeOr(...TIMED, { duration: label }) }
-    : { icon: 'fas fa-bolt', timed: false, label };
+    ? { icon: 'fas fa-clock', state: 'timed', label: localizeOr(...TIMED, { duration: label }) }
+    : { icon: 'fas fa-bolt', state: 'immediate', label };
 }
 
 function vocabularyValues(systemConfig, kind) {

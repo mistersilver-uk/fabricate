@@ -33,11 +33,11 @@ const VALID_TASK = { valid: true, errors: [], nameErrors: [], resultErrors: [] }
  * `nameErrors` is a part of `errors`. A fixture breaking it could block Save with no blocking row.
  */
 function taskValidation(result) {
-  const { valid, errors = [], nameErrors = [], resultErrors = [] } = result ?? VALID_TASK;
+  const { valid, errors = [], nameErrors = [] } = result ?? VALID_TASK;
   if (valid !== (errors.length === 0) || nameErrors.some((error) => !errors.includes(error))) {
     throw new Error(`gathering task validation fixture breaks the store contract: ${valid}`);
   }
-  return { valid, errors, nameErrors, resultErrors };
+  return { resultErrors: [], durationErrors: [], ...result, valid, errors, nameErrors };
 }
 
 // The provider declares its OWN tab set, so `ids` is a parameter rather than a copy of Core's tab list.

@@ -49,8 +49,9 @@
   {/if}
   <Chip
     density="list"
+    tone={duration.tone}
     icon={duration.icon}
-    data-gathering-task-duration={duration.timed ? 'timed' : 'immediate'}>{duration.label}</Chip
+    data-gathering-task-duration={duration.state}>{duration.label}</Chip
   >
 {/snippet}
 

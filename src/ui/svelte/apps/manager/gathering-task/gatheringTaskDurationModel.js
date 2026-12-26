@@ -10,13 +10,15 @@ import { localizeOr } from '../../../util/localizeOr.js';
 import { TIME_UNITS, formatTimeRequirementCompact } from '../../../util/recipeDuration.js';
 
 export const IMMEDIATE_KEY = 'FABRICATE.Admin.Manager.Environment.Tasks.DurationImmediate';
+export const INVALID_KEY = 'FABRICATE.Admin.Manager.Environment.Tasks.DurationInvalid';
 
 const positive = (value) => Number.isFinite(Number(value)) && Number(value) > 0;
 
 /**
  * `effective` is what the engine waits (null for an immediate task) and `label` its compact
- * reading. `ignored` lists positive fields outside the five units, `fractional` the units holding
- * a non-whole count and `unusable` the fields validation refuses; `exact` is true when all are empty.
+ * reading, or "Invalid duration" while `invalid`: a field validation refuses, so no player can
+ * start the task. `ignored` lists positive fields outside the five units, `fractional` the units
+ * holding a non-whole count and `unusable` the refused fields; `exact` is true when all are empty.
  */
 export function readTaskDuration(stored, translate = localizeOr) {
   const effective = normalizeTimeRequirement(stored);
@@ -29,11 +31,14 @@ export function readTaskDuration(stored, translate = localizeOr) {
     .filter(([, value]) => !Number.isInteger(Number(value)))
     .map(([field]) => field);
   const unusable = unusableTimeRequirementFields(stored);
+  const invalid = unusable.length > 0;
+  let label = translate(IMMEDIATE_KEY, 'Immediate');
+  if (invalid) label = translate(INVALID_KEY, 'Invalid duration');
+  else if (effective) label = formatTimeRequirementCompact(effective, translate);
   return {
     effective,
-    label: effective
-      ? formatTimeRequirementCompact(effective, translate)
-      : translate(IMMEDIATE_KEY, 'Immediate'),
+    label,
+    invalid,
     exact: ignored.length === 0 && fractional.length === 0 && unusable.length === 0,
     ignored,
     fractional,

@@ -7,7 +7,9 @@
   change that means the value at mount writes that value back. The parent keys this card by task.
 -->
 <script>
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
+
+  import { fill } from '../../../../../utils/fillPlaceholders.js';
 
   import Button from '../../../components/Button.svelte';
   import Callout from '../../../components/Callout.svelte';
@@ -30,39 +32,50 @@
     text('FABRICATE.Admin.Manager.Environment.Tasks.DurationCard.Title', 'Duration')
   );
 
-  /** The warning: what was stored, what players meet, and what an edit rewrites. */
+  const uid = $props.id();
+  const oddId = `${uid}-odd`;
+  let units = $state(null);
+
+  /** The warning, one whole message: what was stored, what players meet, what an edit rewrites. */
   const oddNotice = $derived.by(() => {
     if (reading.exact) return '';
-    let wait = text(
-      'FABRICATE.Admin.Manager.Environment.Tasks.DurationCard.PlayersNoWait',
-      'Players do not wait: the task is immediate.'
-    );
-    if (reading.unusable.length > 0) {
-      wait = text(
-        'FABRICATE.Admin.Manager.Environment.Tasks.DurationCard.PlayersCannotStart',
-        'Players cannot start this task until it is fixed.'
+    const details = oddDurationDetails(stored, reading);
+    if (reading.invalid) {
+      return fill(
+        text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.DurationCard.OddUnusable',
+          'This duration was stored outside the editor: {details}. Players cannot start this task until it is fixed. Changing a unit here rewrites it as whole minutes, hours, days, months and years.'
+        ),
+        { details }
       );
-    } else if (reading.effective) {
-      wait = text(
-        'FABRICATE.Admin.Manager.Environment.Tasks.DurationCard.PlayersWait',
-        'Players wait {effective}.'
-      ).replace('{effective}', reading.label);
     }
-    return [
+    if (!reading.effective) {
+      return fill(
+        text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.DurationCard.OddNoWait',
+          'This duration was stored outside the editor: {details}. Players do not wait: the task is immediate. Changing a unit here rewrites it as whole minutes, hours, days, months and years.'
+        ),
+        { details }
+      );
+    }
+    return fill(
       text(
-        'FABRICATE.Admin.Manager.Environment.Tasks.DurationCard.StoredOutside',
-        'This duration was stored outside the editor: {details}.'
-      ).replace('{details}', oddDurationDetails(stored, reading)),
-      wait,
-      text(
-        'FABRICATE.Admin.Manager.Environment.Tasks.DurationCard.Rewrite',
-        'Changing a unit here rewrites it as whole minutes, hours, days, months and years.'
+        'FABRICATE.Admin.Manager.Environment.Tasks.DurationCard.OddWait',
+        'This duration was stored outside the editor: {details}. Players wait {effective}. Changing a unit here rewrites it as whole minutes, hours, days, months and years.'
       ),
-    ].join(' ');
+      { details, effective: reading.label }
+    );
   });
 
   function write(next) {
     onUpdateTask({ timeRequirement: durationPatch(next, initial) });
+  }
+
+  // Clear takes nothing focusable away, so focus lands on the first unit, as a Validation View does.
+  async function clear() {
+    write(null);
+    await tick();
+    units?.querySelector(`[data-validation-target="${TASK_DURATION_TARGET}"]`)?.focus();
   }
 </script>
 
@@ -76,26 +89,45 @@
   data-gathering-task-duration=""
 >
   {#snippet trailing()}
-    <Chip icon="fa-solid fa-clock" data-gathering-task-duration-summary>
-      <span>{reading.label}</span>
+    <Chip
+      tone={reading.invalid ? 'warning' : ''}
+      icon={reading.invalid ? 'fas fa-triangle-exclamation' : 'fa-solid fa-clock'}
+      ariaLabel={fill(
+        text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.DurationCard.ChipName',
+          'Duration: {duration}'
+        ),
+        { duration: reading.label }
+      )}
+      data-gathering-task-duration-summary
+    >
+      {reading.label}
     </Chip>
   {/snippet}
   {#if oddNotice}
-    <Callout tone="warning" text={oddNotice} data-gathering-task-duration-odd="" />
+    <Callout id={oddId} tone="warning" text={oddNotice} data-gathering-task-duration-odd="" />
   {/if}
-  <DurationField
-    value={stored}
-    showLabel={false}
-    ariaLabel={title}
-    validationTarget={TASK_DURATION_TARGET}
-    onChange={write}
-  />
+  <!-- The units' named group, described by the warning while there is one. -->
+  <div
+    bind:this={units}
+    role="group"
+    aria-label={title}
+    aria-describedby={oddNotice ? oddId : undefined}
+    data-gathering-task-duration-units
+  >
+    <DurationField
+      value={stored}
+      showLabel={false}
+      validationTarget={TASK_DURATION_TARGET}
+      onChange={write}
+    />
+  </div>
   <div class="manager-task-duration-actions">
     <Button
       icon="fas fa-eraser"
       disabled={stored === null}
       data-gathering-task-duration-clear
-      onclick={() => write(null)}
+      onclick={clear}
     >
       {text('FABRICATE.Admin.Manager.Environment.Tasks.DurationCard.Clear', 'Clear duration')}
     </Button>

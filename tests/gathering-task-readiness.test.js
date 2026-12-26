@@ -12,6 +12,7 @@ import {
   gatheringTaskValidation,
   rowDetailOf,
 } from '../src/ui/svelte/apps/manager/gathering-task/gatheringTaskReadiness.js';
+import { timeRequirementErrors } from '../src/utils/timeRequirement.js';
 
 import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
 import { createStore } from './helpers/manager/managerStoreFake.js';
@@ -483,14 +484,20 @@ describe('whether the task difficulty card is drawn', () => {
 });
 
 describe('the duration row', () => {
-  const durationRows = (timeRequirement) =>
+  const validate = (timeRequirement, validation = null) =>
     gatheringTaskValidation(
-      { task: { name: 'Fell', dropRows: [], timeRequirement }, mode: 'd100', validation: null },
+      { task: { name: 'Fell', dropRows: [], timeRequirement }, mode: 'd100', validation },
       text
-    ).groups.flatMap((group) => group.rows.filter((entry) => entry.id === 'duration'));
+    );
+  const durationRows = (timeRequirement, validation = null) =>
+    validate(timeRequirement, validation).groups.flatMap((group) =>
+      group.rows.filter((entry) => entry.id === 'duration')
+    );
 
   it('reads only a stored duration, and passes one stored as the editor writes it', () => {
-    assert.deepEqual(durationRows(null), [], 'an immediate task draws no row');
+    for (const none of [null, 'x', 7, true, []]) {
+      assert.deepEqual(durationRows(none), [], `${JSON.stringify(none)} draws no row`);
+    }
     const [stored] = durationRows({ hours: 2 });
     assert.deepEqual([stored.group, stored.status], ['overview', 'pass']);
     assert.equal(stored.title, localized(`${VALIDATION}.DurationPass`));
@@ -498,12 +505,33 @@ describe('the duration row', () => {
   });
 
   it('warns under Overview of a value the engine reads otherwise, and its View finds the units', () => {
-    for (const odd of [{ hours: 1.5 }, { weeks: 2 }, { hours: 'x' }]) {
+    for (const odd of [{ hours: 1.5 }, { weeks: 2 }]) {
       const [warned] = durationRows(odd);
       const where = JSON.stringify(odd);
       assert.deepEqual([warned.group, warned.status], ['overview', 'warn'], where);
       assert.equal(warned.detail, localized(`${VALIDATION}.DurationOdd`), where);
       assert.deepEqual([warned.target, warned.focusTarget], ['overview', TASK_DURATION_TARGET]);
     }
+  });
+
+  it('blocks once under Overview for a duration players cannot start, never under Results', () => {
+    const stored = { hours: 'x' };
+    const durationErrors = timeRequirementErrors(stored);
+    const store = { valid: false, errors: [...durationErrors], nameErrors: [], durationErrors };
+    const validation = validate(stored, store);
+    const blocking = validation.groups.flatMap((group) =>
+      group.rows.filter((entry) => entry.status === 'block')
+    );
+    assert.deepEqual(
+      blocking.map((entry) => [entry.id, entry.group]),
+      [['duration', 'overview']]
+    );
+    assert.equal(blocking[0].title, localized(`${VALIDATION}.DurationUnusable`));
+    assert.deepEqual(
+      [blocking[0].target, blocking[0].focusTarget],
+      ['overview', TASK_DURATION_TARGET]
+    );
+    assert.equal(validation.counts.blocking, 1);
+    assert.equal(validation.blockingNotice, '', 'the Results notice does not count it');
   });
 });
