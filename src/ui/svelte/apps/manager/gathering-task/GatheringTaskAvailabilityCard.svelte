@@ -164,7 +164,7 @@
   )}
   hint={text(
     'FABRICATE.Admin.Manager.Environment.Tasks.AvailabilityHint',
-    'The current weather must be one of these, and the time of day one of these. Leave a list empty to allow any.'
+    'Players can start this task only in the weather and at the times of day listed. An empty list allows any.'
   )}
 >
   <div class="manager-task-availability-row" data-gathering-task-availability>

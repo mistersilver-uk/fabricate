@@ -100,6 +100,38 @@ describe('the task Biomes card', () => {
   });
 });
 
+describe('the task Biomes card’s empty states', () => {
+  const panelText = () => document.querySelector('.manager-travel-popover')?.textContent ?? '';
+
+  it('names the list, and says an empty list matches every Automatic environment', async () => {
+    const view = await mountCard({ biomes: ['forest'] });
+    const list = view.card().querySelector('ul');
+    assert.equal(list.getAttribute('aria-label'), localized(`${TASKS}.BiomesTitle`));
+    view.remove('forest').click();
+    await view.settle();
+    assert.equal(view.empty().dataset.gatheringTaskBiomesEmpty, 'empty');
+    assert.ok(view.empty().textContent.includes(localized(`${TASKS}.BiomesEmpty`)));
+  });
+
+  it('says when every biome is picked', async () => {
+    const view = await mountCard({ biomes: ['forest', 'cavern', 'marsh'] });
+    view.trigger().click();
+    await view.settle();
+    assert.ok(panelText().includes(localized(`${TASKS}.NoBiomesLeft`)));
+  });
+
+  it('says a system with no biomes has none yet, and where to add them', async () => {
+    const view = await mountCard({ biomes: [] }, { biomeOptions: [] });
+    assert.equal(view.empty().dataset.gatheringTaskBiomesEmpty, 'none');
+    assert.ok(view.empty().textContent.includes(localized(`${TASKS}.BiomesNone`)));
+    view.trigger().click();
+    await view.settle();
+    assert.ok(panelText().includes(localized(`${TASKS}.NoBiomesYet`)));
+    assert.ok(panelText().includes(localized(`${TASKS}.BiomesWhere`)));
+    assert.ok(!panelText().includes(localized(`${TASKS}.NoBiomesLeft`)), 'not "none left"');
+  });
+});
+
 describe('the task When card', () => {
   it('draws an unknown stored weather id as a chip, not as any weather', async () => {
     const view = await mountCard(

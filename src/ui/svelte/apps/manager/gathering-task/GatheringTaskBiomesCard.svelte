@@ -35,6 +35,15 @@
         : { id, label: id, icon: 'fas fa-circle-question', known: false };
     })
   );
+  const title = $derived(text('FABRICATE.Admin.Manager.Environment.Tasks.BiomesTitle', 'Biomes'));
+  // A system with no biomes says so, and where they are defined, in the empty line and the picker.
+  const hasOptions = $derived((biomeOptions || []).length > 0);
+  const noneText = $derived(
+    text(
+      'FABRICATE.Admin.Manager.Environment.Tasks.BiomesNone',
+      'This system has no biomes yet. Add them in Gathering > Settings.'
+    )
+  );
   const choices = $derived(
     (biomeOptions || [])
       .filter((option) => conditionId(option) && !storedIds.includes(conditionId(option)))
@@ -61,7 +70,7 @@
 </script>
 
 {#snippet addBiome()}
-  <div class="manager-task-biome-add" bind:this={picker}>
+  <div bind:this={picker}>
     <SearchablePopover
       bind:open
       options={choices}
@@ -71,13 +80,21 @@
         'Add biome'
       )}
       triggerProps={{ 'data-gathering-task-biome-add': '' }}
-      panelLabel={text('FABRICATE.Admin.Manager.Environment.Tasks.BiomesTitle', 'Biomes')}
+      panelLabel={title}
       searchPlaceholder={text(
         'FABRICATE.Admin.Manager.Environment.Tasks.SearchBiomes',
         'Search biomes'
       )}
       searchLabel={text('FABRICATE.Admin.Manager.Environment.Tasks.SearchBiomes', 'Search biomes')}
-      emptyHint={text('FABRICATE.Admin.Manager.Environment.Tasks.NoBiomesLeft', 'No biomes left')}
+      emptyHint={hasOptions
+        ? text('FABRICATE.Admin.Manager.Environment.Tasks.NoBiomesLeft', 'No biomes left')
+        : text('FABRICATE.Admin.Manager.Environment.Tasks.NoBiomesYet', 'No biomes yet')}
+      emptyDetail={hasOptions
+        ? ''
+        : text(
+            'FABRICATE.Admin.Manager.Environment.Tasks.BiomesWhere',
+            'Add them in Gathering > Settings.'
+          )}
       horizontalAlign="right"
       onSelect={add}
     />
@@ -85,12 +102,11 @@
 {/snippet}
 
 <GatheringTaskCard
-  class="manager-task-biomes-card"
-  title={text('FABRICATE.Admin.Manager.Environment.Tasks.BiomesTitle', 'Biomes')}
+  {title}
   hint={[
     text(
       'FABRICATE.Admin.Manager.Environment.Tasks.BiomesHint',
-      'This system’s biomes. In automatic environments a task is included where one of its biomes matches; manual picks and force-includes ignore them.'
+      'An Automatic environment includes this task when they share a biome. A Manual environment, or a task you add to one by hand, ignores biomes.'
     ),
     d100
       ? text(
@@ -105,7 +121,7 @@
   data-gathering-task-biomes
 >
   {#if rows.length > 0}
-    <ul class="manager-task-biome-list" bind:this={list}>
+    <ul class="manager-task-biome-list" aria-label={title} bind:this={list}>
       {#each rows as row, index (row.id)}
         <li>
           <ListRow
@@ -145,11 +161,13 @@
     <EmptyState
       inline
       field
-      hint={text(
-        'FABRICATE.Admin.Manager.Environment.Tasks.BiomesEmpty',
-        'No biomes, so automatic environments include this task whatever their biomes.'
-      )}
-      data-gathering-task-biomes-empty
+      hint={hasOptions
+        ? text(
+            'FABRICATE.Admin.Manager.Environment.Tasks.BiomesEmpty',
+            'No biomes, so every Automatic environment includes this task.'
+          )
+        : noneText}
+      data-gathering-task-biomes-empty={hasOptions ? 'empty' : 'none'}
     />
   {/if}
 </GatheringTaskCard>
