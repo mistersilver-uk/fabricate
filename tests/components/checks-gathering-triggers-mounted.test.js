@@ -408,6 +408,34 @@ describe('Gathering triggers (mounted): the slot around the list', () => {
     });
   }
 
+  for (const [mode, kept] of Object.entries(KEEP)) {
+    it(`${mode}: stages the effects in the order a save keeps, whatever order they are set in`, async () => {
+      const condition = mode === 'd100' ? FACE : { type: 'rollTotal', operator: '>=', value: 1 };
+      const slot = { ...kept, checkBreakage: { triggers: [trigger('w', condition)] } };
+      const { root, emitted } = await mountMode(mode, [], { value: slot });
+      expandTrigger(root, 'w');
+      const settle = () => harness.setProps({ value: emitted.at(-1) });
+      chooseEvent(root, 'storm');
+      await settle();
+      root.querySelector('[data-gathering-trigger-node]').click();
+      await settle();
+      chooseSegment(root, 'data-gathering-trigger-stamina', 'refundAll');
+      const [written] = emitted.at(-1).checkBreakage.triggers;
+      const effects = ['stamina', 'depletesNode', 'forceEventId'];
+      assert.deepEqual(
+        Object.keys(written).filter((key) => effects.includes(key)),
+        effects
+      );
+    });
+  }
+
+  it('drops the block of a d100 rule whose last trigger is removed', async () => {
+    const { root, emitted } = await mountMode('d100', [trigger('w', FACE)]);
+    root.querySelector(':scope [data-trigger="w"] [data-rule-row-remove]').click();
+    flushSync();
+    assert.equal('checkBreakage' in emitted.at(-1), false);
+  });
+
   it('moves focus to the head of a trigger just added, by the button or a preset', async () => {
     const { root, emitted } = await mountMode('simple', [total('w')]);
     const added = async (button) => {

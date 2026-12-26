@@ -5,7 +5,7 @@
  * GA66, GA85, GA86 and GA87 save a trigger's world effects in Simple, Routed, Progressive and
  * d100: each adds a trigger through the Triggers tab's own controls, forces an event, refunds the
  * stamina and uses up the node, saves, and reopens the manager to read them back from the page and
- * the stored check, the rest of the mode's check kept. Each restores the check, the events and the
+ * the world setting, the rest of the mode's check kept. Each restores the check, the events and the
  * mode once recorded.
  */
 import { M, gatheringChecks, restoring, seeded, shown } from './gatheringNav.mjs';
@@ -126,10 +126,11 @@ export async function addTriggerEvent({ systemId, event }) {
   await game.settings.set('fabricate', 'gatheringConfig', config);
 }
 
-/** In-page: `mode`'s stored slot of `systemId`'s check, once it holds a trigger when `waitMs` > 0. */
+/** In-page: `mode`'s slot of `systemId`'s check in the world setting, once triggered if `waitMs`. */
 export async function storedSlot({ systemId, mode, waitMs = 0 }) {
-  const csm = game.fabricate.getCraftingSystemManager();
-  const slot = () => csm.getSystem(systemId).gatheringCraftingCheck?.[mode] ?? {};
+  const systems = () => game.settings.get('fabricate', 'craftingSystems') ?? [];
+  const slot = () =>
+    systems().find(({ id }) => id === systemId)?.gatheringCraftingCheck?.[mode] ?? {};
   for (let waited = 0; waited < waitMs; waited += 200) {
     if ((slot().checkBreakage?.triggers ?? []).length > 0) break;
     await new Promise((settle) => setTimeout(settle, 200));
@@ -175,6 +176,7 @@ const savingTriggerRow = (id, mode) => ({
       await c.gm.locator(`${M} [data-gathering-trigger-node]`).first().click();
       await c.gm.locator(`${M} [data-checks-save]`).first().click();
       const saved = await c.gm.evaluate(storedSlot, { systemId, mode, waitMs: 8000 });
+      await expectState(c.gm, `${M} [data-checks-save]:disabled`, 'nothing left to save');
       await c.gm.evaluate(closeApplication, { id: MANAGER.slice(1) });
       await triggersTab(c, systemId);
       await c.gm.locator(`${M} [data-trigger] [data-rule-row-disclosure]`).first().click();
