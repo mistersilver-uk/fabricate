@@ -100,18 +100,26 @@ test('an opaque blind run shows a forced event exactly as a rolled one', async (
   for (const view of [forced, rolled]) assertNothingPrivate(view, ['"forced"', ...AUTHORED_WORDS]);
 });
 
-test('a player who sees event names sees the forced event like any other', async () => {
+test('a targeted run tells a player of a forced event but never that it was forced', async () => {
   const view = await playerView({
     policy: POLICY,
     selectionMode: 'targeted',
-    events: [QUAKE],
+    events: [{ ...QUAKE, dropRate: 0 }],
     triggers: [FORCES],
     triggerFacts: FIRES,
-    rules: { eventVisibility: 'full' },
   });
-  const events = view.after.response.checkResult?.events ?? [];
+  const { runs, ...received } = view.after;
+  assertNothingPrivate(received, ['"forced"']);
+  const told = received.response.checkResult.events;
   assert.deepEqual(
-    events.map(({ id, forced, roll }) => [id, forced, roll]),
-    [[QUAKE.id, true, null]]
+    told.map(({ id, roll }) => [id, roll]),
+    [[QUAKE.id, undefined]],
+    'the event is told, without its roll'
+  );
+  const [stored] = runs.history;
+  assert.deepEqual(
+    stored.checkResult.events.map(({ id, forced, roll }) => [id, forced, roll]),
+    [[QUAKE.id, true, null]],
+    "the run's record keeps both marks"
   );
 });

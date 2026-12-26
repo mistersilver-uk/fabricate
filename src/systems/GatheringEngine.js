@@ -94,6 +94,7 @@ import {
   stripRuntimeSnapshotFromRun,
   successSets,
 } from './gatheringEngineInternals.js';
+import { withoutForcedMarks } from './gatheringEventVisibility.js';
 import * as failureSettlement from './gatheringFailureSettlement.js';
 import {
   buildRealmDisclosure,
@@ -4050,7 +4051,7 @@ export class GatheringEngine {
     if (!opaqueBlind) {
       response.createdResults = createdResults;
       response.usedTools = usedTools;
-      if (checkResult !== undefined) response.checkResult = checkResult;
+      if (checkResult !== undefined) response.checkResult = withoutForcedMarks(checkResult);
       // Inside the opaque-blind guard and set only when something fired, so a transparent
       // attempt without complications returns its usual response.
       if (complications.length > 0) response.complications = complications;
@@ -5037,7 +5038,7 @@ function enrichPublicTerminalRun(run, { createdResults, usedTools = [], checkRes
     createdResults,
     usedTools,
   };
-  if (checkResult !== undefined) enriched.checkResult = checkResult;
+  if (checkResult !== undefined) enriched.checkResult = withoutForcedMarks(checkResult);
   return enriched;
 }
 

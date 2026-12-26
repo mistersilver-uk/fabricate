@@ -6,6 +6,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import {
+  withoutForcedMarks,
+  withVisibleForcedMarks,
+} from '../src/systems/gatheringEventVisibility.js';
 import { forceEvents, withForcedEvents } from '../src/systems/gatheringOutcomeEvents.js';
 import { terminalTriggerEffects } from '../src/systems/gatheringTriggerEffects.js';
 
@@ -33,7 +37,9 @@ async function forcedAttempt({
   Object.assign(economy.world.environments[0], place);
   const started = await economy.start();
   const result = await economy.execute(started);
-  const events = result.checkResult?.events ?? [];
+  // The run's stored record keeps the marks a player's response drops.
+  const [record] = economy.world.actor.flags.fabricate.gatheringRuns.history;
+  const events = record.checkResult?.events ?? [];
   return { result, events, forced: events.filter((event) => event.forced) };
 }
 
@@ -152,4 +158,16 @@ test('forceEvents skips a disabled or gated event even in a set that holds it', 
     forceEvents({ environment: open, forceEventIds }).map(({ id, rank }) => [id, rank]),
     [[ROCKFALL.id, 1]]
   );
+});
+
+test("a GM's view keeps a forced event's marks and a player's view drops them", () => {
+  const rolled = { id: ROCKFALL.id, roll: 90, dropped: true };
+  const forced = { id: QUAKE.id, rank: 1, forced: true, dropped: true, roll: null };
+  const checkResult = { events: [rolled, forced] };
+  assert.equal(withVisibleForcedMarks(checkResult, { isGM: true }), checkResult);
+  assert.deepEqual(withVisibleForcedMarks(checkResult, { isGM: false }).events, [
+    rolled,
+    { id: QUAKE.id, rank: 1, dropped: true },
+  ]);
+  assert.equal(withoutForcedMarks({ events: [rolled] }).events[0], rolled, 'nothing to drop');
 });
