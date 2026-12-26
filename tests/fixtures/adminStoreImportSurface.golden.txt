@@ -56,6 +56,7 @@ import { validateDropRows } from '../../../systems/GatheringEnvironmentStore.js'
 import {
   conditionSettingsToCurrent,
   DEFAULT_GATHERING_CONDITIONS,
+  withSystemCurrentCondition,
 } from '../../../systems/gatheringComposition.js';
 import {
   buildEnvironmentCompositionViewModel,
