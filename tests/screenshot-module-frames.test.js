@@ -176,6 +176,9 @@ const MODULE_FRAMES = Object.freeze({
   // The saved mode's own rules, which each mode's Rules frame scrolls to.
   'src/ui/svelte/apps/manager/gathering-settings/GatheringModeRules.svelte': {
     cases: [
+      'manager-gathering-settings-rules-d100-failure-1000',
+      'manager-gathering-settings-rules-d100-failure-640',
+      'manager-gathering-settings-rules-d100-failure-off',
       'manager-gathering-settings-rules-limited-rarest',
       'manager-gathering-settings-rules-progressive-complications',
       'manager-gathering-settings-rules-routed',
