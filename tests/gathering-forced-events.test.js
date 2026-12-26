@@ -1,0 +1,155 @@
+/**
+ * A fired gathering trigger's `forceEventId` adds its event to the attempt after the outcome, in
+ * every mode, outside the event limit and the chance roll, once, and only when the run's own event
+ * set holds it enabled with its weather and time met. The event rule then reads every event.
+ */
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { forceEvents, withForcedEvents } from '../src/systems/gatheringOutcomeEvents.js';
+import { terminalTriggerEffects } from '../src/systems/gatheringTriggerEffects.js';
+
+import { economyWorld } from './helpers/gatheringEconomyWorld.js';
+
+const QUAKE = { id: 'event-quake', name: 'Quake', dropRate: 0, enabled: true };
+const ROCKFALL = { id: 'event-rockfall', name: 'Rockfall', dropRate: 100, enabled: true };
+const ALWAYS = { type: 'rollTotal', operator: '>=', value: 1 };
+const forcing = (eventId, id = `force-${eventId}`) => ({
+  id,
+  condition: ALWAYS,
+  outcome: 'none',
+  breakTools: false,
+  forceEventId: eventId,
+});
+
+/** One passing attempt with `triggers` and the library `events`, the place patched by `place`. */
+async function forcedAttempt({
+  events: library = [QUAKE],
+  triggers = [forcing(QUAKE.id)],
+  place,
+  ...options
+}) {
+  const economy = economyWorld({ passes: true, events: library, triggers, ...options });
+  Object.assign(economy.world.environments[0], place);
+  const started = await economy.start();
+  const result = await economy.execute(started);
+  const events = result.checkResult?.events ?? [];
+  return { result, events, forced: events.filter((event) => event.forced) };
+}
+
+for (const mode of ['simple', 'routed', 'progressive']) {
+  test(`${mode}: a fired trigger forces its event past a 0% chance`, async () => {
+    const { result, forced } = await forcedAttempt({ mode });
+    assert.equal(result.run.status, 'succeeded');
+    assert.deepEqual(
+      forced.map(({ id, rank, dropped, roll }) => ({ id, rank, dropped, roll })),
+      [{ id: QUAKE.id, rank: 0, dropped: true, roll: null }]
+    );
+  });
+}
+
+test('two triggers forcing one event, and an event already rolled, add nothing twice', async () => {
+  const { events } = await forcedAttempt({
+    events: [ROCKFALL, QUAKE],
+    triggers: [forcing(QUAKE.id), forcing(QUAKE.id, 'again'), forcing(ROCKFALL.id)],
+  });
+  assert.deepEqual(
+    events.map(({ id, forced = false }) => [id, forced]),
+    [
+      [ROCKFALL.id, false],
+      [QUAKE.id, true],
+    ]
+  );
+});
+
+test('a forced event sits outside the event limit', async () => {
+  const { events } = await forcedAttempt({
+    events: [ROCKFALL, QUAKE],
+    place: { eventSelectionMode: 'limit', eventLimit: 1 },
+  });
+  assert.deepEqual(
+    events.map(({ id }) => id),
+    [ROCKFALL.id, QUAKE.id]
+  );
+});
+
+test('failureWithEvent fails a passing attempt on a forced event', async () => {
+  const { result, forced } = await forcedAttempt({ eventPolicy: 'failureWithEvent' });
+  assert.equal(forced.length, 1);
+  assert.equal(result.run.status, 'failed');
+  assert.equal(result.checkResult.eventPolicy, 'failureWithEvent');
+});
+
+for (const [title, events, place] of [
+  ['a disabled event', [{ ...QUAKE, enabled: false }], {}],
+  ['an event the place excludes', [QUAKE], { disabledEventIds: [QUAKE.id] }],
+  [
+    'an event whose biome the place lacks',
+    [{ ...QUAKE, biomes: ['tundra'] }],
+    { forcedEventIds: [] },
+  ],
+  ['an event whose weather is unmet', [{ ...QUAKE, weather: ['storm'] }], {}],
+  ['an event whose time of day is unmet', [{ ...QUAKE, timeOfDay: ['midnight'] }], {}],
+]) {
+  test(`${title} is never forced`, async () => {
+    const { result, forced } = await forcedAttempt({ events, place });
+    assert.deepEqual(forced, []);
+    assert.equal(result.run.status, 'succeeded');
+  });
+}
+
+test('an id naming no event forces nothing and throws nothing', async () => {
+  const { forced } = await forcedAttempt({ triggers: [forcing('event-gone')] });
+  assert.deepEqual(forced, []);
+});
+
+test('a d100 outcome takes the same final step', () => {
+  const environment = { events: [ROCKFALL, QUAKE], rules: { eventPolicy: 'failureWithEvent' } };
+  const outcome = { status: 'succeeded', checkResult: { events: [] } };
+  const task = { resolutionMode: 'd100' };
+  const triggerEffects = { forceEventIds: [QUAKE.id] };
+  const next = withForcedEvents({ task, environment, outcome, triggerEffects });
+  assert.equal(next.status, 'failed');
+  assert.deepEqual(
+    next.checkResult.events.map(({ id, rank }) => [id, rank]),
+    [[QUAKE.id, 1]]
+  );
+  assert.equal(withForcedEvents({ task, environment, outcome, triggerEffects: {} }), outcome);
+});
+
+test('a legacy unversioned run forces nothing', () => {
+  const system = {
+    gatheringCraftingCheck: {
+      simple: { rollFormula: '1d20', checkBreakage: { triggers: [forcing(QUAKE.id)] } },
+    },
+  };
+  const task = { checkEnabled: true, resolutionMode: 'simple' };
+  const outcome = {
+    status: 'succeeded',
+    checkResult: { success: true, value: 18, engineEvaluated: true, data: { total: 18 } },
+  };
+  const environment = { events: [QUAKE] };
+  const effects = (versionedContext) =>
+    terminalTriggerEffects({ system, task, outcome, versionedContext });
+  assert.deepEqual(effects({}).forceEventIds, [QUAKE.id], 'a versioned run forces it');
+  const legacy = withForcedEvents({ task, environment, outcome, triggerEffects: effects(null) });
+  assert.equal(legacy, outcome);
+  assert.deepEqual(forceEvents({ environment, forceEventIds: [] }), []);
+});
+
+test('forceEvents skips a disabled or gated event even in a set that holds it', () => {
+  const environment = {
+    conditions: { weather: 'clear' },
+    events: [
+      { ...QUAKE, enabled: false },
+      { ...ROCKFALL, weather: ['storm'] },
+    ],
+  };
+  const forceEventIds = [QUAKE.id, ROCKFALL.id];
+  assert.deepEqual(forceEvents({ environment, forceEventIds }), []);
+  const open = { ...environment, conditions: { weather: 'storm' } };
+  assert.deepEqual(
+    forceEvents({ environment: open, forceEventIds }).map(({ id, rank }) => [id, rank]),
+    [[ROCKFALL.id, 1]]
+  );
+});

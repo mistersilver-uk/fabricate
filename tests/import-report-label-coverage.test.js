@@ -184,6 +184,7 @@ const DECLARED_OWNER_TYPES = [
   'recipeItem',
   'task',
   'tool',
+  'trigger',
   'unknown',
 ];
 

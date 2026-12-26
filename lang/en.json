@@ -3276,6 +3276,7 @@
           "task": "Task",
           "event": "Event",
           "action": "Crafting action",
+          "trigger": "Check trigger",
           "unknown": "Record"
         }
       },

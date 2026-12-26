@@ -59,6 +59,8 @@ function reportedCheck(mode, passes) {
  * @param {string|null} [options.eventPolicy] A certain event under this policy, else no event.
  * @param {object[]} [options.events] Library events composed into the place in place of that
  *   certain one, under `eventPolicy` when given.
+ * @param {number[]} [options.rolls] The d100 faces the world rolls in turn, then 1s.
+ * @param {object} [options.rules] The system's gathering rules, which then replace the place's.
  * @param {boolean} [options.toolBreaks] A tool breaks under `failureOnBreak`.
  * @param {string} [options.mode] `simple`, `routed` or `progressive` for a checked task.
  * @param {object} [options.check] Fields over the system's gathering check, e.g. a d100 rule.
@@ -79,6 +81,8 @@ export function economyWorld({
   chat = false,
   eventPolicy = null,
   events = eventPolicy ? [ROCKFALL] : [],
+  rules = null,
+  rolls = [],
   toolBreaks = false,
   mode = 'simple',
   check: checkFields = {},
@@ -106,6 +110,7 @@ export function economyWorld({
     tasks: [economyTask({ depletionTiming, check, timed, mode, respawn, cost })],
     environmentIds: [BLIND_ENVIRONMENT_ID, ...closedPlaces],
     actor: mergingActor(),
+    rolls,
     systemOverrides: {
       gatheringCraftingCheck,
       ...(chat && { features: { gathering: true, chatOutput: true } }),
@@ -114,6 +119,7 @@ export function economyWorld({
       economy: { nodes: { enabled: true }, stamina: { enabled: true, max: '10' } },
       ...(check && { resolutionMode: mode }),
       ...(events.length > 0 && { events }),
+      ...(rules && { rules }),
     },
   });
   const [environment] = world.environments;

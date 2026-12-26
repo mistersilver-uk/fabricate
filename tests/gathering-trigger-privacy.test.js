@@ -85,3 +85,33 @@ test("a player's journal plan for the refund is its signed amount alone", async 
     }
   }
 });
+
+const QUAKE = { id: 'event-quake', name: 'Quake', dropRate: 50, enabled: true };
+const FORCES = trigger({ forceEventId: QUAKE.id });
+
+// One world's d100 misses the event and its trigger forces it; the other's rolls it in and its
+// trigger misses. A blind run's player must not tell the two apart.
+test('an opaque blind run shows a forced event exactly as a rolled one', async () => {
+  const options = { policy: POLICY, events: [QUAKE], triggers: [FORCES] };
+  const forced = await playerView({ ...options, rolls: [1], triggerFacts: FIRES });
+  const rolled = await playerView({ ...options, rolls: [99], triggerFacts: MISSES });
+  assertSameView(forced, rolled);
+  assert.equal(forced.after.chat[0], rolled.after.chat[0], 'the same card');
+  for (const view of [forced, rolled]) assertNothingPrivate(view, ['"forced"', ...AUTHORED_WORDS]);
+});
+
+test('a player who sees event names sees the forced event like any other', async () => {
+  const view = await playerView({
+    policy: POLICY,
+    selectionMode: 'targeted',
+    events: [QUAKE],
+    triggers: [FORCES],
+    triggerFacts: FIRES,
+    rules: { eventVisibility: 'full' },
+  });
+  const events = view.after.response.checkResult?.events ?? [];
+  assert.deepEqual(
+    events.map(({ id, forced, roll }) => [id, forced, roll]),
+    [[QUAKE.id, true, null]]
+  );
+});

@@ -113,3 +113,51 @@ for (const nth of [1, 2, 3, 4, 5, 6]) {
     });
   }
 }
+
+// A forced event is not keyed: a crash leaves it for the GM, and recovery never applies it again.
+const QUAKE = { id: 'event-quake', name: 'Quake', dropRate: 0, enabled: true };
+const FORCES = { ...SPEND_MORE, id: 'forces', stamina: undefined, forceEventId: QUAKE.id };
+const FORCED = { timed: true, passes: true, events: [QUAKE], eventPolicy: 'failureWithEvent' };
+
+/** A forced-event world whose scene-event seam counts each event it applies. */
+function countingWorld() {
+  const economy = economyWorld({ ...FORCED, triggers: [FORCES] });
+  const applied = [];
+  economy.world.engine.eventSceneTrigger = {
+    apply: async ({ events }) => {
+      applied.push(...events.map(({ id }) => id));
+      return { applied: true };
+    },
+  };
+  return { economy, applied };
+}
+
+test('a live attempt applies its forced event once', async () => {
+  const { economy, applied } = countingWorld();
+  await economy.execute(await economy.start());
+  assert.deepEqual(applied, [QUAKE.id]);
+});
+
+for (const nth of [1, 2, 3, 4]) {
+  for (const landed of [true, false]) {
+    test(`a crash at journal write ${nth}, ${landed ? 'landed' : 'lost'}, never replays a forced event`, async () => {
+      const { economy, applied } = countingWorld();
+      const started = await economy.start();
+      const crashed = crashAt(economy, { kind: 'journal', nth, landed });
+      void economy.execute(started);
+      await crashed;
+      economy.check.simple.checkBreakage.triggers = [];
+      await bootRecovery(economy.world);
+      await bootRecovery(economy.world);
+      const journal = onlyRun(economy).executionJournal;
+      assert.deepEqual(applied, [], 'no forced event is applied after the crash');
+      if (nth === 1 && !landed) {
+        // The terminal plan never persisted: recovery completes the start alone.
+        assert.equal(journal.status, 'committed');
+        return;
+      }
+      assert.equal(journal.status, 'recoveryRequired', 'the GM settles it');
+      assert.equal(journal.intent.status, 'failed', 'as forced, not re-read');
+    });
+  }
+}
