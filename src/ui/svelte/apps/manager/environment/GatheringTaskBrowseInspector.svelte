@@ -29,7 +29,6 @@
   import { DEFAULT_GATHERING_TASK_IMG } from '../../../../../gatheringImageDefaults.js';
   import { localizeOr } from '../../../util/localizeOr.js';
   import { isPage, restoreFocus } from '../../../util/modalFocus.js';
-  import { statusChipTone } from '../../../util/statusChipTone.js';
   import InspectorPanel from '../InspectorPanel.svelte';
   import { switchedOffChipLabel } from '../gathering-task/gatheringSwitchOffCopy.js';
   import { taskTagChips } from '../gatheringTasksBrowserModel.js';
@@ -154,7 +153,7 @@
               >
             {:else}
               <Chip
-                tone={statusChipTone(task.enabled === false ? 'subtle' : 'success')}
+                tone={task.enabled === false ? 'subtle' : 'positive'}
                 icon="fas fa-circle"
                 data-gathering-task-status={task.enabled === false ? 'disabled' : 'active'}
                 >{task.enabled === false
@@ -244,7 +243,7 @@
             data-gathering-task-environment-state={entry.state}
           >
             {#snippet trailing()}
-              <CompositionStatePill state={entry.state} />
+              <CompositionStatePill state={entry.state} brief />
               {#if entry.waiting}
                 <Chip tone="warning" icon="fas fa-hourglass-half" data-gathering-task-waiting=""
                   >{localizeOr(

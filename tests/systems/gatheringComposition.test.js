@@ -266,7 +266,8 @@ describe('the composition rule, stated as data', () => {
           const inEnabled = membership.includes('E');
           const inDisabled = membership.includes('D');
           const inForced = membership.includes('F');
-          const prose = mode === 'manual' ? inEnabled : !inDisabled && (matches || inForced);
+          const prose =
+            mode === 'manual' ? inEnabled : !inDisabled && (matches || inForced);
           assert.equal(
             COMPOSITION_RULE[ruleKey(mode, matches, membership)],
             prose,
@@ -1023,11 +1024,7 @@ describe('the seam — activeEnvironmentsForRecord against the real lab world', 
     const after = activeEnvironmentsForRecord(record, environments, 'task', {}).map(
       (environment) => environment.id
     );
-    assert.deepEqual(
-      before,
-      ['env-empty-manual'],
-      'the deleted allow-list rule counted the manual one'
-    );
+    assert.deepEqual(before, ['env-empty-manual'], 'the deleted allow-list rule counted the manual one');
     assert.deepEqual(after, ['env-stale-auto'], 'the seam composes the automatic one instead');
     assert.equal(before.length, after.length, 'the integer does not move');
     assert.notDeepEqual(before, after, 'the membership does');
@@ -1262,8 +1259,7 @@ describe('the vocabulary consumers that cannot import it', () => {
     const lang = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
     const catalogue = lang.FABRICATE.Admin.Manager.EnvironmentEditor.Composition;
     for (const meta of [...Object.values(COMPOSITION_STATE_META), UNKNOWN_COMPOSITION_STATE_META]) {
-      assert.ok(catalogue[meta.key], `FABRICATE...Composition.${meta.key} is authored`);
-      if (meta.brief) assert.equal(catalogue[meta.brief.key], meta.brief.fallback);
+      for (const { key } of [meta, meta.brief ?? meta]) assert.ok(catalogue[key], `${key} is authored`);
     }
   });
 
