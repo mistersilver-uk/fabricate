@@ -104,6 +104,16 @@ for (const [title, events, place] of [
   });
 }
 
+test('a switched-off weather or time kind no longer holds a forced event back', async () => {
+  const events = [{ ...QUAKE, weather: ['storm'], timeOfDay: ['midnight'] }];
+  const conditions = { weather: { enabled: false }, timeOfDay: { enabled: false } };
+  const { forced } = await forcedAttempt({ events, conditions });
+  assert.deepEqual(
+    forced.map(({ id }) => id),
+    [QUAKE.id]
+  );
+});
+
 test('an id naming no event forces nothing and throws nothing', async () => {
   const { forced } = await forcedAttempt({ triggers: [forcing('event-gone')] });
   assert.deepEqual(forced, []);

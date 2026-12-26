@@ -69,6 +69,7 @@ function reportedCheck(mode, passes) {
  * @param {object[]} [options.triggers] Triggers on every check slot; the reported check is then
  *   engine-evaluated, as an authority's answer is, so they fire.
  * @param {object} [options.triggerFacts] The GM-only facts the authority's answer carries.
+ * @param {object} [options.conditions] The system's weather and time-of-day settings.
  * @param {object} [options.graded] A check result the authority graded for real, answered as is.
  */
 export function economyWorld({
@@ -90,6 +91,7 @@ export function economyWorld({
   triggers = null,
   triggerFacts = null,
   graded = null,
+  conditions = null,
 } = {}) {
   const check = passes !== null;
   const gatheringCraftingCheck = {
@@ -117,6 +119,7 @@ export function economyWorld({
       economy: { nodes: { enabled: true }, stamina: { enabled: true, max: '10' } },
       ...(check && { resolutionMode: mode }),
       ...(events.length > 0 && { events }),
+      ...(conditions && { conditions }),
     },
   });
   const [environment] = world.environments;

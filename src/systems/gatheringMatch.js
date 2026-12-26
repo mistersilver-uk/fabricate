@@ -157,12 +157,9 @@ function evaluateConditionField(recordValues, currentValue, enabled) {
   return { state, recordValues, envValues, applicable: true };
 }
 
-/**
- * Whether a composed event may happen now: weather and time stay runtime gates after composition.
- * The ordinary event roll and a trigger's forced event both read this one gate.
- */
+/** Whether a composed event's weather and time, each while its kind is on, allow it now. */
 export function eventGateOpen(event, environment) {
   const conditions = environment?.conditions || {};
-  const gate = { includeDanger: true };
+  const gate = { includeDanger: true, conditionSettings: environment?.__conditionSettings ?? null };
   return evaluateEnvironmentMatch(event, environment, conditions, gate).conditionsMet !== false;
 }
