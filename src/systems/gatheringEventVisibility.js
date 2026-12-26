@@ -31,17 +31,25 @@ export function withVisibleEventModifiers(record, environment, viewer) {
   return { ...record, characterModifierSnapshot: { ...snapshot, events: [] } };
 }
 
+const FORCED_MARKS = ['forced', 'forcedBy', 'roll'];
+const TIE_MARKS = ['failureChance', 'finalDropRate', 'threshold', 'effectiveRoll'];
+
+/** Whether an event carries a mark a player is never shown: forced, or moved by a failure tie. */
+const marked = (event) => event?.forced === true || event?.failureChance !== undefined;
+
 /**
  * A check result as a player's response carries it: a forced event keeps its place but loses
- * `forced` and `roll`, so nothing it states says an event was forced. The run's record keeps both.
+ * `forced`, `forcedBy` and `roll`, and an event a failure tie moved loses `failureChance` and the
+ * roll and chance that would show it was moved. The run's record keeps them all.
  */
 export function withoutForcedMarks(checkResult) {
   const events = checkResult?.events;
-  if (!Array.isArray(events) || events.every((event) => event?.forced !== true)) return checkResult;
+  if (!Array.isArray(events) || !events.some(marked)) return checkResult;
   const unmarked = events.map((event) => {
-    if (event?.forced !== true) return event;
-    const { forced: _forced, roll: _roll, ...rest } = event;
-    return rest;
+    if (!marked(event)) return event;
+    const hidden =
+      event.failureChance === undefined ? FORCED_MARKS : [...FORCED_MARKS, ...TIE_MARKS];
+    return Object.fromEntries(Object.entries(event).filter(([key]) => !hidden.includes(key)));
   });
   return { ...checkResult, events: unmarked };
 }

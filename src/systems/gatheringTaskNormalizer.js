@@ -1,6 +1,7 @@
 import { consumedRequirementsEntry } from '../models/consumedRequirements.js';
 import { toolAlternativesEntry } from '../models/toolAlternatives.js';
 import { authoredCheckModifierIds } from '../utils/checkModifierPicks.js';
+import { authoredFailureEvents } from '../utils/gatheringFailureEvents.js';
 import { authoredFailureOutcome } from '../utils/gatheringFailureOutcome.js';
 import { cloneJson, normalizeTag } from '../utils/scalars.js';
 
@@ -47,12 +48,13 @@ function switchOffFields(task) {
   };
 }
 
-/** Fields attached only when authored: the check-modifier pick, failure feedback and what is consumed. */
+/** Fields attached only when authored: the modifier pick, failure feedback, ties, what is consumed. */
 function authoredFields(task) {
   return {
     ...authoredCheckModifierIds(task.checkModifierIds),
     ...authoredFailureOutcome(task.failureOutcome),
     ...consumedRequirementsEntry(task.consumedRequirements),
+    ...authoredFailureEvents(task.failureEvents),
   };
 }
 

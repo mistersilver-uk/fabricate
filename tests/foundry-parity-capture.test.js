@@ -13,31 +13,9 @@ import {
 } from '../scripts/foundry-smoke/parity/manifest.mjs';
 import { PARITY_ROW_CODES } from '../scripts/foundry-smoke/parity/rows.mjs';
 
-/** Temporary directories the file-system cases make, removed when the suite ends. */
-/**
- * The gathering rows in walk order: the mode cards, the settings and check tabs, the
- * switched-off rows, then the upgrade rows, led by the rows that show a system awaiting its
- * upgrade, recorded before the world is upgraded, and last the progressive results row.
- */
-const ga = (from, to) =>
-  Array.from({ length: to - from + 1 }, (_, i) => `GA${String(from + i).padStart(2, '0')}`);
-const GATHERING_WALK = [
-  ...ga(1, 5),
-  ...ga(39, 65).toSpliced(21, 0, 'GA82', 'GA83', 'GA84', 'GA94'),
-  ...ga(85, 87).toSpliced(0, 0, 'GA96', 'GA100', 'GA06', 'GA68', 'GA66').concat('GA67', 'GA69'),
-  ...ga(75, 81).toSpliced(7, 0, 'GA38', ...ga(70, 74), 'GA92', 'GA93', 'GA97'),
-  ...ga(9, 17),
-  ...ga(19, 21),
-  'GA07',
-  'GA08',
-  'GA18',
-  'GA36',
-  'GA22',
-  'GA37',
-  ...ga(23, 34),
-  'GA35',
-];
+import { GATHERING_WALK } from './helpers/parityGatheringWalk.js';
 
+/** Temporary directories the file-system cases make, removed when the suite ends. */
 const made = [];
 after(async () => {
   const { rmSync } = await import('node:fs');
