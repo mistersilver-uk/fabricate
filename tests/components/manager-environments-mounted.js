@@ -232,11 +232,15 @@ export function registerEnvironmentsCases() {
     });
     const selected = (kind) =>
       target
-        .querySelector(`.manager-gathering-${kind}-row.is-selected`)
+        .querySelector(
+          `:is(.manager-gathering-${kind}-row.is-selected, .is-selection-bar)[data-gathering-${kind}-id]`
+        )
         ?.getAttribute(`data-gathering-${kind}-id`);
     const pick = async (kind, id) => {
       target
-        .querySelector(`[data-gathering-${kind}-id="${id}"] .manager-gathering-${kind}-identity`)
+        .querySelector(
+          `[data-gathering-${kind}-id="${id}"] :is(.manager-gathering-${kind}-identity, .fabricate-list-row-open)`
+        )
         .click();
       await settle();
     };
@@ -935,27 +939,22 @@ export function registerEnvironmentsCases() {
       target.querySelector('#manager-nav-gathering').getAttribute('aria-expanded'),
       'true'
     );
-    assert.equal(target.querySelectorAll('.manager-gathering-task-row').length, 3);
+    assert.equal(target.querySelectorAll('[data-gathering-task-id]').length, 3);
     assert.ok(target.textContent.includes('Gather Moon Herbs'));
     assert.ok(target.textContent.includes('Prospect Crystal Veins'));
-    const tasksHead = target.querySelector('.manager-gathering-task-table-head');
-    assert.equal(tasksHead.getAttribute('aria-hidden'), 'true');
-    const taskHeaders = Array.from(tasksHead.querySelectorAll('span')).map((node) =>
-      node.textContent.trim()
+    assert.ok(
+      target.querySelector('[data-gathering-tasks-browser] .manager-table-head') === null,
+      'each row states its own facts, under no column strip'
     );
-    assert.equal(taskHeaders.length, 4, 'task list should have four column labels');
-    assert.deepEqual(taskHeaders, ['Gathering task', 'Tags', 'Status', 'Actions']);
     assert.equal(
       target.querySelectorAll('.manager-gathering-tasks-table[role="list"]').length,
       1,
       'the gathering task browser is a list, not a table'
     );
-    assert.equal(target.querySelectorAll('.manager-gathering-task-row[role="listitem"]').length, 3);
-    const firstTaskRow = target.querySelector('.manager-gathering-task-row');
-    const tagsCell = firstTaskRow.querySelector(
-      '.manager-gathering-task-tags-cell[data-gathering-task-tags]'
-    );
-    assert.ok(tagsCell, 'tags chip cell renders as its own grid cell');
+    assert.equal(target.querySelectorAll('[data-gathering-task-id][role="listitem"]').length, 3);
+    const firstTaskRow = target.querySelector('[data-gathering-task-id]');
+    const tagsCell = firstTaskRow.querySelector('[data-gathering-task-tags]');
+    assert.ok(tagsCell, 'tags chip row renders beneath the row');
     // By the facet hook, not by a variant class. The three facet chips render
     // through the shared `Chip`, whose face is a `tone` or a `tint` rather than an
     // `is-<facet>` class, so the row's own data hook is what
@@ -969,9 +968,7 @@ export function registerEnvironmentsCases() {
       3,
       'tags row should contain chips from all composition dimensions (biome/time/weather); region is geography, not composition'
     );
-    const description = firstTaskRow.querySelector(
-      '.manager-gathering-task-identity .manager-system-description'
-    );
+    const description = firstTaskRow.querySelector('.fabricate-list-row-children');
     assert.ok(
       description && description.textContent.trim().length > 0,
       'short description should render under the task name'
@@ -1032,18 +1029,14 @@ export function registerEnvironmentsCases() {
 
     // Prospect Crystal Veins is referenced by no environment, so selecting it flips the same
     // card to its empty state.
-    target
-      .querySelector('[data-gathering-task-id="task-cavern"] .manager-gathering-task-identity')
-      .click();
+    target.querySelector('[data-gathering-task-id="task-cavern"] .fabricate-list-row-open').click();
     await tick();
     flushSync();
     assert.ok(
       Boolean(target.querySelector('[data-task-environment-usage-empty]')),
       'Prospect Crystal Veins is unreferenced, so its card renders the empty state'
     );
-    target
-      .querySelector('[data-gathering-task-id="task-herbs"] .manager-gathering-task-identity')
-      .click();
+    target.querySelector('[data-gathering-task-id="task-herbs"] .fabricate-list-row-open').click();
     await tick();
     flushSync();
 
@@ -1052,7 +1045,7 @@ export function registerEnvironmentsCases() {
     taskSearch.dispatchEvent(new Event('input', { bubbles: true }));
     await tick();
     flushSync();
-    assert.equal(target.querySelectorAll('.manager-gathering-task-row').length, 1);
+    assert.equal(target.querySelectorAll('[data-gathering-task-id]').length, 1);
     assert.ok(target.textContent.includes('Prospect Crystal Veins'));
 
     target.querySelector('[data-clear-filters="gathering-tasks"]').click();
@@ -1061,7 +1054,7 @@ export function registerEnvironmentsCases() {
     chooseSelectOption(target, gatheringFilter('tasks', 'status'), 'disabled');
     await tick();
     flushSync();
-    assert.equal(target.querySelectorAll('.manager-gathering-task-row').length, 1);
+    assert.equal(target.querySelectorAll('[data-gathering-task-id]').length, 1);
     assert.ok(target.textContent.includes('South Coast Driftwood'));
 
     target.querySelector('[data-clear-filters="gathering-tasks"]').click();
@@ -1070,7 +1063,7 @@ export function registerEnvironmentsCases() {
     chooseSelectOption(target, gatheringFilter('tasks', 'biome'), 'cavern');
     await tick();
     flushSync();
-    assert.equal(target.querySelectorAll('.manager-gathering-task-row').length, 1);
+    assert.equal(target.querySelectorAll('[data-gathering-task-id]').length, 1);
     assert.ok(target.textContent.includes('Prospect Crystal Veins'));
     target.querySelector('[data-clear-filters="gathering-tasks"]').click();
     await tick();
@@ -1078,7 +1071,7 @@ export function registerEnvironmentsCases() {
     chooseSelectOption(target, gatheringFilter('tasks', 'availability'), 'mismatch');
     await tick();
     flushSync();
-    assert.equal(target.querySelectorAll('.manager-gathering-task-row').length, 2);
+    assert.equal(target.querySelectorAll('[data-gathering-task-id]').length, 2);
 
     target.querySelector('[data-clear-filters="gathering-tasks"]').click();
     await tick();

@@ -86,9 +86,9 @@ test('manager recipes browser defines a non-overflowing card row', () => {
   // The recipe row LEFT the shared 76px row-card geometry group.
   assert.ok(
     css.includes(
-      '.fabricate-manager .manager-environment-row,\n.fabricate-manager .manager-gathering-task-row,\n.fabricate-manager .manager-essence-row {\n  width: 100%;\n  min-height: 76px;'
+      '.fabricate-manager .manager-environment-row,\n.fabricate-manager .manager-essence-row {\n  width: 100%;\n  min-height: 76px;'
     ),
-    'environment, gathering task, and essence rows keep the shared 76px row height'
+    'environment and essence rows keep the shared 76px row height'
   );
   for (const row of ['manager-recipe-row', 'manager-component-row']) {
     assert.equal(
@@ -124,7 +124,7 @@ test('manager recipes browser defines a non-overflowing card row', () => {
     ).includes('box-shadow: none;'),
     'the selected recipe, component and essence rows ring in the accent and add no left bar'
   );
-  for (const row of ['manager-environment-row', 'manager-gathering-task-row']) {
+  for (const row of ['manager-environment-row']) {
     assert.equal(
       css.includes(`.fabricate-manager .${row}.is-selected,\n`) ||
         css.includes(`.fabricate-manager .${row}.is-selected {`),

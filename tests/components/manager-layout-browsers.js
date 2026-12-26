@@ -34,12 +34,8 @@ test('manager systems text and action cells are constrained at normal widths', (
     /\.manager-environment-identity \.manager-system-name,[\s\S]*?\.manager-gathering-events-table \.manager-gathering-event-identity \.manager-system-name\s*\{[^}]*\}/
   );
   assert.ok(
-    gatheringNameClampBlock &&
-      gatheringNameClampBlock[0].includes(
-        '.manager-gathering-tasks-table .manager-gathering-task-identity .manager-system-name'
-      ) &&
-      gatheringNameClampBlock[0].includes('-webkit-line-clamp: 1;'),
-    'gathering identity rows (environments, tasks, and events) should clamp the name to one line so the 64px thumbnail drives row height and image + text stay centered'
+    gatheringNameClampBlock && gatheringNameClampBlock[0].includes('-webkit-line-clamp: 1;'),
+    'gathering identity rows (environments and events) should clamp the name to one line so the 64px thumbnail drives row height and image + text stay centered'
   );
   assert.ok(
     css.includes('.fabricate-manager .manager-inspector-name {\n  display: -webkit-box;') &&
@@ -207,7 +203,7 @@ test('the bulk-selected row state is one joined selector across every multi-sele
     }
   }
   // The negative control on the widening.
-  for (const row of ['manager-environment-row', 'manager-gathering-task-row']) {
+  for (const row of ['manager-environment-row', 'manager-gathering-event-row']) {
     assert.equal(
       css.includes(`.${row}.is-bulk-selected`),
       false,
@@ -275,7 +271,7 @@ test('long-labelled switches escape the status cell geometry', () => {
 // Selection is an identity cue ("you are here").
 test('a selected browser row reads as an identity cue in the accent family, not a status', () => {
   const selectedRowBlock = blockFor(
-    '.fabricate-manager .manager-recipe-row.is-selected,\n.fabricate-manager .manager-component-row.is-selected,\n.fabricate-manager .manager-environment-row.is-selected,\n.fabricate-manager .manager-gathering-task-row.is-selected,\n.fabricate-manager .manager-essence-row.is-selected'
+    '.fabricate-manager .manager-recipe-row.is-selected,\n.fabricate-manager .manager-component-row.is-selected,\n.fabricate-manager .manager-environment-row.is-selected,\n.fabricate-manager .manager-essence-row.is-selected'
   );
   const selectedSystemBlock = blockFor('.fabricate-manager .manager-system-row.is-selected');
   const identityFocusBlock = blockFor(
@@ -569,7 +565,7 @@ test('manager essence browser defines a wrapping card row rather than a column t
   // The row still joins the four shared lists.
   assert.ok(
     blockFor(
-      '.fabricate-manager .manager-environment-row,\n.fabricate-manager .manager-gathering-task-row,\n.fabricate-manager .manager-essence-row'
+      '.fabricate-manager .manager-environment-row,\n.fabricate-manager .manager-essence-row'
     ).includes('min-height: 76px;'),
     'the essence row keeps the shared 76px row height'
   );
@@ -1736,10 +1732,9 @@ test('every manager browser row joins ONE edge, corner and fill treatment', () =
     '.manager-recipe-row',
     '.manager-component-row',
     '.manager-environment-row',
-    '.manager-gathering-task-row',
     '.manager-gathering-event-row',
-    // It shares the geometry group with the environment and gathering-task rows: converting
-    // those two and leaving it would make it the one per-surface copy of the treatment.
+    // It shares the geometry group with the environment row: converting that row and leaving
+    // it would make it the one per-surface copy of the treatment.
     '.manager-essence-row',
   ];
 

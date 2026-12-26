@@ -1647,6 +1647,13 @@ Current GM editor behavior:
 - Expanded override panels contain per-environment override fields only; Gathering Task fields remain edited in their library surface.
 - Expanded override rows are keyboard reachable, preserve focus on save/error where practical, and stack without horizontal clipping in narrow Manager widths.
 - The scene link is authored on the Overview tab's Linked scene card: a Scene drop links or replaces it, a visible Unlink clears it, and a link whose scene no longer resolves reads as missing.
+- Each Gathering Tasks library row SHALL be the shared `ListRow` at the default density with a 38px mark, and a disabled task's row SHALL be muted.
+  Its badges SHALL be the switched-off chip, when the task is marked, and a duration chip.
+  Its duration chip SHALL read "Timed · " followed by the task's compact duration, or "Immediate" when the engine reads no duration.
+  Its meta SHALL be the mode count ("drop rules" in d100 and before the gathering-mode upgrade, "result sets" in Simple and Routed, "award steps" in Progressive, a Failure set never counted), the count of active environments, and, while stamina is on, the stamina cost.
+  An active environment is an enabled environment of the system that composes the task and whose conditions do not leave it waiting.
+  Its trailing controls SHALL be the task's switch, which keeps the switched-off guard (unavailable, described by its reason, inert when pressed), then Edit, then a menu offering Duplicate and Delete.
+  Its biome, time-of-day and weather tags SHALL sit beneath the row, an id outside the system's vocabulary drawn as stored.
 - Gathering Task authoring is a tabbed editor — Overview (identity, nodes), Requirements (availability, stamina, check modifiers, check override, required tools), Results, and Validation, which renders the shared surface over the task's readiness rows at full width; the blocking rows are the errors that disable Save.
   Its d100 Results tab alone keeps the selected-drop rail, so a world below the gathering-mode upgrade, whose Results tab is the not-upgraded callout, draws no empty rail beside it.
   Validation groups its rows in tab order: the name under Overview, read from the validation's own name errors and focusing the name input, and the drop-rule and result-set errors under Results, landing on its panel; Requirements runs no check and draws no group.
@@ -1664,7 +1671,7 @@ Current GM editor behavior:
   It draws a neutral callout (`FABRICATE.Admin.Manager.GatheringMode.NotUpgraded`) saying the world has not finished upgrading to the new gathering modes, that reloading Foundry finishes it, and to check the console (F12) if the message stays.
   Gathering settings' Readiness tab draws the same callout where its mode cards would be.
   Each list's search, page, page size and tag picks survive a tab switch, and an open availability menu closes with its tab.
-- Gathering Task authoring includes identity, image, description, enabled state, task-level time/weather availability gates, search/pagination for ordered d100 drop rows, unresolved drop-zone rows, inline chance/quantity controls, modifier summaries, selected-drop inspector editing, and final chance preview.
+- Gathering Task authoring includes identity, image, description, enabled state, task-level time/weather availability gates, search/pagination for ordered d100 drop rules, unresolved drop-zone rows, inline chance/quantity controls, modifier summaries, selected-drop inspector editing, and final chance preview.
   D100 row selection is controlled by selected-system Gathering Rules, not Gathering Task authoring.
 - Gathering Task authoring may also include node count, depletion timing, respawn policy, stamina cost, attempt limits, risk overrides, encounter hooks, natural expression providers, and macro providers where the selected economy/features use them.
 - A Routed task's difficulty card, and a Simple task's while Simple's check is on, is titled in the word of the one value the check reads, `Task DC`, `Task target`, `Task adjustment` or `Task successes needed`, whatever the task stores.

@@ -388,7 +388,8 @@ describe('the switched-off rows wait for a settled screen before an absence', ()
     const { page, events } = scriptedPage({ ...SEEDED, libraryFacts: libraryOk });
     await (await rowOf('GA20')).drive(context(page));
     const settled = events.findIndex(
-      (event) => event.kind === 'wait' && event.selector.includes('.fabricate-toggle.is-on')
+      (event) =>
+        event.kind === 'wait' && event.selector.includes('[data-gathering-task-switch].is-on')
     );
     const absence = events.findIndex((event) => event.name === 'matching');
     assert.ok(settled !== -1 && absence > settled, 'the absence is read after the settled sign');

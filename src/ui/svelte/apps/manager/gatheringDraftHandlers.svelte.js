@@ -7,6 +7,7 @@
 import { switchOffMarkerOf } from '../../../../systems/gatheringSwitchOffMarker.js';
 import { randomBase36 } from '../../../../utils/randomId.js';
 
+import { createTaskStudio } from './gathering-task/taskStudioSource.js';
 import { gatheringDropCountValue, gatheringTaskDropRows } from './gatheringDisplay.js';
 import { EVENT_FIELDS, TASK_FIELDS } from './gatheringRouteModel.svelte.js';
 
@@ -491,7 +492,7 @@ export function createGatheringDraftHandlers(inputs) {
   const tasks = createRecordHandlers(inputs, RECORD_KINDS.task);
   const events = createRecordHandlers(inputs, RECORD_KINDS.event);
 
-  return {
+  const handlers = {
     ...createEnvironmentHandlers(inputs),
     ...createSectionHandlers(inputs),
     ...createDropHandlers(inputs, tasks.updateSelected),
@@ -519,4 +520,7 @@ export function createGatheringDraftHandlers(inputs) {
     toggleGatheringEventEnabled: events.toggle,
     updateSelectedGatheringEvent: events.updateSelected,
   };
+  const { gathering, selectedSystemId } = inputs;
+  handlers.taskStudio = createTaskStudio({ gathering, drafts: handlers, selectedSystemId });
+  return handlers;
 }

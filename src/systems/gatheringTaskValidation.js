@@ -5,6 +5,7 @@
 import { diceEngine, formulaReads } from '../utils/rollFormulaRollability.js';
 import { normalizeRoutedName } from '../utils/routedOutcomeKeywords.js';
 import { iterableToArray, stringOrNull } from '../utils/scalars.js';
+import { unusableTimeRequirementFields } from '../utils/timeRequirement.js';
 
 import { resolveActiveGatheringCheckFormula } from './checkModifierResolver.js';
 import { activeCheckEvaluation } from './checkTarget.js';
@@ -219,20 +220,4 @@ function validateResultGroupNames(resultGroups) {
   }
 
   return errors;
-}
-
-/**
- * Duration fields present and non-blank yet not a finite non-negative number; an absent or zero
- * field just means "no duration".
- *
- * @returns {string[]} Offending field names.
- */
-function unusableTimeRequirementFields(timeRequirement) {
-  if (!timeRequirement || typeof timeRequirement !== 'object') return [];
-  return ['minutes', 'hours', 'days', 'months', 'years'].filter((field) => {
-    const raw = timeRequirement[field];
-    if ([undefined, null, ''].includes(raw)) return false;
-    const value = Number(raw);
-    return !Number.isFinite(value) || value < 0;
-  });
 }

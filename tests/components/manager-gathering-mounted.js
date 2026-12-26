@@ -258,14 +258,14 @@ export function registerGatheringCases() {
     };
     const tasksBrowser = () => target.querySelector('[data-gathering-tasks-browser]');
     const selectedTaskId = () =>
-      target.querySelector('.manager-gathering-task-row.is-selected')?.dataset.gatheringTaskId;
+      target.querySelector('.is-selection-bar[data-gathering-task-id]')?.dataset.gatheringTaskId;
 
     navButton('Gathering').click();
     await settle();
     gatheringSubitem('Tasks').click();
     await settle();
     target
-      .querySelector('[data-gathering-task-id="task-cavern"] .manager-gathering-task-identity')
+      .querySelector('[data-gathering-task-id="task-cavern"] .fabricate-list-row-open')
       .click();
     await settle();
     assert.equal(selectedTaskId(), 'task-cavern', 'pre-condition: the GM picked the second task');
@@ -390,7 +390,7 @@ export function registerGatheringCases() {
 
   const selectedRecord = (kind) =>
     target
-      .querySelector(`.manager-gathering-${kind}-row.is-selected`)
+      .querySelector(`:is(.manager-gathering-${kind}-row.is-selected, .is-selection-bar)[data-gathering-${kind}-id]`)
       ?.getAttribute(`data-gathering-${kind}-id`);
 
   const headerButton = (label) =>
@@ -403,7 +403,7 @@ export function registerGatheringCases() {
 
   async function pickRecord(kind, id) {
     target
-      .querySelector(`[data-gathering-${kind}-id="${id}"] .manager-gathering-${kind}-identity`)
+      .querySelector(`[data-gathering-${kind}-id="${id}"] :is(.manager-gathering-${kind}-identity, .fabricate-list-row-open)`)
       .click();
     await settleRouteExit();
   }

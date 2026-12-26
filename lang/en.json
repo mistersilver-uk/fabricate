@@ -6311,9 +6311,6 @@
             "AnyBiome": "Any biome",
             "AnyConditions": "Any conditions",
             "Tags": "Tags",
-            "Column": {
-              "Task": "Gathering task"
-            },
             "Table": "Gathering tasks table",
             "TableShort": "Gathering tasks",
             "Drops": "Drops",
@@ -6341,6 +6338,19 @@
             "ToggleNamed": "Toggle {name}",
             "EditNamed": "Edit {name}",
             "UnnamedTask": "Unnamed gathering task",
+            "DurationImmediate": "Immediate",
+            "Row": {
+              "DropRuleOne": "{count} drop rule",
+              "DropRuleMany": "{count} drop rules",
+              "ResultSetOne": "{count} result set",
+              "ResultSetMany": "{count} result sets",
+              "AwardStepOne": "{count} award step",
+              "AwardStepMany": "{count} award steps",
+              "ActiveEnvironmentOne": "{count} active environment",
+              "ActiveEnvironmentMany": "{count} active environments",
+              "Stamina": "{count} stamina",
+              "Timed": "Timed · {duration}"
+            },
             "SelectTask": "Select a gathering task",
             "Inspector": "Selected gathering task inspector",
             "InspectorHint": "The inspector shows gathering task availability, active environment matches, and drop summaries for the selected row.",
@@ -7248,7 +7258,7 @@
           "D100": {
             "Label": "d100 roll",
             "Description": "Each attempt rolls a d100 against the task’s drop table.",
-            "Changes": "ordered drop rows · base rates · reward limits"
+            "Changes": "ordered drop rules · base rates · reward limits"
           },
           "Routed": {
             "Label": "Routed by check",

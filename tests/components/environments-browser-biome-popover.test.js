@@ -525,6 +525,7 @@ describeBrowserListState({
     selectedSystemName: 'Alchemy',
     gatheringConfig: gatheringRows('tasks', rowCount, 'Forage'),
     gatheringTasksBrowserState: browserState,
+    taskStudio: { systemId: selectedSystemId },
   }),
   resetAxes: {
     searchTerm: ['forage', ''],

@@ -182,8 +182,7 @@
 
   /* The essence row leaves both of these joins. `align-items: stretch` is a live flex property, so it would stretch the medallion and the whole control cluster to full card height; and `grid-template-columns` places nothing on a flex row. */
   .fabricate-manager .manager-component-row,
-  .fabricate-manager .manager-environment-row,
-  .fabricate-manager .manager-gathering-task-row {
+  .fabricate-manager .manager-environment-row {
     grid-template-columns: minmax(0, 1fr);
     min-width: 0;
     align-items: stretch;
@@ -191,8 +190,7 @@
 
   .fabricate-manager .manager-system-row > *,
   .fabricate-manager .manager-component-row > *,
-  .fabricate-manager .manager-environment-row > *,
-  .fabricate-manager .manager-gathering-task-row > * {
+  .fabricate-manager .manager-environment-row > * {
     min-width: 0;
   }
 

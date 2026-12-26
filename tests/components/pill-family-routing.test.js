@@ -14,7 +14,12 @@ const VIEWS = Object.freeze({
   environmentOverview: 'src/ui/svelte/apps/manager/environment/EnvironmentOverviewTab.svelte',
   worldCurrency: 'src/ui/svelte/apps/manager/world/WorldCurrencyTab.svelte',
   eventsBrowser: 'src/ui/svelte/apps/manager/GatheringEventsBrowserView.svelte',
-  tasksBrowser: 'src/ui/svelte/apps/manager/GatheringTasksBrowserView.svelte'
+  // The task browser draws its rows in a row component and names their facets in the row model.
+  tasksBrowser: [
+    'src/ui/svelte/apps/manager/GatheringTasksBrowserView.svelte',
+    'src/ui/svelte/apps/manager/GatheringTaskBrowserRow.svelte',
+    'src/ui/svelte/apps/manager/gatheringTasksBrowserModel.js',
+  ],
 });
 
 /**
@@ -65,6 +70,7 @@ function selfClosingElements(source, name) {
 
 /** A view's source, or every component under a view directory as one source. */
 function viewSource(path) {
+  if (Array.isArray(path)) return path.map(viewSource).join('\n');
   const full = resolve(repoRoot, path);
   if (!statSync(full).isDirectory()) return readFileSync(full, 'utf8');
   return readdirSync(full)

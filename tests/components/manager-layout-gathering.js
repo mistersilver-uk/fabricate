@@ -344,9 +344,6 @@ test('manager gathering task browser defines bounded toolbar and compact table g
   const toolbarBlock = blockFor('.fabricate-manager .manager-task-toolbar');
   const panelBlock = blockFor('.fabricate-manager .manager-gathering-panel-tasks');
   const tableBlock = blockFor('.fabricate-manager .manager-gathering-tasks-table');
-  const rowBlock = blockFor(
-    '.fabricate-manager .manager-gathering-task-table-head,\n.fabricate-manager .manager-gathering-task-row'
-  );
   const identityBlock = blockFor(
     '.fabricate-manager .manager-recipe-identity,\n.fabricate-manager .manager-component-identity,\n.fabricate-manager .manager-environment-identity,\n.fabricate-manager .manager-gathering-task-identity,\n.fabricate-manager .manager-essence-identity'
   );
@@ -594,15 +591,12 @@ test('manager gathering task browser defines bounded toolbar and compact table g
     panelBlock.includes('grid-template-rows: auto minmax(0, 1fr) auto;'),
     'task panel should reserve toolbar, table scroll, and pagination rows'
   );
+  // Each task row is a `ListRow`, which owns its own layout: the list only stacks them.
   assert.ok(
-    tableBlock.includes('--fab-manager-gathering-task-grid:'),
-    'task browser should define a compact desktop grid'
+    tableBlock.includes('flex-direction: column;') && !tableBlock.includes('grid'),
+    'the task list stacks its rows and defines no column grid'
   );
   assert.ok(!tableBlock.includes('reorder'), 'task browser should not reserve a reorder column');
-  assert.ok(
-    rowBlock.includes('grid-template-columns: var(--fab-manager-gathering-task-grid);'),
-    'task rows should use the shared task grid'
-  );
   assert.ok(
     identityBlock.includes('grid-template-columns: 46px minmax(0, 1fr);'),
     'task identity should reserve thumbnail space'
@@ -1206,11 +1200,9 @@ test('manager gathering task browser defines bounded toolbar and compact table g
     'medium manager layout keeps the drop table and its header row without restating either'
   );
   assert.equal(
-    css.includes(
-      '.fabricate-manager .manager-gathering-task-row .manager-environment-reorder-stack'
-    ),
+    /manager-gathering-task-row\b/.test(css),
     false,
-    'task rows should not render environment reorder controls'
+    'task rows are ListRows, so the sheet styles no task row of its own'
   );
 });
 

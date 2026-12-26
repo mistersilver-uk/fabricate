@@ -4203,12 +4203,7 @@
         {store}
         gatheringSettings={{ snapshot: gathering.systemSnapshot, open: overviewLinks.selectIssue }}
         onSelectGatheringTab={drafts.selectGatheringTab}
-        onSelectGatheringTask={drafts.selectGatheringTask}
-        onCreateGatheringTask={drafts.createGatheringTask}
-        onEditGatheringTask={drafts.editGatheringTask}
-        onDuplicateGatheringTask={drafts.duplicateGatheringTask}
-        onDeleteGatheringTask={drafts.deleteGatheringTask}
-        onToggleGatheringTaskEnabled={drafts.toggleGatheringTaskEnabled}
+        taskStudio={drafts.taskStudio}
         onSelectGatheringEvent={drafts.selectGatheringEvent}
         onCreateGatheringEvent={drafts.createGatheringEvent}
         onEditGatheringEvent={drafts.editGatheringEvent}

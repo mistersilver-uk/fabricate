@@ -11,7 +11,7 @@ const managerDir = 'src/ui/svelte/apps/manager';
 const VIEWS = [
   { file: 'SystemsBrowserView.svelte', deleteHandler: 'onDeleteSystem' },
   { file: 'EnvironmentsBrowserView.svelte', deleteHandler: 'onDeleteEnvironment' },
-  { file: 'GatheringTasksBrowserView.svelte', deleteHandler: 'onDeleteTask' },
+  { file: 'GatheringTaskBrowserRow.svelte', deleteHandler: 'studio.remove' },
   { file: 'GatheringEventsBrowserView.svelte', deleteHandler: 'onDeleteEvent' },
 ];
 

@@ -559,7 +559,7 @@ export const VIEW_RECIPES = Object.freeze([
     id: 'manager-gathering-tasks',
     label: 'Manager gathering tasks',
     smokeLabels: ['manager-gathering-task-editor-normal', 'manager-gathering-task-editor-stacked'],
-    matches: [/^src\/ui\/svelte\/apps\/manager\/GatheringTaskEditView\.svelte$/, /^src\/ui\/svelte\/apps\/manager\/gathering-task\//, /^src\/ui\/svelte\/apps\/manager\/GatheringTasksBrowserView\.svelte$/, BROWSER_LIST_STATE_MATCH],
+    matches: [/^src\/ui\/svelte\/apps\/manager\/GatheringTaskEditView\.svelte$/, /^src\/ui\/svelte\/apps\/manager\/gathering-task\//, /^src\/ui\/svelte\/apps\/manager\/(?:GatheringTasksBrowserView|GatheringTaskBrowserRow)\.svelte$/, /^src\/ui\/svelte\/apps\/manager\/gatheringTasksBrowserModel\.js$/, BROWSER_LIST_STATE_MATCH],
   },
   {
     id: 'manager-gathering-events',

@@ -21,6 +21,7 @@ import { planComplications, publicComplications } from '../utils/complicationPla
 import { activityPermitsFailureResults } from '../utils/failureResultPolicy.js';
 import { resolveProgressiveAward as resolveProgressiveAwardLoop } from '../utils/progressiveAward.js';
 import { matchResultGroupsByName } from '../utils/routedOutcomeKeywords.js';
+import { normalizeTimeRequirement } from '../utils/timeRequirement.js';
 
 import { advantageOfferFields, authoredOfferOptions } from './checkAdvantage.js';
 import {
@@ -5100,18 +5101,6 @@ function withoutNodeReservation(task) {
  * run. */
 function waitingStartCommitTask(task, opaqueBlind) {
   return opaqueBlind ? withoutNodeReservation(task) : task;
-}
-
-function normalizeTimeRequirement(timeRequirement = null) {
-  if (!timeRequirement || typeof timeRequirement !== 'object') return null;
-
-  const normalized = {};
-  for (const field of ['minutes', 'hours', 'days', 'months', 'years']) {
-    const value = Number(timeRequirement[field]);
-    if (Number.isFinite(value) && value > 0) normalized[field] = value;
-  }
-
-  return Object.keys(normalized).length > 0 ? normalized : null;
 }
 
 function runHasDiagnostics(run) {

@@ -242,6 +242,7 @@ const GATHERING_TASK_PARTS = Object.freeze(
   ].map(taskPart)
 );
 const GATHERING_TASKS_BROWSER = 'src/ui/svelte/apps/manager/GatheringTasksBrowserView.svelte';
+const GATHERING_TASK_BROWSER_ROW = 'src/ui/svelte/apps/manager/GatheringTaskBrowserRow.svelte';
 const MODIFIER_LIBRARY_ROW = 'src/ui/svelte/apps/manager/ModifierLibraryRow.svelte';
 const SCOPED_VALIDATION_TAB = 'src/ui/svelte/apps/manager/scoped/ScopedValidationTab.svelte';
 const TOOL_EDIT = 'src/ui/svelte/apps/manager/ToolEditView.svelte';
@@ -1826,12 +1827,7 @@ describe('CraftingSystemManager source contract', () => {
     names: ['selectedGatheringSystemTools'],
     declares: ['itemCards'],
     passesProps: [
-      ['EnvironmentsBrowserView', 'onSelectGatheringTask'],
-      ['EnvironmentsBrowserView', 'onCreateGatheringTask'],
-      ['EnvironmentsBrowserView', 'onEditGatheringTask'],
-      ['EnvironmentsBrowserView', 'onDuplicateGatheringTask'],
-      ['EnvironmentsBrowserView', 'onDeleteGatheringTask'],
-      ['EnvironmentsBrowserView', 'onToggleGatheringTaskEnabled'],
+      ['EnvironmentsBrowserView', 'taskStudio'],
       ['GatheringTaskEditView', 'itemCards'],
       ['GatheringTaskEditView', 'resolutionMode'],
     ],
@@ -1894,20 +1890,20 @@ describe('CraftingSystemManager source contract', () => {
         ['GatheringTasksBrowserView', 'tasks'],
         ['GatheringTasksBrowserView', 'selectedTaskId'],
         ['GatheringTasksBrowserView', 'managedItemOptions'],
+        ['GatheringTasksBrowserView', 'taskStudio'],
       ],
       reads: ['selectedGatheringSystemConfig.tasks'],
     }
   );
 
-  defineStructureContract('draws the task library rows and their actions', GATHERING_TASKS_BROWSER, {
-    writes: ['data-gathering-tasks-browser', 'data-gathering-task-tags'],
+  defineStructureContract('draws the task library rows', GATHERING_TASKS_BROWSER, {
+    writes: ['data-gathering-tasks-browser'],
     spellsExactly: ['manager-gathering-tasks-table'],
-    calls: ['biomeChips', 'timeChips', 'weatherChips', 'rowChips'],
-    callsWith: [
-      ['onDuplicateTask', 'selectedSystemId'],
-      ['onDeleteTask', 'selectedSystemId'],
-      ['onToggleTaskEnabled', 'selectedSystemId'],
-    ],
+    renders: ['GatheringTaskBrowserRow'],
+  });
+  defineStructureContract('draws a task row from the row model', GATHERING_TASK_BROWSER_ROW, {
+    writes: ['data-gathering-task-tags'],
+    calls: ['taskRowMeta', 'taskDurationChip', 'taskTagChips'],
   });
 
   // The editor is four tabs over one panel, and the drop table is the row itself

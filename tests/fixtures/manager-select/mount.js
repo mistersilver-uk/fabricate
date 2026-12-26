@@ -574,7 +574,7 @@ const SUBJECTS = {
   'gathering-tasks-browser': () =>
     mount(GatheringTasksBrowserView, {
       target: mountPoint,
-      props: { tasks: GATHERING_RECORDS, selectedSystemId: 'sys', gatheringConfig: GATHERING_CONFIG },
+      props: { tasks: GATHERING_RECORDS, selectedSystemId: 'sys', gatheringConfig: GATHERING_CONFIG, taskStudio: { systemId: 'sys' } },
     }),
   'gathering-events-browser': () =>
     mount(GatheringEventsBrowserView, {

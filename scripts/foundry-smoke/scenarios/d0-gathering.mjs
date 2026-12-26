@@ -87,12 +87,12 @@ export default {
     }
     await page.locator('.fabricate-manager #manager-gathering-nav-tasks').first().click();
     await page
-      .locator('.fabricate-manager .manager-gathering-task-row:has-text("Forage Wild Herbs")')
+      .locator('.fabricate-manager [data-gathering-task-id]:has-text("Forage Wild Herbs")')
       .first()
       .waitFor({ state: 'visible', timeout: 10_000 });
     await page
       .locator(
-        '.fabricate-manager .manager-gathering-task-row:has-text("Forage Wild Herbs") [aria-label^="Edit"]'
+        '.fabricate-manager [data-gathering-task-id]:has-text("Forage Wild Herbs") [aria-label^="Edit"]'
       )
       .first()
       .click();

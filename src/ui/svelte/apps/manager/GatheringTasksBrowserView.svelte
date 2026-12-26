@@ -2,13 +2,9 @@
 <script>
   import Chip from '../../components/Chip.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
-  import { DEFAULT_GATHERING_TASK_IMG } from '../../../../gatheringImageDefaults.js';
   import { localize } from '../../util/foundryBridge.js';
-  import { biomeChipStyle } from '../../util/gatheringFormat.js';
   import Pagination from '../../components/Pagination.svelte';
   import Button from '../../components/Button.svelte';
-  import IconButton from '../../components/IconButton.svelte';
-  import ActionMenu from '../../components/ActionMenu.svelte';
   import Notice from '../../components/Notice.svelte';
   import SearchField from '../../components/SearchField.svelte';
   import FilterBar from '../../components/FilterBar.svelte';
@@ -18,7 +14,8 @@
     createGatheringTasksBrowserState,
   } from '../../../model/managerBrowserViewState.js';
   import { createBrowserListState, createBrowserPageWindow } from './browserListState.svelte.js';
-  import GatheringTaskStatusCell from './gathering-task/GatheringTaskStatusCell.svelte';
+  import GatheringTaskBrowserRow from './GatheringTaskBrowserRow.svelte';
+  import { tagEntry } from './gatheringTasksBrowserModel.js';
   import * as switchOffCopy from './gathering-task/gatheringSwitchOffCopy.js';
 
   let {
@@ -29,12 +26,8 @@
     managedItemOptions = [],
     panelId = 'manager-gathering-panel-tasks',
     labelledBy = 'manager-gathering-nav-tasks',
-    onSelectTask = () => {},
-    onCreateTask = () => {},
-    onEditTask = () => {},
-    onDuplicateTask = () => {},
-    onDeleteTask = () => {},
-    onToggleTaskEnabled = () => {},
+    // The task library's source and actions, from `createTaskStudio`.
+    taskStudio,
     // A switched-off task's readiness, or null (as for every task without a stored system mode).
     switchOffOf = () => null,
     // The root owns search, filters, page and the system-switch sentinel, because opening a record
@@ -80,7 +73,10 @@
   ]);
   const biomeSelectOptions = $derived([
     { value: 'all', label: text('FABRICATE.Admin.Manager.Environment.BiomeAll', 'All biomes') },
-    ...biomeOptions.map((biome) => ({ value: biome, label: optionLabel('biome', biome) || biome })),
+    ...biomeOptions.map((biome) => ({
+      value: biome,
+      label: tagEntry(systemConfig, 'biome', biome).label || biome,
+    })),
   ]);
   const availabilitySelectOptions = $derived([
     {
@@ -107,7 +103,7 @@
   const filteredTasks = $derived(
     taskList.filter((task) => {
       const haystack =
-        `${taskName(task)} ${task.description || ''} ${dropReferenceText(task)}`.toLowerCase();
+        `${task.name || ''} ${task.description || ''} ${dropReferenceText(task)}`.toLowerCase();
       const matchesSearch = !normalizedSearchTerm || haystack.includes(normalizedSearchTerm);
       const matchesStatus =
         statusFilter === 'all' ||
@@ -154,10 +150,6 @@
     return translated && translated !== key ? translated : fallback;
   }
 
-  function stackedLabel(key, fallback) {
-    return `${text(key, fallback)}:`;
-  }
-
   function uniqueSorted(values) {
     return Array.from(
       new Set(values.map((value) => String(value || '').trim()).filter(Boolean))
@@ -168,113 +160,6 @@
     return (Array.isArray(values) ? values : []).map((value) =>
       typeof value === 'object' ? value.id : value
     );
-  }
-
-  function defaultIcon(kind) {
-    switch (kind) {
-      case 'weather':
-        return 'fas fa-cloud-sun';
-      case 'timeOfDay':
-        return 'fas fa-clock';
-      case 'biome':
-      default:
-        return 'fas fa-tree';
-    }
-  }
-
-  function vocabularyEntry(kind, id) {
-    const values = systemConfig.vocabularies?.biomes?.values;
-    const option = (Array.isArray(values) ? values : []).find(
-      (value) => String(value?.id || value) === String(id || '')
-    );
-    const label = String(option?.label || option?.id || id || '').trim();
-    const icon = String(option?.icon || '').trim() || defaultIcon(kind);
-    const colorToken =
-      typeof option === 'object' && option?.colorToken ? String(option.colorToken) : '';
-    const customColor =
-      typeof option === 'object' && option?.customColor ? String(option.customColor) : '';
-    return { id: String(id || ''), label, icon, colorToken, customColor };
-  }
-
-  function conditionEntry(kind, id) {
-    const setting = kind === 'weather' ? weatherCondition : timeCondition;
-    const option = (Array.isArray(setting?.values) ? setting.values : []).find(
-      (value) => String(value?.id || value) === String(id || '')
-    );
-    const label = String(option?.label || option?.id || id || '').trim();
-    const icon = String(option?.icon || '').trim() || defaultIcon(kind);
-    return { id: String(id || ''), label, icon, kind };
-  }
-
-  function optionLabel(kind, id) {
-    return vocabularyEntry(kind, id).label;
-  }
-
-  // A biome's authored colour is a `tint` plus the exact style value, since `tint` validates
-  // `--fab-tag-*` keys only; time of day and weather are family TONES, so a theme owns them.
-  function biomeChips(task) {
-    const values = Array.isArray(task?.biomes) ? task.biomes : [];
-    return values
-      .map((id) => vocabularyEntry('biome', id))
-      .filter((entry) => entry.label)
-      .map((entry) => ({
-        ...entry,
-        kind: 'biome',
-        key: `biome:${entry.id}`,
-        tint: entry.colorToken || 'sage',
-        style: biomeChipStyle(entry),
-      }));
-  }
-
-  function timeChips(task) {
-    const values = Array.isArray(task?.timeOfDay) ? task.timeOfDay : [];
-    return values
-      .map((id) => conditionEntry('timeOfDay', id))
-      .filter((entry) => entry.label)
-      .map((entry) => ({ ...entry, key: `timeOfDay:${entry.id}`, tone: 'tag' }));
-  }
-
-  function weatherChips(task) {
-    const values = Array.isArray(task?.weather) ? task.weather : [];
-    return values
-      .map((id) => conditionEntry('weather', id))
-      .filter((entry) => entry.label)
-      .map((entry) => ({ ...entry, key: `weather:${entry.id}`, tone: 'warning' }));
-  }
-
-  function rowChips(task) {
-    return [...biomeChips(task), ...timeChips(task), ...weatherChips(task)];
-  }
-
-  function taskName(task) {
-    return String(
-      task?.name ||
-        text('FABRICATE.Admin.Manager.Environment.Tasks.UnnamedTask', 'Unnamed gathering task')
-    ).trim();
-  }
-
-  // Duplicate and Delete as `ActionMenu` data, named by the command: the trigger names the row.
-  function rowMenuItems() {
-    return [
-      {
-        id: 'duplicate',
-        label: text(
-          'FABRICATE.Admin.Manager.Environment.Tasks.Duplicate',
-          'Duplicate gathering task'
-        ),
-        icon: 'fas fa-copy',
-      },
-      {
-        id: 'delete',
-        label: text('FABRICATE.Admin.Manager.Environment.Tasks.Delete', 'Delete gathering task'),
-        icon: 'fas fa-trash',
-        danger: true,
-      },
-    ];
-  }
-
-  function taskImage(task) {
-    return task?.img || DEFAULT_GATHERING_TASK_IMG;
   }
 
   function dropRows(task) {
@@ -425,7 +310,7 @@
           'Create gathering tasks before attaching them to environments.'
         )}
       >
-        <Button role="primary" onclick={() => onCreateTask(selectedSystemId)}>
+        <Button role="primary" onclick={() => taskStudio.create(selectedSystemId)}>
           <i class="fas fa-plus" aria-hidden="true"></i>
           <span
             >{text(
@@ -452,99 +337,19 @@
         >
       </EmptyState>
     {:else}
-      <!-- A list, not a table (see `SystemsBrowserView`): the column strip is a visual header,
-           `aria-hidden` because a `columnheader` outside a `table` names nothing. -->
       <div
         class="manager-gathering-tasks-table"
         role="list"
         aria-label={text('FABRICATE.Admin.Manager.Environment.Tasks.TableShort', 'Gathering tasks')}
       >
-        <div class="manager-table-head manager-gathering-task-table-head" aria-hidden="true">
-          <span
-            >{text('FABRICATE.Admin.Manager.Environment.Tasks.Column.Task', 'Gathering task')}</span
-          >
-          <span>{text('FABRICATE.Admin.Manager.Environment.Tasks.Tags', 'Tags')}</span>
-          <span>{text('FABRICATE.Admin.Manager.StatusFilter', 'Status')}</span>
-          <span>{text('FABRICATE.Admin.Manager.Column.Actions', 'Actions')}</span>
-        </div>
         {#each paginatedTasks as task (task.id)}
-          <div
-            class={`manager-gathering-task-row ${selectedTaskId === task.id ? 'is-selected' : ''}`}
-            role="listitem"
-            aria-current={selectedTaskId === task.id ? 'true' : undefined}
-            data-gathering-task-id={task.id}
-          >
-            <button
-              type="button"
-              class="manager-gathering-task-identity"
-              onclick={() => onSelectTask(task.id)}
-            >
-              <img class="manager-gathering-task-thumb" src={taskImage(task)} alt="" />
-              <span class="manager-system-copy">
-                {#if switchOffOf(task)}
-                  <span class="manager-recipe-name-row">
-                    <span class="manager-system-name" title={taskName(task)}>{taskName(task)}</span>
-                    <Chip tone="warning" icon="fas fa-flag" data-gathering-task-switched-off=""
-                      >{switchedOffLabel}</Chip
-                    >
-                  </span>
-                {:else}
-                  <span class="manager-system-name" title={taskName(task)}>{taskName(task)}</span>
-                {/if}
-                {#if task.description}
-                  <span class="manager-system-description" title={task.description}
-                    >{task.description}</span
-                  >
-                {:else}
-                  <span class="manager-system-description"
-                    >{text('FABRICATE.Admin.Manager.NoDescription', 'No description')}</span
-                  >
-                {/if}
-              </span>
-            </button>
-            <div class="manager-gathering-task-tags-cell" data-gathering-task-tags>
-              {#each rowChips(task) as chip (chip.key)}
-                <Chip
-                  tone={chip.tone || ''}
-                  tint={chip.tint || ''}
-                  icon={chip.icon}
-                  style={chip.style}
-                  data-gathering-task-tag={chip.kind}>{chip.label}</Chip
-                >
-              {/each}
-            </div>
-            <GatheringTaskStatusCell
-              {task}
-              switchOff={switchOffOf(task)}
-              name={taskName(task)}
-              label={stackedLabel('FABRICATE.Admin.Manager.StatusFilter', 'Status')}
-              onToggle={(enabled) => onToggleTaskEnabled(selectedSystemId, task.id, enabled)}
-            />
-            <span
-              class="manager-action-group manager-labeled-cell"
-              data-label={stackedLabel('FABRICATE.Admin.Manager.Column.Actions', 'Actions')}
-            >
-              <IconButton
-                ariaLabel={text(
-                  'FABRICATE.Admin.Manager.Environment.Tasks.EditNamed',
-                  'Edit {name}'
-                ).replace('{name}', taskName(task))}
-                onclick={() => onEditTask(task.id)}
-                icon="fas fa-edit"
-              />
-              <ActionMenu
-                items={rowMenuItems()}
-                ariaLabel={text(
-                  'FABRICATE.Admin.Manager.Environment.Tasks.ActionsFor',
-                  'Gathering task actions for {name}'
-                ).replace('{name}', taskName(task))}
-                onSelect={(action) => {
-                  if (action === 'duplicate') onDuplicateTask(selectedSystemId, task.id);
-                  else if (action === 'delete') onDeleteTask(selectedSystemId, task.id);
-                }}
-              />
-            </span>
-          </div>
+          <GatheringTaskBrowserRow
+            {task}
+            studio={taskStudio}
+            selected={selectedTaskId === task.id}
+            switchOff={switchOffOf(task)}
+            {systemConfig}
+          />
         {/each}
       </div>
     {/if}
