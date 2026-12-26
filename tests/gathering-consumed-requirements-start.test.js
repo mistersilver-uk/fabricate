@@ -156,24 +156,6 @@ test('a consumption interrupted after a write leaves the run for the GM to recov
   assert.equal(world.stamina().current, 10);
 });
 
-test('an item matched as a required Tool is never consumed', async () => {
-  const world = consumedWorld({ requirements: [one(1, BAIT)], items: [bait(1)] });
-  const tool = itemOf(world, 'bait');
-  world.world.engine._resolveTaskTools = () => ({
-    tools: [{ id: 'tool-rod' }],
-    missingToolIds: [],
-    disabledToolIds: [],
-  });
-  world.world.engine.toolAvailability = {
-    check: () => ({ available: true, missing: [], failedRequirements: [], items: [tool] }),
-  };
-
-  const refused = await world.start();
-
-  assert.equal(refused.blockedReasons[0].code, 'CONSUMED_BLOCKED');
-  assert.equal(world.quantity(tool), 1);
-});
-
 test('an essence total draws on several carriers, and an all-tags option on one item', async () => {
   const world = consumedWorld({
     requirements: [
@@ -209,4 +191,90 @@ test('an opaque blind start records counts only, in its run and its journal', as
   assert.equal('componentSourceActorUuids' in stored, false);
   const consume = stored.executionJournal.effects.find((effect) => effect.effectId === 'consume');
   assert.deepEqual([consume.planned, consume.receipt], [{ count: 1 }, { count: 1 }]);
+});
+
+const blind = (requirements, items) =>
+  consumedWorld({ requirements, items, selectionMode: 'blind' });
+
+test('an opaque start interrupted after a write keeps a count, never an item', async () => {
+  const world = blind([one(1, BAIT), one(1, WORM)], [bait(2), worm(2)]);
+  itemOf(world, 'worm').update = async () => {
+    throw new Error('socket closed');
+  };
+
+  await assert.rejects(world.start(), { code: 'RECOVERY_REQUIRED' });
+
+  const [stored] = world.world.runManager.getActiveRuns(world.world.actor);
+  const consume = stored.executionJournal.effects.find((effect) => effect.effectId === 'consume');
+  assert.deepEqual(consume.receipt, { count: 1, uncertain: true });
+  assert.equal(JSON.stringify(stored).includes('.Item.'), false, 'no stored field names an item');
+  assert.equal(world.quantity(itemOf(world, 'bait')), 1);
+});
+
+test('two groups drawing on one stack are checked against their summed take', async () => {
+  const world = consumedWorld({ requirements: [one(2, BAIT), one(2, BAIT)], items: [bait(4)] });
+  const { runManager } = world.world;
+  const createRun = runManager.createRun.bind(runManager);
+  runManager.createRun = async (...args) => {
+    const run = await createRun(...args);
+    await itemOf(world, 'bait').update({ 'system.quantity': 3 });
+    return run;
+  };
+
+  const refused = await world.start();
+
+  assert.equal(refused.blockedReasons[0].code, 'CONSUMED_BLOCKED');
+  assert.equal(world.quantity(itemOf(world, 'bait')), 3);
+  assert.equal(runManager.getActiveRuns(world.world.actor).length, 0);
+});
+
+test('an opaque refusal names nothing, at the listing or when the items run short', async () => {
+  const world = blind([one(3, BAIT)], [bait(3)]);
+  const { runManager } = world.world;
+  const createRun = runManager.createRun.bind(runManager);
+  runManager.createRun = async (...args) => {
+    const run = await createRun(...args);
+    await itemOf(world, 'bait').update({ 'system.quantity': 2 });
+    return run;
+  };
+
+  const refused = await world.start();
+  const listing = await world.world.engine.listForActor({
+    viewer: playerViewer,
+    actor: world.world.actor,
+  });
+
+  const [reason] = refused.blockedReasons;
+  assert.equal(reason.code, 'CONSUMED_BLOCKED');
+  assert.ok(reason.data === null || reason.data === undefined, 'the refusal carries no data');
+  assert.equal(
+    JSON.stringify(listing).includes('Consumed.Option'),
+    false,
+    'the listing names none'
+  );
+  assert.equal(world.quantity(itemOf(world, 'bait')), 2);
+});
+
+test('a refused consumption whose run will not clear is left for the GM and still refused', async () => {
+  const world = consumedWorld({ requirements: [one(2, BAIT)], items: [bait(2)] });
+  const { runManager } = world.world;
+  const createRun = runManager.createRun.bind(runManager);
+  runManager.createRun = async (...args) => {
+    const run = await createRun(...args);
+    await itemOf(world, 'bait').update({ 'system.quantity': 1 });
+    return run;
+  };
+  let clears = 0;
+  runManager.clearActiveRun = async () => {
+    clears += 1;
+    throw new Error('socket closed');
+  };
+
+  const refused = await world.start();
+
+  assert.equal(refused.blockedReasons[0].code, 'CONSUMED_BLOCKED');
+  assert.equal(clears, 2, 'the clear is tried once more');
+  const [stored] = runManager.getActiveRuns(world.world.actor);
+  assert.equal(stored.executionJournal.status, 'recoveryRequired');
+  assert.equal(world.quantity(itemOf(world, 'bait')), 1);
 });

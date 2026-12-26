@@ -4,6 +4,7 @@
  * that spends nothing, the `consume` effect that runs first in the start journal, and the record a
  * run keeps of what it consumed.
  */
+import { heldToolMatches } from '../gatheringToolRuntime.js';
 import { normalizeConsumedRequirements } from '../models/consumedRequirements.js';
 import { arrayOrEmpty } from '../utils/scalars.js';
 
@@ -47,12 +48,15 @@ export function consumedSourceActors(actor, sources = null) {
   return actors;
 }
 
-/** The gatherer's items its task's Tools matched, which are never consumed. */
-async function toolItems(engine, { actor, viewer, system, environment, task, presentTools }) {
+/**
+ * The gatherer's items any of its task's Tools match, every member of an any-one-of group
+ * included, which are never consumed; a companion's copy may be.
+ */
+function toolItems(engine, { actor, system, environment, task }) {
   const { tools } = engine._resolveTaskTools({ environment, task });
   if (tools.length === 0) return [];
-  const context = { actor, viewer, system, environment, task, tools, presentTools };
-  return arrayOrEmpty((await engine._checkTools(context)).items);
+  const craftingSystemManager = engine.systemManager;
+  return heldToolMatches({ actor, system, task, tools, craftingSystemManager });
 }
 
 /** What the sources' items cover: crafting's ingredient assignment over the task's groups. */
@@ -125,13 +129,16 @@ function consumedBlocked(engine, { system, task, redact, groups, selection }) {
   return engine._blockedReason('CONSUMED_BLOCKED', { messageKey: CONSUMED_BLOCKED_KEY, data });
 }
 
-/** The listing's reason when the gatherer's own items cannot cover the task, else null. */
+/**
+ * The listing's reason when the gatherer and the Component Sources its request names cannot
+ * cover the task, else null; the gatherer alone until a request names any.
+ */
 export async function listingConsumedReason(engine, context) {
-  const { actor, system, task, redact } = context;
+  const { actor, system, task, redact, componentSourceActors = null } = context;
   if (normalizeConsumedRequirements(task?.consumedRequirements).length === 0) return null;
-  const excludedItems = await toolItems(engine, context);
+  const excludedItems = toolItems(engine, context);
   const { groups, selection } = consumedSelection(engine, {
-    actors: [actor],
+    actors: consumedSourceActors(actor, componentSourceActors),
     system,
     task,
     excludedItems,
@@ -153,7 +160,7 @@ async function startConsumption(engine, context) {
     return { refusal: versionedGatheringFailure(message, 'LIFECYCLE_VERSION_REQUIRED') };
   }
   const actors = consumedSourceActors(actor, componentSourceActors);
-  const excludedItems = await toolItems(engine, context);
+  const excludedItems = toolItems(engine, context);
   const { groups, selection } = consumedSelection(engine, { actors, system, task, excludedItems });
   const opaque = blindIgnoringReveals({ environment, viewer });
   if (selection.success !== true) {
@@ -251,7 +258,7 @@ export function consumeEffect(consumption) {
       return consumedRecord(consumption, consumed.map(mapConsumedIngredientRef));
     }
   );
-  return { ...effect, abandon: true };
+  return { ...effect, abandon: true, countReceipts: consumption.opaque };
 }
 
 /**

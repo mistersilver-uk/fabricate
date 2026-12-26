@@ -1319,7 +1319,7 @@ The four-tier precedence the one shared, **system-scoped** matcher (`matchRecipe
 
 #### Component Source Actor
 
-An actor selected as an inventory source for crafting.
+An actor whose items crafting or gathering may use.
 
 [Notes](docs/domain/terms.md#component-source-actor)
 

@@ -1625,7 +1625,7 @@ A run that recovery cannot settle, or a recovery that fails before its runs, log
 
 ### Purpose
 
-Let a gathering task use up items on each attempt, such as bait, paid from the gatherer's items and the Component Sources the player chooses, spent once at the start and never returned.
+Let a gathering task use up items on each attempt, such as bait, paid from the Component Sources, which always include the gatherer, searched first, spent once at the start and never returned.
 
 ### Properties
 
@@ -1645,22 +1645,24 @@ GatheringRun.economyEvidence.consumed?: { items: ConsumedIngredientRef[] } | { c
 1. A task may hold `consumedRequirements`, Ingredient Groups whose options match a component, a tag set or an essence total, and absence means the task consumes nothing.
 Every task projection keeps the field only when a group is left, so a task without one is stored and read exactly as before.
 The normalizer drops currency, item-uuid and All-of options, incomplete matches, quantities below 1 and groups left empty; an essence option's quantity is 1 and its `amount` is the total.
-2. The gatherer's items pay first and always, then each Component Source named at the start, each actor once.
-A player may name only actors they own, the start command checks the sender owns every source and refuses a source it cannot resolve, and without any the gatherer alone pays.
-Tools stay the gatherer's own, and an item matched as one of the task's required Tools is never consumed, wherever it is held.
+2. The Component Sources pay, each actor once: the gatherer first and always, then each source named at the start.
+The start command refuses, for any sender, a named source that is missing or lies in a compendium, and only then checks that the sender owns every source; an unlinked token's actor is a source like any other, and without any named the gatherer alone pays.
+Tools stay the gatherer's own: every item the gatherer holds that a required Tool or any member of an any-one-of group matches is never consumed, whichever one the start uses, while a companion's copy of a Tool may be.
 3. The option each group uses is the one crafting's ingredient assignment picks: authored order, unless a later option is needed so every group is covered.
 An essence total draws across carriers, and a tag option with `tagMatch: "all"` needs one item carrying every tag.
-4. The listing checks the gatherer's own items and blocks a task they cannot cover with `CONSUMED_BLOCKED`, so the blind draw under `attemptableOnly` passes it over.
+4. The listing checks the gatherer and the Component Sources its request names (the gatherer alone until a request names any), and blocks a task they cannot cover with `CONSUMED_BLOCKED`, so the blind draw under `attemptableOnly` passes it over.
 5. A start of such a task without `lifecycleVersion` is refused with `LIFECYCLE_VERSION_REQUIRED` before anything is spent.
 6. A start the sources cannot cover is refused with `CONSUMED_BLOCKED` and spends nothing.
 Its data is `{ taskId, items, missing: [{ groupId, have, need, label }] }`, where `label` names the group's options in the locale's "or" list and `items` joins the labels; an opaque blind task's refusal carries the code without data.
 7. The items are consumed once, by the start's first effect `consume` (kind `consumeIngredients`), for immediate and timed runs alike, and are not checked again at completion.
 Before any write the effect checks each Item holds the summed quantity planned from it; a shortfall is a Definite Effect Refusal, which clears the run in one write, spends nothing and answers `CONSUMED_BLOCKED`.
-A failure after the first write leaves the run `recoveryRequired` with its confirmed receipts.
+The clear is tried twice, and a run that still will not clear is left `recoveryRequired` for the GM while the start still answers `CONSUMED_BLOCKED`.
+A failure after the first write leaves the run `recoveryRequired` with its confirmed receipts, which on an opaque blind run are their count alone, `{ count, uncertain: true }`, from the first write on.
 8. The run records its sources as `componentSourceActorUuids` and what its start consumes under `economyEvidence.consumed`, which its history entry keeps.
-An opaque blind run records `{ count }` only, in its run and in its journal, and no sources.
+An opaque blind run records `{ count }` only, in its run and in its journal, and no sources, not even their number: this is intended, as the count of actors who paid could narrow the hidden task.
 9. Nothing consumed is returned by a failed roll, a fired trigger, the failure-cost policy, a cancel or invalid-run cleanup, and editing the task does not change what a run consumed.
 Invalid-run cleanup of a run that consumed items writes a `cancelled` history entry, its journal intent `cleared` for reason `misconfigured`, in place of clearing the run.
+The Journal says of that entry that Fabricate closed it because a change left it unable to finish and that nobody cancelled it, never the copy of a player's cancel.
 10. A consumed reference to a component or essence that no longer exists stays on the task and is never covered, so the task stays blocked with `CONSUMED_BLOCKED` until the GM fixes it.
 A component's "Required by" lists every task that consumes it, and a copy-mode import remaps the component and essence ids of each option.
 

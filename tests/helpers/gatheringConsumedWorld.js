@@ -5,6 +5,8 @@
  * essences from its flags. `start` sends Component Sources as the start command does.
  */
 import { SETTING_KEYS } from '../../src/config/settings.js';
+import { createGatheringToolAvailability } from '../../src/gatheringToolRuntime.js';
+import { resolveTaskTools } from '../../src/systems/gatheringTaskTools.js';
 
 import { BLIND_ENVIRONMENT_ID, BLIND_SYSTEM_ID, blindActor } from './gathering-blind-runs.js';
 import { playerViewer } from './gatheringAttemptHarness.js';
@@ -21,8 +23,13 @@ function liveItems(actor) {
 }
 
 /** One embedded Item of `actor`: `fabricate` flags name its component, tags and essences. */
-export function holdItem(actor, { id, quantity = 1, componentId = null, tags, essences }) {
-  const fabricate = { componentId, ...(tags && { tags }), ...(essences && { essences }) };
+export function holdItem(actor, { id, quantity = 1, componentId = null, tags, essences, toolId }) {
+  const fabricate = {
+    componentId,
+    ...(tags && { tags }),
+    ...(essences && { essences }),
+    ...(toolId && { toolId }),
+  };
   const item = {
     id,
     uuid: `${actor.uuid}.Item.${id}`,
@@ -66,7 +73,27 @@ const recipeManager = {
       : match.tags.some((tag) => tags.includes(tag));
   },
   _buildEssenceOptionResolver: () => (item) => fabricateOf(item).essences ?? {},
+  toolMatchesItem: (_recipe, tool, item) => fabricateOf(item).toolId === tool?.id,
+  toolMatchesItemByIdentity: (_recipe, tool, item) => fabricateOf(item).toolId === tool?.id,
 };
+
+/**
+ * Runs `world`'s Tools through the real resolver, availability and matcher: `library` holds the
+ * Tools, and an item matches the Tool its `toolId` flag names.
+ */
+export function withRealTools(world, { library, toolIds = [], toolAlternatives = [] }) {
+  const tools = new Map(library.map((tool) => [tool.id, tool]));
+  const { engine } = world.world;
+  engine._resolveTaskTools = ({ task }) =>
+    resolveTaskTools({
+      environment: { __libraryTools: tools },
+      task: { ...task, toolIds, toolAlternatives },
+    });
+  engine.toolAvailability = createGatheringToolAvailability({
+    craftingSystemManager: engine.systemManager,
+  });
+  return world;
+}
 
 /**
  * @param {object[]} options.requirements The task's `consumedRequirements`.

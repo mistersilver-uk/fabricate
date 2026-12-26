@@ -218,11 +218,11 @@ export const gatheringFacade = {
           ) ?? null)
         : (selectableActors[0] ?? null));
     Object.assign(withRememberedActor, { actor: selectedActor, lifecycleVersion: 1 });
-    // Crafting's Component Sources, resolved as crafting resolves them; the gatherer always pays.
+    // Crafting's Component Sources, each kept even unresolved, so the start refuses a missing one.
     if (Array.isArray(options.componentSourceActorIds)) {
-      withRememberedActor.componentSourceActors = options.componentSourceActorIds
-        .map((id) => this._resolveCraftingActor(id))
-        .filter(Boolean);
+      withRememberedActor.componentSourceActors = options.componentSourceActorIds.map(
+        (id) => this._resolveCraftingActor(id) ?? { uuid: String(id) }
+      );
     }
 
     // `requestStart` goes through the Journal run authority, which runs the start on the active GM.

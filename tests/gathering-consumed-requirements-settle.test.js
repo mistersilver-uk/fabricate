@@ -7,6 +7,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { RunJournalBuilder } from '../src/ui/presenters/RunJournalBuilder.js';
+import { presentHistory } from '../src/ui/svelte/apps/journal/historyPresentation.js';
+
+import { BLIND_SYSTEM_ID } from './helpers/gathering-blind-runs.js';
 import { playerViewer } from './helpers/gatheringAttemptHarness.js';
 import { BAIT, consumedWorld } from './helpers/gatheringConsumedWorld.js';
 
@@ -64,6 +68,29 @@ test('invalid-run cleanup keeps a history entry naming what the start consumed',
   assert.equal(entry.status, 'cancelled');
   assert.equal(entry.executionJournal.intent.reason, 'misconfigured');
   assert.deepEqual(consumedOf(entry), [1]);
+});
+
+test("the Journal says invalid-run cleanup closed the run, not the player's cancel", async () => {
+  const world = consumedWorld({ requirements, items, passes: true, mode: 'routed' });
+  const started = await world.start();
+  const { actor, runManager } = world.world;
+  const container = structuredClone(actor.getFlag('fabricate', 'gatheringRuns'));
+  container.active[started.runId].economyEvidence.runtimeSnapshot.check.routed.rollFormula = null;
+  await actor.setFlag('fabricate', 'gatheringRuns', container);
+  runManager.invalidateCache(actor);
+  await world.execute(started);
+  const journal = new RunJournalBuilder({
+    gatheringRunSource: runManager,
+    getSystem: () => ({ id: BLIND_SYSTEM_ID, name: 'Blind System' }),
+    getGatheringTask: () => world.task(),
+    localize: (key) => key,
+    nowWorldTime: () => 0,
+  });
+
+  const [entry] = journal.buildListing({ actor, viewer: playerViewer }).history;
+
+  const closed = presentHistory(entry, (key) => key.split('.').at(-1)).closed;
+  assert.equal(closed, 'ClosedCleared');
 });
 
 test('the listing blocks a task the gatherer cannot pay for, naming what is short', async () => {

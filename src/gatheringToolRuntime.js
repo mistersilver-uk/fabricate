@@ -133,6 +133,19 @@ export function matchGatheringTools({ actor, system, task, tools = [], craftingS
 }
 
 /**
+ * Every item `actor` holds that a Tool of `tools`, or any member of a stand-in's group, matches,
+ * whichever one an attempt would choose and whatever its gates or breakage.
+ */
+export function heldToolMatches({ actor, system, task, tools = [], craftingSystemManager } = {}) {
+  const recipe = syntheticToolRecipe({ system, task });
+  const matcher = resolveToolMatcher(craftingSystemManager);
+  const identityMatcher = resolveToolIdentityMatcher(craftingSystemManager);
+  const members = tools.flatMap(tool => tool?.alternatives ?? [tool]);
+  return normalizeFoundryCollection(actor?.items).filter(item =>
+    members.some(tool => identityMatcher(recipe, tool, item) || matcher(recipe, tool, item)));
+}
+
+/**
  * `present`, `damaged` or `missing`, through `matchGatheringTools`' matcher so the UI agrees
  * with validation. `damaged` only when nothing working matched: every match is `toolBroken`, or a
  * held `replaceWith` target, which is display-only. A stand-in reads through its alternatives.

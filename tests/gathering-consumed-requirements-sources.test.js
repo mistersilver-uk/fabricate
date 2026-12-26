@@ -7,6 +7,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { Fabricate } from '../src/bootstrap/Fabricate.js';
+import { setGatheringEngine } from '../src/bootstrap/gatheringRuntime.js';
 import { withGatheringSources } from '../src/bootstrap/journalOperations.js';
 import { installGatheringJournalRunAuthority } from '../src/systems/journalRunCommands.js';
 import {
@@ -14,6 +16,8 @@ import {
   describeBlockedReasons,
   reportRefusal,
 } from '../src/ui/svelte/apps/gathering/gatheringBlockedReasons.js';
+
+import { makeFacadeActor } from './helpers/fabricateFacadeHarness.js';
 
 const actorOf = (uuid, owners = []) => ({
   uuid,
@@ -65,6 +69,76 @@ test('the engine receives the named sources, else the gatherer alone', async () 
   await operations.start(startContext());
 
   assert.deepEqual(starts, [['Actor.gatherer', 'Actor.pet'], ['Actor.gatherer']]);
+});
+
+const gm = { id: 'gm', isGM: true };
+const lostSource = startContext(['Actor.pet', 'Actor.gone']);
+
+test('a start naming a source that is gone is refused, never started with fewer', async () => {
+  withActors([gatherer, pet]);
+  const { operations, starts } = sourcesOperations();
+
+  const authorized = await operations.authorize(lostSource);
+  const started = await operations.start(lostSource);
+
+  assert.equal(authorized.success, false);
+  assert.equal(started.success, false);
+  assert.equal(started.reason, authorized.reason);
+  assert.deepEqual(starts, []);
+});
+
+test("a compendium's actor is refused as a source, even for a GM", async () => {
+  const packed = { ...actorOf('Compendium.world.npcs.Actor.wolf', ['player']), pack: 'world.npcs' };
+  withActors([gatherer, packed]);
+  const { operations, starts } = sourcesOperations();
+  const named = startContext([packed.uuid]);
+
+  for (const sender of [player, gm]) {
+    assert.equal((await operations.authorize({ ...named, sender })).success, false);
+  }
+  assert.equal((await operations.start({ ...named, sender: gm })).success, false);
+  assert.deepEqual(starts, []);
+});
+
+test("an unlinked token's actor the player owns may pay", async () => {
+  const token = actorOf('Scene.s.Token.t.Actor.wolf', ['player']);
+  withActors([gatherer, token]);
+  const { operations, starts } = sourcesOperations();
+
+  assert.equal(await operations.authorize(startContext([token.uuid])), true);
+  await operations.start(startContext([token.uuid]));
+
+  assert.deepEqual(starts, [[token.uuid]]);
+});
+
+test('the public start keeps a source it cannot resolve, so the command refuses it', async () => {
+  const calls = [];
+  setGatheringEngine({
+    requestStart: (payload) => {
+      calls.push(payload);
+      return { success: false, reason: 'probe' };
+    },
+  });
+  const owned = Object.assign(makeFacadeActor('pet', { ownerUserIds: ['player'] }), {
+    type: 'character',
+  });
+  const settings = { lastGatheringActor: 'pet', additionalPlayerCharacterActorTypes: [] };
+  Object.assign(globalThis, {
+    game: {
+      user: player,
+      actors: Object.assign([owned], { get: (id) => (id === 'pet' ? owned : null) }),
+      settings: { get: (_namespace, key) => settings[key] },
+    },
+  });
+  const facade = Object.assign(new Fabricate(), { ready: true });
+
+  await facade.startGatheringAttempt({ componentSourceActorIds: ['pet', 'gone'] });
+
+  const sources = calls[0].componentSourceActors;
+  assert.deepEqual(
+    sources.map((source) => source.uuid),
+    [owned.uuid, 'gone']
+  );
 });
 
 test('a start request carries its sources as uuids, and none when none are chosen', async () => {
