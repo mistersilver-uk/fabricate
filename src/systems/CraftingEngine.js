@@ -159,6 +159,7 @@ import {
   attachRolledAwards,
   awardReceipts,
   confirmItemConsumption,
+  consumeItemPlan,
   createItemReceiptCollector,
   failedFizzleSettlement,
   isDefiniteEffectRefusal,
@@ -4487,38 +4488,11 @@ export class CraftingEngine {
    * consumed Item's persisted state, and a first-item refusal dispatches nothing later.
    * @param {Array<{item: Item, quantity: number, ingredient: object}>} consumptionPlan
    */
-  async _consumeIngredients(consumptionPlan = []) {
-    const consumedItems = [];
-    try {
-      for (const { item, quantity, ingredient } of consumptionPlan) {
-        const captured = mapConsumedIngredientRef({ item, quantity });
-        const snapshot = snapshotVersionedItem(item);
-        const actual = await this._consumeItemQuantity(item, quantity);
-        const consumed = {
-          item,
-          quantity: actual,
-          ...(ingredient !== undefined && { ingredient }),
-        };
-        Object.defineProperties(consumed, {
-          receipt: { value: Object.freeze({ ...captured, quantity: actual }) },
-          snapshot: { value: snapshot },
-        });
-        consumedItems.push(consumed);
-        if (actual !== quantity) throw unconfirmedHistoryError('Partial consumption');
-      }
-    } catch (error) {
-      // A Definite Effect Refusal before anything was consumed stays definite; after an earlier
-      // decrement the partial effect is real and stays uncertain.
-      if (isDefiniteEffectRefusal(error) && consumedItems.length === 0) throw error;
-      const failure = unconfirmedHistoryError(
-        'Consumption requires reconciliation',
-        [...consumedItems.map(mapConsumedIngredientRef), ...(error.receipts ?? [])],
-        error
-      );
-      failure.historyField = 'consumption';
-      throw failure;
-    }
-    return consumedItems;
+  _consumeIngredients(consumptionPlan = []) {
+    return consumeItemPlan(consumptionPlan, {
+      consumeItem: (item, quantity) => this._consumeItemQuantity(item, quantity),
+      snapshot: snapshotVersionedItem,
+    });
   }
 
   /** Only a decrement confirmed from the Item's persisted state establishes consumption. */
