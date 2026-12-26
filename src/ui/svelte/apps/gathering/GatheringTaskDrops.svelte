@@ -92,7 +92,8 @@
       id: String(drop.id ?? index),
       name: drop.name || localize(NAMELESS_DROP),
       art: drop.img || DEFAULT_DROP_IMG,
-      qty: Number(drop.quantity) || 1,
+      // A rolled amount shows its expression, never a number no roll has made yet.
+      qty: drop.quantityFormula || Number(drop.quantity) || 1,
       chance: pct(drop.finalChance),
       threshold: drop.threshold,
       drop,
