@@ -392,12 +392,19 @@ CraftingSystem = {
   //     // field, but a hand-edited or imported stray key converts on the same pass that
   //     // strips it, which is intended now that stepping is not activity-scoped.
   //   CheckBreakageCondition =
-  //     | { type: "rollTotal",        operator: "==" | "<=" | ">=" | "<" | ">", value: number }   // raw roll total (data.total)
-  //     | { type: "progressiveValue", operator: "==" | "<=" | ">=" | "<" | ">", value: number }   // awarding value (absent on non-progressive -> never matches)
+  //     | { type: "rollTotal",        operator: Op, value: number }   // raw roll total (data.total)
+  //     | { type: "progressiveValue", operator: Op, value: number }   // awarding value (absent on non-progressive -> never matches)
+  //     | { type: "margin",           operator: Op, value: number }   // gathering only: benefit-signed margin from the DC anchor
+  //     | { type: "appliedModifier",  operator: Op, value: number }   // gathering only: the library modifiers' benefit
   //     | { type: "outcomeTier",      tierIds?: string[], outcomeKeys?: string[] }                // resolved tier id / outcome key in the set
   //     | { type: "diceGroup",        groupId: number,                                            // index into the evaluated roll.dice term order
   //         aggregate: "total" | "anyDie" | "allDice" | "lowestDie" | "highestDie",
-  //         operator: "==" | "<=" | ">=" | "<" | ">", value: number }
+  //         operator: Op, value: number }
+  //   Op = "==" | "!=" | "<=" | ">=" | "<" | ">"   // "!=" is "is not", for every activity
+  //     // Crafting and salvage drop `margin` and `appliedModifier`. A gathering slot keeps
+  //     // only its own kinds: Simple rollTotal, diceGroup, margin, appliedModifier; Routed
+  //     // those plus outcomeTier; Progressive rollTotal, diceGroup, progressiveValue,
+  //     // appliedModifier. A value is a finite number and may be negative.
   //     // `groupId` is the evaluated-term index (NOT re-parsed from the formula), so
   //     // duplicate `NdS` groups (1d20 + 1d20) are disambiguated 0/1. Per-die aggregates
   //     // read the active-only raw faces; with no per-die data they fail open (no break).

@@ -6,9 +6,10 @@
 
 import { stripRetiredModifierPlaceholder } from '../utils/craftingCheckExpression.js';
 
+import { rollAppliedModifier } from './appliedLibraryModifier.js';
 import { chatModeOption } from './bulkChatVisibility.js';
 import { resolveAdvantageOffer } from './checkAdvantage.js';
-import { compareToTarget, effectiveMargin } from './checkEvaluation.js';
+import { compareToTarget } from './checkEvaluation.js';
 import { evaluateKeptRoll } from './checkKeepTransform.js';
 import {
   resolveCheckModifierFormula,
@@ -37,7 +38,7 @@ import {
   progressiveTargetRefusal,
   targetFlavorSuffix,
 } from './checkTarget.js';
-import { preparedCountEvaluation, preparedCountOptions } from './countCheck.js';
+import { preparedCountEvaluation } from './countCheck.js';
 import {
   carryAdditionalDice,
   evaluateCountCheckRoll,
@@ -46,6 +47,13 @@ import {
   runCountProgressive,
   runCountRouted,
 } from './countCheckRoll.js';
+import {
+  executedSumEvidence,
+  fixedDc,
+  gradingFacts,
+  preparedCheckRefusal,
+  preparedRollOptions,
+} from './preparedCheckGrading.js';
 import { authorizedPreparedDecision, validatedPreparedDecision } from './preparedDecisionPolicy.js';
 
 export { classifyCheckTotal, resolveForcedOutcome } from './checkRouting.js';
@@ -233,6 +241,16 @@ export async function evaluateCheckRoll(formula, actor, options = {}) {
     diceGroups: rolledDiceGroups(roll),
     resolvedFormula: kept ? roll.formula : resolvedFormula,
     modifierPlacement,
+    ...(options?.captureAppliedModifier === true && {
+      appliedModifier: rollAppliedModifier({
+        roll,
+        prefix: authoredFormula,
+        rollData,
+        selected: decision.selected,
+        placement: modifierPlacement,
+        evaluation,
+      }),
+    }),
     ...(benefitTerms?.length > 0 && { benefitTerms }),
     ...(options?.reportVisibility === true && { rollMode: effectiveRollMode ?? null }),
     ...(await postCheckRoll({ ...posting, preRolls })),
@@ -305,6 +323,7 @@ export async function evaluatePreparedCheck(preparation, actor, decision = {}) {
     diceGroups: result.diceGroups,
     resolvedFormula: null,
     modifierPlacement: result.modifierPlacement,
+    ...('appliedModifier' in result && { appliedModifier: result.appliedModifier }),
     ...(result.refusal && { refusal: result.refusal }),
     ...(result.bought && { bought: result.bought }),
     ...(result.cancelled && carryAdditionalDice({ cancelled: true }, result)),
@@ -325,31 +344,6 @@ export function preparedCheckKind(preparation) {
     return 'routed';
   }
   return 'simple';
-}
-
-/** The executed evidence of a summed check: `target` is effective and `margin` benefit-positive. */
-function executedSumEvidence(total, target, comparison, direction = 'over') {
-  return {
-    product: 'sum',
-    direction,
-    comparison,
-    target,
-    margin: target === null ? null : effectiveMargin(total, target, direction),
-    successes: null,
-    cancelled: null,
-  };
-}
-
-/** `data.dc` names only a fixed target; an attribute result carries its number in `data.target`. */
-function fixedDc(dc, grading) {
-  return grading.source === 'fixed' ? dc : null;
-}
-
-/** A prepared check refuses progressive sum/under, and a blank sum/under formula, before any roll. */
-function preparedCheckRefusal(kind, evaluation, formula) {
-  if (kind === 'progressive') return progressiveTargetRefusal(evaluation);
-  const blank = String(formula ?? '').trim() === '';
-  return blank && sumGrading(evaluation).direction === 'under' ? 'formula-empty' : null;
 }
 
 /** Grades a prepared total as the matching runner does, against the captured anchor. */
@@ -374,6 +368,7 @@ function gradePreparedTotal(
           evaluation,
           actor,
         });
+  const facts = gradingFacts(kind, { config, grading, anchor, total, rolled });
   if (kind === 'routed') {
     const classifyInput = {
       type: config.type,
@@ -388,10 +383,12 @@ function gradePreparedTotal(
       minOutcomeId: config.minOutcomeId ?? null,
       evaluation,
       targetDelta,
+      conditionFacts: facts,
     };
     const classified = classifyCheckTotal(classifyInput);
     const tierTerm = classified.target === null ? null : rolledTierTerm(grading, classifyInput);
     return {
+      facts,
       success: classified.success,
       outcome: classified.matched?.name ?? null,
       value: total,
@@ -410,12 +407,13 @@ function gradePreparedTotal(
       },
     };
   }
-  const forced = resolveForcedOutcome(triggers, { total, diceGroups });
+  const forced = resolveForcedOutcome(triggers, { total, diceGroups, facts });
   if (kind === 'progressive') {
     let value = total;
     if (forced?.disposition === 'success') value = Number.MAX_SAFE_INTEGER;
     if (forced?.disposition === 'failure') value = 0;
     return {
+      facts,
       success: true,
       outcome: null,
       value,
@@ -431,6 +429,7 @@ function gradePreparedTotal(
     ? forced.disposition === 'success'
     : compareToTarget(total, target, comparison, grading.direction);
   return {
+    facts,
     success,
     outcome: success ? 'pass' : 'fail',
     value: total,
@@ -439,32 +438,6 @@ function gradePreparedTotal(
       ...terms(target, null),
       ...(forced && { forcedOutcome: forced.disposition }),
     },
-  };
-}
-
-/**
- * The options a prepared check rolls with, every one from its prepare-time capture: the advantage
- * rule is the snapshot's, so a config edit between prepare and execute changes nothing.
- */
-function preparedRollOptions(
-  preparation,
-  { config, advantage, evaluation, count, kind, secret, anchor, rollMode, user }
-) {
-  return {
-    flavor:
-      preparation?.flavor ?? preparation?.publicPrompt?.label ?? config.label ?? 'Crafting check',
-    rollMode: secret ? 'gmroll' : (rollMode ?? 'selfroll'),
-    craftingModifier: config.craftingModifier ?? null,
-    modifierChoice: config.modifierChoice ?? null,
-    toolContributions: config.toolContributions ?? [],
-    evaluation,
-    advantage,
-    speaker: preparation?.speaker ?? config.speaker ?? null,
-    ...preparedCountOptions(count, { secret, kind, type: config.type }),
-    // A pass/fail roll names its final target; a secret one never carries it.
-    ...(kind === 'simple' && !secret && { flavorTarget: anchor }),
-    reportVisibility: true,
-    user,
   };
 }
 
@@ -568,6 +541,8 @@ export async function evaluatePreparedRunCheck(
     secret,
     visibility: { rollMode: secret ? 'gmroll' : (rolled.rollMode ?? null), secret },
     ...(rolled.rollHandoff && { rollHandoff: rolled.rollHandoff }),
+    // Gathering's GM-only facts, at the top level and never in `data`; its engine splits them off.
+    ...(config.triggerFacts === true && { triggerFacts: graded.facts }),
   };
 }
 

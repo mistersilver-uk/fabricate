@@ -397,6 +397,8 @@ export async function resolveCheckDecision({
     flavor,
     rollMode,
     placementPlan,
+    // The library selection this roll uses, after any pick: the Applied Modifier's flat part.
+    selected: selectedModifiers,
     benefitTerms: targetBenefitTerms(evaluation, contributions),
     resolvedFormula: displayFormula(formula, actor)?.display ?? null,
     keep,

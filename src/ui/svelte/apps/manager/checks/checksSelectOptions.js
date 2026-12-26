@@ -39,6 +39,11 @@ export const CONDITION_OPERATORS = Object.freeze([
     labelKey: 'FABRICATE.Admin.Manager.Checks.Breakage.OpSelectUnder',
     fallback: 'is less than',
   },
+  {
+    value: '!=',
+    labelKey: 'FABRICATE.Admin.Manager.Checks.Breakage.OpSelectNot',
+    fallback: 'is not',
+  },
 ]);
 
 /** How one dice group's faces are measured. */

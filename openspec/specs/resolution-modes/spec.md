@@ -549,6 +549,23 @@ Historical d100 uses recorded high-roll thresholds and cleared/missed evidence, 
 Whether that d100 history shows one shared cut or each row's own recorded roll follows the roll-model rule in `ui-journal-app/spec.md`.
 Actual awards and terminal status remain independent evidence: all-miss d100 item rows do not themselves establish a failed run, and a permitted routed failure award does not make a failed run successful.
 
+### Gathering Trigger Conditions
+
+A gathering check's triggers can read two facts that crafting and salvage triggers cannot: the margin and the Applied Modifier.
+Simple and Routed slots read both, and Progressive reads only the Applied Modifier, because a progressive roll has no target.
+The margin is benefit-signed from the DC anchor and its effective target, so a positive margin always means the roll beat the DC, under either direction.
+A Routed check with fixed bands has no margin, and neither has a check whose anchor is not a finite number.
+The Applied Modifier is the benefit the library modifiers the roll used gave it: the selection's flat sum plus each rolled library term.
+Tools, the situational bonus and advantage never count.
+Under sum/over a rolled library term is read off the evaluated roll by its index after the authored formula, and an authored formula that itself carries a `[Modifiers]` term leaves the fact absent.
+Under any other destination it is read off the settled library pre-roll.
+A count check has neither fact.
+An absent fact matches no condition, whatever the operator.
+The prepared check's authority computes both facts, and its forced outcome, tier step and tool breakage read them.
+They are the GM's: no run record, response, hook, chat card or player socket message carries them.
+A legacy unversioned roll and an engine-local roll compute neither, so these conditions never match there.
+The "is not" operator (`!=`) applies to every numeric condition in every activity.
+
 ## Versioned Check Entitlement
 
 The canonical active-check resolver MUST govern both Journal check labels and completion-preference eligibility.

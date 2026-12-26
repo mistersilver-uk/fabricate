@@ -74,7 +74,7 @@ function triggerMatrix() {
       { condition: { type: 'progressiveValue', operator: '>', value: 1 }, outcome: 'none' },
       null,
       { id: 'malformed-no-condition' },
-      { id: 'malformed-operator', condition: { type: 'rollTotal', operator: '!=', value: 5 } },
+      { id: 'malformed-operator', condition: { type: 'rollTotal', operator: '<>', value: 5 } },
       { id: 'malformed-empty-tier', condition: { type: 'outcomeTier', tierIds: [], outcomeKeys: [] } },
       { id: 'malformed-unknown-type', condition: { type: 'bogus', operator: '==', value: 1 } },
       {

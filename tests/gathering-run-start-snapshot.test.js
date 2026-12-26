@@ -17,6 +17,11 @@ function editCheckAfterStart(system) {
   system.gatheringCraftingCheck.routed.dc = 30;
   system.gatheringCraftingCheck.routed.relativeOutcomes[0].name = 'Copper';
   system.gatheringCraftingCheck.failureResultPolicy = 'never';
+  // A margin trigger added later; the authority reads the start check's triggers, never this.
+  const forceFailure = { type: 'margin', operator: '<=', value: 100 };
+  system.gatheringCraftingCheck.routed.checkBreakage = {
+    triggers: [{ id: 'late', condition: forceFailure, outcome: 'failure' }],
+  };
 }
 
 const nestedEnvironment = () => ({
@@ -132,9 +137,11 @@ test('a versioned manual run prompts and resolves with the check it started with
   });
   assert.equal(descriptor.required, true);
   assert.equal(descriptor.privateEvaluation.slot, 'routed');
-  const { craftingModifier, ...checkConfig } = descriptor.privateEvaluation.checkConfig;
+  const { craftingModifier, triggerFacts, captureAppliedModifier, ...checkConfig } =
+    descriptor.privateEvaluation.checkConfig;
   assert.deepEqual(checkConfig, startCheck().routed);
   assert.equal(craftingModifier.activity, 'gathering', 'the check rolls its own modifiers');
+  assert.deepEqual([triggerFacts, captureAppliedModifier], [true, true], 'its trigger facts too');
 
   const result = await world.engine.executeVersionedStage({
     actor: world.actor,

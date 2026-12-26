@@ -100,6 +100,12 @@ Where a system's mode lets you edit the gathering check, the page has the same f
 They behave the same way.
 See [The Checks screen]({% link checks/index.md %}#the-checks-screen) for the editor, and [Check modifiers]({% link checks/index.md %}#check-modifiers) for the named-modifier library that all three activities choose from.
 
+A gathering check's triggers can also test two things a crafting or salvage trigger cannot.
+The margin is how far the roll beat the DC, negative when it fell short, and a Progressive check or Routed fixed bands have none.
+The applied modifier is what the check's library modifiers added to the roll, counting their rolled dice but not Tools, a situational bonus or advantage.
+The **Triggers** section summarises such a trigger but does not offer either condition, so one comes from an import or the API.
+Players never see either number.
+
 - Set **Which way is better** to **Lower is better**, or **What the roll is measured against** to **Character value**, to grade a roll under a target or against the gathering character's own value instead of a fixed DC.
 A task can set its own on its **Task target** or **Task adjustment** card.
 See [Roll-under and character-value checks]({% link checks/crafting.md %}#roll-under-and-character-value-checks).

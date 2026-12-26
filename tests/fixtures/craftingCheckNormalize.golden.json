@@ -1873,21 +1873,6 @@
                   "steps": 1,
                   "tierId": null
                 }
-              },
-              {
-                "id": "trig-short-legacy",
-                "condition": {
-                  "type": "progressiveValue",
-                  "operator": "<",
-                  "value": 2
-                },
-                "outcome": "none",
-                "breakTools": true,
-                "tierStep": {
-                  "mode": "none",
-                  "steps": 1,
-                  "tierId": null
-                }
               }
             ]
           },
@@ -2028,21 +2013,6 @@
                 },
                 "outcome": "success",
                 "breakTools": false,
-                "tierStep": {
-                  "mode": "none",
-                  "steps": 1,
-                  "tierId": null
-                }
-              },
-              {
-                "id": "trig-short-legacy",
-                "condition": {
-                  "type": "progressiveValue",
-                  "operator": "<",
-                  "value": 2
-                },
-                "outcome": "none",
-                "breakTools": true,
                 "tierStep": {
                   "mode": "none",
                   "steps": 1,
@@ -2964,21 +2934,6 @@
                 },
                 "outcome": "success",
                 "breakTools": false,
-                "tierStep": {
-                  "mode": "none",
-                  "steps": 1,
-                  "tierId": null
-                }
-              },
-              {
-                "id": "trig-short-legacy",
-                "condition": {
-                  "type": "progressiveValue",
-                  "operator": "<",
-                  "value": 2
-                },
-                "outcome": "none",
-                "breakTools": true,
                 "tierStep": {
                   "mode": "none",
                   "steps": 1,
@@ -9534,26 +9489,6 @@
                 }
               },
               {
-                "id": "trig-outcome-tier",
-                "condition": {
-                  "type": "outcomeTier",
-                  "tierIds": [
-                    "tier-fine"
-                  ],
-                  "outcomeKeys": [
-                    "critical",
-                    "critical"
-                  ]
-                },
-                "outcome": "none",
-                "breakTools": true,
-                "tierStep": {
-                  "mode": "target",
-                  "steps": 1,
-                  "tierId": "tier-mythic"
-                }
-              },
-              {
                 "id": "trig-dice-group",
                 "condition": {
                   "type": "diceGroup",
@@ -9683,21 +9618,6 @@
                 }
               },
               {
-                "id": "trig-progressive-value",
-                "condition": {
-                  "type": "progressiveValue",
-                  "operator": "<",
-                  "value": 4
-                },
-                "outcome": "failure",
-                "breakTools": true,
-                "tierStep": {
-                  "mode": "none",
-                  "steps": 1,
-                  "tierId": null
-                }
-              },
-              {
                 "id": "trig-outcome-tier",
                 "condition": {
                   "type": "outcomeTier",
@@ -9743,21 +9663,6 @@
                 },
                 "outcome": "none",
                 "breakTools": true,
-                "tierStep": {
-                  "mode": "none",
-                  "steps": 1,
-                  "tierId": null
-                }
-              },
-              {
-                "id": "rid-0008",
-                "condition": {
-                  "type": "progressiveValue",
-                  "operator": ">",
-                  "value": 1
-                },
-                "outcome": "none",
-                "breakTools": false,
                 "tierStep": {
                   "mode": "none",
                   "steps": 1,
@@ -9844,41 +9749,6 @@
                 }
               },
               {
-                "id": "trig-progressive-value",
-                "condition": {
-                  "type": "progressiveValue",
-                  "operator": "<",
-                  "value": 4
-                },
-                "outcome": "failure",
-                "breakTools": true,
-                "tierStep": {
-                  "mode": "none",
-                  "steps": 1,
-                  "tierId": null
-                }
-              },
-              {
-                "id": "trig-outcome-tier",
-                "condition": {
-                  "type": "outcomeTier",
-                  "tierIds": [
-                    "tier-fine"
-                  ],
-                  "outcomeKeys": [
-                    "critical",
-                    "critical"
-                  ]
-                },
-                "outcome": "none",
-                "breakTools": true,
-                "tierStep": {
-                  "mode": "target",
-                  "steps": 1,
-                  "tierId": "tier-mythic"
-                }
-              },
-              {
                 "id": "trig-dice-group",
                 "condition": {
                   "type": "diceGroup",
@@ -9904,21 +9774,6 @@
                 },
                 "outcome": "none",
                 "breakTools": true,
-                "tierStep": {
-                  "mode": "none",
-                  "steps": 1,
-                  "tierId": null
-                }
-              },
-              {
-                "id": "rid-0009",
-                "condition": {
-                  "type": "progressiveValue",
-                  "operator": ">",
-                  "value": 1
-                },
-                "outcome": "none",
-                "breakTools": false,
                 "tierStep": {
                   "mode": "none",
                   "steps": 1,

@@ -784,7 +784,7 @@ test('checkDriven runtime: virtual-present tools are recorded as skipped, not mu
 // result.
 
 const { CraftingEngine } = await import('../src/systems/CraftingEngine.js');
-const { GatheringEngine } = await import('../src/systems/GatheringEngine.js');
+const { gatheringCheckBreakage: readGatheringBreakage } = await import('../src/systems/gatheringTriggerFacts.js');
 
 test('drift: crafting and gathering resolvers reach the identical break decision for one shared system + roll', () => {
   // ONE persisted checkDriven system carrying the same checkBreakage block on the
@@ -808,10 +808,10 @@ test('drift: crafting and gathering resolvers reach the identical break decision
 
   // Gathering surface: the real resolver pulls the routed gathering checkBreakage,
   // then the shared seam decides — exactly as GatheringEngine wires plan/apply.
-  const gatheringEngine = new GatheringEngine({});
-  const gatheringCheckBreakage = gatheringEngine._resolveGatheringCheckBreakage(system, {
+  const gatheringCheckBreakage = readGatheringBreakage(system, {
     resolutionMode: 'routed',
   });
+
   const gatheringDecision = evaluateCheckBreakage({
     checkBreakage: gatheringCheckBreakage,
     checkResult,

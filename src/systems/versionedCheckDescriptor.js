@@ -197,7 +197,13 @@ export function prepareGatheringModifiers({
   );
   const choice = secret ? null : promptedModifierChoice(context, actor, rollFormula, evaluation);
   return {
-    privateFields: { craftingModifier: context, ...(choice && { modifierChoice: choice }) },
+    // The GM-only trigger facts gathering's `margin` and `appliedModifier` conditions read.
+    privateFields: {
+      craftingModifier: context,
+      ...(choice && { modifierChoice: choice }),
+      triggerFacts: true,
+      captureAppliedModifier: true,
+    },
     promptFields: {
       selectedModifiers: secret || choice ? [] : modifierChips(context, actor),
       ...(choice && { modifierChoice: publicModifierChoice(choice) }),

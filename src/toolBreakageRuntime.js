@@ -133,6 +133,9 @@ function compareNumeric(actual, operator, expected) {
     case '==': {
       return actual === expected;
     }
+    case '!=': {
+      return actual !== expected;
+    }
     case '<=': {
       return actual <= expected;
     }
@@ -192,6 +195,13 @@ export function evaluateCheckBreakageCondition(condition, checkResult) {
       const total = Number(data.total);
       if (!Number.isFinite(total)) return false;
       return compareNumeric(total, condition.operator, condition.value);
+    }
+    case 'margin':
+    case 'appliedModifier': {
+      // Gathering's trigger facts, absent outside a prepared gathering roll: absent never matches.
+      const fact = data[condition.type === 'margin' ? 'dcMargin' : 'appliedModifier'];
+      if (typeof fact !== 'number' || !Number.isFinite(fact)) return false;
+      return compareNumeric(fact, condition.operator, condition.value);
     }
     case 'progressiveValue': {
       // Only meaningful on progressive checks. Absent (non-progressive) → no match.
