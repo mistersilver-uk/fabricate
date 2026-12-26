@@ -59,3 +59,29 @@ test('a targeted run tells a player nothing of which trigger fired', async () =>
   assert.notEqual(fired.after.chat[0], missed.after.chat[0], 'the net stamina does differ');
   for (const view of [fired, missed]) assertNothingPrivate(view, RUNTIME_WORDS);
 });
+
+/** Every refund effect in `value`, wherever the response nests its journal. */
+function refundEffects(value, found = []) {
+  if (Array.isArray(value)) for (const entry of value) refundEffects(entry, found);
+  else if (value && typeof value === 'object') {
+    if (value.effectId === 'refund') found.push(value);
+    for (const entry of Object.values(value)) refundEffects(entry, found);
+  }
+  return found;
+}
+
+test("a player's journal plan for the refund is its signed amount alone", async () => {
+  for (const triggers of [[BOTH], [STAMINA]]) {
+    for (const selectionMode of ['blind', 'targeted']) {
+      const view = await playerView({
+        policy: POLICY,
+        selectionMode,
+        triggers,
+        triggerFacts: FIRES,
+      });
+      const plans = refundEffects(view.after.response).map((effect) => effect.planned);
+      assert.ok(plans.length > 0, 'the response carries the refund');
+      for (const planned of plans) assert.deepEqual(Object.keys(planned), ['amount']);
+    }
+  }
+});

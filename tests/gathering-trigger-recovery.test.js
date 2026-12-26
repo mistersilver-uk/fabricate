@@ -21,8 +21,8 @@ const SPEND_MORE = {
 const OPTIONS = { timed: true, passes: true, triggers: [SPEND_MORE] };
 const SETTLED = POOL_MAX - COST - EXTRA;
 
-async function crashedTerminal(crash) {
-  const economy = economyWorld(OPTIONS);
+async function crashedTerminal(crash, options = OPTIONS) {
+  const economy = economyWorld(options);
   const started = await economy.start();
   const crashed = crashAt(economy, crash);
   void economy.execute(started);
@@ -31,8 +31,8 @@ async function crashedTerminal(crash) {
 }
 
 /** The refund receipt the live path writes for the same attempt, with no crash. */
-async function liveRefundReceipt() {
-  const economy = economyWorld(OPTIONS);
+async function liveRefundReceipt(options = OPTIONS) {
+  const economy = economyWorld(options);
   const started = await economy.start();
   await economy.execute(started);
   return economy.effect(started.runId, 'refund').receipt;
@@ -79,3 +79,37 @@ test('a crash after the extra charge landed does not charge again', async () => 
   assert.equal(economy.stamina().current, SETTLED, 'the pool moves once');
   assert.deepEqual(economy.effect(run.id, 'refund').receipt, await liveRefundReceipt());
 });
+
+// A failed on-success run whose trigger takes a node unit and spends 2 more under a half spend.
+const SWEEP = {
+  timed: true,
+  passes: false,
+  depletionTiming: 'onSuccess',
+  policy: { failureStamina: 'half' },
+  triggers: [
+    { ...SPEND_MORE, id: 'uses-node', stamina: undefined, depletesNode: true },
+    SPEND_MORE,
+  ],
+};
+const NODE_MAX = 2;
+
+for (const nth of [1, 2, 3, 4, 5, 6]) {
+  for (const landed of [true, false]) {
+    test(`a crash at journal write ${nth}, ${landed ? 'landed' : 'lost'}, recovers once`, async () => {
+      const economy = await crashedTerminal({ kind: 'journal', nth, landed }, SWEEP);
+      await bootRecovery(economy.world);
+      await bootRecovery(economy.world);
+      const run = onlyRun(economy);
+      const refund = economy.effect(run.id, 'refund');
+      const pools = [economy.stamina().current, economy.node()?.current ?? NODE_MAX];
+      if (nth === 1 && !landed) {
+        // The terminal plan never persisted: recovery completes the start alone, settling nothing.
+        assert.deepEqual(pools, [7, NODE_MAX]);
+        assert.equal(refund, undefined);
+        return;
+      }
+      assert.deepEqual(pools, [6, NODE_MAX - 1]);
+      assert.deepEqual(refund.receipt, await liveRefundReceipt(SWEEP));
+    });
+  }
+}

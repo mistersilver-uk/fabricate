@@ -66,6 +66,7 @@ function reportedCheck(mode, passes) {
  * @param {object[]} [options.triggers] Triggers on every check slot; the reported check is then
  *   engine-evaluated, as an authority's answer is, so they fire.
  * @param {object} [options.triggerFacts] The GM-only facts the authority's answer carries.
+ * @param {object} [options.graded] A check result the authority graded for real, answered as is.
  */
 export function economyWorld({
   selectionMode = 'targeted',
@@ -83,6 +84,7 @@ export function economyWorld({
   closedPlaces = [],
   triggers = null,
   triggerFacts = null,
+  graded = null,
 } = {}) {
   const check = passes !== null;
   const gatheringCraftingCheck = {
@@ -123,12 +125,13 @@ export function economyWorld({
     world.engine._planTerminalTools = async () => [{ id: 'tool-pick', broken: true }];
   }
   const reported = check ? reportedCheck(mode, passes) : null;
-  const resolvedCheckResult = reported && {
-    ...reported,
-    ...(triggers && { engineEvaluated: true }),
-    ...(triggerFacts && { triggerFacts }),
-  };
-  reported && triggers ? { ...reported, engineEvaluated: true } : reported;
+  const resolvedCheckResult =
+    graded ??
+    (reported && {
+      ...reported,
+      ...(triggers && { engineEvaluated: true }),
+      ...(triggerFacts && { triggerFacts }),
+    });
   // One operation per grant: the first start and execute keep the ids other tests assert.
   const FIRST = { start: START_OP, execute: EXECUTE_OP };
   const operationOf = (token) => FIRST[token] ?? `${token}-op`;

@@ -98,7 +98,7 @@ const chargedAtStart = (start) =>
 function planRefund(actor, start, wanted) {
   const systemId = start?.planned?.stamina?.systemId;
   const amount = Math.min(chargedAtStart(start), wanted);
-  if (!systemId || !Number.isFinite(amount) || amount === 0) return null;
+  if (!systemId || amount === 0) return null;
   return { systemId, amount, seq: poolWriteSeq(readState(actor).stamina?.[systemId]) };
 }
 
