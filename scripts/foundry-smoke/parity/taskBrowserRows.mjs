@@ -3,14 +3,14 @@
  * library at 1000px and 1280px: each row's meta, duration chip and one switch, and the selected
  * task's facts and drop rules. GA80 stores Simple and writes three environments that include by
  * match, force include and exclude Scrape Ridge Moss, then makes its weather wait. GA81 switches a
- * task off from its row, presses a waiting switch, and duplicates and deletes from the inspector.
+ * task off from its row, presses a waiting switch, duplicates, then declines and confirms a Delete.
  * Every fact is read from `data-*` hooks and the world setting, never from copy. A writing row takes
  * detached copies first and its `after` puts them back, even when a write throws part way.
  */
 
 import { M, gatheringSection, restoring, seeded, shown, taskRowOf } from './gatheringNav.mjs';
 import { GATHERING_SYSTEM } from './gatheringSeed.mjs';
-import { MANAGER, sizeApp } from './nav.mjs';
+import { MANAGER, closeApplication, sizeApp } from './nav.mjs';
 import { expectFacts, expectState } from './rowState.mjs';
 
 const WIDE = Object.freeze({ width: 1280, height: 900 });
@@ -64,6 +64,7 @@ export function taskBrowserFacts({ systemId }) {
       clipped: row.scrollWidth > row.clientWidth + 1,
     })),
     inspector: selected && {
+      overflows: selected.scrollWidth > selected.clientWidth + 1,
       facts: hooks(selected, 'gathering-task-fact'),
       active: Number(
         selected.querySelector(
@@ -103,6 +104,7 @@ function libraryChecks(facts, selectedId, width) {
       (row) => row.duration === (stored.get(row.id)?.timed ? 'timed' : 'immediate')
     ),
     [`at ${width}px no row is clipped`]: facts.rows.every((row) => !row.clipped),
+    [`at ${width}px the inspector does not overflow`]: facts.inspector?.overflows === false,
     [`at ${width}px the inspector has four facts, d100 drop rules and three verbs`]:
       facts.inspector?.facts.length === 4 &&
       facts.inspector.facts.slice(0, 3).join(',') === 'mode,environments,duration' &&
@@ -210,11 +212,6 @@ const entriesOf = (facts) =>
     ])
   );
 
-/** The composed entries that are not waiting: what the Active environments fact counts. */
-const activeOf = (facts) =>
-  facts.inspector?.environments.filter((entry) => entry.state !== 'excluded' && !entry.waiting)
-    .length;
-
 const simpleRow = {
   id: 'GA80',
   app: 'gm',
@@ -232,6 +229,7 @@ const simpleRow = {
         taskId: MOSS,
         ids: ENVIRONMENTS,
       });
+      await c.gm.evaluate(closeApplication, { id: MANAGER.slice(1) });
       await gatheringSection(c, system, 'tasks');
       await c.gm.locator(OPEN(MOSS)).first().click();
       const entry = (key) =>
@@ -243,6 +241,10 @@ const simpleRow = {
         set: { conditions: { weather: { enabled: true, current: 'clear' } } },
         tasks: { [MOSS]: { weather: ['rain'] } },
       });
+      // An open manager does not re-read a setting written behind it, so each write reopens it.
+      await c.gm.evaluate(closeApplication, { id: MANAGER.slice(1) });
+      await gatheringSection(c, system, 'tasks');
+      await c.gm.locator(OPEN(MOSS)).first().click();
       await expectState(
         c.gm,
         `${entry('match')} [data-gathering-task-waiting]`,
@@ -260,12 +262,11 @@ const simpleRow = {
           'each written environment is listed in its own state': Object.entries(STATES).every(
             ([key, state]) => before[key]?.state === state && !before[key].waiting
           ),
-          'while the weather holds, Active environments counts every entry not waiting':
-            open.inspector.active === activeOf(open),
+          // Moor Edge and Salt Flats compose Moss, and so does the seeded glade by hand.
+          'while the weather holds, Active environments reads 3': open.inspector?.active === 3,
           'under unmet weather the composed entries wait and the exclusion does not':
             after.match?.waiting && after.forced?.waiting && after.excluded?.waiting === false,
-          'then Active environments counts every entry not waiting':
-            waiting.inspector?.active === activeOf(waiting),
+          'then Active environments reads 0': waiting.inspector?.active === 0,
         },
         "Simple's inspector and its environments"
       );
@@ -283,6 +284,12 @@ export function storedTasks({ systemId }) {
     enabled: task.enabled !== false,
     marked: Boolean(task.modeSwitchOff),
   }));
+}
+
+/** In-page: whether the focused element is the first one `selector` finds. */
+export function focusIs({ selector }) {
+  const target = document.querySelector(selector);
+  return Boolean(target) && document.activeElement === target;
 }
 
 /** In-page: answer once `systemId` stores `count` tasks, or once `offId` is stored off. */
@@ -340,29 +347,44 @@ const writesRow = {
         `${M} [data-gathering-task-id="${copy?.id}"] .fabricate-list-row-open[aria-pressed="true"]`,
         'the copy selected'
       );
-      await c.gm.locator(ACTION('delete')).first().click();
-      const dialog = await c.gm
-        .locator(DIALOG)
-        .first()
-        .waitFor({ timeout: 10_000 })
-        .then(
-          () => true,
-          () => false
-        );
-      if (dialog) await c.gm.locator(`${DIALOG} button[data-action="yes"]`).first().click();
+      const copyFocused = await c.gm.evaluate(focusIs, { selector: OPEN(copy?.id) });
+      const answerDelete = async (action) => {
+        await c.gm.locator(ACTION('delete')).first().click();
+        const asked = await c.gm
+          .locator(DIALOG)
+          .first()
+          .waitFor({ timeout: 10_000 })
+          .then(
+            () => true,
+            () => false
+          );
+        if (asked) await c.gm.locator(`${DIALOG} button[data-action="${action}"]`).first().click();
+        return asked;
+      };
+      const declineAsked = await answerDelete('no');
+      await c.gm.waitForTimeout(800);
+      const declined = await c.gm.evaluate(storedTasks, { systemId });
+      const deleteFocused = await c.gm.evaluate(focusIs, { selector: ACTION('delete') });
+      const dialog = declineAsked && (await answerDelete('yes'));
       await c.gm.evaluate(awaitTasks, { systemId, count: known.length });
       const deleted = await c.gm.evaluate(storedTasks, { systemId });
       const frond = afterWaiting.find((task) => task.id === FROND);
       const note = expectFacts(
-        { afterWaiting, duplicated, deleted, copy },
+        { afterWaiting, duplicated, declined, deleted, copy, copyFocused, deleteFocused },
         {
           'the row switch stores the task off':
             afterWaiting.find((t) => t.id === ROOT)?.enabled === false,
           'a press on a waiting switch stores nothing': frond?.enabled === false && frond.marked,
           'Duplicate stores one copy named after the task, its switch kept':
             Boolean(copy) &&
-            copy.name.startsWith(`${root?.name} (`) &&
+            Boolean(root?.name) &&
+            copy.name.startsWith(`${root.name} (`) &&
             copy.enabled === root?.enabled,
+          "after Duplicate focus is on the copy's row": copyFocused,
+          'a declined Delete stores nothing and leaves focus on Delete':
+            declined.some((task) => task.id === copy?.id) &&
+            declined.length === known.length + 1 &&
+            deleteFocused,
           'Delete asks first, then removes the copy alone':
             dialog &&
             deleted.every((task) => task.id !== copy?.id) &&
