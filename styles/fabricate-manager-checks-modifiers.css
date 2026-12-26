@@ -1286,6 +1286,7 @@
   border-color: var(--fab-accent-border);
   color: var(--fab-text);
 }
+
 .fabricate-rule-row.has-status {
   border-color: var(--fab-accent-border);
 }
