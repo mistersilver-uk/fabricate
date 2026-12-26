@@ -207,7 +207,7 @@
     },
     {
       "case": "manager-checks-gathering",
-      "alt": "The Gathering page of the Checks screen in a d100 roll system, showing that the gathering check is a fixed roll against each drop’s own chance, with nothing to configure and a check switch that is locked on.",
+      "alt": "The Gathering page of the Checks screen in a d100 roll system, showing the d100 roll above the Failure rule and Modifier mode cards, beside a check switch that is locked on.",
       "sha256": "3ff7a2d3aa5d32cf374caafe2d8bada25a66cd8e34640b18f01895d96b654d5e"
     },
     {
@@ -247,7 +247,7 @@
     },
     {
       "case": "player-gathering-timed-active",
-      "alt": "The player Gathering tab showing a timed task the selected character has already started. Its row carries an already in progress pill and a padlock, the Attempt button is greyed out, and the requirements card on the right says this actor already has an active gathering run for this task.",
+      "alt": "The player Gathering tab showing a timed task the selected character has already started. Its row carries an in progress pill and a padlock, the Attempt button is greyed out, and the requirements card on the right says this actor already has an active gathering run for this task.",
       "sha256": "7250dfe63b8171b17ab12c96198bcbcd5a9cb03e91bb0fb96059f3209fe57bb2"
     },
     {
