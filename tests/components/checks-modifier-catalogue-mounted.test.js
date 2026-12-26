@@ -445,6 +445,26 @@ describe('the check-modifier catalogue card (mounted)', () => {
     harness.remount();
   });
 
+  it('tells gathering alone that a blind roll takes the best picks under Player picks', async () => {
+    const picksText = async (activity) => {
+      const target = await mountChecks({ activity });
+      const option = target.querySelector('[data-crafting-modifier-policy-option="playerPicks"]');
+      return option.textContent.replaceAll(/\s+/g, ' ').trim();
+    };
+    const label = localized('FABRICATE.Admin.Manager.Checks.Crafting.ModifierPolicyPlayerPicks');
+    const blind = localized(
+      'FABRICATE.Admin.Manager.Checks.Crafting.ModifierPolicyPlayerPicksDescGathering'
+    );
+    const shared = localized(
+      'FABRICATE.Admin.Manager.Checks.Crafting.ModifierPolicyPlayerPicksDesc'
+    );
+    assert.equal(await picksText('gathering'), `${label} ${blind}`);
+    for (const activity of ['crafting', 'salvage']) {
+      assert.equal(await picksText(activity), `${label} ${shared}`, activity);
+    }
+    harness.remount();
+  });
+
   it('keeps the pick cap with the rules it bounds, under a selecting rule only', async () => {
     const target = await mountChecks({
       craftingModifierSelection: { defaultModifierPolicy: 'playerPicks' },

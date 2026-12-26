@@ -1,7 +1,7 @@
 /**
  * The player's gathering listing rows: an environment card drawn locked because the party is not
  * in the realm it requires, which no other row draws, then GA70's blind place, GA71 and GA72's
- * mode facts and GA73 and GA74's Simple inspector. The environment and its realm are written
+ * mode facts, GA73 and GA74's Simple inspector and GA92's Player picks prompt. The environment and its realm are written
  * by the row and removed after it is recorded, so no GM row sees them.
  */
 
@@ -10,6 +10,7 @@ import { restoring, seeded, SPEC } from './gatheringNav.mjs';
 import { createRealmLockedEnvironment, removeRealmLockedEnvironment } from './gatheringWrites.mjs';
 import { closeApplication, openPlayerApp, PLAYER_APP, PLAYER_SIZE } from './nav.mjs';
 import { PLAYER_MODE_FACT_ROWS } from './playerModeFactRows.mjs';
+import { PLAYER_PICKS_ROWS } from './playerPicksRow.mjs';
 import { PLAYER_SIMPLE_DETAIL_ROWS } from './playerSimpleDetailRows.mjs';
 import { expectFacts, expectState } from './rowState.mjs';
 
@@ -93,4 +94,5 @@ export const PLAYER_GATHERING_ROWS = Object.freeze([
   blindPlaceRow,
   ...PLAYER_MODE_FACT_ROWS,
   ...PLAYER_SIMPLE_DETAIL_ROWS,
+  ...PLAYER_PICKS_ROWS,
 ]);

@@ -238,6 +238,12 @@ If `task.timeRequirement` is absent:
 - present failure without implying any gathered result items were created
 - refresh task and run state
 
+#### Choosing modifiers
+
+When the system's gathering check combines its modifiers under Player picks and at least two are eligible, the roll prompt of a formula-rolled attempt offers the choice as crafting's prompt does: the eligible modifiers as options, the best legal pick already selected, and at most the pick cap taken.
+The choice takes the place of the modifier chips, and the prompt's formula names no modifier term.
+A blind run's prompt offers no choice and shows no chips, and its roll takes the best legal pick.
+
 If `task.timeRequirement` is present:
 
 - create the run

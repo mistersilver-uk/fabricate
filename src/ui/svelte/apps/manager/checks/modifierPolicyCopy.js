@@ -71,6 +71,26 @@ export const POLICY_OPTIONS = Object.freeze([
   },
 ]);
 
+/** Player picks on gathering, where a blind roll's prompt offers no choice and takes the best picks. */
+export const PLAYER_PICKS_GATHERING_COPY = Object.freeze({
+  descKey: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierPolicyPlayerPicksDescGathering',
+  descFallback:
+    'The player takes up to a number you set from the modifiers you mark selectable, at roll time. A blind roll takes the best picks.',
+});
+
+/** `POLICY_OPTIONS` with the wording that depends on the activity filled in. */
+export function policyOptionsFor(activity) {
+  const { labelKey, label, descKey, desc } = SUBJECT_COPY[activity] || SUBJECT_COPY.crafting;
+  return POLICY_OPTIONS.map((option) => {
+    if (option.value === 'bySubject') {
+      return { ...option, labelKey, fallback: label, descKey, descFallback: desc };
+    }
+    return option.value === 'playerPicks' && activity === 'gathering'
+      ? { ...option, ...PLAYER_PICKS_GATHERING_COPY }
+      : option;
+  });
+}
+
 /** `highest`'s rule description and card lead once its count is 2 or more, filled with `{n}`. */
 export const HIGHEST_MANY_COPY = Object.freeze({
   descKey: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierPolicyHighestDescMany',

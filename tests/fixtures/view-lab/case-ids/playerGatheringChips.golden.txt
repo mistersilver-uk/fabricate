@@ -1,2 +1,3 @@
 player-gathering-event-conditions
 player-gathering-blind-blocked
+player-gathering-journal-roll-prompt-picks
