@@ -41,6 +41,7 @@ import { PROGRESSIVE_ROWS } from './progressiveRows.mjs';
 import { expectState } from './rowState.mjs';
 import { SWITCHED_OFF_ROWS } from './switchedOffRows.mjs';
 import { TASK_BROWSER_ROWS } from './taskBrowserRows.mjs';
+import { TASK_DC_ROWS } from './taskDcRow.mjs';
 import { upgradeRows } from './upgradeRows.mjs';
 
 export { NARROW_SIZE } from './gatheringNav.mjs';
@@ -210,6 +211,7 @@ const MODE_CARD_ROWS = [
   ...D100_ODDS_ROWS,
   ...DC_SCOPE_ROWS,
   ...DIFFICULTY_TIER_ROWS,
+  ...TASK_DC_ROWS,
   ...ON_FAILURE_ROWS,
   ...FAILURE_COST_ROWS,
   taskRow('GA06', {
