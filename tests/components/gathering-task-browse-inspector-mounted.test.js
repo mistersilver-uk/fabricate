@@ -307,6 +307,36 @@ describe('gathering task browse inspector, mounted', () => {
     );
   });
 
+  it('names each state in one word, with the full wording in the chip title', async () => {
+    const other = { biomes: ['desert'] };
+    const manual = { ...other, compositionMode: 'manual', enabledTaskIds: ['t1'] };
+    const { inspector } = await mountInspector(baseTask, {
+      environments: [
+        forest('e1'),
+        forest('e2', { ...other, forcedTaskIds: ['t1'] }),
+        forest('e3', manual),
+        forest('e4', { disabledTaskIds: ['t1'] }),
+      ],
+    });
+    const chips = [...inspector.querySelectorAll('[data-composition-state]')];
+    const COPY = 'FABRICATE.Admin.Manager.EnvironmentEditor.Composition';
+    const drawn = chips.map((chip) => [
+      chip.dataset.compositionState,
+      chip.textContent.trim(),
+      chip.title,
+    ]);
+    assert.deepEqual(drawn, [
+      ['includedByMatch', rendered(`${COPY}.Included`), rendered(`${COPY}.IncludedByMatch`)],
+      ['forceIncluded', rendered(`${COPY}.Forced`), rendered(`${COPY}.ForceIncluded`)],
+      [
+        'includedNotMatching',
+        rendered(`${COPY}.Included`),
+        rendered(`${COPY}.IncludedNotMatching`),
+      ],
+      ['excluded', rendered(`${COPY}.Excluded`), ''],
+    ]);
+  });
+
   it('says when no environment includes the task, and why while it is disabled', async () => {
     const empty = { environments: [] };
     let { inspector } = await mountInspector(baseTask, empty);

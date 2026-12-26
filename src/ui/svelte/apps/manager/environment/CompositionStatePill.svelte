@@ -13,21 +13,25 @@
   import Chip from '../../../components/Chip.svelte';
   import { resolveCompositionStateMeta } from './compositionStateMeta.js';
 
-  let { state = 'candidate' } = $props();
+  // `brief` draws the one-word label, with the full one in `title`, for a narrow list.
+  let { state = 'candidate', brief = false } = $props();
 
   function text(key, fallback) {
     const translated = localize(key);
     return translated && translated !== key ? translated : fallback;
   }
 
+  const named = ({ key, fallback }) =>
+    text(`FABRICATE.Admin.Manager.EnvironmentEditor.Composition.${key}`, fallback);
+
   const meta = $derived(resolveCompositionStateMeta(state));
-  const label = $derived(
-    text(`FABRICATE.Admin.Manager.EnvironmentEditor.Composition.${meta.key}`, meta.fallback)
-  );
+  const label = $derived(named(meta));
+  const short = $derived(brief && meta.brief ? named(meta.brief) : label);
   // The raw state id is developer text and never becomes the chip's label. On an
   // unrecognised state it goes in `title` (it is already on `data-composition-state`),
   // so whoever added the state can see which one arrived without a GM reading it.
   const unknownStateTitle = $derived(meta.unknown ? String(state) : undefined);
+  const title = $derived(short === label ? unknownStateTitle : label);
 </script>
 
 <Chip
@@ -35,7 +39,7 @@
   icon={meta.icon}
   class="manager-environment-composition-pill"
   data-composition-state={state}
-  title={unknownStateTitle}
+  {title}
 >
-  <span>{label}</span>
+  <span>{short}</span>
 </Chip>
