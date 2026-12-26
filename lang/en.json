@@ -2472,8 +2472,8 @@
           "RequirementsHeading": "Requirements",
           "RequirementsHeadingReady": "Requirements",
           "RequiredToolsHeading": "Required tools",
-          "ConsumedShort": "Each attempt spends {items}. Not enough is at hand.",
-          "ConsumedShortUnnamed": "Each attempt spends materials. Not enough is at hand.",
+          "ConsumedShort": "Each attempt spends {items}, and not enough is at hand.",
+          "ConsumedShortUnnamed": "Each attempt spends materials, and not enough is at hand.",
           "UnknownTool": "Unknown tool",
           "UnavailableTool": "Unavailable tool",
           "LinkedSceneHeading": "Visit linked scene",
@@ -6497,9 +6497,9 @@
               "ToolRepeatedDetail": "Two requirements name the same tool. When an attempt uses it for both, it is worn once.",
               "ConsumedPass": "Everything it consumes is in this system",
               "ConsumedIncomplete": "A consumed requirement is incomplete",
-              "ConsumedIncompleteDetail": "A row names nothing to consume, so saving drops it. Pick what it consumes or remove it.",
+              "ConsumedIncompleteDetail": "A row names nothing to consume, or counts below one, so saving drops it. Fix it or remove it.",
               "ConsumedStale": "A consumed requirement is missing",
-              "ConsumedStaleDetail": "A component or essence it consumes is no longer in this system, so no character can cover it. Remove it or pick another.",
+              "ConsumedStaleDetail": "A component or essence it consumes is no longer in this system. Remove it or pick another.",
               "CheckTierMissing": "Its difficulty tier was deleted, so it rolls against the system DC. Choose another tier.",
               "CheckTierMissingSuccesses": "Its difficulty tier was deleted, so it needs the system’s successes. Choose another tier.",
               "CheckTierMissingAdjustment": "Its difficulty tier was deleted, so it takes the system adjustment. Choose another tier.",
@@ -12213,7 +12213,8 @@
         "ConditionsBlocked": "Current weather or time-of-day does not allow this task.",
         "LocationBlocked": "Not available in the party's current realm.",
         "NoCurrentRealm": "No party realm set.",
-        "ConsumedBlocked": "You need {items}."
+        "ConsumedBlocked": "You need {items}.",
+        "ConsumedBlockedUnnamed": "You need materials you do not have."
       },
       "Consumed": {
         "Option": "{quantity} {name}"

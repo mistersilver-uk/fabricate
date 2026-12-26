@@ -53,8 +53,7 @@
         );
       if (lines.length > 0) return lines;
     }
-    // Built from its data, since an opaque blind task's reason carries none and its message would
-    // show the bare template; what is short then stays unnamed.
+    // An opaque blind task's reason carries no data, so what is short stays unnamed.
     if (reason?.code === 'CONSUMED_BLOCKED') {
       const items = typeof data?.items === 'string' ? data.items : '';
       return [

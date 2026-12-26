@@ -247,6 +247,11 @@ test('an opaque refusal names nothing, at the listing or when the items run shor
   const [reason] = refused.blockedReasons;
   assert.equal(reason.code, 'CONSUMED_BLOCKED');
   assert.ok(reason.data === null || reason.data === undefined, 'the refusal carries no data');
+  assert.match(
+    reason.messageKey ?? reason.message,
+    /ConsumedBlockedUnnamed$/,
+    'no unfilled template'
+  );
   assert.equal(
     JSON.stringify(listing).includes('Consumed.Option'),
     false,
