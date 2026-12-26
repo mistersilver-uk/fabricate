@@ -3,7 +3,9 @@
 ## Tool Eligibility, Bonuses, and Replacement
 
 Gathering resolves `task.toolIds` and each `task.toolAlternatives` group against the owning Crafting System's canonical Tool library and preserves the existing gathering-only Tool formula gate for backward compatibility.
-A group's formula and prerequisite gates are evaluated on the alternative it uses, the first in authored order the actor holds or a station supplies.
+A group uses its first alternative, in authored order, that the actor holds or a station supplies and that passes its formula and prerequisite gates, as crafting counts a Tool available only when its gate passes.
+When some alternatives are held and none passes, the first held one's gate failure refuses the attempt.
+The start, completion re-check, usage and breakage all use that same alternative.
 An enabled shared-prerequisite `usability` gate additionally evaluates all selected prerequisite ids with AND semantics against the matched owned Item's actor.
 A virtual-present Tool uses the primary acting actor, and an unresolved enabled prerequisite reference fails closed.
 Gathering does not evaluate or apply numeric Tool bonuses.
@@ -2014,7 +2016,7 @@ Gathering required-but-reusable prerequisites are **Tools** (the retired gatheri
 Tool usage/breakage semantics for terminal gathering attempts:
 
 - A task may reference zero or more required Tools via `toolIds`, and zero or more any-one-of groups via `toolAlternatives`.
-- A group's usage and breakage apply only to the alternative it uses, the first in authored order that the actor holds or a station supplies; the other alternatives are untouched.
+- A group's usage and breakage apply only to the alternative it uses, the first in authored order that the actor holds or a station supplies and that passes its gates; the other alternatives are untouched.
 A timed run chooses that alternative at terminal settlement, from the items held then, because completion re-checks Tools.
 - A Tool's usage/breakage is applied only for a **terminal** attempt (`succeeded` or `failed`).
 - Blocked or misconfiguration-aborted attempts do not apply tool usage/breakage.
@@ -2036,7 +2038,7 @@ Crafting and gathering route the same trigger + roll through the same evaluator,
 ### Purpose
 
 Tools are the unified required-but-reusable, breakable prerequisite primitive (shared with crafting; the retired Catalyst concept folded into it).
-Gathering tasks reference **system-owned** library Tools (`system.tools`, the single canonical library) via `toolIds`; there is no separate gathering-scoped tools store (the 0.7.0 migration reconciles any legacy `gatheringConfig.systems[id].tools` onto the system).
+Gathering tasks reference **system-owned** library Tools (`system.tools`, the single canonical library) via `toolIds` and `toolAlternatives`; there is no separate gathering-scoped tools store (the 0.7.0 migration reconciles any legacy `gatheringConfig.systems[id].tools` onto the system).
 Composition exposes the library to the engine as the `__libraryTools` map on the composed environment.
 Tools may break across attempts and may use the legacy gathering formula gate plus shared character-prerequisite usability gates.
 The full `Tool` model and validation matrix are defined once in `openspec/specs/data-models/spec.md`.
@@ -2058,9 +2060,14 @@ All resolved Tools are required; the start-attempt gate blocks with `TOOL_BLOCKE
 `toolAlternatives` normalizes as on a recipe (`data-models` § IngredientSet requirement 4) in the store, library and runtime projections alike, and is omitted while empty, so a task without groups reads byte-identical.
 A group uses only its members that are in the library and not disabled.
 With none it is a blocked reference under the id `alternatives:<groupId>`: the start blocks with `TOOL_BLOCKED` and completion clears the run as invalid.
-With one it is that Tool, and with more it is one requirement satisfied when the actor holds, or a station supplies, any of them.
+With one it is that Tool, and with more it is one requirement satisfied when the actor holds, or a station supplies, any of them that passes its gates.
 This differs deliberately from crafting, which drops a group none of whose Tools resolves: a gathering task never starts while a group its author required cannot be met.
 The listing shows one required-Tool entry per group, named for its usable members, `A or B`, in the state of the alternative an attempt would use.
+That state reads presence only: the listing evaluates no gate, for a group as for a single Tool, so a held alternative whose gate fails reads as present until the start refuses it.
+A blocked group is listed under the names of its members the library still holds, switched off or not, else as an unavailable tool, never under its `alternatives:<groupId>` reference.
+Authored order decides the alternative, as in crafting: a presence-only match on an earlier member is used, and so spared from usage and breakage, before a durable-identity match on a later one.
+A group that names a usable Tool the task also requires in `toolIds` is met by that requirement and adds no entry of its own.
+A Tool that two groups both choose is one entry in the match, so its item takes usage and breakage once; neither group looks for a different alternative.
 The refusal's `missing` lists the group, never one of its members, and the completion hook's `usedTools` keeps its shape, one entry per Tool that was used.
 2. Owned items with `flags.fabricate.toolBroken === true` do not satisfy tool presence; the gate must treat them as not-present until a GM clears the flag.
 3. The optional legacy `requirement` remains formula-only and is evaluated against the selected acting actor through the existing system-agnostic expression adapter.

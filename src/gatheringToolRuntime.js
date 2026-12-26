@@ -29,41 +29,15 @@ function resolvePresentIds({ presentTools, systemId, key }) {
 }
 
 export function createGatheringToolAvailability({ craftingSystemManager, evaluator }) {
+  const choose = (context) => chooseGatheringAlternatives({ ...context, craftingSystemManager, evaluator });
   return {
+    choose,
     async check({ actor, viewer, system, environment, task, tools = [], presentTools = null } = {}) {
-      const matched = matchGatheringTools({ actor, system, task, tools, craftingSystemManager, presentTools });
+      const chosen = await choose({ actor, system, environment, task, tools, presentTools });
+      const matched = matchGatheringTools({ actor, system, task, tools: chosen, craftingSystemManager, presentTools });
       const failedRequirements = [];
-      for (const { tool, item, virtual } of matched.items) {
-        const boundActor = virtual === true ? actor : (item?.parent ?? actor);
-        const gate = await evaluateToolPrerequisiteGate({
-          tool,
-          actor: boundActor,
-          prerequisiteDefinitions: resolveCharacterPrerequisiteLibrary(system),
-          evaluatePrerequisite: ({ actor: gateActor, prerequisite }) =>
-            evaluatePrerequisite(gateActor?.getRollData?.() ?? gateActor?.system ?? {}, prerequisite),
-        });
-        if (!gate.usable) {
-          failedRequirements.push({
-            tool,
-            diagnostic: null,
-            reasonCode: 'TOOL_PREREQUISITE_FAILED',
-          });
-        }
-        if (tool?.requirement) {
-          const result = await evaluator?.evaluateRequirement?.({
-            requirement: tool.requirement,
-            actor,
-            environment,
-            task
-          });
-          if (result && result.allowed !== true) {
-            failedRequirements.push({
-              tool,
-              diagnostic: result.diagnostic,
-              reasonCode: result.reasonCode,
-            });
-          }
-        }
+      for (const entry of matched.items) {
+        failedRequirements.push(...(await toolGateFailures(entry, { actor, system, environment, task, evaluator })));
       }
       return {
         available: matched.missing.length === 0 && failedRequirements.length === 0,
@@ -77,10 +51,51 @@ export function createGatheringToolAvailability({ craftingSystemManager, evaluat
 }
 
 /**
+ * `tools` with each any-one-of stand-in replaced by the alternative an attempt uses: the first in
+ * authored order that is held or station-supplied and passes its gates. A stand-in none of whose
+ * held alternatives passes stays, so the matcher takes its first held one and its failure refuses.
+ */
+export async function chooseGatheringAlternatives({ tools = [], ...context } = {}) {
+  const chosen = [];
+  for (const tool of tools) chosen.push(tool?.alternatives ? await chooseAlternative(tool, context) : tool);
+  return chosen;
+}
+
+async function chooseAlternative(standIn, context) {
+  for (const alternative of standIn.alternatives) {
+    const [entry] = matchGatheringTools({ ...context, tools: [alternative] }).items;
+    if (entry && (await toolGateFailures(entry, context)).length === 0) return alternative;
+  }
+  return standIn;
+}
+
+/** Each gate a matched Tool fails: its shared-prerequisite usability gate, then its legacy formula. */
+async function toolGateFailures({ tool, item, virtual }, { actor, system, environment, task, evaluator }) {
+  const failures = [];
+  const boundActor = virtual === true ? actor : (item?.parent ?? actor);
+  const gate = await evaluateToolPrerequisiteGate({
+    tool,
+    actor: boundActor,
+    prerequisiteDefinitions: resolveCharacterPrerequisiteLibrary(system),
+    evaluatePrerequisite: ({ actor: gateActor, prerequisite }) =>
+      evaluatePrerequisite(gateActor?.getRollData?.() ?? gateActor?.system ?? {}, prerequisite),
+  });
+  if (!gate.usable) failures.push({ tool, diagnostic: null, reasonCode: 'TOOL_PREREQUISITE_FAILED' });
+  if (tool?.requirement) {
+    const result = await evaluator?.evaluateRequirement?.({ requirement: tool.requirement, actor, environment, task });
+    if (result && result.allowed !== true) {
+      failures.push({ tool, diagnostic: result.diagnostic, reasonCode: result.reasonCode });
+    }
+  }
+  return failures;
+}
+
+/**
  * A tool in the canvas Tool's `presentTools` matches virtually, with `item: null`: available,
  * but outside breakage and usage. An owned, non-broken item takes precedence. A stand-in for an
  * any-one-of group matches through its first alternative that matches, in authored order, and its
- * entry names that alternative, so only it takes usage and breakage; with none it is missing.
+ * entry names that alternative; with none it is missing. Callers that gate, wear or settle pass
+ * the alternatives {@link chooseGatheringAlternatives} picked, so all agree on one member.
  */
 export function matchGatheringTools({ actor, system, task, tools = [], craftingSystemManager, presentTools = null } = {}) {
   const matchedItems = [];
@@ -105,10 +120,13 @@ export function matchGatheringTools({ actor, system, task, tools = [], craftingS
     return null;
   };
 
+  // A Tool two groups both choose is one entry, so it takes usage and breakage once.
+  const matchedIds = new Set();
   for (const tool of tools) {
     const entry = (tool?.alternatives ?? [tool]).reduce((found, each) => found ?? matchOne(each), null);
-    if (entry) matchedItems.push(entry);
-    else missing.push(tool);
+    if (!entry) missing.push(tool);
+    else if (!entry.tool?.id || !matchedIds.has(entry.tool.id)) matchedItems.push(entry);
+    if (entry?.tool?.id) matchedIds.add(entry.tool.id);
   }
 
   return { items: matchedItems, missing };

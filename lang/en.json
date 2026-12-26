@@ -2471,6 +2471,7 @@
           "RequirementsHeadingReady": "Requirements",
           "RequiredToolsHeading": "Required tools",
           "UnknownTool": "Unknown tool",
+          "UnavailableTool": "Unavailable tool",
           "LinkedSceneHeading": "Visit linked scene",
           "SceneVisit": "View Scene",
           "SceneWait": "Wait until the GM activates the linked scene.",

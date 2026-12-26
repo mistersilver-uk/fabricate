@@ -117,6 +117,7 @@ import { resolveRunSnapshotContext, takeRunSnapshot } from './gatheringRunSnapsh
 import { rollSimpleCheck, simpleCheckOutcome } from './gatheringSimpleCheck.js';
 import { startConfigurationRefusal } from './gatheringStartRefusal.js';
 import {
+  chosenTaskTools,
   hasBlockedToolReferences,
   normalizeToolResult,
   presentToolsAvailability,
@@ -183,6 +184,7 @@ const DEFAULT_BLOCKED_REASON_KEYS = Object.freeze({
 
 const BLIND_TASK_LABEL_KEY = 'FABRICATE.Gathering.BlindTaskLabel';
 const UNKNOWN_TOOL_LABEL_KEY = 'FABRICATE.App.Gathering.Detail.UnknownTool';
+const UNAVAILABLE_TOOL_LABEL_KEY = 'FABRICATE.App.Gathering.Detail.UnavailableTool';
 const DEFAULT_TOOL_IMG = 'icons/svg/item-bag.svg';
 const VERSIONED_START_CONTEXT = Symbol('versionedGatheringStartContext');
 
@@ -1887,6 +1889,7 @@ export class GatheringEngine {
       componentsById: this._componentsById(system),
       craftingSystemManager: this.systemManager,
       unknownLabel: this.localize(UNKNOWN_TOOL_LABEL_KEY),
+      unavailableLabel: this.localize(UNAVAILABLE_TOOL_LABEL_KEY),
     });
   }
 
@@ -3810,10 +3813,19 @@ export class GatheringEngine {
         ],
       });
     }
-    const tools = resolvedTools.tools; // ratchet-exempt(world-scope): not-a-system
-    if (tools.length === 0 || typeof this.toolBreakage?.plan !== 'function') {
+    // ratchet-exempt(world-scope): not-a-system
+    if (resolvedTools.tools.length === 0 || typeof this.toolBreakage?.plan !== 'function') {
       return [];
     }
+    const tools = await chosenTaskTools({
+      toolAvailability: this.toolAvailability,
+      tools: resolvedTools.tools, // ratchet-exempt(world-scope): not-a-system
+      actor,
+      system,
+      environment,
+      task,
+      presentTools,
+    });
     try {
       const planned = await this.toolBreakage.plan({
         actor,
@@ -3848,10 +3860,19 @@ export class GatheringEngine {
     facts = null,
   }) {
     const resolvedTools = this._resolveTaskTools({ environment, task });
-    const tools = resolvedTools.tools; // ratchet-exempt(world-scope): not-a-system
-    if (tools.length === 0 || typeof this.toolBreakage?.apply !== 'function') {
+    // ratchet-exempt(world-scope): not-a-system
+    if (resolvedTools.tools.length === 0 || typeof this.toolBreakage?.apply !== 'function') {
       return [];
     }
+    const tools = await chosenTaskTools({
+      toolAvailability: this.toolAvailability,
+      tools: resolvedTools.tools, // ratchet-exempt(world-scope): not-a-system
+      actor,
+      system,
+      environment,
+      task,
+      presentTools,
+    });
     return this.toolBreakage.apply({
       actor,
       viewer,

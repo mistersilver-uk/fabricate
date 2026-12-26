@@ -25,8 +25,7 @@ export const groupReferenceId = (group) => `alternatives:${String(group?.id ?? '
  * are one stand-in carrying them as `alternatives`, named and drawn through `describe`.
  */
 export function resolveTaskTools({ environment, task, describe } = {}) {
-  const library =
-    environment?.__libraryTools instanceof Map ? environment.__libraryTools : new Map();
+  const library = libraryOf(environment);
   const tools = [];
   const missingToolIds = [];
   const disabledToolIds = [];
@@ -36,10 +35,13 @@ export function resolveTaskTools({ environment, task, describe } = {}) {
     else if (tool.enabled === false) disabledToolIds.push(toolId);
     else tools.push(tool);
   }
+  // A group naming a Tool the task already requires is met by that requirement and adds nothing.
+  const required = new Set(tools.map((tool) => tool.id));
   for (const group of alternativesOf(task)) {
     const usable = normalizeStringList(group?.toolIds)
       .map((toolId) => library.get(toolId))
       .filter((tool) => tool && tool.enabled !== false);
+    if (usable.some((tool) => required.has(tool.id))) continue;
     const toolIds = usable.map((tool) => tool.id);
     const standIn = toolAlternativeStandIn({ id: group?.id, toolIds }, usable, describe);
     if (standIn) tools.push(standIn);
@@ -47,6 +49,31 @@ export function resolveTaskTools({ environment, task, describe } = {}) {
   }
   tools.push(...iterableToArray(task?.tools)); // ratchet-exempt(world-scope): not-a-system
   return { tools, missingToolIds, disabledToolIds };
+}
+
+/**
+ * The Tools an attempt uses, each any-one-of stand-in replaced by `toolAvailability.choose`, the
+ * gate-aware choice the start check makes; without that service the matcher's first match stands.
+ */
+export async function chosenTaskTools({ toolAvailability, tools, ...context }) {
+  if (typeof toolAvailability?.choose !== 'function') return tools;
+  return toolAvailability.choose({ ...context, tools });
+}
+
+const libraryOf = (environment) =>
+  environment?.__libraryTools instanceof Map ? environment.__libraryTools : new Map();
+
+/**
+ * A blocked group's listing name: its members the library still holds, switched off or not, named
+ * as a stand-in names them, else `unavailableLabel`; never the raw group reference.
+ */
+function blockedGroupName({ group, library, describe, unavailableLabel }) {
+  const members = normalizeStringList(group?.toolIds)
+    .map((toolId) => library.get(toolId))
+    .filter(Boolean);
+  const toolIds = members.map((tool) => tool.id);
+  const named = toolAlternativeStandIn({ id: group?.id, toolIds }, members, describe);
+  return named ? describe.nameOf(named) : unavailableLabel;
 }
 
 /** Whether a resolution holds a reference no character can satisfy. */
@@ -126,15 +153,19 @@ export function taskToolStates({
   craftingSystemManager,
   presentTools = null,
   unknownLabel,
+  unavailableLabel,
 }) {
   const linked = (tool) => componentsById.get(stringOrNull(tool?.componentId)) ?? null;
   const nameOf = (tool) => resolveToolDisplayName(tool, linked(tool), unknownLabel);
   const imgOf = (tool) => resolveToolDisplayImage(tool, linked(tool));
+  const describe = { nameOf, imgOf };
   const { tools, missingToolIds, disabledToolIds } = resolveTaskTools({
     environment,
     task,
-    describe: { nameOf, imgOf },
+    describe,
   });
+  const groups = new Map(alternativesOf(task).map((group) => [groupReferenceId(group), group]));
+  const library = libraryOf(environment);
   const states = classifyGatheringToolStates({
     actor,
     system,
@@ -152,8 +183,10 @@ export function taskToolStates({
   }));
   for (const toolId of [...missingToolIds, ...disabledToolIds]) {
     const id = stringOrNull(toolId);
-    if (id)
-      resolved.push({ id, name: id, img: DEFAULT_TOOL_IMG, state: 'missing', required: true });
+    if (!id) continue;
+    const group = groups.get(id);
+    const name = group ? blockedGroupName({ group, library, describe, unavailableLabel }) : id;
+    resolved.push({ id, name, img: DEFAULT_TOOL_IMG, state: 'missing', required: true });
   }
   return resolved;
 }

@@ -7,6 +7,11 @@ import test from 'node:test';
 
 import { get } from 'svelte/store';
 
+import { SETTING_KEYS } from '../src/config/settings.js';
+import {
+  createComponentScopeStore,
+  createToolScopeStore,
+} from '../src/systems/worldScopeStores.js';
 import { buildEnvironmentCompositionViewModel } from '../src/ui/model/environmentComposition.js';
 import { InventoryListingBuilder } from '../src/ui/presenters/InventoryListingBuilder.js';
 import { createAdminStore } from '../src/ui/svelte/stores/adminStore.js';
@@ -115,4 +120,48 @@ test('the rules editor rail lists a task under each Tool its group names', async
       toolId
     );
   }
+});
+
+/** A loaded world-scope store over `entities`. */
+function scopeStore(create, key, entities) {
+  const settings = new Map([[key, { entities, defaults: {}, membership: {} }]]);
+  const store = create({
+    getSetting: (setting) => settings.get(setting),
+    setSetting: async (setting, value) => settings.set(setting, value),
+  });
+  store.load();
+  return store;
+}
+
+test('a world Tool and its component list a task that names the Tool only in a group', async () => {
+  Object.assign(globalThis, {
+    game: { user: { isGM: true }, system: { id: 'dnd5e' }, actors: [], fabricate: null },
+    ui: { notifications: { warn() {}, error() {} } },
+  });
+  const system = makeSystem({
+    features: { gathering: true },
+    components: [{ id: 'c-pick', name: 'Pick head' }],
+    tools: [{ id: 'pick', componentId: 'c-pick' }, { id: 'shovel' }],
+  });
+  const gatheringConfig = { systems: { sys1: { tasks: [task({ toolAlternatives: GROUPS })] } } };
+  const tools = [{ id: 'pick' }, { id: 'shovel' }];
+  const store = createAdminStore(
+    createServices(system, [], [], {
+      settings: { lastManagedCraftingSystem: 'sys1', gatheringConfig },
+      getToolScopeStore: () => scopeStore(createToolScopeStore, SETTING_KEYS.TOOL_SCOPE, tools),
+      getComponentScopeStore: () =>
+        scopeStore(createComponentScopeStore, SETTING_KEYS.COMPONENT_SCOPE, [{ id: 'c-pick' }]),
+    })
+  );
+
+  await store.refresh();
+
+  const { worldScope } = get(store.viewState);
+  const requiredBy = (entries) =>
+    Object.fromEntries(entries.map((entry) => [entry.id, entry.requiredBy.map(({ id }) => id)]));
+  assert.deepEqual(requiredBy(worldScope.tool.entries), {
+    pick: ['task-dig'],
+    shovel: ['task-dig'],
+  });
+  assert.deepEqual(requiredBy(worldScope.component.entries), { 'c-pick': ['task-dig'] });
 });
