@@ -912,8 +912,8 @@ The two surfaces are evaluated independently.
     An attempt its events fail never reads them, and neither does an attempt that passes.
     They are world-side event effects read on a versioned run only: a legacy run, and a Simple, Routed or Progressive task, ignores them.
     A tie's event is forced or thrown only while the run's start snapshot composes it, as for a Forced Event, and the event policy then reads it as any other event.
-    The actor's stored run marks a tie-forced event `forcedBy: 'failure'` beside `forced: true`, and records a chance tie's addition as the event's `failureChance`, apart from its character modifiers.
-    No player screen, chat card, response, listing or public hook carries a task's ties, `forcedBy` or `failureChance`.
+    The actor's stored run marks a tie-forced event `forcedBy: 'failure'` beside `forced: true`, and records a chance tie's signed `value` as the event's `failureChance`, apart from its character modifiers.
+    No player screen, chat card, response, listing or public hook carries a task's ties, `forcedBy` or `failureChance`, nor the roll, final chance and threshold of an event a chance tie moved.
     The Checks sandbox reads the ties as a real attempt does, so its event row names a tie-forced event as forced.
 
 ## EnvironmentTask

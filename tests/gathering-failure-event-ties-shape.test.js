@@ -89,12 +89,21 @@ test("a chance tie counts in its event's chance and is recorded apart from chara
 
 test("a player's check result loses every tie's marks and keeps the events in place", () => {
   const forced = { id: 'wolves', forced: true, forcedBy: 'failure', roll: null, dropped: true };
-  const chance = { id: 'storm', roll: 50, failureChance: 30, dropped: true };
+  const chance = {
+    id: 'storm',
+    dropRate: 20,
+    roll: 50,
+    effectiveRoll: 50,
+    finalDropRate: 50,
+    threshold: 51,
+    failureChance: 30,
+    dropped: true,
+  };
   const own = { id: 'fog', roll: 12, dropped: true };
   const shown = withoutForcedMarks({ success: false, events: [forced, chance, own] });
   assert.deepEqual(shown.events, [
     { id: 'wolves', dropped: true },
-    { id: 'storm', roll: 50, dropped: true },
+    { id: 'storm', dropRate: 20, dropped: true },
     own,
   ]);
   const untouched = { success: true, events: [own] };

@@ -1523,7 +1523,7 @@ It joins after the ordinary event selection, outside `eventLimit`, read from the
 No player screen, chat card, response or public hook states that an event was forced; only the actor's stored run marks it `forced` with `roll: null`.
 A trigger whose event cannot happen where its check is rolled raises the Checks warning `unreachableForcedEvent` and stays stored.
 A **Failure Tie** is one entry of a d100 task's `failureEvents`: on an attempt that failed before its events roll, by the failure rule or a trigger, it forces an event (`forced`) or adds a signed chance to it under the system's Modifier mode (`chance`).
-Ties are world-side, read on versioned runs only, and never reach a player; the stored run marks a tie-forced event `forcedBy: 'failure'` and keeps a chance tie's addition as `failureChance`.
+Ties are world-side, read on versioned runs only, and never reach a player; the stored run marks a tie-forced event `forcedBy: 'failure'` and keeps a chance tie's signed value as `failureChance`.
 
 Canonical mapping: `GatheringEventDefinition`; `gatheringConfig.events`; `migrateRenameGatheringHazardsToEvents`; forced events: `forceEvents`/`withForcedEvents` in `src/systems/gatheringOutcomeEvents.js`, `withoutForcedMarks` in `src/systems/gatheringEventVisibility.js`, `unreachableForcedEventIds` in `src/ui/svelte/apps/manager/checks/forcedEventReadiness.js`; failure ties: `normalizeFailureEvents` in `src/utils/gatheringFailureEvents.js`, `d100FailureTies`/`tieFailureEvents`/`withFailureForcedEvents` in `src/systems/gatheringFailureEventTies.js`
 

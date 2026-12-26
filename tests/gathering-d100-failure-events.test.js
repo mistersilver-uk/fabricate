@@ -168,12 +168,14 @@ describe('a chance tie moves its event under the Modifier mode', () => {
     });
   }
 
-  it("leaves the tie's chance out of the player's response", async () => {
+  it("leaves the tie's chance, and the numbers that give it away, out of the player's response", async () => {
     const fixture = world({ failureEvents: [tie], events: [storm] });
     const { result } = await attempt(fixture);
     const [shown] = result.response.checkResult.events;
     assert.equal(shown.id, 'storm');
-    assert.equal(Object.hasOwn(shown, 'failureChance'), false);
+    for (const mark of ['failureChance', 'finalDropRate', 'threshold', 'effectiveRoll', 'roll']) {
+      assert.equal(Object.hasOwn(shown, mark), false, `${mark} reached the response`);
+    }
   });
 
   it('never reads a chance tie on an attempt that passes', async () => {
