@@ -1,7 +1,7 @@
 /**
- * One getter object for every gathering task surface: the system's mode and switches, the
- * editor's open tab, what the environment count reads, and the task library's actions. Each
- * getter reads the route model when it is read, so a surface holding it stays current.
+ * One getter object for every gathering task surface: the system's mode and stamina switch, what
+ * the environment count reads, and the task library's actions. Each getter reads the route model
+ * when it is read, so a surface holding it stays current.
  */
 export function createTaskStudio({ gathering, drafts, selectedSystemId }) {
   return {
@@ -11,12 +11,6 @@ export function createTaskStudio({ gathering, drafts, selectedSystemId }) {
     },
     get staminaOn() {
       return gathering.selectedGatheringTaskStaminaEnabled === true;
-    },
-    get nodesOn() {
-      return gathering.selectedGatheringTaskNodeEconomy?.enabled === true;
-    },
-    get editorTab() {
-      return gathering.gatheringTaskTab;
     },
     get environments() {
       return gathering.environmentList;
@@ -33,6 +27,5 @@ export function createTaskStudio({ gathering, drafts, selectedSystemId }) {
     duplicate: drafts.duplicateGatheringTask,
     remove: drafts.deleteGatheringTask,
     toggle: drafts.toggleGatheringTaskEnabled,
-    openModeSettings: () => drafts.openGatheringSection('settings'),
   };
 }

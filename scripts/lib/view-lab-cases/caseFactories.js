@@ -57,6 +57,21 @@ export function gatheringTab(tab) {
   ];
 }
 
+/**
+ * Open the gathering task library; with `stamina`, first switch the stamina economy on with a
+ * 12-point pool.
+ */
+export function taskLibrary({ stamina = false } = {}) {
+  const opening = stamina
+    ? [
+        ...gatheringTab('economy'),
+        { selector: '[data-economy-mode-option="stamina"]' },
+        { selector: '[data-economy-stamina-max]', fill: '12' },
+      ]
+    : ['Gathering'];
+  return [...opening, { selector: '#manager-gathering-nav-tasks' }];
+}
+
 /** Choose a page size on a pager's segmented control: the segment's label is the pointer target, never the radio. */
 export function choosePageSize(value, host = '') {
   return [{ selector: `${host ? `${host} ` : ''}[data-pagination-size-option="${value}"]` }];

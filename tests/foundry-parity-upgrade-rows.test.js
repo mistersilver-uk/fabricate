@@ -71,7 +71,7 @@ describe('the upgrade rows', () => {
     });
     // The library's notice and chips are looked for only once every task row's switch is drawn.
     const settledAt = events.findIndex(
-      (e) => e.kind === 'wait' && e.selector.includes('.manager-status-cell .fabricate-toggle')
+      (e) => e.kind === 'wait' && e.selector.includes('[data-gathering-task-switch]')
     );
     assert.ok(settledAt !== -1 && settledAt < events.findIndex((e) => e.name === 'matching'));
     const chipped = scriptedPage(

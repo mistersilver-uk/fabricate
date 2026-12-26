@@ -1,7 +1,7 @@
 /**
  * Where a gathering task stands in its system's environments: one entry for each enabled
  * environment that includes or excludes it, and the count of those it is active in right now.
- * The task browser, its inspector and the editor's preview all read this one answer.
+ * The task browser's rows read it today, for their environment count.
  */
 import {
   ENVIRONMENT_COMPOSED_COMPOSITION_STATES,

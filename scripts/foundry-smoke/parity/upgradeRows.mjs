@@ -313,7 +313,7 @@ const d100Row = {
     // Read once every task row and its switch is drawn, so a notice still to come is not missed.
     const listed = await expectSettledAbsence(c.gm, {
       settled: COPPER_TASKS.map(
-        (taskId) => `${BROWSER} ${ROW_IN(taskId)} .manager-status-cell .fabricate-toggle`
+        (taskId) => `${BROWSER} ${ROW_IN(taskId)} [data-gathering-task-switch]`
       ).join(', '),
       absent: [`${BROWSER} [data-gathering-tasks-switched-off-notice]`, `${BROWSER} ${CHIP_IN}`],
       what: 'the d100 library with every task on',

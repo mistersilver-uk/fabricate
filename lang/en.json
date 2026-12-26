@@ -7258,7 +7258,7 @@
           "D100": {
             "Label": "d100 roll",
             "Description": "Each attempt rolls a d100 against the task’s drop table.",
-            "Changes": "ordered drop rows · base rates · reward limits"
+            "Changes": "ordered drop rules · base rates · reward limits"
           },
           "Routed": {
             "Label": "Routed by check",

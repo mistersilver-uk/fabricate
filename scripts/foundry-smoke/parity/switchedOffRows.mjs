@@ -263,13 +263,13 @@ const fallbackRow = {
     );
     return restoring(c, after, async () => {
       await c.gm
-        .locator(`${taskRowOf(task.id)} .manager-status-cell .fabricate-toggle`)
+        .locator(`${taskRowOf(task.id)} [data-gathering-task-switch]`)
         .first()
         .click();
       const now = await c.gm.evaluate(awaitSwitchedOn, ids);
       // Read once the switched-on row is drawn on, so a notice still to clear is not missed.
       await expectSettledAbsence(c.gm, {
-        settled: `${taskRowOf(task.id)} .manager-status-cell .fabricate-toggle.is-on`,
+        settled: `${taskRowOf(task.id)} [data-gathering-task-switch].is-on`,
         absent: [`${M} [data-gathering-tasks-browser] [data-gathering-tasks-switched-off-notice]`],
         what: 'the library with no switched-off notice',
       });

@@ -32,6 +32,7 @@
   unavailable={waiting}
   description={reason}
   data-tooltip-text={reason || undefined}
+  data-gathering-task-switch=""
   data-gathering-task-switch-waiting={waiting ? '' : undefined}
   onclick={(event) => {
     event.stopPropagation();
