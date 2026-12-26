@@ -32,8 +32,10 @@ import {
   GATHERING_DRAFT_SLOTS,
   forcedEventReach,
   gatheringCheckProps,
+  stagedGatheringSlots,
   gatheringDraftWriters,
 } from './gathering/gatheringDraftSlots.js';
+import { createGatheringSandboxRoute } from './gathering/gatheringSandboxRoute.svelte.js';
 import { gatheringActivation } from './gatheringCheckActivation.js';
 import { iterativeActivation } from './iterative/iterativeCheckSections.js';
 
@@ -577,6 +579,7 @@ export function createChecksRouteModel(given = {}) {
   const inputs = withEnvironments(given);
   const { selectedSystem } = inputs;
   const drafts = createCheckDrafts(selectedSystem?.(), inputs);
+  inputs.gatheringSandbox = createGatheringSandboxRoute(inputs, () => stagedGatheringSlots(drafts));
   // Which section a deep link asked for, and the request's identity, bumped on every deep link.
   let checksActiveSection = $state('');
   let checksSectionRequestNonce = $state(0);

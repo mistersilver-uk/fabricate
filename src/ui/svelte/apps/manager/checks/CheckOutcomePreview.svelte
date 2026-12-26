@@ -4,8 +4,9 @@
   result object and nothing else, so a readout that disagreed with a real craft would need the
   engine to disagree with itself. The rolled readout is the prototype's, announced politely as one
   region: a `Medallion` holding the rolled number, the terse breakdown, the total against its
-  target line, a success-counting roll's tiles, the toned result card with its one note, and the
-  "What happens" rows. `checkReadoutModel.js` builds every string it shows.
+  target line, a success-counting roll's tiles, the toned result card with its one note, a
+  gathering attempt's drop rules and the "What happens" rows. `checkReadoutModel.js` builds every
+  string it shows, and `gatheringSandboxModel.js` a gathering attempt's.
 
   Six states are not the readout, each saying why: no formula; a gathering formula Foundry cannot
   read; a dynamic DC, which the engine
@@ -21,6 +22,7 @@
   import Kicker from '../../../components/Kicker.svelte';
   import Button from '../../../components/Button.svelte';
   import Medallion from '../../../components/Medallion.svelte';
+  import RuleSentence from '../../../components/RuleSentence.svelte';
   import Stepper from '../../../components/Stepper.svelte';
   import Well from '../../../components/Well.svelte';
   import { localize } from '../../../util/foundryBridge.js';
@@ -38,8 +40,10 @@
 
   const rolled = $derived(Boolean(preview?.result));
   const rows = $derived(Array.isArray(preview?.rows) ? preview.rows : []);
+  const drops = $derived(Array.isArray(preview?.drops) ? preview.drops : []);
   const count = $derived(preview?.count ?? null);
   const card = $derived(preview?.card ?? null);
+  const band = $derived(card?.band ?? (card?.tone === 'success' ? 'success' : 'failure'));
   const abstain = $derived(preview?.abstain ?? null);
   const DYNAMIC_NOTES = {
     'dynamic-dc': [
@@ -55,6 +59,8 @@
       'This check takes its successes needed from a macro at craft time. The preview never runs that macro, so it reads against the successes needed set here instead.',
     ],
   };
+  const hitLabel = text('FABRICATE.Admin.Manager.Checks.Gathering.Sandbox.Hit', 'Hit');
+  const missLabel = text('FABRICATE.Admin.Manager.Checks.Gathering.Sandbox.Miss', 'Miss');
   const dynamicNote = $derived(DYNAMIC_NOTES[preview?.dynamicNote] ?? null);
 
   const uid = $props.id();
@@ -219,7 +225,7 @@
           {#if card}
             <Well
               class={`manager-checks-simulator-band is-${card.tone}`}
-              data-checks-simulator-band={card.tone === 'success' ? 'success' : 'failure'}
+              data-checks-simulator-band={band}
             >
               <div class="manager-checks-simulator-band-head">
                 <Medallion icon={card.icon} size={30} glyph={12} ink={card.tone} />
@@ -234,10 +240,38 @@
                   data-checks-simulator-note={preview.note.kind}
                 >
                   <i class="fas fa-bolt" aria-hidden="true"></i>
-                  <span>{preview.note.text}</span>
+                  {#if preview.note.sentence}
+                    <span
+                      ><RuleSentence sentence={preview.note.sentence} />
+                      {#if preview.note.more}<small data-checks-simulator-note-more
+                          >{preview.note.more}</small
+                        >{/if}</span
+                    >
+                  {:else}
+                    <span>{preview.note.text}</span>
+                  {/if}
                 </p>
               {/if}
             </Well>
+          {/if}
+
+          {#if drops.length > 0}
+            <div class="manager-checks-simulator-facts">
+              <Kicker data-checks-simulator-drops-heading="">
+                {text('FABRICATE.Admin.Manager.Checks.Gathering.Sandbox.DropRules', 'Drop rules')}
+              </Kicker>
+              <div class="manager-checks-flag-list">
+                {#each drops as drop (drop.id)}
+                  <IconFactRow
+                    density="line"
+                    data-checks-simulator-drop={drop.hit ? 'hit' : 'miss'}
+                    title={drop.label}
+                    badge={drop.hit ? hitLabel : missLabel}
+                    badgeTone={drop.hit ? 'success' : 'neutral'}
+                  />
+                {/each}
+              </div>
+            </div>
           {/if}
 
           {#if rows.length > 0}

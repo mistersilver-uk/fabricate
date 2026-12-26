@@ -378,8 +378,7 @@
   // `Add from catalogue to {system}`: the system Component Rules list's header
   // action opens an IN-PLACE picker over the world catalogue rather than navigating anywhere.
   let componentAddFromCatalogueOpen = $state(false);
-  // `breakage`, because the system Tool rules editor has no Overview tab: identity is world
-  // scope's, and `ToolEditorTabs` records why.
+  // `breakage`: the system Tool rules editor has no Overview tab, as `ToolEditorTabs` records.
   let toolEditorActiveTab = $state('breakage');
   let toolValidationFocusNonce = $state(0);
 
@@ -395,6 +394,7 @@
   // The Checks Studio's staged drafts and rail group.
   const checks = createChecksRouteModel({
     store: () => store,
+    services: () => services,
     selectedSystem: () => selectedSystem,
     selectedSystemId: () => selectedSystemId,
     salvageResolutionMode: () => salvageResolutionMode,

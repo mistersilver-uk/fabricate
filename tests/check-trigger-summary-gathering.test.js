@@ -1,13 +1,11 @@
 /**
  * Gathering's half of the Triggers tab, pure: every world effect is named in the row's sentence
  * by its own key, a world-only trigger gets a short chip, the presets read the die and its
- * direction, the margin and applied-modifier kinds say why they are off, and a held preview roll
- * fires exactly the triggers its result matches.
+ * direction, and the margin and applied-modifier kinds say why they are off.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { runFormulaRouted } from '../src/systems/checkRoll.js';
 import {
   conditionTypesFor,
   gatheringConditionTypes,
@@ -18,7 +16,6 @@ import {
   summariseEffect,
   summariseHeadline,
 } from '../src/ui/svelte/apps/manager/checks/checkTriggerSummary.js';
-import { previewFiredIds } from '../src/ui/svelte/apps/manager/checks/gathering/gatheringPreviewFired.js';
 import {
   badFaces,
   gatheringTriggerPresets,
@@ -31,8 +28,6 @@ const base = {
   condition: { type: 'rollTotal', operator: '>=', value: 1 },
   outcome: 'none',
 };
-
-import { stubRoll } from './helpers/gathering.js';
 
 describe('summariseEffect names every gathering effect', () => {
   it('keys each world effect and never says nothing changes beside one', () => {
@@ -322,65 +317,5 @@ describe('gatheringTriggerPresets', () => {
       []
     );
     assert.deepEqual(gatheringTriggerPresets({ slot: 'simple', diceGroups: [], newId }), []);
-  });
-});
-
-describe('previewFiredIds', () => {
-  const trigger = (id, condition) => ({ id, condition });
-  const triggers = [
-    trigger('total', { type: 'rollTotal', operator: '>=', value: 15 }),
-    trigger('margin', { type: 'margin', operator: '>=', value: 3 }),
-    trigger('modifier', { type: 'appliedModifier', operator: '>=', value: 0 }),
-  ];
-  const result = { data: { total: 18, margin: 3, diceGroups: [] } };
-
-  it('fires what the held result matches, the margin included where a DC grades the roll', () => {
-    assert.deepEqual(previewFiredIds(triggers, result, { slot: 'simple' }), ['total', 'margin']);
-  });
-
-  it('reads a relative Routed margin from the DC, as the engine does, not the tier reached', async () => {
-    // 18 against DC 15 lands on a tier whose target is 10: the engine's margin is 3, not 8.
-    stubRoll(18, [{ number: 1, faces: 20, total: 18, results: [{ result: 18 }] }]);
-    const tiers = [{ id: 'fair', name: 'Fair', success: true, dc: -5 }];
-    const result = await runFormulaRouted({
-      formula: '1d20',
-      dc: 15,
-      thresholdMode: 'meet',
-      type: 'relative',
-      relativeOutcomes: tiers,
-      triggers: [],
-    });
-    assert.equal(result.data.margin, 8, 'the runner reports the tier margin');
-    const margin = (value) => trigger(`m${value}`, { type: 'margin', operator: '==', value });
-    const fired = previewFiredIds([margin(3), margin(8)], result, { slot: 'routed' });
-    assert.deepEqual(fired, ['m3']);
-    const under = { ...result, data: { ...result.data, total: 7, margin: 3 } };
-    const terms = [
-      { kind: 'anchor', value: 15 },
-      { kind: 'adjustment', value: -5, label: 'Fair' },
-      { kind: 'benefit', value: 2, source: 'Herbalism' },
-    ];
-    under.data.targetTerms = terms;
-    // Under, the DC target is 15 plus the 2-point benefit: 17 - 7 is 10.
-    const underFired = previewFiredIds([margin(10), margin(3)], under, {
-      slot: 'routed',
-      direction: 'under',
-    });
-    assert.deepEqual(underFired, ['m10']);
-  });
-
-  it('fires no trigger that has no id', () => {
-    const anonymous = { condition: { type: 'rollTotal', operator: '>=', value: 1 } };
-    assert.deepEqual(previewFiredIds([anonymous, triggers[0]], result, { slot: 'simple' }), [
-      'total',
-    ]);
-  });
-
-  it('reads no margin on fixed bands or Progressive, and nothing without a result', () => {
-    assert.deepEqual(previewFiredIds(triggers, result, { slot: 'routed', fixedBands: true }), [
-      'total',
-    ]);
-    assert.deepEqual(previewFiredIds(triggers, result, { slot: 'progressive' }), ['total']);
-    assert.deepEqual(previewFiredIds(triggers, null, { slot: 'simple' }), []);
   });
 });

@@ -114,7 +114,6 @@ const SEEDED = {
 };
 
 /** d100 rolls no formula, so its rail has no digest to scroll to and no Preview as. */
-const D100_RAIL = { ...SEEDED.railFacts, digests: 0, digestShown: false };
 
 const context = (page) => ({
   gm: page,
@@ -191,7 +190,6 @@ describe('the switched-off parity rows', () => {
         ...SEEDED,
         switchFacts: switchFor,
         libraryFacts: libraryOk,
-        ...(row.id === 'GA17' && { railFacts: D100_RAIL }),
       });
       await row.drive(context(page));
       const doubled = events
@@ -286,15 +284,14 @@ describe('the switched-off parity rows', () => {
 
   it('fail the check-off rows when the rail still offers a preview', async () => {
     for (const [id, rail, refused] of [
-      ['GA16', SEEDED.railFacts, [{ digestShown: false }]],
-      ['GA17', D100_RAIL, [{ digests: 1 }, { previewAs: 1 }]],
+      ['GA16', SEEDED.railFacts, [{ digestShown: false }, { previewAs: 1 }]],
+      ['GA17', SEEDED.railFacts, [{ digestShown: false }, { previewAs: 1 }]],
     ]) {
       const { page, events } = scriptedPage({ ...SEEDED, railFacts: rail });
       await (await rowOf(id)).drive(context(page));
-      assert.equal(
+      assert.ok(
         events.some((event) => event.kind === 'scroll'),
-        id === 'GA16',
-        `${id} scrolls only a rail with a digest`
+        `${id} scrolls its digest into view`
       );
       for (const drawn of [{ simulator: 1 }, { odds: 1 }, ...refused]) {
         const facts = { ...rail, ...drawn };

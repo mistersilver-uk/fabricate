@@ -25,7 +25,7 @@ import { evaluateCheckBreakageCondition } from '../../../../../toolBreakageRunti
 import { resolveProgressiveAward } from '../../../../../utils/progressiveAward.js';
 import { tileModel } from '../../../../presenters/countDiceTiles.js';
 
-import { enumeratePreRollTotals, ODDS_REASONS, percentOf, SANDBOX_ABSENT } from './checkOdds.js';
+import { absentOrder, enumeratePreRollTotals, ODDS_REASONS, percentOf } from './checkOdds.js';
 import { interpolate, MINUS } from './checksCopy.js';
 import { missingTargetPaths, readsCharacter, targetExpressionFault } from './checkTargetStatus.js';
 
@@ -312,7 +312,7 @@ export function buildCountOddsModel(plan, enumeration, sandbox, text) {
   const { kind } = plan;
   const direction = plan.evaluation.direction;
   if (kind === 'progressive' && sandbox.difficulties.length === 0) {
-    return { kind, direction, product: 'count', enumerable: false, reason: SANDBOX_ABSENT };
+    return { kind, direction, product: 'count', enumerable: false, reason: absentOrder(sandbox) };
   }
   const rows = countRows(plan, enumeration, sandbox, text);
   const { expected, domain } = countDomain(enumeration.odds, text);

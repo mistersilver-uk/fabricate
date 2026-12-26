@@ -58,6 +58,11 @@ export const ODDS_REASONS = Object.freeze({
  * deliberately NOT an {@link ODDS_REASONS} member: those say the formula cannot be enumerated,
  * where this says the missing input is the GM's own sandbox order. @type {string} */
 export const SANDBOX_ABSENT = 'no-sandbox-order';
+/** A gathering task's own order is the sandbox's, and the chosen task gives none to chart. */
+export const TASK_ORDER_ABSENT = 'no-task-order';
+
+/** Which order is missing: the chosen gathering task's, or the one typed under Preview as. */
+export const absentOrder = (sandbox) => (sandbox?.fromTask ? TASK_ORDER_ABSENT : SANDBOX_ABSENT);
 
 /** Foundry's non-numeric denominations, whose faces are not values (`1df`, `1dc`). */
 const NON_NUMERIC_DENOMINATION = /^[fc]$/i;

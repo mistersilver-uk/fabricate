@@ -1,7 +1,7 @@
 /**
  * Checks › Gathering › Triggers, mounted: each world control writes the trigger the gathering
  * normalizer keeps, d100's outcome step writes a shift or a failure, the presets follow the
- * breakage authority, an inert effect says so, and a held preview roll marks the row it fired
+ * breakage authority, an inert effect says so, and a held sandbox attempt marks the row it fired
  * without taking the outcome chip's place.
  */
 import assert from 'node:assert/strict';
@@ -28,11 +28,7 @@ const harness = createMountedComponentHarness({
   repoRoot: resolve(import.meta.dirname, '../..'),
   tmpPrefix: 'fabricate-gathering-triggers-',
   // The shared check editors' closure carries the routing and trigger evaluator this list reads.
-  rawModules: [
-    ...CHECK_EDITOR_RAW_MODULES,
-    `${GATHERING}/gatheringTriggerPresets.js`,
-    `${GATHERING}/gatheringPreviewFired.js`,
-  ],
+  rawModules: [...CHECK_EDITOR_RAW_MODULES, `${GATHERING}/gatheringTriggerPresets.js`],
   compiledModules: [
     ...CHECK_EDITOR_COMPILED_MODULES,
     `${GATHERING}/GatheringTriggerEffects.svelte`,
@@ -480,14 +476,6 @@ describe('Gathering triggers (mounted): the slot around the list', () => {
     }
   });
 
-  it('marks no d100 row from a held formula roll', async () => {
-    const face = trigger('f', { type: 'd100Face', operator: '<=', value: 100 });
-    const { root } = await mountMode('d100', [face], {
-      previewResult: { data: { total: 17, d100Face: 17, diceGroups: [] } },
-    });
-    assert.ok(root.querySelector('[data-rule-row-status]') === null);
-  });
-
   it('offers the margin on relative bands and gates it on fixed ones', async () => {
     const offered = async (type) => {
       const { root } = await mountMode('routed', [], {
@@ -527,10 +515,9 @@ describe('Gathering triggers (mounted): presets and the fired state', () => {
     assert.ok(presetLabels(none.root).every((label) => !/BadEvent/.test(label)));
   });
 
-  it('marks the rows the held roll fired beside their outcome chip, and no other', async () => {
+  it('marks the rows the held attempt fired beside their outcome chip, and no other', async () => {
     const triggers = [{ ...total('hit', 15), stamina: { mode: 'refundAll' } }, total('miss', 19)];
-    const previewResult = { data: { total: 17, margin: 2, diceGroups: [] } };
-    const { root } = await mountMode('simple', triggers, { previewResult });
+    const { root } = await mountMode('simple', triggers, { firedIds: ['hit'] });
     const hit = root.querySelector('[data-trigger="hit"]');
     assert.ok(hit.querySelector('[data-rule-row-chip]'), 'the outcome chip stays');
     assert.ok(hit.querySelector('[data-rule-row-status]'), 'the fired chip is added');
@@ -538,6 +525,12 @@ describe('Gathering triggers (mounted): presets and the fired state', () => {
       root.querySelector(':scope [data-trigger="miss"] [data-rule-row-status]') === null,
       'a trigger the roll missed is not marked'
     );
+  });
+
+  it('marks a d100 row the held attempt fired', async () => {
+    const face = { id: 'face', condition: { type: 'd100Face', operator: '==', value: 40 } };
+    const { root } = await mountMode('d100', [face], { firedIds: ['face'] });
+    assert.ok(root.querySelector(':scope [data-trigger="face"] [data-rule-row-status]'));
   });
 
   it('draws no fired chip without a held roll', async () => {

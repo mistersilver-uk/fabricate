@@ -2,12 +2,12 @@
 <!--
   Checks › Gathering › Triggers in every mode: the shared trigger list with gathering's condition
   kinds, its presets and its "And in the world" step. d100 reads its own face and its outcome
-  step offers a shift to the drop chances in place of a forced success. A trigger the held
-  preview roll fired says so on its row. The crafting editors are not involved.
+  step offers a shift to the drop chances in place of a forced success. A trigger the rail's held
+  attempt fired says so on its row. The crafting editors are not involved.
 
   Props: `mode` (`simple` | `routed` | `progressive` | `d100`), `value` (the slot's draft, d100's
-  being its rule), `breakageAuthority`, `events`, `limits`, `previewResult` (the rail's held
-  roll) and `onChange(nextDraft)`.
+  being its rule), `breakageAuthority`, `events`, `limits`, `firedIds` (the triggers the
+  rail's held attempt fired) and `onChange(nextDraft)`.
 -->
 <script>
   import { localizeOr } from '../../../../util/localizeOr.js';
@@ -20,7 +20,6 @@
   import { gatheringConditionTypes } from '../checksSelectOptions.js';
   import GatheringD100TriggerOutcome from './GatheringD100TriggerOutcome.svelte';
   import GatheringTriggerEffects from './GatheringTriggerEffects.svelte';
-  import { previewFiredIds } from './gatheringPreviewFired.js';
   import { gatheringTriggerPresets } from './gatheringTriggerPresets.js';
 
   let {
@@ -29,7 +28,7 @@
     breakageAuthority = 'toolSpecific',
     events = [],
     limits = undefined,
-    previewResult = null,
+    firedIds = [],
     onChange = () => {},
   } = $props();
 
@@ -55,7 +54,6 @@
   );
   const conditionKinds = $derived(gatheringConditionTypes(slot, { counting, fixedBands }));
   const diceGroups = $derived(triggerDiceGroups({ evaluation, rollFormula }, localizeOr));
-  const triggers = $derived(value?.checkBreakage?.triggers ?? []);
   const libraryEvents = $derived(Array.isArray(events) ? events : []);
   const eventNames = $derived(
     Object.fromEntries(libraryEvents.map((event) => [event?.id, event?.name || event?.id]))
@@ -70,15 +68,6 @@
       failureRule: value?.failureRule,
       newId: randomId,
     })
-  );
-  const firedIds = $derived(
-    d100
-      ? []
-      : previewFiredIds(triggers, previewResult, {
-          slot,
-          fixedBands,
-          direction: evaluation.direction,
-        })
   );
   const copy = $derived({
     presetsLead: localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.Triggers.PresetsLead'),

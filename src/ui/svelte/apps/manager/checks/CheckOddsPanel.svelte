@@ -15,7 +15,7 @@
   import BandedBar from '../../../components/BandedBar.svelte';
   import { localize } from '../../../util/foundryBridge.js';
   import { oddsRowTone } from './checkBandModel.js';
-  import { ODDS_REASONS, SANDBOX_ABSENT } from './checkOdds.js';
+  import { ODDS_REASONS, SANDBOX_ABSENT, TASK_ORDER_ABSENT } from './checkOdds.js';
   import { PREVIEW_ABSTENTIONS } from './checkPreviewModel.js';
   import { interpolate } from './checksCopy.js';
 
@@ -81,6 +81,10 @@
     [SANDBOX_ABSENT]: [
       'FABRICATE.Admin.Manager.Checks.Odds.ReasonNoSandboxOrder',
       'A progressive check is counted in results awarded. Type an order of result difficulties under “Preview as” to see how often each count comes up.',
+    ],
+    [TASK_ORDER_ABSENT]: [
+      'FABRICATE.Admin.Manager.Checks.Odds.ReasonNoTaskOrder',
+      'A progressive check is counted in results awarded. Give every result in the chosen task’s success set a difficulty to see how often each count comes up.',
     ],
     [ODDS_REASONS.preRollNotEnumerable]: [
       'FABRICATE.Admin.Manager.Checks.Odds.ReasonModifierPrerollNotEnumerable',

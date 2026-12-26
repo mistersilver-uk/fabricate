@@ -248,7 +248,8 @@ describe('Checks › Gathering under a stored system mode', () => {
       assert.equal(find('[data-checks-active-locked]')?.dataset.checksActiveLocked, 'on', why);
       const required = find('[data-checks-active-required]')?.textContent.trim();
       assert.equal(required, localized(`${G}SwitchOnD100`), why);
-      assert.ok(!find('[data-checks-preview-as]') && !find('[data-checks-digest]'), why);
+      // The d100 rail keeps Preview as and the digest, as every rolled mode's does.
+      assert.ok(find('[data-checks-preview-as]') && find('[data-checks-digest]'), why);
       assert.ok(find('[data-checks-off]') === null, why);
       harness.remount();
     }

@@ -127,6 +127,19 @@ export function forcedEventReach(inputs) {
   };
 }
 
+/** Every staged gathering slot, as the sandbox's system reads them. */
+export function stagedGatheringSlots(drafts) {
+  return {
+    active: drafts.gatheringCheckActive.draft,
+    failureCosts: drafts.gatheringFailureCosts.draft,
+    simple: drafts.gatheringSimple.draft,
+    routed: drafts.gatheringRouted.draft,
+    progressive: drafts.gatheringProgressive.draft,
+    d100: drafts.gatheringD100.draft,
+    dropModifierMode: drafts.gatheringDropModifierMode.draft,
+  };
+}
+
 export function gatheringCheckProps(drafts, system, inputs) {
   const writers = gatheringDraftWriters(drafts);
   const economy = normalizeGatheringEconomy(inputs?.gatheringConfig?.()?.economy ?? null);
@@ -151,6 +164,7 @@ export function gatheringCheckProps(drafts, system, inputs) {
       },
       limits: { stamina: economy.stamina.enabled, nodes: economy.nodes.enabled },
       forcedEvents: forcedEventReach(inputs),
+      sandbox: inputs?.gatheringSandbox ?? null,
       odds: {
         tasks: inputs?.gatheringTasks?.() ?? [],
         components: inputs?.components?.() ?? [],

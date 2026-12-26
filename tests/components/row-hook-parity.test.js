@@ -24,7 +24,7 @@ const SUMMARY_ROW = `${MANAGER}/ComplicationSummaryRow.svelte`;
 const CONVERTED_ROWS = new Set(['IconFactRow', 'ComplicationEffectRow', 'ComplicationSummaryRow']);
 
 /**
- * The 14 hooked sites, frozen. `rendered` is what the root's attribute is set from: `true` for a
+ * The 15 hooked sites, frozen. `rendered` is what the root's attribute is set from: `true` for a
  * bare hook, a quoted literal, or an expression where `dataValue || true` once stood.
  */
 const SITES = Object.freeze([
@@ -45,6 +45,12 @@ const SITES = Object.freeze([
     'IconFactRow',
     'data-checks-simulator-fact',
     'row.id || true',
+  ],
+  [
+    `${MANAGER}/checks/CheckOutcomePreview.svelte`,
+    'IconFactRow',
+    'data-checks-simulator-drop',
+    "drop.hit ? 'hit' : 'miss'",
   ],
   [
     `${MANAGER}/checks/SimpleCraftingCheckEditor.svelte`,
@@ -192,7 +198,7 @@ describe('row hook parity', () => {
     assert.ok(scanned >= 15, `the scan reached ${scanned} converted-row tags, short of the table`);
     assert.deepEqual(offenders, []);
     const converted = SITES.filter(([, row]) => CONVERTED_ROWS.has(row));
-    assert.equal(converted.length, 14, 'the frozen table still names all fourteen sites');
+    assert.equal(converted.length, 15, 'the frozen table still names all fifteen sites');
   });
 });
 
