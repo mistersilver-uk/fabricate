@@ -15,6 +15,11 @@
   can fail the attempt. The section renders nothing
   when there are no drops, not loading and not in error.
 
+  Below a d100 task's drops, one `OutcomeLadder` fail tier says what a failed attempt awards:
+  `failureYields`, its Failure set as the listing row sends it where the failure policy permits
+  it, else nothing. It is drawn when the set awards something, or when the failure rule or the
+  events can fail the attempt, so the hints need not say a failure awards nothing.
+
   A Simple task's outcomes come from its listing row instead, as `outcomes` with `rolls`: one
   `OutcomeLadder` tier for a task that does not roll, else a pass tier and a fail tier, the fail tier
   saying it awards nothing where the task sends no Failure set. Neither draws a chance.
@@ -40,6 +45,7 @@
     error = false,
     outcomes = null,
     rolls = false,
+    failureYields = [],
   } = $props();
 
   /** The drop tile's stand-in when a drop record carries no artwork of its own. */
@@ -142,6 +148,14 @@
     );
   });
 
+  const failureTiers = $derived.by(() => {
+    const yields = named(failureYields);
+    const canFail = ruleHint !== '' || breakdown?.eventPolicy === 'failureWithEvent';
+    if (yields.length === 0 && !canFail) return [];
+    const name = localize('FABRICATE.App.Gathering.Detail.OutcomeFail');
+    return [{ id: 'fail', name, fail: true, yields }];
+  });
+
   const breakdownLabel = localize('FABRICATE.App.Gathering.Detail.ChanceBreakdown');
   const instanceId = $props.id();
   const regionId = `fab-drop-breakdown-${instanceId}`;
@@ -221,6 +235,15 @@
     {/if}
 
     <YieldScale {entries} order="authored" labels={scaleLabels} />
+
+    {#if failureTiers.length > 0}
+      <OutcomeLadder
+        tiers={failureTiers}
+        emptyTierText={localize('FABRICATE.App.Gathering.Detail.OutcomeEmpty')}
+        failureLabel={localize('FABRICATE.Check.Evidence.Failure')}
+        data-gathering-outcomes="d100-failure"
+      />
+    {/if}
 
     <!-- One labelled row, its chevron beside the label rather than inside a button. -->
     <div class="gathering-task-drops-breakdown" data-gathering-drops-breakdown>

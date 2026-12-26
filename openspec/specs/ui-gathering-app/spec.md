@@ -186,11 +186,13 @@ A selected visible d100 task's inspector previews its drop rows under "What you 
 - Beneath its name each row states the effective roll its find needs, the engine's own `threshold` (`101 − finalDropRate` for that same modifier-adjusted chance), as "Effective roll N or higher" in the words the Journal's d100 preview uses; the task's gathering modifier and any situational bonus move the roll, never this figure, so no chance is stated as certain.
 - A drop row authored without a name takes its component's name.
 - The reward-selection hint and the event hint stay above the scale.
-  Where the system's d100 failure rule can fail the attempt, a hint after the reward-selection hint and before the event hint says which bare d100 faces fail whatever the modifiers, that the attempt then awards nothing, and that the chances below count it, with the bar the shared d100 rule applies, never the raw stored setting.
-  For a natural 1 it reads "A natural 1 on the d100 fails the attempt and awards nothing, whatever your modifiers.", and for a bar of N "A d100 showing less than N fails the attempt and awards nothing, whatever your modifiers."; either then adds "The chances below count this."
+  Where the system's d100 failure rule can fail the attempt, a hint after the reward-selection hint and before the event hint says which bare d100 faces fail whatever the modifiers and that the chances below count it, with the bar the shared d100 rule applies, never the raw stored setting.
+  For a natural 1 it reads "A natural 1 on the d100 fails the attempt, whatever your modifiers.", and for a bar of N "A d100 showing less than N fails the attempt, whatever your modifiers."; either then adds "The chances below count this."
   The event hint for `successWithEvent` then reads "Events can occur whether or not you succeed.", because the gather no longer always succeeds; the `failureWithEvent` hint does not change.
   The reward-selection hint for `highestRankedDrop` and `limitedDrops` says the list is in priority order and the first successful find, or first N, on it is awarded.
   The hint for `rarestDrop` and `limitedRarestDrops` says the rarest successful find, or the N rarest, is awarded, the first on the list winning a tie.
+- Below the scale, an `OutcomeLadder` with one "On a fail" tier says what a failed attempt awards: the task's Failure set, which the row sends as `failureYields` only when the failure policy permits it and the task has one, each result with its amount, a dice amount as its expression.
+  The tier is drawn when the set awards something, or when the failure rule or a `failureWithEvent` event can fail the attempt, and then reads "Awards nothing." with no set to award; otherwise no tier is drawn.
 - The scale carries no control.
   One labelled `RowDisclosure` beneath it opens one region holding every drop's modifier breakdown, each headed by its drop's name, in scale order.
 - Loading, a failed fetch and an empty drop table stay distinct: a loading line, an error notice, and no section.

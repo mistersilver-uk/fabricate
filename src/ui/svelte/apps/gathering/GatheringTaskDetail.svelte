@@ -344,6 +344,7 @@
       error={dropsError}
       outcomes={task?.outcomes ?? null}
       rolls={task?.check?.rolls === true}
+      failureYields={task?.failureYields ?? []}
     />
   </section>
 {/if}
