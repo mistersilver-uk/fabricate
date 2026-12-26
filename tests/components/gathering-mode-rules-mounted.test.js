@@ -9,8 +9,8 @@ import { after, afterEach, before, describe, it } from 'node:test';
 
 import {
   ECONOMY_SERVICES,
-  fakeStore,
   gatheringSettingsHarness,
+  mountModeRules,
   realStore,
   settled,
   snapshotOf,
@@ -37,50 +37,21 @@ const COMPLICATIONS = '#manager-gathering-rule-complications';
 const effect = (root, id) => root.querySelector(`${id}-effect`)?.textContent.trim();
 const checked = (root, id) => root.querySelector(id)?.getAttribute('aria-checked');
 
-/** The view on its Rules tab for a system in `mode`, with its stored `rules` and failure
- * `policy`; `answer` is what each write returns, and `writes` and `notices` log the writes and
- * the error notices the GM was shown. */
-async function modeRules({
-  mode,
-  rules = {},
-  policy,
-  checkOn = false,
-  answer = () => undefined,
-} = {}) {
-  const { store } = fakeStore(mode ? { resolutionMode: mode } : {});
-  const writes = [];
-  const notices = [];
-  store.updateGatheringRules = (systemId, patch) => {
-    writes.push(['rules', systemId, patch]);
-    return answer();
-  };
-  store.saveGatheringCheckFailureResultPolicy = (next) => {
-    writes.push(['policy', next]);
-    return answer();
-  };
-  const error = (message) => {
-    notices.push(message);
-  };
-  const services = { ...ECONOMY_SERVICES, notify: { error } };
-  const snapshot = { ...snapshotOf(), rules, failurePolicy: policy, checkOn };
-  const root = await harness.mount({ services, systemId: 'sys-1', store, snapshot });
-  await settled(() => root.querySelector('#manager-gathering-settings-tab-rules').click());
-  return { root, writes, notices };
-}
+const modeRules = (options) => mountModeRules(harness, options);
 
 describe('the Rules tab’s mode section', () => {
   // Each mode's own rule, and a system that stores no mode draws no section.
-  for (const [mode, own] of [
-    ['d100', '#manager-gathering-rule-rewards'],
+  for (const [mode, own, count = 1] of [
+    ['d100', '#manager-gathering-rule-rewards', 2],
     ['routed', FAILURE],
     ['progressive', COMPLICATIONS],
     ['simple', SIMPLE],
   ]) {
-    it(`draws ${mode}’s own rule alone under its heading`, async () => {
+    it(`draws ${mode}’s own rules alone under its heading`, async () => {
       const { root, writes } = await modeRules({ mode });
       const section = root.querySelector(`[data-gathering-mode-rules="${mode}"]`);
       assert.ok(section?.querySelector(own), `${mode} draws its own rule`);
-      assert.equal(section.querySelectorAll('.gathering-rule-card').length, 1);
+      assert.equal(section.querySelectorAll('.gathering-rule-card').length, count);
       assert.equal(root.querySelectorAll('[data-gathering-mode-rules]').length, 1);
       assert.deepEqual(writes, [], 'drawing the section writes nothing');
     });
