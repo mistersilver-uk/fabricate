@@ -656,6 +656,9 @@ async function callDataService(services, key, world) {
       });
     case 'isFabricateReady':
       return services.isFabricateReady();
+    case 'runGatheringSandbox': {
+      return await services.runGatheringSandbox({ system: { id: 'sys-1' }, taskId: 'none' });
+    }
     default:
       return services[key](world);
   }

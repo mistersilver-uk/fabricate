@@ -74,6 +74,7 @@ export const MANAGER_SERVICE_KEYS = Object.freeze([
   'renderSystemImportDialog',
   'resetActorKnowledge',
   'resolveToolSource',
+  'runGatheringSandbox',
   'setGatheringConditions',
   'setSetting',
   'subscribeSceneChange',

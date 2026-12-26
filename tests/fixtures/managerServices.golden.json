@@ -58,6 +58,7 @@
     "renderSystemImportDialog": "function",
     "resetActorKnowledge": "function",
     "resolveToolSource": "function",
+    "runGatheringSandbox": "function",
     "setGatheringConditions": "function",
     "setSetting": "function",
     "subscribeSceneChange": "function",
@@ -477,6 +478,9 @@
       "name": "Hammer",
       "type": "tool",
       "uuid": "Item.hammer"
+    },
+    "runGatheringSandbox": {
+      "refusal": "engine"
     }
   },
   "manager.journal": [
