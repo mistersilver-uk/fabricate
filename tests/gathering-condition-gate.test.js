@@ -23,12 +23,14 @@ const RAIN_NIGHT = {
 };
 const PLAIN = { id: 'task-plain', name: 'Bark', enabled: true, dropRows: drop('plain') };
 
+const label = (id) => `${id[0].toUpperCase()}${id.slice(1)}`;
+
 /** The system's conditions block: each kind on or off, at its current value. */
 function conditions({ weather = true, time = true, now = 'clear', hour = 'day' } = {}) {
   const kind = (enabled, current, ids) => ({
     enabled,
     current,
-    values: ids.map((id) => ({ id, label: id })),
+    values: ids.map((id) => ({ id, label: label(id) })),
   });
   return {
     weather: kind(weather, now, ['clear', 'rain', 'fog']),
@@ -90,10 +92,16 @@ describe('gathering condition gate', () => {
     });
   }
 
-  it('gates on each kind alone, naming what the task requires', async () => {
+  it('gates on each kind alone, naming what it requires by id and label', async () => {
+    const named = (weather, time) => ({
+      requiredWeather: weather,
+      requiredTimeOfDay: time,
+      requiredWeatherLabels: weather.map(label),
+      requiredTimeOfDayLabels: time.map(label),
+    });
     for (const [on, data] of [
-      [{ time: false }, { requiredWeather: ['rain'], requiredTimeOfDay: ['night'] }],
-      [{ weather: false }, { requiredWeather: ['rain'], requiredTimeOfDay: ['night'] }],
+      [{ time: false }, named(['rain'], [])],
+      [{ weather: false }, named([], ['night'])],
     ]) {
       const { engine } = world({ slice: { conditions: conditions(on) } });
       const listed = (await listedTask(engine)).blockedReasons[0];
@@ -107,6 +115,14 @@ describe('gathering condition gate', () => {
     assert.equal((await start(metWeather.engine)).accepted, true);
     const metTime = world({ slice: { conditions: conditions({ weather: false, hour: 'night' }) } });
     assert.equal((await start(metTime.engine)).accepted, true);
+  });
+
+  it('names a required value outside the vocabulary as stored', async () => {
+    const odd = { ...RAIN_NIGHT, weather: ['rain', 'ash-fall'], timeOfDay: [] };
+    const { engine } = world({ tasks: [odd], slice: { conditions: conditions() } });
+    const { data } = (await start(engine)).blockedReasons[0];
+    assert.deepEqual(data.requiredWeather, ['rain', 'ash-fall']);
+    assert.deepEqual(data.requiredWeatherLabels, ['Rain', 'ash-fall']);
   });
 
   it('starts when the current value is any one of several allowed, or nothing is required', async () => {

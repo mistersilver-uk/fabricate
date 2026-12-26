@@ -17,24 +17,41 @@ export function hideConditionRequirements(runtimeTask, normalized) {
   return Object.defineProperty(runtimeTask, '__conditionRequirements', hidden(requirements));
 }
 
+/** The values `field` requires while its kind gates, with their vocabulary labels. */
+function requiredValues(field, settings) {
+  const ids = field?.applicable === false ? [] : (field?.recordValues ?? []);
+  const vocabulary = Array.isArray(settings?.values) ? settings.values : [];
+  const labelOf = (id) => {
+    const label = vocabulary.find((option) => option?.id === id)?.label;
+    return typeof label === 'string' && label.trim() ? label : id;
+  };
+  return { ids, labels: ids.map(labelOf) };
+}
+
 /**
  * The options of the `CONDITIONS_BLOCKED` reason `task` earns in `environment` under its current
  * conditions, or null while they are met; `redact` drops the data for a task the viewer may not
- * see. A task with no hidden requirements is read by its own fields.
+ * see. The data names each gating kind's required ids and their labels, an id outside the
+ * vocabulary labelled as stored. A task with no hidden requirements is read by its own fields.
  */
 export function unmetConditions({ task, environment, redact }) {
   const required = task?.__conditionRequirements ?? task;
+  const settings = environment?.__conditionSettings ?? null;
   const { conditionsMet, evidence } = evaluateEnvironmentMatch(
     required,
     environment,
     environment?.conditions || {},
-    { includeDanger: false, conditionSettings: environment?.__conditionSettings ?? null }
+    { includeDanger: false, conditionSettings: settings }
   );
   if (conditionsMet !== false) return null;
+  const weather = requiredValues(evidence?.weather, settings?.weather);
+  const time = requiredValues(evidence?.time, settings?.timeOfDay);
   const data = {
     taskId: task.id,
-    requiredWeather: evidence?.weather?.recordValues ?? [],
-    requiredTimeOfDay: evidence?.time?.recordValues ?? [],
+    requiredWeather: weather.ids,
+    requiredTimeOfDay: time.ids,
+    requiredWeatherLabels: weather.labels,
+    requiredTimeOfDayLabels: time.labels,
   };
   return { data: redact ? null : data };
 }
