@@ -1,7 +1,7 @@
 /**
  * GA82: a Routed system's relative tiers and the Task DC card's Difficulty source switch. Scrape
- * Ridge Moss picks the check's Hard tier. The Overview draws its cards in the one order; choosing
- * the tier side again stores nothing and leaves Save off; the Override side seeds the tier's DC,
+ * Ridge Moss picks the check's Hard tier. The Overview draws its cards in the one order; opening
+ * the card writes nothing, so Save stays off; the Override side seeds the tier's DC,
  * and Save stores that number beside the kept tier. Facts come from hooks and the world setting.
  */
 
@@ -136,7 +136,7 @@ const taskDcRow = {
           "the card names Routed's relative tiers": opened.relativeHint,
           'the card opens on the tier side, its select drawn':
             opened.source === 'tier' && opened.tierSelect && opened.stepper === null,
-          'choosing the tier side again stores nothing and leaves Save off':
+          'opening the card writes nothing, so Save stays off':
             unchanged.json === before.json && again.source === 'tier' && again.saveOff,
           "Override seeds the tier's DC":
             override.source === 'override' && override.stepper === HARD.dc,

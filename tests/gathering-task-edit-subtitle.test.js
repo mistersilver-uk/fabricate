@@ -48,6 +48,20 @@ describe('the gathering task editor subline', () => {
     );
   });
 
+  it('counts drop rules where the system has no mode yet, or one it does not know', () => {
+    const one = { ...TASK, timeRequirement: null, dropRows: [{ id: 'a' }] };
+    for (const mode of [null, 'bogus']) {
+      assert.equal(
+        gatheringTaskEditSubtitle(one, { mode, staminaOn: false }),
+        [
+          localized('FABRICATE.Admin.Manager.Environment.Tasks.DurationImmediate'),
+          rendered(`${ROW}.DropRuleOne`, { count: 1 }),
+        ].join(' · '),
+        `mode ${mode}`
+      );
+    }
+  });
+
   it('says nothing with no task open', () => {
     assert.equal(gatheringTaskEditSubtitle(null, { mode: 'd100', staminaOn: true }), null);
   });
