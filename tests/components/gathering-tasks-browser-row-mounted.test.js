@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
-import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
+import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const MANAGER = 'src/ui/svelte/apps/manager';
@@ -96,8 +96,28 @@ describe('gathering task browser row, mounted', () => {
     });
     const toggle = row.querySelector(':scope .fabricate-list-row-trailing .fabricate-toggle');
     assert.equal(toggle.getAttribute('aria-label'), toggleLabel);
+    assert.equal(toggle.textContent.trim(), localized('FABRICATE.Admin.Manager.StatusOn'));
     toggle.click();
     assert.deepEqual(calls, [['toggle', 's1', 't1', false]]);
+  });
+
+  it('frees the switch of a switched-off task once it is ready', async () => {
+    const task = { id: 'm', name: 'Cut Icecap', enabled: false, modeSwitchOff: marker };
+    const { row, calls } = await mountRow(task, { switchOff: { ready: true, marker } });
+    assert.ok(row.querySelector('[data-gathering-task-switched-off]'), 'the chip stays');
+    assert.ok(row.querySelector('[data-gathering-task-switch-waiting]') === null, 'no hold');
+    const toggle = row.querySelector('[data-gathering-task-switch]');
+    assert.equal(toggle.textContent.trim(), localized('FABRICATE.Admin.Manager.StatusOff'));
+    toggle.click();
+    assert.deepEqual(calls, [['toggle', 's1', 'm', true]]);
+  });
+
+  it('puts a timed task behind a clock and draws no tag row without tags', async () => {
+    const { row } = await mountRow({ id: 't1', name: 'Forage', timeRequirement: { hours: 6 } });
+    const duration = row.querySelector('[data-gathering-task-duration="timed"]');
+    assert.ok(duration.querySelector('.fa-clock'), 'the clock');
+    assert.ok(row.querySelector('[data-gathering-task-tags]') === null, 'no empty tag row');
+    assert.ok(row.textContent.includes(localized('FABRICATE.Admin.Manager.NoDescription')));
   });
 
   it('holds a waiting switch: unavailable, described, and forwarding nothing', async () => {
@@ -168,6 +188,12 @@ describe('gathering task browser row, mounted', () => {
     const items = [...root.ownerDocument.querySelectorAll('[role="menuitem"]')];
     assert.equal(items.length, 2);
     items[0].click();
-    assert.deepEqual(calls, [['duplicate', 's1', 't1']]);
+    row.querySelector(':scope .fabricate-list-row-trailing [aria-haspopup]').click();
+    await new Promise((done) => setTimeout(done, 0));
+    root.ownerDocument.querySelectorAll('[role="menuitem"]')[1].click();
+    assert.deepEqual(calls, [
+      ['duplicate', 's1', 't1'],
+      ['remove', 's1', 't1'],
+    ]);
   });
 });

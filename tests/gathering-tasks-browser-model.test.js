@@ -104,6 +104,17 @@ describe('gathering task browser row model', () => {
     );
   });
 
+  it('leaves an environment whose conditions the task waits for out of the count', () => {
+    const waiting = { ...TASK, weather: ['rain'] };
+    const under = (current) =>
+      studio('d100', {
+        conditionSettings: { weather: { enabled: true, current, values: ['rain', 'clear'] } },
+      });
+    const many = 'FABRICATE.Admin.Manager.Environment.Tasks.Row.ActiveEnvironmentMany';
+    assert.equal(factText(waiting, under('rain'), 'environments'), rendered(many, { count: '2' }));
+    assert.equal(factText(waiting, under('clear'), 'environments'), rendered(many, { count: '0' }));
+  });
+
   it('shows stamina only while stamina is on', () => {
     assert.deepEqual(
       taskRowMeta(TASK, studio('d100')).map((fact) => fact.id),
@@ -118,6 +129,10 @@ describe('gathering task browser row model', () => {
     assert.deepEqual(
       taskRowMeta(TASK, studio('d100', { staminaOn: false })).map((fact) => fact.id),
       ['mode', 'environments']
+    );
+    assert.equal(
+      factText({ id: 't1' }, studio('d100'), 'stamina'),
+      rendered('FABRICATE.Admin.Manager.Environment.Tasks.Row.Stamina', { count: '0' })
     );
   });
 
@@ -162,6 +177,7 @@ describe('gathering task browser row model', () => {
     assert.deepEqual(odd.ignored, ['weeks']);
     assert.deepEqual(odd.fractional, ['hours']);
     assert.deepEqual(odd.unusable, ['days']);
+    assert.equal(readTaskDuration({ hours: 2, days: -1 }).exact, false, 'an unusable field alone');
   });
 
   it('names tags from the vocabulary and keeps an unknown id as stored', () => {
@@ -178,5 +194,21 @@ describe('gathering task browser row model', () => {
         ['weather:rain', 'Rain'],
       ]
     );
+  });
+
+  it('draws biomes in their authored colour first, then time of day, then weather', () => {
+    const biome = { id: 'forest', label: 'Forest', icon: 'fas fa-leaf', customColor: '#123456' };
+    const config = { vocabularies: { biomes: { values: [biome] } } };
+    const task = { weather: ['rain', ''], timeOfDay: ['dawn'], biomes: ['forest'] };
+    const chips = taskTagChips(task, config);
+    assert.deepEqual(
+      chips.map((chip) => [chip.kind, chip.icon]),
+      [
+        ['biome', biome.icon],
+        ['timeOfDay', 'fas fa-clock'],
+        ['weather', 'fas fa-cloud-sun'],
+      ]
+    );
+    assert.ok(chips[0].style.includes(biome.customColor));
   });
 });
