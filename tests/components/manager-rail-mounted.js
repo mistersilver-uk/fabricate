@@ -963,17 +963,13 @@ export function registerRailCases() {
     );
   });
 
-  it('does NOT lift the task editor four session search terms — they still reset', async () => {
+  it('does NOT lift the task editor three session search terms — they still reset', async () => {
     // The other half of the rule, and the half a future change is most likely to erode. The
-    // editor's component / tag / drop-rule / tool pickers belong to ONE editing session: they
+    // editor's component / tag / drop-rule pickers belong to ONE editing session: they
     // name what the GM is attaching to THIS task right now, so carrying them back into the next
     // task would apply a filter nobody set on a record nobody was editing.
     useKeyedCopy();
-    mountManager([], {
-      gatheringLibraryTools: [
-        { id: 'tool-chisel', label: 'Fine Chisel', enabled: true, componentId: 'c1' },
-      ],
-    });
+    mountManager([]);
     await tick();
     flushSync();
     railRow('manager-nav-gathering').click();
@@ -986,7 +982,7 @@ export function registerRailCases() {
     await tick();
     flushSync();
 
-    // The four searches the gathering task editor's tabs draw (the `gathering-task/` cards). The
+    // The three searches the gathering task editor's tabs draw (the `gathering-task/` cards). The
     // manager root's own `Search character modifiers to add` box is NOT one of them — it is the
     // shell's modifier picker, a different surface with a different owner, and asserting on it
     // here would have measured something this component does not control.
@@ -995,7 +991,6 @@ export function registerRailCases() {
       [manager('Environment.Tasks.SearchComponentsByName'), 'results'],
       [manager('Environment.Tasks.SearchComponentTags'), 'results'],
       [manager('Environment.Tasks.SearchDrops'), 'results'],
-      [manager('Environment.Tasks.SearchToolsByName'), 'overview'],
     ];
     const openTab = async (tab) => {
       target.querySelector(`[data-gathering-task-tab="${tab}"]`).click();

@@ -766,10 +766,6 @@ describe('the Results tab`s notices and authoring', () => {
         ...draft,
         dropRows: [...draft.dropRows, row('drop-new')],
       })),
-      onAddToolReference: record('addTool', (draft, id) => ({
-        ...draft,
-        toolIds: [...(draft.toolIds || []), id],
-      })),
       ...props,
     });
     const sync = () => harness.setProps({ task: current });
@@ -934,16 +930,11 @@ describe('the Results tab`s notices and authoring', () => {
       row(`drop-${index}`, { name: index < 4 ? `Moss ${index}` : `Ash ${index}` })
     );
     const cards = Array.from({ length: 8 }, (_, index) => ({ id: `c${index}`, name: `Part ${index}` }));
-    const tools = Array.from({ length: 7 }, (_, index) => ({
-      id: `tool-${index}`,
-      label: `Tool ${index}`,
-    }));
     const view = await mountControlled({
-      task: { ...taskFixture(), dropRows: drops, toolIds: [] },
+      task: { ...taskFixture(), dropRows: drops },
       activeTab: 'results',
       resolutionMode: 'd100',
       itemCards: cards,
-      libraryTools: tools,
     });
     const next = (card) => view.press(`${card} [data-pagination-next]`);
     const count = (selector) => view.root.querySelectorAll(selector).length;
@@ -960,11 +951,6 @@ describe('the Results tab`s notices and authoring', () => {
     await next('[data-gathering-task-component-browser]');
     await harness.setProps({ itemCards: cards.slice(0, 3) });
     assert.equal(count('[data-gathering-component-card]'), 3, 'the component browser');
-
-    await harness.setProps({ activeTab: 'overview' });
-    await next('[data-gathering-task-required-tools]');
-    await view.press('[data-gathering-task-required-tools-card="tool-6"]');
-    assert.equal(count('[data-gathering-task-required-tools-card]'), 6, 'the tool library');
   });
 
   it('forwards every drop row control to the host', async () => {

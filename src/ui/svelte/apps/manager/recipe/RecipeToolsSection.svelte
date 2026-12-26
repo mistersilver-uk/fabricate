@@ -1,4 +1,5 @@
 <!-- Svelte 5 runes mode -->
+<!-- ratchet-exempt(design-system): a composition of ChoiceGroup, PickerRow and KindAdder that the recipe and gathering task editors share -->
 <!--
   The required-tools section of one recipe scope (the recipe, one step, an ingredient set, or the
   multi-step global card). Each requirement is a `ChoiceGroup` of `tool` options, the Ingredients
@@ -14,6 +15,7 @@
   | `heading` | localized string | `''` | a Kicker above the rows (the step-scoped instances) |
   | `idPrefix` | string | `''` | namespaces the `data-recipe-section` marker |
   | `emptyLabel` / `addLabel` | localized strings | `''` | the context's empty copy and adder label |
+  | `anyOneOfHint` | localized string | `''` | the group header's words; empty reads the crafter's |
   | `disclosure` | `{ map, components, recipeName, onChange(toolId, disclosure) }` \| `null` | `null` | the recipe's `toolDisclosures` and what its rows' "What players see" controls need; `null` draws none |
   | `onChange(patch)` | function | no-op | the scope's next `{ toolIds, toolAlternatives }` |
 
@@ -45,6 +47,7 @@
     toolsLibrary = [],
     emptyLabel = '',
     addLabel = '',
+    anyOneOfHint = '',
     heading = '',
     disclosure = null,
     onChange = () => {},
@@ -106,6 +109,17 @@
     onChange(result.patch);
   }
 
+  // Removing a requirement removes its card, so focus moves to the one taking its place, else the
+  // one before, else the adder.
+  async function removeRequirement(id) {
+    const at = groups.findIndex((group) => group.id === id);
+    edit(id, { options: [] });
+    await tick();
+    const cards = root?.querySelectorAll('[data-recipe-group-id]') ?? [];
+    const next = cards[Math.min(at, cards.length - 1)] ?? root?.querySelector('[data-recipe-add]');
+    next?.focus();
+  }
+
   let rows = 0;
   async function addRow() {
     rows += 1;
@@ -148,17 +162,18 @@
     <ChoiceGroup
       {group}
       {offer}
-      anyOneOfHint={text(
-        'FABRICATE.Admin.Manager.Recipe.AnyOneOfToolsHint',
-        'crafter needs any one of these tools'
-      )}
+      anyOneOfHint={anyOneOfHint ||
+        text(
+          'FABRICATE.Admin.Manager.Recipe.AnyOneOfToolsHint',
+          'crafter needs any one of these tools'
+        )}
       orHint={text(
         'FABRICATE.Admin.Manager.Recipe.OrToolHint',
         'Accept another tool in place of this one.'
       )}
       subjectControls={disclosure ? disclosureOf : null}
       onChange={(next) => edit(group.id, next)}
-      onRemove={() => edit(group.id, { options: [] })}
+      onRemove={() => removeRequirement(group.id)}
     />
   {/each}
   <span class="manager-recipe-requirement-adds">

@@ -3,6 +3,11 @@
  * its tab strip and the tabs and cards under `gathering-task/`, its readiness module, and the
  * validation surface and row action its Validation tab reaches.
  */
+import {
+  CHOICE_GROUP_COMPILED_MODULES,
+  KIND_MENU_COMPILED_MODULES,
+} from './svelte-component-harness.js';
+
 const PART = (name) => `src/ui/svelte/apps/manager/gathering-task/GatheringTask${name}.svelte`;
 
 /** `.svelte` modules, leaves first; omitting one HANGS a mounted suite (# cancelled). */
@@ -26,13 +31,26 @@ export const GATHERING_TASK_EDITOR_COMPILED_MODULES = Object.freeze([
   // The Duration card's unit field, and the popover its other form opens.
   'src/ui/svelte/components/Popover.svelte',
   'src/ui/svelte/components/DurationField.svelte',
+  // The Required tools card's picker rows, as the recipe Tools tab draws them.
+  'src/ui/svelte/components/PickerRow.svelte',
+  'src/ui/svelte/components/PickerRowAmount.svelte',
+  'src/ui/svelte/components/PickerRowNameField.svelte',
+  'src/ui/svelte/components/PickerRowRewardBody.svelte',
+  'src/ui/svelte/components/ChoiceGroup.svelte',
+  'src/ui/svelte/components/KindAdder.svelte',
+  ...KIND_MENU_COMPILED_MODULES,
+  ...CHOICE_GROUP_COMPILED_MODULES,
+  'src/ui/svelte/apps/manager/recipe/DisclosureControls.svelte',
+  'src/ui/svelte/apps/manager/recipe/DisclosureDialog.svelte',
+  'src/ui/svelte/components/Modal.svelte',
+  'src/ui/svelte/apps/manager/recipe/RecipeToolsSection.svelte',
   ...[
     'Card',
     'AvailabilityCard',
     'StaminaCard',
     'DurationCard',
     'CheckOverrideCard',
-    'RequiredToolsCard',
+    'ToolsCard',
     'NodesCard',
     'ComponentBrowserCard',
     'DropCell',
@@ -54,6 +72,7 @@ export const GATHERING_TASK_EDITOR_RAW_MODULES = Object.freeze([
   'src/systems/gatheringResolutionMode.js',
   'src/systems/gatheringEventVisibility.js',
   'src/ui/svelte/apps/manager/gathering-task/gatheringTaskReadiness.js',
+  'src/ui/svelte/apps/manager/gathering-task/taskToolReferences.js',
   'src/ui/svelte/apps/manager/gathering-task/gatheringTaskTabs.js',
   // The Overview's switched-off callout copy, and the mode labels and results pairing it reads.
   'src/ui/svelte/apps/manager/gathering-task/gatheringSwitchOffCopy.js',
@@ -76,5 +95,13 @@ export const GATHERING_TASK_EDITOR_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/recipeDuration.js',
   'src/ui/svelte/actions/followAnchor.js',
   'src/ui/svelte/actions/popoverFocus.js',
+  'src/ui/svelte/util/itemSheetAccess.js',
+  'src/utils/plainTextDescription.js',
+  'src/models/toolAlternatives.js',
+  'src/ui/managerObserverServices.js',
+  'src/ui/svelte/actions/scrim.js',
+  'src/ui/svelte/apps/manager/recipe/toolDisclosureSubject.js',
+  'src/ui/svelte/apps/manager/recipe/toolRequirementRows.js',
+  'src/ui/svelte/util/modalFocus.js',
   'src/ui/svelte/util/popoverLayout.js',
 ]);

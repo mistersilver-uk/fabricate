@@ -58,7 +58,7 @@ const toolImg = (tool) => tool?.img ?? null;
 // separator and the serial comma all vary by locale, so the list is joined by the formatter bound
 // to the language the world runs in, else the platform's.
 const DISJUNCTION = Object.freeze({ style: 'long', type: 'disjunction' });
-const joinAlternativeNames = (names) => {
+export const joinAlternativeNames = (names) => {
   const i18n = globalThis.game?.i18n;
   const formatter =
     typeof i18n?.getListFormatter === 'function'

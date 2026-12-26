@@ -168,8 +168,8 @@ describe('the preview tools', () => {
       { id: 'c-bow', name: 'Bow', img: 'bow.webp' },
     ];
     assert.deepEqual(previewTools(draft({ toolIds: ['bow', 'axe'] }), library, components), [
-      { id: 'bow', name: 'Hunting bow', img: 'bow.webp', unavailable: null },
-      { id: 'axe', name: 'Axe', img: 'axe.webp', unavailable: null },
+      { id: 'bow', name: 'Hunting bow', img: 'bow.webp', unavailable: null, oneOf: '' },
+      { id: 'axe', name: 'Axe', img: 'axe.webp', unavailable: null, oneOf: '' },
     ]);
     assert.deepEqual(previewTools(draft({ toolIds: [] }), library, components), []);
   });
@@ -191,9 +191,11 @@ describe('the preview tools', () => {
   it('lacks a tool while any one is switched off or unusable by anyone', () => {
     const owned = { id: 'bow', unavailable: null };
     const spare = { id: 'net', unavailable: null };
-    assert.equal(toolsMissing([owned, spare], []), false);
-    assert.equal(toolsMissing([owned, spare], ['net']), true);
-    assert.equal(toolsMissing([owned, { id: 'gone', unavailable: 'deleted' }], []), true);
+    const task = draft({ toolIds: ['bow', 'net'] });
+    assert.equal(toolsMissing(task, [owned, spare], []), false);
+    assert.equal(toolsMissing(task, [owned, spare], ['net']), true);
+    const lost = draft({ toolIds: ['bow', 'gone'] });
+    assert.equal(toolsMissing(lost, [owned, { id: 'gone', unavailable: 'deleted' }], []), true);
   });
 });
 

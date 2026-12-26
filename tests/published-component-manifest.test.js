@@ -523,11 +523,7 @@ const CARD = Object.freeze({
 const EMPTY = Object.freeze({
   root: 'manager-empty',
   writable: new Set(['is-filtered', 'is-compact', 'is-inline', 'is-note', 'is-fill']),
-  ancestors: new Set([
-    'manager-task-required-tools-scroll',
-    'journal-detail-pane',
-    'manager-scoped-list-inspector-scroll',
-  ]),
+  ancestors: new Set(['journal-detail-pane', 'manager-scoped-list-inspector-scroll']),
   drawsChildren: 'caller',
 });
 /** `is-accent` is writable because a private `tone` value still writes it. */
@@ -660,8 +656,6 @@ const SHEET_REACH_PINS = Object.freeze([
   'src/ui/svelte/components/Chip.svelte: fab-hit-area',
   // The chip's root class, which the 16-selector census below holds.
   'src/ui/svelte/components/Chip.svelte: manager-chip',
-  // The panel's root class, which its 3-selector census below holds.
-  'src/ui/svelte/components/EmptyState.svelte: manager-empty',
   // The notice's root class, which its 1-selector census below holds.
   'src/ui/svelte/components/Notice.svelte: fab-notice',
 ]);
@@ -1395,7 +1389,7 @@ describe('each entry matches its component declaration', () => {
     );
   });
 
-  it('spells no sheet-named class in an any closure but the five pinned: the Chip pair, and the EmptyState, Notice and Callout roots', () => {
+  it('spells no sheet-named class in an any closure but the four pinned: the Chip pair, and the Notice and Callout roots', () => {
     const sheet = sheetClassNames();
     assert.ok(sheet.has('fabricate-card') && sheet.size > 500, 'the module sheet was read');
     const reach = [...PUBLISHED_COMPONENT_MANIFEST, PROBE_ENTRY].flatMap((entry) =>
@@ -3468,10 +3462,10 @@ describe('the module sheet and every component style against the published Inspe
 });
 
 describe('the module sheet and every component style against the published EmptyState', () => {
-  it('names the panel root in 3 selectors outside its own file, each under a pinned ancestor', () => {
+  it('names the panel root in 2 selectors outside its own file, each under a pinned ancestor', () => {
     const selectors = shippedCensus(EMPTY, 'EmptyState');
     assert.deepEqual(unsafeOf(selectors), []);
-    assert.equal(selectors.length, 3, 'the census EmptyState was published on');
+    assert.equal(selectors.length, 2, 'the census EmptyState was published on');
     assert.deepEqual(
       publishedShapeOf('EmptyState'),
       [
@@ -3492,10 +3486,6 @@ describe('the module sheet and every component style against the published Empty
 
   for (const [claim, selector] of [
     ['a state class no published key writes', '.manager-empty.is-field'],
-    [
-      'the required-tools scroll above it',
-      '.fabricate-manager .manager-task-required-tools-scroll > .manager-empty',
-    ],
     ['the journal detail pane above it', '.journal-detail-pane > :global(.manager-empty)'],
     [
       'the scoped list inspector above it',

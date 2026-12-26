@@ -1,7 +1,7 @@
 /**
  * The module sheet and every component style against the published `Pagination`: the
  * 28 selectors that name its root class, which of them a published pager can match, where those
- * sit and what they draw, the five that name it only inside a host's `:has()`, the classes its file
+ * sit and what they draw, the four that name it only inside a host's `:has()`, the classes its file
  * spells on the root, and the keyboard ring the family draws on its arrows, 2px wide and 2px clear,
  * which clears 3:1 on the default bar's `--fab-bg-1` and on the grounds a compact pager sits on.
  * Limit: the census shares `published-component-manifest.test.js`'s sheet-reach limits, and takes on
@@ -33,7 +33,7 @@ const SHEET = 'styles/fabricate-list-primitives.css';
 
 /**
  * The published pager's root: the classes `density`, `edge` and `ruled` write on it and on its page
- * label, and the seven hosts a Fabricate rule redraws it under.
+ * label, and the six hosts a Fabricate rule redraws it under.
  */
 const PAGER = Object.freeze({
   root: 'fabricate-pagination',
@@ -49,7 +49,6 @@ const PAGER = Object.freeze({
     'manager-travel-parties-pagination',
     'manager-tools-browser-pagination',
     'manager-task-component-browser-footer',
-    'manager-task-required-tools-footer',
     'manager-tool-required-for',
     'manager-scoped-roster-card',
     'manager-scoped-list-column',
@@ -84,7 +83,7 @@ const FAMILY = Object.freeze([
 ]);
 
 /**
- * The four selectors that name the root only inside a host's `:has()`, so each draws its host and
+ * The three selectors that name the root only inside a host's `:has()`, so each draws its host and
  * never the pager, by the host class each needs, which no published closure spells.
  */
 const HAS_HOSTS = Object.freeze({
@@ -94,8 +93,6 @@ const HAS_HOSTS = Object.freeze({
     'gathering-env-pagination',
   'styles/fabricate-manager-rail-gathering.css: .fabricate-manager .manager-task-component-browser-footer:not(:has(.fabricate-pagination))':
     'manager-task-component-browser-footer',
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-manager .manager-task-required-tools-footer:not(:has(.fabricate-pagination))':
-    'manager-task-required-tools-footer',
 });
 
 /**
@@ -122,15 +119,15 @@ const OWN_RING = '.fabricate-pagination button:focus-visible';
 const writtenOf = (census) => census.map(({ written }) => written).sort(byName);
 const reachingOf = (census) => census.filter(({ safe }) => !safe);
 const census = () => shippedCensus(PAGER, 'Pagination');
-/** The reaching selectors that draw on the pager: all but the five host rules. */
+/** The reaching selectors that draw on the pager: all but the four host rules. */
 const drawingOf = (reaching) =>
   reaching.filter(({ written }) => !Object.hasOwn(ALL_HAS_HOSTS, written));
 
 describe('the module sheet and every component style against the published Pagination', () => {
-  it('reaches a published pager through 25 of the 32 selectors that name its root: the family’s 20 rules and five host rules', () => {
+  it('reaches a published pager through 24 of the 30 selectors that name its root: the family’s 20 rules and four host rules', () => {
     const shipped = census();
-    assert.equal(shipped.length, 32, 'the census of every selector naming the root');
-    assert.equal(shipped.filter(({ safe }) => safe).length, 7, 'seven under a host');
+    assert.equal(shipped.length, 30, 'the census of every selector naming the root');
+    assert.equal(shipped.filter(({ safe }) => safe).length, 6, 'six under a host');
     const reaching = reachingOf(shipped);
     assert.deepEqual(
       writtenOf(reaching),

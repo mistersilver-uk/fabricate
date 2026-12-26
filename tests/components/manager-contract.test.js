@@ -234,7 +234,7 @@ const GATHERING_TASK_PARTS = Object.freeze(
     'AvailabilityCard',
     'StaminaCard',
     'CheckOverrideCard',
-    'RequiredToolsCard',
+    'ToolsCard',
     'ResultsTab',
     'ComponentBrowserCard',
     'DropsCard',
@@ -1845,8 +1845,6 @@ describe('CraftingSystemManager source contract', () => {
       'updateGatheringDropModifier',
       'onGatheringDropCountKeydown',
       'deleteGatheringTaskDraft',
-      'addToolReferenceToSelectedTask',
-      'removeToolReferenceFromSelectedTask',
     ],
     reads: ['store.duplicateGatheringLibraryTask'],
     // The inspector's slider is `ChanceSlider`. The track/fill structure and the
@@ -1932,8 +1930,9 @@ describe('CraftingSystemManager source contract', () => {
     namesNo: ['selectedCondition'],
     attributesNo: [['type', 'checkbox']],
   });
-  defineStructureContract('requires tools from the library', taskPart('RequiredToolsCard'), {
-    calls: ['onAddToolReference', 'onRemoveToolReference'],
+  defineStructureContract('requires tools from the library', taskPart('ToolsCard'), {
+    renders: ['RecipeToolsSection'],
+    calls: ['onUpdateTask'],
     writes: ['data-gathering-task-required-tools'],
     spellsExactly: ['manager-task-required-tools-card'],
   });

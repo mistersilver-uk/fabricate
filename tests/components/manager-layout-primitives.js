@@ -446,9 +446,6 @@ test('manager empty states use refined heading and setup-panel styling', () => {
     'no empty-state icon should carry its own size exception'
   );
   for (const [selector, block] of Object.entries({
-    '.fabricate-manager .manager-task-required-tools-scroll > .manager-empty': blockFor(
-      '.fabricate-manager .manager-task-required-tools-scroll > .manager-empty'
-    ),
     '.fabricate-manager .manager-recipe-tab-empty': blockFor(
       '.fabricate-manager .manager-recipe-tab-empty'
     ),

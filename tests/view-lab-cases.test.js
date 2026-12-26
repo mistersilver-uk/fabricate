@@ -3501,16 +3501,12 @@ test('gathering feedback evidence reaches selected tools and all-empty fields at
         );
         assert.ok(
           viewCase.steps.some(
-            (step) =>
-              step.selector === '[data-gathering-task-required-tools-card="hb-tool-mortar"]' &&
-              step.press === 'Enter'
+            (step) => step.selector === '[data-recipe-option-suggestion="hb-tool-mortar"]'
           ),
           `${id} must actually select its required tool`
         );
         assert.ok(
-          viewCase.expectSelector.includes(
-            '[data-gathering-task-required-tool-pill="hb-tool-mortar"] img'
-          )
+          viewCase.expectSelector.includes('[data-recipe-group-id="single:hb-tool-mortar"]')
         );
       }
       assert.equal(viewCase.steps.at(-1).scroll, true);

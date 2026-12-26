@@ -65,6 +65,18 @@ export function createTaskStudio({
       const tools = gathering.gatheringSystem?.tools;
       return Array.isArray(tools) ? tools : [];
     },
+    /** The system's tools, each with its component's `componentName` and `componentImg`. */
+    get toolsLibrary() {
+      const components = new Map(componentOptions().map((item) => [String(item?.id), item]));
+      return this.tools.map((tool) => {
+        const component = components.get(String(tool?.componentId));
+        return {
+          ...tool,
+          componentName: component?.name || '',
+          componentImg: component?.img || '',
+        };
+      });
+    },
     /** The selected task's switch-on readiness while a stored system mode keeps it off. */
     get switchOff() {
       return gathering.gatheringTaskSwitchOff ?? null;

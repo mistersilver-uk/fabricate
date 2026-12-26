@@ -56,7 +56,7 @@
       staminaOn: studio.staminaOn,
       pool,
       nodes,
-      toolsMissing: toolsMissing(tools, offIds),
+      toolsMissing: toolsMissing(task, tools, offIds),
       components: studio.components,
       localize,
     })
@@ -88,6 +88,19 @@
   }
   function toggleTool(id) {
     offIds = offIds.includes(id) ? offIds.filter((each) => each !== id) : [...offIds, id];
+  }
+  // A switched-off tool says so; a group member names the group it can stand in for.
+  function toolDetail(tool) {
+    if (tool.unavailable === 'disabled')
+      return localizeOr('FABRICATE.Admin.Manager.StatusDisabled', 'Disabled');
+    if (!tool.oneOf) return '';
+    return localizeOr(
+      'FABRICATE.Admin.Manager.Environment.Tasks.Preview.OneOfTools',
+      'One of: {names}',
+      {
+        names: tool.oneOf,
+      }
+    );
   }
 </script>
 
@@ -161,9 +174,7 @@
             art={tool.img}
             icon="fas fa-screwdriver-wrench"
             muted={Boolean(tool.unavailable)}
-            detail={tool.unavailable === 'disabled'
-              ? localizeOr('FABRICATE.Admin.Manager.StatusDisabled', 'Disabled')
-              : ''}
+            detail={toolDetail(tool)}
             data-gathering-task-preview-tool={tool.id}
             data-gathering-task-preview-tool-unavailable={tool.unavailable || undefined}
           >

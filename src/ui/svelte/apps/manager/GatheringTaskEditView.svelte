@@ -58,7 +58,6 @@
     // The gathering check's DEFAULT eligible set, so the picker can NAME what this task
     // inherits when it has authored no pick of its own.
     gatheringModifierDefaultIds = [],
-    libraryTools = [],
     environmentOptions = [],
     onPickImagePath = null,
     onTabChange = () => {},
@@ -73,8 +72,6 @@
     // The system's script macros and check triggers a Progressive step's complications name.
     macroOptions = [],
     complicationTriggerOptions = [],
-    onAddToolReference = () => {},
-    onRemoveToolReference = () => {},
   } = $props();
 
   const systemMode = $derived(studio?.mode ?? null);
@@ -91,9 +88,6 @@
   let selectedComponentTags = $state([]);
   let componentPageIndex = $state(0);
   let componentPageSize = $state(6);
-  let toolSearchTerm = $state('');
-  let toolPageIndex = $state(0);
-  let toolPageSize = $state(6);
 
   const routedCheck = $derived(checkConfig ?? gatheringCheck?.routed ?? null);
   // The check this task's mode reads a difficulty from: Routed's, or Simple's while it is on.
@@ -125,6 +119,7 @@
         rewardRules,
         switchedOff: Boolean(taskSwitchOff),
         checkConfig: taskCheck,
+        toolLibrary: studio ? studio.tools : null,
       },
       text
     )
@@ -262,15 +257,9 @@
           {gatheringModifierPolicy}
           {gatheringModifierMaxPicks}
           {gatheringModifierDefaultIds}
-          {libraryTools}
-          {managedItemOptions}
-          bind:toolSearchTerm
-          bind:toolPageIndex
-          bind:toolPageSize
+          toolsLibrary={studio?.toolsLibrary ?? []}
           {onPickImagePath}
           {onUpdateTask}
-          {onAddToolReference}
-          {onRemoveToolReference}
         />
       {/if}
     </div>

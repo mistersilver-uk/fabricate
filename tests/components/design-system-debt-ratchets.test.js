@@ -1416,12 +1416,6 @@ const STATE_TINTS = Object.freeze([
   ],
   [
     MODULE_SHEET,
-    '.fabricate-manager .manager-task-required-tools-card-item:hover .manager-task-required-tools-add-icon, .fabricate-manager .manager-task-required-tools-card-item:focus-visible .manager-task-required-tools-add-icon',
-    'var(--fab-bg-3)',
-    'the add glyph’s chip, a mark inside the item',
-  ],
-  [
-    MODULE_SHEET,
     '.fabricate-manager[data-manager-view="tools"] .manager-tool-inspector-foot [data-tool-inspector-add]:not(:disabled):hover',
     'var(--fab-success-soft)',
     'a success verb keeps the family it rests in',
