@@ -39,6 +39,8 @@ const SEEDS = Object.freeze({
   // A check formula reading a value the gatherer does not have, which refuses every attempt.
   'routed-unreadable': { mode: 'routed', check: true, tiers: true, formula: UNREADABLE_FORMULA },
   'routed-fixed': { mode: 'routed', check: true, fixedBands: true },
+  // The five tiers and a trigger forcing an event the library no longer has.
+  'routed-forced-event': { mode: 'routed', check: true, tiers: true, forcedEvent: 'hb-event-gone' },
   // Simple with its own check on: Tend the Slow Bloom rolls 1d20 against DC 15 (see `rollSimple`).
   'simple-check-on': { mode: 'simple', check: true, rollSimple: true },
   // The same, with results on failure off, with no formula, and with one that cannot evaluate.
@@ -296,6 +298,14 @@ function seedEventConditions(content) {
   }));
 }
 
+const forcingTrigger = (forceEventId) => ({
+  id: 'hb-trigger-forced',
+  condition: { type: 'rollTotal', operator: '>=', value: 20 },
+  outcome: 'none',
+  breakTools: false,
+  forceEventId,
+});
+
 /** The system's gathering check with the seed's mode, tiers and failure policy written in. */
 function seededCheck(check, seed) {
   return {
@@ -310,6 +320,7 @@ function seededCheck(check, seed) {
       }),
       ...(seed.dcScope && { dcScope: seed.dcScope }),
       ...difficultyTiers(seed),
+      ...(seed.forcedEvent && { checkBreakage: { triggers: [forcingTrigger(seed.forcedEvent)] } }),
     },
     ...(seed.mode === 'progressive' && {
       progressive: { rollFormula: seed.formula ?? '1d20 + @skills.nat.total', ...seed.award },
