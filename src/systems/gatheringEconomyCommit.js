@@ -56,10 +56,10 @@ function planNode(richState, args) {
 
 /**
  * A node unit a fired trigger uses: `planNode`'s plan with its nodes-on and pool checks, but none
- * of its outcome or phase gates, which a trigger's effect overrides.
+ * of its outcome or phase gates, which a trigger's effect overrides. An empty pool gives none.
  */
 export function planNodeTake(richState, args) {
-  return planNodeUnit(richState, args, () => true);
+  return planNodeUnit(richState, args, (_read, pool) => Number(pool.current) > 0);
 }
 
 function planNodeUnit(richState, { systemId, environment, task, interactableRef }, takes) {
@@ -67,12 +67,12 @@ function planNodeUnit(richState, { systemId, environment, task, interactableRef 
   const nodes = richState.nodeService;
   const source = nodes._resolveNodeSource({ environment, task, interactableRef });
   const read = source.read();
-  if (!read || !takes(read)) return null;
+  if (!read) return null;
   const interactable = source.kind === 'interactable';
   const pool = interactable
     ? nodes._interactableNode(interactableRef)
     : nodes._effectiveEnvironmentNode(nodes.environmentStore?.get?.(environment?.id), task?.id);
-  if (!pool) return null;
+  if (!pool || !takes(read, pool)) return null;
   return {
     scope: source.kind,
     environmentId: environment?.id ?? null,

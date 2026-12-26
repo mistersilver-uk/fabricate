@@ -6,46 +6,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { COST, economyWorld } from './helpers/gatheringEconomyWorld.js';
-
-const POOL_MAX = 10;
-const NODE_MAX = 2;
-const ALWAYS = { type: 'rollTotal', operator: '>=', value: 1 };
-const NEVER = { type: 'rollTotal', operator: '>', value: 100 };
-
-const trigger = (id, effects, condition = ALWAYS) => ({
-  id,
-  condition,
-  outcome: 'none',
-  breakTools: false,
-  tierStep: { mode: 'none', steps: 1, tierId: null },
-  ...effects,
-});
-const change = (id, amount, condition = ALWAYS) =>
-  trigger(id, { stamina: { mode: 'change', amount } }, condition);
-const REFUND_ALL = trigger('refund-all', { stamina: { mode: 'refundAll' } });
-const DEPLETES = trigger('depletes', { depletesNode: true });
-
-/** Stamina flag writes from now on. */
-function countStaminaWrites({ world }) {
-  let count = 0;
-  const setFlag = world.actor.setFlag;
-  world.actor.setFlag = async function counting(...args) {
-    if (args[1] === 'gatheringState') count += 1;
-    return setFlag.apply(this, args);
-  };
-  return () => count;
-}
-
-async function attempt(options) {
-  const economy = economyWorld({ passes: true, ...options });
-  const started = await economy.start();
-  assert.equal(economy.stamina().current, POOL_MAX - (options.cost ?? COST), 'the start charged');
-  const writes = countStaminaWrites(economy);
-  const result = await economy.execute(started);
-  const refund = economy.effect(started.runId, 'refund');
-  return { economy, result, refund, runId: started.runId, staminaWrites: writes() };
-}
+import { COST, economyWorld, TASK_ID } from './helpers/gatheringEconomyWorld.js';
+import {
+  ALWAYS,
+  attempt,
+  change,
+  DEPLETES,
+  NEVER,
+  NODE_MAX,
+  POOL_MAX,
+  REFUND_ALL,
+  trigger,
+} from './helpers/gatheringTriggerEffectAttempt.js';
 
 for (const [title, options, pool, receipt] of [
   [
@@ -208,3 +180,39 @@ for (const [mode, conditions] of Object.entries(SLOT_CONDITIONS)) {
     }
   }
 }
+
+// No writer leaves a pool above its maximum, so a keyed change always moves by what it asks.
+test('a lowered maximum takes the pool down with it, so a keyed change moves by its delta', async () => {
+  const { world } = economyWorld({ passes: true });
+  const { richState, actor } = world;
+  const systemId = 'system-blind';
+  const set = (values) => richState.setActorStamina(actor, { systemId, ...values });
+  assert.equal((await set({ current: 10, maxOverride: 5 })).current, 5, 'a lowered override');
+  assert.equal((await set({ current: 5, maxOverride: null, max: 4 })).current, 4, 'a lowered max');
+  const keyed = (delta, op) => {
+    const seq = actor.flags.fabricate.gatheringState.stamina[systemId].poolWriteSeq ?? 0;
+    const key = `${op}:refund:stamina`;
+    return richState.staminaService.applyKeyedChange(actor, { systemId, delta, key, seq });
+  };
+  assert.equal((await keyed(-1, 'charge')).change, -1, 'a charge of 1 takes 1');
+  assert.equal((await keyed(1, 'refund')).change, 1, 'a refund of 1 returns 1');
+  assert.equal((await keyed(1, 'full')).change, 0, 'a refund at the maximum moves nothing');
+});
+
+test('a trigger takes no unit from an empty pool, so the pool records no write', async () => {
+  const economy = economyWorld({
+    passes: false,
+    depletionTiming: 'onSuccess',
+    triggers: [DEPLETES],
+  });
+  const started = await economy.start();
+  const [environment] = economy.world.environments;
+  environment.nodeRuntime = {
+    ...environment.nodeRuntime,
+    [TASK_ID]: { current: 0, max: NODE_MAX },
+  };
+  const before = structuredClone(economy.node());
+  await economy.execute(started);
+  assert.equal(economy.effect(started.runId, 'economy').planned.node, null);
+  assert.deepEqual(economy.node(), before, 'no key, sequence or respawn anchor moved');
+});
