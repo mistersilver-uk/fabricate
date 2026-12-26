@@ -1,6 +1,8 @@
 import { GATHERING_HOOKS } from '../config/hooks.js';
 import { arrayOrWrapped as normalizeList, stringOrNull } from '../utils/scalars.js';
 
+import { withoutForcedMarks } from './gatheringEventVisibility.js';
+
 const SCHEMA_VERSION = 1;
 
 /**
@@ -31,12 +33,14 @@ export class GatheringHookPublisher {
     run,
     createdResults = [],
     usedTools = [],
-    checkResult,
+    checkResult: recorded,
     opaqueBlind = false,
     blind = false,
     initiatedBy = 'immediate',
   } = {}) {
     try {
+      // Another module may relay a hook to players, so no hook says an event was forced.
+      const checkResult = withoutForcedMarks(recorded);
       const base = {
         schemaVersion: SCHEMA_VERSION,
         status: stringOrNull(status),

@@ -4,6 +4,8 @@
  * discards them. Every input is a thunk read at call time. The model owns no effect: the root runs
  * `reseed()` from its own `$effect`.
  */
+import { fromStore } from 'svelte/store';
+
 import {
   buildCheckModifierContext,
   resolveActiveCraftingCheckFormula,
@@ -28,6 +30,7 @@ import {
 import { evaluateCheckReadiness, readinessModeForSlot } from './checksReadiness.js';
 import {
   GATHERING_DRAFT_SLOTS,
+  forcedEventReach,
   gatheringCheckProps,
   gatheringDraftWriters,
 } from './gathering/gatheringDraftSlots.js';
@@ -37,6 +40,13 @@ import { iterativeActivation } from './iterative/iterativeCheckSections.js';
 const ACTIVITIES = Object.freeze(['crafting', 'salvage', 'gathering']);
 
 const keepValue = (value) => value;
+
+/** `inputs` with the selected system's environments, read live from the store's view state. */
+function withEnvironments(inputs) {
+  const viewState = inputs.store?.()?.viewState;
+  const shown = viewState?.subscribe ? fromStore(viewState) : null;
+  return { environments: () => shown?.current?.environments ?? [], ...inputs };
+}
 
 /**
  * Every staged slot, in save order within its activity. A `slot` names the sub-config the activity
@@ -318,6 +328,7 @@ function checksIssueCount({
   drafts,
   components,
   gatheringTasks,
+  forcedEvents,
   noModifiers,
 }) {
   if (checksActivityIsOff(activation, activity)) return 0;
@@ -328,6 +339,7 @@ function checksIssueCount({
     activity,
     components,
     gatheringTasks,
+    forcedEvents,
   }).issues.length;
 }
 
@@ -362,8 +374,9 @@ function createChecksRail({ drafts, activation, craftingCheckMode, activities, i
       gatheringResolutionMode?.()
     ).slot
   );
-  const issueCount = (activity, slot, slotDrafts, { noModifiers = false } = {}) =>
-    checksIssueCount({
+  const issueCount = (activity, slot, slotDrafts, { noModifiers = false } = {}) => {
+    const reach = activity === 'gathering' ? forcedEventReach(inputs) : null;
+    return checksIssueCount({
       noModifiers,
       activation: activation(),
       draftSystem: checksDraftSystem,
@@ -371,8 +384,10 @@ function createChecksRail({ drafts, activation, craftingCheckMode, activities, i
       slot,
       drafts: slotDrafts,
       components: activity === 'salvage' ? inputs.components?.() : undefined,
-      gatheringTasks: activity === 'gathering' ? inputs.gatheringTasks?.() : undefined,
+      gatheringTasks: reach?.tasks,
+      forcedEvents: reach ?? undefined,
     });
+  };
   const checksIssueCounts = $derived({
     crafting: issueCount('crafting', craftingCheckMode(), {
       simple: drafts.checkSimple.draft,
@@ -558,7 +573,8 @@ function createCheckActivities(
   );
 }
 
-export function createChecksRouteModel(inputs = {}) {
+export function createChecksRouteModel(given = {}) {
+  const inputs = withEnvironments(given);
   const { selectedSystem } = inputs;
   const drafts = createCheckDrafts(selectedSystem?.(), inputs);
   // Which section a deep link asked for, and the request's identity, bumped on every deep link.

@@ -85,3 +85,46 @@ test("a player's journal plan for the refund is its signed amount alone", async 
     }
   }
 });
+
+const QUAKE = { id: 'event-quake', name: 'Quake', dropRate: 50, enabled: true };
+const FORCES = trigger({ forceEventId: QUAKE.id });
+
+// One world's d100 misses the event and its trigger forces it; the other's rolls it in and its
+// trigger misses. A blind run's player must not tell the two apart.
+test('an opaque blind run shows a forced event exactly as a rolled one', async () => {
+  const options = { policy: POLICY, events: [QUAKE], triggers: [FORCES] };
+  const forced = await playerView({ ...options, rolls: [1], triggerFacts: FIRES });
+  const rolled = await playerView({ ...options, rolls: [99], triggerFacts: MISSES });
+  assertSameView(forced, rolled);
+  assert.equal(forced.after.chat[0], rolled.after.chat[0], 'the same card');
+  for (const view of [forced, rolled]) assertNothingPrivate(view, ['"forced"', ...AUTHORED_WORDS]);
+});
+
+test('a targeted run tells a player of a forced event but never that it was forced', async () => {
+  const options = {
+    policy: POLICY,
+    selectionMode: 'targeted',
+    events: [QUAKE],
+    triggers: [FORCES],
+  };
+  const view = await playerView({ ...options, rolls: [1], triggerFacts: FIRES });
+  const rolled = await playerView({ ...options, rolls: [99], triggerFacts: MISSES });
+  const { runs, ...received } = view.after;
+  assertNothingPrivate(received, ['"forced"']);
+  const published = received.hooks.filter(([, payload]) => payload.event?.id === QUAKE.id);
+  assert.equal(published.length, 1, 'the event hook was published, without the mark');
+  assert.deepEqual(received.journal, rolled.after.journal, 'the Journal draws it as a rolled one');
+  assert.deepEqual(received.chat, rolled.after.chat, 'and so does the chat card');
+  const told = received.response.checkResult.events;
+  assert.deepEqual(
+    told.map(({ id, roll }) => [id, roll]),
+    [[QUAKE.id, undefined]],
+    'the event is told, without its roll'
+  );
+  const [stored] = runs.history;
+  assert.deepEqual(
+    stored.checkResult.events.map(({ id, forced, roll }) => [id, forced, roll]),
+    [[QUAKE.id, true, null]],
+    "the run's record keeps both marks"
+  );
+});

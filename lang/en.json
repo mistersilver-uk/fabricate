@@ -3276,6 +3276,7 @@
           "task": "Task",
           "event": "Event",
           "action": "Crafting action",
+          "trigger": "Check trigger",
           "unknown": "Record"
         }
       },
@@ -9084,6 +9085,7 @@
             "CheckModifierExpressionsResolve": "Every applied check modifier can be rolled",
             "CheckModifierBoundsValid": "Every applied check modifier has usable bounds",
             "CheckTierStepTargetsResolve": "Tier-step targets name exactly one existing tier",
+            "CheckForcedEventsReachable": "Every forced event can happen where this check is rolled",
             "CheckAttributeTargetSet": "Has a character value to measure against",
             "CheckAttributeTargetReadable": "The character value can be worked out",
             "CheckRecipeTiersSetAdjustment": "Every recipe tier sets an adjustment",
@@ -9109,6 +9111,7 @@
             "IssueModifiersInertNoCheck": "This resolution mode rolls no check, so the check modifiers selected here are never applied.",
             "IssueModifiersInertNoFormula": "This check has no roll formula yet, so the check modifiers selected here are never applied.",
             "IssueDanglingTierStepTarget": "A trigger's target tier is not set, or names a tier this check does not have; that step does nothing until you pick one of this check's outcome tiers.",
+            "IssueUnreachableForcedEvent": "This trigger is meant to cause an event, but that event is missing, disabled, or not in any environment that has a task using this check. It will never happen. Choose another event, or add this one to an environment that has such a task.",
             "IssueMultipleTierStepTargets": "If more than one matches on the same roll, the lowest-ranked tier wins.",
             "IssueAttributeTargetMissing": "This check measures against a character value but names none. Enter a number or a character path.",
             "IssueAttributeTargetInvalid": "This check's character value uses dice or cannot be read as arithmetic. Use a number, a character path, or arithmetic on them without dice.",
@@ -9138,6 +9141,7 @@
             "IssueModifiersInertNoCheckTitle": "Check modifiers have no check to apply to",
             "IssueModifiersInertNoFormulaTitle": "Check modifiers have no formula to apply to",
             "IssueDanglingTierStepTargetTitle": "A trigger's target tier is missing",
+            "IssueUnreachableForcedEventTitle": "A forced event can never happen",
             "IssueMultipleTierStepTargetsTitle": "More than one trigger sets a target tier",
             "IssueAttributeTargetMissingTitle": "No character value to measure against",
             "IssueAttributeTargetInvalidTitle": "The character value cannot be worked out",

@@ -79,7 +79,7 @@ import {
   cloneJson,
   idOf,
   isBlindWaitingTaskId,
-  mergeCharacterModifierSnapshots,
+  misconfiguredOutcome,
   normalizeActorList,
   normalizeInteractableRef,
   iterableToArray,
@@ -94,6 +94,7 @@ import {
   stripRuntimeSnapshotFromRun,
   successSets,
 } from './gatheringEngineInternals.js';
+import { withoutForcedMarks } from './gatheringEventVisibility.js';
 import * as failureSettlement from './gatheringFailureSettlement.js';
 import {
   buildRealmDisclosure,
@@ -101,6 +102,7 @@ import {
   environmentHasLocationRules,
   evaluateLocationAvailability,
 } from './gatheringLocation.js';
+import { resolveOutcomeEvents, withForcedEvents } from './gatheringOutcomeEvents.js';
 import { grantedSteps, readAwardRule } from './gatheringProgressiveStages.js';
 import { getDiscoveredRealmIds } from './gatheringRealmDiscovery.js';
 import { getRealmRevealMode, isGatheringRealmsEnabled } from './gatheringRealms.js';
@@ -1309,6 +1311,7 @@ export class GatheringEngine {
       checkPersistAvailable: noRefusal,
       planSideEffects: this._terminalSideEffectPlan.bind(this),
       resolveTriggerEffects: terminalTriggerEffects,
+      forceTriggerEvents: withForcedEvents,
       composeHistory: this._terminalHistoryWrite.bind(this),
       writeTerminalHistory: this._writeMaturedTerminalHistory.bind(this),
       commit: this._commitMaturedTerminal.bind(this),
@@ -2977,59 +2980,8 @@ export class GatheringEngine {
         outcome = await this._resolveRoutedOutcome(checked);
       }
     }
-    return this._resolveEnvironmentalEventsForOutcome({
-      viewer,
-      actor,
-      system,
-      environment,
-      task,
-      outcome,
-    });
-  }
-
-  async _resolveEnvironmentalEventsForOutcome({
-    viewer,
-    actor,
-    system,
-    environment,
-    task,
-    outcome,
-  }) {
-    if (!['succeeded', 'failed'].includes(outcome?.status)) return outcome;
-    if (typeof this.richState?.resolveEnvironmentalEvents !== 'function') return outcome;
-    const eventModifier = Number(
-      environment?.eventModifier?.value ?? environment?.eventModifier ?? 0
-    );
-    const resolved = await this.richState.resolveEnvironmentalEvents({
-      task,
-      environment,
-      actor,
-      viewer,
-      system,
-      eventModifier: Number.isFinite(eventModifier) ? eventModifier : 0,
-    });
-    if (resolved?.status === 'misconfigured') {
-      return misconfiguredOutcome({
-        code: 'CHARACTER_MODIFIER_MISCONFIGURED',
-        diagnostics: iterableToArray(resolved.diagnostics),
-      });
-    }
-
-    const characterModifierSnapshot = mergeCharacterModifierSnapshots(
-      outcome.characterModifierSnapshot,
-      resolved?.characterModifierSnapshot
-    );
-    return {
-      ...outcome,
-      status: resolved?.status === 'failed' ? 'failed' : outcome.status,
-      characterModifierSnapshot,
-      checkResult: {
-        ...plainObjectOrNull(outcome.checkResult),
-        events: iterableToArray(resolved?.events),
-        eventPolicy: stringOrNull(resolved?.eventPolicy),
-        characterModifierSnapshot,
-      },
-    };
+    const evented = { viewer, actor, system, environment, task, outcome };
+    return resolveOutcomeEvents(this.richState, evented);
   }
 
   async _terminalSideEffectPlan({
@@ -4099,7 +4051,7 @@ export class GatheringEngine {
     if (!opaqueBlind) {
       response.createdResults = createdResults;
       response.usedTools = usedTools;
-      if (checkResult !== undefined) response.checkResult = checkResult;
+      if (checkResult !== undefined) response.checkResult = withoutForcedMarks(checkResult);
       // Inside the opaque-blind guard and set only when something fired, so a transparent
       // attempt without complications returns its usual response.
       if (complications.length > 0) response.complications = complications;
@@ -4899,31 +4851,6 @@ function progressiveCheckTargetInvalid({ data, message }) {
   };
 }
 
-function misconfiguredOutcome({
-  code = null,
-  message = null,
-  diagnostic = null,
-  diagnostics = null,
-  checkResult = null,
-} = {}) {
-  const outcome = {
-    status: 'misconfigured',
-    resultGroups: [],
-    code: stringOrNull(code) || 'TASK_MISCONFIGURED',
-    checkResult:
-      checkResult && typeof checkResult === 'object' ? cloneJson(checkResult) : undefined,
-  };
-  const normalizedDiagnostics = iterableToArray(diagnostics);
-  if (diagnostic) normalizedDiagnostics.push(diagnostic);
-  if (message || normalizedDiagnostics.length > 0) {
-    outcome.diagnostics = [
-      ...normalizedDiagnostics,
-      ...(message ? [{ code: outcome.code, message }] : []),
-    ];
-  }
-  return outcome;
-}
-
 function resolveProgressiveAward({ system, task, checkResult }) {
   const group = successSets(task)[0];
   if (!group) {
@@ -5111,7 +5038,7 @@ function enrichPublicTerminalRun(run, { createdResults, usedTools = [], checkRes
     createdResults,
     usedTools,
   };
-  if (checkResult !== undefined) enriched.checkResult = checkResult;
+  if (checkResult !== undefined) enriched.checkResult = withoutForcedMarks(checkResult);
   return enriched;
 }
 

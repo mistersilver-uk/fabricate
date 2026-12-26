@@ -19,6 +19,7 @@ import {
 import {
   withVisibleEventModifiers,
   withVisibleEvents,
+  withVisibleForcedMarks,
 } from '../../systems/gatheringEventVisibility.js';
 import { isGatheringRealmsEnabled } from '../../systems/gatheringRealms.js';
 import { isD100Task, runtimeTaskMode } from '../../systems/gatheringResolutionMode.js';
@@ -471,9 +472,8 @@ export class GatheringListingBuilder {
         model.createdResults = cloneJson(createdResults);
         model.usedTools = cloneJson(usedTools);
         if (run.checkResult && typeof run.checkResult === 'object') {
-          model.checkResult = withVisibleEventModifiers(
-            cloneJson(run.checkResult),
-            environment,
+          model.checkResult = withVisibleForcedMarks(
+            withVisibleEventModifiers(cloneJson(run.checkResult), environment, viewer),
             viewer
           );
         }

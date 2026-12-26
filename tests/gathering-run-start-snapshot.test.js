@@ -279,3 +279,31 @@ test('a trigger added after start does not fire on the run', async () => {
   });
   assert.equal(economy.stamina().current, 10 - COST);
 });
+
+// A forced event follows the run's start snapshot: an edit after start neither throws nor
+// changes what is forced, and only a run started after the edit reads it.
+const QUAKE = { id: 'event-quake', name: 'Quake', dropRate: 0, enabled: true };
+const FORCES = [fired('quake', { forceEventId: QUAKE.id })];
+/** The events the stored record of run `runId` marks forced; a response never marks them. */
+const forcedIds = (economy, runId) =>
+  economy.world.actor.flags.fabricate.gatheringRuns.history
+    .find((run) => run.id === runId)
+    .checkResult.events.filter((event) => event.forced)
+    .map(({ id }) => id);
+
+for (const [edit, change] of [
+  ['disabled', (library) => Object.assign(library.events[0], { enabled: false })],
+  ['deleted', (library) => (library.events.length = 0)],
+]) {
+  test(`an event ${edit} after start is still forced on the run, and not on a later one`, async () => {
+    const economy = economyWorld({ passes: true, events: [{ ...QUAKE }], triggers: FORCES });
+    const started = await economy.start();
+    const [, config] = [...economy.world.settings].find(([, value]) => value?.systems);
+    change(Object.values(config.systems)[0]);
+    await economy.execute(started);
+    assert.deepEqual(forcedIds(economy, started.runId), [QUAKE.id]);
+    const later = await economy.start({ token: 'later' });
+    assert.equal((await economy.execute(later, { token: 'later-execute' })).success, true);
+    assert.deepEqual(forcedIds(economy, later.runId), []);
+  });
+}

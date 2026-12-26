@@ -575,8 +575,6 @@ function collectBrokenInternalReferences(payload, out) {
   const componentIds = idSet(system.components); // ratchet-exempt(world-scope): import
   const recipeItemIds = idSet(system.recipeItemDefinitions);
   const slice = systemSlice(payload.gatheringConfig);
-  const taskIds = idSet(slice.tasks);
-  const eventIds = idSet(slice.events);
 
   const push = (kind, ownerType, owner, referenceValue) => {
     out.push({
@@ -589,16 +587,7 @@ function collectBrokenInternalReferences(payload, out) {
     });
   };
 
-  // Environment → task / event id linkage.
-  for (const env of arrayOf(payload.gatheringEnvironments)) {
-    if (!env || typeof env !== 'object') continue;
-    for (const id of taskLinkIds(env)) {
-      if (!taskIds.has(id)) push(REFERENCE_KINDS.TASK_LINK, 'environment', env, id);
-    }
-    for (const id of eventLinkIds(env)) {
-      if (!eventIds.has(id)) push(REFERENCE_KINDS.EVENT_LINK, 'environment', env, id);
-    }
-  }
+  reportGatheringLinks(payload, slice, push);
 
   // Drop-row componentId (only when no itemUuid) + tool componentId.
   for (const record of [...arrayOf(slice.tasks), ...arrayOf(slice.events)]) {
@@ -753,6 +742,29 @@ function taskLinkIds(env) {
   }
   for (const id of Object.keys(env.taskDropRateAdjustments || {})) ids.add(id);
   return ids;
+}
+
+/** Environment links and trigger `forceEventId`s naming no library record (with a library). */
+function reportGatheringLinks(payload, slice, push) {
+  const taskIds = idSet(slice.tasks);
+  const eventIds = idSet(slice.events);
+  for (const env of arrayOf(payload.gatheringEnvironments)) {
+    if (!env || typeof env !== 'object') continue;
+    for (const id of taskLinkIds(env)) {
+      if (!taskIds.has(id)) push(REFERENCE_KINDS.TASK_LINK, 'environment', env, id);
+    }
+    for (const id of eventLinkIds(env)) {
+      if (!eventIds.has(id)) push(REFERENCE_KINDS.EVENT_LINK, 'environment', env, id);
+    }
+  }
+  if (!payload.gatheringConfig) return;
+  const check = payload.system?.gatheringCraftingCheck;
+  for (const slot of ['simple', 'routed', 'progressive']) {
+    for (const trigger of arrayOf(check?.[slot]?.checkBreakage?.triggers)) {
+      const id = trigger?.forceEventId;
+      if (id && !eventIds.has(id)) push(REFERENCE_KINDS.EVENT_LINK, 'trigger', trigger, id);
+    }
+  }
 }
 
 function eventLinkIds(env) {

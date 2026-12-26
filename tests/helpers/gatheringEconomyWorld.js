@@ -57,6 +57,9 @@ function reportedCheck(mode, passes) {
  * @param {boolean} [options.timed] A one-minute task, which `execute` matures first.
  * @param {boolean} [options.chat] Whether the system posts each completion to chat.
  * @param {string|null} [options.eventPolicy] A certain event under this policy, else no event.
+ * @param {object[]} [options.events] Library events composed into the place in place of that
+ *   certain one, under `eventPolicy` when given.
+ * @param {number[]} [options.rolls] The d100 faces the world rolls in turn, then 1s.
  * @param {boolean} [options.toolBreaks] A tool breaks under `failureOnBreak`.
  * @param {string} [options.mode] `simple`, `routed` or `progressive` for a checked task.
  * @param {object} [options.check] Fields over the system's gathering check, e.g. a d100 rule.
@@ -66,6 +69,7 @@ function reportedCheck(mode, passes) {
  * @param {object[]} [options.triggers] Triggers on every check slot; the reported check is then
  *   engine-evaluated, as an authority's answer is, so they fire.
  * @param {object} [options.triggerFacts] The GM-only facts the authority's answer carries.
+ * @param {object} [options.conditions] The system's weather and time-of-day settings.
  * @param {object} [options.graded] A check result the authority graded for real, answered as is.
  */
 export function economyWorld({
@@ -76,6 +80,8 @@ export function economyWorld({
   timed = false,
   chat = false,
   eventPolicy = null,
+  events = eventPolicy ? [ROCKFALL] : [],
+  rolls = [],
   toolBreaks = false,
   mode = 'simple',
   check: checkFields = {},
@@ -85,6 +91,7 @@ export function economyWorld({
   triggers = null,
   triggerFacts = null,
   graded = null,
+  conditions = null,
 } = {}) {
   const check = passes !== null;
   const gatheringCraftingCheck = {
@@ -103,6 +110,7 @@ export function economyWorld({
     tasks: [economyTask({ depletionTiming, check, timed, mode, respawn, cost })],
     environmentIds: [BLIND_ENVIRONMENT_ID, ...closedPlaces],
     actor: mergingActor(),
+    rolls,
     systemOverrides: {
       gatheringCraftingCheck,
       ...(chat && { features: { gathering: true, chatOutput: true } }),
@@ -110,7 +118,8 @@ export function economyWorld({
     slice: {
       economy: { nodes: { enabled: true }, stamina: { enabled: true, max: '10' } },
       ...(check && { resolutionMode: mode }),
-      ...(eventPolicy && { events: [ROCKFALL] }),
+      ...(events.length > 0 && { events }),
+      ...(conditions && { conditions }),
     },
   });
   const [environment] = world.environments;
@@ -118,7 +127,8 @@ export function economyWorld({
     place.selectionMode = selectionMode;
     if (closedPlaces.includes(place.id)) place.enabled = false;
   }
-  if (eventPolicy) Object.assign(environment, { eventPolicy, forcedEventIds: [ROCKFALL.id] });
+  if (eventPolicy) Object.assign(environment, { eventPolicy });
+  if (events.length > 0) environment.forcedEventIds = events.map(({ id }) => id);
   if (toolBreaks) {
     environment.toolBreakagePolicy = 'failureOnBreak';
     // The tool roll has its own suites; here the tool the attempt used simply broke.

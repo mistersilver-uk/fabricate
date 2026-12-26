@@ -15,13 +15,13 @@ import {
   runRealGatheringAttempt,
 } from './helpers/real-gathering-attempt.js';
 
-
 globalThis.foundry = globalThis.foundry || {
   utils: { randomID: () => `rid-${Math.random().toString(36).slice(2)}` },
 };
 globalThis.game = globalThis.game || { user: { id: 'u1', isGM: true } };
 
 const { GatheringEngine } = await import('../src/systems/GatheringEngine.js');
+const { withForcedEvents } = await import('../src/systems/gatheringOutcomeEvents.js');
 
 const TASK = { id: 'task-1', name: 'Forage', resolutionMode: 'routed' };
 const ENVIRONMENT = { id: 'env-1', name: 'Glade' };
@@ -187,7 +187,13 @@ const SOURCE_UUID = 'Compendium.fixture.materials.Item.scrap';
 const SCRAP = compendiumSourceItem({ uuid: SOURCE_UUID, name: 'Scrap', img: 'icons/scrap.webp' });
 const sources = { [SOURCE_UUID]: SCRAP };
 const components = [
-  { id: 'scrap', name: 'Scrap', img: 'icons/scrap.webp', registeredItemUuid: SOURCE_UUID, difficulty: 1 },
+  {
+    id: 'scrap',
+    name: 'Scrap',
+    img: 'icons/scrap.webp',
+    registeredItemUuid: SOURCE_UUID,
+    difficulty: 1,
+  },
 ];
 
 /** A routed task whose failure tier ('Ruined') and success tier ('Yield') both award. */
@@ -197,7 +203,11 @@ function routedFixture(failureResultPolicy) {
     failureResultPolicy,
     components,
     resultGroups: [
-      { id: 'ruined', name: 'Ruined', results: [{ id: 'r-fail', componentId: 'scrap', quantity: 1 }] },
+      {
+        id: 'ruined',
+        name: 'Ruined',
+        results: [{ id: 'r-fail', componentId: 'scrap', quantity: 1 }],
+      },
       { id: 'yield', name: 'Yield', results: [{ id: 'r-win', componentId: 'scrap', quantity: 2 }] },
     ],
   });
@@ -226,7 +236,11 @@ test('a versioned failed run that awards nothing records an APPLIED EMPTY receip
   assert.deepEqual(versioned.record.createdResults, []);
 
   // The legacy contract for the same decision is the settled counterpart.
-  const legacy = await runRealGatheringAttempt({ ...routedFixture('never'), sources, rollTotal: 3 });
+  const legacy = await runRealGatheringAttempt({
+    ...routedFixture('never'),
+    sources,
+    rollTotal: 3,
+  });
   assert.equal(legacy.record.status, 'failed');
   assert.equal(legacy.record.historySettlement.awards, 'complete');
   assert.deepEqual(legacy.record.createdResults, []);
@@ -234,7 +248,12 @@ test('a versioned failed run that awards nothing records an APPLIED EMPTY receip
 
 test('a successful all-miss records the same confirmed zero, and a permitted failure award keeps its receipt', async () => {
   const allMiss = await runRealGatheringAttempt({
-    ...gatheringFixture({ components, dropRows: [{ id: 'row-scrap', componentId: 'scrap', quantity: 1, dropRate: 40, enabled: true }] }),
+    ...gatheringFixture({
+      components,
+      dropRows: [
+        { id: 'row-scrap', componentId: 'scrap', quantity: 1, dropRate: 40, enabled: true },
+      ],
+    }),
     sources,
     versioned: true,
     rolls: [5],
@@ -242,7 +261,11 @@ test('a successful all-miss records the same confirmed zero, and a permitted fai
   });
 
   assert.equal(allMiss.record.status, 'succeeded', 'a native all-miss still succeeds');
-  assert.deepEqual(resultsEffect(allMiss.record).receipt, [], 'nothing dropped, and that is recorded');
+  assert.deepEqual(
+    resultsEffect(allMiss.record).receipt,
+    [],
+    'nothing dropped, and that is recorded'
+  );
   assert.equal(allMiss.actor.items.length, 0);
 
   const permitted = await runRealGatheringAttempt({
@@ -283,7 +306,9 @@ test('an OPAQUE record reports an empty list without claiming zero, while the aw
     ...gatheringFixture({
       selectionMode: 'blind',
       components,
-      dropRows: [{ id: 'row-scrap', componentId: 'scrap', quantity: 2, dropRate: 90, enabled: true }],
+      dropRows: [
+        { id: 'row-scrap', componentId: 'scrap', quantity: 2, dropRate: 90, enabled: true },
+      ],
     }),
     sources,
     taskId: null,
@@ -316,7 +341,30 @@ test('an interrupted results effect stays APPLYING with no receipt, establishing
   const effect = resultsEffect(stuck.record);
   assert.equal(effect.phase, 'applying');
   assert.ok(!Object.hasOwn(effect, 'receipt'), 'an unapplied effect owns no receipt at all');
-  assert.deepEqual(effect.planned.map((entry) => entry.quantity), [2], 'the PLAN is not a receipt');
+  assert.deepEqual(
+    effect.planned.map((entry) => entry.quantity),
+    [2],
+    'the PLAN is not a receipt'
+  );
   assert.deepEqual(stuck.record.createdResults, []);
   assert.equal(stuck.publications.length, 0, 'nothing planned is published as actual');
+});
+
+test('a Progressive success a forced event fails under `failureWithEvent` awards nothing', async () => {
+  const quake = { id: 'event-quake', name: 'Quake', dropRate: 0, enabled: true };
+  const succeeded = {
+    status: 'succeeded',
+    resultGroups: [{ id: 'rg', results: [{ componentId: 'herb', quantity: 1 }] }],
+    checkResult: { success: true, value: 18, data: {} },
+  };
+  const environment = { events: [quake], rules: { eventPolicy: 'failureWithEvent' } };
+  const forced = withForcedEvents({
+    task: { resolutionMode: 'progressive' },
+    environment,
+    outcome: succeeded,
+    triggerEffects: { forceEventIds: [quake.id] },
+  });
+  assert.equal(forced.status, 'failed');
+  const { plan, calls } = await runBothHalves(systemWith(undefined), forced);
+  assert.deepEqual([calls.planned, calls.created, plan.createdResults], [0, 0, []]);
 });

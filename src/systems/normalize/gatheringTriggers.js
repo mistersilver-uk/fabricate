@@ -1,7 +1,8 @@
 /**
  * Gathering's trigger list per check slot: the shared kinds plus `margin` and `appliedModifier`,
  * each `{ type, operator, value }`, and only the kinds the slot can evaluate. A gathering trigger
- * may also carry the world effects `stamina` and `depletesNode`, each kept only when set.
+ * may also carry the world effects `stamina`, `depletesNode` and `forceEventId` (an event id,
+ * trimmed), each kept only when set.
  */
 
 /** Progressive has no target, so no margin. */
@@ -23,9 +24,11 @@ export function normalizeTriggerStamina(stamina) {
 
 function worldEffects(trigger) {
   const stamina = normalizeTriggerStamina(trigger?.stamina);
+  const forceEventId = typeof trigger?.forceEventId === 'string' ? trigger.forceEventId.trim() : '';
   return {
     ...(stamina && { stamina }),
     ...(trigger?.depletesNode === true && { depletesNode: true }),
+    ...(forceEventId && { forceEventId }),
   };
 }
 

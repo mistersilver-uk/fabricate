@@ -42,6 +42,10 @@ export const CHECKS_TREE_RAW_MODULES = Object.freeze([
   // `checksReadiness.js` grades a kept salvage/task override through the same rule the
   // component and task editors warn with.
   'src/ui/svelte/apps/manager/checks/checkOverrideReadiness.js',
+  // …and a forced event against the places that compose it, through the shared composition rule.
+  'src/ui/svelte/apps/manager/checks/forcedEventReadiness.js',
+  'src/systems/gatheringComposition.js',
+  'src/systems/gatheringMatch.js',
   'src/ui/svelte/apps/manager/component/overridePlayerSees.js',
   // Both read a task's mode through the gathering resolution accessors.
   'src/systems/gatheringResolutionMode.js',

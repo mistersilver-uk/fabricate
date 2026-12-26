@@ -1,11 +1,12 @@
 /**
  * What a player receives at each stage of one blind gathering run (listing, run records, Journal
- * rows, hooks, chat and the command responses), and the comparison of two such views with only
+ * rows, public hooks, chat and the command responses), and the comparison of two such views with only
  * the player's own stamina set aside.
  */
 import assert from 'node:assert/strict';
 
 import { SETTING_KEYS } from '../../src/config/settings.js';
+import { GatheringHookPublisher } from '../../src/systems/GatheringHookPublisher.js';
 import { RunJournalBuilder } from '../../src/ui/presenters/RunJournalBuilder.js';
 
 import { BLIND_SYSTEM_ID } from './gathering-blind-runs.js';
@@ -44,11 +45,13 @@ export async function playerView(options) {
     ...options,
   });
   const { world } = economy;
+  // The real publisher, on the primary GM's client, so every public hook payload is caught.
   const hooks = [];
-  const publishAttemptCompleted = (payload) => {
-    hooks.push(payload);
+  const callAll = (name, payload) => {
+    hooks.push([name, payload]);
   };
-  world.engine.hookPublisher = { publishAttemptCompleted };
+  world.engine.hookPublisher = new GatheringHookPublisher({ hooks: { callAll } });
+  world.engine.isPrimaryGM = () => true;
   const journal = journalOf(world);
   const stage = async (response) => ({
     response,
@@ -84,6 +87,7 @@ export function assertSameView(first, second) {
     const [a, b] = [first[stage], second[stage]];
     assert.deepEqual(a.journal, b.journal, `${stage}: Journal rows`);
     assert.deepEqual(a.hooks, b.hooks, `${stage}: hooks`);
+    if (stage === 'after') assert.ok(a.hooks.length > 0, 'the attempt published its hooks');
     for (const part of ['response', 'listing', 'runs']) {
       assert.deepEqual(withoutOwnStamina(a[part]), withoutOwnStamina(b[part]), `${stage}: ${part}`);
     }

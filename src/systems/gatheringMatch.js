@@ -156,3 +156,10 @@ function evaluateConditionField(recordValues, currentValue, enabled) {
   const state = recordValues.includes(currentValue) ? 'match' : 'mismatch';
   return { state, recordValues, envValues, applicable: true };
 }
+
+/** Whether a composed event's weather and time, each while its kind is on, allow it now. */
+export function eventGateOpen(event, environment) {
+  const conditions = environment?.conditions || {};
+  const gate = { includeDanger: true, conditionSettings: environment?.__conditionSettings ?? null };
+  return evaluateEnvironmentMatch(event, environment, conditions, gate).conditionsMet !== false;
+}

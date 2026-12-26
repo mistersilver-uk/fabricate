@@ -14,7 +14,8 @@ export function noRefusal() {
  * `prepare` answers the attempt context or a `{ refusal }`, `validate` and `checkPersistAvailable`
  * a `{ kind, details }` refusal or null, and a `writeTerminalHistory` response ends the pipeline.
  * `resolveTriggerEffects`, when given, evaluates the triggers' world effects once, after the
- * outcome and before the side-effect plan; they ride the context as `triggerEffects`.
+ * outcome and before the side-effect plan; they ride the context as `triggerEffects`, and
+ * `forceTriggerEvents` then answers the outcome with the events they force.
  * A `writeTerminalHistory` answering `{ run: null, response: <falsy> }` is a contract violation:
  * the pipeline would commit against a null run.
  */
@@ -25,6 +26,7 @@ export function createGatheringAttemptResolution({
   checkPersistAvailable,
   planSideEffects,
   resolveTriggerEffects = () => null,
+  forceTriggerEvents = ({ outcome }) => outcome,
   composeHistory,
   writeTerminalHistory,
   commit,
@@ -41,10 +43,11 @@ export function createGatheringAttemptResolution({
       return refuse(misconfigured.kind, { ...attempt, ...misconfigured.details });
     }
 
-    const outcome = await resolveOutcome(attempt);
-    if (outcome.status === 'cancelled') return refuse('cancelled', { ...attempt, outcome });
-    if (outcome.status === 'misconfigured') {
-      return refuse('task-misconfigured-outcome', { ...attempt, outcome });
+    const resolved = await resolveOutcome(attempt);
+    if (resolved.status === 'cancelled')
+      return refuse('cancelled', { ...attempt, outcome: resolved });
+    if (resolved.status === 'misconfigured') {
+      return refuse('task-misconfigured-outcome', { ...attempt, outcome: resolved });
     }
     const unavailable = await checkPersistAvailable(attempt);
     if (unavailable) {
@@ -53,8 +56,9 @@ export function createGatheringAttemptResolution({
 
     // `outcome` travels on by identity: the plan writes a voided award back onto it, and every
     // stage below reads the written value.
+    const triggerEffects = resolveTriggerEffects({ ...attempt, outcome: resolved });
+    const outcome = forceTriggerEvents({ ...attempt, outcome: resolved, triggerEffects });
     const checkResult = plainObjectOrNull(outcome.checkResult) ?? undefined;
-    const triggerEffects = resolveTriggerEffects({ ...attempt, outcome });
     const plan = await planSideEffects({ ...attempt, outcome, checkResult, triggerEffects });
     if (plan.status === 'misconfigured') {
       return refuse('task-misconfigured-plan', { ...attempt, outcome: plan });

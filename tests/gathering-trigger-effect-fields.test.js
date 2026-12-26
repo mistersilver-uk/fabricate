@@ -36,11 +36,15 @@ const STORED = [
   [{ mode: 'change', amount: 1.5 }, undefined, {}],
   [{ mode: 'change', amount: '2' }, 1, {}],
   [{ mode: 'drain' }, true, { depletesNode: true }],
+  [null, false, { forceEventId: 'event-quake' }, '  event-quake '],
+  [null, false, {}, ' '.repeat(3)],
+  [null, false, {}, 7],
 ];
 
-const effectsOf = ({ stamina, depletesNode }) => ({
+const effectsOf = ({ stamina, depletesNode, forceEventId }) => ({
   ...(stamina !== undefined && { stamina }),
   ...(depletesNode !== undefined && { depletesNode }),
+  ...(forceEventId !== undefined && { forceEventId }),
 });
 // A trigger with an effect and neither `outcome` nor `breakTools` breaks no tool; one left with
 // no effect is an old break-only entry and keeps breaking.
@@ -59,11 +63,12 @@ describe('gathering trigger world effects', () => {
   for (const [slot, kinds] of Object.entries(GATHERING_TRIGGER_KINDS)) {
     for (const kind of kinds) {
       it(`${slot} keeps only valid effects on a ${kind} trigger, and a re-read keeps them`, () => {
-        const triggers = STORED.map(([stamina, depletesNode], index) => ({
+        const triggers = STORED.map(([stamina, depletesNode, , forceEventId], index) => ({
           id: `t${index}`,
           condition: CONDITIONS[kind],
           stamina,
           depletesNode,
+          forceEventId,
         }));
         const check = { [slot]: { rollFormula: '1d20', checkBreakage: { triggers } } };
         const once = normalizeGatheringCraftingCheck(check)[slot].checkBreakage.triggers;

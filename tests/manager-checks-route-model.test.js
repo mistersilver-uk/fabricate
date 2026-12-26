@@ -7,6 +7,7 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { SvelteMap } from 'svelte/reactivity';
+import { writable } from 'svelte/store';
 
 import { flushSync } from '../node_modules/svelte/src/index-client.js';
 import { createSvelteModuleCompiler } from './helpers/compile-svelte-module.js';
@@ -65,6 +66,8 @@ describe('checksRouteModel', () => {
     gatheringTasks = () => [],
     fromSystem = false,
     modifiers = [],
+    viewState,
+    gatheringConfig,
   } = {}) {
     const live = new SvelteMap([
       ['system', system],
@@ -82,6 +85,7 @@ describe('checksRouteModel', () => {
       ])
     );
     store.saveAlchemyConfig = (config) => calls.push(['saveAlchemyConfig', config]);
+    store.viewState = viewState;
     const model = createChecksRouteModel({
       store: () => store,
       selectedSystem: () => live.get('system'),
@@ -93,6 +97,7 @@ describe('checksRouteModel', () => {
       currentView: () => live.get('view'),
       components,
       gatheringTasks,
+      gatheringConfig,
     });
     return { model, live, calls, store };
   }
@@ -492,6 +497,34 @@ describe('checksRouteModel', () => {
     model.onToggleCheckActive('gathering', false);
     flushSync();
     assert.equal(simple(), 0, 'and an off check raises none');
+  });
+
+  // The places a forced event can happen come from the store's view state, read live.
+  it('badges a forced event no environment composes, from the live environments', () => {
+    const task = { id: 'dig', name: 'Dig', resolutionMode: 'routed' };
+    const place = { id: 'mine', compositionMode: 'manual', enabledTaskIds: ['dig'] };
+    const viewState = writable({ environments: [place] });
+    const routed = {
+      ...SYSTEM.gatheringCraftingCheck.routed,
+      checkBreakage: { triggers: [{ forceEventId: 'quake' }] },
+    };
+    const { model } = openModel({
+      system: { ...SYSTEM, gatheringCraftingCheck: { enabled: true, routed } },
+      gatheringTasks: () => [task],
+      gatheringConfig: () => ({ events: [{ id: 'quake', name: 'Quake' }] }),
+      viewState,
+    });
+    const badge = () => model.checksNavItems.find((item) => item.id === 'gathering').issueCount;
+    const reach = () => model.gatheringCheckProps.gatheringCheck.forcedEvents;
+    assert.equal(badge(), 1, 'the event is composed nowhere');
+    viewState.set({ environments: [{ ...place, enabledEventIds: ['quake'] }] });
+    flushSync();
+    assert.equal(badge(), 0, 'composing it beside the task clears the warning');
+    assert.deepEqual(
+      reach().environments[0].enabledEventIds,
+      ['quake'],
+      'the editor reads them too'
+    );
   });
 
   it("saves Simple's switch and its own slot under one Save", async () => {
