@@ -61,6 +61,7 @@ test('an empty Failure set saves', async () => {
 
   assert.equal(await save([HERBS, failure([])]), true);
   assert.equal(stored().resultGroups.length, 2);
+  assert.deepEqual(taskResultSetErrors('simple', [HERBS, failure([])], null, 'Task'), []);
 });
 
 test('a broken Failure set a mode never awards stays dormant, and saves', async () => {
@@ -75,8 +76,13 @@ test('a broken Failure set a mode never awards stays dormant, and saves', async 
   }
 });
 
-test("the Validation tab blocks with Save's words, on the Failure set", () => {
-  const task = { id: 't', resultGroups: [HERBS, BROKEN] };
+test("the Validation tab blocks with Save's words, on the Failure set, named or not", () => {
+  for (const name of ['Failure', '']) landsOnFailureSet({ ...BROKEN, name });
+});
+
+/** Asserts Save's errors for `broken` all block on the Validation tab and land on that set. */
+function landsOnFailureSet(broken) {
+  const task = { id: 't', resultGroups: [HERBS, broken] };
   const errors = taskResultSetErrors('simple', task.resultGroups, null, 'Task');
   assert.ok(errors.length > 0, 'Save refuses it');
 
@@ -91,4 +97,4 @@ test("the Validation tab blocks with Save's words, on the Failure set", () => {
     blocking.every((row) => row.setId === BROKEN.id),
     'each lands on the set'
   );
-});
+}
