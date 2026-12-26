@@ -13,7 +13,7 @@ export function failureSetOfError(message, resultGroups) {
     (group) => group?.role === 'failure'
   );
   const named = sets.find((set, index) =>
-    String(message).includes(`result group "${groupLabelOf(set, index)}"`)
+    String(message).includes(`group "${groupLabelOf(set, index)}"`)
   );
   return named?.id ?? null;
 }
