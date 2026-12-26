@@ -25,6 +25,7 @@ import { CASES as canvasInteractablesCases } from './view-lab-cases/canvasIntera
 import { CANVAS_APPS, DEFAULT_POSITION, MANAGER, PLAYER } from './view-lab-cases/caseConstants.js';
 import { withThemeVariants } from './view-lab-cases/caseFactories.js';
 import { CASES as coverageMatrixCases } from './view-lab-cases/coverageMatrix.js';
+import { CASES as gatheringD100FailureAwardCases } from './view-lab-cases/gatheringD100FailureAward.js';
 import { CASES as managerChecksCases } from './view-lab-cases/managerChecks.js';
 import { CASES as managerChecksGatheringCases } from './view-lab-cases/managerChecksGathering.js';
 import { CASES as managerComponentsCases } from './view-lab-cases/managerComponents.js';
@@ -193,6 +194,7 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('playerGatheringAndCrafting', playerGatheringAndCraftingCases),
   caseFile('playerGatheringChips', playerGatheringChipsCases),
   caseFile('playerGatheringModes', playerGatheringModesCases),
+  caseFile('gatheringD100FailureAward', gatheringD100FailureAwardCases),
   caseFile('playerGatheringSimpleDetail', playerGatheringSimpleDetailCases),
   caseFile('playerAllOfRail', playerAllOfRailCases),
   caseFile('playerJournal', playerJournalCases),
