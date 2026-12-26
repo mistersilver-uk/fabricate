@@ -2301,6 +2301,7 @@ A `failureOnBreak` void also empties the Failure set of a d100 attempt that had 
 Only an opt-in marker, never the presence of groups or a failed status, admits an outcome to this path: the routed failure seam's, and a failed d100 outcome's.
 A failed d100 outcome, whatever failed it, carries the task's Failure set as its result groups and sets the marker while it holds a set, replacing the rows a `failureWithEvent` outcome reports.
 Task failure feedback still runs on a failed d100 outcome.
+The default feedback, which a task with no `failureOutcome` shows, says the attempt brought back its failure results when its Failure set was awarded with at least one result, and that nothing was produced otherwise, in every mode.
 
 Gathering has no consumption block and gains none; `task.failureOutcome` dispatches
 through `_applyFailureFeedback` exactly as before and **is emitted by ALL THREE

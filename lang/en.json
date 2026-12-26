@@ -12166,6 +12166,7 @@
       "AttemptsRemaining": "{remaining}/{max} attempts",
       "BlindTaskLabel": "Gather",
       "FailureDefault": "Gathering produced no results.",
+      "FailureAwarded": "Gathering failed and brought back only its failure results.",
       "ErrorTitle": "Could Not Load Gathering",
       "Blocked": {
         "NoSelectableActors": "You do not have an actor available for gathering.",
