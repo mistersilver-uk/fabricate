@@ -120,6 +120,7 @@
         switchedOff: Boolean(taskSwitchOff),
         checkConfig: taskCheck,
         toolLibrary: studio ? studio.tools : null,
+        failureResults: permitsFailureResults(gatheringCheck?.failureResultPolicy),
       },
       text
     )

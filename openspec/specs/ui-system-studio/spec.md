@@ -1728,6 +1728,8 @@ Current GM editor behavior:
   A Progressive task blocks Save with no award step, with a step that names no component, and with a step whose component has no DC the award can spend, naming that component.
   It also blocks Save while it holds more than one result set, which the editor can remove, saying the runtime refuses the task until one result set is left.
   Its warnings are a routed task under a check with no outcome tiers, and a d100 task with one component on more than one drop row under a reward rule that may award only one.
+  A d100 task holding a Failure set, as one a Simple task kept, draws a passing row under Results that says a failed attempt awards its Failure set, or that the set awards nothing while the results-on-failure switch is off.
+  A d100 task blocks Save while it holds more than one Failure set, or a Failure set result whose amount is not a positive number.
   The Validation tab carries a `danger` mark counting the blocking rows and a `warning` mark counting the warnings, so an issue is visible from every tab.
   On Results, the blocking notice counts the Results rows that block Save and offers an action to Validation, and each warning notice is the Validation tab's own warning row, in the same words.
   The editor's tab bar is fixed, as the recipe and environment editors' are: the tab bar and the page notice position sit above the tab panel, and the tab panel is the scroller.

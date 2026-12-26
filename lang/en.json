@@ -6477,6 +6477,8 @@
               "ResultSetFail": "The result sets are incomplete",
               "RoutedTiersPass": "The gathering check defines outcome tiers",
               "RewardRulePass": "Each component has one drop row",
+              "FailureSetAwarded": "A failed attempt awards its Failure set",
+              "FailureSetUnread": "Its Failure set awards nothing while results on failure are off",
               "CheckTierPass": "Its difficulty tier exists",
               "DurationPass": "Its duration is stored as the editor writes it",
               "DurationOdd": "Its duration was stored outside the editor. The Duration card says what players wait.",
