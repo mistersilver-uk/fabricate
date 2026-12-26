@@ -325,23 +325,30 @@ export const CASES = Object.freeze([
   }),
   // The Duration card after one edit (Slow Bloom's 6 hr stepped to 7), over a value stored as
   // weeks and a fractional hour, which it warns about and leaves as stored, and over a non-numeric
-  // hour, which reads Invalid duration on the chip and the header.
+  // hour, which reads Invalid duration on the chip and the header; that last also at 1000 and at
+  // 640, where the units wrap inside the card rather than widening it.
   ...[
     ['duration', {}, [{ selector: `${DURATION_UNIT('hours')} [data-stepper-increment]` }], ''],
     ['duration-odd', { oddDuration: '1' }, [], ':has([data-gathering-task-duration-odd])'],
-    [
-      'duration-invalid',
+    ...[
+      ['', null],
+      ['-1000', { width: 1000, height: 720 }],
+      ['-640', { width: 640, height: 720 }],
+    ].map(([width, position]) => [
+      `duration-invalid${width}`,
       { oddDuration: 'invalid' },
       [],
       ':has([data-gathering-task-duration-odd])',
-    ],
-  ].map(([suffix, seed, edits, claim]) =>
+      position,
+    ]),
+  ].map(([suffix, seed, edits, claim, position]) =>
     managerCase({
       id: `manager-gathering-task-editor-${suffix}`,
-      label: `Manager — Gathering task editor, ${suffix.replace('-', ' ')}`,
+      label: `Manager — Gathering task editor, ${suffix.replaceAll('-', ' ')}`,
       reaches: 'beyond',
       smokeLabels: [],
       query: { system: 'lab-herbalism', ...seed },
+      ...(position && { position }),
       steps: [
         'Gathering',
         ...OPEN_SLOWBLOOM_TASK,
@@ -351,6 +358,7 @@ export const CASES = Object.freeze([
       expectView: 'gathering-task-edit',
       expectSelector: `.fabricate-manager [data-gathering-task-duration]${claim} [data-gathering-task-duration-summary]`,
       expectVisible: '[data-gathering-task-duration]',
+      expectNoHorizontalOverflow: '[data-gathering-task-duration]',
       kinds: ['manager', 'environments'],
       sourceMatches: [GATHERING_TASK_EDITOR_PATTERN],
     })

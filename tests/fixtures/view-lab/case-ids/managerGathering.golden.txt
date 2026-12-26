@@ -19,6 +19,8 @@ manager-gathering-task-editor-overview-simple-check-off
 manager-gathering-task-editor-duration
 manager-gathering-task-editor-duration-odd
 manager-gathering-task-editor-duration-invalid
+manager-gathering-task-editor-duration-invalid-1000
+manager-gathering-task-editor-duration-invalid-640
 manager-gathering-tasks-duration-invalid
 manager-gathering-task-biomes-narrow
 manager-gathering-task-editor-validation
