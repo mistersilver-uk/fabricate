@@ -6622,19 +6622,10 @@
             "EmptyDropSearchTitle": "No drop rules match this search",
             "DropRuleNotes": {
               "Label": "How drop rules are read",
-              "Bands": "Rarity bands",
-              "IntroAll": "Every rule is read against the attempt’s one d100, and every rule that hits is granted, so their order changes nothing.",
-              "IntroRanked": "Every rule is read against the attempt’s one d100. Hits are kept from the top, so put rarer rules first, or a commoner rule above them takes their place.",
-              "IntroRarest": "Every rule is read against the attempt’s one d100. The rarest hits are kept, and order breaks ties between equal chances.",
-              "Band": {
-                "Guaranteed": "Guaranteed",
-                "Common": "Common",
-                "Uncommon": "Uncommon",
-                "Rare": "Rare",
-                "VeryRare": "Very rare",
-                "Legendary": "Legendary",
-                "None": "None"
-              }
+              "IntroAll": "Every rule that hits is granted, so order changes nothing.",
+              "IntroRanked": "Put rarer rules first: a commoner rule above them takes their place.",
+              "IntroRarest": "Order breaks ties between equal chances.",
+              "ModifierSources": "Modifiers come from the biome, weather and time of day, and from the character."
             },
             "RewardRuleNotice": "Multiple drop rows use this component. Current drop rules may award only one matching row."
           },

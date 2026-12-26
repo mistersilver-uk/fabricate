@@ -135,16 +135,18 @@ const diceEditorCases = WIDTHS.map(([width, position]) =>
 );
 
 // The d100 Drops tab: its top at 1280, with the mode banner and Components card; its notes over a
-// never-granted rule at each width; that rule on Validation; and a long dice amount at 640.
+// never-granted rule at each width, and at 1280 with the Drop rules header in view too; that rule
+// on Validation; and a long dice amount at 640, Add drop rule still whole inside its card.
 const NEVER = 'd100-never-granted';
 const NOTES = '[data-gathering-task-drop-notes]';
+const TABLE = '[data-gathering-task-drops-table]';
 const notesCases = WIDTHS.map(([width, position]) =>
   mossEditor({
     id: `manager-gathering-task-editor-d100-drop-notes-${width}`,
     label: `the d100 Drops tab’s notes over a never-granted rule at ${width}px`,
     seed: NEVER,
     tab: 'results',
-    expectSelector: `${NOTES} [data-gathering-task-drop-bands]`,
+    expectSelector: `${NOTES} [data-gathering-task-drop-note="dropModifierMode"]`,
     scrollTo: NOTES,
     position,
     // The notes read the Rules tab's own definitions, which select the widest frame.
@@ -185,6 +187,21 @@ export const CASES = Object.freeze([
       '[data-gathering-task-panel="results"] [data-tab-heading] [data-checks-mode-callout]',
   }),
   mossEditor({
+    id: 'manager-gathering-task-editor-d100-notes-header-1280',
+    label: 'the d100 Drops tab’s notes with the Drop rules header below them, both in view',
+    seed: NEVER,
+    tab: 'results',
+    expectSelector: `${NOTES} + ${TABLE}`,
+    scrollTo: `${TABLE} .fabricate-data-table-heading`,
+    position: { width: 1280, height: 1000 },
+    checks: {
+      expectContained: [NOTES, `${TABLE} .fabricate-data-table-heading`].map((target) => ({
+        container: '.manager-gathering-task-edit-view',
+        target,
+      })),
+    },
+  }),
+  mossEditor({
     id: 'manager-gathering-task-editor-d100-never-granted-validation',
     label: 'a never-granted d100 drop rule on Validation at 1000px',
     seed: NEVER,
@@ -200,5 +217,8 @@ export const CASES = Object.freeze([
     expectSelector: `[data-gathering-task-panel="results"] ${CELL}`,
     scrollTo: CELL,
     position: { width: 640, height: 820 },
+    checks: {
+      expectContained: [{ container: TABLE, target: '[data-gathering-add-drop="toolbar"]' }],
+    },
   }),
 ]);

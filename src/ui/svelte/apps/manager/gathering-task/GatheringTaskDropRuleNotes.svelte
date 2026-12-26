@@ -1,11 +1,8 @@
 <!--
   What a d100 task's Drops tab says before its rules (`dropRuleNotes`): one intro for the system's
-  Rewards rule, a well naming the three rules that decide what a hit gives as each reads now, and
-  the rarity bands as a legend of short chips, the list named once so a screen reader reads one
-  label rather than seven fragments.
+  Rewards rule, and a well naming the three rules that decide what a hit gives as each reads now.
 -->
 <script>
-  import Chip from '../../../components/Chip.svelte';
   import Well from '../../../components/Well.svelte';
   import { dropRuleNotes } from './gatheringDropRuleNotes.js';
 
@@ -33,18 +30,6 @@
       {/each}
     </ul>
   </Well>
-  <ul
-    class="manager-task-drop-rule-bands"
-    aria-label={text(
-      'FABRICATE.Admin.Manager.Environment.Tasks.DropRuleNotes.Bands',
-      'Rarity bands'
-    )}
-    data-gathering-task-drop-bands
-  >
-    {#each described.bands as band (band.id)}
-      <Chip tag="li" density="row" mono data-gathering-task-drop-band={band.id}>{band.label}</Chip>
-    {/each}
-  </ul>
 </section>
 
 <style>
@@ -59,16 +44,12 @@
     color: var(--fab-text-muted);
   }
 
-  .manager-task-drop-rule-list,
-  .manager-task-drop-rule-bands {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
   .manager-task-drop-rule-list {
     display: grid;
     gap: var(--fab-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
   .manager-task-drop-rule-list > li {
@@ -81,11 +62,5 @@
     flex: 0 0 auto;
     width: 1em;
     color: var(--fab-text-muted);
-  }
-
-  .manager-task-drop-rule-bands {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--fab-space-1);
   }
 </style>

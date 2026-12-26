@@ -14,5 +14,6 @@ manager-gathering-task-editor-d100-drop-notes-1280
 manager-gathering-task-editor-d100-drop-notes-1000
 manager-gathering-task-editor-d100-drop-notes-640
 manager-gathering-task-editor-d100-drops-top-1280
+manager-gathering-task-editor-d100-notes-header-1280
 manager-gathering-task-editor-d100-never-granted-validation
 manager-gathering-task-editor-d100-dice-long-640

@@ -1,6 +1,6 @@
 /**
  * What a d100 task's Drops tab says before its rules: the intro for the Rewards rule, the three
- * rules a hit reads as each stands now, the rarity bands, and the tab's own name and count.
+ * rules a hit reads as each stands now, and the tab's own name and count.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -12,22 +12,12 @@ import {
   taskTabFor,
   taskTabsFor,
 } from '../src/ui/svelte/apps/manager/gathering-task/gatheringTaskTabs.js';
-import { dropRateRampKey } from '../src/ui/svelte/util/dropRateTier.js';
 
 // Each string as its key, so the assertions read keys and never English.
 const text = (key) => key;
 const NOTES = 'FABRICATE.Admin.Manager.Environment.Tasks.DropRuleNotes';
 const RULES = 'FABRICATE.Admin.Manager.Environment.Rules';
 const DROPS = 'FABRICATE.Admin.Manager.Environment.Tasks.Tabs.Drops';
-const BAND_KEYS = Object.freeze({
-  guaranteed: 'Guaranteed',
-  common: 'Common',
-  uncommon: 'Uncommon',
-  rare: 'Rare',
-  'very-rare': 'VeryRare',
-  legendary: 'Legendary',
-  none: 'None',
-});
 
 describe('dropRuleNotes', () => {
   it('opens with the intro its Rewards rule reads', () => {
@@ -59,7 +49,7 @@ describe('dropRuleNotes', () => {
         [
           'dropModifierMode',
           `${RULES}.DropModifierModeMultiplicative`,
-          `${RULES}.Effective.ModifierMultiplicative`,
+          `${RULES}.Effective.ModifierMultiplicative ${NOTES}.ModifierSources`,
         ],
         [
           'biomeModifierAggregation',
@@ -68,32 +58,6 @@ describe('dropRuleNotes', () => {
         ],
       ]
     );
-  });
-
-  it('lists the bands highest first, each named for the ramp its range paints', () => {
-    const { bands } = dropRuleNotes(null, text);
-    const floors = {
-      guaranteed: 100,
-      common: 70,
-      uncommon: 35,
-      rare: 15,
-      'very-rare': 5,
-      legendary: 1,
-      none: 0,
-    };
-    assert.deepEqual(
-      Object.keys(floors),
-      bands.map((band) => band.id)
-    );
-    const ceilings = [100, 99, 69, 34, 14, 4, 0];
-    for (const [index, band] of bands.entries()) {
-      const [floor, ceiling] = [floors[band.id], ceilings[index]];
-      assert.equal(dropRateRampKey(floor), band.id, `${band.id} starts at its floor`);
-      assert.equal(dropRateRampKey(ceiling), band.id, `${band.id} ends at its ceiling`);
-      const range = floor === ceiling ? `${floor}%` : `${floor}–${ceiling}%`;
-      assert.ok(band.label.startsWith(`${range} ·`), `${band.id} reads ${range}`);
-      assert.ok(band.label.endsWith(`· ${NOTES}.Band.${BAND_KEYS[band.id]}`), band.id);
-    }
   });
 });
 

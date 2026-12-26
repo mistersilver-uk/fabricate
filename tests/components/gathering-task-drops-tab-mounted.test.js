@@ -1,7 +1,7 @@
 /**
  * A d100 task's Drops tab, mounted: the tab named Drops with its rule count, the notes that say
- * how the rules are read leading the rules, the never-granted warning above them, and the Count
- * column a rolled amount widens.
+ * how the rules are read leading the rules, the never-granted warning above them naming its rule,
+ * and the Count column a rolled amount widens.
  */
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -52,7 +52,7 @@ describe('a d100 task’s Drops tab', () => {
     assert.equal(results.hasAttribute('aria-label'), false, 'no count to name');
   });
 
-  it('leads the rules with the intro, the three rules and the named rarity bands', async () => {
+  it('leads the rules with the intro and the three rules, the Modifier one with its sources', async () => {
     const root = await mountTask({
       dropRows: [drop('a', 'cmp-ash', 5)],
       rewardRules: { rewardSelectionMode: 'rarestDrop' },
@@ -66,9 +66,8 @@ describe('a d100 task’s Drops tab', () => {
       ),
       ['rewardSelectionMode', 'dropModifierMode', 'biomeModifierAggregation']
     );
-    const bands = notes.querySelector('[data-gathering-task-drop-bands]');
-    assert.equal(bands.getAttribute('aria-label'), localized(`${TASKS}.DropRuleNotes.Bands`));
-    assert.equal(bands.querySelectorAll(':scope > li.manager-chip').length, 7);
+    const modifier = notes.querySelector('[data-gathering-task-drop-note="dropModifierMode"]');
+    assert.ok(mentions(modifier.textContent, `${TASKS}.DropRuleNotes.ModifierSources`));
   });
 
   it('warns above the rules while a rule is never granted, and not once it is moved up', async () => {
@@ -77,7 +76,8 @@ describe('a d100 task’s Drops tab', () => {
     const ore = drop('b', 'cmp-ore', 5);
     const root = await mountTask({ dropRows: [ash, ore] });
     const stack = () => root.querySelector('[data-notice-position="stack"]');
-    assert.ok(mentions(stack().textContent, `${TASKS}.Validation.NeverGrantedDetail`));
+    const named = localized(`${TASKS}.Validation.NeverGrantedOne`, { name: 'Ore' });
+    assert.ok(stack().textContent.includes(named), 'the warning names the rule');
     await harness.setProps({ task: task([ore, ash]) });
     assert.equal(Boolean(stack()), false, 'the rarer rule first is granted');
   });

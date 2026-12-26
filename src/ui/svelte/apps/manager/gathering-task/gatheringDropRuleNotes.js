@@ -1,8 +1,8 @@
 /**
  * What a d100 task's Drops tab says above its rules: the intro for the system's Rewards rule, the
  * three rules that decide what a hit gives (Rewards, Modifier mode, Biome modifiers) as each reads
- * now, and the rarity bands `util/dropRateTier.js` paints the chance sliders with. `text(key,
- * fallback)` is the editor's localizer.
+ * now, the Modifier line also saying where modifiers come from. `text(key, fallback)` is the
+ * editor's localizer. The banner above already says one d100 is rolled, so the intros do not.
  */
 import {
   isRankedSelection,
@@ -14,53 +14,22 @@ import { REWARDS_RULE, SHARED_RULES } from '../gathering-settings/gatheringRuleD
 const INTROS = Object.freeze({
   all: [
     'FABRICATE.Admin.Manager.Environment.Tasks.DropRuleNotes.IntroAll',
-    'Every rule is read against the attempt’s one d100, and every rule that hits is granted, so their order changes nothing.',
+    'Every rule that hits is granted, so order changes nothing.',
   ],
   ranked: [
     'FABRICATE.Admin.Manager.Environment.Tasks.DropRuleNotes.IntroRanked',
-    'Every rule is read against the attempt’s one d100. Hits are kept from the top, so put rarer rules first, or a commoner rule above them takes their place.',
+    'Put rarer rules first: a commoner rule above them takes their place.',
   ],
   rarest: [
     'FABRICATE.Admin.Manager.Environment.Tasks.DropRuleNotes.IntroRarest',
-    'Every rule is read against the attempt’s one d100. The rarest hits are kept, and order breaks ties between equal chances.',
+    'Order breaks ties between equal chances.',
   ],
 });
 
-/** Highest band first, as `dropRateTierClass` bands a chance: its ramp key, range, key and name. */
-const BANDS = Object.freeze([
-  [
-    'guaranteed',
-    '100%',
-    'FABRICATE.Admin.Manager.Environment.Tasks.DropRuleNotes.Band.Guaranteed',
-    'Guaranteed',
-  ],
-  [
-    'common',
-    '70–99%',
-    'FABRICATE.Admin.Manager.Environment.Tasks.DropRuleNotes.Band.Common',
-    'Common',
-  ],
-  [
-    'uncommon',
-    '35–69%',
-    'FABRICATE.Admin.Manager.Environment.Tasks.DropRuleNotes.Band.Uncommon',
-    'Uncommon',
-  ],
-  ['rare', '15–34%', 'FABRICATE.Admin.Manager.Environment.Tasks.DropRuleNotes.Band.Rare', 'Rare'],
-  [
-    'very-rare',
-    '5–14%',
-    'FABRICATE.Admin.Manager.Environment.Tasks.DropRuleNotes.Band.VeryRare',
-    'Very rare',
-  ],
-  [
-    'legendary',
-    '1–4%',
-    'FABRICATE.Admin.Manager.Environment.Tasks.DropRuleNotes.Band.Legendary',
-    'Legendary',
-  ],
-  ['none', '0%', 'FABRICATE.Admin.Manager.Environment.Tasks.DropRuleNotes.Band.None', 'None'],
-]);
+const MODIFIER_SOURCES = [
+  'FABRICATE.Admin.Manager.Environment.Tasks.DropRuleNotes.ModifierSources',
+  'Modifiers come from the biome, weather and time of day, and from the character.',
+];
 
 const ruleOf = (field) => SHARED_RULES.find((rule) => rule.field === field);
 
@@ -75,7 +44,13 @@ function noteOf(rule, value, text) {
   };
 }
 
-/** The intro, the notes and the bands for `rules`, the system's gathering rules. */
+/** The Modifier note, followed by where its modifiers come from. */
+const withSources = (note, text) => ({
+  ...note,
+  effective: `${note.effective} ${text(...MODIFIER_SOURCES)}`,
+});
+
+/** The intro and the notes for `rules`, the system's gathering rules. */
 export function dropRuleNotes(rules, text) {
   const normalized = normalizeGatheringRules(rules);
   const mode = normalized.rewardSelectionMode;
@@ -88,12 +63,8 @@ export function dropRuleNotes(rules, text) {
     intro: text(...intro),
     notes: [
       noteOf(REWARDS_RULE, mode, text),
-      noteOf(ruleOf('dropModifierMode'), normalized.dropModifierMode, text),
+      withSources(noteOf(ruleOf('dropModifierMode'), normalized.dropModifierMode, text), text),
       noteOf(ruleOf('biomeModifierAggregation'), normalized.biomeModifierAggregation, text),
     ],
-    bands: BANDS.map(([id, range, key, name]) => ({
-      id,
-      label: `${range} · ${text(key, name)}`,
-    })),
   };
 }

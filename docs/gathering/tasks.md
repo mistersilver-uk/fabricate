@@ -98,8 +98,9 @@ A task keeps what it has for the other modes, and it comes back if you switch ba
 ## Set what a d100 task drops
 
 In a **d100 roll** system, the **Drops** tab lists a task's drop rules.
-Above them, the tab says how they are read under the system's **Rewards** rule, names the **Rewards**, **Modifier mode** and **Biome modifiers** settings as they stand, and lists the rarity band each range of chances falls in, from **Guaranteed** at 100% to **None** at 0%.
-Add a rule with **Add drop rule**.
+Above them, the tab says how they are read under the system's **Rewards** rule, and names the **Rewards**, **Modifier mode** and **Biome modifiers** settings as they stand.
+The **Modifier mode** line also says where modifiers come from: the biome, weather and time of day, and the character.
+Add a rule with **Add drop rule**, below the list beside its search.
 Set a rule's component by dragging a component from the **Components** browser onto its row.
 Each rule has a drop chance from 0 to 100 and a **Count**.
 Select a rule to edit its chance, count and modifiers in the inspector beside the list.
@@ -353,4 +354,6 @@ These rows warn.
 - A Routed by check task whose gathering check defines no outcomes.
 - A d100 roll task that uses the same component on more than one drop rule, when the system's Rewards rule may award only one of them.
 - A d100 roll task with a drop rule that is never granted, because whenever it hits the Rewards rule keeps another rule, such as a rarer rule ranked below a commoner one, or the later of two rules with the same chance.
-  Move it higher, or change its chance.
+  The warning names the rule, or counts the rules when there are several, and **View** opens the first of them.
+  It reads each rule at its set chance, with the task's own modifier and the system's failure rule, so a condition or character modifier can change it during a real attempt.
+  Move the rule higher, or change its chance.
