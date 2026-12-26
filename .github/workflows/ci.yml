@@ -21,20 +21,20 @@ permissions:
   pull-requests: read
 
 jobs:
-  # The suite runs as four shards (`node --test --test-shard`), each a quarter of its CPU time.
+  # The suite runs as six shards (`node --test --test-shard`), each a sixth of its CPU time.
   unit-test-shards:
-    name: unit-tests (shard ${{ matrix.shard }}/4)
+    name: unit-tests (shard ${{ matrix.shard }}/6)
     runs-on: ubuntu-latest
     strategy:
       # Every shard reports, so one red shard does not hide another's failures.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     # The job's minutes cover both a shard's tests, up to ~10 on a slow hosted runner, and a cold
     # `playwright install` (~6, two per-attempt timeouts), so a cold cache has little headroom.
     timeout-minutes: 15
     env:
-      UNIT_TEST_SHARD: ${{ matrix.shard }}/4
+      UNIT_TEST_SHARD: ${{ matrix.shard }}/6
       # The base every merge-base ratchet compares with (tests/helpers/mergeBaseRatchet.js): on a
       # PR's merge ref HEAD^1 is the base tip, and a push compares with the tip it replaced.
       RATCHET_BASE: ${{ github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000' && github.event.before || 'HEAD^1' }}
@@ -138,7 +138,7 @@ jobs:
           path: ${{ runner.temp }}/unit-tests.tap
           retention-days: 7
 
-      # Once, not four times: the build does not depend on the shard.
+      # Once, not six times: the build does not depend on the shard.
       - name: Build module
         if: matrix.shard == 1
         run: npm run build
