@@ -223,7 +223,7 @@
   <!-- One wrapping row: the source switch, then the tier select or the task's own value. -->
   <div class="manager-task-dc-row" data-gathering-task-dc-controls>
     {#if offersTiers}
-      <Field as="div" class="manager-task-dc-source">
+      <Field as="div">
         <span>{sourceLabel}</span>
         <SegmentedControl
           density="field"
@@ -357,11 +357,6 @@
     flex-wrap: wrap;
     align-items: flex-end;
     gap: var(--fab-space-3);
-  }
-
-  /* The two-option switch hugs its labels, as the approved card draws it, rather than spanning. */
-  :global(.fabricate-field.manager-task-dc-source) {
-    flex: 0 0 auto;
   }
 
   .manager-task-dc-invalid {
