@@ -737,6 +737,8 @@ export const IMPLIED_MODULES = Object.freeze(
           (name) => `src/systems/${name}.js`
         ),
         'src/systems/gatheringRichStateInternals.js',
+        // Its biome Roll rows, read as the Biomes card reads them.
+        'src/ui/svelte/apps/manager/gathering-task/gatheringTaskBiomeTerms.js',
       ],
     ],
     // Its Results tab counts as the task rows count.

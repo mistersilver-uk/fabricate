@@ -1,22 +1,39 @@
 <!--
-  The gathering task's Biomes card: an "Add biome" picker in its head over one dense row per stored
-  biome id, each with its own Remove. An id the system's vocabulary no longer holds draws its raw id
-  with an "Unknown" chip, so every stored id can still be removed. Writes the whole list through
-  `onUpdateTask`; adding returns focus to the picker, and removing moves it to the next row's
-  Remove, else to the picker.
+  The gathering task's Biomes card: an "Add biome" picker in its head over one row per stored biome
+  id (`GatheringTaskBiomeRow`), each with its own Remove. An id the system's vocabulary no longer
+  holds draws its raw id with an "Unknown" chip, so every stored id can still be removed. Where the
+  system's `mode` rolls a check, each row also takes the biome's check term (`biomeCheckTerms`):
+  its Roll, and its DC shift where `checkConfig` reads one; the title and help say so, a place with
+  several biomes names the `aggregation` rule they combine under, and a stored value the mode does
+  not read is counted as kept. Writes through `onUpdateTask`; removing a biome removes its term
+  with it. Adding returns focus to the picker, and removing moves it to the next row's Remove, else
+  to the picker.
 -->
 <script>
   import { tick } from 'svelte';
 
-  import Chip from '../../../components/Chip.svelte';
+  import Caption from '../../../components/Caption.svelte';
   import EmptyState from '../../../components/EmptyState.svelte';
-  import IconButton from '../../../components/IconButton.svelte';
-  import ListRow from '../../../components/ListRow.svelte';
   import SearchablePopover from '../../../components/SearchablePopover.svelte';
+  import GatheringTaskBiomeRow from './GatheringTaskBiomeRow.svelte';
   import GatheringTaskCard from './GatheringTaskCard.svelte';
+  import {
+    biomeTermOf,
+    biomeTermsView,
+    withBiomeTermPatch,
+    withoutBiome,
+  } from './gatheringTaskBiomeTerms.js';
   import { conditionIcon, conditionId, conditionLabel } from './taskEditorLookups.js';
 
-  let { text, task, biomeOptions = [], d100 = false, onUpdateTask = () => {} } = $props();
+  let {
+    text,
+    task,
+    biomeOptions = [],
+    mode = null,
+    checkConfig = null,
+    aggregation = 'strongestOfEach',
+    onUpdateTask = () => {},
+  } = $props();
 
   let open = $state(false);
   let list = $state(null);
@@ -35,7 +52,89 @@
         : { id, label: id, icon: 'fas fa-circle-question', known: false };
     })
   );
-  const title = $derived(text('FABRICATE.Admin.Manager.Environment.Tasks.BiomesTitle', 'Biomes'));
+  const view = $derived(biomeTermsView({ mode, checkConfig, task }));
+  const title = $derived(
+    view.rolls
+      ? text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.BiomesTermsTitle',
+          'Biomes and biome modifiers'
+        )
+      : text('FABRICATE.Admin.Manager.Environment.Tasks.BiomesTitle', 'Biomes')
+  );
+  const placeHint = $derived(
+    text(
+      'FABRICATE.Admin.Manager.Environment.Tasks.BiomesHint',
+      'An Automatic environment includes this task when they share a biome. A Manual environment, or a task you add to one by hand, ignores biomes.'
+    )
+  );
+  const modeHint = $derived.by(() => {
+    if (mode === 'd100') {
+      return text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.BiomesHintD100',
+        'Per-biome chance modifiers live on each drop rule.'
+      );
+    }
+    if (!view.rolls) return '';
+    const roll = text(
+      'FABRICATE.Admin.Manager.Environment.Tasks.BiomesHintRoll',
+      'In a place with a biome, its Roll is added to the gathering check: a number or a dice expression, which may read character values.'
+    );
+    const shift = text(
+      'FABRICATE.Admin.Manager.Environment.Tasks.BiomesHintShift',
+      'Its DC moves the task’s DC up or down.'
+    );
+    return view.shifts ? `${roll} ${shift}` : roll;
+  });
+  const ruleNames = {
+    strongestOfEach: [
+      'FABRICATE.Admin.Manager.Environment.Rules.BiomeAggregationStrongestOfEach',
+      'Strongest of each',
+    ],
+    cumulative: [
+      'FABRICATE.Admin.Manager.Environment.Rules.BiomeAggregationCumulative',
+      'Cumulative',
+    ],
+    dominant: [
+      'FABRICATE.Admin.Manager.Environment.Rules.BiomeAggregationDominant',
+      'Dominant biome',
+    ],
+  };
+  const ruleName = $derived(text(...(ruleNames[aggregation] ?? ruleNames.strongestOfEach)));
+  const combines = $derived.by(() => {
+    if (!view.rolls || rows.length < 2) return '';
+    const sentence = view.shifts
+      ? text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.BiomesCombineShifts',
+          'In a place with several of these biomes, the rolls and DC shifts combine under this system’s Biome modifiers rule: {rule}.'
+        )
+      : text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.BiomesCombine',
+          'In a place with several of these biomes, the rolls combine under this system’s Biome modifiers rule: {rule}.'
+        );
+    return sentence.replace('{rule}', ruleName);
+  });
+  const keptLines = $derived(
+    [
+      view.kept.rolls > 0
+        ? text(
+            'FABRICATE.Admin.Manager.Environment.Tasks.BiomesKeptRolls',
+            '{n} biome modifiers are kept but not used while the check is off.'
+          ).replace('{n}', String(view.kept.rolls))
+        : '',
+      view.kept.shifts === 'fixed'
+        ? text(
+            'FABRICATE.Admin.Manager.Environment.Tasks.BiomesKeptShiftsFixed',
+            'DC shifts are kept but not used with fixed roll bands.'
+          )
+        : '',
+      view.kept.shifts === 'unread'
+        ? text(
+            'FABRICATE.Admin.Manager.Environment.Tasks.BiomesKeptShifts',
+            'DC shifts are kept but not used, as this system’s check reads no task’s DC.'
+          )
+        : '',
+    ].filter(Boolean)
+  );
   // A system with no biomes says so, and where they are defined, in the empty line and the picker.
   const hasOptions = $derived((biomeOptions || []).length > 0);
   const noneText = $derived(
@@ -60,8 +159,12 @@
     onUpdateTask({ biomes: [...storedIds, id] });
   }
 
+  function writeTerm(biomeId, patch) {
+    onUpdateTask(withBiomeTermPatch(task, biomeId, patch));
+  }
+
   async function remove(index) {
-    onUpdateTask({ biomes: storedIds.filter((_, at) => at !== index) });
+    onUpdateTask(withoutBiome(task, storedIds, storedIds[index]));
     await tick();
     const removes = list?.querySelectorAll('[data-gathering-task-biome-remove]') ?? [];
     const next = removes[Math.min(index, removes.length - 1)];
@@ -103,60 +206,29 @@
 
 <GatheringTaskCard
   {title}
-  hint={[
-    text(
-      'FABRICATE.Admin.Manager.Environment.Tasks.BiomesHint',
-      'An Automatic environment includes this task when they share a biome. A Manual environment, or a task you add to one by hand, ignores biomes.'
-    ),
-    d100
-      ? text(
-          'FABRICATE.Admin.Manager.Environment.Tasks.BiomesHintD100',
-          'Per-biome chance modifiers live on each drop rule.'
-        )
-      : '',
-  ]
-    .filter(Boolean)
-    .join(' ')}
+  hint={[placeHint, modeHint].filter(Boolean).join(' ')}
   trailing={addBiome}
   data-gathering-task-biomes
+  data-gathering-task-biomes-terms={view.rolls ? (view.shifts ? 'shifts' : 'rolls') : 'none'}
 >
   {#if rows.length > 0}
     <ul class="manager-task-biome-list" aria-label={title} bind:this={list}>
       {#each rows as row, index (row.id)}
         <li>
-          <ListRow
-            name={row.label}
-            icon={row.icon}
-            markSize={30}
-            bodyBasis="fill"
-            data-gathering-task-biome={row.id}
-          >
-            {#snippet badges()}
-              {#if !row.known}
-                <Chip tone="warning" density="row" data-gathering-task-biome-unknown
-                  >{text(
-                    'FABRICATE.Admin.Manager.Environment.Tasks.UnknownCondition',
-                    'Unknown'
-                  )}</Chip
-                >
-              {/if}
-            {/snippet}
-            {#snippet trailing()}
-              <IconButton
-                icon="fas fa-xmark"
-                size="28"
-                ariaLabel={text(
-                  'FABRICATE.Admin.Manager.Environment.Tasks.RemoveAvailabilityCondition',
-                  'Remove {name}'
-                ).replace('{name}', row.label)}
-                data-gathering-task-biome-remove={row.id}
-                onclick={() => remove(index)}
-              />
-            {/snippet}
-          </ListRow>
+          <GatheringTaskBiomeRow
+            {text}
+            {row}
+            {view}
+            term={biomeTermOf(task, row.id)}
+            onTerm={(patch) => writeTerm(row.id, patch)}
+            onRemove={() => remove(index)}
+          />
         </li>
       {/each}
     </ul>
+    {#if combines}
+      <Caption text={combines} data-gathering-task-biomes-combine={aggregation} />
+    {/if}
   {:else}
     <EmptyState
       inline
@@ -170,6 +242,9 @@
       data-gathering-task-biomes-empty={hasOptions ? 'empty' : 'none'}
     />
   {/if}
+  {#each keptLines as line (line)}
+    <Caption text={line} data-gathering-task-biomes-kept />
+  {/each}
 </GatheringTaskCard>
 
 <style>
