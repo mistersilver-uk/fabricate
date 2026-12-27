@@ -1,10 +1,12 @@
 /**
  * GA112: a d100 task's Failure tab, saved through the editor and read by a real attempt, on real
  * Foundry. Wildwood stores d100 under a natural 1 with GA100's Failure set on Scrape Ridge Moss, a
- * 0% Ambush tied to failing as `forced`, and an untied 55% Storm, which a 50 fires unshifted. The Failure tab sits after Drops
- * counting the set and the tie. The GM adds a tie, makes it Chance at -15 and saves; the stored
- * config holds it, and the editor reads the save back. A further edit, then "Open the check", asks first: No keeps the editor and the
- * edit, Discard lands on Checks › Gathering and stores nothing. Under a face-60 bar the GM gathers
+ * 0% Ambush tied to failing as `forced`, and an untied 55% Storm, which a 50 fires unshifted. The
+ * Failure tab sits after Drops counting the set's result and the tie. The GM adds a tie, makes it
+ * Chance at -15 and saves; the stored config holds it, the editor reads the save back and the tab
+ * counts the second tie. A further edit, then "Open the check", opens the unsaved-changes prompt
+ * (Save, Discard Changes, Keep Editing): Keep Editing keeps the editor and the edit, Discard
+ * Changes lands on Checks › Gathering and stores nothing. Under a face-60 bar the GM gathers
  * on a 50, which fails, forces Ambush by the failure and keeps Storm away at 55 - 15, and on a 100,
  * which passes and reads no tie; the player's listing carries no mark. Under no failure rule the
  * editor draws no Failure tab and Drops holds the set and ties in one notice, which is the frame.
@@ -39,6 +41,9 @@ const VALUE = `${EVENTS} [data-gathering-failure-event-value]`;
 const OPEN_CHECK = `${PANEL('failure')} [data-gathering-failure-open-check]`;
 const SAVE_TASK = `${M} [data-gathering-task-back] ~ button:has(.fa-save)`;
 const DIALOG = '.application.dialog';
+// The prompt's actions, as `_confirmDiscardDirtyDraft` passes them to `choiceDialog`.
+const KEEP_EDITING = `${DIALOG} button[data-action="cancel"]`;
+const DISCARD = `${DIALOG} button[data-action="discard"]`;
 const HELD = `${PANEL('results')} [data-gathering-held-failure="cannotFail"]`;
 
 /** In-page (GM): offer `events` in `environmentId`, and tie the first to `taskId`'s failure. */
@@ -80,12 +85,13 @@ export function storedTies({ systemId, taskId }) {
   return (task?.failureEvents ?? []).map((tie) => [tie.eventId, tie.mode, tie.value ?? null]);
 }
 
-/** In-page: the drawn task tabs in order, each `[id, its text's number or null]`. */
+/** In-page: the drawn task tabs in order, each `[id, its own record count or null]`; a
+ * Validation tab's issue marks are not its count. */
 export function drawnTabs(selector) {
-  return [...document.querySelectorAll(`${selector} [data-gathering-task-tab]`)].map((tab) => [
-    tab.dataset.gatheringTaskTab,
-    Number(tab.textContent.match(/\d+/)?.[0]) || null,
-  ]);
+  return [...document.querySelectorAll(`${selector} [data-gathering-task-tab]`)].map((tab) => {
+    const count = tab.querySelector(':scope > .manager-editor-tab-count')?.textContent ?? '';
+    return [tab.dataset.gatheringTaskTab, /^\d+$/.test(count.trim()) ? Number(count) : null];
+  });
 }
 
 /** In-page: each stored run's events, as `{ id, forcedBy, failureChance }`. */
@@ -132,18 +138,23 @@ async function tieStormAndSave(c, where) {
   return c.gm.evaluate(storedTies, where);
 }
 
-/** An unsaved edit, then "Open the check": No, then Discard; what each answer left. */
+/** An unsaved edit, then "Open the check": Keep Editing, then Discard Changes; what each left. */
 async function promptOnOpenCheck(c) {
   const view = () => c.gm.evaluate((m) => document.querySelector(m)?.dataset.managerView, M);
+  const answer = async (button, what) => {
+    await expectState(c.gm, button, what);
+    await c.gm.locator(button).first().click();
+    // The prompt resolves as it closes, and the manager acts on the answer after.
+    await c.gm.locator(DIALOG).first().waitFor({ state: 'detached', timeout: 10_000 });
+  };
   await c.gm.locator(VALUE).first().fill('-20');
   await c.gm.locator(VALUE).first().press('Tab');
   await c.gm.locator(OPEN_CHECK).first().click();
-  await expectState(c.gm, `${DIALOG} button[data-action="no"]`, 'the unsaved-changes prompt');
-  await c.gm.locator(`${DIALOG} button[data-action="no"]`).first().click();
+  await answer(KEEP_EDITING, 'the unsaved-changes prompt');
+  await expectState(c.gm, TASK_EDITOR, 'the task editor kept');
   const kept = { view: await view(), value: await c.gm.locator(VALUE).first().inputValue() };
   await c.gm.locator(OPEN_CHECK).first().click();
-  await expectState(c.gm, `${DIALOG} button[data-action="yes"]`, 'the prompt again');
-  await c.gm.locator(`${DIALOG} button[data-action="yes"]`).first().click();
+  await answer(DISCARD, 'the prompt again');
   await expectState(c.gm, `${M}[data-manager-view="checks-gathering"]`, 'Checks › Gathering');
   return { kept, left: await view() };
 }
@@ -216,6 +227,7 @@ const d100FailureTabRow = {
       await c.gm.locator(TAB('failure')).first().click();
       await expectState(c.gm, EVENTS, 'the events on failure');
       const saved = await tieStormAndSave(c, where);
+      const tabsSaved = await c.gm.evaluate(drawnTabs, TASK_EDITOR);
       const prompt = await promptOnOpenCheck(c);
       const afterPrompt = await c.gm.evaluate(storedTies, where);
       await c.gm.evaluate(closeApplication, { id: MANAGER.slice(1) });
@@ -235,7 +247,7 @@ const d100FailureTabRow = {
       const [onFailure, onPass] = runs.events;
       const failure = (id) => onFailure?.find((event) => event.id === id) ?? null;
       const note = expectFacts(
-        { tabs, saved, prompt, afterPrompt, runs, playerMarks, tabsWithoutRule },
+        { tabs, saved, tabsSaved, prompt, afterPrompt, runs, playerMarks, tabsWithoutRule },
         {
           'the Failure tab follows Drops, counting the set and the tie':
             JSON.stringify(tabs.slice(-3)) ===
@@ -250,9 +262,12 @@ const d100FailureTabRow = {
               [AMBUSH.id, 'forced', null],
               [STORM.id, 'chance', SHIFT],
             ]),
-          'No keeps the editor and the unsaved edit':
+          'after the save the Failure tab counts the result and both ties':
+            JSON.stringify(tabsSaved.find(([id]) => id === 'failure')) ===
+            JSON.stringify(['failure', 3]),
+          'Keep Editing keeps the editor and the unsaved edit':
             prompt.kept.view === 'gathering-task-edit' && prompt.kept.value === '-20',
-          'Discard lands on Checks › Gathering and stores nothing':
+          'Discard Changes lands on Checks › Gathering and stores nothing':
             prompt.left === 'checks-gathering' &&
             JSON.stringify(afterPrompt) === JSON.stringify(saved),
           'the 50 fails and the 100 passes':
