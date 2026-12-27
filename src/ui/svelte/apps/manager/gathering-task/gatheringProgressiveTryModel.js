@@ -11,6 +11,7 @@ import { readAwardRule } from '../../../../../systems/gatheringProgressiveStages
 import { planComplications } from '../../../../../utils/complicationPlan.js';
 import { progressiveStageThresholds } from '../../../../../utils/progressiveStageThresholds.js';
 
+import { resultWords } from './gatheringResultWords.js';
 import { tryCheck, tryTotal } from './gatheringTaskTryModel.js';
 
 const KEY = 'FABRICATE.Admin.Manager.Environment.Tasks.Try.';
@@ -45,9 +46,10 @@ function costOf(result, components) {
  * The task's award steps before a roll, in spent order: `{ id, componentId, name, img, dc,
  * threshold, complications }`, where `dc` is null for a component with no difficulty and
  * `threshold`, the least total that reaches the step under the system's award mode, null for a
- * step no total reaches. `complications` are the component's gathering ones.
+ * step no total reaches. `complications` are the component's gathering ones. With `text`, a
+ * step's name carries its amount, such as `2 × Bitterbark`.
  */
-export function progressiveSteps({ task, system, components = [] }) {
+export function progressiveSteps({ task, system, components = [], text = null }) {
   const results = stepResults(task);
   const { awardMode } = readAwardRule(system?.gatheringCraftingCheck?.progressive);
   const thresholds = progressiveStageThresholds({
@@ -61,7 +63,9 @@ export function progressiveSteps({ task, system, components = [] }) {
     return {
       id: result.id ?? `step:${index}`,
       componentId: id,
-      name: component?.name || result.name || id,
+      // With `text`, the step's amount too, worded as every rail words a result.
+      name:
+        (text && resultWords(result, { components, text })) || component?.name || result.name || id,
       img: component?.img || '',
       dc: costOf(result, components),
       threshold: thresholds[index],
@@ -193,7 +197,7 @@ export function progressiveTryReading({
   const check = tryCheck(result);
   const total = tryTotal(result);
   if (!check || total === null || result?.refusal === 'start') return null;
-  const base = progressiveSteps({ task, system, components });
+  const base = progressiveSteps({ task, system, components, text });
   const meta = result?.outcome?.checkResult?.resolutionMeta;
   if (result?.refusal || !meta) {
     const blocked = progressiveBlocked(base, text);

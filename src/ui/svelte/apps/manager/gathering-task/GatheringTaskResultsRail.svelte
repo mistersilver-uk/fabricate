@@ -96,7 +96,12 @@
     });
   const steps = $derived(
     studio.mode === 'progressive'
-      ? progressiveSteps({ task, system: studio.system, components: studio.components })
+      ? progressiveSteps({
+          task,
+          system: studio.system,
+          components: studio.components,
+          text: localizeOr,
+        })
       : []
   );
   const awardNote = $derived(

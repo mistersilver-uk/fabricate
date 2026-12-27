@@ -290,3 +290,18 @@ describe("a Progressive try-out roll's maths line", () => {
     assert.ok(line('routed').startsWith(`${KEY}MathsDc|`), 'a mode with a DC still names it');
   });
 });
+
+describe("a Progressive step's name", () => {
+  it('carries its amount, worded as every rail words a result', () => {
+    const task = {
+      resultGroups: [{ id: 'g', results: [{ id: 's1', componentId: 'hide', quantity: 2 }] }],
+    };
+    const [step] = progressiveSteps({ task, system: system(), components: COMPONENTS, text });
+    assert.equal(
+      step.name,
+      `${KEY}ResultAmount|${JSON.stringify({ amount: 2, name: 'Balehound Hide' })}`
+    );
+    const [plain] = progressiveSteps({ task, system: system(), components: COMPONENTS });
+    assert.equal(plain.name, 'Balehound Hide');
+  });
+});
