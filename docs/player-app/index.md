@@ -35,6 +35,8 @@ Other modules can add tabs of their own.
 The **Crafting**, **Alchemy** and **Inventory** tabs show **Component sources** in the bar.
 These are the characters whose items count toward a craft.
 The selected character is always included, and you can add other characters you own.
+The **Gathering** tab shows the same sources while a task there uses up items, and they pay for what the gathering character lacks.
+See [Gathering]({% link player-app/gathering.md %}#whose-items-an-attempt-uses).
 
 ## Read about what you craft
 

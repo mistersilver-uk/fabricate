@@ -23,7 +23,7 @@ Players attempt them from the [Gathering window]({% link player-app/gathering.md
 2. Select **Create gathering task**.
 The task is added to the library at once, named **New Gathering Task**, and selected in the list.
 3. Select **Edit** on its row to open the editor.
-4. On **Overview**, name the task, then set where and when it can be attempted and what it needs.
+4. On **Overview**, name the task, then set where and when it can be attempted, what it needs and what it uses up.
 5. On **Results**, say what the task awards.
 What you author here depends on the system's gathering mode.
 6. Open **Validation** to see anything that blocks saving, then select **Save task**.
@@ -249,16 +249,24 @@ See [Environments]({% link gathering/environments.md %}#composition).
 ## Tools
 
 A task can require tools.
-On **Overview**, the **Required Tools** card searches the system's tools, and you add each one the character must have.
-Every listed tool is required.
+On **Overview**, the **Required tools** card lists them, and **Add required tool** offers the system's tools.
+A tool on its own row is required.
+Select **or…** on a row to turn it into an any-one-of group, then add the other tools that would do instead.
+The group's box says the character needs any one of its tools.
+A task can mix single tools and groups, and the character must meet every one of them.
+Removing all but one tool from a group leaves that tool required on its own.
+If the same tool is asked for twice, as a single and in a group or in two groups, the card and the **Validation** tab warn that an attempt using it for both wears it once.
+In **How players see it**, a tool in a group names the others that would do instead.
 
 Tools are made in the world **Tools Catalogue** and added to each crafting system on its **Tool Rules** page.
 A tool that is disabled, or removed from the system, blocks the task, and the card marks a removed tool as **Deleted tool** until you take it off.
 See [Tools]({% link tools.md %}) for how to create, enable and configure them.
 
-At the table, the character must hold a working copy of every required tool, unless a canvas tool station supplies it.
+At the table, the character must hold a working copy of every required tool, and of at least one tool in each group, unless a canvas tool station supplies it.
 A copy of the tool's source item counts, and a broken copy does not.
 The player app shows a tool the character lacks as **Missing** and one they cannot use as **Broken**.
+For a group, it names the tool the attempt will use, or says the character has none of them.
+Only the gathering character's own tools count; another character's copy does not.
 See [Gathering]({% link player-app/gathering.md %}).
 
 Whether a tool breaks depends on the **Tool breakage source** setting.
@@ -277,6 +285,41 @@ Either way, the tool's own on-break action still happens.
 See [Gathering Rules]({% link gathering/settings.md %}#gathering-rules).
 
 For a worked example, see [Breakable Gathering Tools]({% link help/how-to/breakable-gathering-tools.md %}).
+
+## Items used up on an attempt
+
+A task can use up items each time it is attempted, such as bait on a line or oil for a lamp.
+Set them in the **Consumed on the attempt** card on **Overview**.
+The card is optional; while it is empty the task uses up nothing, and an attempt costs only stamina and tool wear.
+
+**Add consumed requirement** adds a row, which names one of these:
+
+- a component, and how many;
+- a tag, and how many items carrying it, where a row with several tags reads either any of them or all of them on one item;
+- an essence and the total of it, drawn from as many items as it takes, while the system has essences.
+
+Select **or…** on a row to make it a choice, then add the alternatives; any one of them is spent.
+Every row or group must be covered for the task to be attempted.
+Where a group has a choice, the first alternative listed is used, unless a later one is needed so every group can be covered.
+
+{% include screenshot.html case="manager-gathering-task-editor-consumed-rows-1280" caption="The Consumed on the attempt card, with an essence total, two tag rows, an any-one-of group and a component the system no longer has." %}
+
+The items are taken when the attempt starts, once, for an immediate or a timed task alike.
+They are never given back, whether the attempt fails or its run is cancelled, and editing the task afterwards does not change what a run used up.
+A start that cannot cover every row is refused, and nothing is taken.
+
+Items that match one of the task's required tools are never used up, including every tool in an any-one-of group.
+So a fishing rod that is also tagged as a lure stays with the character.
+
+The gathering character pays first.
+A player can add other characters they own as **Component sources**, the same ones the Crafting tab uses, and those pay for whatever the gatherer lacks.
+Another character's copy of a tool can be used up, because only the gatherer's own tools are spared.
+See [Gathering]({% link player-app/gathering.md %}#whose-items-an-attempt-uses).
+
+The **Validation** tab warns about a row that names nothing or counts less than one, which a save would drop.
+It also warns about a component or essence the system no longer has.
+Such a row stays on the task and can never be covered, so players cannot attempt the task until you fix it.
+A component's **Required by** list includes every task that uses it up.
 
 ## Time Requirements
 
