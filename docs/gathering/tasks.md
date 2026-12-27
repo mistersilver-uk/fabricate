@@ -156,6 +156,8 @@ Choose whether it is **Positive** or **Negative**, and optionally give it **Min*
 Switch **Override?** on to write an expression for this rule alone in place of the library's.
 3. Save the task.
 
+{% include screenshot.html case="manager-gathering-task-drop-modifiers-normal" caption="A drop rule opened to its chance modifiers." %}
+
 While the world has no character modifiers, the search says to add one to the library first.
 See [Modifiers]({% link world/rules/modifiers.md %}) for the library.
 The row's count reads how many modifiers the rule carries.
@@ -196,6 +198,8 @@ Each event can be tied once.
 Choose **Always happens** to make a failure bring it every time, or **Chance** to shift its chance by a signed number, read under the system's **Modifier mode**.
 The tie applies where the environment offers that event.
 4. Save the task.
+
+{% include screenshot.html case="manager-gathering-task-editor-d100-failure-tab-1280" caption="A d100 task's Failure tab, with its Failure set, and in the column what a failed roll does." %}
 
 A failed attempt awards the **Failure** set in place of any drop, but only while **Award gathering results on failure?** is on under **Gathering** > **Settings** > **Rules**.
 While it is off, the tab says a failed attempt awards nothing, and a **Failure** set the task already holds, such as one it kept from Simple, stays listed and awards nothing.
@@ -346,10 +350,23 @@ The **Checks** > **Gathering** roll tester does not make that test.
 
 - **In a Routed by check system**, the roll shows the outcome it reached and the result sets awarded, marked **Granted** or **Failed**.
 An outcome assigned to no set, or to several, reads **Refused** and awards **Nothing**, because a player's attempt is refused too.
-- **In a d100 roll system**, one d100 face is read by every drop rule.
-Each rule that hit reads **Granted** or **Not kept**, because the **Rewards** rule can keep fewer rules than hit, and a rule that did not hit reads **Missed**.
-A failed roll reads no rule and says why, and what the failure awards.
-The **Failure** tab rolls nothing: it states what fails the attempt, what a failure awards and each tied event's chance.
+- **In a d100 roll system**, one d100 face is read by every drop rule, and the roll's total is that face.
+Under **Chances** each drop rule is one row, with its whole name, its chance at the end and a bar under it.
+Before a roll the chance is the rule's own with the task's modifier.
+After a roll it is the picked character's, and the row adds **Granted**, **Not kept** or **Missed** and the least face that hits it, such as "hits on 21+".
+**Not kept** is a rule that hit but that the **Rewards** rule did not keep.
+A note counts those, and says when a trigger moved the roll, which changes where a rule hits but not the chance shown.
+Where the failure rule caps a chance, a line says why, such as a natural 1 failing so no chance reads above 99%.
+A failed roll reads no rule and says why: the natural 1, the face under the failure rule's bar, a trigger, or an event.
+It also says what the failure awards, with each amount, coin and rolled formula, or that it awards nothing.
+
+{% include screenshot.html case="manager-gathering-task-d100-rail-rolled-1280" caption="A d100 task's Drops tab after a roll, with each drop rule's verdict and the face that hits it." %}
+
+The **Failure** tab rolls nothing.
+Its column starts with **A failed roll**: what fails the attempt, what a failure awards, or **Nothing** and why, and each tied event.
+A forced event reads as always happening at its own chance, a chance shift reads as its chance before and after, and an event that is switched off is listed as off.
+A tie works only where a place offers its event, and the column says so.
+**How players see it** comes after it.
 
 ## Set when a task can be attempted
 

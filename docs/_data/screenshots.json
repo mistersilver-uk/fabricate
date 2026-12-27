@@ -609,6 +609,21 @@
       "case": "manager-gathering-task-simple-currency-1280",
       "alt": "The Results tab of a Simple gathering task, scrolled to Result sets. The Success set holds 1 Bitterbark and 25 gp of Gold, and the Failure set holds 1 Bitterbark and 5 cp of Copper, each row a Component or Currency with a Fixed or Rolled amount.",
       "sha256": "e73a2553df9f731ed8a3af3edf51f80bc254808952bcfb99e59f49317deaf5fe"
+    },
+    {
+      "case": "manager-gathering-task-d100-rail-rolled-1280",
+      "alt": "The Drops tab of a d100 gathering task after Roll in Try a roll. The rail shows a d100 face of 97 marked Granted, then one row per drop rule: Bitterbark at 99% Granted, hits on 2 or more, and Frostcap Mushroom at 80% Not kept, hits on 21 or more, with a note that a natural 1 fails and that 2 rules hit and the Rewards rule kept 1.",
+      "sha256": "466de71cdc25b4912bb545bbfcf3d3ddfc5bfea836b74ff9511acb5b4d3816db"
+    },
+    {
+      "case": "manager-gathering-task-editor-d100-failure-tab-1280",
+      "alt": "The Failure tab of a d100 gathering task. A callout says it fails on a natural 1 and offers Open the check. On a failed attempt lists the Failure set, holding 1 Frostcap Mushroom and a rolled 1d3 Bitterbark, above Events on failure. The rail starts with A failed roll: what fails the attempt, what it awards and two tied events.",
+      "sha256": "938a8c2ec94ea3ab5fda58d1ee234338c02b92e43b934d69ab27696167c7f230"
+    },
+    {
+      "case": "manager-gathering-task-drop-modifiers-normal",
+      "alt": "A d100 drop rule opened to its Chance modifiers: Biome modifiers, Time modifiers and Weather modifiers cards, each with a condition picker and an add button, and the Character modifiers card with its search box. The rule's chance, Fixed or Rolled amount and band sit above them.",
+      "sha256": "fc550e0127a4dc5418848d42a9ab30a8f10348da50581fc60d7ffe5cdee0edd0"
     }
   ]
 }
