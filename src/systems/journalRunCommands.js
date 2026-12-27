@@ -1,4 +1,5 @@
 import { settleCardRolls } from './checkCardRolls.js';
+import { gatheringStartArgs, gatheringStartPayload } from './gatheringStartPayload.js';
 import { JOURNAL_RUN_REFUSALS } from './iterative/iterativeRefusals.js';
 import { settlePromptedCheck } from './journalCheckPrompt.js';
 import {
@@ -324,31 +325,18 @@ export function installGatheringJournalRunAuthority({
     throw new TypeError('The gathering journal authority collaborators are unavailable');
   }
   return installEngineAuthority(engine, {
-    requestStart: ({
-      actor,
-      rememberedActorId,
-      environmentId,
-      taskId,
-      presentTools,
-      interactableRef,
-      completionMode = 'manual',
-      componentSourceActors = null,
-    }) =>
+    requestStart: (start) =>
       service.executeJournalRunCommand({
-        actorUuid: actor?.uuid,
+        actorUuid: start.actor?.uuid,
         runType: 'gathering',
         runId: '',
         expectedRevision: 0,
         action: 'start',
-        payload: {
-          rememberedActorId,
-          environmentId,
-          taskId,
-          presentTools,
-          interactableRef,
-          completionMode,
-          ...(componentSourceActors && { sourceActorUuids: actorUuidList(componentSourceActors) }),
-        },
+        payload: gatheringStartPayload({
+          ...start,
+          sourceActorUuids:
+            start.componentSourceActors && actorUuidList(start.componentSourceActors),
+        }),
       }),
     requestExecute: ({ actor, runId, expectedRevision, trigger = 'manual' }) =>
       service.executeJournalRunCommand({
@@ -411,12 +399,7 @@ export function createGatheringJournalRunOperations({
         viewer: getUser?.(senderId) ?? null,
         actor,
         componentSourceActors,
-        rememberedActorId: payload.rememberedActorId,
-        environmentId: payload.environmentId,
-        taskId: payload.taskId,
-        presentTools: payload.presentTools,
-        interactableRef: payload.interactableRef,
-        completionMode: payload.completionMode ?? 'manual',
+        ...gatheringStartArgs(payload),
         executionGrant,
         requestId,
       });

@@ -12,7 +12,6 @@ import {
   checkFlavorSuffix,
 } from '../ui/svelte/apps/crafting/rollPrompt.js';
 import { planComplications, publicComplications } from '../utils/complicationPlan.js';
-import { resolveProgressiveAward as resolveProgressiveAwardLoop } from '../utils/progressiveAward.js';
 import { normalizeTimeRequirement } from '../utils/timeRequirement.js';
 
 import { advantageOfferFields, authoredOfferOptions } from './checkAdvantage.js';
@@ -121,7 +120,7 @@ import {
   evaluateLocationAvailability,
 } from './gatheringLocation.js';
 import { resolveOutcomeEvents, withForcedEvents } from './gatheringOutcomeEvents.js';
-import { grantedSteps, readAwardRule } from './gatheringProgressiveStages.js';
+import { resolveProgressiveAward, spentSteps } from './gatheringProgressiveAward.js';
 import { getDiscoveredRealmIds } from './gatheringRealmDiscovery.js';
 import { getRealmRevealMode, isGatheringRealmsEnabled } from './gatheringRealms.js';
 import {
@@ -137,7 +136,6 @@ import { complicationsEnabled } from './gatheringRules.js';
 import { gatheringRunCredits } from './gatheringRunCredits.js';
 import { resolveRunSnapshotContext, takeRunSnapshot } from './gatheringRunSnapshot.js';
 import { rollSimpleCheck, simpleCheckOutcome } from './gatheringSimpleCheck.js';
-import { difficultyForResult } from './gatheringStageDifficulty.js';
 import { startConfigurationRefusal } from './gatheringStartRefusal.js';
 import {
   chosenTaskTools,
@@ -416,8 +414,8 @@ export class GatheringEngine {
    * never throw the attempt; {@link fireComplications} resolves rather than rejects. The
    * delivery writer owns the emit and the resolution id.
    *
-   * @param {?object} options.task the runtime task, whose first result group is the ordered stage
-   *   list; gathering has no player reorder, so authored order is fire order
+   * @param {?object} options.task the runtime task, whose first result group's steps fire in the
+   *   order the award spent them, `resolutionMeta.resultOrder` where that was a player's
    * @param {?object} options.outcome carries the award report on `checkResult.resolutionMeta`
    * @returns {Promise<?object>} `fireComplications`'s return, or null when nothing ran.
    */
@@ -426,8 +424,7 @@ export class GatheringEngine {
       if (!complicationsEnabled(task, environment)) return null;
       const meta = outcome?.checkResult?.resolutionMeta;
       if (!Array.isArray(meta?.awardedResultIds)) return null;
-      const group = successSets(task)[0];
-      const stages = iterableToArray(group?.results).map((result) => {
+      const stages = spentSteps(task, meta.resultOrder).results.map((result) => {
         const componentId = stringOrNull(result?.componentId ?? result?.systemItemId);
         return {
           resultId: stringOrNull(result?.id),
@@ -503,6 +500,7 @@ export class GatheringEngine {
       interactableRef: options.interactableRef,
       completionMode: options.completionMode || 'manual',
       componentSourceActors: options.componentSourceActors,
+      resultOrder: options.resultOrder,
     });
   }
 
@@ -516,6 +514,7 @@ export class GatheringEngine {
     interactableRef = null,
     completionMode = 'manual',
     componentSourceActors = null,
+    resultOrder = null,
     executionGrant,
     requestId,
   } = {}) {
@@ -562,6 +561,8 @@ export class GatheringEngine {
         operationId: trusted.operationId,
         requestId,
         completionMode,
+        // Cleaned against the task when the snapshot is taken, never trusted as sent.
+        resultOrder,
       }
     );
     return asVersionedGatheringResult(result);
@@ -2565,7 +2566,12 @@ export class GatheringEngine {
       } else {
         richPayload.economyEvidence = {
           ...richPayload.economyEvidence,
-          runtimeSnapshot: takeRunSnapshot({ system, environment, task }),
+          runtimeSnapshot: takeRunSnapshot({
+            system,
+            environment,
+            task,
+            resultOrder: versionedContext?.resultOrder,
+          }),
         };
       }
       Object.assign(runData, richPayload);
@@ -4651,69 +4657,6 @@ function progressiveCheckTargetInvalid({ data, message }) {
     data,
     reasonCode: 'CHECK_TARGET_INVALID',
     diagnostic: { code: 'CHECK_TARGET_INVALID', message },
-  };
-}
-
-function resolveProgressiveAward({ system, task, checkResult }) {
-  const group = successSets(task)[0];
-  if (!group) {
-    return misconfiguredOutcome({
-      code: 'MISSING_RESULT_GROUP',
-      message: 'Progressive gathering requires one result group',
-    });
-  }
-
-  const value = Number(checkResult?.value);
-  if (!Number.isFinite(value)) {
-    return misconfiguredOutcome({
-      code: 'MALFORMED_CHECK_RESULT',
-      message: 'Progressive gathering check must return a numeric value',
-      checkResult,
-    });
-  }
-
-  const { awardMode, awardStages } = readAwardRule(system?.gatheringCraftingCheck?.progressive);
-
-  // Gathering validated `value` above and clamps it at zero before the shared loop.
-  // `invalidCost: 'fail'` short-circuits with `invalidResultId`, raised here as a
-  // misconfiguration; the budget is zeroed after a `partial` tail award.
-  const { awarded, remaining, invalidResultId, partialResult, haltedResult, skippedResults } =
-    resolveProgressiveAwardLoop({
-      results: iterableToArray(group.results),
-      initialRemaining: Math.max(0, value),
-      costFor: (result) => difficultyForResult(system, result),
-      awardMode,
-      invalidCost: 'fail',
-      zeroRemainingOnPartial: true,
-    });
-
-  if (invalidResultId !== undefined) {
-    // An invalid-cost abort fires no complications: it returns before the award, so
-    // `_commitTerminalSideEffects` is never reached.
-    return misconfiguredOutcome({
-      code: 'INVALID_PROGRESSIVE_DIFFICULTY',
-      message: 'Progressive gathering result references a component without valid difficulty',
-      checkResult,
-    });
-  }
-  const { granted, metIds } = grantedSteps(awarded, awardStages);
-
-  return {
-    status: awarded.length > 0 || checkResult?.status === 'success' ? 'succeeded' : 'failed',
-    resultGroups: [{ ...group, results: granted }],
-    checkResult: {
-      ...checkResult,
-      // The same five flat keys `ResolutionModeService._resolveProgressiveResultGroups` publishes,
-      // one shape across all three activities.
-      resolutionMeta: {
-        awardedResultIds: granted.map((result) => result.id),
-        remaining,
-        partialResultId: partialResult?.id ?? null,
-        haltedResultId: haltedResult?.id ?? null,
-        skippedResultIds: skippedResults.map((result) => result.id),
-        ...(metIds.length > 0 && { metResultIds: metIds }),
-      },
-    },
   };
 }
 

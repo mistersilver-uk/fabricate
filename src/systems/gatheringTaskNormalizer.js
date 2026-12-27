@@ -48,13 +48,16 @@ function switchOffFields(task) {
   };
 }
 
-/** Fields attached only when authored: the modifier pick, failure feedback, ties, what is consumed. */
+/** Fields attached only when authored: the modifier pick, failure feedback, ties, what is
+ * consumed, and a forbidden player result order (absent reads as allowed, so only `false` is
+ * stored). */
 function authoredFields(task) {
   return {
     ...authoredCheckModifierIds(task.checkModifierIds),
     ...authoredFailureOutcome(task.failureOutcome),
     ...consumedRequirementsEntry(task.consumedRequirements),
     ...authoredFailureEvents(task.failureEvents),
+    ...(task.allowPlayerResultReorder === false && { allowPlayerResultReorder: false }),
   };
 }
 
