@@ -105,7 +105,7 @@
     const key = permitsFailureResults(failurePolicy) ? on : off;
     return [
       localizeOr(key),
-      localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.SimpleShared'),
+      localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.Shared'),
     ].join(' ');
   });
   // The editors draw nothing on Modifiers or On failure; mounting them there added a stack gap.
@@ -139,7 +139,7 @@
 {/snippet}
 {#snippet failureResultCallout()}
   <Callout
-    title={localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.SimpleTitle')}
+    title={localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.OnFailure.Title')}
     text={failureResult}
     actions={openRules}
     data-gathering-failure-result={mode}

@@ -84,7 +84,7 @@ describe('gathering task inspector model', () => {
           system: { gatheringCraftingCheck: { enabled: true, failureResultPolicy } },
         })
       ).rows.map((row) => [row.id, row.name]);
-    const FAILURE = localized('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleFailure');
+    const FAILURE = localized('FABRICATE.Admin.Manager.Environment.Tasks.Results.FailureSet');
     assert.deepEqual(listed('perRecord').at(-1), ['gf', FAILURE], 'the list holds what it counts');
     assert.deepEqual(
       listed('never').map(([id]) => id),

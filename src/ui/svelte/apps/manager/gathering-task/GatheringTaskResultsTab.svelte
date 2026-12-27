@@ -116,7 +116,7 @@
   }
   const SLOT_NAMES = {
     success: 'FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleSuccess',
-    failure: 'FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleFailure',
+    failure: 'FABRICATE.Admin.Manager.Environment.Tasks.Results.FailureSet',
   };
   // Only the edited set changes; every other set keeps its place. An absent set is added on its
   // first edit, named as its slot is since a task's sets need names: Success first, Failure last.

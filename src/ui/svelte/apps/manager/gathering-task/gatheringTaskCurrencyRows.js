@@ -21,7 +21,7 @@ function setNameOf(task, mode, blocker, text, checkOn) {
   const index = groups.findIndex((group) => group?.id === blocker.setId);
   const group = groups[index];
   if (group?.role === 'failure') {
-    return text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleFailure', 'Failure');
+    return text('FABRICATE.Admin.Manager.Environment.Tasks.Results.FailureSet', 'Failure');
   }
   // Under a check that is on, a lone success set is the reserved Success slot, whatever its name.
   const lone = groups.filter((entry) => entry?.role !== 'failure').length === 1;

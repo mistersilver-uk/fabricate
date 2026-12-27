@@ -133,7 +133,7 @@ const setRows = (task, tiers, failureSet) =>
     name:
       String(group?.name ?? '').trim() ||
       (group === failureSet &&
-        said(['FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleFailure', 'Failure'])) ||
+        said(['FABRICATE.Admin.Manager.Environment.Tasks.Results.FailureSet', 'Failure'])) ||
       localizeOr('FABRICATE.Admin.Manager.Environment.Tasks.Results.UnnamedSet', 'Result set {n}', {
         n: index + 1,
       }),

@@ -72,7 +72,7 @@
     field: 'failureResultPolicy',
     icon: 'fas fa-dice',
     title: localizeOr(
-      'FABRICATE.Admin.Manager.GatheringSettings.Rules.SimpleFailure',
+      'FABRICATE.Admin.Manager.GatheringSettings.Rules.FailureResults',
       'Award gathering results on failure?'
     ),
     help: `${localizeOr(
