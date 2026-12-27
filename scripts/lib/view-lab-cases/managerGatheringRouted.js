@@ -118,18 +118,30 @@ const TRY_SOURCES = Object.freeze([
 ]);
 const RAIL = 'aside.manager-inspector [data-gathering-task-results-rail="routed"]';
 const ROLL = Object.freeze({ selector: '[data-gathering-task-try-roll]' });
-/** Each try state: the lab's system seed, whether it rolls, and the chip tone it reaches. */
+/**
+ * Each try state: the lab's system seed, whether it rolls, and the chip state it reaches; the
+ * Overview state is the same task's Overview rail, to compare the docked Results rail with.
+ */
 const TRY_STATES = Object.freeze({
-  unrolled: { seed: 'routed-try', rolls: false, claim: '[data-gathering-task-try-roll]' },
-  success: { seed: 'routed-try', claim: '[data-gathering-task-try-chip="positive"]' },
-  failure: { seed: 'routed-try-failure', claim: '[data-gathering-task-try-chip="negative"]' },
-  unassigned: { seed: 'routed-try-unassigned', claim: '[data-gathering-task-try-chip="danger"]' },
+  unrolled: { seed: 'routed-try', rolls: false, claim: `${RAIL} [data-gathering-task-try-roll]` },
+  success: { seed: 'routed-try', claim: `${RAIL} [data-gathering-task-try-chip="granted"]` },
+  failure: { seed: 'routed-try-failure', claim: `${RAIL} [data-gathering-task-try-chip="failed"]` },
+  unassigned: {
+    seed: 'routed-try-unassigned',
+    claim: `${RAIL} [data-gathering-task-try-chip="refused"]`,
+  },
+  overview: {
+    seed: 'routed-try',
+    rolls: false,
+    tab: 'overview',
+    claim: 'aside.manager-inspector [data-gathering-task-player-preview]',
+  },
 });
 
 /** The case `id` names it: `manager-gathering-task-routed-try-<state>-<width>`. */
 function tryCase({ id }) {
   const [, state, width] = /^manager-gathering-task-routed-try-(.+)-(\d+)$/.exec(id);
-  const { seed, rolls = true, claim } = TRY_STATES[state];
+  const { seed, rolls = true, tab = 'results', claim } = TRY_STATES[state];
   const position = POSITIONS[width];
   return managerCase({
     id,
@@ -145,12 +157,14 @@ function tryCase({ id }) {
         selector:
           '[data-gathering-task-id="hb-task-forage"] .fabricate-icon-button[aria-label^="Edit"]',
       },
-      { selector: '[data-gathering-task-tab="results"]' },
+      { selector: `[data-gathering-task-tab="${tab}"]` },
       ...(rolls ? [ROLL] : []),
-      { selector: `${RAIL} [data-gathering-task-try]`, scroll: true },
+      ...(tab === 'results'
+        ? [{ selector: `${RAIL} [data-gathering-task-try]`, scroll: true }]
+        : []),
     ],
     expectView: 'gathering-task-edit',
-    expectSelector: `.fabricate-manager ${RAIL} ${claim}`,
+    expectSelector: `.fabricate-manager ${claim}`,
     kinds: ['manager', 'environments'],
     sourceMatches: TRY_SOURCES,
   });
@@ -291,5 +305,11 @@ export const CASES = Object.freeze([
   }),
   tryCase({
     id: 'manager-gathering-task-routed-try-unassigned-640',
+  }),
+  tryCase({
+    id: 'manager-gathering-task-routed-try-overview-1000',
+  }),
+  tryCase({
+    id: 'manager-gathering-task-routed-try-overview-640',
   }),
 ]);

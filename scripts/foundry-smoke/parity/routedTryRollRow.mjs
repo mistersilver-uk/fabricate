@@ -4,8 +4,10 @@
  * modifier is not 0 and presses Roll. The rail's total is the dice plus that modifier, its Outcome
  * row names the tier the stored check's bands give for that total, and its Awards row the set that
  * tier is assigned to, or nothing for the failing tier. The roll changed no actor, run, chat
- * message, stamina or setting. A rename of the set, not saved, drops the held roll. The row closes
- * the manager without saving, then puts the stored mode back.
+ * message, stamina or setting. A rename of the set, not saved, drops the held roll. Then Fronds'
+ * Success set is stored paying gold with the system's currency switched off: a player's start
+ * would refuse it, so the rail reads Refused in the engine's words, never Granted. The row closes
+ * the manager without saving, then puts the stored task, currency switch and mode back.
  */
 
 import { M, restoring, seeded, taskEditor } from './gatheringNav.mjs';
@@ -16,7 +18,8 @@ import { expectFacts, expectState } from './rowState.mjs';
 const TASK_ID = 'parity-gather-frond';
 const RAIL = `${M} [data-gathering-task-results-rail="routed"]`;
 const RESULT = `${RAIL} [data-gathering-task-try-result]`;
-const SET_NAME = `${M} [data-recipe-result-set-id="parity-frond-success"] [data-recipe-result-set-field="name"]`;
+const SUCCESS_SET = 'parity-frond-success';
+const SET_NAME = `${M} [data-recipe-result-set-id="${SUCCESS_SET}"] [data-recipe-result-set-field="name"]`;
 
 /** In-page: the id of a player character whose Nature total is not 0, preferring `actorId`. */
 export function modifiedCharacter({ actorId }) {
@@ -81,6 +84,38 @@ export function tierFor({ systemId, total }) {
   return reached ? { name: reached.name, success: reached.success === true } : null;
 }
 
+/**
+ * In-page (GM): store `systemId`'s currency switched off and `taskId`'s `setId` paying 25 gold,
+ * handing back what was stored before.
+ */
+export async function storeUnpayableGold({ systemId, taskId, setId }) {
+  const csm = game.fabricate.getCraftingSystemManager();
+  const requirements = foundry.utils.deepClone(csm.getSystem(systemId).requirements ?? {});
+  await csm.updateSystem(systemId, {
+    requirements: { ...requirements, currency: { enabled: false } },
+  });
+  const config = foundry.utils.deepClone(game.settings.get('fabricate', 'gatheringConfig'));
+  const task = config.systems[systemId].tasks.find((entry) => entry.id === taskId);
+  const resultGroups = foundry.utils.deepClone(task.resultGroups);
+  const gold = { id: `${setId}-gold`, kind: 'currency', unit: 'gp', quantity: 25 };
+  task.resultGroups = task.resultGroups.map((group) =>
+    group.id === setId ? { ...group, results: [...(group.results ?? []), gold] } : group
+  );
+  await game.settings.set('fabricate', 'gatheringConfig', config);
+  return { requirements, resultGroups };
+}
+
+/** In-page (GM): put back what {@link storeUnpayableGold} handed back. */
+export async function restoreUnpayableGold({ systemId, taskId, saved }) {
+  if (!saved) return;
+  const csm = game.fabricate.getCraftingSystemManager();
+  await csm.updateSystem(systemId, { requirements: saved.requirements });
+  const config = foundry.utils.deepClone(game.settings.get('fabricate', 'gatheringConfig'));
+  const task = config.systems[systemId].tasks.find((entry) => entry.id === taskId);
+  task.resultGroups = saved.resultGroups;
+  await game.settings.set('fabricate', 'gatheringConfig', config);
+}
+
 /** In-page: close the application whose element is `#id` without its unsaved-draft prompt. */
 export async function closeForced({ id }) {
   const app = [...foundry.applications.instances.values()].find(
@@ -97,6 +132,7 @@ function readout({ rail }) {
   const fact = (id) =>
     document.querySelector(`${rail} [data-gathering-task-try-fact="${CSS.escape(id)}"]`) ?? null;
   return {
+    refusal: text('[data-gathering-task-try-refusal]'),
     total: Number(text('[data-gathering-task-try-total]')),
     chip:
       document.querySelector(`${rail} [data-gathering-task-try-chip]`)?.dataset
@@ -113,17 +149,16 @@ const routedTryRollRow = {
   setup: seeded,
   async drive(c) {
     const { systemId } = await seeded(c);
+    let saved = null;
     const after = async () => {
-      // An open manager keeps the draft it read: closed first, then the mode is put back.
+      // An open manager keeps the draft it read: closed first, then the stored state is put back.
       await c.gm.evaluate(closeForced, { id: MANAGER.slice(1) });
       await c.gm.evaluate(unwatchRolls);
+      await c.gm.evaluate(restoreUnpayableGold, { systemId, taskId: TASK_ID, saved });
       await restoreGatheringMode(c.gm, { systemId, mode: 'd100' });
     };
-    return restoring(c, after, async () => {
-      await restoreGatheringMode(c.gm, { systemId, mode: 'routed' });
-      const character = await c.gm.evaluate(modifiedCharacter, { actorId: c.ids.actorId });
-      if (!character) throw new Error('GA117 found no character whose Nature total is not 0');
-      await c.gm.evaluate(closeForced, { id: MANAGER.slice(1) });
+    // Fronds' Results rail, previewed as `character`.
+    const openRail = async (character) => {
       await taskEditor(c, { id: systemId, name: GATHERING_SYSTEM }, TASK_ID);
       await c.gm.locator(`${M} [data-gathering-task-tab="results"]`).first().click();
       await expectState(c.gm, `${RAIL} [data-gathering-task-try-roll]`, 'the Results rail');
@@ -132,6 +167,13 @@ const routedTryRollRow = {
         .locator(`[data-popover-option="${character.id}"]`)
         .first()
         .click({ timeout: 10_000 });
+    };
+    return restoring(c, after, async () => {
+      await restoreGatheringMode(c.gm, { systemId, mode: 'routed' });
+      const character = await c.gm.evaluate(modifiedCharacter, { actorId: c.ids.actorId });
+      if (!character) throw new Error('GA117 found no character whose Nature total is not 0');
+      await c.gm.evaluate(closeForced, { id: MANAGER.slice(1) });
+      await openRail(character);
       const before = await c.gm.evaluate(worldSnapshot);
       await c.gm.evaluate(watchRolls);
       await c.gm.locator(`${RAIL} [data-gathering-task-try-roll]`).first().click();
@@ -151,8 +193,21 @@ const routedTryRollRow = {
         .waitFor({ state: 'detached', timeout: 10_000 })
         .then(() => true)
         .catch(() => false);
+      // Paying gold the world cannot credit: a player's start refuses it before anything is spent.
+      await c.gm.evaluate(closeForced, { id: MANAGER.slice(1) });
+      saved = await c.gm.evaluate(storeUnpayableGold, {
+        systemId,
+        taskId: TASK_ID,
+        setId: SUCCESS_SET,
+      });
+      await openRail(character);
+      const unpaid = await c.gm.evaluate(worldSnapshot);
+      await c.gm.locator(`${RAIL} [data-gathering-task-try-roll]`).first().click();
+      await expectState(c.gm, `${RAIL} [data-gathering-task-try-refusal]`, 'the refused draft');
+      const refused = await c.gm.evaluate(readout, { rail: RAIL });
+      const refusedUnchanged = (await c.gm.evaluate(worldSnapshot)) === unpaid;
       const note = expectFacts(
-        { character, rolls, shown, tier, unchanged, dropped },
+        { character, rolls, shown, tier, unchanged, dropped, refused, refusedUnchanged },
         {
           'Foundry rolled the check': rolls.length > 0,
           'the total is the dice plus the modifier':
@@ -162,10 +217,12 @@ const routedTryRollRow = {
           "the Outcome row names the tier the check's bands give":
             tier !== null && shown.outcome.includes(tier.name),
           'the Awards row names the set that tier awards': tier?.success
-            ? shown.chip === 'positive' && shown.awards.includes('Success')
-            : shown.chip === 'negative' && !shown.awards.includes('Success'),
+            ? shown.chip === 'granted' && shown.awards.includes('Success')
+            : shown.chip === 'failed' && !shown.awards.includes('Success'),
           'the roll changed no actor, run, message, stamina or setting': unchanged,
           'an unsaved change to the draft drops the held roll': dropped,
+          'a draft paying gold while currency is off reads Refused, never Granted':
+            Boolean(refused.refusal) && refused.chip === null && refusedUnchanged,
         },
         "a Routed task's try-out roll"
       );
