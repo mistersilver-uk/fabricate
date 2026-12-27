@@ -203,6 +203,26 @@ const SEEDS = Object.freeze({
     kept: true,
     policy: 'never',
   },
+  // The d100 rail: an 80% Frostcap under the 100% Bitterbark, so a face hits both and one is kept;
+  // its Failure set and two ties for the Failure rail; and a bar of 99 that fails nearly every face.
+  'd100-try': {
+    mode: 'd100',
+    check: true,
+    d100: { failureRule: 'natural1' },
+    kept: true,
+    rarerBelow: 80,
+    failureEvents: [
+      { id: 'lab-tie-wolves', eventId: 'hb-event-wolves', mode: 'forced' },
+      { id: 'lab-tie-storm', eventId: 'hb-event-storm', mode: 'chance', value: 25 },
+    ],
+  },
+  'd100-try-fail': {
+    mode: 'd100',
+    check: true,
+    d100: { failureRule: 'threshold', failureBelow: 99 },
+    kept: true,
+    rarerBelow: 80,
+  },
   // On failure in each mode, stamina and nodes on, with a new system's failure costs.
   'd100-on-failure': { mode: 'd100', check: true, limits: true, failureCosts: NEW_COSTS },
   'routed-on-failure': { mode: 'routed', check: true, limits: true, failureCosts: NEW_COSTS },
@@ -703,7 +723,7 @@ export function seedGatheringSystemMode(content, flag) {
       id: 'lab-ridgemoss-rare',
       componentId: 'hb-frostcap',
       quantity: 1,
-      dropRate: 5,
+      dropRate: seed.rarerBelow === true ? 5 : seed.rarerBelow,
     };
     slice.tasks = slice.tasks.map((task) =>
       task.id === 'hb-task-ridgemoss' ? { ...task, dropRows: [...task.dropRows, frostcap] } : task
