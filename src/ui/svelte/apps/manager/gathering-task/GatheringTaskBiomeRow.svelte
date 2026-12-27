@@ -170,7 +170,7 @@
   }
 
   .manager-task-biome-term :global(.manager-task-biome-roll) {
-    width: 15rem;
+    width: 11rem;
     min-width: 0;
   }
 
