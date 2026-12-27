@@ -67,6 +67,11 @@ Players now roll a d100 for it, and a bonus typed into that roll can lower the c
 Its **Overview** tab says why.
 To switch one back on, see [Tasks switched off by the upgrade]({% link gathering/tasks.md %}#tasks-switched-off-by-the-upgrade).
 
+A Progressive system that existed before Progressive gathering rolled events keeps **Roll events** off, so its tasks behave as before.
+The GM is told once which systems kept it off and where to turn it on, and **Readiness** keeps an optional finding for each until you do.
+An export from an older version imports the same way.
+If you go back to an older version and make any gathering change there, including the weather, upgrading again leaves **Roll events** on in those systems, so check **Rules** afterwards.
+
 The GM sees one message that counts the tasks switched off, or the tasks converted when none were switched off, and the browser console lists each system's mode and each task.
 A world where no active task changed shows nothing.
 If you go back to an older version and upgrade again, a system made in between is given a mode the same way at the next start.
@@ -201,7 +206,10 @@ The mode section follows the saved mode, so a mode change waiting on the **Readi
 - **Routed by check rules** holds **Map failure tiers**.
   When it is on, outcome tiers marked as failure appear in each task's mapping, and a failed check awards the result set mapped to its tier.
   When it is off, failure tiers are left out of the mapping, and a failed check produces nothing.
-- **Progressive rules** holds **Component complications**, which is on by default.
+- **Progressive rules** holds **Roll events** and **Component complications**.
+  **Roll events** decides whether a Progressive attempt rolls the environment's events, as every other mode does.
+  Off, no event is rolled, and a check trigger that forces an event still fires it.
+  **Component complications** is on by default.
   When it is off, a step still awards its component, but none of that component's complications fire.
   Component Studio then marks gathering as off on a component's complications.
 - **Simple rules** holds **Award gathering results on failure?**.
