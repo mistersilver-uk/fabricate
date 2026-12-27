@@ -6473,7 +6473,7 @@
               "AwardSteps": "Award steps",
               "StepDc": "DC {dc}",
               "StepReachedAt": "Reached at ≥{threshold}",
-              "StepNoDc": "No usable DC",
+              "StepNoDc": "No DC",
               "StepPartial": "Partial",
               "StepSkipped": "Skipped",
               "StepNotReached": "Not reached",
@@ -6485,8 +6485,8 @@
               "ProgressiveAwardAll": "The total is spent down the steps in order, and every step it covers is granted.",
               "ProgressiveAwardHighest": "The total is spent down the steps in order, and only the last step it covers is granted.",
               "ProgressiveAwardPartial": "The total is spent down the steps in order, every step it covers is granted, and the step it runs out on is granted too.",
-              "ProgressiveNoSteps": "This task has no award step, so an attempt awards nothing. Add one to roll it.",
-              "ProgressiveNoDc": "{name} has no DC of 1 or more, so a player’s attempt is refused. Set its DC on the component.",
+              "ProgressiveNoSteps": "This task has no award step yet, so it can’t be saved or attempted. Add one to roll it.",
+              "ProgressiveNoDc": "Set a DC of 1 or more on {name}: without one, Save is blocked and a player’s attempt is refused.",
               "ProgressiveVoided": "An event failed the attempt, so nothing was granted.",
               "ProgressiveGrantedCount": "{granted} of {steps} steps granted.",
               "ProgressiveGrantedPartialCount": "{granted} granted and {partial} partial, of {steps} steps.",
@@ -6642,7 +6642,19 @@
               "AddSet": "Add result set",
               "ValidationBlocksSaveOne": "1 result issue blocks save",
               "ValidationBlocksSave": "{count} result issues block save",
-              "ProgressiveOrderHint": "The check’s value is spent down these steps in order. Each step costs its component’s DC, set on the component, and the award mode on the Checks tab decides where awarding stops and which covered steps are granted."
+              "ValidationBlocksSaveStepOne": "1 award step issue blocks save",
+              "ValidationBlocksSaveSteps": "{count} award step issues block save",
+              "ProgressiveHintSeveral": "Progressive spends one result set, so no attempt can start until you remove the others.",
+              "AwardSteps": {
+                "Title": "Award steps",
+                "DcNote": "DCs are set on the component, and a component can appear more than once to award several of it.",
+                "ReorderOn": "Players may drag the steps to change which awards they reach first.",
+                "ReorderOff": "The order below is fixed; players cannot change it.",
+                "NoDc": "Needs a DC to save",
+                "EmptyTitle": "No award steps yet",
+                "EmptyHint": "Add at least one award step; a task with none cannot be saved.",
+                "Add": "Add award step"
+              }
             },
             "Failure": {
               "RuleNatural1": "Fails on a natural 1",

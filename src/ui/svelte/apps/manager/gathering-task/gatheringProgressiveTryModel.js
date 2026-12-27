@@ -156,14 +156,14 @@ export function progressiveBlocked(steps, text) {
   if (steps.length === 0) {
     return text(
       `${KEY}ProgressiveNoSteps`,
-      'This task has no award step, so an attempt awards nothing. Add one to roll it.'
+      'This task has no award step yet, so it can’t be saved or attempted. Add one to roll it.'
     );
   }
   const unusable = steps.find((step) => step.threshold === null);
   if (!unusable) return '';
   return text(
     `${KEY}ProgressiveNoDc`,
-    '{name} has no DC of 1 or more, so a player’s attempt is refused. Set its DC on the component.',
+    'Set a DC of 1 or more on {name}: without one, Save is blocked and a player’s attempt is refused.',
     { name: unusable.name }
   );
 }

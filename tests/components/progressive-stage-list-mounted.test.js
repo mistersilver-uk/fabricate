@@ -186,6 +186,42 @@ describe('ProgressiveStageList: each caller’s hooks', () => {
   });
 });
 
+describe('ProgressiveStageList: thresholdOf', () => {
+  it('draws nothing without it, as the recipe and salvage lists pass none', async () => {
+    const { target } = await mountList(RECIPE);
+    assert.ok(!target.querySelector('[data-progressive-stage-threshold]'));
+  });
+
+  it('draws its plain text beneath the DC, a danger reason in its tone, and nothing for blank', async () => {
+    const asked = [];
+    const { target } = await mountList(RECIPE, {
+      items: [...STAGES, { id: 'st-3', componentId: 'cmp-herb' }],
+      thresholdOf: (stage, index) => {
+        asked.push([stage.id, index]);
+        return [`at ${index}`, { text: 'why', tone: 'danger' }, ''][index];
+      },
+    });
+    const drawn = rows(target).map((row) => {
+      const span = row.querySelector('[data-progressive-stage-threshold]');
+      return span && [span.dataset.progressiveStageThreshold, span.textContent.trim()];
+    });
+    assert.deepEqual(drawn, [['reached', 'at 0'], ['danger', 'why'], null]);
+    assert.deepEqual(asked, [
+      ['st-1', 0],
+      ['st-2', 1],
+      ['st-3', 2],
+    ]);
+    const [first] = rows(target);
+    const span = first.querySelector('[data-progressive-stage-threshold]');
+    assert.ok(span.matches('span'), 'plain text, never a control');
+    assert.equal(
+      first.querySelector('.manager-progressive-stage-dc').nextElementSibling,
+      span,
+      'it sits beneath the DC'
+    );
+  });
+});
+
 describe('ProgressiveStageList: disabled', () => {
   it('RED: blocks reorder, the picker, the delete and Edit', async () => {
     const { target } = await mountList(SALVAGE, { disabled: true });

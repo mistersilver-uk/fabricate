@@ -6,3 +6,13 @@ manager-gathering-task-progressive-rail-highest
 manager-gathering-task-progressive-rail-partial
 manager-gathering-task-progressive-rail-foot
 manager-gathering-task-progressive-rail-adder
+manager-gathering-task-award-steps-1280
+manager-gathering-task-award-steps-1000
+manager-gathering-task-award-steps-640
+manager-gathering-task-award-steps-highest
+manager-gathering-task-award-steps-partial
+manager-gathering-task-award-steps-reorder-off
+manager-gathering-task-award-steps-empty
+manager-gathering-task-award-steps-640-top
+manager-gathering-task-award-steps-several
+manager-gathering-task-award-steps-no-dc

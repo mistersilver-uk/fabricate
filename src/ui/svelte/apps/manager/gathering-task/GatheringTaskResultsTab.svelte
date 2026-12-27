@@ -1,6 +1,8 @@
 <!--
   The gathering task editor's Results tab, by its system's mode: a Simple or routed task's result
-  sets, a d100 task's component browser, how its drop rules are read and the rules, or a Progressive task's ordered steps.
+  sets, a d100 task's component browser, how its drop rules are read and the rules, or a Progressive task's
+  Award steps (`GatheringTaskAwardSteps`), which draws a Progressive task still holding several
+  sets from another mode as result sets, to be cut down to one, under its heading and switch.
   Its `failure` section is a d100 task's Failure tab, `GatheringTaskFailureTab`, sharing the slot writer.
   A Simple task under a check that is on (`simpleAward` other than `noCheck`) draws its Success set
   and, while results on failure are on, its Failure set, each a reserved slot. A d100 task draws
@@ -23,7 +25,11 @@
   import CheckModeCallout from '../checks/CheckModeCallout.svelte';
   import RecipeResultsSection from '../recipe/RecipeResultsSection.svelte';
   import { newDraftId } from '../../../util/draftId.js';
-  import GatheringTaskCard from './GatheringTaskCard.svelte';
+  import {
+    complicationMacroNames,
+    complicationTriggerLabels,
+  } from '../complicationVocabularies.js';
+  import GatheringTaskAwardSteps from './GatheringTaskAwardSteps.svelte';
   import GatheringTaskRoutedResults from './GatheringTaskRoutedResults.svelte';
   import GatheringTaskSimpleResults from './GatheringTaskSimpleResults.svelte';
   import GatheringTaskDropRuleNotes from './GatheringTaskDropRuleNotes.svelte';
@@ -80,14 +86,11 @@
     onOpenMode = null,
   } = $props();
 
-  // The engine spends the check's value down the steps in order, each costing its component's
-  // DC, and the system's award mode decides where the spend stops.
-  const PROGRESSIVE_ORDER_HINT =
-    'The check’s value is spent down these steps in order. Each step costs its component’s DC, ' +
-    'set on the component, and the award mode on the Checks tab decides where awarding stops and ' +
-    'which covered steps are granted.';
-
   const resultGroups = $derived(Array.isArray(task?.resultGroups) ? task.resultGroups : []);
+  // A Progressive task spends one set; several, kept from another mode, are drawn as sets.
+  const awardSteps = $derived(
+    resultGroups.filter((group) => group && group.role !== 'failure').length <= 1
+  );
   const dropRows = $derived(Array.isArray(task?.dropRows) ? task.dropRows : []);
   const isFailureGroup = (group) => group?.role === 'failure';
   const failureGroup = $derived(
@@ -148,6 +151,13 @@
     if (slotStays || !panel) return;
     await tick();
     panel.focus();
+  }
+  // The edited success set in its place, or added first, named as a Success slot is.
+  function withSet(next) {
+    const index = resultGroups.findIndex((group) => group && !isFailureGroup(group));
+    if (index >= 0) return resultGroups.map((group, at) => (at === index ? next : group));
+    const name = next?.name || text(SLOT_NAMES.success, 'Success');
+    return [{ ...next, id: next?.id || newDraftId(), name }, ...resultGroups];
   }
   function updateResultGroups(nextGroups) {
     onUpdateTask({ resultGroups: nextGroups });
@@ -219,26 +229,19 @@
     onUpdateResultGroups={updateResultGroups}
   />
 {:else if taskResolutionMode === 'progressive'}
-  <GatheringTaskCard
-    class="manager-task-results-card"
-    title={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.Title', 'Results')}
-    hint={text(
-      'FABRICATE.Admin.Manager.Environment.Tasks.Results.ProgressiveOrderHint',
-      PROGRESSIVE_ORDER_HINT
-    )}
-    data-gathering-task-results="progressive"
-  >
-    <RecipeResultsSection
-      {resultGroups}
+  <div data-gathering-task-results="progressive">
+    <GatheringTaskAwardSteps
+      {task}
+      system={{ gatheringCraftingCheck: gatheringCheck }}
       componentOptions={managedItemOptions}
-      idPrefix="gathering-task-"
-      progressive
+      macroNames={complicationMacroNames(macroOptions)}
+      triggerLabels={complicationTriggerLabels(complicationTriggerOptions, 'gathering')}
+      onChangeSet={(next) => updateResultGroups(withSet(next))}
+      {onUpdateTask}
       {onOpenComponent}
-      {macroOptions}
-      {complicationTriggerOptions}
-      onChange={updateResultGroups}
+      sets={awardSteps ? null : severalSets}
     />
-  </GatheringTaskCard>
+  </div>
 {:else if taskResolutionMode === 'routed'}
   <GatheringTaskRoutedResults
     {text}
@@ -283,6 +286,20 @@
     data-gathering-not-upgraded=""
   />
 {/if}
+
+<!-- A Progressive task still holding several success sets from another mode, as result sets. -->
+{#snippet severalSets()}
+  <RecipeResultsSection
+    {resultGroups}
+    componentOptions={managedItemOptions}
+    idPrefix="gathering-task-"
+    progressive
+    {onOpenComponent}
+    {macroOptions}
+    {complicationTriggerOptions}
+    onChange={updateResultGroups}
+  />
+{/snippet}
 
 <style>
   /* The tab panel's own gap spaces the mode callout from the first card, so the callout's Checks

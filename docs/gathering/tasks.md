@@ -539,9 +539,19 @@ In a **Progressive** system, an attempt rolls the system's gathering check, and 
 The check's value is spent down the steps in order, and the award mode on the check decides where awarding stops and which of the steps it covers are granted.
 See [Progressive award mode]({% link checks/gathering.md %}#progressive-award-mode).
 A Progressive task's tab is named **Award steps**, with the number of steps beside it.
-There the steps are numbered, and you can reorder them or add a step with **Result**.
+It opens with a sentence that says how the system's award mode spends the check's value.
+There the steps are numbered, and you can reorder them or add a step with **Add award step**.
+Each pick adds a new step, so a component can appear more than once to award several of it.
 Each step costs its component's DC, which is read only there, so select **Edit** on a step to change the DC on the component.
+Each step also shows **Reached at ≥** the total the check must reach to award it, under the system's award mode and its comparison.
+A step whose component has no DC of 1 or more reads **No DC**, and the task can't be saved until it has one.
+A task with no step can't be saved either.
 A step also lists the gathering complications its component can fire.
+A task that still holds several result sets from another mode shows them as result sets: Progressive spends one, so no attempt can start until you remove the others.
+
+**Allow player result re-ordering** is on by default.
+While it is on, players may drag the steps to change which awards they reach first.
+Switch it off to keep the order fixed, and save the task.
 See [Gathering Checks]({% link checks/gathering.md %}) and [Complications]({% link components/complications.md %}).
 
 ## Tasks switched off by the upgrade
