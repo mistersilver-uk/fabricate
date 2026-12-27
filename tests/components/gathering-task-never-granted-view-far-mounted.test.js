@@ -1,6 +1,6 @@
 /**
- * The never-granted row's View reaches its rule wherever the list has it: ranked sixth or lower,
- * since the list has no pages, and behind a search the GM left on the Drops tab.
+ * The never-granted row's View reaches its rule wherever the list has it, ranked sixth or lower,
+ * since the list has no pages.
  */
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -59,16 +59,5 @@ async function view(root) {
 describe('the never-granted row’s View, far down the list', () => {
   it('focuses a rule ranked eighth, the list having no pages', async () => {
     await view(await mountOn('validation'));
-  });
-
-  it('focuses a rule a search on the Drops tab had hidden', async () => {
-    const root = await mountOn('results');
-    const search = root.querySelector(':scope [data-gathering-drop-search] input');
-    search.value = 'ash';
-    search.dispatchEvent(new globalThis.window.Event('input', { bubbles: true }));
-    await settle();
-    assert.equal(Boolean(root.querySelector('[data-gathering-task-drop-id="h"]')), false);
-    await harness.setProps({ activeTab: 'validation' });
-    await view(root);
   });
 });

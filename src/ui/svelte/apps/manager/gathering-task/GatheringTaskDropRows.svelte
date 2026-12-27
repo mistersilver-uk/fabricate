@@ -1,22 +1,22 @@
 <!--
-  A d100 task's drop rules: one `SortableList` row per rule, each a component `PickerRow` with its
-  chance and rarity before its Fixed | Rolled amount. Rows are numbered and reordered under every
-  Rewards rule but "All successful drops", where order decides nothing. Focus inside a row selects
-  it, so the rail edits its modifiers. The search above the rows filters them, which then
-  drop their numbers and grips, since a filtered list cannot show or change the whole order. The
-  footer adds a rule, and takes a dropped Item or a dragged component as a new one.
+  A d100 task's drop rules: one `SortableList` row per rule, each a component `PickerRow` on two
+  lines: its subject, band and marks, then its chance and Fixed | Rolled amount. Rows are numbered
+  and reordered under every Rewards rule but "All successful drops", where order decides nothing.
+  Focus inside a row selects it, so the rail edits its modifiers. The footer adds a rule, and takes
+  a dropped Item or a dragged component as a new one.
 
   Focus: Add drop rule moves to the new row's search; a removed row hands focus to the next row's
   remove, or to Add drop rule when it was the last.
 -->
 <script>
+  import { SvelteSet } from 'svelte/reactivity';
+
   import Button from '../../../components/Button.svelte';
   import ChanceSlider from '../../../components/ChanceSlider.svelte';
   import Chip from '../../../components/Chip.svelte';
-  import EmptyState from '../../../components/EmptyState.svelte';
   import ItemDropZone from '../../../components/ItemDropZone.svelte';
   import PickerRow from '../../../components/PickerRow.svelte';
-  import SearchField from '../../../components/SearchField.svelte';
+  import PickerRowAmount from '../../../components/PickerRowAmount.svelte';
   import SortableList from '../../../components/SortableList.svelte';
   import { componentCatalogue, resultAmountInvalid } from '../../../components/resultRows.js';
   import { dragDrop } from '../../../actions/dragDrop.js';
@@ -52,17 +52,8 @@
   const KINDS = ['component'];
   const ROW_HOOK = 'data-gathering-task-drop-id';
   const catalogue = $derived(componentCatalogue(managedItemOptions));
-  let searchTerm = $state('');
-  const needle = $derived(searchTerm.trim().toLowerCase());
-  const shown = $derived(
-    needle
-      ? dropRows.filter((row) =>
-          `${nameOf(row)} ${row.itemUuid || ''}`.toLowerCase().includes(needle)
-        )
-      : dropRows
-  );
   const ordered = $derived(
-    !needle && !keepsEveryHit(normalizeGatheringRules(rewardRules ?? {}).rewardSelectionMode)
+    !keepsEveryHit(normalizeGatheringRules(rewardRules ?? {}).rewardSelectionMode)
   );
   const neverGranted = $derived(
     new Set(
@@ -105,13 +96,19 @@
     return lists.reduce((sum, list) => sum + (Array.isArray(list) ? list.length : 0), 0);
   }
 
+  // Rules whose subject was cleared here: the component picked next replaces it, so the rule stays
+  // on or off as it was. Only a rule's first subject switches it on.
+  const replacing = new SvelteSet();
+
   // Only what changed is written; an `undefined` formula is the Fixed amount, which stores none.
   function change(row, value) {
     const patch = {};
     const id = value?.id ?? '';
-    if (id !== valueOf(row).id) {
+    const was = valueOf(row).id;
+    if (id !== was) {
       Object.assign(patch, { componentId: id, itemUuid: '', systemItemId: '', name: '' });
-      if (id) patch.enabled = true;
+      if (!id) replacing.add(row.id);
+      else if (!was && !replacing.delete(row.id)) patch.enabled = true;
     }
     if (value?.quantity !== row.quantity) patch.quantity = value?.quantity;
     if (value?.quantityFormula !== row.quantityFormula)
@@ -126,14 +123,13 @@
   }
 
   function add() {
-    searchTerm = '';
     pending.arm({ count: dropRows.length });
     onAddDrop();
   }
 
   function remove(row) {
-    const index = shown.findIndex((entry) => entry.id === row.id);
-    pending.arm({ removed: row.id, next: shown[index + 1]?.id ?? '' });
+    const index = dropRows.findIndex((entry) => entry.id === row.id);
+    pending.arm({ removed: row.id, next: dropRows[index + 1]?.id ?? '' });
     onDeleteDrop(row.id);
   }
 
@@ -180,36 +176,24 @@
 {#snippet line(row)}
   {@const rate = normalizeRateForTier(row?.dropRate ?? 1)}
   {@const modifiers = modifierCount(row)}
+  {@const invalid = resultAmountInvalid(row, text)}
   <PickerRow
     value={valueOf(row)}
     kinds={KINDS}
     {catalogue}
-    rollable
+    amount={false}
     removable={false}
-    invalid={resultAmountInvalid(row, text)}
+    {invalid}
     labels={isLegacyDrop(row) ? legacyLabels : {}}
     class="is-result"
     onChange={(value) => change(row, value)}
   >
-    {#snippet leading()}
-      <span class="manager-gathering-drop-chance">
-        <ChanceSlider
-          value={rate}
-          numberLabel={text(
-            'FABRICATE.Admin.Manager.Environment.Tasks.DropChancePercent',
-            'Drop chance percent'
-          )}
-          rangeLabel={text('FABRICATE.Admin.Manager.Environment.Tasks.DropChance', 'Drop chance')}
-          resolveColor={dropRateTierColor}
-          controlClass={dropRateTierClass(rate)}
-          stopPropagation={true}
-          numberInputProps={{ 'data-validation-target': dropRuleTarget(row.id) }}
-          onChange={(dropRate) => onUpdateDrop(row.id, { dropRate })}
-        />
+    {#snippet subjectControls()}
+      <span class="manager-recipe-subject-controls">
+        <Chip density="row" data-gathering-drop-rarity={dropRateTierClass(rate)}
+          >{bandName(rate, text)}</Chip
+        >
       </span>
-      <Chip density="row" data-gathering-drop-rarity={dropRateTierClass(rate)}
-        >{bandName(rate, text)}</Chip
-      >
     {/snippet}
     {#snippet trailing()}
       {#if neverGranted.has(row.id)}
@@ -239,19 +223,34 @@
         >
       {/if}
     {/snippet}
+    {#snippet detail()}
+      <div class="manager-gathering-drop-odds">
+        <span class="manager-gathering-drop-chance">
+          <ChanceSlider
+            value={rate}
+            numberLabel={text(
+              'FABRICATE.Admin.Manager.Environment.Tasks.DropChancePercent',
+              'Drop chance percent'
+            )}
+            rangeLabel={text('FABRICATE.Admin.Manager.Environment.Tasks.DropChance', 'Drop chance')}
+            resolveColor={dropRateTierColor}
+            controlClass={dropRateTierClass(rate)}
+            stopPropagation={true}
+            numberInputProps={{ 'data-validation-target': dropRuleTarget(row.id) }}
+            onChange={(dropRate) => onUpdateDrop(row.id, { dropRate })}
+          />
+        </span>
+        <PickerRowAmount
+          value={valueOf(row)}
+          amount={{ fill: true }}
+          name={nameOf(row)}
+          rollable
+          invalid={invalid.amount || ''}
+          onChange={(patch) => change(row, { ...valueOf(row), ...patch })}
+        />
+      </div>
+    {/snippet}
   </PickerRow>
-{/snippet}
-
-{#snippet search()}
-  <SearchField
-    bind:value={searchTerm}
-    placeholder={text(
-      'FABRICATE.Admin.Manager.Environment.Tasks.SearchDropsPlaceholder',
-      'Search drop rules...'
-    )}
-    ariaLabel={text('FABRICATE.Admin.Manager.Environment.Tasks.SearchDrops', 'Search drop rules')}
-    data-gathering-drop-search=""
-  />
 {/snippet}
 
 {#snippet adder()}
@@ -285,28 +284,16 @@
   data-gathering-task-drop-rules=""
 >
   <div class="manager-gathering-drop-rows" bind:this={root} onfocusin={selectFrom}>
-    {#if dropRows.length > 0}{@render search()}{/if}
-    {#if shown.length === 0 && needle}
-      <EmptyState
-        inline
-        filtered
-        icon="fas fa-search"
-        title={text(
-          'FABRICATE.Admin.Manager.Environment.Tasks.EmptyDropSearchTitle',
-          'No drop rules match this search'
-        )}
-        data-gathering-drop-search-empty=""
-      />
-    {/if}
     <SortableList
-      items={shown}
+      items={dropRows}
       itemLabel={nameOf}
       numbered={ordered}
       reorderable={ordered}
       removable
       removeIcon="fas fa-trash"
       ariaLabel={text('FABRICATE.Admin.Manager.Environment.Tasks.DropRules', 'Drop rules')}
-      rowClass={(row) => (row.id === selectedRowId ? 'is-selected' : '')}
+      selectedId={selectedRowId}
+      rowClass={() => 'manager-gathering-drop-row'}
       rowData={(row) => ({ [ROW_HOOK]: row.id })}
       onReorder={reorder}
       onRemove={remove}
@@ -318,9 +305,27 @@
 
 <style>
   .manager-gathering-drop-rows {
-    display: grid;
-    gap: var(--fab-space-2);
     min-width: 0;
+  }
+
+  /* The second line, from the row's own left edge: the chance grows, the amount keeps its size. */
+  .manager-gathering-drop-odds {
+    display: flex;
+    flex: 0 0 100%;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--fab-space-2) var(--fab-space-3);
+    min-width: 0;
+  }
+
+  .manager-gathering-drop-chance {
+    display: flex;
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+
+  .manager-gathering-drop-chance > :global(*) {
+    flex: 1 1 auto;
   }
 
   /* Room for a three-digit chance beside its unit, as the rail's rate field has. */
@@ -328,11 +333,22 @@
     grid-template-columns: 64px minmax(0, 1fr);
   }
 
-  /* The slider keeps a readable track wherever the row's controls wrap. */
-  .manager-gathering-drop-chance {
-    display: inline-flex;
-    flex: 0 1 200px;
-    min-width: 150px;
+  .manager-gathering-drop-odds > :global(.fab-picker-row-amount-formula) {
+    flex: 1 1 200px;
+  }
+
+  /* A narrow window gives the rows the list's tighter rhythm, and a Rolled expression a whole line. */
+  @container fabricate-manager (max-width: 680px) {
+    .manager-gathering-drop-rows
+      :global(.manager-gathering-drop-row > .fabricate-sortable-list-line) {
+      gap: var(--fab-space-2);
+      padding: var(--fab-space-2);
+    }
+
+    .manager-gathering-drop-odds
+      :global(.fab-picker-row-amount-formula.is-fill > .fab-picker-row-amount-field) {
+      flex-basis: 100%;
+    }
   }
 
   .manager-gathering-drop-adder {

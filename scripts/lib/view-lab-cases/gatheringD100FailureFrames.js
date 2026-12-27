@@ -219,6 +219,23 @@ export const CASES = Object.freeze([
     position: { width: 640, height: 820 },
     checks: {
       expectContained: [{ container: RULES, target: '[data-gathering-add-drop="footer"]' }],
+      // At 640 each part of the two lines takes a line of its own, from one left edge, and the
+      // whole expression reads in its field.
+      expectLayout: {
+        containerSelector: RULES,
+        wrappedRows: {
+          rows: `${RULES} [data-recipe-option]`,
+          lines: [
+            ['.manager-recipe-option-lead', '.manager-recipe-option-kind'],
+            ['.manager-recipe-option-name-field'],
+            ['[data-gathering-drop-rarity]'],
+            ['.manager-gathering-drop-chance'],
+            ['[data-recipe-option-amount-mode]'],
+            ['[data-recipe-option-formula]'],
+          ],
+        },
+        unclipped: CELL,
+      },
     },
   }),
 ]);

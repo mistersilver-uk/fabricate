@@ -105,7 +105,6 @@ Pick a rule's component in the row's search, and clear it with the cross beside 
 Add a rule with **Add drop rule** at the foot of the list, or drag a component from the **Components** browser onto **Add drop rule** to add a rule for it.
 Drop an Item from Foundry on the drop space under **Add drop rule** to import it as a component and add a rule for it.
 Remove a rule with its bin.
-The search above the rules finds a rule by its component's name, and while it holds a term the rules show no numbers and cannot be moved.
 A row that names a Foundry item from before components shows **Legacy item**, and Validation warns about it until you pick a component.
 A row marked **Never granted** has the warning described under [The Validation tab](#the-validation-tab).
 A row also counts the modifiers it has.

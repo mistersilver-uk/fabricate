@@ -163,31 +163,6 @@ describe('a d100 task’s drop rule rows', () => {
     assert.equal(fixed.querySelector('input.manager-recipe-option-quantity').value, '2');
   });
 
-  it('filters the rules by name from the search above them, which hides order', async () => {
-    const { root } = await mountRows([drop('a', 'cmp-ash', 5), drop('b', 'cmp-ore', 50)], {
-      rewardRules: { rewardSelectionMode: 'highestRankedDrop' },
-    });
-    const card = root.querySelector('[data-gathering-task-drop-rules]');
-    const search = card.querySelector(':scope [data-gathering-drop-search] input');
-    const list = card.querySelector(':scope .fabricate-sortable-list');
-    assert.ok(
-      search.compareDocumentPosition(list) & globalThis.window.Node.DOCUMENT_POSITION_FOLLOWING,
-      'the search sits above the rows'
-    );
-    search.value = 'or';
-    search.dispatchEvent(new globalThis.window.Event('input', { bubbles: true }));
-    await settle();
-    assert.equal(Boolean(rowOf(root, 'a')), false);
-    const b = rowOf(root, 'b');
-    assert.ok(b, 'Ore matches');
-    assert.equal(Boolean(b.querySelector('[data-sortable-grip], [data-sortable-ordinal]')), false);
-    search.value = 'zzz';
-    search.dispatchEvent(new globalThis.window.Event('input', { bubbles: true }));
-    await settle();
-    const empty = card.querySelector('[data-gathering-drop-search-empty]');
-    assert.ok(mentions(empty.textContent, `${TASKS}.EmptyDropSearchTitle`));
-  });
-
   it('marks a rule the Rewards rule never keeps, and counts a rule’s modifiers', async () => {
     const modifiers = { biome: [{ id: 'm1' }], timeOfDay: [], weather: [{ id: 'm2' }] };
     const { root } = await mountRows([
@@ -245,9 +220,12 @@ describe('a d100 task’s drop rule rows', () => {
     const { root, calls } = await mountRows([drop('a', 'cmp-ash', 5), drop('b', 'cmp-ore', 50)], {
       selectedDropId: 'a',
     });
-    assert.ok(rowOf(root, 'a').classList.contains('is-selected'));
+    assert.equal(rowOf(root, 'a').getAttribute('aria-current'), 'true');
     rowOf(root, 'b').querySelector('input[type="range"]').focus();
     assert.deepEqual(callsOf(calls, 'select'), [['b']]);
+    await harness.setProps({ selectedDropId: 'b' });
+    assert.ok(rowOf(root, 'b').classList.contains('is-selected'), 'the marker moves to it');
+    assert.equal(rowOf(root, 'a').hasAttribute('aria-current'), false);
   });
 
   it('adds a rule from a dropped component or Item on the adder', async () => {

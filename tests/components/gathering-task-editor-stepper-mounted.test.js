@@ -27,7 +27,6 @@ const { normalizeGatheringResultGroups } = await import(
 const repoRoot = resolve(import.meta.dirname, '../..');
 const NODES_CARD_PATH = 'src/ui/svelte/apps/manager/gathering-task/NodePoolFields.svelte';
 
-const SEARCH_DROPS = localized(`${TASK_TABS}.SearchDrops`);
 
 const harness = createGatheringTaskEditorHarness('fabricate-gathering-task-stepper-');
 
@@ -976,16 +975,6 @@ describe('the Results tab`s notices and authoring', () => {
     });
   const ranks = (root) =>
     [...root.querySelectorAll('[data-sortable-ordinal]')].map((rank) => rank.textContent.trim());
-  const searchDrops = async (view, term) => {
-    const search = view.root.querySelector(`:scope input[aria-label="${SEARCH_DROPS}"]`);
-    search.value = term;
-    search.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
-    await view.sync();
-  };
-  const ids = (root) =>
-    [...root.querySelectorAll('[data-gathering-task-drop-id]')].map(
-      (li) => li.dataset.gatheringTaskDropId
-    );
 
   it('numbers every rule in one list, with no pages, the last one moving no lower', async () => {
     const view = await twelveRanked();
@@ -996,42 +985,6 @@ describe('the Results tab`s notices and authoring', () => {
     assert.equal(Boolean(view.root.querySelector(':scope [data-gathering-task-drop-rules] [data-pagination-next]')), false);
     const last = view.root.querySelector('[data-gathering-task-drop-id="drop-12"]');
     assert.ok(last.querySelector('[data-sortable-move="down"]').disabled, 'the last rule');
-  });
-
-  it('says no drop rule matches a search that finds none, and clearing it returns the rows', async () => {
-    const view = await twelveRanked();
-    await searchDrops(view, 'nothing like this');
-    const card = view.root.querySelector('[data-gathering-task-drop-rules]');
-    assert.equal(ids(card).length, 0);
-    const empty = card.querySelector('[data-gathering-drop-search-empty]');
-    assert.ok(mentions(empty.textContent, `${TASK_TABS}.EmptyDropSearchTitle`));
-    await searchDrops(view, '');
-    assert.equal(ids(card).length, 12);
-    assert.equal(ranks(view.root).length, 12, 'the numbers come back');
-  });
-
-  it('finds a rule by its managed component`s name or its item, ignoring the spaces around a term', async () => {
-    const view = await mountControlled({
-      task: {
-        ...taskFixture(),
-        dropRows: [
-          row('drop-ash', { name: 'Ashen Bloom', componentId: '' }),
-          row('drop-managed', { componentId: 'c7' }),
-          row('drop-item', { componentId: '', itemUuid: 'Item.glowcap' }),
-        ],
-      },
-      activeTab: 'results',
-      resolutionMode: 'd100',
-      managedItemOptions: [{ id: 'c7', name: 'Nightshade' }],
-    });
-    for (const [term, expected] of [
-      ['nightsh', ['drop-managed']],
-      ['glowcap', ['drop-item']],
-      ['  ashen  ', ['drop-ash']],
-    ]) {
-      await searchDrops(view, term);
-      assert.deepEqual(ids(view.root), expected, `"${term}"`);
-    }
   });
 
   // Focus entering a row selects it; a click inside one of its controls is no second pick.

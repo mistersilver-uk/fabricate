@@ -823,8 +823,7 @@ const FLUSH_COLUMN_LAYOUT_CASES = {
   'world-essence-catalogue-resting': '.manager-scoped-list-rows',
 };
 const FLUSH_COLUMN_LAYOUT_CASE_IDS = Object.keys(FLUSH_COLUMN_LAYOUT_CASES);
-// And the requirement row's result cases and the outcome tier rows, which
-// assert row geometry and no grid, each at its own window.
+// And the requirement, drop rule and outcome tier rows: row geometry, no grid, each its own window.
 const ROW_GEOMETRY_LAYOUT_CASE_IDS = [
   'manager-recipe-edit-results-rolled',
   'manager-recipe-edit-results-rolled-hearth-herb',
@@ -836,6 +835,8 @@ const ROW_GEOMETRY_LAYOUT_CASE_IDS = [
   'manager-recipe-edit-results-progressive-adder',
   'manager-recipe-edit-results-narrow',
   'manager-gathering-task-editor-straight-rolled',
+  'manager-gathering-task-drops-ranked-narrow',
+  'manager-gathering-task-editor-d100-dice-long-640',
   'manager-component-edit-salvage-rolled-narrow',
   'manager-component-edit-salvage-narrow',
   'manager-checks-parity-outcomes-multiply',
@@ -850,8 +851,7 @@ const ROW_GEOMETRY_LAYOUT_CASE_IDS = [
   'manager-recipe-edit-overview-routing-multistep',
   // The published stage bars: each group's bars on one line, each caption whole.
   'manager-published-stage-bars-specimen',
-  // The published identity table: each copy's drawn headers on one line, and the 360px copy's
-  // Character column at its floor.
+  // The published identity table: each copy's headers on one line, 360px Character at floor.
   'manager-published-data-table-identity-specimen',
   // The iterative Counters table: each Fixed Start on one line, the removes aligned.
   'manager-recipe-edit-iterative',

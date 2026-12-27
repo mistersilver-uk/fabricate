@@ -649,9 +649,7 @@ export function registerGatheringCases() {
       [...target.querySelectorAll('[data-gathering-task-drop-id]')].map(
         (node) => node.dataset.gatheringTaskDropId
       );
-    const selectedId = () =>
-      target.querySelector('.is-selected[data-gathering-task-drop-id]')?.dataset
-        .gatheringTaskDropId;
+    const selectedId = () => target.querySelector('[aria-current="true"][data-gathering-task-drop-id]')?.dataset.gatheringTaskDropId;
     return { ids, selectedId };
   }
 
@@ -667,13 +665,14 @@ export function registerGatheringCases() {
   });
 
   it('selects a drop rule added from the footer over the rule that was selected', async () => {
-    const row = (id) => ({ id, componentId: 'c1', quantity: 1, dropRate: 40, enabled: true });
+    const row = (id, dropRate = 40) => ({ id, componentId: 'c1', quantity: 1, dropRate, enabled: true });
     const { ids, selectedId } = await openDropTable({
-      taskDropRows: [row('drop-a'), row('drop-b')],
+      taskDropRows: [row('drop-a'), row('drop-b', 30)],
     });
     focusRow('drop-b');
     await settleRouteExit();
-    assert.equal(selectedId(), 'drop-b', 'precondition: another rule is selected');
+    const rail = target.querySelector(':scope [data-gathering-drop-inspector-rate] input[type="number"]').value;
+    assert.deepEqual([selectedId(), rail], ['drop-b', '30'], 'focus in row 2 moves the marker and the rail together');
     target.querySelector('[data-gathering-add-drop="footer"]').click();
     await settleRouteExit();
     const added = ids().filter((id) => id !== 'drop-a' && id !== 'drop-b');

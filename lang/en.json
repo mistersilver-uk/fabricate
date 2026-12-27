@@ -6573,8 +6573,6 @@
             "AddConsumed": "Add consumed requirement",
             "AnyOneOfConsumedHint": "any one of these is spent",
             "DropRules": "Drop rules",
-            "SearchDrops": "Search drop rules",
-            "SearchDropsPlaceholder": "Search drop rules...",
             "AddDrop": "Add drop rule",
             "SelectComponent": "Select a component",
             "DropChance": "Drop chance",
@@ -6628,7 +6626,6 @@
             "RemoveComponentTagFilter": "Remove {tag}",
             "NoComponents": "No components available",
             "EmptyComponentSearchTitle": "No components match these filters",
-            "EmptyDropSearchTitle": "No drop rules match this search",
             "DropRuleNotes": {
               "Label": "How drop rules are read",
               "IntroAll": "Every rule that hits is granted, so order changes nothing.",

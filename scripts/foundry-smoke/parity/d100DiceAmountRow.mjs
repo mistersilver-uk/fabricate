@@ -12,6 +12,7 @@ import { actorItemCounts, restoreActorItems } from './d100FailureEventsRow.mjs';
 import { captureFailureCosts, restoreFailureCosts } from './failureCostRow.mjs';
 import { M, restoring, seeded, shown, SPEC, TASK_EDITOR, taskEditor } from './gatheringNav.mjs';
 import { GATHERING_SYSTEM } from './gatheringSeed.mjs';
+import { MANAGER, closeApplication } from './nav.mjs';
 import { expectFacts, expectState } from './rowState.mjs';
 import { heldCount } from './upgradeProbes.mjs';
 
@@ -115,6 +116,8 @@ const d100DiceAmountRow = {
     const prior = await c.gm.evaluate(captureFailureCosts, where);
     const held = await c.gm.evaluate(actorItemCounts, { actorId });
     const after = async () => {
+      // An open manager keeps the check it read, and would save it over the one put back.
+      await c.gm.evaluate(closeApplication, { id: MANAGER.slice(1) });
       const failed = [];
       try {
         await c.gm.evaluate(restoreActorItems, { actorId, held });

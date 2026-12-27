@@ -10,6 +10,7 @@
 import { captureFailureCosts, restoreFailureCosts } from './failureCostRow.mjs';
 import { M, restoring, seeded, shown, TASK_EDITOR, taskEditor } from './gatheringNav.mjs';
 import { GATHERING_SYSTEM } from './gatheringSeed.mjs';
+import { MANAGER, closeApplication } from './nav.mjs';
 import { expectFacts, expectState } from './rowState.mjs';
 
 const TASK = 'parity-gather-moss';
@@ -78,6 +79,8 @@ const d100DropRulesRow = {
     const where = { systemId, actorId, taskId: TASK };
     const prior = await c.gm.evaluate(captureFailureCosts, where);
     const after = async () => {
+      // An open manager keeps the check it read, and would save it over the one put back.
+      await c.gm.evaluate(closeApplication, { id: MANAGER.slice(1) });
       const failed = await c.gm.evaluate(restoreFailureCosts, { ...where, prior });
       if (failed.length > 0) throw new Error(`GA103 could not restore ${failed.join('; ')}`);
     };
