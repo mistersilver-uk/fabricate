@@ -30,7 +30,12 @@ const task = {
     { id: 'd2', componentId: 'missing', dropRate: 140 },
   ],
   resultGroups: [
-    { id: 'g1', name: 'Success', results: [{ id: 'r1', componentId: 'hide' }] },
+    {
+      id: 'g1',
+      name: 'Success',
+      checkOutcomeIds: ['great'],
+      results: [{ id: 'r1', componentId: 'hide' }],
+    },
     { id: 'g2', name: '', results: [{ id: 'r2', componentId: 'shard' }, { id: 'r3' }] },
     { id: 'gf', name: '', role: 'failure', results: [{ id: 'rf', componentId: 'hide' }] },
   ],
@@ -146,14 +151,15 @@ describe('gathering task inspector model', () => {
     }
   });
 
-  it('marks a routed set whose name matches no outcome tier, by the engine rule', () => {
+  it('marks a routed set that lists no outcome tier, by the engine rule', () => {
     const unmatched = (mode, routedTiers) =>
       taskInspectorList(task, studioIn(mode, { routedTiers })).rows.map((row) => row.unmatched);
     assert.deepEqual(unmatched('routed', TIERS), [false, true]);
-    // Names match case- and space-insensitively, as the engine routes them.
-    assert.deepEqual(unmatched('routed', [{ id: 'x', name: '  success ' }]), [false, true]);
+    // A tier routes by its id: one of the set's name but another id is no match.
+    assert.deepEqual(unmatched('routed', [{ id: 'x', name: 'Success' }]), [true, true]);
+    assert.deepEqual(unmatched('routed', [{ id: 'great', name: 'Renamed' }]), [false, true]);
     assert.deepEqual(unmatched('routed', []), [true, true]);
-    assert.deepEqual(unmatched('simple', []), [false, false], 'only Routed routes by name');
+    assert.deepEqual(unmatched('simple', []), [false, false], 'only Routed routes to sets');
   });
 
   it('says per mode that its list is empty', () => {

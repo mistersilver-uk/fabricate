@@ -66,7 +66,7 @@ function timedTask(overrides = {}) {
     timeRequirement: { minutes: 1 },
     resultGroups: [{
       id: 'group-a',
-      name: 'Iron',
+      name: 'Iron', checkOutcomeIds: ['tier-Iron'],
       results: [{ id: 'result-a', resultRowId: 'group-a:result-a:0', componentId: 'comp-a', quantity: 2 }]
     }],
     ...overrides
@@ -609,7 +609,7 @@ test('journal command preflight lets authoritative cleanup settle stale and inva
     const invalidTask = timedTask({
       resultGroups: [{
         id: 'group-a',
-        name: 'Iron',
+        name: 'Iron', checkOutcomeIds: ['tier-Iron'],
         results: [{ id: 'result-a', componentId: 'comp-a', quantity: NaN }]
       }]
     });
@@ -731,7 +731,7 @@ test('versioned invalid resumed configuration clears once through a journaled cl
     resolutionMode: 'straight',
     resultGroups: [{
       id: 'group-a',
-      name: 'Iron',
+      name: 'Iron', checkOutcomeIds: ['tier-Iron'],
       results: [{ id: 'result-a', componentId: 'comp-a', quantity: NaN }]
     }]
   });
@@ -838,7 +838,7 @@ test('repeated world-time ticks clean stale and invalid versioned runs through a
       resolutionMode: 'straight',
       resultGroups: [{
         id: 'group-a',
-        name: 'Iron',
+        name: 'Iron', checkOutcomeIds: ['tier-Iron'],
         results: [{ id: 'result-a', componentId: 'comp-a', quantity: NaN }]
       }]
     });
@@ -1013,7 +1013,7 @@ for (const failed of [false, true]) {
     const active = await createWaitingRun(manager, actor, { lifecycleVersion: 1 });
     now = 1060;
     const name = failed ? 'Barren' : 'Iron';
-    const task = timedTask({ resultGroups: [{ id: 'output', name, results: [{ id: 'authored', componentId: 'comp-a', quantity: 99 }] }] });
+    const task = timedTask({ resultGroups: [{ id: 'output', name, checkOutcomeIds: [`tier-${name}`], results: [{ id: 'authored', componentId: 'comp-a', quantity: 99 }] }] });
     const actual = [{ actorUuid: actor.uuid, itemUuid: 'Item.actual', componentId: 'comp-a', name: 'Actual ore', quantity: 3 }];
     const snapshots = [];
     const save = actor.setFlag.bind(actor);
@@ -1022,7 +1022,7 @@ for (const failed of [false, true]) {
     try {
       const engine = makeEngine({ runManager: manager, environments: [environment(task)], createdResults: actual,
         plannedResults: [{ ...actual[0], name: 'UNAPPLIED_PLAN', quantity: 99 }], calls, getRunViewer: async () => viewer,
-        versionedRunAuthority: { consumeExecutionGrant: async () => ({ operationId: 'receipt-operation', resolvedCheckResult: { success: !failed, outcome: name, value: failed ? 1 : 21, data: {} } }) },
+        versionedRunAuthority: { consumeExecutionGrant: async () => ({ operationId: 'receipt-operation', resolvedCheckResult: { success: !failed, outcome: name, value: failed ? 1 : 21, data: { outcomeId: `tier-${name}` } } }) },
       });
       await engine.executeVersionedStage({ actor, runId: active.id, expectedRevision: 0, executionGrant: {}, requestId: 'receipt-request' });
       const phases = new Set();
@@ -1082,7 +1082,7 @@ test('versioned routed collection describes and consumes only the GM-resolved ch
       consumeExecutionGrant: async (_grant, context) => ({
         operationId: `${context.operation}-operation`,
         ...(context.operation === 'execute'
-          ? { resolvedCheckResult: { success: true, outcome: 'Iron', value: 21, data: {} } }
+          ? { resolvedCheckResult: { success: true, outcome: 'Iron', value: 21, data: { outcomeId: 'tier-Iron' } } }
           : {})
       }),
       evaluatePreparedRunCheck: async (...args) => {
@@ -1468,7 +1468,7 @@ test('non-blind timed task resolves from its start-time mode and results after l
   assert.deepEqual(calls.planResults[0].resultGroups, [
     {
       id: 'group-a',
-      name: 'Iron',
+      name: 'Iron', checkOutcomeIds: ['tier-Iron'],
       results: [{ id: 'result-a', componentId: 'comp-a', quantity: 2, resultRowId: 'group-a:result-a:0' }]
     }
   ]);
@@ -1533,7 +1533,7 @@ test('matured legacy run rejects an invalid live result quantity before terminal
     resolutionMode: 'straight',
     resultGroups: [{
       id: 'group-a',
-      name: 'Iron',
+      name: 'Iron', checkOutcomeIds: ['tier-Iron'],
       results: [{ id: 'result-a', componentId: 'comp-a', quantity: NaN }]
     }]
   });

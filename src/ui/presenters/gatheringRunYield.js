@@ -6,7 +6,7 @@
 import { d100Rule } from '../../systems/gatheringD100Rule.js';
 import { plainObjectOrNull, stringOrNull } from '../../systems/gatheringEngineInternals.js';
 import { gatheringHistoryEvidence } from '../../systems/gatheringHistoryEvidence.js';
-import { runResolutionMode } from '../../systems/gatheringRunSnapshot.js';
+import { runResolutionMode, runStartTask } from '../../systems/gatheringRunSnapshot.js';
 import { isGatheringRunMode, resolvesWithoutRoll } from '../../systems/gatheringTaskModes.js';
 
 import { activeModeLabelKey, taskCountNeed } from './journalCheckText.js';
@@ -133,10 +133,14 @@ const setFields = ({ mode, system, task, systemId, readers }) => {
 };
 
 /** A live run's yield preview in the mode its snapshot or task names (`d100` when neither does);
- * `null` for a mode with no preview. */
-export function gatheringLiveYield({ run, system, context, readers }) {
+ * `null` for a mode with no preview. A Routed snapshot task stored before tier ids lists them by
+ * name, as the engine reads it. */
+export function gatheringLiveYield({ run, system: startSystem, context, readers }) {
   if (isBlindResult(run) || !context?.task) return null;
-  const mode = runResolutionMode(context.snapshot, context.task) || 'd100';
+  const start = runStartTask(context.snapshot, startSystem);
+  const { system } = start;
+  const task = start.task ?? context.task;
+  const mode = runResolutionMode(context.snapshot, task) || 'd100';
   const fields = resolvesWithoutRoll(mode) ? setFields : LIVE_MODE_FIELDS.get(mode);
   if (!fields) return null;
   const systemId = stringOrNull(run.craftingSystemId);
@@ -145,6 +149,6 @@ export function gatheringLiveYield({ run, system, context, readers }) {
     entries: [],
     roll: readers.actualRoll(run),
     tiers: [],
-    ...fields({ mode, run, system, task: context.task, systemId, readers }),
+    ...fields({ mode, run, system, task, systemId, readers }),
   };
 }

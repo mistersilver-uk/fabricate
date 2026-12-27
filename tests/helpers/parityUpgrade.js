@@ -3,6 +3,7 @@
  * run through the module's own 1.38.0 migration in Node, the notice copy as `lang/en.json` holds
  * it, and a scripted page and capture context the upgrade rows are driven against.
  */
+import { migrateGatheringRoutedTierIds } from '../../src/migration/migrateGatheringRoutedTierIds.js';
 import { migrateGatheringSystemModes } from '../../src/migration/migrateGatheringSystemModes.js';
 
 export const seed = () => import('../../scripts/foundry-smoke/parity/upgradeSeed.mjs');
@@ -48,12 +49,22 @@ export function upgrade(snapshot) {
     gatheringConfig: snapshot.gatheringConfig,
     environments: [],
   });
-  const after = {
-    version: '1.38.0',
+  const elected = {
     systems: result.systems ?? snapshot.systems,
     gatheringConfig: result.gatheringConfig ?? snapshot.gatheringConfig,
   };
-  return { after, report: result._gatheringModeReport };
+  // The `1.39.0` pass the same reload runs next.
+  const listed = migrateGatheringRoutedTierIds(elected);
+  const after = {
+    version: '1.39.0',
+    systems: listed.systems ?? elected.systems,
+    gatheringConfig: listed.gatheringConfig ?? elected.gatheringConfig,
+  };
+  return {
+    after,
+    report: result._gatheringModeReport,
+    routedReport: listed._gatheringRoutedTierReport,
+  };
 }
 
 export const english = () => undefined;

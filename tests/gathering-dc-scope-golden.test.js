@@ -24,6 +24,7 @@ import {
   compendiumSourceItem,
   GatheringDocumentActor,
   gatheringFixture,
+  relistRoutedTiers,
   runRealGatheringAttempt,
 } from './helpers/real-gathering-attempt.js';
 
@@ -98,6 +99,7 @@ function world({
         { id: 'band-ruined', name: 'Ruined', success: false, start: 1, end: 10 },
         { id: 'band-yield', name: 'Yield', success: true, start: 11, end: 20 },
       ];
+      relistRoutedTiers(fixture);
     }
   } else {
     check.simple = { rollFormula: '1d20', dc: 15, thresholdMode: 'meet', ...VARIANTS[variant] };

@@ -1078,12 +1078,12 @@ export function registerGatheringCases() {
     const retainedGroups = [
       {
         id: 'group-rich',
-        name: '  Rich Vein ',
+        name: '  Rich Vein ', checkOutcomeIds: ['rich'],
         results: [{ id: 'result-ore', componentId: 'c1', quantity: 2 }],
       },
       {
         id: 'group-poor',
-        name: 'Poor Vein',
+        name: 'Poor Vein', checkOutcomeIds: ['poor'],
         results: [{ id: 'result-coal', componentId: 'c4', quantity: 1 }],
       },
     ];
@@ -1166,7 +1166,7 @@ export function registerGatheringCases() {
         ['rich', '1'],
         ['poor', '1'],
       ],
-      'routed tiers match result-group names after trimming and case folding'
+      'each routed tier matches the one result set that lists its id'
     );
     const tierList = target.querySelector('[data-gathering-routed-tier-list][role="list"]');
     assertPageCard(tierList.closest('[data-gathering-task-results]'), 'the routed results');

@@ -152,7 +152,12 @@ export function gatherTask(overrides = {}) {
     toolIds: [],
     toolAlternatives: [GROUP],
     resultGroups: [
-      { id: 'g', name: 'Iron', results: [{ id: 'r', componentId: 'comp-iron', quantity: 1 }] },
+      {
+        id: 'g',
+        name: 'Iron',
+        checkOutcomeIds: ['tier-Iron'],
+        results: [{ id: 'r', componentId: 'comp-iron', quantity: 1 }],
+      },
     ],
     ...overrides,
   };

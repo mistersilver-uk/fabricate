@@ -165,6 +165,9 @@ const IMPORTER_ONLY_KINDS = new Set([
   // `prepareForImport` reports the gathering mode election; `gathering-mode-import` trips both.
   REFERENCE_KINDS.GATHERING_TASK_CONVERTED,
   REFERENCE_KINDS.GATHERING_TASK_SWITCHED_OFF,
+  // It reports the 1.39.0 tier-id mapping too; `gathering-routed-tier-ids-import` trips both.
+  REFERENCE_KINDS.GATHERING_ROUTED_SET_UNMATCHED,
+  REFERENCE_KINDS.GATHERING_ROUTED_TIER_SHARED,
 ]);
 
 /**

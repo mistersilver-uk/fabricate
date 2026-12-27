@@ -236,6 +236,21 @@
         "EquivalentEssenceCandidates": "{count} essence(s) look like the same essence in more than one system and were kept separate.",
         "EquivalentEssenceCandidatesDetail": "{count} essence(s) look like the same essence in more than one system and were kept separate: {names}. Review them under World › Essences."
       },
+      "GatheringRoutedTiers": {
+        "Lead": "Routed gathering result sets now follow the outcomes they list, not their names.",
+        "UnmatchedOne": "1 result set is on no outcome, so it is never awarded.",
+        "UnmatchedMany": "{count} result sets are on no outcome, so they are never awarded.",
+        "SharedOne": "1 outcome is on several result sets, so a roll on it is refused.",
+        "SharedMany": "{count} outcomes are on several result sets, so rolls on them are refused.",
+        "LeadDetail": "Each outcome of a gathering check was listed on every result set named after it, so every task awards what it did.",
+        "UnmatchedOneDetail": "1 result set is named after no outcome of its gathering check, as before, and is listed on none. Open its task’s Results to list an outcome on it: {names}.",
+        "UnmatchedManyDetail": "{count} result sets are named after no outcome of their gathering check, as before, and are listed on none. Open each task’s Results to list an outcome on them: {names}.",
+        "SharedOneDetail": "1 outcome names more than one result set, as before, so a roll on it is still refused. Open its task’s Results and keep it on one set: {names}.",
+        "SharedManyDetail": "{count} outcomes name more than one result set, as before, so a roll on them is still refused. Open each task’s Results and keep each on one set: {names}.",
+        "SetEntry": "{set} in {task} ({system})",
+        "TierEntry": "{tier} in {task} ({system}): {sets}",
+        "Overflow": "…and {count} more"
+      },
       "GatheringSystemModes": {
         "Lead": "Each crafting system now has one gathering mode.",
         "SwitchedOffOne": "1 task made for another mode was switched off; players can’t use it until you switch it back on.",
@@ -3238,7 +3253,9 @@
         "ChangedHeading": "Changed on import",
         "Gathering": {
           "Converted": "Players now roll d100 for the same items.",
-          "SwitchedOff": "{reason} Open it to see what it needs, then switch it back on."
+          "SwitchedOff": "{reason} Open it to see what it needs, then switch it back on.",
+          "RoutedSetUnmatched": "Its result set {set} is listed on no check outcome, as no outcome has its name, so it is never awarded. Open the task’s Results to list one on it.",
+          "RoutedTierShared": "The outcome {tier} is listed on {sets}, as each has its name, so a roll on it is refused. Open the task’s Results and keep it on one set."
         },
         "Close": "Close",
         "Kind": {
@@ -3260,6 +3277,8 @@
           "worldEssenceMergeRefused": "Refused equivalent essence merge",
           "gatheringTaskConverted": "Gathering tasks now using the d100 roll",
           "gatheringTaskSwitchedOff": "Gathering tasks switched off",
+          "gatheringRoutedSetUnmatched": "Result sets no outcome is listed on",
+          "gatheringRoutedTierShared": "Outcomes listed on more than one result set",
           "unknown": "Other references"
         },
         "Issue": {
@@ -3281,6 +3300,8 @@
           "worldEssenceMergeRefused": "Refused equivalent essence merge",
           "gatheringTaskConverted": "Gathering task now uses the d100 roll",
           "gatheringTaskSwitchedOff": "Gathering task switched off",
+          "gatheringRoutedSetUnmatched": "Result set no outcome is listed on",
+          "gatheringRoutedTierShared": "Outcome listed on more than one result set",
           "unknown": "Other reference"
         },
         "OwnerType": {
@@ -12238,7 +12259,7 @@
       },
       "Diagnostics": {
         "ResultSourceUnresolved": "A gathering result points at an item that no longer resolves.",
-        "RoutedTierUnrouted": "A gathering success tier has no result set named after it."
+        "RoutedTierUnrouted": "A gathering success tier is listed on no result set."
       },
       "Realm": {
         "UndiscoveredPlaceholder": "Undiscovered realm"

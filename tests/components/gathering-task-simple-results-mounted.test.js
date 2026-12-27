@@ -257,7 +257,13 @@ describe('a Simple task’s Results tab', () => {
 
 describe('a Routed task’s tier list', () => {
   it('matches a tier against the success sets only', async () => {
-    const named = (id, extra = {}) => ({ id, name: 'Abundant', results: [], ...extra });
+    const named = (id, extra = {}) => ({
+      id,
+      name: 'Abundant',
+      checkOutcomeIds: ['tier-a'],
+      results: [],
+      ...extra,
+    });
     const root = await harness.mount({
       task: {
         id: 'task-routed',
@@ -271,10 +277,6 @@ describe('a Routed task’s tier list', () => {
       managedItemOptions: COMPONENTS,
     });
     const tier = root.querySelector('[data-gathering-routed-tier-status="tier-a"]');
-    assert.equal(
-      tier?.dataset.matchCount,
-      '1',
-      'the Failure set named like the tier is not a match'
-    );
+    assert.equal(tier?.dataset.matchCount, '1', 'the Failure set listing the tier is not a match');
   });
 });

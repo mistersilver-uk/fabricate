@@ -45,6 +45,7 @@ import { GM_SIZE, MANAGER, sizeApp } from './nav.mjs';
 import { NODE_POOL_ROWS } from './nodePoolRows.mjs';
 import { PLAYER_GATHERING_ROWS } from './playerGatheringRows.mjs';
 import { PROGRESSIVE_ROWS } from './progressiveRows.mjs';
+import { ROUTED_TIER_ID_ROWS } from './routedTierIdsRow.mjs';
 import { expectState } from './rowState.mjs';
 import { SANDBOX_RAIL_ROWS } from './sandboxRailRows.mjs';
 import { SIMPLE_FAILURE_SAVE_ROWS } from './simpleFailureSaveRow.mjs';
@@ -231,6 +232,7 @@ const MODE_CARD_ROWS = [
   ...FAILURE_COST_ROWS,
   ...CONSUMED_ROWS,
   ...COMPANION_ROWS,
+  ...ROUTED_TIER_ID_ROWS,
   ...D100_DICE_AMOUNT_ROWS,
   ...D100_FAILURE_AWARD_ROWS,
   ...D100_FAILURE_EVENTS_ROWS,

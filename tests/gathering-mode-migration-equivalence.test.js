@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
+import { migrateGatheringRoutedTierIds } from '../src/migration/migrateGatheringRoutedTierIds.js';
 import { migrateGatheringSystemModes } from '../src/migration/migrateGatheringSystemModes.js';
 import { GATHERING_SYSTEM_MODE_VERSION } from '../src/systems/gatheringResolutionMode.js';
 
@@ -25,6 +26,10 @@ function upgrade(world) {
   const { _gatheringModeReport: report, ...changes } = migrateGatheringSystemModes(data);
   if (changes.gatheringConfig) config.systems = changes.gatheringConfig.systems;
   if (changes.systems) system.gatheringCraftingCheck = changes.systems[0].gatheringCraftingCheck;
+  // The `1.39.0` pass the same upgrade runs next: each Routed set lists the tiers of its name.
+  const ids = migrateGatheringRoutedTierIds({ systems: [system], gatheringConfig: config });
+  if (ids.gatheringConfig) config.systems = ids.gatheringConfig.systems;
+  if (ids.systems) system.gatheringCraftingCheck = ids.systems[0].gatheringCraftingCheck;
   world.migrationVersion = GATHERING_SYSTEM_MODE_VERSION;
   world.report = report;
 }
@@ -34,13 +39,22 @@ const CONVERTED = new Set(['mixed-straight']);
 const SWITCHED_OFF = new Set(['tied-progressive']);
 const SIMPLE = new Set(['straight-a', 'straight-b']);
 
-/** A stored-mode runtime task also carries its check stamp, which the golden predates. */
+/** A stored-mode runtime task also carries its check stamp and its sets' tier ids, which the
+ * golden predates. */
 function withoutCheckStamp(result) {
   for (const entry of result.published) {
     assert.equal(entry.task?.checkEnabled, true, 'a rolled mode is stamped with its check on');
     delete entry.task.checkEnabled;
   }
-  return result;
+  return withoutTierIds(result);
+}
+
+/** `value` with every set's tier ids removed, as the golden was taken before they were stored. */
+function withoutTierIds(value) {
+  if (Array.isArray(value)) return value.map(withoutTierIds);
+  if (value === null || typeof value !== 'object') return value;
+  const entries = Object.entries(value).filter(([key]) => key !== 'checkOutcomeIds');
+  return Object.fromEntries(entries.map(([key, entry]) => [key, withoutTierIds(entry)]));
 }
 
 /** What a run keeps whatever mode it resolved in: outcome, awards, spend and depletion. */
@@ -85,7 +99,7 @@ test('a timed run started before the upgrade finishes in its start mode', async 
         upgradeAt: 'mature',
         released: true,
       });
-      assert.deepEqual(after, before, `${worldCase.label}: ${attempt.taskId}`);
+      assert.deepEqual(withoutTierIds(after), before, `${worldCase.label}: ${attempt.taskId}`);
     }
   }
   assert.ok(timedRuns >= 4, 'timed d100, routed, converted and Simple runs are covered');

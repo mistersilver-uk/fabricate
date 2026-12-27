@@ -66,7 +66,7 @@ describe('the upgrade rows', () => {
     assert.match(shown.note, /no gathering mode notice shows/);
     const stale = scriptedPage(answering([d100, { ...d100 }]));
     await assert.rejects(rowOf('GA22').drive(context(stale.page)), (error) => {
-      assert.ok(error.failed.includes('the stored version is 1.38.0'));
+      assert.ok(error.failed.includes('the stored version is the latest'));
       return true;
     });
     // The library's notice and chips are looked for only once every task row's switch is drawn.

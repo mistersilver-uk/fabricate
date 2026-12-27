@@ -239,11 +239,11 @@ describe('gathering task browse inspector, mounted', () => {
     assert.ok(row.querySelector('img').getAttribute('src').endsWith('hide.webp'));
   });
 
-  it("names the list for the system's mode, and marks a Routed set no tier matches", async () => {
+  it("names the list for the system's mode, and marks a Routed set that lists no tier", async () => {
     const task = {
       ...baseTask,
       resultGroups: [
-        { id: 'g1', name: 'Success', results: [] },
+        { id: 'g1', name: 'Success', checkOutcomeIds: ['great'], results: [] },
         { id: 'g2', name: 'Bonus', results: [] },
         { id: 'gf', name: '', role: 'failure', results: [] },
       ],

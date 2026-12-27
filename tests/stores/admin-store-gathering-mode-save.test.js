@@ -7,7 +7,13 @@ import { GatheringRichStateService } from '../../src/systems/GatheringRichStateS
 import { createAdminStore } from '../../src/ui/svelte/stores/adminStore.js';
 import { createServices, makeSystem } from '../helpers/adminStoreServices.js';
 
-const group = (name) => ({ id: `${name}-g`, name, results: [{ componentId: 'c1', quantity: 1 }] });
+// A Success set lists the tier `s`, the Success tier the routed checks below hold.
+const group = (name) => ({
+  id: `${name}-g`,
+  name,
+  checkOutcomeIds: name === 'Success' ? ['s'] : [],
+  results: [{ componentId: 'c1', quantity: 1 }],
+});
 const drops = [{ id: 'r1', componentId: 'c1', quantity: 1, dropRate: 50, enabled: true }];
 const marker = { mode: 'd100', reason: 'otherMode' };
 const TASKS = Object.freeze([

@@ -301,7 +301,7 @@ const d100Row = {
       { before: snapshot.version, after: after.version, stored, changed, toasts, details },
       {
         'the world was stored at 1.37.0 before the reload': snapshot.version === OLD_VERSION,
-        'the stored version is 1.38.0': after.version === UPGRADED_VERSION,
+        'the stored version is the latest': after.version === UPGRADED_VERSION,
         'every system stores a valid mode and check switch': stored.length === 0,
         'every task is stored as before, bar its own mode, and every one that was on is on':
           changed.length === 0,
@@ -486,7 +486,7 @@ const noticeRow = {
     const note = expectFacts(
       { version: after.version, stored, missing, toasts: shownToasts, detail, copy },
       {
-        'the stored version is 1.38.0': after.version === UPGRADED_VERSION,
+        'the stored version is the latest': after.version === UPGRADED_VERSION,
         'every system stores a valid mode and check switch': stored.length === 0,
         'no task, result set or drop row is missing': missing.length === 0,
         'each system stores the mode most of its tasks used': Object.entries(MIXED).every(
@@ -697,7 +697,7 @@ const secondReloadRow = {
     const note = expectFacts(
       { before: before.version, after: after.version, toasts, details, written },
       {
-        'the stored version is still 1.38.0': after.version === UPGRADED_VERSION,
+        'the stored version is still the latest': after.version === UPGRADED_VERSION,
         'the stored world is unchanged': sameWorld(before, after).length === 0,
         'the world settings were read': settingsBefore.length > 0,
         'no Fabricate world setting was written, nor one added or removed': written.length === 0,

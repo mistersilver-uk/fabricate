@@ -76,7 +76,6 @@ const persisted = (store) =>
 test('the election is registered at 1.38.0, downgrading to 1.37.0 with a named loss', () => {
   const entry = MIGRATIONS.find((migration) => migration.version === '1.38.0');
   assert.equal(entry.version, GATHERING_SYSTEM_MODE_VERSION);
-  assert.equal(MIGRATIONS.at(-1), entry);
   assert.deepEqual([entry.downgradeTo, entry.downgradeLosesData], ['1.37.0', true]);
   assert.match(entry.label, /DOWNGRADING IS NOT LOSSLESS/);
 });
@@ -85,7 +84,7 @@ test('one pass writes the systems, then the gathering config, then the version',
   const { store, writes, runner } = settingsWorld(mixedWorld());
   const summary = await runner.run();
   assert.deepEqual(writes, ['craftingSystems', 'gatheringConfig', 'migrationVersion']);
-  assert.equal(store.get('migrationVersion'), '1.38.0');
+  assert.equal(store.get('migrationVersion'), '1.39.0');
   const report = summary.gatheringModeReport;
   assert.deepEqual(
     report.systems.map((entry) => [entry.systemId, entry.mode, entry.checkEnabled]),

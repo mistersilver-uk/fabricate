@@ -48,7 +48,12 @@ const routedLibraryTask = () => ({
   ...blindLibraryTask({ nodeMax: null }),
   resolutionMode: 'routed',
   resultGroups: [
-    { id: 'group-a', name: 'Iron', results: [{ id: 'r-a', componentId: 'comp-ore', quantity: 1 }] },
+    {
+      id: 'group-a',
+      name: 'Iron',
+      checkOutcomeIds: ['tier-Iron'],
+      results: [{ id: 'r-a', componentId: 'comp-ore', quantity: 1 }],
+    },
   ],
 });
 
@@ -107,7 +112,12 @@ test('a versioned manual run prompts and resolves with the check it started with
     consumeExecutionGrant: async (_grant, context) => ({
       operationId: `${context.operation}-operation`,
       ...(context.operation === 'execute' && {
-        resolvedCheckResult: { success: true, outcome: 'Iron', value: 18, data: {} },
+        resolvedCheckResult: {
+          success: true,
+          outcome: 'Iron',
+          value: 18,
+          data: { outcomeId: 'tier-Iron' },
+        },
       }),
     }),
   });

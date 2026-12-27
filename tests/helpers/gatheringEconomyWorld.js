@@ -39,7 +39,12 @@ function economyTask({ depletionTiming, check, timed, mode, respawn, cost }) {
   if (respawn) task.nodes.respawn = respawn;
   if (!check) return task;
   const resultGroups = [
-    { id: 'win', name: 'Yield', results: [{ id: 'r', componentId: 'comp-ore', quantity: 1 }] },
+    {
+      id: 'win',
+      name: 'Yield',
+      checkOutcomeIds: ['tier-Yield'],
+      results: [{ id: 'r', componentId: 'comp-ore', quantity: 1 }],
+    },
   ];
   return { ...task, resolutionMode: mode, checkEnabled: true, resultGroups };
 }
@@ -48,7 +53,9 @@ function economyTask({ depletionTiming, check, timed, mode, respawn, cost }) {
 function reportedCheck(mode, passes) {
   const outcome = mode === 'routed' ? (passes ? 'Yield' : 'Ruined') : null;
   const value = passes ? 18 : 3;
-  return { success: passes, outcome, value, data: { total: value, formula: '1d20' } };
+  const outcomeId = outcome && `tier-${outcome}`;
+  const data = { total: value, formula: '1d20', ...(outcomeId && { outcomeId }) };
+  return { success: passes, outcome, value, data };
 }
 
 /**

@@ -1,3 +1,4 @@
+import { applyGatheringRoutedTierIds } from '../../src/migration/migrateGatheringRoutedTierIds.js';
 import { GatheringEngine } from '../../src/systems/GatheringEngine.js';
 import { GATHERING_SYSTEM_MODE_VERSION } from '../../src/systems/gatheringResolutionMode.js';
 import { GatheringRichStateService } from '../../src/systems/GatheringRichStateService.js';
@@ -14,6 +15,16 @@ export const DEFAULT_TEST_ACTOR = Object.freeze({
 
 /** The settings entry of a world past the migration that stores each system's gathering mode. */
 export const UPGRADED_WORLD = Object.freeze([SETTING_KEYS.MIGRATION_VERSION, GATHERING_SYSTEM_MODE_VERSION]);
+
+/**
+ * `task` as the `1.39.0` pass stores it: each Routed set lists the tiers of `check` (a
+ * `gatheringCraftingCheck`) named after it, so a fixture authored by name routes as it did.
+ */
+export function withRoutedTierIds(task, check) {
+  const system = { id: 'fixture', gatheringCraftingCheck: check };
+  const slice = { resolutionMode: 'routed', tasks: [task] };
+  return applyGatheringRoutedTierIds({ system, slice })?.slice.tasks[0] ?? task;
+}
 
 /** A `getSetting` seam over `read` that answers the migration version as an upgraded world's. */
 export const upgradedSettings = (read) => (key) =>

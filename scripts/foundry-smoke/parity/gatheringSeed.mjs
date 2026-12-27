@@ -20,7 +20,13 @@ export const GATHERING_SYSTEM = 'Wildwood Foraging';
 export const LEGACY_SYSTEM = 'Hedgerow Gleaning';
 
 const drop = (id, item, dropRate) => ({ id, item, quantity: 1, dropRate, enabled: true });
-const group = (id, item) => ({ id, name: 'Success', results: [{ item, quantity: 1 }] });
+// A Success set, listing the routed check's Success tier as a GM's pick on the task does.
+const group = (id, item) => ({
+  id,
+  name: 'Success',
+  checkOutcomeIds: ['success'],
+  results: [{ item, quantity: 1 }],
+});
 const task = (id, name, img, extra) => ({
   id,
   name,

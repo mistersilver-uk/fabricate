@@ -165,9 +165,10 @@ describe('a Failure set beside the other readers of result sets', () => {
     assert.deepEqual(input.needsChanges, []);
   });
 
-  it('matches no routed tier to a Failure set named like it', () => {
-    const lookalike = { ...FILLED_FAILURE, name: 'Haul' };
-    assert.deepEqual(routedTierGroupErrors([SET, lookalike], system(routedCheck), 'T'), []);
+  it('matches no routed tier to a Failure set listing it', () => {
+    const lookalike = { ...FILLED_FAILURE, name: 'Haul', checkOutcomeIds: ['y'] };
+    const listed = { ...SET, checkOutcomeIds: ['y'] };
+    assert.deepEqual(routedTierGroupErrors([listed, lookalike], system(routedCheck), 'T'), []);
     assert.equal(routedTierGroupErrors([lookalike], system(routedCheck), 'T').length, 1);
   });
 

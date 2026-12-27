@@ -273,7 +273,14 @@ test('every progressive path reads the switch from the run start, the award unch
 test('other modes never fire complications, with the switch on', async () => {
   const routed = (id) =>
     task(id, 'routed', {
-      resultGroups: [{ id: 'Yield', name: 'Yield', results: [{ id: 'y', componentId: 'scrap' }] }],
+      resultGroups: [
+        {
+          id: 'Yield',
+          name: 'Yield',
+          checkOutcomeIds: ['tier-Yield'],
+          results: [{ id: 'y', componentId: 'scrap' }],
+        },
+      ],
     });
   for (const resolution of [routed, threeRows]) {
     const { fired } = await complications({

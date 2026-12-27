@@ -219,7 +219,7 @@ function routedTask(overrides = {}) {
     toolIds: [],
     resultGroups: [{
       id: 'group-a',
-      name: 'Iron',
+      name: 'Iron', checkOutcomeIds: ['tier-Iron'],
       results: [{ id: 'result-a', resultRowId: 'group-a:result-a:0', componentId: 'comp-a', quantity: 2 }]
     }],
     ...overrides
@@ -1105,10 +1105,10 @@ test('progressive: a result whose component lacks a valid difficulty makes the t
   }
 });
 
-test('routed: system routed formula resolves a tier name and routes to the same-named result group', async () => {
+test('routed: system routed formula resolves a tier and routes to the result group listing it', async () => {
   const calls = {};
   const task = routedTask({
-    resultGroups: [{ id: 'group-iron', name: 'Iron', results: [{ id: 'result-a', componentId: 'comp-a', quantity: 2 }] }]
+    resultGroups: [{ id: 'group-iron', name: 'Iron', checkOutcomeIds: ['tier-iron'], results: [{ id: 'result-a', componentId: 'comp-a', quantity: 2 }] }]
   });
   stubRoll(18, [{ number: 1, faces: 20, total: 18 }]); // 18 ≥ dc 15 → 'Iron' tier
   try {
@@ -1165,10 +1165,10 @@ test('routed: task.dcOverride shifts the base DC for the formula tier match', as
   }
 });
 
-test('routed: a winning tier whose name matches no result group is blocked, without crashing', async () => {
+test('routed: a winning tier no result group lists is blocked, without crashing', async () => {
   const calls = {};
-  // Roll 18 vs dc 15 wins the success tier "Iron" (delta 0 → threshold 15), but the task has no
-  // result group named "Iron" — so nothing routes and the attempt resolves safely (no provider
+  // Roll 18 vs dc 15 wins the success tier "Iron" (delta 0 → threshold 15), but no result group of
+  // the task lists it — so nothing routes and the attempt resolves safely (no provider
   // call, no result items, no throw).
   const task = routedTask({
     failureOutcome: { mode: 'text', text: 'No useful finds.' },
@@ -1336,7 +1336,7 @@ test('_resolveRoutedFormulaOutcome: a winning tier with no matching result group
   }
 });
 
-test('_resolveRoutedFormulaOutcome: duplicate normalized tier-name matches are MISCONFIGURED', async () => {
+test('_resolveRoutedFormulaOutcome: a tier listed on two result groups is MISCONFIGURED', async () => {
   const task = routedTask({
     resultGroups: [
       routedTask().resultGroups[0],
@@ -1361,12 +1361,12 @@ test('_resolveRoutedFormulaOutcome: duplicate normalized tier-name matches are M
   }
 });
 
-test('_resolveRoutedFormulaOutcome: a tier-step trigger moves the gathering tier and reroutes by the FINAL name', async () => {
+test('_resolveRoutedFormulaOutcome: a tier-step trigger moves the gathering tier and reroutes by the FINAL tier', async () => {
   // A gathering routed check steps the tier.
   const task = routedTask({
     resultGroups: [
-      { id: 'group-dust', name: 'Dust', results: [{ id: 'result-dust', componentId: 'comp-a', quantity: 1 }] },
-      { id: 'group-iron', name: 'Iron', results: [{ id: 'result-iron', componentId: 'comp-b', quantity: 1 }] }
+      { id: 'group-dust', name: 'Dust', checkOutcomeIds: ['tier-Dust'], results: [{ id: 'result-dust', componentId: 'comp-a', quantity: 1 }] },
+      { id: 'group-iron', name: 'Iron', checkOutcomeIds: ['tier-Iron'], results: [{ id: 'result-iron', componentId: 'comp-b', quantity: 1 }] }
     ]
   });
   // A `rollTotal` condition rather than a `diceGroup` one: it reads only `total`, which the
@@ -1391,7 +1391,7 @@ test('_resolveRoutedFormulaOutcome: a tier-step trigger moves the gathering tier
       task
     });
     assert.equal(outcome.status, 'succeeded');
-    assert.equal(outcome.checkResult.outcome, 'Iron', 'the FINAL tier name is the routing key');
+    assert.equal(outcome.checkResult.outcome, 'Iron', 'the FINAL tier routes');
     assert.equal(outcome.checkResult.success, true, 'success follows the final tier');
     assert.deepEqual(outcome.resultGroups.map(group => group.id), ['group-iron']);
     assert.deepEqual(outcome.checkResult.data.tierStepApplied, {
@@ -1532,10 +1532,10 @@ test('an unrouted success tier consumes nothing — no run, no results, no tools
 
 test('a tier whose group EXISTS but is empty still succeeds — deliberate no-award authoring', async () => {
   const calls = {};
-  // Named for the tier, but holding no results: the GM's way of saying "this tier succeeds and
+  // Listing the tier, but holding no results: the GM's way of saying "this tier succeeds and
   // awards nothing".
   const task = routedTask({
-    resultGroups: [{ id: 'group-iron', name: 'Iron', results: [] }]
+    resultGroups: [{ id: 'group-iron', name: 'Iron', checkOutcomeIds: ['tier-Iron'], results: [] }]
   });
   routedRoll(true);
   try {

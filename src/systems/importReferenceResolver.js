@@ -50,6 +50,9 @@ export const REFERENCE_KINDS = Object.freeze({
   // A `1.38.0` gathering mode election's converted and switched-off tasks.
   GATHERING_TASK_CONVERTED: 'gatheringTaskConverted',
   GATHERING_TASK_SWITCHED_OFF: 'gatheringTaskSwitchedOff',
+  // A `1.39.0` Routed set no outcome names, and an outcome naming several sets.
+  GATHERING_ROUTED_SET_UNMATCHED: 'gatheringRoutedSetUnmatched',
+  GATHERING_ROUTED_TIER_SHARED: 'gatheringRoutedTierShared',
 });
 
 /** The world-scope entity types; the maps below give each one's slice key and system array. */

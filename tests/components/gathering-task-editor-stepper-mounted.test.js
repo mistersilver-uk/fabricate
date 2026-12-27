@@ -814,8 +814,8 @@ describe('the Results tab`s notices and authoring', () => {
     assert.deepEqual(validationMarks(root), [['warning', '1']], 'a d100 reward rule');
   });
 
-  it('draws both routed result sets when two of them repeat an id, and flags the tier both match', async () => {
-    const group = { id: 'dup', name: 'Rich', results: [{ id: 'res', componentId: 'c1', quantity: 1 }] };
+  it('draws both routed result sets when two of them repeat an id, and flags the tier both list', async () => {
+    const group = { id: 'dup', name: 'Rich', checkOutcomeIds: ['tier-rich'], results: [{ id: 'res', componentId: 'c1', quantity: 1 }] };
     const { root } = await mountControlled({
       task: { ...taskFixture(), resultGroups: [group, { ...group }] },
       resolutionMode: 'routed',

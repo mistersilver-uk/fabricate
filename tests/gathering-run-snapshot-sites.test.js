@@ -14,7 +14,12 @@ const CATALOGUE = () => [
 ];
 
 const IRON = { id: 'r-a', componentId: 'comp-a', quantity: 1 };
-const BARREN = { id: 'group-b', name: 'Barren', results: [{ ...IRON, id: 'r-b' }] };
+const BARREN = {
+  id: 'group-b',
+  name: 'Barren',
+  checkOutcomeIds: ['tier-Barren'],
+  results: [{ ...IRON, id: 'r-b' }],
+};
 
 function awardedResults(world) {
   return world.calls.create.flatMap((payload) =>
@@ -95,7 +100,10 @@ test('a failed run awards its failure results by the policy it started with', as
   const world = snapshotWorld({
     check: startCheck({ failureResultPolicy: 'perRecord' }),
     task: {
-      resultGroups: [{ id: 'group-a', name: 'Iron', results: [IRON] }, BARREN],
+      resultGroups: [
+        { id: 'group-a', name: 'Iron', checkOutcomeIds: ['tier-Iron'], results: [IRON] },
+        BARREN,
+      ],
     },
   });
   await world.start();

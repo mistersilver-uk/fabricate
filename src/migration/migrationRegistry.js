@@ -9,6 +9,7 @@ import { migrateCharacterLibrariesToWorldScope } from './migrateCharacterLibrari
 import { migrateComponentEssenceSections } from './migrateComponentEssenceSections.js';
 import { migrateCurrencyToWorldScope } from './migrateCurrencyToWorldScope.js';
 import { migrateDefaultOnTimeRequirements } from './migrateDefaultOnTimeRequirements.js';
+import { migrateGatheringRoutedTierIds } from './migrateGatheringRoutedTierIds.js';
 import { migrateGatheringSystemModes } from './migrateGatheringSystemModes.js';
 import { migrateManualCompositionForces } from './migrateManualCompositionForces.js';
 import { migrateMaxModifierPicks } from './migrateMaxModifierPicks.js';
@@ -463,6 +464,22 @@ const CURRENT_MIGRATIONS = [
     // The per-task modes are gone, which an early-access 1.37.0 without the resolver still reads.
     downgradeLosesData: true,
     migrate: (data) => migrateGatheringSystemModes(data),
+  },
+  {
+    version: '1.39.0',
+    label:
+      'Route each Routed gathering result set by the check outcomes it lists, as crafting does, ' +
+      'instead of by its name. Every outcome is written onto each set named after it, so every ' +
+      'task awards exactly what it did, and a stored outcome without an id is given one. You are ' +
+      'told which sets no outcome names and which outcomes name several sets. DOWNGRADING IS ' +
+      'LOSSLESS FOR DATA: 1.38.0 ignores the written outcomes and routes by name again, so a set ' +
+      'renamed or an outcome reassigned after this upgrade routes differently there',
+    downgradeTo: '1.38.0',
+    caveats: Object.freeze([MIGRATION_CAVEAT_CODES.DOWNGRADE_LOSSLESS_FOR_DATA]),
+    // The written ids are ignored by `1.38.0`, which routes by the unchanged names.
+    downgradeLosesData: false,
+    // Reports through `_gatheringRoutedTierReport`.
+    migrate: (data) => migrateGatheringRoutedTierIds(data),
   },
 ];
 

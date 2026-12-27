@@ -7,8 +7,10 @@ import { get } from 'svelte/store';
 
 import { failureCostFields } from '../../../systems/gatheringFailureCosts.js';
 
+import { pruneGatheringTierIds } from './adminGatheringTierPrune.js';
+
 export function createGatheringCheckActions({ services, selectedSystemId, refresh }) {
-  async function saveGatheringCheckPatch(patch) {
+  async function saveGatheringCheckPatch(patch, afterWrite = null) {
     const systemManager = services.getCraftingSystemManager();
     const sysId = get(selectedSystemId);
     if (!sysId) return;
@@ -18,13 +20,18 @@ export function createGatheringCheckActions({ services, selectedSystemId, refres
     await systemManager.updateSystem(sysId, {
       gatheringCraftingCheck: { ...existing, ...patch },
     });
+    await afterWrite?.(sysId);
     await refresh();
   }
 
   const saveGatheringCheckActive = (enabled) =>
     saveGatheringCheckPatch({ enabled: enabled === true });
   const saveGatheringCheckProgressive = (progressive) => saveGatheringCheckPatch({ progressive });
-  const saveGatheringCheckRouted = (routed) => saveGatheringCheckPatch({ routed });
+  // A tier deleted from the check leaves no set listing it.
+  const saveGatheringCheckRouted = (routed) =>
+    saveGatheringCheckPatch({ routed }, (systemId) =>
+      pruneGatheringTierIds({ services, systemId, routed })
+    );
   // d100's failure rule block, `{ failureRule, failureBelow }`.
   const saveGatheringCheckD100 = (d100) => saveGatheringCheckPatch({ d100 });
   const saveGatheringCheckSimple = (simple) => saveGatheringCheckPatch({ simple });

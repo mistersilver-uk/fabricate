@@ -66,6 +66,98 @@ const IMPORTED_GATHERING_TASKS = [
     ],
   },
 ];
+const routedSet = (id, name, componentId) => ({
+  id,
+  name,
+  results: [{ id: `${id}-r`, componentId, quantity: 1 }],
+});
+
+/** A Routed system exported before `1.39.0`: one outcome names two sets, one set names none. */
+const ROUTED_TIER_PAYLOAD = JSON.stringify({
+  schemaVersion: 2,
+  fabricateVersion: '1.38.0',
+  runtimeStateIncluded: false,
+  system: {
+    id: 'lab-imported-quarry',
+    name: 'Imported Quarry',
+    summary: 'A Routed system exported before its sets listed outcomes.',
+    enabled: true,
+    components: [
+      { id: 'imp-ore', name: 'Iron Ore', essences: {}, tags: [] },
+      { id: 'imp-gem', name: 'Rough Garnet', essences: {}, tags: [] },
+    ],
+    essences: [],
+    componentCategories: [],
+    itemTags: [],
+    gatheringCraftingCheck: {
+      enabled: true,
+      routed: {
+        type: 'relative',
+        rollFormula: '1d20',
+        relativeOutcomes: [
+          { id: 'imp-rich', name: 'Rich Vein', success: true, dc: 5 },
+          { id: 'imp-poor', name: 'Poor Vein', success: false, dc: 0 },
+        ],
+        fixedOutcomes: [],
+      },
+    },
+  },
+  recipes: [],
+  gatheringEnvironments: [],
+  gatheringConfig: {
+    system: {
+      resolutionMode: 'routed',
+      tasks: [
+        {
+          id: 'imp-dig',
+          name: 'Dig the Old Shaft',
+          resultGroups: [
+            routedSet('imp-dig-rich', 'Rich Vein', 'imp-ore'),
+            routedSet('imp-dig-rich-2', 'rich vein', 'imp-gem'),
+          ],
+        },
+        {
+          id: 'imp-pry',
+          name: 'Pry Loose the Collapsed Seam Beneath the Abandoned Dwarven Mithril Excavation',
+          resultGroups: [
+            routedSet('imp-pry-rich', 'Rich Vein', 'imp-ore'),
+            routedSet('imp-pry-bountiful', 'Bountiful Seam of Unusually Bright Garnets', 'imp-gem'),
+          ],
+        },
+      ],
+    },
+    shared: {},
+  },
+});
+
+const ROUTED_TIER_IMPORT_SOURCES = Object.freeze([
+  /^src\/ui\/svelte\/apps\/manager\/(?:ImportReportModal|ReferenceTable)\.svelte$/,
+  /^src\/ui\/presenters\/importReportContent\.js$/,
+  /^src\/migration\/migrateGatheringRoutedTierIds\.js$/,
+]);
+
+/** The import report for that bundle, `width` wide. */
+function routedTierImportCase(width, height) {
+  return managerCase({
+    id: `manager-import-report-routed-tiers-${width}`,
+    label: `Manager — Import report: Routed sets listed by name, ${width} wide`,
+    // Beyond the smoke: no smoke scenario imports a Routed bundle made before 1.39.0.
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { dialog: 'open' },
+    steps: [
+      { selector: '[data-manager-import-system]' },
+      { selector: 'input[name="importFile"]', upload: ROUTED_TIER_PAYLOAD },
+      { selector: '.application.dialog button[data-action="ok"]' },
+    ],
+    expectView: 'systems',
+    expectSelector: '[data-import-report-references] [data-import-report-group]',
+    position: { width, height },
+    kinds: ['manager', 'systems'],
+    sourceMatches: ROUTED_TIER_IMPORT_SOURCES,
+  });
+}
+
 export const CASES = Object.freeze([
   managerCase({
     id: 'manager-knowledge-owned-copies',
@@ -626,4 +718,7 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'systems'],
     sourceMatches: [SHELL_MATCH, /^src\/ui\/svelte\/stores\/adminStore\.js$/],
   }),
+  routedTierImportCase(1280, 900),
+  routedTierImportCase(1000, 760),
+  routedTierImportCase(640, 820),
 ]);

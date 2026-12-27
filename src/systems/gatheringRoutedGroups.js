@@ -1,7 +1,8 @@
 /**
  * The one rule for which result set a Routed gathering tier, `{ id, name, success }` after any
- * step, routes to, which the engine, Save and every editor read. A tier routes by name, ignoring
- * outer spaces and case, to success sets only; a tier with no name routes nowhere and fails.
+ * step, routes to, which the engine, Save and every editor read. A tier routes by its id to the
+ * sets other than the Failure set that list it in `checkOutcomeIds`, the field crafting routes by;
+ * a tier with no name routes nowhere and fails, as it always has.
  */
 import { permitsFailureResults } from '../utils/failureResultPolicy.js';
 import { normalizeRoutedName } from '../utils/routedOutcomeKeywords.js';
@@ -24,23 +25,29 @@ export function gatheringRoutedTiers(check, { offered = false } = {}) {
     });
 }
 
+/** The sets other than the Failure set that list `tier`'s id in `checkOutcomeIds`. */
+function listingSets(groups, tier) {
+  if (!normalizeRoutedName(tier?.name) || !tier?.id) return [];
+  return iterableToArray(groups).filter(
+    (group) =>
+      group?.role !== 'failure' && iterableToArray(group?.checkOutcomeIds).includes(tier.id)
+  );
+}
+
 /**
  * Where `tier` routes among a task's sets, `{ status, groups, matched, code }`, `matched` being
- * every set it names: `succeeded` for a success tier naming one; `failed` for a failing tier
- * naming at most one, or a tier with no name; else `refused` before any cost, a success tier
- * naming none or any tier naming several, whatever the policy, which only gates the award.
+ * every set listing it: `succeeded` for a success tier one set lists; `failed` for a failing tier
+ * at most one lists, or a tier with no name; else `refused` before any cost, a success tier none
+ * lists or any tier several list, whatever the policy, which only gates the award.
  */
 export function routedGroupsFor({ groups, tier }) {
-  const name = normalizeRoutedName(tier?.name);
-  const matched = name
-    ? iterableToArray(groups).filter(
-        (group) => group?.role !== 'failure' && normalizeRoutedName(group?.name) === name
-      )
-    : [];
+  const matched = listingSets(groups, tier);
   if (matched.length > 1) {
     return { status: 'refused', groups: [], matched, code: ROUTED_TIER_AMBIGUOUS };
   }
-  if (tier?.success !== true || !name) return { status: 'failed', groups: matched, matched };
+  if (tier?.success !== true || !normalizeRoutedName(tier?.name)) {
+    return { status: 'failed', groups: matched, matched };
+  }
   if (matched.length === 0) {
     return { status: 'refused', groups: [], matched, code: ROUTED_TIER_UNROUTED };
   }
@@ -54,12 +61,12 @@ export function routedRefusalDiagnostic(route, tier, task) {
     return {
       code: route.code,
       messageKey: 'FABRICATE.Gathering.Diagnostics.RoutedTierUnrouted',
-      message: `Gathering success tier "${tier?.name}" has no result group of that name on task "${taskName}"`,
+      message: `Gathering success tier "${tier?.name}" is listed on no result group of task "${taskName}"`,
     };
   }
   return {
     code: route.code,
-    message: `Gathering tier "${tier?.name}" matches more than one result group on task "${taskName}"`,
+    message: `Gathering tier "${tier?.name}" is listed on more than one result group of task "${taskName}"`,
   };
 }
 

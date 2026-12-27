@@ -2919,7 +2919,8 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-s
 ## System Gathering Check
 
 A per-task `dcOverride` shifts the resolved DC unless the check's `dcScope` is `system`.
-**Routed → result-group routing differs by activity:** crafting and salvage use an explicit `outcomeRouting` map (outcome name → group id), but gathering matches the final (post-step) tier NAME against the task **result-group name** (case-insensitive) — so a routed gathering task's result groups are addressed BY NAME.
+**Routed → result-group routing:** gathering routes as crafting does, by `checkOutcomeIds`: the final (post-step) tier's id, `data.outcomeId`, goes to the one success set listing it, so a set's name is only its label.
+Unlike crafting, a tier several sets list is refused, a failing tier no set lists fails plainly, and there is no single-set default.
 The engine consults the system progressive/routed formula only when one is configured.
 Its `d100` block is the **d100 failure rule**: `failureRule` is `none`, `natural1` or `threshold`, and `failureBelow` is a whole number from 2 to 99, read as 5 otherwise.
 The rule fails an attempt on the raw face, before any bonus; a failed attempt awards no drop rule, only the task's Failure set where the failure-result policy permits it, and its events still roll, and each row's listed chance is capped at the faces that do not fail.

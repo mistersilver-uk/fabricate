@@ -1276,6 +1276,40 @@ The pass (`src/migration/migrateGatheringSystemModes.js`) gives every system tha
 - **THEN** the next startup's election stores `routed` for that system and the check on, and leaves every system that kept its mode byte for byte
 - **AND** a later startup with nothing to elect writes nothing
 
+### Gathering Routed Tier Ids (`1.39.0`, `downgradeTo: '1.38.0'`, pure, non-mutating, idempotent)
+
+A Routed gathering result set used to receive the check outcome named like it; from this release it receives the outcomes its `checkOutcomeIds` lists, as a crafting recipe's does (`gathering-and-harvesting/spec.md` § System routed check resolution).
+The pass (`src/migration/migrateGatheringRoutedTierIds.js`) writes those ids so that every tier routes by id exactly as it routed by name.
+
+1. **EVERY STORED TIER HAS AN ID.** A tier of either routed list stored with no id is given `<fixed|relative>-tier-<n>`, its place in its list, suffixed until it is clear of every id in both lists, in the same write as the system.
+2. **EVERY SET LISTS THE TIERS NAMED AFTER IT.** For each task of each system, whatever its mode, each result set other than the Failure set lists the id of every tier, in both the fixed and the relative list, whose trimmed, case-folded name equals its own.
+   A tier named after several sets is written onto each of them, so it stays ambiguous and stays refused, and a tier with no name is listed nowhere and still fails plainly.
+   A set no tier names lists nothing and is still never awarded.
+3. **A TASK WHOSE SETS ALREADY LIST TIERS IS LEFT ALONE.** That is what makes a second pass change nothing.
+4. **THE GM IS TOLD.** The pass reports, for each Routed task, each set no tier names and each tier named after several sets, through the transient `_gatheringRoutedTierReport`.
+   A task of another mode is mapped but not reported, since it routes nothing.
+   The active GM sees one toast counting both, a permanent warning when a tier names several sets, since a roll on it is refused, and an informational toast otherwise; the console detail names each set or tier with its task and system (§ Migration Notices).
+   A world where every set lists one tier sees nothing.
+5. **RUNS IN PROGRESS END AS THEY WOULD HAVE.** A start snapshot taken by this release records `routing: 'tierIds'`.
+   One without it lists its Routed sets by name against its start check when it is read, as this pass would, so a run in flight at the upgrade routes as it did.
+   A run with no snapshot reads its live task, which this pass has mapped.
+6. **IMPORT SHARES IT.** `migrateExportPayload` applies the same mapping, after the mode election, to a bundle whose `fabricateVersion` is below `1.39.0` or records none, in both schema branches.
+   A bundle that records no release is accepted and mapped, so a set its maker deliberately left unlisted, but named after a tier, is listed on it: an accepted limit, since every bundle this release makes records it.
+   `game.fabricate.importFromPack` maps a pack only when it records a release below `1.39.0`; a prepared pack records none and was mapped when it was prepared.
+   The import report lists each set no tier names and each tier named after several sets as needing attention.
+   Tier ids travel with their check, so nothing is remapped, a copy included.
+7. **THE DOWNGRADE KEEPS DATA.** `downgradeLosesData: false`.
+   The released `1.38.0` ignores `checkOutcomeIds` on gathering sets and routes by the unchanged names, so the downgraded world routes as it did before the upgrade.
+   A set renamed, or an outcome listed or unlisted, after the upgrade routes differently there.
+   Upgrading again finds every task already listing tiers and changes nothing, so a set made on `1.38.0` after the downgrade lists none until the GM lists one: an accepted limit, which Save and the task inspector mark.
+   The registry label names the routing difference.
+
+#### Scenario: a world routed by name
+
+- **WHEN** a world at `1.38.0` holds a Routed task whose sets are named for its check's tiers, and one set named for none
+- **THEN** each named set lists its tier's id, the task awards what it did, and the GM is told of the set no tier names
+- **AND** renaming the tier in the Checks Studio afterwards changes which set it awards to nothing
+
 ### Subject Modifier Mark Seed (`1.33.0`, `downgradeTo: '1.32.0'`, pure, clone-first, idempotent)
 
 Records the mark that keeps every existing subject check-modifier pick rolling, now that under `bySubject` an activity check's `defaultModifierIds` BOUNDS the subject's pick rather than merely defaulting it (`resolution-modes/spec.md`).

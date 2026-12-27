@@ -1,10 +1,14 @@
 /**
  * One table of Routed gathering cases that every reader of a tier's sets is checked against: the
  * router, Save, the task inspector, the Results tab's tier list, the Journal's tier ladder and the
- * engine. Each case names its task's sets, the final tier as `{ id, name, success }`, the failure
+ * engine. Each case is a task stored by name, which the `1.39.0` pass gives ids, and its route is
+ * the one names gave, so every reader is also checked to route by ids as names did. Each case
+ * names its task's sets, the final tier as `{ id, name, success }`, the failure
  * result policy, and the route: its status, its refusal code, the sets it carries and the sets
  * the tier names.
  */
+
+import { applyGatheringRoutedTierIds } from '../../src/migration/migrateGatheringRoutedTierIds.js';
 
 const result = (id) => ({ id: `${id}-result`, componentId: 'cmp-moss', quantity: 1 });
 const set = (id, name, extra = {}) => ({ id, name, results: [result(id)], ...extra });
@@ -162,14 +166,20 @@ export function routedCaseSystem({ tier, beside = null, policy }) {
   };
 }
 
-/** A case's task, Routed, holding its sets. */
-export const routedCaseTask = ({ groups }) => ({
+/** A case's task as it was stored before ids, Routed, holding its sets named for tiers. */
+export const routedCaseNamedTask = ({ groups }) => ({
   id: 'task-forage',
   name: 'Forage',
   resolutionMode: 'routed',
   dropRows: [],
   resultGroups: structuredClone(groups),
 });
+
+/** A case's task as the `1.39.0` pass leaves it: each set lists the tiers named after it. */
+export function routedCaseTask(entry) {
+  const slice = { resolutionMode: 'routed', tasks: [routedCaseNamedTask(entry)] };
+  return applyGatheringRoutedTierIds({ system: routedCaseSystem(entry), slice }).slice.tasks[0];
+}
 
 /** Whether the editor offers a set for a case's tier: a success tier, or any while results on
  * failure are on. */
