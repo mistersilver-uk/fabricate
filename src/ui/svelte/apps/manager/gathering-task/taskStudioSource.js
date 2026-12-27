@@ -127,5 +127,7 @@ function taskStudioActions(drafts) {
     openModeSettings: () => drafts.openGatheringSection('settings', 'readiness'),
     /** Checks › Gathering, where a d100 attempt's failure rule and triggers are set. */
     openGatheringCheck: () => drafts.openGatheringCheck(),
+    /** Gathering › Events, where the system's events are made. */
+    openEvents: () => drafts.openGatheringSection('events'),
   };
 }

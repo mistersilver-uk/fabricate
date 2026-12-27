@@ -2,7 +2,9 @@
   A d100 task's events on failure: one `SortableList` row per tie, unordered, each naming one of
   the system's events, whether a failed attempt always brings it or shifts its chance, and that
   signed shift, read under the system's Modifier mode. One tie per event, so a row offers only the
-  events no other row names, and the footer adds a tie on the first untied event.
+  events no other row names, and the footer adds a tie on the first untied event, or says why it
+  cannot. A system whose failures only events cause reads no tie (`readable` false): the card says
+  so and offers only the removal of ties it holds.
 
   Focus: Add event moves to the new row's event select; a removed row hands focus to the next
   row's remove, or to Add event when it was the last.
@@ -15,11 +17,21 @@
   import SortableList from '../../../components/SortableList.svelte';
   import { createPendingFocus } from '../../../util/pendingFocus.js';
   import GatheringTaskCard from './GatheringTaskCard.svelte';
-  import { addTie, patchTie, removeTie, tieOptions } from './gatheringFailureTab.js';
+  import { FAILURE_TIES_TARGET, failureEventTarget } from './gatheringFailureReadiness.js';
+  import { addTie, patchTie, removeTie, shiftText, tieOptions } from './gatheringFailureTab.js';
 
-  let { text, ties = [], events = [], modifierMode = 'additive', onChange = () => {} } = $props();
+  let {
+    text,
+    ties = [],
+    events = [],
+    modifierMode = 'additive',
+    // Whether a failure the system can cause reads ties at all: a rule or a trigger failure does.
+    readable = true,
+    // Opens Gathering › Events, where a system with no events gets its first.
+    onOpenEvents = null,
+    onChange = () => {},
+  } = $props();
 
-  const KEY = 'FABRICATE.Admin.Manager.Environment.Tasks.FailureEvents';
   const ROW_HOOK = 'data-gathering-failure-event';
   const MODE_SENTENCES = {
     additive: [
@@ -34,21 +46,41 @@
 
   let root = $state(null);
   const pending = createPendingFocus();
+  const uid = $props.id();
+  const addReasonId = `${uid}-add-reason`;
 
+  const eventOf = (tie) => events.find((event) => event?.id === tie.eventId) ?? null;
   const nameOf = (tie) =>
-    events.find((event) => event?.id === tie.eventId)?.name ||
-    text(`${KEY}.UnknownEvent`, 'Missing event');
+    eventOf(tie)?.name ||
+    text('FABRICATE.Admin.Manager.Environment.Tasks.FailureEvents.UnknownEvent', 'Missing event');
+  const named = (key, fallback, tie) => text(key, fallback).replace('{name}', () => nameOf(tie));
   const canAdd = $derived(tieOptions(events, ties).length > 0);
+  // Why Add event is off: the system has no event, or every event is already tied.
+  const addReason = $derived.by(() => {
+    if (canAdd) return '';
+    if (!events.some((event) => event?.id)) {
+      return text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.FailureEvents.NoEvents',
+        'This system has no events yet.'
+      );
+    }
+    return text(
+      'FABRICATE.Admin.Manager.Environment.Tasks.FailureEvents.AllTied',
+      'Every event in this system is tied to failing this task.'
+    );
+  });
+  const noEvents = $derived(!canAdd && !events.some((event) => event?.id));
+  const valueText = (value) => shiftText(text, value, modifierMode);
   const hint = $derived(
     [
       text(
-        `${KEY}.Hint`,
-        'A failure can make an event certain, or shift its chance, for this task only.'
+        'FABRICATE.Admin.Manager.Environment.Tasks.FailureEvents.Hint',
+        'A failure can make an event certain, or shift its chance, for this task only, where the environment offers the event.'
       ),
       text(...(MODE_SENTENCES[modifierMode] ?? MODE_SENTENCES.additive)),
       ties.length === 0
         ? text(
-            `${KEY}.Empty`,
+            'FABRICATE.Admin.Manager.Environment.Tasks.FailureEvents.Empty',
             'No event is tied to failing this task. Events still roll on their own chance.'
           )
         : '',
@@ -57,8 +89,17 @@
       .join(' ')
   );
   const modeOptions = $derived([
-    { value: 'forced', label: text(`${KEY}.Forced`, 'Always happens') },
-    { value: 'chance', label: text(`${KEY}.Chance`, 'Chance') },
+    {
+      value: 'forced',
+      label: text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.FailureEvents.Forced',
+        'Always happens'
+      ),
+    },
+    {
+      value: 'chance',
+      label: text('FABRICATE.Admin.Manager.Environment.Tasks.FailureEvents.Chance', 'Chance'),
+    },
   ]);
 
   function add() {
@@ -92,22 +133,37 @@
   });
   const patch = (tie, change) => onChange(patchTie(ties, tie.id, change));
   const chanceColor = (value) => (value < 0 ? 'var(--fab-danger)' : 'var(--fab-success)');
+  const unreadHint = $derived(
+    text(
+      'FABRICATE.Admin.Manager.Environment.Tasks.FailureEvents.Unread',
+      'A failure caused by an event does not change other events, so events on failure need a failure rule or a failing trigger.'
+    )
+  );
 </script>
 
 {#snippet line(tie)}
+  {@const event = eventOf(tie)}
   <div class="manager-gathering-failure-event">
+    <span class="manager-gathering-failure-event-mark" aria-hidden="true">
+      {#if event?.img}<img src={event.img} alt="" />{:else}<i class="fas fa-masks-theater"></i>{/if}
+    </span>
     <span class="manager-gathering-failure-event-select">
       <Select
         size="inline"
         fill
         value={tie.eventId}
-        options={tieOptions(events, ties, tie.eventId).map((event) => ({
-          value: event.id,
-          label: event.name || event.id,
+        options={tieOptions(events, ties, tie.eventId).map((option) => ({
+          value: option.id,
+          label: option.name || option.id,
         }))}
         placeholder={nameOf(tie)}
-        ariaLabel={text(`${KEY}.Event`, 'Event')}
+        ariaLabel={named(
+          'FABRICATE.Admin.Manager.Environment.Tasks.FailureEvents.EventFor',
+          'Event for {name}',
+          tie
+        )}
         triggerProps={{ 'data-gathering-failure-event-select': tie.id }}
+        validationTarget={failureEventTarget(tie.id)}
         onChange={(eventId) => patch(tie, { eventId })}
       />
     </span>
@@ -115,7 +171,11 @@
       density="inline"
       options={modeOptions}
       value={tie.mode}
-      ariaLabel={text(`${KEY}.Mode`, 'How a failure brings {name}').replace('{name}', nameOf(tie))}
+      ariaLabel={named(
+        'FABRICATE.Admin.Manager.Environment.Tasks.FailureEvents.Mode',
+        'How a failure brings {name}',
+        tie
+      )}
       optionDataAttr="data-gathering-failure-event-mode"
       onChange={(mode) => patch(tie, { mode })}
     />
@@ -126,19 +186,29 @@
           min={-100}
           max={100}
           value={tie.value ?? 0}
-          numberLabel={text(`${KEY}.ChanceNumber`, 'Chance shift for {name}').replace(
-            '{name}',
-            nameOf(tie)
+          numberLabel={named(
+            'FABRICATE.Admin.Manager.Environment.Tasks.FailureEvents.ChanceNumber',
+            'Chance shift for {name}',
+            tie
           )}
-          rangeLabel={text(`${KEY}.ChanceRange`, 'Chance shift for {name}').replace(
-            '{name}',
-            nameOf(tie)
+          rangeLabel={named(
+            'FABRICATE.Admin.Manager.Environment.Tasks.FailureEvents.ChanceRange',
+            'Chance shift for {name}',
+            tie
           )}
+          {valueText}
           resolveColor={chanceColor}
           numberInputProps={{ 'data-gathering-failure-event-value': tie.id }}
           onChange={(value) => patch(tie, { value })}
         />
       </span>
+    {:else}
+      <span class="manager-gathering-failure-event-forced" data-gathering-failure-event-forced
+        >{text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.FailureEvents.ForcedNote',
+          'Fires on every failure of this task.'
+        )}</span
+      >
     {/if}
   </div>
 {/snippet}
@@ -149,35 +219,75 @@
       role="dashed"
       fullWidth
       disabled={!canAdd}
+      aria-describedby={addReason ? addReasonId : undefined}
       data-gathering-add-failure-event=""
       onclick={add}
     >
       <i class="fas fa-plus" aria-hidden="true"></i>
-      <span>{text(`${KEY}.Add`, 'Add event')}</span>
+      <span>{text('FABRICATE.Admin.Manager.Environment.Tasks.FailureEvents.Add', 'Add event')}</span
+      >
     </Button>
+    {#if addReason}
+      <p class="manager-gathering-failure-event-reason" data-gathering-failure-add-reason>
+        <span id={addReasonId}>{addReason}</span>
+        {#if noEvents && onOpenEvents}
+          <Button role="ghost" data-gathering-failure-open-events="" onclick={() => onOpenEvents()}>
+            <span
+              >{text(
+                'FABRICATE.Admin.Manager.Environment.Tasks.FailureEvents.OpenEvents',
+                'Open Events'
+              )}</span
+            >
+            <i class="fas fa-arrow-right" aria-hidden="true"></i>
+          </Button>
+        {/if}
+      </p>
+    {/if}
   </li>
 {/snippet}
 
 <GatheringTaskCard
   class="manager-task-failure-events-card"
-  title={text(`${KEY}.Title`, 'Events on failure')}
-  {hint}
-  data-gathering-task-failure-events=""
+  title={text('FABRICATE.Admin.Manager.Environment.Tasks.FailureEvents.Title', 'Events on failure')}
+  hint={readable ? hint : unreadHint}
+  data-gathering-task-failure-events={readable ? '' : 'unread'}
 >
-  <div class="manager-gathering-failure-events" bind:this={root}>
-    <SortableList
-      items={ties}
-      itemLabel={nameOf}
-      reorderable={false}
-      removable
-      removeIcon="fas fa-trash"
-      ariaLabel={text(`${KEY}.Title`, 'Events on failure')}
-      rowData={(tie) => ({ [ROW_HOOK]: tie.id })}
-      onRemove={remove}
-      row={line}
-      footer={adder}
-    />
-  </div>
+  {#if readable}
+    <div class="manager-gathering-failure-events" bind:this={root}>
+      <SortableList
+        items={ties}
+        itemLabel={nameOf}
+        reorderable={false}
+        removable
+        removeIcon="fas fa-trash"
+        ariaLabel={text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.FailureEvents.Title',
+          'Events on failure'
+        )}
+        rowData={(tie) => ({ [ROW_HOOK]: tie.id })}
+        onRemove={remove}
+        row={line}
+        footer={adder}
+      />
+    </div>
+  {:else if ties.length > 0}
+    <div>
+      <Button
+        role="danger"
+        data-gathering-failure-remove-unread=""
+        data-validation-target={FAILURE_TIES_TARGET}
+        onclick={() => onChange([])}
+      >
+        <i class="fas fa-trash" aria-hidden="true"></i>
+        <span
+          >{text(
+            'FABRICATE.Admin.Manager.Environment.Tasks.FailureEvents.RemoveUnread',
+            'Remove events on failure'
+          )}</span
+        >
+      </Button>
+    </div>
+  {/if}
 </GatheringTaskCard>
 
 <style>
@@ -195,9 +305,50 @@
     min-width: 0;
   }
 
+  /* The event's art in the 28px mark a component row leads with. */
+  .manager-gathering-failure-event-mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    overflow: hidden;
+    border: 1px solid var(--fab-border);
+    border-radius: 6px;
+    color: var(--fab-text-muted);
+    background: var(--fab-overlay-dark-18);
+  }
+
+  .manager-gathering-failure-event-mark img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
   .manager-gathering-failure-event-select {
     flex: 0 1 14rem;
     min-width: 10rem;
+  }
+
+  /* The forced note and Add event's reason read at the card note's size, as quiet as it. */
+  .manager-gathering-failure-event-forced,
+  .manager-gathering-failure-event-reason {
+    color: var(--fab-text-muted);
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .manager-gathering-failure-event-forced {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+
+  .manager-gathering-failure-event-reason {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--fab-space-2);
+    margin: var(--fab-space-2) 0 0;
   }
 
   .manager-gathering-failure-event-chance {

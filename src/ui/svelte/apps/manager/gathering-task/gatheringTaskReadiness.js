@@ -19,7 +19,11 @@ import { failureSetOfError } from '../../../stores/gatheringResultSetLabel.js';
 import { checkOverrideField } from '../component/overridePlayerSees.js';
 import { deletedTierRow, taskDifficultySubject } from '../component/taskOverrideCopy.js';
 
-import { d100FailureRoutes, failureEventsOf } from './gatheringFailureTab.js';
+import {
+  d100FailureRows,
+  failureReadinessCopy,
+  holdsFailureSet,
+} from './gatheringFailureReadiness.js';
 import { routedTierProblems } from './gatheringRoutedResultsModel.js';
 import { currencyCopy, currencyRows } from './gatheringTaskCurrencyRows.js';
 import { readTaskDuration } from './gatheringTaskDurationModel.js';
@@ -55,11 +59,6 @@ export const dropRuleTarget = (id) => `gathering-drop-rule-${id}`;
 const TIER_MODES = new Set(['routed', 'simple']);
 
 const RESULT_MODES = new Set(['d100', 'routed', 'progressive']);
-
-/** Whether the task holds a Failure set with a result, which a failed attempt can award. */
-const holdsFailureSet = (task) =>
-  Array.isArray(task?.resultGroups) &&
-  task.resultGroups.some((group) => group?.role === 'failure' && group.results?.length > 0);
 
 function hasRepeatedComponent(dropRows) {
   const ids = dropRows.map((row) => row?.componentId).filter(Boolean);
@@ -231,21 +230,6 @@ function neverGrantedRow(task, gatheringCheck, rules) {
   return [{ id: 'neverGranted', group: 'results', status: 'warn', ruleIds }];
 }
 
-const FAILURE_SET_ROWS = new Set(['failureSet', 'failureSetOff']);
-
-// A d100 task's Failure-set rows move to its Failure tab while the system can fail an attempt;
-// while it cannot, a task holding a Failure set or events on failure warns that none is read.
-function d100FailureRows(rows, task, mode, gatheringCheck, rules) {
-  if (mode !== 'd100') return rows;
-  if (d100FailureRoutes(gatheringCheck, rules)) {
-    return rows.map((row) =>
-      FAILURE_SET_ROWS.has(row.id) || row.setId ? { ...row, group: 'failure' } : row
-    );
-  }
-  const holds = holdsFailureSet(task) || failureEventsOf(task).length > 0;
-  return holds ? [...rows, { id: 'failureUnread', group: 'results', status: 'warn' }] : rows;
-}
-
 // Only a failing row: a rule that names a Foundry item by uuid rather than a component.
 const legacyItemRow = (dropRows) =>
   dropRows.some(isLegacyDrop) ? [{ id: 'legacyItem', group: 'results', status: 'warn' }] : [];
@@ -259,6 +243,7 @@ const legacyItemRow = (dropRows) =>
  * system's results-on-failure switch, a failed attempt awards it. A d100 task whose Rewards rule
  * never keeps a rule, under `gatheringCheck`'s failure rule, warns with those rules' ids.
  * `currency`, the system's `{ enabled, units }`, warns on each currency row no attempt can credit.
+ * `events`, the system's events, lets a tie naming a deleted event warn.
  */
 export function gatheringTaskReadiness({
   task = null,
@@ -274,6 +259,7 @@ export function gatheringTaskReadiness({
   gatheringCheck = null,
   currency = null,
   text = (key, fallback) => fallback,
+  events,
 } = {}) {
   const nameErrors = messages(validation?.nameErrors);
   const nameError = nameErrors[0] ?? null;
@@ -336,7 +322,7 @@ export function gatheringTaskReadiness({
       setId: task.resultGroups.find((group) => group?.role === 'failure').id ?? '',
     });
   }
-  const failureRows = d100FailureRows(rows, task, mode, gatheringCheck, rewardRules);
+  const failureRows = d100FailureRows(rows, { task, mode, gatheringCheck, rewardRules, events });
   return {
     rows: failureRows,
     counts: {
@@ -344,22 +330,6 @@ export function gatheringTaskReadiness({
       warnings: failureRows.filter((row) => row.status === 'warn').length,
       blocking: failureRows.filter((row) => row.status === 'block').length,
     },
-  };
-}
-
-/** The warning a d100 task gets when its system cannot fail an attempt but it holds failure results. */
-function failureTabCopy(text) {
-  return {
-    failureUnread: [
-      text(
-        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.FailureUnreadPass',
-        'Its failure results can be read'
-      ),
-      text(
-        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.FailureUnread',
-        'This system never fails a d100 attempt, so the Failure set and events on failure are never read. Set a failure rule or trigger on the gathering check to read them.'
-      ),
-    ],
   };
 }
 
@@ -582,7 +552,7 @@ function copyFor(text, mode) {
     ],
     ...toolCopy(text),
     ...dropRuleCopy(text),
-    ...failureTabCopy(text),
+    ...failureReadinessCopy(text),
     failureSet: [
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Validation.FailureSetAwarded',
@@ -678,6 +648,7 @@ function addressOf(row) {
   if (row.ruleIds) return { target: 'results', focusTarget: dropRuleTarget(row.ruleIds[0]) };
   if (row.setId) return { target: row.group, focusTarget: `result-group-${row.setId}` };
   if (row.status === 'pass') return {};
+  if (row.target) return { target: row.target, focusTarget: row.focusTarget };
   if (row.id === 'switchedOff') return { target: 'overview', focusTarget: TASK_ENABLED_TARGET };
   if (row.id === 'checkTier') return { target: 'overview', focusTarget: TASK_CHECK_TIER_TARGET };
   if (row.id === 'duration') return { target: 'overview', focusTarget: TASK_DURATION_TARGET };

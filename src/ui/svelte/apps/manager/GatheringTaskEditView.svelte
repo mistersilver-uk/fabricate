@@ -141,6 +141,7 @@
         currency: studio
           ? { enabled: studio.currencyEnabled === true, units: studio.currencyUnits ?? [] }
           : null,
+        events: studio?.systemConfig?.events,
       },
       text
     )
@@ -244,6 +245,7 @@
           {failureRoutes}
           eventOptions={studio?.systemConfig?.events ?? []}
           onOpenCheck={studio?.openGatheringCheck ?? null}
+          onOpenEvents={studio?.openEvents ?? null}
           {task}
           {taskResolutionMode}
           routedOutcomeTiers={routedTiers}

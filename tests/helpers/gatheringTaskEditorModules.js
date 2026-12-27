@@ -104,6 +104,7 @@ export const GATHERING_TASK_EDITOR_RAW_MODULES = Object.freeze([
   'src/ui/svelte/apps/manager/gathering-task/gatheringTaskTabs.js',
   // The d100 Failure tab's routes, count and tie edits, and the ties as the save path keeps them.
   'src/ui/svelte/apps/manager/gathering-task/gatheringFailureTab.js',
+  'src/ui/svelte/apps/manager/gathering-task/gatheringFailureReadiness.js',
   'src/utils/gatheringFailureEvents.js',
   // The Drops tab's rule notes, read from the Rules tab's own rule definitions.
   'src/ui/svelte/apps/manager/gathering-task/gatheringDropRuleNotes.js',

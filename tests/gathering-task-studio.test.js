@@ -191,6 +191,7 @@ describe('createTaskStudio', () => {
         'environments',
         'mode',
         'nodeEconomy',
+        'openEvents',
         'openGatheringCheck',
         'openModeSettings',
         'remove',

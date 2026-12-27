@@ -4,7 +4,8 @@
   gathering check, then the Failure set and the events tied to failing.
   The Failure set is the reserved slot, shown while results on failure are on or the task holds
   one, and written through `onUpdateSlot`; with neither, its card says why a failure awards nothing.
-  The ties are written whole as `failureEvents` through `onUpdateTask`.
+  The ties are written whole as `failureEvents` through `onUpdateTask`, and offered only where a
+  rule or a trigger can fail the attempt (`routes.ties`), as an event's own failure reads none.
 -->
 <script>
   import Button from '../../../components/Button.svelte';
@@ -22,15 +23,16 @@
     holdsFailure = false,
     failureResults = false,
     managedItemOptions = [],
+    // The result kinds the Failure set's adder offers; null keeps the card's own.
+    resultKinds = null,
     eventOptions = [],
     modifierMode = 'additive',
     onUpdateSlot = () => {},
     onUpdateTask = () => {},
     onOpenCheck = null,
+    onOpenEvents = null,
   } = $props();
 
-  const KEY = 'FABRICATE.Admin.Manager.Environment.Tasks.Failure';
-  const RESULTS = 'FABRICATE.Admin.Manager.Environment.Tasks.Results';
   const fill = (template, values) =>
     Object.entries(values).reduce(
       (line, [name, value]) => line.replace(`{${name}}`, value),
@@ -38,34 +40,80 @@
     );
 
   const title = $derived.by(() => {
-    if (routes.rule === 'natural1') return text(`${KEY}.RuleNatural1`, 'Fails on a natural 1');
+    if (routes.rule === 'natural1')
+      return text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Failure.RuleNatural1',
+        'Fails on a natural 1'
+      );
     if (routes.rule === 'threshold') {
-      return fill(text(`${KEY}.RuleBelow`, 'Fails on a roll under {below}'), {
-        below: String(routes.below),
-      });
+      return fill(
+        text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.Failure.RuleBelow',
+          'Fails on a roll under {below}'
+        ),
+        {
+          below: String(routes.below),
+        }
+      );
     }
-    return text(`${KEY}.RuleNone`, 'No roll fails it on its own');
+    return text(
+      'FABRICATE.Admin.Manager.Environment.Tasks.Failure.RuleNone',
+      'Only a trigger or an event fails it'
+    );
   });
   const body = $derived(
     [
-      routes.triggers === 1 && text(`${KEY}.TriggerOne`, 'A check trigger can also fail it.'),
+      routes.triggers === 1 &&
+        text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.Failure.TriggerOne',
+          'A check trigger can also fail it.'
+        ),
       routes.triggers > 1 &&
-        fill(text(`${KEY}.Triggers`, '{count} check triggers can also fail it.'), {
-          count: String(routes.triggers),
-        }),
+        fill(
+          text(
+            'FABRICATE.Admin.Manager.Environment.Tasks.Failure.Triggers',
+            '{count} check triggers can also fail it.'
+          ),
+          {
+            count: String(routes.triggers),
+          }
+        ),
       routes.events &&
-        text(`${KEY}.Events`, 'An event that fires fails it, under the event outcome rule.'),
-      text(`${KEY}.SetOnCheck`, 'Set on the gathering check.'),
+        text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.Failure.Events',
+          'An event that fires fails it, under the event outcome rule.'
+        ),
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Failure.SetOnCheck',
+        'Set on the gathering check.'
+      ),
     ]
       .filter(Boolean)
       .join(' ')
   );
   const showsSlot = $derived(failureResults || holdsFailure);
+  // Results on failure on: what the set does; held while off: that it awards nothing; else why.
+  const slotHint = $derived.by(() => {
+    if (failureResults) {
+      return text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Results.D100FailureOnHint',
+        'A failed attempt awards this set in place of any drop.'
+      );
+    }
+    if (holdsFailure)
+      return text('FABRICATE.Admin.Manager.Environment.Tasks.Results.D100FailureHint');
+    return text(
+      'FABRICATE.Admin.Manager.Environment.Tasks.Results.D100FailureOffHint',
+      'Results on failure are off for this system, so a failed attempt awards nothing. Switch them on under the gathering check’s On failure.'
+    );
+  });
 </script>
 
 {#snippet openCheck()}
   <Button data-gathering-failure-open-check="" onclick={() => onOpenCheck?.()}>
-    <span>{text(`${KEY}.OpenCheck`, 'Open the check')}</span>
+    <span
+      >{text('FABRICATE.Admin.Manager.Environment.Tasks.Failure.OpenCheck', 'Open the check')}</span
+    >
     <i class="fas fa-arrow-right" aria-hidden="true"></i>
   </Button>
 {/snippet}
@@ -83,13 +131,11 @@
 
 <GatheringTaskCard
   class="manager-task-results-card"
-  title={text(`${RESULTS}.D100FailureTitle`, 'On a failed attempt')}
-  hint={showsSlot
-    ? text(`${RESULTS}.D100FailureHint`)
-    : text(
-        `${RESULTS}.D100FailureOffHint`,
-        'Results on failure are off for this system, so a failed attempt awards nothing. Switch them on under the gathering check’s On failure.'
-      )}
+  title={text(
+    'FABRICATE.Admin.Manager.Environment.Tasks.Results.D100FailureTitle',
+    'On a failed attempt'
+  )}
+  hint={slotHint}
   data-gathering-task-results="d100-failure"
   data-set-card-scope
 >
@@ -97,9 +143,10 @@
     <RecipeResultGroupCard
       group={failureGroup}
       componentOptions={managedItemOptions}
+      {resultKinds}
       failureResultsAllowed={failureResults}
       reservedRole="failure"
-      staticLabel={text(`${RESULTS}.SimpleFailure`)}
+      staticLabel={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleFailure')}
       onChange={(nextGroup) => onUpdateSlot('failure', nextGroup)}
     />
   {/if}
@@ -110,6 +157,8 @@
   ties={failureEventsOf(task)}
   events={eventOptions}
   {modifierMode}
+  readable={routes.ties !== false}
+  {onOpenEvents}
   onChange={(failureEvents) => onUpdateTask({ failureEvents })}
 />
 

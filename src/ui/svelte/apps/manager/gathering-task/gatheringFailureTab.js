@@ -13,15 +13,17 @@ const failureTriggers = (gatheringCheck) =>
   );
 
 /**
- * How the system fails a d100 attempt: `{ rule, below, triggers, events }`, the failure rule with
- * its bar, the count of failure triggers, and whether a kept event fails it; null when nothing can.
+ * How the system fails a d100 attempt: `{ rule, below, triggers, events, ties }`, the failure rule
+ * with its bar, the count of failure triggers, whether a kept event fails it, and whether events
+ * on failure can apply, which only a rule or a trigger failure reads; null when nothing can fail.
  */
 export function d100FailureRoutes(gatheringCheck, rules) {
   const player = d100Rule.playerRule({ gatheringCraftingCheck: gatheringCheck });
   const triggers = failureTriggers(gatheringCheck).length;
   const events = rules?.eventPolicy === 'failureWithEvent';
   if (!player && triggers === 0 && !events) return null;
-  return { rule: player?.rule ?? 'none', below: player?.below ?? 0, triggers, events };
+  const ties = Boolean(player) || triggers > 0;
+  return { rule: player?.rule ?? 'none', below: player?.below ?? 0, triggers, events, ties };
 }
 
 /** The ties a task stores, as the save path keeps them. */
@@ -55,8 +57,29 @@ export function patchTie(ties, id, patch) {
       delete next.value;
       return next;
     }
-    return { ...next, value: Math.trunc(Number(next.value)) || 0 };
+    const value = Math.trunc(Number(next.value)) || 0;
+    return { ...next, value: Math.max(-100, Math.min(100, value)) || 0 };
   });
 }
 
 export const removeTie = (ties, id) => ties.filter((tie) => tie.id !== id);
+
+/**
+ * A shift as spoken: its sign, its size and its unit under the system's Modifier mode, such as
+ * "+25 percentage points" or "−40 percent"; zero is unsigned.
+ */
+export function shiftText(text, value, modifierMode) {
+  const number = Math.trunc(Number(value)) || 0;
+  const signed = number > 0 ? `+${number}` : number < 0 ? `\u{2212}${Math.abs(number)}` : '0';
+  const template =
+    modifierMode === 'multiplicative'
+      ? text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.FailureEvents.ShiftMultiplicative',
+          '{value} percent'
+        )
+      : text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.FailureEvents.ShiftAdditive',
+          '{value} percentage points'
+        );
+  return template.replace('{value}', () => signed);
+}

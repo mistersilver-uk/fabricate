@@ -40,22 +40,25 @@ describe('how a d100 system fails an attempt', () => {
       below: 2,
       triggers: 0,
       events: false,
+      ties: true,
     });
     assert.deepEqual(
       d100FailureRoutes({ d100: { failureRule: 'threshold', failureBelow: 6 } }, {}),
-      { rule: 'threshold', below: 6, triggers: 0, events: false }
+      { rule: 'threshold', below: 6, triggers: 0, events: false, ties: true }
     );
     assert.deepEqual(d100FailureRoutes(TRIGGERED, {}), {
       rule: 'none',
       below: 0,
       triggers: 1,
       events: false,
+      ties: true,
     });
     assert.deepEqual(d100FailureRoutes(null, { eventPolicy: 'failureWithEvent' }), {
       rule: 'none',
       below: 0,
       triggers: 0,
       events: true,
+      ties: false,
     });
   });
 
@@ -126,7 +129,12 @@ describe('the events tied to failing', () => {
 });
 
 describe('the Failure tab’s Validation rows', () => {
-  const failureSet = { id: 'lose', name: 'Failure', role: 'failure', results: [] };
+  const failureSet = {
+    id: 'lose',
+    name: 'Failure',
+    role: 'failure',
+    results: [{ componentId: 'cmp-ash', quantity: 1 }],
+  };
   const context = (overrides) => ({
     task: { name: 'Sift', dropRows: [], resultGroups: [failureSet] },
     mode: 'd100',
@@ -143,10 +151,7 @@ describe('the Failure tab’s Validation rows', () => {
 
   it('warns under Results when nothing can fail an attempt but the task holds failure results', () => {
     const { rows, counts } = gatheringTaskReadiness(context({ gatheringCheck: null }));
-    assert.deepEqual(failureRows(rows), [
-      ['failureSet', 'results'],
-      ['failureUnread', 'results'],
-    ]);
+    assert.deepEqual(failureRows(rows), [['failureUnread', 'results']]);
     assert.equal(counts.warnings, 1);
     const tied = context({
       task: { name: 'Sift', dropRows: [], failureEvents: [{ eventId: 'ev', mode: 'forced' }] },

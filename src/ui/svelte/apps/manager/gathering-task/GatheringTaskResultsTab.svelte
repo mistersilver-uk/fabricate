@@ -7,6 +7,7 @@
   the same Failure slot on its Failure tab while those results are on or it holds a set.
   A system with no mode yet, below the world's upgrade, draws none of them.
   Its readiness warnings (`warnings`, the Validation tab's own rows) lead it in the stacking region;
+  a d100 task whose system cannot fail holds its Failure set and ties there in one notice instead.
   the view holds the save-blocking notice above the panel. The system's mode callout follows them,
   before the first card, its Resolution mode button calling `onOpenMode`; a world below the upgrade
   draws none. Result sets are written whole via
@@ -28,6 +29,8 @@
   import GatheringTaskDropRuleNotes from './GatheringTaskDropRuleNotes.svelte';
   import GatheringTaskDropRows from './GatheringTaskDropRows.svelte';
   import GatheringTaskFailureTab from './GatheringTaskFailureTab.svelte';
+  import GatheringTaskHeldFailureNotice from './GatheringTaskHeldFailureNotice.svelte';
+  import { failureEventsOf } from './gatheringFailureTab.js';
 
   let {
     text,
@@ -38,6 +41,9 @@
     // The system's events a failure may tie to, and what opens the gathering check.
     eventOptions = [],
     onOpenCheck = null,
+    onOpenEvents = null,
+    // The Failure set's result kinds, passed through to its card.
+    resultKinds = null,
     taskResolutionMode,
     routedOutcomeTiers = [],
     // `failure`, `noFailure` or `noCheck`: what a Simple task's sets award, from its system's check.
@@ -89,6 +95,22 @@
   const failureTab = $derived(
     section === 'failure' && taskResolutionMode === 'd100' && Boolean(failureRoutes)
   );
+  const ties = $derived(failureEventsOf(task));
+  // A d100 system that can never fail reads none of the task's failure data: one notice holds it.
+  const heldD100 = $derived(
+    taskResolutionMode === 'd100' &&
+      !failureRoutes &&
+      (failureGroup.results?.length > 0 || ties.length > 0)
+  );
+  const shownWarnings = $derived(
+    heldD100 ? warnings.filter((warning) => warning.id !== 'failureUnread') : warnings
+  );
+  function removeHeldD100() {
+    onUpdateTask({
+      resultGroups: resultGroups.filter((group) => !isFailureGroup(group)),
+      failureEvents: [],
+    });
+  }
   const SLOT_NAMES = {
     success: 'FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleSuccess',
     failure: 'FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleFailure',
@@ -129,9 +151,18 @@
   }
 </script>
 
-{#if warnings.length > 0 && !failureTab}
+{#if (shownWarnings.length > 0 || heldD100) && !failureTab}
   <div class="manager-task-notices" data-notice-position="stack">
-    {#each warnings as warning (warning.id)}
+    {#if heldD100}
+      <GatheringTaskHeldFailureNotice
+        {text}
+        group={failureGroup}
+        reason="cannotFail"
+        ties={ties.length}
+        onRemove={removeHeldD100}
+      />
+    {/if}
+    {#each shownWarnings as warning (warning.id)}
       <Notice
         tone="warning"
         title={warning.title}
@@ -169,6 +200,8 @@
     onUpdateSlot={updateSimpleSlot}
     {onUpdateTask}
     {onOpenCheck}
+    {onOpenEvents}
+    {resultKinds}
   />
 {:else if taskResolutionMode === 'straight' || taskResolutionMode === 'simple'}
   <GatheringTaskSimpleResults
