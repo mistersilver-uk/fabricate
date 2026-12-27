@@ -2382,7 +2382,7 @@ threshold/outcome-tier configuration) drives resolution:
    Any named tier, succeeding or failing, that more than one success set lists resolves to `ROUTED_TIER_AMBIGUOUS`, whatever the failure result policy.
    Both are misconfiguration, never terminal failure.
    Reporting them as misconfigured surfaces the drift on the first roll and — because a misconfigured outcome becomes a blocked
-   start before any commit — costs the player nothing.
+   start before any commit — costs the player nothing for an immediate attempt; a timed run rolls when it finishes, so the stamina and items its start spent are not returned.
    Saving the routed gathering check removes each tier id that neither of its tier lists still holds from every result set of the system's tasks.
    The set stays, listing no outcome, and so names what it lost: Save and the task inspector mark it until the GM lists an outcome on it.
    Both lists count, so switching the check between fixed and relative tiers removes nothing.
