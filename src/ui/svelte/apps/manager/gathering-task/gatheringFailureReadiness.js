@@ -100,7 +100,7 @@ export function failureReadinessCopy(text) {
       ),
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Validation.FailureHeldBlocks',
-        'This system never fails a d100 attempt, yet every attempt still checks the Failure set, and a row in it can’t be awarded, so no attempt can start. Remove the failure results, or fix the row.'
+        'This system never fails a d100 attempt, yet every attempt still checks the Failure set, and a row in it can’t be awarded, so no attempt can start. Remove the failure results, or set a failure rule or trigger on the gathering check to show them on a Failure tab.'
       ),
     ],
     failureTiesUnread: [
