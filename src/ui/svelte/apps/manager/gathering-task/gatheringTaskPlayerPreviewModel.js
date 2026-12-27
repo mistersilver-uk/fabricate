@@ -146,7 +146,9 @@ export function playerPreviewTask({
     tools: [],
     rich,
     card: {
-      system,
+      // The studio's system carries no components of its own; without an id, its resolved list is
+      // read as it stands.
+      system: { ...system, id: null, components: [...byId.values()] },
       actor: null,
       localize,
       resolve: resolveCheckFormulaDisplay,

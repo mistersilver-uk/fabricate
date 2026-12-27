@@ -51,6 +51,26 @@ describe('the player preview task', () => {
     assert.ok(!row.check);
   });
 
+  it('blocks a progressive draft only for a step whose component has no difficulty', () => {
+    const results = [
+      { id: 'a', componentId: 'c-moss', quantity: 1 },
+      { id: 'b', componentId: 'c-bark', quantity: 1 },
+    ];
+    const task = draft({ dropRows: [], resultGroups: [{ id: 'steps', name: 'Steps', results }] });
+    // As the studio's projection is: an id and no components of its own.
+    const system = {
+      id: 'herbs',
+      gatheringCraftingCheck: { progressive: { rollFormula: '1d20' } },
+    };
+    const blocked = (components) =>
+      playerPreviewTask({ task, mode: 'progressive', system, components })
+        .blockedReasons.filter(({ code }) => code === 'STEP_NO_DIFFICULTY')
+        .map(({ data }) => data.name);
+    const moss = { id: 'c-moss', name: 'Moss', difficulty: 3 };
+    assert.deepEqual(blocked([moss, { id: 'c-bark', name: 'Bark', difficulty: 4 }]), []);
+    assert.deepEqual(blocked([moss, { id: 'c-bark', name: 'Bark' }]), ['Bark']);
+  });
+
   it("rolls Simple's check only while the check is on and has a formula", () => {
     const rolling = playerPreviewTask({ task: draft(), mode: 'simple', system: simpleSystem() });
     assert.equal(rolling.check.rolls, true);
