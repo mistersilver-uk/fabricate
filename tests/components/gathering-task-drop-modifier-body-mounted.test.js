@@ -72,8 +72,10 @@ async function mountRows(dropRows, { selectedDropId = '', editor = true, on = {}
     selectedDropId,
     managedItemOptions: COMPONENTS,
     dropModifierEditor: editor ? createDropModifierEditor({ modifiers, gathering }) : null,
+    // As the root does: the rule a row selects is the selected rule at once.
     onSelectDrop: (id) => {
       calls.push(['select', id]);
+      harness.setProps({ selectedDropId: id });
     },
     ...on,
   });
@@ -91,7 +93,6 @@ describe('a d100 drop rule opened to its chance modifiers', () => {
     disclose(root, 'b');
     await settle();
     assert.deepEqual(calls, [['select', 'b']]);
-    await harness.setProps({ selectedDropId: 'b' });
     const body = rowOf(root, 'b').querySelector('[data-gathering-drop-modifier-body="b"]');
     assert.ok(body.closest('[hidden]') === null, 'its body shows');
     assert.ok(body.querySelector('[data-gathering-drop-condition-modifiers="biome"]'));

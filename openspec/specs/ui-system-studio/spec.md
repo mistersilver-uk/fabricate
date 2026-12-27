@@ -1735,9 +1735,10 @@ Current GM editor behavior:
   Its drop rules are one ordered list with no pages, each rule a component picker row with its chance, the band word that chance falls in, and a Fixed or Rolled amount, with a Never granted chip on a rule the warning below names, a Legacy item face on a rule that names a pre-component Foundry item, and a count of its modifiers.
   The list is numbered and reorderable under every Rewards rule but All successful drops, and holds every rule on one unpaged list.
   Add drop rule is the list's footer, which also takes a dragged component as a new rule and a dropped Item as an imported one; Add drop rule focuses the new rule's component search, and a removed rule hands focus to the next rule's remove, else to Add drop rule.
-  Focus entering a rule's row selects it for the rail; a rolled amount in the rail stays on one line.
+  Opening a rule selects it and closes the rule that was open, focus inside a row selects nothing, and a rule the selection leaves stays closed until it is opened again.
+  An opened rule ends with Duplicate rule, which places a copy with its modifiers after it, selects the copy and hands focus to the copy's disclosure.
   A d100 task's Results tab draws Simple's reserved Failure slot below its drop rules while the results-on-failure switch is on or while the task holds a Failure set, with Simple's policy note; removing its rows clears it.
-  Its d100 Results tab alone keeps the selected-drop rail, so a world below the gathering-mode upgrade, whose Results tab is the not-upgraded callout, draws no empty rail beside it.
+  Its Results and Validation tabs take the full width and draw no rail.
   Validation groups its rows in tab order: the name and the difficulty tier under Overview, the name read from the validation's own name errors and focusing the name input, and the drop-rule and result-set errors under Results, landing on its panel.
   A Progressive task blocks Save with no award step, with a step that names no component, and with a step whose component has no DC the award can spend, naming that component.
   It also blocks Save while it holds more than one result set, which the editor can remove, saying the runtime refuses the task until one result set is left.
