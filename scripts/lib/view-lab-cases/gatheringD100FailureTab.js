@@ -4,7 +4,7 @@
  * happening and one a signed chance; with results on failure off and no set held; with a
  * chance tie's shift dragged below zero; with Add event off and its reason; on a system only events
  * fail; on one that cannot fail, its failure data held on Drops and warned in Validation; and
- * with a kept set while results on failure are off.
+ * with a kept set while results on failure are off, and with one paying a currency.
  */
 
 import { GATHERING_TASK_EDITOR_PATTERN } from './caseConstants.js';
@@ -155,4 +155,10 @@ export const CASES = Object.freeze([
   ...reasonCases,
   ...routeCases,
   ...setOffCases,
+  failureTab({
+    id: 'manager-gathering-task-editor-d100-failure-currency',
+    label: 'a d100 task’s Failure set paying copper beside its herbs',
+    seed: 'd100-failure-currency',
+    expectSelector: `${PANEL} [data-gathering-task-results="d100-failure"] [data-recipe-currency-amount]`,
+  }),
 ]);

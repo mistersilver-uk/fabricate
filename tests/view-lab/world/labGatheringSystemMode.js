@@ -168,6 +168,14 @@ const SEEDS = Object.freeze({
     eventPolicy: 'failureWithEvent',
     failureEvents: [{ id: 'lab-tie-wolves', eventId: 'hb-event-wolves', mode: 'forced' }],
   },
+  // The kept Failure set pays 5 copper beside its herbs, currency on.
+  'd100-failure-currency': {
+    mode: 'd100',
+    check: true,
+    d100: { failureRule: 'natural1' },
+    kept: true,
+    currency: true,
+  },
   'd100-failure-set-off': {
     mode: 'd100',
     check: true,
@@ -587,8 +595,9 @@ function rollSimpleTask(content, system, seed) {
   content.gatheringConfig.tasks = content.gatheringConfig.tasks.map(rolled);
 }
 
-/** Scrape Ridge Moss's Failure set, as a Simple task keeps one: a fixed and a dice amount. */
-function keepFailureSet(slice) {
+/** Scrape Ridge Moss's Failure set, as a Simple task keeps one: a fixed and a dice amount, and
+ * 5 copper under `currency`. */
+function keepFailureSet(slice, currency) {
   const failure = {
     id: 'lab-ridgemoss-failure',
     name: 'Failure',
@@ -601,6 +610,7 @@ function keepFailureSet(slice) {
         quantity: 1,
         quantityFormula: '1d3',
       },
+      ...(currency ? [coins('ridgemoss-coppers', 'cp', 5)] : []),
     ],
   };
   slice.tasks = slice.tasks.map((task) =>
@@ -650,7 +660,10 @@ export function seedGatheringSystemMode(content, flag) {
     const check = system.gatheringCraftingCheck;
     check.simple = withTriggers(check.simple, seed);
   }
-  if (seed.kept) keepFailureSet(slice);
+  if (seed.kept) keepFailureSet(slice, seed.currency && seed.mode === 'd100');
+  if (seed.currency && seed.mode === 'd100') {
+    system.requirements = { ...system.requirements, currency: { enabled: true } };
+  }
   if (seed.failureEvents) {
     const tied = (task) => ({ ...task, failureEvents: seed.failureEvents });
     slice.tasks = slice.tasks.map((task) => (task.id === 'hb-task-ridgemoss' ? tied(task) : task));

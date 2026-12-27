@@ -18,3 +18,4 @@ manager-gathering-task-editor-d100-failure-held-640
 manager-gathering-task-editor-d100-failure-unread-validation-640
 manager-gathering-task-editor-d100-failure-tab-set-off-1280
 manager-gathering-task-editor-d100-failure-tab-set-off-640
+manager-gathering-task-editor-d100-failure-currency
