@@ -1,9 +1,10 @@
 /**
  * GA118: a d100 task's rail, on real Foundry. Wildwood stores d100 under a natural 1, and Scrape
- * Ridge Moss's drop rules are a 90% and a 40% of its moss. On Drops the rail lists both chances
- * before a roll. Roll, with Foundry's dice pinned as gatherPinned pins them (and the event throws
- * too, though a draft rolls in no place), reads a 50 as the total, the 90% granted and the 40%
- * missed; a 70 hits both, and the Rewards rule keeps both or one; a 1 fails and reads no rule.
+ * Ridge Moss's drop rules are a 90% and a 40% of its moss. On Drops the rail lists both, one row
+ * each, before a roll. Roll, with Foundry's dice pinned as gatherPinned pins them (and the event
+ * throws too, though a draft rolls in no place), reads a 50 as the total, the 90% granted and the
+ * 40% missed, each verdict on its rule's own row; a 70 hits both, and the Rewards rule keeps both
+ * or one; a 1 fails and reads no rule. Each roll is read once its own face is drawn.
  * No roll changed an actor, run, chat message or setting. Failure reads what a failure does with
  * no roll. The row closes the manager, then puts back the check, the config and the actor.
  */
@@ -20,8 +21,8 @@ const RAIL = `${M} [data-gathering-task-results-rail="d100"]`;
 const ROLL = `${RAIL} [data-gathering-task-try-roll]`;
 const TAB = (tab) => `${TASK_EDITOR} [data-gathering-task-tab="${tab}"]`;
 
-/** In-page (GM): store the natural-1 rule, and `taskId`'s rules as a 90% and a 40% of its first
- * rule's component; answers the stored Rewards rule. */
+/** In-page (GM): store the natural-1 rule, Wildwood in d100, and `taskId`'s rules as a 90% and a
+ * 40% of its first rule's component; answers the stored Rewards rule. */
 export async function storeTwoRules({ systemId, taskId }) {
   const csm = game.fabricate.getCraftingSystemManager();
   const check = foundry.utils.deepClone(csm.getSystem(systemId).gatheringCraftingCheck);
@@ -30,6 +31,8 @@ export async function storeTwoRules({ systemId, taskId }) {
   });
   const config = foundry.utils.deepClone(game.settings.get('fabricate', 'gatheringConfig'));
   const slice = config.systems[systemId];
+  // Stored here, so the row holds whatever mode an earlier row left behind.
+  slice.resolutionMode = 'd100';
   slice.tasks = slice.tasks.map((task) => {
     if (task.id !== taskId) return task;
     const [first] = task.dropRows;
@@ -63,9 +66,14 @@ function readout({ rail }) {
     chip:
       document.querySelector(`${rail} [data-gathering-task-try-chip]`)?.dataset
         .gatheringTaskTryChip ?? null,
+    rows: all('[data-gathering-task-chance]').length,
     verdicts: all('[data-gathering-task-try-rule]').map((row) => row.dataset.gatheringTaskTryRule),
-    chances: all('[data-gathering-task-chances] [data-banded-bar-percent]').map((cell) =>
-      cell.textContent.trim()
+    // Each verdict's row carries the face it hits on: one row per rule, never a second list.
+    needs: all('[data-gathering-task-try-rule]').map((row) =>
+      Boolean(row.querySelector('[data-gathering-task-try-needs]'))
+    ),
+    chances: all('[data-gathering-task-chance] [role="meter"]').map((meter) =>
+      Number(meter.getAttribute('aria-valuenow'))
     ),
     roll: Boolean(document.querySelector(`${rail} [data-gathering-task-try]`)),
     tab: document.querySelector(rail)?.dataset.gatheringTaskRailTab ?? null,
@@ -75,12 +83,21 @@ function readout({ rail }) {
   };
 }
 
-/** Roll once on a pinned face; what the rail then reads. */
-async function rollPinned(c, uniform) {
+/** Roll once on a pinned face; what the rail then reads. The earlier roll's chip stays drawn
+ * until the new one lands, so the dice stay pinned until the total reads `face`. */
+async function rollPinned(c, uniform, face) {
   await c.gm.evaluate(pinDice, { uniform });
   try {
     await c.gm.locator(ROLL).first().click();
-    await expectState(c.gm, `${RAIL} [data-gathering-task-try-chip]`, 'the rolled face');
+    await c.gm
+      .waitForFunction(
+        ({ rail, want }) =>
+          Number(document.querySelector(`${rail} [data-gathering-task-try-total]`)?.textContent) ===
+          want,
+        { rail: RAIL, want: face },
+        { timeout: 10_000 }
+      )
+      .catch(() => {});
   } finally {
     await c.gm.evaluate(unpinDice);
   }
@@ -110,9 +127,9 @@ const d100TryRollRow = {
       const unrolled = await c.gm.evaluate(readout, { rail: RAIL });
       const before = await c.gm.evaluate(worldSnapshot);
       // Foundry rolls `ceil((1 - u) * faces)`: 0.505 is a 50, 0.305 a 70 and 0.995 a 1.
-      const fifty = await rollPinned(c, 0.505);
-      const seventy = await rollPinned(c, 0.305);
-      const one = await rollPinned(c, 0.995);
+      const fifty = await rollPinned(c, 0.505, 50);
+      const seventy = await rollPinned(c, 0.305, 70);
+      const one = await rollPinned(c, 0.995, 1);
       const unchanged = (await c.gm.evaluate(worldSnapshot)) === before;
       await c.gm.locator(TAB('failure')).first().click();
       await expectState(
@@ -125,12 +142,14 @@ const d100TryRollRow = {
       const note = expectFacts(
         { rewards, unrolled, fifty, seventy, one, unchanged, failure },
         {
-          'before a roll the rail lists both authored chances':
-            JSON.stringify(unrolled.chances) === JSON.stringify(['90%', '40%']),
+          'before a roll the rail lists both rules, one row each, at 90% and 40%':
+            unrolled.rows === 2 && JSON.stringify(unrolled.chances) === JSON.stringify([90, 40]),
           'a 50 is the total, the 90% granted and the 40% missed':
             fifty.total === 50 &&
             fifty.chip === 'granted' &&
-            JSON.stringify(fifty.verdicts) === JSON.stringify(['granted', 'missed']),
+            JSON.stringify(fifty.verdicts) === JSON.stringify(['granted', 'missed']) &&
+            fifty.rows === 2 &&
+            fifty.needs.every(Boolean),
           'a 70 hits both, and the Rewards rule keeps both or one':
             seventy.total === 70 &&
             JSON.stringify(seventy.verdicts) ===
