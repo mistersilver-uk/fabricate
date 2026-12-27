@@ -374,9 +374,8 @@ It also says what the failure awards, with each amount, coin and rolled formula,
 After a roll each step reads **Granted**, **Partial**, **Skipped** or **Not reached**, and a line marks where the total ran out.
 **Skipped** is a step the total covered but the award mode did not grant, as **Award the highest step only** leaves the cheaper steps.
 Under each step, every complication its component can fire reads **Fires**, **Clear** or **Undecided**.
-**Undecided** is a complication with dice of its own, which are rolled only when a real attempt commits, so the roll never rolls them.
+**Undecided** is a complication whose other conditions are met but which rolls its own dice to decide whether it fires, and those dice are rolled only when a real attempt commits.
 While the gathering rules switch component complications off, none of them fires, and the roll says so.
-If an event fails the attempt, no step is granted and the roll says so.
 The roll spends the steps in the order you authored them, because no player's order goes with a draft.
 A step with no DC of 1 or more reads **No DC**, and the roll says to set one on that component first, because Save is blocked and a player's attempt is refused.
 A task with no step says it can't be saved or attempted until you add one.
@@ -571,11 +570,12 @@ A task whose result sets from another mode number more than one is refused the s
 
 A player who selects a Progressive task sees **Award steps**: each step with its component, its DC and **Reached at ≥** the least check total that reaches it.
 A step with no DC reads **No DC**.
-A step whose component can fire a complication opens to show what could go wrong.
-A hidden (blind) environment shows no steps, because it does not say which task the player found.
+A step whose component can fire a complication shows under it what could go wrong, whether the step is granted or missed.
+A hidden (blind) environment shows no steps, even for a task the player has discovered there.
 
 Where **Allow player result re-ordering** is on, a player can drag a step, or use its arrows or the keyboard, to put it earlier or later.
-**Reached at ≥** is worked out again for the new order, and the order is remembered for that player and task.
+**Reached at ≥** is worked out again for the new order.
+The order is remembered for that player, not their character, and applies to that task in every environment.
 **Attempt** then spends the roll down the steps in the order the list shows, so a player decides which awards the total reaches first.
 A change that can't be saved is undone and announced, and the attempt does not start.
 Where re-ordering is off, the steps show no grips or arrows and read "Order set by your GM."

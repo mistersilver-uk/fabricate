@@ -70,7 +70,7 @@ To switch one back on, see [Tasks switched off by the upgrade]({% link gathering
 A Progressive system that existed before Progressive gathering rolled events keeps **Roll events** off, so its tasks behave as before.
 The GM is told once which systems kept it off and where to turn it on, and **Readiness** keeps an optional finding for each until you do.
 An export from an older version imports the same way.
-Going back to an older version and upgrading again turns **Roll events** on in those systems, so check **Rules** afterwards.
+If you go back to an older version and make any gathering change there, including the weather, upgrading again leaves **Roll events** on in those systems, so check **Rules** afterwards.
 
 The GM sees one message that counts the tasks switched off, or the tasks converted when none were switched off, and the browser console lists each system's mode and each task.
 A world where no active task changed shows nothing.
