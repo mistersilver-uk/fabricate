@@ -720,7 +720,7 @@ export function seedGatheringSystemMode(content, flag) {
   const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.HERBALISM];
   slice.resolutionMode = seed.mode;
   slice.tasks = seededTasks(slice.tasks, seed);
-  if (seed.ladder) seedLadderSteps(content, slice);
+  if (seed.ladder) seedLadderSteps(content, slice, seed.ladder);
   system.gatheringCraftingCheck = seededCheck(system.gatheringCraftingCheck, seed);
   if (seed.name) system.name = seed.name;
   if (seed.rollSimple) rollSimpleTask(content, system, seed);

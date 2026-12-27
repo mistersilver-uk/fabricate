@@ -73,6 +73,7 @@ export const GATHERING_TASK_EDITOR_COMPILED_MODULES = Object.freeze([
     'OverviewTab',
     'BiomesCard',
     'CheckModifiersCard',
+    'AwardSteps',
     'ResultsTab',
     'SimpleResults',
     'RoutedResults',
@@ -141,4 +142,14 @@ export const GATHERING_TASK_EDITOR_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/popoverLayout.js',
   // The drop rules adder's Item drop zone reads a drop's uuid.
   'src/ui/svelte/util/dropUtils.js',
+  // A Progressive task's Award steps read their thresholds and award sentence as the rail does.
+  'src/ui/svelte/apps/manager/gathering-task/gatheringProgressiveTryModel.js',
+  'src/ui/svelte/apps/manager/gathering-task/gatheringResultWords.js',
+  'src/ui/svelte/apps/manager/gathering-task/gatheringTaskTryModel.js',
+  'src/ui/svelte/apps/manager/checks/checkTriggerSummary.js',
+  'src/systems/gatheringProgressiveStages.js',
+  'src/utils/complicationPlan.js',
+  'src/utils/componentComplications.js',
+  'src/utils/progressiveStageThresholds.js',
+  'src/utils/randomId.js',
 ]);

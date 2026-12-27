@@ -870,7 +870,7 @@ describe('the Results tab`s notices and authoring', () => {
       ':scope [role="tabpanel"] [data-gathering-task-results="progressive"]'
     );
     assert.ok(Boolean(steps), 'the system mode authors the steps here');
-    assert.ok(mentions(steps.textContent, `${TASK_TABS}.Results.ProgressiveOrderHint`));
+    assert.ok(mentions(steps.textContent, `${TASK_TABS}.Results.AwardSteps.Title`));
     await harness.setProps({ resolutionMode: null });
     const panel = root.querySelector(':scope [role="tabpanel"]');
     assert.ok(panel.querySelector('[data-gathering-task-results]') === null, 'before the upgrade');

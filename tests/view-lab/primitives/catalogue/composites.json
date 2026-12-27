@@ -1701,6 +1701,46 @@
     "note": "Mounts the shipped `ProgressiveStageList` with the recipe hooks and the salvage Edit name: one numbered, reorderable stage row naming its component, its read-only DC and Edit link in the row's trailing controls, and the component's crafting complications in the shipped `StageComplicationList` in the row's `body`."
   },
   {
+    "spec": "<SortableList>",
+    "cap": "a GM stage with its threshold — a gathering task’s Award steps",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/apps/manager/ProgressiveStageList.svelte",
+    "fixture": "SortableListProgressiveStages",
+    "props": {
+      "items": [
+        { "id": "reagent", "componentId": "ground-reagent" },
+        { "id": "water", "componentId": "bog-water" }
+      ],
+      "componentOptions": [
+        { "id": "ground-reagent", "name": "Ground Reagent", "difficulty": 2 },
+        { "id": "bog-water", "name": "Bog Water" }
+      ],
+      "catalogue": {
+        "component": [
+          { "id": "ground-reagent", "label": "Ground Reagent", "icon": "fas fa-cube" },
+          { "id": "bog-water", "label": "Bog Water", "icon": "fas fa-cube" }
+        ]
+      },
+      "activity": "gathering",
+      "difficultyDataAttr": "data-recipe-result-difficulty",
+      "editDataAttr": "data-recipe-result-edit",
+      "dcLabel": "DC",
+      "dcUnsetLabel": "No DC",
+      "editLabel": "Edit",
+      "editTitle": "Edit difficulty and complications on the component"
+    },
+    "data": {
+      "editAriaKey": "FABRICATE.Admin.Manager.Component.SalvageEditor.EditResult",
+      "thresholds": ["Reached at ≥2", { "text": "Needs a DC to save", "tone": "danger" }]
+    },
+    "undrawn": {
+      "data-recipe-result-difficulty": "the attribute name the list writes the stage's DC under, a hook rather than a word",
+      "data-recipe-result-edit": "the attribute name the list writes the Edit link's component id under, a hook rather than a word",
+      "Edit difficulty and complications on the component": "the Edit link's tooltip, which a static drawing cannot hover"
+    },
+    "note": "Mounts the shipped `ProgressiveStageList` as the gathering task's Award steps wire it: each stage's `thresholdOf` text beneath its read-only DC, the first a plain \"Reached at\", the second, whose component has no DC, its reason in the danger ink."
+  },
+  {
     "spec": "<ExprInput> <RequirementChooser>",
     "cap": "a tag requirement — several items satisfy it",
     "draws": ":scope > div",

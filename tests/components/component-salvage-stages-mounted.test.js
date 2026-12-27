@@ -190,6 +190,7 @@ describe('ComponentSalvageStages', () => {
     assert.ok(!stage(target, 1).classList.contains('has-band'), 'a stage with no band draws none');
     assert.ok(stage(target, 2).classList.contains('has-band'), 'the stage with a band is marked');
     assert.ok(!target.querySelector('[data-test-dc-card]'), 'no DC card without the snippet');
+    assert.ok(!target.querySelector('[data-progressive-stage-threshold]'), 'nor any threshold');
     harness.remount();
   });
 
