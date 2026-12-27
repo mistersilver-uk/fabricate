@@ -133,9 +133,7 @@
               <span
                 class={['fabricate-routing-overview-value', row.muted && 'is-muted']}
                 data-routing-overview-value
-                aria-labelledby={`${uid}-${index}-source ${uid}-${index}-connector ${uid}-${index}-value`}
                 aria-describedby={describedByOf(row, index, markers) || undefined}
-                id={`${uid}-${index}-value`}
                 title={row.target || undefined}>{row.target || ''}</span
               >
             {:else if isSource}

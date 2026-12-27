@@ -205,7 +205,7 @@ describe('RoutingOverview stated rows', () => {
     sourceRow('Set A', { value: 'g1', readonly: true }),
   ];
 
-  it('states the target as text named by its badge and connector, muted while it awards nothing', async () => {
+  it('states the target as text after its badge and connector, muted while it awards nothing', async () => {
     const { row } = await mountOverview({ rows: STATED });
     const value = row('Rich').querySelector(
       ':scope .fabricate-routing-overview-target [data-routing-overview-value]'
@@ -216,10 +216,13 @@ describe('RoutingOverview stated rows', () => {
       row('Rich').querySelector('.fabricate-routing-overview-connector').textContent,
       PRODUCES
     );
-    const names = value.getAttribute('aria-labelledby').split(' ');
+    // ARIA forbids naming a generic element: the row's own text order says it.
+    assert.equal(value.hasAttribute('aria-labelledby'), false);
     assert.deepEqual(
-      names.map((id) => document.querySelector(`#${id}`)?.textContent),
-      ['Rich', PRODUCES, 'Ore']
+      [...row('Rich').querySelectorAll('span')]
+        .filter((node) => !node.querySelector('span') && node.textContent.trim())
+        .map((node) => node.textContent.trim()),
+      ['Rich', 'DC 20', PRODUCES, 'Ore']
     );
     assert.ok(!value.classList.contains('is-muted'));
     assert.ok(
