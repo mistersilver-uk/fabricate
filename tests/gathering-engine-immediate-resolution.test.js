@@ -1049,8 +1049,8 @@ test('progressive exceed mode awards only results whose cost is strictly below r
 test('progressive: a result whose component lacks a valid difficulty makes the task misconfigured', async () => {
   const calls = {};
   // Gathering FAILS (does not skip) a result referencing a component without a
-  // finite difficulty >= 1: INVALID_PROGRESSIVE_DIFFICULTY → misconfigured → the
-  // attempt surfaces TASK_MISCONFIGURED and creates no results.
+  // finite difficulty >= 1: the start gate refuses it as TASK_MISCONFIGURED before
+  // the roll and creates no results (the resolve-time abort has its own controls below).
   const task = progressiveTask({
     resultGroups: [{
       id: 'group-progressive',

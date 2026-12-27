@@ -216,6 +216,11 @@ export async function runRealGatheringAttempt({
   // cell drives state drift through (e.g. deleting the task the waiting run points at) that a
   // single start-to-maturity call cannot otherwise reach.
   beforeMature = null,
+  // Runs once, between a ready versioned start and its execute: drift after start, such as a
+  // component difficulty changed once the start gate has passed it.
+  beforeExecute = null,
+  // Extra start arguments, such as the `resultOrder` a player's start sends.
+  startArgs = {},
   // Runs once, before `startAttempt`/`startVersionedRun` — the seam a cell reaches the run
   // manager itself through, e.g. removing `createTerminalRun` to pin the immediate refusal.
   beforeStart = null,
@@ -324,6 +329,7 @@ export async function runRealGatheringAttempt({
       taskId,
       requestId: 'start',
       executionGrant: 'grant',
+      ...startArgs,
     };
     let response = null;
     let error = null;
@@ -355,6 +361,9 @@ export async function runRealGatheringAttempt({
         }
       } else {
         const waiting = runManager.getActiveRuns(actor)[0];
+        if (versioned && waiting && typeof beforeExecute === 'function') {
+          await beforeExecute({ environment, actor, runManager, engine });
+        }
         if (versioned && waiting) {
           response = await engine.executeVersionedStage({
             actor,

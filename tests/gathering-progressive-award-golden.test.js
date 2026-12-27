@@ -78,14 +78,22 @@ function world({ awardMode, costs = COSTS, complicationsOff = false }) {
   return fixture;
 }
 
+/** Each component's difficulty set to `costs`', as a GM editing them would. */
+function setCosts(system, costs) {
+  for (const entry of system.components) entry.difficulty = costs[entry.id];
+}
+
 const digest = (value) =>
   value === undefined ? null : createHash('sha256').update(JSON.stringify(value)).digest('hex');
 
 async function attempt(spec, value, success = true) {
+  const fixture = world({ ...spec, costs: spec.startCosts ?? spec.costs });
   const result = await runRealGatheringAttempt({
-    ...world(spec),
+    ...fixture,
     sources: SOURCES,
     versioned: true,
+    // The start refuses a step it cannot spend, so a cost made invalid after start reaches the award.
+    beforeExecute: spec.startCosts ? () => setCosts(fixture.system, spec.costs) : null,
     resolvedCheckResult: {
       success,
       status: success ? 'success' : 'failure',
@@ -126,7 +134,7 @@ async function buildGolden() {
     6
   );
   golden['equal-8-invalid-cost'] = await attempt(
-    { awardMode: 'equal', costs: { ore: 2, coal: 0, copper: 3, ingot: 5 } },
+    { awardMode: 'equal', startCosts: COSTS, costs: { ore: 2, coal: 0, copper: 3, ingot: 5 } },
     8
   );
   return golden;
