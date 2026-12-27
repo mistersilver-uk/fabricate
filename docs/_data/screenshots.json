@@ -594,6 +594,21 @@
       "case": "player-gathering-sources-spend-1280",
       "alt": "The player Gathering tab with Cut Icecap Fronds selected and ready to attempt. The bar above shows the weather, the time of day and Component sources with six character portraits, and the task's requirements card reads Each attempt spends 2 Moonleaf or 1 Emberbloom.",
       "sha256": "5bbb0ea87a49105c2eb2c12625e73c842ec93efb439d7e9307195df50dff28e9"
+    },
+    {
+      "case": "manager-gathering-task-routed-mapped-1280",
+      "alt": "The Results tab of a Routed by check gathering task. Under the Routed by check callout, Results by outcome lists the check's outcomes Abundant and Failed with their bands and what each awards, and below it the result set Abundant is produced by the Abundant outcome and holds 2 Emberbloom, above Add result set. Beside it, How players see it and Try a roll.",
+      "sha256": "c88562cba6c207d78a6391486f6d3193d60257fcbdcb1a47aa9eb469bcf04d81"
+    },
+    {
+      "case": "manager-gathering-task-routed-try-success-1280",
+      "alt": "A Routed by check task after Roll in Try a roll: the dice, a total of 20 marked Granted, the line Dice 20, against DC 15: meets Rich (20), the outcome Rich and the result set awarded, Rich. The outcome list beside it shows five outcomes and what each awards.",
+      "sha256": "198376604be85ff718257171f944d6a3d82bc34e7d022fef89d79029f5443757"
+    },
+    {
+      "case": "manager-gathering-task-simple-currency-1280",
+      "alt": "The Results tab of a Simple gathering task, scrolled to Result sets. The Success set holds 1 Bitterbark and 25 gp of Gold, and the Failure set holds 1 Bitterbark and 5 cp of Copper, each row a Component or Currency with a Fixed or Rolled amount.",
+      "sha256": "e73a2553df9f731ed8a3af3edf51f80bc254808952bcfb99e59f49317deaf5fe"
     }
   ]
 }
