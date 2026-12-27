@@ -72,6 +72,8 @@ function world({ awardMode, costs = COSTS, complicationsOff = false }) {
     rollFormula: '1d20',
     ...(awardMode !== undefined && { awardMode }),
   };
+  // Events off, as every Progressive system stood before it rolled them, so each line holds.
+  fixture.environment.rules.progressiveEvents = false;
   if (complicationsOff) fixture.environment.rules.progressiveComplications = false;
   return fixture;
 }

@@ -20,14 +20,17 @@ const ROUTES_BY_TIER_IDS = 'tierIds';
 
 /** The snapshot a run takes at start. `check` holds the system's whole gathering check: its
  * formula and DC, the mode rules (`routed`, `progressive`), the failure-result policy and the
- * modifier selection. */
+ * modifier selection. `rules` records whether Progressive rolls its ordinary events, resolved. */
 export function takeRunSnapshot({ system, environment, task }) {
   return {
     routing: ROUTES_BY_TIER_IDS,
     task: cloneJson(task),
     check: plainObjectOrNull(cloneJson(system?.gatheringCraftingCheck)) ?? {},
     events: iterableToArray(environment?.events).map((event) => cloneJson(event)),
-    rules: plainObjectOrNull(cloneJson(environment?.rules)) || {},
+    rules: {
+      ...plainObjectOrNull(cloneJson(environment?.rules)),
+      progressiveEvents: environment?.rules?.progressiveEvents !== false,
+    },
     useLegacyTaskItemSelectionMode: environment?.useLegacyTaskItemSelectionMode === true,
     eventSelectionMode: stringOrNull(environment?.eventSelectionMode),
     eventLimit: environment?.eventLimit,
@@ -123,13 +126,20 @@ function snapshotEnvironment({ snapshot, run, environment }) {
       plainObjectOrNull(environment?.conditions) ||
       {},
     events: iterableToArray(snapshot.events),
-    rules: plainObjectOrNull(snapshot.rules) || plainObjectOrNull(environment?.rules) || {},
+    rules: startRules(snapshot, environment),
     useLegacyTaskItemSelectionMode: snapshot.useLegacyTaskItemSelectionMode === true,
     eventSelectionMode:
       stringOrNull(snapshot.eventSelectionMode) || stringOrNull(environment?.eventSelectionMode),
     eventLimit: snapshot.eventLimit,
     eventPolicy: stringOrNull(snapshot.eventPolicy) || stringOrNull(environment?.eventPolicy),
   });
+}
+
+/** The rules a stored run resolves against: its snapshot's, which a run started before
+ * Progressive rolled events does not stamp, so it reads them off and keeps its behaviour. */
+function startRules(snapshot, environment) {
+  const rules = plainObjectOrNull(snapshot.rules) || plainObjectOrNull(environment?.rules) || {};
+  return Object.hasOwn(rules, 'progressiveEvents') ? rules : { ...rules, progressiveEvents: false };
 }
 
 /** `base` with `overrides` applied. A spread drops non-enumerable members, such as the

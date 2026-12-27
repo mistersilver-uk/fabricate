@@ -110,13 +110,14 @@ export const MIGRATION_DEFERRAL_REASONS = Object.freeze({
 });
 
 /** Each transient object report and its summary key: 1.30.0 (dangling references are reported,
- * never pruned), 1.34.0, 1.36.0, 1.38.0 and 1.39.0. */
+ * never pruned), 1.34.0, 1.36.0, 1.38.0, 1.39.0 and 1.40.0. */
 const OBJECT_REPORTS = Object.freeze([
   ['_worldScopeEntityReport', 'worldScopeEntityReport'],
   ['_worldEssenceMergeReport', 'worldEssenceMergeReport'],
   ['_scopedIdentityReconcileReport', 'scopedIdentityReconcileReport'],
   ['_gatheringModeReport', 'gatheringModeReport'],
   ['_gatheringRoutedTierReport', 'gatheringRoutedTierReport'],
+  ['_gatheringProgressiveEventsReport', 'gatheringProgressiveEventsReport'],
 ]);
 
 /** Capture and strip each object report, `null` when absent or not an object. */

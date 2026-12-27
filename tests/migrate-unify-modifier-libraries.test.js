@@ -244,7 +244,7 @@ test('the runner applies 1.23.0, reports the collisions and never persists the t
   // 1.37.0 seeds missing component rows; 1.38.0 elects each system's gathering mode; and 1.39.0
   // writes routed tier ids. The runner counts every entry it applies.
   assert.equal(summary.ran, 17);
-  assert.equal(store.get('migrationVersion'), '1.39.0');
+  assert.equal(store.get('migrationVersion'), '1.40.0');
   assert.deepEqual(summary.unifiedModifierCollisions, [{ system: 'Herbalism', collisions: 1 }]);
   for (const key of ['craftingSystems', 'gatheringConfig']) {
     assert.ok(

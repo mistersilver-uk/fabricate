@@ -209,8 +209,8 @@ test('a rejecting version bump defers the pass rather than escaping run()', asyn
 const SEALED_BOUNDARY = '1.17.0';
 const CURRENT_MIGRATIONS = MIGRATIONS.slice(SEALED_MIGRATIONS.length);
 
-test('the registry holds 49 entries with unique versions and labels, strictly ascending', () => {
-  assert.equal(MIGRATIONS.length, 49);
+test('the registry holds 50 entries with unique versions and labels, strictly ascending', () => {
+  assert.equal(MIGRATIONS.length, 50);
   assert.equal(new Set(MIGRATIONS.map((m) => m.version)).size, 49, 'unique versions');
   assert.equal(new Set(MIGRATIONS.map((m) => m.label)).size, 49, 'unique labels');
   for (const [index, migration] of MIGRATIONS.entries()) {
@@ -222,7 +222,7 @@ test('the registry holds 49 entries with unique versions and labels, strictly as
       `${migration.version} follows ${MIGRATIONS[index - 1].version}`
     );
   }
-  assert.equal(getHighestRegisteredMigrationVersion(), '1.39.0');
+  assert.equal(getHighestRegisteredMigrationVersion(), '1.40.0');
 });
 
 test('the sealed half is the head of the registry, entry by entry and by identity', () => {

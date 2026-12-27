@@ -71,8 +71,9 @@ const oneOf = (allowed, value, fallback) => (allowed.has(value) ? value : fallba
 /**
  * Stored rules in their current shape, any unknown value read as its default. The legacy
  * `hazard*` keys are read where the `event*` key is absent, and `characterModifierMode` where
- * `dropModifierMode` is unknown; neither is emitted. `progressiveComplications` is emitted only
- * when it is `false`, so rules stored before the switch keep their exact shape.
+ * `dropModifierMode` is unknown; neither is emitted. `progressiveComplications` and
+ * `progressiveEvents` are emitted only when `false`, so rules stored before each switch keep
+ * their exact shape.
  */
 export function normalizeGatheringRules(rules = {}) {
   const defaults = DEFAULT_GATHERING_RULES;
@@ -124,6 +125,7 @@ export function normalizeGatheringRules(rules = {}) {
     ),
   };
   if (rules?.progressiveComplications === false) normalized.progressiveComplications = false;
+  if (rules?.progressiveEvents === false) normalized.progressiveEvents = false;
   return normalized;
 }
 
@@ -183,6 +185,14 @@ export function complicationsEnabled(task, environment) {
   return (
     runtimeTaskMode(task) === 'progressive' &&
     environment?.rules?.progressiveComplications !== false
+  );
+}
+
+/** Whether a Progressive attempt skips its ordinary event roll: only literal `false` in the rules
+ * it resolves against does. A trigger-forced event is never stopped. */
+export function progressiveEventsOff(task, environment) {
+  return (
+    runtimeTaskMode(task) === 'progressive' && environment?.rules?.progressiveEvents === false
   );
 }
 

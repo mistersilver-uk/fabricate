@@ -253,6 +253,9 @@
         "TierEntry": "{tier} in {task} ({system}): {sets}",
         "Overflow": "…and {count} more"
       },
+      "GatheringProgressiveEvents": {
+        "SystemKept": "Events stay off for Progressive tasks in {system}. Turn them on in Gathering settings › Rules."
+      },
       "GatheringSystemModes": {
         "Lead": "Each crafting system now has one gathering mode.",
         "SwitchedOffOne": "1 task made for another mode was switched off; players can’t use it until you switch it back on.",

@@ -431,7 +431,7 @@ test('the runner applies 1.21.0 to craftingSystems and bumps the migration versi
   // reconciliation, `1.37.0`'s row seed, `1.38.0`'s mode election and `1.39.0`'s routed tier ids.
   assert.equal(result.ran, 19);
   assert.equal(store.get('craftingSystems')[0].craftingCheck.simple.rollFormula, '1d20');
-  assert.equal(store.get('migrationVersion'), '1.39.0');
+  assert.equal(store.get('migrationVersion'), '1.40.0');
 });
 
 // THE CHANNEL. The counts reach `main.js` ONLY through a transient field the runner

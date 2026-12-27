@@ -316,7 +316,7 @@ test('the runner runs 1.29.0 from 1.28.0 and bumps the version', async () => {
       'component row seed, the 1.38.0 gathering mode election and the 1.39.0 routed tier ids are ' +
       'all pending'
   );
-  assert.equal(ladder.store.get('migrationVersion'), '1.39.0');
+  assert.equal(ladder.store.get('migrationVersion'), '1.40.0');
   const migrated = ladder.store.get('gatheringEnvironments')[0];
   assert.deepEqual(migrated.enabledTaskIds, ['task-picked', 'task-forced']);
   assert.ok(!('forcedTaskIds' in migrated));
@@ -326,7 +326,7 @@ test('the runner runs 1.29.0 from 1.28.0 and bumps the version', async () => {
 test('1.29.0 is version-gated: it does not re-enter a world already at or past it', async () => {
   // The SECOND idempotency proof, and a different one from the pure function's: even a
   // migration that was not idempotent could not run twice through the runner.
-  for (const version of ['1.39.0']) {
+  for (const version of ['1.40.0']) {
     const ladder = makeLadder({
       migrationVersion: version,
       gatheringEnvironments: [manualEnvironment()],
@@ -359,7 +359,7 @@ test('1.29.0 composes with the neighbouring 1.28.0 migration in one pass', async
     '1.28.0, 1.29.0, 1.30.0, 1.31.0, 1.32.0, 1.33.0, 1.34.0, 1.35.0, 1.36.0, 1.37.0, 1.38.0 and 1.39.0 ' +
       'all run'
   );
-  assert.equal(ladder.store.get('migrationVersion'), '1.39.0');
+  assert.equal(ladder.store.get('migrationVersion'), '1.40.0');
   // 1.28.0's leg still lands …
   assert.deepEqual(
     ladder.store.get('characterLibraries').modifiers.map((entry) => entry.id),

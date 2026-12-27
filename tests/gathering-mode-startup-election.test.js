@@ -131,7 +131,7 @@ test('a system made after a downgrade is elected at the next startup; a kept sli
 });
 
 test('a slice with no stored mode and no authored task mode stores d100 quietly', async () => {
-  const quiet = world('1.39.0', [{ id: 'plain', name: 'Plain' }], {
+  const quiet = world('1.40.0', [{ id: 'plain', name: 'Plain' }], {
     plain: { tasks: tasks(undefined) },
   });
   const { posted, writes } = await quiet.start();

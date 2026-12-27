@@ -193,7 +193,7 @@ test('the runner applies 1.35.0 to craftingSystems and bumps the migration versi
   const result = await runner.run();
 
   assert.equal(result.aborted, false);
-  assert.equal(store.get('migrationVersion'), '1.39.0');
+  assert.equal(store.get('migrationVersion'), '1.40.0');
   assert.equal(consumption(store.get('craftingSystems')[0])[FIELD], true);
 });
 
