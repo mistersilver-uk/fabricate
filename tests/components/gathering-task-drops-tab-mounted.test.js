@@ -39,7 +39,7 @@ async function mountTask({ mode = 'd100', dropRows, rewardRules = null }) {
 }
 
 describe('a d100 task’s Drops tab', () => {
-  it('names its tab Drops, counting the rules, and leaves other modes on Results', async () => {
+  it('names its tab Drops, counting the rules, where Routed names Results counting its sets', async () => {
     const root = await mountTask({ dropRows: [drop('a', 'cmp-ash', 5), drop('b', 'cmp-ore', 50)] });
     const tab = root.querySelector('[data-gathering-task-tab="results"]');
     assert.ok(mentions(tab.textContent, `${TASKS}.Tabs.Drops`));
@@ -48,7 +48,7 @@ describe('a d100 task’s Drops tab', () => {
     const routed = await mountTask({ mode: 'routed', dropRows: [] });
     const results = routed.querySelector('[data-gathering-task-tab="results"]');
     assert.ok(mentions(results.textContent, `${TASKS}.Tabs.Results`));
-    assert.equal(results.hasAttribute('aria-label'), false, 'no count to name');
+    assert.equal(results.getAttribute('aria-label'), `${localized(`${TASKS}.Tabs.Results`)}, 0`);
   });
 
   it('leads the rules with the intro and the three rules, the Modifier one with its sources', async () => {

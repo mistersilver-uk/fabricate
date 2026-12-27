@@ -57,9 +57,10 @@ async function mountD100({ policy = 'perRecord', resultGroups = [FAILURE], tab =
 
 describe('a d100 task’s Failure slot', () => {
   it('draws the set the task holds, apart from the drop rules, whatever the policy', async () => {
+    // While results on failure are off the card's lead says the set awards nothing, so no note does.
     for (const [policy, note] of [
       ['perRecord', 'optional'],
-      ['never', 'policy'],
+      ['never', null],
     ]) {
       const { root, slot } = await mountD100({ policy });
       const card = slot();
@@ -68,7 +69,8 @@ describe('a d100 task’s Failure slot', () => {
       assert.equal(card.querySelectorAll('[data-recipe-result-item]').length, 1, policy);
       const drops = root.querySelector(':scope [data-gathering-task-drop-rules]');
       assert.ok(drops === null, `${policy}: the drop rules stay on Drops`);
-      assert.equal(Boolean(card.querySelector(`[data-recipe-failure-set-note="${note}"]`)), true);
+      const drawn = card.querySelector('[data-recipe-failure-set-note]');
+      assert.equal(drawn?.dataset.recipeFailureSetNote ?? null, note, policy);
       await harness.remount();
     }
   });
