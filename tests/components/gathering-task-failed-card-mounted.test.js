@@ -10,6 +10,7 @@ import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
 import { failureStaminaRefund } from '../../src/systems/gatheringFailureCosts.js';
+import { d100FailureRoutes } from '../../src/ui/svelte/apps/manager/gathering-task/gatheringFailureTab.js';
 import { playerPreviewTask } from '../../src/ui/svelte/apps/manager/gathering-task/gatheringTaskPlayerPreviewModel.js';
 import {
   GATHERING_TASK_RESULTS_RAIL_COMPILED_MODULES,
@@ -133,9 +134,18 @@ describe("the d100 Failure rail's failed-attempt card", () => {
     const sys = system({
       check: { d100: { failureRule: 'natural1', checkBreakage: { triggers } } },
     });
+    assert.equal(
+      d100FailureRoutes(sys.gatheringCraftingCheck, {}).triggers,
+      1,
+      'the precondition: the system fails an attempt by its trigger too'
+    );
     const card = cardOf(await mountCard({ sys }));
-    const fails = card.querySelector('[data-gathering-task-failed-fails]');
-    assert.ok(mentions(fails.textContent, `${TRY}FailsNatural1`));
+    const routes = [
+      ...card.querySelectorAll(
+        ':scope [data-gathering-task-failed-fails] .manager-gathering-task-failed-card-route'
+      ),
+    ].map((node) => node.textContent.trim());
+    assert.deepEqual(routes, [rendered(`${TRY}FailsNatural1`)], 'the rule alone, no trigger');
     assert.ok(!mentions(card.textContent, `${TRY}FailsTrigger`), 'no trigger is named');
   });
 
