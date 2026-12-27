@@ -87,6 +87,7 @@ describe('pruning stored gathering orders', () => {
     });
     assert.ok(unread === null, 'a throwing read reads as unknown');
     assert.ok(gatheringTaskIdsBySystem(() => 'not a config') === null, 'so does a non-object');
+    assert.ok(gatheringTaskIdsBySystem(() => ({})) === null, 'and the default, stored by no GM');
     const writes = [];
     await cleanupStalePreferences(
       new Set(),
@@ -103,7 +104,7 @@ describe('pruning stored gathering orders', () => {
   });
 
   it('prunes every gathering key when the library holds no system', async () => {
-    const written = await pruned({ [keyOf('sys-a', 'task-live')]: ['x'] }, {});
+    const written = await pruned({ [keyOf('sys-a', 'task-live')]: ['x'] }, { systems: {} });
     assert.deepEqual(written, {});
   });
 

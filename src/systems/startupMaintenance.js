@@ -1,4 +1,5 @@
 import { SETTING_KEYS } from '../config/settings.js';
+import { isPlainObject } from '../utils/scalars.js';
 
 /**
  * The entity kinds each startup pass derives its "still valid" answer from, exported
@@ -46,7 +47,7 @@ export function componentIdsBySystem(systems) {
 /**
  * Each system's stored gathering task ids by system id, disabled and switched-off tasks included,
  * from one read of the world's `gatheringConfig`, which every client holds. Null when that read
- * throws or holds no object, so a client that cannot read the library prunes no `gathering:` key.
+ * throws or holds no systems, so a client that cannot read the library prunes no `gathering:` key.
  */
 export function gatheringTaskIdsBySystem(readConfig) {
   let config;
@@ -55,8 +56,9 @@ export function gatheringTaskIdsBySystem(readConfig) {
   } catch {
     return null;
   }
-  if (!config || typeof config !== 'object') return null;
-  const systems = Object.entries(config.systems ?? {});
+  // The setting's default is `{}`: no library held here, rather than one holding no task.
+  if (!isPlainObject(config?.systems)) return null;
+  const systems = Object.entries(config.systems);
   return new Map(
     systems.map(([systemId, slice]) => [
       systemId,
