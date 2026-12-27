@@ -27,6 +27,7 @@ import { D100_DICE_AMOUNT_ROWS } from './d100DiceAmountRow.mjs';
 import { D100_DROP_RULES_ROWS } from './d100DropRulesRow.mjs';
 import { D100_FAILURE_AWARD_ROWS } from './d100FailureAwardRow.mjs';
 import { D100_FAILURE_EVENTS_ROWS } from './d100FailureEventsRow.mjs';
+import { D100_FAILURE_TAB_ROWS } from './d100FailureTabRow.mjs';
 import { FAILURE_COST_ROWS } from './failureCostRow.mjs';
 import {
   NARROW_SIZE,
@@ -237,6 +238,7 @@ const MODE_CARD_ROWS = [
   ...D100_DICE_AMOUNT_ROWS,
   ...D100_FAILURE_AWARD_ROWS,
   ...D100_FAILURE_EVENTS_ROWS,
+  ...D100_FAILURE_TAB_ROWS,
   ...D100_DROP_RULES_ROWS,
   ...SIMPLE_FAILURE_SAVE_ROWS,
   ...CURRENCY_AWARD_ROWS,
