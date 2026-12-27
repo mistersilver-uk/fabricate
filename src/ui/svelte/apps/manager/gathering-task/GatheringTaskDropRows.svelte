@@ -2,8 +2,8 @@
   A d100 task's drop rules: one `SortableList` row per rule, each a component `PickerRow` on two
   lines: its subject, band and marks, then its chance and Fixed | Rolled amount. Rows are numbered
   and reordered under every Rewards rule but "All successful drops", where order decides nothing.
-  Focus inside a row selects it, so the rail edits its modifiers. The footer adds a rule, and takes
-  a dropped Item or a dragged component as a new one.
+  A row opens in place to its chance modifiers, and opening one selects it, which the modifier
+  pickers and search read. The footer adds a rule, and takes a dropped Item or a dragged component.
 
   Focus: Add drop rule moves to the new row's search; a removed row hands focus to the next row's
   remove, or to Add drop rule when it was the last.
@@ -29,6 +29,7 @@
   import GatheringTaskCard from './GatheringTaskCard.svelte';
   import { bandName, isLegacyDrop, managedItemFor } from './taskEditorLookups.js';
   import { dropRuleTarget } from './gatheringTaskReadiness.js';
+  import GatheringModifierEditor from '../environment/GatheringModifierEditor.svelte';
 
   let {
     text,
@@ -39,6 +40,8 @@
     // The system's gathering check, whose failure rule decides which faces drop nothing.
     gatheringCheck = null,
     managedItemOptions = [],
+    // `createDropModifierEditor`'s readers and writers; null draws no row body.
+    modifierEditor = null,
     onUpdateTask = () => {},
     onAddDrop = () => {},
     onSelectDrop = () => {},
@@ -70,6 +73,14 @@
   });
   const pending = createPendingFocus();
   let root = $state(null);
+  // The opened row, shown only while it is the selected one, so adding or removing a rule closes it.
+  let openId = $state('');
+  const expandedId = $derived(openId && openId === selectedRowId ? openId : '');
+
+  function toggle(id) {
+    openId = id;
+    if (id && id !== selectedRowId) onSelectDrop(id);
+  }
 
   // A legacy rule's uuid stands in its id, so the row draws the missing face rather than a search.
   const valueOf = (row) => ({
@@ -131,11 +142,6 @@
     }
     onImportDrop(data);
     return true;
-  }
-
-  function selectFrom(event) {
-    const id = event.target?.closest?.(`[${ROW_HOOK}]`)?.getAttribute(ROW_HOOK);
-    if (id && id !== selectedRowId) onSelectDrop(id);
   }
 
   const rowSelector = (id) => `[${ROW_HOOK}="${id}"]`;
@@ -243,6 +249,23 @@
   </PickerRow>
 {/snippet}
 
+{#snippet modifierBody(row)}
+  <div class="manager-gathering-drop-modifiers" data-gathering-drop-modifier-body={row.id}>
+    <GatheringModifierEditor
+      subject="drop"
+      {row}
+      idPrefix={`drop-${row.id}`}
+      suggestions={modifierEditor.suggestions}
+      characterModifierLibrary={modifierEditor.characterModifierLibrary}
+      bind:characterModifierSearchTerm={
+        () => modifierEditor.searchTerm, (term) => (modifierEditor.searchTerm = term)
+      }
+      {...modifierEditor.readers}
+      {...modifierEditor.forRow(row.id)}
+    />
+  </div>
+{/snippet}
+
 {#snippet adder()}
   <li
     class="manager-gathering-drop-adder"
@@ -273,7 +296,7 @@
     : ''}
   data-gathering-task-drop-rules=""
 >
-  <div class="manager-gathering-drop-rows" bind:this={root} onfocusin={selectFrom}>
+  <div class="manager-gathering-drop-rows" bind:this={root}>
     <SortableList
       items={dropRows}
       itemLabel={nameOf}
@@ -282,12 +305,15 @@
       removable
       removeIcon="fas fa-trash"
       ariaLabel={text('FABRICATE.Admin.Manager.Environment.Tasks.DropRules', 'Drop rules')}
-      selectedId={selectedRowId}
+      expandable={Boolean(modifierEditor)}
+      {expandedId}
+      onToggle={toggle}
       rowClass={() => 'manager-gathering-drop-row'}
       rowData={(row) => ({ [ROW_HOOK]: row.id })}
       onReorder={reorder}
       onRemove={remove}
       row={line}
+      body={modifierEditor ? modifierBody : undefined}
       footer={adder}
     />
   </div>
@@ -325,6 +351,23 @@
 
   .manager-gathering-drop-odds > :global(.fab-picker-row-amount-formula) {
     flex: 1 1 200px;
+  }
+
+  /* The opened body sets the three condition cards side by side, the character card below them. */
+  .manager-gathering-drop-modifiers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--fab-space-2);
+    min-width: 0;
+  }
+
+  .manager-gathering-drop-modifiers > :global(*) {
+    flex: 1 1 220px;
+    min-width: 0;
+  }
+
+  .manager-gathering-drop-modifiers > :global(.manager-character-modifier-row-card) {
+    flex-basis: 100%;
   }
 
   /* A narrow window gives the rows the list's tighter rhythm, and a Rolled expression a whole line. */

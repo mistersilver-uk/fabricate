@@ -42,6 +42,8 @@
     gatheringCheck = null,
     itemCards = [],
     managedItemOptions = [],
+    // The drop rules' chance-modifier editor, from `createDropModifierEditor`.
+    modifierEditor = null,
     componentSearchTerm = $bindable(),
     componentTagSearchTerm = $bindable(),
     selectedComponentTags = $bindable(),
@@ -190,6 +192,7 @@
     {rewardRules}
     {gatheringCheck}
     {managedItemOptions}
+    {modifierEditor}
     {onUpdateTask}
     {onAddDrop}
     {onSelectDrop}

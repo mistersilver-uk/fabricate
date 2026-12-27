@@ -556,7 +556,7 @@
       "evidence": "targeted",
       "scope": "manager-only",
       "why": [
-        "The gathering modifier panel, with callers: `src/ui/svelte/apps/manager/environment/GatheringTaskInspector.svelte` renders it for a task's drop and `src/ui/svelte/apps/manager/environment/GatheringEventInspector.svelte` for a gathering event.",
+        "The gathering modifier panel, with callers: `src/ui/svelte/apps/manager/gathering-task/GatheringTaskDropRows.svelte` renders it in a drop rule's opened row and `src/ui/svelte/apps/manager/environment/GatheringEventInspector.svelte` for a gathering event.",
         "No specimen specifies a condition-and-character modifier editor, so it names no library entry, and it is manager-only."
       ]
     },
