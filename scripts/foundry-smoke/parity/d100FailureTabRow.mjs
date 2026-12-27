@@ -1,11 +1,11 @@
 /**
  * GA112: a d100 task's Failure tab, saved through the editor and read by a real attempt, on real
  * Foundry. Wildwood stores d100 under a natural 1 with GA100's Failure set on Scrape Ridge Moss, a
- * 0% Ambush tied to failing as `forced`, and an untied 80% Storm. The Failure tab sits after Drops
+ * 0% Ambush tied to failing as `forced`, and an untied 55% Storm, which a 50 fires unshifted. The Failure tab sits after Drops
  * counting the set and the tie. The GM adds a tie, makes it Chance at -15 and saves; the stored
- * config holds it. A further edit, then "Open the check", asks first: No keeps the editor and the
+ * config holds it, and the editor reads the save back. A further edit, then "Open the check", asks first: No keeps the editor and the
  * edit, Discard lands on Checks › Gathering and stores nothing. Under a face-60 bar the GM gathers
- * on a 50, which fails, forces Ambush by the failure and fires Storm at 80 - 15, and on a 100,
+ * on a 50, which fails, forces Ambush by the failure and keeps Storm away at 55 - 15, and on a 100,
  * which passes and reads no tie; the player's listing carries no mark. Under no failure rule the
  * editor draws no Failure tab and Drops holds the set and ties in one notice, which is the frame.
  * The row closes the manager, then puts back all it changed, the actor's items included.
@@ -29,7 +29,7 @@ const TASK = 'parity-gather-moss';
 const SOURCE = 'parity-gather-frond';
 const FAILURE_SET = 'parity-moss-failure';
 const AMBUSH = Object.freeze({ id: 'parity-event-ambush', name: 'Ambush', dropRate: 0 });
-const STORM = Object.freeze({ id: 'parity-event-storm', name: 'Storm', dropRate: 80 });
+const STORM = Object.freeze({ id: 'parity-event-storm', name: 'Storm', dropRate: 55 });
 const SHIFT = -15;
 const MARKS = ['forcedBy', 'failureChance', 'failureEvents'];
 const PANEL = (tab) => `${M} [data-gathering-task-panel="${tab}"]`;
@@ -116,6 +116,16 @@ async function tieStormAndSave(c, where) {
           game.settings.get('fabricate', 'gatheringConfig').systems[args.systemId]?.tasks ?? []
         ).some((task) => task.id === args.taskId && (task.failureEvents ?? []).length === 2),
       where,
+      { timeout: 10_000 }
+    )
+    .catch(() => {});
+  // The editor reads the save back before any further edit: Save is off and the field reads it.
+  await c.gm
+    .waitForFunction(
+      ({ save, value, shift }) =>
+        document.querySelector(save)?.disabled === true &&
+        document.querySelector(value)?.value === String(shift),
+      { save: SAVE_TASK, value: VALUE, shift: SHIFT },
       { timeout: 10_000 }
     )
     .catch(() => {});
@@ -249,7 +259,8 @@ const d100FailureTabRow = {
             runs.settled[0]?.status === 'failed' && runs.settled[1]?.status === 'succeeded',
           'the failure forces Ambush, marked as the failure’s':
             failure(AMBUSH.id)?.forcedBy === 'failure',
-          'the chance tie moves Storm by -15': failure(STORM.id)?.failureChance === SHIFT,
+          'the -15 keeps Storm away, which the unshifted 55% would fire':
+            failure(STORM.id) === null,
           'the passing run reads no tie': (onPass ?? []).every(
             (event) => event.forcedBy === null && event.failureChance === null
           ),
