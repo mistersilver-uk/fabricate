@@ -79,17 +79,23 @@ export function biomeTermErrors(task, branch, Roll) {
 
 /**
  * Whether a placed expression reads a value `actor` lacks, substituted as the check card reads
- * the check's formula; without a dice engine nothing is read.
+ * the check's formula; without a dice engine, or with a sheet that throws, nothing is refused.
  */
 export function biomeTermUnreadFor(task, actor, Roll) {
-  if (typeof Roll?.replaceFormulaData !== 'function') return false;
-  const rollData = actor?.getRollData?.() ?? actor?.system ?? {};
-  return placedTerms(task).some(({ formula } = {}) => {
-    if (typeof formula !== 'string' || formula === '') return false;
-    const text = Roll.replaceFormulaData(formula, rollData, { missing: 'NaN', warn: false });
-    if (/NaN|@/.test(text)) return true;
-    return typeof Roll.validate === 'function' && Roll.validate(text) !== true;
-  });
+  const formulas = placedTerms(task)
+    .map((term) => term?.formula)
+    .filter((formula) => typeof formula === 'string' && formula !== '');
+  if (formulas.length === 0 || typeof Roll?.replaceFormulaData !== 'function') return false;
+  try {
+    const rollData = actor?.getRollData?.() ?? actor?.system ?? {};
+    return formulas.some((formula) => {
+      const text = Roll.replaceFormulaData(formula, rollData, { missing: 'NaN', warn: false });
+      if (/NaN|@/.test(text)) return true;
+      return typeof Roll.validate === 'function' && Roll.validate(text) !== true;
+    });
+  } catch {
+    return false;
+  }
 }
 
 /** The private `{ aggregation, formulas }` a prepared check rolls at the authority, or null. */

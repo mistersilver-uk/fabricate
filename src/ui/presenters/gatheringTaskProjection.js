@@ -50,6 +50,19 @@ export const OPAQUE_KEPT_REASON_CODES = Object.freeze([
 /** Kept only while the row's pool is the place's own active node, never an opaque task's. */
 export const OPAQUE_OWN_NODE_REASON_CODES = Object.freeze(['NODE_DEPLETED', 'NODE_EXHAUSTED']);
 
+/** `actor`'s expression reader, built on first use; a sheet that cannot be read reads none. */
+function lazyExpressionReader(actor) {
+  let read = null;
+  return (expression) => {
+    try {
+      read ??= makeRollDataExpressionResolver(actor);
+      return read(expression);
+    } catch {
+      return null;
+    }
+  };
+}
+
 const KEPT = new Set(OPAQUE_KEPT_REASON_CODES);
 const OWN_NODE = new Set(OPAQUE_OWN_NODE_REASON_CODES);
 const TOOL_DATA_KEYS = ['taskId', 'missingToolIds', 'disabledToolIds'];
@@ -204,7 +217,7 @@ export function projectClearTask({
     mode === 'progressive' && !blind
       ? progressiveTaskSteps({ ...card, task, complications })
       : null;
-  const readExpression = card.actor ? makeRollDataExpressionResolver(card.actor) : null;
+  const readExpression = card.actor ? lazyExpressionReader(card.actor) : null;
   const biomeTerms = gatheringBiomeLines(card.system, task, {
     readExpression,
     names: card.biomeTags,
