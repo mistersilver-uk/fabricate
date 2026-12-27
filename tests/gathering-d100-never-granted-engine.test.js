@@ -64,6 +64,15 @@ describe('the never-granted Validation sentence', () => {
     assert.deepEqual([row.target, row.focusTarget], ['results', dropRuleTarget('b')]);
   });
 
+  it('reads the failure rule from the gathering check the editor hands it', () => {
+    const pair = [rule('a', 50), rule('b', 99)];
+    const read = (gatheringCheck) =>
+      warningOf(pair, { rewardSelectionMode: 'rarestDrop', gatheringCheck });
+    assert.equal(read({ d100: { failureRule: 'none' } }), undefined);
+    const row = read({ d100: { failureRule: 'threshold', failureBelow: 51 } });
+    assert.equal(row.focusTarget, dropRuleTarget('b'));
+  });
+
   it('counts several rules, and goes to the first', () => {
     const row = warningOf([rule('a', 90), rule('b', 5), rule('c', 20)]);
     assert.equal(row.title, `${VALIDATION}.NeverGrantedSeveral` + SLOTS.replace('{count}', '2'));

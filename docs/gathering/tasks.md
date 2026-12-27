@@ -353,7 +353,7 @@ These rows warn.
 
 - A Routed by check task whose gathering check defines no outcomes.
 - A d100 roll task that uses the same component on more than one drop rule, when the system's Rewards rule may award only one of them.
-- A d100 roll task with a drop rule that is never granted, because whenever it hits the Rewards rule keeps another rule, such as a rarer rule ranked below a commoner one, or the later of two rules with the same chance.
+- A d100 roll task with a drop rule that is never granted at its set chance, because whenever it hits the Rewards rule keeps another rule, such as a rarer rule ranked below a commoner one, or the later of two rules with the same chance.
   The warning names the rule, or counts the rules when there are several, and **View** opens the first of them.
   It reads each rule at its set chance, with the task's own modifier and the system's failure rule, so a condition or character modifier can change it during a real attempt.
   Move the rule higher, or change its chance.
