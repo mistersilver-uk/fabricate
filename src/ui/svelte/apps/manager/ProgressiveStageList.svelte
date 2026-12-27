@@ -217,7 +217,7 @@
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 2px;
+    gap: var(--fab-space-2xs);
     max-width: 7rem;
     text-align: end;
   }
