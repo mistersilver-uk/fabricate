@@ -23,7 +23,7 @@ const STEPS = Object.freeze([
   'hb-frostcap',
 ]);
 
-const ladder = (award, shape = true) => ({
+const ladder = (award, shape = 'full') => ({
   mode: 'progressive',
   check: true,
   ladder: shape,
@@ -72,9 +72,9 @@ const COMPLICATIONS = Object.freeze({
 
 /**
  * Scrape Ridge Moss's five award steps, and a gathering complication on each step's component;
- * `shape` is `true`, or one of the Award steps tab's shapes above.
+ * `shape` is `'full'`, or one of the Award steps tab's shapes above.
  */
-export function seedLadderSteps(content, slice, shape = true) {
+export function seedLadderSteps(content, slice, shape = 'full') {
   const authored = shape === 'no-dc' ? STEPS.with(3, NO_DC) : STEPS;
   const results = (shape === 'empty' ? [] : authored).map((componentId, index) => ({
     id: `lab-ladder-step-${index + 1}`,

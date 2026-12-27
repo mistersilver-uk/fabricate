@@ -19,9 +19,9 @@ import { managerCase } from './caseFactories.js';
 const MOSS = 'hb-task-ridgemoss';
 const RAIL = 'aside.manager-inspector [data-gathering-task-results-rail="progressive"]';
 const WIDTHS = Object.freeze([
-  [1280, null],
-  [1000, { width: 1000, height: 820 }],
-  [640, { width: 640, height: 820 }],
+  { width: 1280, position: null },
+  { width: 1000, position: { width: 1000, height: 820 } },
+  { width: 640, position: { width: 640, height: 820 } },
 ]);
 const SOURCES = [
   GATHERING_TASK_EDITOR_PATTERN,
@@ -67,7 +67,7 @@ function railCase({
   });
 }
 
-const layoutCases = WIDTHS.map(([width, position]) =>
+const layoutCases = WIDTHS.map(({ width, position }) =>
   railCase({
     id: `manager-gathering-task-progressive-rail-${width}`,
     label: `a Progressive task’s rail, rolled, at ${width}px`,
@@ -100,7 +100,7 @@ const stepsCase = ({
     sourceMatches: STEPS_SOURCES,
   });
 
-const stepsLayoutCases = WIDTHS.map(([width, position]) =>
+const stepsLayoutCases = WIDTHS.map(({ width, position }) =>
   stepsCase({
     id: `manager-gathering-task-award-steps-${width}`,
     label: `at ${width}px`,
