@@ -717,13 +717,13 @@ export function registerGatheringCases() {
     assert.ok(rule().querySelector('[data-recipe-option]').textContent.includes('Renamed Nightshade'));
   });
 
-  for (const [mode, docked] of [['progressive', false], ['routed', true]]) {
+  for (const [mode, docked] of [['simple', false], ['progressive', true], ['routed', true]]) {
     it(`docks the Results rail beside a ${mode} task only where it rolls there`, async () => {
       await openTasks({ gatheringResolutionMode: mode });
       await openEditor('task', 'task-herbs');
       assert.ok(target.querySelector(PLAYER_PREVIEW), 'Overview keeps its rail for the preview');
       await openTaskTab('results');
-      const rail = 'aside.manager-inspector [data-gathering-task-results-rail="routed"]';
+      const rail = `aside.manager-inspector [data-gathering-task-results-rail="${mode}"]`;
       assert.equal(Boolean(target.querySelector(rail)), docked, `${mode}: the docked rail`);
       assert.equal(target.querySelector('.fabricate-manager').dataset.gatheringTaskLayout === 'full', !docked, mode);
     });
