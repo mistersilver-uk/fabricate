@@ -40,6 +40,7 @@ export const MIGRATION_CAVEAT_CODES = Object.freeze({
   REFUSED_GROUPS_UNCHANGED: 'REFUSED_GROUPS_UNCHANGED',
   MERGE_IRREVERSIBLE: 'MERGE_IRREVERSIBLE',
   DOWNGRADE_DOES_NOT_UNDO_MERGE: 'DOWNGRADE_DOES_NOT_UNDO_MERGE',
+  REUPGRADE_KEEPS_EARLIER_ASSIGNMENTS: 'REUPGRADE_KEEPS_EARLIER_ASSIGNMENTS',
 });
 
 /** The entries from 1.18.0, every one carrying a `downgradeTo` for GM recovery guidance. */
@@ -468,15 +469,22 @@ const CURRENT_MIGRATIONS = [
   {
     version: '1.39.0',
     label:
-      'Route each Routed gathering result set by the check outcomes it lists, as crafting does, ' +
-      'instead of by its name. Every outcome is written onto each set named after it, so every ' +
+      'Award each Routed gathering result set by the check outcomes assigned to it, as crafting ' +
+      'does, instead of by its name. Each outcome is assigned to every set named after it, so every ' +
       'task awards exactly what it did, and a stored outcome without an id is given one. You are ' +
-      'told which sets no outcome names and which outcomes name several sets. DOWNGRADING IS ' +
-      'LOSSLESS FOR DATA: 1.38.0 ignores the written outcomes and routes by name again, so a set ' +
-      'renamed or an outcome reassigned after this upgrade routes differently there',
+      'told which sets have no outcome assigned and which outcomes are assigned to several sets. ' +
+      'DOWNGRADING IS LOSSLESS FOR DATA: 1.38.0 ignores the assignments and matches by name again, ' +
+      'so a set renamed, a check outcome renamed or an outcome reassigned after this upgrade ' +
+      'routes differently there. UPGRADING AGAIN DOES NOT REASSIGN: a set renamed, added or ' +
+      'edited on 1.38.0 keeps the outcomes it was assigned before, or none, so check each such ' +
+      "task's Results after upgrading again",
     downgradeTo: '1.38.0',
-    caveats: Object.freeze([MIGRATION_CAVEAT_CODES.DOWNGRADE_LOSSLESS_FOR_DATA]),
-    // The written ids are ignored by `1.38.0`, which routes by the unchanged names.
+    caveats: Object.freeze([
+      MIGRATION_CAVEAT_CODES.DOWNGRADE_LOSSLESS_FOR_DATA,
+      MIGRATION_CAVEAT_CODES.REUPGRADE_KEEPS_EARLIER_ASSIGNMENTS,
+    ]),
+    // The written ids are ignored by `1.38.0`, which routes by the unchanged names; the pass runs
+    // once, so a re-upgrade keeps them.
     downgradeLosesData: false,
     // Reports through `_gatheringRoutedTierReport`.
     migrate: (data) => migrateGatheringRoutedTierIds(data),

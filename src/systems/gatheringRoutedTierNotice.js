@@ -1,7 +1,7 @@
 /** The GM notice for the routed tier ids pass: counts in the toast and capped plain names in the
- * console detail of each Routed set no outcome names and each outcome that names several sets.
- * Silent when there are none; a permanent warning when an outcome names several sets, which
- * refuses a roll on it, informational otherwise. Pure. */
+ * console detail of each Routed set named after no outcome and each outcome several sets are
+ * named after. Silent when there are none; a permanent warning when an outcome is assigned to
+ * several sets, which refuses a roll on it, informational otherwise. Pure. */
 import { composeFindingsNotice, localizeNoticeClause } from '../migration/migrationNoticeDetail.js';
 import { arrayOrEmpty } from '../utils/scalars.js';
 
@@ -27,21 +27,21 @@ export const ROUTED_TIER_NOTICE_NAME_CAP = 20;
 
 /** Each notice key's English copy, verbatim from `lang/en.json`. */
 const COPY = Object.freeze({
-  Lead: 'Routed gathering result sets now follow the outcomes they list, not their names.',
-  UnmatchedOne: '1 result set is on no outcome, so it is never awarded.',
-  UnmatchedMany: '{count} result sets are on no outcome, so they are never awarded.',
-  SharedOne: '1 outcome is on several result sets, so a roll on it is refused.',
-  SharedMany: '{count} outcomes are on several result sets, so rolls on them are refused.',
+  Lead: 'Routed gathering now awards by assigned outcome, not by set name.',
+  UnmatchedOne: '1 result set has no outcome assigned, so it is never awarded.',
+  UnmatchedMany: '{count} result sets have no outcome assigned, so they are never awarded.',
+  SharedOne: '1 outcome is assigned to several result sets, so a roll on it is refused.',
+  SharedMany: '{count} outcomes are assigned to several result sets, so a roll on them is refused.',
   LeadDetail:
-    'Each outcome of a gathering check was listed on every result set named after it, so every task awards what it did.',
+    'Each check outcome was assigned to every result set named after it, so every task awards what it did before.',
   UnmatchedOneDetail:
-    '1 result set is named after no outcome of its gathering check, as before, and is listed on none. Open its task’s Results to list an outcome on it: {names}.',
+    '1 result set is named after no outcome of its gathering check, so it has no outcome assigned and is never awarded. Open its task’s Results and assign an outcome to it: {names}.',
   UnmatchedManyDetail:
-    '{count} result sets are named after no outcome of their gathering check, as before, and are listed on none. Open each task’s Results to list an outcome on them: {names}.',
+    '{count} result sets are named after no outcome of their gathering check, so they have no outcome assigned and are never awarded. Open each task’s Results and assign an outcome to each: {names}.',
   SharedOneDetail:
-    '1 outcome names more than one result set, as before, so a roll on it is still refused. Open its task’s Results and keep it on one set: {names}.',
+    '1 outcome had several result sets named after it, so it is assigned to all of them and a roll on it is still refused. Open its task’s Results and assign it to one set only: {names}.',
   SharedManyDetail:
-    '{count} outcomes name more than one result set, as before, so a roll on them is still refused. Open each task’s Results and keep each on one set: {names}.',
+    '{count} outcomes had several result sets named after them, so each is assigned to all of them and a roll on them is still refused. Open each task’s Results and assign each to one set only: {names}.',
   SetEntry: '{set} in {task} ({system})',
   TierEntry: '{tier} in {task} ({system}): {sets}',
   Overflow: '…and {count} more',

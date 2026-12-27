@@ -232,7 +232,6 @@ const MODE_CARD_ROWS = [
   ...FAILURE_COST_ROWS,
   ...CONSUMED_ROWS,
   ...COMPANION_ROWS,
-  ...ROUTED_TIER_ID_ROWS,
   ...D100_DICE_AMOUNT_ROWS,
   ...D100_FAILURE_AWARD_ROWS,
   ...D100_FAILURE_EVENTS_ROWS,
@@ -257,6 +256,9 @@ export const GATHERING_ROWS = Object.freeze([
   ...SWITCHED_OFF_ROWS,
   // The rows that show a system awaiting its upgrade lead the upgrade rows, before the reload.
   ...upgradeRows(AWAITING_ROWS),
+  // Its reloads run the startup election, which gives Hedgerow a mode, so it follows the rows that
+  // need Hedgerow to store none.
+  ...ROUTED_TIER_ID_ROWS,
   // A Progressive system of its own, which stores its mode: it walks last, after every reload.
   ...PROGRESSIVE_ROWS,
 ]);

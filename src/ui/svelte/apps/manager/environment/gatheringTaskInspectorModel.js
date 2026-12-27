@@ -125,7 +125,7 @@ const resultCount = (group) => {
       });
 };
 
-/** A Routed set no tier names, by the engine's router; `tiers` is null elsewhere. */
+/** A Routed set no tier is assigned to, by the engine's router; `tiers` is null elsewhere. */
 const setRows = (task, tiers) =>
   awardedSets(task).map((group, index) => ({
     id: String(group?.id ?? index),

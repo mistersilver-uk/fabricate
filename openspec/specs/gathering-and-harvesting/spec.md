@@ -2293,9 +2293,7 @@ threshold/outcome-tier configuration) drives resolution:
    checks step exactly as crafting and salvage do, in both tier types.
    See `resolution-modes/spec.md` § Routed Tier Stepping for the modes, the
    composition rule and the disposition-preserving constraint.
-   The tier that resolves the result group below is the **final** (post-step)
-   tier, read by its id from the check result's `data.outcomeId`, and its `success` flag is the disposition, so a step changes which
-   result group a gather produces.
+   The tier that resolves the result group below is the **final** (post-step) tier, read by its id from the check result's `data.outcomeId`, and its `success` flag is the disposition, so a step changes which result group a gather produces.
    Stepping records `data.tierStepApplied` evidence on a real tier change; gathering
    threads that evidence to no chat surface today.
 4. A failing tier, or a tier with no name, takes the failure path.

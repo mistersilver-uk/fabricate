@@ -325,13 +325,13 @@ export function prepareForImport(rawData, mode = 'keep', options = null) {
 }
 
 /** `packData` elected as an export is when its slice stores no mode, as a raw pack handed to
- * `importFromPack` may, its tasks joining the report; a prepared pack stores one already. Its
- * Routed sets list tier ids only when it records a release before them: a prepared pack, which
- * records none, was listed when it was prepared. */
+ * `importFromPack` may, its tasks joining the report; a prepared pack stores one already. A raw
+ * pack's Routed sets list tier ids as a file's do, when it records a release before them or none;
+ * a prepared pack, which `prepareForImport` marks with `worldScopeRefusals`, was listed then. */
 export function electPackGatheringMode(packData) {
   const pack = { ...packData };
   electGatheringMode(pack);
-  if (pack.fabricateVersion) mapGatheringRoutedTierIds(pack);
+  if (!Array.isArray(pack.worldScopeRefusals)) mapGatheringRoutedTierIds(pack);
   const report = pack[GATHERING_MODE_REPORT_KEY];
   const routed = pack[GATHERING_ROUTED_TIER_REPORT_KEY];
   if (!report && !routed) return packData;

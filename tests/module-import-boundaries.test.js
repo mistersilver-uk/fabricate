@@ -67,6 +67,7 @@ const NORMALIZE_SHARED = Object.freeze([
   'iterativeRuleLists',
   'iterativeSessionSupply',
   'iterativeStartRules',
+  'routedTierIds',
   'workpieceStatuses',
 ]);
 

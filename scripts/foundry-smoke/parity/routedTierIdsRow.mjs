@@ -5,7 +5,8 @@
  * the migration on boot. After it the Success set lists the Success tier's id, the other set lists
  * none and the console detail names it. The tier is then renamed in the stored check, as the
  * Checks Studio writes it, and the GM gathers: the Success set is awarded, matched by item id. The
- * row closes the manager first and restores the whole stored config, then reloads.
+ * row closes the manager first and restores the whole stored config, deletes the gather's chat
+ * card, then reloads. It walks after the upgrade rows, since each reload elects Hedgerow's mode.
  */
 
 import { restoring, seeded, SPEC } from './gatheringNav.mjs';
@@ -25,11 +26,16 @@ export function captureStored() {
     migrationVersion: read('migrationVersion'),
     craftingSystems: read('craftingSystems'),
     gatheringConfig: read('gatheringConfig'),
+    messageIds: game.messages.contents.map((message) => message.id),
   };
 }
 
-/** In-page: write back what {@link captureStored} read, the version last. */
+/** In-page: write back what {@link captureStored} read, the version last, and delete the chat
+ * cards posted since. */
 export async function restoreStored({ stored }) {
+  const kept = new Set(stored.messageIds);
+  const posted = game.messages.contents.filter((message) => !kept.has(message.id));
+  await ChatMessage.deleteDocuments(posted.map((message) => message.id));
   await game.settings.set('fabricate', 'craftingSystems', stored.craftingSystems);
   await game.settings.set('fabricate', 'gatheringConfig', stored.gatheringConfig);
   await game.settings.set('fabricate', 'migrationVersion', stored.migrationVersion);
@@ -38,7 +44,8 @@ export async function restoreStored({ stored }) {
 /**
  * In-page: store `systemId` as `1.38.0` left a Routed system that routed by name: a check whose
  * roll always lands its Success tier, the slice in Routed mode, and `taskId`'s sets named for the
- * tiers, listing none, beside one named for no tier. Answers the component its sets award.
+ * tiers, listing none, beside one named for no tier, each set awarding its own component.
+ * Answers `{ success, unmatched }`, the component each set awards.
  */
 export async function storeByNameWorld({ systemId, taskId, version, tierId, sets }) {
   const systems = JSON.parse(JSON.stringify(game.settings.get('fabricate', 'craftingSystems')));
@@ -60,19 +67,23 @@ export async function storeByNameWorld({ systemId, taskId, version, tierId, sets
   const config = JSON.parse(JSON.stringify(game.settings.get('fabricate', 'gatheringConfig')));
   const slice = config.systems[systemId];
   const task = slice.tasks.find((entry) => entry.id === taskId);
-  const componentId = task.resultGroups[0].results[0].componentId;
-  const set = (id, name) => ({
+  const success = task.resultGroups[0].results[0].componentId;
+  const unmatched = system.components.find((entry) => entry.id !== success).id;
+  const set = (id, name, componentId) => ({
     id,
     name,
     results: [{ id: `${id}-result`, componentId, quantity: 1 }],
   });
-  task.resultGroups = [set(sets.success, 'Success'), set(sets.unmatched, 'Bountiful')];
+  task.resultGroups = [
+    set(sets.success, 'Success', success),
+    set(sets.unmatched, 'Bountiful', unmatched),
+  ];
   task.enabled = true;
   slice.resolutionMode = 'routed';
   await game.settings.set('fabricate', 'craftingSystems', systems);
   await game.settings.set('fabricate', 'gatheringConfig', config);
   await game.settings.set('fabricate', 'migrationVersion', version);
-  return componentId;
+  return { success, unmatched };
 }
 
 /** In-page: each stored set of `taskId` in `systemId`, as `{ id, ids }`, and the stored version. */
@@ -143,7 +154,7 @@ const routedTierIdsRow = {
     };
     return restoring(c, after, async () => {
       const where = { systemId, taskId: TASK };
-      const componentId = await c.gm.evaluate(storeByNameWorld, {
+      const components = await c.gm.evaluate(storeByNameWorld, {
         ...where,
         version: BY_NAME_VERSION,
         tierId: SUCCESS_TIER,
@@ -182,12 +193,12 @@ const routedTierIdsRow = {
             line.includes('Bountiful')
           ),
           'the tier was renamed': renamed === 'Abundant',
-          'the renamed tier still awards the Success set, matched by id':
+          'the renamed tier awards the Success set alone, matched by id':
             gathered.accepted &&
             gathered.status === 'succeeded' &&
             gathered.outcomeId === SUCCESS_TIER &&
-            gathered.componentIds.length > 0 &&
-            gathered.componentIds.every((id) => id === componentId),
+            components.success !== components.unmatched &&
+            gathered.componentIds.join(',') === components.success,
         },
         'a world routed by name, upgraded, then its tier renamed'
       );

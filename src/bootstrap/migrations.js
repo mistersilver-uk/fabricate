@@ -252,7 +252,7 @@ function reportWorldScopeNotices(summary, localize) {
     );
   }
 
-  // 1.39.0: silent unless a Routed set is listed on no outcome or an outcome on several sets.
+  // 1.39.0: silent unless a Routed set has no outcome or an outcome has several sets.
   const gatheringRoutedTierReport = summary?.gatheringRoutedTierReport ?? null;
   if (gatheringRoutedTierReport && game.user?.isGM) {
     dispatchSeverityNotice(

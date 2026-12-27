@@ -4,8 +4,11 @@
  * tier routes to the sets it routed to by name. Pure and non-mutating; the world migration and
  * the import upcast share `applyGatheringRoutedTierIds`.
  */
+import { ROUTED_TIER_LISTS, withStableTierIds } from '../systems/normalize/routedTierIds.js';
 import { normalizeRoutedName } from '../utils/routedOutcomeKeywords.js';
 import { isPlainObject, stringOrNull } from '../utils/scalars.js';
+
+import { FatalMigrationError } from './migrationErrors.js';
 
 /** The release that routes gathering sets by id; a bundle made on it or later is left alone. */
 export const GATHERING_ROUTED_TIER_IDS_VERSION = '1.39.0';
@@ -22,44 +25,14 @@ export function predatesRoutedTierIds(fabricateVersion) {
   return false;
 }
 
-const TIER_LISTS = Object.freeze([
-  ['fixedOutcomes', 'fixed'],
-  ['relativeOutcomes', 'relative'],
-]);
-
 const emptyReport = () => ({ systems: [], unmatchedSets: [], sharedTiers: [] });
 
 const isFailureSet = (group) => group?.role === 'failure';
 const storedIds = (group) => (Array.isArray(group?.checkOutcomeIds) ? group.checkOutcomeIds : []);
 
-/** The routed check with every stored tier given an id: a tier without one takes
- * `<list>-tier-<position>`, suffixed until clear of every id in both lists. */
-function withStableTierIds(routed) {
-  const taken = new Set();
-  for (const [key] of TIER_LISTS) {
-    for (const tier of Array.isArray(routed[key]) ? routed[key] : []) {
-      if (stringOrNull(tier?.id)) taken.add(tier.id);
-    }
-  }
-  let given = 0;
-  const next = { ...routed };
-  for (const [key, prefix] of TIER_LISTS) {
-    if (!Array.isArray(routed[key])) continue;
-    next[key] = routed[key].map((tier, index) => {
-      if (!isPlainObject(tier) || stringOrNull(tier.id)) return tier;
-      let id = `${prefix}-tier-${index + 1}`;
-      for (let suffix = 2; taken.has(id); suffix += 1) id = `${prefix}-tier-${index + 1}-${suffix}`;
-      taken.add(id);
-      given += 1;
-      return { ...tier, id };
-    });
-  }
-  return { routed: next, given };
-}
-
-/** Every named tier of both lists, as `{ id, name, key }`, `key` the routing name. */
-function namedTiers(routed) {
-  return TIER_LISTS.flatMap(([key]) => (Array.isArray(routed[key]) ? routed[key] : []))
+/** The named tiers of one list, as `{ id, name, key }`, `key` the routing name. */
+function namedTiersOf(list) {
+  return (Array.isArray(list) ? list : [])
     .filter((tier) => isPlainObject(tier) && normalizeRoutedName(tier.name))
     .map((tier) => ({
       id: tier.id,
@@ -68,33 +41,57 @@ function namedTiers(routed) {
     }));
 }
 
-/** Whether a task's sets already route by id: any set but the Failure set holds one. */
-const routesByIds = (groups) =>
-  groups.some((group) => !isFailureSet(group) && storedIds(group).length > 0);
+/** `{ active, routing }`: the active list's named tiers, which the report reads, and those of
+ * both lists, which are written, an inactive tier only when no active tier holds its id. */
+function namedTiers(routed) {
+  const activeKey = routed.type === 'fixed' ? 'fixedOutcomes' : 'relativeOutcomes';
+  const active = namedTiersOf(routed[activeKey]);
+  const activeIds = new Set(
+    (Array.isArray(routed[activeKey]) ? routed[activeKey] : []).map((tier) => tier?.id)
+  );
+  const inactive = ROUTED_TIER_LISTS.filter(([key]) => key !== activeKey)
+    .flatMap(([key]) => namedTiersOf(routed[key]))
+    .filter((tier) => !activeIds.has(tier.id));
+  return { active, routing: [...active, ...inactive] };
+}
 
 /** A task routed in the stored mode: the system's, or the mode its switch-off marker keeps. */
 const routesInMode = (task, mode) => (task.modeSwitchOff?.mode ?? mode) === 'routed';
 
-/** One task with each tier's id written onto every set but the Failure set its name matches, or
- * the task itself when it already routes by ids or nothing matches. */
-function mapTask(task, tiers, context) {
-  const groups = Array.isArray(task.resultGroups) ? task.resultGroups : [];
-  if (groups.length === 0 || routesByIds(groups)) return task;
-  const matches = groups.map((group) => {
+/** The tiers of `tiers` each set but the Failure set is named after. */
+function matchesOf(groups, tiers) {
+  return groups.map((group) => {
     if (!isPlainObject(group) || isFailureSet(group)) return [];
     const key = normalizeRoutedName(group.name);
     return key ? tiers.filter((tier) => tier.key === key) : [];
   });
-  if (routesInMode(task, context.mode)) reportTask(task, groups, matches, context);
-  if (matches.every((list) => list.length === 0)) return task;
-  const resultGroups = groups.map((group, index) => {
-    const ids = matches[index].map((tier) => tier.id);
-    return ids.length > 0 ? { ...group, checkOutcomeIds: ids } : group;
-  });
-  return { ...task, resultGroups };
 }
 
-/** Reports a routed task's sets that no tier names, and each tier that names several sets. */
+const sameIds = (left, right) =>
+  left.length === right.length && left.every((id, index) => id === right[index]);
+
+/** One task with each set but the Failure set listing the ids of the tiers it is named after,
+ * or the task itself when every set lists those already. Ids a set held before are replaced:
+ * a release before `1.39.0` kept them and routed by name alone. */
+function mapTask(task, tiers, context) {
+  const groups = Array.isArray(task.resultGroups) ? task.resultGroups : [];
+  if (groups.length === 0) return task;
+  const matches = matchesOf(groups, tiers.routing);
+  if (routesInMode(task, context.mode)) {
+    reportTask(task, groups, matchesOf(groups, tiers.active), context);
+  }
+  let changed = false;
+  const resultGroups = groups.map((group, index) => {
+    if (!isPlainObject(group) || isFailureSet(group)) return group;
+    const ids = matches[index].map((tier) => tier.id);
+    if (sameIds(ids, storedIds(group))) return group;
+    changed = true;
+    return { ...group, checkOutcomeIds: ids };
+  });
+  return changed ? { ...task, resultGroups } : task;
+}
+
+/** Reports a routed task's sets named after no tier, and each tier several sets are named after. */
 function reportTask(task, groups, matches, { owner, report }) {
   const taskId = stringOrNull(task.id) ?? '';
   const named = { ...owner, taskId, taskName: stringOrNull(task.name) ?? taskId };
@@ -122,7 +119,7 @@ function reportTask(task, groups, matches, { owner, report }) {
 
 /**
  * One system: `{ system, slice, report }`, or null when it stores no routed tiers. Safe to run
- * again: a tier keeps the id it was given, and a task whose sets hold ids is left as it is.
+ * again: a tier keeps the id it was given, and a set lists the same ids from the same names.
  */
 export function applyGatheringRoutedTierIds({ system, slice = null }) {
   const routed = system?.gatheringCraftingCheck?.routed;
@@ -134,10 +131,9 @@ export function applyGatheringRoutedTierIds({ system, slice = null }) {
   const report = emptyReport();
   const context = { owner, report, mode: slice?.resolutionMode };
   const tasks = isPlainObject(slice) && Array.isArray(slice.tasks) ? slice.tasks : null;
-  const mapped =
-    tiers.length > 0 && tasks
-      ? tasks.map((task) => (isPlainObject(task) ? mapTask(task, tiers, context) : task))
-      : tasks;
+  const mapped = tasks
+    ? tasks.map((task) => (isPlainObject(task) ? mapTask(task, tiers, context) : task))
+    : tasks;
   const tasksChanged = Boolean(mapped) && mapped.some((task, index) => task !== tasks[index]);
   if (stable.given > 0) report.systems.push({ ...owner, tiersGivenIds: stable.given });
   const check = { ...system.gatheringCraftingCheck, routed: stable.routed };
@@ -148,8 +144,22 @@ export function applyGatheringRoutedTierIds({ system, slice = null }) {
   };
 }
 
-/** The whole-world pass: only the keys it changes, plus the transient report. */
+/** The whole-world pass: only the keys it changes, plus the transient report. A failure is fatal:
+ * the version must not pass `1.39.0` with Routed sets listing nothing. */
 export function migrateGatheringRoutedTierIds(data) {
+  try {
+    return mapWorld(data);
+  } catch (error) {
+    throw new FatalMigrationError(
+      `Routed gathering tier ids could not be written: ${error.message}`,
+      {
+        downgradeTo: '1.38.0',
+      }
+    );
+  }
+}
+
+function mapWorld(data) {
   const report = emptyReport();
   const systems = Array.isArray(data?.systems) ? data.systems : [];
   const config = isPlainObject(data?.gatheringConfig) ? data.gatheringConfig : {};

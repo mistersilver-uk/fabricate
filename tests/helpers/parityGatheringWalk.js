@@ -4,7 +4,8 @@ const ga = (from, to) =>
 /**
  * The gathering rows in walk order: the mode cards, the settings and check tabs, the
  * switched-off rows, then the upgrade rows, led by the rows that show a system awaiting its
- * upgrade, recorded before the world is upgraded, and last the progressive results row.
+ * upgrade, recorded before the world is upgraded, the routed tier ids row, whose reloads elect
+ * Hedgerow's mode, and last the progressive results row.
  */
 export const GATHERING_WALK = [
   ...ga(1, 5),
@@ -15,7 +16,6 @@ export const GATHERING_WALK = [
       0,
       'GA96',
       'GA105',
-      'GA106',
       'GA99',
       'GA100',
       'GA101',
@@ -37,5 +37,6 @@ export const GATHERING_WALK = [
   'GA22',
   'GA37',
   ...ga(23, 34),
+  'GA106',
   'GA35',
 ];

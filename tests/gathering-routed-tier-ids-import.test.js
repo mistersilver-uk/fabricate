@@ -155,13 +155,15 @@ test('tier ids travel with their check on a copy: nothing is remapped', () => {
   assert.deepEqual(first.checkOutcomeIds, ['rich']);
 });
 
-test('a raw pack recording an older release is listed and reported; a prepared one is not again', () => {
+test('a raw pack is listed as a file is; a prepared one is not again', () => {
   const raw = electPackGatheringMode(bundle('1.38.0'));
   assert.deepEqual(listed(raw), MAPPED);
   assert.deepEqual(
     raw.worldScopeReferences.map((reference) => reference.kind),
     ['gatheringRoutedSetUnmatched', 'gatheringRoutedTierShared']
   );
+  assert.deepEqual(listed(electPackGatheringMode(bundle(null))), MAPPED, 'no release recorded');
+  assert.deepEqual(listed(electPackGatheringMode(bundle('1.39.0'))), UNMAPPED);
   const prepared = prepareForImport(bundle('1.39.0'), 'keep');
   assert.equal(electPackGatheringMode(prepared), prepared, 'a prepared pack records no release');
 });

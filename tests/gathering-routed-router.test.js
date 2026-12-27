@@ -9,12 +9,17 @@ import { after, before, describe, it } from 'node:test';
 import { SvelteMap } from 'svelte/reactivity';
 
 import { GatheringEngine } from '../src/systems/GatheringEngine.js';
-import { gatheringRoutedTiers, routedGroupsFor } from '../src/systems/gatheringRoutedGroups.js';
+import {
+  gatheringRoutedTiers,
+  routedGroupsFor,
+  routedRefusalDiagnostic,
+} from '../src/systems/gatheringRoutedGroups.js';
 import { routedTierGroupErrors } from '../src/systems/gatheringRoutedTierErrors.js';
 import { RunJournalBuilder } from '../src/ui/presenters/RunJournalBuilder.js';
 import { taskInspectorList } from '../src/ui/svelte/apps/manager/environment/gatheringTaskInspectorModel.js';
 
 import { createSvelteModuleCompiler } from './helpers/compile-svelte-module.js';
+import { createLangBackedI18n } from './helpers/langBackedI18n.js';
 import {
   idsOf,
   offeredFor,
@@ -129,6 +134,23 @@ describe("the editor's tiers, which the inspector and the Results tab route", ()
       const tier = model.gatheringTaskRoutedOutcomeTiers.find(({ id }) => id === entry.tier.id);
       assert.equal(tier !== undefined, offeredFor(entry), 'offered while a set may be');
       if (tier) assert.equal(tier.name, entry.tier.name.trim(), 'its name as stored');
+    });
+  }
+});
+
+describe('a refused route tells the GM in their language', () => {
+  const { lookup } = createLangBackedI18n(process.cwd());
+  const tier = { id: 'rich', name: 'Rich', success: true };
+  const listing = (id) => ({ id, name: id, checkOutcomeIds: ['rich'], results: [] });
+  for (const [label, groups, code] of [
+    ['an outcome assigned to no set', [], 'ROUTED_TIER_UNROUTED'],
+    ['an outcome assigned to two sets', [listing('a'), listing('b')], 'ROUTED_TIER_AMBIGUOUS'],
+  ]) {
+    it(label, () => {
+      const route = routedGroupsFor({ groups, tier });
+      const diagnostic = routedRefusalDiagnostic(route, tier, { name: 'Dig' });
+      assert.equal(diagnostic.code, code);
+      assert.equal(typeof lookup(diagnostic.messageKey), 'string', diagnostic.messageKey);
     });
   }
 });

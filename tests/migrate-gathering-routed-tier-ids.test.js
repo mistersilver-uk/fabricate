@@ -12,7 +12,9 @@ import {
   migrateGatheringRoutedTierIds,
   predatesRoutedTierIds,
 } from '../src/migration/migrateGatheringRoutedTierIds.js';
+import { isFatalMigrationError } from '../src/migration/migrationErrors.js';
 import { routedGroupsFor } from '../src/systems/gatheringRoutedGroups.js';
+import { normalizeGatheringCraftingCheck } from '../src/systems/normalize/craftingCheck.js';
 
 import {
   idsOf,
@@ -120,7 +122,7 @@ describe('the routed tier ids pass', () => {
     assert.equal(twice.gatheringConfig, undefined, 'no task written');
   });
 
-  it('leaves a task whose sets already list tiers as the GM left it', () => {
+  it('replaces ids a set held before the upgrade, which routed by name alone, by its name', () => {
     const migrated = migrateGatheringRoutedTierIds(
       world({
         routed: { type: 'relative', relativeOutcomes: [tier('t-rich', 'Rich')] },
@@ -132,7 +134,10 @@ describe('the routed tier ids pass', () => {
         ],
       })
     );
-    assert.equal(migrated.gatheringConfig, undefined);
+    assert.deepEqual(
+      groupsOf(migrated).map((group) => group.checkOutcomeIds),
+      [[], ['t-rich']]
+    );
   });
 
   it('reports the Routed sets no tier names and the tiers naming several sets', () => {
@@ -153,6 +158,43 @@ describe('the routed tier ids pass', () => {
     assert.deepEqual(report.sharedTiers, [
       { ...owner, tierId: 't-rich', tierName: 'Rich', setNames: ['Rich', 'RICH'] },
     ]);
+  });
+
+  it('maps an id two lists share through the active tier alone', () => {
+    const migrated = migrateGatheringRoutedTierIds(
+      world({
+        routed: {
+          type: 'relative',
+          relativeOutcomes: [tier('shared', 'Rich')],
+          fixedOutcomes: [tier('shared', 'Poor')],
+        },
+        tasks: [{ id: 'task', resultGroups: [set('a', 'Rich'), set('b', 'Poor')] }],
+      })
+    );
+    assert.deepEqual(
+      groupsOf(migrated).map((group) => group.checkOutcomeIds ?? []),
+      [['shared'], []]
+    );
+  });
+
+  it('reports by the active tier list alone', () => {
+    const { _gatheringRoutedTierReport: report } = migrateGatheringRoutedTierIds(
+      world({
+        routed: {
+          type: 'relative',
+          relativeOutcomes: [tier('r-rich', 'Rich')],
+          fixedOutcomes: [tier('f-poor', 'Poor')],
+        },
+        tasks: [
+          { id: 'task', resultGroups: [set('a', 'Rich'), set('b', 'Poor'), set('c', 'poor')] },
+        ],
+      })
+    );
+    assert.deepEqual(
+      report.unmatchedSets.map((entry) => entry.setId),
+      ['b', 'c']
+    );
+    assert.deepEqual(report.sharedTiers, []);
   });
 
   it('maps a task of another mode without reporting it', () => {
@@ -202,5 +244,39 @@ describe('a bundle the import maps', () => {
     ]) {
       assert.equal(predatesRoutedTierIds(version), maps, String(version));
     }
+  });
+});
+
+describe('a gathering tier stored without an id', () => {
+  it('reads with the id the pass stores, the same on every read', () => {
+    const stored = {
+      routed: { type: 'relative', relativeOutcomes: [{ name: 'Rich', success: true }] },
+    };
+    const read = () => normalizeGatheringCraftingCheck(structuredClone(stored)).routed;
+    const [first] = read().relativeOutcomes;
+    assert.equal(first.id, 'relative-tier-1');
+    assert.equal(read().relativeOutcomes[0].id, first.id);
+    const migrated = migrateGatheringRoutedTierIds({
+      systems: [{ id: 'sys', gatheringCraftingCheck: structuredClone(stored) }],
+    });
+    assert.equal(
+      migrated.systems[0].gatheringCraftingCheck.routed.relativeOutcomes[0].id,
+      first.id
+    );
+  });
+});
+
+describe('a pass that cannot finish', () => {
+  it('fails fatally, so the runner rolls back and keeps the version', () => {
+    const unreadable = {
+      id: 'sys',
+      get gatheringCraftingCheck() {
+        throw new Error('probe: unreadable check');
+      },
+    };
+    assert.throws(
+      () => migrateGatheringRoutedTierIds({ systems: [unreadable] }),
+      (error) => isFatalMigrationError(error)
+    );
   });
 });

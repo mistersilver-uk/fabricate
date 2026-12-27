@@ -6,6 +6,7 @@
  */
 import { parsePlainDiceGroups, parseDiceGroups } from '../../utils/craftingCheckExpression.js';
 import { normalizeFailureResultPolicy } from '../../utils/failureResultPolicy.js';
+import { isPlainObject } from '../../utils/scalars.js';
 import {
   normalizeModifierPolicy,
   resolveHighestModifierCount,
@@ -24,6 +25,7 @@ import {
 import { normalizeCheckName } from './checkName.js';
 import { normalizeGatheringSlots } from './gatheringCheckSlots.js';
 import { withD100Triggers } from './gatheringTriggers.js';
+import { withStableTierIds } from './routedTierIds.js';
 
 export function normalizeCraftingCheck(check = {}, validCatalogueIds = null) {
   const outcomes = Array.isArray(check?.outcomes) ? check.outcomes : [];
@@ -481,7 +483,11 @@ export function normalizeGatheringCraftingCheck(check = {}, validCatalogueIds = 
     ...failureCostFields(source),
     ...normalizeGatheringSlots(source, {
       progressive: normalizeProgressiveCraftingCheck,
-      routed: normalizeRoutedCraftingCheck,
+      // A tier stored without an id reads with the id the 1.39.0 pass stores, never a random one.
+      routed: (routed) =>
+        normalizeRoutedCraftingCheck(
+          isPlainObject(routed) ? withStableTierIds(routed).routed : routed
+        ),
       simple: normalizeSimpleCraftingCheck,
       triggers: {
         normalizeTrigger: normalizeUnifiedTrigger,

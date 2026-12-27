@@ -1780,7 +1780,7 @@
               "adjustment": null
             },
             {
-              "id": "rid-0014",
+              "id": "relative-tier-2",
               "name": "Minted Relative",
               "success": false,
               "breakTools": false,
@@ -1798,7 +1798,7 @@
               "end": 9
             },
             {
-              "id": "rid-0015",
+              "id": "fixed-tier-2",
               "name": "Minted Fixed",
               "success": false,
               "breakTools": false,
@@ -1843,7 +1843,7 @@
                 }
               },
               {
-                "id": "rid-0016",
+                "id": "rid-0014",
                 "condition": {
                   "type": "diceGroup",
                   "groupId": 1,
@@ -1943,7 +1943,7 @@
               "successes": null
             },
             {
-              "id": "rid-0017",
+              "id": "rid-0015",
               "name": "Unnamed",
               "dc": 0,
               "adjustment": null,
@@ -1988,7 +1988,7 @@
                 }
               },
               {
-                "id": "rid-0018",
+                "id": "rid-0016",
                 "condition": {
                   "type": "diceGroup",
                   "groupId": 1,
@@ -2846,7 +2846,7 @@
               "adjustment": null
             },
             {
-              "id": "rid-0010",
+              "id": "relative-tier-2",
               "name": "Minted Relative",
               "success": false,
               "breakTools": false,
@@ -2864,7 +2864,7 @@
               "end": 9
             },
             {
-              "id": "rid-0011",
+              "id": "fixed-tier-2",
               "name": "Minted Fixed",
               "success": false,
               "breakTools": false,
@@ -2909,7 +2909,7 @@
                 }
               },
               {
-                "id": "rid-0012",
+                "id": "rid-0010",
                 "condition": {
                   "type": "diceGroup",
                   "groupId": 1,

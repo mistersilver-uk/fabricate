@@ -61,16 +61,17 @@ export function routedRefusalDiagnostic(route, tier, task) {
     return {
       code: route.code,
       messageKey: 'FABRICATE.Gathering.Diagnostics.RoutedTierUnrouted',
-      message: `Gathering success tier "${tier?.name}" is listed on no result group of task "${taskName}"`,
+      message: `Gathering success outcome "${tier?.name}" is assigned to no result set of task "${taskName}"`,
     };
   }
   return {
     code: route.code,
-    message: `Gathering tier "${tier?.name}" is listed on more than one result group of task "${taskName}"`,
+    messageKey: 'FABRICATE.Gathering.Diagnostics.RoutedTierAmbiguous',
+    message: `Gathering outcome "${tier?.name}" is assigned to several result sets of task "${taskName}"`,
   };
 }
 
-/** The Results tab's tier list: each offered tier with how many success sets it names. */
+/** The Results tab's tier list: each offered tier with how many sets other than the Failure set list it. */
 export function routedTierMatches(groups, tiers) {
   return (Array.isArray(tiers) ? tiers : []).map((tier) => ({
     ...tier,

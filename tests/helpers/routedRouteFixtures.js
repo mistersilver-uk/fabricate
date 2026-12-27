@@ -149,19 +149,72 @@ export const ROUTED_ROUTE_CASES = Object.freeze([
     policy: 'perRecord',
     route: { status: 'succeeded', groups: ['set-rich'], matched: ['set-rich'] },
   },
+  {
+    name: 'a success tier of a fixed check naming one set',
+    groups: [RICH, POOR],
+    tier: RICH_TIER,
+    list: 'fixed',
+    policy: 'perRecord',
+    route: { status: 'succeeded', groups: ['set-rich'], matched: ['set-rich'] },
+  },
+  {
+    name: 'a failing tier of a fixed check naming two sets',
+    groups: [POOR, POOR_TOO],
+    tier: POOR_TIER,
+    list: 'fixed',
+    policy: 'perRecord',
+    route: {
+      status: 'refused',
+      code: 'ROUTED_TIER_AMBIGUOUS',
+      groups: [],
+      matched: ['set-poor', 'set-poor-too'],
+    },
+  },
+  {
+    // Only the other list holds a tier the set is named after.
+    name: 'a fixed tier naming none, beside a set named after a tier of the relative list',
+    groups: [RICH],
+    tier: { id: 'tier-bountiful', name: 'Bountiful', success: true },
+    list: 'fixed',
+    inactive: [RICH_TIER],
+    policy: 'perRecord',
+    route: { status: 'refused', code: 'ROUTED_TIER_UNROUTED', groups: [], matched: [] },
+  },
+  {
+    // The other list holds the same id under another name.
+    name: 'a success tier whose id a tier of the other list holds under another name',
+    groups: [RICH, POOR],
+    tier: RICH_TIER,
+    inactive: [{ ...POOR_TIER, id: RICH_TIER.id }],
+    policy: 'perRecord',
+    route: { status: 'succeeded', groups: ['set-rich'], matched: ['set-rich'] },
+  },
 ]);
 
-/** The system a case's task belongs to: a relative Routed check holding the case's tier
- * after the one `beside` it. */
-export function routedCaseSystem({ tier, beside = null, policy }) {
+/** The system a case's task belongs to: a Routed check whose `list` (relative unless the case
+ * says fixed) holds the case's tier after the one `beside` it, and whose other list holds the
+ * case's `inactive` tiers. */
+export function routedCaseSystem({
+  tier,
+  beside = null,
+  policy,
+  list = 'relative',
+  inactive = [],
+}) {
   const tiers = beside ? [beside, tier] : [tier];
+  const fixed = list === 'fixed';
   return {
     id: 'sys-routed',
     name: 'Herbalism',
     gatheringCraftingCheck: {
       enabled: true,
       failureResultPolicy: policy,
-      routed: { type: 'relative', rollFormula: '1d20', relativeOutcomes: tiers, fixedOutcomes: [] },
+      routed: {
+        type: list,
+        rollFormula: '1d20',
+        relativeOutcomes: fixed ? inactive : tiers,
+        fixedOutcomes: fixed ? tiers : inactive,
+      },
     },
   };
 }

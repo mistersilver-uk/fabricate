@@ -130,7 +130,7 @@ describe('saving the routed check removes its deleted tiers from every set', () 
       ],
       [['d', ['rich']]],
     ]);
-    assert.deepEqual(config.systems.other.tasks, tasks, "another system's tasks are its own");
+    assert.deepEqual(config.systems.other.tasks, OTHER_TASKS, "another system's tasks are its own");
   });
 
   it('writes nothing when no set lists a deleted tier', async () => {
@@ -140,12 +140,21 @@ describe('saving the routed check removes its deleted tiers from every set', () 
   });
 });
 
+/** Another system's task, listing a tier `sys` does not hold. */
+const OTHER_TASKS = Object.freeze([
+  {
+    id: 'elsewhere',
+    resultGroups: [{ id: 'z', name: 'z', checkOutcomeIds: ['gone'], results: [] }],
+  },
+]);
+
 /** Save `routed` for system `sys` over a gathering config holding `tasks` in it and another. */
 async function saveWith(tasks, routed) {
   let config = {
     systems: {
+      // Another system first, with its own task, so a prune of the first slice would show.
+      other: { tasks: structuredClone(OTHER_TASKS) },
       sys: { resolutionMode: 'routed', tasks: structuredClone(tasks) },
-      other: { tasks: structuredClone(tasks) },
     },
   };
   let settingWrites = 0;
