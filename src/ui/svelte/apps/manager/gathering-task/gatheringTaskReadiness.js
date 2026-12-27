@@ -11,6 +11,7 @@ import {
 import { resolvesWithoutRoll } from '../../../../../systems/gatheringTaskModes.js';
 import { normalizeCheckEvaluation } from '../../../../../systems/normalize/checkEvaluation.js';
 import { isPlainObject } from '../../../../../utils/scalars.js';
+import { failureSetOfError } from '../../../stores/gatheringResultSetLabel.js';
 import { checkOverrideField } from '../component/overridePlayerSees.js';
 import { deletedTierRow, taskDifficultySubject } from '../component/taskOverrideCopy.js';
 
@@ -213,12 +214,17 @@ export function gatheringTaskReadiness({
     nameError
       ? { id: 'name', group: 'overview', status: 'block', message: nameError }
       : { id: 'name', group: 'overview', status: 'pass' },
-    ...resultErrors.map((message, index) => ({
-      id: `result-${index + 1}`,
-      group: 'results',
-      status: 'block',
-      message,
-    })),
+    // An error in a Failure set lands on that set.
+    ...resultErrors.map((message, index) => {
+      const setId = failureSetOfError(message, task?.resultGroups);
+      return {
+        id: `result-${index + 1}`,
+        group: 'results',
+        status: 'block',
+        message,
+        ...(setId && { setId }),
+      };
+    }),
   ];
   if (switchedOff) rows.push({ id: 'switchedOff', group: 'overview', status: 'warn' });
   rows.push(...checkTierRow(task, mode, checkConfig));
