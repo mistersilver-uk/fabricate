@@ -103,14 +103,15 @@ In a **d100 roll** system, the **Drops** tab lists a task's drop rules.
 Above them, the tab says how they are read under the system's **Rewards** rule, and names the **Rewards**, **Modifier mode** and **Biome modifiers** settings as they stand.
 The **Modifier mode** line also says where modifiers come from: the biome, weather and time of day, and the character.
 Each rule is a row with its component, its drop chance from 0 to 100, the rarity that chance falls in, and its amount.
-Pick a rule's component in the row's search, and clear it with the cross beside its name.
-Add a rule with **Add drop rule** at the foot of the list, or drag a component from the **Components** browser onto **Add drop rule** to add a rule for it.
+Click a rule's component search to list every component, or type to find one by its name or by one of its tags.
+Clear a rule's component with the cross beside its name.
+Add a rule with **Add drop rule** at the foot of the list.
 Drop an Item from Foundry on the drop space under **Add drop rule** to import it as a component and add a rule for it.
 Remove a rule with its bin.
 A row that names a Foundry item from before components shows **Legacy item**, and Validation warns about it until you pick a component.
 A row marked **Never granted** has the warning described under [The Validation tab](#the-validation-tab).
 A row also counts the modifiers it has.
-Focus a rule's row, or anything in it, to edit its modifiers in the inspector beside the list.
+Open a rule with its chevron to edit its chance modifiers in the row.
 A rolled amount is rolled once when the rule is awarded, against the gathering character, and a task whose expression that character cannot roll is refused before it starts.
 
 ### Write a rolled amount
