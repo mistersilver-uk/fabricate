@@ -171,3 +171,16 @@ test('a reconstruction with no applying journal inspects nothing and writes noth
   });
   assert.equal(actor.writes.length, 0);
 });
+
+test('a pause, resume or completion mode change finds only an active run', async () => {
+  const actor = storedActor('Gatherer', { active: {}, history: [] });
+  const runs = manager([actor]);
+  const archived = await runs.createTerminalRun(actor, ref('done', { lifecycleVersion: 1 }));
+  const before = actor.writes.length;
+  const expectedRevision = archived.runRevision;
+  assert.equal(await runs.pauseRun(actor, archived.id, { expectedRevision }), null);
+  assert.equal(await runs.resumeRun(actor, archived.id, { expectedRevision }), null);
+  const mode = await runs.setCompletionMode(actor, archived.id, 'worldTime', { expectedRevision });
+  assert.equal(mode, null);
+  assert.equal(actor.writes.length, before, 'an archived run is not written');
+});
