@@ -6,12 +6,13 @@
  * it; the player attempts the untimed task once, and the run, found by its id, credited 25 gold
  * once, the actor holds 25 more gold, the chat card names the credit, and the player's Journal
  * history lists it. The row closes the manager, then puts back the system, the whole gathering
- * config, the world's currency config, and the actor's gold, runs and chat cards.
+ * config, the world's currency config, and the actor's gold, moss, runs and chat cards.
  */
 
 import { gpLadder, writeCurrencyConfig } from '../pageOps/iterativeForge.mjs';
 
-import { captureCurrency, creditFacts, restoreCurrency } from './currencyAwardRow.mjs';
+import { captureCurrency, creditFacts } from './currencyAwardRow.mjs';
+import { heldItems, restoreHeldItems } from './d100FailureAwardRow.mjs';
 import { captureFailureCosts, restoreFailureCosts } from './failureCostRow.mjs';
 import { restoring, seeded, SPEC, TASK_EDITOR, taskEditor } from './gatheringNav.mjs';
 import { GATHERING_SYSTEM } from './gatheringSeed.mjs';
@@ -29,7 +30,8 @@ const GP = Object.freeze({
   actorPath: 'system.currency.gp',
   contains: [],
 });
-const SUCCESS = `${TASK_EDITOR} [data-recipe-set-role="success"]`;
+// With the check off the set is drawn in the plain list, without a reserved role: found by its id.
+const SUCCESS = `${TASK_EDITOR} [data-recipe-result-set-id="parity-moss-success"]`;
 const ADDER = `${SUCCESS} [data-recipe-add="result-item"]`;
 const ROWS = `${SUCCESS} [data-recipe-result-item]`;
 const SAVE_TASK = `.fabricate-manager [data-gathering-task-back] ~ button:has(.fa-save)`;
@@ -62,6 +64,16 @@ export async function storeSimpleCurrency({ systemId, taskId }) {
       : task
   );
   await game.settings.set('fabricate', 'gatheringConfig', config);
+}
+
+/** In-page (GM): put back the system's requirements, its currency switch among them. */
+export async function restoreRequirements({ systemId, requirements }) {
+  await game.fabricate.getCraftingSystemManager().updateSystem(systemId, { requirements });
+}
+
+/** In-page (GM): put back the actor's gold. */
+export async function restoreGold({ actorId, gold }) {
+  await game.actors.get(actorId)?.update({ 'system.currency.gp': gold });
 }
 
 /** In-page: the stored task's currency rows, as `[unit, quantity]`. */
@@ -150,9 +162,10 @@ const simpleCurrencySaveRow = {
     const where = { systemId, actorId, taskId: SIMPLE_TASK_ID };
     const prior = await c.gm.evaluate(captureFailureCosts, where);
     const priorCurrency = await c.gm.evaluate(captureCurrency, where);
+    // The attempt also awards moss, which a raised stack or a new item keeps on the actor.
+    const moss = await c.gm.evaluate((id) => game.items.get(id)?.name ?? null, SPEC.items.moss);
+    const held = await c.gm.evaluate(heldItems, { actorId, name: moss });
     const after = async () => {
-      // An open manager keeps the system it read, and would save it over the one put back.
-      await c.gm.evaluate(closeApplication, { id: MANAGER.slice(1) });
       const failed = [];
       const step = async (name, run) => {
         try {
@@ -161,13 +174,17 @@ const simpleCurrencySaveRow = {
           failed.push(`${name}: ${error?.message ?? error}`);
         }
       };
+      // An open manager keeps the system it read, and would save it over the one put back.
+      await step('manager', () => c.gm.evaluate(closeApplication, { id: MANAGER.slice(1) }));
       await step('player app', () =>
         c.player.evaluate(closeApplication, { id: PLAYER_APP.slice(1) })
       );
       await step('currency config', () => writeCurrencyConfig(c.gm, priorCurrency.currency));
-      await step('currency', () =>
-        c.gm.evaluate(restoreCurrency, { ...where, prior: priorCurrency })
+      await step('currency switch', () =>
+        c.gm.evaluate(restoreRequirements, { systemId, requirements: priorCurrency.requirements })
       );
+      await step('gold', () => c.gm.evaluate(restoreGold, { actorId, gold: priorCurrency.gold }));
+      await step('moss', () => c.gm.evaluate(restoreHeldItems, { actorId, name: moss, held }));
       failed.push(...(await c.gm.evaluate(restoreFailureCosts, { ...where, prior })));
       if (failed.length > 0) throw new Error(`GA113 could not restore ${failed.join('; ')}`);
     };
