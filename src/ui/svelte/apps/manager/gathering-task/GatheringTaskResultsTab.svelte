@@ -42,8 +42,6 @@
     eventOptions = [],
     onOpenCheck = null,
     onOpenEvents = null,
-    // The Failure set's result kinds, passed through to its card.
-    resultKinds = null,
     taskResolutionMode,
     routedOutcomeTiers = [],
     // `failure`, `noFailure` or `noCheck`: what a Simple task's sets award, from its system's check.
