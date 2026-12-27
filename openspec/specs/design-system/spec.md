@@ -3207,7 +3207,7 @@ An available action's `description` is its accessible description, as an unavail
 Both are painted from the component's own style block, as `:global` rules rooted at `fabricate-data-table`, so the root's class and the family in the module sheet do not move.
 `TreeTable` is the shape where the rows nest to two levels; a flat record list is a `DataTable`.
 `IoTable`'s essence, tool and output groups in the crafting detail are tables, bounded and with no pager.
-The gathering task editor's drop rules are an ordered `SortableList` of `PickerRow`s, unpaged, with the selected rule marked by the list's `selectedId`.
+The gathering task editor's drop rules are an ordered `SortableList` of `PickerRow`s, unpaged, with the opened rule shown by its own disclosure.
 The crafting detail's ingredient rail stays the requirement chooser's, and `OutcomeTierTable` is a ladder rather than a table, owned by `OutcomeLadder`.
 A table whose rows hold controls keeps a taller row than the specimen's text rows, because its controls set the row's height.
 A drop rule with a dice amount draws its expression in its row's Rolled field, and read-only in the selected rule's inspector through the amount slot's static read-only form.

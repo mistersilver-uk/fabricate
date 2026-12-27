@@ -41,7 +41,6 @@ const DECLARED_PROPS = Object.freeze([
   'footer',
   'rowClass',
   'rowData',
-  'selectedId',
   'removeData',
   'removeIcon',
   'ariaLabel',

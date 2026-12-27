@@ -65,8 +65,6 @@
     footer = undefined,
     rowClass = () => '',
     rowData = () => ({}),
-    // The row whose `id` it is draws `DataTable`'s selected wash and bar, under `aria-current`.
-    selectedId = '',
     // Spread last onto the delete, less any `title`, so a caller's own `data-*` hook or `disabled`
     // wins: each surface addresses its delete by a hook of its own.
     removeData = () => ({}),
@@ -151,14 +149,11 @@
     return [
       isDisclosed(item) ? 'is-expanded' : '',
       dragIndex === index ? 'is-dragging' : '',
-      isSelected(item) ? 'is-selected' : '',
       String(rowClass(item, index) || '').trim(),
     ]
       .filter(Boolean)
       .join(' ');
   }
-
-  const isSelected = (item) => selectedId !== '' && idOf(item) === selectedId;
 
   function toggle(item) {
     const id = idOf(item);
@@ -290,7 +285,6 @@
   {#each list as item, index (keyOf(item, index))}
     <li
       class={`fabricate-sortable-list-row ${rowStateClasses(item, index)}`}
-      aria-current={isSelected(item) ? 'true' : undefined}
       {...rowData(item)}
       ondragstart={ordered ? (event) => armDrag(event, index) : undefined}
       ondragend={ordered
