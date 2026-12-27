@@ -129,6 +129,13 @@ describe('the try-out roll of an unsaved Routed draft', () => {
       reading.rows.map((row) => row.value),
       ['Ruined', `${KEY}Nothing`]
     );
+    // Sets the engine names on a failure it does not award are not read as an award either.
+    const unawarded = {
+      ...result,
+      outcome: { ...result.outcome, resultGroups: [{ id: 'draft-set' }] },
+    };
+    const awards = routedTryReading({ task: draft, system: world.system, result: unawarded, text });
+    assert.equal(awards.rows[1].value, `${KEY}Nothing`);
   });
 });
 

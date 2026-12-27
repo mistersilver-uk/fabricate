@@ -73,7 +73,7 @@ const SEEDS = Object.freeze({
     check: true,
     tiers: true,
     tierSets: true,
-    unsetTier: 'Steady',
+    unsetTier: 'Rich',
   },
   'routed-fixed-triggers': { mode: 'routed', check: true, fixedBands: true, triggers: true },
   'progressive-triggers': { mode: 'progressive', check: true, limits: true, triggers: true },
