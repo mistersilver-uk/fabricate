@@ -12,6 +12,7 @@ import {
   progressiveSteps,
   progressiveTryReading,
 } from '../src/ui/svelte/apps/manager/gathering-task/gatheringProgressiveTryModel.js';
+import { tryMaths } from '../src/ui/svelte/apps/manager/gathering-task/gatheringTaskTryModel.js';
 import { planComplications } from '../src/utils/complicationPlan.js';
 
 import { authoredComplication } from './helpers/complicationFixtures.js';
@@ -275,5 +276,17 @@ describe("a Progressive task's try-out roll", () => {
     assert.equal(read({ refusal: 'start', message: 'x' }), null);
     assert.equal(read(null), null);
     assert.equal(read({ outcome: {}, check: { data: {} } }), null);
+  });
+});
+
+describe("a Progressive try-out roll's maths line", () => {
+  it('names no DC, since each step reads its own', () => {
+    const check = { value: 20, data: { total: 20, dc: 0, diceGroups: [{ sum: 20 }] } };
+    const line = (mode) => tryMaths({ mode, check }, '', text);
+    assert.equal(
+      line('progressive'),
+      `${KEY}MathsEnd|${JSON.stringify({ head: `${KEY}MathsDice|${JSON.stringify({ dice: 20 })}` })}`
+    );
+    assert.ok(line('routed').startsWith(`${KEY}MathsDc|`), 'a mode with a DC still names it');
   });
 });

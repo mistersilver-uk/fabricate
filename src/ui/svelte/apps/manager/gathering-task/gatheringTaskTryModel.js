@@ -58,7 +58,8 @@ export function tryMaths(result, actorName, text, reached = null) {
   }
   const dice = diceSum(check) ?? total;
   const added = total - dice;
-  const dc = finite(check?.data?.dc);
+  // A Progressive total is spent down steps that each read their own DC, so it names none.
+  const dc = result?.mode === 'progressive' ? null : finite(check?.data?.dc);
   const parts = { dice, added: signed(added), total, actor: actorName, dc };
   const head = mathsHead(added, actorName, parts, text);
   if (dc === null) {
