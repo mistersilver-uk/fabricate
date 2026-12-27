@@ -383,11 +383,11 @@ test('manager gathering task browser defines bounded toolbar and compact table g
   const selectedTagPillBlock = blockFor(
     '.fabricate-manager .manager-chip.manager-selected-tag-pill'
   );
-  // The drop rules are a `DataTable`: its root is the card, its caption the header.
+  // A `DataTable`'s root is its card, and its caption the header.
   const dropCardBlock = blockFor('.fabricate-data-table');
   const dropHeaderBlock = blockFor('.fabricate-data-table .fabricate-data-table-caption-line');
   const dropHeaderSearchBlock = blockFor('.fabricate-data-table .fabricate-data-table-search');
-  // The editor's compact search rule owns the inset of every search in it, the drop rules' too.
+  // The editor's compact search rule owns the inset of every compact search in it.
   const dropSearchInputBlock = blockFor(
     '.fabricate-manager .manager-gathering-task-edit-view .fabricate-search:where(.is-compact) input:not([type="checkbox"]):not([type="radio"])'
   );
@@ -407,10 +407,10 @@ test('manager gathering task browser defines bounded toolbar and compact table g
     '.fabricate-data-table.fabricate-data-table .fabricate-data-table-cell'
   );
   const selectedDropRowBlock = blockFor(
-    '.fabricate-data-table .fabricate-data-table-row.is-selected > .fabricate-data-table-cell'
+    '.fabricate-data-table .fabricate-data-table-row.is-selected > .fabricate-data-table-cell,\n.fabricate-sortable-list-row.is-selected'
   );
   const selectedDropBarBlock = blockFor(
-    '.fabricate-data-table .fabricate-data-table-row.is-selected > .fabricate-data-table-cell:first-child::before'
+    '.fabricate-data-table .fabricate-data-table-row.is-selected > .fabricate-data-table-cell:first-child::before,\n.fabricate-sortable-list-row.is-selected::before'
   );
   const dropRateValueBlock = blockFor('.fabricate-slider.manager-drop-rate-value');
   const dropRatePercentBlock = blockFor('.fabricate-slider .manager-drop-rate-percent');
@@ -672,24 +672,24 @@ test('manager gathering task browser defines bounded toolbar and compact table g
     dropCardBlock.includes('display: flex;') &&
       dropCardBlock.includes('flex-direction: column;') &&
       dropCardBlock.includes('overflow: hidden;'),
-    'the drop rules table is one framed column: caption and rows, then its pager'
+    'a DataTable is one framed column: caption and rows, then its pager'
   );
   assert.equal(
     css.includes('--fab-manager-task-drop-table-visible-height'),
     false,
-    'the drop rules card no longer fixes a three-row viewport; a page of rows sets its height'
+    'no card fixes a three-row drop viewport; the drop rules list grows with its rows'
   );
   assert.ok(
     dropHeaderBlock.includes('display: flex;') && dropHeaderBlock.includes('flex-wrap: wrap;'),
-    'the drop rules caption puts the heading and count first and wraps its controls under them'
+    'a DataTable caption puts the heading and count first and wraps its controls under them'
   );
   assert.ok(
     dropHeaderSearchBlock.includes('margin-left: auto;'),
-    'the drop rules search and add action sit at the end of the caption'
+    'a DataTable caption’s search and add action sit at its end'
   );
   assert.ok(
     dropSearchInputBlock.includes('padding: 0 34px;'),
-    'drop rules search input should reserve text inset for the leading search icon'
+    'a DataTable search input should reserve text inset for the leading search icon'
   );
   assert.equal(
     css.includes('.manager-task-drop-footer'),
@@ -698,64 +698,64 @@ test('manager gathering task browser defines bounded toolbar and compact table g
   );
   assert.ok(
     dropScrollBlock.includes('overflow-x: auto;') && dropScrollBlock.includes('min-width: 0;'),
-    'the drop rules table scrolls horizontally inside its own container, never the page'
+    'a DataTable scrolls horizontally inside its own container, never the page'
   );
   assert.equal(
     css.includes('--fab-manager-task-drop-grid'),
     false,
-    'the drop rows are table rows, so no column grid survives for them'
+    'the drop rows are list rows, so no column grid survives for them'
   );
   assert.ok(
     dropTableBlock.includes('width: 100%;') &&
       dropTableBlock.includes('margin: 0;') &&
       dropTableBlock.includes('border-collapse: collapse;') &&
       dropTableBlock.includes('background: transparent;'),
-    'drop table should fill the drop rules card and clear the core table box'
+    'a DataTable should fill its card and clear the core table box'
   );
   assert.ok(
     dropTableBodyRowBlock.includes('background: transparent;'),
-    'drop rows clear the core striping, so only selection and hover paint a row'
+    'DataTable rows clear the core striping, so only selection and hover paint a row'
   );
   assert.ok(
     dropTableHeadBlock.includes('padding: 0 var(--fab-space-3) var(--fab-space-2) 0;') &&
       dropTableHeadBlock.includes('font-family: var(--fab-font-mono);'),
-    'drop rules header row is the mono kicker of the table, flush under the caption'
+    'a DataTable header row is the mono kicker of the table, flush under the caption'
   );
   assert.ok(
     dropRowCellBlock.includes('border-top: 1px solid var(--fab-border);'),
-    'each drop row is divided from the one above by a hairline, and the header row takes none'
+    'each DataTable row is divided from the one above by a hairline, and the header row none'
   );
   assert.ok(
     dropRowCellBlock.includes(
       'padding: var(--fab-space-2) var(--fab-space-3) var(--fab-space-2) 0;'
     ),
-    'drop cells should keep padding inside full-width rows'
+    'DataTable cells should keep padding inside full-width rows'
   );
   assert.equal(
     dropRowCellBlock.includes('border-left'),
     false,
-    'drop cells are divided by row hairlines, not vertical separators'
+    'DataTable cells are divided by row hairlines, not vertical separators'
   );
   assert.ok(
     selectedDropRowBlock.includes('background: var(--fab-surface-active);') &&
       selectedDropBarBlock.includes('background: var(--fab-accent);') &&
       selectedDropBarBlock.includes('width: 3px;'),
-    'selected drop rows take the active surface behind the accent bar'
+    'selected rows take the active surface behind the accent bar'
   );
   assert.equal(
     `${selectedDropRowBlock}${selectedDropBarBlock}`.includes('inset 0 0 0 1px'),
     false,
-    'selected drop row should not draw a full inset border against the card edge'
+    'a selected row should not draw a full inset border against the card edge'
   );
   assert.equal(
     `${selectedDropRowBlock}${selectedDropBarBlock}`.includes('var(--fab-info'),
     false,
-    'selected drop rows should not use the info family'
+    'selected rows should not use the info family'
   );
   assert.equal(
     `${selectedDropRowBlock}${selectedDropBarBlock}`.includes('var(--fab-warning'),
     false,
-    'selected drop rows should not use the warning family'
+    'selected rows should not use the warning family'
   );
   assert.ok(
     dropRateValueBlock.includes('grid-template-columns: 52px minmax(0, 1fr);') &&

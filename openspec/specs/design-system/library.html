@@ -7431,7 +7431,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <h4>&lt;DataTable&gt;</h4>
       <span class="st st-shipped">shipped</span>
       <p class="why">A headed table for records read in columns rather than scanned as rows.
-        Two surfaces draw it: the gathering task editor&rsquo;s drop rules, paged, searchable and selectable, and the crafting detail&rsquo;s essence, tool and output groups, bounded and unpaged.
+        Among the surfaces that draw it are the crafting detail&rsquo;s essence, tool and output groups, bounded and unpaged.
         The outcome-tier table is not one of them: it is a ladder, routed to <code>&lt;OutcomeLadder&gt;</code> below, and the journal&rsquo;s run history is a paged list.</p>
     </div>
     <div class="stage col">
@@ -7903,7 +7903,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <h5>Svelte API</h5>
         <ul>
         <li class="k-hint"><b>SHIPPED</b> &mdash; shipped as <code>components/DataTable.svelte</code> and read here from its <code>$props()</code>.
-          Its importers: the gathering task editor&rsquo;s drop rules card and the crafting detail&rsquo;s IO table.
+          Its importers include the crafting detail&rsquo;s IO table.
           The block&rsquo;s <code>caption</code> became <b>heading</b> and its <code>total</code> became <b>count</b>: the caption IS the heading and the count, so one string and one number name the table and drive its pager.</li>
         <li><b>columns</b> {key, label, align?, mono?, sortable?, width?, minWidth?, hideBelow?, rowHeader?, ariaLabel?, cell?, moreTemplate?}[] &mdash; a <code>rowHeader</code> column&rsquo;s cells are <code>&lt;th scope="row"&gt;</code>; <code>cell</code> is <code>text</code> (default), <code>chip</code> {text, tone, icon} or an array of them, a wrapping run, <code>figure</code>, <code>progress</code> {bars: [{label, value 0&ndash;1, tone?, tag?: {label, title?, tone?}}], more?, empty?}, <code>identity</code> {label, sub?, art?, icon?} or <code>actions</code> [{id, label, icon, role, disabled, disabledReason, description}], an available action&rsquo;s <code>description</code> its accessible description; a <code>progress</code> column may state <code>moreTemplate</code>, its &ldquo;+{count} more&rdquo; line&rsquo;s words</li>
         <li><b>rows</b> any[], a row&rsquo;s <code>data</code> its <code>&lt;tr&gt;</code>&rsquo;s attributes and its <code>tone</code> <code>info</code> | <code>danger</code> &middot; <b>rowKey</b> the member keying each row, or (row, index) <span class="req">required</span></li>
@@ -10522,10 +10522,10 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <ul>
           <li class="k-hint"><b>SHIPPED</b> &mdash; read from the <code>$props()</code> of <code>PickerRowAmount.svelte</code>.</li>
           <li><b>value</b> the row&rsquo;s value; reads kind, quantity and quantityFormula</li>
-          <li><b>amount</b> {min, max, unit, inputProps, ariaLabel, decrementLabel, incrementLabel, fixedLabel, rolledLabel, modeAriaLabel, formulaAriaLabel}</li>
+          <li><b>amount</b> {min, max, unit, fill, inputProps, ariaLabel, decrementLabel, incrementLabel, fixedLabel, rolledLabel, modeAriaLabel, formulaAriaLabel} &mdash; <code>fill</code> runs a <b>rollable</b> amount&rsquo;s Rolled field on to the end of its host&rsquo;s slot, as <code>formula.fill</code> runs the Formula field, under one wrapping root with the same <code>.is-fill</code></li>
           <li><b>name</b> — the subject&rsquo;s name in each control&rsquo;s accessible name</li>
           <li><b>rollable</b> — the Fixed | Rolled toggle on a component or currency row</li>
-          <li><b>formula</b> — {resolve, unresolvedLabel, tokens?, tokensLabel?, placeholder?, hint?}, superseding <b>rollable</b>: the Fixed | Formula toggle for every kind, an absent min or max unbounded, a <code>null</code> amount unset as &ldquo;&mdash;&rdquo;, and the hint under the Formula input</li>
+          <li><b>formula</b> — {resolve, unresolvedLabel, tokens?, tokensLabel?, placeholder?, hint?, fill?}, superseding <b>rollable</b>: the Fixed | Formula toggle for every kind, an absent min or max unbounded, a <code>null</code> amount unset as &ldquo;&mdash;&rdquo;, and the hint under the Formula input</li>
           <li><b>readonly · disabled</b></li>
           <li><b>invalid</b> — the message that marks the amount invalid</li>
           <li><b>onChange</b>(patch) — <code>{quantity}</code> or <code>{quantityFormula}</code></li>
@@ -11195,6 +11195,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>alwaysOpen</b> boolean — renders every row open and drops the disclosure</li>
           <li><b>row</b> (item, index) snippet · <b>body</b> (item, index) snippet · <b>footer</b> snippet — the adder belongs to the list</li>
           <li><b>rowClass</b> (item, index) · <b>rowData</b> (item) — the caller&rsquo;s per-record state classes and <code>data-*</code> hooks, on the row element the list owns</li>
+          <li><b>selectedId</b> string, default <code>''</code> — the row whose <code>id</code> it is carries <code>aria-current="true"</code> and draws <code>&lt;DataTable&gt;</code>&rsquo;s selected treatment from the same rule: the <code>--fab-surface-active</code> wash and the 3px <code>--fab-accent</code> bar at its leading edge</li>
           <li><b>removeData</b> (item) — the same map spread onto the delete, so a caller keeps its own delete hook, <code>title</code> and <code>disabled</code> instead of hand-rolling the control and inverting the trailing cluster</li>
           <li><b>removeIcon</b> string, default <code>fas fa-xmark</code> — the delete&rsquo;s glyph; a row whose line already holds a chip clear takes <code>fas fa-trash</code>, so the two never read as one control</li>
           <li><b>class</b> an extra class, appended, plus a rest spread on the list itself — its own <code>data-*</code> hook, written on the tag</li>
