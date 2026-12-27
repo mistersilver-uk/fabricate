@@ -6,9 +6,9 @@
  * order with the start; the GM keeps what the task allows.
  *
  * - A ready start sending the second step first is granted the second step, and its run records
- *   the order on its start snapshot and in its award report.
- * - A timed start sending the authored order keeps it after the GM reverses the authored steps
- *   mid-run: the matured run, finished in the player's Journal, grants the first step.
+ *   the order in its award report.
+ * - A timed start sending the authored order holds it on its start snapshot, which a finished run
+ *   no longer carries, and keeps it after the GM reverses the authored steps mid-run: the matured run, finished in the player's Journal, grants the first step.
  * - Once the GM forbids re-ordering and the player's client holds that, a start sending the second
  *   step first is granted the first, and its run records no order.
  *
@@ -114,7 +114,13 @@ export async function startWithOrder({ actorId, environmentId, taskId, resultOrd
   return { accepted: started?.accepted === true, runId: started?.runId ?? made?.id ?? null };
 }
 
-/** In-page (GM): what `runId` granted and the order it recorded on its snapshot and its award. */
+/** In-page (GM): the order a waiting `runId` holds on its start snapshot. */
+export function snapshotOrder({ actorId, runId }) {
+  const run = game.fabricate.getGatheringRunManager().getRun(game.actors.get(actorId), runId);
+  return run?.economyEvidence?.runtimeSnapshot?.resultOrder ?? null;
+}
+
+/** In-page (GM): what `runId` granted and the order its award recorded. */
 export function runOrderFacts({ actorId, runId }) {
   const run = game.fabricate.getGatheringRunManager().getRun(game.actors.get(actorId), runId);
   const meta = run?.checkResult?.resolutionMeta ?? {};
@@ -122,7 +128,6 @@ export function runOrderFacts({ actorId, runId }) {
     status: run?.status ?? null,
     granted: meta.awardedResultIds ?? null,
     awardOrder: meta.resultOrder ?? null,
-    snapshotOrder: run?.economyEvidence?.runtimeSnapshot?.resultOrder ?? null,
   };
 }
 
@@ -149,6 +154,7 @@ async function playerOrders(c, where) {
 
   await store(2);
   const timedRun = await start([first, second]);
+  const waiting = await c.gm.evaluate(snapshotOrder, { actorId, runId: timedRun });
   await c.gm.evaluate(patchOrderTask, { ...where, reverse: true });
   await c.gm.evaluate((seconds) => game.time.advance(seconds), TWO_HOURS);
   // A Progressive run asks its player for the roll, so the clock alone never finishes it.
@@ -159,7 +165,7 @@ async function playerOrders(c, where) {
   await c.gm.evaluate(patchOrderTask, { ...where, forbid: true });
   await c.player.waitForFunction(forbidsReorder, where, { timeout: 10_000 });
   const forbidden = await read(await start([second, first]));
-  return { first, second, ready, timed, forbidden, timedRun };
+  return { first, second, ready, waiting, timed, forbidden, timedRun };
 }
 
 const orderRow = {
@@ -190,21 +196,19 @@ const orderRow = {
     };
     return restoring(c, after, async () => {
       const facts = await playerOrders(c, where);
-      const { first, second, ready, timed, forbidden } = facts;
+      const { first, second, ready, waiting, timed, forbidden } = facts;
       const note = expectFacts(
         facts,
         {
           'a ready start sending the second step first was granted it':
             ready.status === 'succeeded' && same(ready.granted, [second]),
-          'and recorded that order on its snapshot and its award':
-            same(ready.snapshotOrder, [second, first]) && same(ready.awardOrder, [second, first]),
-          'a timed run kept its start order after the authored steps were reversed':
+          'and recorded that order on its award': same(ready.awardOrder, [second, first]),
+          'a waiting run holds its start order on its snapshot': same(waiting, [first, second]),
+          'it kept that order after the authored steps were reversed':
             timed.status === 'succeeded' && same(timed.granted, [first]),
-          'and its snapshot holds that order': same(timed.snapshotOrder, [first, second]),
           'with re-ordering forbidden the authored first step was granted':
             forbidden.status === 'succeeded' && same(forbidden.granted, [first]),
-          'and the run recorded no order':
-            forbidden.snapshotOrder === null && forbidden.awardOrder === null,
+          'and the run recorded no order': forbidden.awardOrder === null,
         },
         "a player's award-step order"
       );
