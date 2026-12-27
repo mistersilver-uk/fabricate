@@ -2,8 +2,9 @@
 <!--
   A d100 task's Failure rail body: what a failed attempt does, read from the draft and the system
   alone (`d100FailurePreview`): how it fails, what it awards, and each event tied to failing with
-  its chance before and after the tie. Nothing is rolled; the chances are the authored ones,
-  before place, weather and time of day.
+  its chance before and after the tie, or that its event is switched off. Nothing is rolled; the
+  chances are the authored ones, before place, weather and time of day, and a tie works only where
+  a place offers its event.
 
   Props:
   | prop | values | default | contract |
@@ -20,10 +21,12 @@
   let { preview } = $props();
 
   const KEY = 'FABRICATE.Admin.Manager.Environment.Tasks.Try.';
-  const eventValue = (tie) =>
-    tie.forced
-      ? localizeOr(`${KEY}TieAlways`, 'Always, from {base}%', tie)
+  const eventValue = (tie) => {
+    if (tie.off) return localizeOr(`${KEY}TieOff`, 'Event switched off');
+    return tie.forced
+      ? localizeOr(`${KEY}TieAlways`, 'Always (own chance {base}%)', tie)
       : localizeOr(`${KEY}TieChance`, '{base}% → {after}%, {shift}', tie);
+  };
 </script>
 
 <section class="fab-stack" data-gap="2" data-gathering-task-failure-rail>
@@ -60,10 +63,14 @@
               icon="fas fa-masks-theater"
               label={tie.name}
               value={eventValue(tie)}
+              danger={tie.off}
               data-gathering-task-failure-tie={tie.id}
             />
           {/each}
         </FactList>
+        <Caption
+          text={localizeOr(`${KEY}TiePlace`, 'A tie works only where a place offers its event.')}
+        />
         <Caption text={preview.modeNote} />
       {:else}
         <Caption

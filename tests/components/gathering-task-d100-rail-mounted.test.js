@@ -109,10 +109,11 @@ const verdicts = (target) =>
   [...target.querySelectorAll('[data-gathering-task-try-rule]')].map(
     (entry) => entry.dataset.gatheringTaskTryRule
   );
+/** Each rule's chance, as its row's meter reads it. */
 const chances = (target) =>
-  [
-    ...target.querySelectorAll(':scope [data-gathering-task-chances] [data-banded-bar-percent]'),
-  ].map((entry) => entry.textContent.trim());
+  [...target.querySelectorAll(':scope [data-gathering-task-chance] [role="meter"]')].map((meter) =>
+    Number(meter.getAttribute('aria-valuenow'))
+  );
 
 describe("a d100 task's Drops rail", () => {
   before(async () => {
@@ -133,9 +134,9 @@ describe("a d100 task's Drops rail", () => {
       target.querySelector('[data-gathering-task-try-formula]').textContent.trim(),
       '1d100'
     );
-    assert.deepEqual(chances(target), ['90%', '40%']);
+    assert.deepEqual(chances(target), [90, 40]);
     const caption = target.querySelector('[data-gathering-task-chances-caption]');
-    assert.ok(mentions(caption.textContent, `${KEY}ChancesAuthored`));
+    assert.ok(mentions(caption.textContent, `${KEY}ChancesUnrolled`));
     assert.ok(target.querySelector('[data-gathering-task-failure-rail]') === null);
   });
 
@@ -160,7 +161,7 @@ describe("a d100 task's Drops rail", () => {
       )
     );
     assert.deepEqual(verdicts(target), ['granted', 'unkept']);
-    assert.deepEqual(chances(target), ['95%', '40%'], "the engine's chance, not the authored one");
+    assert.deepEqual(chances(target), [95, 40], "the engine's chance, not the authored one");
     const note = target.querySelector('[data-gathering-task-try-note]').textContent;
     assert.ok(mentions(note, `${KEY}D100Unkept`));
     const status = target.querySelector('[data-gathering-task-try-status]').textContent;
@@ -203,8 +204,9 @@ describe("a d100 task's Failure rail", () => {
     assert.ok(rail.querySelector('[data-gathering-task-try]') === null, 'no roll');
     const fact = (id) => rail.querySelector(`[data-gathering-task-failure-fact="${id}"]`);
     assert.ok(mentions(fact('fails').textContent, `${KEY}FailsNatural1`));
-    const awards = fact('awards').textContent.trim();
-    assert.ok(awards.endsWith('2 × Bitterroot'), 'the Failure set the policy lets a failure award');
+    const awards = fact('awards').textContent;
+    assert.ok(mentions(awards, `${KEY}ResultAmount`), 'the Failure set the policy lets it award');
+    assert.ok(awards.includes('Bitterroot'));
     const tie = rail.querySelector('[data-gathering-task-failure-tie="tie"]');
     assert.ok(tie.textContent.includes('Balehound Pack'));
     assert.ok(mentions(tie.textContent, `${KEY}TieChance`));

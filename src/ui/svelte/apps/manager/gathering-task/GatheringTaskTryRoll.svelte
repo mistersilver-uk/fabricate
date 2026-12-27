@@ -14,7 +14,8 @@
   | `studio` | the task studio | required | Reads `editing`, `mode`, `system` and `trySandbox`. |
   | `read` | `(result) => { chip, reached, summary } \| null` | `() => null` | The mode's reading: its one chip (`{ label, tone, state }`) beside the total, the band the total `reached` (`{ name, band, meets }`) for the line, and the `summary` the live region says after the chip. |
   | `body` | snippet `(result, actorName)` | none | The mode's own reading of a rolled attempt for the picked character, drawn under the line. |
-  | `idle` | snippet | none | What the mode draws in the result's place before a roll, or once a held roll is dropped. |
+  | `idle` | snippet | none | What the mode draws in the result's place before a roll, once a held roll is dropped, or after a roll that drew no total. |
+  | `empty` | string | `''` | Already localized: what the live region says after a roll that drew no total, such as a d100 task with no drop rule on. |
   | `actors` | `[{ id, name, img }]` | the world's player characters | The Preview-as roster. |
 -->
 <script>
@@ -41,6 +42,7 @@
     read = () => null,
     body = undefined,
     idle = undefined,
+    empty = '',
     actors = listPreviewActors(),
   } = $props();
 
@@ -65,9 +67,12 @@
   const total = $derived(tryTotal(result));
   const reading = $derived(result ? read(result) : null);
   const chip = $derived(reading?.chip ?? null);
-  const announcement = $derived(
-    result ? tryAnnouncement({ total, chip, summary: reading?.summary, refusal }, localizeOr) : ''
-  );
+  // A roll that drew no total says the mode's empty sentence, so a press is never met by silence.
+  const announcement = $derived.by(() => {
+    if (!result) return '';
+    if (!refusal && total === null) return empty;
+    return tryAnnouncement({ total, chip, summary: reading?.summary, refusal }, localizeOr);
+  });
   let resultElement = $state(null);
 
   async function roll() {
@@ -149,7 +154,7 @@
       />
       {@render body?.(result, actorName)}
     </div>
-  {:else if !result}
+  {:else}
     {@render idle?.()}
   {/if}
 </section>

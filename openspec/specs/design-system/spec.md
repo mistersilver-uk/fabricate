@@ -3210,7 +3210,7 @@ Both are painted from the component's own style block, as `:global` rules rooted
 The gathering task editor's drop rules are an ordered `SortableList` of `PickerRow`s, unpaged, with the opened rule shown by its own disclosure.
 The crafting detail's ingredient rail stays the requirement chooser's, and `OutcomeTierTable` is a ladder rather than a table, owned by `OutcomeLadder`.
 A table whose rows hold controls keeps a taller row than the specimen's text rows, because its controls set the row's height.
-A drop rule with a dice amount draws its expression in its row's Rolled field, and read-only in the selected rule's inspector through the amount slot's static read-only form.
+A drop rule with a dice amount draws its expression in its row's Rolled field, and read-only in the opened rule's inspector through the amount slot's static read-only form.
 
 A column's cells are declarative: a column's `cell` is `text`, the default, `chip`, `figure`, `progress`, `identity` or `actions`, each read from the row's member under the column's `key`, so a table needs no snippet of its own for a status, a figure or a row's verbs.
 A chip cell is the shared `Chip` at the `row` density, on one of the tones a companion may pass, `positive`, `warning`, `info`, `danger`, `neutral` or `accent`, and any other tone draws the untoned chip.

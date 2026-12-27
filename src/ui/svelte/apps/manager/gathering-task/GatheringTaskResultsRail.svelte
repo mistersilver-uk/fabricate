@@ -4,7 +4,7 @@
   the player's list draws it, then the shared try-out roll with the mode's own reading of what the
   attempt awards. A mode adds its reader and body here; "What each outcome yields" is not drawn.
   d100 draws its rules' chances under the roll, and on its Failure tab what a failed attempt does
-  in the roll's place.
+  in the roll's place, ahead of the player card, at every width.
 
   Props:
   | prop | values | default | contract |
@@ -19,7 +19,7 @@
   import InspectorPanel from '../InspectorPanel.svelte';
   import { listPreviewActors } from '../checks/checkPreview.js';
   import { d100FailurePreview } from './gatheringD100FailurePreview.js';
-  import { d100AuthoredChances, d100TryReading } from './gatheringD100TryModel.js';
+  import { d100AuthoredChances, d100CapNote, d100TryReading } from './gatheringD100TryModel.js';
   import { routedTryReading } from './gatheringRoutedTryModel.js';
   import { playerPreviewTask, previewNodePool } from './gatheringTaskPlayerPreviewModel.js';
   import GatheringTaskD100Chances from './GatheringTaskD100Chances.svelte';
@@ -54,6 +54,7 @@
       system: studio.system,
       result,
       components: studio.components,
+      currencyUnits: studio.currencyUnits ?? [],
       text: localizeOr,
     });
   // Drops keeps the roll; Failure reads a failure in its place while the system can fail one.
@@ -76,6 +77,9 @@
       ? d100AuthoredChances({ task, system: studio.system, components: studio.components })
       : []
   );
+  const capNote = $derived(
+    authored.some((rule) => rule.capped) ? d100CapNote(studio.system, localizeOr) : ''
+  );
 </script>
 
 <InspectorPanel
@@ -83,7 +87,9 @@
   data-gathering-task-rail-tab={failure ? 'failure' : 'results'}
 >
   <div class="manager-gathering-task-results-rail">
-    <GatheringTaskPreviewCard {row} />
+    {#if !failure}
+      <GatheringTaskPreviewCard {row} />
+    {/if}
     {#if studio.mode === 'routed'}
       <GatheringTaskTryRoll {studio} {actors} read={routedReading}>
         {#snippet body(result)}
@@ -94,9 +100,21 @@
         {/snippet}
       </GatheringTaskTryRoll>
     {:else if failure}
+      <!-- The tab's own reading leads, as the prototype orders it, and the player card follows. -->
       <GatheringTaskD100FailureRail preview={failure} />
+      <GatheringTaskPreviewCard {row} />
     {:else if studio.mode === 'd100'}
-      <GatheringTaskTryRoll {studio} {actors} read={d100Reading}>
+      <GatheringTaskTryRoll
+        {studio}
+        {actors}
+        read={d100Reading}
+        empty={authored.length === 0
+          ? localizeOr(
+              'FABRICATE.Admin.Manager.Environment.Tasks.Try.NoRules',
+              'No drop rule is on, so an attempt finds nothing.'
+            )
+          : ''}
+      >
         {#snippet body(result, actorName)}
           {@const reading = d100Reading(result)}
           {#if reading}
@@ -106,9 +124,10 @@
         {#snippet idle()}
           <GatheringTaskD100Chances
             rows={authored}
+            {capNote}
             caption={localizeOr(
-              'FABRICATE.Admin.Manager.Environment.Tasks.Try.ChancesAuthored',
-              'Authored chances, before place, weather, time of day and character. Roll to read them for the character you pick.'
+              'FABRICATE.Admin.Manager.Environment.Tasks.Try.ChancesUnrolled',
+              'Chances before place, weather, time of day and character. Roll to read them for the character you pick.'
             )}
           />
         {/snippet}
