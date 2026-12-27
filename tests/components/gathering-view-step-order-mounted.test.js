@@ -77,7 +77,9 @@ describe('GatheringView sends a Progressive task’s order with its start', () =
   function heldWrite() {
     const held = { writes: [] };
     held.write = (key, ids) =>
-      new Promise((resolve) => held.writes.push({ key, ids: [...ids], land: resolve }));
+      new Promise((resolve) => {
+        held.writes.push({ key, ids: [...ids], land: resolve });
+      });
     held.landAll = async () => {
       for (const write of held.writes) write.land();
       await settle();
@@ -150,7 +152,7 @@ describe('GatheringView sends a Progressive task’s order with its start', () =
   }
 
   it('starts the pressed task once, however often Attempt is pressed while the write lands', async () => {
-    const { root, held } = await pressedWithWriteHeld();
+    const { root, held } = await pressedWithWriteHeld(undefined);
     await attempt(root);
     await held.landAll();
     assert.equal(starts.length, 1, 'one start');
@@ -158,7 +160,7 @@ describe('GatheringView sends a Progressive task’s order with its start', () =
   });
 
   it('sends the order drawn at the press, even after a move while the write lands', async () => {
-    const { root, held } = await pressedWithWriteHeld();
+    const { root, held } = await pressedWithWriteHeld(undefined);
     await click(root, '[data-progressive-stage="a"] [data-sortable-move="up"]');
     await held.landAll();
     assert.equal(starts.length, 1);
@@ -166,7 +168,7 @@ describe('GatheringView sends a Progressive task’s order with its start', () =
   });
 
   it('starts nothing when the player picks another task before the write lands', async () => {
-    const { root, held } = await pressedWithWriteHeld();
+    const { root, held } = await pressedWithWriteHeld(undefined);
     await click(root, '[data-task-id="t2"] .gathering-task-summary');
     await held.landAll();
     assert.equal(starts.length, 0, 'neither task starts');
