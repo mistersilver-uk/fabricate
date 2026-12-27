@@ -40,10 +40,14 @@ const GOLD = { id: 'r-gold', kind: 'currency', unit: 'gp', quantity: 5 };
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 /** The editor's Results tab for a task in `mode` holding `resultGroups`. */
-function mount(mode, resultGroups, { currencyEnabled = true, check = ON, dropRows = [] } = {}) {
+function mount(
+  mode,
+  resultGroups,
+  { currencyEnabled = true, check = ON, dropRows = [], tab = 'results' } = {}
+) {
   return harness.mount({
     task: { id: 'task-a', name: 'Gather', dropRows, resultGroups },
-    activeTab: 'results',
+    activeTab: tab,
     studio: taskStudioOf({
       mode,
       currencyUnits: LADDER,
@@ -139,6 +143,8 @@ describe('a gathering result set’s rows', () => {
   it('offer a currency in a d100 task’s Failure set', async () => {
     const root = await mount('d100', [FAILURE], {
       dropRows: [{ id: 'row', componentId: 'herb', quantity: 1, dropRate: 10 }],
+      check: { ...ON, d100: { failureRule: 'natural1' } },
+      tab: 'failure',
     });
     const scope = '[data-gathering-task-results="d100-failure"]';
     assert.deepEqual(await offered(root, scope), ['component', 'currency']);

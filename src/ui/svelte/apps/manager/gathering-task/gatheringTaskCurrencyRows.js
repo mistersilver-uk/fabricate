@@ -9,6 +9,12 @@ import { heldCurrencyBlockers } from '../../../../../systems/gatheringCurrencyBl
 /** The Validation target of the result row `resultId`, on its remove: the row's focusable half. */
 export const resultRowTarget = (resultId) => `result-row-${resultId}`;
 
+const isFailureSet = (task, setId) =>
+  setId !== null &&
+  (Array.isArray(task?.resultGroups) ? task.resultGroups : []).some(
+    (group) => group?.id === setId && group.role === 'failure'
+  );
+
 /** The set `blocker` names as the editor shows it: Simple's reserved slots by their role. */
 function setNameOf(task, mode, blocker, text, checkOn) {
   const groups = Array.isArray(task?.resultGroups) ? task.resultGroups : [];
@@ -35,7 +41,7 @@ function setNameOf(task, mode, blocker, text, checkOn) {
 
 /**
  * The warning rows, string-free but for the set's name: `{ id, copy, group, status, setName,
- * rowTarget }`. `currency` is `{ enabled, units }`, the system's switch and the world's units; none
+ * rowTarget, failureSet }`, `failureSet` marking a row in the Failure set. `currency` is `{ enabled, units }`, the system's switch and the world's units; none
  * without it.
  */
 export function currencyRows(task, mode, { currency, failureResults, gatheringCheck }, text) {
@@ -53,6 +59,7 @@ export function currencyRows(task, mode, { currency, failureResults, gatheringCh
     status: 'warn',
     setName: setNameOf(task, mode, blocker, text, runtime.checkEnabled),
     rowTarget: resultRowTarget(blocker.resultId),
+    failureSet: isFailureSet(task, blocker.setId),
   }));
 }
 

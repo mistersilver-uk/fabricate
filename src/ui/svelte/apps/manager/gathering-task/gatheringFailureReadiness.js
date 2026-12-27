@@ -44,13 +44,13 @@ export function d100FailureRows(rows, { task, mode, gatheringCheck, rewardRules,
   const ties = failureEventsOf(task);
   const routes = d100FailureRoutes(gatheringCheck, rewardRules);
   if (!routes) {
-    // No Failure tab is drawn, so the set's passing rows, which say what a failure awards, go too.
-    const kept = rows.filter((row) => !FAILURE_SET_ROWS.has(row.id));
+    // No Failure tab is drawn, so the set's passing rows and its currency warnings go too.
+    const kept = rows.filter((row) => !FAILURE_SET_ROWS.has(row.id) && !row.failureSet);
     const holds = holdsFailureSet(task) || ties.length > 0;
     return holds ? [...kept, { id: 'failureUnread', group: 'results', status: 'warn' }] : kept;
   }
   const moved = rows.map((row) =>
-    FAILURE_SET_ROWS.has(row.id) || row.setId ? { ...row, group: 'failure' } : row
+    FAILURE_SET_ROWS.has(row.id) || row.setId || row.failureSet ? { ...row, group: 'failure' } : row
   );
   if (ties.length === 0) return moved;
   if (!routes.ties) {

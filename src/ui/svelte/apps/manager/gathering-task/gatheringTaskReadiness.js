@@ -644,7 +644,9 @@ function summaryFor(text, counts) {
 
 /** A failing row's address. A passing row draws no View, but a Failure set row lands on its set. */
 function addressOf(row) {
-  if (row.rowTarget) return { target: 'results', focusTarget: row.rowTarget };
+  if (row.rowTarget) {
+    return { target: row.group === 'failure' ? 'failure' : 'results', focusTarget: row.rowTarget };
+  }
   if (row.ruleIds) return { target: 'results', focusTarget: dropRuleTarget(row.ruleIds[0]) };
   if (row.setId) return { target: row.group, focusTarget: `result-group-${row.setId}` };
   if (row.status === 'pass') return {};
