@@ -11,6 +11,7 @@ import { seedProgressiveSteps } from './labGatheringProgressiveSteps.js';
 import { seedRoutedPlayer } from './labGatheringRoutedPlayer.js';
 import { SIMPLE_DETAIL_SEEDS, seedSimpleDetail } from './labGatheringSimpleDetail.js';
 import { TOOL_ALTERNATIVE_SEEDS, seedToolAlternatives } from './labGatheringToolAlternatives.js';
+import { forcingTrigger, withTriggers } from './labGatheringTriggers.js';
 import { seedNodeEconomy } from './labNodeEconomy.js';
 import { seedNodePoolState } from './labNodePools.js';
 
@@ -53,7 +54,7 @@ const SEEDS = Object.freeze({
   'routed-fixed': { mode: 'routed', check: true, fixedBands: true },
   // The five tiers and a trigger forcing an event the library no longer has.
   'routed-forced-event': { mode: 'routed', check: true, tiers: true, forcedEvent: 'hb-event-gone' },
-  // Triggers in each mode, with stamina and nodes on unless the seed says off (`TRIGGER_SETS`).
+  // Triggers in each mode, with stamina and nodes on unless the seed says off (`labGatheringTriggers.js`).
   'simple-triggers': SIMPLE_TRIGGERS,
   'simple-triggers-limits-off': { mode: 'simple', check: true, rollSimple: true, triggers: true },
   'simple-triggers-no-events': { ...SIMPLE_TRIGGERS, noEvents: true },
@@ -476,90 +477,6 @@ function seedEventConditions(content) {
     }),
   }));
 }
-
-const NO_STEP = Object.freeze({ mode: 'none', steps: 1, tierId: null });
-const labTrigger = (id, condition, effects = {}) => ({
-  id: `hb-trig-${id}`,
-  condition,
-  outcome: 'none',
-  breakTools: false,
-  tierStep: { ...NO_STEP },
-  ...effects,
-});
-const die = (operator, value) => ({
-  type: 'diceGroup',
-  groupId: 0,
-  aggregate: 'anyDie',
-  operator,
-  value,
-});
-/** Each mode's lab triggers: a natural fail, a bad roll with every world effect, and the mode's own
- * kind. Simple's first fires on any roll, so a held preview marks it. */
-const TRIGGER_SETS = Object.freeze({
-  simple: () => [
-    labTrigger(
-      'any',
-      { type: 'rollTotal', operator: '>=', value: 1 },
-      { stamina: { mode: 'refundAll' } }
-    ),
-    labTrigger('natural', die('==', 1), { outcome: 'failure' }),
-    labTrigger('bad', die('<=', 2), {
-      forceEventId: 'hb-event-wolves',
-      stamina: { mode: 'change', amount: 2 },
-      depletesNode: true,
-    }),
-  ],
-  routed: () => [
-    labTrigger(
-      'margin',
-      { type: 'margin', operator: '>=', value: 10 },
-      {
-        tierStep: { mode: 'up', steps: 1, tierId: null },
-        stamina: { mode: 'refundAll' },
-      }
-    ),
-    labTrigger('natural', die('==', 1), { outcome: 'failure', depletesNode: true }),
-  ],
-  progressive: () => [
-    labTrigger(
-      'modifier',
-      { type: 'appliedModifier', operator: '>=', value: 3 },
-      {
-        stamina: { mode: 'change', amount: -1 },
-      }
-    ),
-    labTrigger('bad', die('<=', 2), { forceEventId: 'hb-event-storm' }),
-  ],
-  d100: () => [
-    labTrigger(
-      'hundred',
-      { type: 'd100Face', operator: '==', value: 100 },
-      { dropChanceShift: 20 }
-    ),
-    labTrigger(
-      'low',
-      { type: 'd100Face', operator: '<=', value: 5 },
-      {
-        outcome: 'failure',
-        depletesNode: true,
-      }
-    ),
-  ],
-});
-
-/** The seed's mode slot with its lab triggers, when the seed asks for them. */
-function withTriggers(slotValue, seed) {
-  if (!seed.triggers) return slotValue;
-  return { ...slotValue, checkBreakage: { triggers: TRIGGER_SETS[seed.mode]() } };
-}
-
-const forcingTrigger = (forceEventId) => ({
-  id: 'hb-trigger-forced',
-  condition: { type: 'rollTotal', operator: '>=', value: 20 },
-  outcome: 'none',
-  breakTools: false,
-  forceEventId,
-});
 
 /** The system's gathering check with the seed's mode, tiers and failure policy written in. */
 function seededCheck(check, seed) {
