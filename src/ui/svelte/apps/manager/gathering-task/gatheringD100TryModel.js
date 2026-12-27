@@ -54,7 +54,8 @@ function thrownRule(row, { components, failing, kept, failed }) {
     name: ruleName(row, components),
     base: clampDropRate(row.dropRate),
     percent,
-    needs: needs > 100 ? null : Math.max(1, needs),
+    // A face the failure rule fails hits nothing, so the least hit sits above it.
+    needs: needs > 100 ? null : Math.max(1 + number(failing), needs),
     verdict,
   };
 }
