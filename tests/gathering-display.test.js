@@ -9,11 +9,9 @@ import {
   environmentImage,
   environmentSceneState,
   gatheringConditionLabel,
-  gatheringDropCountValue,
   gatheringDropImage,
   gatheringDropName,
-  gatheringDropRateTierClass,
-  gatheringDropRateTierColor,
+  gatheringDropRateValue,
   gatheringEventReferencingEnvironments,
   gatheringModifierCardHint,
   gatheringModifierCardTitle,
@@ -24,6 +22,7 @@ import {
   sortedDangerTags,
   truncateDescription,
 } from '../src/ui/svelte/apps/manager/gatheringDisplay.js';
+import { dropRateTierClass, dropRateTierColor } from '../src/ui/svelte/util/dropRateTier.js';
 
 import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
 
@@ -67,6 +66,9 @@ describe('gathering images', () => {
 });
 
 describe('drop-rate tiers', () => {
+  // The clamped rate, read through the shared tier scale.
+  const tierClass = (rate) => dropRateTierClass(gatheringDropRateValue({ dropRate: rate }));
+  const tierColor = (rate) => dropRateTierColor(gatheringDropRateValue({ dropRate: rate }));
   // Each boundary and the value just below it, so a moved threshold is caught on either side.
   const BOUNDARIES = [
     [0, 'none'],
@@ -88,21 +90,14 @@ describe('drop-rate tiers', () => {
 
   for (const [rate, tier] of BOUNDARIES) {
     it(`reads ${rate}% as ${tier}`, () => {
-      assert.equal(gatheringDropRateTierClass(rate), `is-${tier}`);
-      assert.equal(gatheringDropRateTierColor(rate), `var(--fab-drop-rate-${tier})`);
+      assert.equal(tierClass(rate), `is-${tier}`);
+      assert.equal(tierColor(rate), `var(--fab-drop-rate-${tier})`);
     });
   }
 
   it('reads an absent rate as 1%, so it takes the legendary tier', () => {
-    assert.equal(gatheringDropRateTierClass(undefined), 'is-legendary');
-    assert.equal(gatheringDropRateTierColor(null), 'var(--fab-drop-rate-legendary)');
-  });
-
-  it('clamps a drop count to 1..999', () => {
-    assert.equal(gatheringDropCountValue({ quantity: 0 }), 1);
-    assert.equal(gatheringDropCountValue({ quantity: 1200 }), 999);
-    assert.equal(gatheringDropCountValue({ quantity: 'x' }), 1);
-    assert.equal(gatheringDropCountValue({}), 1);
+    assert.equal(tierClass(undefined), 'is-legendary');
+    assert.equal(tierColor(null), 'var(--fab-drop-rate-legendary)');
   });
 });
 

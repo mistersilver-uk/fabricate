@@ -48,6 +48,11 @@ export const GATHERING_TASK_EDITOR_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/Modal.svelte',
   'src/ui/svelte/apps/manager/recipe/RecipeToolsSection.svelte',
   'src/ui/svelte/apps/manager/recipe/RecipeIngredientSetCard.svelte',
+  // A drop rule's opened body: the shared modifier panel and its rule rows.
+  'src/ui/svelte/components/RuleSentence.svelte',
+  'src/ui/svelte/components/RuleRow.svelte',
+  'src/ui/svelte/components/StatusToggle.svelte',
+  'src/ui/svelte/apps/manager/environment/GatheringModifierEditor.svelte',
   ...[
     'Card',
     'AvailabilityCard',

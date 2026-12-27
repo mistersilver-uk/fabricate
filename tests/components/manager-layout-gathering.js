@@ -474,47 +474,6 @@ test('manager gathering task browser defines bounded toolbar and compact table g
   const toolBreakageChanceSliderBlock = blockFor(
     '.fabricate-manager .manager-tool-breakage-chance-card .manager-chance-slider'
   );
-  const dropEditorInputBlock = blockFor(
-    '.fabricate-manager .manager-drop-editor-card input:not([type="checkbox"]):not([type="radio"]):not([type="range"])'
-  );
-  const dropEditorValuesBlock = blockFor('.fabricate-manager .manager-drop-editor-values');
-  const dropEditorRatePercentBlock = blockFor(
-    '.fabricate-manager .manager-drop-editor-card .manager-drop-rate-percent input[type="number"]'
-  );
-  const dropEditorRateValueBlock = blockFor(
-    '.fabricate-manager .manager-drop-editor-card [data-gathering-drop-inspector-rate] .manager-drop-rate-value'
-  );
-  const dropEditorRateInputBlock = blockFor(
-    '.fabricate-manager .manager-drop-editor-card [data-gathering-drop-inspector-rate] .manager-drop-rate-percent input[type="number"]'
-  );
-  const dropEditorRateSuffixBlock = blockFor(
-    '.fabricate-manager .manager-drop-editor-card [data-gathering-drop-inspector-rate] .manager-drop-rate-percent > span[aria-hidden="true"]'
-  );
-  const dropEditorRateControlBlock = blockFor(
-    '.fabricate-manager .manager-drop-editor-card [data-gathering-drop-inspector-rate] .manager-drop-rate-control'
-  );
-  const dropEditorRateTrackBlock = blockFor(
-    '.fabricate-manager .manager-drop-editor-card [data-gathering-drop-inspector-rate] .manager-drop-rate-track'
-  );
-  const dropEditorRateFillBlock = blockFor(
-    '.fabricate-manager .manager-drop-editor-card [data-gathering-drop-inspector-rate] .manager-drop-rate-fill'
-  );
-  const dropEditorRateRangeBlock = blockFor(
-    '.fabricate-manager .manager-drop-editor-card [data-gathering-drop-inspector-rate] .manager-drop-rate-control input[type="range"]'
-  );
-  const dropEditorRateWebkitTrackBlock = blockFor(
-    '.fabricate-manager .manager-drop-editor-card [data-gathering-drop-inspector-rate] .manager-drop-rate-control input[type="range"]::-webkit-slider-runnable-track'
-  );
-  const dropEditorRateMozTrackBlock = blockFor(
-    '.fabricate-manager .manager-drop-editor-card [data-gathering-drop-inspector-rate] .manager-drop-rate-control input[type="range"]::-moz-range-track'
-  );
-  const dropEditorCountBlock = blockFor('.fabricate-manager .manager-drop-count-editor');
-  const dropEditorCountInputBlock = blockFor(
-    '.fabricate-manager .manager-drop-count-editor input[type="text"]'
-  );
-  const dropEditorInspectorCountInputBlock = blockFor(
-    '.fabricate-manager .manager-drop-editor-card .manager-drop-count-editor[data-gathering-drop-inspector-count] input[type="text"]'
-  );
   const dropInspectorButtonBlock = blockFor(
     '.fabricate-manager .manager-drop-inspector-stack .fabricate-button'
   );
@@ -531,12 +490,10 @@ test('manager gathering task browser defines bounded toolbar and compact table g
   const dropInspectorCharacterOperatorBlock = blockFor(
     '.fabricate-manager .manager-character-modifier-operator-select.is-negative .fabricate-select-trigger'
   );
-  const dropEditorActionsBlock = blockFor('.fabricate-manager .manager-drop-editor-actions');
   const dropInspectorStackBlock = blockFor('.fabricate-manager .manager-drop-inspector-stack');
   const dropInspectorRouteBlock = blockFor(
     '.fabricate-manager[data-manager-view="gathering-task-edit"] .manager-inspector'
   );
-  const dropInspectorDividerBlock = blockFor('.fabricate-manager .manager-drop-inspector-divider');
   const dropInspectorScrollBlock = blockFor('.fabricate-manager .manager-drop-inspector-scroll');
   const mediumQuery = css.slice(css.indexOf('@container fabricate-manager (max-width: 1120px)'));
   const taskEditorIntermediateQuery = css.slice(
@@ -873,107 +830,10 @@ test('manager gathering task browser defines bounded toolbar and compact table g
       noneDropRateControlBlock.includes('var(--fab-drop-rate-none)'),
     'drop chance control classes should map the selected rarity palette to the current value'
   );
-  assert.ok(
-    dropEditorInputBlock.includes(':not([type="range"])'),
-    'selected drop inspector generic input chrome should not override row-style range sliders'
-  );
-  assert.ok(
-    dropEditorInputBlock.includes('height: 28px;') &&
-      dropEditorInputBlock.includes('min-height: 28px;') &&
-      dropEditorInputBlock.includes('padding: var(--fab-space-2xs) var(--fab-space-2);'),
-    'selected drop inspector generic inputs should use compact 28px right-sidebar geometry'
-  );
-  assert.ok(
-    dropEditorValuesBlock.includes('grid-template-columns: minmax(0, 1fr) 72px;') &&
-      dropEditorValuesBlock.includes('align-items: end;'),
-    'selected drop inspector should place chance and count in a compact two-column grid'
-  );
-  assert.ok(
-    dropEditorRateValueBlock.includes('grid-template-columns: 64px minmax(0, 1fr);'),
-    'selected drop inspector chance should widen only the right-menu percent column'
-  );
-  assert.ok(
-    dropEditorRatePercentBlock.includes('height: 28px;') &&
-      dropEditorRatePercentBlock.includes(
-        'padding: var(--fab-space-1) var(--fab-space-4) var(--fab-space-1) var(--fab-space-2xs);'
-      ) &&
-      dropEditorRatePercentBlock.includes('background: var(--fab-overlay-dark-18);'),
-    'selected drop inspector broad chance input rule should not carry the right-menu suffix padding'
-  );
-  assert.ok(
-    dropEditorRateInputBlock.includes('height: 28px;') &&
-      dropEditorRateInputBlock.includes('min-height: 28px;') &&
-      dropEditorRateInputBlock.includes(
-        'padding: var(--fab-space-1) var(--fab-space-4) var(--fab-space-1) var(--fab-space-chip);'
-      ) &&
-      dropEditorRateInputBlock.includes('box-shadow: none;'),
-    'selected drop inspector chance input should keep compact row-style geometry without extra suffix padding'
-  );
-  assert.ok(
-    dropEditorRateSuffixBlock.includes('right: 8px;'),
-    'selected drop inspector percent suffix should sit away from three-digit values'
-  );
-  assert.ok(
-    dropEditorRateControlBlock.includes('height: 28px;') &&
-      dropEditorRateControlBlock.includes('padding: 0 var(--fab-space-2);') &&
-      dropEditorRateControlBlock.includes('background: var(--fab-overlay-dark-18);') &&
-      dropEditorRateControlBlock.includes('overflow: hidden;'),
-    'selected drop inspector slider should own the dark backing box instead of relying on native range chrome'
-  );
-  assert.ok(
-    dropEditorRateTrackBlock.includes('left: 7px;') &&
-      dropEditorRateTrackBlock.includes('right: 7px;') &&
-      dropEditorRateTrackBlock.includes('border: 0;') &&
-      dropEditorRateTrackBlock.includes('background: var(--fab-overlay-dark-18);'),
-    'selected drop inspector custom track should be inset to the thumb radius to avoid endpoint tails'
-  );
-  assert.ok(
-    dropEditorRateFillBlock.includes('border-radius: 999px;'),
-    'selected drop inspector fill should be rounded without relying on a wider track border'
-  );
   assert.equal(
     dropRateTrackBlock.includes('linear-gradient'),
     false,
     'drop chance slider styling should keep the flat-ui no-gradient contract'
-  );
-  assert.equal(
-    dropEditorRateTrackBlock.includes('linear-gradient'),
-    false,
-    'selected drop inspector slider styling should keep the flat-ui no-gradient contract'
-  );
-  assert.ok(
-    dropEditorRateRangeBlock.includes('height: 26px;') &&
-      dropEditorRateRangeBlock.includes('padding: 0;') &&
-      dropEditorRateRangeBlock.includes('background: transparent;') &&
-      dropEditorRateRangeBlock.includes('box-shadow: none;'),
-    'selected drop inspector native range should remain a transparent thumb hit target over the custom track'
-  );
-  assert.ok(
-    dropEditorRateWebkitTrackBlock.includes('border: 0;') &&
-      dropEditorRateWebkitTrackBlock.includes('background: transparent;'),
-    'selected drop inspector WebKit native range track should not draw over the custom track'
-  );
-  assert.ok(
-    dropEditorRateMozTrackBlock.includes('border: 0;') &&
-      dropEditorRateMozTrackBlock.includes('background: transparent;'),
-    'selected drop inspector Firefox native range track should not draw over the custom track'
-  );
-  assert.ok(
-    dropEditorCountBlock.includes('display: grid;') &&
-      dropEditorCountBlock.includes('gap: var(--fab-space-chip);'),
-    'selected drop inspector count editor should use a compact labeled field'
-  );
-  assert.ok(
-    dropEditorCountInputBlock.includes('min-height: 28px;') &&
-      dropEditorCountInputBlock.includes('text-align: center;'),
-    'selected drop inspector count input should match row count input geometry'
-  );
-  assert.ok(
-    dropEditorInspectorCountInputBlock.includes('height: 28px;') &&
-      dropEditorInspectorCountInputBlock.includes('min-height: 28px;') &&
-      dropEditorInspectorCountInputBlock.includes('padding: var(--fab-space-1);') &&
-      dropEditorInspectorCountInputBlock.includes('box-shadow: none;'),
-    'selected drop inspector count input should override generic inspector input chrome with chance-field geometry'
   );
   assert.ok(
     dropInspectorButtonBlock.includes('min-height: 28px;') &&
@@ -1006,11 +866,6 @@ test('manager gathering task browser defines bounded toolbar and compact table g
     'the operator select carries the sign tone on the inline trigger itself'
   );
   assert.ok(
-    dropEditorActionsBlock.includes('grid-template-columns: repeat(2, minmax(0, 1fr));') &&
-      dropEditorActionsBlock.includes('margin-top: 0;'),
-    'selected drop rule actions should sit beneath the inspector title row'
-  );
-  assert.ok(
     dropInspectorStackBlock.includes('grid-template-rows: auto auto minmax(0, 1fr);'),
     'selected drop inspector should reserve fixed header, divider, and lower scroll rows'
   );
@@ -1022,18 +877,6 @@ test('manager gathering task browser defines bounded toolbar and compact table g
   assert.ok(
     dropInspectorRouteBlock.includes('overflow: hidden;'),
     'gathering task edit inspector should delegate selected-drop scrolling to the lower viewport'
-  );
-  assert.ok(
-    dropInspectorDividerBlock.includes('width: calc(100% + 24px);') &&
-      dropInspectorDividerBlock.includes(
-        'margin: var(--fab-space-3) calc(-1 * var(--fab-space-3)) 0;'
-      ),
-    'selected drop inspector divider should bleed through the right inspector padding'
-  );
-  assert.ok(
-    dropInspectorDividerBlock.includes('height: 1px;') &&
-      dropInspectorDividerBlock.includes('background: var(--fab-border);'),
-    'selected drop inspector should render a visible divider below the header'
   );
   assert.ok(
     dropInspectorScrollBlock.includes('overflow: hidden auto;'),
@@ -1335,7 +1178,7 @@ test('the gathering inspector rail cards render as one card, not three treatment
   }
 });
 
-test('both converted chance-slider sites render a real fill, not a bare thumb', async () => {
+test('the converted chance-slider site renders a real fill, not a bare thumb', async () => {
   // The fixture is hand-written, so it is pinned to what the component actually renders —
   // otherwise a renamed class would leave this measuring markup the app never produces.
   const chanceSliderSource = readFileSync(
@@ -1359,20 +1202,8 @@ test('both converted chance-slider sites render a real fill, not a bare thumb', 
 
   const sites = [
     {
-      name: 'gathering drop inspector',
-      // The dense inspector treatment: 28px, matching the drop rows it mirrors.
-      percentHeight: 28,
-      markup:
-        '<aside class="manager-inspector manager-drop-inspector-stack" style="width:320px">' +
-        '<section class="fabricate-card manager-drop-editor-card">' +
-        '<div class="manager-drop-editor-values">' +
-        '<label class="fabricate-field manager-drop-rate-editor" data-gathering-drop-inspector-rate>' +
-        `<span>Drop chance</span>${CHANCE_SLIDER_FIXTURE}</label>` +
-        '</div></section></aside>',
-    },
-    {
       name: 'gathering event editor',
-      // 38px, and deliberately NOT normalised to the inspector's 28px. This field is a
+      // 38px, and deliberately NOT normalised to the dense 28px. This field is a
       // full-width form control in a normal editor card, so it takes the manager standard
       // `.fabricate-field` height; 28px is the DENSE treatment for a table cell and the
       // inspector rail. The divergence is a real difference

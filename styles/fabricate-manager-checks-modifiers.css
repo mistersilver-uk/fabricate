@@ -2153,13 +2153,6 @@
   overflow: hidden;
 }
 
-.fabricate-manager .manager-drop-inspector-divider {
-  width: calc(100% + 24px);
-  height: 1px;
-  margin: var(--fab-space-3) calc(-1 * var(--fab-space-3)) 0;
-  background: var(--fab-border);
-}
-
 .fabricate-manager .manager-drop-inspector-scroll {
   display: flex;
   flex-direction: column;
@@ -2168,12 +2161,6 @@
   min-height: 0;
   padding-top: var(--fab-space-3);
   overflow: hidden auto;
-}
-
-.fabricate-manager .manager-drop-editor-header-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fab-space-2);
 }
 
 .fabricate-manager .manager-character-modifier-row-card,

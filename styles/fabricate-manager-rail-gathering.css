@@ -1736,7 +1736,7 @@
   overflow: hidden;
 }
 
-/* `[type="range"]` is excluded for the same reason `.manager-drop-editor-card` excludes it: a range input is drawn by the chance slider, which paints its own 6px track and a coloured fill behind the input and relies on the input itself being transparent. Neither leg carries a `select` token, because this editor's seven selects are `<Select>` triggers: the rungs paint the box and neither element-typed leg could reach a `<button>` anyway. A control marked `aria-invalid="true"` is left to the Field primitive's danger rule, which this baseline would outrank, and a Stepper draws its own input. The requirement row states its own formula and search boxes, so both legs leave them alone. */
+/* `[type="range"]` is excluded because a range input is drawn by the chance slider, which paints its own 6px track and a coloured fill behind the input and relies on the input itself being transparent. Neither leg carries a `select` token, because this editor's seven selects are `<Select>` triggers: the rungs paint the box and neither element-typed leg could reach a `<button>` anyway. A control marked `aria-invalid="true"` is left to the Field primitive's danger rule, which this baseline would outrank, and a Stepper draws its own input. The requirement row states its own formula and search boxes, so both legs leave them alone. */
 .fabricate-manager
   .manager-gathering-task-edit-view
   :is(
@@ -2536,36 +2536,6 @@
   min-width: 0;
 }
 
-/* A rolled amount is one expression: it never breaks between its tokens, in the cell or the rail. */
-.fabricate-manager .manager-drop-count-editor [data-recipe-currency-readonly-amount] {
-  white-space: nowrap;
-}
-
-.fabricate-manager .manager-drop-editor-card {
-  display: grid;
-  align-content: start;
-  gap: var(--fab-space-3);
-}
-
-.fabricate-manager .manager-drop-editor-card .fabricate-field {
-  display: grid;
-  gap: var(--fab-space-chip);
-  min-width: 0;
-}
-
-.fabricate-manager .manager-drop-editor-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--fab-space-2);
-  margin-top: 0;
-  min-width: 0;
-}
-
-.fabricate-manager .manager-drop-editor-actions .fabricate-button {
-  justify-content: center;
-  min-width: 0;
-}
-
 /* The inspector's controls run at 28px, a notch under the standard 34px control, because they sit in a 300px column beside a rate slider. */
 .fabricate-manager .manager-drop-inspector-stack .fabricate-button.fabricate-button {
   min-height: 28px;
@@ -2578,20 +2548,6 @@
   height: 28px;
   border-radius: 7px;
   flex: 0 0 28px;
-}
-
-.fabricate-manager .manager-drop-editor-card input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
-  width: 100%;
-  min-width: 0;
-  height: 28px;
-  min-height: 28px;
-  padding: var(--fab-space-2xs) var(--fab-space-2);
-  border: 1px solid var(--fab-border);
-  border-radius: 7px;
-  color: var(--fab-text);
-  background: var(--fab-bg-2);
-  box-shadow: none;
-  font: inherit;
 }
 
 .fabricate-manager .manager-drop-inspector-stack .fabricate-search:where(.is-compact) input {
@@ -2613,113 +2569,11 @@
   width: 100%;
 }
 
-/* `[type="number"]`, not `[type="text"]`: the inspector's rate field is rendered by `ChanceSlider`, and the shared control uses a real number input. */
-.fabricate-manager .manager-drop-editor-card .manager-drop-rate-percent input[type="number"] {
-  height: 28px;
-  min-height: 28px;
-  padding: var(--fab-space-1) var(--fab-space-4) var(--fab-space-1) var(--fab-space-2xs);
-  background: var(--fab-overlay-dark-18);
-  box-shadow: none;
-  text-align: center;
-}
-
-.fabricate-manager .manager-drop-editor-card [data-gathering-drop-inspector-rate] .manager-drop-rate-value {
-  grid-template-columns: 64px minmax(0, 1fr);
-}
-
-.fabricate-manager .manager-drop-editor-card [data-gathering-drop-inspector-rate] .manager-drop-rate-percent input[type="number"] {
-  height: 28px;
-  min-height: 28px;
-  padding: var(--fab-space-1) var(--fab-space-4) var(--fab-space-1) var(--fab-space-chip);
-  background: var(--fab-overlay-dark-18);
-  box-shadow: none;
-}
-
-.fabricate-manager .manager-drop-editor-card [data-gathering-drop-inspector-rate] .manager-drop-rate-percent > span[aria-hidden="true"] {
-  right: 8px;
-}
-
-.fabricate-manager .manager-drop-editor-card [data-gathering-drop-inspector-rate] .manager-drop-rate-control {
-  height: 28px;
-  min-height: 28px;
-  padding: 0 var(--fab-space-2);
-  border: 1px solid var(--fab-border);
-  border-radius: 7px;
-  background: var(--fab-overlay-dark-18);
-  box-sizing: border-box;
-  overflow: hidden;
-}
-
-.fabricate-manager .manager-drop-editor-card [data-gathering-drop-inspector-rate] .manager-drop-rate-track {
-  left: 7px;
-  right: 7px;
-  border: 0;
-  background: var(--fab-overlay-dark-18);
-}
-
-.fabricate-manager .manager-drop-editor-card [data-gathering-drop-inspector-rate] .manager-drop-rate-fill {
-  border-radius: 999px;
-}
-
-.fabricate-manager .manager-drop-editor-card [data-gathering-drop-inspector-rate] .manager-drop-rate-control input[type="range"]::-webkit-slider-runnable-track {
-  border: 0;
-  background: transparent;
-}
-
-.fabricate-manager .manager-drop-editor-card [data-gathering-drop-inspector-rate] .manager-drop-rate-control input[type="range"]::-moz-range-track {
-  border: 0;
-  background: transparent;
-}
-
-.fabricate-manager .manager-drop-editor-card [data-gathering-drop-inspector-rate] .manager-drop-rate-control input[type="range"] {
-  height: 26px;
-  min-height: 26px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.fabricate-manager .manager-drop-editor-values {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 72px;
-  gap: var(--fab-space-2);
-  align-items: end;
-  min-width: 0;
-}
-
 .fabricate-manager .manager-drop-rate-editor {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--fab-space-chip);
   min-width: 0;
-}
-
-.fabricate-manager .manager-drop-count-editor {
-  display: grid;
-  gap: var(--fab-space-chip);
-  min-width: 0;
-}
-
-.fabricate-manager .manager-drop-count-editor input[type="text"] {
-  width: 100%;
-  min-width: 0;
-  min-height: 28px;
-  padding: var(--fab-space-1);
-  box-sizing: border-box;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.fabricate-manager .manager-drop-editor-card .manager-drop-count-editor[data-gathering-drop-inspector-count] input[type="text"] {
-  height: 28px;
-  min-height: 28px;
-  padding: var(--fab-space-1);
-  box-sizing: border-box;
-  background: var(--fab-overlay-dark-18);
-  box-shadow: none;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
 }
 
 .fabricate-manager .manager-gathering-placeholder {

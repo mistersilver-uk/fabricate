@@ -46,7 +46,9 @@
     // The system's weather and time-of-day settings: each kind's switch and its values.
     conditionSettings = null,
     biomeOptions = [],
+    // The selected drop rule, which an opened row is, and the editor its body draws.
     selectedDropId = '',
+    dropModifierEditor = null,
     rewardRules = null,
     characterModifierLibrary = [],
     // The system's one check-modifier catalogue and the gathering check's selection over it.
@@ -67,6 +69,7 @@
     onAddDrop = () => {},
     onUpdateDrop = () => {},
     onDeleteDrop = () => {},
+    onDuplicateDrop = () => {},
     onImportDrop = () => {},
     // A Progressive step's Edit, which opens its component's editor.
     onOpenComponent = () => {},
@@ -103,10 +106,6 @@
     return Array.isArray(routedCheck?.[key]) ? routedCheck[key].length : 0;
   });
   const dropRows = $derived(Array.isArray(task?.dropRows) ? task.dropRows : []);
-  const selectedDrop = $derived(
-    dropRows.find((row) => row.id === selectedDropId) || dropRows[0] || null
-  );
-
   const readiness = $derived(
     gatheringTaskValidation(
       {
@@ -217,7 +216,8 @@
           {outcomeCount}
           onOpenMode={studio?.openModeSettings ?? null}
           warnings={readiness.warnings}
-          selectedRowId={selectedDrop?.id || ''}
+          selectedRowId={selectedDropId}
+          modifierEditor={dropModifierEditor}
           {rewardRules}
           {gatheringCheck}
           {itemCards}
@@ -232,6 +232,7 @@
           {onSelectDrop}
           {onUpdateDrop}
           {onDeleteDrop}
+          {onDuplicateDrop}
           {onImportDrop}
           {onOpenComponent}
           {macroOptions}

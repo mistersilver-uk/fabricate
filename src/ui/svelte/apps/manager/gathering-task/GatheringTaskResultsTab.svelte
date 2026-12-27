@@ -42,6 +42,8 @@
     gatheringCheck = null,
     itemCards = [],
     managedItemOptions = [],
+    // The drop rules' chance-modifier editor, from `createDropModifierEditor`.
+    modifierEditor = null,
     componentSearchTerm = $bindable(),
     componentTagSearchTerm = $bindable(),
     selectedComponentTags = $bindable(),
@@ -52,6 +54,7 @@
     onSelectDrop = () => {},
     onUpdateDrop = () => {},
     onDeleteDrop = () => {},
+    onDuplicateDrop = () => {},
     onImportDrop = () => {},
     // A step's Edit, which opens its component: its DC is the step's cost.
     onOpenComponent = () => {},
@@ -190,11 +193,13 @@
     {rewardRules}
     {gatheringCheck}
     {managedItemOptions}
+    {modifierEditor}
     {onUpdateTask}
     {onAddDrop}
     {onSelectDrop}
     {onUpdateDrop}
     {onDeleteDrop}
+    {onDuplicateDrop}
     {onImportDrop}
   />
 

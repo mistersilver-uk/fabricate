@@ -1,0 +1,9 @@
+manager-gathering-task-editor-results
+manager-gathering-task-editor-results-narrow
+manager-gathering-task-editor-stacked
+manager-gathering-task-drop-modifiers-normal
+manager-gathering-task-drop-modifiers-1000
+manager-gathering-task-drop-modifiers-640
+manager-gathering-task-drop-modifier-suggestions
+manager-gathering-task-drop-condition-modifier-attached
+manager-gathering-task-drop-character-modifier-attached

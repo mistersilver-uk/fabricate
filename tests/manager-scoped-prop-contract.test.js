@@ -151,6 +151,7 @@ const ROOT_IMPORT_SPECIFIERS = Object.freeze([
   './essences/EssenceBehaviorPreview.svelte',
   './essences/EssenceBrowserInspector.svelte',
   './essences/EssenceBulkEditPanel.svelte',
+  './gathering-task/dropModifierEditor.js',
   // The gathering workspace's read side and its pure presenters are their own units.
   './gatheringDisplay.js',
   // The gathering workspace's write side, and the modifiers a drop or an event carries, are

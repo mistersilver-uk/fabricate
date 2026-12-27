@@ -100,9 +100,6 @@ export default {
       .locator('.fabricate-manager[data-manager-view="gathering-task-edit"]')
       .first()
       .waitFor({ state: 'visible', timeout: 5000 });
-    // "Selected Drop Rule" only renders when a drop row is selected (the `selectedDrop` branch of
-    // `environment/GatheringTaskInspector.svelte`) and its i18n value is now "Selected Drop", so it
-    // isn't asserted here.
     // Each heading on its own tab, ending back on Overview for the normal capture.
     const openTaskTab = async (tab) => {
       await page.locator(`.fabricate-manager [data-gathering-task-tab="${tab}"]`).first().click();
@@ -133,7 +130,7 @@ export default {
       label: 'manager-gathering-task-editor-normal',
     });
 
-    // The stacked frame is the Results tab, whose drop rail stacks beneath the editor.
+    // The stacked frame is the Results tab at the stacking width, full width beside the side rail.
     await openTaskTab('results');
     await captureStableManagerView(ctx, {
       width: 1000,

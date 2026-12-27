@@ -5,7 +5,6 @@
  */
 import { DEFAULT_GATHERING_ENVIRONMENT_IMG } from '../../../../gatheringImageDefaults.js';
 import { activeEnvironmentsForRecord } from '../../../../systems/gatheringComposition.js';
-import { dropRateTierClass, dropRateTierColor } from '../../util/dropRateTier.js';
 
 const INSPECTOR_DESCRIPTION_LIMIT = 160;
 
@@ -264,19 +263,6 @@ function clampedInteger(raw, min, max) {
 
 export function gatheringDropRateValue(row) {
   return clampedInteger(row?.dropRate, 0, 100);
-}
-
-export function gatheringDropCountValue(row) {
-  return clampedInteger(row?.quantity, 1, 999);
-}
-
-// An absent rate reads as 1%, not 0%, so it takes the legendary tier rather than none.
-export function gatheringDropRateTierClass(value) {
-  return dropRateTierClass(gatheringDropRateValue({ dropRate: value }));
-}
-
-export function gatheringDropRateTierColor(value) {
-  return dropRateTierColor(gatheringDropRateValue({ dropRate: value }));
 }
 
 export function sortedDangerTags(tags) {

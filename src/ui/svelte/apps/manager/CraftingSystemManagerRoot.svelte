@@ -120,11 +120,8 @@
   import { createOverviewDeepLinks } from './systemOverviewDeepLinks.js';
   import { createGatheringDraftHandlers } from './gatheringDraftHandlers.svelte.js';
   import { createGatheringModifierHandlers } from './gatheringModifierHandlers.svelte.js';
+  import { createDropModifierEditor } from './gathering-task/dropModifierEditor.js';
   import {
-    gatheringDropCountValue,
-    gatheringDropRateTierClass,
-    gatheringDropRateTierColor,
-    gatheringDropRateValue,
     gatheringModifierDisplayValue,
     gatheringModifierValueClass,
     signedToOperatorValue,
@@ -460,6 +457,12 @@
     drafts,
     selectedSystemModifiers: () => selectedSystemModifiers,
     text,
+  });
+  // What an opened drop rule's body edits its chance modifiers with.
+  const dropModifierEditor = createDropModifierEditor({
+    modifiers,
+    gathering,
+    library: () => selectedSystemModifiers,
   });
   const canShowEnvironments = $derived(selectedSystem?.features?.gathering === true);
   const recipeMultiStepEnabled = $derived(selectedSystem?.features?.multiStepRecipes === true);
@@ -1277,11 +1280,8 @@
   // `tests/manager-full-width-gate.test.js` asserts set equality between these and the
   // stylesheet's own, so a route released here and not there (or the reverse) fails at test
   // time rather than as a dead 300px strip.
-  function isGatheringTaskFullWidth(view, { gatheringTaskTab: tab, resultGroupTaskMode }) {
-    return (
-      view === 'gathering-task-edit' &&
-      (tab === 'validation' || (tab === 'results' && resultGroupTaskMode === true))
-    );
+  function isGatheringTaskFullWidth(view, { gatheringTaskTab: tab }) {
+    return view === 'gathering-task-edit' && (tab === 'validation' || tab === 'results');
   }
 
   const FULL_WIDTH_VIEWS = Object.freeze([
@@ -1292,8 +1292,8 @@
       predicate: (view) => view === 'environment-edit',
     },
     {
-      // ROUTE + EDITOR MODE + TAB. Overview keeps the rail for the player preview, and a d100
-      // task's Results tab keeps the drop inspector; Validation and the other Results go full.
+      // ROUTE + TAB. Overview keeps the rail for the player preview; Validation and Results go
+      // full, a d100 drop rule editing its modifiers in its own row.
       id: 'gathering-task-edit',
       layoutClass: 'full-width-2-track',
       selector:
@@ -1756,7 +1756,6 @@
     FULL_WIDTH_VIEWS.find((entry) =>
       entry.predicate(currentView, {
         travelTab: activeTravelTab,
-        resultGroupTaskMode: gathering.gatheringTaskResultGroupMode,
         gatheringTaskTab: gathering.gatheringTaskTab,
       })
     ) ?? null
@@ -4393,6 +4392,7 @@
         conditionSettings={gathering.selectedGatheringSystemConfig?.conditions ?? null}
         biomeOptions={modifiers.gatheringVocabularyOptions('biomes')}
         selectedDropId={gathering.selectedGatheringDrop?.id || gathering.selectedGatheringDropId}
+        {dropModifierEditor}
         rewardRules={gathering.selectedGatheringRules}
         characterModifierLibrary={selectedSystemModifiers}
         checkModifierOptions={selectedSystemModifiers}
@@ -4411,6 +4411,7 @@
         onAddDrop={drafts.addGatheringTaskDrop}
         onUpdateDrop={drafts.updateGatheringTaskDrop}
         onDeleteDrop={drafts.deleteGatheringTaskDrop}
+        onDuplicateDrop={drafts.duplicateGatheringTaskDrop}
         onImportDrop={drafts.importGatheringTaskDrop}
       />
     {:else if currentView === 'gathering-event-edit' && selectedSystem}
@@ -4829,15 +4830,6 @@
             {isWorldTravelRoute}
             selectedGatheringTask={gathering.selectedGatheringTask}
             taskStudio={drafts.taskStudio}
-            selectedGatheringDrop={gathering.selectedGatheringDrop}
-            {gatheringDropCountValue}
-            gatheringDropImage={gathering.gatheringDropImage}
-            gatheringDropName={gathering.gatheringDropName}
-            {gatheringDropRateTierClass}
-            {gatheringDropRateTierColor}
-            {gatheringDropRateValue}
-            gatheringDropModifierPickerSelection={modifiers.gatheringDropModifierPickerSelection}
-            characterModifierSearchSuggestions={modifiers.characterModifierSearchSuggestions}
             selectedGatheringEvent={gathering.selectedGatheringEvent}
             editingGatheringEvent={gathering.editingGatheringEvent}
             activeGatheringEventEnvironmentCount={gathering.activeGatheringEventEnvironmentCount}
@@ -4882,21 +4874,6 @@
             travelSaving={$viewState.travelSaving === true}
             environmentSaveError={$viewState.environmentSaveError}
             bind:characterModifierSearchTerm={modifiers.characterModifierSearchTerm}
-            onDuplicateDrop={drafts.duplicateGatheringTaskDrop}
-            onDeleteDrop={drafts.deleteGatheringTaskDrop}
-            onUpdateDrop={drafts.updateGatheringTaskDrop}
-            onDropCountInput={drafts.onGatheringDropCountInput}
-            onDropCountBlur={drafts.onGatheringDropCountBlur}
-            onDropCountKeydown={drafts.onGatheringDropCountKeydown}
-            onSelectDropModifierPickerOption={modifiers.setGatheringDropModifierPickerSelection}
-            onAddDropConditionModifier={modifiers.addGatheringDropModifier}
-            onUpdateDropConditionModifier={modifiers.updateGatheringDropModifier}
-            onDropConditionModifierKeydown={modifiers.onGatheringDropModifierKeydown}
-            onDeleteDropConditionModifier={modifiers.deleteGatheringDropModifier}
-            onPickDropCharacterModifier={modifiers.pickCharacterModifierForRow}
-            onUpdateDropCharacterModifier={modifiers.onUpdateDropCharacterModifier}
-            onDeleteDropCharacterModifier={modifiers.onDeleteDropCharacterModifier}
-            onSetDropCharacterModifierOverride={modifiers.setCharacterModifierOverrideEnabled}
             onSelectEventModifierPickerOption={modifiers.setGatheringEventModifierPickerSelection}
             onAddEventConditionModifier={modifiers.addGatheringEventConditionModifier}
             onUpdateEventConditionModifier={modifiers.updateGatheringEventConditionModifier}

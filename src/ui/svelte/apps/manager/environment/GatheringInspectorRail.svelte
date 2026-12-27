@@ -5,7 +5,7 @@
   environment's summary and the empty-library setup card.
 
   Every reader and writer arrives as a prop from the shell, which still owns the state; the
-  one `bind:` prop is the character-modifier search term, shared by both subjects.
+  one `bind:` prop is the character-modifier search term, which events share with drop rules.
 -->
 <script>
   import Chip from '../../../components/Chip.svelte';
@@ -13,7 +13,6 @@
   import GatheringSystemSnapshot from '../gathering-settings/GatheringSystemSnapshot.svelte';
   import GatheringEventInspector from './GatheringEventInspector.svelte';
   import GatheringTaskBrowseInspector from './GatheringTaskBrowseInspector.svelte';
-  import GatheringTaskInspector from './GatheringTaskInspector.svelte';
   import GatheringTaskPlayerPreview from '../gathering-task/GatheringTaskPlayerPreview.svelte';
   import Button from '../../../components/Button.svelte';
   import TravelInspector from '../world/TravelInspector.svelte';
@@ -27,15 +26,6 @@
     selectedGatheringTask,
     // The task library's source, from `createTaskStudio`.
     taskStudio,
-    selectedGatheringDrop,
-    gatheringDropCountValue,
-    gatheringDropImage,
-    gatheringDropName,
-    gatheringDropRateTierClass,
-    gatheringDropRateTierColor,
-    gatheringDropRateValue,
-    gatheringDropModifierPickerSelection,
-    characterModifierSearchSuggestions,
     selectedGatheringEvent,
     editingGatheringEvent,
     activeGatheringEventEnvironmentCount,
@@ -80,21 +70,6 @@
     hasEnvironmentImage,
     truncateDescription = () => '',
     characterModifierSearchTerm = $bindable(),
-    onDuplicateDrop = () => {},
-    onDeleteDrop = () => {},
-    onUpdateDrop = () => {},
-    onDropCountInput = () => {},
-    onDropCountBlur = () => {},
-    onDropCountKeydown = () => {},
-    onSelectDropModifierPickerOption = () => {},
-    onAddDropConditionModifier = () => {},
-    onUpdateDropConditionModifier = () => {},
-    onDropConditionModifierKeydown = () => {},
-    onDeleteDropConditionModifier = () => {},
-    onPickDropCharacterModifier = () => {},
-    onUpdateDropCharacterModifier = () => {},
-    onDeleteDropCharacterModifier = () => {},
-    onSetDropCharacterModifierOverride = () => {},
     onSelectEventModifierPickerOption = () => {},
     onAddEventConditionModifier = () => {},
     onUpdateEventConditionModifier = () => {},
@@ -124,51 +99,7 @@
 {:else if currentView === 'gathering-task-edit' && taskStudio.editorTab === 'overview'}
   <GatheringTaskPlayerPreview studio={taskStudio} {environmentImage} {environmentName} />
 {:else if currentView === 'gathering-task-edit'}
-  <GatheringTaskInspector
-    task={selectedGatheringTask}
-    taskResolutionMode={taskStudio.mode}
-    selectedDrop={selectedGatheringDrop}
-    {gatheringDropCountValue}
-    {gatheringDropImage}
-    {gatheringDropName}
-    {gatheringDropRateTierClass}
-    {gatheringDropRateTierColor}
-    {gatheringDropRateValue}
-    {onDuplicateDrop}
-    {onDeleteDrop}
-    {onUpdateDrop}
-    {onDropCountInput}
-    {onDropCountBlur}
-    {onDropCountKeydown}
-    suggestions={characterModifierSearchSuggestions}
-    characterModifierLibrary={selectedSystemModifiers}
-    bind:characterModifierSearchTerm
-    {gatheringConditionAvailableOptions}
-    {gatheringConditionLabel}
-    {gatheringConditionModifierRows}
-    {gatheringModifierCardHint}
-    {gatheringModifierCardTitle}
-    {gatheringModifierDisplayValue}
-    {gatheringModifierKindIcon}
-    {gatheringModifierValueClass}
-    {signedToOperatorValue}
-    {rowCharacterModifiers}
-    {characterModifierIconForRef}
-    {characterModifierIsCustomized}
-    {characterModifierLabelForRef}
-    {characterModifierLibraryEntry}
-    {characterModifierOperatorClass}
-    modifierPickerSelection={gatheringDropModifierPickerSelection}
-    onSelectModifierPickerOption={onSelectDropModifierPickerOption}
-    {onAddDropConditionModifier}
-    {onUpdateDropConditionModifier}
-    {onDropConditionModifierKeydown}
-    {onDeleteDropConditionModifier}
-    {onPickDropCharacterModifier}
-    {onUpdateDropCharacterModifier}
-    {onDeleteDropCharacterModifier}
-    {onSetDropCharacterModifierOverride}
-  />
+  <!-- A drop rule edits its chance modifiers in its own row, so the other tabs draw nothing here. -->
 {:else if (currentView === 'environments' && displayedGatheringTab === 'encounters') || currentView === 'gathering-event-edit'}
   <GatheringEventInspector
     editing={currentView === 'gathering-event-edit'}

@@ -145,7 +145,7 @@ const ALLOWLIST = Object.freeze({
     '<script': 1,
   },
   'src/ui/svelte/apps/manager/environment/GatheringModifierEditor.svelte': {
-    '<InspectorCard': 2,
+    '<Group': 2,
     '<Typeahead': 1,
   },
   'src/ui/svelte/apps/manager/environment/GatheringTaskEnvironmentList.svelte': { '<script': 1 },

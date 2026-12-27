@@ -91,8 +91,6 @@ const BARE_INPUT_ANCESTORS = new Set([
   'manager-component-entry-alias-field',
   'manager-condition-add',
   'manager-condition-modifier-value',
-  'manager-drop-count-editor',
-  'manager-drop-editor-card',
   'manager-drop-rate-percent',
   'manager-environment-drop-adjustment-input',
   'manager-gathering-event-edit-view',

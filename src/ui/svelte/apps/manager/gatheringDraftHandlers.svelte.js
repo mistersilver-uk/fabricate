@@ -8,7 +8,7 @@ import { switchOffMarkerOf } from '../../../../systems/gatheringSwitchOffMarker.
 import { randomBase36 } from '../../../../utils/randomId.js';
 
 import { createTaskStudio } from './gathering-task/taskStudioSource.js';
-import { gatheringDropCountValue, gatheringTaskDropRows } from './gatheringDisplay.js';
+import { gatheringTaskDropRows } from './gatheringDisplay.js';
 import { EVENT_FIELDS, TASK_FIELDS } from './gatheringRouteModel.svelte.js';
 
 /** What differs between the task and the event library: names, route, store calls and copy. */
@@ -305,55 +305,8 @@ function createRecordHandlers(inputs, kind) {
   };
 }
 
-function countDigits(input) {
-  return String(input.value || '')
-    .replaceAll(/\D+/g, '')
-    .replace(/^0+/, '');
-}
-
-function createDropCountHandlers(updateGatheringTaskDrop) {
-  return {
-    onGatheringDropCountInput(rowId, event) {
-      const input = event.currentTarget;
-      const normalized = countDigits(input);
-      input.value = normalized;
-      const quantity = Number(normalized);
-      if (Number.isInteger(quantity) && quantity >= 1 && quantity <= 999)
-        updateGatheringTaskDrop(rowId, { quantity });
-    },
-    onGatheringDropCountBlur(row, event) {
-      const input = event.currentTarget;
-      const normalized = countDigits(input);
-      const quantity = Number(normalized);
-      if (normalized !== '' && Number.isInteger(quantity) && quantity >= 1 && quantity <= 999) {
-        input.value = String(quantity);
-        updateGatheringTaskDrop(row.id, { quantity });
-        return;
-      }
-      input.value = String(gatheringDropCountValue(row));
-    },
-    onGatheringDropCountKeydown(row, event) {
-      event.stopPropagation();
-      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
-      event.preventDefault();
-      const currentValue =
-        event.currentTarget.value === ''
-          ? gatheringDropCountValue(row)
-          : Number(event.currentTarget.value);
-      const quantity = gatheringDropCountValue({
-        quantity:
-          (Number.isFinite(currentValue) ? currentValue : gatheringDropCountValue(row)) +
-          (event.key === 'ArrowUp' ? 1 : -1),
-      });
-      event.currentTarget.value = String(quantity);
-      updateGatheringTaskDrop(row.id, { quantity });
-    },
-  };
-}
-
 function createDropHandlers({ gathering, store, services, selectedSystemId }, updateTask) {
   const editingTask = () => gathering.editingGatheringTask;
-  const selectedDropId = () => gathering.selectedGatheringDrop?.id;
   // Rules added empty here, switched on by their first component; any other rule given a component
   // stays on or off as it was. Kept with the draft, as the rows unmount with their tab.
   const unassigned = new Set();
@@ -402,9 +355,8 @@ function createDropHandlers({ gathering, store, services, selectedSystemId }, up
   return {
     gatheringDropRowId,
     updateGatheringTaskDrop,
-    ...createDropCountHandlers(updateGatheringTaskDrop),
     addGatheringTaskDrop,
-    duplicateGatheringTaskDrop(rowId = selectedDropId()) {
+    duplicateGatheringTaskDrop(rowId) {
       if (!editingTask() || !rowId) return;
       const rows = gatheringTaskDropRows(editingTask());
       const index = rows.findIndex((row) => row.id === rowId);
@@ -414,7 +366,7 @@ function createDropHandlers({ gathering, store, services, selectedSystemId }, up
       gathering.selectedGatheringDropId = duplicate.id;
       updateTask({ dropRows: [...rows.slice(0, index + 1), duplicate, ...rows.slice(index + 1)] });
     },
-    deleteGatheringTaskDrop(rowId = selectedDropId()) {
+    deleteGatheringTaskDrop(rowId) {
       if (!editingTask() || !rowId) return;
       const rows = gatheringTaskDropRows(editingTask());
       const index = rows.findIndex((row) => row.id === rowId);

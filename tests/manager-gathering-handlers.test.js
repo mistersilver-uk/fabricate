@@ -384,22 +384,6 @@ describe('gathering draft and modifier handlers', () => {
     assert.deepEqual([name, taskImg], ['Nightshade', img], 'the task takes the autopopulate patch');
   });
 
-  it('steps a drop count with the arrow keys and stops every keydown propagating', () => {
-    const { gathering, drafts } = openHandlers();
-    drafts.editGatheringTask('t1');
-    const row = gathering.gatheringTaskDraft.dropRows[0];
-
-    const up = keydown('ArrowUp', '2');
-    drafts.onGatheringDropCountKeydown(row, up);
-    assert.deepEqual([up.stopped, up.prevented, up.currentTarget.value], [true, true, '3']);
-    assert.equal(gathering.gatheringTaskDraft.dropRows[0].quantity, 3);
-
-    const letter = keydown('a', '3');
-    drafts.onGatheringDropCountKeydown(row, letter);
-    assert.deepEqual([letter.stopped, letter.prevented], [true, false]);
-    assert.equal(gathering.gatheringTaskDraft.dropRows[0].quantity, 3, 'no write');
-  });
-
   it('writes a Required tools edit as one patch of singles and any-one-of groups', () => {
     const { gathering, drafts } = openHandlers();
     drafts.editGatheringTask('t1');

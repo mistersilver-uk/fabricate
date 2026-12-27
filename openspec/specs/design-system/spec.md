@@ -3612,12 +3612,13 @@ A query field that only narrows a rail's own list is not an editing input.
 Read-only means no editing inputs, drop targets included.
 A control that changes only a preview — the Checks Studio's Preview as and record selectors, and its progressive sandbox, whose persisted `preview.difficulties` no engine reads and export strips; the recipe item editor's Satisfied? switches — is permitted.
 The Checks Studio's activation card is a declared exception, because its switch governs every section and its off state collapses the strip.
-The environments screen's inspector rail is a declared repurposing of that third track: its gathering task and gathering event leaves both edit in place, in `environment/GatheringTaskInspector.svelte`, `environment/GatheringEventInspector.svelte` and the `environment/GatheringModifierEditor.svelte` they share.
+The environments screen's inspector rail is a declared repurposing of that third track: its gathering event leaf edits in place, in `environment/GatheringEventInspector.svelte` and the `environment/GatheringModifierEditor.svelte` it shares with a d100 drop rule's opened row.
 This departure is a declared exception to the read-only convention rather than an open row in the library's planned-migrations table.
 The system snapshot that the rail draws on Gathering Settings, `gathering-settings/GatheringSystemSnapshot.svelte`, is read-only and is not part of the exception.
 The departure predates the extraction and is neither widened nor narrowed by it, and the read-only convention stands as the default for every other rail.
-The exception is the three leaves named above and no other environment pane: the environment editor's record and summary panes are read-only, a composition row's overrides open in place in that row whatever its section, and the scene link is authored on the Overview tab's Linked scene card.
-The gathering task leaf's selected-drop editor is the same declared leaf where the gathering task editor draws it: the Results tab of a d100 task, the only tab on which that editor's selected-drop leaf is drawn.
+The exception is the two files named above and no other environment pane: the environment editor's record and summary panes are read-only, a composition row's overrides open in place in that row whatever its section, and the scene link is authored on the Overview tab's Linked scene card.
+A d100 task's drop rule edits its chance modifiers in its own row, opened in place on the Results tab, which takes the full width, so the rail draws no gathering task editing leaf.
+The opened row draws its modifier groups as wells, because the row sits inside the Drop rules card and a card never contains a card, and its foot duplicates the rule.
 
 A PLAYER screen orders the app rail, a browse column carrying search and filters, and a detail pane that leads with its identity header, then progress, then requirements.
 The identity header carries at most one primary action: zero is correct, and two never is.

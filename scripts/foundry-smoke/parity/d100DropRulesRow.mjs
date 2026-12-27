@@ -2,9 +2,10 @@
  * GA103: a d100 task's drop rules as an ordered list, on real Foundry. Wildwood stores d100 under
  * Highest ranked successful drop, and Scrape Ridge Moss holds two rules: its 50% rule first and a
  * 10% rule second, which that 50% rule always beats. The GM opens the task's Drops tab, reads the
- * two rows numbered 1 and 2 with the second marked never granted, moves it up and saves. The stored
- * order is then the moved one, and the moved rule is no longer marked. The frame is that Drops
- * tab. The row puts back all it changed.
+ * two rows numbered 1 and 2 with the second marked never granted, opens the second in place, adds
+ * a biome modifier in its opened row, moves it up and saves. The stored order is then the moved
+ * one, the moved rule is no longer marked, and only that rule's id gains the modifier. The frame is
+ * that Drops tab with the rule still open. The row puts back all it changed.
  */
 
 import { captureFailureCosts, restoreFailureCosts } from './failureCostRow.mjs';
@@ -60,6 +61,15 @@ export function storesRuleOrder({ systemId, taskId, order }) {
   return JSON.stringify((task?.dropRows ?? []).map((row) => row.id)) === JSON.stringify(order);
 }
 
+/** In-page: each stored rule's id and its biome modifiers' count. */
+export function storedBiomeCounts({ systemId, taskId }) {
+  const config = game.settings.get('fabricate', 'gatheringConfig');
+  const task = config.systems[systemId]?.tasks?.find((entry) => entry.id === taskId);
+  return Object.fromEntries(
+    (task?.dropRows ?? []).map((row) => [row.id, row.conditionModifiers?.biome?.length ?? 0])
+  );
+}
+
 /** In-page: each drawn rule as its id, its number and whether it is marked never granted. */
 export function drawnRules(rules) {
   return [...document.querySelectorAll(`${rules} [data-gathering-task-drop-id]`)].map((row) => ({
@@ -96,6 +106,22 @@ const d100DropRulesRow = {
         'the rare rule'
       );
       const before = await c.gm.evaluate(drawnRules, RULES);
+      const biomesBefore = await c.gm.evaluate(storedBiomeCounts, { systemId, taskId: TASK });
+      const second = `${RULES} [data-gathering-task-drop-id="${SECOND}"]`;
+      await c.gm.locator(`${second} [data-sortable-disclosure="${SECOND}"]`).first().click();
+      const body = `${second} [data-gathering-drop-modifier-body="${SECOND}"]`;
+      await expectState(c.gm, body, 'the opened rule');
+      await c.gm
+        .locator(
+          `${body} [data-gathering-drop-condition-modifier-picker="biome"] .fabricate-icon-button`
+        )
+        .first()
+        .click();
+      await expectState(
+        c.gm,
+        `${body} [data-gathering-drop-condition-modifiers="biome"] [data-gathering-drop-modifier-id]`,
+        'the added biome modifier'
+      );
       await c.gm
         .locator(`${RULES} [data-gathering-task-drop-id="${SECOND}"] [data-sortable-move="up"]`)
         .first()
@@ -111,9 +137,14 @@ const d100DropRulesRow = {
         )
         .catch(() => {});
       const stored = await c.gm.evaluate(storedRuleOrder, { systemId, taskId: TASK });
+      const biomes = await c.gm.evaluate(storedBiomeCounts, { systemId, taskId: TASK });
+      const open = await c.gm.evaluate(
+        (selector) => Boolean(document.querySelector(selector)?.closest('.is-expanded')),
+        `${RULES} [data-gathering-drop-modifier-body="${SECOND}"]`
+      );
       const drawn = await c.gm.evaluate(drawnRules, RULES);
       const note = expectFacts(
-        { before, stored, drawn },
+        { before, stored, drawn, biomesBefore, biomes, open },
         {
           'the rules are drawn numbered 1 and 2, in their stored order':
             JSON.stringify(before.map((row) => [row.id, row.number])) ===
@@ -126,6 +157,9 @@ const d100DropRulesRow = {
           'Save stores the moved order': JSON.stringify(stored) === JSON.stringify(moved),
           'the moved rule is drawn first, and no rule is marked':
             drawn[0]?.id === SECOND && drawn.every((row) => !row.never),
+          'Save stores the opened rule’s biome modifier on its id, and on no other rule':
+            biomes[SECOND] === biomesBefore[SECOND] + 1 && biomes[FIRST] === biomesBefore[FIRST],
+          'the rule stays open in the frame': open,
         },
         'a d100 task’s ordered drop rules'
       );
