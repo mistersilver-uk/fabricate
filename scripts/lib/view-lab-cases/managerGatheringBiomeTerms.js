@@ -36,7 +36,7 @@ const WIDTHS = Object.freeze({
 });
 
 /** One frame of Slow Bloom's Biomes card under `seed`, at `width`. */
-function termsCase({ id, seed, label, expectSelector, width = 'wide' }) {
+function termsCase({ id, seed, label, expectSelector, width = 'wide', scrollTo = FIRST_ROW }) {
   const position = WIDTHS[width];
   return managerCase({
     id,
@@ -45,14 +45,17 @@ function termsCase({ id, seed, label, expectSelector, width = 'wide' }) {
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-herbalism', gatheringSystemMode: seed },
-    // A narrow frame brings the first biome into view, and checks its Roll is not cut off.
-    steps: position ? [...OPEN_SLOWBLOOM, { selector: FIRST_ROW, scroll: true }] : OPEN_SLOWBLOOM,
+    // A narrow frame brings the first biome, or `scrollTo`, into view, and checks its Roll is not
+    // cut off.
+    steps: position ? [...OPEN_SLOWBLOOM, { selector: scrollTo, scroll: true }] : OPEN_SLOWBLOOM,
     expectView: 'gathering-task-edit',
     expectSelector,
     expectNoHorizontalOverflow: '[data-gathering-task-biomes]',
     ...(position && {
       position,
-      expectContained: [{ container: '.manager-main', target: FIRST_ROLL }],
+      expectContained: [
+        { container: '.manager-main', target: scrollTo === FIRST_ROW ? FIRST_ROLL : scrollTo },
+      ],
     }),
     kinds: position ? ['manager', 'environments', 'responsive'] : ['manager', 'environments'],
     sourceMatches: SOURCES,
@@ -115,6 +118,7 @@ export const CASES = Object.freeze([
     label: 'Routed fixed at 640x720, the kept line under the stacked rows',
     expectSelector: `${CARD('rolls')}:not(:has([data-gathering-task-biome-shift])) [data-gathering-task-biomes-kept]`,
     width: 'least',
+    scrollTo: '[data-gathering-task-biomes-kept]',
   }),
   termsCase({
     id: 'manager-gathering-task-biome-terms-progressive',
