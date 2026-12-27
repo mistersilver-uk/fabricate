@@ -163,13 +163,14 @@ const MODULE_FRAMES = Object.freeze({
     ],
     views: ['theme-or-global-ui'],
   },
-  // The Rules tab's rule definitions, which its two frames draw.
+  // The Rules tab's rule definitions, which its frames and the d100 Drops tab's notes draw.
   'src/ui/svelte/apps/manager/gathering-settings/gatheringRuleDefs.js': {
     cases: [
       'manager-gathering-settings-rules-d100',
       'manager-gathering-settings-rules-events-limited-rarest',
       'manager-gathering-settings-rules-limited-rarest',
       'manager-gathering-settings-rules-progressive',
+      'manager-gathering-task-editor-d100-drop-notes-1280',
     ],
     views: ['theme-or-global-ui'],
   },

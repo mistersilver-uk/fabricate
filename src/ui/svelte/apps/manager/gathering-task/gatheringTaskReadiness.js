@@ -8,15 +8,17 @@ import {
   gatheringTaskTierMissing,
   readDcScope,
 } from '../../../../../systems/gatheringCheckTarget.js';
+import { d100NeverGranted } from '../../../../../systems/gatheringD100Odds.js';
 import { resolvesWithoutRoll } from '../../../../../systems/gatheringTaskModes.js';
 import { normalizeCheckEvaluation } from '../../../../../systems/normalize/checkEvaluation.js';
+import { fill } from '../../../../../utils/fillPlaceholders.js';
 import { isPlainObject } from '../../../../../utils/scalars.js';
 import { failureSetOfError } from '../../../stores/gatheringResultSetLabel.js';
 import { checkOverrideField } from '../component/overridePlayerSees.js';
 import { deletedTierRow, taskDifficultySubject } from '../component/taskOverrideCopy.js';
 
 import { readTaskDuration } from './gatheringTaskDurationModel.js';
-import { TASK_TABS } from './gatheringTaskTabs.js';
+import { TASK_TABS, taskTabFor } from './gatheringTaskTabs.js';
 import {
   incompleteConsumedReferences,
   namesConsumed,
@@ -40,6 +42,8 @@ export const TASK_ENABLED_TARGET = 'gathering-task-enabled';
 export const TASK_CHECK_TIER_TARGET = 'gathering-task-check-tier';
 /** The control a duration row focuses: the Duration card's first unit. */
 export const TASK_DURATION_TARGET = 'gathering-task-duration';
+/** The control a never-granted row focuses: its first such drop rule's own row. */
+export const dropRuleTarget = (id) => `gathering-drop-rule-${id}`;
 
 /** The modes whose check reads a task's difficulty tier. */
 const TIER_MODES = new Set(['routed', 'simple']);
@@ -181,13 +185,36 @@ function consumedRows(task, catalogue) {
     : [];
 }
 
+// The store's errors about results. An error in a Failure set lands on that set.
+function resultErrorRows(task, resultErrors) {
+  return resultErrors.map((message, index) => {
+    const setId = failureSetOfError(message, task?.resultGroups);
+    return {
+      id: `result-${index + 1}`,
+      group: 'results',
+      status: 'block',
+      message,
+      ...(setId && { setId }),
+    };
+  });
+}
+
+// Only a failing row: a rule the Rewards rule never keeps whenever it hits.
+function neverGrantedRow(task, gatheringCheck, rules) {
+  const system = { gatheringCraftingCheck: gatheringCheck };
+  const ruleIds = d100NeverGranted(task, { system, rules });
+  if (ruleIds.length === 0) return [];
+  return [{ id: 'neverGranted', group: 'results', status: 'warn', ruleIds }];
+}
+
 /**
  * The rows, string-free: `{ id, group, status, message? }`. The store's `nameErrors` and
  * `durationErrors` are Overview rows, and every other error in `errors` is a Results row. A check that does not apply is
  * dropped. `switchedOff` adds the Overview warning for a task a mode conversion switched off, and
  * `checkConfig`, the mode's check, the Overview row for the task's difficulty tier. A d100 task
  * holding a Failure set gets a passing row that says whether, under `failureResults`, the
- * system's results-on-failure switch, a failed attempt awards it.
+ * system's results-on-failure switch, a failed attempt awards it. A d100 task whose Rewards rule
+ * never keeps a rule, under `gatheringCheck`'s failure rule, warns with those rules' ids.
  */
 export function gatheringTaskReadiness({
   task = null,
@@ -200,6 +227,7 @@ export function gatheringTaskReadiness({
   toolLibrary = null,
   failureResults = true,
   consumedCatalogue = null,
+  gatheringCheck = null,
 } = {}) {
   const nameErrors = messages(validation?.nameErrors);
   const nameError = nameErrors[0] ?? null;
@@ -214,17 +242,7 @@ export function gatheringTaskReadiness({
     nameError
       ? { id: 'name', group: 'overview', status: 'block', message: nameError }
       : { id: 'name', group: 'overview', status: 'pass' },
-    // An error in a Failure set lands on that set.
-    ...resultErrors.map((message, index) => {
-      const setId = failureSetOfError(message, task?.resultGroups);
-      return {
-        id: `result-${index + 1}`,
-        group: 'results',
-        status: 'block',
-        message,
-        ...(setId && { setId }),
-      };
-    }),
+    ...resultErrorRows(task, resultErrors),
   ];
   if (switchedOff) rows.push({ id: 'switchedOff', group: 'overview', status: 'warn' });
   rows.push(...checkTierRow(task, mode, checkConfig));
@@ -253,6 +271,7 @@ export function gatheringTaskReadiness({
       status: hasRepeatedComponent(dropRows) ? 'warn' : 'pass',
     });
   }
+  if (mode === 'd100') rows.push(...neverGrantedRow(task, gatheringCheck, rewardRules));
   if (mode === 'd100' && holdsFailureSet(task)) {
     rows.push({
       id: failureResults ? 'failureSet' : 'failureSetOff',
@@ -268,6 +287,19 @@ export function gatheringTaskReadiness({
       warnings: rows.filter((row) => row.status === 'warn').length,
       blocking: rows.filter((row) => row.status === 'block').length,
     },
+  };
+}
+
+/** The d100 drop rule rows' titles; a never-granted row's sentence names its rules. */
+function dropRuleCopy(text) {
+  return {
+    neverGranted: [
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.NeverGranted',
+        'Every drop rule can be granted'
+      ),
+      '',
+    ],
   };
 }
 
@@ -414,6 +446,7 @@ function copyFor(text, mode) {
       ),
     ],
     ...toolCopy(text),
+    ...dropRuleCopy(text),
     failureSet: [
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Validation.FailureSetAwarded',
@@ -504,6 +537,7 @@ function summaryFor(text, counts) {
 
 /** A failing row's address. A passing row draws no View, but a Failure set row lands on its set. */
 function addressOf(row) {
+  if (row.ruleIds) return { target: 'results', focusTarget: dropRuleTarget(row.ruleIds[0]) };
   if (row.setId) return { target: 'results', focusTarget: `result-group-${row.setId}` };
   if (row.status === 'pass') return {};
   if (row.id === 'switchedOff') return { target: 'overview', focusTarget: TASK_ENABLED_TARGET };
@@ -521,6 +555,32 @@ function failOf(row, rowFail, text) {
   return text(
     'FABRICATE.Admin.Manager.Environment.Tasks.Validation.DurationUnusable',
     'Its duration is invalid, so no player can start it'
+  );
+}
+
+/** The never-granted sentence: the one rule by name, or how many rules. */
+function neverGrantedDetail(row, context, text) {
+  const ids = row.ruleIds;
+  if (ids.length > 1) {
+    return fill(
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.NeverGrantedSeveral',
+        '{count} drop rules are never granted at their set chances: whenever one hits, the Rewards rule keeps another rule. Move them higher, or change their chances.'
+      ),
+      { count: ids.length }
+    );
+  }
+  const row0 = (context?.task?.dropRows ?? []).find((drop) => drop?.id === ids[0]);
+  const name =
+    (context?.managedItemOptions ?? []).find((option) => option.id === row0?.componentId)?.name ||
+    row0?.name ||
+    ids[0];
+  return fill(
+    text(
+      'FABRICATE.Admin.Manager.Environment.Tasks.Validation.NeverGrantedOne',
+      '{name} is never granted at its set chance: whenever it hits, the Rewards rule keeps another rule. Move it higher, or change its chance.'
+    ),
+    { name }
   );
 }
 
@@ -547,7 +607,7 @@ export function gatheringTaskValidation(context, text) {
       status: row.status,
       // A warning is titled by its check name (the passing copy), with its sentence as the detail.
       title: row.status === 'block' ? fail : pass,
-      detail: detailOf(row, fail),
+      detail: row.ruleIds ? neverGrantedDetail(row, context, text) : detailOf(row, fail),
       ...addressOf(row),
     };
   });
@@ -557,12 +617,14 @@ export function gatheringTaskValidation(context, text) {
   return {
     counts,
     summary: summaryFor(text, counts),
-    groups: GROUPS.map((group) => ({
-      id: group.id,
-      label: text(group.labelKey, group.label),
-      icon: group.icon,
-      rows: presented.filter((row) => row.group === group.id),
-    })).filter((group) => group.rows.length > 0),
+    groups: GROUPS.map((tab) => taskTabFor(tab, context?.mode))
+      .map((group) => ({
+        id: group.id,
+        label: text(group.labelKey, group.label),
+        icon: group.icon,
+        rows: presented.filter((row) => row.group === group.id),
+      }))
+      .filter((group) => group.rows.length > 0),
     marks: [
       counts.blocking > 0 && { label: String(counts.blocking), tone: 'danger' },
       counts.warnings > 0 && { label: String(counts.warnings), tone: 'warning' },

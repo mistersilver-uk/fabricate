@@ -34,7 +34,7 @@ const PASS = localized('FABRICATE.Admin.Manager.Validation.StatusPass');
 const BLOCKS = localized(`${TASKS}.Validation.StatusBlock`);
 const heroTitle = (root) => root.querySelector('.manager-recipe-rail-summary-title').textContent;
 let restoreI18n;
-const drop = (id, componentId) => ({ id, componentId, quantity: 1, dropRate: 10 });
+const drop = (id, componentId, dropRate = 10) => ({ id, componentId, quantity: 1, dropRate });
 
 /** Mount the tab over one readiness reading, recording each row action. */
 async function mountTab(context) {
@@ -99,7 +99,7 @@ describe('GatheringTaskValidationTab', () => {
 
   it('draws warnings alone as saving with warnings', async () => {
     const { root, rows, verdict } = await mountTab({
-      task: { name: 'Forage', dropRows: [drop('a', 'c1'), drop('b', 'c1')] },
+      task: { name: 'Forage', dropRows: [drop('a', 'c1'), drop('b', 'c1', 20)] },
       mode: 'd100',
       rewardRules: { rewardSelectionMode: 'highestRankedDrop' },
     });

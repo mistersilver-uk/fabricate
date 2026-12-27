@@ -6475,6 +6475,7 @@
               "Label": "Gathering task sections",
               "Overview": "Overview",
               "Results": "Results",
+              "Drops": "Drops",
               "Validation": "Validation"
             },
             "Validation": {
@@ -6486,6 +6487,9 @@
               "ResultSetFail": "The result sets are incomplete",
               "RoutedTiersPass": "The gathering check defines outcome tiers",
               "RewardRulePass": "Each component has one drop row",
+              "NeverGranted": "Every drop rule can be granted",
+              "NeverGrantedOne": "{name} is never granted at its set chance: whenever it hits, the Rewards rule keeps another rule. Move it higher, or change its chance.",
+              "NeverGrantedSeveral": "{count} drop rules are never granted at their set chances: whenever one hits, the Rewards rule keeps another rule. Move them higher, or change their chances.",
               "FailureSetAwarded": "A failed attempt awards its Failure set",
               "FailureSetUnread": "Its Failure set awards nothing while results on failure are off",
               "CheckTierPass": "Its difficulty tier exists",
@@ -6616,7 +6620,13 @@
             "NoComponents": "No components available",
             "EmptyComponentSearchTitle": "No components match these filters",
             "EmptyDropSearchTitle": "No drop rules match this search",
-            "DropCalculationHelp": "Final drop chance = base chance + matching drop modifiers + environment and actor specific modifiers",
+            "DropRuleNotes": {
+              "Label": "How drop rules are read",
+              "IntroAll": "Every rule that hits is granted, so order changes nothing.",
+              "IntroRanked": "Put rarer rules first: a commoner rule above them takes their place.",
+              "IntroRarest": "Order breaks ties between equal chances.",
+              "ModifierSources": "Modifiers come from the biome, weather and time of day, and from the character."
+            },
             "RewardRuleNotice": "Multiple drop rows use this component. Current drop rules may award only one matching row."
           },
           "Events": {

@@ -2188,11 +2188,15 @@
   min-height: 32px;
 }
 
+/* The table's footer row: the search, then Add drop rule at the end, wrapping under it when narrow. */
 .fabricate-manager .manager-task-drop-controls {
-  display: inline-flex;
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: var(--fab-space-2);
+  min-width: 0;
 }
 
 /* A definite floor, because a percentage one resolves to nothing while the caption sizes its line, and the field would then shrink under the add button rather than wrap below the heading. */
@@ -2666,6 +2670,12 @@
 .fabricate-manager .manager-drop-quantity-cell {
   display: flex;
   justify-content: center;
+}
+
+/* A rolled amount is one expression: it never breaks between its tokens, in the cell or the rail. */
+.fabricate-manager .manager-drop-quantity-cell [data-recipe-currency-readonly-amount],
+.fabricate-manager .manager-drop-count-editor [data-recipe-currency-readonly-amount] {
+  white-space: nowrap;
 }
 
 .fabricate-manager .manager-gathering-task-edit-view .manager-drop-quantity-cell input[type="text"] {

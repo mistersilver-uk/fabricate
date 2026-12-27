@@ -110,6 +110,10 @@ const SEEDS = Object.freeze({
   'd100-failure-set': { mode: 'd100', check: true, d100: { failureRule: 'natural1' }, kept: true },
   // Scrape Ridge Moss's one drop row rolls its amount.
   'd100-dice-drop': { mode: 'd100', check: true, diceDrop: '1d4 + 1' },
+  // The same row rolling a long expression, which its Count column reads whole on one line.
+  'd100-dice-long': { mode: 'd100', check: true, diceDrop: '2d6 + @abilities.str.mod' },
+  // A 5% Frostcap ranked under the 100% Bitterbark, which always hits too: never granted.
+  'd100-never-granted': { mode: 'd100', check: true, rarerBelow: true },
   'd100-failure-set-off': {
     mode: 'd100',
     check: true,
@@ -568,6 +572,17 @@ export function seedGatheringSystemMode(content, flag) {
     const rolled = (row) => ({ ...row, quantityFormula: seed.diceDrop });
     slice.tasks = slice.tasks.map((task) =>
       task.id === 'hb-task-ridgemoss' ? { ...task, dropRows: task.dropRows.map(rolled) } : task
+    );
+  }
+  if (seed.rarerBelow) {
+    const frostcap = {
+      id: 'lab-ridgemoss-rare',
+      componentId: 'hb-frostcap',
+      quantity: 1,
+      dropRate: 5,
+    };
+    slice.tasks = slice.tasks.map((task) =>
+      task.id === 'hb-task-ridgemoss' ? { ...task, dropRows: [...task.dropRows, frostcap] } : task
     );
   }
   if (seed.economy) exhaustForage(content, slice);

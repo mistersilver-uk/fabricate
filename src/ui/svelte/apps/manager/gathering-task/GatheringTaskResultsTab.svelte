@@ -1,6 +1,6 @@
 <!--
   The gathering task editor's Results tab, by its system's mode: a Simple or routed task's result
-  sets, a d100 task's component browser and drop rules, or a Progressive task's ordered steps.
+  sets, a d100 task's component browser, how its drop rules are read and the rules, or a Progressive task's ordered steps.
   A Simple task under a check that is on (`simpleAward` other than `noCheck`) draws its Success set
   and, while results on failure are on, its Failure set, each a reserved slot. A d100 task draws
   the same Failure slot below its drop rules while those results are on or it holds a set.
@@ -25,6 +25,7 @@
   import GatheringTaskCard from './GatheringTaskCard.svelte';
   import Well from '../../../components/Well.svelte';
   import GatheringTaskComponentBrowserCard from './GatheringTaskComponentBrowserCard.svelte';
+  import GatheringTaskDropRuleNotes from './GatheringTaskDropRuleNotes.svelte';
   import GatheringTaskDropsCard from './GatheringTaskDropsCard.svelte';
 
   let {
@@ -383,15 +384,7 @@
     bind:componentPageSize
   />
 
-  <!-- A permanent rule, so a neutral callout before the table it explains. -->
-  <Callout
-    icon="fas fa-calculator"
-    text={text(
-      'FABRICATE.Admin.Manager.Environment.Tasks.DropCalculationHelp',
-      'Final drop chance = base chance + matching drop-level time/weather modifiers. Gathering modifiers affect the d100 roll.'
-    )}
-    data-gathering-task-drop-formula
-  />
+  <GatheringTaskDropRuleNotes {text} {rewardRules} />
 
   <GatheringTaskDropsCard
     {text}

@@ -86,9 +86,9 @@ See [Gathering Resolution]({% link gathering/settings.md %}#gathering-resolution
 Simple and Routed by check tasks author **result sets** on the **Results** tab.
 While a Simple system's check is on, the tab shows a **Success** set, and a **Failure** set while results on failure are on.
 A failed check awards the **Failure** set, and an empty one awards nothing.
-A d100 roll task authors **drop rules** there instead.
+A d100 roll task authors **drop rules** there instead, and the tab is named **Drops**, with the number of drop rules beside it.
 A failed d100 attempt awards no drop rule; while results on failure are on, it awards the task's **Failure** set, such as one it kept from Simple, and its **Validation** tab says so.
-A d100 task's **Results** tab shows that **Failure** set below its drop rules while results on failure are on, or while the task holds one.
+A d100 task's **Drops** tab shows that **Failure** set below its drop rules while results on failure are on, or while the task holds one.
 The **Results** tab opens with a callout naming the system's mode, and its **Resolution mode** button opens **Gathering** > **Settings** where the mode is chosen.
 A world that has not been upgraded to gathering modes shows no such callout.
 A Progressive task authors ordered steps, described under [Progressive tasks](#progressive-tasks).
@@ -97,12 +97,14 @@ A task keeps what it has for the other modes, and it comes back if you switch ba
 
 ## Set what a d100 task drops
 
-In a **d100 roll** system, the **Results** tab lists a task's drop rules.
-Add a rule with **Add drop rule**.
+In a **d100 roll** system, the **Drops** tab lists a task's drop rules.
+Above them, the tab says how they are read under the system's **Rewards** rule, and names the **Rewards**, **Modifier mode** and **Biome modifiers** settings as they stand.
+The **Modifier mode** line also says where modifiers come from: the biome, weather and time of day, and the character.
+Add a rule with **Add drop rule**, below the list beside its search.
 Set a rule's component by dragging a component from the **Components** browser onto its row.
 Each rule has a drop chance from 0 to 100 and a **Count**.
 Select a rule to edit its chance, count and modifiers in the inspector beside the list.
-A rule whose amount is rolled, such as one imported or set in the task's data, shows its dice expression in place of the count, and the count cannot be typed there.
+A rule whose amount is rolled, such as one imported or set in the task's data, shows its dice expression in place of the count, on one line, and the count cannot be typed there.
 A rolled amount is rolled once when the rule is awarded, against the gathering character, and a task whose expression that character cannot roll is refused before it starts.
 Assigning the first component to a drop rule on a task that still has its default name renames the task "Gather" followed by the component name, so check the name before you save.
 
@@ -394,3 +396,7 @@ These rows warn.
 
 - A Routed by check task whose gathering check defines no outcomes.
 - A d100 roll task that uses the same component on more than one drop rule, when the system's Rewards rule may award only one of them.
+- A d100 roll task with a drop rule that is never granted at its set chance, because whenever it hits the Rewards rule keeps another rule, such as a rarer rule ranked below a commoner one, or the later of two rules with the same chance.
+  The warning names the rule, or counts the rules when there are several, and **View** opens the first of them.
+  It reads each rule at its set chance, with the task's own modifier and the system's failure rule, so a condition or character modifier can change it during a real attempt.
+  Move the rule higher, or change its chance.

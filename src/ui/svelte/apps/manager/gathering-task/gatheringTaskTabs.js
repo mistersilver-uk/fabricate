@@ -23,3 +23,23 @@ export const TASK_TABS = Object.freeze([
     label: 'Validation',
   },
 ]);
+
+/** A d100 task's results are its drop rules, so its Results tab is named Drops. */
+const D100_RESULTS = Object.freeze({
+  icon: 'fas fa-dice-d20',
+  labelKey: 'FABRICATE.Admin.Manager.Environment.Tasks.Tabs.Drops',
+  label: 'Drops',
+});
+
+/** `tab` as a task under `mode` names it; the id never changes, so routes and hooks hold. */
+export function taskTabFor(tab, mode) {
+  return mode === 'd100' && tab?.id === 'results' ? { ...tab, ...D100_RESULTS } : tab;
+}
+
+/** The tabs under `mode`; a d100 task's Drops tab counts its drop rules. */
+export function taskTabsFor(mode, dropCount = 0) {
+  return TASK_TABS.map((tab) => {
+    const named = taskTabFor(tab, mode);
+    return named === tab ? tab : { ...named, count: dropCount };
+  });
+}
