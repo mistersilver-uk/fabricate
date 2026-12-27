@@ -155,15 +155,13 @@
   });
   $effect(() => () => void stepOrder.flush());
 
-  // The start sends the order the list draws once its pending write lands; a refused write,
-  // already reverted and announced, starts nothing.
+  // Everything the start names is read at the press: the place, the task and the order the list
+  // draws, which the view sends once its pending write lands; a refused write starts nothing.
   function handleAttempt(event) {
     if (!attemptable || busy) return;
-    const start = (order = {}) => onAttempt?.({ environmentId, taskId: id, ...order });
+    const order = stepOrder.startOrder();
     withRollPromptOrigin(event, () =>
-      stepOrder.reorderable
-        ? stepOrder.startOrder().then((order) => order && start(order))
-        : start()
+      onAttempt?.({ environmentId, taskId: id, ...(order && { order }) })
     );
   }
 
@@ -355,9 +353,9 @@
       <GatheringTaskCheckCard check={task.check} />
     {/if}
 
-    <GatheringTaskSteps order={stepOrder} taskId={id} />
-
     <GatheringTaskRequirements {task} />
+
+    <GatheringTaskSteps order={stepOrder} taskId={id} />
 
     <GatheringTaskDrops
       {breakdown}

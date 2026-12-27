@@ -1,6 +1,8 @@
 /**
  * The gathering view starts a Progressive task with the order its inspector draws, after a move,
- * and starts any other task with no order at all.
+ * and starts any other task with no order at all. What the start names is read at the press: a
+ * second press while the order's write is pending starts nothing more, and a player who moves to
+ * another task or actor before the write lands starts nothing, as salvage does.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -71,7 +73,19 @@ describe('GatheringView sends a Progressive task’s order with its start', () =
     env.restore();
   });
 
-  async function mountView() {
+  /** A write the test lands by hand, so the press, the write and the start can be told apart. */
+  function heldWrite() {
+    const held = { writes: [] };
+    held.write = (key, ids) =>
+      new Promise((resolve) => held.writes.push({ key, ids: [...ids], land: resolve }));
+    held.landAll = async () => {
+      for (const write of held.writes) write.land();
+      await settle();
+    };
+    return held;
+  }
+
+  async function mountView({ write = () => Promise.resolve(), actorBar = undefined } = {}) {
     const root = await harness.mount({
       services: {
         listGatheringForActor: () =>
@@ -87,12 +101,24 @@ describe('GatheringView sends a Progressive task’s order with its start', () =
         getGatheringDropBreakdown: () =>
           Promise.resolve({ drops: [], awardMode: null, awardLimit: 1, eventPolicy: null }),
         getProgressiveResultOrder: () => ({}),
-        setProgressiveResultOrder: () => Promise.resolve(),
+        setProgressiveResultOrder: write,
+        ...(actorBar && { actorBar }),
       },
     });
     await settle();
     return root;
   }
+  /** The shared actor bar, as far as the view reads it; its selection is changed by hand. */
+  const actorBarOn = (selectedActorId) => ({
+    selectedActorId,
+    selectedActor: { id: selectedActorId, name: selectedActorId },
+    selectableActors: [],
+    selectActor() {},
+    setConditionVisibility() {},
+    setGatheringConsumes() {},
+    setRealmContext() {},
+    setStaminaPool() {},
+  });
   const click = async (root, selector) => {
     const control = root.querySelector(`:scope ${selector}`);
     assert.ok(Boolean(control), `${selector} is drawn`);
@@ -109,6 +135,49 @@ describe('GatheringView sends a Progressive task’s order with its start', () =
     assert.equal(starts.length, 1);
     assert.deepEqual(starts[0].resultOrder, ['b', 'a']);
     assert.equal(starts[0].taskId, 't1');
+  });
+
+  /** Mount, pick the Progressive task, move a step, and press Attempt with its write held open. */
+  async function pressedWithWriteHeld(actorBar) {
+    const held = heldWrite();
+    const root = await mountView({ write: held.write, actorBar });
+    await click(root, '[data-task-id="t1"] .gathering-task-summary');
+    await click(root, '[data-progressive-stage="a"] [data-sortable-move="down"]');
+    await attempt(root);
+    assert.equal(held.writes.length, 1, 'the order is being written');
+    assert.equal(starts.length, 0, 'nothing starts before the write lands');
+    return { root, held };
+  }
+
+  it('starts the pressed task once, however often Attempt is pressed while the write lands', async () => {
+    const { root, held } = await pressedWithWriteHeld();
+    await attempt(root);
+    await held.landAll();
+    assert.equal(starts.length, 1, 'one start');
+    assert.deepEqual([starts[0].taskId, starts[0].resultOrder], ['t1', ['b', 'a']]);
+  });
+
+  it('starts nothing when the player picks another task before the write lands', async () => {
+    const { root, held } = await pressedWithWriteHeld();
+    await click(root, '[data-task-id="t2"] .gathering-task-summary');
+    await held.landAll();
+    assert.equal(starts.length, 0, 'neither task starts');
+  });
+
+  it('starts nothing when the player picks another actor before the write lands', async () => {
+    const actorBar = actorBarOn('Actor.a');
+    const { held } = await pressedWithWriteHeld(actorBar);
+    actorBar.selectedActorId = 'Actor.b';
+    await held.landAll();
+    assert.equal(starts.length, 0, 'no start for either actor');
+  });
+
+  it('starts the pressed actor’s attempt when nothing moved', async () => {
+    const actorBar = actorBarOn('Actor.a');
+    const { held } = await pressedWithWriteHeld(actorBar);
+    await held.landAll();
+    assert.equal(starts.length, 1);
+    assert.equal(starts[0].rememberedActorId, 'Actor.a');
   });
 
   it('starts another task with no order', async () => {

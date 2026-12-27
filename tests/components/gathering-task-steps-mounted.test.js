@@ -5,120 +5,31 @@
  * once its pending write has landed, never the stored setting.
  */
 import assert from 'node:assert/strict';
-import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
-import { flushSync } from 'svelte';
-
 import {
-  FOUNDRY_BRIDGE_RAW_MODULES,
-  LOCALIZE_OR_RAW_MODULES,
-} from '../helpers/foundryBridgeModules.js';
+  KEY,
+  TASK_STEPS_HARNESS,
+  attempt,
+  ids,
+  moveDown,
+  mountDetail as mountWith,
+  progressive,
+  rows,
+  servicesWith,
+  settle,
+  step,
+  task,
+  thresholds,
+} from '../helpers/gatheringTaskStepsMount.js';
 import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
-import {
-  GATHERING_DROPS_COMPILED_MODULES,
-  PLAYER_APP_COMPILED_MODULES,
-  STATUS_TONE_RAW_MODULES,
-  createMountedComponentHarness,
-} from '../helpers/svelte-component-harness.js';
+import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const harness = createMountedComponentHarness({
-  repoRoot: resolve(import.meta.dirname, '../..'),
+  ...TASK_STEPS_HARNESS,
   tmpPrefix: 'fabricate-task-steps-',
-  rawModules: [
-    ...FOUNDRY_BRIDGE_RAW_MODULES,
-    ...LOCALIZE_OR_RAW_MODULES,
-    ...STATUS_TONE_RAW_MODULES,
-    'src/gatheringImageDefaults.js',
-    'src/ui/svelte/util/rollPromptOrigin.js',
-    'src/ui/svelte/util/formatDuration.js',
-    'src/ui/svelte/util/gatheringFormat.js',
-    'src/ui/svelte/apps/gathering/gatheringBlockedReasons.js',
-    'src/ui/svelte/util/dropRateTier.js',
-    'src/systems/foundryCalendar.js',
-    'src/ui/svelte/util/overlayHost.js',
-  ],
-  compiledModules: [
-    ...PLAYER_APP_COMPILED_MODULES,
-    ...GATHERING_DROPS_COMPILED_MODULES,
-    'src/ui/svelte/apps/gathering/GatheringTaskRequirements.svelte',
-    'src/ui/svelte/apps/gathering/ChanceBar.svelte',
-    'src/ui/svelte/components/BandedBar.svelte',
-    'src/ui/svelte/apps/gathering/GatheringTaskDetail.svelte',
-  ],
-  componentPath: 'src/ui/svelte/apps/gathering/GatheringTaskDetail.svelte',
 });
-
-const KEY = 'gathering:sys-1:task-1';
-const step = (id, difficulty, threshold) => ({
-  id,
-  componentId: `c-${id}`,
-  name: `Name ${id}`,
-  img: '',
-  difficulty,
-  threshold,
-});
-const progressive = (overrides = {}) => ({
-  orderId: 'sys-1:task-1',
-  awardMode: 'equal',
-  allowReorder: true,
-  steps: [step('a', 2, 2), step('b', 3, 5), step('c', 4, 9)],
-  ...overrides,
-});
-const task = (overrides = {}) => ({
-  id: 'task-1',
-  name: 'Ridge Moss',
-  attemptable: true,
-  blockedReasons: [],
-  resolutionMode: 'progressive',
-  progressive: progressive(),
-  ...overrides,
-});
-
-const settle = () => new Promise((done) => setTimeout(done, 0)).then(() => flushSync());
-
-function servicesWith({ stored = {}, refuse = false } = {}) {
-  const log = [];
-  return {
-    log,
-    getProgressiveResultOrder: () => stored,
-    setProgressiveResultOrder: async (key, ids) => {
-      log.push(['write', key, [...ids]]);
-      if (refuse) throw new Error('refused');
-    },
-    progressiveOrderRevertMessage: () => 'reverted',
-  };
-}
-
-async function mountDetail({ props = {}, services = servicesWith() } = {}) {
-  const attempts = [];
-  const onAttempt = (args) => {
-    services.log.push(['attempt', args]);
-    attempts.push(args);
-  };
-  const root = await harness.mount({
-    task: task(),
-    hasTasks: true,
-    environmentId: 'env-1',
-    services,
-    onAttempt,
-    ...props,
-  });
-  await settle();
-  return { root, attempts, services };
-}
-
-const rows = (root) => [...root.querySelectorAll(':scope [data-progressive-stage]')];
-const ids = (root) => rows(root).map((row) => row.dataset.progressiveStage);
-const thresholds = (root) =>
-  rows(root).map(
-    (row) =>
-      row.querySelector(':scope [data-progressive-stage-threshold]')?.dataset
-        .progressiveStageThreshold ?? null
-  );
-const moveDown = (root, id) =>
-  root.querySelector(`:scope [data-progressive-stage="${id}"] [data-sortable-move="down"]`).click();
-const attempt = (root) => root.querySelector(':scope [data-gathering-attempt]').click();
+const mountDetail = (options = {}) => mountWith(harness, options);
 
 describe('GatheringTaskDetail award steps', () => {
   let restoreI18n;
@@ -134,7 +45,7 @@ describe('GatheringTaskDetail award steps', () => {
   });
 
   it('draws each step with its DC and total, in authored order, with grips and arrows', async () => {
-    const { root } = await mountDetail();
+    const { root } = await mountDetail({});
     assert.ok(Boolean(root.querySelector(':scope [data-gathering-award-steps]')), 'the section');
     assert.deepEqual(ids(root), ['a', 'b', 'c']);
     assert.deepEqual(thresholds(root), ['2', '5', '9']);
@@ -163,7 +74,7 @@ describe('GatheringTaskDetail award steps', () => {
   });
 
   it('moves a step with an arrow, works the totals out again and speaks the move', async () => {
-    const { root } = await mountDetail();
+    const { root } = await mountDetail({});
     moveDown(root, 'a');
     await settle();
     assert.deepEqual(ids(root), ['b', 'a', 'c']);

@@ -29,17 +29,21 @@ export function createGatheringStepOrder({ task, services }) {
   const reorderable = () => task?.()?.progressive?.allowReorder === true && Boolean(order.key);
 
   /**
-   * What a start adds: `{}` for a task with no order to send, `{ resultOrder }` with the ids as the
-   * list draws them once the pending write is flushed, or null when that write was refused, which
-   * the list has already reverted and announced.
+   * The order a start sends, read when Attempt is pressed: null for a task with no order to send,
+   * else a thunk that lands the pending write and answers `{ resultOrder }`, the ids as the list
+   * drew them at the press (never an empty list), or null when that write was refused, which the
+   * list has already reverted and announced. As salvage does, ANY refused order write cancels the
+   * start, even one that would not change what this task sends: the player retries deliberately
+   * against an order they can see. The ids are read before any wait, so a selection that changes while
+   * the write lands cannot change what the pressed task sends.
    *
-   * @returns {Promise<?{resultOrder?: string[]}>}
+   * @returns {?(() => Promise<?{resultOrder: string[]}>)}
    */
-  async function startOrder() {
-    if (!reorderable()) return {};
-    const flushed = await order.flush();
-    if (flushed.ok === false) return null;
-    return { resultOrder: order.orderedStages.map((step) => step.id) };
+  function startOrder() {
+    if (!reorderable()) return null;
+    const resultOrder = order.orderedStages.map((step) => step.id);
+    const sent = resultOrder.length > 0 ? { resultOrder } : {};
+    return async () => ((await order.flush()).ok === false ? null : sent);
   }
 
   return {

@@ -40,10 +40,8 @@
 
   let {
     services = null,
-    // When a canvas gathering-task interactable is activated, the granted session
-    // opens scoped to one environment + task. These drive the INITIAL selection so
-    // the view navigates straight to that environment and opens that task's detail
-    // (rather than the generic first-attemptable default). Null on a manual open.
+    // A canvas gathering-task interactable's session, scoped to one environment + task: the INITIAL
+    // selection, that place and that task's detail, not the first attemptable. Null on a manual open.
     scopedEnvironmentId = null,
     scopedTaskId = null,
     // The window's `show()` request; only its `taskId` is read here.
@@ -88,9 +86,8 @@
     if (refused && refused.key !== refusalKey) refused = null;
   });
 
-  // A listing is "populated" only when an actor is selected and at least one
-  // environment is present. Missing listing / no selected actor / no
-  // environments all collapse to the empty state.
+  // A listing is "populated" only when an actor is selected and at least one environment is
+  // present; anything else collapses to the empty state.
   const hasActor = $derived(Boolean(listing?.selectedActorId));
   const environments = $derived(Array.isArray(listing?.environments) ? listing.environments : []);
   const isEmpty = $derived(
@@ -145,9 +142,8 @@
     visibleEvents.find((event) => String(event?.id) === String(selectedEventId)) ?? null
   );
 
-  // `quiet` refreshes (e.g. on scene change) keep the populated grid on screen
-  // instead of flashing the loading spinner, and preserve prior content if the
-  // re-fetch errors.
+  // `quiet` refreshes (e.g. on scene change) keep the populated grid on screen instead of
+  // flashing the loading spinner, and preserve prior content if the re-fetch errors.
   async function load(quiet = false) {
     if (!quiet) loading = true;
     error = false;
@@ -250,24 +246,29 @@
     activeTab = tab;
   }
 
-  // The shared attempt handler of the inspector (with a Progressive task's order) and the blind
-  // attempt button, lifted because they live in sibling columns; refreshes the listing after.
-  async function attempt({ environmentId, taskId = null, resultOrder = null }) {
+  // The shared attempt handler of the inspector and the blind attempt button, lifted because they
+  // live in sibling columns; refreshes the listing after. `order`, a Progressive start's, lands its
+  // write and answers what it sends, or null. The bar's actor (the one the listing was computed
+  // for, not the first-owned fallback), the sources and the selection are read at the press.
+  async function attempt({ environmentId, taskId = null, order = null }) {
     if (busy || !environmentId) return;
     busy = true;
     const key = `${listing?.selectedActorId}|${environmentId}|${taskId}`;
-    refused = { key, reasons: null };
+    const rememberedActorId = store?.selectedActorId ?? null;
+    const sourceIds = sources?.selectedSourceIds;
+    const at = () => `${store?.selectedActorId ?? null}|${selectedId}|${selectedTaskId}`;
+    const pressedAt = at();
     try {
-      // Thread the live bar selection so the attempt resolves the actor the listing was
-      // computed for; the first-owned-actor fallback can differ and fail gating.
+      const sent = order ? await order() : {};
+      if (!sent || at() !== pressedAt) return; // A refused write, or the player moved on, as salvage.
+      refused = { key, reasons: null };
       const result = await services?.startGatheringAttempt?.({
         environmentId,
         taskId,
-        rememberedActorId: store?.selectedActorId ?? null,
-        ...(sources && { componentSourceActorIds: sources.selectedSourceIds }),
-        // A player check (an untimed d100, routed or progressive task) opens the roll prompt.
-        interactive: true,
-        ...(resultOrder && { resultOrder }),
+        rememberedActorId,
+        ...(sources && { componentSourceActorIds: sourceIds }),
+        interactive: true, // A player check (an untimed d100, routed or progressive task) prompts.
+        ...sent,
       });
       // A rejected attempt says why; a dismissed roll prompt notifies only a refused additional-dice choice.
       notifyAdditionalDice(result, { notify: notifyWarn, localize }, store?.selectedActor?.name);
@@ -286,9 +287,8 @@
     }
   }
 
-  // The gatherer is the sources' required first member, as the crafter is on Crafting. The store
-  // is shared and both tabs follow the one selected character, so this re-points nothing Crafting
-  // would not.
+  // The gatherer is the sources' required first member, as the crafter is on Crafting; both tabs
+  // follow the one shared selected character, so this re-points nothing Crafting would not.
   $effect(() => {
     sources?.load();
     sources?.setCraftingActor(store?.selectedActorId ?? null);
