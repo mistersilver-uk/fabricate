@@ -22,6 +22,7 @@ import { deletedTierRow, taskDifficultySubject } from '../component/taskOverride
 import {
   d100FailureRows,
   failureReadinessCopy,
+  HELD_FAILURE_TARGET,
   holdsFailureSet,
 } from './gatheringFailureReadiness.js';
 import { routedTierProblems } from './gatheringRoutedResultsModel.js';
@@ -747,9 +748,12 @@ export function gatheringTaskValidation(context, text) {
     ].filter(Boolean),
     blockingNotice: resultsBlocking > 0 ? blockingNoticeTitle(text, resultsBlocking) : '',
     failureBlockingNotice: failureBlocking > 0 ? blockingNoticeTitle(text, failureBlocking) : '',
-    // The Results notice reads the sentence: its title is the warning's detail.
+    // The Results notice reads the sentence: its title is the warning's detail. A held Failure
+    // set's row is told by its notice instead, as `heldBlock`, why no attempt can start.
     warnings: presented
       .filter((row) => row.status === 'warn' && row.group === 'results')
+      .filter((row) => row.focusTarget !== HELD_FAILURE_TARGET)
       .map((row) => ({ ...row, title: row.detail })),
+    heldBlock: rows.find((row) => row.heldWhy)?.heldWhy ?? '',
   };
 }

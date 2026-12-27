@@ -254,6 +254,7 @@
           {outcomeCount}
           onOpenMode={studio?.openModeSettings ?? null}
           warnings={readiness.warnings}
+          heldBlock={readiness.heldBlock}
           selectedRowId={selectedDropId}
           modifierEditor={dropModifierEditor}
           {rewardRules}

@@ -41,8 +41,8 @@ function setNameOf(task, mode, blocker, text, checkOn) {
 
 /**
  * The warning rows, string-free but for the set's name: `{ id, copy, group, status, setName,
- * rowTarget, failureSet }`, `failureSet` marking a row in the Failure set. `currency` is `{ enabled, units }`, the system's switch and the world's units; none
- * without it.
+ * rowTarget, failureSet }`, `failureSet` marking a row in the Failure set. `currency` is
+ * `{ enabled, units }`, the system's switch and the world's units; none without it.
  */
 export function currencyRows(task, mode, { currency, failureResults, gatheringCheck }, text) {
   if (!currency || !task) return [];

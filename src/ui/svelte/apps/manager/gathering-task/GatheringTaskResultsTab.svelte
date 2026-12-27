@@ -49,6 +49,9 @@
     // Whether the system's results on failure are on, which a d100 task's Failure set reads.
     failureResults = false,
     warnings = [],
+    // Why a held d100 Failure set stops every attempt (`currencyOff`, `currencyUnitMissing` or
+    // `amount`), or empty while it stops none.
+    heldBlock = '',
     selectedRowId = '',
     rewardRules = null,
     // The system's gathering check, whose failure rule decides which faces drop nothing.
@@ -94,6 +97,8 @@
     section === 'failure' && taskResolutionMode === 'd100' && Boolean(failureRoutes)
   );
   const ties = $derived(failureEventsOf(task));
+  // The warnings the held notice tells in their place.
+  const HELD_WARNINGS = new Set(['failureUnread', 'failureHeldBlocks']);
   // A d100 system that can never fail reads none of the task's failure data: one notice holds it.
   const heldD100 = $derived(
     taskResolutionMode === 'd100' &&
@@ -101,7 +106,7 @@
       (failureGroup.results?.length > 0 || ties.length > 0)
   );
   const shownWarnings = $derived(
-    heldD100 ? warnings.filter((warning) => warning.id !== 'failureUnread') : warnings
+    heldD100 ? warnings.filter((warning) => !HELD_WARNINGS.has(warning.id)) : warnings
   );
   function removeHeldD100() {
     onUpdateTask({
@@ -157,6 +162,7 @@
         group={failureGroup}
         reason="cannotFail"
         ties={ties.length}
+        blocks={heldBlock}
         onRemove={removeHeldD100}
       />
     {/if}

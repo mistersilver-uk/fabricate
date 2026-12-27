@@ -10,6 +10,8 @@ const FAILURE_SET_ROWS = new Set(['failureSet', 'failureSetOff']);
 export const failureEventTarget = (tieId) => `gathering-failure-event-${tieId}`;
 /** The control an unread-ties row focuses: the Failure tab's remove for those ties. */
 export const FAILURE_TIES_TARGET = 'gathering-failure-ties-unread';
+/** The control a held Failure set's row focuses while nothing can fail: the notice's Remove. */
+export const HELD_FAILURE_TARGET = 'gathering-held-failure-remove';
 
 /** Whether the task holds a Failure set with a result, which a failed attempt can award. */
 export const holdsFailureSet = (task) =>
@@ -33,22 +35,40 @@ function missingEventRows(ties, events) {
     }));
 }
 
+// A Failure-set row the start gate still reads while nothing can fail, landing on the held
+// notice's Remove; `heldWhy` says why the notice's attempts cannot start.
+const heldRow = (row) => ({
+  ...row,
+  rowTarget: undefined,
+  setId: undefined,
+  failureSet: undefined,
+  target: 'results',
+  focusTarget: HELD_FAILURE_TARGET,
+  heldWhy: row.copy ?? 'amount',
+});
+
+/** The rows while nothing can fail: the set's passing rows go, a row the start gate still refuses
+ * stays under Drops, and held data warns, as blocking every attempt when such a row stays. */
+function heldRows(rows, task, ties) {
+  const kept = rows
+    .filter((row) => !FAILURE_SET_ROWS.has(row.id))
+    .map((row) => (row.failureSet || row.setId ? heldRow(row) : row));
+  if (!holdsFailureSet(task) && ties.length === 0) return kept;
+  const blocks = kept.some((row) => row.heldWhy);
+  const id = blocks ? 'failureHeldBlocks' : 'failureUnread';
+  return [...kept, { id, group: 'results', status: 'warn' }];
+}
+
 /**
  * The rows with a d100 task's failure rows placed. While the system can fail an attempt the
  * Failure-set rows move to the Failure tab, ties no failure reads warn there, and so does a tie
- * whose event is gone; while it cannot, the Failure-set rows go, and a task holding a Failure set
- * or ties warns under Results.
+ * whose event is gone; while it cannot, `heldRows` places them.
  */
 export function d100FailureRows(rows, { task, mode, gatheringCheck, rewardRules, events }) {
   if (mode !== 'd100') return rows;
   const ties = failureEventsOf(task);
   const routes = d100FailureRoutes(gatheringCheck, rewardRules);
-  if (!routes) {
-    // No Failure tab is drawn, so the set's passing rows and its currency warnings go too.
-    const kept = rows.filter((row) => !FAILURE_SET_ROWS.has(row.id) && !row.failureSet);
-    const holds = holdsFailureSet(task) || ties.length > 0;
-    return holds ? [...kept, { id: 'failureUnread', group: 'results', status: 'warn' }] : kept;
-  }
+  if (!routes) return heldRows(rows, task, ties);
   const moved = rows.map((row) =>
     FAILURE_SET_ROWS.has(row.id) || row.setId || row.failureSet ? { ...row, group: 'failure' } : row
   );
@@ -71,6 +91,16 @@ export function failureReadinessCopy(text) {
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Validation.FailureUnread',
         'This system never fails a d100 attempt, so the Failure set and events on failure are never read. Set a failure rule or trigger on the gathering check to read them.'
+      ),
+    ],
+    failureHeldBlocks: [
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.FailureUnreadPass',
+        'Its failure results can be read'
+      ),
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.FailureHeldBlocks',
+        'This system never fails a d100 attempt, yet every attempt still checks the Failure set, and a row in it can’t be awarded, so no attempt can start. Remove the failure results, or fix the row.'
       ),
     ],
     failureTiesUnread: [

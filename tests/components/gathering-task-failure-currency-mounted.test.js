@@ -1,8 +1,9 @@
 /**
  * A d100 task's Failure set holding a currency, mounted: it offers Component and Currency where a
  * drop rule offers a component alone; a currency row no attempt can pay warns under Failure and
- * lands on its row there; a fractional fixed amount blocks Save on Failure; and the never-fails
- * notice counts the row among the set's results.
+ * lands on its row there; a fractional fixed amount blocks Save on Failure. Where nothing can fail,
+ * the start gate still reads the set, so the warning stays under Drops and lands on the held
+ * notice's Remove, and the notice says no attempt can start.
  */
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -102,12 +103,31 @@ describe('a d100 task’s Failure set and currency', () => {
     });
   }
 
-  it('reads no currency warning while nothing can fail, and counts the row in the notice', async () => {
+  it('keeps the warning under Drops while nothing can fail, its View landing on Remove', async () => {
     const root = await mount({ results: [GOLD], tab: 'results', check: NO_RULE, units: [] });
     const notice = root.querySelector(':scope [data-gathering-held-failure="cannotFail"]');
+    assert.equal(notice.dataset.gatheringHeldFailureBlocks, 'currencyUnitMissing');
+    assert.ok(mentions(notice.textContent, `${RESULTS}.HeldFailureBlocks`));
+    assert.ok(mentions(notice.textContent, `${RESULTS}.HeldFailureWhyUnitMissing`));
     assert.ok(mentions(notice.textContent, `${RESULTS}.HeldFailureResultsOne`));
     await harness.setProps({ activeTab: 'validation' });
-    assert.ok(validationRow(root, 'currency-1').row === null);
+    const { row, group } = validationRow(root, 'currency-1');
+    assert.equal(group?.dataset.validationGroup, 'results');
+    assert.ok(validationRow(root, 'failureHeldBlocks').row !== null);
+    assert.ok(validationRow(root, 'failureUnread').row === null);
+    row.querySelector('[data-gathering-task-validation-view]').click();
+    await settle();
+    await settle();
+    assert.ok(
+      document.activeElement?.matches('[data-gathering-held-failure] [data-notice-action]')
+    );
+  });
+
+  it('calls held data merely unread while nothing in it stops an attempt', async () => {
+    const root = await mount({ results: [GOLD], tab: 'results', check: NO_RULE });
+    const notice = root.querySelector(':scope [data-gathering-held-failure="cannotFail"]');
+    assert.ok(notice.dataset.gatheringHeldFailureBlocks === undefined);
+    assert.ok(mentions(notice.textContent, `${RESULTS}.HeldFailureCannotFail`));
   });
 
   it('blocks Save on Failure for a fractional fixed amount', async () => {
