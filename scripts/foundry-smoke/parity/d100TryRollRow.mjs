@@ -43,19 +43,17 @@ export async function storeTwoRules({ systemId, taskId }) {
   return slice.rules?.rewardSelectionMode ?? null;
 }
 
-/** In-page: pin Foundry's dice to `uniform` and the event throws to a 50, as gatherPinned does. */
-export function pinDice({ uniform }) {
-  CONFIG.Dice.parityOriginal ??= CONFIG.Dice.randomUniform;
-  CONFIG.Dice.randomUniform = () => uniform;
-  CONFIG.Dice.parityRandom ??= Math.random;
-  Math.random = () => 0.495;
+/** In-page: pin the engine's own d100, `floor(random * 100) + 1`, to `face`. No place is rolled in,
+ * so Foundry's dice are never thrown. */
+export function pinFace({ face }) {
+  globalThis.parityRandom ??= Math.random;
+  Math.random = () => (face - 0.5) / 100;
 }
 
-/** In-page: put Foundry's dice and the event throws back. */
-export function unpinDice() {
-  if (CONFIG.Dice.parityOriginal) CONFIG.Dice.randomUniform = CONFIG.Dice.parityOriginal;
-  if (CONFIG.Dice.parityRandom) Math.random = CONFIG.Dice.parityRandom;
-  delete CONFIG.Dice.parityRandom;
+/** In-page: put the engine's d100 back. */
+export function unpinFace() {
+  if (globalThis.parityRandom) Math.random = globalThis.parityRandom;
+  delete globalThis.parityRandom;
 }
 
 /** In-page: the rail's readout. */
@@ -84,9 +82,9 @@ function readout({ rail }) {
 }
 
 /** Roll once on a pinned face; what the rail then reads. The earlier roll's chip stays drawn
- * until the new one lands, so the dice stay pinned until the total reads `face`. */
-async function rollPinned(c, uniform, face) {
-  await c.gm.evaluate(pinDice, { uniform });
+ * until the new one lands, so the d100 stays pinned until the total reads `face`. */
+async function rollPinned(c, face) {
+  await c.gm.evaluate(pinFace, { face });
   try {
     await c.gm.locator(ROLL).first().click();
     await c.gm
@@ -99,7 +97,7 @@ async function rollPinned(c, uniform, face) {
       )
       .catch(() => {});
   } finally {
-    await c.gm.evaluate(unpinDice);
+    await c.gm.evaluate(unpinFace);
   }
   return c.gm.evaluate(readout, { rail: RAIL });
 }
@@ -115,7 +113,7 @@ const d100TryRollRow = {
     const after = async () => {
       // An open manager keeps the task and check it read, and would save them over those put back.
       await c.gm.evaluate(closeApplication, { id: MANAGER.slice(1) }).catch(() => {});
-      await c.gm.evaluate(unpinDice).catch(() => {});
+      await c.gm.evaluate(unpinFace).catch(() => {});
       const failed = await c.gm.evaluate(restoreFailureCosts, { ...where, prior });
       if (failed.length > 0) throw new Error(`GA118 could not restore ${failed.join('; ')}`);
     };
@@ -126,10 +124,9 @@ const d100TryRollRow = {
       await expectState(c.gm, ROLL, 'the Drops rail');
       const unrolled = await c.gm.evaluate(readout, { rail: RAIL });
       const before = await c.gm.evaluate(worldSnapshot);
-      // Foundry rolls `ceil((1 - u) * faces)`: 0.505 is a 50, 0.305 a 70 and 0.995 a 1.
-      const fifty = await rollPinned(c, 0.505, 50);
-      const seventy = await rollPinned(c, 0.305, 70);
-      const one = await rollPinned(c, 0.995, 1);
+      const fifty = await rollPinned(c, 50);
+      const seventy = await rollPinned(c, 70);
+      const one = await rollPinned(c, 1);
       const unchanged = (await c.gm.evaluate(worldSnapshot)) === before;
       await c.gm.locator(TAB('failure')).first().click();
       await expectState(
