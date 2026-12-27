@@ -6987,7 +6987,8 @@
             "EventRarestDrop": "Rarest triggered event",
             "EventLimitedRarestDrops": "Limit to N rarest",
             "ProgressiveNoEvents": "Not used while Progressive events are off. Turn them on under Progressive rules below.",
-            "ProgressiveForcedOnly": "While Progressive events are off, this applies to events a check trigger forces."
+            "ProgressiveForcedOutcome": "While Progressive events are off, this applies to events a check trigger forces.",
+            "ProgressiveForcedVisibility": "While Progressive events are off, this decides only whether players see which event a check trigger forced."
           },
           "Conditions": {
             "TimeOfDayTitle": "Times of day",

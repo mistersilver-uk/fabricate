@@ -48,10 +48,6 @@
     'FABRICATE.Admin.Manager.Environment.Rules.ProgressiveNoEvents',
     'Not used while Progressive events are off. Turn them on under Progressive rules below.'
   );
-  const forcedOnly = localizeOr(
-    'FABRICATE.Admin.Manager.Environment.Rules.ProgressiveForcedOnly',
-    'While Progressive events are off, this applies to events a check trigger forces.'
-  );
 </script>
 
 <div class="gathering-rules-tab" data-gathering-rules-tab="">
@@ -78,7 +74,7 @@
           {rule}
           rules={normalized}
           reason={eventsOff && rule.rollsEvents ? noEvents : ''}
-          scope={eventsOff && rule.forcedEvents ? forcedOnly : ''}
+          scope={eventsOff ? rule.forcedOnly : ''}
           {onUpdate}
         />
       {/each}

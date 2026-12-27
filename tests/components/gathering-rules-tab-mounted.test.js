@@ -45,8 +45,8 @@ afterEach(() => harness.remount());
 
 const R = 'FABRICATE.Admin.Manager.Environment.Rules';
 const trigger = (rule) => `#${rule.id}`;
-const EVENT_RULES = SHARED_RULES.filter((rule) => rule.rollsEvents || rule.forcedEvents);
-const FORCED_RULES = SHARED_RULES.filter((rule) => rule.forcedEvents);
+const EVENT_RULES = SHARED_RULES.filter((rule) => rule.rollsEvents || rule.forcedOnly);
+const FORCED_RULES = SHARED_RULES.filter((rule) => rule.forcedOnly);
 
 const tabButton = (root, id) => root.querySelector(`#manager-gathering-settings-tab-${id}`);
 
@@ -240,7 +240,7 @@ describe('the Rules tab', () => {
         assert.notEqual(root.querySelector(trigger(rule)).getAttribute('aria-disabled'), 'true');
         const effect = root.querySelector(`#${rule.id}-effect`).textContent.trim();
         assert.notEqual(effect, rendered(`${R}.ProgressiveNoEvents`), rule.field);
-        assert.ok(!effect.includes(rendered(`${R}.ProgressiveForcedOnly`)), rule.field);
+        if (rule.forcedOnly) assert.ok(!effect.includes(rendered(rule.forcedOnly[0])), rule.field);
       }
     });
   }
@@ -302,8 +302,8 @@ describe('the Rules tab of a progressive system with its events off', () => {
     );
     for (const rule of FORCED_RULES) {
       const effect = root.querySelector(`#${rule.id}-effect`).textContent.trim();
-      assert.ok(effect.endsWith(rendered(`${R}.ProgressiveForcedOnly`)), rule.field);
-      assert.notEqual(effect, rendered(`${R}.ProgressiveForcedOnly`), 'after what the value does');
+      assert.ok(effect.endsWith(rendered(rule.forcedOnly[0])), rule.field);
+      assert.notEqual(effect, rendered(rule.forcedOnly[0]), 'after what the value does');
       const next = rule.field === 'eventPolicy' ? 'successWithEvent' : 'full';
       await settled(() => chooseSelectOption(root, trigger(rule), next));
     }

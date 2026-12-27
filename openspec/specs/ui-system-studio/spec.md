@@ -1623,7 +1623,7 @@ Current GM editor behavior:
   Roll events reads the rules' `progressiveEvents`, off only for a literal `false`; turning it off writes `false` and turning it on removes the key.
   The tab follows the saved mode, never one staged on `Readiness`.
   In a `Progressive` system whose events are off, the Events rule is a read-only `Select`, its limit stepper is off, and its caption says that it is not used and where to turn events on.
-  Event outcome and Event visibility stay editable there, and their captions add that they apply to events a check trigger forces, since a forced event still fails an attempt and is still shown to players under them; with events on all three are edited as in every other mode.
+  Event outcome and Event visibility stay editable there, and their captions add what each still decides: Event outcome applies to an event a check trigger forces, and Event visibility decides whether players see which one it was; with events on all three are edited as in every other mode.
   A card's title names its `Select`, and clicking the title focuses it without opening it.
   Each change writes its one field for the selected system, and opening the tab writes nothing.
   A write that fails or that the store refuses, a switch's included, keeps the stored value shown and tells the GM, with an error notice, that the rule was not saved.
