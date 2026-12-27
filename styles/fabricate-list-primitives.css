@@ -1086,6 +1086,7 @@
 }
 
 /* One selected treatment for both record lists: `SortableList`'s `selectedId` row shares it. */
+
 /* ratchet-exempt(design-system): the ordered row joins the table's wash, anchoring its bar below. */
 .fabricate-data-table .fabricate-data-table-row.is-selected > .fabricate-data-table-cell,
 .fabricate-sortable-list-row.is-selected {
