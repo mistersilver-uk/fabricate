@@ -1305,7 +1305,9 @@ The pass (`src/migration/migrateGatheringRoutedTierIds.js`) writes those ids so 
 7. **THE DOWNGRADE KEEPS DATA.** `downgradeLosesData: false`.
    The released `1.38.0` ignores `checkOutcomeIds` on gathering sets and routes by the unchanged names, so the downgraded world routes as it did before the upgrade.
    A set renamed, a check outcome renamed, or an outcome listed or unlisted, after the upgrade routes differently there.
-   Upgrading again runs no pass, since the stored version is already `1.39.0`, so nothing is reassigned: a set renamed on `1.38.0` keeps the tier ids it listed before and is awarded on those tiers, not the one it is now named after; a set added there lists none, so a success tier only it was named after is refused and a failing one awards nothing; and a set edited there keeps what it listed.
+   Upgrading again runs no pass, since the stored version is already `1.39.0`, so nothing made or changed on `1.38.0` is reassigned.
+   A set renamed there keeps the outcomes assigned to it before, and is awarded on those, not on the outcome it is now named after.
+   A set added there has no outcome assigned, and an outcome added there is assigned to no set, so a success roll on it is refused and a failing one awards nothing.
    This is an accepted limit with no standing report, since after this release a set may rightly have a name that differs from the outcomes assigned to it.
    The registry label states both directions under the `DOWNGRADE_LOSSLESS_FOR_DATA` and `REUPGRADE_KEEPS_EARLIER_ASSIGNMENTS` caveats.
 

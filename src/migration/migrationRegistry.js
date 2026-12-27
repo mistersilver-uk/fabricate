@@ -475,9 +475,9 @@ const CURRENT_MIGRATIONS = [
       'told which sets have no outcome assigned and which outcomes are assigned to several sets. ' +
       'DOWNGRADING IS LOSSLESS FOR DATA: 1.38.0 ignores the assignments and matches by name again, ' +
       'so a set renamed, a check outcome renamed or an outcome reassigned after this upgrade ' +
-      'routes differently there. UPGRADING AGAIN DOES NOT REASSIGN: a set renamed, added or ' +
-      'edited on 1.38.0 keeps the outcomes it was assigned before, or none, so check each such ' +
-      "task's Results after upgrading again",
+      'routes differently there. UPGRADING AGAIN DOES NOT REASSIGN: a set renamed or edited on ' +
+      '1.38.0 keeps the outcomes assigned to it before, and a set or outcome added there has none ' +
+      "assigned, so check each such task's Results after upgrading again",
     downgradeTo: '1.38.0',
     caveats: Object.freeze([
       MIGRATION_CAVEAT_CODES.DOWNGRADE_LOSSLESS_FOR_DATA,

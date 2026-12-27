@@ -50,7 +50,7 @@ export const REFERENCE_KINDS = Object.freeze({
   // A `1.38.0` gathering mode election's converted and switched-off tasks.
   GATHERING_TASK_CONVERTED: 'gatheringTaskConverted',
   GATHERING_TASK_SWITCHED_OFF: 'gatheringTaskSwitchedOff',
-  // A `1.39.0` Routed set no outcome names, and an outcome naming several sets.
+  // A `1.39.0` Routed set named after no outcome, and an outcome several sets are named after.
   GATHERING_ROUTED_SET_UNMATCHED: 'gatheringRoutedSetUnmatched',
   GATHERING_ROUTED_TIER_SHARED: 'gatheringRoutedTierShared',
 });
