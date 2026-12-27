@@ -83,7 +83,8 @@ See [Gathering Resolution]({% link gathering/settings.md %}#gathering-resolution
 - **Routed by check** rolls the system's gathering check, and awards the result set the outcome is assigned to.
 - **Progressive** rolls the gathering check and spends its value down the task's steps in order.
 
-Simple and Routed by check tasks author **result sets** on the **Results** tab.
+Simple and Routed by check tasks author **result sets** on the **Results** tab, with the number of sets beside it.
+A Simple task's **Failure** set counts there only while a failed check awards it.
 While a Simple system's check is on, the tab shows a **Success** set, and below it a **Failure** set while results on failure are on, or while the task holds one.
 A failed check awards the **Failure** set while results on failure are on; while they are off it awards nothing, and the tab says so.
 While the check is off, the tab lists the success set, and a **Failure** set the task holds is shown as a notice with **Remove Failure set**, because nothing can fail.
@@ -91,7 +92,7 @@ Removing a **Failure** set's last result removes the set.
 A d100 roll task authors **drop rules** there instead, and the tab is named **Drops**, with the number of drop rules beside it.
 A failed d100 attempt awards no drop rule; while results on failure are on, it awards the task's **Failure** set, such as one it kept from Simple, and its **Validation** tab says so.
 A d100 task's **Drops** tab shows that **Failure** set below its drop rules while results on failure are on, or while the task holds one.
-The **Results** tab opens with a callout naming the system's mode, and its **Resolution mode** button opens **Gathering** > **Settings** where the mode is chosen.
+The tab, whichever its name, opens with a callout naming the system's mode, and its **Resolution mode** button opens **Gathering** > **Settings** where the mode is chosen.
 A world that has not been upgraded to gathering modes shows no such callout.
 A Progressive task authors ordered steps, described under [Progressive tasks](#progressive-tasks).
 Switching the mode deletes nothing.
@@ -403,7 +404,8 @@ Saving the task in the editor keeps it.
 In a **Progressive** system, an attempt rolls the system's gathering check, and the task contributes only its steps.
 The check's value is spent down the steps in order, and the award mode on the check decides where awarding stops and which of the steps it covers are granted.
 See [Progressive award mode]({% link checks/gathering.md %}#progressive-award-mode).
-On **Results**, the steps are numbered, and you can reorder them or add a step with **Result**.
+A Progressive task's tab is named **Award steps**, with the number of steps beside it.
+There the steps are numbered, and you can reorder them or add a step with **Result**.
 Each step costs its component's DC, which is read only there, so select **Edit** on a step to change the DC on the component.
 A step also lists the gathering complications its component can fire.
 See [Gathering Checks]({% link checks/gathering.md %}) and [Complications]({% link components/complications.md %}).

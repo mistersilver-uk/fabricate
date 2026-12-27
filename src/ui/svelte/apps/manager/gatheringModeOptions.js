@@ -37,6 +37,11 @@ export const gatheringModeOptions = Object.freeze(
   GATHERING_SYSTEM_MODES.map((value) => Object.freeze({ value, ...COPY[value] }))
 );
 
+/** The mode's icon, the same on its card, its check's callout and a task's results tab. */
+export function gatheringModeIcon(mode) {
+  return gatheringModeOptions.find(({ value }) => value === mode)?.icon;
+}
+
 /** The cards' options as final text: label, description, and the "Changes:" line as `example`. */
 export function localizeGatheringModeOptions(text) {
   const line = text('FABRICATE.Admin.Manager.GatheringMode.ChangesLine');

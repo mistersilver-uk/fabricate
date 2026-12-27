@@ -92,7 +92,7 @@ describe('a Simple task’s Results tab', () => {
       assert.ok(card.textContent.includes(localized(`${RESULTS}.SimpleTitle`)), policy);
       assert.ok(card.textContent.includes(localized(`${RESULTS}.SimpleHintFailure`)), policy);
       assert.ok(role('success')?.textContent.includes(localized(`${RESULTS}.SimpleSuccess`)));
-      assert.ok(role('failure')?.textContent.includes(localized(`${RESULTS}.SimpleFailure`)));
+      assert.ok(role('failure')?.textContent.includes(localized(`${RESULTS}.FailureSet`)));
       harness.remount();
     }
   });
@@ -122,7 +122,7 @@ describe('a Simple task’s Results tab', () => {
       resultGroups.map((group) => [group.id, group.role, group.name]),
       [
         ['set-success', undefined, ''],
-        [resultGroups[1].id, 'failure', localized(`${RESULTS}.SimpleFailure`)],
+        [resultGroups[1].id, 'failure', localized(`${RESULTS}.FailureSet`)],
       ]
     );
     assert.ok(resultGroups[1].id, 'the new set has an id');

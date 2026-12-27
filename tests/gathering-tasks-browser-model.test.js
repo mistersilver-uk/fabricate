@@ -6,9 +6,9 @@ import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 
 import { readTaskDuration } from '../src/ui/svelte/apps/manager/gathering-task/gatheringTaskDurationModel.js';
+import { taskModeCount } from '../src/ui/svelte/apps/manager/gatheringTaskCounts.js';
 import {
   taskDurationChip,
-  taskModeCount,
   taskRowMeta,
   taskTagChips,
 } from '../src/ui/svelte/apps/manager/gatheringTasksBrowserModel.js';

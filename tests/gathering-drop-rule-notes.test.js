@@ -62,13 +62,15 @@ describe('dropRuleNotes', () => {
 });
 
 describe('the d100 task’s Drops tab', () => {
-  it('names the Results tab Drops and counts its rules only under d100', () => {
+  it('names the Results tab Drops and counts its rules under d100', () => {
     const d100 = taskTabsFor('d100', 4).find((tab) => tab.id === 'results');
     assert.equal(d100.labelKey, DROPS);
     assert.equal(d100.count, 4);
-    for (const mode of ['routed', 'simple', 'progressive', null]) {
-      assert.deepEqual(taskTabsFor(mode, 4), TASK_TABS, `${mode}: unchanged`);
+    for (const mode of ['routed', 'simple', 'progressive']) {
+      const tab = taskTabsFor(mode, 4).find((entry) => entry.id === 'results');
+      assert.notEqual(tab.labelKey, DROPS, mode);
     }
+    assert.deepEqual(taskTabsFor(null, 4), TASK_TABS, 'no mode: unchanged');
     assert.equal(taskTabFor(null, 'd100'), null, 'no route stays no route');
   });
 

@@ -93,7 +93,7 @@
         {resultKinds}
         failureResultsAllowed={simpleAward === 'failure'}
         reservedRole="failure"
-        staticLabel={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleFailure')}
+        staticLabel={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.FailureSet')}
         onChange={(nextGroup) => onUpdateSlot('failure', nextGroup)}
       />
     {/if}

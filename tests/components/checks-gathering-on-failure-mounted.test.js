@@ -89,9 +89,9 @@ describe('Checks › Gathering On failure', () => {
     ]) {
       const { root, opened } = await mountOnFailure('simple', { policy });
       const strip = text(root, RESULT.simple);
-      assert.ok(strip.includes(localized(`${KEY}.SimpleTitle`)), `${policy}: titled`);
+      assert.ok(strip.includes(localized(`${KEY}.Title`)), `${policy}: titled`);
       assert.ok(strip.includes(localized(`${KEY}.${state}`)), `${policy}: ${state}`);
-      assert.ok(strip.includes(localized(`${KEY}.SimpleShared`)), `${policy}: where it is set`);
+      assert.ok(strip.includes(localized(`${KEY}.Shared`)), `${policy}: where it is set`);
       await click(root.querySelector(`${RESULT.simple} [data-gathering-failure-open-rules]`));
       assert.deepEqual(opened, ['rules'], policy);
       harness.remount();

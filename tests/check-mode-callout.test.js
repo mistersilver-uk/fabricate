@@ -9,6 +9,7 @@ import {
   checkModeKey,
   describeCheckMode,
 } from '../src/ui/svelte/apps/manager/checks/checkModeCallout.js';
+import { gatheringModeOptions } from '../src/ui/svelte/apps/manager/gatheringModeOptions.js';
 
 import { createSvelteModuleCompiler } from './helpers/compile-svelte-module.js';
 
@@ -260,5 +261,12 @@ test('every crafting and salvage callout reads Optional exactly where its activa
     assert.equal(difficulty.label.key, `${MODE}.FactDifficulty`);
   } finally {
     compiler.cleanup();
+  }
+});
+
+test('each gathering mode shows the icon its mode card shows', () => {
+  assert.equal(gatheringModeOptions.length, 4);
+  for (const { value, icon } of gatheringModeOptions) {
+    assert.equal(describeCheckMode({ activity: 'gathering', mode: value }).icon, icon, value);
   }
 });

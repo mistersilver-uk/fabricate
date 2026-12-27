@@ -11,6 +11,8 @@
  * measures new-code density over the lines a PR touches.
  */
 
+import { gatheringModeIcon } from '../gatheringModeOptions.js';
+
 const NAMESPACE = 'FABRICATE.Admin.Manager.Checks.Mode.';
 
 const FACT_ICONS = Object.freeze({
@@ -155,7 +157,7 @@ const BASE_MODES = {
     facts: ['check:optional', 'outcomes:tiers', 'difficulty:perAction'],
   },
   'gathering:d100': {
-    icon: 'fas fa-percent',
+    icon: gatheringModeIcon('d100'),
     title: ['GatheringD100', 'd100 roll'],
     body: [
       'GatheringD100Body',
@@ -170,7 +172,7 @@ const MODES = Object.freeze({
   ...BASE_MODES,
   // Simple's check is optional, so its facts follow the switch: `offFacts` while it is off.
   'gathering:simple': {
-    icon: 'fas fa-dice',
+    icon: gatheringModeIcon('simple'),
     title: ['GatheringSimple', 'Simple'],
     body: [
       'GatheringSimpleBody',
@@ -182,6 +184,7 @@ const MODES = Object.freeze({
   },
   'gathering:routed': {
     ...BASE_MODES['salvage:routed'],
+    icon: gatheringModeIcon('routed'),
     body: [
       'GatheringRoutedBody',
       'The roll lands on one of the check’s outcomes, and the task awards the result set that outcome is assigned to.',
@@ -189,6 +192,7 @@ const MODES = Object.freeze({
   },
   'gathering:progressive': {
     ...BASE_MODES['salvage:progressive'],
+    icon: gatheringModeIcon('progressive'),
     body: [
       'GatheringProgressiveBody',
       'The roll yields a value, not a verdict, which is spent down the task’s ordered results ' +

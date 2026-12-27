@@ -52,9 +52,9 @@ describe('Checks › Gathering On failure in d100', () => {
     ]) {
       const { root, opened } = await mountOnFailure(harness, 'd100', { policy });
       const strip = text(root, RESULT);
-      assert.ok(strip.includes(localized(`${KEY}.SimpleTitle`)), `${policy}: titled`);
+      assert.ok(strip.includes(localized(`${KEY}.Title`)), `${policy}: titled`);
       assert.ok(strip.includes(localized(`${KEY}.${state}`)), `${policy}: ${state}`);
-      assert.ok(strip.includes(localized(`${KEY}.SimpleShared`)), `${policy}: where it is set`);
+      assert.ok(strip.includes(localized(`${KEY}.Shared`)), `${policy}: where it is set`);
       root.querySelector(`${RESULT} [data-gathering-failure-open-rules]`).click();
       await settle();
       assert.deepEqual(opened, ['rules'], policy);

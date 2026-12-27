@@ -12,7 +12,7 @@ import {
   gatheringDropName,
   gatheringDropRateValue,
 } from '../gatheringDisplay.js';
-import { awardedSets, shownFailureSet, taskShownCount } from '../gatheringTasksBrowserModel.js';
+import { awardedSets, shownFailureSet, taskShownCount } from '../gatheringTaskCounts.js';
 
 const DROP_RULES = ['FABRICATE.Admin.Manager.Environment.Tasks.Browse.DropRules', 'Drop rules'];
 const RESULT_SETS = ['FABRICATE.Admin.Manager.Environment.Tasks.Browse.ResultSets', 'Result sets'];
@@ -133,7 +133,7 @@ const setRows = (task, tiers, failureSet) =>
     name:
       String(group?.name ?? '').trim() ||
       (group === failureSet &&
-        said(['FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleFailure', 'Failure'])) ||
+        said(['FABRICATE.Admin.Manager.Environment.Tasks.Results.FailureSet', 'Failure'])) ||
       localizeOr('FABRICATE.Admin.Manager.Environment.Tasks.Results.UnnamedSet', 'Result set {n}', {
         n: index + 1,
       }),
