@@ -5,7 +5,7 @@
  * attempt, and blocked by a tool, by stamina, by an empty node and by the weather, where the card
  * and outcomes still show. Shadow Thicket draws a discovered Simple task's inspector, and its
  * opaque tasks at each event tier, which show no check and no outcome. The narrow case draws a task
- * that needs no roll at 1024px, the window's least width.
+ * that needs no roll at 1024px, the window's least width, and a task whose outcomes pay currency.
  */
 
 import { PLAYER_DETAIL_HEADER } from './caseConstants.js';
@@ -111,6 +111,22 @@ export const CASES = Object.freeze([
     mode: 'simple',
     taskId: 'hb-task-ridgemoss',
     expectSelector: '[data-gathering-check-card="no-roll"]',
+    position: { width: 1024, height: 860 },
+  }),
+  // What each outcome yields when a set pays currency: gold on a pass, copper on a failure.
+  detailCase({
+    id: 'player-gathering-simple-currency',
+    label: 'Player app — Gathering Simple task whose outcomes pay currency',
+    mode: 'simple-currency',
+    taskId: SLOWBLOOM,
+    expectSelector: '[data-gathering-outcomes="rolls"] [data-outcome-yield]',
+  }),
+  detailCase({
+    id: 'player-gathering-simple-currency-narrow',
+    label: 'Player app — Gathering Simple task whose outcomes pay currency, at 1024px',
+    mode: 'simple-currency',
+    taskId: SLOWBLOOM,
+    expectSelector: '[data-gathering-outcomes="rolls"] [data-outcome-yield]',
     position: { width: 1024, height: 860 },
   }),
 ]);
