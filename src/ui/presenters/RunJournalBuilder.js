@@ -2344,8 +2344,9 @@ export class RunJournalBuilder {
     const results = iterableToArray(createdResults).map((result) =>
       this._mapResult(result, systemId)
     );
-    const currencyCredits = iterableToArray(createdResults?.currencyCredits);
-    return { createdResults: results, createdResultCount: results.length, currencyCredits };
+    const credits = iterableToArray(createdResults?.currencyCredits);
+    const created = { createdResults: results, createdResultCount: results.length };
+    return credits.length > 0 ? { ...created, currencyCredits: credits } : created;
   }
 
   _derivePassthroughStatus({ status, timeGate, worldTime, run = null }) {
