@@ -12,7 +12,7 @@ import {
   gatheringDropName,
   gatheringDropRateValue,
 } from '../gatheringDisplay.js';
-import { awardedSets, shownFailureSet, taskShownCount } from '../gatheringTasksBrowserModel.js';
+import { awardedSets, shownFailureSet, taskShownCount } from '../gatheringTaskCounts.js';
 
 const DROP_RULES = ['FABRICATE.Admin.Manager.Environment.Tasks.Browse.DropRules', 'Drop rules'];
 const RESULT_SETS = ['FABRICATE.Admin.Manager.Environment.Tasks.Browse.ResultSets', 'Result sets'];

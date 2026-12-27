@@ -289,6 +289,7 @@ const GATHERING_TASK_ROW_MODULES = Object.freeze([
   FOCUS_TOOLTIP_MODULE,
   `${MANAGER_DIR}/gathering-task/GatheringTaskStatusCell.svelte`,
   `${MANAGER_DIR}/gatheringTasksBrowserModel.js`,
+  `${MANAGER_DIR}/gatheringTaskCounts.js`,
   'src/utils/failureResultPolicy.js',
   `${MANAGER_DIR}/gatheringModeOptions.js`,
   `${MANAGER_DIR}/gathering-settings/gatheringModeChangeWarning.js`,
@@ -666,6 +667,20 @@ export const IMPLIED_MODULES = Object.freeze(
         ),
         'src/systems/gatheringRichStateInternals.js',
       ],
+    ],
+    // Its Results tab counts as the task rows count.
+    [
+      'src/ui/svelte/apps/manager/gathering-task/gatheringTaskTabs.js',
+      [
+        `${MANAGER_DIR}/gatheringTaskCounts.js`,
+        'src/utils/failureResultPolicy.js',
+        `${MANAGER_DIR}/gatheringModeOptions.js`,
+      ],
+    ],
+    // The gathering callouts show their mode's own icon.
+    [
+      `${MANAGER_DIR}/checks/checkModeCallout.js`,
+      [`${MANAGER_DIR}/gatheringModeOptions.js`, 'src/systems/gatheringTaskModes.js'],
     ],
     // The task editor's tab strip draws the same tabs.
     [

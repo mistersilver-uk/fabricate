@@ -2,7 +2,6 @@
  * What a gathering task browser row shows beside the task's name: its duration chip, its facts
  * (the mode count, active environments and stamina) and its biome, time and weather tags.
  */
-import { permitsFailureResults } from '../../../../utils/failureResultPolicy.js';
 import { iterableToArray } from '../../../../utils/scalars.js';
 import { taskEnvironmentEntries } from '../../../model/gatheringTaskEnvironments.js';
 import { biomeChipStyle } from '../../util/gatheringFormat.js';
@@ -10,32 +9,25 @@ import { localizeOr } from '../../util/localizeOr.js';
 
 import { readTaskDuration } from './gathering-task/gatheringTaskDurationModel.js';
 import { gatheringModeOptions } from './gatheringModeOptions.js';
+import { countedMode, taskShownCount } from './gatheringTaskCounts.js';
 
-/** A task's result sets but its Failure set, which only a failed attempt awards. */
-export const awardedSets = (task) =>
-  iterableToArray(task?.resultGroups).filter((group) => group?.role !== 'failure');
-
-/** Each mode's count, its singular and plural keys, and the English fallbacks. */
+/** Each mode's count in words: its singular and plural keys, and the English fallbacks. */
 const MODE_COUNTS = Object.freeze({
   d100: {
     one: ['FABRICATE.Admin.Manager.Environment.Tasks.Row.DropRuleOne', '{count} drop rule'],
     many: ['FABRICATE.Admin.Manager.Environment.Tasks.Row.DropRuleMany', '{count} drop rules'],
-    count: (task) => iterableToArray(task?.dropRows).length,
   },
   simple: {
     one: ['FABRICATE.Admin.Manager.Environment.Tasks.Row.ResultSetOne', '{count} result set'],
     many: ['FABRICATE.Admin.Manager.Environment.Tasks.Row.ResultSetMany', '{count} result sets'],
-    count: (task) => awardedSets(task).length,
   },
   routed: {
     one: ['FABRICATE.Admin.Manager.Environment.Tasks.Row.ResultSetOne', '{count} result set'],
     many: ['FABRICATE.Admin.Manager.Environment.Tasks.Row.ResultSetMany', '{count} result sets'],
-    count: (task) => awardedSets(task).length,
   },
   progressive: {
     one: ['FABRICATE.Admin.Manager.Environment.Tasks.Row.AwardStepOne', '{count} award step'],
     many: ['FABRICATE.Admin.Manager.Environment.Tasks.Row.AwardStepMany', '{count} award steps'],
-    count: (task) => iterableToArray(awardedSets(task)[0]?.results).length,
   },
 });
 const ENVIRONMENTS = Object.freeze({
@@ -60,31 +52,6 @@ const counted = (forms, count) => {
   const [key, fallback] = count === 1 ? forms.one : forms.many;
   return localizeOr(key, fallback, { count });
 };
-
-/**
- * The Failure set a Simple task's system awards, or null: its check, the studio's, and results on
- * failure are on, and the set has a result. Every count and list of the task includes it.
- */
-export function shownFailureSet(task, mode, studio) {
-  const check = studio?.system?.gatheringCraftingCheck;
-  const awarded = check?.enabled === true && permitsFailureResults(check?.failureResultPolicy);
-  if (mode !== 'simple' || !awarded) return null;
-  const holds = (group) => group?.role === 'failure' && iterableToArray(group.results).length > 0;
-  return iterableToArray(task?.resultGroups).find(holds) ?? null;
-}
-
-/** The mode count every screen shows, on a row, a header or the inspector. */
-export function taskShownCount(task, mode, studio) {
-  return taskModeCount(task, mode) + (shownFailureSet(task, mode, studio) ? 1 : 0);
-}
-
-/** The mode a task is counted in: a world not yet upgraded keeps its drop rules. */
-const countedMode = (mode) => (Object.hasOwn(MODE_COUNTS, mode) ? mode : 'd100');
-
-/** The count the Results tab draws for the mode: drop rules, result sets or award steps. */
-export function taskModeCount(task, mode) {
-  return MODE_COUNTS[countedMode(mode)].count(task);
-}
 
 /** The mode count as one phrase, such as "5 drop rules", read with the `studio`'s system. */
 export function taskModeCountLabel(task, mode, studio = null) {

@@ -82,13 +82,16 @@ describe('the gathering task editor’s Results tab', () => {
     });
   }
 
-  it('leaves a held Failure set out of Simple’s count while a failed check awards nothing', async () => {
+  it('leaves a Failure set out of Simple’s count while a failed check awards nothing', async () => {
     const sets = [{ id: 'win', name: '', results: [HERB('a')] }, FAILURE];
     const off = await mount('simple', sets, { check: { ...ON, enabled: false } });
     assert.equal(resultsTab(off).count, 1, 'the check is off');
     await harness.remount();
     const never = await mount('simple', sets, { check: { ...ON, failureResultPolicy: 'never' } });
     assert.equal(resultsTab(never).count, 1, 'results on failure are off');
+    await harness.remount();
+    const empty = await mount('simple', [sets[0], { ...FAILURE, results: [] }]);
+    assert.equal(resultsTab(empty).count, 1, 'the set holds nothing');
   });
 
   it('names Validation’s results group as its tab, and its View lands there', async () => {

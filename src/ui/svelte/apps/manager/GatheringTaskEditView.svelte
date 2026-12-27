@@ -202,7 +202,7 @@
     <GatheringTaskEditorTabs
       activeTab={shownTab}
       mode={taskResolutionMode}
-      resultCount={resultTabCount(task, taskResolutionMode, simpleAward === 'failure')}
+      resultCount={resultTabCount(task, taskResolutionMode, gatheringCheck)}
       {failureCount}
       badges={{ validation: readiness.marks }}
       onSelect={onTabChange}
