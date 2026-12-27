@@ -1,8 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The Rules tab's section for the saved mode's own rules, under a "{mode} rules" heading: d100's
-  Rewards and results on failure, Routed's Map failure tiers, Progressive's Component
-  complications and Simple's results on failure. Map failure tiers and both results-on-failure
+  Rewards and results on failure, Routed's Map failure tiers, Progressive's Events and Component
+  complications, and Simple's results on failure. Map failure tiers and both results-on-failure
   switches are the gathering check's failure result, which Checks › Gathering also sets. Simple's
   switch is unavailable while the gathering check is off, when no attempt can fail; d100's reads no
   check, since its failure rule, triggers and events fail an attempt with the check on or off.
@@ -12,7 +12,7 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `mode` | the saved gathering mode, or `null` | `null` | Picks the rules drawn; `null`, a system that stores no mode, draws nothing. |
-  | `rules` | normalized gathering rules | `{}` | Rewards' value and limit, and the complications switch. |
+  | `rules` | normalized gathering rules | `{}` | Rewards' value and limit, and the events and complications switches. |
   | `failurePolicy` | the stored `failureResultPolicy` | `undefined` | Read as Checks reads it. |
   | `checkOn` | boolean | `false` | Whether the gathering check is on; Simple's switch needs it. |
   | `onUpdate` | `(patch) => void` | no-op | Persists one rules field. |
@@ -30,6 +30,8 @@
     complicationsPatch,
     failurePolicyAfter,
     failureResultsOn,
+    progressiveEventsOn,
+    progressiveEventsPatch,
   } from './gatheringModeToggles.js';
 
   let {
@@ -115,6 +117,27 @@
       'Steps award their components as authored, and no complication fires.'
     ),
   };
+  const EVENTS = {
+    id: 'manager-gathering-rule-progressive-events',
+    field: 'progressiveEvents',
+    icon: 'fas fa-bolt',
+    title: localizeOr(
+      'FABRICATE.Admin.Manager.GatheringSettings.Rules.ProgressiveEvents',
+      'Events'
+    ),
+    help: localizeOr(
+      'FABRICATE.Admin.Manager.GatheringSettings.Rules.ProgressiveEventsHelp',
+      'Whether an attempt rolls the environment’s events, as every other mode does.'
+    ),
+    on: localizeOr(
+      'FABRICATE.Admin.Manager.GatheringSettings.Rules.ProgressiveEventsOn',
+      'Each attempt rolls its environment’s events under the event rules above.'
+    ),
+    off: localizeOr(
+      'FABRICATE.Admin.Manager.GatheringSettings.Rules.ProgressiveEventsOff',
+      'No event is rolled; a trigger that forces one still fires it.'
+    ),
+  };
   const simpleReason = $derived(
     checkOn
       ? ''
@@ -148,6 +171,11 @@
       {:else if mode === 'routed'}
         <GatheringModeToggleCard rule={FAILURE_TIERS} on={failureOn} onToggle={writeFailure} />
       {:else if mode === 'progressive'}
+        <GatheringModeToggleCard
+          rule={EVENTS}
+          on={progressiveEventsOn(rules)}
+          onToggle={(on) => onUpdate(progressiveEventsPatch(on))}
+        />
         <GatheringModeToggleCard
           rule={COMPLICATIONS}
           on={complicationsOn(rules)}

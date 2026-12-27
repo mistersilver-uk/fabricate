@@ -20,6 +20,14 @@ manager-gathering-settings-rules-limited-rarest
 manager-gathering-settings-rules-routed
 manager-gathering-settings-rules-simple
 manager-gathering-settings-rules-simple-check-on
+manager-gathering-settings-rules-progressive-events-off
+manager-gathering-settings-readiness-progressive-events
+manager-gathering-settings-rules-progressive-events-off-1000
+manager-gathering-settings-readiness-progressive-events-1000
+manager-gathering-settings-rules-progressive-events-off-640
+manager-gathering-settings-readiness-progressive-events-640
+manager-gathering-settings-rules-progressive-events-on
+manager-gathering-settings-readiness-progressive-events-open
 manager-gathering-settings-rules-progressive-complications
 manager-component-complications-gathering-off
 manager-gathering-settings-economy

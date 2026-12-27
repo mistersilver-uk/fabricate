@@ -377,8 +377,8 @@ function attention(input) {
     });
   }
   rows.push(...nodeRows(input));
-  // Progressive rolls no events yet, so what players see of them says nothing there.
-  if (input.resolution?.mode !== 'progressive') {
+  // A Progressive system with its events off rolls none, so what players see of them says nothing.
+  if (input.resolution?.mode !== 'progressive' || slice?.rules?.progressiveEvents !== false) {
     const [key, fallback] = VISIBILITY[slice?.rules?.eventVisibility] ?? VISIBILITY.encounterChance;
     rows.push({ id: 'visibility', icon: 'fas fa-eye', text: text(key, fallback) });
   }

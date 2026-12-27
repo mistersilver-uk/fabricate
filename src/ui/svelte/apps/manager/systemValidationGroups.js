@@ -83,6 +83,10 @@ const KIND_LINK_LABELS = {
     'FABRICATE.Admin.Manager.SystemOverview.LinkGatheringTasks',
     'Open gathering tasks',
   ],
+  gatheringRules: [
+    'FABRICATE.Admin.Manager.SystemOverview.LinkGatheringRules',
+    'Open gathering rules',
+  ],
 };
 
 // Per-issue-code message. The aggregator carries a stable default string for
@@ -255,6 +259,10 @@ const ISSUE_LABELS = {
   simpleCheckNoFormula: [
     'IssueSimpleCheckNoFormula',
     'The Simple check is on but has no formula, so attempts still award the Success set with no roll. Add a formula in Checks › Gathering, or turn the check off.',
+  ],
+  progressiveEventsOff: [
+    'IssueProgressiveEventsOff',
+    'Events are off for Progressive tasks, so no attempt rolls one. Turn them on in Gathering settings › Rules.',
   ],
   gatheringCheckOff: [
     'IssueGatheringCheckOff',

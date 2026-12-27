@@ -3,10 +3,12 @@
  * shared presets, and three "bad roll" presets that use up a node, force an event or break the
  * tools. A face follows the die and its direction: the best face is the highest unless the check
  * rolls under, and a bad roll is the worst `max(1, ceil(sides / 10))` faces of the first group's
- * die. A Progressive check's natural success awards every result. d100 reads its own face, refunds
+ * die. A Progressive check's natural success covers every step, and is said to award every result
+ * unless only the last covered step is granted. d100 reads its own face, refunds
  * the stamina on a 100, and offers "Natural 1 fails" only under no failure rule, both rules
  * already failing a 1.
  */
+import { readAwardRule } from '../../../../../../systems/gatheringProgressiveStages.js';
 import { presetFace, presetPolarity } from '../checkTriggerPresets.js';
 
 const NO_STEP = Object.freeze({ mode: 'none', steps: 1, tierId: null });
@@ -46,8 +48,23 @@ function naturalCondition({ group, evaluation, which }) {
 
 const preset = (id, icon, copy, build) => ({ id, icon, ...copy, build });
 
+/** A Progressive natural success's label, by what the award card grants of the steps covered. */
+function naturalAwardLabel(progressive, face) {
+  return readAwardRule(progressive).awardStages === 'highest'
+    ? label(
+        'FABRICATE.Admin.Manager.Checks.Gathering.Presets.NaturalCoversAll',
+        'Natural {face} covers every step',
+        { face }
+      )
+    : label(
+        'FABRICATE.Admin.Manager.Checks.Gathering.Presets.NaturalAwardsAll',
+        'Natural {face} awards every result',
+        { face }
+      );
+}
+
 /** A rolled check's natural fail and natural success, on the faces its die and direction name. */
-function naturalPresets({ group, evaluation, slot }, make) {
+function naturalPresets({ group, evaluation, slot, progressive }, make) {
   const face = (which) => String(presetFace(which, group.sides, evaluation));
   const natural = (which) => naturalCondition({ group, evaluation, which });
   return [
@@ -65,11 +82,7 @@ function naturalPresets({ group, evaluation, slot }, make) {
       'natural-success',
       'fas fa-circle-check',
       slot === 'progressive'
-        ? label(
-            'FABRICATE.Admin.Manager.Checks.Gathering.Presets.NaturalAwardsAll',
-            'Natural {face} awards every result',
-            { face: face('high') }
-          )
+        ? naturalAwardLabel(progressive, face('high'))
         : label(
             'FABRICATE.Admin.Manager.Checks.Gathering.Presets.NaturalSucceeds',
             'Natural {face} forces a success',
@@ -148,6 +161,8 @@ function badRollPresets(bad, { eventId, checkDriven }, make) {
  * @param {string|null} [args.eventId] The event the event preset forces, the library's first
  *   enabled one; none offers no preset.
  * @param {string} [args.failureRule] d100's failure rule.
+ * @param {object|null} [args.progressive] A Progressive check's block, whose award card names its
+ *   natural success.
  * @param {() => string} args.newId The id source.
  * @returns {object[]}
  */
@@ -158,6 +173,7 @@ export function gatheringTriggerPresets({
   checkDriven = false,
   eventId = null,
   failureRule = 'none',
+  progressive = null,
   newId,
 }) {
   const d100 = slot === 'd100';
@@ -174,7 +190,9 @@ export function gatheringTriggerPresets({
   });
   const bad = badCondition({ group, evaluation, d100 });
   return [
-    ...(d100 ? d100Presets(failureRule, make) : naturalPresets({ group, evaluation, slot }, make)),
+    ...(d100
+      ? d100Presets(failureRule, make)
+      : naturalPresets({ group, evaluation, slot, progressive }, make)),
     ...badRollPresets(bad, { eventId, checkDriven }, make),
   ];
 }

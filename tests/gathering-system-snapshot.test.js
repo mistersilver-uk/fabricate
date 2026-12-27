@@ -229,10 +229,12 @@ describe('gathering system snapshot attention', () => {
     assert.equal(seen('full'), key('VisibilityFull'));
     assert.equal(seen('junk'), key('VisibilityChance'));
     const progressive = { mode: 'progressive', source: 'system' };
+    const off = slice({ rules: { progressiveEvents: false } });
     assert.ok(
-      !('visibility' in attention({ resolution: progressive })),
-      'Progressive rolls no events'
+      !('visibility' in attention({ resolution: progressive, slice: off })),
+      'Progressive with its events off rolls none'
     );
+    assert.equal(attention({ resolution: progressive }).visibility, key('VisibilityChance'));
   });
 
   it('lists tasks a mode change switched off', () => {

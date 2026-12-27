@@ -231,8 +231,8 @@ describe('the Rules tab', () => {
     }
   });
 
-  // Only Progressive rolls no events, so every other mode, and no stored mode, decides them.
-  for (const resolutionMode of ['d100', 'routed', 'simple', undefined]) {
+  // Only Progressive with its events off rolls none, so every other case decides them.
+  for (const resolutionMode of ['d100', 'routed', 'simple', 'progressive', undefined]) {
     it(`leaves the event rules to decide under ${resolutionMode ?? 'no stored mode'}`, async () => {
       const { root } = await rulesTab({ slice: { resolutionMode } });
       for (const rule of EVENT_RULES) {
@@ -262,11 +262,11 @@ describe('the Rules tab', () => {
   });
 });
 
-describe('the Rules tab of a progressive system', () => {
+describe('the Rules tab of a progressive system with its events off', () => {
   it('draws the event rules readonly with their reason, and writes nothing from them', async () => {
     const { root, writes } = await rulesTab({
       slice: { resolutionMode: 'progressive' },
-      rules: { eventSelectionMode: 'limitedDrops', eventLimit: 2 },
+      rules: { eventSelectionMode: 'limitedDrops', eventLimit: 2, progressiveEvents: false },
     });
     for (const rule of EVENT_RULES) {
       const button = root.querySelector(trigger(rule));

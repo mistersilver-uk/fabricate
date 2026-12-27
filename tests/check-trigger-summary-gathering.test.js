@@ -304,6 +304,14 @@ describe('gatheringTriggerPresets', () => {
       key('progressive'),
       'FABRICATE.Admin.Manager.Checks.Gathering.Presets.NaturalAwardsAll'
     );
+    const under = (progressive) =>
+      gatheringTriggerPresets({ slot: 'progressive', diceGroups: d20, progressive, newId }).find(
+        (p) => p.id === 'natural-success'
+      ).key;
+    const P = 'FABRICATE.Admin.Manager.Checks.Gathering.Presets.';
+    assert.equal(under({ awardStages: 'highest' }), `${P}NaturalCoversAll`);
+    assert.equal(under({ awardStages: 'highest', awardMode: 'partial' }), `${P}NaturalAwardsAll`);
+    assert.equal(under({ awardStages: 'all' }), `${P}NaturalAwardsAll`);
   });
 
   it('offers nothing for a counting check or a roll with no die', () => {

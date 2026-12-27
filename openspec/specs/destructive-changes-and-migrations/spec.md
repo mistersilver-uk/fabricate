@@ -1330,6 +1330,7 @@ Its version is the one constant `GATHERING_PROGRESSIVE_EVENTS_VERSION`, which th
 2. **THE GM IS TOLD.** The pass reports each system it marked through the transient `_gatheringProgressiveEventsReport`, and the active GM sees one informational toast that opens by saying that Progressive gathering now rolls environment events and then names each system whose Progressive tasks keep events off, with where to turn them on.
    A world where no system was marked sees nothing.
    Import and the startup election report no such line.
+   Gathering settings › Readiness still lists an optional finding for every Progressive system whose rules keep events off, however they came to, so an imported or elected system is pointed to its switch too (`ui-system-studio/spec.md`).
 3. **RUNS IN PROGRESS END AS THEY WOULD HAVE.** A start snapshot taken by this release records `progressiveEvents: true` only for a Progressive run that rolls its ordinary events, and records no key otherwise.
    One that records no `true` reads it as `false`, so a run started before the upgrade rolls no ordinary event when it matures.
 4. **IMPORT SHARES IT.** `migrateExportPayload` marks a slice the same way, after the mode election, in both schema branches, when the bundle's `fabricateVersion` is below `1.40.0` or records none; `game.fabricate.importFromPack` marks a raw pack as a file is marked, and leaves a pack `prepareForImport` prepared as it is.

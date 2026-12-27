@@ -3831,7 +3831,9 @@
           "IssueGatheringCheckOff": "The gathering check is off, but this system’s gathering mode needs it, so no task can be attempted.",
           "IssueSimpleCheckNoFormula": "The Simple check is on but has no formula, so attempts still award the Success set with no roll. Add a formula in Checks › Gathering, or turn the check off.",
           "LinkGatheringCheck": "Open gathering check",
-          "LinkGatheringTasks": "Open gathering tasks"
+          "LinkGatheringTasks": "Open gathering tasks",
+          "IssueProgressiveEventsOff": "Events are off for Progressive tasks, so no attempt rolls one. Turn them on in Gathering settings › Rules.",
+          "LinkGatheringRules": "Open gathering rules"
         },
         "Nav": {
           "ComponentRules": "Component Rules",
@@ -6984,7 +6986,7 @@
             },
             "EventRarestDrop": "Rarest triggered event",
             "EventLimitedRarestDrops": "Limit to N rarest",
-            "ProgressiveNoEvents": "Not used in Progressive yet."
+            "ProgressiveNoEvents": "Off for Progressive. Turn events on under Progressive rules below."
           },
           "Conditions": {
             "TimeOfDayTitle": "Times of day",
@@ -7418,10 +7420,12 @@
             "WhereEvent": "Events",
             "WhereTasks": "Tasks",
             "WhereCheck": "Checks · Gathering",
+            "WhereRules": "Gathering settings · Rules",
             "OpenEnvironment": "Open environment",
             "OpenTask": "Open task",
             "OpenCheck": "Open check",
             "OpenTasks": "Open tasks",
+            "OpenEventsSwitch": "Open events switch",
             "OpenNamed": "{action} {name}"
           },
           "Rules": {
@@ -7446,7 +7450,11 @@
             "Complications": "Component complications",
             "ComplicationsHelp": "Whether a step that awards a component can fire that component’s complications.",
             "ComplicationsOn": "A component’s complications can fire when a step awards it.",
-            "ComplicationsOff": "Steps award their components as authored, and no complication fires."
+            "ComplicationsOff": "Steps award their components as authored, and no complication fires.",
+            "ProgressiveEvents": "Events",
+            "ProgressiveEventsHelp": "Whether an attempt rolls the environment’s events, as every other mode does.",
+            "ProgressiveEventsOn": "Each attempt rolls its environment’s events under the event rules above.",
+            "ProgressiveEventsOff": "No event is rolled; a trigger that forces one still fires it."
           }
         },
         "GatheringSnapshot": {
@@ -7519,7 +7527,7 @@
           },
           "Progressive": {
             "Label": "Progressive",
-            "Description": "A numeric check awards every result whose threshold it meets.",
+            "Description": "A numeric check total is spent down each task’s award steps.",
             "Changes": "thresholds · award mode · partial awards"
           },
           "ChangesLine": "Changes: {changes}",
@@ -9252,7 +9260,7 @@
               "All": "Award every step met",
               "AllDesc": "The value is spent down the list and every step it covers is granted together.",
               "Highest": "Award the highest step only",
-              "HighestDesc": "Only the last step the value covers is granted; the cheaper ones are not.",
+              "HighestDesc": "Only the last step the value covers is granted; the steps before it are spent but not granted.",
               "Partial": "Allow a partial award",
               "PartialDesc": "The step the value runs out on is still granted, even the first, then awarding stops.",
               "CoveredMeet": "A step is covered when the value meets or beats it, as The roll sets.",
@@ -9316,6 +9324,7 @@
               "NaturalFails": "Natural {face} fails",
               "NaturalSucceeds": "Natural {face} forces a success",
               "NaturalAwardsAll": "Natural {face} awards every result",
+              "NaturalCoversAll": "Natural {face} covers every step",
               "D100NaturalOne": "Natural 1 fails",
               "D100Refund": "Natural 100 refunds the stamina",
               "BadNode": "A bad roll uses up a node",
@@ -9796,6 +9805,7 @@
             "NoteForcedSuccess": "Trigger fired — automatic success.",
             "NoteForcedFailure": "Trigger fired — automatic failure.",
             "NoteForcedAllAwarded": "Trigger fired — every result is awarded.",
+            "NoteForcedLastGranted": "Trigger fired — every step is covered, and only the last is granted.",
             "NoteForcedNoneAwarded": "Trigger fired — nothing is awarded.",
             "NoteForcedBest": "Trigger fired — forced to the best succeeding tier.",
             "NoteForcedWorst": "Trigger fired — forced to the worst failing tier.",

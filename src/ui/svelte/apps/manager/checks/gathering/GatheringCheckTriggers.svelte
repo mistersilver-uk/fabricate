@@ -66,6 +66,7 @@
       checkDriven,
       eventId: libraryEvents.find((event) => event?.enabled !== false)?.id ?? null,
       failureRule: value?.failureRule,
+      progressive: slot === 'progressive' ? value : null,
       newId: randomId,
     })
   );

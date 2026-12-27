@@ -4,8 +4,8 @@
  * Each entry names its rules field, its trigger id (written whole, so the View Lab's selector guard
  * finds it in `src/`), its glyph, its title and help, its options, the effective line each option
  * reads, and the limit its limited modes reveal. Every string is `[key, fallback]`, localized by
- * `localizeRule`. `rollsEvents` marks a rule that has nothing to decide while the system resolves
- * progressively, because a progressive attempt rolls no events yet.
+ * `localizeRule`. `rollsEvents` marks a rule that has nothing to decide while a Progressive
+ * system's events are off, because its attempts then roll none.
  */
 export const REWARDS_RULE = Object.freeze({
   field: 'rewardSelectionMode',

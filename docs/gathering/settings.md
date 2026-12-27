@@ -164,8 +164,11 @@ The **Rules** tab decides how attempts turn out for every environment in the sys
 Each rule is a card with a short line under its choice that says what the choice does.
 The rules under **Applies in every mode** keep their values when the resolution mode changes.
 Below them, a section named for the saved mode holds that mode's own rules, and a mode change replaces it.
-**Events**, **Event outcome** and **Event visibility** apply in **Simple**, **d100 roll** and **Routed by check** systems.
-A **Progressive** system rolls no events yet, so those three show their values but cannot be changed, and say **Not used in Progressive yet.**
+**Events**, **Event outcome** and **Event visibility** apply in every mode.
+A **Progressive** system has its own **Events** switch under **Progressive rules**.
+While it is off, its attempts roll no events, so those three show their values but cannot be changed, and say **Off for Progressive. Turn events on under Progressive rules below.**
+A trigger that forces an event still fires it.
+**Readiness** lists an optional finding while the switch is off, and its **Open events switch** button takes you to it.
 
 <!-- markdownlint-disable markdownlint-sentences-per-line -->
 

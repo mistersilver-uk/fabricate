@@ -1,12 +1,13 @@
 /**
  * The Rules tab's mode section, mounted in the tab view over a fake store: each mode's own rules,
- * the failure switch over every stored policy, the complications switch, Simple's switch, live
+ * the failure switch over every stored policy, the events and complications switches, Simple's switch, live
  * only while the check is on, the section following the saved mode, a refused write's notice, and the failure switch
  * writing the gathering check through the real store.
  */
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
 
+import { normalizeGatheringRules, rulesForPlace } from '../../src/systems/gatheringRules.js';
 import {
   ECONOMY_SERVICES,
   gatheringSettingsHarness,
@@ -34,6 +35,7 @@ const RULES = 'FABRICATE.Admin.Manager.GatheringSettings.Rules';
 const FAILURE = '#manager-gathering-rule-failure-tiers';
 const SIMPLE = '#manager-gathering-rule-simple-failure';
 const COMPLICATIONS = '#manager-gathering-rule-complications';
+const EVENTS = '#manager-gathering-rule-progressive-events';
 const effect = (root, id) => root.querySelector(`${id}-effect`)?.textContent.trim();
 const checked = (root, id) => root.querySelector(id)?.getAttribute('aria-checked');
 
@@ -44,7 +46,7 @@ describe('the Rules tab’s mode section', () => {
   for (const [mode, own, count = 1] of [
     ['d100', '#manager-gathering-rule-rewards', 2],
     ['routed', FAILURE],
-    ['progressive', COMPLICATIONS],
+    ['progressive', COMPLICATIONS, 2],
     ['simple', SIMPLE],
   ]) {
     it(`draws ${mode}’s own rules alone under its heading`, async () => {
@@ -95,6 +97,67 @@ describe('the Rules tab’s mode section', () => {
       assert.deepEqual(writes, [['rules', 'sys-1', { progressiveComplications: next }]]);
       await harness.remount();
     }
+  });
+
+  it('reads Progressive’s Events off only for a literal false, and writes the switch', async () => {
+    for (const [rules, reading] of [
+      [{}, 'true'],
+      [{ progressiveEvents: false }, 'false'],
+    ]) {
+      const { root, writes } = await modeRules({ mode: 'progressive', rules });
+      const section = root.querySelector('[data-gathering-mode-rules="progressive"]');
+      const cards = [...section.querySelectorAll(':scope [role="switch"]')];
+      assert.deepEqual(
+        cards.map((card) => `#${card.id}`),
+        [EVENTS, COMPLICATIONS],
+        'Events leads, beside Component complications'
+      );
+      assert.equal(checked(root, EVENTS), reading, JSON.stringify(rules));
+      const key = `${RULES}.ProgressiveEvents${reading === 'true' ? 'On' : 'Off'}`;
+      assert.equal(effect(root, EVENTS), rendered(key));
+      await settled(() => root.querySelector(EVENTS).click());
+      const next = reading !== 'true';
+      assert.deepEqual(writes, [['rules', 'sys-1', { progressiveEvents: next }]]);
+      await harness.remount();
+    }
+  });
+
+  it('turns Progressive’s events on by removing the key, through the real store', async () => {
+    const { store, settings } = await realStore({ mode: 'progressive' });
+    const slice = settings.gatheringConfig.systems['sys-1'];
+    slice.rules = { eventPolicy: 'failureWithEvent', progressiveEvents: false };
+    const snapshot = { ...snapshotOf(), rules: slice.rules };
+    const root = await harness.mount({
+      services: ECONOMY_SERVICES,
+      systemId: 'sys-1',
+      store,
+      snapshot,
+    });
+    await settled(() => root.querySelector('#manager-gathering-settings-tab-rules').click());
+    await settled(() => root.querySelector(EVENTS).click());
+    await settled(() => {});
+    const stored = settings.gatheringConfig.systems['sys-1'].rules;
+    assert.ok(!Object.hasOwn(stored, 'progressiveEvents'), JSON.stringify(stored));
+    assert.equal(stored.eventPolicy, 'failureWithEvent', 'the other rules are kept');
+  });
+
+  it('turns Progressive’s events off as whole rules that a system authors, through the real store', async () => {
+    const { store, settings } = await realStore({ mode: 'progressive' });
+    delete settings.gatheringConfig.systems['sys-1'].rules;
+    const root = await harness.mount({
+      services: ECONOMY_SERVICES,
+      systemId: 'sys-1',
+      store,
+      snapshot: snapshotOf(),
+    });
+    await settled(() => root.querySelector('#manager-gathering-settings-tab-rules').click());
+    await settled(() => root.querySelector(EVENTS).click());
+    await settled(() => {});
+    const stored = settings.gatheringConfig.systems['sys-1'].rules;
+    assert.ok(stored?.progressiveEvents === false, JSON.stringify(stored));
+    const place = rulesForPlace(stored, stored, { eventPolicy: 'failureWithEvent' });
+    assert.ok(place.hasSystemRules, 'the switch is stored with every other rule');
+    assert.deepEqual(stored, normalizeGatheringRules({ progressiveEvents: false }));
   });
 
   // While the check is off: one reason, whatever the stored policy, and a press writes nothing.

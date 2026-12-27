@@ -8,9 +8,11 @@
  * rules then store `progressiveEvents: false`, a toast names Wildwood, and the run, finished in
  * the Journal once matured, records no ordinary event.
  *
- * GA115, the switch: the rules store `progressiveEvents: false`, so an attempt records no event;
- * once the switch is removed from the stored rules, as turning events on writes them, and the GM
- * reloads, the key is gone and the next attempt, found by its id, lists the event.
+ * GA115, the switch: the rules store `progressiveEvents: false`, so an attempt records no event.
+ * Gathering settings › Readiness lists the events-off finding; its Open shows Rules with the Events
+ * switch focused, and pressing the switch removes the key from the stored rules. After the manager
+ * closes and the GM reloads, the key is still gone and the next attempt, found by its id, lists the
+ * event. Whether that event's complication fires is checked with E2.
  *
  * Each row first captures every system, the gathering config, the migration version and the
  * glade's event list, and the actor's items the attempts add to, since resetting the version reruns 1.40.0 over the whole world, and puts
@@ -19,13 +21,13 @@
 
 import { heldItems, restoreHeldItems } from './d100FailureAwardRow.mjs';
 import { gatherPinned, storedRunEvents } from './d100FailureEventsRow.mjs';
-import { restoring, seeded, SPEC } from './gatheringNav.mjs';
+import { gatheringSection, M, restoring, seeded, shown, SPEC } from './gatheringNav.mjs';
 import { GATHERING_SYSTEM } from './gatheringSeed.mjs';
 import { startTimedRun } from './gatheringWrites.mjs';
 import { closeApplication, MANAGER } from './nav.mjs';
 import { storeRunAsReleasedBuild } from './routedAssignRows.mjs';
 import { captureStored, restoreStored } from './routedTierIdsRow.mjs';
-import { expectFacts } from './rowState.mjs';
+import { expectFacts, expectState } from './rowState.mjs';
 import { awaitRunSettled, toastFacts } from './upgradeProbes.mjs';
 import { finishInJournal } from './upgradeRows.mjs';
 
@@ -112,12 +114,34 @@ export function storedSwitch({ systemId }) {
   return { held, value: held ? rules.progressiveEvents : null };
 }
 
-/** In-page (GM): store `systemId`'s rules without the switch, as turning events on writes them. */
-export async function storeEventsOn({ systemId }) {
-  const config = foundry.utils.deepClone(game.settings.get('fabricate', 'gatheringConfig'));
-  const { progressiveEvents: _off, ...rules } = config.systems[systemId].rules ?? {};
-  config.systems[systemId].rules = rules;
-  await game.settings.set('fabricate', 'gatheringConfig', config);
+const FINDING = `${M} [data-gathering-readiness-finding="progressiveEventsOff"]`;
+const EVENTS_SWITCH = 'manager-gathering-rule-progressive-events';
+
+/** In-page: whether `systemId`'s stored rules no longer hold the switch. */
+export function switchRemoved({ systemId }) {
+  const rules = game.settings.get('fabricate', 'gatheringConfig')?.systems?.[systemId]?.rules;
+  return !rules || !Object.hasOwn(rules, 'progressiveEvents');
+}
+
+/** Turn events on as a GM does: Readiness's finding, its Open, then the focused Events switch. */
+async function turnEventsOn(c, where) {
+  await gatheringSection(c, { id: where.systemId, name: GATHERING_SYSTEM }, 'settings');
+  await expectState(c.gm, FINDING, 'the events-off finding on Readiness');
+  await c.gm.locator(`${FINDING} [data-gathering-readiness-open="rules"]`).first().click();
+  const focused = `${M} [data-gathering-settings-panel="rules"] #${EVENTS_SWITCH}:focus`;
+  await expectState(c.gm, `${focused}[aria-checked="false"]`, 'the Events switch, focused and off');
+  await c.gm.locator(`${M} #${EVENTS_SWITCH}`).first().click();
+  await expectState(c.gm, `${M} #${EVENTS_SWITCH}[aria-checked="true"]`, 'the Events switch, on');
+  await c.gm.waitForFunction(switchRemoved, { systemId: where.systemId }, { timeout: 10_000 });
+}
+
+/** Frame the Rules tab with the Events switch showing, its stored reading on. */
+async function showEventsSwitch(c, where) {
+  await gatheringSection(c, { id: where.systemId, name: GATHERING_SYSTEM }, 'settings');
+  await c.gm.locator(`${M} #manager-gathering-settings-tab-rules`).first().click();
+  const shownSwitch = `${M} [data-gathering-settings-panel="rules"] #${EVENTS_SWITCH}`;
+  await expectState(c.gm, `${shownSwitch}[aria-checked="true"]`, 'the Events switch, on');
+  await c.gm.locator(shownSwitch).first().scrollIntoViewIfNeeded();
 }
 
 /** In-page: the name of `systemId`'s first component, which every attempt here awards. */
@@ -212,7 +236,7 @@ const switchRow = eventsRow('GA115', async (c, where) => {
   });
   const off = await gather(c, where);
   const offEvents = off.runId ? await eventsOf(c, off.runId) : null;
-  await c.gm.evaluate(storeEventsOn, where);
+  await turnEventsOn(c, where);
   await c.gm.evaluate(closeApplication, { id: MANAGER.slice(1) });
   await c.reloadGm();
   await c.hideNotifications();
@@ -224,14 +248,17 @@ const switchRow = eventsRow('GA115', async (c, where) => {
     {
       'with events off the attempt ran': off.accepted && off.runId !== null,
       'and recorded no event': offEvents?.length === 0,
-      'turning events on removed the switch from the stored rules': stored.held === false,
+      'the Events switch removed the key from the stored rules': stored.held === false,
       'the next attempt, found by its id, lists the event': onEvents?.some(
         (event) => event.id === SQUALL.id && !event.forced
       ),
     },
     "a Progressive system's events, off then on"
   );
-  return { page: c.gm, root: '#sidebar', size: null, note };
+  // Every fact is read; the frame is the switch that turned them on. The row's restore closes
+  // the manager before it writes the captured config back.
+  await showEventsSwitch(c, where);
+  return shown(c, note);
 });
 
 export const PROGRESSIVE_EVENTS_ROWS = Object.freeze([upgradeRow, switchRow]);
