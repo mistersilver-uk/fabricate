@@ -401,11 +401,23 @@ const TASK_STEP_MODULES = Object.freeze([
   'src/ui/svelte/stores/playerResultOrder.svelte.js',
   'src/utils/progressiveResultOrder.js',
   'src/utils/progressiveStageThresholds.js',
+  // A clear row's biome fact lines.
+  'src/ui/svelte/util/biomeTermFacts.js',
+  `${COMPONENTS}/InfoStrip.svelte`,
 ]);
 
 export const IMPLIED_MODULES = Object.freeze(
   new Map([
     ['src/ui/svelte/apps/gathering/GatheringTaskDetail.svelte', TASK_STEP_MODULES],
+    // The roll prompt states a gathering check's biome fact lines.
+    [
+      'src/ui/svelte/apps/crafting/rollPrompt.js',
+      [
+        'src/ui/svelte/util/biomeTermFacts.js',
+        'src/ui/svelte/util/localizeOr.js',
+        'src/ui/svelte/util/localizeOrWith.js',
+      ],
+    ],
     // A Routed row's tiers in the ladder's shape, which the GM's Results rail reads too.
     [
       'src/ui/svelte/apps/gathering/GatheringTaskDrops.svelte',

@@ -2339,6 +2339,13 @@
         }
       },
       "Gathering": {
+        "BiomeTerms": {
+          "Label": "Biomes",
+          "Line": "{biome} · {effect}",
+          "Helps": "bonus",
+          "Hinders": "penalty",
+          "Varies": "varies"
+        },
         "Loading": "Loading gathering environments…",
         "Error": "Couldn't load gathering environments.",
         "Environments": {

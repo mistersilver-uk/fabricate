@@ -6,7 +6,8 @@
    - no task selected but tasks exist  -> "Select a gathering task" hint
    - no tasks at all in the environment -> "No available tasks" hint
    - a task selected -> the identity header (tile, name, and the pane's one primary,
-     Attempt), the description, the success-chance bar or a Simple task's check card, a
+     Attempt), the description, the success-chance bar or a Simple task's check card, a line per
+     biome that helps or hinders its check, a
      Progressive task's award steps in the viewer's order, which Attempt sends, then the
      shared task requirements section (the same one shown inline when a row is expanded in the
      center column).
@@ -23,7 +24,9 @@
   import { describeBlockedReasons, misconfigurationRules } from './gatheringBlockedReasons.js';
   import { descriptionOrDefault } from '../../util/gatheringFormat.js';
   import Chip from '../../components/Chip.svelte';
+  import InfoStrip from '../../components/InfoStrip.svelte';
   import Notice from '../../components/Notice.svelte';
+  import { biomeTermFacts, biomeTermsLabel } from '../../util/biomeTermFacts.js';
   import GatheringTaskRequirements from './GatheringTaskRequirements.svelte';
   import GatheringTaskDrops from './GatheringTaskDrops.svelte';
   import ChanceBar from './ChanceBar.svelte';
@@ -202,6 +205,8 @@
       cancelled = true;
     };
   });
+  // Each placed biome's fact line, never its expression; an opaque row carries none.
+  const biomeFacts = $derived(biomeTermFacts(task?.biomeTerms));
 </script>
 
 {#if task == null}
@@ -351,6 +356,9 @@
       <ChanceBar value={successChance} scale="success" />
     {:else if task?.check}
       <GatheringTaskCheckCard check={task.check} />
+    {/if}
+    {#if biomeFacts.length > 0}
+      <InfoStrip label={biomeTermsLabel()} facts={biomeFacts} data-gathering-biome-terms="" />
     {/if}
 
     <GatheringTaskRequirements {task} />

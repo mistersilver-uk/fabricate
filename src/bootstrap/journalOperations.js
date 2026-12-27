@@ -77,6 +77,7 @@ export function promptJournalStageCheck(descriptor, prompt = promptCheckRoll, { 
     advantageOffer: publicAdvantageOffer(descriptor?.advantageOffer),
     offerSituationalBonus: descriptor?.offerSituationalBonus !== false,
     modifierChoice: descriptor?.modifierChoice ?? null,
+    biomeTerms: descriptor?.biomeTerms,
     ...(descriptor?.product === 'count' && {
       product: 'count',
       pool: descriptor.pool,
