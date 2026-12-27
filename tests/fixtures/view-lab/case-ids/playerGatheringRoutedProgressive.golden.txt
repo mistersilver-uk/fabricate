@@ -22,3 +22,4 @@ player-gathering-progressive-check-refused-1024
 player-gathering-progressive-check-refused-gm-1280
 player-gathering-progressive-check-refused-gm-1064
 player-gathering-progressive-check-refused-gm-1024
+player-journal-routed-long-yield

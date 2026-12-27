@@ -6,10 +6,11 @@
  * the failure policy awards and then does not, fixed roll bands, Forage for Herbs discovered in
  * Shadow Thicket, a blind place, six outcomes with a long name, a dice amount, a set of three
  * results and one outcome no set lists, a Progressive check card above its award steps, and a
- * Progressive check the start gate refuses, for the player and for a GM.
+ * Progressive check the start gate refuses, for the player and for a GM. Last, the Journal's yield
+ * preview of a Routed run whose outcome yields a long-named component, at the window's own width.
  */
 
-import { PLAYER_DETAIL_HEADER } from './caseConstants.js';
+import { JOURNAL_SOURCES, PLAYER_DETAIL_HEADER } from './caseConstants.js';
 import { playerCase } from './caseFactories.js';
 
 const envCard = (id) => ({ selector: `.gathering-env-card[data-environment-id="${id}"]` });
@@ -177,5 +178,26 @@ export const CASES = Object.freeze([
   }),
   modeCase({
     id: 'player-gathering-progressive-check-refused-gm-1024',
+  }),
+  playerCase({
+    id: 'player-journal-routed-long-yield',
+    label: "Player Journal — a Routed run's yield preview with a long-named yield",
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: {
+      tab: 'journal',
+      journalCaseState: 'gathering-journal-check-prompt',
+      gatheringTaskMode: 'routed',
+      gatheringSystemMode: 'journal-long-yield',
+    },
+    steps: [
+      { selector: '[data-run-id="lab-v1-gathering-journal-check-prompt"]' },
+      { selector: '[data-journal-detail] [data-outcome-ladder]', scroll: true },
+    ],
+    expectTab: 'journal',
+    expectSelector:
+      '[data-journal-detail] [data-outcome-tier="lab-abundant"] [data-outcome-yield]:has-text("Smouldering Slopes")',
+    kinds: ['player', 'journal', 'gathering'],
+    sourceMatches: [JOURNAL_SOURCES, /^src\/ui\/presenters\/gatheringRoutedTiers\.js$/],
   }),
 ]);

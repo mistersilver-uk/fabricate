@@ -5,8 +5,10 @@
  * failing Barren set yields Frostcap, which the failure policy awards or not, and each success its
  * own component. The fixed seed routes the two roll bands; the blind seed gives Forage for Herbs
  * the sets and reveals it in Shadow Thicket; the long seed adds a sixth outcome no set lists, a
- * long component name, a dice amount and a set of three results. The refused Progressive seed rolls a summed check under its total, which
- * the start gate refuses before any roll, so every Progressive task is listed blocked.
+ * long component name, a dice amount and a set of three results. The refused Progressive seed
+ * rolls a summed check under its total, which the start gate refuses before any roll, so every
+ * Progressive task is listed blocked. `journal-long-yield` only names Emberbloom long, for the
+ * Journal's yield preview of a Routed run whose Abundant outcome yields it.
  */
 import { LAB_SYSTEM_IDS } from './labContent.js';
 
@@ -15,6 +17,7 @@ const FORAGE = 'hb-task-forage';
 const THICKET = 'hb-env-thicket';
 const GATHERER = 'lab-actor-brenna';
 const LONG_MOONLEAF = 'Moonleaf Gathered Under the Second Harvest Moon of the Greater Marsh';
+const LONG_EMBERBLOOM = 'Emberbloom Plucked at Dawn from the Smouldering Slopes of the Ashen Reach';
 
 /** Each flag value, the seed it starts from, and what it adds. */
 export const ROUTED_PLAYER_SEEDS = Object.freeze({
@@ -24,6 +27,7 @@ export const ROUTED_PLAYER_SEEDS = Object.freeze({
   'routed-player-blind': { base: 'routed-failure-tiers', blind: true },
   'routed-player-long': { base: 'routed-failure-tiers', long: true },
   'progressive-check-refused': { base: 'progressive-steps', sumUnder: true },
+  'journal-long-yield': { rename: ['hb-emberbloom', LONG_EMBERBLOOM] },
 });
 
 const result = (id, componentId, quantity = 1, quantityFormula = null) => ({
@@ -94,6 +98,11 @@ function seededTask(task, seed) {
 export function seedRoutedPlayer(content, flag, seedBase) {
   const seed = ROUTED_PLAYER_SEEDS[flag];
   if (!seed) return false;
+  if (seed.rename) {
+    const [id, name] = seed.rename;
+    content.components.find((entry) => entry.id === id).name = name;
+    return true;
+  }
   seedBase(content, seed.base);
   const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.HERBALISM];
   const system = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.HERBALISM);
