@@ -317,6 +317,7 @@ async function discoveredOnlyByItsActor(mode) {
   assert.equal(row.visibility.diagnostic, null, "a player's transparent row has no diagnostic");
   assert.equal(own.tasks[0].action, 'blindGather', 'the generic row stays opaque');
   assert.equal(own.discoveredTaskCount, 1);
+  assert.equal(own.discoveredTasks.length, 1, `${mode}: no task it has not found is listed`);
   const simple = ['simple-on', 'routed'].includes(mode);
   if (simple) assert.equal(row.check.dc, SENTINEL.dc, 'the control: its own card names the DC');
   if (mode === 'routed') {
