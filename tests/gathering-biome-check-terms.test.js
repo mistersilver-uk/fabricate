@@ -14,11 +14,9 @@ import {
   withBiomeTerm,
 } from '../src/systems/gatheringBiomeCheckRoll.js';
 import {
-  biomeCheckTermsEntry,
   biomeRollPlan,
   biomeTermErrors,
   biomeTermLines,
-  placedBiomeCheck,
 } from '../src/systems/gatheringBiomeCheckTerm.js';
 import { gatheringBaseDc, gatheringBiomeLines } from '../src/systems/gatheringCheckTarget.js';
 import { GatheringEngine } from '../src/systems/GatheringEngine.js';
@@ -40,6 +38,13 @@ import {
   projectOpaqueTask,
 } from '../src/ui/presenters/gatheringTaskProjection.js';
 
+import {
+  actor,
+  biomeRuntime,
+  installBiomeRoll,
+  placedTask,
+  routedCheck,
+} from './helpers/biomeCheckRoll.js';
 import { makeRichState } from './helpers/gathering.js';
 import { installKeyedI18n } from './helpers/localizedCopy.js';
 import { gatheringFixture } from './helpers/real-gathering-attempt.js';
@@ -57,65 +62,6 @@ const STORE_HELPERS = {
   plainObjectOrNull: () => null,
   arrayOrEmpty: (value) => (Array.isArray(value) ? value : []),
 };
-
-/**
- * A dice engine whose total for a check formula is `main` plus every appended `± N[label]` term,
- * and whose total for a biome expression is `terms[formula]`; `built` lists every formula it was
- * asked to roll, in order. A formula holding `((` cannot be read.
- */
-function installBiomeRoll({ main = 10, terms = {} } = {}) {
-  const built = [];
-  const saved = globalThis.Roll;
-  class FakeRoll {
-    constructor(formula) {
-      this.formula = String(formula);
-      if (this.formula.includes('((')) throw new Error('unreadable');
-      built.push(this.formula);
-      const appended = [...this.formula.matchAll(/([+-])\s*(\d+)\[/g)].reduce(
-        (sum, [, sign, value]) => sum + (sign === '-' ? -1 : 1) * Number(value),
-        0
-      );
-      this.total = Object.hasOwn(terms, this.formula) ? terms[this.formula] : main + appended;
-      const die = { result: this.total, active: true };
-      this.dice = [{ number: 1, faces: 20, total: this.total, results: [die] }];
-    }
-    async evaluate() {
-      return this;
-    }
-    evaluateSync() {
-      return this;
-    }
-    async toMessage() {
-      return { id: 'message' };
-    }
-    static validate() {
-      return true;
-    }
-    static replaceFormulaData(formula, data) {
-      return String(formula).replaceAll(/@([\w.]+)/g, (_match, key) =>
-        String(key.split('.').reduce((node, part) => node?.[part], data) ?? 0)
-      );
-    }
-  }
-  Object.assign(globalThis, { Roll: FakeRoll });
-  return { built, restore: () => Object.assign(globalThis, { Roll: saved }) };
-}
-
-const actor = {
-  uuid: 'Actor.g',
-  name: 'Scavenger',
-  system: {},
-  getRollData: () => ({ skills: { survival: 4 } }),
-};
-
-/** A runtime task placed in a place whose biomes and aggregation are given. */
-function placedTask(task, { biomes = ['forest'], aggregation = 'strongestOfEach' } = {}) {
-  const normalized = {
-    biomeCheckTerms: biomeCheckTermsEntry(task.terms, task.biomes).biomeCheckTerms,
-  };
-  const place = { environment: { biomes }, rules: { biomeModifierAggregation: aggregation } };
-  return { ...task.runtime, ...placedBiomeCheck(normalized, place) };
-}
 
 test('the store keeps one trimmed, clamped row per listed biome and nothing else', () => {
   const raw = {
@@ -251,29 +197,6 @@ test('a roll-under prepared check meets a target the benefit raised', async (t) 
   assert.equal(without.success, false, '12 misses a roll-under 10');
   assert.equal(withTerm.success, true, 'the benefit raises the target to 13');
 });
-
-/** The routed system check over DC 15, relative tiers, with `dcScope`. */
-function routedCheck(overrides = {}) {
-  return {
-    rollFormula: '1d20',
-    dc: 15,
-    type: 'relative',
-    thresholdMode: 'meet',
-    relativeOutcomes: [
-      { id: 't-yield', name: 'Yield', success: true, dc: 0 },
-      { id: 't-ruin', name: 'Ruined', success: false, dc: -10 },
-    ],
-    fixedOutcomes: [],
-    ...overrides,
-  };
-}
-
-const biomeRuntime = (mode, terms = [{ biomeId: 'forest', formula: '1d4', dcShift: null }]) =>
-  placedTask({
-    biomes: ['forest'],
-    terms,
-    runtime: { id: 'task-a', name: 'Forage', resolutionMode: mode, checkEnabled: true },
-  });
 
 test('Simple, Routed and Progressive each roll the term once into their check', async (t) => {
   t.after(installKeyedI18n({ fillSlots: true }));
@@ -487,9 +410,9 @@ test('an unreadable placed expression refuses the start before anything is spent
 
 test('a count check reads the benefit on its pool or its threshold', () => {
   const benefit = { source: 'biome', label: 'Biome', form: 'scalar', value: 2 };
-  const count = (modifierDestination) => ({
+  const count = (modifierDestination, direction = 'over') => ({
     product: 'count',
-    direction: 'over',
+    direction,
     pool: { modifierDestination },
   });
   const pool = planModifierPlacement({ evaluation: count('pool'), contributions: [benefit] });
@@ -499,7 +422,12 @@ test('a count check reads the benefit on its pool or its threshold', () => {
     contributions: [benefit],
   });
   assert.equal(threshold.poolDelta, 0);
-  assert.notEqual(threshold.thresholdDelta, 0);
+  assert.equal(threshold.thresholdDelta, -2, 'over: a lower face counts, which helps');
+  const under = planModifierPlacement({
+    evaluation: count('threshold', 'under'),
+    contributions: [benefit],
+  });
+  assert.equal(under.thresholdDelta, 2, 'under: a higher face counts, which helps');
 });
 
 test('the bands a relative Routed check lists include the shift', () => {

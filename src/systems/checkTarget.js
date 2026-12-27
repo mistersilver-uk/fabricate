@@ -17,6 +17,7 @@ export const CHECK_TARGET_REFUSALS = Object.freeze([
   'adjustment-invalid',
   'progressive-under',
   'formula-empty',
+  'modifier-unrolled',
 ]);
 
 /** Each refusal's sentence key and English fallback detail, after "{label} check cannot roll: ". */
@@ -49,6 +50,10 @@ const REFUSAL_COPY = Object.freeze({
   'formula-empty': [
     'FABRICATE.Check.TargetRefusal.FormulaEmpty',
     'a roll-under check needs a roll formula',
+  ],
+  'modifier-unrolled': [
+    'FABRICATE.Check.TargetRefusal.ModifierUnrolled',
+    'one of its modifiers did not roll',
   ],
 });
 const REFUSAL_FALLBACK = [

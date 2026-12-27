@@ -1,8 +1,8 @@
 /**
  * The biome check term (docs/domain/terms.md): a gathering task's per-biome roll expression and DC
  * shift. The library task stores them as `biomeCheckTerms`; the runtime task for one place carries
- * as `biomeCheck` only the rows of the place's biomes, the place's biome modifier rule and their
- * DC shifts combined under it. `gatheringBiomeCheckRoll.js` rolls the expressions. This module
+ * as `biomeCheck` only the rows of the place's biomes, its system's Biome modifiers rule
+ * (`biomeModifierAggregation`) and their DC shifts combined under it. `gatheringBiomeCheckRoll.js` rolls the expressions. This module
  * imports no check engine, so the store normalizer and the player's readers stay light.
  */
 import { reduceRollExpression } from '../utils/rollExpressionAverage.js';
@@ -47,10 +47,12 @@ export function biomeCheckTermsEntry(raw, biomes) {
 }
 
 /**
- * The runtime task's `{ biomeCheck: { aggregation, terms, dcShift } }` in `environment`, under the
- * place's resolved `rules`: the stored rows of the biomes it carries and their DC shifts combined
- * under its biome modifier rule; nothing when none match or no rules are read, as for a run with
- * no start snapshot. `gatheringBaseDc` reads `dcShift`.
+ * The runtime task's `{ biomeCheck: { aggregation, terms, dcShift } }` in `environment`, under its
+ * system's resolved `rules`: the stored rows of the biomes it carries and their DC shifts combined
+ * under its Biome modifiers rule (`biomeModifierAggregation`); nothing when none match or no rules
+ * are read, as for a run with no start snapshot whose task resolves switched off or awaiting the
+ * upgrade (`snapshotlessRunTask`). `gatheringBaseDc` reads `dcShift`. A blind place's adds
+ * `blind: true`, so a roll there names no biome.
  */
 export function placedBiomeCheck(normalized, { environment = null, rules = null } = {}) {
   if (!rules) return {};
@@ -61,7 +63,8 @@ export function placedBiomeCheck(normalized, { environment = null, rules = null 
   const copied = terms.map(({ biomeId, formula, dcShift }) => ({ biomeId, formula, dcShift }));
   const shifts = copied.map((term) => term.dcShift).filter(Number.isFinite);
   const dcShift = aggregateBiomeModifierValues(shifts, aggregation);
-  return { biomeCheck: { aggregation, terms: copied, dcShift } };
+  const blind = environment?.selectionMode === 'blind' && { blind: true };
+  return { biomeCheck: { aggregation, terms: copied, dcShift, ...blind } };
 }
 
 const placedTerms = (task) => (Array.isArray(task?.biomeCheck?.terms) ? task.biomeCheck.terms : []);
@@ -120,8 +123,8 @@ function rowText(formula, readExpression) {
 
 /** `helps`, `hinders` or `varies` for one placed row, or null when it moves nothing. */
 function rowEffect(term, { readExpression, readsShift }) {
-  const text = rowText(term.formula, readExpression);
-  const range = text === null ? null : expressionRange(text);
+  const expression = rowText(term.formula, readExpression);
+  const range = expression === null ? null : expressionRange(expression);
   if (!range) return 'varies';
   const shift = readsShift && Number.isFinite(term.dcShift) ? term.dcShift : 0;
   const [least, greatest] = [range[0] - shift, range[1] - shift];
