@@ -89,9 +89,9 @@ export function biomeTermUnreadFor(task, actor, Roll) {
   try {
     const rollData = actor?.getRollData?.() ?? actor?.system ?? {};
     return formulas.some((formula) => {
-      const text = Roll.replaceFormulaData(formula, rollData, { missing: 'NaN', warn: false });
-      if (/NaN|@/.test(text)) return true;
-      return typeof Roll.validate === 'function' && Roll.validate(text) !== true;
+      const filled = Roll.replaceFormulaData(formula, rollData, { missing: 'NaN', warn: false });
+      if (/NaN|@/.test(filled)) return true;
+      return typeof Roll.validate === 'function' && Roll.validate(filled) !== true;
     });
   } catch {
     return false;
