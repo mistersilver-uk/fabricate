@@ -205,16 +205,17 @@ A line reads one of three words.
 
 - **bonus** means the biome helps your check.
 - **penalty** means the biome hinders it.
-- **varies** means it can go either way, or depends on a value from your character, so it cannot be told in advance.
+- **varies** means the roll can come out either way, such as `1d4 - 2`, or it cannot be worked out yet because no character is chosen.
 
 A line never shows a number or a dice expression, and the formula on the **Gathering check** card leaves the biome out.
-The biome's roll is made when your check rolls, and a public roll then shows its total in the formula as `[Biome]`.
-In a Routed task, a biome can also move the DC.
+The biome's roll is made when your check rolls.
+When the check is a total rolled over a DC, a public roll shows the biome's total in the formula as `[Biome]`.
+In a Routed task whose outcomes are measured from a DC, a biome can also move that DC.
 The task's row and its **Gathering check** card then show the DC for this place, and the bands under **What you might find** are measured from it.
 A biome that makes the attempt harder reads **penalty**, and one that makes it easier reads **bonus**.
 Several biomes in one place combine under the system's **Biome modifiers** rule.
-The Journal's roll prompt lists the same lines beside the formula, unless the check is secret.
-A secret check's roll goes to the GM alone, so you read neither its total nor its biomes.
+The Journal's roll prompt lists the same lines beside the formula, except for a task you have not discovered in a hidden place.
+That task rolls to the GM alone, so you read neither its total nor its biomes.
 
 A hidden (blind) place says nothing about its biomes until you have discovered a task there.
 A discovered task then shows its lines, and a task you have not discovered shows none.

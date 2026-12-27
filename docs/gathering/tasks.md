@@ -449,7 +449,7 @@ Under a roll-over check it is added to the roll, under a roll-under check it mov
 - **DC** shifts the task's DC in a place with that biome, from −30 to +30.
 A positive shift makes the attempt harder and a negative one makes it easier.
 Beside the stepper the row shows the DC it reaches, such as "→ DC 13".
-Only a Routed by check task whose outcome tiers are offsets from the task's own DC draws the stepper, because only that check reads a shift.
+Only a Routed by check task whose outcome tiers are offsets from the task's own DC, and whose check rolls a total that has to beat it, draws the stepper, because only that check reads a shift.
 Its tier bands are measured from the shifted DC in each place.
 
 Leaving a **Roll** blank or a **DC** at 0 stores nothing for that biome.
