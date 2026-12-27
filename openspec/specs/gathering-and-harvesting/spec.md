@@ -841,7 +841,7 @@ The placed DC shifts combine under the same aggregation into one shift.
 Only a relative Routed check whose summed total meets a fixed DC from above, under `dcScope` `task`, reads it, and the bands it lists include it.
 Simple, a fixed Routed check, Progressive, a roll-under check, an attribute target and a count check ignore it, and `dcScope` `system` keeps it stored but unread.
 
-A player sees, for each placed biome that moves the check, its name and whether it helps, hinders or varies, and never the expression.
+A player sees, for each placed biome that moves the check, its name and whether it helps, hinders or varies, and never the expression; a player reads them as "bonus", "penalty" and "varies".
 An expression whose range covers both signs, or that reads a character value the viewer's character cannot supply, varies.
 A positive DC shift hinders.
 The roll prompt shows the same lines unless the check is secret, and an opaque row shows none.
