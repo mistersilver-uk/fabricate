@@ -645,6 +645,8 @@ export const IMPLIED_MODULES = Object.freeze(
       [
         'src/systems/gatheringCheckTarget.js',
         'src/ui/svelte/apps/manager/gathering-task/gatheringTaskTabs.js',
+        // A Failure-set error's row lands on the set its words name.
+        'src/ui/svelte/stores/gatheringResultSetLabel.js',
       ],
     ],
     // The task editor's tab strip draws the same tabs.

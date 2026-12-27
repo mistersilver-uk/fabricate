@@ -10,6 +10,8 @@ import { resolvedComponentsFor } from '../../../systems/scopedEntityReads.js';
 import { isSpendableCost } from '../../../utils/progressiveAward.js';
 import { diceEngine } from '../../../utils/rollFormulaRollability.js';
 
+import { groupLabelOf } from './gatheringResultSetLabel.js';
+
 /** The error strings for a task's result groups, `requireResult` demanding one in every group. */
 export function validateGatheringResultGroups(groups, label, { requireResult = false } = {}) {
   const list = Array.isArray(groups) ? groups : [];
@@ -20,7 +22,7 @@ export function validateGatheringResultGroups(groups, label, { requireResult = f
       errors.push(`${label} result group ${groupIndex + 1} is invalid`);
       continue;
     }
-    const groupLabel = String(group.name || '').trim() || group.id || groupIndex + 1;
+    const groupLabel = groupLabelOf(group, groupIndex);
     const results = Array.isArray(group.results) ? group.results : [];
     if (requireResult && results.length === 0) {
       errors.push(`${label} result group "${groupLabel}" requires at least one result`);
@@ -72,9 +74,9 @@ function validateProgressiveSteps(groups, system, label) {
   });
 }
 
-/** The Save-blocking result-set errors of a task validated under `branch`. Simple keeps a Failure
- * set beside its one success set, and d100 checks the Failure set a failed attempt awards; every
- * other branch checks its success sets. */
+/** The Save-blocking result-set errors of a task validated under `branch`. Simple and d100 check
+ * the Failure set a failed attempt awards, which may be empty; every other branch checks its
+ * success sets, so a Failure set it keeps from another mode stays dormant. */
 export function taskResultSetErrors(branch, resultGroups, system, label) {
   const groups = successSets({ resultGroups });
   if (branch === 'd100') {
@@ -85,11 +87,12 @@ export function taskResultSetErrors(branch, resultGroups, system, label) {
     ];
   }
   if (branch === 'straight' || branch === 'simple') {
-    const extraFailureSets = failureSets({ resultGroups }).length > 1;
+    const failure = failureSets({ resultGroups });
     return [
       ...(groups.length === 1 ? [] : [`${label} Direct mode requires exactly one result group`]),
-      ...(extraFailureSets ? [`${label} allows at most one Failure set`] : []),
+      ...(failure.length > 1 ? [`${label} allows at most one Failure set`] : []),
       ...validateGatheringResultGroups(groups, label, { requireResult: true }),
+      ...(branch === 'simple' ? validateGatheringResultGroups(failure, label) : []),
     ];
   }
   if (branch === 'routed') {
