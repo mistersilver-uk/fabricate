@@ -527,3 +527,15 @@ test('a stored run keeps its start terms, and a run from before them rolls none'
   const resumed = resolveRunSnapshotContext({ run: before, system, environment, liveTask: edited });
   assert.equal(biomeRollPlan(resumed.task), null);
 });
+
+test('a prepared check with no placed term reaches the authority untouched', async () => {
+  const preparation = { mode: 'simple', rollFormula: '1d20', checkConfig: { rollFormula: '1d20' } };
+  let received = null;
+  const evaluate = withBiomeTerm(async (given) => {
+    received = given;
+    return { success: true };
+  });
+  await evaluate(preparation, actor, {});
+  assert.equal(received, preparation, 'the very preparation, not a copy');
+  assert.equal(withBiomeTerm(undefined), undefined, 'a missing authority stays missing');
+});
