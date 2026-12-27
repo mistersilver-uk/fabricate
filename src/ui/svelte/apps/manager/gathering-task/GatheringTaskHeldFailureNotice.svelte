@@ -13,11 +13,6 @@
   let { text, group, reason = 'routed', ties = 0, onRemove = () => {} } = $props();
 
   const results = $derived(Array.isArray(group?.results) ? group.results.length : 0);
-  const count = $derived(results + (reason === 'cannotFail' ? Number(ties) || 0 : 0));
-  const CANNOT_FAIL_MANY = [
-    'FABRICATE.Admin.Manager.Environment.Tasks.Results.HeldFailureCannotFailMany',
-    'This system cannot fail a d100 attempt, so what this task keeps for a failure is never read. It keeps {count} results and events on failure, saved until you remove them.',
-  ];
   // Each reason in its none, one and many forms; every key is written out whole.
   const FORMS = {
     routed: [
@@ -48,19 +43,56 @@
         'With the check off nothing can fail, so the Failure set this task holds awards nothing. It has {count} results, and stays saved until you remove it.',
       ],
     ],
-    cannotFail: [
-      CANNOT_FAIL_MANY,
-      [
-        'FABRICATE.Admin.Manager.Environment.Tasks.Results.HeldFailureCannotFailOne',
-        'This system cannot fail a d100 attempt, so what this task keeps for a failure is never read. It keeps 1 result or event on failure, saved until you remove it.',
-      ],
-      CANNOT_FAIL_MANY,
-    ],
   };
   const cannotFail = $derived(reason === 'cannotFail');
+  // The results and the events on failure, each counted in its one or many form.
+  function counted(n, [oneKey, one], [manyKey, many]) {
+    return n === 1 ? text(oneKey, one) : fill(text(manyKey, many), { count: n });
+  }
+  function heldParts() {
+    const tied = Number(ties) || 0;
+    const parts = [];
+    if (results > 0) {
+      const one = [
+        'FABRICATE.Admin.Manager.Environment.Tasks.Results.HeldFailureResultsOne',
+        '1 result',
+      ];
+      parts.push(
+        counted(results, one, [
+          'FABRICATE.Admin.Manager.Environment.Tasks.Results.HeldFailureResultsMany',
+          '{count} results',
+        ])
+      );
+    }
+    if (tied > 0) {
+      const one = [
+        'FABRICATE.Admin.Manager.Environment.Tasks.Results.HeldFailureEventsOne',
+        '1 event on failure',
+      ];
+      parts.push(
+        counted(tied, one, [
+          'FABRICATE.Admin.Manager.Environment.Tasks.Results.HeldFailureEventsMany',
+          '{count} events on failure',
+        ])
+      );
+    }
+    if (parts.length < 2) return parts[0] ?? '';
+    const both = text(
+      'FABRICATE.Admin.Manager.Environment.Tasks.Results.HeldFailureBoth',
+      '{results} and {events}'
+    );
+    return fill(both, { results: parts[0], events: parts[1] });
+  }
   const detail = $derived.by(() => {
-    const [key, fallback] = FORMS[reason][Math.min(count, 2)];
-    return fill(text(key, fallback), { count });
+    if (reason === 'cannotFail') {
+      const sentence = text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Results.HeldFailureCannotFail',
+        'This system cannot fail a d100 attempt, so what this task keeps for a failure is never read. It keeps {held}, saved until you remove the failure results.'
+      );
+      return fill(sentence, { held: heldParts() });
+    }
+    const [key, fallback] = FORMS[reason][Math.min(results, 2)];
+    return fill(text(key, fallback), { count: results });
   });
 </script>
 

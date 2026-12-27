@@ -60,8 +60,12 @@ describe('a d100 task its system cannot fail', () => {
   it('holds its Failure set and ties in one notice, in place of the never-read warning', async () => {
     const { root, notice } = await mountHeld({});
     assert.ok(notice() !== null);
+    const held = rendered(`${RESULTS}.HeldFailureBoth`, {
+      results: rendered(`${RESULTS}.HeldFailureResultsOne`),
+      events: rendered(`${RESULTS}.HeldFailureEventsOne`),
+    });
     assert.ok(
-      notice().textContent.includes(rendered(`${RESULTS}.HeldFailureCannotFailMany`, { count: 2 }))
+      notice().textContent.includes(rendered(`${RESULTS}.HeldFailureCannotFail`, { held }))
     );
     assert.ok(mentions(notice().textContent, `${RESULTS}.HeldFailureCannotFailTitle`));
     const panel = root.querySelector(':scope [data-gathering-task-panel="results"]');
@@ -69,9 +73,20 @@ describe('a d100 task its system cannot fail', () => {
     assert.ok(root.querySelector(':scope [data-gathering-task-tab="failure"]') === null);
   });
 
-  it('counts ties alone in its one form', async () => {
+  it('counts ties alone, each count in its one or many form', async () => {
     const { notice } = await mountHeld({ resultGroups: [KEPT] });
-    assert.ok(mentions(notice().textContent, `${RESULTS}.HeldFailureCannotFailOne`));
+    assert.ok(mentions(notice().textContent, `${RESULTS}.HeldFailureEventsOne`));
+    assert.ok(!mentions(notice().textContent, `${RESULTS}.HeldFailureBoth`));
+    const tie = (id) => ({ ...TIE, id, eventId: id });
+    const many = await mountHeld({
+      resultGroups: [KEPT, { ...FAILURE, results: [...FAILURE.results, ...FAILURE.results] }],
+      failureEvents: [tie('ev-a'), tie('ev-b'), tie('ev-c')],
+    });
+    const held = rendered(`${RESULTS}.HeldFailureBoth`, {
+      results: rendered(`${RESULTS}.HeldFailureResultsMany`, { count: 2 }),
+      events: rendered(`${RESULTS}.HeldFailureEventsMany`, { count: 3 }),
+    });
+    assert.ok(many.notice().textContent.includes(held));
   });
 
   it('removes the Failure set and every tie at once, keeping other sets', async () => {
