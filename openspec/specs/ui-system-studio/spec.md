@@ -1741,7 +1741,8 @@ Current GM editor behavior:
   With no biome stored it says, in one line, that automatic environments include the task whatever their biomes.
   Adding a biome returns focus to the picker, and removing one moves focus to the next row's Remove, else to the picker.
   When it can be attempted holds the task's weather and time-of-day lists, says the current weather and time of day must each be one of them and an empty list allows any, and, for a kind the system has switched off, says that its list is not checked.
-  A d100 task's Results tab is labelled Drops and carries the count of its drop rules; its id, panel and routes stay `results`, and Validation groups its rows under that same label.
+  The Results tab takes its mode's name, its mode's icon as the mode card draws it, and the strip's count: a d100 task's is labelled Drops and counts its drop rules, a Routed task's is labelled Results and counts its result sets, a Progressive task's is labelled Award steps and counts the steps the engine reads, and a Simple task's is labelled Results and counts its sets, its Failure set only while a failed check awards it.
+  Its id, panel and routes stay `results`, and Validation groups its rows under that same label and icon.
   Before its drop rules it says how they are read: one short intro for the system's Rewards rule, on how order decides which hits are kept, and a well naming the Rewards, Modifier mode and Biome modifiers settings each with the line its value reads on the Rules tab, the Modifier mode line also naming where modifiers come from: biome, weather, time of day and character.
   Its drop rules are one ordered list with no pages, each rule a component picker row with its chance, the band word that chance falls in, and a Fixed or Rolled amount, with a Never granted chip on a rule the warning below names, a Legacy item face on a rule that names a pre-component Foundry item, and a count of its modifiers.
   The list is numbered and reorderable under every Rewards rule but All successful drops, and holds every rule on one unpaged list.
@@ -1768,7 +1769,7 @@ Current GM editor behavior:
   On Results, the blocking notice counts the Results rows that block Save and offers an action to Validation, and each warning notice is the Validation tab's own warning row, in the same words.
   The editor's tab bar is fixed, as the recipe and environment editors' are: the tab bar and the page notice position sit above the tab panel, and the tab panel is the scroller.
   At the manager's stacking width, a d100 task's Results tab stacks its drop rail beneath the editor without moving the nav, so a tab switch never moves the tab bar.
-  Where the system stores Progressive, a Progressive task's Results tab authors its one result set as the ordered stage list, each step showing its component's DC and an Edit to that component, with a hint that the check's value is spent down the steps in order and the award mode decides where awarding stops.
+  Where the system stores Progressive, a Progressive task's Award steps tab authors its one result set as the ordered stage list, each step showing its component's DC and an Edit to that component, with a hint that the check's value is spent down the steps in order and the award mode decides where awarding stops.
   A step's remove control is a trash glyph, so it never reads as the clear on the step's component chip.
   A reorder saves as the task's result order, and each step shows its component's gathering complications.
   Where the system stores Routed, a Routed task's Results tab is titled `Results by outcome`, with a hint that each check outcome is assigned to the result set it awards.

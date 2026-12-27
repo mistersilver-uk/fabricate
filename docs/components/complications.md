@@ -161,7 +161,7 @@ This saves you from remembering which component carries what.
 
 - A progressive salvage stage in the component editor's **Salvage** panel.
 - A progressive stage on a recipe's **Results** tab.
-- A step on a gathering task's **Results** tab, in a **Progressive** system.
+- A step on a gathering task's **Award steps** tab, in a **Progressive** system.
 
 Each stage lists only the complications enabled for that activity, whatever **Tell the player** says, and marks the ones players are told about with a **Player** tag.
 To change one, choose the stage's **Edit** control, which opens the component the complication belongs to.
