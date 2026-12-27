@@ -194,13 +194,16 @@ test('replace mode keeps every kind, copy mode remaps a taught recipe', async ()
 });
 
 test('a raw gathering or salvage payload carrying another kind is refused', () => {
-  const errorsOf = (result) => gatheringResultAmountErrors([{ id: 'g', results: [result] }], null);
+  const errorsOf = (result, shape = {}) =>
+    gatheringResultAmountErrors([{ id: 'g', results: [result] }], null, shape);
   assert.deepEqual(errorsOf({ id: 'r', componentId: 'ore' }), []);
-  const [notComponent, ...moreKind] = errorsOf(currency());
+  assert.deepEqual(errorsOf(currency()), [], 'a gathering result set may award a currency');
+  const [notComponent, ...moreKind] = errorsOf(knowledge());
   const [choiceGroup, ...moreGroup] = errorsOf({ id: 'r', alternatives: [] });
   assert.deepEqual([moreKind, moreGroup], [[], []], 'one refusal each');
   assert.notEqual(notComponent, choiceGroup, 'another kind and a choice group read differently');
-  assert.deepEqual(errorsOf(currency({ alternatives: [] })), [notComponent, choiceGroup]);
+  assert.deepEqual(errorsOf(knowledge({ alternatives: [] })), [notComponent, choiceGroup]);
+  assert.deepEqual(errorsOf(currency(), { currency: false }), [notComponent], 'not on a stage');
 
   assert.equal(normalizeSalvageResult({ id: 'r', componentId: 'ore' })?.componentId, 'ore');
   assert.equal(normalizeSalvageResult(currency()), null, 'a currency salvage row never enters');

@@ -5,6 +5,13 @@
  */
 
 import { stampItemDataRoleIdentity } from './config/flags.js';
+import {
+  creditGatheringCurrency,
+  gatheringCurrencyRefusals,
+  isCurrencyResult,
+  planGatheringCurrency,
+  withCurrencyPlan,
+} from './systems/gatheringCurrencyAward.js';
 // On the configured stack-quantity path, deliberately NOT consolidated onto
 // `createOrStackComponentItem`: the absent-field default and stack-match resolution both differ.
 import { hasStackQuantity, setStackQuantity } from './systems/itemStackQuantity.js';
@@ -71,11 +78,13 @@ export function describeUnresolvedResult(result) {
   );
 }
 
-/** Every row resolved up front, so an unresolvable one is caught BEFORE anything is created. */
+/** Every Item row resolved up front, so an unresolvable one is caught BEFORE anything is created;
+ *  a currency row is the credit's, never an Item. */
 function resolveAllResults(resultGroups, system, craftingSystemManager) {
   const awards = [];
   const unresolved = [];
   for (const result of flattenGatheringResults(resultGroups)) {
+    if (isCurrencyResult(result)) continue;
     const award = resolveGatheringResultAward(result, system, craftingSystemManager);
     if (!award.source) {
       unresolved.push(describeUnresolvedResult(result));
@@ -214,11 +223,21 @@ function awardTargets({ actor, system, resolved, components }) {
   return targets;
 }
 
-export function createGatheringResultCreator(craftingSystemManager) {
+/** `currencySeams` carries the world's currency ladder and writers; the world's own by default. */
+export function createGatheringResultCreator(craftingSystemManager, { currencySeams } = {}) {
   const planned = plannedAmounts();
   const resolveAmount = (result, actor) =>
     resolveRolledAmount(result, actor, { Roll: diceEngine() });
+  const planCurrency = (resultGroups, { actor, system }) =>
+    planGatheringCurrency(resultGroups, { actor, system, Roll: diceEngine(), currencySeams });
   return {
+    currencyRefusals: ({ actor, system, resultGroups }) =>
+      gatheringCurrencyRefusals({ actor, system, resultGroups, currencySeams }),
+
+    /** Credit a stored currency plan, the entries `plan()` resolved, under the run's marker. */
+    credit: ({ actor, system, plan = [], runId = null } = {}) =>
+      creditGatheringCurrency(plan, { actor, system, runId, currencySeams }),
+
     // Diagnostics, never a shortened list: the engine blocks the start before any commit.
     async plan({ actor, system, resultGroups = [] } = {}) {
       const { awards, unresolved } = resolveAllResults(resultGroups, system, craftingSystemManager);
@@ -231,7 +250,14 @@ export function createGatheringResultCreator(craftingSystemManager) {
           })),
         };
       }
-      const refs = [];
+      const refused = gatheringCurrencyRefusals({ actor, system, resultGroups, currencySeams });
+      if (refused.length > 0) {
+        return {
+          diagnostics: refused.map((message) => ({ code: 'CURRENCY_REWARD_REFUSED', message })),
+        };
+      }
+      const currencyPlan = await planCurrency(resultGroups, { actor, system });
+      const refs = withCurrencyPlan([], currencyPlan);
       for (const award of awards) {
         const { amount, rolled } = await resolveAmount(award.result, actor);
         planned.park(award.result, { amount, rolled });

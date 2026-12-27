@@ -117,11 +117,13 @@ export async function storeGroupAndStock({ systemId, taskId, actorId, ids, held 
   );
   await game.settings.set('fabricate', 'gatheringConfig', config);
   const actor = game.actors.get(actorId);
-  const made = await actor.createEmbeddedDocuments(
-    'Item',
-    held.map((itemId) => game.items.get(itemId).toObject())
-  );
-  return made.map((item) => item.id);
+  const made = [];
+  // One write each: Foundry may answer the items of one write in another order.
+  for (const itemId of held) {
+    const [item] = await actor.createEmbeddedDocuments('Item', [game.items.get(itemId).toObject()]);
+    made.push(item.id);
+  }
+  return made;
 }
 
 /** In-page: the actor's copies `itemIds` deleted. */

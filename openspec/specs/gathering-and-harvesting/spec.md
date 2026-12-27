@@ -1078,6 +1078,31 @@ An undefined or wrong document return, a short create, or a throw MUST NOT produ
 Each invocation owns immutable receipts captured at the write, including repeated awards onto one document, so no cumulative mutable award tag can supply a later row's or run's amount.
 - Recorded d100 rows retain their native high-roll semantics, and the resolver's status stays independent of award presence, exactly as specified above.
 
+## Gathering Currency Results
+
+A gathering result set may award a currency: `kind: 'currency'`, a `unit`, an optional `label` and `reason`, and a fixed or rolled amount.
+A Simple task's sets, a Routed task's sets and a d100 task's Failure set may hold one; a d100 drop row and a Progressive stage award components alone.
+A knowledge result or a choice group is refused in any set, and Save, the start gate and the data boundary refuse alike.
+
+- The amount is resolved once, when the terminal is planned, through the rolled-amount resolver an Item's amount uses, and the credit records the roll.
+- The credit goes to the gatherer, never to a Component Source that paid the costs, through the world currency strategy's writer and crafting's reward plan.
+- The credit is an execution-journal effect of its own, `rewards` of kind `awardRewards`, directly after the `results` effect.
+Its planned field holds each credit due, `{ resultId, unit, amount, rolled }`, stored with the terminal history before any effect runs, and the credit pays that stored plan; its receipt holds `currencyCredits`.
+It is planned only while the awarded sets hold a currency, and on an opaque blind run wherever an award is made, so its presence tells nothing.
+- Recovery never replays it: a credit cut short leaves the run `recoveryRequired` for the GM with the stored plan stating what was due, and a repeated command answers the committed outcome.
+- A currency the world cannot credit refuses the attempt as misconfigured: currency off for the system, a unit the world lacks, a fractional fixed amount, or the writer refusing this character.
+The start gate refuses before anything is spent, a timed run's maturity checks again, and the terminal plan checks again before the `results` effect; each refusal awards nothing.
+A Failure set's currency is checked only while the failure-result policy lets a failed attempt award results.
+- An attempt with no execution journal, an unversioned start or a legacy run, refuses a currency.
+- On an opaque blind run the credit effect plans nothing and its receipt is `{ applied: true }`, naming no amount, unit, result or count.
+Its credits due are stored in the run's GM-only blind record before the terminal history is written, and the credit pays them from there; a record that will not take them refuses the terminal before anything is written.
+A failed effect on an opaque blind run is reported without naming the effect.
+- The Journal's effect projection lists the credits as it lists crafting's.
+
+A currency is not shown yet anywhere else.
+The chat card, the Journal's award rows and the player's listing show no currency, so a run that awarded only a currency reads as one that found nothing.
+The Journal's yield previews draw a currency result as an unnamed item, and run history and the listing count a run that awarded only a currency as yielding nothing.
+
 ## Gathering Resolution Mode
 
 ### Requirements
@@ -1651,6 +1676,8 @@ When only these effects remained it commits the run with `recovered: true`, so t
 When any other effect remains, such as `consume`, `blind`, `results`, tool wear, macros or chat, it writes `recoveryRequired` and never runs that effect.
 Recovery never replays the original request, and an opaque run's recovered receipts name no task and no node.
 A run that recovery cannot settle, or a recovery that fails before its runs, logs a console warning with the run id and error code, and the run manager still marks what remains.
+13. A journal write that would begin an effect and fails leaves the run `recoveryRequired`, with every effect before it recorded and that effect and the rest still planned, since an effect never begun is neither replayed nor recovered.
+On an opaque blind run the failure names no effect.
 
 ## Gathering Consumed Requirements
 

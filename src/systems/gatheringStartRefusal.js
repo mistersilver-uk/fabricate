@@ -10,6 +10,7 @@ import { progressiveCheckRefusal } from './countCheck.js';
 import { COUNT_REFUSALS } from './countEvaluation.js';
 import { gatheringAmountRefusals } from './gatheringAmountRefusal.js';
 import { blindIgnoringReveals } from './gatheringBlindView.js';
+import { gatheringCurrencyStartRefusals } from './gatheringCurrencyAward.js';
 import { runtimeResolutionBranch } from './gatheringResolutionMode.js';
 
 /** What `read` answers, or null when it throws, so a check that cannot be read refuses nothing. */
@@ -33,8 +34,10 @@ function progressiveErrors({ actor, system, task }) {
 }
 
 /** The refused start, or null: a misconfigured task, an amount this character cannot roll, a
- *  Progressive check refused for anyone, or a check the card cannot work out for this character. */
-export function startConfigurationRefusal(engine, { viewer, actor, system, environment, task }) {
+ *  currency the world cannot credit them, a Progressive check refused for anyone, or a check the
+ *  card cannot work out for this character. */
+export function startConfigurationRefusal(engine, start) {
+  const { viewer, actor, system, environment, task } = start;
   const blind = blindIgnoringReveals({ environment, viewer });
   const refuse = (reason) => engine._blockedStart({ viewer, actor, environment, task, reason });
   const misconfigured = (errors) =>
@@ -47,6 +50,8 @@ export function startConfigurationRefusal(engine, { viewer, actor, system, envir
   if (configuration.valid !== true) return misconfigured(configuration.errors);
   const amounts = gatheringAmountRefusals(task, actor);
   if (amounts.length > 0) return misconfigured(amounts);
+  const credits = gatheringCurrencyStartRefusals(engine, start);
+  if (credits.length > 0) return misconfigured(credits);
   const errors = orNull(() => progressiveErrors({ actor, system, task }));
   if (errors) return misconfigured(errors);
   const { localize } = engine;

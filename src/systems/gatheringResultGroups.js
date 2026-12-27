@@ -50,11 +50,14 @@ export function normalizeGatheringResultGroups(
   });
 }
 
-/** A gathering task awards components alone: another kind or a choice group is refused at the data
- *  boundary, whatever the payload carries. */
-function gatheringResultShapeErrors(result) {
+/** The kinds a gathering result set may award: a component, or a currency except on a
+ *  Progressive stage. Another kind or a choice group is refused at the data boundary. */
+export function gatheringResultShapeErrors(result, { currency = true } = {}) {
   const errors = [];
-  if ((result?.kind ?? 'component') !== 'component') {
+  const kind = result?.kind ?? 'component';
+  if (kind === 'currency' && currency) {
+    if (!String(result?.unit ?? '').trim()) errors.push('A gathering currency needs a unit');
+  } else if (kind !== 'component') {
     errors.push('Gathering result must award a component');
   }
   if (result && Object.hasOwn(result, 'alternatives')) {
@@ -63,14 +66,14 @@ function gatheringResultShapeErrors(result) {
   return errors;
 }
 
-/** The rollability floor a gathering result's amount must clear, and its shape, as task-configuration
- *  errors. The data boundary applies the SAME floor the authoring surface does, because a row that
- *  entered by import or seed had no editor to refuse it. */
-export function gatheringResultAmountErrors(resultGroups, Roll = diceEngine()) {
+/** The rollability floor a gathering result's amount must clear, and its shape, as task
+ *  configuration errors, `shape.currency` false refusing a currency. The data boundary applies the
+ *  SAME floor the authoring surface does, because a row entered by import had no editor to refuse. */
+export function gatheringResultAmountErrors(resultGroups, Roll = diceEngine(), shape = {}) {
   const groups = Array.isArray(resultGroups) ? resultGroups : [];
   return groups.flatMap((group) =>
     (Array.isArray(group?.results) ? group.results : []).flatMap((result) => [
-      ...gatheringResultShapeErrors(result),
+      ...gatheringResultShapeErrors(result, shape),
       ...quantityFormulaErrors(normalizeQuantityFormula(result?.quantityFormula), Roll).map(
         (error) => `Gathering result ${error}`
       ),

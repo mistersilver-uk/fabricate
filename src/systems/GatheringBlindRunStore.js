@@ -47,6 +47,8 @@ function normalizeRecord(runId, raw) {
     // The node's Pool Write Key, unrelated to the run's operation id, and its planned move.
     nodeWriteKey: stringOrNull(record.nodeWriteKey),
     nodePlan: plainObject(record.nodePlan),
+    // The currency the terminal credits, `{ resultId, unit, amount, rolled }` each, for the GM.
+    currencyPlan: Array.isArray(record.currencyPlan) ? record.currencyPlan : null,
   };
 }
 
@@ -175,6 +177,19 @@ export class GatheringBlindRunStore {
     // A record from before node keys gets one here, so its node write is still recognisable.
     const nodeWriteKey = record.nodeWriteKey ?? newNodeWriteKey();
     const next = { ...record, nodeWriteKey, nodePlan: plainObject(nodePlan) };
+    await this.setSetting?.(this.settingKey, { ...stored, [id]: next });
+    return next;
+  }
+
+  /** Record the currency an opaque-blind run's terminal will credit, before its journal is
+   * written, so the actor-readable journal never names it. The record, or `null`. */
+  async planCurrency(runId, entries) {
+    const id = stringOrNull(runId);
+    if (!id || !this.canWrite()) return null;
+    const stored = this._stored();
+    const record = normalizeRecord(id, stored[id]);
+    if (!record) return null;
+    const next = { ...record, currencyPlan: structuredClone(entries) };
     await this.setSetting?.(this.settingKey, { ...stored, [id]: next });
     return next;
   }

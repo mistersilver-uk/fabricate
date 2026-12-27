@@ -24,6 +24,26 @@ async function writeRecoveryRequired(write) {
   }
 }
 
+/** An effect as a failure names it: on an opaque blind run, whose journal names no effect to the
+ * player, not at all. */
+function gatheringEffectName(state, effectId) {
+  return state.run?.checkResult?.blind === true
+    ? 'Gathering effect'
+    : `Gathering effect "${effectId}"`;
+}
+
+/** Persist `effectId` applying; a write that fails leaves the run flagged for the GM, since an
+ * effect never begun is neither replayed nor recovered. */
+async function beginOrFlag(effectId, { sequence, markRecovery, fail }) {
+  try {
+    await sequence.begin(effectId);
+  } catch (error) {
+    if (error?.code === 'RECOVERY_REQUIRED') throw error;
+    await markRecovery();
+    throw fail(effectId, 'could not begin', error);
+  }
+}
+
 /** Clears the run whose first effect provably wrote nothing, trying twice; false if it cannot. */
 async function abandon({ runManager, actor, state, operationId }) {
   const expected = { expectedRevision: state.run.runRevision, executionOperationId: operationId };
@@ -63,6 +83,8 @@ export function createGatheringEffectRunner({
   lifecycleError,
   onFlush,
 }) {
+  const fail = (effectId, what, cause) =>
+    lifecycleError(`${gatheringEffectName(state, effectId)} ${what}`, 'RECOVERY_REQUIRED', cause);
   const write = async (transitions) => {
     state.run = await runManager.updateExecutionJournal(
       actor,
@@ -75,12 +97,7 @@ export function createGatheringEffectRunner({
   const sequence = createJournalEffectSequence({
     persist: write,
     onFlush,
-    recoveryError: (effectId, cause) =>
-      lifecycleError(
-        `Gathering effect "${effectId}" receipt could not be persisted`,
-        'RECOVERY_REQUIRED',
-        cause
-      ),
+    recoveryError: (effectId, cause) => fail(effectId, 'receipt could not be persisted', cause),
   });
 
   const markRecovery = () => writeRecoveryRequired(write);
@@ -105,11 +122,7 @@ export function createGatheringEffectRunner({
         );
       }
       await markRecovery();
-      throw lifecycleError(
-        `Gathering effect "${definition.effectId}" requires recovery`,
-        'RECOVERY_REQUIRED',
-        error
-      );
+      throw fail(definition.effectId, 'requires recovery', error);
     }
   }
 
@@ -135,7 +148,7 @@ export function createGatheringEffectRunner({
           sequence.recordNoop(definition.effectId, receipt);
           continue;
         }
-        if (!carried) await sequence.begin(definition.effectId);
+        if (!carried) await beginOrFlag(definition.effectId, { sequence, markRecovery, fail });
         sequence.applied(definition.effectId, await invoke(definition));
       }
     },

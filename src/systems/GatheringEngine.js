@@ -65,6 +65,12 @@ import {
   withStartConsumed,
 } from './gatheringConsumedRequirements.js';
 import {
+  gatheringCurrencyStartRefusals,
+  gatheringRewardEffects,
+  parkBlindCurrency,
+  withCurrencyPlan,
+} from './gatheringCurrencyAward.js';
+import {
   answeredD100Roll,
   describeD100Check,
   evaluatePreparedD100Check,
@@ -123,6 +129,7 @@ import {
   runtimeTaskMode,
   startTaskRefusal,
 } from './gatheringResolutionMode.js';
+import { createGatheredResults, hasAwardedResults } from './gatheringResultCalls.js';
 import { routedGroupsFor, routedRefusalDiagnostic } from './gatheringRoutedGroups.js';
 import { complicationsEnabled } from './gatheringRules.js';
 import { resolveRunSnapshotContext, takeRunSnapshot } from './gatheringRunSnapshot.js';
@@ -1269,7 +1276,7 @@ export class GatheringEngine {
     }
 
     const start = { viewer, actor: selectedActor, system, environment, task };
-    const refused = startConfigurationRefusal(this, start);
+    const refused = startConfigurationRefusal(this, { ...start, versionedContext });
     if (refused) return refused;
     const consumption = { ...start, presentTools, componentSourceActors, versionedContext, taskId };
     const { refusal: unpaid, versioned } = await consumingStart(this, consumption);
@@ -1362,10 +1369,10 @@ export class GatheringEngine {
     };
   }
 
-  _validateMaturedTask({ system, task }) {
-    const configuration = this._validateStartTask(task, system);
-    if (configuration.valid === true) return null;
-    return { kind: 'task-misconfigured-config', details: { errors: configuration.errors } };
+  _validateMaturedTask({ system, task, ...attempt }) {
+    const { errors } = this._validateStartTask(task, system);
+    errors.push(...gatheringCurrencyStartRefusals(this, { ...attempt, system, task }));
+    return errors.length === 0 ? null : { kind: 'task-misconfigured-config', details: { errors } };
   }
 
   async _writeMaturedTerminalHistory(context) {
@@ -2978,6 +2985,7 @@ export class GatheringEngine {
     const { runData, payload, activeRun, versionedContext } = context;
     const opaqueBlind = blindIgnoringReveals({ environment, viewer });
     const economy = await this._planTerminalEconomy(context, opaqueBlind);
+    await parkBlindCurrency(this, { ...context, opaqueBlind });
     const state = { run: null, richEvidence: null, complications: [], response: null, economy };
     const definitions = this._versionedGatheringEffects({ ...context, opaqueBlind, state });
     const executionPlan = {
@@ -3088,7 +3096,7 @@ export class GatheringEngine {
             state.createdResults = [];
             return opaqueBlind ? { count: 0 } : [];
           }
-          const created = await this._createGatheredResults({
+          const created = await createGatheredResults(this.resultCreator, {
             viewer,
             actor,
             system,
@@ -3101,6 +3109,7 @@ export class GatheringEngine {
           return opaqueBlind ? { count: actual.length } : actual;
         }
       ),
+      ...gatheringRewardEffects(this, { ...context, awarding }),
     ];
     if (awarding) effects.push(this._versionedComplicationsEffect(context));
     effects.push(this._versionedToolsEffect(context));
@@ -3269,7 +3278,7 @@ export class GatheringEngine {
     let createdResults = [];
     try {
       if (awardsResultsFor(outcome, system)) {
-        createdResults = await this._createGatheredResults({
+        createdResults = await createGatheredResults(this.resultCreator, {
           viewer,
           actor,
           system,
@@ -3676,33 +3685,6 @@ export class GatheringEngine {
     };
   }
 
-  async _createGatheredResults({ viewer, actor, system, environment, task, outcome }) {
-    if (!hasAwardedResults(outcome.resultGroups)) return [];
-    if (typeof this.resultCreator?.create !== 'function') {
-      throw unconfirmedHistoryError('Gathering result creation is unavailable');
-    }
-    const created = await this.resultCreator.create({
-      actor,
-      viewer,
-      system,
-      environment,
-      task,
-      resultGroups: outcome.resultGroups,
-      checkResult: outcome.checkResult ?? null,
-      outcome,
-    });
-    if (
-      !Array.isArray(created) ||
-      created.some((entry) => receiptQuantity(entry?.quantity) === null || !entry?.itemUuid)
-    ) {
-      throw unconfirmedHistoryError(
-        'Invalid gathering creation receipts',
-        iterableToArray(created).filter((entry) => receiptQuantity(entry?.quantity) !== null)
-      );
-    }
-    return created.map(itemReceipt);
-  }
-
   async _planGatheredResults({ viewer, actor, system, environment, task, outcome }) {
     if (!hasAwardedResults(outcome.resultGroups)) return [];
     if (typeof this.resultCreator?.plan !== 'function') return [];
@@ -3722,7 +3704,7 @@ export class GatheringEngine {
         diagnostics: planned.diagnostics ?? planned.diagnostic,
       });
     }
-    return normalizeRunItems(planned, { actor });
+    return withCurrencyPlan(normalizeRunItems(planned, { actor }), planned.currencyPlan);
   }
 
   async _planTerminalTools({
@@ -4751,10 +4733,6 @@ export function difficultyForResult(system, result) {
   const component = resolvedComponentsFor(system).find((entry) => entry?.id === componentId);
   const difficulty = Number(component?.difficulty);
   return Number.isFinite(difficulty) ? difficulty : null;
-}
-
-function hasAwardedResults(resultGroups) {
-  return iterableToArray(resultGroups).some((group) => iterableToArray(group?.results).length > 0);
 }
 
 function normalizeVisibilityResult(result) {
