@@ -78,14 +78,18 @@ describe('a gathering currency credit cut short', () => {
     assert.equal(goldOf(economy.world.actor), 5, 'and nothing paid');
   });
 
-  it('pays once when the write after the credit is lost and the operation is sent again', async () => {
+  it('pays once, and flags the run, when the write that begins the next effect is lost', async () => {
     const economy = currencyWorld();
     const started = await economy.start();
     refuseJournalWrite(economy.world.runManager, begins('presentation'));
-    await settled(economy.execute(started));
+    const failed = await settled(economy.execute(started));
+    assert.equal(failed?.code, 'RECOVERY_REQUIRED');
     assert.equal(phases(onlyRun(economy)).rewards, 'applied');
     await settled(economy.execute(started));
     await bootRecovery(economy.world);
+    const run = onlyRun(economy);
+    assert.equal(run.executionJournal.status, 'recoveryRequired', 'whichever effect it was');
+    assert.equal(phases(run).presentation, 'planned');
     assert.equal(goldOf(economy.world.actor), 30, 'the gold moved once');
   });
 });
