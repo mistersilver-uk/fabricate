@@ -337,10 +337,8 @@ const refusedRow = playerCheckRow('GA123', {
       app: PLAYER_APP,
       row: ROW(TASK),
       detail: DETAIL,
-      keys: [
-        'FABRICATE.App.Gathering.Detail.ProgressiveCheckRefusedDetail',
-        'FABRICATE.Check.TargetRefusal.ProgressiveUnder',
-      ],
+      keys: ['FABRICATE.App.Gathering.Detail.ProgressiveCheckRefusedDetail'],
+      formats: [['FABRICATE.Check.TargetRefusal.ProgressiveUnder', { label: 'Gathering' }]],
     });
     const before = await c.gm.evaluate(spentState, where);
     const refusal = await c.player.evaluate(
@@ -379,7 +377,7 @@ const refusedRow = playerCheckRow('GA123', {
         "the refusal is the gate's code, with the summed roll-under rule":
           refusal.code === 'TASK_MISCONFIGURED' &&
           refusal.errors.length === 1 &&
-          refusal.errors[0].includes(listed.labels[1]),
+          refusal.errors[0] === listed.formatted[0],
         'nothing is spent: stamina, nodes, runs and chat': spent === before,
         'the control: a summed-over check lists it attemptable': control.attemptable === 'true',
       },
