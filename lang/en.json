@@ -6893,7 +6893,7 @@
               "ChanceOne": "An event may also fire.",
               "ChanceMany": "{count} events may also fire.",
               "NoteStaminaFull": "A failed attempt still spends all {cost} stamina.",
-              "NoteStaminaHalf": "A failed attempt spends {spent} stamina and gets {back} back.",
+              "NoteStaminaHalf": "A failed attempt charges {spent} stamina and gets {back} back.",
               "NoteStaminaNone": "A failed attempt gets all {cost} stamina back.",
               "NoteNodeSpent": "It still uses up a node.",
               "NoteNodeKept": "It keeps its node.",

@@ -207,9 +207,14 @@ describe("the d100 Failure rail's failed-attempt card", () => {
       const said = rendered(`${KEY}${sentence[failureStamina]}`, {
         cost: '5',
         spent: String(spent),
-        back: String(5 - spent),
+        ...(failureStamina === 'half' && { spent: '5', back: '2' }),
       });
       assert.ok(note.includes(said), `${failureStamina}: the policy's sentence`);
+      if (failureStamina === 'half') {
+        // An odd cost splits unevenly: 5 charged, 2 back, so the chip's net is the larger 3.
+        assert.equal(spent, 3, 'the engine keeps the larger half');
+        assert.equal(stamina, rendered(`${KEY}Stamina`, { spent: '3' }), 'the chip is the net');
+      }
       const node = failureDepletesNode ? 'NodeSpent' : 'NodeKept';
       assert.equal(chip(card, 'node').textContent.trim(), rendered(`${KEY}${node}`));
       assert.ok(note.includes(rendered(`${KEY}Note${node}`)));

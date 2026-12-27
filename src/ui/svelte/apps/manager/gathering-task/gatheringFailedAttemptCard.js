@@ -56,8 +56,8 @@ function staminaFacts(cost, policy, text) {
     half: () =>
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.FailedCard.NoteStaminaHalf',
-        'A failed attempt spends {spent} stamina and gets {back} back.',
-        { spent, back: cost - spent }
+        'A failed attempt charges {spent} stamina and gets {back} back.',
+        { spent: cost, back: cost - spent }
       ),
     none: () =>
       text(
