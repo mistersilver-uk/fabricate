@@ -54,9 +54,10 @@ const TIER_MODES = new Set(['routed', 'simple']);
 
 const RESULT_MODES = new Set(['d100', 'routed', 'progressive']);
 
-/** Whether the task holds a Failure set, the result group a failed attempt can award. */
+/** Whether the task holds a Failure set with a result, which a failed attempt can award. */
 const holdsFailureSet = (task) =>
-  Array.isArray(task?.resultGroups) && task.resultGroups.some((group) => group?.role === 'failure');
+  Array.isArray(task?.resultGroups) &&
+  task.resultGroups.some((group) => group?.role === 'failure' && group.results?.length > 0);
 
 function hasRepeatedComponent(dropRows) {
   const ids = dropRows.map((row) => row?.componentId).filter(Boolean);

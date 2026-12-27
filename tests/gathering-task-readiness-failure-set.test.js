@@ -16,7 +16,12 @@ import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
 const keyed = createKeyedI18n({ fillSlots: true });
 const text = (key) => keyed.localize(key);
 const VALIDATION = 'FABRICATE.Admin.Manager.Environment.Tasks.Validation';
-const FAILURE = { id: 'kept', name: 'Kept', role: 'failure', results: [] };
+const FAILURE = {
+  id: 'kept',
+  name: 'Kept',
+  role: 'failure',
+  results: [{ id: 'r', componentId: 'c1', quantity: 1 }],
+};
 const task = (resultGroups) => ({
   name: 'Forage',
   dropRows: [{ id: 'a', componentId: 'c1', quantity: 1, dropRate: 10 }],
@@ -59,6 +64,8 @@ describe('a d100 task’s Failure set row', () => {
   it('draws no row for a task with no Failure set, or in Routed and Progressive', () => {
     const none = gatheringTaskReadiness(context({ task: task([{ id: 'haul', results: [] }]) }));
     assert.deepEqual(failureRows(none.rows), []);
+    const empty = context({ task: task([{ ...FAILURE, results: [] }]) });
+    assert.deepEqual(failureRows(gatheringTaskReadiness(empty).rows), [], 'one with no results');
     for (const mode of ['routed', 'progressive']) {
       assert.deepEqual(failureRows(gatheringTaskReadiness(context({ mode })).rows), [], mode);
     }

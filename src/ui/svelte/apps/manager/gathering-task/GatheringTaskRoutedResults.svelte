@@ -197,7 +197,6 @@
       group={heldFailure}
       reason="routed"
       onRemove={removeHeldFailure}
-      data-gathering-routed-held-failure
     />
   {/if}
 </GatheringTaskCard>

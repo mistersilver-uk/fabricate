@@ -260,6 +260,16 @@ describe('a Simple task’s Results tab', () => {
     assert.ok(!role('failure'), 'no Failure slot');
   });
 
+  it('draws no Failure slot for a stored Failure set with no results while those are off', async () => {
+    const { panel, role } = await mountSimple({
+      policy: 'never',
+      resultGroups: [SUCCESS, { ...FAILURE, results: [] }],
+    });
+    const card = panel.querySelector('[data-gathering-task-results="simple"]');
+    assert.ok(card.textContent.includes(localized(`${RESULTS}.SimpleHintNoFailure`)));
+    assert.ok(!role('failure'), 'no slot whose last row could not be removed');
+  });
+
   it('lists the success set alone while the check is off, a held Failure set a notice', async () => {
     const { panel, role, patches } = await mountSimple({
       enabled: false,
@@ -321,7 +331,7 @@ describe('a Simple task’s Results tab', () => {
       assert.equal(Boolean(role('failure')), stays, `${policy}: the slot stays only while on`);
       const focused = root.ownerDocument.activeElement;
       assert.ok(root.contains(focused), `${policy}: focus stays in the editor`);
-      if (!stays) assert.ok(focused === panel, 'on the panel');
+      assert.equal(focused === panel, !stays, `${policy}: on the panel only when the slot goes`);
       harness.remount();
     }
   });

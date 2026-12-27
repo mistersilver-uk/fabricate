@@ -11,7 +11,7 @@ import { localizeOr } from '../../util/localizeOr.js';
 import { readTaskDuration } from './gathering-task/gatheringTaskDurationModel.js';
 import { gatheringModeOptions } from './gatheringModeOptions.js';
 
-/** A task's result sets but its Failure set, which only a failed Simple check awards. */
+/** A task's result sets but its Failure set, which only a failed attempt awards. */
 export const awardedSets = (task) =>
   iterableToArray(task?.resultGroups).filter((group) => group?.role !== 'failure');
 
@@ -62,16 +62,20 @@ const counted = (forms, count) => {
 };
 
 /**
- * A row's or header's mode count: a Simple task's Failure set counts while its system, the
- * studio's, awards it, with the check and results on failure on.
+ * The Failure set a Simple task's system awards, or null: its check, the studio's, and results on
+ * failure are on, and the set has a result. Every count and list of the task includes it.
  */
-function shownCount(task, mode, studio) {
-  const count = taskModeCount(task, mode);
+export function shownFailureSet(task, mode, studio) {
   const check = studio?.system?.gatheringCraftingCheck;
   const awarded = check?.enabled === true && permitsFailureResults(check?.failureResultPolicy);
-  if (mode !== 'simple' || !awarded) return count;
-  const holds = iterableToArray(task?.resultGroups).some((group) => group?.role === 'failure');
-  return count + (holds ? 1 : 0);
+  if (mode !== 'simple' || !awarded) return null;
+  const holds = (group) => group?.role === 'failure' && iterableToArray(group.results).length > 0;
+  return iterableToArray(task?.resultGroups).find(holds) ?? null;
+}
+
+/** The mode count every screen shows, on a row, a header or the inspector. */
+export function taskShownCount(task, mode, studio) {
+  return taskModeCount(task, mode) + (shownFailureSet(task, mode, studio) ? 1 : 0);
 }
 
 /** The mode a task is counted in: a world not yet upgraded keeps its drop rules. */
@@ -85,7 +89,7 @@ export function taskModeCount(task, mode) {
 /** The mode count as one phrase, such as "5 drop rules", read with the `studio`'s system. */
 export function taskModeCountLabel(task, mode, studio = null) {
   const known = countedMode(mode);
-  return counted(MODE_COUNTS[known], shownCount(task, known, studio));
+  return counted(MODE_COUNTS[known], taskShownCount(task, known, studio));
 }
 
 /** The task's stamina cost as one phrase, such as "4 stamina". */

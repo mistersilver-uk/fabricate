@@ -82,8 +82,9 @@
   const failureGroup = $derived(
     resultGroups.find(isFailureGroup) || { name: '', role: 'failure', results: [] }
   );
-  // A d100 task's Failure set shows while results on failure are on, or while it holds one.
-  const d100FailureSlot = $derived(failureResults || resultGroups.some(isFailureGroup));
+  // A d100 task's Failure set shows while results on failure are on, or while it holds one with
+  // a result.
+  const d100FailureSlot = $derived(failureResults || failureGroup.results?.length > 0);
   const SLOT_NAMES = {
     success: 'FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleSuccess',
     failure: 'FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleFailure',

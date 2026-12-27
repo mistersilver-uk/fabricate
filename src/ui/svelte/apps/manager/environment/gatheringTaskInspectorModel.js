@@ -12,7 +12,7 @@ import {
   gatheringDropName,
   gatheringDropRateValue,
 } from '../gatheringDisplay.js';
-import { awardedSets, taskModeCount } from '../gatheringTasksBrowserModel.js';
+import { awardedSets, shownFailureSet, taskShownCount } from '../gatheringTasksBrowserModel.js';
 
 const DROP_RULES = ['FABRICATE.Admin.Manager.Environment.Tasks.Browse.DropRules', 'Drop rules'];
 const RESULT_SETS = ['FABRICATE.Admin.Manager.Environment.Tasks.Browse.ResultSets', 'Result sets'];
@@ -90,7 +90,7 @@ export function taskInspectorFacts(task, studio, activeCount) {
         ),
       };
   const copy = copyOf(studio.mode);
-  const count = taskModeCount(task, studio.mode);
+  const count = taskShownCount(task, studio.mode, studio);
   return [
     { id: 'mode', value: count, label: sized(count, copy.one, copy.many) },
     {
@@ -126,12 +126,14 @@ const resultCount = (group) => {
 };
 
 /** A Routed set no tier is assigned to, by the engine's router; `tiers` is null elsewhere. */
-const setRows = (task, tiers) =>
-  awardedSets(task).map((group, index) => ({
+const setRows = (task, tiers, failureSet) =>
+  [...awardedSets(task), ...(failureSet ? [failureSet] : [])].map((group, index) => ({
     id: String(group?.id ?? index),
     art: '',
     name:
       String(group?.name ?? '').trim() ||
+      (group === failureSet &&
+        said(['FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleFailure', 'Failure'])) ||
       localizeOr('FABRICATE.Admin.Manager.Environment.Tasks.Results.UnnamedSet', 'Result set {n}', {
         n: index + 1,
       }),
@@ -184,7 +186,7 @@ const stepRows = (task, components) =>
 
 /**
  * The mode's list, `{ mode, title, empty, rows: [{ id, art, name, value, unmatched? }] }`, in
- * authored order; the Failure set, which only a failed Simple check awards, is not listed.
+ * authored order; a Failure set is listed last, only where the mode count includes it.
  */
 export function taskInspectorList(task, studio) {
   const mode = Object.hasOwn(MODE_COPY, studio.mode) ? studio.mode : 'd100';
@@ -193,7 +195,11 @@ export function taskInspectorList(task, studio) {
       ? dropRows(task, studio.components)
       : mode === 'progressive'
         ? stepRows(task, studio.components)
-        : setRows(task, mode === 'routed' ? iterableToArray(studio.routedTiers) : null);
+        : setRows(
+            task,
+            mode === 'routed' ? iterableToArray(studio.routedTiers) : null,
+            shownFailureSet(task, mode, studio)
+          );
   const copy = copyOf(mode);
   return { mode, title: said(copy.list), empty: said(copy.empty), rows };
 }

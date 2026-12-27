@@ -2,14 +2,14 @@
   A Failure set a gathering task holds where nothing awards it, as one warning notice: why it
   awards nothing (`reason`: `routed`, whose outcomes award their assigned sets, or `checkOff`, where
   nothing can fail), how many results it keeps, and the action that removes it. It is never drawn
-  as an editable set, so nothing on the page can contradict the notice. Rest props land on the
-  notice, for test and screenshot hooks.
+  as an editable set, so nothing on the page can contradict the notice.
 -->
+<!-- ratchet-exempt(design-system): a composition of the Notice member for the gathering task's result editors, shared by its Routed and Simple halves rather than offered as a vocabulary member -->
 <script>
   import { fill } from '../../../../../utils/fillPlaceholders.js';
   import Notice from '../../../components/Notice.svelte';
 
-  let { text, group, reason = 'routed', onRemove = () => {}, ...rest } = $props();
+  let { text, group, reason = 'routed', onRemove = () => {} } = $props();
 
   const count = $derived(Array.isArray(group?.results) ? group.results.length : 0);
   // Each reason in its none, one and many forms; every key is written out whole.
@@ -64,5 +64,4 @@
     onClick: onRemove,
   }}
   data-gathering-held-failure={reason}
-  {...rest}
 />

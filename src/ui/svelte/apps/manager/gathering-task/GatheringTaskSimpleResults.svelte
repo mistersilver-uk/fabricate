@@ -28,9 +28,11 @@
   const successGroups = $derived(resultGroups.filter((group) => !isFailureGroup(group)));
   // A Simple check that is on: the reserved Success slot, unless an older task holds several.
   const simpleSlots = $derived(simpleAward !== 'noCheck' && successGroups.length <= 1);
-  // The Failure slot follows d100's rule: shown while results on failure are on, or while held.
-  const holdsFailure = $derived(resultGroups.some(isFailureGroup));
-  const failureSlot = $derived(simpleAward === 'failure' || holdsFailure);
+  // The Failure slot follows d100's rule: shown while results on failure are on, or while the task
+  // holds a Failure set with a result. An empty set an older version kept would leave a slot whose
+  // last row cannot be removed.
+  const keepsFailure = $derived(failureGroup?.results?.length > 0);
+  const failureSlot = $derived(simpleAward === 'failure' || keepsFailure);
   // Simple needs exactly one success set, check on or off, so several block every attempt and the
   // intro says that rather than what a pass awards.
   const SEVERAL_SETS_KEY = 'FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintSeveral';
@@ -57,7 +59,7 @@
       ? text(SEVERAL_SETS_KEY)
       : simpleAward === 'failure'
         ? text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintFailure')
-        : holdsFailure
+        : keepsFailure
           ? text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintFailureKept')
           : text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintNoFailure')}
     data-gathering-task-results="simple"
@@ -111,7 +113,7 @@
       addsSets={successGroups.length === 0}
       onChange={updateSuccessGroups}
     />
-    {#if holdsFailure}
+    {#if resultGroups.some(isFailureGroup)}
       <GatheringTaskHeldFailureNotice
         {text}
         group={failureGroup}
