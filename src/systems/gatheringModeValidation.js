@@ -1,14 +1,19 @@
 /**
  * System validation's Gathering Resolution Mode findings, for a system whose gathering slice
  * stores its mode: each task a mode conversion switched off, no enabled task at all, a gathering
- * check that is off while the mode needs it, and a Simple check switched on with no formula, which
- * rolls nothing. A system with no stored mode raises none.
+ * check that is off while the mode needs it, a Simple check switched on with no formula, which
+ * rolls nothing, and each task paying a currency the world cannot credit, which no attempt starts.
+ * A system with no stored mode raises none.
  */
+import { permitsFailureResults } from '../utils/failureResultPolicy.js';
+
+import { heldCurrencyBlockers } from './gatheringCurrencyBlockers.js';
 import { resolveGatheringResolution } from './gatheringResolutionMode.js';
 import { switchOffMarkerOf } from './gatheringSwitchOffMarker.js';
 import { resolvesWithoutRoll } from './gatheringTaskModes.js';
 
-/** `gathering` is `{ slice, tasks, world }`: the system's raw slice, its tasks and the world. */
+/** `gathering` is `{ slice, tasks, world, currencyUnits }`: the system's raw slice, its tasks, the
+ *  world and the world's currency units. */
 export function collectGatheringModeIssues(system, gathering) {
   if (system?.features?.gathering !== true || !gathering) return [];
   const { slice, world } = gathering;
@@ -26,6 +31,7 @@ export function collectGatheringModeIssues(system, gathering) {
       code: 'taskSwitchedOff',
       message: 'The task was switched off when the system moved to one gathering mode.',
     }));
+  issues.push(...unpaidCurrencyIssues(tasks, resolution, system, gathering.currencyUnits));
   if (tasks.every((task) => task?.enabled === false)) {
     issues.push({
       kind: 'system',
@@ -61,6 +67,29 @@ export function collectGatheringModeIssues(system, gathering) {
     });
   }
   return issues;
+}
+
+/** A warning per enabled task with a currency row no attempt can credit, whoever gathers. */
+function unpaidCurrencyIssues(tasks, resolution, system, units) {
+  const stamp = { resolutionMode: resolution.mode, checkEnabled: resolution.checkEnabled };
+  const currency = {
+    currencyEnabled: system?.requirements?.currency?.enabled === true,
+    units: Array.isArray(units) ? units : [],
+    failureAwards: permitsFailureResults(system?.gatheringCraftingCheck?.failureResultPolicy),
+  };
+  return tasks
+    .filter((task) => task?.enabled !== false)
+    .filter((task) => heldCurrencyBlockers({ ...task, ...stamp }, currency).length > 0)
+    .map((task) => ({
+      kind: 'task',
+      entityKind: 'gatheringTask',
+      entityId: String(task.id ?? ''),
+      entityName: String(task.name ?? ''),
+      severity: 'warning',
+      code: 'taskCurrencyUnpaid',
+      message:
+        'The task pays a currency this system or world cannot credit, so no attempt can start until it is fixed.',
+    }));
 }
 
 /** Simple with its switch on but no active check: it behaves as off. */

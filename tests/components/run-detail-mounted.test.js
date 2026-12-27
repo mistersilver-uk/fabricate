@@ -592,6 +592,33 @@ describe('RunDetail mounted behavior', () => {
     assert.ok(target.querySelector('[data-history-unattributed]'));
   });
 
+  // A d100 run's credit comes from its Failure set, drawn as a fact row beside the drop table.
+  it("states a failed d100 run's currency credit as a reward row", async () => {
+    const rows = [{ id: 'drop-0', componentId: 'herb', dropped: false, threshold: 90 }];
+    const credit = { resultId: 'coin', unit: 'gp', unitName: 'gp', amount: 5 };
+    const run = await projectGatheringRecord(
+      { checkResult: { provider: 'd100', value: 12, itemRows: rows, items: rows } },
+      'failed',
+      {
+        status: 'committed',
+        effects: [
+          { effectId: 'results', kind: 'createGatheredResults', phase: 'applied', receipt: [] },
+          {
+            effectId: 'rewards',
+            kind: 'awardRewards',
+            phase: 'applied',
+            receipt: { currencyCredits: [credit] },
+          },
+        ],
+      }
+    );
+    assert.equal(run.gatheringYield?.mode, 'd100', 'the run reads as a d100 run');
+    const target = await harness.mount({ run });
+    const coin = target.querySelector('[data-fact-row]:has(i.fa-coins)');
+    assert.ok(coin, target.innerHTML);
+    assert.match(coin.textContent.replaceAll(/\s+/g, ' '), /5 gp/);
+  });
+
   it('does not call unavailable protected checks no-check while preserving owner controls', async () => {
     const run = makeCraftingRun({
       redacted: true,

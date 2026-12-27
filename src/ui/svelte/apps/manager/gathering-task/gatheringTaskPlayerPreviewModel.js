@@ -119,6 +119,7 @@ export function playerPreviewTask({
   nodes = 0,
   toolsMissing: lacksTool = false,
   components = [],
+  currencyUnits = [],
   localize = (key) => key,
 }) {
   if (!task || !mode) return null;
@@ -150,6 +151,7 @@ export function playerPreviewTask({
       localize,
       resolve: resolveCheckFormulaDisplay,
       components: () => byId,
+      currencyUnits: () => currencyUnits,
     },
   });
 }

@@ -381,7 +381,7 @@ describe('RecipeResultGroupCard: a gathering task’s component picker', () => {
       ],
       { surface: undefined }
     );
-    assert.equal(target.querySelector(ADDER).textContent.trim(), recipeText('AddResultItem'));
+    assert.equal(target.querySelector(ADDER).textContent.trim(), recipeText('ResultAdder'));
     for (const row of rows(target)) {
       assert.ok(!row.classList.contains('is-reward'), 'a gathering row is no reward row');
     }

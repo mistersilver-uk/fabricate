@@ -5,7 +5,8 @@
  * attempt, and blocked by a tool, by stamina, by an empty node and by the weather, where the card
  * and outcomes still show. Shadow Thicket draws a discovered Simple task's inspector, and its
  * opaque tasks at each event tier, which show no check and no outcome. The narrow case draws a task
- * that needs no roll at 1024px, the window's least width, and a task whose outcomes pay currency.
+ * that needs no roll at 1024px, the window's least width, and a task whose outcomes pay currency,
+ * scrolled to what it might find.
  */
 
 import { PLAYER_DETAIL_HEADER } from './caseConstants.js';
@@ -19,15 +20,28 @@ const SOURCES = [/^src\/ui\/svelte\/apps\/gathering\//, PLAYER_DETAIL_HEADER];
 const SLOWBLOOM = 'hb-task-slowbloom';
 const CARD = '[data-gathering-check-card="rolls"]';
 
-/** One player gathering case under a `gatheringSystemMode` seed. */
-function detailCase({ id, label, mode, env = 'hb-env-ridge', taskId, expectSelector, position }) {
+/** One player gathering case under a `gatheringSystemMode` seed, scrolled to `scrollTo` if given. */
+function detailCase({
+  id,
+  label,
+  mode,
+  env = 'hb-env-ridge',
+  taskId,
+  expectSelector,
+  position,
+  scrollTo,
+}) {
   return playerCase({
     id,
     label,
     smokeLabels: [],
     reaches: 'beyond',
     query: { tab: 'gathering', gatheringSystemMode: mode },
-    steps: [envCard(env), ...(taskId ? [pick(taskId)] : [])],
+    steps: [
+      envCard(env),
+      ...(taskId ? [pick(taskId)] : []),
+      ...(scrollTo ? [{ selector: scrollTo, scroll: true }] : []),
+    ],
     expectSelector,
     ...(position && { position }),
     kinds: position ? ['player', 'gathering', 'responsive'] : ['player', 'gathering'],
@@ -127,6 +141,8 @@ export const CASES = Object.freeze([
     mode: 'simple-currency',
     taskId: SLOWBLOOM,
     expectSelector: '[data-gathering-outcomes="rolls"] [data-outcome-yield]',
+    // "What you might find" sits below the fold at this width, so the frame scrolls to it.
+    scrollTo: '[data-gathering-outcomes="rolls"]',
     position: { width: 1024, height: 860 },
   }),
 ]);

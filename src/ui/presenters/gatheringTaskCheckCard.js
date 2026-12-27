@@ -129,13 +129,15 @@ export function checkUnavailableReasons(args) {
   return [{ code: 'CHECK_UNAVAILABLE', messageKey, message: localize(messageKey), data: null }];
 }
 
-/** Each result of `groups` as an outcome tier's yield, named from the system's components. */
-function setYields(groups, { components, localize }) {
+/** Each result of `groups` as an outcome tier's yield, named from the system's components and
+ *  the world's currency units. */
+function setYields(groups, { components, localize, currencyUnits }) {
   return groups
     .flatMap((group) => iterableToArray(group?.results))
     .map((result, index) =>
       tierYield(result, index, {
         localize,
+        units: () => currencyUnits?.() ?? [],
         mapped: () => {
           const component = components().get(stringOrNull(result?.componentId));
           return {
@@ -161,10 +163,11 @@ function setYields(groups, { components, localize }) {
  * @param {Function} args.localize
  * @param {Function} args.resolve `resolveCheckFormulaDisplay`, the formula display resolver.
  * @param {() => Map<string, object>} args.components The system's components by id.
+ * @param {() => object[]} [args.currencyUnits] The world's currency units a credit is named by.
  */
-export function simpleTaskCard({ task, system, actor, localize, resolve, components }) {
+export function simpleTaskCard({ task, system, actor, localize, resolve, ...names }) {
   const rolls = runtimeResolutionBranch(task) === 'simple';
-  const read = { components, localize };
+  const read = { components: names.components, currencyUnits: names.currencyUnits, localize };
   const failure =
     rolls && activityPermitsFailureResults(system, 'gathering') ? failureSets(task) : [];
   return {
@@ -183,9 +186,9 @@ export function simpleTaskCard({ task, system, actor, localize, resolve, compone
  * none otherwise: what a failed attempt awards, read as the award stage reads it. The caller
  * passes only a d100 task.
  *
- * @param {object} args `simpleTaskCard`'s task, system, `localize` and components.
+ * @param {object} args `simpleTaskCard`'s task, system, `localize`, components and currency units.
  */
-export function d100FailureYields({ task, system, localize, components }) {
+export function d100FailureYields({ task, system, localize, components, currencyUnits }) {
   if (!activityPermitsFailureResults(system, 'gathering')) return [];
-  return setYields(failureSets(task), { components, localize });
+  return setYields(failureSets(task), { components, currencyUnits, localize });
 }

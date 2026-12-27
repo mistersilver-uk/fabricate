@@ -137,6 +137,8 @@ function renderStat(icon, label, value) {
  * @param {string}  [model.taskName]
  * @param {Array<{name:string,img:string,quantity:number}>} [model.components]
  * @param {Array<{unit:string,amount:number}>} [model.currency] - The run's currency credits.
+ * @param {boolean} [model.withheld] - The run's awards may be withheld, as an opaque blind run's
+ *   currency is, so an empty haul draws no "nothing found" line.
  * @param {Array<{name:string,img:string}>}                 [model.events]
  * @param {Array<{name:string,img:string}>}                 [model.brokenTools]
  * @param {number|null} [model.staminaSpent]
@@ -156,7 +158,7 @@ export function buildGatheringChatContent(model = {}, localize = (key) => key) {
       ? model.currency.map((c) => ({ ...c, kind: 'currency' }))
       : []),
   ];
-  const awardedNothing = succeeded && awarded.length === 0;
+  const awardedNothing = succeeded && awarded.length === 0 && model.withheld !== true;
   // A distinct modifier so a success that awarded nothing can be styled apart from a
   // full success without changing the title — the check DID succeed.
   const emptyOrSuccess = awardedNothing

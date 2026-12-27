@@ -15,7 +15,7 @@
   | `invalid` | `{ amount?: string, name?: boolean, ariaDescribedBy?: string }` | `{}` | Marks the amount control invalid and describes it with the message; `name` marks the search field `aria-invalid`, and `ariaDescribedBy` names the element that says why. |
   | `amount` | `false` \| `{ min, max, unit, format, inputProps, ariaLabel, … }` | `{}` | `false` draws no amount, and a `knowledge`, `tool` or `activity` row never draws one, nor a `standing` row unless `format` is `'signed'`, its awarding side; the object's keys, which carry the amount slot's localized copy, are stated in `PickerRowAmount.svelte`. |
   | `levelLabel` | localized string | `''` | A `standing` row without a signed amount whose named entry holds ordered `levels: [{ id, label }]` draws its level cell, an inline `Select` at the 30px rung and a fixed 140px led by no level, after the name field, writing `value.level`; this names it, `{name}` being the subject's. |
-  | `kindLabels` / `removeLabel` / `amountLabels` / `labels` | `{ [kind]: string }` / string / `{ ariaLabel, decrementLabel, incrementLabel, zeroLabel }` / `{ kind, clear, clearHint, search, empty, noMatches, anyLevel, unknown, unknownHint, missing, missingHint, or, addTag, tagPanel, tagCount, tagSearch, noTags, tagMatch, tagMatchAny, tagMatchAll, removeTag, tagComponents, tagComponentsOne }` | `{}` / `''` / `{}` / `{}` | The caller's own copy, each member winning over the row's localized words where non-empty: `removeLabel`, `labels.kind` and `labels.clear` fill `{name}`. A mount with no localizer, a published one, draws only these. |
+  | `kindLabels` / `removeLabel` / `amountLabels` / `labels` | `{ [kind]: string }` / string / `{ ariaLabel, decrementLabel, incrementLabel, zeroLabel }` / `{ kind, clear, clearHint, search, empty, noMatches, anyLevel, unknown, unknownHint, missing, missingHint, readonlyHint, or, addTag, tagPanel, tagCount, tagSearch, noTags, tagMatch, tagMatchAny, tagMatchAll, removeTag, tagComponents, tagComponentsOne }` | `{}` / `''` / `{}` / `{}` | The caller's own copy, each member winning over the row's localized words where non-empty: `removeLabel`, `labels.kind` and `labels.clear` fill `{name}`. A mount with no localizer, a published one, draws only these. |
   | `rollable` / `removable` | booleans | `false` / `true` | The Fixed \| Rolled toggle on a `component` or `currency` row; and the remove button. |
   | `reward` | boolean | `false` | A result surface's row: a named currency row opens its naming body and a knowledge row its help line, `PickerRowRewardBody.svelte`, beneath it. |
   | `hiddenResult` / `hiddenOf` / `subjectUpdate` | `{ name, hint, onChange(patch) }` / `(update) => hiddenResult` / `(nextEntry) => void` | `null` | A component result hidden until it is made opens its "Call it" and "Describe it" body beneath the row, `patch` being `{ label }` or `{ reason }`; `hiddenOf` builds it from the caller's `subjectUpdate`, which also reaches the `subjectControls(update)` snippet, drawn right after the name field and level cell on the first line. |
@@ -388,7 +388,7 @@
       <span
         class="manager-recipe-req-tag is-disabled"
         {...FACE_HOOKS[matchType].marker}
-        title={faceWord(face.hint)}>{faceWord(face.tag)}</span
+        title={labels?.readonlyHint || faceWord(face.hint)}>{faceWord(face.tag)}</span
       >
     </span>
   {:else if missing && matchType === 'knowledge'}

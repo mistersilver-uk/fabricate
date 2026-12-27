@@ -3,9 +3,10 @@
  * the one `describeYield` an authored result is read through, so a veiled result carries its
  * stand-in alone (`resultIdentity`).
  */
+import { currencyUnitDisplayName } from '../../systems/currencyProfile.js';
 import { laxNumberOrNull, stringOrEmpty, stringOrNull } from '../../utils/scalars.js';
 
-import { currencyUnitIcon, currencyUnitLabel } from './recipeCurrency.js';
+import { currencyUnitIcon, currencyUnitLabel, findCurrencyUnit } from './recipeCurrency.js';
 import { failClosedVeil, hiddenIdentity, VEILED_GLYPH } from './resultIdentity.js';
 
 /** `value` without its null, undefined and empty-string fields. */
@@ -92,7 +93,7 @@ export function yieldEntry(result, index, chance, { veiled, localize, mapped, un
 }
 
 /** An outcome tier's yield; `read` is `{ veiled, localize, mapped() }`. */
-export function tierYield(result, index, { veiled, localize, mapped, units }) {
+export function tierYield(result, index, { veiled, localize, mapped, units = () => [] }) {
   const keep = {
     id: stringOrNull(result?.id) || `result-${index + 1}`,
     quantity: `×${laxNumberOrNull(result?.quantity) ?? 1}`,
@@ -102,9 +103,17 @@ export function tierYield(result, index, { veiled, localize, mapped, units }) {
     const quantity = row.amountLabel ?? laxNumberOrNull(result?.quantity) ?? 1;
     return compactPresentation({
       ...shownFields(result, row, `result-${index + 1}`, units),
-      quantity: `×${quantity}`,
+      quantity: amountText(result, quantity, units),
     });
   });
+}
+
+/** A yield's amount as crafting's reward rows write it: a credit amount first with its unit's
+ *  short name ("25 gp"), an item as its count ("×2"). */
+function amountText(result, quantity, units) {
+  if (result?.kind !== 'currency') return `×${quantity}`;
+  const unit = stringOrEmpty(result?.unit);
+  return `${quantity} ${currencyUnitDisplayName(findCurrencyUnit(units(), unit)) || unit}`.trim();
 }
 
 /** A progressive preview stage; a veiled one keeps its id, quantity and cost alone. */

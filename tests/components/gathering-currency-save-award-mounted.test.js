@@ -83,7 +83,7 @@ async function adderEntries(root) {
 }
 
 describe('a currency result added in the editor, saved, then gathered', () => {
-  it('is credited to the gatherer at the amount saved', async () => {
+  it('is credited to the gatherer at the amount edited and saved', async () => {
     const { root, patches } = await mountSimple(true);
     const entries = await adderEntries(root);
     entries.find((entry) => entry.dataset.menuItem === 'result-currency').click();
@@ -95,11 +95,17 @@ describe('a currency result added in the editor, saved, then gathered', () => {
     await type(row.querySelector('[data-recipe-option-search]'), 'Gol');
     await click(document.querySelector('[data-recipe-option-suggestion="gp"]'));
     await settle();
+    const amount = root.querySelector(
+      ':scope [data-recipe-set-role="success"] [data-recipe-currency-amount]'
+    );
+    await type(amount, '3');
+    amount.dispatchEvent(new globalThis.window.Event('blur'));
+    await settle();
     const [success] = patches.at(-1).resultGroups;
     assert.deepEqual(
       success.results.map(({ kind, unit, quantity }) => ({ kind, unit, quantity })),
-      [{ kind: 'currency', unit: 'gp', quantity: 1 }],
-      'one currency row naming the unit'
+      [{ kind: 'currency', unit: 'gp', quantity: 3 }],
+      'one currency row naming the unit, at the amount typed'
     );
 
     const settings = {
@@ -121,7 +127,7 @@ describe('a currency result added in the editor, saved, then gathered', () => {
     const [stored] = settings.gatheringConfig.systems[SYSTEM.id].tasks;
     assert.deepEqual(
       stored.resultGroups[0].results.map(({ kind, unit, quantity }) => [kind, unit, quantity]),
-      [['currency', 'gp', 1]],
+      [['currency', 'gp', 3]],
       'the saved set holds the currency'
     );
 
@@ -129,7 +135,7 @@ describe('a currency result added in the editor, saved, then gathered', () => {
     economy.task.resultGroups = structuredClone(stored.resultGroups);
     const { run } = await attempt(economy);
     assert.equal(run?.status, 'succeeded', JSON.stringify(run));
-    assert.equal(goldOf(economy.world.actor), 6, 'the saved gold is credited');
+    assert.equal(goldOf(economy.world.actor), 8, 'the 3 gold saved is credited, once');
   });
 
   it('offers no Currency kind while the system takes no part in currency', async () => {

@@ -1099,9 +1099,23 @@ Its credits due are stored in the run's GM-only blind record before the terminal
 A failed effect on an opaque blind run is reported without naming the effect.
 - The Journal's effect projection lists the credits as it lists crafting's.
 
-A currency is not shown yet anywhere else.
-The chat card, the Journal's award rows and the player's listing show no currency, so a run that awarded only a currency reads as one that found nothing.
-The Journal's yield previews draw a currency result as an unnamed item, and run history and the listing count a run that awarded only a currency as yielding nothing.
+The start gate checks every set the task's branch can award.
+A Routed task's are every set but its Failure set, including a set that no active outcome is assigned to.
+
+The readers state a credit only once its `rewards` effect is applied, from that effect's receipt:
+
+- The chat card lists each credit under the gathered results, amount first with its unit's name and how a rolled amount was rolled, with the coin glyph; a run that awarded only a currency found something.
+- The Journal's run history lists each credit as a reward row, in a d100 run beside its drop table too, and closes a run that credited one as having brought its results back.
+- The Journal's yield previews and the player's task card name a currency result by its label, else its unit's name in the world's currency settings, else its unit's abbreviation, then its id, with the unit's glyph, and write its amount first with the unit's short name, as crafting's reward rows do.
+
+An opaque blind run names no credit anywhere, and its chat card and Journal read alike whether it paid a currency or nothing.
+Its chat card leaves out the "nothing was found" line whenever its haul lists nothing, and its Journal history says its details are missing rather than that nothing was awarded.
+
+The task editor offers a Currency kind in a set that may hold one while the system takes part in currency and the world has units; a d100 drop row and a Progressive step offer a component alone.
+A currency row the system or world can no longer credit, currency switched off or its unit gone, stays drawn, read-only while currency is off.
+The task's Validation then warns on that row, names its set and says no attempt can start until it is fixed, and its View lands on the row; the task still saves.
+The Gathering Resolution Mode confirmation counts such a task as needing changes, and system validation lists it beside the tasks that cannot start.
+A fixed amount that is not whole blocks Save, and a Progressive step that is a currency is refused by name.
 
 ## Gathering Resolution Mode
 

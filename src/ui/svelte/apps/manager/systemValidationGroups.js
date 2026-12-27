@@ -244,6 +244,10 @@ const ISSUE_LABELS = {
     'IssueTaskSwitchedOff',
     'Switched off when the system moved to one gathering mode. Open it to see why and switch it back on.',
   ],
+  taskCurrencyUnpaid: [
+    'IssueTaskCurrencyUnpaid',
+    'It pays a currency that is off for this system or gone from this world, so no attempt can start. Open it to see which row.',
+  ],
   noEnabledGatheringTask: [
     'IssueNoEnabledGatheringTask',
     'No gathering task is enabled, so players have nothing to attempt.',

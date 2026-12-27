@@ -20,6 +20,7 @@ import { checkOverrideField } from '../component/overridePlayerSees.js';
 import { deletedTierRow, taskDifficultySubject } from '../component/taskOverrideCopy.js';
 
 import { routedTierProblems } from './gatheringRoutedResultsModel.js';
+import { currencyCopy, currencyRows } from './gatheringTaskCurrencyRows.js';
 import { readTaskDuration } from './gatheringTaskDurationModel.js';
 import { TASK_TABS, taskTabFor } from './gatheringTaskTabs.js';
 import {
@@ -241,6 +242,7 @@ const legacyItemRow = (dropRows) =>
  * holding a Failure set gets a passing row that says whether, under `failureResults`, the
  * system's results-on-failure switch, a failed attempt awards it. A d100 task whose Rewards rule
  * never keeps a rule, under `gatheringCheck`'s failure rule, warns with those rules' ids.
+ * `currency`, the system's `{ enabled, units }`, warns on each currency row no attempt can credit.
  */
 export function gatheringTaskReadiness({
   task = null,
@@ -254,6 +256,8 @@ export function gatheringTaskReadiness({
   failureResults = true,
   consumedCatalogue = null,
   gatheringCheck = null,
+  currency = null,
+  text = (key, fallback) => fallback,
 } = {}) {
   const nameErrors = messages(validation?.nameErrors);
   const nameError = nameErrors[0] ?? null;
@@ -305,6 +309,7 @@ export function gatheringTaskReadiness({
   }
   if (mode === 'd100') rows.push(...neverGrantedRow(task, gatheringCheck, rewardRules));
   if (mode === 'd100') rows.push(...legacyItemRow(dropRows));
+  rows.push(...currencyRows(task, mode, { currency, failureResults, gatheringCheck }, text));
   // A Simple task reads its Failure set only with the check on, so the row needs that too.
   const simpleChecked = mode === 'simple' && gatheringCheck?.enabled === true;
   if ((mode === 'd100' || simpleChecked) && holdsFailureSet(task)) {
@@ -559,6 +564,7 @@ function copyFor(text, mode) {
       '',
     ],
     ...consumedCopy(text),
+    ...currencyCopy(text),
     rewardRule: [
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Validation.RewardRulePass',
@@ -634,6 +640,7 @@ function summaryFor(text, counts) {
 
 /** A failing row's address. A passing row draws no View, but a Failure set row lands on its set. */
 function addressOf(row) {
+  if (row.rowTarget) return { target: 'results', focusTarget: row.rowTarget };
   if (row.ruleIds) return { target: 'results', focusTarget: dropRuleTarget(row.ruleIds[0]) };
   if (row.setId) return { target: 'results', focusTarget: `result-group-${row.setId}` };
   if (row.status === 'pass') return {};
@@ -682,7 +689,7 @@ function neverGrantedDetail(row, context, text) {
 }
 
 function detailOf(row, fail) {
-  if (row.status === 'warn') return fail;
+  if (row.status === 'warn') return row.setName ? fill(fail, { set: row.setName }) : fail;
   return row.status === 'block' && row.group !== 'overview' ? rowDetailOf(row.message) : '';
 }
 
@@ -691,7 +698,7 @@ function detailOf(row, fail) {
  * the Validation tab's marks, and the Results notices — the blocking count and the warning rows.
  */
 export function gatheringTaskValidation(context, text) {
-  const { rows, counts } = gatheringTaskReadiness(context);
+  const { rows, counts } = gatheringTaskReadiness({ ...context, text });
   const copy = copyFor(text, context?.mode);
   const presented = rows.map((row) => {
     const [pass, rowFail] = copy[row.copy ?? (row.id.startsWith('result-') ? 'results' : row.id)];

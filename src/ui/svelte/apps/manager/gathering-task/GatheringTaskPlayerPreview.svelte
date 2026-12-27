@@ -7,7 +7,7 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `studio` | the task studio | required | Reads `editing`, `mode`, `system`, `rules`, `nodeEconomy`, `staminaOn`, `tools`, `components` and the environment inputs. |
+  | `studio` | the task studio | required | Reads `editing`, `mode`, `system`, `rules`, `nodeEconomy`, `staminaOn`, `tools`, `components`, `currencyUnits` and the environment inputs. |
   | `environmentImage` / `environmentName` | functions | required | The route model's environment readers. |
 
   The player's row is inert and hidden from assistive technology, and a visually hidden sentence
@@ -58,6 +58,7 @@
       nodes,
       toolsMissing: toolsMissing(task, tools, offIds),
       components: studio.components,
+      currencyUnits: studio.currencyUnits ?? [],
       localize,
     })
   );
