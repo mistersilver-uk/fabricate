@@ -33,7 +33,8 @@ export function biomeTermsView({ mode, checkConfig = null, task = null }) {
   const shifts = mode === 'routed' && readsBiomeDcShift(checkConfig);
   const keptRolls = mode === 'simple' && !checkConfig ? stored.filter(hasFormula).length : 0;
   const unreadShifts = rolls && !shifts ? stored.filter(hasShift).length : 0;
-  const why = mode !== 'routed' ? 'mode' : checkConfig?.type === 'fixed' ? 'fixed' : 'unread';
+  const routedWhy = checkConfig?.type === 'fixed' ? 'fixed' : 'unread';
+  const why = mode === 'routed' ? routedWhy : 'mode';
   return {
     rolls,
     shifts,
