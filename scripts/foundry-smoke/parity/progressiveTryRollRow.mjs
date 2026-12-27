@@ -50,10 +50,14 @@ export async function storeLadderWorld({ systemId, taskId, dcs }) {
   await game.settings.set('fabricate', 'gatheringConfig', config);
 }
 
-/** In-page: pin every Foundry die to `face` of a d20, as gatherPinned pins them. */
+/**
+ * In-page: pin every Foundry die to `face` of a d20. Foundry rolls a face as
+ * ceil((1 - randomUniform()) * faces), so the pin returns 1 - (face - 0.5) / 20: the middle of
+ * that face's band read from the top, not the bottom.
+ */
 export function pinD20({ face }) {
   const before = CONFIG.Dice.randomUniform.before ?? CONFIG.Dice.randomUniform;
-  CONFIG.Dice.randomUniform = Object.assign(() => (face - 0.5) / 20, { before });
+  CONFIG.Dice.randomUniform = Object.assign(() => 1 - (face - 0.5) / 20, { before });
 }
 
 /** In-page: put Foundry's dice back. */
