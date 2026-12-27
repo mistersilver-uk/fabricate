@@ -196,6 +196,30 @@ If your order can't be saved, Fabricate restores the last saved order and tells 
 When your GM has fixed the order, the list shows no grips or arrows and reads "Order set by your GM."
 What your roll reached is shown in the [Journal]({% link player-app/journal.md %}).
 
+### Biomes that help or hinder the check {#biomes-that-help-or-hinder-the-check}
+
+Your GM can let the biomes of a place change a task's gathering check.
+When one does, the task shows a **Biomes** strip under its **Gathering check** and above **Requirements**.
+The strip has one line for each biome of the place that moves the check, under that biome's own icon, such as "Forest · bonus".
+A line reads one of three words.
+
+- **bonus** means the biome helps your check.
+- **penalty** means the biome hinders it.
+- **varies** means it can go either way, or depends on a value from your character, so it cannot be told in advance.
+
+A line never shows a number or a dice expression, and the formula on the **Gathering check** card leaves the biome out.
+The biome's roll is made when your check rolls, and a public roll then shows its total in the formula as `[Biome]`.
+In a Routed task, a biome can also move the DC.
+The task's row and its **Gathering check** card then show the DC for this place, and the bands under **What you might find** are measured from it.
+A biome that makes the attempt harder reads **penalty**, and one that makes it easier reads **bonus**.
+Several biomes in one place combine under the system's **Biome modifiers** rule.
+The Journal's roll prompt lists the same lines beside the formula, unless the check is secret.
+A secret check's roll goes to the GM alone, so you read neither its total nor its biomes.
+
+A hidden (blind) place says nothing about its biomes until you have discovered a task there.
+A discovered task then shows its lines, and a task you have not discovered shows none.
+If a biome's roll cannot be worked out for your character, **Attempt** is disabled under **Can't attempt — Check unavailable**, as it is for any check that cannot be worked out.
+
 ## What happens after you attempt
 
 How the attempt resolves depends on the task.

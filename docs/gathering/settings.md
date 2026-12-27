@@ -184,7 +184,7 @@ A trigger that forces an event still fires it.
 | **Event limit** | How many events fire under either limit. It appears in the **Events** card only then. | 1 |
 | **Event outcome** | Whether an attempt still succeeds when an event triggers (**Gathering succeeds**), or fails the attempt (**Gathering fails**). | **Gathering succeeds** |
 | **Event visibility** | How much players see of an environment's events: **Danger level only**, **Encounter chance** or **Full details**. GMs always see full details, and an event that happens is always named in the result. | **Encounter chance** |
-| **Biome modifiers** | How several matching biome modifiers combine. **Strongest of each** applies the largest boost and the largest penalty. **Cumulative** adds them all. **Dominant biome** applies only the one with the largest effect. | **Strongest of each** |
+| **Biome modifiers** | How several matching biome modifiers combine, for drop chances under d100 roll and for a task's biome **Roll** and **DC** shifts in every other mode. Each biome's **Roll** is rolled once and the totals then combine. **Strongest of each** applies the largest boost and the largest penalty. **Cumulative** adds them all. **Dominant biome** applies only the one with the largest effect. | **Strongest of each** |
 | **Blind candidate gate** | Which tasks a blind gather can pick from, either **Only attemptable tasks** or **Any matching task**. | **Only attemptable tasks** |
 | **Blind reveal** | When a blind task is revealed to players: **Never reveal**, **Reveal on success** or **Reveal on any attempt**. | **Never reveal** |
 | **Reveal scope** | Who learns a revealed task: **Actor**, **User**, **Party** or **Everyone**. | **Actor** |
