@@ -25,6 +25,8 @@ import {
   gatheringProgressiveEventsNoticeCopy,
 } from '../src/systems/gatheringProgressiveEventsNotice.js';
 
+import { dispatchMigrationSummary } from './helpers/migrationPassDriver.js';
+
 const results = [{ id: 'r', componentId: 'ore', quantity: 1 }];
 const task = (id, extra = {}) => ({
   id,
@@ -95,6 +97,15 @@ test('the runner runs it once: events a GM then turns on stay on', async () => {
   assert.equal(store.get('gatheringConfig').systems.prog.rules.progressiveEvents, false);
   assert.equal(first.gatheringProgressiveEventsReport.systems.length, 2, 'the report is kept');
   assert.ok(!('_gatheringProgressiveEventsReport' in store.get('gatheringConfig')));
+  const { posted } = await dispatchMigrationSummary(first);
+  assert.deepEqual(
+    posted.map(([level]) => level),
+    ['info'],
+    'one notice reaches the GM'
+  );
+  for (const { systemName } of first.gatheringProgressiveEventsReport.systems) {
+    assert.ok(posted[0][1].includes(systemName), systemName);
+  }
   // The GM turns events on: the key is removed.
   delete store.get('gatheringConfig').systems.prog.rules.progressiveEvents;
   const second = await runner().run();

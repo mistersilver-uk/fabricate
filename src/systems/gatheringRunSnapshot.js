@@ -14,23 +14,24 @@ import {
   plainObjectOrNull,
   stringOrNull,
 } from './gatheringEngineInternals.js';
+import { runtimeTaskMode } from './gatheringResolutionMode.js';
 
 // The routing a start snapshot records: its Routed sets route by the tier ids they list.
 const ROUTES_BY_TIER_IDS = 'tierIds';
 
 /** The snapshot a run takes at start. `check` holds the system's whole gathering check: its
  * formula and DC, the mode rules (`routed`, `progressive`), the failure-result policy and the
- * modifier selection. `rules` records whether Progressive rolls its ordinary events, resolved. */
+ * modifier selection. `rules` stamps `progressiveEvents: true` only for a Progressive run that
+ * rolls its ordinary events; any other run records no key, which reads as off. */
 export function takeRunSnapshot({ system, environment, task }) {
+  const { progressiveEvents, ...rules } = plainObjectOrNull(cloneJson(environment?.rules)) ?? {};
+  const eventsOn = runtimeTaskMode(task) === 'progressive' && progressiveEvents !== false;
   return {
     routing: ROUTES_BY_TIER_IDS,
     task: cloneJson(task),
     check: plainObjectOrNull(cloneJson(system?.gatheringCraftingCheck)) ?? {},
     events: iterableToArray(environment?.events).map((event) => cloneJson(event)),
-    rules: {
-      ...plainObjectOrNull(cloneJson(environment?.rules)),
-      progressiveEvents: environment?.rules?.progressiveEvents !== false,
-    },
+    rules: eventsOn ? { ...rules, progressiveEvents: true } : rules,
     useLegacyTaskItemSelectionMode: environment?.useLegacyTaskItemSelectionMode === true,
     eventSelectionMode: stringOrNull(environment?.eventSelectionMode),
     eventLimit: environment?.eventLimit,

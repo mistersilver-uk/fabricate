@@ -113,6 +113,13 @@ test('a run started before Progressive rolled events rolls none when it matures'
   assert.equal(released.result.run.status, 'succeeded');
 });
 
+test('a snapshot stamps the switch only for a Progressive run with events on', async () => {
+  for (const options of [{ mode: 'simple' }, { rules: { progressiveEvents: false } }]) {
+    const { snapshot } = await attempt(progressiveWorld({ timed: true, ...options }));
+    assert.ok(!Object.hasOwn(snapshot.rules, 'progressiveEvents'), JSON.stringify(options));
+  }
+});
+
 test('an event that fails a Progressive attempt voids its award and says so', async () => {
   const cases = [
     ['ordinary', { eventPolicy: 'failureWithEvent' }],

@@ -532,7 +532,7 @@ GatheringRules = {
 Missing `progressiveComplications` reads as `true`, which is the behaviour before the switch existed, and normalization stores the key only when it is `false`.
 Only a literal `false` switches complications off.
 Missing `progressiveEvents` reads as `true`, and normalization stores the key only when it is `false`.
-A run's start snapshot records the resolved value, and a Progressive snapshot without it reads as `false`, so a run started before `1.40.0` rolls no ordinary event.
+A run's start snapshot records `progressiveEvents: true` only for a Progressive run with events on and no key otherwise, and a snapshot without `true` reads as `false`, so a run started before `1.40.0` rolls no ordinary event.
 An export stamps the resolved value for a system whose mode is Progressive or that holds a switched-off Progressive task.
 A system with no authored rules keeps complications on.
 An older Fabricate ignores `progressiveComplications` and reads `rarestDrop` and `limitedRarestDrops` as its default mode; its next save of gathering settings writes those defaults and drops the switch.

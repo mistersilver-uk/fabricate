@@ -1328,7 +1328,7 @@ Its version is the one constant `GATHERING_PROGRESSIVE_EVENTS_VERSION`, which th
    A pass that cannot finish throws a `FatalMigrationError`, so the runner rolls back and the version stays below `1.40.0`.
 2. **THE GM IS TOLD.** The pass reports each system it marked through the transient `_gatheringProgressiveEventsReport`, and the active GM sees one informational toast with a line per system: "Events stay off for Progressive tasks in {system}. Turn them on in Gathering settings › Rules."
    A world where no system was marked sees nothing.
-3. **RUNS IN PROGRESS END AS THEY WOULD HAVE.** A start snapshot taken by this release records the resolved `progressiveEvents`, `true` or `false`.
+3. **RUNS IN PROGRESS END AS THEY WOULD HAVE.** A start snapshot taken by this release records `progressiveEvents: true` only for a Progressive run that rolls its ordinary events, and records no key otherwise.
    One that records no `true` reads it as `false`, so a run started before the upgrade rolls no ordinary event when it matures.
 4. **IMPORT SHARES IT.** `migrateExportPayload` marks a slice the same way, after the mode election, in both schema branches, when the bundle's `fabricateVersion` is below `1.40.0` or records none; `game.fabricate.importFromPack` marks a raw pack as a file is marked, and leaves a pack `prepareForImport` prepared as it is.
    An export stamps the resolved value, `true` or `false`, on a slice that holds Progressive as item 1 reads it, so a bundle that records no release but carries a stamped `true` imports with events on; store-time normalization then drops the `true`.
