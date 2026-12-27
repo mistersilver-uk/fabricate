@@ -49,6 +49,7 @@ import { ROUTED_ASSIGN_ROWS } from './routedAssignRows.mjs';
 import { ROUTED_TIER_ID_ROWS } from './routedTierIdsRow.mjs';
 import { expectState } from './rowState.mjs';
 import { SANDBOX_RAIL_ROWS } from './sandboxRailRows.mjs';
+import { SIMPLE_CURRENCY_SAVE_ROWS } from './simpleCurrencySaveRow.mjs';
 import { SIMPLE_FAILURE_SAVE_ROWS } from './simpleFailureSaveRow.mjs';
 import { SWITCHED_OFF_ROWS } from './switchedOffRows.mjs';
 import { TASK_BROWSER_ROWS } from './taskBrowserRows.mjs';
@@ -239,6 +240,7 @@ const MODE_CARD_ROWS = [
   ...D100_DROP_RULES_ROWS,
   ...SIMPLE_FAILURE_SAVE_ROWS,
   ...CURRENCY_AWARD_ROWS,
+  ...SIMPLE_CURRENCY_SAVE_ROWS,
   taskRow('GA06', {
     taskId: SPEC.timedTaskId,
     // Every task editor row checks its Overview draws no mode picker as it opens it.
