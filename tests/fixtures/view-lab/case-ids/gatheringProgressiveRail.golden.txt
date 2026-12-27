@@ -4,4 +4,5 @@ manager-gathering-task-progressive-rail-640
 manager-gathering-task-progressive-rail-unrolled
 manager-gathering-task-progressive-rail-highest
 manager-gathering-task-progressive-rail-partial
-manager-gathering-task-progressive-rail-complications
+manager-gathering-task-progressive-rail-foot
+manager-gathering-task-progressive-rail-adder

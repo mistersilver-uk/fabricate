@@ -1,8 +1,9 @@
 /**
  * A Progressive task's rail on its Award steps tab: Scrape Ridge Moss's four steps rolled for the
  * lab gatherer, the ladder with each step's state and the cut, at 1280, 1000 and 640; then at 1280
- * only, the steps before a roll, the highest-only and partial award cards rolled, and the
- * complications scrolled into view with Fires, Clear and Undecided. An attempt an event failed is
+ * only, the steps before a roll, the highest-only and partial award cards rolled, the rolled rail
+ * scrolled to its foot (the cut, the Not reached rows and the note), and the step list scrolled to
+ * its foot with its Result adder. An attempt an event failed is
  * modelled in tests only: the sandbox rolls no event.
  */
 
@@ -59,7 +60,8 @@ const layoutCases = WIDTHS.map(([width, position]) =>
   })
 );
 
-const COMPLICATION = '[data-gathering-task-ladder-complication-state="undecided"]';
+const NOTE = '[data-gathering-task-ladder-note]';
+const ADDER = '[data-gathering-task-panel="results"] .fabricate-set-card-adder';
 
 export const CASES = Object.freeze([
   ...layoutCases,
@@ -85,10 +87,17 @@ export const CASES = Object.freeze([
     expectSelector: `${RAIL} [data-gathering-task-ladder-cut]`,
   }),
   railCase({
-    id: 'manager-gathering-task-progressive-rail-complications',
-    label: 'a Progressive task’s rail, rolled, scrolled to its complications',
+    id: 'manager-gathering-task-progressive-rail-foot',
+    label: 'a Progressive task’s rail, rolled, scrolled to its foot',
     seed: 'progressive-ladder',
-    extraSteps: [ROLL, { selector: `${RAIL} ${COMPLICATION}`, scroll: true }],
-    expectSelector: `${RAIL} ${COMPLICATION}`,
+    extraSteps: [ROLL, { selector: `${RAIL} ${NOTE}`, scroll: true }],
+    expectSelector: `${RAIL} ${NOTE}`,
+  }),
+  railCase({
+    id: 'manager-gathering-task-progressive-rail-adder',
+    label: 'a Progressive task’s step list scrolled to its Result adder',
+    seed: 'progressive-ladder',
+    extraSteps: [{ selector: ADDER, scroll: true }],
+    expectSelector: ADDER,
   }),
 ]);

@@ -2,7 +2,8 @@
  * The `gatheringSystemMode` seeds for a Progressive task's award-step ladder in its rail: Scrape
  * Ridge Moss spends its total down five steps, Bitterbark (DC 3), Frostcap Mushroom (4),
  * Emberbloom (5) twice and Frostcap again, under each of the three award cards, so the lab's
- * roll of 20 runs out before the last step. Each component carries one gathering complication:
+ * roll of 20 runs out before the last step. The second step awards two, so its name reads its
+ * amount. Each component carries one gathering complication:
  * one on a granted step, one on a missed step, and one its own dice decide, so a rolled ladder
  * shows Fires, Clear and Undecided.
  */
@@ -59,7 +60,7 @@ export function seedLadderSteps(content, slice) {
   const results = STEPS.map((componentId, index) => ({
     id: `lab-ladder-step-${index + 1}`,
     componentId,
-    quantity: 1,
+    quantity: index === 1 ? 2 : 1,
   }));
   const steps = { id: `${RIDGEMOSS}-success`, name: 'Success', results };
   slice.tasks = slice.tasks.map((task) =>
