@@ -202,7 +202,9 @@ async function screenOrder(c, where, { first, second, read }) {
   const seen = await c.gm.evaluate(runIds, { actorId });
   await c.player.locator(ATTEMPT).first().click();
   const prompt = c.player.locator(PROMPT_SUBMIT).first();
-  if (await prompt.isVisible({ timeout: 5000 }).catch(() => false)) await prompt.click();
+  // This task's check always prompts, and the prompt opens only once the order's write lands.
+  await prompt.waitFor({ state: 'visible', timeout: 10_000 });
+  await prompt.click();
   const handle = await c.gm.waitForFunction(
     newRunId,
     { actorId, taskId: where.taskId, seen },
