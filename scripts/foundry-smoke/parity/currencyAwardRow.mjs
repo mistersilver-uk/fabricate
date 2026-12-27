@@ -141,7 +141,9 @@ const currencyAwardRow = {
       const note = expectFacts(
         { gathered, before: priorCurrency.gold, facts },
         {
-          'the attempt is accepted and its run found by id': gathered.accepted && gathered.runId,
+          'the attempt is accepted and its run found by id': Boolean(
+            gathered.accepted && gathered.runId
+          ),
           'the run fails on the natural 1': facts.status === 'failed',
           'its credit is an effect of its own, after the Items':
             facts.kind === 'awardRewards' &&
