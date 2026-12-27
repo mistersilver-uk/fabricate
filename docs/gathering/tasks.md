@@ -27,7 +27,7 @@ The task is added to the library at once, named **New Gathering Task**, and sele
 5. On **Results**, say what the task awards.
 What you author here depends on the system's gathering mode.
 The tab takes the mode's name and icon and shows a count: **Results** in a Simple or Routed by check system, **Drops** in a d100 roll system and **Award steps** in a Progressive one.
-6. In a d100 roll system, open **Failure** to say what a failed attempt awards.
+6. In a d100 roll system that can fail an attempt, open **Failure** to say what a failed attempt awards.
 7. Open **Validation** to see anything that blocks saving, then select **Save task**.
 You stay in the editor after saving.
 
@@ -214,7 +214,8 @@ A system that fails only through events says so in its place, and the tab offers
 
 When the system can no longer fail a d100 attempt, a **Failure** set or tie the task holds is never read.
 The **Drops** tab then warns, and one action removes the set and every tie.
-If a currency row in that unread set can't be paid, **Failure results stop every attempt** says so and no attempt can start until you remove the failure results.
+While **Award gathering results on failure?** is on, every attempt still checks that set.
+If a row in it can't be awarded, such as a coin that can't be paid or an amount that can't be rolled, **Failure results stop every attempt** says so and no attempt can start until you remove the failure results.
 
 ## Set a task's result sets
 
@@ -234,7 +235,8 @@ See [Result Amounts]({% link crafting/recipes/index.md %}#result-amounts-fixed-o
 The character who gathered receives every result of the set the attempt awards.
 A rolled amount is rolled once, when the attempt is awarded.
 Players see what a task can award on its card in the [Gathering window]({% link player-app/gathering.md %}), and the chat card and the Journal list what an attempt brought back.
-A task with no set to award, or a Routed outcome with none assigned, awards nothing.
+A task with no set to award, or a failing Routed outcome with none assigned, awards nothing.
+A Routed success outcome with none assigned is refused before anything is spent.
 
 ### Currency results
 
@@ -325,6 +327,8 @@ While the check is off, nothing can fail.
 - **Progressive** has no failure result.
 An attempt awards the steps its roll reaches.
 
+In every mode, an attempt that a broken tool failed awards nothing.
+
 **Map failure tiers** and both **Award gathering results on failure?** switches are one setting, so see [Gathering Rules]({% link gathering/settings.md %}#rules-for-each-mode).
 A player sees "Gathering failed and brought back only its failure results" when a failure awarded something, and "Gathering produced no results" when it did not.
 The check's **On failure** card sets how much stamina and which node a failed attempt still spends.
@@ -352,22 +356,23 @@ That covers an amount of 0, an amount the character can't roll, and currency the
 The **Checks** > **Gathering** roll tester does not make that test.
 
 - **In a Routed by check system**, the roll shows the outcome it reached and the result sets awarded, marked **Granted** or **Failed**.
-An outcome assigned to no set, or to several, reads **Refused** and awards **Nothing**, because a player's attempt is refused too.
+A success outcome assigned to no set, or any outcome assigned to several, reads **Refused** and awards **Nothing**, because a player's attempt is refused too.
+A failing outcome assigned to no set reads **Failed** and awards **Nothing**.
 - **In a d100 roll system**, one d100 face is read by every drop rule, and the roll's total is that face.
 Under **Chances** each drop rule is one row, with its whole name, its chance at the end and a bar under it.
-Before a roll the chance is the rule's own with the task's modifier.
+Before a roll the chance is the rule's own, before place, weather, time of day and character.
 After a roll it is the picked character's, and the row adds **Granted**, **Not kept** or **Missed** and the least face that hits it, such as "hits on 21+".
 **Not kept** is a rule that hit but that the **Rewards** rule did not keep.
 A note counts those, and says when a trigger moved the roll, which changes where a rule hits but not the chance shown.
 Where the failure rule caps a chance, a line says why, such as a natural 1 failing so no chance reads above 99%.
-A failed roll reads no rule and says why: the natural 1, the face under the failure rule's bar, a trigger, or an event.
+A failed roll reads no rule and says why: the natural 1, the face under the failure rule's bar, or a trigger.
 It also says what the failure awards, with each amount, coin and rolled formula, or that it awards nothing.
 
 {% include screenshot.html case="manager-gathering-task-d100-rail-rolled-1280" caption="A d100 task's Drops tab after a roll, with each drop rule's verdict and the face that hits it." %}
 
 The **Failure** tab rolls nothing.
 Its column starts with **A failed roll**: what fails the attempt, what a failure awards, or **Nothing** and why, and each tied event.
-A forced event reads as always happening at its own chance, a chance shift reads as its chance before and after, and an event that is switched off is listed as off.
+A forced event reads **Always** with its own chance beside it, a chance shift reads as its chance before and after, and an event that is switched off is listed as off.
 A tie works only where a place offers its event, and the column says so.
 **How players see it** comes after it.
 
@@ -543,6 +548,8 @@ See [Gathering Checks]({% link checks/gathering.md %}) and [Complications]({% li
 
 When a world is upgraded to one mode for each system, a task that does not fit its system's mode is switched off.
 It keeps everything authored on it, and nothing is deleted.
+A **Failure** set it kept from another mode is read wherever the system's mode uses one: on **Results** in a Simple system, and on the **Failure** tab in a d100 roll system.
+Where the mode reads none, the tab says so and offers **Remove Failure set**.
 [Gathering Settings]({% link gathering/settings.md %}#what-happens-to-an-existing-world) says which tasks convert and which are switched off.
 
 To switch one back on:
@@ -560,15 +567,13 @@ A switched-off task never reaches players, and a run already in progress on it s
 ## What an upgrade changes in tasks
 
 A task keeps everything authored on it when a world upgrades, and a task that does not fit its system's mode is switched off as described above.
-Two changes to results come with the upgrade.
+One change to results comes with the upgrade.
 
-- In a **Routed by check** system, a result set was once matched to a check outcome by its name.
+In a **Routed by check** system, a result set was once matched to a check outcome by its name.
 Each outcome is now assigned to the sets that were named after it, so every task awards what it did before.
 A set named after no outcome is assigned none and is never awarded, and an outcome with several sets named after it is assigned to all of them and is still refused.
 Fabricate lists both after the upgrade, and the task's **Results** tab says which set or outcome needs an assignment.
 The name no longer decides anything, so you can rename or blank it.
-- A **Failure** set a task kept from another mode is read wherever the system's mode uses one: below **Success** in a Simple system, and on the **Failure** tab in a d100 roll system.
-In a Routed by check system it is shown as **Failure set not used**, with **Remove Failure set**.
 
 ## The Validation tab
 

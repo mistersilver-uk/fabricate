@@ -602,7 +602,7 @@
     },
     {
       "case": "manager-gathering-task-routed-try-success-1280",
-      "alt": "The Results tab, counting 4 sets, of a Routed by check task after Roll in Try a roll: the dice, a total of 20 marked Granted, the line Dice 20, against DC 15: meets Rich (20), the outcome Rich and the result set awarded, Rich. The outcome list beside it shows five outcomes and what each awards.",
+      "alt": "The Results tab, counting 4 sets, of a Routed by check task after Roll in Try a roll: the dice, a total of 20 marked Granted, the line Dice 20, against DC 15: meets Rich (DC 20), the outcome Rich and the result set awarded, Rich. The outcome list beside it shows five outcomes and what each awards.",
       "sha256": "1a0e356465224791ab08615b2d681a1c4ef0bdcad22a1a19526ff580b3c451ba"
     },
     {

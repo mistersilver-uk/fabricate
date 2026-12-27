@@ -531,7 +531,7 @@ The Foundry Graph module is a known example when a GM performs the attempt.
 Nothing is spent, no run starts, and it is refused every time.
 
 **Cause:** The task fails one of Fabricate's checks.
-Typical causes are a **Routed by check** system with no gathering check roll formula, a **Routed by check** success outcome assigned to no result set or to several, a task in a d100 roll system with no drop rules, a currency result that can't be paid, and a character modifier the task uses that is missing from the character modifier library.
+Typical causes are a **Routed by check** system with no gathering check roll formula, a **Routed by check** success outcome assigned to no result set, any **Routed by check** outcome assigned to several, a task in a d100 roll system with no drop rules, a currency result that can't be paid, and a character modifier the task uses that is missing from the character modifier library.
 
 **Fix:**
 
