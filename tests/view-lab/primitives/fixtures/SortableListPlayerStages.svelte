@@ -12,7 +12,7 @@
     props = {},
     tense,
     layout = 'inline',
-    longThreshold = false,
+    inlineNumbers = false,
   } = $props();
 
   function ignore() {}
@@ -26,6 +26,6 @@
   onReorder={ignore}
   onReorderSettled={ignore}
 >
-  {#snippet row(stage)}<ProgressiveStageRow {stage} {layout} {longThreshold} />{/snippet}
+  {#snippet row(stage)}<ProgressiveStageRow {stage} {layout} {inlineNumbers} />{/snippet}
   {#snippet body(stage)}<ProgressiveStageBand {stage} {tense} />{/snippet}
 </Specimen>
