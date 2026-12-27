@@ -1,6 +1,6 @@
 /**
  * Whether the gathering task editor keeps its inspector rail, read off the route model: Overview
- * in every mode, and Results only in a mode that draws its try-out roll there.
+ * in every mode, and the tabs a mode draws its own rail body on.
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
@@ -46,17 +46,17 @@ describe('the gathering task editor rail gate', () => {
     });
   }
 
-  it('keeps the rail on Overview always, and on Results for Routed alone', () => {
+  it('keeps the rail on Overview always, on Results for Routed, and on Drops and Failure for d100', () => {
     const table = ['d100', 'simple', 'routed', 'progressive'].map((mode) => {
       const model = modelIn(mode);
-      const kept = ['overview', 'results', 'validation'].filter((tab) => {
+      const kept = ['overview', 'results', 'failure', 'validation'].filter((tab) => {
         model.gatheringTaskTab = tab;
         return model.gatheringTaskKeepsRail;
       });
       return [model.gatheringResolutionMode, kept];
     });
     assert.deepEqual(table, [
-      ['d100', ['overview']],
+      ['d100', ['overview', 'results', 'failure']],
       ['simple', ['overview']],
       ['routed', ['overview', 'results']],
       ['progressive', ['overview']],

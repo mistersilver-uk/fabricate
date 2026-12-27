@@ -13,7 +13,8 @@
   | --- | --- | --- | --- |
   | `studio` | the task studio | required | Reads `editing`, `mode`, `system` and `trySandbox`. |
   | `read` | `(result) => { chip, reached, summary } \| null` | `() => null` | The mode's reading: its one chip (`{ label, tone, state }`) beside the total, the band the total `reached` (`{ name, band, meets }`) for the line, and the `summary` the live region says after the chip. |
-  | `body` | snippet `(result)` | none | The mode's own reading of a rolled attempt, drawn under the line. |
+  | `body` | snippet `(result, actorName)` | none | The mode's own reading of a rolled attempt for the picked character, drawn under the line. |
+  | `idle` | snippet | none | What the mode draws in the result's place before a roll, or once a held roll is dropped. |
   | `actors` | `[{ id, name, img }]` | the world's player characters | The Preview-as roster. |
 -->
 <script>
@@ -35,7 +36,13 @@
     tryTotal,
   } from './gatheringTaskTryModel.js';
 
-  let { studio, read = () => null, body = undefined, actors = listPreviewActors() } = $props();
+  let {
+    studio,
+    read = () => null,
+    body = undefined,
+    idle = undefined,
+    actors = listPreviewActors(),
+  } = $props();
 
   let actorId = $state(NO_ACTOR_ID);
   let rolling = $state(false);
@@ -140,8 +147,10 @@
         text={tryMaths(result, actorName, localizeOr, reading?.reached)}
         data-gathering-task-try-maths=""
       />
-      {@render body?.(result)}
+      {@render body?.(result, actorName)}
     </div>
+  {:else if !result}
+    {@render idle?.()}
   {/if}
 </section>
 
