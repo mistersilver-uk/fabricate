@@ -2,9 +2,10 @@
 <!--
   Gathering settings' Rules tab: a note that these rules are system-wide, the rules that apply in
   every mode, and then the saved mode's own rules, `GatheringModeRules`. A system that stores no mode
-  keeps today's set, Rewards first in the shared grid, and draws no mode section. While the system
-  resolves progressively, the three event rules are readonly and say why: a progressive attempt
-  rolls no events yet.
+  keeps today's set, Rewards first in the shared grid, and draws no mode section. While a
+  Progressive system's events are off, the Events rule is readonly and says where to turn them on:
+  the Roll events switch in its own rules below. A trigger can still force an event, which Event
+  outcome and Event visibility decide, so both stay editable and say so.
 
   Rules are read through `normalizeGatheringRules`, so a system with no stored rules shows the
   defaults; drawing the tab writes nothing, and each control writes one field through `onUpdate`.
@@ -24,6 +25,7 @@
   import Kicker from '../../../components/Kicker.svelte';
   import { normalizeGatheringRules } from '../../../../../systems/gatheringRules.js';
   import { localizeOr } from '../../../util/localizeOr.js';
+  import { progressiveEventsOn } from './gatheringModeToggles.js';
   import GatheringModeRules from './GatheringModeRules.svelte';
   import GatheringRuleCard from './GatheringRuleCard.svelte';
   import { REWARDS_RULE, SHARED_RULES, localizeRule } from './gatheringRuleDefs.js';
@@ -41,13 +43,10 @@
   const rewards = localizeRule(REWARDS_RULE, localizeOr);
   const shared = SHARED_RULES.map((rule) => localizeRule(rule, localizeOr));
   const grid = $derived(mode ? shared : [rewards, ...shared]);
-  const noEvents = $derived(
-    mode === 'progressive'
-      ? localizeOr(
-          'FABRICATE.Admin.Manager.Environment.Rules.ProgressiveNoEvents',
-          'Not used in Progressive yet.'
-        )
-      : ''
+  const eventsOff = $derived(mode === 'progressive' && !progressiveEventsOn(normalized));
+  const noEvents = localizeOr(
+    'FABRICATE.Admin.Manager.Environment.Rules.ProgressiveNoEvents',
+    'Not used while Progressive events are off. Turn them on under Progressive rules below.'
   );
 </script>
 
@@ -74,7 +73,8 @@
         <GatheringRuleCard
           {rule}
           rules={normalized}
-          reason={rule.rollsEvents ? noEvents : ''}
+          reason={eventsOff && rule.rollsEvents ? noEvents : ''}
+          scope={eventsOff ? rule.forcedOnly : ''}
           {onUpdate}
         />
       {/each}

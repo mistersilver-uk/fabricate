@@ -4,8 +4,9 @@
  * Each entry names its rules field, its trigger id (written whole, so the View Lab's selector guard
  * finds it in `src/`), its glyph, its title and help, its options, the effective line each option
  * reads, and the limit its limited modes reveal. Every string is `[key, fallback]`, localized by
- * `localizeRule`. `rollsEvents` marks a rule that has nothing to decide while the system resolves
- * progressively, because a progressive attempt rolls no events yet.
+ * `localizeRule`. `rollsEvents` marks the rule that has nothing to decide while a Progressive
+ * system's events are off, because its attempts then roll none; `forcedOnly` is what one says that
+ * then decides only the events a trigger forces.
  */
 export const REWARDS_RULE = Object.freeze({
   field: 'rewardSelectionMode',
@@ -130,7 +131,10 @@ export const SHARED_RULES = Object.freeze([
     field: 'eventPolicy',
     id: 'manager-gathering-rule-outcome',
     icon: 'fas fa-scale-balanced',
-    rollsEvents: true,
+    forcedOnly: [
+      'FABRICATE.Admin.Manager.Environment.Rules.ProgressiveForcedOutcome',
+      'While Progressive events are off, this applies to events a check trigger forces.',
+    ],
     title: ['FABRICATE.Admin.Manager.Environment.Rules.EventOutcome', 'Event outcome'],
     help: [
       'FABRICATE.Admin.Manager.Environment.Rules.EventOutcomeDescription',
@@ -163,7 +167,10 @@ export const SHARED_RULES = Object.freeze([
     field: 'eventVisibility',
     id: 'manager-gathering-rule-event-visibility',
     icon: 'fas fa-eye',
-    rollsEvents: true,
+    forcedOnly: [
+      'FABRICATE.Admin.Manager.Environment.Rules.ProgressiveForcedVisibility',
+      'While Progressive events are off, this decides only whether players see which event a check trigger forced.',
+    ],
     title: ['FABRICATE.Admin.Manager.Environment.Rules.EventVisibility', 'Event visibility'],
     help: [
       'FABRICATE.Admin.Manager.Environment.Rules.EventVisibilityDescription',
@@ -416,6 +423,7 @@ export function localizeRule(rule, text) {
     ...rule,
     title: text(...rule.title),
     help: text(...rule.help),
+    forcedOnly: rule.forcedOnly ? text(...rule.forcedOnly) : '',
     options: rule.options.map(([value, key, fallback]) => ({ value, label: text(key, fallback) })),
     effective: Object.fromEntries(
       Object.entries(rule.effective).map(([value, copy]) => [value, text(...copy)])

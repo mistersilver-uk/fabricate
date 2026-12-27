@@ -159,6 +159,11 @@ const ADDITIONAL_DICE_NOTES = Object.freeze({
   ],
 });
 
+const FORCED_LAST_GRANTED = Object.freeze([
+  'FABRICATE.Admin.Manager.Checks.Simulator.NoteForcedLastGranted',
+  'Trigger fired — every step is covered, and only the last is granted.',
+]);
+
 /** The forced note by runner kind, then by the forced disposition. */
 const FORCED_NOTES = Object.freeze({
   passFail: {
@@ -523,7 +528,9 @@ function readoutNote(facts, grading, text) {
   if (facts.unrouted && data.forcedOutcome === 'success') {
     return { kind: 'forced', text: say(text, FORCED_UNCAUGHT) };
   }
-  const forced = FORCED_NOTES[plan.kind]?.[data.forcedOutcome];
+  // Gathering's highest step only grants one of the steps a forced success covers.
+  const lastOnly = facts.sandbox?.awardStages === 'highest' && data.forcedOutcome === 'success';
+  const forced = lastOnly ? FORCED_LAST_GRANTED : FORCED_NOTES[plan.kind]?.[data.forcedOutcome];
   if (forced) return { kind: 'forced', text: say(text, forced) };
   if (family === 'fixedOver') return stepNote(facts, text);
   return marginNote(facts, grading, text);

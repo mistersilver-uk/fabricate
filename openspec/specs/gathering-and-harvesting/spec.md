@@ -521,6 +521,7 @@ GatheringRules = {
   dropModifierMode: "additive" | "multiplicative",
   eventVisibility: "dangerLevelOnly" | "encounterChance" | "full",
   progressiveComplications?: boolean,
+  progressiveEvents?: boolean,
 }
 ```
 
@@ -530,8 +531,14 @@ GatheringRules = {
 2. Missing rules normalize to reward mode `highestRankedDrop`, reward limit `1`, event mode `allDrops`, event limit `1`, event policy `successWithEvent`, tool breakage policy `failureOnBreak`, biome aggregation `strongestOfEach`, blind candidate gate `attemptableOnly`, reveal policy `never`, reveal scope `actor`, drop modifier mode `additive`, and event visibility `encounterChance`.
 Missing `progressiveComplications` reads as `true`, which is the behaviour before the switch existed, and normalization stores the key only when it is `false`.
 Only a literal `false` switches complications off.
+Missing `progressiveEvents` reads as `true`, and normalization stores the key only when it is `false`.
+A run's start snapshot records `progressiveEvents: true` only for a Progressive run with events on and no key otherwise, and a snapshot without `true` reads as `false`, so a run started before `1.40.0` rolls no ordinary event.
+A run whose snapshot holds no task resolves against its live place, so it reads the live switch.
+An export stamps the resolved value for a system whose mode is Progressive or that holds a switched-off Progressive task.
 A system with no authored rules keeps complications on.
 An older Fabricate ignores `progressiveComplications` and reads `rarestDrop` and `limitedRarestDrops` as its default mode; its next save of gathering settings writes those defaults and drops the switch.
+It also ignores `progressiveEvents` and drops it on that save, so upgrading again rolls Progressive events in that system (`destructive-changes-and-migrations/spec.md` § Gathering Progressive Events).
+A `rules` object holding `progressiveEvents` alone authors no rules: each place keeps its own legacy selection mode, limit and event policy, as with no `rules` object, and the switch still applies.
 The manager and the runtime read rules through one normalizer, which reads the legacy `hazardSelectionMode`, `hazardLimit`, `hazardPolicy` and `hazardVisibility` keys where their `event*` key is absent, and maps the legacy `successWithHazard` and `failureWithHazard` policies onto their event names.
 2a. `dropModifierMode` is the single global application mode for ALL drop-chance modifiers — character modifiers AND condition modifiers (weather, time of day, biome).
 It is applied uniformly and cannot be overridden per modifier.
@@ -902,7 +909,8 @@ The two surfaces are evaluated independently.
 10. A gathering check trigger's `forceEventId` makes that event happen when the trigger fires on a resolved versioned attempt, a **Forced Event** (`docs/domain/terms.md`, Gathering Event).
     It is not the composition's `forcedEventIds` (GatheringEnvironment requirement 12b), which only force-add an event to an environment's set and leave it to its chance.
     Several fired triggers naming one event force it once, and an event the attempt already selected is not added again.
-    Forced events join after ordinary event selection in Simple, Routed, Progressive and d100, the modes whose checks carry triggers, though Progressive still rolls no ordinary event.
+    Forced events join after ordinary event selection in Simple, Routed, Progressive and d100, the modes whose checks carry triggers.
+    A Progressive system rolls its ordinary events unless its rules store `progressiveEvents: false`, which stops that roll and never a forced event.
     A forced event skips its chance and does not count against `eventLimit`; it is ranked among the enabled, open events as a rolled one is, and the event policy then applies to it as to a rolled event, so `failureWithEvent` fails the attempt.
     It is forced only while the run's start snapshot composes it, it is enabled, and its weather and time gates are met, each only while that condition dimension is enabled; otherwise nothing is forced and nothing is thrown.
     A run forces from its start snapshot, so an event deleted or disabled after the run started is still forced on that run, and a run started after the edit does not force it.
@@ -2503,6 +2511,7 @@ A progressive gathering attempt fires the component complications its committed 
 
 1. The firing point is inside the terminal side-effect commit, WITHIN the guard that decides whether the outcome awards results at all, and immediately AFTER the award.
    An outcome that guard refuses awarded nothing, so its stages never happened and it fires nothing.
+   An attempt an event fails is such an outcome: it awards nothing, its `resultGroups` are cleared, its `resolutionMeta` records `voidedBy: 'event'`, and it fires no complication, `stageMissed` included.
    The chat card is posted by the caller, after this.
 2. Gathering has no player reorder step, so the AUTHORED result order is fire order — the same rule § Award Modes states for the award itself.
 3. **An attempt aborted by the `fail` invalid-cost policy fires NOTHING.**

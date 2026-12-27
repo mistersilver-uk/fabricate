@@ -45,7 +45,8 @@ afterEach(() => harness.remount());
 
 const R = 'FABRICATE.Admin.Manager.Environment.Rules';
 const trigger = (rule) => `#${rule.id}`;
-const EVENT_RULES = SHARED_RULES.filter((rule) => rule.rollsEvents);
+const EVENT_RULES = SHARED_RULES.filter((rule) => rule.rollsEvents || rule.forcedOnly);
+const FORCED_RULES = SHARED_RULES.filter((rule) => rule.forcedOnly);
 
 const tabButton = (root, id) => root.querySelector(`#manager-gathering-settings-tab-${id}`);
 
@@ -231,14 +232,15 @@ describe('the Rules tab', () => {
     }
   });
 
-  // Only Progressive rolls no events, so every other mode, and no stored mode, decides them.
-  for (const resolutionMode of ['d100', 'routed', 'simple', undefined]) {
+  // Only Progressive with its events off rolls none, so every other case decides them.
+  for (const resolutionMode of ['d100', 'routed', 'simple', 'progressive', undefined]) {
     it(`leaves the event rules to decide under ${resolutionMode ?? 'no stored mode'}`, async () => {
       const { root } = await rulesTab({ slice: { resolutionMode } });
       for (const rule of EVENT_RULES) {
         assert.notEqual(root.querySelector(trigger(rule)).getAttribute('aria-disabled'), 'true');
         const effect = root.querySelector(`#${rule.id}-effect`).textContent.trim();
         assert.notEqual(effect, rendered(`${R}.ProgressiveNoEvents`), rule.field);
+        if (rule.forcedOnly) assert.ok(!effect.includes(rendered(rule.forcedOnly[0])), rule.field);
       }
     });
   }
@@ -262,13 +264,18 @@ describe('the Rules tab', () => {
   });
 });
 
-describe('the Rules tab of a progressive system', () => {
-  it('draws the event rules readonly with their reason, and writes nothing from them', async () => {
+describe('the Rules tab of a progressive system with its events off', () => {
+  it('draws the Events rule readonly with its reason, and writes nothing from it', async () => {
     const { root, writes } = await rulesTab({
       slice: { resolutionMode: 'progressive' },
-      rules: { eventSelectionMode: 'limitedDrops', eventLimit: 2 },
+      rules: { eventSelectionMode: 'limitedDrops', eventLimit: 2, progressiveEvents: false },
     });
-    for (const rule of EVENT_RULES) {
+    const locked = EVENT_RULES.filter((rule) => !FORCED_RULES.includes(rule));
+    assert.deepEqual(
+      locked.map((rule) => rule.field),
+      ['eventSelectionMode']
+    );
+    for (const rule of locked) {
       const button = root.querySelector(trigger(rule));
       assert.equal(button.getAttribute('aria-disabled'), 'true', rule.field);
       const effect = root.querySelector(`#${rule.id}-effect`).textContent.trim();
@@ -281,6 +288,29 @@ describe('the Rules tab of a progressive system', () => {
     assert.deepEqual(writes, []);
     const tool = root.querySelector('#manager-gathering-rule-tool-breakage');
     assert.notEqual(tool.getAttribute('aria-disabled'), 'true', 'the other rules still apply');
+  });
+
+  // A trigger can still force an event, which these two rules decide.
+  it('keeps Event outcome and Event visibility editable, saying what they still decide', async () => {
+    const { root, writes } = await rulesTab({
+      slice: { resolutionMode: 'progressive' },
+      rules: { eventPolicy: 'failureWithEvent', progressiveEvents: false },
+    });
+    assert.deepEqual(
+      FORCED_RULES.map((rule) => rule.field),
+      ['eventPolicy', 'eventVisibility']
+    );
+    for (const rule of FORCED_RULES) {
+      const effect = root.querySelector(`#${rule.id}-effect`).textContent.trim();
+      assert.ok(effect.endsWith(rendered(rule.forcedOnly[0])), rule.field);
+      assert.notEqual(effect, rendered(rule.forcedOnly[0]), 'after what the value does');
+      const next = rule.field === 'eventPolicy' ? 'successWithEvent' : 'full';
+      await settled(() => chooseSelectOption(root, trigger(rule), next));
+    }
+    assert.deepEqual(
+      writes.map((write) => Object.keys(write.at(-1))),
+      [['eventPolicy'], ['eventVisibility']]
+    );
   });
 });
 

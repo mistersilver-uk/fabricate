@@ -241,10 +241,11 @@ test('the runner applies 1.23.0, reports the collisions and never persists the t
   // component's world essence map; 1.33.0 records the mark that keeps every existing subject
   // modifier pick rolling; 1.34.0 merges equivalent world essences; 1.35.0 stamps the
   // always-break alchemy default; 1.36.0 reconciles orphaned essence and tool identities;
-  // 1.37.0 seeds missing component rows; 1.38.0 elects each system's gathering mode; and 1.39.0
-  // writes routed tier ids. The runner counts every entry it applies.
-  assert.equal(summary.ran, 17);
-  assert.equal(store.get('migrationVersion'), '1.39.0');
+  // 1.37.0 seeds missing component rows; 1.38.0 elects each system's gathering mode; 1.39.0
+  // writes routed tier ids; and 1.40.0 keeps Progressive events off. The runner counts every entry
+  // it applies.
+  assert.equal(summary.ran, 18);
+  assert.equal(store.get('migrationVersion'), '1.40.0');
   assert.deepEqual(summary.unifiedModifierCollisions, [{ system: 'Herbalism', collisions: 1 }]);
   for (const key of ['craftingSystems', 'gatheringConfig']) {
     assert.ok(

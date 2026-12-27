@@ -2,8 +2,9 @@
  * System validation's Gathering Resolution Mode findings, for a system whose gathering slice
  * stores its mode: each task a mode conversion switched off, no enabled task at all, a gathering
  * check that is off while the mode needs it, a Simple check switched on with no formula, which
- * rolls nothing, and each task paying a currency the world cannot credit, which no attempt starts.
- * A system with no stored mode raises none.
+ * rolls nothing, each task paying a currency the world cannot credit, which no attempt starts, and,
+ * as an optional finding, a Progressive system whose rules keep events off. A system with no
+ * stored mode raises none.
  */
 import { permitsFailureResults } from '../utils/failureResultPolicy.js';
 
@@ -64,6 +65,18 @@ export function collectGatheringModeIssues(system, gathering) {
       code: 'simpleCheckNoFormula',
       message:
         'The Simple check is on but has no formula, so attempts still award the Success set with no roll. Add a formula in Checks › Gathering, or turn the check off.',
+    });
+  }
+  if (resolution.mode === 'progressive' && slice?.rules?.progressiveEvents === false) {
+    issues.push({
+      kind: 'system',
+      entityKind: 'gatheringRules',
+      entityId: null,
+      entityName: String(system?.name ?? ''),
+      severity: 'info',
+      code: 'progressiveEventsOff',
+      message:
+        'Events are off for Progressive tasks: no attempt rolls one, but an event a check trigger forces still fires.',
     });
   }
   return issues;

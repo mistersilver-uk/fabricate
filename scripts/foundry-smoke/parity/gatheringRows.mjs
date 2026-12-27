@@ -46,6 +46,7 @@ import { GATHERING_SYSTEM, restoreGatheringMode } from './gatheringSeed.mjs';
 import { GM_SIZE, MANAGER, sizeApp } from './nav.mjs';
 import { NODE_POOL_ROWS } from './nodePoolRows.mjs';
 import { PLAYER_GATHERING_ROWS } from './playerGatheringRows.mjs';
+import { PROGRESSIVE_EVENTS_ROWS } from './progressiveEventsRows.mjs';
 import { PROGRESSIVE_ROWS } from './progressiveRows.mjs';
 import { ROUTED_ASSIGN_ROWS } from './routedAssignRows.mjs';
 import { ROUTED_TIER_ID_ROWS } from './routedTierIdsRow.mjs';
@@ -208,8 +209,8 @@ const MODE_CARD_ROWS = [
   tabRow('GA45', {
     tab: 'rules',
     mode: 'progressive',
-    expect: '#manager-gathering-rule-events[aria-disabled="true"]',
-    what: 'the Rules tab with its event rules out of use under Progressive',
+    expect: '#manager-gathering-rule-events:not([aria-disabled="true"])',
+    what: 'the Rules tab with its event rules in use under Progressive',
   }),
   tabRow('GA46', {
     tab: 'rules',
@@ -269,6 +270,8 @@ export const GATHERING_ROWS = Object.freeze([
   // need Hedgerow to store none.
   ...ROUTED_TIER_ID_ROWS,
   ...ROUTED_ASSIGN_ROWS,
+  // They reset the version and reload, so they follow every row that needs the world as seeded.
+  ...PROGRESSIVE_EVENTS_ROWS,
   // A Progressive system of its own, which stores its mode: it walks last, after every reload.
   ...PROGRESSIVE_ROWS,
 ]);
