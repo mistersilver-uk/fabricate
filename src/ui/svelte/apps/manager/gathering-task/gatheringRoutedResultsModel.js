@@ -106,10 +106,7 @@ export function routedOverviewRows({ tiers, groups, routed, baseDc = null, failu
       const awards = state === 'assigned' && (tier.success || failureResults);
       const target = awards
         ? labels[listed[0]]
-        : text(
-            'FABRICATE.Admin.Manager.Environment.Tasks.Results.TierAwardsNothing',
-            'Awards nothing'
-          );
+        : text('FABRICATE.Admin.Manager.Environment.Tasks.Results.TierNothing', 'nothing');
       return { ...face, kind: 'stated', target, muted: !awards };
     }
     const blocked = {

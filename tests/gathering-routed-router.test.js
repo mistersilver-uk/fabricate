@@ -191,7 +191,7 @@ describe("the Results tab's outcome list states the set each outcome awards", ()
       }
       const awards = route.matched.length === 1 && offeredFor(entry);
       assert.equal(row.kind, 'stated');
-      assert.equal(row.target, awards ? nameOf(route.matched[0]) : 'Awards nothing');
+      assert.equal(row.target, awards ? nameOf(route.matched[0]) : 'nothing');
       assert.equal(row.muted, !awards);
     });
   }

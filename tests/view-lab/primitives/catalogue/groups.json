@@ -742,7 +742,7 @@
           "source": "Barren",
           "tone": "danger",
           "summary": "DC 5 (−10) or below",
-          "target": "Awards nothing",
+          "target": "nothing",
           "muted": true
         }
       ]

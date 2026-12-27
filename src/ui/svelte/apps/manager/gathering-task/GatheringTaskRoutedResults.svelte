@@ -4,15 +4,16 @@
   set follows in `RecipeResultsSection` under check routing, where Assign is the one control that
   assigns an outcome to a set: an outcome belongs to one set, so assigning it moves it here, and
   an outcome with no name, or a failing one while results on failure are off, is not offered. A
-  Failure set kept from another mode is drawn apart, never assignable, with a way to remove it.
+  Failure set kept from another mode is never drawn as a set: a notice counts its results and removes it.
   Sets are written whole through `onUpdateResultGroups`, the Failure set kept in its place.
 -->
 <script>
   import Button from '../../../components/Button.svelte';
   import EmptyState from '../../../components/EmptyState.svelte';
+  import Notice from '../../../components/Notice.svelte';
   import RoutingOverview from '../../../components/RoutingOverview.svelte';
-  import RecipeResultGroupCard from '../recipe/RecipeResultGroupCard.svelte';
   import RecipeResultsSection from '../recipe/RecipeResultsSection.svelte';
+  import { fill } from '../../../../../utils/fillPlaceholders.js';
   import { addResultGroup } from '../recipe/recipeRoutingEdits.js';
   import GatheringTaskCard from './GatheringTaskCard.svelte';
   import {
@@ -103,6 +104,27 @@
     onUpdateResultGroups(merged);
   }
   const addRoutedResultGroup = () => updateSets(addResultGroup(sets));
+  // The held set's result count, in the line's none, one or many form.
+  const heldFailureText = $derived.by(() => {
+    const count = Array.isArray(heldFailure?.results) ? heldFailure.results.length : 0;
+    if (count === 0) {
+      return text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Results.HeldFailureNone',
+        'Routed awards the set each outcome is assigned to. This one was kept from another mode, with no results, and stays saved until you remove it.'
+      );
+    }
+    if (count === 1) {
+      return text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Results.HeldFailureOne',
+        'Routed awards the set each outcome is assigned to. This one was kept from another mode, with 1 result, and stays saved until you remove it.'
+      );
+    }
+    const many = text(
+      'FABRICATE.Admin.Manager.Environment.Tasks.Results.HeldFailureMany',
+      'Routed awards the set each outcome is assigned to. This one was kept from another mode, with {count} results, and stays saved until you remove it.'
+    );
+    return fill(many, { count });
+  });
   const removeHeldFailure = () =>
     onUpdateResultGroups(resultGroups.filter((group) => !isFailureSet(group)));
 </script>
@@ -192,55 +214,21 @@
   {/if}
 
   {#if heldFailure}
-    <div class="manager-task-held-failure" data-gathering-routed-held-failure>
-      <p class="manager-task-held-failure-text">
-        {text(
-          'FABRICATE.Admin.Manager.Environment.Tasks.Results.HeldFailure',
-          'Routed does not use a Failure set: a failing outcome awards the set it is assigned to. This one was kept from another mode, and is saved as it is until you remove it.'
-        )}
-      </p>
-      <Button
-        role="ghost"
-        data-gathering-routed-remove-failure
-        data-set-card-remove-fallback
-        onclick={removeHeldFailure}
-      >
-        <i class="fas fa-trash" aria-hidden="true"></i>
-        <span
-          >{text(
-            'FABRICATE.Admin.Manager.Environment.Tasks.Results.RemoveHeldFailure',
-            'Remove Failure set'
-          )}</span
-        >
-      </Button>
-      <RecipeResultGroupCard
-        group={heldFailure}
-        componentOptions={managedItemOptions}
-        reservedRole="failure"
-        staticLabel={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleFailure')}
-        onChange={(next) =>
-          onUpdateResultGroups(
-            resultGroups.map((group) => (group === heldFailure ? { ...group, ...next } : group))
-          )}
-      />
-    </div>
+    <Notice
+      tone="warning"
+      title={text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Results.HeldFailureTitle',
+        'Failure set not used'
+      )}
+      detail={heldFailureText}
+      action={{
+        label: text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.Results.RemoveHeldFailure',
+          'Remove Failure set'
+        ),
+        onClick: removeHeldFailure,
+      }}
+      data-gathering-routed-held-failure
+    />
   {/if}
 </GatheringTaskCard>
-
-<style>
-  .manager-task-held-failure {
-    display: grid;
-    gap: var(--fab-space-2);
-    justify-items: start;
-  }
-
-  .manager-task-held-failure > :global(:last-child) {
-    justify-self: stretch;
-  }
-
-  .manager-task-held-failure-text {
-    margin: 0;
-    color: var(--fab-text-muted);
-    font-size: 12px;
-  }
-</style>

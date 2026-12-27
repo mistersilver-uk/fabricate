@@ -179,13 +179,13 @@ An outcome belongs to one set, so assigning it to a set moves it from the set it
 - Each success outcome must be assigned to one result set, or the task cannot be saved.
 - A failure outcome may be assigned to one set.
 It is awarded only when the gathering check's **Produce a result on a failed check** setting allows failures to produce results.
-While it does not, **Assign** does not offer failure outcomes, and the list shows each one as **Awards nothing**.
+While it does not, **Assign** does not offer failure outcomes, and the list shows that each one awards nothing.
 A failure outcome assigned to no set awards nothing.
 - An outcome assigned to several result sets, as an upgrade can leave one, cannot be saved either.
 Both sets show it struck through, and assigning it on one of them removes it from the others.
 - An outcome with no name is not offered by **Assign**: name it on the gathering check first.
-- A Failure set kept from another mode is shown apart, because Routed does not use it.
-It is saved as it is until you choose **Remove Failure set**.
+- A Failure set kept from another mode is not shown as a set, because Routed does not use it.
+A notice says how many results it holds, and it stays saved until you choose **Remove Failure set**.
 - If a success outcome is still assigned to no set, or to several, when the task is attempted, the player is told the task needs GM configuration and nothing is awarded.
 
 If the system's gathering check defines no outcomes, the task saves with a warning and there is nothing to assign.

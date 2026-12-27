@@ -235,14 +235,34 @@ describe('Assign on a Routed task’s result set', () => {
     assert.ok(mentions(shared.textContent, hint), shared.textContent);
   });
 
-  it('draws a held Failure set apart, never assignable, kept on edits until removed', async () => {
+  it('states a held Failure set in a notice, never as a set, kept on edits until removed', async () => {
+    const R = 'FABRICATE.Admin.Manager.Environment.Tasks.Results';
+    const result = (id) => ({ id, componentId: 'herb', quantity: 1 });
+    for (const [results, form] of [
+      [[], 'HeldFailureNone'],
+      [[result('r1')], 'HeldFailureOne'],
+      [[result('r1'), result('r2')], 'HeldFailureMany'],
+    ]) {
+      const held = await mountTwoSets({
+        resultGroups: [
+          set('set-a', ['tier-steady']),
+          { ...set('set-fail', []), role: 'failure', results },
+        ],
+      });
+      const notice = held.root.querySelector('[data-gathering-routed-held-failure]');
+      assert.ok(mentions(notice.textContent, `${R}.${form}`), notice.textContent);
+      harness.remount();
+    }
     const failure = { id: 'set-fail', name: 'Failure', role: 'failure', results: [] };
     const view = await mountTwoSets({
       resultGroups: [set('set-a', ['tier-steady']), failure, set('set-b', [])],
     });
-    const apart = view.root.querySelector('[data-gathering-routed-held-failure]');
-    assert.ok(apart?.querySelector('[data-recipe-result-set-id="set-fail"]'), 'drawn apart');
-    assert.ok(!apart.querySelector('[data-route-sources-assign]'), 'the Failure set has no Assign');
+    const notice = view.root.querySelector('[data-gathering-routed-held-failure]');
+    assert.ok(mentions(notice.textContent, `${R}.HeldFailureTitle`), 'titled');
+    assert.ok(
+      !view.root.querySelector('[data-recipe-result-set-id="set-fail"]'),
+      'never drawn as a set'
+    );
     await openAssign(view, 'set-b');
     view.root.ownerDocument
       .querySelector(':scope .fabricate-route-sources-popover [role="option"]')
@@ -253,7 +273,7 @@ describe('Assign on a Routed task’s result set', () => {
       ['set-a', 'set-fail', 'set-b'],
       'an edit to the sets keeps the Failure set where it stood'
     );
-    view.root.querySelector('[data-gathering-routed-remove-failure]').click();
+    notice.querySelector(':scope [data-notice-action]').click();
     await view.sync();
     assert.deepEqual(
       view.task().resultGroups.map((group) => group.id),
