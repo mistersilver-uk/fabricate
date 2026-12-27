@@ -62,7 +62,6 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/overlayBounds.js',
     'src/ui/svelte/util/overlayHost.js',
     'src/ui/svelte/util/pickerOptionModel.js',
-    'src/utils/failureResultPolicy.js',
     'src/utils/fillPlaceholders.js',
     'src/utils/localizeWithFallback.js',
   ],
