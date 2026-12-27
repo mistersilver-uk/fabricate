@@ -47,7 +47,7 @@
   <div class="manager-gathering-task-results-rail">
     <GatheringTaskPreviewCard {row} />
     {#if studio.mode === 'routed'}
-      <GatheringTaskTryRoll {studio} {actors} chipOf={(result) => routedReading(result)?.chip}>
+      <GatheringTaskTryRoll {studio} {actors} read={routedReading}>
         {#snippet body(result)}
           {@const reading = routedReading(result)}
           {#if reading}

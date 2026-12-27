@@ -32,10 +32,11 @@ function diceSum(check) {
 }
 
 /**
- * How the total came about, `"Dice 14 + 3 from Krusk’s modifiers = 17, against DC 15."`: the dice,
- * what the character's modifiers added, and the DC where the check reads one.
+ * How the total came about, `"Dice 14 + 3 from Krusk’s modifiers = 17, against DC 15: meets Steady
+ * (DC 15)."`: the dice, what the character's modifiers added, the DC where the check reads one,
+ * and the band the total met where the mode names one as `reached` (`{ name, band, meets }`).
  */
-export function tryMaths(result, actorName, text) {
+export function tryMaths(result, actorName, text, reached = null) {
   const check = tryCheck(result);
   const total = tryTotal(result);
   if (total === null) return '';
@@ -43,55 +44,104 @@ export function tryMaths(result, actorName, text) {
   const added = total - dice;
   const dc = finite(check?.data?.dc);
   const parts = { dice, added: signed(added), total, actor: actorName, dc };
-  const head =
-    added === 0
+  const head = mathsHead(added, actorName, parts, text);
+  if (dc === null) {
+    return text('FABRICATE.Admin.Manager.Environment.Tasks.Try.MathsEnd', '{head}.', { head });
+  }
+  if (reached?.name && reached.band) {
+    const data = { head, dc, tier: reached.name, band: reached.band };
+    return reached.meets
       ? text(
-          'FABRICATE.Admin.Manager.Environment.Tasks.Try.MathsDice',
-          'Dice {dice} = {total}',
-          parts
+          'FABRICATE.Admin.Manager.Environment.Tasks.Try.MathsMeets',
+          '{head}, against DC {dc}: meets {tier} ({band}).',
+          data
         )
-      : actorName
-        ? text(
-            'FABRICATE.Admin.Manager.Environment.Tasks.Try.MathsActor',
-            'Dice {dice} {added} from {actor}’s modifiers = {total}',
-            parts
-          )
-        : text(
-            'FABRICATE.Admin.Manager.Environment.Tasks.Try.MathsModifiers',
-            'Dice {dice} {added} from modifiers = {total}',
-            parts
-          );
-  return dc === null
-    ? text('FABRICATE.Admin.Manager.Environment.Tasks.Try.MathsEnd', '{head}.', { head })
-    : text('FABRICATE.Admin.Manager.Environment.Tasks.Try.MathsDc', '{head}, against DC {dc}.', {
-        head,
-        dc,
-      });
+      : text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.Try.MathsReached',
+          '{head}, against DC {dc}: {tier} ({band}).',
+          data
+        );
+  }
+  return text('FABRICATE.Admin.Manager.Environment.Tasks.Try.MathsDc', '{head}, against DC {dc}.', {
+    head,
+    dc,
+  });
+}
+
+/** The dice and what was added to them; the dice alone when nothing was, which is the total. */
+function mathsHead(added, actorName, parts, text) {
+  if (added === 0) {
+    return text('FABRICATE.Admin.Manager.Environment.Tasks.Try.MathsDice', 'Dice {dice}', {
+      dice: parts.dice,
+    });
+  }
+  if (actorName) {
+    return text(
+      'FABRICATE.Admin.Manager.Environment.Tasks.Try.MathsActor',
+      'Dice {dice} {added} from {actor}’s modifiers = {total}',
+      parts
+    );
+  }
+  return text(
+    'FABRICATE.Admin.Manager.Environment.Tasks.Try.MathsModifiers',
+    'Dice {dice} {added} from modifiers = {total}',
+    parts
+  );
 }
 
 /**
- * Why no attempt was rolled, for a held refusal: no engine yet, the task not found, the engine's
- * own message, or what it threw. An outcome the pipeline refused is the mode body's to explain.
+ * Why no attempt was rolled, for a held answer with no total: no engine yet, the task not found,
+ * a draft a player's start refuses, or any other refusal in the engine's own words. A refusal
+ * that still rolled a total is the mode body's to explain.
  */
 export function tryRefusal(result, text) {
-  if (result?.refusal === 'engine') {
+  if (!result?.refusal || tryTotal(result) !== null) return '';
+  const message = String(result.message ?? '').trim();
+  if (result.refusal === 'engine') {
     return text(
       'FABRICATE.Admin.Manager.Environment.Tasks.Try.NoEngine',
       'Fabricate is still starting, so nothing can be rolled yet.'
     );
   }
-  if (result?.refusal === 'task') {
+  if (result.refusal === 'task') {
     return text(
       'FABRICATE.Admin.Manager.Environment.Tasks.Try.NoTask',
       'This task could not be read, so nothing was rolled.'
     );
   }
-  if (result?.refusal === 'error') {
+  if (result.refusal === 'error') {
     return text(
       'FABRICATE.Admin.Manager.Environment.Tasks.Try.Error',
       'The roll failed: {message}',
-      { message: result.message ?? '' }
+      { message }
     );
   }
-  return '';
+  if (result.refusal === 'start') {
+    return text(
+      'FABRICATE.Admin.Manager.Environment.Tasks.Try.StartRefused',
+      'A player’s attempt is refused before it costs anything: {message}',
+      { message }
+    );
+  }
+  return message
+    ? text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Try.NotRolled',
+        'Nothing was rolled: {message}',
+        {
+          message,
+        }
+      )
+    : text('FABRICATE.Admin.Manager.Environment.Tasks.Try.NothingRolled', 'Nothing was rolled.');
+}
+
+/** The one sentence the live region says after a roll: the total and chip and the mode's own
+ * summary, or why nothing was rolled; '' before a roll. */
+export function tryAnnouncement({ total, chip, summary, refusal }, text) {
+  if (refusal) return refusal;
+  if (total === null || total === undefined) return '';
+  return text(
+    'FABRICATE.Admin.Manager.Environment.Tasks.Try.Announce',
+    '{total}, {chip}. {summary}',
+    { total, chip: chip?.label ?? '', summary: summary ?? '' }
+  ).trim();
 }

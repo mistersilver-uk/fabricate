@@ -48,14 +48,16 @@ const draft = (extra = {}) => ({
   ],
   ...extra,
 });
-/** A held attempt that reached `tierId` with `total`, 14 of it from the dice. */
-const reached = (tierId, total, extra = {}) => ({
+/** A held attempt that reached `tierId` with `total`, 14 of it from the dice, awarding `sets`. */
+const reached = (tierId, total, extra = {}, sets = ['g1']) => ({
   mode: 'routed',
   check: { outcome: tierId, data: { total, dc: 15, outcomeId: tierId, diceGroups: [{ sum: 14 }] } },
-  outcome: { status: 'succeeded', resultGroups: [] },
+  outcome: { status: 'succeeded', resultGroups: sets.map((id) => ({ id })) },
   awards: true,
   ...extra,
 });
+const chipState = (target) =>
+  target.querySelector('[data-gathering-task-try-chip]')?.dataset.gatheringTaskTryChip ?? null;
 
 let restoreI18n;
 let requests = [];
@@ -89,7 +91,7 @@ async function roll(target) {
 describe('the Routed Results rail', () => {
   before(async () => {
     await harness.setup();
-    restoreI18n = installKeyedI18n();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
   });
   afterEach(() => harness.remount());
   after(() => {
@@ -121,9 +123,13 @@ describe('the Routed Results rail', () => {
     const chip = target.querySelector('[data-gathering-task-try-chip]');
     assert.deepEqual(
       [chip.dataset.gatheringTaskTryChip, chip.textContent.trim()],
-      ['positive', localized(`${KEY}Granted`)]
+      ['granted', localized(`${KEY}Granted`)]
     );
-    assert.ok(target.querySelector('[data-gathering-task-try-maths]').textContent.includes(KEY));
+    const maths = target.querySelector('[data-gathering-task-try-maths]').textContent;
+    assert.ok(maths.includes(`${KEY}MathsMeets`), 'the line names the band the total met');
+    const status = target.querySelector('[data-gathering-task-try-status]');
+    assert.equal(status.getAttribute('role'), 'status');
+    assert.ok(status.textContent.includes(`${KEY}Announce`), 'the roll is said once');
     const fact = (id) => target.querySelector(`[data-gathering-task-try-fact="${id}"]`);
     assert.ok(fact('outcome').textContent.includes('Steady'));
     assert.ok(fact('awards').textContent.includes('Timber'));
@@ -136,7 +142,7 @@ describe('the Routed Results rail', () => {
     const chip = target.querySelector('[data-gathering-task-try-chip]');
     assert.deepEqual(
       [chip.dataset.gatheringTaskTryChip, chip.textContent.trim()],
-      ['danger', localized(`${KEY}Refused`)]
+      ['refused', localized(`${KEY}Refused`)]
     );
     const awards = target.querySelector('[data-gathering-task-try-fact="awards"]');
     assert.ok(awards.classList.contains('is-danger'), 'the award row is in danger ink');
@@ -151,10 +157,7 @@ describe('the Routed Results rail', () => {
     task.resultGroups[1].checkOutcomeIds = ['tier-steady'];
     const { target } = await mountRail(reached('tier-steady', 17), task);
     await roll(target);
-    assert.equal(
-      target.querySelector('[data-gathering-task-try-chip]').dataset.gatheringTaskTryChip,
-      'danger'
-    );
+    assert.equal(chipState(target), 'refused');
     assert.ok(
       target.querySelector('[data-gathering-task-try-note]').textContent.includes('SharedNote')
     );
@@ -166,10 +169,7 @@ describe('the Routed Results rail', () => {
     });
     const { target } = await mountRail(answer);
     await roll(target);
-    assert.equal(
-      target.querySelector('[data-gathering-task-try-chip]').dataset.gatheringTaskTryChip,
-      'negative'
-    );
+    assert.equal(chipState(target), 'failed');
     const awards = target.querySelector('[data-gathering-task-try-fact="awards"]');
     assert.ok(awards.textContent.includes('Results.UnnamedSet'), 'the unnamed set, by its label');
   });
@@ -181,6 +181,32 @@ describe('the Routed Results rail', () => {
     await harness.setProps({ studio: { ...studio, editing: draft({ name: 'Renamed' }) } });
     await settle();
     assert.ok(target.querySelector('[data-gathering-task-try-result]') === null);
+  });
+
+  it('never reads Granted unless the engine says the attempt succeeded and awards', async () => {
+    const { target } = await mountRail(reached('tier-steady', 17, { awards: false }));
+    await roll(target);
+    assert.equal(chipState(target), 'failed');
+    const awards = target.querySelector('[data-gathering-task-try-fact="awards"]');
+    assert.ok(awards.textContent.includes(`${KEY}Nothing`));
+  });
+
+  it("says a player's start refuses a draft, in the engine's words, with no total", async () => {
+    const answer = { refusal: 'start', code: 'TASK_MISCONFIGURED', message: 'No gold to pay.' };
+    const { target } = await mountRail(answer);
+    await roll(target);
+    const refusal = target.querySelector('[data-gathering-task-try-refusal]').textContent;
+    assert.ok(refusal.includes(`${KEY}StartRefused`) && refusal.includes('No gold to pay.'));
+    assert.ok(chipState(target) === null, 'no chip, so nothing reads Granted');
+    const status = target.querySelector('[data-gathering-task-try-status]').textContent;
+    assert.ok(status.includes(`${KEY}StartRefused`), 'the refusal is said too');
+  });
+
+  it('says why when the pipeline refuses before any total', async () => {
+    const { target } = await mountRail({ refusal: 'refused', message: 'No formula.' });
+    await roll(target);
+    const refusal = target.querySelector('[data-gathering-task-try-refusal]').textContent;
+    assert.ok(refusal.includes(`${KEY}NotRolled`) && refusal.includes('No formula.'));
   });
 
   it('says why nothing was rolled when the engine is not ready', async () => {
