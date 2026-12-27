@@ -14,7 +14,7 @@ import {
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
-import { installKeyedI18n } from '../helpers/localizedCopy.js';
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import {
   GATHERING_DROPS_COMPILED_MODULES,
   PLAYER_APP_COMPILED_MODULES,
@@ -144,6 +144,12 @@ describe('GatheringTaskDetail award steps', () => {
           .progressiveStageDifficulty
     );
     assert.deepEqual(dcs, ['2', '3', '4']);
+    const reached = rows(root)[1].querySelector(':scope [data-progressive-stage-threshold]');
+    assert.equal(
+      reached.textContent.trim(),
+      localized('FABRICATE.App.Crafting.Detail.StageThreshold'),
+      'the threshold reads in the inline words, not the stacked short ones'
+    );
     assert.equal(root.querySelectorAll(':scope [data-sortable-grip]').length, 3, 'a grip each');
     assert.equal(root.querySelectorAll(':scope [data-sortable-move]').length, 6, 'two arrows each');
     assert.ok(!root.querySelector(':scope [data-progressive-stage-fixed-note]'), 'no fixed note');
