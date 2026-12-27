@@ -50,8 +50,8 @@ const BLIND = Object.freeze({
 });
 const PROMPT = `${PLAYER_APP} [data-roll-prompt]`;
 const CARD = (id) => `${PLAYER_APP} .gathering-env-card[data-environment-id="${id}"]`;
-/** What no surface a player reads may hold: the biome's id, which is its name, and the expression. */
-const SECRETS = Object.freeze([MARSH, TERM]);
+/** What no surface a player reads may hold: the biome's id, its displayed name, the expression. */
+const SECRETS = Object.freeze([MARSH, 'Parity Biome Marsh', TERM]);
 const TIERS = Object.freeze([
   { id: 'parity-tier-yield', name: 'Yield', success: true, dc: 0 },
   { id: 'parity-tier-ruin', name: 'Ruined', success: false, dc: -10 },
@@ -89,6 +89,7 @@ export async function storeBiomeTermWorld({
   const found = {
     id: `${taskId}-found`,
     name: mode === 'routed' ? 'Yield' : '',
+    ...(mode === 'routed' && { checkOutcomeIds: ['parity-tier-yield'] }),
     results: [{ id: `${taskId}-moss`, componentId: component.id, quantity: 1 }],
   };
   slice.tasks = slice.tasks.map((task) =>
