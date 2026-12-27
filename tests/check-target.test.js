@@ -49,6 +49,7 @@ test('the refusal-reason enum is exactly the shared runtime, preview and readine
     'adjustment-invalid',
     'progressive-under',
     'formula-empty',
+    'modifier-unrolled',
   ]);
   assert.ok(Object.isFrozen(CHECK_TARGET_REFUSALS));
 });

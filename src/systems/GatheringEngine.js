@@ -20,11 +20,7 @@ import {
   checkSlotForMode,
   resolveActiveGatheringCheckFormula,
 } from './checkModifierResolver.js';
-import {
-  resolveCheckFormulaDisplay,
-  runFormulaProgressive,
-  runFormulaRouted,
-} from './checkRoll.js';
+import { resolveCheckFormulaDisplay } from './checkRoll.js';
 import {
   attributeTargetPromptField,
   countPromptFields,
@@ -50,6 +46,7 @@ import {
   passThroughAttempt,
 } from './gatheringAttemptResolution.js';
 import { awardsResultsFor } from './gatheringAwardGate.js';
+import { rollProgressiveCheck, rollRoutedCheck, withBiomeTerm } from './gatheringBiomeCheckRoll.js';
 import { BLIND_RESERVATION_UNITS, newNodeWriteKey } from './GatheringBlindRunStore.js';
 import { blindIgnoringReveals, blindView } from './gatheringBlindView.js';
 import { gatheringCheckTarget, gatheringTargetBasis } from './gatheringCheckTarget.js';
@@ -615,7 +612,7 @@ export class GatheringEngine {
     if (privateEvaluation?.mode === 'd100') {
       return evaluatePreparedD100Check({ actor, privateEvaluation, decision });
     }
-    const evaluate = this.versionedRunAuthority?.evaluatePreparedRunCheck;
+    const evaluate = withBiomeTerm(this.versionedRunAuthority?.evaluatePreparedRunCheck);
     if (typeof evaluate !== 'function') {
       throw gatheringLifecycleError(
         'Versioned gathering check evaluation is unavailable',
@@ -868,7 +865,8 @@ export class GatheringEngine {
     // A count check shows its pool line, never a formula, and a hidden task names neither the
     // formula nor the actor, as crafting's versioned check names both for every other task.
     const shown = secret || count ? '' : rollFormula;
-    const modifierInput = { system, task, actor, secret, rollFormula, shown, evaluation };
+    const names = taskCardNames(this, system);
+    const modifierInput = { system, task, actor, secret, rollFormula, shown, evaluation, names };
     const { formula, promptFields, privateFields } = prepareGatheringModifiers(modifierInput);
     return {
       required: requiresCheck,
@@ -3445,7 +3443,7 @@ export class GatheringEngine {
     const target = gatheringCheckTarget(routed, task, actor);
     if (!target.ok) return checkTargetRefusal(target.reason, 'Gathering', target);
     const evaluation = activeCheckEvaluation(routed);
-    return runFormulaRouted({
+    return rollRoutedCheck(task, {
       formula: rollFormula,
       dc: target.target,
       targetTerms: target.terms,
@@ -3627,7 +3625,7 @@ export class GatheringEngine {
     }
     if (hasActiveCheck(progressive, rollFormula)) {
       // A Progressive system's tasks, and legacy or external progressive tasks, reach it.
-      const rolled = await runFormulaProgressive({
+      const rolled = await rollProgressiveCheck(task, {
         formula: rollFormula,
         triggers: progressive.checkBreakage?.triggers,
         actor,

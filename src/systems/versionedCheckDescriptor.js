@@ -27,6 +27,8 @@ import {
 import { actorRollData, attributeTargetBasis } from './checkTarget.js';
 import { countDecisionPolicy } from './countCheck.js';
 import { selectedCheckTier } from './craftingCheckRefusal.js';
+import { biomeRollPlan } from './gatheringBiomeCheckTerm.js';
+import { gatheringBiomeLines } from './gatheringCheckTarget.js';
 import { appendToolBonusTerms } from './toolCheckBonus.js';
 
 /** The executed target's opening terms: the resolution's, unless a dynamic macro replaced its
@@ -180,7 +182,8 @@ export function promptTargetBasis(config, recipe, actor, target, dc) {
  * The library modifiers a prepared gathering check rolls: `privateFields` join its check config,
  * `promptFields` its public prompt, and `formula` is the prompt's formula from `shown`. Under
  * Player picks the prompt offers the choice, as crafting's does, unless the run is `secret`: a
- * secret run names no modifier and rolls the rule's default picks.
+ * secret run names no modifier and rolls the rule's default picks. The task's biome check term
+ * joins the private fields as its roll plan, and the prompt as its lines unless `secret`.
  */
 export function prepareGatheringModifiers({
   system,
@@ -190,12 +193,20 @@ export function prepareGatheringModifiers({
   rollFormula,
   shown,
   evaluation,
+  names = {},
 }) {
   const context = capturePreparedModifierContext(
     buildCheckModifierContext(system, 'gathering', task),
     actor
   );
   const choice = secret ? null : promptedModifierChoice(context, actor, rollFormula, evaluation);
+  const biomeCheck = biomeRollPlan(task);
+  const biomeTerms = secret
+    ? []
+    : gatheringBiomeLines(system, task, {
+        readExpression: makeRollDataExpressionResolver(actor),
+        names: names.biomeTags,
+      });
   return {
     // The GM-only trigger facts gathering's `margin` and `appliedModifier` conditions read.
     privateFields: {
@@ -203,10 +214,12 @@ export function prepareGatheringModifiers({
       ...(choice && { modifierChoice: choice }),
       triggerFacts: true,
       captureAppliedModifier: true,
+      ...(biomeCheck && { biomeCheck }),
     },
     promptFields: {
       selectedModifiers: secret || choice ? [] : modifierChips(context, actor),
       ...(choice && { modifierChoice: publicModifierChoice(choice) }),
+      ...(biomeTerms.length > 0 && { biomeTerms }),
     },
     // While a choice is offered the prompt's formula holds no library term: the choice is the pick.
     formula: choice ? shown : resolveRolledFormula(shown, actor, context, undefined, evaluation),

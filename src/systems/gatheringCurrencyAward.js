@@ -36,11 +36,12 @@ export function gatheringCurrencyContext(system, currencySeams = {}) {
   };
 }
 
-/** A player card's readers for `system`: its components by id and the world's currency units,
- *  the latter from `engine`'s result creator, whose seams the credit itself is written through. */
+/** A player card's readers for `system`: its components by id, the world's currency units, from
+ *  `engine`'s result creator, whose seams the credit itself is written through, and biome tags. */
 export const taskCardNames = (engine, system) => ({
   components: () => engine._componentsById(system),
   currencyUnits: () => engine.resultCreator?.currencyUnits?.(system) ?? [],
+  biomeTags: (ids) => engine.richState?.resolveBiomeTags?.(ids, system?.id) ?? [],
 });
 
 /** The world's currency units `system`'s credits are named by, normalized as crafting's listing

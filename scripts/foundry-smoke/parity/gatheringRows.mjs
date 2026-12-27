@@ -9,6 +9,7 @@
  */
 
 import { AWAITING_ROWS } from './awaitingRows.mjs';
+import { BIOME_CHECK_TERM_ROWS } from './biomeCheckTermRow.mjs';
 import {
   CHECK_SCREEN_ROWS,
   D100_ODDS_ROWS,
@@ -278,6 +279,7 @@ export const GATHERING_ROWS = Object.freeze([
   ...PROGRESSIVE_EVENTS_ROWS,
   ...PROGRESSIVE_ORDER_ROWS,
   ...PROGRESSIVE_REORDER_SWITCH_ROWS,
+  ...BIOME_CHECK_TERM_ROWS,
   // A Progressive system of its own, which stores its mode: it walks last, after every reload.
   ...PROGRESSIVE_ROWS,
 ]);

@@ -10,6 +10,7 @@ import { timeRequirementErrors } from '../utils/timeRequirement.js';
 
 import { resolveActiveGatheringCheckFormula } from './checkModifierResolver.js';
 import { activeCheckEvaluation } from './checkTarget.js';
+import { biomeTermErrors } from './gatheringBiomeCheckTerm.js';
 import { failureSets, successSets } from './gatheringEngineInternals.js';
 import { runtimeResolutionBranch } from './gatheringResolutionMode.js';
 import { gatheringResultAmountErrors } from './gatheringResultGroups.js';
@@ -99,6 +100,7 @@ export function validateTaskConfiguration(task, system = null, Roll = diceEngine
   if (checkFormulaUnreadable(system, resolutionMode, Roll)) {
     errors.push('Gathering check formula cannot be rolled');
   }
+  errors.push(...biomeTermErrors(task, resolutionMode, Roll));
 
   // Routed gathering resolves through the system-level check formula, not a per-task provider.
   const routedCheck = system?.gatheringCraftingCheck?.routed;
@@ -167,12 +169,15 @@ export function checkFormulaUnreadable(system, mode, Roll = diceEngine()) {
 }
 
 /** The describe answer for a task that cannot start: a rolling Simple task, and any task whose check
- * formula cannot be read, names the refusal, so its player is told before anything runs. Any other
- * task, and every blind run, describes no check, and its execution clears the run; a blind answer
- * therefore names no mode. */
+ * formula or biome check term cannot be read, names the refusal, so its player is told before
+ * anything runs. Any other task, and every blind run, describes no check, and its execution clears
+ * the run; a blind answer therefore names no mode. */
 export function misconfiguredCheckDescription({ task, system }, secret) {
   const branch = runtimeResolutionBranch(task);
-  const refused = branch === 'simple' || checkFormulaUnreadable(system, branch);
+  const refused =
+    branch === 'simple' ||
+    checkFormulaUnreadable(system, branch) ||
+    biomeTermErrors(task, branch, diceEngine()).length > 0;
   if (secret || !refused) return { required: false };
   const blocked = JOURNAL_RUN_REFUSALS.lifecycleRefused;
   return { required: false, blocked, detail: { code: 'TASK_MISCONFIGURED' } };

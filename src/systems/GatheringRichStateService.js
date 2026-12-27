@@ -275,7 +275,7 @@ export class GatheringRichStateService {
           )
         ),
       environment?.taskOrder
-    ).map((task) => this._libraryTaskToRuntimeTask(task, environment, stamp));
+    ).map((task) => this._libraryTaskToRuntimeTask(task, environment, stamp, rules));
     const events = sortRecordsByOrder(
       arrayOrEmpty(libraries.events)
         .filter((event) => event?.enabled !== false)
@@ -1204,11 +1204,11 @@ export class GatheringRichStateService {
     return found ? this._libraryTaskToRuntimeTask(found.task, environment, found.stamp) : null;
   }
 
-  _libraryTaskToRuntimeTask(task, environment, stamp) {
+  _libraryTaskToRuntimeTask(task, environment, stamp, rules = null) {
     const normalized = normalizeLibraryTask(task);
     const rowAdjustments = taskDropRateAdjustmentMap(environment, normalized.id);
     const adjustRow = (row) => applyDropRateAdjustment(row, rowAdjustments[row.id]);
-    const runtimeTask = projectRuntimeTask(normalized, adjustRow, stamp);
+    const runtimeTask = projectRuntimeTask(normalized, adjustRow, stamp, { environment, rules });
     // Nodes are per environment: use the stored runtime pool, else a read-only full seed from the
     // library config that persists on first depletion.
     if (normalized.nodes) {

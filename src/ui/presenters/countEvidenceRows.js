@@ -55,6 +55,7 @@ const SUMMARY_KEYS = Object.freeze({
 /** The word each settled source reads as in a zero-pool sentence. */
 const SOURCE_KEYS = Object.freeze({
   tool: 'FABRICATE.Check.CountEvidence.SourceTool',
+  biome: 'FABRICATE.Check.CountEvidence.SourceBiome',
   library: 'FABRICATE.Check.CountEvidence.SourceLibrary',
   situational: 'FABRICATE.Check.CountEvidence.SourceSituational',
   advantage: 'FABRICATE.Check.CountEvidence.SourceAdvantage',

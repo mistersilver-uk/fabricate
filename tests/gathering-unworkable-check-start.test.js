@@ -237,6 +237,58 @@ describe('a start whose check cannot be worked out for the character', () => {
   });
 });
 
+describe('a start whose placed biome expression reads a value the character lacks', () => {
+  const placed = (formula) => ({
+    biomeCheck: {
+      aggregation: 'cumulative',
+      terms: [{ biomeId: 'forest', formula, dcShift: null }],
+      dcShift: null,
+    },
+  });
+
+  it('is refused before anything is spent, immediate and timed alike', async () => {
+    for (const mode of ROLLED) {
+      for (const [label, start, control] of STARTS) {
+        const task = placed('1d4 + @skills.secret.value');
+        const refused = await economyAttempt({ mode, task, ...start });
+        assertRefused(refused, 'CHECK_UNAVAILABLE', `${mode}, ${label}`);
+        const read = placed('1d4 + @skills.craft.value');
+        const started = await economyAttempt({ mode, task: read, ...start, attempt: control });
+        assertStarted(started, `${mode}, ${label}: the control`);
+      }
+    }
+  });
+
+  it('blocks the row in the listing, and tells a blind place nothing', async () => {
+    const { system, task } = gatheringFixture({ mode: 'routed', components: [SCRAP] });
+    Object.assign(task, placed('1d4 + @skills.secret.value'));
+    const saved = globalThis.Roll;
+    Object.assign(globalThis, { Roll: ReadingRoll });
+    try {
+      const read = { task, system, localize: String, resolve: resolveCheckFormulaDisplay };
+      const actor = { getRollData: () => ({ skills: { craft: { value: 4 } } }) };
+      assert.deepEqual(codesOf(checkUnavailableReasons({ ...read, actor })), ['CHECK_UNAVAILABLE']);
+      const readable = { ...task, ...placed('1d4 + @skills.craft.value') };
+      assert.deepEqual(checkUnavailableReasons({ ...read, task: readable, actor }), []);
+    } finally {
+      Object.assign(globalThis, { Roll: saved });
+    }
+    const viewer = { id: 'user-gathering', isGM: false };
+    const blind = await economyAttempt({
+      mode: 'routed',
+      task: placed('1d4 + @skills.secret.value'),
+      selectionMode: 'blind',
+      attempt: { taskId: null, viewer },
+    });
+    assertRefused(blind, 'TASK_MISCONFIGURED', 'blind');
+    assert.equal(blind.result.response.blockedReasons[0].data, null);
+    const text = JSON.stringify(blind.result.response);
+    for (const secret of ['@skills', 'secret', 'forest', 'CHECK_UNAVAILABLE']) {
+      assert.equal(text.includes(secret), false, `blind: ${secret}`);
+    }
+  });
+});
+
 describe('a start whose check works out, or that rolls none', () => {
   it('starts for dice alone, an attribute, a skill and a value of 0', async () => {
     for (const mode of ROLLED) {

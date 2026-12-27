@@ -485,6 +485,8 @@ This does not invalidate migration correctness.
   Such a field MUST NOT be declared `downgradeLosesData`, and it MUST NOT be given a seeding migration, because seeding would write the key onto every record in the world to express the state that absence already expresses.
   What DOES apply is the audit: where absence and the field's empty or default form are declared to mean the same thing, no reader may distinguish them, and that must be verified per reader before the field ships.
   `Component.complications` is the worked example — a new top-level array, absent for every component that authored none, an authored empty list normalized to absent, no migration, no registry entry, no downgrade loss, and a per-reader audit that absent and empty are indistinguishable (`data-models/spec.md` § Component requirements 20 and 25).
+  `GatheringTask.biomeCheckTerms` follows the same rule: a task with no row carries no key, and no migration seeds one (`gathering-and-harvesting/spec.md` § Biome Check Terms).
+  An older build's allowlist normalizer drops the field the next time it saves that task, which then rolls no biome check term.
 - Cross-reference: full alias tables are maintained in `data-models/spec.md § Canonical-Write and Legacy-Read Compatibility Policy`.
 
 ### Resolution-Model Migration (Pre-Release)

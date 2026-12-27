@@ -3,6 +3,8 @@
  * reasons and an opaque run's evidence. Each branch is an allowlist that builds its own object, so
  * a field added to a task reaches no viewer until it is gated here.
  */
+import { makeRollDataExpressionResolver } from '../../systems/checkModifierResolver.js';
+import { gatheringBiomeLines } from '../../systems/gatheringCheckTarget.js';
 import {
   iterableToArray,
   redactRichEvidence,
@@ -47,6 +49,19 @@ export const OPAQUE_KEPT_REASON_CODES = Object.freeze([
 ]);
 /** Kept only while the row's pool is the place's own active node, never an opaque task's. */
 export const OPAQUE_OWN_NODE_REASON_CODES = Object.freeze(['NODE_DEPLETED', 'NODE_EXHAUSTED']);
+
+/** `actor`'s expression reader, built on first use; a sheet that cannot be read reads none. */
+function lazyExpressionReader(actor) {
+  let read = null;
+  return (expression) => {
+    try {
+      read ??= makeRollDataExpressionResolver(actor);
+      return read(expression);
+    } catch {
+      return null;
+    }
+  };
+}
 
 const KEPT = new Set(OPAQUE_KEPT_REASON_CODES);
 const OWN_NODE = new Set(OPAQUE_OWN_NODE_REASON_CODES);
@@ -171,7 +186,8 @@ const TASK_CARDS = Object.freeze({
  *   Routed or Progressive task's `check`, and a Simple or Routed task's `outcomes`. A d100 task
  *   reads it for `failureYields`, sent only when it awards something. A Progressive task outside
  *   a blind place reads it for `progressive`, its award steps (`progressiveTaskSteps`), and for
- *   its check's static refusal.
+ *   its check's static refusal. A task with biome check terms in this place reads it for
+ *   `biomeTerms`, each biome's name and whether it helps, hinders or varies.
  */
 export function projectClearTask({
   task,
@@ -201,6 +217,11 @@ export function projectClearTask({
     mode === 'progressive' && !blind
       ? progressiveTaskSteps({ ...card, task, complications })
       : null;
+  const readExpression = card.actor ? lazyExpressionReader(card.actor) : null;
+  const biomeTerms = gatheringBiomeLines(card.system, task, {
+    readExpression,
+    names: card.biomeTags,
+  });
   return {
     id: stringOrNull(task.id),
     name: stringOrEmpty(task.name),
@@ -222,6 +243,7 @@ export function projectClearTask({
     ...preview,
     ...(failureYields.length > 0 && { failureYields }),
     ...(steps && { progressive: steps }),
+    ...(biomeTerms.length > 0 && { biomeTerms }),
     successChance,
     tools: Array.isArray(tools) ? tools : [],
     rich,

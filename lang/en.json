@@ -2922,6 +2922,7 @@
         "AdjustmentInvalid": "{label} check cannot roll: its difficulty adjustment is invalid; a multiplier must be above zero.",
         "ProgressiveUnder": "{label} check cannot roll: a progressive check cannot roll under a target.",
         "FormulaEmpty": "{label} check cannot roll: a roll-under check needs a roll formula.",
+        "ModifierUnrolled": "{label} check cannot roll: one of its modifiers did not roll.",
         "Misconfigured": "{label} check cannot roll: its target is misconfigured."
       },
       "CountRoll": {
@@ -2966,6 +2967,7 @@
         "TierAdjustment": "{label} {value}",
         "Tools": "tools {value}",
         "Circumstance": "Circumstance",
+        "Biome": "biome {value}",
         "Modifiers": "modifiers {value}",
         "Situational": "situational {value}",
         "PreRoll": "{label} {formula} rolled {total}, raising the target",
@@ -3002,6 +3004,7 @@
         "Result": "Result",
         "ZeroPoolResult": "A pool reduced to zero fails automatically. Nothing was rolled.",
         "SourceTool": "tool",
+        "SourceBiome": "biome",
         "SourceLibrary": "modifier",
         "SourceSituational": "situational",
         "SourceAdvantage": "advantage",

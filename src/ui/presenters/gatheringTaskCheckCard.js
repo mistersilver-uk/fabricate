@@ -7,6 +7,7 @@
  * formula resolver is injected.
  */
 import { activeCheckEvaluation, isFixedSumOver } from '../../systems/checkTarget.js';
+import { biomeTermUnreadFor } from '../../systems/gatheringBiomeCheckTerm.js';
 import { gatheringCheckTarget } from '../../systems/gatheringCheckTarget.js';
 import {
   failureSets,
@@ -126,18 +127,25 @@ const ROLLED_SLOTS = new Set(['simple', 'routed', 'progressive']);
 
 /**
  * Whether the check `task` rolls cannot be worked out for `actor`: its formula, read as the card
- * reads it, or, outside Progressive, its target. Only Simple with its check on, Routed and
- * Progressive roll one; with no acting character nothing is read.
+ * reads it, a placed biome expression, or, outside Progressive, its target. Only Simple with its
+ * check on, Routed and Progressive roll one; with no acting character nothing is read.
  *
  * @param {{task: object, system: object, actor: ?object, localize: Function,
- *   resolve: Function}} args `resolve` is `resolveCheckFormulaDisplay`.
+ *   resolve: Function, Roll?: Function}} args `resolve` is `resolveCheckFormulaDisplay`.
  */
-export function checkUnworkable({ task, system, actor, localize, resolve }) {
+export function checkUnworkable({
+  task,
+  system,
+  actor,
+  localize,
+  resolve,
+  Roll = globalThis.Roll,
+}) {
   const slot = runtimeResolutionBranch(task);
   if (!ROLLED_SLOTS.has(slot) || !actor || typeof resolve !== 'function') return false;
   const read = { slot, task, system, actor, localize, resolveCheckFormula: display(resolve) };
   const { check, line } = formulaLine(read);
-  if (line.formulaResolved === false) return true;
+  if (line.formulaResolved === false || biomeTermUnreadFor(task, actor, Roll)) return true;
   return slot !== 'progressive' && gatheringCheckTarget(check, task, actor).ok !== true;
 }
 
