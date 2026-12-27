@@ -51,7 +51,7 @@ describe('gathering task row reading', () => {
       [{ ladder: 'outcomes', dc: null, successesNeeded: 1 }, `${ROW}.SuccessOne`],
       [{ ladder: 'outcomes', dc: null }, `${ROW}.RollBands`],
       [{ ladder: 'outcomes', dc: null, target: { name: 'Strength' } }, `${ROW}.RollBands`],
-      [{ ladder: 'outcomes', dc: null, target: { unresolved: 'x' } }, `${ROW}.NoDc`],
+      [{ ladder: 'outcomes', dc: null, target: { unresolved: 'x' } }, `${ROW}.RollBands`],
       [{ ladder: 'steps', dc: null }, `${ROW}.Thresholds`],
     ]) {
       const graded = { name: 'Dig', check: { ...CHECK, ...check }, attemptable: true };

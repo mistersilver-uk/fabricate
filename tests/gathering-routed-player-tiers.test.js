@@ -235,7 +235,14 @@ describe("a Routed or Progressive row's check card", () => {
     assert.equal(value(FIXED), `${ROW}.RollBands`);
     assert.equal(value(COUNTED), `${ROW}.Successes${JSON.stringify({ count: 2 })}`);
     assert.equal(value(ATTRIBUTE, ranked), `${ROW}.RollBands`);
-    assert.equal(value(ATTRIBUTE, { getRollData: () => ({}) }), `${ROW}.NoDc`);
+    const unread = { getRollData: () => ({}) };
+    assert.equal(value(ATTRIBUTE, unread), `${ROW}.RollBands`, 'an unread character value');
+    const unreadable = { ...RELATIVE, rollFormula: '1d20 + @skills.missing.level' };
+    assert.equal(
+      value(unreadable, unread),
+      `${ROW}.Dc${JSON.stringify({ dc: RELATIVE.dc })}`,
+      'a fixed DC is stated whatever the formula reads'
+    );
   });
 
   it('names no target for a Progressive check, its thresholds being the award steps', () => {

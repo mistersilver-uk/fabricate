@@ -34,20 +34,18 @@ export function taskRowCheck(task) {
   return (task?.successChance ?? null) == null && task?.check ? task.check : null;
 }
 
-const ROW_CHECK = 'FABRICATE.App.Gathering.RowCheck';
-
-/** A Routed check's value: the successes a count needs, the DC the bands are measured from, No DC
- *  where the target cannot be read, else Roll bands, for fixed bands or a character value. */
+/** A Routed check's value: the successes a count needs, the DC the bands are measured from, else
+ *  Roll bands, for fixed bands or a character value, read or not for this character. */
 function routedValue(check, localize) {
   const needed = check.successesNeeded;
   if (needed != null) {
     return needed === 1
-      ? localize(`${ROW_CHECK}.SuccessOne`)
-      : localize(`${ROW_CHECK}.Successes`, { count: needed });
+      ? localize('FABRICATE.App.Gathering.RowCheck.SuccessOne')
+      : localize('FABRICATE.App.Gathering.RowCheck.Successes', { count: needed });
   }
-  if (typeof check.dc === 'number') return localize(`${ROW_CHECK}.Dc`, { dc: check.dc });
-  if (check.target?.unresolved) return localize(`${ROW_CHECK}.NoDc`);
-  return localize(`${ROW_CHECK}.RollBands`);
+  if (typeof check.dc === 'number')
+    return localize('FABRICATE.App.Gathering.RowCheck.Dc', { dc: check.dc });
+  return localize('FABRICATE.App.Gathering.RowCheck.RollBands');
 }
 
 /** The check strip's value: Pass / fail or No roll for Simple, the Routed target, Thresholds for
@@ -56,7 +54,7 @@ export function taskRowCheckValue(task, localize) {
   const check = taskRowCheck(task);
   if (!check) return '';
   if (check.ladder === 'outcomes') return routedValue(check, localize);
-  if (check.ladder === 'steps') return localize(`${ROW_CHECK}.Thresholds`);
+  if (check.ladder === 'steps') return localize('FABRICATE.App.Gathering.RowCheck.Thresholds');
   return localize(
     check.rolls === true
       ? 'FABRICATE.App.Gathering.Detail.CheckPassFail'

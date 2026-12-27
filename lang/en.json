@@ -2363,8 +2363,7 @@
           "RollBands": "Roll bands",
           "Successes": "{count} successes",
           "SuccessOne": "1 success",
-          "Thresholds": "Thresholds",
-          "NoDc": "No DC"
+          "Thresholds": "Thresholds"
         },
         "Detail": {
           "SelectHint": "Select an available environment from the left menu.",
