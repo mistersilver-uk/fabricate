@@ -23,6 +23,8 @@ import { expectFacts, expectState } from './rowState.mjs';
 
 const TASK = 'parity-gather-moss';
 const MARSH = 'parity-biome-marsh';
+/** The name the app gives a biome outside its vocabulary. */
+const MARSH_NAME = 'Parity Biome Marsh';
 const GLADE = 'parity-biome-glade';
 const TERM = '1d1 + 2';
 const ROLL = `${TASK_EDITOR} [data-gathering-task-biome-roll="${MARSH}"]`;
@@ -105,7 +107,7 @@ const biomeEditorRow = {
             JSON.stringify(terms) ===
             JSON.stringify([{ biomeId: MARSH, formula: TERM, dcShift: null }]),
           'the player’s inspector names marsh as a bonus':
-            line.effect === 'helps' && line.text.includes(MARSH),
+            line.effect === 'helps' && line.text === `${MARSH_NAME} · bonus`,
           'the player’s app shows no expression': line.expression === false,
         },
         'a biome term written in the editor'
