@@ -108,19 +108,49 @@ export const ROUTED_ROUTE_CASES = Object.freeze([
     route: { status: 'failed', groups: [], matched: [] },
   },
   {
-    // The roll landed on Poor and a trigger stepped it up: the final tier is the one routed.
-    name: 'a tier a step moved up to a success tier',
+    name: 'a failing tier with no name',
+    groups: [RICH, BLANK],
+    tier: { id: 'tier-unnamed', name: '', success: false },
+    policy: 'perRecord',
+    route: { status: 'failed', groups: [], matched: [] },
+  },
+  {
+    name: 'a tier whose own name has outer spaces and another case',
+    groups: [RICH],
+    tier: { id: 'tier-rich', name: '  rich ', success: true },
+    policy: 'perRecord',
+    route: { status: 'succeeded', groups: ['set-rich'], matched: ['set-rich'] },
+  },
+  {
+    name: 'a tier whose name differs from the set by an inner space',
+    groups: [set('set-great', 'GreatSuccess')],
+    tier: { id: 'tier-great', name: 'Great Success', success: true },
+    policy: 'perRecord',
+    route: { status: 'refused', code: 'ROUTED_TIER_UNROUTED', groups: [], matched: [] },
+  },
+  {
+    name: 'a failing tier sharing its name with a success tier',
+    groups: [RICH],
+    tier: { id: 'tier-rich-failing', name: 'Rich', success: false },
+    beside: RICH_TIER,
+    policy: 'perRecord',
+    route: { status: 'failed', groups: ['set-rich'], matched: ['set-rich'] },
+  },
+  {
+    // The attempt's own tier is the final one, after any step.
+    name: 'a final tier the roll did not land on',
     groups: [RICH, POOR],
     tier: RICH_TIER,
-    stepFrom: POOR_TIER,
+    beside: POOR_TIER,
     policy: 'perRecord',
     route: { status: 'succeeded', groups: ['set-rich'], matched: ['set-rich'] },
   },
 ]);
 
-/** The system a case's task belongs to: a relative Routed check holding the case's tier. */
-export function routedCaseSystem({ tier, stepFrom = null, policy }) {
-  const tiers = stepFrom ? [stepFrom, tier] : [tier];
+/** The system a case's task belongs to: a relative Routed check holding the case's tier
+ * after the one `beside` it. */
+export function routedCaseSystem({ tier, beside = null, policy }) {
+  const tiers = beside ? [beside, tier] : [tier];
   return {
     id: 'sys-routed',
     name: 'Herbalism',

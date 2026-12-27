@@ -1,10 +1,11 @@
 /**
  * The one rule for which result set a Routed gathering tier, `{ id, name, success }` after any
  * step, routes to, which the engine, Save and every editor read. A tier routes by name, ignoring
- * spaces and case, to success sets only; a tier with no name routes nowhere and fails.
+ * outer spaces and case, to success sets only; a tier with no name routes nowhere and fails.
  */
 import { permitsFailureResults } from '../utils/failureResultPolicy.js';
 import { normalizeRoutedName } from '../utils/routedOutcomeKeywords.js';
+import { iterableToArray } from '../utils/scalars.js';
 
 export const ROUTED_TIER_UNROUTED = 'ROUTED_TIER_UNROUTED';
 export const ROUTED_TIER_AMBIGUOUS = 'ROUTED_TIER_AMBIGUOUS';
@@ -32,7 +33,7 @@ export function gatheringRoutedTiers(check, { offered = false } = {}) {
 export function routedGroupsFor({ groups, tier }) {
   const name = normalizeRoutedName(tier?.name);
   const matched = name
-    ? (Array.isArray(groups) ? groups : []).filter(
+    ? iterableToArray(groups).filter(
         (group) => group?.role !== 'failure' && normalizeRoutedName(group?.name) === name
       )
     : [];

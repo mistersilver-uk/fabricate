@@ -45,7 +45,18 @@ describe("the Results tab's tier list", () => {
       );
       const shown = offeredFor(entry);
       assert.equal(drawn !== null, shown, 'a tier is listed while a set is offered for it');
-      if (shown) assert.equal(drawn.dataset.matchCount, String(entry.route.matched.length));
+      assert.equal(
+        root.querySelectorAll('[data-gathering-routed-tier-status]').length,
+        tiers.length,
+        'one row for each offered tier'
+      );
+      if (!shown) return;
+      assert.equal(drawn.dataset.matchCount, String(entry.route.matched.length));
+      assert.equal(
+        drawn.querySelector('.manager-gathering-routed-tier-name').textContent.trim(),
+        entry.tier.name.trim() || entry.tier.id,
+        'a tier with no name shows its id'
+      );
     });
   }
 });

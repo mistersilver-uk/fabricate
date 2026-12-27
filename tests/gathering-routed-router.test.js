@@ -42,7 +42,7 @@ for (const entry of ROUTED_ROUTE_CASES) {
       const system = routedCaseSystem(entry);
       const errors = routedTierGroupErrors(routedCaseTask(entry).resultGroups, system, 'Task');
       const named = errors.filter((error) =>
-        error.includes(`"${entry.tier.name || entry.tier.id}"`)
+        error.includes(`"${entry.tier.name.trim() || entry.tier.id}"`)
       );
       assert.equal(named.length > 0, route.status === 'refused', JSON.stringify(errors));
     });
@@ -65,7 +65,12 @@ for (const entry of ROUTED_ROUTE_CASES) {
       const ladder = builder._routedYieldTiers(routedCaseTask(entry), system, system.id);
       const tier = ladder.find((candidate) => candidate.id === entry.tier.id);
       const awards = entry.tier.success || entry.policy !== 'never';
-      assert.equal(tier.yields.length, awards ? route.matched.length : 0);
+      const sets = awards ? route.matched : [];
+      // Each fixture set holds one result, named for it.
+      assert.deepEqual(
+        tier.yields.map(({ id }) => id),
+        sets.map((id) => `${id}-result`)
+      );
     });
 
     it('the engine resolves the rolled tier as the router routes it', async () => {
@@ -81,7 +86,7 @@ for (const entry of ROUTED_ROUTE_CASES) {
           outcome: entry.tier.name || null,
           success: entry.tier.success,
           value: 12,
-          data: { outcomeId: entry.tier.id, ...(entry.stepFrom && { tierStep: 1 }) },
+          data: { outcomeId: entry.tier.id },
         },
       });
       if (route.status === 'refused') {

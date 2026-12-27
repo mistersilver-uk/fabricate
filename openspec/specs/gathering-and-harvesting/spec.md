@@ -2271,10 +2271,12 @@ threshold/outcome-tier configuration) drives resolution:
    result group a gather produces.
    Stepping records `data.tierStepApplied` evidence on a real tier change; gathering
    threads that evidence to no chat surface today.
-4. A failing tier, or no tier name, takes the failure path.
-5. A succeeding tier name must match exactly one `ResultGroup.name` under
+4. A failing tier, or a tier with no name, takes the failure path.
+   A failing tier carries the one success set it names, if any, which the failure result policy may award.
+5. A succeeding tier name must match the name of exactly one success set (a `ResultGroup` that is not the Failure set) under
    trim-normalized, case-insensitive comparison; the matched group is awarded.
-6. A succeeding tier with no match resolves to `ROUTED_TIER_UNROUTED`; more than one match resolves to `ROUTED_TIER_AMBIGUOUS`.
+6. A succeeding tier with no match resolves to `ROUTED_TIER_UNROUTED`.
+   Any named tier, succeeding or failing, that matches more than one success set resolves to `ROUTED_TIER_AMBIGUOUS`, whatever the failure result policy.
    Both are misconfiguration, never terminal failure.
    Gathering routes by NAME, so renaming a tier on the system silently unroutes every
    task whose groups were named for the old tier; reporting it as misconfigured surfaces
