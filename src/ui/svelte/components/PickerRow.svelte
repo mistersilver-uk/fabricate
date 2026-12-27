@@ -22,7 +22,7 @@
   | `allowAny` | boolean | `false` | The `or…` kind menu, `PickerRowKindMenu.svelte`, after the amount, offering `kinds`. |
   | `allowAllOf` | boolean | `false` | Unpublished. The `and` kind menu in the same slot, never beside `or…` and never on a row whose own kind is no part kind, offering `allOfPartKinds(kinds)`, headed and named from the row's subject, in a result's words on a `reward` row. |
   | `menuHeading` / `menuHint` | localized strings | `''` | That menu's eyebrow and its trigger's tooltip; empty reads the ingredient side's. |
-  | `clearable` / `removeHook` | boolean / string | `true` / `'alternative'` | The subject cell's clear; and the remove's `data-recipe-remove` value. The remove is `Remove {name}` and the kind select `Kind of {name}`, `{name}` being the subject's or, unnamed, the kind's. |
+  | `clearable` / `removeHook` / `removeTarget` | boolean / string / string | `true` / `'alternative'` / `''` | The subject cell's clear; the remove's `data-recipe-remove` value; and its `data-validation-target`, none when empty. The remove is `Remove {name}` and the kind select `Kind of {name}`, `{name}` being the subject's or, unnamed, the kind's. |
   | `nameProps` / `removeProps` | attribute objects | `{}` | A caller's own hooks on the name field and on the remove, spread before the row's own. |
   | `openOnEmpty` | boolean | `false` | The name field lists every offered entry while its query is empty, on focus, a click or ArrowDown, as `PickerRowNameField` states; typing filters as before. |
   | `createTemplates` | `{ [kind]: template }` | `{}` | The create footer's text per kind, `{name}` being the name; a kind with none draws its fallback. |
@@ -111,6 +111,7 @@
     removable = true,
     clearable = true,
     removeHook = 'alternative',
+    removeTarget = '',
     nameProps = {},
     removeProps = {},
     class: className = '',
@@ -205,8 +206,7 @@
     '.manager-recipe-option-controls :is(input, button):not([disabled])',
   ];
 
-  // Naming a row with no clear swaps its search for a cell holding nothing focusable, so focus moves
-  // on to the toggle, else the naming body, else the row's next control, once the cell renders.
+  // Naming an unclearable row leaves its cell nothing focusable: focus moves on once it renders.
   function choose(id) {
     onChange(nextValue({ id, ...withoutLevel() }));
     if (clearable || !id) return;
@@ -262,8 +262,7 @@
     copy('kind', 'FABRICATE.Admin.Manager.Recipe.KindFor', 'Kind of {name}')
   );
 
-  // A standing row is signed on the side that awards it and carries an optional level where it
-  // is consumed; an activity row, and a knowledge or tool row, carry no amount.
+  // Standing: signed where awarded, levelled where consumed; activity, knowledge, tool: no amount.
   const signed = $derived(amount !== false && amount?.format === 'signed');
   const amountShown = $derived(
     amount !== false &&
@@ -324,6 +323,7 @@
     type="button"
     class="manager-recipe-option-remove"
     data-recipe-remove={removeHook}
+    data-validation-target={removeTarget || undefined}
     data-keyboard-focus="true"
     aria-label={removeName}
     title={removeName}

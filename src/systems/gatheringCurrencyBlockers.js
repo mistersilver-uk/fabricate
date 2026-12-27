@@ -1,8 +1,4 @@
-/**
- * The currency rows of a gathering task that no attempt can credit, whoever gathers, for a cause
- * outside the task: read by the editor's Validation, the mode-change grade and system validation,
- * as the start gate refuses them.
- */
+/** Currency rows no attempt can credit: read by task Validation, mode change and system checks. */
 import { iterableToArray } from '../utils/scalars.js';
 
 import { findCurrencyUnit } from './currencyProfile.js';
@@ -17,10 +13,8 @@ export const currencyResultsOf = (groups) =>
     .filter(isCurrencyResult);
 
 /**
- * Each currency row of `task`'s awardable sets that no attempt can credit, whoever gathers, for a
- * cause outside the task: `{ setId, setName, resultId, reason }`, the reason `currencyDisabled`
- * while the system takes no part in currency, else `unitMissing` for a unit `units` lacks. `task`
- * carries its runtime mode stamp; `failureAwards` is the system's failure-result policy's answer.
+ * `{ setId, setName, resultId, reason }` per unpayable currency row of `task` (mode-stamped):
+ * `currencyDisabled` while currency is off, else `unitMissing` for a unit `units` lacks.
  */
 export function heldCurrencyBlockers(task, { currencyEnabled, units, failureAwards = true }) {
   return gatheringAwardableSets(task, { failureAwards }).flatMap((set) =>

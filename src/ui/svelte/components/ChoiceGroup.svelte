@@ -338,7 +338,7 @@
       {readonlyKinds}
       {kindLabels}
       {labels}
-      removeProps={rowTarget && !member ? { 'data-validation-target': rowTarget(entry) } : {}}
+      removeTarget={rowTarget && !member ? rowTarget(entry) : ''}
       rollable
       {reward}
       clearable={false}

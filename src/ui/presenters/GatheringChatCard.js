@@ -64,11 +64,11 @@ function renderItem({ name, img, quantity }, fallbackImg) {
 /** One currency credit as a list item: the coin glyph in place of an image, the amount and unit,
  *  and the roll that made it, as the crafting card states a credit. */
 function renderCredit({ amount, unit, unitName, rolled }, localize) {
-  const text = [`${amount} ${unitName || unit}`, rolledAmountText(rolled, amount, localize)];
+  const parts = [`${amount} ${unitName || unit}`, rolledAmountText(rolled, amount, localize)];
   return [
     '<li class="fabricate-gather-chat__item" data-reward-kind="currency">',
     `<i class="fabricate-gather-chat__icon ${RESULT_KIND_GLYPHS.currency}" aria-hidden="true"></i>`,
-    `<span class="fabricate-gather-chat__label">${esc(text.filter(Boolean).join(' · '))}</span>`,
+    `<span class="fabricate-gather-chat__label">${esc(parts.filter(Boolean).join(' · '))}</span>`,
     '</li>',
   ].join('');
 }
