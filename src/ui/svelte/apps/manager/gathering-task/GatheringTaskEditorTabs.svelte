@@ -1,9 +1,9 @@
 <!--
   The gathering task editor's tab strip: a thin caller of `EditorTabs` drawing `taskTabsFor(mode)`,
-  where a d100 task's Results tab is Drops with its rule count, then Failure while it shows, with
-  the `data-gathering-task-tab` hook and the `gathering-task-tab-*` / `gathering-task-panel-*` id
-  stem whose one panel `GatheringTaskEditView` renders. The selection and the `badges` marks
-  (`data-gathering-task-tab-badge`) are the caller's.
+  where the Results tab takes its mode's name and icon and counts `resultCount`, and a d100 task's
+  Drops is followed by Failure while it shows, with the `data-gathering-task-tab` hook and the
+  `gathering-task-tab-*` / `gathering-task-panel-*` id stem whose one panel `GatheringTaskEditView`
+  renders. The selection and the `badges` marks (`data-gathering-task-tab-badge`) are the caller's.
 -->
 <script>
   import EditorTabs from '../../../components/EditorTabs.svelte';
@@ -13,7 +13,8 @@
   let {
     activeTab = 'overview',
     mode = null,
-    dropCount = 0,
+    // What the Results tab counts, from `resultTabCount`; null draws no count.
+    resultCount = null,
     // A number while a d100 task's Failure tab shows: what it holds.
     failureCount = null,
     badges = {},
@@ -22,7 +23,7 @@
 </script>
 
 <EditorTabs
-  tabs={localizeTabs(taskTabsFor(mode, dropCount, failureCount))}
+  tabs={localizeTabs(taskTabsFor(mode, resultCount, failureCount))}
   {activeTab}
   {badges}
   {onSelect}

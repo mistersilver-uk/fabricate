@@ -23,7 +23,7 @@
     gatheringTaskIssueTab,
     gatheringTaskValidation,
   } from './gathering-task/gatheringTaskReadiness.js';
-  import { taskTabFor } from './gathering-task/gatheringTaskTabs.js';
+  import { resultTabCount, taskTabFor } from './gathering-task/gatheringTaskTabs.js';
   import { focusValidationTarget } from './validationFocus.js';
   import { announceValidationOutcome } from './validationAnnouncement.js';
 
@@ -117,7 +117,6 @@
     const key = routedCheck?.type === 'fixed' ? 'fixedOutcomes' : 'relativeOutcomes';
     return Array.isArray(routedCheck?.[key]) ? routedCheck[key].length : 0;
   });
-  const dropRows = $derived(Array.isArray(task?.dropRows) ? task.dropRows : []);
   // A d100 task's Failure tab shows while the system can fail an attempt, counting what it holds.
   const failureRoutes = $derived(
     taskResolutionMode === 'd100' ? d100FailureRoutes(gatheringCheck, rewardRules) : null
@@ -203,7 +202,7 @@
     <GatheringTaskEditorTabs
       activeTab={shownTab}
       mode={taskResolutionMode}
-      dropCount={dropRows.length}
+      resultCount={resultTabCount(task, taskResolutionMode, simpleAward === 'failure')}
       {failureCount}
       badges={{ validation: readiness.marks }}
       onSelect={onTabChange}
