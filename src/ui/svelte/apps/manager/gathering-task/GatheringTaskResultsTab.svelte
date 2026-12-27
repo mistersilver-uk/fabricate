@@ -21,6 +21,7 @@
   import RecipeResultGroupCard from '../recipe/RecipeResultGroupCard.svelte';
   import RecipeResultsSection from '../recipe/RecipeResultsSection.svelte';
   import { uniqueRowKeys } from '../../../components/resultRows.js';
+  import { routedTierMatches as routedTierMatchesFor } from '../../../../../systems/gatheringRoutedGroups.js';
   import { newDraftId } from '../../../util/draftId.js';
   import GatheringTaskCard from './GatheringTaskCard.svelte';
   import Well from '../../../components/Well.svelte';
@@ -80,27 +81,11 @@
   const resultGroups = $derived(Array.isArray(task?.resultGroups) ? task.resultGroups : []);
   const groupKeys = $derived(uniqueRowKeys(resultGroups));
   const dropRows = $derived(Array.isArray(task?.dropRows) ? task.dropRows : []);
-  function normalizeRoutedName(value) {
-    return String(value || '')
-      .trim()
-      .toLowerCase();
-  }
-
   const isFailureGroup = (group) => group?.role === 'failure';
   // Tiers match success sets only, so a Failure set named like a tier never counts.
   const successGroups = $derived(resultGroups.filter((group) => !isFailureGroup(group)));
-  const routedTierMatches = $derived(
-    (Array.isArray(routedOutcomeTiers) ? routedOutcomeTiers : []).map((tier) => {
-      const normalizedName = normalizeRoutedName(tier?.name);
-      return {
-        ...tier,
-        matchCount: normalizedName
-          ? successGroups.filter((group) => normalizeRoutedName(group?.name) === normalizedName)
-              .length
-          : 0,
-      };
-    })
-  );
+  // How many success sets each tier names, by the engine's router.
+  const routedTierMatches = $derived(routedTierMatchesFor(resultGroups, routedOutcomeTiers));
   // A Simple check that is on: the reserved Success slot, unless an older task holds several.
   const simpleSlots = $derived(simpleAward !== 'noCheck' && successGroups.length <= 1);
   // Simple needs exactly one success set, check on or off, so several block every attempt and the
@@ -300,7 +285,7 @@
               class={tier.matchCount === 1 ? 'fas fa-check-circle' : 'fas fa-triangle-exclamation'}
               aria-hidden="true"
             ></i>
-            <span class="manager-gathering-routed-tier-name">{tier.name}</span>
+            <span class="manager-gathering-routed-tier-name">{tier.label}</span>
             <Chip tone={tier.matchCount === 1 ? 'positive' : 'warning'}>
               {tier.matchCount === 1
                 ? text('FABRICATE.Admin.Manager.Environment.Tasks.Results.Matched', 'Matched')

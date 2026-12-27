@@ -16,13 +16,6 @@ export function compactPresentation(value) {
   );
 }
 
-/** A name lowercased and trimmed, for matching tiers to result groups. */
-export function normalizeName(value) {
-  return String(value ?? '')
-    .trim()
-    .toLowerCase();
-}
-
 /**
  * The yield row `present(result)` builds for an authored result, or, where `veiled(result)`
  * answers true, the same row's `keep` fields with the stand-in name and the question glyph.

@@ -2283,6 +2283,8 @@ threshold/outcome-tier configuration) drives resolution:
    **A misconfigured outcome never participates in failure awarding**: under
    `always` the stale "terminal failure" reading would have turned authoring drift into
    failure loot.
+   Save, the mode change's grading, the task inspector, the Results tab's tier list and the Journal's tier ladder read items 4 to 6 through the one router the engine reads (`gatheringRoutedGroups.js`).
+   So Save blocks exactly the tiers an attempt refuses, an ambiguous failing tier whatever the failure result policy, and asks no set for a tier with no name, which never awards.
 7. A routed task with no system routed `rollFormula` reports a GM-fix-required
    misconfiguration diagnostic and does not resolve.
 8. A `product: 'count'` routed check reads no target and no `rollFormula`; it rolls the

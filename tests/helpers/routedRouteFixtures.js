@@ -1,0 +1,149 @@
+/**
+ * One table of Routed gathering cases that every reader of a tier's sets is checked against: the
+ * router, Save, the task inspector, the Results tab's tier list, the Journal's tier ladder and the
+ * engine. Each case names its task's sets, the final tier as `{ id, name, success }`, the failure
+ * result policy, and the route: its status, its refusal code, the sets it carries and the sets
+ * the tier names.
+ */
+
+const result = (id) => ({ id: `${id}-result`, componentId: 'cmp-moss', quantity: 1 });
+const set = (id, name, extra = {}) => ({ id, name, results: [result(id)], ...extra });
+
+const RICH = set('set-rich', 'Rich');
+const RICH_TOO = set('set-rich-too', ' RICH ');
+const POOR = set('set-poor', ' poor ');
+const POOR_TOO = set('set-poor-too', 'Poor');
+const BLANK = set('set-blank', '');
+// A Failure set is no tier's set, whatever its name.
+const FAILURE_NAMED_RICH = set('set-failure', 'Rich', { role: 'failure' });
+
+const RICH_TIER = { id: 'tier-rich', name: 'Rich', success: true };
+const POOR_TIER = { id: 'tier-poor', name: 'Poor', success: false };
+
+export const ROUTED_ROUTE_CASES = Object.freeze([
+  {
+    name: 'a success tier naming one set',
+    groups: [RICH, POOR, FAILURE_NAMED_RICH],
+    tier: RICH_TIER,
+    policy: 'perRecord',
+    route: { status: 'succeeded', groups: ['set-rich'], matched: ['set-rich'] },
+  },
+  {
+    name: 'a success tier naming none',
+    groups: [POOR],
+    tier: { id: 'tier-bountiful', name: 'Bountiful', success: true },
+    policy: 'perRecord',
+    route: { status: 'refused', code: 'ROUTED_TIER_UNROUTED', groups: [], matched: [] },
+  },
+  {
+    name: 'a success tier naming two sets',
+    groups: [RICH, RICH_TOO],
+    tier: RICH_TIER,
+    policy: 'perRecord',
+    route: {
+      status: 'refused',
+      code: 'ROUTED_TIER_AMBIGUOUS',
+      groups: [],
+      matched: ['set-rich', 'set-rich-too'],
+    },
+  },
+  {
+    name: 'a failing tier naming one set, results on failure on',
+    groups: [RICH, POOR],
+    tier: POOR_TIER,
+    policy: 'perRecord',
+    route: { status: 'failed', groups: ['set-poor'], matched: ['set-poor'] },
+  },
+  {
+    name: 'a failing tier naming one set, results on failure off',
+    groups: [RICH, POOR],
+    tier: POOR_TIER,
+    policy: 'never',
+    route: { status: 'failed', groups: ['set-poor'], matched: ['set-poor'] },
+  },
+  {
+    name: 'a failing tier naming none',
+    groups: [RICH],
+    tier: { id: 'tier-bust', name: 'Bust', success: false },
+    policy: 'perRecord',
+    route: { status: 'failed', groups: [], matched: [] },
+  },
+  {
+    name: 'a failing tier naming two sets, results on failure on',
+    groups: [POOR, POOR_TOO],
+    tier: POOR_TIER,
+    policy: 'perRecord',
+    route: {
+      status: 'refused',
+      code: 'ROUTED_TIER_AMBIGUOUS',
+      groups: [],
+      matched: ['set-poor', 'set-poor-too'],
+    },
+  },
+  {
+    name: 'a failing tier naming two sets, results on failure off',
+    groups: [POOR, POOR_TOO],
+    tier: POOR_TIER,
+    policy: 'never',
+    route: {
+      status: 'refused',
+      code: 'ROUTED_TIER_AMBIGUOUS',
+      groups: [],
+      matched: ['set-poor', 'set-poor-too'],
+    },
+  },
+  {
+    name: 'a success tier with no name, beside a set with no name',
+    groups: [RICH, BLANK],
+    tier: { id: 'tier-unnamed', name: '', success: true },
+    policy: 'perRecord',
+    route: { status: 'failed', groups: [], matched: [] },
+  },
+  {
+    // A tier's id is no name to route by.
+    name: 'a success tier with no name, beside a set named for its id',
+    groups: [RICH, set('set-named-for-id', 'tier-unnamed')],
+    tier: { id: 'tier-unnamed', name: '', success: true },
+    policy: 'perRecord',
+    route: { status: 'failed', groups: [], matched: [] },
+  },
+  {
+    // The roll landed on Poor and a trigger stepped it up: the final tier is the one routed.
+    name: 'a tier a step moved up to a success tier',
+    groups: [RICH, POOR],
+    tier: RICH_TIER,
+    stepFrom: POOR_TIER,
+    policy: 'perRecord',
+    route: { status: 'succeeded', groups: ['set-rich'], matched: ['set-rich'] },
+  },
+]);
+
+/** The system a case's task belongs to: a relative Routed check holding the case's tier. */
+export function routedCaseSystem({ tier, stepFrom = null, policy }) {
+  const tiers = stepFrom ? [stepFrom, tier] : [tier];
+  return {
+    id: 'sys-routed',
+    name: 'Herbalism',
+    gatheringCraftingCheck: {
+      enabled: true,
+      failureResultPolicy: policy,
+      routed: { type: 'relative', rollFormula: '1d20', relativeOutcomes: tiers, fixedOutcomes: [] },
+    },
+  };
+}
+
+/** A case's task, Routed, holding its sets. */
+export const routedCaseTask = ({ groups }) => ({
+  id: 'task-forage',
+  name: 'Forage',
+  resolutionMode: 'routed',
+  dropRows: [],
+  resultGroups: structuredClone(groups),
+});
+
+/** Whether the editor offers a set for a case's tier: a success tier, or any while results on
+ * failure are on. */
+export const offeredFor = ({ tier, policy }) => tier.success === true || policy !== 'never';
+
+/** The ids of `groups`. */
+export const idsOf = (groups) => (Array.isArray(groups) ? groups : []).map((group) => group?.id);
