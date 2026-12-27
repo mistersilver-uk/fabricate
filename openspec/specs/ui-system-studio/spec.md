@@ -1746,7 +1746,7 @@ Current GM editor behavior:
   A Routed task whose system's check uses relative tiers over a DC read from the task also gives each row a signed DC stepper from −30 to +30 with the DC it reaches, and no other mode draws one.
   Under a 1120px manager the Roll and DC take their own line under the biome's name, and nothing is cut off at 640px.
   With two or more biomes listed a caption names the system's Biome modifiers rule the terms combine under.
-  A Roll or DC shift the mode does not read stays stored and a muted line says how many are kept but not used: Simple with its check off keeps the Rolls, and a fixed-band or one-DC Routed check keeps the shifts.
+  A Roll or DC shift the mode does not read stays stored and a muted line says how many are kept but not used: Simple with its check off keeps the Rolls, and Simple, Progressive, and a fixed-band or one-DC Routed check keep the shifts, each line saying why.
   A blank Roll or a zero shift writes none, a row left with neither is dropped, and removing a biome removes its row with it, without a further warning.
   A Roll Foundry cannot read draws a Validation warning whose View focuses that Roll, and never blocks Save, since the attempt refuses it; with every Roll readable a passing row says so.
   With no biome stored it says, in one line, that automatic environments include the task whatever their biomes.
