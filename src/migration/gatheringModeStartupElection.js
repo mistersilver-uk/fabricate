@@ -14,9 +14,7 @@ import { migrateGatheringSystemModes } from './migrateGatheringSystemModes.js';
 /** The ids of the slices `next` stores a mode for that `previous` stored none for. */
 function electedIds(previous, next) {
   const stored = (config, id) => Boolean(config?.systems?.[id]?.resolutionMode);
-  return Object.keys(next?.systems ?? {}).filter(
-    (id) => stored(next, id) && !stored(previous, id)
-  );
+  return Object.keys(next?.systems ?? {}).filter((id) => stored(next, id) && !stored(previous, id));
 }
 
 /** The election report when a system was elected and written, else null. Systems go first, so
