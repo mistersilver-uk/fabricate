@@ -208,8 +208,8 @@ const MODE_CARD_ROWS = [
   tabRow('GA45', {
     tab: 'rules',
     mode: 'progressive',
-    expect: '#manager-gathering-rule-events[aria-disabled="true"]',
-    what: 'the Rules tab with its event rules out of use under Progressive',
+    expect: '#manager-gathering-rule-events:not([aria-disabled="true"])',
+    what: 'the Rules tab with its event rules in use under Progressive',
   }),
   tabRow('GA46', {
     tab: 'rules',
