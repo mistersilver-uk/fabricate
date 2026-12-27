@@ -19,6 +19,9 @@ const GLYPHS = Object.freeze({
   under: { meet: { at: '≤', short: '>' }, exceed: { at: '<', short: '≥' } },
 });
 
+/** The band of a ladder's only tier, which covers every roll. */
+export const UNBOUNDED_BAND = '−∞–∞';
+
 /** Band for one routed GATHERING tier. */
 export function routedOutcomeBand(outcome, routed, task, labels = {}) {
   if (routed?.type === 'fixed') {
@@ -35,7 +38,7 @@ export function routedOutcomeBand(outcome, routed, task, labels = {}) {
   const threshold = tierThreshold(baseDc, outcome, grading);
   const { lowest, next } = outcomeBandPosition(routed, threshold, baseDc, grading);
   const { at, short } = glyphs(routed, grading);
-  if (!Number.isFinite(next)) return lowest ? '−∞–∞' : `${at}${threshold}`;
+  if (!Number.isFinite(next)) return lowest ? UNBOUNDED_BAND : `${at}${threshold}`;
   if (lowest) return `${short}${next}`;
   return `${at}${threshold}, ${short}${next}`;
 }
@@ -54,7 +57,7 @@ export function craftingOutcomeBand(outcome, routed, dc, labels = {}) {
   const threshold = tierThreshold(base, outcome, grading);
   const { lowest, next } = outcomeBandPosition(routed, threshold, base, grading);
   const exceed = routed?.thresholdMode === 'exceed';
-  if (lowest && !Number.isFinite(next)) return '−∞–∞';
+  if (lowest && !Number.isFinite(next)) return UNBOUNDED_BAND;
   const { at, short } = glyphs(routed, grading);
   if (lowest) return `${short}${craftingThreshold(next, dc, grading)}`;
   const text = craftingThreshold(threshold, dc, grading);

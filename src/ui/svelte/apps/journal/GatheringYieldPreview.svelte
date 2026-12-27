@@ -27,7 +27,14 @@
       name: previewName(item, localize),
     }))
   );
-  const outcomeTiers = $derived(previewTiers(gatheringYield?.tiers, localize));
+  // An outcome the engine refuses, shared by several sets or a success none lists, needs setup.
+  const outcomeTiers = $derived(
+    previewTiers(gatheringYield?.tiers, localize).map((tier) =>
+      tier.refused
+        ? { ...tier, emptyText: localize('FABRICATE.App.Gathering.Detail.OutcomeNeedsSetup') }
+        : tier
+    )
+  );
 
   $effect(() => {
     const entries = yieldEntries;

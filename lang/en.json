@@ -2460,7 +2460,7 @@
           "AwardStepsHintReorder": "Your check total is spent down these steps in order, which you can change.",
           "StepNoDc": "No DC",
           "StepNoDifficultyDetail": "The award step {name} has no DC yet, so this task can't be attempted. Ask your GM to set one.",
-          "ProgressiveCheckRefusedDetail": "This place's gathering check can't be rolled as it is set up, so this task can't be attempted. Ask your GM.",
+          "ProgressiveCheckRefusedDetail": "This task's gathering check can't be rolled as it is set up, so this task can't be attempted. Ask your GM.",
           "WhatYouMightFind": "What you might find",
           "DropsLoading": "Calculating finds…",
           "DropsError": "Fabricate couldn’t work out what you might find here.",

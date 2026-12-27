@@ -13,6 +13,7 @@ import { routedGroupsFor } from '../../systems/gatheringRoutedGroups.js';
 import {
   routedOutcomeBand,
   taskCountRequired,
+  UNBOUNDED_BAND,
   withCountBotch,
 } from '../../systems/runJournalOutcomeBands.js';
 import { activityPermitsFailureResults } from '../../utils/failureResultPolicy.js';
@@ -29,8 +30,9 @@ export function routedBandLabels(localize) {
 
 /**
  * `[{ id, name, band, fail, yields, refused? }]` for `task`. A tier the router refuses (shared by
- * several sets, or a success no set lists) is `refused` and yields nothing; a failing tier yields
- * nothing while the failure policy forbids it. `yieldOf(result, index)` is the reader's own yield.
+ * several sets, or a success no set lists) is `refused` and yields nothing; a tier fails where the
+ * router fails it, a success with no name included, and yields nothing while the failure policy
+ * forbids it. A ladder's only tier, which covers every roll, has no band. `yieldOf(result, index)` is the reader's own yield.
  *
  * @param {{task: object, system: object, localize: Function, yieldOf: Function}} args
  */
@@ -42,15 +44,16 @@ export function routedYieldTiers({ task, system, localize, yieldOf }) {
   const permitFailure = activityPermitsFailureResults(system, 'gathering');
   const labels = routedBandLabels(localize);
   const tiers = outcomes.map((outcome, index) => {
-    const fail = outcome?.success !== true;
     const route = routedGroupsFor({ groups: task?.resultGroups, tier: outcome });
+    const fail = outcome?.success !== true || route.status === 'failed';
+    const band = routedOutcomeBand(outcome, routed, task, labels);
     const refused = route.status === 'refused';
     const awards = !refused && (!fail || permitFailure);
     const results = awards ? route.matched.flatMap((group) => iterableToArray(group?.results)) : [];
     return {
       id: stringOrNull(outcome?.id) || `tier-${index + 1}`,
       name: stringOrEmpty(outcome?.name).trim(),
-      band: routedOutcomeBand(outcome, routed, task, labels),
+      band: band === UNBOUNDED_BAND ? '' : band,
       fail,
       ...(refused && { refused: true }),
       yields: results.map((result, resultIndex) => yieldOf(result, resultIndex)),

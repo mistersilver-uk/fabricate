@@ -56,6 +56,8 @@ describe("a Routed row's outcomes are the Journal's, on every case of the router
       const tier = tiers.find((candidate) => candidate.id === entry.tier.id);
       const refused = entry.route.status === 'refused';
       assert.equal(tier.refused === true, refused, 'a refused route is marked');
+      const fails = !entry.tier.success || entry.route.status === 'failed';
+      assert.equal(tier.fail, fails, 'a tier fails where the router fails it');
       const awards = !refused && (entry.tier.success || entry.policy !== 'never');
       const expected = awards ? entry.route.matched.map((id) => `${id}-result`) : [];
       assert.deepEqual(
@@ -143,6 +145,16 @@ describe("a Routed row's outcomes beyond the router's table", () => {
     const { system, task } = routedWorld(COUNTED);
     const ids = card(task, system).outcomes.tiers.map(({ id }) => id);
     assert.deepEqual(ids, ['count-botch', 'meagre', 'fair', 'rich']);
+  });
+
+  it("draw no band for a ladder's only tier, which covers every roll", () => {
+    const only = { ...RELATIVE, relativeOutcomes: [RELATIVE.relativeOutcomes[1]] };
+    const { system, task } = routedWorld(only);
+    const tiers = card(task, system).outcomes.tiers;
+    assert.deepEqual(
+      tiers.map(({ id, band }) => [id, band]),
+      [['fair', '']]
+    );
   });
 
   it('route by id, never by the tier name', () => {

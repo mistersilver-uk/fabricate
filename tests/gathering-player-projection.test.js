@@ -58,8 +58,9 @@ test('an opaque row carries no opaque task fact in any mode or tier', async () =
       );
       for (const secret of TASK_SECRETS) {
         if (secret === SENTINEL.drop && mode !== 'd100') continue;
-        if (OUTCOME_SECRETS.has(secret) && !PREVIEWS_OUTCOMES(mode)) continue;
         assert.equal(holds(hidden, secret), false, `${label}: ${secret} leaks`);
+        // A blind place's GM row previews no Progressive steps either, so it is no control there.
+        if (OUTCOME_SECRETS.has(secret) && !PREVIEWS_OUTCOMES(mode)) continue;
         assert.ok(holds(gm, secret), `${label}: the GM control holds ${secret}`);
       }
       assert.ok(holds(targeted, SENTINEL.cost), `${label}: a targeted row names its cost`);

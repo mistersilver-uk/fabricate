@@ -29,48 +29,49 @@ const RANKED = { skills: { rank: 3 } };
 
 /**
  * Each case: its check `evaluation`, the actor's `rollData`, the sentinel task's `task` overrides,
- * whether its step component has a DC (`stepless`), the reason codes the listing adds (`listed`),
- * and what the gate refuses for: `static` the shared rule, `step`, `earlier` a rule the listing
- * does not read, or `none`.
+ * whether its step component has a DC (`stepless`), whether reading the sheet throws (`throws`),
+ * the reason codes the listing adds (`listed`), and what the gate refuses for: `static` the shared
+ * rule, `step`, `earlier` a rule the listing does not read, or `unavailable`, the check the card
+ * cannot work out, by the listing's own code.
  */
 const CASES = [
   { label: 'summed roll-under', evaluation: SUM_UNDER, listed: [CODE], gate: 'static' },
   {
     label: 'an explosion face unset',
     evaluation: countEvaluation({ explode: UNSET_FACE }),
-    listed: [CODE],
+    listed: [CODE, 'CHECK_UNAVAILABLE'],
     gate: 'static',
   },
   {
     label: 'a cancel face unset',
     evaluation: countEvaluation({ cancel: UNSET_FACE }),
-    listed: [CODE],
+    listed: [CODE, 'CHECK_UNAVAILABLE'],
     gate: 'static',
   },
   {
     label: 'an explosion on every face',
     evaluation: countEvaluation({ explode: EVERY_FACE }),
-    listed: [CODE],
+    listed: [CODE, 'CHECK_UNAVAILABLE'],
     gate: 'static',
   },
   {
     label: "a pool the character's sheet supplies, exploding on every face",
     evaluation: countEvaluation({ base: '@skills.rank', explode: EVERY_FACE }),
     rollData: RANKED,
-    listed: [CODE],
+    listed: [CODE, 'CHECK_UNAVAILABLE'],
     gate: 'static',
   },
   {
     label: 'the same pool for a character whose sheet lacks it, which no static rule refuses',
     evaluation: countEvaluation({ base: '@skills.rank', explode: EVERY_FACE }),
-    listed: [],
-    gate: 'none',
+    listed: ['CHECK_UNAVAILABLE'],
+    gate: 'unavailable',
   },
   {
     label: 'a threshold that rolls dice',
     evaluation: countEvaluation({ threshold: '1d4' }),
-    listed: [],
-    gate: 'none',
+    listed: ['CHECK_UNAVAILABLE'],
+    gate: 'unavailable',
   },
   { label: 'a step with no DC', stepless: true, listed: ['STEP_NO_DIFFICULTY'], gate: 'step' },
   {
@@ -80,10 +81,24 @@ const CASES = [
     listed: [CODE, 'STEP_NO_DIFFICULTY'],
     gate: 'static',
   },
+  {
+    label: 'a check whose sheet cannot be read, and a step with no DC',
+    throws: true,
+    stepless: true,
+    listed: ['STEP_NO_DIFFICULTY'],
+    gate: 'step',
+  },
   { label: 'a task with no result set', task: { resultGroups: [] }, listed: [], gate: 'earlier' },
 ];
 
-async function caseWorld({ evaluation, rollData = {}, task, stepless = false, ...options }) {
+async function caseWorld({
+  evaluation,
+  rollData = {},
+  task,
+  stepless = false,
+  throws = false,
+  ...options
+}) {
   const tasks = [sentinelTask(task), plainTask('plain-task')];
   const world = await playerWorld({
     mode: 'progressive',
@@ -93,7 +108,10 @@ async function caseWorld({ evaluation, rollData = {}, task, stepless = false, ..
   });
   world.system.components = [{ id: 'herb', difficulty: stepless ? 0 : 3 }];
   if (evaluation) world.system.gatheringCraftingCheck.progressive.evaluation = evaluation;
-  world.actor.getRollData = () => rollData;
+  world.actor.getRollData = () => {
+    if (throws) throw new Error('unreadable sheet');
+    return rollData;
+  };
   return world;
 }
 
@@ -113,22 +131,26 @@ function gate(world) {
 }
 
 const errorsOf = (refusal) => refusal?.blockedReasons?.[0]?.data?.errors ?? [];
-const codesOf = (row) =>
-  row.blockedReasons.map(({ code }) => code).filter((code) => code !== 'CHECK_UNAVAILABLE');
+const codesOf = (row) => row.blockedReasons.map(({ code }) => code);
 
-describe('a Progressive check the start gate refuses for anyone', () => {
+describe('a Progressive check the start gate refuses before any roll', () => {
   for (const entry of CASES) {
     it(entry.label, async () => {
       const world = await caseWorld(entry);
       const gm = await listedRow(world, GM);
       assert.deepEqual(codesOf(gm), entry.listed, 'the reasons the listing adds, each once');
       if (entry.listed.length > 0) assert.equal(gm.attemptable, false);
-      const errors = errorsOf(gate(world));
+      const refusal = gate(world);
+      const errors = errorsOf(refusal);
       const { task } = composedTask(world);
       const shared = progressiveStaticRefusal({ task, system: world.system, actor: world.actor });
       assert.equal(shared !== null, entry.listed.includes(CODE), 'the shared rule');
-      const refused = { static: 1, step: 1, earlier: 1, none: 0 }[entry.gate];
-      assert.equal(errors.length > 0, refused > 0, JSON.stringify(errors));
+      if (entry.gate === 'unavailable') {
+        assert.equal(refusal?.blockedReasons?.[0]?.code, codesOf(gm)[0], 'the same code');
+        assert.deepEqual(errors, [], 'no configuration error');
+        return;
+      }
+      assert.ok(errors.length > 0, 'the gate refuses');
       if (entry.gate === 'earlier') assert.equal(errors.includes(shared), false);
       if (entry.gate !== 'static') return;
       assert.deepEqual(errors, [shared], 'the gate refuses by the shared rule alone');

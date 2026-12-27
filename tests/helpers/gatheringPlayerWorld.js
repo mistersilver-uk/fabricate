@@ -28,7 +28,7 @@ export const SENTINEL = Object.freeze({
   minutes: 3907,
   yield: 'sentinel-yield',
   amount: '7d13',
-  failureYield: 'sentinel-failure-yield',
+  failureYield: 'sentinel-spoil-yield',
 });
 
 /** The Routed outcome `routedFailure` adds, failing, and the set it routes to. */

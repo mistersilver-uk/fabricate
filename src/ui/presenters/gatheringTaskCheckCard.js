@@ -162,9 +162,10 @@ const resultYield =
       units: () => currencyUnits?.() ?? [],
       mapped: () => {
         const component = components().get(stringOrNull(result?.componentId));
+        const itemUuid = stringOrNull(result?.itemUuid);
         return {
           componentId: stringOrNull(result?.componentId),
-          itemUuid: stringOrNull(result?.itemUuid),
+          ...(itemUuid && { itemUuid }),
           name: stringOrNull(component?.name),
           img: stringOrNull(component?.img),
           amountLabel: stringOrNull(result?.quantityFormula),
