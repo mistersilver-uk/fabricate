@@ -659,6 +659,7 @@ export const IMPLIED_MODULES = Object.freeze(
         'src/ui/svelte/apps/manager/gathering-task/gatheringTaskTabs.js',
         // A Failure-set error's row lands on the set its words name.
         'src/ui/svelte/stores/gatheringResultSetLabel.js',
+        'src/ui/svelte/apps/manager/gathering-task/taskEditorLookups.js',
         ...['gatheringD100Odds', 'gatheringD100Rule', 'gatheringD100Settle'].map(
           (name) => `src/systems/${name}.js`
         ),

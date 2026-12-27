@@ -19,9 +19,12 @@ export const GATHERING_TASK_EDITOR_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/Kicker.svelte',
   // The Biomes card's rows.
   'src/ui/svelte/components/ListRow.svelte',
-  // The drop rules card's table, and the component browser's tag typeahead.
-  'src/ui/svelte/components/DataTable.svelte',
+  // The component browser's tag typeahead.
   'src/ui/svelte/components/Typeahead.svelte',
+  // The drop rules' list and the adder's Item drop zone.
+  'src/ui/svelte/components/RowDisclosure.svelte',
+  'src/ui/svelte/components/SortableList.svelte',
+  'src/ui/svelte/components/ItemDropZone.svelte',
   // The Resource node card's shared pool fields, its dice field and their captions.
   'src/ui/svelte/components/Caption.svelte',
   'src/ui/svelte/components/RollDataExpressionInput.svelte',
@@ -55,9 +58,8 @@ export const GATHERING_TASK_EDITOR_COMPILED_MODULES = Object.freeze([
     'ConsumedCard',
     'NodesCard',
     'ComponentBrowserCard',
-    'DropCell',
     'DropRuleNotes',
-    'DropsCard',
+    'DropRows',
     'OverviewTab',
     'BiomesCard',
     'CheckModifiersCard',
@@ -112,4 +114,6 @@ export const GATHERING_TASK_EDITOR_RAW_MODULES = Object.freeze([
   'src/ui/svelte/apps/manager/recipe/toolRequirementRows.js',
   'src/ui/svelte/util/modalFocus.js',
   'src/ui/svelte/util/popoverLayout.js',
+  // The drop rules adder's Item drop zone reads a drop's uuid.
+  'src/ui/svelte/util/dropUtils.js',
 ]);

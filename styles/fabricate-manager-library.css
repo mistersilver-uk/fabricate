@@ -1624,7 +1624,6 @@
 .fabricate-manager .manager-recipe-identity:focus,
 .fabricate-manager .manager-component-identity:focus,
 .fabricate-manager .manager-environment-identity:focus,
-.fabricate-manager .manager-gathering-task-identity:focus,
 .fabricate-manager .manager-essence-identity:focus {
   outline: none;
   box-shadow: none;
@@ -1635,7 +1634,6 @@
 .fabricate-manager .manager-recipe-identity:focus-visible,
 .fabricate-manager .manager-component-identity:focus-visible,
 .fabricate-manager .manager-environment-identity:focus-visible,
-.fabricate-manager .manager-gathering-task-identity:focus-visible,
 .fabricate-manager .manager-essence-identity:focus-visible {
   outline: 2px solid var(--fab-accent);
   outline-offset: 3px;
@@ -1737,7 +1735,6 @@
 .fabricate-manager .manager-recipe-identity,
 .fabricate-manager .manager-component-identity,
 .fabricate-manager .manager-environment-identity,
-.fabricate-manager .manager-gathering-task-identity,
 .fabricate-manager .manager-essence-identity {
   appearance: none;
   -webkit-appearance: none;
@@ -1815,7 +1812,6 @@
 }
 
 .fabricate-manager .manager-recipe-preview,
-.fabricate-manager .manager-gathering-task-thumb,
 .fabricate-manager .manager-environment-thumb,
 .fabricate-manager .manager-environment-preview {
   width: 46px;

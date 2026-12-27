@@ -124,7 +124,7 @@
       <p class="manager-muted">
         {text(
           'FABRICATE.Admin.Manager.Environment.Tasks.ComponentBrowserHint',
-          'Drag a component onto any drop rule row to assign or replace it.'
+          'Drag a component onto Add drop rule below to add it as a new rule.'
         )}
       </p>
     </div>

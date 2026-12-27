@@ -1825,17 +1825,11 @@
 }
 
 .fabricate-manager .manager-task-component-browser-card,
-.fabricate-manager .manager-task-drops-card,
 .fabricate-manager .manager-selected-drop-editor {
   min-width: 0;
   border: 1px solid var(--fab-border);
   border-radius: 11px;
   background: var(--fab-bg-3);
-}
-
-/* The task panel's rows size to their cards, but a scroll container's automatic minimum is 0, so a hidden overflow let the drop rules collapse under a card below them; `clip` clips the same corners without being one. */
-.fabricate-manager .manager-gathering-task-panel > .manager-task-drops-card {
-  overflow: clip;
 }
 
 .fabricate-manager .manager-task-component-browser-card {
@@ -2090,7 +2084,6 @@
 .fabricate-picker-row .manager-recipe-option-remove::before,
 .fabricate-pill-select .manager-availability-remove::before,
 .fabricate-manager .manager-danger-tag-remove::before,
-.fabricate-manager .manager-drop-rank-button::before,
 .fabricate-manager .manager-condition-remove::before {
   content: "";
   position: absolute;
@@ -2186,30 +2179,6 @@
 
   /* ratchet-exempt(design-system): the compact search's 32, the one exception to the retired 32 the geometry requirement names */
   min-height: 32px;
-}
-
-/* The table's footer row: the search, then Add drop rule at the end, wrapping under it when narrow. */
-.fabricate-manager .manager-task-drop-controls {
-  display: flex;
-  flex: 1 1 auto;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--fab-space-2);
-  min-width: 0;
-}
-
-/* A definite floor, because a percentage one resolves to nothing while the caption sizes its line, and the field would then shrink under the add button rather than wrap below the heading. */
-.fabricate-manager .manager-task-drop-controls .fabricate-search.is-compact {
-  flex: 1 1 260px;
-  width: 320px;
-  min-width: 220px;
-  max-width: 320px;
-}
-
-.fabricate-manager .manager-task-drop-controls > .fabricate-button {
-  flex: 0 0 auto;
-  white-space: nowrap;
 }
 
 .fabricate-manager .manager-task-component-browser-controls {
@@ -2357,97 +2326,6 @@
 /* The pager is the footer's only content and renders nothing at or below the smallest page. */
 .fabricate-manager .manager-task-component-browser-footer:not(:has(.fabricate-pagination)) {
   display: none;
-}
-
-.fabricate-manager .manager-drop-rank-cell {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--fab-space-2xs);
-  padding: var(--fab-space-1);
-  box-sizing: border-box;
-}
-
-.fabricate-manager .manager-drop-rank-value {
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  font-size: 0.75rem;
-  line-height: 1;
-  color: var(--fab-text-muted);
-  text-align: center;
-  margin: var(--fab-space-2xs) 0;
-}
-
-.fabricate-manager .manager-drop-rank-button {
-  position: relative;
-  overflow: visible;
-  width: 18px;
-  height: 18px;
-  min-height: 18px;
-  flex: 0 0 18px;
-  border-radius: 6px;
-  padding: 0;
-}
-
-/* A drop rule row keeps the height of two modifier chip lines; the table's own cells pad it. */
-.fabricate-manager .manager-gathering-task-drops-table tbody tr {
-  height: 72px;
-}
-
-.fabricate-manager .manager-drop-component-cell {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-}
-
-.fabricate-manager .manager-drop-component-button,
-.fabricate-manager .manager-drop-empty-component {
-  grid-template-columns: 42px minmax(0, 1fr);
-  gap: var(--fab-space-2);
-  min-height: 38px;
-}
-
-.fabricate-manager .manager-drop-empty-component {
-  min-height: 52px;
-  padding: var(--fab-space-chip) var(--fab-space-2);
-  border: 1px dashed var(--fab-border-strong);
-  border-radius: 9px;
-  background: var(--fab-overlay-light-03);
-}
-
-.fabricate-manager .manager-drop-component-button .manager-gathering-task-thumb {
-  width: 42px;
-  height: 42px;
-  border-radius: 9px;
-}
-
-.fabricate-manager .manager-drop-component-button .manager-system-copy,
-.fabricate-manager .manager-drop-empty-component .manager-system-copy {
-  display: grid;
-  align-content: center;
-  overflow: hidden;
-}
-
-.fabricate-manager .manager-drop-component-button .manager-system-name {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-height: 1.2;
-  white-space: normal;
-}
-
-.fabricate-manager .manager-drop-empty-component .manager-system-name,
-.fabricate-manager .manager-drop-empty-component .manager-system-description {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.fabricate-manager .manager-drop-rate-cell {
-  display: block;
 }
 
 .fabricate-slider.manager-drop-rate-value {
@@ -2658,128 +2536,8 @@
   min-width: 0;
 }
 
-.fabricate-manager .manager-drop-quantity-cell input[type="text"] {
-  width: 100%;
-  max-width: 44px;
-  min-width: 0;
-  box-sizing: border-box;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.fabricate-manager .manager-drop-quantity-cell {
-  display: flex;
-  justify-content: center;
-}
-
 /* A rolled amount is one expression: it never breaks between its tokens, in the cell or the rail. */
-.fabricate-manager .manager-drop-quantity-cell [data-recipe-currency-readonly-amount],
 .fabricate-manager .manager-drop-count-editor [data-recipe-currency-readonly-amount] {
-  white-space: nowrap;
-}
-
-.fabricate-manager .manager-gathering-task-edit-view .manager-drop-quantity-cell input[type="text"] {
-  min-height: 28px;
-  padding: var(--fab-space-1);
-}
-
-/* The row a drag hovers: the drop rules card's own drop target, set by its row action. Its cells take the ground, because the table's own rules paint a row's cells and clear the row behind them. */
-.fabricate-manager .manager-gathering-task-drops-table tr.is-drop-active {
-  outline: 1px solid var(--fab-accent);
-  outline-offset: -1px;
-}
-
-.fabricate-manager .manager-gathering-task-drops-table.fabricate-data-table .fabricate-data-table-row.is-drop-active > .fabricate-data-table-cell {
-  background: var(--fab-success-soft);
-}
-
-.fabricate-manager .manager-inline-drop-zone {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--fab-space-2);
-  width: 100%;
-  min-height: 46px;
-  padding: var(--fab-space-2);
-  border: 1px dashed var(--fab-border-strong);
-  border-radius: 9px;
-  color: var(--fab-text-muted);
-  background: var(--fab-overlay-light-06);
-  text-align: center;
-}
-
-.fabricate-manager .manager-drop-empty-component .manager-inline-drop-zone {
-  width: 42px;
-  min-height: 38px;
-  padding: 0;
-  border: 0;
-  border-radius: 9px;
-  background: var(--fab-overlay-light-06);
-}
-
-.fabricate-manager .manager-inline-drop-zone.is-drop-active {
-  color: var(--fab-text);
-  border-color: var(--fab-success-border);
-  background: var(--fab-success-soft);
-}
-
-.fabricate-manager .manager-drop-modifier-list {
-  display: flex;
-  align-items: center;
-  align-content: flex-start;
-  gap: var(--fab-space-chip);
-  flex-wrap: wrap;
-  min-width: 0;
-
-  /* Two-line chip budget; extra modifier chips scroll within the cell. */
-  max-height: 58px;
-  overflow-y: auto;
-  padding-right: var(--fab-space-1);
-}
-
-.fabricate-manager .manager-drop-modifier-pill {
-  max-width: 100%;
-  border-color: var(--fab-border);
-  color: var(--fab-text);
-  background: var(--fab-overlay-light-06);
-  white-space: nowrap;
-}
-
-.fabricate-manager .manager-drop-modifier-pill.is-positive {
-  border-color: var(--fab-success-border);
-  color: var(--fab-text);
-  background: var(--fab-overlay-light-06);
-}
-
-.fabricate-manager .manager-drop-modifier-pill.is-negative {
-  border-color: var(--fab-danger-border);
-  color: var(--fab-text);
-  background: var(--fab-overlay-light-06);
-}
-
-.fabricate-manager .manager-drop-modifier-pill.is-positive strong {
-  color: var(--fab-success-text);
-}
-
-.fabricate-manager .manager-drop-modifier-pill.is-negative strong {
-  color: var(--fab-danger-text);
-}
-
-/* The chip is already 700, so the user agent's `bolder` would draw the value at an unshipped 900. */
-.fabricate-manager .manager-drop-modifier-pill strong {
-  font-weight: 700;
-}
-
-.fabricate-manager .manager-drop-modifier-pill span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.fabricate-manager .manager-drop-modifier-overflow {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 

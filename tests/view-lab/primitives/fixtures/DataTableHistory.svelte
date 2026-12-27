@@ -1,6 +1,6 @@
 <!--
-  A paged, sorted history table: the chip column as `IoTable` renders its availability, the search as
-  `GatheringTaskDropsCard` compacts it. No shipped caller sorts, so the sort is the table's own contract.
+  A paged, sorted history table: the chip column as `IoTable` renders its availability, the search at
+  its compact density. No shipped caller sorts, so the sort is the table's own contract.
 -->
 <script>
   import Chip from '../../../../src/ui/svelte/components/Chip.svelte';
