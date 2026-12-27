@@ -1,14 +1,18 @@
 /**
  * What a d100 task's try-out roll shows, as the engine answered it: each drop rule's chance, the
  * hits the attempt's one d100 made and, apart from them, the hits the Rewards rule kept, and why a
- * failed attempt fails. Granted needs the engine's own succeeded-and-awards answer. Before a roll
- * the chances are the authored ones; after it, the engine's for the picked character. Pure; every
- * string comes through the injected `text(key, fallback, data)`.
+ * failed attempt fails. Granted needs the engine's own succeeded-and-awards answer. A rule's chance
+ * is the character's, with the task's modifier and never a trigger's shift, which belongs to the
+ * roll and is read in the face it hits on. Pure; strings come through `text(key, fallback, data)`.
  */
 import { d100Rule } from '../../../../../systems/gatheringD100Rule.js';
-import { clampDropRate } from '../../../../../systems/gatheringRichStateInternals.js';
+import {
+  clampDropRate,
+  taskModifierOf,
+} from '../../../../../systems/gatheringRichStateInternals.js';
 import { summariseCondition } from '../checks/checkTriggerSummary.js';
 
+import { resultsWords } from './gatheringResultWords.js';
 import { tryCheck, tryTotal } from './gatheringTaskTryModel.js';
 
 const KEY = 'FABRICATE.Admin.Manager.Environment.Tasks.Try.';
@@ -22,29 +26,49 @@ function ruleName(row, components) {
   return component?.name || row?.name || row?.componentId || row?.id || '';
 }
 
-/** The chance a player reads, capped at the faces the failure rule lets through. */
-const listed = (rate, failing) => d100Rule.listedRate(clampDropRate(rate), failing);
+/** The chance a player reads, capped at the faces the failure rule lets through, and whether
+ * the cap took any of it. */
+function listed(rate, failing) {
+  const whole = clampDropRate(rate);
+  const percent = d100Rule.listedRate(whole, failing);
+  return { percent, capped: percent < whole };
+}
 
-/** The task's enabled drop rules at their authored chances, the task's own modifier included. */
+/** The task's enabled drop rules at their chances before a roll, the task's modifier read as an
+ * attempt reads it. */
 export function d100AuthoredChances({ task, system, components }) {
   const failing = d100Rule.failingFaces(system);
-  const modifier = number(task?.gatheringModifier?.value ?? task?.gatheringModifier);
+  const modifier = taskModifierOf(task);
   return asArray(task?.dropRows ?? task?.itemDrops)
     .filter((row) => row && row.enabled !== false)
     .map((row, index) => ({
       id: `${row.id ?? 'drop'}:${index}`,
       name: ruleName(row, components),
-      percent: listed(number(row.dropRate) + modifier, failing),
+      ...listed(number(row.dropRate) + modifier, failing),
+      needs: null,
+      verdict: null,
     }));
 }
 
+/** Why no chance tops the cap: the faces the failure rule fails, in a sentence, or ''. */
+export function d100CapNote(system, text) {
+  const player = d100Rule.playerRule(system);
+  if (!player) return '';
+  if (player.rule === 'natural1') {
+    return text(`${KEY}CapNatural1`, 'A natural 1 fails, so no chance reads above 99%.');
+  }
+  return text(`${KEY}CapBelow`, 'A face under {below} fails, so no chance reads above {cap}%.', {
+    below: player.below,
+    cap: 101 - player.below,
+  });
+}
+
 /**
- * One thrown rule as the engine settled it: the chance it was read at (its final chance, the
- * task's modifier and a trigger's shift), the least face that hits it, and its verdict.
+ * One thrown rule as the engine settled it: its chance (its final chance and the task's
+ * modifier), the least face that hits it on this roll, a trigger's shift included, and its verdict.
  */
 function thrownRule(row, { components, failing, kept, failed }) {
   const lift = number(row.modifier) + number(row.dropChanceShift);
-  const percent = listed(number(row.finalDropRate) + lift, failing);
   const needs = number(row.threshold) - lift;
   let verdict = null;
   if (!failed)
@@ -53,7 +77,7 @@ function thrownRule(row, { components, failing, kept, failed }) {
     id: row.resultRowId ?? row.id,
     name: ruleName(row, components),
     base: clampDropRate(row.dropRate),
-    percent,
+    ...listed(number(row.finalDropRate) + number(row.modifier), failing),
     // A face the failure rule fails hits nothing, so the least hit sits above it.
     needs: needs > 100 ? null : Math.max(1 + number(failing), needs),
     verdict,
@@ -111,13 +135,14 @@ function failedWhy(check, result, system, text) {
   return text(`${KEY}D100FailedEvent`, 'An event fails the attempt, under the event outcome rule.');
 }
 
-/** What a failed attempt awards: the Failure set's components where the engine awards it. */
-function failedAwards(result, components, text) {
+/** What a failed attempt awards: the Failure set's results, with their amounts, where the engine
+ * awards it. */
+function failedAwards(result, words, text) {
   const results =
     result?.awards === true
       ? asArray(result.outcome?.resultGroups).flatMap((group) => asArray(group?.results))
       : [];
-  const names = results.map((entry) => ruleName(entry, components)).filter(Boolean);
+  const names = resultsWords(results, words);
   return names.length > 0
     ? text(`${KEY}D100FailedAwards`, 'It awards the Failure set: {names}.', {
         names: names.join(', '),
@@ -135,13 +160,15 @@ function keptNote(hits, granted, text) {
   });
 }
 
-/** A trigger's shift on every drop chance, in words, or ''. */
+/** A trigger's shift on this roll, in words, or ''. The engine shifts no 0% rule. */
 function shiftNote(rows, text) {
   const shift = number(rows.find((row) => number(row.dropChanceShift) !== 0)?.dropChanceShift);
   if (shift === 0) return '';
-  return text(`${KEY}D100Shift`, 'A trigger moves every drop chance by {shift} points.', {
-    shift: signed(shift),
-  });
+  return text(
+    `${KEY}D100Shift`,
+    'A trigger moves this roll {shift} points for each rule above 0%, so it hits on the face shown, not at its chance.',
+    { shift: signed(shift) }
+  );
 }
 
 const chip = (state, key, fallback, tone, text) => ({
@@ -152,10 +179,11 @@ const chip = (state, key, fallback, tone, text) => ({
 
 /**
  * The rail's reading of a held d100 attempt, or null before a roll or with no face:
- * `{ chip, rules, hits, granted, note, summary }`. `chip.state` is one of `granted`, `nothing`,
- * `failed` and `refused`; `rules` are the thrown rules with their verdicts, null on a failure.
+ * `{ chip, rules, hits, granted, note, capNote, summary }`. `chip.state` is one of `granted`,
+ * `nothing`, `failed` and `refused`; `rules` are the thrown rules, whose verdicts are null on a
+ * failure.
  */
-export function d100TryReading({ system, result, components = [], text }) {
+export function d100TryReading({ system, result, components = [], currencyUnits = [], text }) {
   const check = tryCheck(result);
   if (check?.provider !== 'd100' || tryTotal(result) === null || result?.refusal === 'start') {
     return null;
@@ -180,7 +208,8 @@ export function d100TryReading({ system, result, components = [], text }) {
     note = String(result?.message ?? '');
   } else if (failed) {
     head = chip('failed', 'Failed', 'Failed', 'danger', text);
-    note = `${failedWhy(check, result, system, text)} ${failedAwards(result, components, text)}`;
+    const words = { components, currencyUnits, text };
+    note = `${failedWhy(check, result, system, text)} ${failedAwards(result, words, text)}`;
   } else {
     head =
       granted > 0
@@ -194,10 +223,11 @@ export function d100TryReading({ system, result, components = [], text }) {
     hits,
     granted,
     note,
+    capNote: rules.some((rule) => rule.capped) ? d100CapNote(system, text) : '',
     reached: null,
     summary:
       failed || refused
         ? note
-        : text(`${KEY}D100Summary`, '{hits} hit, {granted} granted.', { hits, granted }),
+        : text(`${KEY}D100Summary`, '{hits} rules hit, {granted} granted.', { hits, granted }),
   };
 }

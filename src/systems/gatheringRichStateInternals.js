@@ -41,6 +41,13 @@ export function numericModifier(provider = null, fallback = 0) {
   return Number.isFinite(fallbackNumber) ? fallbackNumber : 0;
 }
 
+/** A task's flat modifier as an attempt reads it: only a provider object counts, as the task
+ * normalizer keeps no other shape, so a bare number reads 0. */
+export function taskModifierOf(task) {
+  const provider = task?.gatheringModifier ?? task?.modifier;
+  return provider && typeof provider === 'object' ? numericModifier(provider) : 0;
+}
+
 /** The library character modifiers an environment carries, else an empty map. */
 export function libraryModifiersOf(environment) {
   const library = environment?.__libraryCharacterModifiers;

@@ -9,47 +9,47 @@ import { applyDropModifierContributions } from '../../../../../systems/gathering
 import { clampDropRate } from '../../../../../systems/gatheringRichStateInternals.js';
 
 import { d100FailureRoutes, failureEventsOf } from './gatheringFailureTab.js';
+import { asSegments, resultsWords } from './gatheringResultWords.js';
 
 const KEY = 'FABRICATE.Admin.Manager.Environment.Tasks.Try.';
 const asArray = (value) => (Array.isArray(value) ? value : []);
 const signed = (n) => (n < 0 ? `\u{2212}${Math.abs(n)}` : `+${n}`);
 
-/** How the system fails an attempt, in a word or two: the failure rule, else a trigger or event. */
+/** Every route that fails an attempt, a word or two each, as segments: the failure rule, the
+ * check triggers that fail it, and an event under the event outcome rule. */
 function failsOn(routes, text) {
-  if (routes.rule === 'natural1') return text(`${KEY}FailsNatural1`, 'Natural 1');
+  const words = [];
+  if (routes.rule === 'natural1') words.push(text(`${KEY}FailsNatural1`, 'Natural 1'));
   if (routes.rule === 'threshold') {
-    return text(`${KEY}FailsBelow`, 'Under {below}', { below: routes.below });
+    words.push(text(`${KEY}FailsBelow`, 'Under {below}', { below: routes.below }));
   }
-  return routes.triggers > 0
-    ? text(`${KEY}FailsTrigger`, 'A trigger')
-    : text(`${KEY}FailsEvent`, 'An event');
+  if (routes.triggers > 0) words.push(text(`${KEY}FailsTrigger`, 'A trigger'));
+  if (routes.events) words.push(text(`${KEY}FailsEvent`, 'An event'));
+  return asSegments(words);
 }
 
-/** A Failure set result in words: its component or currency unit, with its amount. */
-function resultWords(entry, components, units) {
-  if (entry?.kind === 'currency') {
-    const unit = asArray(units).find((each) => each?.id === entry.unit);
-    return `${entry.quantity ?? ''} ${unit?.abbreviation || unit?.label || entry.unit || ''}`.trim();
-  }
-  const component = asArray(components).find((each) => each?.id === entry?.componentId);
-  const name = component?.name || entry?.componentId || '';
-  const amount = String(entry?.quantityFormula ?? '').trim() || Number(entry?.quantity ?? 1);
-  return amount === 1 ? name : `${amount} × ${name}`;
-}
-
-/** What a failure awards: the set's results while the policy awards it, else nothing. */
-function failureAwards(task, awards, components, units, text) {
+/** What a failure awards, as segments: the set's results while the policy awards it, else
+ * Nothing and why. */
+function failureAwards(task, awards, words, text) {
   const set = asArray(task?.resultGroups).find((group) => group?.role === 'failure');
-  const results = awards ? asArray(set?.results) : [];
-  const words = results.map((entry) => resultWords(entry, components, units)).filter(Boolean);
-  return words.length > 0 ? words.join(', ') : text(`${KEY}Nothing`, 'Nothing');
+  if (!awards) {
+    return [text(`${KEY}NothingPolicy`, 'Nothing: results on failure are off')];
+  }
+  const named = resultsWords(set?.results, words);
+  return named.length > 0
+    ? asSegments(named)
+    : [text(`${KEY}NothingEmpty`, 'Nothing: the Failure set is empty')];
 }
 
-/** One tie's event at its authored chance, and that chance once the tie applies. */
+/** One tie's event at its authored chance, and that chance once the tie applies; a tie to a
+ * switched-off event stays listed, marked off, since nothing it says can happen. */
 function tieRow(tie, event, mode, text) {
   const base = clampDropRate(event?.dropRate);
+  if (event.enabled === false) {
+    return { id: tie.id, name: event.name, base, after: base, forced: false, off: true };
+  }
   if (tie.mode === 'forced') {
-    return { id: tie.id, name: event.name, base, after: 100, forced: true };
+    return { id: tie.id, name: event.name, base, after: 100, forced: true, off: false };
   }
   const value = Number(tie.value) || 0;
   const entry = {
@@ -63,13 +63,14 @@ function tieRow(tie, event, mode, text) {
     mode === 'multiplicative'
       ? text(`${KEY}ShiftScale`, '{value}%', { value: signed(value) })
       : text(`${KEY}ShiftPoints`, '{value} pts', { value: signed(value) });
-  return { id: tie.id, name: event.name, base, after: finalRate, forced: false, shift };
+  return { id: tie.id, name: event.name, base, after: finalRate, forced: false, off: false, shift };
 }
 
 /**
  * The Failure rail's reading, or null while the system cannot fail an attempt:
- * `{ failsOn, awards, ties, tiesRead, modeNote }`. `ties` are the ties whose event the system
- * still has; `tiesRead` is false where only an event fails the attempt, which reads no tie.
+ * `{ failsOn, awards, ties, tiesRead, modeNote }`. `failsOn` and `awards` are FactRow segments;
+ * `ties` are the ties whose event the system still has, switched off or not; `tiesRead` is false
+ * where only an event fails the attempt, which reads no tie.
  */
 export function d100FailurePreview({
   task,
@@ -90,12 +91,18 @@ export function d100FailurePreview({
     .map(([tie, event]) => tieRow(tie, event, mode, text));
   return {
     failsOn: failsOn(routes, text),
-    awards: failureAwards(task, awards, components, currencyUnits, text),
+    awards: failureAwards(task, awards, { components, currencyUnits, text }, text),
     ties,
     tiesRead: routes.ties,
     modeNote:
       mode === 'multiplicative'
-        ? text(`${KEY}TieScale`, 'A shift scales the event’s chance, as the Modifier mode says.')
-        : text(`${KEY}TiePoints`, 'A shift adds percentage points, as the Modifier mode says.'),
+        ? text(
+            `${KEY}TieScale`,
+            'A shift scales the event’s chance, as Modifier mode on Checks › Gathering is set.'
+          )
+        : text(
+            `${KEY}TiePoints`,
+            'A shift adds percentage points, as Modifier mode on Checks › Gathering is set.'
+          ),
   };
 }

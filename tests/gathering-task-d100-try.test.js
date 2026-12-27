@@ -160,7 +160,7 @@ describe("the d100 reading of the engine's answer", () => {
     );
   });
 
-  it("moves every rule's chance by a fired trigger's shift", async () => {
+  it("reads a fired trigger's shift in the face a rule hits on, never in its chance", async () => {
     const trigger = {
       id: 'trigger-lucky',
       condition: { type: 'd100Face', operator: '>=', value: 1 },
@@ -171,7 +171,7 @@ describe("the d100 reading of the engine's answer", () => {
     const { result } = await world.roll([rule('a', 40)]);
     const reading = read(world, result);
     assert.deepEqual(verdicts(reading), [['a:0', 'granted', 31]]);
-    assert.equal(reading.rules[0].percent, 70, 'the chance the face was read at');
+    assert.equal(reading.rules[0].percent, 40, "the character's chance, without the roll's shift");
     assert.equal(reading.note, `${KEY}D100Shift|{"shift":"+30"}`);
   });
 
@@ -207,8 +207,8 @@ describe("a d100 draft's authored chances", () => {
     const system = { gatheringCraftingCheck: { d100: { failureRule: 'natural1' } } };
     const task = { dropRows: [rule('a', 100), { ...rule('b', 30), enabled: false }, rule('c', 5)] };
     assert.deepEqual(d100AuthoredChances({ task, system, components: COMPONENTS }), [
-      { id: 'a:0', name: 'Silver Ore', percent: 99 },
-      { id: 'c:1', name: 'Silver Ore', percent: 5 },
+      { id: 'a:0', name: 'Silver Ore', percent: 99, capped: true, needs: null, verdict: null },
+      { id: 'c:1', name: 'Silver Ore', percent: 5, capped: false, needs: null, verdict: null },
     ]);
   });
 });

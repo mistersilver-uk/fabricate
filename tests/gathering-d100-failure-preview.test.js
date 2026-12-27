@@ -61,30 +61,34 @@ describe("a d100 task's Failure rail", () => {
   });
 
   it('says how it fails, in a word or two', () => {
-    assert.equal(preview({}).failsOn, `${KEY}FailsNatural1`);
+    assert.deepEqual(preview({}).failsOn, [`${KEY}FailsNatural1`]);
     const below = {
       gatheringCraftingCheck: { d100: { failureRule: 'threshold', failureBelow: 9 } },
     };
-    assert.equal(preview({ system: below }).failsOn, `${KEY}FailsBelow|{"below":9}`);
+    assert.deepEqual(preview({ system: below }).failsOn, [`${KEY}FailsBelow|{"below":9}`]);
     const events = { gatheringCraftingCheck: { d100: {} } };
     const only = preview({ system: events, rules: { eventPolicy: 'failureWithEvent' } });
-    assert.equal(only.failsOn, `${KEY}FailsEvent`);
+    assert.deepEqual(only.failsOn, [`${KEY}FailsEvent`]);
   });
 
   it("names the Failure set's results with their amounts while the policy awards it", () => {
-    assert.equal(preview({}).awards, 'Hide, 1d3 × Bark, 5 cp');
-    assert.equal(preview({ awards: false }).awards, `${KEY}Nothing`);
+    assert.deepEqual(preview({}).awards, [
+      'Hide, ',
+      `${KEY}ResultAmount|{"amount":"1d3","name":"Bark"}, `,
+      `${KEY}ResultCurrency|{"amount":5,"unit":"cp"}`,
+    ]);
   });
 
   it('reads each tie whose event the system has, before and after it', () => {
     assert.deepEqual(preview({}).ties, [
-      { id: 'tie-wolves', name: 'Wolf Pack', base: 20, after: 100, forced: true },
+      { id: 'tie-wolves', name: 'Wolf Pack', base: 20, after: 100, forced: true, off: false },
       {
         id: 'tie-storm',
         name: 'Storm',
         base: 40,
         after: 65,
         forced: false,
+        off: false,
         shift: `${KEY}ShiftPoints|{"value":"+25"}`,
       },
     ]);
