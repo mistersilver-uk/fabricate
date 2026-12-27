@@ -1,6 +1,7 @@
 /**
  * A Simple task's Results tab, mounted. While the system's gathering check is on, the tab draws
- * the reserved Success set, and the reserved Failure set while results on failure are on; each
+ * the reserved Success set, and the reserved Failure set while results on failure are on or the
+ * task holds one; each
  * edit writes back every set the task holds. With the check off it keeps its one result set. A
  * Routed task's tiers match its success sets only, so a Failure set named like a tier never counts.
  */
@@ -230,21 +231,32 @@ describe('a Simple task’s Results tab', () => {
     assert.deepEqual(resultGroups[1], FAILURE, 'the Failure set is untouched');
   });
 
-  it('leaves the Failure set out while results on failure are off, and keeps it on an edit', async () => {
+  it('draws a Failure set the task holds while results on failure are off, and keeps it on an edit', async () => {
     const { panel, role, patches } = await mountSimple({
       policy: 'never',
       resultGroups: [SUCCESS, FAILURE],
     });
     const card = panel.querySelector('[data-gathering-task-results="simple"]');
     assert.equal(card?.dataset.gatheringSimpleAward, 'noFailure');
-    assert.ok(card.textContent.includes(localized(`${RESULTS}.SimpleHintNoFailure`)));
-    assert.ok(!role('failure'), 'no Failure slot');
+    assert.ok(card.textContent.includes(localized(`${RESULTS}.SimpleHintFailureKept`)));
+    assert.ok(role('failure'), 'the held Failure set is drawn, as d100 draws it');
+    assert.ok(
+      role('failure').querySelector(':scope [data-recipe-failure-set-note="policy"]') !== null,
+      'its card says a failed check awards nothing while those results are off'
+    );
     await rollRow(role('success'));
     assert.deepEqual(
       patches[0].resultGroups.map((group) => group.id),
       ['set-success', 'set-failure'],
       'the stored Failure set is kept'
     );
+  });
+
+  it('draws no Failure slot while results on failure are off and the task holds none', async () => {
+    const { panel, role } = await mountSimple({ policy: 'never' });
+    const card = panel.querySelector('[data-gathering-task-results="simple"]');
+    assert.ok(card.textContent.includes(localized(`${RESULTS}.SimpleHintNoFailure`)));
+    assert.ok(!role('failure'), 'no Failure slot');
   });
 
   it('keeps the one result set, with no reserved slot, while the check is off', async () => {

@@ -1,7 +1,8 @@
 <!--
   A Simple or legacy straight gathering task's result sets on its Results tab. Under a check that
   is on (`simpleAward` other than `noCheck`) it draws the reserved Success slot and, while results
-  on failure are on, the Failure slot, each written through `onUpdateSlot`; several success sets
+  on failure are on or the task holds one, the Failure slot, each written through `onUpdateSlot`; a
+  Failure set held while those results are off is kept and drawn, but awards nothing. Several success sets
   keep the list. With the check off it draws the one result set. Whole sets are written through
   `onUpdateResultGroups`.
 -->
@@ -26,6 +27,9 @@
   const successGroups = $derived(resultGroups.filter((group) => !isFailureGroup(group)));
   // A Simple check that is on: the reserved Success slot, unless an older task holds several.
   const simpleSlots = $derived(simpleAward !== 'noCheck' && successGroups.length <= 1);
+  // The Failure slot follows d100's rule: shown while results on failure are on, or while held.
+  const holdsFailure = $derived(resultGroups.some(isFailureGroup));
+  const failureSlot = $derived(simpleAward === 'failure' || holdsFailure);
   // Simple needs exactly one success set, check on or off, so several block every attempt and the
   // intro says that rather than what a pass awards.
   const SEVERAL_SETS_KEY = 'FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintSeveral';
@@ -52,7 +56,9 @@
       ? text(SEVERAL_SETS_KEY)
       : simpleAward === 'failure'
         ? text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintFailure')
-        : text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintNoFailure')}
+        : holdsFailure
+          ? text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintFailureKept')
+          : text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintNoFailure')}
     data-gathering-task-results="simple"
     data-gathering-simple-award={simpleAward}
     data-set-card-scope
@@ -74,11 +80,11 @@
         onChange={updateSuccessGroups}
       />
     {/if}
-    {#if simpleAward === 'failure'}
+    {#if failureSlot}
       <RecipeResultGroupCard
         group={failureGroup}
         componentOptions={managedItemOptions}
-        failureResultsAllowed
+        failureResultsAllowed={simpleAward === 'failure'}
         reservedRole="failure"
         staticLabel={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleFailure')}
         onChange={(nextGroup) => onUpdateSlot('failure', nextGroup)}

@@ -304,7 +304,9 @@ export function gatheringTaskReadiness({
   }
   if (mode === 'd100') rows.push(...neverGrantedRow(task, gatheringCheck, rewardRules));
   if (mode === 'd100') rows.push(...legacyItemRow(dropRows));
-  if (mode === 'd100' && holdsFailureSet(task)) {
+  // A Simple task reads its Failure set only with the check on, so the row needs that too.
+  const simpleChecked = mode === 'simple' && gatheringCheck?.enabled === true;
+  if ((mode === 'd100' || simpleChecked) && holdsFailureSet(task)) {
     rows.push({
       id: failureResults ? 'failureSet' : 'failureSetOff',
       group: 'results',
