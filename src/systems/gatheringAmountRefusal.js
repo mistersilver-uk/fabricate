@@ -10,15 +10,20 @@ import { failureSets } from './gatheringEngineInternals.js';
 import { runtimeResolutionBranch } from './gatheringResolutionMode.js';
 import { rolledAmountRefusals } from './rolledAmountResolver.js';
 
-/** The result sets whose amounts `task` can award under its branch; a Failure set only while
- * `failureAwards`, which the system's failure-result policy decides. */
+// The branches whose failed attempt awards a Failure set: a rolling Simple task and d100.
+const FAILURE_BRANCHES = new Set(['simple', 'd100']);
+
+/** The result sets whose amounts `task` can award under its branch; a Failure set only where the
+ * engine awards one, a rolling Simple task or d100, and only while `failureAwards`, which the
+ * system's failure-result policy decides. */
 export function gatheringAwardableSets(task, { failureAwards = true } = {}) {
   const branch = runtimeResolutionBranch(task);
   if (branch === 'progressive') return [];
-  const failing = failureAwards ? failureSets(task) : [];
+  const awardsFailure = failureAwards && FAILURE_BRANCHES.has(branch);
+  const failing = awardsFailure ? failureSets(task) : [];
   if (branch !== 'd100') {
     return iterableToArray(task?.resultGroups).filter(
-      (set) => failureAwards || set?.role !== 'failure'
+      (set) => awardsFailure || set?.role !== 'failure'
     );
   }
   const rows = iterableToArray(task?.dropRows ?? task?.itemDrops);
@@ -32,9 +37,10 @@ class UnreadableRoll {
   }
 }
 
-/** One refusal per amount `actor` cannot roll on `task`, worded as a configuration error. */
-export function gatheringAmountRefusals(task, actor, Roll = diceEngine()) {
-  const sets = gatheringAwardableSets(task);
+/** One refusal per amount `actor` cannot roll on `task`, worded as a configuration error; a
+ * Failure set counts only while `failureAwards`, as `gatheringAwardableSets` reads it. */
+export function gatheringAmountRefusals(task, actor, Roll = diceEngine(), { failureAwards } = {}) {
+  const sets = gatheringAwardableSets(task, { failureAwards });
   if (sets.length === 0 || typeof Roll !== 'function') return [];
   try {
     return rolledAmountRefusals(sets, Roll, actor?.getRollData?.() ?? {});

@@ -132,6 +132,7 @@ import {
 import { createGatheredResults, hasAwardedResults } from './gatheringResultCalls.js';
 import { routedGroupsFor, routedRefusalDiagnostic } from './gatheringRoutedGroups.js';
 import { complicationsEnabled } from './gatheringRules.js';
+import { gatheringRunCredits } from './gatheringRunCredits.js';
 import { resolveRunSnapshotContext, takeRunSnapshot } from './gatheringRunSnapshot.js';
 import { rollSimpleCheck, simpleCheckOutcome } from './gatheringSimpleCheck.js';
 import { startConfigurationRefusal } from './gatheringStartRefusal.js';
@@ -3965,8 +3966,7 @@ export class GatheringEngine {
 
       const components = iterableToArray(createdResults).map((entry) => {
         const itemUuid = stringOrNull(entry?.itemUuid);
-        // Prefer the award's own identity: a component-sourced award has no uuid to join on
-        // before its document exists.
+        // The award's own id first: a component-sourced award has no uuid before it exists.
         const componentId =
           stringOrNull(entry?.componentId) || stringOrNull(itemsByUuid.get(itemUuid)?.componentId);
         const component = componentId ? componentsById.get(componentId) : null;
@@ -4008,8 +4008,7 @@ export class GatheringEngine {
           };
         });
 
-      // `position` is the firing's place in the authored stage list, letting the renderer tell
-      // two firings of one complication apart.
+      // `position`, the firing's place in the stage list, tells two firings of one apart.
       const complicationRows = iterableToArray(complications).map((entry) => ({
         name: stringOrEmpty(entry?.name),
         description: stringOrEmpty(entry?.description),
@@ -4026,6 +4025,7 @@ export class GatheringEngine {
             ? this.localize(BLIND_TASK_LABEL_KEY)
             : stringOrEmpty(task?.name),
           components,
+          currency: gatheringRunCredits(run),
           events,
           brokenTools,
           complications: complicationRows,

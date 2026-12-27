@@ -10,9 +10,10 @@ import { cloneJson, iterableToArray } from '../utils/scalars.js';
 
 import { gatheringAwardableSets } from './gatheringAmountRefusal.js';
 import { versionedEffect } from './gatheringEffectRunner.js';
+import { GATHERING_REWARDS_EFFECT_ID } from './gatheringRunCredits.js';
 import { applyRewardPlan, planReward, rewardRefusals } from './resultKindAward.js';
 
-export const GATHERING_REWARDS_EFFECT_ID = 'rewards';
+export { GATHERING_REWARDS_EFFECT_ID } from './gatheringRunCredits.js';
 
 export const isCurrencyResult = (result) => result?.kind === 'currency';
 

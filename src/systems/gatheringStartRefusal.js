@@ -3,6 +3,7 @@
  * An undiscovered blind place is told only what a misconfigured task tells it.
  */
 import { checkUnavailableReasons } from '../ui/presenters/gatheringTaskCheckCard.js';
+import { permitsFailureResults } from '../utils/failureResultPolicy.js';
 
 import { resolveCheckFormulaDisplay } from './checkRoll.js';
 import { actorRollData, refusalMessage } from './checkTarget.js';
@@ -48,7 +49,8 @@ export function startConfigurationRefusal(engine, start) {
     );
   const configuration = engine._validateStartTask(task, system);
   if (configuration.valid !== true) return misconfigured(configuration.errors);
-  const amounts = gatheringAmountRefusals(task, actor);
+  const failureAwards = permitsFailureResults(system?.gatheringCraftingCheck?.failureResultPolicy);
+  const amounts = gatheringAmountRefusals(task, actor, undefined, { failureAwards });
   if (amounts.length > 0) return misconfigured(amounts);
   const credits = gatheringCurrencyStartRefusals(engine, start);
   if (credits.length > 0) return misconfigured(credits);
