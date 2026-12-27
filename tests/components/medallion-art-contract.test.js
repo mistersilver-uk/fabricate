@@ -14,8 +14,8 @@ const ART_RESOLVER = 'resolveCraftingArt(';
 
 /** EVERY MEDALLION RENDER SITE IN `src/`, PINNED, so no clause below can pass over nothing. */
 // The count is every `<Medallion` opening tag in `src/`; a branched pair is two.
-// 79 with the task inspector's hero art.
-const MEDALLION_SITES = 79;
+// 81 with the task inspector's hero art and the Progressive ladder's rank and picture.
+const MEDALLION_SITES = 81;
 
 /** How many of them bind artwork at all. The rest are glyph-only and `alt` is moot for them. */
 const ART_BEARING_SITES = 56;

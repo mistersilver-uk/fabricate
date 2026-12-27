@@ -1,14 +1,18 @@
 /**
  * A Progressive task's try-out roll, read for the rail: each step's state from the engine's own
  * award report, what each of a step's complications does on that roll as the shared planner plans
- * it, an attempt an event failed, a refused one, and why nothing can be rolled before a roll.
+ * it with the trigger sentence the component's editor reads, an attempt an event failed, the
+ * rules' complications switch, what the note and the live region say, and why nothing can be
+ * rolled before a roll.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { complicationSummary } from '../src/ui/model/complicationSummary.js';
 import {
   progressiveAwardNote,
   progressiveBlocked,
+  progressiveComplicationsOff,
   progressiveSteps,
   progressiveTryReading,
 } from '../src/ui/svelte/apps/manager/gathering-task/gatheringProgressiveTryModel.js';
@@ -117,6 +121,31 @@ describe("a Progressive task's steps before a roll", () => {
     );
   });
 
+  it("words each complication's trigger as the component's editor does, its check trigger named", () => {
+    // The English fallbacks, filled, so a named trigger shows in the sentence.
+    const english = (_key, fallback, data) =>
+      String(fallback ?? '').replaceAll(/\{(\w+)\}/g, (whole, name) => data?.[name] ?? whole);
+    const triggers = [{ id: 'trig-low', condition: { kind: 'natural', value: 1 } }];
+    const shown = system({}, triggers);
+    const steps = progressiveSteps({
+      task: TASK,
+      system: shown,
+      components: COMPONENTS,
+      text: english,
+    });
+    assert.equal(
+      steps[0].complications[0].trigger,
+      complicationSummary(awarded, { translate: english }),
+      'a stage clause reads as the editor reads it'
+    );
+    const named = steps[1].complications.find((entry) => entry.id === 'on-trigger');
+    const unnamed = complicationSummary(triggered, { translate: english });
+    assert.notEqual(named.trigger, unnamed, `the trigger is named: ${named.trigger}`);
+    assert.ok(named.trigger.startsWith('When '), named.trigger);
+    const bare = progressiveSteps({ task: TASK, system: shown, components: COMPONENTS });
+    assert.equal(bare[0].complications[0].trigger, '', 'with no translator, no sentence');
+  });
+
   it('reads thresholds under the award card, as the award loop spends', () => {
     const steps = progressiveSteps({
       task: TASK,
@@ -187,9 +216,16 @@ describe("a Progressive task's try-out roll", () => {
       [['on-miss', 'fires']],
     ]);
     assert.equal(reading.diceNote, `${KEY}ProgressiveDiceNote`);
+    const note = `${KEY}ProgressiveGrantedCount|${JSON.stringify({ granted: 2, steps: 3 })}`;
+    assert.equal(reading.note, note);
     assert.equal(
-      reading.note,
-      `${KEY}ProgressiveGrantedCount|${JSON.stringify({ granted: 2, steps: 3 })}`
+      reading.summary,
+      [
+        note,
+        `${KEY}ProgressiveStoppedBefore|${JSON.stringify({ name: 'Bitterroot' })}`,
+        `${KEY}ProgressiveComplicationCount|${JSON.stringify({ fires: 2, undecided: 1 })}`,
+      ].join(' '),
+      'the live region says the note, where the total stopped and what the complications do'
     );
   });
 
@@ -223,6 +259,12 @@ describe("a Progressive task's try-out roll", () => {
   it('reads Partial and a total that covers nothing', () => {
     const partial = read(answer({ ...META, partialResultId: 's2', haltedResultId: null }));
     assert.deepEqual(statesOf(partial), ['granted', 'partial', 'notReached']);
+    assert.deepEqual([partial.granted, partial.partial], [1, 1], 'Partial is counted apart');
+    assert.equal(
+      partial.note,
+      `${KEY}ProgressiveGrantedPartialCount|${JSON.stringify({ granted: 1, partial: 1, steps: 3 })}`
+    );
+    assert.equal(partial.chip.state, 'granted', 'a partial step is still an award');
     const none = read(answer({ ...META, awardedResultIds: [], haltedResultId: 's1' }));
     assert.deepEqual(statesOf(none), ['notReached', 'notReached', 'notReached']);
     assert.equal(none.chip.state, 'nothing');
@@ -234,6 +276,7 @@ describe("a Progressive task's try-out roll", () => {
       answer({ ...META, awardedResultIds: ['s1', 's2', 's3'], haltedResultId: null })
     );
     assert.equal(all.cut, 3);
+    assert.ok(all.summary.includes(`${KEY}ProgressiveCoveredAll`), all.summary);
   });
 
   it('reads an attempt an event failed: covered steps Reached, nothing granted, nothing fires', () => {
@@ -247,33 +290,32 @@ describe("a Progressive task's try-out roll", () => {
     );
   });
 
-  it('fires nothing while the system turns component complications off', () => {
+  it('reads no complication state while the system turns component complications off', () => {
     const reading = read(answer(META), { complicationsOn: false });
     assert.ok(
-      reading.steps.every((step) => step.complications.every((entry) => entry.state === 'clear'))
+      reading.steps.every((step) => step.complications.every((entry) => entry.state === null)),
+      'none is evaluated, so none reads Clear'
     );
+    assert.ok(!reading.summary.includes('ProgressiveComplicationCount'), reading.summary);
+    assert.equal(reading.diceNote, '');
+    const voided = read(answer({ ...META, voidedBy: 'event' }), { complicationsOn: false });
+    assert.ok(voided.steps.every((step) => step.complications.every((c) => c.state === null)));
   });
 
-  it('reads a refused roll that still drew a total, naming the step with no DC', () => {
-    const components = [{ ...COMPONENTS[0], difficulty: null }, ...COMPONENTS.slice(1)];
-    const result = {
-      refusal: 'task-misconfigured-outcome',
-      outcome: { status: 'misconfigured' },
-      check: { value: 9, data: { total: 9 } },
-      message: 'Progressive gathering result references a component without valid difficulty',
-    };
-    const reading = read(result, { components });
-    assert.equal(reading.chip.state, 'refused');
-    assert.deepEqual(statesOf(reading), [null, null, null]);
-    assert.equal(reading.total, null, 'no cut on a refused roll');
-    assert.equal(
-      reading.note,
-      `${KEY}ProgressiveNoDc|${JSON.stringify({ name: 'Balehound Hide' })}`
-    );
+  it('says once that complications are off, only where a step has one', () => {
+    const steps = progressiveSteps({ task: TASK, system: system(), components: COMPONENTS });
+    assert.equal(progressiveComplicationsOff(steps, false, text), `${KEY}ProgressiveComplicationsOff`);
+    assert.equal(progressiveComplicationsOff(steps, true, text), '');
+    const bare = COMPONENTS.map((entry) => ({ ...entry, complications: [] }));
+    const plain = progressiveSteps({ task: TASK, system: system(), components: bare });
+    assert.equal(progressiveComplicationsOff(plain, false, text), '');
   });
 
   it("leaves a start refusal, and a roll with no total, to the shared roll's own words", () => {
     assert.equal(read({ refusal: 'start', message: 'x' }), null);
+    // A step no total can spend is refused at start, so no answer with a total lacks a report.
+    assert.equal(read({ ...answer(META), refusal: 'task-misconfigured-outcome' }), null);
+    assert.equal(read(answer(undefined)), null);
     assert.equal(read(null), null);
     assert.equal(read({ outcome: {}, check: { data: {} } }), null);
   });

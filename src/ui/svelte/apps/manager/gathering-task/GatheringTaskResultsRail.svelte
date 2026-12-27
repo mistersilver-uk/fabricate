@@ -5,7 +5,8 @@
   attempt awards. A mode adds its reader and body here; "What each outcome yields" is not drawn.
   d100 draws its rules' chances under the roll, and on its Failure tab what a failed attempt does
   in the roll's place, ahead of the player card, at every width. Progressive draws its award steps
-  under the roll, and after one the state the engine's award report gives each.
+  under the roll, and after one the state the engine's award report gives each; its held roll also
+  drops when a step component's DC or complications change.
 
   Props:
   | prop | values | default | contract |
@@ -24,6 +25,7 @@
   import {
     progressiveAwardNote,
     progressiveBlocked,
+    progressiveComplicationsOff,
     progressiveSteps,
     progressiveTryReading,
   } from './gatheringProgressiveTryModel.js';
@@ -85,13 +87,14 @@
       ? d100AuthoredChances({ task, system: studio.system, components: studio.components })
       : []
   );
+  const complicationsOn = $derived(studio.rules?.progressiveComplications !== false);
   const progressiveReading = (result) =>
     progressiveTryReading({
       task,
       system: studio.system,
       result,
       components: studio.components,
-      complicationsOn: studio.rules?.progressiveComplications !== false,
+      complicationsOn,
       text: localizeOr,
     });
   const steps = $derived(
@@ -106,6 +109,12 @@
   );
   const awardNote = $derived(
     studio.mode === 'progressive' ? progressiveAwardNote(studio.system, localizeOr) : ''
+  );
+  const offNote = $derived(progressiveComplicationsOff(steps, complicationsOn, localizeOr));
+  // What a held Progressive roll reads beyond the draft: each step component's DC and
+  // complications, so a change to one drops the roll.
+  const stepFacts = $derived(
+    steps.map((step) => [step.componentId, step.dc, step.complications, complicationsOn])
   );
   const capNote = $derived(
     authored.some((rule) => rule.capped) ? d100CapNote(studio.system, localizeOr) : ''
@@ -130,26 +139,22 @@
         {/snippet}
       </GatheringTaskTryRoll>
     {:else if studio.mode === 'progressive'}
-      <GatheringTaskTryRoll {studio} {actors} read={progressiveReading}>
+      <GatheringTaskTryRoll {studio} {actors} read={progressiveReading} holdOn={stepFacts}>
         {#snippet body(result)}
           {@const reading = progressiveReading(result)}
           {#if reading}
-            {@const refused = reading.chip.state === 'refused'}
             <GatheringTaskProgressiveLadder
               steps={reading.steps}
               total={reading.total}
               cut={reading.cut}
-              blocked={refused ? reading.note : ''}
-              note={[refused ? '' : reading.note, reading.diceNote, awardNote]
-                .filter(Boolean)
-                .join(' ')}
+              note={[reading.note, reading.diceNote, offNote].filter(Boolean).join(' ')}
             />
           {/if}
         {/snippet}
         {#snippet idle()}
           <GatheringTaskProgressiveLadder
             {steps}
-            note={awardNote}
+            note={[awardNote, offNote].filter(Boolean).join(' ')}
             blocked={progressiveBlocked(steps, localizeOr)}
           />
         {/snippet}

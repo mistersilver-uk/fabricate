@@ -1,9 +1,11 @@
 /**
- * A Progressive task's rail, mounted: its award steps listed before a roll with each DC and the
- * total that reaches it, read from the shared stage table, then the same rows with the state the
- * engine's report gives each, one cut where the total ran out, and each complication's state; a
- * long component name whole; an attempt an event failed with nothing Granted; and why nothing can
- * be rolled with no step or a step with no usable DC.
+ * A Progressive task's rail, mounted: its award steps listed before a roll as a numbered list, each
+ * with its component's picture, DC and the total that reaches it, read from the shared stage
+ * table, then the same rows with the state the rail's sandbox roll reads for each, one cut where
+ * the total ran out, and each complication's trigger and state; a long component name whole; an
+ * attempt an event failed with nothing Granted; complications switched off; a held roll dropped
+ * when a step component's DC changes; and why nothing can be rolled with no step or a step with no
+ * usable DC, before a roll and after one.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -11,6 +13,7 @@ import { after, afterEach, before, describe, it } from 'node:test';
 
 import {
   PROGRESSIVE_STAGE_TABLE,
+  sandboxReading,
   stageComponents,
   stageResults,
 } from '../fixtures/progressiveGatheringStageTable.js';
@@ -45,13 +48,16 @@ const systemFor = (award) => ({
   id: 's1',
   gatheringCraftingCheck: { enabled: true, progressive: { rollFormula: '1d20', ...award } },
 });
-/** The sandbox's answer for a row: the engine's report, or its refusal with the total it drew. */
+const REFUSED_STEP = 'Award step c1 has no difficulty of at least 1 to spend.';
+/**
+ * The sandbox's answer for a row, in the shape `gathering-progressive-stage-table.test.js` pins on
+ * the real sandbox: the report its draft roll reads, or the start gate's refusal, with no roll.
+ */
 function answerFor(row, extra = {}) {
+  if (row.refused) return { refusal: 'start', code: row.refused, message: REFUSED_STEP };
   const check = { value: row.total, data: { total: row.total, formula: '1d20' } };
-  if (row.meta === null) {
-    return { refusal: 'task-misconfigured-outcome', outcome: null, check, message: 'refused' };
-  }
-  const checkResult = { value: row.total, resolutionMeta: { ...row.meta, ...extra } };
+  const meta = sandboxReading(row).meta;
+  const checkResult = { value: row.total, resolutionMeta: { ...meta, ...extra } };
   return {
     mode: 'progressive',
     outcome: { status: 'succeeded', checkResult },
@@ -62,8 +68,8 @@ function answerFor(row, extra = {}) {
 
 let restoreI18n;
 
-function mountRail({ results, components, award = {}, answer = null, rules = {} }) {
-  const studio = {
+function studioFor({ results, components, award = {}, answer = null, rules = {} }) {
+  return {
     editing: draft(results),
     editorTab: 'results',
     mode: 'progressive',
@@ -76,8 +82,9 @@ function mountRail({ results, components, award = {}, answer = null, rules = {} 
     currencyUnits: [],
     trySandbox: async () => answer,
   };
-  return harness.mount({ studio, actors: [] });
 }
+
+const mountRail = (options) => harness.mount({ studio: studioFor(options), actors: [] });
 
 const mountRow = (row, extra = {}) =>
   mountRail({
@@ -124,33 +131,41 @@ describe("a Progressive task's rail, row by row from the shared stage table", ()
         }
         assert.ok(!step.dataset.gatheringTaskLadderStepState, 'no state before a roll');
       }
-      assert.equal(
-        Boolean(target.querySelector('[data-gathering-task-ladder-blocked]')),
-        row.meta === null,
-        'a step no total can spend says so before a roll'
-      );
+      const blocked = target.querySelector('[data-gathering-task-ladder-blocked]');
+      assert.equal(Boolean(blocked), Boolean(row.refused), 'a step no total can spend says so');
       await roll(target);
+      if (row.refused) {
+        // The start gate refuses it before any roll: the shared refusal, naming the step.
+        const refusal = target.querySelector('[data-gathering-task-try-refusal]');
+        assert.ok(refusal && mentions(refusal.textContent, `${KEY}StartRefused`));
+        assert.equal(localizedIn(refusal.textContent)[0].data.message, REFUSED_STEP);
+        assert.ok(!target.querySelector('[data-gathering-task-try-total]'), 'nothing is rolled');
+        assert.ok(!target.querySelector('[data-gathering-task-ladder-cut]'));
+        return;
+      }
       const after = steps(target);
+      const expected = sandboxReading(row).states;
       assert.equal(after.length, row.costs.length, 'the same rows, not a second list');
       assert.equal(target.querySelectorAll('[data-gathering-task-ladder-steps]').length, 1);
       assert.deepEqual(
         after.map((step) => step.dataset.gatheringTaskLadderStepState ?? null),
-        row.states
+        expected,
+        'the states, in authored order'
       );
       const cut = target.querySelector('[data-gathering-task-ladder-cut]');
-      if (row.meta === null) {
-        assert.ok(!cut, 'a refused roll draws no cut');
-        assert.equal(
-          target.querySelector('[data-gathering-task-try-chip]').dataset.gatheringTaskTryChip,
-          'refused'
-        );
-      } else {
-        const first = row.states.indexOf('notReached');
-        assert.equal(
-          Number(cut.dataset.gatheringTaskLadderCut),
-          first === -1 ? row.states.length : first
-        );
-      }
+      const first = expected.indexOf('notReached');
+      assert.equal(
+        Number(cut.dataset.gatheringTaskLadderCut),
+        first === -1 ? expected.length : first
+      );
+      assert.ok(!cut.closest('li'), 'the cut is not a list item');
+      assert.deepEqual(
+        [...target.querySelectorAll('[data-gathering-task-ladder-rank]')].map(
+          (item) => item.dataset.gatheringTaskLadderRank
+        ),
+        row.costs.map((_, index) => String(index + 1)),
+        'each step ranked as the editor ranks it, on across the cut'
+      );
     });
   }
 });
@@ -264,5 +279,111 @@ describe("a Progressive task's rail", () => {
     const target = await mountRow(row);
     const note = target.querySelector('[data-gathering-task-ladder-note]');
     assert.ok(mentions(note.textContent, `${KEY}ProgressiveAwardHighest`));
+  });
+  it("draws each step's picture, the house fallback for a step with none, beside its state", async () => {
+    const row = PROGRESSIVE_STAGE_TABLE.find((entry) => entry.id === 'exceed-all');
+    const components = stageComponents(row);
+    components[0].img = 'icons/herbs/frostcap.webp';
+    const target = await mountRail({
+      results: stageResults(row),
+      components,
+      award: row.award,
+      answer: answerFor(row),
+    });
+    const pictures = () =>
+      [...target.querySelectorAll(':scope [data-gathering-task-ladder-picture] img')].map((img) =>
+        img.getAttribute('src')
+      );
+    const fallback = 'icons/sundries/documents/blueprint-recipe-alchemical.webp';
+    assert.deepEqual(pictures(), ['icons/herbs/frostcap.webp', fallback, fallback]);
+    await roll(target);
+    assert.deepEqual(pictures(), ['icons/herbs/frostcap.webp', fallback, fallback]);
+    const [first] = steps(target);
+    const lead = first.querySelector(':scope .fabricate-list-row-leading');
+    assert.ok(lead.querySelector('i'), 'the state glyph stays');
+    assert.ok(lead.querySelector('[data-gathering-task-ladder-picture]'), 'beside the picture');
+  });
+
+  it("words each complication's trigger before a roll and after one", async () => {
+    const row = PROGRESSIVE_STAGE_TABLE.find((entry) => entry.id === 'exceed-all');
+    const spoiled = authoredComplication({
+      id: 'spoiled',
+      name: 'Spoiled',
+      when: { stageAwarded: true },
+      activity: 'gathering',
+    });
+    const components = stageComponents(row, { complications: [spoiled] });
+    const target = await mountRail({
+      results: stageResults(row),
+      components,
+      award: row.award,
+      answer: answerFor(row),
+    });
+    const triggers = () => [
+      ...target.querySelectorAll('[data-gathering-task-ladder-complication-trigger]'),
+    ];
+    const summary = 'FABRICATE.Admin.Manager.Component.Complications.Summary.';
+    assert.equal(triggers().length, 3);
+    assert.ok(triggers().every((entry) => mentions(entry.textContent, `${summary}StageAwarded`)));
+    await roll(target);
+    assert.equal(triggers().length, 3, 'the trigger stays after a roll');
+  });
+
+  it('reads no complication state while the rules switch them off, and says so once', async () => {
+    const row = PROGRESSIVE_STAGE_TABLE.find((entry) => entry.id === 'exceed-all');
+    const spoiled = authoredComplication({
+      id: 'spoiled',
+      name: 'Spoiled',
+      when: { stageAwarded: true },
+      activity: 'gathering',
+    });
+    const target = await mountRail({
+      results: stageResults(row),
+      components: stageComponents(row, { complications: [spoiled] }),
+      award: row.award,
+      answer: answerFor(row),
+      rules: { progressiveComplications: false },
+    });
+    const off = `${KEY}ProgressiveComplicationsOff`;
+    const note = () => target.querySelector('[data-gathering-task-ladder-note]').textContent;
+    assert.ok(mentions(note(), off), 'before a roll');
+    await roll(target);
+    assert.ok(!target.querySelector('[data-gathering-task-ladder-complication-state]'));
+    assert.ok(!target.textContent.includes(`${KEY}ComplicationClear`), 'never Clear');
+    assert.equal(localizedIn(note()).filter((entry) => entry.key === off).length, 1, 'once');
+  });
+
+  it('counts a Partial step apart, and says the award rule only before a roll', async () => {
+    const row = PROGRESSIVE_STAGE_TABLE.find((entry) => entry.id === 'partial');
+    const target = await mountRow(row);
+    const note = () => target.querySelector('[data-gathering-task-ladder-note]').textContent;
+    assert.ok(mentions(note(), `${KEY}ProgressiveAwardPartial`));
+    await roll(target);
+    const count = localizedIn(note()).find(
+      (entry) => entry.key === `${KEY}ProgressiveGrantedPartialCount`
+    );
+    assert.deepEqual(count.data, { granted: '1', partial: '1', steps: '3' });
+    assert.ok(!mentions(note(), `${KEY}ProgressiveAwardPartial`), 'the rule is not repeated');
+    const status = target.querySelector('[data-gathering-task-try-status]').textContent;
+    assert.ok(mentions(status, `${KEY}ProgressiveStoppedBefore`), 'the live region says where');
+  });
+
+  it("drops the held roll when a step component's DC changes", async () => {
+    const row = PROGRESSIVE_STAGE_TABLE.find((entry) => entry.id === 'exceed-all');
+    const options = {
+      results: stageResults(row),
+      components: stageComponents(row),
+      award: row.award,
+      answer: answerFor(row),
+    };
+    const target = await mountRail(options);
+    await roll(target);
+    assert.ok(target.querySelector('[data-gathering-task-ladder-cut]'));
+    const components = stageComponents(row);
+    components[1].difficulty = 2;
+    await harness.setProps({ studio: studioFor({ ...options, components }) });
+    await settle();
+    assert.ok(!target.querySelector('[data-gathering-task-ladder-cut]'), 'the roll is dropped');
+    assert.ok(!target.querySelector('[data-gathering-task-ladder-step-state]'));
   });
 });

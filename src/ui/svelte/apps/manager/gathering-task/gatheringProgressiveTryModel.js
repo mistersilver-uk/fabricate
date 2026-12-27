@@ -5,11 +5,17 @@
  * component's complications does. A step's state and its complications come from the attempt's
  * `resolutionMeta` read through the shared complication planner, never from the total here; the
  * thresholds come from the shared `progressiveStageThresholds`, the one the award loop is pinned
- * against. Pure; every string comes through the injected `text(key, fallback, data)`.
+ * against. A complication's trigger is the sentence the component's editor reads, through the
+ * shared `complicationSummary`. Pure; every string comes through the injected
+ * `text(key, fallback, data)`.
  */
 import { readAwardRule } from '../../../../../systems/gatheringProgressiveStages.js';
 import { planComplications } from '../../../../../utils/complicationPlan.js';
+import { parseDiceGroups } from '../../../../../utils/craftingCheckExpression.js';
 import { progressiveStageThresholds } from '../../../../../utils/progressiveStageThresholds.js';
+import { complicationSummary } from '../../../../model/complicationSummary.js';
+import { checkTriggerOptions } from '../checks/checkTriggerSummary.js';
+import { complicationMacroNames, complicationTriggerLabels } from '../complicationVocabularies.js';
 
 import { resultWords } from './gatheringResultWords.js';
 import { tryCheck, tryTotal } from './gatheringTaskTryModel.js';
@@ -43,11 +49,45 @@ function costOf(result, components) {
 }
 
 /**
+ * Each gathering complication's trigger sentence, as the component's editor words it: the
+ * system's macros and its Progressive gathering check's triggers named, the sentence's clauses
+ * through `text`. Without `text`, no sentence.
+ */
+function triggerSentences(system, text) {
+  if (!text) return () => '';
+  const block = system?.gatheringCraftingCheck?.progressive;
+  const phrase = (fragment) =>
+    text(
+      fragment.key,
+      fragment.fallback,
+      Object.fromEntries(
+        Object.entries(fragment.data ?? {}).map(([key, entry]) => [
+          key,
+          entry && typeof entry === 'object' ? text(entry.key, entry.fallback) : entry,
+        ])
+      )
+    );
+  const options = checkTriggerOptions('gathering', block, {
+    diceGroups: parseDiceGroups(block?.rollFormula || ''),
+    phrase,
+  });
+  const triggers = complicationTriggerLabels(options, 'gathering');
+  const macros = complicationMacroNames(system?.availableScriptMacros);
+  return (complication) =>
+    complicationSummary(complication, {
+      translate: text,
+      macroName: macros.get(complication?.macroUuid) || '',
+      triggerName: triggers.get(complication?.when?.checkTrigger) || '',
+    });
+}
+
+/**
  * The task's award steps before a roll, in spent order: `{ id, componentId, name, img, dc,
  * threshold, complications }`, where `dc` is null for a component with no difficulty and
  * `threshold`, the least total that reaches the step under the system's award mode, null for a
- * step no total reaches. `complications` are the component's gathering ones. With `text`, a
- * step's name carries its amount, such as `2 × Bitterbark`.
+ * step no total reaches. `complications` are the component's gathering ones, each
+ * `{ id, name, trigger, when, … }` with its trigger sentence. With `text`, a step's name carries
+ * its amount, such as `2 × Bitterbark`.
  */
 export function progressiveSteps({ task, system, components = [], text = null }) {
   const results = stepResults(task);
@@ -57,6 +97,7 @@ export function progressiveSteps({ task, system, components = [], text = null })
     costFor: (result) => costOf(result, components),
     awardMode,
   });
+  const sentence = triggerSentences(system, text);
   return results.map((result, index) => {
     const id = result.componentId ?? result.systemItemId ?? '';
     const component = asArray(components).find((entry) => entry?.id === id);
@@ -69,9 +110,9 @@ export function progressiveSteps({ task, system, components = [], text = null })
       img: component?.img || '',
       dc: costOf(result, components),
       threshold: thresholds[index],
-      complications: asArray(component?.complications).filter(
-        (entry) => entry?.id && entry.activities?.gathering === true
-      ),
+      complications: asArray(component?.complications)
+        .filter((entry) => entry?.id && entry.activities?.gathering === true)
+        .map((entry) => ({ ...entry, trigger: sentence(entry) })),
     };
   });
 }
@@ -94,6 +135,18 @@ export function progressiveAwardNote(system, text) {
   return text(
     `${KEY}ProgressiveAwardAll`,
     'The total is spent down the steps in order, and every step it covers is granted.'
+  );
+}
+
+/**
+ * The one note a ladder whose steps hold complications carries while the gathering rules switch
+ * component complications off, so none reads a state; else ''.
+ */
+export function progressiveComplicationsOff(steps, complicationsOn, text) {
+  if (complicationsOn || steps.every((step) => step.complications.length === 0)) return '';
+  return text(
+    `${KEY}ProgressiveComplicationsOff`,
+    'Component complications are off in the gathering rules, so none of these fires.'
   );
 }
 
@@ -128,15 +181,24 @@ function awardOf(meta) {
 }
 
 /** Each complication's state on this roll: `fires`, `undecided` where its own dice decide when an
- * attempt commits, which the sandbox never rolls, or `clear`. */
+ * attempt commits, which the sandbox never rolls, or `clear`; null for every one while the rules
+ * switch complications off, since none is evaluated. */
 function complicationStates(step, firings) {
   return step.complications.map((complication) => {
-    const firing = firings.find(
-      (entry) => entry.resultId === step.id && entry.complicationId === complication.id
-    );
-    let state = 'clear';
-    if (firing) state = firing.needsDice ? 'undecided' : 'fires';
-    return { id: complication.id, name: complication.name || complication.id, state };
+    let state = null;
+    if (firings) {
+      const firing = firings.find(
+        (entry) => entry.resultId === step.id && entry.complicationId === complication.id
+      );
+      state = 'clear';
+      if (firing) state = firing.needsDice ? 'undecided' : 'fires';
+    }
+    return {
+      id: complication.id,
+      name: complication.name || complication.id,
+      trigger: complication.trigger ?? '',
+      state,
+    };
   });
 }
 
@@ -154,7 +216,7 @@ function attemptPlan({ steps, meta, system, result, fires }) {
     matchedTriggerIds: asArray(result?.firedIds),
     checkTriggerIds: triggers.map((trigger) => trigger?.id).filter(Boolean),
   });
-  return { stages: plan.stages, firings: fires ? plan.firings : [] };
+  return { stages: plan.stages, firings: fires ? plan.firings : null };
 }
 
 const chip = (state, key, fallback, tone, text) => ({
@@ -173,18 +235,59 @@ function rolledSteps(steps, plan, voided) {
     return {
       ...step,
       state,
-      complications: complicationStates(step, voided ? [] : plan.firings),
+      complications: complicationStates(step, voided && plan.firings ? [] : plan.firings),
     };
   });
 }
 
+/** What the attempt's states come to: how many steps are granted and partial, the count note. */
+function countNote(steps, text) {
+  const granted = steps.filter((step) => step.state === 'granted').length;
+  const partial = steps.filter((step) => step.state === 'partial').length;
+  if (partial === 0) {
+    return text(`${KEY}ProgressiveGrantedCount`, '{granted} of {steps} steps granted.', {
+      granted,
+      steps: steps.length,
+    });
+  }
+  return text(
+    `${KEY}ProgressiveGrantedPartialCount`,
+    '{granted} granted and {partial} partial, of {steps} steps.',
+    { granted, partial, steps: steps.length }
+  );
+}
+
+/** What the live region adds to the note: where the total stopped, and what its complications
+ * do. */
+function spokenFacts(steps, cut, text) {
+  const facts = [
+    cut < steps.length
+      ? text(`${KEY}ProgressiveStoppedBefore`, 'Stopped before {name}.', { name: steps[cut].name })
+      : text(`${KEY}ProgressiveCoveredAll`, 'The total covered every step.'),
+  ];
+  const states = steps.flatMap((step) => step.complications.map((entry) => entry.state));
+  if (states.some(Boolean)) {
+    facts.push(
+      text(`${KEY}ProgressiveComplicationCount`, 'Complications that fire: {fires}; undecided: {undecided}.', {
+        fires: states.filter((state) => state === 'fires').length,
+        undecided: states.filter((state) => state === 'undecided').length,
+      })
+    );
+  }
+  return facts;
+}
+
 /**
- * The rail's reading of a held Progressive attempt, or null before a roll or with no total:
- * `{ chip, steps, total, cut, granted, note, diceNote, summary, reached }`. `chip.state` is one of `granted`,
- * `nothing`, `failed` and `refused`; each step carries `state` (`granted`, `partial`, `skipped`,
- * `notReached`, or `reached` on an event-failed attempt; null on a refused one) and its
- * complications' states; `total` is the total the cut is drawn at, null on a refused attempt; `cut` is the index of the first step the total did not cover.
- * `complicationsOn` is whether the system's rules fire component complications at all.
+ * The rail's reading of a held Progressive attempt, or null before a roll, with no total or
+ * without the engine's award report, which a sandbox answer with a total always carries (a step
+ * no total can spend is refused at start, with no roll): `{ chip, steps, total, cut, granted,
+ * partial, note, diceNote, summary, reached }`. `chip.state` is `granted`, `nothing` or `failed`;
+ * each step carries `state` (`granted`, `partial`, `skipped`, `notReached`, or `reached` on an
+ * event-failed attempt) and its complications' states; `cut` is the index of the first step the
+ * total did not cover. `note` is the visible count, and `summary` the live region's sentence: the
+ * same note, then where the total stopped and how many complications fire and are undecided.
+ * `complicationsOn` is whether the system's rules fire component complications at all; off, no
+ * complication reads a state.
  */
 export function progressiveTryReading({
   task,
@@ -196,50 +299,38 @@ export function progressiveTryReading({
 }) {
   const check = tryCheck(result);
   const total = tryTotal(result);
-  if (!check || total === null || result?.refusal === 'start') return null;
-  const base = progressiveSteps({ task, system, components, text });
   const meta = result?.outcome?.checkResult?.resolutionMeta;
-  if (result?.refusal || !meta) {
-    const blocked = progressiveBlocked(base, text);
-    return {
-      chip: chip('refused', 'Refused', 'Refused', 'danger', text),
-      steps: base.map((step) => ({ ...step, state: null, complications: [] })),
-      total: null,
-      cut: -1,
-      granted: 0,
-      diceNote: '',
-      note: blocked || String(result?.message ?? ''),
-      summary: blocked || String(result?.message ?? ''),
-      reached: null,
-    };
-  }
+  if (!check || total === null || result?.refusal || !meta) return null;
+  const base = progressiveSteps({ task, system, components, text });
   const voided = meta.voidedBy === 'event';
   const plan = attemptPlan({ steps: base, meta, system, result, fires: complicationsOn });
   const steps = rolledSteps(base, plan, voided);
-  const granted = steps.filter((step) => step.state === 'granted' || step.state === 'partial');
-  const cut = steps.findIndex((step) => step.state === 'notReached');
+  const granted = steps.filter((step) => step.state === 'granted').length;
+  const partial = steps.filter((step) => step.state === 'partial').length;
+  const found = steps.findIndex((step) => step.state === 'notReached');
+  const cut = found === -1 ? steps.length : found;
   let head;
   let note;
+  let spoken = [];
   if (voided) {
     head = chip('failed', 'Failed', 'Failed', 'danger', text);
     note = text(`${KEY}ProgressiveVoided`, 'An event failed the attempt, so nothing was granted.');
   } else {
     head =
-      granted.length > 0
+      granted + partial > 0
         ? chip('granted', 'Granted', 'Granted', 'positive', text)
         : chip('nothing', 'Nothing', 'Nothing', 'neutral', text);
-    note = text(`${KEY}ProgressiveGrantedCount`, '{granted} of {steps} steps granted.', {
-      granted: granted.length,
-      steps: steps.length,
-    });
+    note = countNote(steps, text);
+    spoken = spokenFacts(steps, cut, text);
   }
   const undecided = steps.some((step) => step.complications.some((c) => c.state === 'undecided'));
   return {
     chip: head,
     steps,
     total,
-    cut: cut === -1 ? steps.length : cut,
-    granted: granted.length,
+    cut,
+    granted,
+    partial,
     note,
     diceNote: undecided
       ? text(
@@ -247,7 +338,7 @@ export function progressiveTryReading({
           'A complication with its own dice is decided when a real attempt commits; none are rolled here.'
         )
       : '',
-    summary: note,
+    summary: [note, ...spoken].join(' '),
     reached: null,
   };
 }
