@@ -3207,10 +3207,10 @@ An available action's `description` is its accessible description, as an unavail
 Both are painted from the component's own style block, as `:global` rules rooted at `fabricate-data-table`, so the root's class and the family in the module sheet do not move.
 `TreeTable` is the shape where the rows nest to two levels; a flat record list is a `DataTable`.
 `IoTable`'s essence, tool and output groups in the crafting detail are tables, bounded and with no pager.
-The gathering task editor's drop rules are an ordered `SortableList` of `PickerRow`s, unpaged, with the selected rule marked by the list's `selectedId`.
+The gathering task editor's drop rules are an ordered `SortableList` of `PickerRow`s, unpaged, with the opened rule shown by its own disclosure.
 The crafting detail's ingredient rail stays the requirement chooser's, and `OutcomeTierTable` is a ladder rather than a table, owned by `OutcomeLadder`.
 A table whose rows hold controls keeps a taller row than the specimen's text rows, because its controls set the row's height.
-A drop rule with a dice amount draws its expression in its row's Rolled field, and read-only in the selected rule's inspector through the amount slot's static read-only form.
+A drop rule with a dice amount draws its expression in its row's Rolled field, and read-only in the opened rule's inspector through the amount slot's static read-only form.
 
 A column's cells are declarative: a column's `cell` is `text`, the default, `chip`, `figure`, `progress`, `identity` or `actions`, each read from the row's member under the column's `key`, so a table needs no snippet of its own for a status, a figure or a row's verbs.
 A chip cell is the shared `Chip` at the `row` density, on one of the tones a companion may pass, `positive`, `warning`, `info`, `danger`, `neutral` or `accent`, and any other tone draws the untoned chip.
@@ -3293,7 +3293,7 @@ A table that states none of `fill`, `pagerPersistent`, `headingHidden`, a text c
 
 Every editor’s validation surface MUST use one arrangement: a verdict stating in the product’s own words what the blocking issues prevent, then the pass, warning and blocking counts in that order, then the issues grouped by the part of the record they belong to, in the order the editor’s own tabs run.
 It is a full-width screen with no inspector rail, because the issues are the content.
-The manager's shell selects full width per view, or per editor state where a predicate reads one (the gathering task editor's Validation tab, and its Results tab in every mode that draws no try-out roll there; Routed keeps the rail for its try-out roll).
+The manager's shell selects full width per view, or per editor state where a predicate reads one (the gathering task editor's Validation tab, and its Results and Failure tabs in every mode that draws no rail body there; Routed keeps the rail on Results for its try-out roll, and d100 on Drops and Failure).
 An editor whose validation is a tab is full width there or states why it keeps its third column: the Tool editor keeps it for its own content (`self-owned-3-track`), and the essence editor keeps the shared rail for its behaviour preview, which is recorded debt.
 A passing group still renders, so a GM sees what was checked rather than inferring it from silence, and blocking issues sort above warnings inside a group.
 A site MAY pass `issuesFirst` to lift warnings above passes as well, so every issue precedes every pass; the Checks validation route does, after the GM Checks Studio prototype's Validation frames.
@@ -3623,7 +3623,7 @@ This departure is a declared exception to the read-only convention rather than a
 The system snapshot that the rail draws on Gathering Settings, `gathering-settings/GatheringSystemSnapshot.svelte`, is read-only and is not part of the exception.
 The departure predates the extraction and is neither widened nor narrowed by it, and the read-only convention stands as the default for every other rail.
 The exception is the two files named above and no other environment pane: the environment editor's record and summary panes are read-only, a composition row's overrides open in place in that row whatever its section, and the scene link is authored on the Overview tab's Linked scene card.
-A d100 task's drop rule edits its chance modifiers in its own row, opened in place on the Results tab, which takes the full width, so the rail draws no gathering task editing leaf.
+A d100 task's drop rule edits its chance modifiers in its own row, opened in place on the Drops tab beside the rail, which holds the player card and the try-out roll and draws no gathering task editing leaf.
 The opened row draws its modifier groups as wells, because the row sits inside the Drop rules card and a card never contains a card, and its foot duplicates the rule.
 
 A PLAYER screen orders the app rail, a browse column carrying search and filters, and a detail pane that leads with its identity header, then progress, then requirements.

@@ -1076,7 +1076,7 @@
   background: var(--fab-surface-raised);
 }
 
-/* One selected treatment for both record lists: `SortableList`'s `selectedId` row shares it. */
+/* One selected treatment for both record lists: a `SortableList` row whose `rowClass` marks it `is-selected`, as `CompositionList` does, shares it. */
 
 /* ratchet-exempt(design-system): the ordered row joins the table's wash, anchoring its bar below. */
 .fabricate-data-table .fabricate-data-table-row.is-selected > .fabricate-data-table-cell,

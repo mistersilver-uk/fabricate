@@ -20,3 +20,15 @@ manager-gathering-task-editor-d100-failure-tab-set-off-1280
 manager-gathering-task-editor-d100-failure-tab-set-off-640
 manager-gathering-task-editor-d100-failure-currency
 manager-gathering-task-editor-d100-failure-held-blocks
+manager-gathering-task-d100-rail-unrolled-1280
+manager-gathering-task-d100-rail-unrolled-1000
+manager-gathering-task-d100-rail-unrolled-640
+manager-gathering-task-d100-rail-rolled-1280
+manager-gathering-task-d100-rail-rolled-1000
+manager-gathering-task-d100-rail-rolled-640
+manager-gathering-task-d100-rail-failed-1280
+manager-gathering-task-d100-rail-failed-640
+manager-gathering-task-d100-rail-failure-1280
+manager-gathering-task-d100-rail-failure-1000
+manager-gathering-task-d100-rail-failure-640
+manager-gathering-task-d100-rail-long-640
