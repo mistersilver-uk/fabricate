@@ -342,7 +342,7 @@ describe('gathering draft and modifier handlers', () => {
     assert.equal(gathering.gatheringEventDraft, null);
   });
 
-  it('keeps the drop selection on a real row through add, duplicate, move and delete', () => {
+  it('keeps the drop selection on a real row through add, duplicate and delete', () => {
     const { gathering, drafts } = openHandlers();
     drafts.editGatheringTask('t1');
 
@@ -356,13 +356,8 @@ describe('gathering draft and modifier handlers', () => {
     assert.deepEqual(dropIds(gathering), ['d1', copy, 'd2', 'd3', added]);
     assert.deepEqual(gathering.gatheringTaskDraft.dropRows[1].conditionModifiers, TASKS[0].dropRows[0].conditionModifiers);
 
-    drafts.moveGatheringTaskDrop('d2', 'up');
-    assert.deepEqual(dropIds(gathering), ['d1', 'd2', copy, 'd3', added]);
-    drafts.moveGatheringTaskDrop('d1', 'up');
-    assert.deepEqual(dropIds(gathering), ['d1', 'd2', copy, 'd3', added], 'the first row stays first');
-
     drafts.deleteGatheringTaskDrop(copy);
-    assert.equal(gathering.selectedGatheringDropId, 'd3', 'the row that took its place');
+    assert.equal(gathering.selectedGatheringDropId, 'd2', 'the row that took its place');
     drafts.deleteGatheringTaskDrop(added);
     assert.equal(gathering.selectedGatheringDropId, 'd3', 'the last row falls back to the new last');
   });
@@ -373,7 +368,7 @@ describe('gathering draft and modifier handlers', () => {
     assert.ok(new Set(id).size > 1, 'not one repeated character');
   });
 
-  it('imports a dropped component into its row with the raw drop data', async () => {
+  it('imports a dropped component into a new row with the raw drop data', async () => {
     const img = 'icons/consumables/plants/leaf-glowing-green.webp';
     const { gathering, drafts, calls } = openHandlers({
       store: { gatheringTaskAutopopulateFromComponent: () => ({ name: 'Nightshade', img }) },
@@ -381,10 +376,10 @@ describe('gathering draft and modifier handlers', () => {
     drafts.editGatheringTask('t1');
     const data = { type: 'Item', uuid: 'Item.x' };
 
-    assert.equal(await drafts.importGatheringTaskDrop('d2', data), true);
+    assert.equal(await drafts.importGatheringTaskDrop(data), true);
     assert.strictEqual(calls.find((call) => call[0] === 'import')[1], data);
-    assert.equal(gathering.gatheringTaskDraft.dropRows[1].componentId, 'c9');
-    assert.equal(gathering.selectedGatheringDropId, 'd2');
+    const added = gathering.gatheringTaskDraft.dropRows.at(-1);
+    assert.deepEqual([added.componentId, added.enabled, gathering.selectedGatheringDropId], ['c9', true, added.id]);
     const { name, img: taskImg } = gathering.gatheringTaskDraft;
     assert.deepEqual([name, taskImg], ['Nightshade', img], 'the task takes the autopopulate patch');
   });

@@ -982,7 +982,7 @@ export function registerRailCases() {
     await tick();
     flushSync();
 
-    // The three searches the gathering task editor's tabs draw (the `gathering-task/` cards). The
+    // The two searches the gathering task editor's tabs draw (the `gathering-task/` cards). The
     // manager root's own `Search character modifiers to add` box is NOT one of them — it is the
     // shell's modifier picker, a different surface with a different owner, and asserting on it
     // here would have measured something this component does not control.
@@ -990,7 +990,6 @@ export function registerRailCases() {
     const EDITOR_SEARCHES = [
       [manager('Environment.Tasks.SearchComponentsByName'), 'results'],
       [manager('Environment.Tasks.SearchComponentTags'), 'results'],
-      [manager('Environment.Tasks.SearchDrops'), 'results'],
     ];
     const openTab = async (tab) => {
       target.querySelector(`[data-gathering-task-tab="${tab}"]`).click();

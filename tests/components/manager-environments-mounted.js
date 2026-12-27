@@ -18,7 +18,7 @@ import {
   waitForQueuedAnnouncement,
 } from '../helpers/manager/managerQueries.js';
 import {
-  assertDropComponentCellKeyboardPath,
+  assertDropRowKeyboardPath,
   managerComponents,
   settleBetweenTests,
   titledIconButtons,
@@ -300,11 +300,9 @@ export function registerEnvironmentsCases() {
     await settle();
     assert.equal(
       target
-        .querySelector(
-          ':scope [data-gathering-task-drop-id="drop-nightshade"] .manager-drop-component-button'
-        )
-        .getAttribute('title'),
-      rendered(`${environment}.Tasks.ClearDropComponentHint`)
+        .querySelector(':scope [data-gathering-task-drop-rules] .fab-card-title')
+        .textContent.trim(),
+      rendered(`${environment}.Tasks.DropRules`)
     );
   });
 
@@ -1115,7 +1113,7 @@ export function registerEnvironmentsCases() {
     target.querySelector('[data-gathering-task-tab="results"]').click();
     await tick();
     flushSync();
-    assert.ok(target.querySelector('[data-gathering-task-drops-table]'));
+    assert.ok(target.querySelector('[data-gathering-task-drop-rules]'));
     assert.ok(target.querySelector('[data-gathering-task-drop-inspector]'));
     const dropInspector = target.querySelector('[data-gathering-task-drop-inspector]');
     const dropInspectorChildren = Array.from(dropInspector.children);
@@ -1130,61 +1128,21 @@ export function registerEnvironmentsCases() {
     assert.ok(target.querySelector('[data-gathering-task-matching-logic]') === null);
     assert.ok(target.textContent.includes('Drop chance'));
     assert.ok(target.querySelector('.manager-task-card-header .manager-drop-count') === null);
-    // The count is the drop table's own caption, beside its heading.
-    assert.equal(
-      target.querySelector('[data-gathering-task-drops-table] caption .fabricate-data-table-count')
-        ?.textContent,
-      String(target.querySelectorAll('tr[data-gathering-task-drop-id]').length)
-    );
-    const dropColumnHeaders = Array.from(
-      target.querySelectorAll('[data-gathering-task-drops-table] th[scope="col"]')
-    ).map((node) => node.textContent.trim());
-    assert.ok(dropColumnHeaders.includes('Count'));
-    assert.ok(
-      dropColumnHeaders.includes('#'),
-      'highestRankedDrop mode should surface the rank column header'
-    );
-    assert.equal(dropColumnHeaders.includes('Quantity'), false);
-    assert.equal(dropColumnHeaders.includes('Actions'), false);
     const populatedDropRow = target.querySelector(
       '[data-gathering-task-drop-id="drop-nightshade"]'
     );
-    assert.ok(populatedDropRow.querySelector('[data-gathering-task-drop-row-number]') === null);
-    const populatedComponentCell = populatedDropRow.querySelector(
-      '[data-gathering-task-drop-component-cell]'
-    );
-    const populatedComponentButton = populatedComponentCell.querySelector(
-      '.manager-drop-component-button'
-    );
-    assert.ok(populatedComponentButton);
-    // The filled branch of the row's keyboard path; the empty branch is asserted in
-    // `manager-gathering-mounted.js`, where a freshly added row renders it.
-    assertDropComponentCellKeyboardPath(populatedDropRow, {
+    // highestRankedDrop numbers the rules: the row's ordinal is its rank.
+    assert.equal(populatedDropRow.querySelector('[data-sortable-ordinal]')?.textContent, '1');
+    assertDropRowKeyboardPath(populatedDropRow, {
       empty: false,
       label: 'Nightshade With An Exceptionally Long Localized Component Name',
     });
-    const populatedComponentThumb = populatedComponentCell.querySelector(
-      '.manager-gathering-task-thumb'
-    );
-    assert.ok(populatedComponentThumb);
-    assert.ok(
-      populatedComponentCell.textContent.includes(
-        'Nightshade With An Exceptionally Long Localized Component Name'
-      )
-    );
-    assert.ok(
-      populatedComponentCell.querySelector(
-        '.manager-drop-component-button .manager-system-description'
-      ) === null
-    );
     assert.equal(
-      populatedComponentCell.textContent.includes('A dusky flowering herb used in careful doses.'),
+      populatedDropRow.textContent.includes('A dusky flowering herb used in careful doses.'),
       false
     );
-    assert.equal(populatedComponentCell.textContent.includes('Unresolved drop'), false);
-    const populatedChanceCell = populatedDropRow.querySelector(
-      '[data-gathering-task-drop-chance-cell]'
-    );
+    assert.equal(populatedDropRow.textContent.includes('Unresolved drop'), false);
+    const populatedChanceCell = populatedDropRow.querySelector('.manager-gathering-drop-chance');
     const dropRateInput = populatedChanceCell.querySelector('.manager-drop-rate-percent input');
     assert.equal(dropRateInput.getAttribute('type'), 'number');
     assert.equal(dropRateInput.getAttribute('min'), '0');
@@ -1247,99 +1205,18 @@ export function registerEnvironmentsCases() {
     await tick();
     flushSync();
     assert.equal(stepDropRateInput.value, '0');
-    const quantityInput = populatedDropRow.querySelector('.manager-drop-quantity-cell input');
-    assert.equal(quantityInput.getAttribute('type'), 'text');
-    assert.equal(quantityInput.getAttribute('inputmode'), 'numeric');
-    assert.equal(quantityInput.getAttribute('pattern'), '[1-9][0-9]{0,2}');
+    // The amount is PickerRow's Stepper, whose own suite holds its typing and its bounds.
+    const quantityInput = populatedDropRow.querySelector('input.manager-recipe-option-quantity');
     assert.equal(quantityInput.value, '2');
-    quantityInput.value = 'abc0';
+    quantityInput.value = '1';
     quantityInput.dispatchEvent(new Event('input', { bubbles: true }));
     await tick();
     flushSync();
-    assert.equal(quantityInput.value, '');
-    quantityInput.value = '03a';
-    quantityInput.dispatchEvent(new Event('input', { bubbles: true }));
-    await tick();
-    flushSync();
-    assert.equal(quantityInput.value, '3');
-    let stepQuantityInput = populatedDropRow.querySelector('.manager-drop-quantity-cell input');
-    const quantityArrowUpEvent = new KeyboardEvent('keydown', {
-      key: 'ArrowUp',
-      bubbles: true,
-      cancelable: true,
-    });
-    stepQuantityInput.dispatchEvent(quantityArrowUpEvent);
-    await tick();
-    flushSync();
-    assert.equal(quantityArrowUpEvent.defaultPrevented, true);
-    assert.equal(stepQuantityInput.value, '4');
-    stepQuantityInput = populatedDropRow.querySelector('.manager-drop-quantity-cell input');
-    stepQuantityInput.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true })
-    );
-    await tick();
-    flushSync();
-    assert.equal(stepQuantityInput.value, '3');
-    stepQuantityInput = populatedDropRow.querySelector('.manager-drop-quantity-cell input');
-    stepQuantityInput.value = '999';
-    stepQuantityInput.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true })
-    );
-    await tick();
-    flushSync();
-    assert.equal(stepQuantityInput.value, '999');
-    stepQuantityInput = populatedDropRow.querySelector('.manager-drop-quantity-cell input');
-    stepQuantityInput.value = '1';
-    stepQuantityInput.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true })
-    );
-    await tick();
-    flushSync();
-    assert.equal(stepQuantityInput.value, '1');
-    stepQuantityInput = populatedDropRow.querySelector('.manager-drop-quantity-cell input');
-    stepQuantityInput.value = '1000';
-    stepQuantityInput.dispatchEvent(new Event('input', { bubbles: true }));
-    await tick();
-    flushSync();
-    assert.equal(stepQuantityInput.value, '1000');
-    stepQuantityInput.dispatchEvent(new Event('blur', { bubbles: true }));
-    await tick();
-    flushSync();
-    assert.equal(stepQuantityInput.value, '1');
-    const modifierPills = populatedDropRow.querySelectorAll('.manager-drop-modifier-pill');
-    assert.equal(modifierPills.length, 4);
-    assert.ok(
-      Array.from(modifierPills).some(
-        (pill) =>
-          pill.classList.contains('is-negative') &&
-          pill.textContent.includes('Moon Forest') &&
-          pill.textContent.includes('-10%')
-      ),
-      'biome drop modifiers should render in the row'
-    );
-    assert.ok(
-      Array.from(modifierPills).some(
-        (pill) =>
-          pill.classList.contains('is-positive') &&
-          pill.textContent.includes('Deep Night') &&
-          pill.textContent.includes('+20%')
-      )
-    );
-    assert.ok(
-      Array.from(modifierPills).some(
-        (pill) =>
-          pill.classList.contains('is-negative') &&
-          pill.textContent.includes('Clear Sky') &&
-          pill.textContent.includes('-15%')
-      )
-    );
-    assert.ok(
-      Array.from(modifierPills).some(
-        (pill) =>
-          pill.classList.contains('is-neutral') &&
-          pill.textContent.includes('High Day') &&
-          pill.textContent.includes('+0%')
-      )
+    // The four condition modifiers are a count here; the rail names each one.
+    assert.equal(
+      populatedDropRow.querySelector('[data-gathering-drop-modifiers]')?.dataset
+        .gatheringDropModifiers,
+      '4'
     );
     assert.ok(populatedDropRow.querySelector('[aria-label="Duplicate"]') === null);
     assert.ok(populatedDropRow.querySelector('[aria-label="Delete"]') === null);
@@ -1695,21 +1572,14 @@ export function registerEnvironmentsCases() {
     await tick();
     flushSync();
     assert.ok(target.querySelector('[data-gathering-task-reward-rule-notice]'));
-    const clearableComponentThumb = target.querySelector(
-      '[data-gathering-task-drop-id="drop-nightshade"] .manager-gathering-task-thumb'
-    );
-    assert.ok(clearableComponentThumb);
-    const clearComponentEvent = new MouseEvent('mousedown', {
-      button: 2,
-      bubbles: true,
-      cancelable: true,
-    });
-    clearableComponentThumb.dispatchEvent(clearComponentEvent);
+    // The chosen component's clear empties the rule back to its component search.
+    target
+      .querySelector('[data-gathering-task-drop-id="drop-nightshade"] [data-recipe-option-clear]')
+      .click();
     await tick();
     flushSync();
-    assert.equal(clearComponentEvent.defaultPrevented, true);
     const clearedDropRow = target.querySelector('[data-gathering-task-drop-id="drop-nightshade"]');
-    assert.ok(clearedDropRow.textContent.includes('No Component'));
+    assertDropRowKeyboardPath(clearedDropRow, { empty: true, label: '' });
     const saveButton = target.querySelector('.manager-header-actions .fabricate-button.is-primary');
     assert.ok(saveButton, 'gathering task editor should expose a Save button');
     saveButton.click();

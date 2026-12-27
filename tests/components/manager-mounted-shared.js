@@ -201,48 +201,23 @@ export function assertNoHook(container, hook, message) {
 }
 
 /**
- * The gathering drop row's component cell is the row's keyboard path, and both of its branches
- * must carry it: a new drop row is born empty, so an `is-empty` branch left a `<div>` makes every
- * new row keyboard-unselectable. The row is a `DataTable` `<tr>`: the cell is its row header, the
- * row takes no focus and no `aria-selected`, and the button states the selection as
- * `aria-current` rather than `aria-pressed`.
+ * A gathering drop rule's keyboard path is its PickerRow: a new rule is born empty, so its
+ * component search must be a real input, and a chosen rule names its component. The row is a
+ * list item that takes no focus and no `aria-selected`; its `is-selected` class is the carrier.
  *
  * @param {Element} row The `[data-gathering-task-drop-id]` element.
- * @param {{empty: boolean, label: string}} expected The branch and the button's accessible name.
+ * @param {{empty: boolean, label: string}} expected The branch and the component it names.
  */
-export function assertDropComponentCellKeyboardPath(row, expected) {
-  const cell = row.querySelector('[data-gathering-task-drop-component-cell]');
-  assert.ok(Boolean(cell), 'the drop row renders a component cell');
-  assert.equal(
-    cell.closest('th')?.getAttribute('scope'),
-    'row',
-    'which is the row header of the drop table'
-  );
-  const button = cell.querySelector('button');
-  assert.ok(Boolean(button), 'and the cell`s control is a real <button>, not a focusable <div>');
-  assert.equal(
-    button.getAttribute('data-keyboard-focus'),
-    'true',
-    'which declares itself focused to Foundry, or the arrow keys also pan the canvas'
-  );
-  assert.equal(button.getAttribute('aria-label'), expected.label, 'named for its own branch');
-  assert.ok(
-    !button.hasAttribute('aria-pressed'),
-    'and states no pressed state: the selected row is the current one, not a pressed toggle'
-  );
-  assert.equal(
-    button.getAttribute('aria-current'),
-    row.classList.contains('is-selected') ? 'true' : null,
-    'the button is current exactly while its row is the selected one'
-  );
-  assert.ok(
-    button.classList.contains(
-      expected.empty ? 'manager-drop-empty-component' : 'manager-drop-component-button'
-    ),
-    `the ${expected.empty ? 'empty' : 'filled'} branch renders its own variant class`
-  );
-  assert.equal(button.classList.contains('is-empty'), expected.empty, 'and marks the empty branch');
-  assert.equal(row.tagName, 'TR', 'the drop row is a table row');
+export function assertDropRowKeyboardPath(row, expected) {
+  assert.equal(row.tagName, 'LI', 'the drop rule is a list item');
+  const search = row.querySelector(':scope .manager-recipe-option-name-field input');
+  const chosen = row.querySelector('[data-recipe-option-chosen]');
+  if (expected.empty) {
+    assert.ok(Boolean(search), 'an empty rule opens on a real component search input');
+    assert.equal(Boolean(chosen), false, 'and names no component');
+  } else {
+    assert.equal(chosen?.textContent.trim(), expected.label, 'a chosen rule names its component');
+  }
   assert.ok(
     !row.hasAttribute('aria-selected') && !row.hasAttribute('tabindex'),
     'the row takes no focus and no aria-selected; its is-selected class is the visual carrier'

@@ -93,7 +93,6 @@ const BARE_INPUT_ANCESTORS = new Set([
   'manager-condition-modifier-value',
   'manager-drop-count-editor',
   'manager-drop-editor-card',
-  'manager-drop-quantity-cell',
   'manager-drop-rate-percent',
   'manager-environment-drop-adjustment-input',
   'manager-gathering-event-edit-view',

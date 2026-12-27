@@ -30,7 +30,6 @@ before(async () => {
 <style>${readFileSync(resolve(repoRoot, 'tests/fixtures/foundry-core-min.css'), 'utf8')}</style>
 <style>@layer modules {${readStylesheet()}}</style>
 </head><body class="game"><div class="fabricate-manager" style="width:600px">
-  <div style="width:56px"><span class="manager-drop-quantity-cell" data-case="cell">${amount}</span></div>
   <div class="manager-drop-editor-card" style="width:80px">
     <label class="manager-drop-count-editor" data-case="rail">${amount}</label>
   </div>
@@ -40,8 +39,8 @@ before(async () => {
 
 after(() => browser?.close());
 
-it('keeps a long rolled amount on one line in the Count cell and the rail', async () => {
-  for (const host of ['cell', 'rail']) {
+it('keeps a long rolled amount on one line in the rail', async () => {
+  for (const host of ['rail']) {
     const lines = await tab.$eval(
       `[data-case="${host}"] [data-recipe-currency-readonly-amount]`,
       (el) => {

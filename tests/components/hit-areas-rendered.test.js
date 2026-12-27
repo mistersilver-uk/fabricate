@@ -279,7 +279,6 @@ const SHEET_CONTROLS = Object.freeze([
   ['manager-recipe-option-remove', 'fabricate-picker-row', 24, 24],
   ['manager-availability-remove', 'fabricate-pill-select', 20, 20],
   ['manager-danger-tag-remove', '', 20, 20],
-  ['manager-drop-rank-button', '', 18, 18],
   ['manager-condition-remove', '', 22, 22],
   ['fab-hit-area', '', 22, 22],
 ]);

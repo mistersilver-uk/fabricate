@@ -335,7 +335,6 @@ const COMPACT_SITE_BOXES = Object.freeze({
  * outermost first, so a box one host's rule states but the other's out-ranks is measured composed.
  */
 const NESTED_COMPACT_HOSTS = Object.freeze([
-  Object.freeze(['manager-gathering-task-edit-view', 'manager-task-drop-controls']),
   Object.freeze(['manager-gathering-task-edit-view', 'manager-task-component-browser-controls']),
 ]);
 

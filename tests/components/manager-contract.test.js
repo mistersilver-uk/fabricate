@@ -237,8 +237,7 @@ const GATHERING_TASK_PARTS = Object.freeze(
     'ToolsCard',
     'ResultsTab',
     'ComponentBrowserCard',
-    'DropsCard',
-    'DropCell',
+    'DropRows',
     'Card',
   ].map(taskPart)
 );
@@ -1914,7 +1913,7 @@ describe('CraftingSystemManager source contract', () => {
       'GatheringTaskResultsTab',
       'GatheringTaskValidationTab',
     ],
-    names: ['pageSize', 'readiness'],
+    names: ['componentPageSize', 'readiness'],
     writes: ['data-gathering-task-editor', 'data-gathering-task-panel'],
   });
   defineStructureContract('draws the task identity on Overview', taskPart('OverviewTab'), {
@@ -1952,37 +1951,13 @@ describe('CraftingSystemManager source contract', () => {
       'manager-task-component-card-grip',
     ],
   });
-  // A `DataTable`: each row is a drop target through the table's row action.
-  defineStructureContract('tables the drop rules', taskPart('DropsCard'), {
-    renders: ['DataTable', 'GatheringTaskDropCell'],
-    names: ['dragDrop', 'dropZone'],
-    callsWith: [['onImportDrop', 'rowId']],
-    writes: ['data-gathering-task-drops-table', 'data-gathering-add-drop'],
-    spellsExactly: ['manager-task-drop-controls', 'data-gathering-task-drop-id'],
-  });
-  defineStructureContract('draws each cell of a drop rule', taskPart('DropCell'), {
-    renders: ['ChanceSlider'],
-    names: [
-      'dropRateTierColor',
-      'onDropComponentMouseDown',
-      'onQuantityInput',
-      'onQuantityKeydown',
-    ],
-    calls: ['onClearDropComponent', 'dropRateTierClass'],
-    writes: [
-      'data-gathering-task-drop-component-cell',
-      'data-gathering-task-drop-chance-cell',
-      'oncontextmenu',
-      'aria-current',
-    ],
-    attributes: [['inputmode', 'numeric']],
-    spells: ['manager-drop-component-cell', 'manager-drop-quantity-cell'],
-    spellsExactly: [
-      'manager-drop-modifier-pill',
-      'manager-drop-modifier-list',
-      'manager-drop-modifier-overflow',
-      '[1-9][0-9]{0,2}',
-    ],
+  // An ordered list of picker rows; its adder takes a dragged component or a dropped Item.
+  defineStructureContract('lists the drop rules', taskPart('DropRows'), {
+    renders: ['SortableList', 'PickerRow', 'ChanceSlider', 'ItemDropZone'],
+    names: ['dragDrop', 'dropOnAdder'],
+    calls: ['dropRateTierClass', 'onUpdateTask'],
+    writes: ['data-gathering-task-drop-rules', 'data-gathering-add-drop'],
+    spellsExactly: ['data-gathering-task-drop-id', 'manager-gathering-drop-adder'],
   });
   // The editor's absences, file by file: no raw internal id, no duplicate back control, no
   // row-level quick actions, no responsive label duplicates, no hand-rolled tab strip, and no
@@ -2005,16 +1980,16 @@ describe('CraftingSystemManager source contract', () => {
     });
   }
 
-  // Asserted where it is decided rather than over the whole file: a managed-component drop
-  // resets the row's identity and enables it.
+  // Asserted where it is decided rather than over the whole file: a managed component dropped on
+  // the adder becomes a new rule naming it, and anything else is imported.
   defineStructureContract(
-    'resets a drop row identity when a managed component lands on it',
-    { file: taskPart('DropsCard'), fn: 'handleDropZoneDrop' },
+    'adds a drop rule for a managed component dropped on the adder',
+    { file: taskPart('DropRows'), fn: 'dropOnAdder' },
     {
       compares: ['FabricateManagedComponent'],
-      callsWith: [['onUpdateDrop', 'rowId']],
+      calls: ['onAddDrop', 'onImportDrop'],
       reads: ['data.componentId'],
-      keys: ['componentId', 'itemUuid', 'systemItemId', 'name', 'enabled'],
+      keys: ['componentId'],
     }
   );
 
@@ -2062,7 +2037,6 @@ describe('CraftingSystemManager source contract', () => {
       'FABRICATE.Admin.Manager.Environment.Tasks.RequiredToolsEmpty',
       'FABRICATE.Admin.Manager.Environment.Tasks.EmptyTitle',
       'FABRICATE.Admin.Manager.Environment.Tasks.DropChancePercent',
-      'FABRICATE.Admin.Manager.Environment.Tasks.ClearDropComponentHint',
       'FABRICATE.Admin.Manager.Environment.Tasks.BackToLibrary',
     ]);
     assertKeyed(['FABRICATE.Admin.Manager.Environment.Tasks.DropModifierCount'], ['count']);

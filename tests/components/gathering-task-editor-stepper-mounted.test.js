@@ -15,10 +15,8 @@ import {
   selectTriggerText,
 } from '../helpers/select-control.js';
 import { scopedComponentCss } from '../helpers/scoped-component-css.js';
-import { dispatchDrop } from '../helpers/dropPayloads.js';
 import { ECONOMY, TASK_TABS } from '../helpers/gatheringTaskOverrideCopy.js';
 import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
-import { choosePageSize } from '../helpers/page-size-control.js';
 import { chooseSetCardAction } from '../helpers/setCardActions.js';
 
 const { missingCensusHooks } = await import('../helpers/resultRowCensus.js');
@@ -202,19 +200,19 @@ describe('Gathering task editor steppers', () => {
     );
 
     await showTab('results');
-    const addDrop = root.querySelector('[data-gathering-add-drop="toolbar"]');
-    assert.ok(Boolean(addDrop), 'the drops toolbar renders its Add drop rule control');
+    const addDrop = root.querySelector('[data-gathering-add-drop="footer"]');
+    assert.ok(Boolean(addDrop), 'the drop rules footer renders its Add drop rule control');
     assert.ok(
       addDrop.classList.contains('fabricate-button'),
       `Add drop rule renders through the Button primitive, got ${addDrop.className}`
     );
     assert.ok(
-      addDrop.classList.contains('is-primary'),
-      `Add drop rule takes the primary role, got ${addDrop.className}`
+      addDrop.classList.contains('is-dashed') && addDrop.classList.contains('is-full-width'),
+      `Add drop rule appends to its list, dashed and full width, got ${addDrop.className}`
     );
     assert.ok(
-      !addDrop.classList.contains('is-dashed'),
-      `and not the append role that belongs to the control above, got ${addDrop.className}`
+      !addDrop.classList.contains('is-primary'),
+      `and is no toolbar create action, got ${addDrop.className}`
     );
     assert.ok(
       !addModifier.classList.contains('is-primary'),
@@ -737,7 +735,7 @@ describe('the task editor`s three tabs', () => {
 
     await harness.setProps({ resolutionMode: 'd100', activeTab: 'results' });
     const notes = root.querySelector('[data-gathering-task-drop-notes]');
-    assert.ok(notes.nextElementSibling.matches('.manager-task-drops-card'), 'notes lead the rules');
+    assert.ok(notes.nextElementSibling.matches('[data-gathering-task-drop-rules]'), 'notes lead');
   });
 });
 
@@ -760,7 +758,7 @@ describe('the Results tab`s notices and authoring', () => {
       onUpdateTask: record('update', (draft, patch) => ({ ...draft, ...patch })),
       onSelectDrop: record('select'),
       onUpdateDrop: record('updateDrop'),
-      onMoveDrop: record('move'),
+      onDeleteDrop: record('delete'),
       onAddDrop: record('add', (draft) => ({
         ...draft,
         dropRows: [...draft.dropRows, row('drop-new')],
@@ -909,13 +907,13 @@ describe('the Results tab`s notices and authoring', () => {
     );
   });
 
-  it('adds the first drop rule from the empty drop table', async () => {
+  it('adds the first drop rule from the empty list’s footer', async () => {
     const view = await mountControlled({
       task: { ...taskFixture(), dropRows: [] },
       activeTab: 'results',
       resolutionMode: 'd100',
     });
-    await view.press('[data-gathering-add-drop="empty"]');
+    await view.press('[data-gathering-add-drop="footer"]');
     assert.deepEqual(
       view.calls.map(([name]) => name),
       ['add']
@@ -923,29 +921,17 @@ describe('the Results tab`s notices and authoring', () => {
     assert.ok(Boolean(view.root.querySelector('[data-gathering-task-drop-id="drop-new"]')));
   });
 
-  // Each card clamps its own page once the list it pages shrinks under it.
-  it('returns each paged list to its first page when its last page empties', async () => {
-    const drops = Array.from({ length: 7 }, (_, index) =>
-      row(`drop-${index}`, { name: index < 4 ? `Moss ${index}` : `Ash ${index}` })
-    );
+  // The component browser clamps its page once the list it pages shrinks under it.
+  it('returns the component browser to its first page when its last page empties', async () => {
     const cards = Array.from({ length: 8 }, (_, index) => ({ id: `c${index}`, name: `Part ${index}` }));
     const view = await mountControlled({
-      task: { ...taskFixture(), dropRows: drops },
+      task: taskFixture(),
       activeTab: 'results',
       resolutionMode: 'd100',
       itemCards: cards,
     });
     const next = (card) => view.press(`${card} [data-pagination-next]`);
     const count = (selector) => view.root.querySelectorAll(selector).length;
-
-    await next('.manager-task-drops-card');
-    const search = view.root.querySelector(
-      `:scope .manager-task-drops-card input[aria-label="${SEARCH_DROPS}"]`
-    );
-    search.value = 'Ash';
-    search.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
-    await view.sync();
-    assert.equal(count('tr[data-gathering-task-drop-id]'), 3, 'the drop table');
 
     await next('[data-gathering-task-component-browser]');
     await harness.setProps({ itemCards: cards.slice(0, 3) });
@@ -960,34 +946,22 @@ describe('the Results tab`s notices and authoring', () => {
       rewardRules: { rewardSelectionMode: 'highestRankedDrop' },
     });
     const rowOf = (id) => view.root.querySelector(`[data-gathering-task-drop-id="${id}"]`);
-    rowOf('drop-b').querySelector('[data-gathering-task-drop-move="up"]').click();
-    rowOf('drop-a').querySelector(':scope [data-gathering-task-drop-component-cell] button').click();
-    const quantity = rowOf('drop-a').querySelector(`input[aria-label="${localized(`${TASK_TABS}.Quantity`)}"]`);
+    rowOf('drop-b').querySelector('[data-sortable-move="up"]').click();
+    const quantity = rowOf('drop-a').querySelector('input.manager-recipe-option-quantity');
     quantity.value = '7';
     quantity.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
-    quantity.value = '12';
-    quantity.dispatchEvent(new globalThis.Event('blur'));
-    const drop = new globalThis.Event('drop', { bubbles: true, cancelable: true });
-    const payload = JSON.stringify({ type: 'FabricateManagedComponent', componentId: 'c9' });
-    Object.defineProperty(drop, 'dataTransfer', {
-      value: { getData: (type) => (type === 'text/plain' ? payload : '') },
-    });
-    rowOf('drop-b').dispatchEvent(drop);
-    assert.deepEqual(view.calls, [
-      ['move', 'drop-b', 'up'],
-      ['select', 'drop-a'],
-      ['updateDrop', 'drop-a', { quantity: 7 }],
-      ['updateDrop', 'drop-a', { quantity: 12 }],
+    rowOf('drop-a').querySelector('[data-sortable-remove]').click();
+    assert.deepEqual(
+      view.calls.map(([name, ...args]) => [name, ...args.map((arg) => arg?.dropRows ?? arg)]),
       [
-        'updateDrop',
-        'drop-b',
-        { componentId: 'c9', itemUuid: '', systemItemId: '', name: '', enabled: true },
-      ],
-      ['select', 'drop-b'],
-    ]);
+        ['update', [row('drop-b', { componentId: '' }), row('drop-a')]],
+        ['updateDrop', 'drop-a', { quantity: 7 }],
+        ['delete', 'drop-a'],
+      ]
+    );
   });
 
-  // The drop rules are a `DataTable`: a rank is the row's place in the whole list.
+  // The drop rules are one list with no pages: twelve rules are twelve numbered rows.
   const twelveRanked = () =>
     mountControlled({
       task: {
@@ -1001,125 +975,39 @@ describe('the Results tab`s notices and authoring', () => {
       rewardRules: { rewardSelectionMode: 'highestRankedDrop' },
     });
   const ranks = (root) =>
-    [...root.querySelectorAll('[data-gathering-task-drop-rank]')].map((rank) =>
-      rank.textContent.trim()
-    );
+    [...root.querySelectorAll('[data-sortable-ordinal]')].map((rank) => rank.textContent.trim());
   const searchDrops = async (view, term) => {
     const search = view.root.querySelector(`:scope input[aria-label="${SEARCH_DROPS}"]`);
     search.value = term;
     search.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
     await view.sync();
   };
+  const ids = (root) =>
+    [...root.querySelectorAll('[data-gathering-task-drop-id]')].map(
+      (li) => li.dataset.gatheringTaskDropId
+    );
 
-  it('ranks a drop by its place in the whole list, on a later page and through a search', async () => {
+  it('numbers every rule in one list, with no pages, the last one moving no lower', async () => {
     const view = await twelveRanked();
-    choosePageSize(view.root, '.manager-task-drops-card', 10);
-    await view.sync();
-    assert.equal(ranks(view.root).length, 10, 'ten rows a page');
-    await view.press('.manager-task-drops-card [data-pagination-next]');
-    assert.deepEqual(ranks(view.root), ['#11', '#12'], 'page 2 opens at the eleventh rank');
-
-    await searchDrops(view, 'ashen');
-    assert.deepEqual(ranks(view.root), ['#11'], 'a filtered row keeps its rank in the whole list');
+    assert.deepEqual(
+      ranks(view.root),
+      Array.from({ length: 12 }, (_, index) => String(index + 1))
+    );
+    assert.equal(Boolean(view.root.querySelector(':scope [data-gathering-task-drop-rules] [data-pagination-next]')), false);
+    const last = view.root.querySelector('[data-gathering-task-drop-id="drop-12"]');
+    assert.ok(last.querySelector('[data-sortable-move="down"]').disabled, 'the last rule');
   });
 
   it('says no drop rule matches a search that finds none, and clearing it returns the rows', async () => {
     const view = await twelveRanked();
     await searchDrops(view, 'nothing like this');
-    const table = view.root.querySelector('[data-gathering-task-drops-table]');
-    assert.equal(table.querySelectorAll('tr[data-gathering-task-drop-id]').length, 0);
-    assert.ok(
-      mentions(table.querySelector('tbody').textContent, `${TASK_TABS}.EmptyDropSearchTitle`)
-    );
-    assert.ok(!table.querySelector('thead'), 'no column head above no rows');
-
+    const card = view.root.querySelector('[data-gathering-task-drop-rules]');
+    assert.equal(ids(card).length, 0);
+    const empty = card.querySelector('[data-gathering-drop-search-empty]');
+    assert.ok(mentions(empty.textContent, `${TASK_TABS}.EmptyDropSearchTitle`));
     await searchDrops(view, '');
-    assert.equal(table.querySelectorAll('tr[data-gathering-task-drop-id]').length, 5);
-    assert.deepEqual(ranks(view.root), ['#1', '#2', '#3', '#4', '#5']);
-  });
-
-  const countOf = (root) =>
-    root.querySelector(':scope [data-gathering-task-drops-table] .fabricate-data-table-count').textContent;
-
-  it('counts the rules a search finds, not every rule nor the page', async () => {
-    const view = await twelveRanked();
-    assert.equal(countOf(view.root), '12', 'every rule, though a page shows five');
-    await searchDrops(view, 'ashen');
-    assert.equal(countOf(view.root), '1');
-    await searchDrops(view, 'nothing like this');
-    assert.equal(countOf(view.root), '0');
-  });
-
-  it('disables move-down only on the last rule of the whole list, on a page and through a search', async () => {
-    const view = await twelveRanked();
-    const downs = () =>
-      [...view.root.querySelectorAll('tr[data-gathering-task-drop-id]')].map((tr) => [
-        tr.querySelector('[data-gathering-task-drop-rank]').textContent.trim(),
-        tr.querySelector('[data-gathering-task-drop-move="down"]').disabled,
-      ]);
-    assert.deepEqual(downs().at(-1), ['#5', false], 'the last row of page 1 still moves down');
-    await searchDrops(view, 'moss 1');
-    assert.deepEqual(downs(), [
-      ['#1', false],
-      ['#10', false],
-      ['#12', true],
-    ]);
-  });
-
-  it('opens a new page size at the first page', async () => {
-    const view = await twelveRanked();
-    await view.press('.manager-task-drops-card [data-pagination-next]');
-    assert.deepEqual(ranks(view.root), ['#6', '#7', '#8', '#9', '#10']);
-    choosePageSize(view.root, '.manager-task-drops-card', 10);
-    await view.sync();
-    assert.deepEqual(ranks(view.root).slice(0, 2), ['#1', '#2']);
-    assert.equal(ranks(view.root).length, 10);
-  });
-
-  // A page the list does not reach returns to the first page, not the previous one.
-  it('returns to the first page when the rules left exactly fill it, or end before the page', async () => {
-    const named = (count) =>
-      Array.from({ length: count }, (_, index) =>
-        row(`drop-${index + 1}`, { name: index < 5 ? `Ash ${index + 1}` : `Moss ${index + 1}` })
-      );
-    const view = await mountControlled({
-      task: { ...taskFixture(), dropRows: named(12) },
-      activeTab: 'results',
-      resolutionMode: 'd100',
-      rewardRules: { rewardSelectionMode: 'highestRankedDrop' },
-    });
-    // The host's task is set here directly: `view.sync` would restore the twelve.
-    let rules = named(12);
-    const show = () => harness.setProps({ task: { ...taskFixture(), dropRows: rules } });
-    const keep = (count) => {
-      rules = named(count);
-      return show();
-    };
-    const next = () => {
-      view.root.querySelector(':scope .manager-task-drops-card [data-pagination-next]').click();
-      return show();
-    };
-    const FIRST_PAGE = ['#1', '#2', '#3', '#4', '#5'];
-
-    await next();
-    await next();
-    assert.deepEqual(ranks(view.root), ['#11', '#12'], 'precondition: the third page');
-    await keep(8);
-    assert.deepEqual(ranks(view.root), FIRST_PAGE, 'eight rules: page 1, not page 2');
-
-    await keep(6);
-    await next();
-    assert.deepEqual(ranks(view.root), ['#6'], 'precondition: the second page');
-    await keep(5);
-    assert.deepEqual(ranks(view.root), FIRST_PAGE, 'five rules fill page 1 exactly');
-
-    await keep(10);
-    await next();
-    const search = view.root.querySelector(`:scope input[aria-label="${SEARCH_DROPS}"]`);
-    search.value = 'ash';
-    search.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
-    await show();
-    assert.deepEqual(ranks(view.root), FIRST_PAGE, 'and a search that finds exactly five');
+    assert.equal(ids(card).length, 12);
+    assert.equal(ranks(view.root).length, 12, 'the numbers come back');
   });
 
   it('finds a rule by its managed component`s name or its item, ignoring the spaces around a term', async () => {
@@ -1127,7 +1015,7 @@ describe('the Results tab`s notices and authoring', () => {
       task: {
         ...taskFixture(),
         dropRows: [
-          row('drop-ash', { name: 'Ashen Bloom' }),
+          row('drop-ash', { name: 'Ashen Bloom', componentId: '' }),
           row('drop-managed', { componentId: 'c7' }),
           row('drop-item', { componentId: '', itemUuid: 'Item.glowcap' }),
         ],
@@ -1136,37 +1024,14 @@ describe('the Results tab`s notices and authoring', () => {
       resolutionMode: 'd100',
       managedItemOptions: [{ id: 'c7', name: 'Nightshade' }],
     });
-    const ids = () =>
-      [...view.root.querySelectorAll('tr[data-gathering-task-drop-id]')].map(
-        (tr) => tr.dataset.gatheringTaskDropId
-      );
     for (const [term, expected] of [
       ['nightsh', ['drop-managed']],
       ['glowcap', ['drop-item']],
       ['  ashen  ', ['drop-ash']],
     ]) {
       await searchDrops(view, term);
-      assert.deepEqual(ids(), expected, `"${term}"`);
+      assert.deepEqual(ids(view.root), expected, `"${term}"`);
     }
-  });
-
-  it('keeps each row a drop zone onto its own rule after the rows are replaced', async () => {
-    const imports = [];
-    const view = await mountControlled({
-      task: { ...taskFixture(), dropRows: [row('drop-a'), row('drop-b')] },
-      activeTab: 'results',
-      resolutionMode: 'd100',
-      onImportDrop: (rowId, data) => {
-        imports.push([rowId, data.uuid]);
-      },
-    });
-    await harness.setProps({
-      task: { ...view.task(), dropRows: view.task().dropRows.map((drop) => ({ ...drop })) },
-    });
-    const zone = view.root.querySelector('tr[data-gathering-task-drop-zone="drop-b"]');
-    assert.ok(Boolean(zone), 'the row itself is the drop zone');
-    dispatchDrop(zone, { type: 'Item', uuid: 'Item.imported' });
-    assert.deepEqual(imports, [['drop-b', 'Item.imported']]);
   });
 
   // Focus entering a row selects it; a click inside one of its controls is no second pick.
@@ -1179,11 +1044,11 @@ describe('the Results tab`s notices and authoring', () => {
     });
     const rowB = view.root.querySelector('[data-gathering-task-drop-id="drop-b"]');
     for (const selector of [
-      `input[aria-label="${localized(`${TASK_TABS}.Quantity`)}"]`,
+      'input.manager-recipe-option-quantity',
       'input[type="range"]',
       'input[type="number"]',
-      '[data-gathering-task-drop-move="up"]',
-      '[data-gathering-task-drop-move="down"]',
+      '[data-sortable-move="up"]',
+      '[data-sortable-move="down"]',
     ]) {
       view.calls.length = 0;
       const control = rowB.querySelector(selector);
