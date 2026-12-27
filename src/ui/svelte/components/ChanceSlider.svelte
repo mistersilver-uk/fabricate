@@ -14,6 +14,8 @@
     numberInputProps = {},
     rangeInputProps = {},
     onChange = () => {},
+    // A shift either side of zero: the fill runs from the track's zero to the value.
+    signed = false,
   } = $props();
 
   function normalize(candidate) {
@@ -35,10 +37,16 @@
       ? ` --fab-chance-slider-track-gradient: ${continuousTrackGradient};`
       : ''
   );
-  const percentage = $derived(
+  const positionOf = (candidate) =>
     Number(max) === Number(min)
       ? 0
-      : ((localValue - Number(min)) / (Number(max) - Number(min))) * 100
+      : ((candidate - Number(min)) / (Number(max) - Number(min))) * 100;
+  const percentage = $derived(positionOf(localValue));
+  const zero = $derived(positionOf(Math.min(Number(max), Math.max(Number(min), 0))));
+  const fillStyle = $derived(
+    signed
+      ? `--fab-drop-rate-value: ${Math.abs(percentage - zero)}%; --fab-drop-rate-start: ${Math.min(percentage, zero)}%;`
+      : `--fab-drop-rate-value: ${percentage}%;`
   );
 
   $effect(() => {
@@ -115,7 +123,8 @@
   </span>
   <span
     class={`manager-chance-slider-control manager-drop-rate-control ${controlClass}${continuousTrackGradient ? ' has-continuous-gradient' : ''}`}
-    style={`--fab-drop-rate-value: ${percentage}%; --fab-drop-rate-color: ${currentColor};${continuousTrackStyle}`}
+    style={`${fillStyle} --fab-drop-rate-color: ${currentColor};${continuousTrackStyle}`}
+    data-chance-slider-signed={signed ? '' : undefined}
   >
     <span class="manager-drop-rate-track" aria-hidden="true">
       <span class="manager-drop-rate-fill"></span>

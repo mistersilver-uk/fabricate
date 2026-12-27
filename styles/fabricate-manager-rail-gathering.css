@@ -2248,6 +2248,7 @@
 .fabricate-slider .manager-drop-rate-fill {
   display: block;
   width: var(--fab-drop-rate-value);
+  margin-left: var(--fab-drop-rate-start, 0);
   height: 100%;
   background: var(--fab-drop-rate-color);
 }

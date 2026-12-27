@@ -584,13 +584,13 @@
     },
     {
       "path": "src/ui/svelte/components/ChanceSlider.svelte",
-      "library": null,
-      "status": "target",
+      "library": "<ChanceSlider>",
+      "status": "shipped",
       "evidence": "broad",
       "scope": "shared",
       "why": [
-        "A single-value percentage slider.",
-        "`<RangeBar>` specifies a tiled strip of spans whose dividers are dragged, which is `ThresholdBandStrip`, not this, so no entry is matched and it stays `target`."
+        "A single-value chance, as `library.html`'s `<ChanceSlider>` entry states: a number field before a range track, the fill from the start, or from zero when `signed`.",
+        "Gathering's drop rules, events and failure ties and the tool editors draw it, so it is shared."
       ]
     },
     {

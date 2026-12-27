@@ -3372,6 +3372,57 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       The rail's "+" is the shipped <code>&lt;IconButton&gt;</code> at <code>size="24"</code>, whose 1px border and glyph differ from this drawing as recorded at that entry.<span class="cite"><b>ThresholdBandStrip.svelte</b> &middot; <b>util/rangeBarText.js</b> &middot; <b>time-of-day-bar-contrast.test.js</b> &middot; <b>hit-areas-rendered.test.js</b></span></div>
   </div>
 
+  <div class="spec" data-status="shipped" data-status-ChanceSlider="shipped">
+    <div class="spec-head">
+      <h4>&lt;ChanceSlider&gt;</h4>
+      <span class="st st-shipped">shipped</span>
+      <p class="why">One chance set two ways: a number field and a range track that move together.
+        Its fill runs from the track&rsquo;s start, or, signed, from zero either way, for a shift rather than a chance.</p>
+    </div>
+    <div class="stage b0 col">
+      <div class="unit">
+        <span class="cap">a chance &mdash; the fill from the start, inked by the drop-rate ramp</span>
+        <div style="display:flex;align-items:center;gap:12px;width:326px">
+          <span style="position:relative;flex:0 0 64px"><input class="k-input" aria-label="Drop chance percent" value="25" style="width:64px;font-family:var(--fab-font-mono)"><span aria-hidden="true" style="position:absolute;right:8px;top:50%;transform:translateY(-50%)">%</span></span>
+          <span style="position:relative;flex:1 1 auto;height:6px;border-radius:999px;background:var(--fab-bg-0);border:1px solid var(--fab-border);overflow:hidden"><span style="display:block;width:25%;height:100%;background:var(--fab-drop-rate-rare)"></span></span>
+        </div>
+      </div>
+      <div class="unit">
+        <span class="cap">signed &mdash; a shift from zero, its sign in the ink</span>
+        <div style="display:flex;align-items:center;gap:12px;width:326px">
+          <span style="position:relative;flex:0 0 64px"><input class="k-input" aria-label="Chance shift for Cave-In" value="25" style="width:64px;font-family:var(--fab-font-mono)"><span aria-hidden="true" style="position:absolute;right:8px;top:50%;transform:translateY(-50%)">%</span></span>
+          <span style="position:relative;flex:1 1 auto;height:6px;border-radius:999px;background:var(--fab-bg-0);border:1px solid var(--fab-border);overflow:hidden"><span style="display:block;margin-left:50%;width:12.5%;height:100%;background:var(--fab-success)"></span></span>
+        </div>
+        <span class="k-hint">The field keeps its place before the track in both forms; only the fill&rsquo;s origin moves.</span>
+      </div>
+    </div>
+    <div class="notes">
+      <div>
+        <h5>Canonical spec</h5>
+        <ul>
+          <li><b>field</b> a number input with its unit drawn inside its trailing edge, before the track</li>
+          <li><b>track</b> 6px, pill, a dark wash under a 1px light edge; the range input over it takes the pointer and the keys</li>
+          <li><b>fill</b> from the track&rsquo;s start to the value; <b>signed</b>, from the zero point to the value, on whichever side it falls</li>
+          <li><b>ink</b> the caller&rsquo;s <code>resolveColor</code>(value) &mdash; the drop-rate ramp for a chance, danger below zero and success above it for a shift</li>
+          <li><b>a11y</b> both inputs are named by the caller; a value typed or dragged is stepped and clamped into <code>[min, max]</code> before it is written</li>
+        </ul>
+      </div>
+      <div>
+        <h5>Svelte API</h5>
+        <ul>
+          <li><b>value</b> number &middot; <b>min</b> default 0 &middot; <b>max</b> default 100 &middot; <b>step</b> default 1</li>
+          <li><b>onChange</b> (value) <span class="req">required</span></li>
+          <li><b>numberLabel</b> &middot; <b>rangeLabel</b> &mdash; each input&rsquo;s accessible name</li>
+          <li><b>unit</b> default <code>%</code> &middot; <b>resolveColor</b> (value) &middot; <b>controlClass</b> &middot; <b>trackGradient</b></li>
+          <li><b>signed</b> boolean, default false &mdash; the fill runs from zero, for a range that spans it</li>
+          <li><b>stopPropagation</b> &middot; <b>numberInputProps</b> &middot; <b>rangeInputProps</b> &mdash; a row&rsquo;s own hooks on each input</li>
+        </ul>
+      </div>
+    </div>
+    <div class="delta ok"><b>Shipped: a drop rule&rsquo;s chance, a tool&rsquo;s break chance, an event&rsquo;s chance, and a d100 task&rsquo;s chance shift on failure draw it.</b>
+      The signed form is the failure shift&rsquo;s: a value from &minus;100 to 100 under the system&rsquo;s Modifier mode.<span class="cite"><b>ChanceSlider.svelte</b> &middot; <b>styles/fabricate-manager-rail-gathering.css</b></span></div>
+  </div>
+
   <div class="spec" data-status="shipped" data-status-LinkField="shipped">
     <div class="spec-head">
       <h4>&lt;LinkField&gt;</h4>
