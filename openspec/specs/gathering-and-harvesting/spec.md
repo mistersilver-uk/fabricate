@@ -818,16 +818,23 @@ The store keeps the first row for each listed biome, trims the expression, trunc
 A task without the field behaves, records and is drawn exactly as before it existed.
 An older build drops the field on its next save (`destructive-changes-and-migrations/spec.md`).
 
-The runtime task for one place carries only the rows of the biomes that place has, with the place's `biomeModifierAggregation`.
-The filter runs when the task is projected, so a run's start snapshot keeps the rows it started with, and a run started before the field existed rolls none.
+The runtime task for one place carries only the rows of the biomes that place has, with its system's Biome modifiers rule (`biomeModifierAggregation`).
+The filter runs when the task is projected, so a stored run reads the rows its start snapshot holds, and a snapshot taken before the field existed holds none.
+A run with no start snapshot reads the live projected task, except one whose task resolves switched off or awaiting the upgrade, which places none.
+A blind place's runtime task marks its rows blind, so a roll there names no biome.
 
 A biome check term applies to the formula-rolled checks, Simple, Routed and Progressive, whatever the check's modifier selection allows.
 It is not a library Check Modifier: it is never offered as a pick and Player picks cannot remove it.
 `d100` never reads it.
-At the authority's roll each placed expression is rolled once, and the totals combine under the place's aggregation into one mandatory `biome` benefit.
+Each placed expression is rolled once, after the check's decision and before its own roll, and the totals combine under the system's Biome modifiers rule into one mandatory `biome` benefit.
+A prompted roll asks with the formula as authored, so the prompt never shows the term, and a cancelled prompt rolls nothing.
+A prepared check rolls it at the authority, after the player's decision.
 The check's own router places that benefit as it places a Tool bonus: sum/over appends the signed total to the formula, sum/under moves the target, and a count check reads it on its pool or threshold.
-No message is posted for the term, and a secret check's formula carries the total with no biome label.
-An expression that rolls no finite total counts as 0.
+A total the dice grammar cannot write as a constant, such as 0.5 or 1e-7, is skipped as a Check Modifier's is.
+No message is posted for the term.
+After a public roll its formula carries the total as `+ N[Biome]`, which is the roll's result.
+A secret check's roll posts GM-private, so a player reads neither its total nor a biome, and its formula carries the total with no label.
+An expression that rolls no finite total refuses the check before it rolls, so the attempt spends nothing, and the refusal names no biome.
 
 The placed DC shifts combine under the same aggregation into one shift.
 Only a relative Routed check whose summed total meets a fixed DC from above, under `dcScope` `task`, reads it, and the bands it lists include it.
@@ -837,6 +844,8 @@ A player sees, for each placed biome that moves the check, its name and whether 
 An expression whose range covers both signs, or that reads a character value the viewer's character cannot supply, varies.
 A positive DC shift hinders.
 The roll prompt shows the same lines unless the check is secret, and an opaque row shows none.
+Neither the card's formula nor the prompt's, nor a count check's pool line, includes the term before the roll.
+The expressions are GM world data that any client can read: the UI hides them from a player, not a permission.
 
 A start is refused before anything is spent when a placed expression cannot be rolled, as an unreadable check formula is.
 
@@ -2149,6 +2158,7 @@ It is added to the transparent row alone, so it never reaches an opaque row or i
 A transparent Simple task model also carries `outcomes`: `success`, its Success set's results, and `failure`, its Failure set's results, sent only when the check rolls, the gathering failure policy permits failure results and the task has a Failure set; each result is a yield with its component's name and art and its amount, a rolled amount as its expression.
 A transparent Routed task model carries `outcomes: { tiers }`, one per outcome of the system's active Routed list in authored order, each `{ id, name, band, fail, yields }`, from the one builder the Journal's yield preview reads through the engine's router: a tier the router refuses carries `refused`, holding the router's code (`ROUTED_TIER_UNROUTED` or `ROUTED_TIER_AMBIGUOUS`), and no yields, and a failing tier carries none while the gathering failure policy forbids failure results; a count check that can botch adds its Botch row as the Journal does.
 No other mode carries `outcomes`, and an opaque row carries neither `check` nor `outcomes`.
+A transparent Simple, Routed or Progressive task model carries `biomeTerms` when a placed biome moves its check, one `{ biomeId, name, effect }` each (§Biome Check Terms), and an opaque row never does.
 8. `biomeTags` carries resolved biome display metadata (id, label, icon, and color token/custom color) so player biome chips render consistently with GM authoring.
 The per-system biome vocabulary supplies authored display metadata and takes precedence; the global vocabulary contributes biome *membership* only (its entries are ids), so metadata for a biome not overridden per system is derived from the defaults.
 9. These listing fields are additive and redaction-safe: they must not leak hidden task identity, hidden result details, weights, provider diagnostics, or GM-only notes.
@@ -2340,7 +2350,7 @@ threshold/outcome-tier configuration) drives resolution:
    A tier also supplies the adjustment and the successes needed that the task does not override,
    and a tier since deleted reads as the check's own number.
    When the routed check's `dcScope` is `system`, one DC for every attempt, the check reads none
-   of the task's `dcOverride`, `adjustmentOverride`, `successesOverride` or `checkTierId`, and keeps them stored.
+   of the task's `dcOverride`, `adjustmentOverride`, `successesOverride`, `checkTierId` or biome DC shift, and keeps them stored.
    An attribute target reads the gathering actor's character value and applies the task's
    non-null `adjustmentOverride`, else the evaluation's `target.baseAdjustment`, with no macro
    (see `resolution-modes/spec.md` § Check Target Resolution).
