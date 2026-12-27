@@ -9,7 +9,11 @@
 import { cloneJson, iterableToArray } from '../utils/scalars.js';
 
 import { versionedEffect } from './gatheringEffectRunner.js';
-import { failureDepletesNode, failureStaminaPolicy } from './gatheringFailureCosts.js';
+import {
+  failureDepletesNode,
+  failureStaminaPolicy,
+  failureStaminaRefund,
+} from './gatheringFailureCosts.js';
 import { poolWriteKeyFor, poolWriteSeq } from './gatheringPoolWriteKey.js';
 import { readState } from './gatheringRichStateInternals.js';
 
@@ -18,19 +22,12 @@ export {
   failureCostFields,
   failureDepletesNode,
   failureStaminaPolicy,
+  failureStaminaRefund,
 } from './gatheringFailureCosts.js';
 
 /** Decision 4: every final `failed` status, whether a roll, an event or a breaking tool ended it. */
 export function failurePolicyApplies({ outcome } = {}) {
   return outcome?.status === 'failed';
-}
-
-/** Stamina a failed attempt gets back from `charged` under `policy`; `half` keeps the larger half. */
-export function failureStaminaRefund(charged, policy) {
-  const amount = Math.max(0, Math.round(Number(charged) || 0));
-  if (policy === 'none') return amount;
-  if (policy === 'half') return amount - Math.ceil(amount / 2);
-  return 0;
 }
 
 /**
