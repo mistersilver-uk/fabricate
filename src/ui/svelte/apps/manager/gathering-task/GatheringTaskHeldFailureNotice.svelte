@@ -15,10 +15,9 @@
   import { HELD_FAILURE_TARGET } from './gatheringFailureReadiness.js';
 
   let { text, group, reason = 'routed', ties = 0, blocks = '', onRemove = () => {} } = $props();
-  const uid = $props.id();
   // Notice draws its own action button, so the Validation target is set on it once drawn.
   $effect(() => {
-    const button = document.querySelector(`[id="${uid}"] [data-notice-action]`);
+    const button = document.querySelector('[data-gathering-held-failure] [data-notice-action]');
     button?.setAttribute(VALIDATION_TARGET_ATTRIBUTE, HELD_FAILURE_TARGET);
   });
 
@@ -131,7 +130,6 @@
 
 <Notice
   tone="warning"
-  id={uid}
   title={blocking
     ? text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Results.HeldFailureBlocksTitle',
