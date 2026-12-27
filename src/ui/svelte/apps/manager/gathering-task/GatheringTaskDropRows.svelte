@@ -9,8 +9,6 @@
   remove, or to Add drop rule when it was the last.
 -->
 <script>
-  import { SvelteSet } from 'svelte/reactivity';
-
   import Button from '../../../components/Button.svelte';
   import ChanceSlider from '../../../components/ChanceSlider.svelte';
   import Chip from '../../../components/Chip.svelte';
@@ -96,20 +94,12 @@
     return lists.reduce((sum, list) => sum + (Array.isArray(list) ? list.length : 0), 0);
   }
 
-  // Rules whose subject was cleared here: the component picked next replaces it, so the rule stays
-  // on or off as it was. Only a rule's first subject switches it on.
-  const replacing = new SvelteSet();
-
   // Only what changed is written; an `undefined` formula is the Fixed amount, which stores none.
   function change(row, value) {
     const patch = {};
     const id = value?.id ?? '';
-    const was = valueOf(row).id;
-    if (id !== was) {
+    if (id !== valueOf(row).id)
       Object.assign(patch, { componentId: id, itemUuid: '', systemItemId: '', name: '' });
-      if (!id) replacing.add(row.id);
-      else if (!was && !replacing.delete(row.id)) patch.enabled = true;
-    }
     if (value?.quantity !== row.quantity) patch.quantity = value?.quantity;
     if (value?.quantityFormula !== row.quantityFormula)
       patch.quantityFormula = value?.quantityFormula;

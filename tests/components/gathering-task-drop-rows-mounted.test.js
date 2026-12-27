@@ -97,7 +97,7 @@ describe('a d100 task’s drop rule rows', () => {
     );
   });
 
-  it('writes a picked component, enabling the rule, and a changed chance', async () => {
+  it('writes a picked component and a changed chance', async () => {
     const { root, calls } = await mountRows([drop('a', '', 25)]);
     const range = rowOf(root, 'a').querySelector('input[type="range"]');
     range.value = '40';
@@ -116,7 +116,7 @@ describe('a d100 task’s drop rule rows', () => {
     await settle();
     assert.deepEqual(callsOf(calls, 'update').at(-1), [
       'a',
-      { componentId: 'cmp-ore', itemUuid: '', systemItemId: '', name: '', enabled: true },
+      { componentId: 'cmp-ore', itemUuid: '', systemItemId: '', name: '' },
     ]);
   });
 

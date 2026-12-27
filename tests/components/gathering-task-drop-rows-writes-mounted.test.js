@@ -130,7 +130,7 @@ describe('what a d100 task’s drop rule rows write', () => {
     ]);
   });
 
-  it('keeps a switched-off rule off when another component replaces its own', async () => {
+  it('writes no switch of its own when another component replaces a rule’s', async () => {
     const { root, calls } = await mountRows([drop('a', 'cmp-ash', 40, { enabled: false })]);
     rowOf(root, 'a').querySelector('[data-recipe-option-clear]').click();
     await harness.setProps({ task: taskOf([drop('a', '', 40, { enabled: false })]) });

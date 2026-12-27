@@ -354,6 +354,9 @@ function createDropCountHandlers(updateGatheringTaskDrop) {
 function createDropHandlers({ gathering, store, services, selectedSystemId }, updateTask) {
   const editingTask = () => gathering.editingGatheringTask;
   const selectedDropId = () => gathering.selectedGatheringDrop?.id;
+  // Rules added empty here, switched on by their first component; any other rule given a component
+  // stays on or off as it was. Kept with the draft, as the rows unmount with their tab.
+  const unassigned = new Set();
 
   function gatheringDropRowId() {
     return `drop-${Date.now().toString(36)}-${randomBase36(5)}`;
@@ -362,9 +365,10 @@ function createDropHandlers({ gathering, store, services, selectedSystemId }, up
   // An `undefined` in `updates` removes that key, so a fixed amount stores no formula.
   function updateGatheringTaskDrop(rowId, updates = {}) {
     if (!editingTask() || !rowId) return;
+    const first = updates.componentId && unassigned.delete(rowId) ? { enabled: true } : null;
     const merge = (row) =>
       Object.fromEntries(
-        Object.entries({ ...row, ...updates }).filter(([, value]) => value !== undefined)
+        Object.entries({ ...row, ...first, ...updates }).filter(([, value]) => value !== undefined)
       );
     const rows = gatheringTaskDropRows(editingTask()).map((row) =>
       row.id === rowId ? merge(row) : row
@@ -390,7 +394,8 @@ function createDropHandlers({ gathering, store, services, selectedSystemId }, up
     };
     gathering.selectedGatheringDropId = row.id;
     updateTask({ dropRows: [...gatheringTaskDropRows(editingTask()), row] });
-    if (assign?.componentId) updateGatheringTaskDrop(row.id, { ...assign, enabled: true });
+    unassigned.add(row.id);
+    if (assign?.componentId) updateGatheringTaskDrop(row.id, assign);
     return row.id;
   }
 
@@ -405,6 +410,7 @@ function createDropHandlers({ gathering, store, services, selectedSystemId }, up
       const index = rows.findIndex((row) => row.id === rowId);
       if (index === -1) return;
       const duplicate = { ...JSON.parse(JSON.stringify(rows[index])), id: gatheringDropRowId() };
+      if (unassigned.has(rowId)) unassigned.add(duplicate.id);
       gathering.selectedGatheringDropId = duplicate.id;
       updateTask({ dropRows: [...rows.slice(0, index + 1), duplicate, ...rows.slice(index + 1)] });
     },
@@ -413,6 +419,7 @@ function createDropHandlers({ gathering, store, services, selectedSystemId }, up
       const rows = gatheringTaskDropRows(editingTask());
       const index = rows.findIndex((row) => row.id === rowId);
       const nextRows = rows.filter((row) => row.id !== rowId);
+      unassigned.delete(rowId);
       gathering.selectedGatheringDropId = nextRows[Math.min(index, nextRows.length - 1)]?.id || '';
       updateTask({ dropRows: nextRows });
     },

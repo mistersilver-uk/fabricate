@@ -1,6 +1,6 @@
 /**
  * The drop rows' writers over a real gathering route model: a fixed amount that stores no formula,
- * and an added row born with its component.
+ * an added row born with its component, and which rules a component switches on.
  */
 import assert from 'node:assert/strict';
 import { describe, it, before, after } from 'node:test';
@@ -13,6 +13,7 @@ const ROWS = [
   { id: 'd1', quantity: 1, quantityFormula: '1d4' },
   { id: 'd2', quantity: 1 },
   { id: 'd3', quantity: 1 },
+  { id: 'off', componentId: 'c1', quantity: 1, enabled: false },
 ];
 const CONFIG = { tasks: [{ id: 't1', name: 'Herbs', dropRows: ROWS }], events: [], economy: {} };
 
@@ -80,5 +81,30 @@ describe('gathering drop row writers', () => {
       [added.id, added.componentId, added.enabled, gathering.selectedGatheringDropId],
       [id, 'c4', true, id]
     );
+  });
+
+  const enabledOf = (rows, id) => rows().find((row) => row.id === id).enabled;
+
+  it('switches a rule added empty on with its first component, and a copy of it too', () => {
+    const { gathering, drafts, rows } = open();
+    const id = drafts.addGatheringTaskDrop();
+    drafts.duplicateGatheringTaskDrop(id);
+    const copy = gathering.selectedGatheringDropId;
+    drafts.updateGatheringTaskDrop(id, { quantity: 2 });
+    assert.equal(enabledOf(rows, id), false, 'an amount switches nothing on');
+    for (const rowId of [id, copy]) {
+      drafts.updateGatheringTaskDrop(rowId, { componentId: 'c4' });
+      assert.equal(enabledOf(rows, rowId), true);
+    }
+  });
+
+  it('keeps a switched-off rule and its copy off when a component replaces the cleared one', () => {
+    const { gathering, drafts, rows } = open();
+    drafts.updateGatheringTaskDrop('off', { componentId: '' });
+    drafts.duplicateGatheringTaskDrop('off');
+    for (const rowId of ['off', gathering.selectedGatheringDropId]) {
+      drafts.updateGatheringTaskDrop(rowId, { componentId: 'c4' });
+      assert.equal(enabledOf(rows, rowId), false);
+    }
   });
 });
