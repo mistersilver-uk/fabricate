@@ -46,7 +46,7 @@ describe('the gathering task editor rail gate', () => {
     });
   }
 
-  it('keeps the rail on Overview always, on Results for Routed, and on Drops and Failure for d100', () => {
+  it('keeps the rail on Overview always, on Results for Routed and Progressive, and on Drops and Failure for d100', () => {
     const table = ['d100', 'simple', 'routed', 'progressive'].map((mode) => {
       const model = modelIn(mode);
       const kept = ['overview', 'results', 'failure', 'validation'].filter((tab) => {
@@ -59,7 +59,7 @@ describe('the gathering task editor rail gate', () => {
       ['d100', ['overview', 'results', 'failure']],
       ['simple', ['overview']],
       ['routed', ['overview', 'results']],
-      ['progressive', ['overview']],
+      ['progressive', ['overview', 'results']],
     ]);
   });
 });
