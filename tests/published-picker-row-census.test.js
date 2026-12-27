@@ -38,8 +38,10 @@ const census = () => shippedCensus(ROW, 'PickerRow');
 const reaching = () => census().filter(({ safe }) => !safe);
 
 describe('the module sheet and every component style against the published PickerRow', () => {
-  it('names its root in 72 selectors, 67 of which a published row can match', () => {
-    assert.equal(census().length, 72, 'the census of every selector naming the row root');
+  it('names its root in 73 selectors, 67 of which a published row can match', () => {
+    assert.equal(census().length, 73, 'the census of every selector naming the row root');
+    // The gathering drop rows’ narrow band rule names the root under its own list, so no published
+    // row matches it.
     // The divider rule counts since `ChoiceGroup` publishes the range cell that draws it in a row,
     // and the `or…` trigger's two rules since they are rooted at the row.
     // The controls’ two wrap rules and the member detail box are the row’s own.

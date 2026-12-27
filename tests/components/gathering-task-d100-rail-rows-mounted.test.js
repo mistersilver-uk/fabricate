@@ -135,7 +135,7 @@ describe("a d100 task's rule rows", () => {
   it('gives no cap when no rule reaches it', async () => {
     const target = await mountRail(null, { dropRows: RULES.slice(1) });
     assert.equal(rows(target).length, 1);
-    assert.equal(target.querySelector('[data-gathering-task-chances-cap]'), null);
+    assert.ok(!target.querySelector('[data-gathering-task-chances-cap]'));
   });
 
   it('joins each verdict and the face it hits on to its own row, in one list', async () => {

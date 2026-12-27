@@ -46,14 +46,13 @@ export async function storeTwoRules({ systemId, taskId }) {
 /** In-page: pin the engine's own d100, `floor(random * 100) + 1`, to `face`. No place is rolled in,
  * so Foundry's dice are never thrown. */
 export function pinFace({ face }) {
-  globalThis.parityRandom ??= Math.random;
-  Math.random = () => (face - 0.5) / 100;
+  const before = Math.random.before ?? Math.random;
+  Math.random = Object.assign(() => (face - 0.5) / 100, { before });
 }
 
 /** In-page: put the engine's d100 back. */
 export function unpinFace() {
-  if (globalThis.parityRandom) Math.random = globalThis.parityRandom;
-  delete globalThis.parityRandom;
+  Math.random = Math.random.before ?? Math.random;
 }
 
 /** In-page: the rail's readout. */

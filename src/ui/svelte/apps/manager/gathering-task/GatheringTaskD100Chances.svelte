@@ -12,6 +12,7 @@
   | `caption` | string | `''` | Already localized: whose chances these are and what they leave out. |
   | `capNote` | string | `''` | Already localized: why no chance tops the failure rule's cap, drawn where one is capped. |
 -->
+<!-- ratchet-exempt(design-system): one gathering task rail's drop rule list, drawn before a roll and after it. -->
 <script>
   import Caption from '../../../components/Caption.svelte';
   import Chip from '../../../components/Chip.svelte';

@@ -3,7 +3,6 @@ import { dropAmountFields } from '../utils/dropRowAmount.js';
 import { randomBase36 } from '../utils/randomId.js';
 import {
   isPlainObject,
-  laxNumberOrNull,
   normalizeConditionId,
   normalizeTag,
   normalizeTagList,
