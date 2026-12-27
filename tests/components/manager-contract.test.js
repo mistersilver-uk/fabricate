@@ -235,9 +235,7 @@ const GATHERING_TASK_PARTS = Object.freeze(
     'StaminaCard',
     'CheckOverrideCard',
     'ToolsCard',
-    'ResultsTab',
-    'ComponentBrowserCard',
-    'DropRows',
+    ...['ResultsTab', 'SimpleResults', 'RoutedResults', 'ComponentBrowserCard', 'DropRows'],
     'Card',
   ].map(taskPart)
 );

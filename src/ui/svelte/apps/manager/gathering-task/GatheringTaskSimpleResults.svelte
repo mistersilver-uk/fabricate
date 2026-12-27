@@ -1,0 +1,108 @@
+<!--
+  A Simple or legacy straight gathering task's result sets on its Results tab. Under a check that
+  is on (`simpleAward` other than `noCheck`) it draws the reserved Success slot and, while results
+  on failure are on, the Failure slot, each written through `onUpdateSlot`; several success sets
+  keep the list. With the check off it draws the one result set. Whole sets are written through
+  `onUpdateResultGroups`.
+-->
+<script>
+  import RecipeResultGroupCard from '../recipe/RecipeResultGroupCard.svelte';
+  import RecipeResultsSection from '../recipe/RecipeResultsSection.svelte';
+  import GatheringTaskCard from './GatheringTaskCard.svelte';
+
+  let {
+    text,
+    resultGroups = [],
+    // `failure`, `noFailure` or `noCheck`: what the sets award, from the system's check.
+    simpleAward = 'noCheck',
+    // The task's Failure set, or the empty one its slot draws.
+    failureGroup,
+    managedItemOptions = [],
+    onUpdateSlot = () => {},
+    onUpdateResultGroups = () => {},
+  } = $props();
+
+  const isFailureGroup = (group) => group?.role === 'failure';
+  const successGroups = $derived(resultGroups.filter((group) => !isFailureGroup(group)));
+  // A Simple check that is on: the reserved Success slot, unless an older task holds several.
+  const simpleSlots = $derived(simpleAward !== 'noCheck' && successGroups.length <= 1);
+  // Simple needs exactly one success set, check on or off, so several block every attempt and the
+  // intro says that rather than what a pass awards.
+  const SEVERAL_SETS_KEY = 'FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintSeveral';
+  const severalSets = $derived(successGroups.length > 1);
+  // Several success sets keep the list. Its sets take the success places in order; a set it adds
+  // follows the last of them, and the Failure set keeps its place.
+  function updateSuccessGroups(nextGroups) {
+    const queue = [...nextGroups];
+    const merged = resultGroups.flatMap((group) => {
+      if (isFailureGroup(group)) return [group];
+      return queue.length > 0 ? [queue.shift()] : [];
+    });
+    const after = merged.findLastIndex((group) => !isFailureGroup(group)) + 1;
+    merged.splice(after, 0, ...queue);
+    onUpdateResultGroups(merged);
+  }
+</script>
+
+{#if simpleAward !== 'noCheck'}
+  <GatheringTaskCard
+    class="manager-task-results-card"
+    title={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleTitle')}
+    hint={severalSets
+      ? text(SEVERAL_SETS_KEY)
+      : simpleAward === 'failure'
+        ? text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintFailure')
+        : text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintNoFailure')}
+    data-gathering-task-results="simple"
+    data-gathering-simple-award={simpleAward}
+    data-set-card-scope
+  >
+    {#if simpleSlots}
+      <RecipeResultGroupCard
+        group={successGroups[0] || { results: [] }}
+        componentOptions={managedItemOptions}
+        reservedRole="success"
+        staticLabel={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleSuccess')}
+        onChange={(nextGroup) => onUpdateSlot('success', nextGroup)}
+      />
+    {:else}
+      <RecipeResultsSection
+        resultGroups={successGroups}
+        componentOptions={managedItemOptions}
+        idPrefix="gathering-task-"
+        addsSets={false}
+        onChange={updateSuccessGroups}
+      />
+    {/if}
+    {#if simpleAward === 'failure'}
+      <RecipeResultGroupCard
+        group={failureGroup}
+        componentOptions={managedItemOptions}
+        failureResultsAllowed
+        reservedRole="failure"
+        staticLabel={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleFailure')}
+        onChange={(nextGroup) => onUpdateSlot('failure', nextGroup)}
+      />
+    {/if}
+  </GatheringTaskCard>
+{:else}
+  <GatheringTaskCard
+    class="manager-task-results-card"
+    title={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.Title', 'Results')}
+    hint={severalSets
+      ? text(SEVERAL_SETS_KEY)
+      : text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.Results.StraightHint',
+          'Direct gathering awards every item in this one result set without a yield roll.'
+        )}
+    data-gathering-task-results="straight"
+  >
+    <RecipeResultsSection
+      {resultGroups}
+      componentOptions={managedItemOptions}
+      idPrefix="gathering-task-"
+      addsSets={successGroups.length === 0}
+      onChange={onUpdateResultGroups}
+    />
+  </GatheringTaskCard>
+{/if}
