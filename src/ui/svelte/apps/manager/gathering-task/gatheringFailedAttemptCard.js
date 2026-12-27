@@ -1,12 +1,16 @@
 /**
- * The d100 Failure rail's failed-attempt card: what a character walks away with when an attempt of
- * the draft fails, in the player's words. It reads the player row the rail already projects, so
- * the card's yields are the ones the player's inspector lists "On a fail"; how the system fails it,
- * with no check trigger, since no player surface names one; what the system's failure-cost policy
- * really spends of the task's stamina and node; and its events on failure: a forced tie named,
- * since an event that happens is named to players, and a chance tie only counted. Pure; every
- * string comes through the injected `text(key, fallback, data)`.
+ * The d100 Failure rail's failed-attempt card: what a failed attempt of the draft costs and gives
+ * under the system's failure rules, in the player's words. It reads the player row the rail
+ * already projects, so the card's yields are the ones the player's inspector lists "On a fail";
+ * how the system fails it, with no check trigger, since no player surface names one; what the
+ * failure-cost policy spends of the task's own stamina cost, the rail reading no character's
+ * modifiers, and of its node; one unnamed sentence where a failing trigger can change those costs,
+ * and one where the task uses up items; and its events on failure: a forced tie named, since an
+ * event that happens is named to players, and a chance tie or a trigger's event only counted.
+ * Pure; every string comes through the injected `text(key, fallback, data)`.
  */
+import { normalizeConsumedRequirements } from '../../../../../models/consumedRequirements.js';
+import { alternativesOf } from '../../../../../models/toolAlternatives.js';
 import {
   failureDepletesNode,
   failureStaminaPolicy,
@@ -14,10 +18,15 @@ import {
 } from '../../../../../systems/gatheringFailureCosts.js';
 import { namedYields } from '../../gathering/gatheringRoutedLadder.js';
 
-import { d100FailureRoutes } from './gatheringFailureTab.js';
+import { d100FailureRoutes, failureTriggers } from './gatheringFailureTab.js';
+
+/** Whether a breaking tool fails `task`: it requires one, and the rules fail on a break. */
+const toolBreakFails = (task, rules) =>
+  rules?.toolBreakagePolicy !== 'successDespiteBreak' &&
+  ((Array.isArray(task?.toolIds) && task.toolIds.length > 0) || alternativesOf(task).length > 0);
 
 /** Each way the system fails an attempt but a check trigger, a word or two each. */
-function failsOn(routes, text) {
+function failsOn(routes, breaks, text) {
   const words = [];
   if (routes.rule === 'natural1')
     words.push(text('FABRICATE.Admin.Manager.Environment.Tasks.Try.FailsNatural1', 'Natural 1'));
@@ -30,6 +39,11 @@ function failsOn(routes, text) {
   }
   if (routes.events)
     words.push(text('FABRICATE.Admin.Manager.Environment.Tasks.Try.FailsEvent', 'An event'));
+  if (breaks) {
+    words.push(
+      text('FABRICATE.Admin.Manager.Environment.Tasks.FailedCard.FailsToolBreak', 'A tool breaks')
+    );
+  }
   return words;
 }
 
@@ -50,19 +64,19 @@ function staminaFacts(cost, policy, text) {
     full: () =>
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.FailedCard.NoteStaminaFull',
-        'A failed attempt still spends all {cost} stamina.',
+        'A failed attempt still spends all of its {cost} stamina cost.',
         { cost }
       ),
     half: () =>
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.FailedCard.NoteStaminaHalf',
-        'A failed attempt charges {spent} stamina and gets {back} back.',
-        { spent: cost, back: cost - spent }
+        'A failed attempt spends its {charged} stamina cost and gets {back} back.',
+        { charged: cost, back: cost - spent }
       ),
     none: () =>
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.FailedCard.NoteStaminaNone',
-        'A failed attempt gets all {cost} stamina back.',
+        'A failed attempt gets all of its {cost} stamina cost back.',
         { cost }
       ),
   }[policy]();
@@ -99,11 +113,13 @@ function nodeFacts(depletes, text) {
       };
 }
 
-/** A forced tie to a live event, named; a live chance tie that can still fire, counted. */
-function failureEvents(preview, text) {
+/** A forced tie to a live event, named; a live chance tie that can still fire, and each event a
+ *  failing trigger forces, counted, so no trigger is told by its event. */
+function failureEvents(preview, triggers, text) {
   const live = preview?.tiesRead ? preview.ties.filter((tie) => !tie.off) : [];
   const named = live.filter((tie) => tie.forced).map(({ id, name }) => ({ id, name }));
-  const chance = live.filter((tie) => !tie.forced && tie.after > 0).length;
+  const forcing = triggers.filter((trigger) => trigger?.forceEventId).length;
+  const chance = live.filter((tie) => !tie.forced && tie.after > 0).length + forcing;
   let more = '';
   if (chance === 1)
     more = text(
@@ -153,10 +169,18 @@ export function failedAttemptCard({
   const routes = d100FailureRoutes(system?.gatheringCraftingCheck, rules);
   if (!routes || !row) return null;
   const check = system?.gatheringCraftingCheck;
+  const triggers = failureTriggers(check);
+  const changesCosts = triggers.some(
+    (trigger) => trigger?.stamina || trigger?.depletesNode === true
+  );
+  const consumes = normalizeConsumedRequirements(task?.consumedRequirements).length > 0;
   const cost = Math.max(0, Math.round(Number(task?.staminaCost) || 0));
   const stamina =
     staminaOn && cost > 0 ? staminaFacts(cost, failureStaminaPolicy(check), text) : null;
-  const node = pool ? nodeFacts(failureDepletesNode(check), text) : null;
+  // A pool taken on success loses nothing to a failure; one taken on start keeps it only where
+  // the policy gives it back, as `shouldDepleteNode` and the settlement read them.
+  const onStart = task?.nodes?.depletionTiming !== 'onSuccess';
+  const node = pool ? nodeFacts(onStart && failureDepletesNode(check), text) : null;
   const time = duration
     ? { id: 'time', icon: 'fas fa-clock', label: duration }
     : {
@@ -167,7 +191,7 @@ export function failedAttemptCard({
   return {
     name: row.name ?? '',
     img: row.img ?? '',
-    failsOn: failsOn(routes, text),
+    failsOn: failsOn(routes, toolBreakFails(task, rules), text),
     chips: [time, stamina?.chip, node?.chip].filter(Boolean),
     tier: {
       id: 'fail',
@@ -175,14 +199,20 @@ export function failedAttemptCard({
       fail: true,
       yields: namedYields(row.failureYields, localize),
     },
-    events: failureEvents(preview, text),
+    events: failureEvents(preview, triggers, text),
     note: [
       stamina?.note,
       node?.note,
-      text(
-        'FABRICATE.Admin.Manager.Environment.Tasks.FailedCard.NoteEverything',
-        'This is everything a character walks away with.'
-      ),
+      changesCosts &&
+        text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.FailedCard.NoteTriggers',
+          'Some failed rolls change these costs.'
+        ),
+      consumes &&
+        text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.FailedCard.NoteConsumed',
+          'It still uses up what it consumes.'
+        ),
     ]
       .filter(Boolean)
       .join(' '),

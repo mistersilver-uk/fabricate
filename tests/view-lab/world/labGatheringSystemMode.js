@@ -31,7 +31,7 @@ const FAILED_CARD = Object.freeze({
   moss: {
     staminaCost: 4,
     timeRequirement: { hours: 6 },
-    nodes: { enabled: true, max: 3, depletionTiming: 'onSuccess' },
+    nodes: { enabled: true, max: 3, depletionTiming: 'onStart' },
   },
 });
 const SIMPLE_TRIGGERS = Object.freeze({

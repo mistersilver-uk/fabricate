@@ -1,13 +1,15 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  "How players see it" on a d100 task's Failure rail: the failed-attempt card, what a character
-  walks away with when an attempt of the draft fails (`failedAttemptCard`). It shows the task, what
-  fails it, and the time, stamina and node the failure-cost policy really spends. Then the
-  player's own "On a fail" tier, through the `OutcomeLadder` the player's inspector draws, so its
-  yields are the row's and "Awards nothing." stands where the policy or the set gives none. Each
-  event a forced tie makes happen is named, a chance tie only counted, and a note states the
-  policy. It is the GM's preview of the state after a failure, which the player sees only after an
-  attempt; the GM's reading above it names every tie.
+  "How players see it" on a d100 task's Failure rail: the failed-attempt card, what a failed
+  attempt of the draft costs and gives under the system's failure rules (`failedAttemptCard`),
+  drawn in the `<Card>` primitive's danger tone. It shows the task, what fails it, and the time,
+  stamina and node the failure-cost policy spends. Then the player's own "On a fail" tier, through
+  the `OutcomeLadder` the player's inspector draws, so its yields are the row's and "Awards
+  nothing." stands where the policy or the set gives none. Each event a forced tie makes happen is
+  named, a chance tie or a trigger's event only counted, and a note states the policy. In a card
+  narrower than 360px the "Fails on" readout takes its own line under the title, label and value
+  on the left edge. It is the GM's preview of the state after a failure, which the player sees
+  only after an attempt; the GM's reading above it names every tie.
 
   Props:
   | prop | values | default | contract |
@@ -18,6 +20,7 @@
   import { DEFAULT_GATHERING_TASK_IMG } from '../../../../../gatheringImageDefaults.js';
   import Caption from '../../../components/Caption.svelte';
   import Chip from '../../../components/Chip.svelte';
+  import InspectorCard from '../../../components/InspectorCard.svelte';
   import Kicker from '../../../components/Kicker.svelte';
   import Medallion from '../../../components/Medallion.svelte';
   import OutcomeLadder from '../../../components/OutcomeLadder.svelte';
@@ -38,74 +41,78 @@
     <Caption
       text={localizeOr(
         'FABRICATE.Admin.Manager.Environment.Tasks.FailedCard.Caption',
-        'What a character walks away with when the attempt fails.'
+        "What a failed attempt costs and gives under this system's failure rules."
       )}
     />
   </div>
-  <div class="manager-gathering-task-failed-card">
-    <div class="manager-gathering-task-failed-card-head">
-      <Medallion art={card.img || DEFAULT_GATHERING_TASK_IMG} alt="" size={40} />
-      <div class="manager-gathering-task-failed-card-title">
-        <p class="manager-gathering-task-failed-card-name">{card.name}</p>
-        <div class="manager-gathering-task-failed-card-chips">
-          {#each card.chips as chip (chip.id)}
-            <Chip density="inspector" icon={chip.icon} data-gathering-task-failed-chip={chip.id}
-              >{chip.label}</Chip
-            >
-          {/each}
+  <InspectorCard tone="danger"
+    ><div class="manager-gathering-task-failed-card">
+      <div class="manager-gathering-task-failed-card-head">
+        <Medallion art={card.img || DEFAULT_GATHERING_TASK_IMG} alt="" size={38} />
+        <div class="manager-gathering-task-failed-card-title">
+          <p class="manager-gathering-task-failed-card-name">{card.name}</p>
+          <div class="manager-gathering-task-failed-card-chips">
+            {#each card.chips as chip (chip.id)}
+              <Chip density="inspector" icon={chip.icon} data-gathering-task-failed-chip={chip.id}
+                >{chip.label}</Chip
+              >
+            {/each}
+          </div>
         </div>
-      </div>
-      {#if card.failsOn.length > 0}
-        <div class="manager-gathering-task-failed-card-fails" data-gathering-task-failed-fails>
-          <Kicker as="p"
-            >{localizeOr(
-              'FABRICATE.Admin.Manager.Environment.Tasks.FailedCard.FailsOn',
-              'Fails on'
-            )}</Kicker
-          >
-          {#each card.failsOn as word (word)}
-            <span class="manager-gathering-task-failed-card-route">{word}</span>
-          {/each}
-        </div>
-      {/if}
-    </div>
-    <OutcomeLadder
-      tiers={[card.tier]}
-      emptyTierText={localize('FABRICATE.App.Gathering.Detail.OutcomeEmpty')}
-      successLabel={localize('FABRICATE.Check.Evidence.Success')}
-      failureLabel={localize('FABRICATE.Check.Evidence.Failure')}
-      data-gathering-task-failed-yields=""
-    />
-    {#if card.events.named.length > 0 || card.events.more}
-      <div class="fab-stack" data-gap="1" data-gathering-task-failed-events>
-        <Kicker as="p"
-          >{localizeOr(
-            'FABRICATE.Admin.Manager.Environment.Tasks.FailedCard.Events',
-            'Events'
-          )}</Kicker
-        >
-        {#each card.events.named as event (event.id)}
-          <p
-            class="manager-gathering-task-failed-card-event"
-            data-gathering-task-failed-event={event.id}
-          >
-            <i class="fas fa-masks-theater" aria-hidden="true"></i>
-            <span class="manager-gathering-task-failed-card-event-name">{event.name}</span>
-            <Chip density="inspector" tone="warning"
+        {#if card.failsOn.length > 0}
+          <div class="manager-gathering-task-failed-card-fails" data-gathering-task-failed-fails>
+            <Kicker as="p"
               >{localizeOr(
-                'FABRICATE.Admin.Manager.Environment.Tasks.FailedCard.Certain',
-                'Certain'
-              )}</Chip
+                'FABRICATE.Admin.Manager.Environment.Tasks.FailedCard.FailsOn',
+                'Fails on'
+              )}</Kicker
             >
-          </p>
-        {/each}
-        {#if card.events.more}
-          <Caption text={card.events.more} data-gathering-task-failed-chance="" />
+            {#each card.failsOn as word (word)}
+              <span class="manager-gathering-task-failed-card-route">{word}</span>
+            {/each}
+          </div>
         {/if}
       </div>
-    {/if}
-    <Caption text={card.note} data-gathering-task-failed-note="" />
-  </div>
+      <OutcomeLadder
+        tiers={[card.tier]}
+        emptyTierText={localize('FABRICATE.App.Gathering.Detail.OutcomeEmpty')}
+        successLabel={localize('FABRICATE.Check.Evidence.Success')}
+        failureLabel={localize('FABRICATE.Check.Evidence.Failure')}
+        data-gathering-task-failed-yields=""
+      />
+      {#if card.events.named.length > 0 || card.events.more}
+        <div class="fab-stack" data-gap="1" data-gathering-task-failed-events>
+          <Kicker as="p"
+            >{localizeOr(
+              'FABRICATE.Admin.Manager.Environment.Tasks.FailedCard.Events',
+              'Events'
+            )}</Kicker
+          >
+          {#each card.events.named as event (event.id)}
+            <p
+              class="manager-gathering-task-failed-card-event"
+              data-gathering-task-failed-event={event.id}
+            >
+              <i class="fas fa-masks-theater" aria-hidden="true"></i>
+              <span class="manager-gathering-task-failed-card-event-name">{event.name}</span>
+              <Chip density="inspector" tone="warning"
+                >{localizeOr(
+                  'FABRICATE.Admin.Manager.Environment.Tasks.FailedCard.Certain',
+                  'Certain'
+                )}</Chip
+              >
+            </p>
+          {/each}
+          {#if card.events.more}
+            <Caption text={card.events.more} data-gathering-task-failed-chance="" />
+          {/if}
+        </div>
+      {/if}
+      {#if card.note}
+        <Caption text={card.note} data-gathering-task-failed-note="" />
+      {/if}
+    </div></InspectorCard
+  >
 </section>
 
 <style>
@@ -113,11 +120,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-3);
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-danger-border);
-    border-radius: 11px;
-    background: var(--fab-bg-1);
-    container-type: inline-size;
+    container: fabricate-failed-card / inline-size;
   }
 
   .manager-gathering-task-failed-card-head {
@@ -161,7 +164,7 @@
 
   /* In a narrow card the readout takes its own line under the title, label and value on the
      left edge; the query, not a flex wrap, decides it, so the two never disagree. */
-  @container (max-width: 24rem) {
+  @container fabricate-failed-card (max-width: 360px) {
     .manager-gathering-task-failed-card-fails {
       flex-basis: 100%;
       align-items: flex-start;

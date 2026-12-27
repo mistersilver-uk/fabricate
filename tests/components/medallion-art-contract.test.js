@@ -14,11 +14,11 @@ const ART_RESOLVER = 'resolveCraftingArt(';
 
 /** EVERY MEDALLION RENDER SITE IN `src/`, PINNED, so no clause below can pass over nothing. */
 // The count is every `<Medallion` opening tag in `src/`; a branched pair is two.
-// 81 with the task inspector's hero art and the Progressive ladder's rank and picture.
-const MEDALLION_SITES = 81;
+// 82 with the d100 Failure rail's failed-attempt card, whose task picture binds art.
+const MEDALLION_SITES = 82;
 
 /** How many of them bind artwork at all. The rest are glyph-only and `alt` is moot for them. */
-const ART_BEARING_SITES = 57;
+const ART_BEARING_SITES = 58;
 
 /** `<Medallion …>` opening tags in `src/`, as `{ path, tag }`. */
 const TAGS = Object.entries(SOURCES).flatMap(([path, source]) =>

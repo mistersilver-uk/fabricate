@@ -72,13 +72,19 @@ const draft = ({ ties = [], staminaCost = 0, timeRequirement = null } = {}) => (
 
 let restoreI18n;
 
-function mountCard({ task = draft(), sys = system(), staminaOn = false, nodeEconomy = null } = {}) {
+function mountCard({
+  task = draft(),
+  sys = system(),
+  staminaOn = false,
+  nodeEconomy = null,
+  rules = {},
+} = {}) {
   const studio = {
     editing: task,
     editorTab: 'failure',
     mode: 'd100',
     system: sys,
-    rules: {},
+    rules,
     systemConfig: { events: EVENTS },
     staminaOn,
     nodeEconomy,
@@ -90,6 +96,23 @@ function mountCard({ task = draft(), sys = system(), staminaOn = false, nodeEcon
 }
 
 const cardOf = (target) => target.querySelector('[data-gathering-task-failed-card]');
+const noteOf = (card) =>
+  card.querySelector(':scope [data-gathering-task-failed-note]')?.textContent ?? '';
+const failsOf = (card) =>
+  [
+    ...card.querySelectorAll(
+      ':scope [data-gathering-task-failed-fails] .manager-gathering-task-failed-card-route'
+    ),
+  ].map((node) => node.textContent.trim());
+const trigger = (id, effects) => ({
+  id,
+  label: `Trigger label ${id}`,
+  condition: { type: 'd100Face', operator: '<=', value: 5 },
+  outcome: 'failure',
+  ...effects,
+});
+const triggered = (triggers, d100 = { failureRule: 'natural1' }) =>
+  system({ check: { d100: { ...d100, checkBreakage: { triggers } } } });
 const chip = (card, id) => card.querySelector(`[data-gathering-task-failed-chip="${id}"]`);
 const yieldNames = (card) =>
   [
@@ -207,7 +230,7 @@ describe("the d100 Failure rail's failed-attempt card", () => {
       const said = rendered(`${KEY}${sentence[failureStamina]}`, {
         cost: '5',
         spent: String(spent),
-        ...(failureStamina === 'half' && { spent: '5', back: '2' }),
+        ...(failureStamina === 'half' && { charged: '5', back: '2' }),
       });
       assert.ok(note.includes(said), `${failureStamina}: the policy's sentence`);
       if (failureStamina === 'half') {
@@ -231,5 +254,106 @@ describe("the d100 Failure rail's failed-attempt card", () => {
     harness.remount();
     const now = cardOf(await mountCard());
     assert.ok(mentions(chip(now, 'time').textContent, `${KEY}Immediate`), 'the control');
+  });
+
+  it('reads a pool taken on success as kept on every failure, and one taken on start by the policy', async () => {
+    const nodeEconomy = { enabled: true };
+    const cases = [
+      ['onStart', true, 'NodeSpent'],
+      ['onStart', false, 'NodeKept'],
+      ['onSuccess', true, 'NodeKept'],
+      ['onSuccess', false, 'NodeKept'],
+    ];
+    for (const [depletionTiming, failureDepletesNode, word] of cases) {
+      const task = { ...draft(), nodes: { enabled: true, max: 3, depletionTiming } };
+      const sys = system({ check: { failureDepletesNode } });
+      const card = cardOf(await mountCard({ task, sys, nodeEconomy }));
+      const label = `${depletionTiming}, policy ${failureDepletesNode ? 'on' : 'off'}`;
+      assert.equal(chip(card, 'node').textContent.trim(), rendered(`${KEY}${word}`), label);
+      assert.ok(noteOf(card).includes(rendered(`${KEY}Note${word}`)), `${label}: the sentence`);
+      harness.remount();
+    }
+  });
+
+  it('says some failed rolls change the costs where a failing trigger has a stamina or node effect', async () => {
+    const effects = {
+      stamina: { stamina: { mode: 'refundAll' } },
+      change: { stamina: { mode: 'change', amount: 2 } },
+      node: { depletesNode: true },
+    };
+    for (const [kind, effect] of Object.entries(effects)) {
+      const sys = triggered([trigger(`t-${kind}`, effect)]);
+      const card = cardOf(await mountCard({ sys }));
+      assert.ok(mentions(noteOf(card), `${KEY}NoteTriggers`), `${kind}: the sentence`);
+      assert.ok(!card.textContent.includes(`Trigger label t-${kind}`), `${kind}: no trigger named`);
+      harness.remount();
+    }
+    const plain = cardOf(await mountCard({ sys: triggered([trigger('t-plain', {})]) }));
+    assert.ok(
+      !mentions(noteOf(plain), `${KEY}NoteTriggers`),
+      'the control: no effect, no sentence'
+    );
+  });
+
+  it("counts a failing trigger's forced event in the chance line, never naming it", async () => {
+    const sys = triggered([trigger('t-event', { forceEventId: 'storm' })]);
+    const card = cardOf(await mountCard({ sys }));
+    const chance = card.querySelector(':scope [data-gathering-task-failed-chance]');
+    assert.equal(chance?.textContent.trim(), rendered(`${KEY}ChanceOne`));
+    assert.ok(!card.textContent.includes('Sudden Squall'), 'the event is not named');
+    assert.ok(!card.textContent.includes('Trigger label t-event'), 'nor the trigger');
+    assert.ok(!mentions(noteOf(card), `${KEY}NoteTriggers`), 'an event alone changes no cost');
+  });
+
+  it('says a task that consumes items still uses them up', async () => {
+    const consumedRequirements = [
+      {
+        id: 'c1',
+        options: [{ id: 'o1', quantity: 1, match: { type: 'component', componentId: 'bark' } }],
+      },
+    ];
+    const card = cardOf(await mountCard({ task: { ...draft(), consumedRequirements } }));
+    assert.ok(mentions(noteOf(card), `${KEY}NoteConsumed`), 'the sentence');
+    harness.remount();
+    const none = cardOf(await mountCard());
+    assert.ok(!mentions(noteOf(none), `${KEY}NoteConsumed`), 'the control');
+  });
+
+  it('lists a breaking tool where the task requires one and the rules fail on a break', async () => {
+    const task = { ...draft(), toolIds: ['tool-axe'] };
+    const breaks = cardOf(await mountCard({ task }));
+    assert.deepEqual(failsOf(breaks), [
+      rendered(`${TRY}FailsNatural1`),
+      rendered(`${KEY}FailsToolBreak`),
+    ]);
+    harness.remount();
+    const despite = cardOf(
+      await mountCard({ task, rules: { toolBreakagePolicy: 'successDespiteBreak' } })
+    );
+    assert.deepEqual(failsOf(despite), [rendered(`${TRY}FailsNatural1`)], 'success despite break');
+    harness.remount();
+    const toolless = cardOf(await mountCard());
+    assert.deepEqual(failsOf(toolless), [rendered(`${TRY}FailsNatural1`)], 'no tool required');
+  });
+
+  it('draws no Fails on part where only a trigger fails the attempt, the reading above stating it', async () => {
+    const sys = triggered([trigger('t-only', {})], { failureRule: 'none' });
+    const card = cardOf(await mountCard({ sys }));
+    assert.ok(card, 'the card still draws');
+    assert.ok(card.querySelector(':scope [data-gathering-task-failed-fails]') === null);
+  });
+
+  it('reads no tie where only an event fails the attempt, as the engine reads none', async () => {
+    const sys = system({ check: { d100: { failureRule: 'none' } } });
+    const rules = { eventPolicy: 'failureWithEvent' };
+    const card = cardOf(await mountCard({ sys, rules, task: draft({ ties: [FORCED] }) }));
+    assert.deepEqual(failsOf(card), [rendered(`${TRY}FailsEvent`)], 'the event route alone');
+    assert.ok(card.querySelector(':scope [data-gathering-task-failed-events]') === null, 'no ties');
+  });
+
+  it('names the threshold bar exactly', async () => {
+    const sys = system({ check: { d100: { failureRule: 'threshold', failureBelow: 12 } } });
+    const card = cardOf(await mountCard({ sys }));
+    assert.deepEqual(failsOf(card), [rendered(`${TRY}FailsBelow`, { below: '12' })]);
   });
 });

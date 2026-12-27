@@ -2,7 +2,8 @@
  * The d100 Failure rail's failed-attempt card on Scrape Ridge Moss, at 1280, 1000 and 640, under
  * the `d100-failed-card` lab seeds: its kept Failure set awarded, with half the stamina back and
  * the node kept; nothing awarded because results on failure are off, under full costs; and its
- * events on failure, the wolves certain and named and the storm a chance, only counted.
+ * events on failure, the wolves certain and named and the storm a chance, only counted. The events
+ * card is taller than a 640 frame, so that frame scrolls on to its closing note.
  */
 
 import { GATHERING_TASK_EDITOR_PATTERN } from './caseConstants.js';
@@ -11,6 +12,7 @@ import { managerCase } from './caseFactories.js';
 const MOSS = 'hb-task-ridgemoss';
 const RAIL = 'aside.manager-inspector [data-gathering-task-results-rail="d100"]';
 const CARD = `${RAIL} [data-gathering-task-failed-card]`;
+const NOTE = `${CARD} [data-gathering-task-failed-note]`;
 const WIDTHS = Object.freeze([
   [1280, null],
   [1000, { width: 1000, height: 820 }],
@@ -50,6 +52,7 @@ function failedCardCase({ id }) {
       { selector: `[data-gathering-task-id="${MOSS}"] .fabricate-icon-button[aria-label^="Edit"]` },
       { selector: '[data-gathering-task-tab="failure"]' },
       { selector: CARD, scroll: true },
+      ...(state === 'events' && width === '640' ? [{ selector: NOTE, scroll: true }] : []),
     ],
     expectView: 'gathering-task-edit',
     expectSelector: claim,
