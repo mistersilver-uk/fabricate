@@ -10,6 +10,7 @@ import { registerDowntimeTrailCases } from './manager-downtime-trail-mounted.js'
 import { registerEnvironmentsCases } from './manager-environments-mounted.js';
 import { registerEssencesCases } from './manager-essences-mounted.js';
 import { registerGatheringDropRulesCases } from './manager-gathering-drop-rules-mounted.js';
+import { registerGatheringFailureCases } from './manager-gathering-failure-mounted.js';
 import { registerGatheringCases } from './manager-gathering-mounted.js';
 import { registerHeaderCases } from './manager-header-mounted.js';
 import { registerIterativeCases } from './manager-iterative-mounted.js';
@@ -34,6 +35,7 @@ describe('CraftingSystemManager mounted behavior', () => {
   registerEnvironmentsCases();
   registerGatheringCases();
   registerGatheringDropRulesCases();
+  registerGatheringFailureCases();
   registerDowntimeCases();
   registerDowntimeTrailCases();
   registerWorldScopeCases();
