@@ -7,7 +7,7 @@ import { normalizeFailureEvents } from '../../../../../utils/gatheringFailureEve
 import { newDraftId } from '../../../util/draftId.js';
 
 const asList = (value) => (Array.isArray(value) ? value : []);
-const failureTriggers = (gatheringCheck) =>
+export const failureTriggers = (gatheringCheck) =>
   asList(gatheringCheck?.d100?.checkBreakage?.triggers).filter(
     (trigger) => trigger?.outcome === 'failure'
   );

@@ -25,6 +25,7 @@ import { CASES as canvasInteractablesCases } from './view-lab-cases/canvasIntera
 import { CANVAS_APPS, DEFAULT_POSITION, MANAGER, PLAYER } from './view-lab-cases/caseConstants.js';
 import { withThemeVariants } from './view-lab-cases/caseFactories.js';
 import { CASES as coverageMatrixCases } from './view-lab-cases/coverageMatrix.js';
+import { CASES as gatheringD100FailedCardCases } from './view-lab-cases/gatheringD100FailedCard.js';
 import { CASES as gatheringD100FailureAwardCases } from './view-lab-cases/gatheringD100FailureAward.js';
 import { CASES as gatheringD100FailureFramesCases } from './view-lab-cases/gatheringD100FailureFrames.js';
 import { CASES as gatheringD100FailureTabCases } from './view-lab-cases/gatheringD100FailureTab.js';
@@ -212,6 +213,7 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('gatheringD100FailureAward', gatheringD100FailureAwardCases),
   caseFile('gatheringD100FailureFrames', gatheringD100FailureFramesCases),
   caseFile('gatheringD100FailureTab', gatheringD100FailureTabCases),
+  caseFile('gatheringD100FailedCard', gatheringD100FailedCardCases),
   caseFile('gatheringProgressiveRail', gatheringProgressiveRailCases),
   caseFile('playerGatheringSimpleDetail', playerGatheringSimpleDetailCases),
   caseFile('playerGatheringProgressiveSteps', playerGatheringProgressiveStepsCases),

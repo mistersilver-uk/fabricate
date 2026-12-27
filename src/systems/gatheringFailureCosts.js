@@ -26,3 +26,11 @@ export function failureStaminaPolicy(check) {
 export function failureDepletesNode(check) {
   return failureCostFields(check).failureDepletesNode !== false;
 }
+
+/** Stamina a failed attempt gets back from `charged` under `policy`; `half` keeps the larger half. */
+export function failureStaminaRefund(charged, policy) {
+  const amount = Math.max(0, Math.round(Number(charged) || 0));
+  if (policy === 'none') return amount;
+  if (policy === 'half') return amount - Math.ceil(amount / 2);
+  return 0;
+}

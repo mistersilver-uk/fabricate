@@ -1,0 +1,9 @@
+manager-gathering-task-d100-failed-card-awarded-1280
+manager-gathering-task-d100-failed-card-awarded-1000
+manager-gathering-task-d100-failed-card-awarded-640
+manager-gathering-task-d100-failed-card-nothing-1280
+manager-gathering-task-d100-failed-card-nothing-1000
+manager-gathering-task-d100-failed-card-nothing-640
+manager-gathering-task-d100-failed-card-events-1280
+manager-gathering-task-d100-failed-card-events-1000
+manager-gathering-task-d100-failed-card-events-640

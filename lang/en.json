@@ -6879,7 +6879,28 @@
               "IntroRarest": "Order breaks ties between equal chances.",
               "ModifierSources": "Modifiers come from the biome, weather and time of day, and from the character."
             },
-            "RewardRuleNotice": "Multiple drop rows use this component. Current drop rules may award only one matching row."
+            "RewardRuleNotice": "Multiple drop rows use this component. Current drop rules may award only one matching row.",
+            "FailedCard": {
+              "Caption": "What a failed attempt costs and gives under this system's failure rules.",
+              "FailsOn": "Fails on",
+              "FailsToolBreak": "A tool breaks",
+              "Immediate": "Immediate",
+              "Stamina": "{spent} stamina",
+              "StaminaNone": "No stamina",
+              "NodeSpent": "Node spent",
+              "NodeKept": "Node kept",
+              "Events": "Events",
+              "Certain": "Certain",
+              "ChanceOne": "An event may also fire.",
+              "ChanceMany": "{count} events may also fire.",
+              "NoteStaminaFull": "A failed attempt still spends all of its {cost} stamina cost.",
+              "NoteStaminaHalf": "A failed attempt spends its {charged} stamina cost and gets {back} back.",
+              "NoteStaminaNone": "A failed attempt gets all of its {cost} stamina cost back.",
+              "NoteNodeSpent": "It still uses up a node.",
+              "NoteNodeKept": "It keeps its node.",
+              "NoteTriggers": "Some failed rolls change these costs.",
+              "NoteConsumed": "It still uses up what it consumes."
+            }
           },
           "Events": {
             "Filters": "Gathering event filters",
