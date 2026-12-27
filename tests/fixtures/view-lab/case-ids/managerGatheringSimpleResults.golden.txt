@@ -10,3 +10,10 @@ manager-gathering-task-simple-check-off-640
 manager-gathering-task-simple-failure-broken-1280
 manager-gathering-task-simple-failure-broken-1000
 manager-gathering-task-simple-failure-broken-640
+manager-gathering-task-simple-several-sets-1280
+manager-gathering-task-simple-several-sets-1000
+manager-gathering-task-simple-several-sets-640
+manager-gathering-task-simple-failure-off-validation-1280
+manager-gathering-task-simple-failure-off-validation-640
+manager-gathering-task-simple-failure-broken-validation-1280
+manager-gathering-task-simple-failure-broken-validation-640
