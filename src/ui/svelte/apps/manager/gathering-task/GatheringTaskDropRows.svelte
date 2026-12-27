@@ -376,7 +376,16 @@
 
 <style>
   .manager-gathering-drop-rows {
+    container: fabricate-drop-rows / inline-size;
     min-width: 0;
+  }
+
+  /* Under the width a subject and its band need, the band starts a line of its own on every row, so
+     a longer band word never wraps alone. */
+  @container fabricate-drop-rows (max-width: 640px) {
+    .manager-gathering-drop-rows :global(.fabricate-picker-row > .manager-recipe-subject-controls) {
+      flex: 1 0 40%;
+    }
   }
 
   /* The second line, from the row's own left edge: the chance grows, the amount keeps its size. */

@@ -879,19 +879,17 @@ export const CASES = Object.freeze([
     expectSelector: '.fabricate-manager [data-gathering-task-drop-rules] [data-sortable-ordinal]',
     expectCenterHit: '[data-gathering-task-drop-rules] [data-sortable-move="down"]:not([disabled])',
     expectNoHorizontalOverflow: '[data-gathering-task-drop-rules]',
-    // Two lines a row, each at one left edge on every row: the subject and its band, then the
-    // chance and the amount.
+    // Beside the rail each row takes the same lines, at one left edge: the subject, its band, then
+    // the chance and the amount.
     expectLayout: {
       containerSelector: '[data-gathering-task-drop-rules]',
       wrappedRows: {
         rows: '[data-gathering-task-drop-rules] [data-recipe-option]',
         lines: [
-          [
-            '.manager-recipe-option-lead',
-            '.manager-recipe-option-name-field',
-            '[data-gathering-drop-rarity]',
-          ],
-          ['.manager-gathering-drop-chance', '[data-recipe-option-amount-mode]'],
+          ['.manager-recipe-option-lead', '.manager-recipe-option-name-field'],
+          ['[data-gathering-drop-rarity]'],
+          ['.manager-gathering-drop-chance'],
+          ['[data-recipe-option-amount-mode]'],
         ],
       },
       alignedLeft: '[data-gathering-task-drop-rules] .manager-gathering-drop-odds',
