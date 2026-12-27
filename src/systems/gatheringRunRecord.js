@@ -22,7 +22,16 @@ export function isActiveGatheringStatus(status) {
   return ACTIVE_STATUSES.has(status);
 }
 
-export function normalizeGatheringRunContainer(raw = {}, { actor = null, now }) {
+/** `now` as given, else a refusal that names it: a reader without a clock cannot date a gate. */
+function requireClock(now) {
+  if (typeof now === 'function') return now;
+  throw Object.assign(new TypeError('Fabricate | Reading a gathering run needs a `now` clock'), {
+    code: 'RUN_CLOCK_REQUIRED',
+  });
+}
+
+export function normalizeGatheringRunContainer(raw = {}, { actor = null, now } = {}) {
+  requireClock(now);
   const active = {};
   const latestActiveByTask = new Map();
   const activeEntries =
@@ -55,7 +64,8 @@ export function normalizeGatheringRunContainer(raw = {}, { actor = null, now }) 
   return { active, history };
 }
 
-export function normalizeGatheringRun(record = {}, { actor = null, terminal = false, now }) {
+export function normalizeGatheringRun(record = {}, { actor = null, terminal = false, now } = {}) {
+  requireClock(now);
   if (!record || typeof record !== 'object') return null;
   if (!terminal && isTerminalRunStatus(record.status)) return null;
 
@@ -105,6 +115,7 @@ export function normalizeGatheringRun(record = {}, { actor = null, terminal = fa
 }
 
 export function normalizeGatheringTimeGate(data, now) {
+  requireClock(now);
   if (!data || typeof data !== 'object') return null;
   const initiatedAt = numberOrDefault(data.initiatedAt, now());
   const declaredSeconds = numberOrDefault(data.requiredSeconds, null);

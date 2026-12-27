@@ -7,6 +7,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { GatheringRunManager } from '../src/systems/GatheringRunManager.js';
+import {
+  normalizeGatheringRun,
+  normalizeGatheringRunContainer,
+  normalizeGatheringTimeGate,
+} from '../src/systems/gatheringRunRecord.js';
 
 class FakeActor {
   constructor(name = 'Gatherer') {
@@ -187,4 +192,13 @@ test('a reconstruction reads each actor afresh, not from what this manager cache
     actor.flags.fabricate.gatheringRuns.active[record.id].executionJournal.status,
     'recoveryRequired'
   );
+});
+
+test('a reader called without a clock is refused by name, even with no options', () => {
+  const refused = { name: 'TypeError', code: 'RUN_CLOCK_REQUIRED' };
+  assert.throws(() => normalizeGatheringRunContainer({ active: {}, history: [] }), refused);
+  assert.throws(() => normalizeGatheringRun({ id: 'run', ...ref('task') }), refused);
+  assert.throws(() => normalizeGatheringTimeGate({ hours: 1 }), refused);
+  const now = () => 0;
+  assert.deepEqual(normalizeGatheringRunContainer(undefined, { now }), { active: {}, history: [] });
 });
