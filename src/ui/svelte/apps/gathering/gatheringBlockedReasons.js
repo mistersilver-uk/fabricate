@@ -335,6 +335,10 @@ export const ENGINE_RULES = Object.freeze([
     /failureOutcome macro mode requires macroUuid$/,
     'FABRICATE.App.Gathering.Detail.Rule.FailureMacro',
   ],
+  [
+    /^Award step "(.*)" has no difficulty of at least 1 to spend\.$/,
+    'FABRICATE.App.Gathering.Detail.Rule.StepDifficulty',
+  ],
 ]);
 
 function ruleOf(text) {

@@ -367,8 +367,48 @@ const ROUTED_ROUTER_MODULES = Object.freeze([
   ...['routedOutcomeKeywords', 'failureResultPolicy'].map((name) => `src/utils/${name}.js`),
 ]);
 
+// A Progressive task's award steps in the player's task inspector: crafting's stage list, its
+// stacked row and the order store, which every tree that draws the inspector compiles.
+const TASK_STEP_MODULES = Object.freeze([
+  'src/ui/svelte/apps/gathering/GatheringTaskSteps.svelte',
+  `${COMPONENTS}/SortableList.svelte`,
+  `${COMPONENTS}/IconButton.svelte`,
+  `${COMPONENTS}/RowDisclosure.svelte`,
+  `${COMPONENTS}/Kicker.svelte`,
+  `${COMPONENTS}/Medallion.svelte`,
+  `${COMPONENTS}/Chip.svelte`,
+  CHIP_FRAME_MODULE,
+  'src/ui/svelte/apps/crafting/detail/ProgressiveStageRow.svelte',
+  'src/ui/svelte/apps/crafting/detail/ProgressiveStageBand.svelte',
+  'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',
+  ...ITEM_OPENING_MODULES,
+  ...CONTEXT_LOCALIZER_MODULES,
+  REORDER_SENTENCE_MODULE,
+  FOCUS_TOOLTIP_MODULE,
+  'src/ui/svelte/util/localizeOr.js',
+  'src/ui/svelte/stores/gatheringStepOrder.svelte.js',
+  'src/ui/svelte/stores/playerResultOrder.svelte.js',
+  'src/utils/progressiveResultOrder.js',
+  'src/utils/progressiveStageThresholds.js',
+]);
+
 export const IMPLIED_MODULES = Object.freeze(
   new Map([
+    ['src/ui/svelte/apps/gathering/GatheringTaskDetail.svelte', TASK_STEP_MODULES],
+    // A clear Progressive row's award steps, which every reader of the projection reads.
+    [
+      'src/ui/presenters/gatheringTaskProjection.js',
+      [
+        'src/ui/presenters/gatheringProgressiveSteps.js',
+        'src/systems/gatheringProgressiveAward.js',
+        'src/systems/gatheringProgressiveStages.js',
+        'src/systems/gatheringStageDifficulty.js',
+        'src/systems/scopedEntityReads.js',
+        'src/utils/progressiveAward.js',
+        'src/utils/progressiveResultOrder.js',
+        'src/utils/progressiveStageThresholds.js',
+      ],
+    ],
     // Each reader of a Routed tier's sets routes through the one router.
     ...[
       `${MANAGER_DIR}/gathering-task/GatheringTaskRoutedResults.svelte`,

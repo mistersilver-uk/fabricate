@@ -2402,7 +2402,8 @@
             "TimeRequirement": "Its time requirement needs numbers of zero or more.",
             "FailureMode": "Its failure outcome must be text or a macro.",
             "FailureText": "Its failure outcome needs its text.",
-            "FailureMacro": "Its failure outcome needs a macro."
+            "FailureMacro": "Its failure outcome needs a macro.",
+            "StepDifficulty": "The award step {name} needs a component with a DC of 1 or more."
           },
           "BlindHint": "This is a blind gathering site. Attempt a gather to discover what it yields.",
           "TargetedHint": "Choose a task below to attempt.",
@@ -2453,6 +2454,8 @@
           "EventWeather": "Weather",
           "EventTimeOfDay": "Time of day",
           "EventBiomes": "Biomes",
+          "AwardSteps": "Award steps",
+          "AwardStepsHint": "Your check total is spent down these steps in order.",
           "WhatYouMightFind": "What you might find",
           "DropsLoading": "Calculating finds…",
           "DropsError": "Fabricate couldn’t work out what you might find here.",

@@ -250,10 +250,9 @@
     activeTab = tab;
   }
 
-  // The shared attempt handler, used by the right-column inspector (targeted +
-  // discovered tasks) and the center blind-attempt button. Lifted here because
-  // those buttons live in sibling columns; refreshes the listing on success.
-  async function attempt({ environmentId, taskId = null }) {
+  // The shared attempt handler of the inspector (with a Progressive task's order) and the blind
+  // attempt button, lifted because they live in sibling columns; refreshes the listing after.
+  async function attempt({ environmentId, taskId = null, resultOrder = null }) {
     if (busy || !environmentId) return;
     busy = true;
     const key = `${listing?.selectedActorId}|${environmentId}|${taskId}`;
@@ -268,6 +267,7 @@
         ...(sources && { componentSourceActorIds: sources.selectedSourceIds }),
         // A player check (an untimed d100, routed or progressive task) opens the roll prompt.
         interactive: true,
+        ...(resultOrder && { resultOrder }),
       });
       // A rejected attempt says why; a dismissed roll prompt notifies only a refused additional-dice choice.
       notifyAdditionalDice(result, { notify: notifyWarn, localize }, store?.selectedActor?.name);

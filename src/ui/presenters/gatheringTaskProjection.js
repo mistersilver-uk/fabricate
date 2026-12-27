@@ -14,6 +14,7 @@ import { publicPoolPlans } from '../../systems/gatheringFailureSettlement.js';
 import { runtimeTaskMode } from '../../systems/gatheringResolutionMode.js';
 import { durationToSeconds } from '../../utils/timeRequirementSeconds.js';
 
+import { progressiveTaskSteps } from './gatheringProgressiveSteps.js';
 import {
   checkUnavailableReasons,
   d100FailureYields,
@@ -130,7 +131,8 @@ export function projectOpaqueTask({
  * @param {object} [args.card] What a Simple task's card reads beside the task: `simpleTaskCard`'s
  *   system, actor, `localize`, formula resolver, components and currency units. A d100 task
  *   reads it for `failureYields`, what a failed attempt awards, sent only when it awards
- *   something.
+ *   something. A Progressive task outside a blind place reads it for `progressive`, its award
+ *   steps (`progressiveTaskSteps`).
  */
 export function projectClearTask({
   task,
@@ -149,13 +151,15 @@ export function projectClearTask({
   const failureYields = mode === 'd100' ? d100FailureYields({ ...card, task }) : [];
   // A check the actor's own row cannot work out refuses the attempt; an opaque row never reads it.
   const reasons = [...blockedReasons, ...checkUnavailableReasons({ ...card, task })];
+  const blind = environment.selectionMode === 'blind';
+  const steps = mode === 'progressive' && !blind ? progressiveTaskSteps({ ...card, task }) : null;
   return {
     id: stringOrNull(task.id),
     name: stringOrEmpty(task.name),
     label: stringOrEmpty(task.name),
     description: stringOrEmpty(task.description),
     img: stringOrNull(task.img),
-    blind: environment.selectionMode === 'blind',
+    blind,
     visible: true,
     attemptable: reasons.length === 0,
     blockedReasons: view.gm ? reasons : reasons.map(clearReason),
@@ -169,6 +173,7 @@ export function projectClearTask({
     duration: time ? { seconds: durationToSeconds(time) } : null,
     ...preview,
     ...(failureYields.length > 0 && { failureYields }),
+    ...(steps && { progressive: steps }),
     successChance,
     tools: Array.isArray(tools) ? tools : [],
     rich,
