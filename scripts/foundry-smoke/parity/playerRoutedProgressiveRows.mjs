@@ -35,7 +35,8 @@ const BLIND = Object.freeze({ id: 'parity-blind-ga121', name: 'Mistfen Hollow' }
 /**
  * In-page: store `systemId` in `mode` with `check` merged into its gathering check, `taskId` given
  * `sets` (each `{ id, ids }`, set `i` awarding the system's `i`-th component, of difficulty 5),
- * `stamina` its cost with stamina on, and, with `blind`, a blind place over the task.
+ * `stamina` its cost with stamina on, and, with `blind`, a blind place over the task, whose
+ * reveal the slice's rules honour: the default reveal policy, never, lists no reveal at all.
  */
 export async function storePlayerCheckWorld({
   systemId,
@@ -62,6 +63,7 @@ export async function storePlayerCheckWorld({
     ...(set.ids && { checkOutcomeIds: set.ids }),
     results: [{ id: `${set.id}-result`, componentId: system.components[index].id, quantity: 1 }],
   }));
+  if (blind) slice.rules = { ...slice.rules, revealPolicy: 'onSuccess' };
   if (stamina) {
     slice.economy = { ...slice.economy, stamina: { ...slice.economy?.stamina, enabled: true } };
     task.staminaCost = stamina;
@@ -190,14 +192,19 @@ function playerCheckRow(id, { write, read }) {
   };
 }
 
-/** Reopen on the seeded place and open the task's inspector. */
-async function openTask(c) {
-  await reopenOnPlace(c);
+/** Open the listed task's inspector. */
+async function inspectTask(c) {
   await c.player
     .locator(`${ROW(TASK)} .gathering-task-summary`)
     .first()
     .click();
   await expectState(c.player, `${DETAIL} [data-gathering-check-card]`, 'the check card');
+}
+
+/** Reopen on the seeded place and open the task's inspector. */
+async function openTask(c) {
+  await reopenOnPlace(c);
+  await inspectTask(c);
 }
 
 /** Reopen on `place` and wait for what it lists. */
@@ -241,6 +248,7 @@ const routedRow = playerCheckRow('GA121', {
       taskId: TASK,
     });
     await openPlace(c, BLIND.id, ROW(TASK), 'the revealed task row');
+    await inspectTask(c);
     const revealed = await c.player.evaluate(playerCheckFacts, {
       app: PLAYER_APP,
       row: ROW(TASK),
@@ -250,7 +258,12 @@ const routedRow = playerCheckRow('GA121', {
     const tierNames = TIERS.map((tier) => tier.name);
     const [dcWords] = shown.formatted;
     return expectFacts(
-      { shown, hidden: { ...hidden, whole: undefined }, revealed: revealed.strip, names },
+      {
+        shown,
+        hidden: { ...hidden, whole: undefined },
+        revealed: { ...revealed, whole: undefined },
+        names,
+      },
       {
         'the row reads the DC': shown.strip === dcWords,
         'the check card names the DC': shown.card === 'rolls' && shown.dc.includes(String(DC)),
@@ -266,6 +279,12 @@ const routedRow = playerCheckRow('GA121', {
           !hidden.whole.includes(dcWords) &&
           tierNames.every((name) => !hidden.whole.includes(name)),
         'the control: revealed there, the task reads its DC': revealed.strip === dcWords,
+        'the control: revealed there, it names every tier':
+          revealed.tiers.map((tier) => tier.id).join(',') ===
+            TIERS.map((tier) => tier.id).join(',') &&
+          tierNames.every((name) => revealed.whole.includes(name)),
+        'the control: revealed there, the formula is resolved':
+          Boolean(revealed.resolved) && revealed.resolved !== FORMULA,
       },
       'the Routed task on the player page'
     );
@@ -318,7 +337,10 @@ const refusedRow = playerCheckRow('GA123', {
       app: PLAYER_APP,
       row: ROW(TASK),
       detail: DETAIL,
-      keys: ['FABRICATE.App.Gathering.Detail.ProgressiveCheckRefusedDetail'],
+      keys: [
+        'FABRICATE.App.Gathering.Detail.ProgressiveCheckRefusedDetail',
+        'FABRICATE.Check.TargetRefusal.ProgressiveUnder',
+      ],
     });
     const before = await c.gm.evaluate(spentState, where);
     const refusal = await c.player.evaluate(
@@ -328,7 +350,9 @@ const refusedRow = playerCheckRow('GA123', {
           .then((started) => ({
             accepted: started?.accepted === true,
             code: started?.blockedReasons?.[0]?.code ?? null,
-            errors: started?.blockedReasons?.[0]?.data?.errors ?? [],
+            errors: (started?.blockedReasons?.[0]?.data?.errors ?? []).map((error) =>
+              String(error?.message ?? error)
+            ),
           })),
       { ...where, taskId: TASK }
     );
@@ -352,8 +376,10 @@ const refusedRow = playerCheckRow('GA123', {
           listed.labels[0]
         ),
         'a forced start is refused by the gate': refusal.accepted === false,
-        "the refusal is the gate's code, with the rule":
-          refusal.code === 'TASK_MISCONFIGURED' && refusal.errors.length === 1,
+        "the refusal is the gate's code, with the summed roll-under rule":
+          refusal.code === 'TASK_MISCONFIGURED' &&
+          refusal.errors.length === 1 &&
+          refusal.errors[0].includes(listed.labels[1]),
         'nothing is spent: stamina, nodes, runs and chat': spent === before,
         'the control: a summed-over check lists it attemptable': control.attemptable === 'true',
       },
