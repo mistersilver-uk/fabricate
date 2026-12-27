@@ -314,7 +314,7 @@
     height: 28px;
     overflow: hidden;
     border: 1px solid var(--fab-border);
-    border-radius: 6px;
+    border-radius: 7px;
     color: var(--fab-text-muted);
     background: var(--fab-overlay-dark-18);
   }
