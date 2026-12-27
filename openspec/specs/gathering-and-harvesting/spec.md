@@ -1078,6 +1078,25 @@ An undefined or wrong document return, a short create, or a throw MUST NOT produ
 Each invocation owns immutable receipts captured at the write, including repeated awards onto one document, so no cumulative mutable award tag can supply a later row's or run's amount.
 - Recorded d100 rows retain their native high-roll semantics, and the resolver's status stays independent of award presence, exactly as specified above.
 
+## Gathering Currency Results
+
+A gathering result set may award a currency: `kind: 'currency'`, a `unit`, an optional `label` and `reason`, and a fixed or rolled amount.
+A Simple task's sets, a Routed task's sets and a d100 task's Failure set may hold one; a d100 drop row and a Progressive stage award components alone.
+A knowledge result or a choice group is refused in any set, and Save, the start gate and the data boundary refuse alike.
+
+- The amount is resolved once, when the terminal is planned, through the rolled-amount resolver an Item's amount uses, and the credit records the roll.
+- The credit goes to the gatherer, never to a Component Source that paid the costs, through the world currency strategy's writer and crafting's reward plan.
+- The credit is an execution-journal effect of its own, `rewards` of kind `awardRewards`, directly after the `results` effect.
+Its planned field lists the currency result ids and its receipt holds `currencyCredits`.
+It is planned only while the awarded sets hold a currency, and on an opaque blind run wherever an award is made, so its presence tells nothing.
+- Recovery never replays it: a credit cut short leaves the run `recoveryRequired` for the GM, and a repeated command answers the committed outcome.
+- A currency the world cannot credit refuses the attempt as misconfigured: currency off for the system, a unit the world lacks, a fractional fixed amount, or the writer refusing this character.
+The start gate refuses before anything is spent, a timed run's maturity checks again, and the terminal plan checks again before the `results` effect; each refusal awards nothing.
+- An attempt with no execution journal, an unversioned start or a legacy run, refuses a currency.
+- On an opaque blind run the credit effect plans nothing and its receipt is `{ applied: true }`, naming no amount, unit, result or count.
+- The Journal's effect projection lists the credits as it lists crafting's.
+The chat card, the Journal's award rows and the player's listing do not show a currency yet.
+
 ## Gathering Resolution Mode
 
 ### Requirements

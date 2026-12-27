@@ -61,7 +61,8 @@ export function validateTaskConfiguration(task, system = null, Roll = diceEngine
     if (hasInvalidFixedResultQuantity(resultGroups)) {
       errors.push('Gathering results require finite positive numeric quantities');
     }
-    errors.push(...gatheringResultAmountErrors(resultGroups));
+    const shape = { currency: resolutionMode !== 'progressive' };
+    errors.push(...gatheringResultAmountErrors(resultGroups, diceEngine(), shape));
   }
 
   if (resolutionMode === 'd100') {

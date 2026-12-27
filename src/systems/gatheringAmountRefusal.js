@@ -11,7 +11,7 @@ import { runtimeResolutionBranch } from './gatheringResolutionMode.js';
 import { rolledAmountRefusals } from './rolledAmountResolver.js';
 
 /** The result sets whose amounts `task` can award under its branch. */
-function awardableSets(task) {
+export function gatheringAwardableSets(task) {
   const branch = runtimeResolutionBranch(task);
   if (branch === 'progressive') return [];
   if (branch !== 'd100') return iterableToArray(task?.resultGroups);
@@ -28,7 +28,7 @@ class UnreadableRoll {
 
 /** One refusal per amount `actor` cannot roll on `task`, worded as a configuration error. */
 export function gatheringAmountRefusals(task, actor, Roll = diceEngine()) {
-  const sets = awardableSets(task);
+  const sets = gatheringAwardableSets(task);
   if (sets.length === 0 || typeof Roll !== 'function') return [];
   try {
     return rolledAmountRefusals(sets, Roll, actor?.getRollData?.() ?? {});

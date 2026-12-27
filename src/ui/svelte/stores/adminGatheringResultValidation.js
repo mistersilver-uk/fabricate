@@ -5,6 +5,7 @@
  */
 import { Result } from '../../../models/Result.js';
 import { failureSets, successSets } from '../../../systems/gatheringEngineInternals.js';
+import { gatheringResultShapeErrors } from '../../../systems/gatheringResultGroups.js';
 import { routedTierGroupErrors } from '../../../systems/gatheringRoutedTierErrors.js';
 import { resolvedComponentsFor } from '../../../systems/scopedEntityReads.js';
 import { isSpendableCost } from '../../../utils/progressiveAward.js';
@@ -42,7 +43,11 @@ export function validateGatheringResultGroups(groups, label, { requireResult = f
       }
       seenIds.add(result?.id);
       const candidate = Result.fromJSON({ ...result, quantity: quantityValid ? quantity : 1 });
-      for (const error of candidate.validate({ Roll: diceEngine() }).errors) {
+      // A component or a currency, as the start gate allows; never knowledge or a choice group.
+      for (const error of [
+        ...gatheringResultShapeErrors(result),
+        ...candidate.validate({ Roll: diceEngine() }).errors,
+      ]) {
         errors.push(`${resultLabel}: ${error}`);
       }
     }
