@@ -45,6 +45,7 @@ import { GM_SIZE, MANAGER, sizeApp } from './nav.mjs';
 import { NODE_POOL_ROWS } from './nodePoolRows.mjs';
 import { PLAYER_GATHERING_ROWS } from './playerGatheringRows.mjs';
 import { PROGRESSIVE_ROWS } from './progressiveRows.mjs';
+import { ROUTED_ASSIGN_ROWS } from './routedAssignRows.mjs';
 import { ROUTED_TIER_ID_ROWS } from './routedTierIdsRow.mjs';
 import { expectState } from './rowState.mjs';
 import { SANDBOX_RAIL_ROWS } from './sandboxRailRows.mjs';
@@ -259,6 +260,7 @@ export const GATHERING_ROWS = Object.freeze([
   // Its reloads run the startup election, which gives Hedgerow a mode, so it follows the rows that
   // need Hedgerow to store none.
   ...ROUTED_TIER_ID_ROWS,
+  ...ROUTED_ASSIGN_ROWS,
   // A Progressive system of its own, which stores its mode: it walks last, after every reload.
   ...PROGRESSIVE_ROWS,
 ]);
