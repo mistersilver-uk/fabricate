@@ -5,7 +5,7 @@
   `reachedName` names that pill for a screen reader. A tier's key carries its end kind.
   A band is optional, a bare mono figure. `successLabel`/`failureLabel` name each tier's status
   glyph for a screen reader. Each yield is a wrapping chip led by its 14px picture where
-  `resolveCraftingArt` finds art, else its 9px glyph. Each tier, its band, its pill and each yield
+  `resolveCraftingArt` finds art, else its 9px glyph; a long name wraps and is never cut. Each tier, its band, its pill and each yield
   take per-item `props`; the root takes `class` and a rest spread. A caller may pass `yieldRow(item)`
   to draw each yield as its own row, as the recipe Preview's ListRow cards, in place of the chip; the
   yields then lay out as short cards in a column grid. A caller may pass `onYield(item, event)`: a
@@ -44,17 +44,19 @@
 </script>
 
 {#snippet yieldFace(item, mark)}
-  {#if mark.art}
-    <!-- ratchet-exempt(design-system): a 14px inline mark inside a 24px yield chip, not a record tile; the art ladder's 22 would grow every chip -->
-    <Medallion art={mark.art} icon={mark.icon} alt="" size={14} />
-  {:else}
-    <i
-      class={['fab-outcome-yield-glyph', mark.icon]}
-      style={essenceTintStyle(item.tint, '--fab-outcome-yield-tint')}
-      aria-hidden="true"
-    ></i>
-  {/if}
-  <span class="fab-outcome-yield-name" title={item.name}>{item.name}</span>
+  <span class="fab-outcome-yield-head">
+    {#if mark.art}
+      <!-- ratchet-exempt(design-system): a 14px inline mark inside a 24px yield chip, not a record tile; the art ladder's 22 would grow every chip -->
+      <Medallion art={mark.art} icon={mark.icon} alt="" size={14} />
+    {:else}
+      <i
+        class={['fab-outcome-yield-glyph', mark.icon]}
+        style={essenceTintStyle(item.tint, '--fab-outcome-yield-tint')}
+        aria-hidden="true"
+      ></i>
+    {/if}
+    <span class="fab-outcome-yield-name" title={item.name}>{item.name}</span>
+  </span>
   {#if item.quantity != null}<span class="fab-outcome-yield-quantity">{item.quantity}</span>{/if}
 {/snippet}
 
@@ -240,13 +242,15 @@
     min-width: 0;
   }
 
-  /* A group's members wrap at whitespace, so the chip grows rather than hiding an offered reward. */
+  /* A group's members wrap at whitespace, so the chip grows rather than hiding an offered reward; an
+     amount that does not fit beside its name takes the next line rather than squeezing the name. */
   .fab-outcome-yield {
     position: relative;
     box-sizing: border-box;
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: var(--fab-space-chip);
+    gap: 0 var(--fab-space-chip);
     max-width: 100%;
     min-width: 0;
     min-height: 24px;
@@ -259,14 +263,24 @@
     font-weight: 500;
   }
 
-  .fab-outcome-yield > :global(.fab-medallion),
+  /* The picture and the name stay one line's start, so a wrapped name keeps its picture beside it. */
+  .fab-outcome-yield-head {
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: baseline;
+    gap: var(--fab-space-chip);
+    min-width: 0;
+  }
+
+  .fab-outcome-yield-head > :global(.fab-medallion),
   .fab-outcome-yield-glyph {
     align-self: center;
   }
 
-  /* An openable yield's button carries the chip's own gap, so the chip reads as it did. */
+  /* An openable yield's button carries the chip's own gap and wrap, so the chip reads as it did. */
   .fab-outcome-yield > :global(.fab-details-button) {
-    gap: var(--fab-space-chip);
+    flex-wrap: wrap;
+    gap: 0 var(--fab-space-chip);
   }
 
   .fab-outcome-yield-glyph {
@@ -275,11 +289,11 @@
     font-size: 9px;
   }
 
+  /* A long name wraps at whitespace, breaking a word only where it alone outgrows the chip, so the
+     yield is read whole beside its amount rather than cut to a letter. */
   .fab-outcome-yield-name {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: break-word;
   }
 
   /* The 24px chip's content height, so a baseline-aligned one-line chip still centres its text. */
@@ -292,7 +306,9 @@
   }
 
   .fab-outcome-yield-quantity {
-    flex: 0 0 auto;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow-wrap: break-word;
     font-family: var(--fab-font-mono);
     font-size: 10px;
     font-variant-numeric: tabular-nums;
