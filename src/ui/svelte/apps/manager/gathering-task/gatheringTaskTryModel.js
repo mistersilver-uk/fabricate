@@ -7,8 +7,10 @@ const asArray = (value) => (Array.isArray(value) ? value : []);
 const finite = (value) => (Number.isFinite(Number(value)) ? Number(value) : null);
 const signed = (n) => (n < 0 ? `\u{2212} ${Math.abs(n)}` : `+ ${n}`);
 
-/** The roll formula `mode` reads from the system's gathering check, or '' with none. */
+/** The roll formula `mode` reads from the system's gathering check, or '' with none; d100 rolls
+ * its one fixed die. */
 export function tryFormula(system, mode) {
+  if (mode === 'd100') return '1d100';
   const slot = system?.gatheringCraftingCheck?.[mode];
   return String(slot?.rollFormula ?? '').trim();
 }
@@ -18,9 +20,16 @@ export function tryCheck(result) {
   return result?.check ?? result?.outcome?.checkResult ?? null;
 }
 
-/** The total the attempt reached, or null when nothing was rolled. */
+/** A d100 attempt's one face, which every drop rule reads, or null when no rule was thrown. */
+function d100Face(check) {
+  const face = check?.roll ?? check?.data?.d100Face;
+  return Number.isInteger(face) ? face : null;
+}
+
+/** The total the attempt reached, d100's face, or null when nothing was rolled. */
 export function tryTotal(result) {
   const check = tryCheck(result);
+  if (check?.provider === 'd100') return d100Face(check);
   return finite(check?.data?.total ?? check?.value);
 }
 
@@ -40,6 +49,13 @@ export function tryMaths(result, actorName, text, reached = null) {
   const check = tryCheck(result);
   const total = tryTotal(result);
   if (total === null) return '';
+  if (check.provider === 'd100') {
+    return text(
+      'FABRICATE.Admin.Manager.Environment.Tasks.Try.MathsD100',
+      'One d100, {face}, read by every drop rule.',
+      { face: total }
+    );
+  }
   const dice = diceSum(check) ?? total;
   const added = total - dice;
   const dc = finite(check?.data?.dc);
