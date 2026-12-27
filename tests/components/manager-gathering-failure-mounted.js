@@ -1,7 +1,8 @@
 /**
  * A d100 task's Failure tab through the real manager: a tie set on the tab reaches Save as the
  * engine reads it, and a real attempt fed the saved task forces or shifts the tied event; "Open the
- * check" over unsaved edits asks first, keeping the editor on Cancel and leaving on Discard.
+ * check" over unsaved edits asks first, keeping the editor on Cancel and leaving on Discard; a
+ * currency row added to the Failure set saves with it.
  */
 import assert from 'node:assert/strict';
 import { afterEach, before, it } from 'node:test';
@@ -9,6 +10,7 @@ import { afterEach, before, it } from 'node:test';
 import { flushSync, mount, tick, unmount } from 'svelte';
 
 import { headerSaveButton } from '../helpers/manager/managerQueries.js';
+import { type } from '../helpers/pickerRowFixtures.js';
 import { createStore } from '../helpers/manager/managerStoreFake.js';
 import {
   compendiumSourceItem,
@@ -31,6 +33,8 @@ let target;
 
 const STORM = { id: 'storm', name: 'Storm', dropRate: 80, enabled: true };
 const CHECK = { d100: { failureRule: 'natural1' }, failureResultPolicy: 'perRecord' };
+const GOLD = { id: 'gp', label: 'Gold', abbreviation: 'gp', actorPath: 'system.currency.gp' };
+const FAILURE_SET = '[data-gathering-task-results="d100-failure"]';
 
 async function settle() {
   await tick();
@@ -191,5 +195,28 @@ export function registerGatheringFailureCases() {
     assert.ok(discarding.some((call) => call[0] === 'confirmDiscardDirtyGatheringTaskDraft'));
     const view = () => target.querySelector('.fabricate-manager').dataset.managerView;
     assert.equal(view(), 'checks-gathering');
+  });
+
+  it('saves a currency row added to the d100 Failure set', async () => {
+    const calls = [];
+    await mountManager(calls, {
+      selectedCurrency: { enabled: true, units: [{ ...GOLD, contains: [] }] },
+    });
+    await click(target.querySelector(`${FAILURE_SET} [data-recipe-add="result-item"]`));
+    await click(document.querySelector('[data-menu-item="result-currency"]'));
+    const row = target.querySelector(`${FAILURE_SET} [data-recipe-result-item]`);
+    await type(row.querySelector('[data-recipe-option-search]'), 'Gol');
+    await click(document.querySelector('[data-recipe-option-suggestion="gp"]'));
+    const amount = target.querySelector(`${FAILURE_SET} [data-recipe-currency-amount]`);
+    await type(amount, '3');
+    amount.dispatchEvent(new globalThis.Event('blur'));
+    await settle();
+    await click(headerSaveButton(target));
+    const saved = calls.findLast((call) => call[0] === 'updateGatheringLibraryTask');
+    const failure = saved[3].resultGroups.find((group) => group.role === 'failure');
+    assert.deepEqual(
+      failure.results.map(({ kind, unit, quantity }) => [kind, unit, quantity]),
+      [['currency', 'gp', 3]]
+    );
   });
 }
