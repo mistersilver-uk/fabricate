@@ -14,7 +14,15 @@
     numberInputProps = {},
     rangeInputProps = {},
     onChange = () => {},
+    // A shift either side of zero: the fill runs from the track's zero to the value, a tick marks
+    // that zero, and a value above it reads with a leading +.
+    signed = false,
+    // `(value) => string`, localized: what the range announces, and the number's description.
+    valueText = null,
   } = $props();
+
+  const uid = $props.id();
+  const valueTextId = `${uid}-value-text`;
 
   function normalize(candidate) {
     const numeric = Number(candidate);
@@ -35,11 +43,18 @@
       ? ` --fab-chance-slider-track-gradient: ${continuousTrackGradient};`
       : ''
   );
-  const percentage = $derived(
+  const positionOf = (candidate) =>
     Number(max) === Number(min)
       ? 0
-      : ((localValue - Number(min)) / (Number(max) - Number(min))) * 100
+      : ((candidate - Number(min)) / (Number(max) - Number(min))) * 100;
+  const percentage = $derived(positionOf(localValue));
+  const zero = $derived(positionOf(Math.min(Number(max), Math.max(Number(min), 0))));
+  const fillStyle = $derived(
+    signed
+      ? `--fab-drop-rate-value: ${Math.abs(percentage - zero)}%; --fab-drop-rate-start: ${Math.min(percentage, zero)}%; --fab-drop-rate-zero: ${zero}%;`
+      : `--fab-drop-rate-value: ${percentage}%;`
   );
+  const spoken = $derived(typeof valueText === 'function' ? String(valueText(localValue)) : '');
 
   $effect(() => {
     if (value === lastExternalValue) return;
@@ -98,6 +113,11 @@
      block. -->
 <span class="fabricate-slider manager-chance-slider manager-drop-rate-value" data-chance-slider>
   <span class="manager-chance-slider-number manager-drop-rate-percent">
+    {#if signed && localValue > 0}<span
+        class="manager-chance-slider-sign"
+        data-chance-slider-sign
+        aria-hidden="true">+</span
+      >{/if}
     <input
       {...numberInputProps}
       type="number"
@@ -106,19 +126,23 @@
       {step}
       value={localValue}
       aria-label={numberLabel}
+      aria-describedby={spoken ? valueTextId : undefined}
       oninput={handleNumberInput}
       onblur={handleNumberBlur}
       onclick={stop}
       onkeydown={handleNumberKeydown}
     />
     {#if unit}<span aria-hidden="true">{unit}</span>{/if}
+    {#if spoken}<span class="visually-hidden" id={valueTextId}>{spoken}</span>{/if}
   </span>
   <span
     class={`manager-chance-slider-control manager-drop-rate-control ${controlClass}${continuousTrackGradient ? ' has-continuous-gradient' : ''}`}
-    style={`--fab-drop-rate-value: ${percentage}%; --fab-drop-rate-color: ${currentColor};${continuousTrackStyle}`}
+    style={`${fillStyle} --fab-drop-rate-color: ${currentColor};${continuousTrackStyle}`}
+    data-chance-slider-signed={signed ? '' : undefined}
   >
     <span class="manager-drop-rate-track" aria-hidden="true">
       <span class="manager-drop-rate-fill"></span>
+      {#if signed}<span class="manager-chance-slider-zero" data-chance-slider-zero></span>{/if}
     </span>
     <input
       {...rangeInputProps}
@@ -128,6 +152,7 @@
       {step}
       value={localValue}
       aria-label={rangeLabel}
+      aria-valuetext={spoken || undefined}
       oninput={handleRangeInput}
       onclick={stop}
       onkeydown={stop}

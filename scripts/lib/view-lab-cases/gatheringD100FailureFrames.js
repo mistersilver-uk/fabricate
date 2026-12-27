@@ -1,7 +1,6 @@
 /**
  * The d100 Failure set where the GM edits and reads it, under the `d100-failure-set` lab seeds:
- * Scrape Ridge Moss's Results tab drawing its Failure slot below the drop rules at 1280, 1000 and
- * 640, its Validation tab at 640 and with results on failure off, and Checks › Gathering On failure
+ * Scrape Ridge Moss's Failure tab drawing its Failure slot at 1280, 1000 and 640, its Validation tab at 640 and with results on failure off, and Checks › Gathering On failure
  * at 1000 and 640; a drop row's dice amount where the player and the GM read it; and the Drops
  * tab's top, its notes on how the rules are read, a never-granted rule and a long dice amount.
  */
@@ -57,10 +56,10 @@ function mossEditor({
 const resultsCases = WIDTHS.map(([width, position]) =>
   mossEditor({
     id: `manager-gathering-task-editor-d100-failure-slot-${width}`,
-    label: `a d100 task’s Failure set below its drop rules at ${width}px`,
+    label: `a d100 task’s Failure set on its Failure tab at ${width}px`,
     seed: ON,
-    tab: 'results',
-    expectSelector: `[data-gathering-task-panel="results"] ${SLOT}`,
+    tab: 'failure',
+    expectSelector: `[data-gathering-task-panel="failure"] ${SLOT}`,
     scrollTo: SLOT,
     position,
   })
@@ -171,6 +170,14 @@ export const CASES = Object.freeze([
     seed: OFF,
     tab: 'validation',
     expectSelector: '[data-gathering-task-validation-check="failureSetOff"]',
+  }),
+  mossEditor({
+    id: 'manager-gathering-task-editor-d100-failure-set-off-640',
+    label: 'a d100 task’s Failure set on Validation while results on failure are off at 640px',
+    seed: OFF,
+    tab: 'validation',
+    expectSelector: '[data-gathering-task-validation-check="failureSetOff"]',
+    position: { width: 640, height: 820 },
   }),
   ...onFailureCases,
   ...dicePlayerCases,

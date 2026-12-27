@@ -1281,7 +1281,7 @@
   // stylesheet's own, so a route released here and not there (or the reverse) fails at test
   // time rather than as a dead 300px strip.
   function isGatheringTaskFullWidth(view, { gatheringTaskTab: tab }) {
-    return view === 'gathering-task-edit' && (tab === 'validation' || tab === 'results');
+    return view === 'gathering-task-edit' && ['validation', 'results', 'failure'].includes(tab);
   }
 
   const FULL_WIDTH_VIEWS = Object.freeze([

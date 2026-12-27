@@ -110,6 +110,13 @@ export function createTaskStudio({
     get switchOff() {
       return gathering.gatheringTaskSwitchOff ?? null;
     },
+    ...taskStudioActions(drafts),
+  };
+}
+
+/** The task library's actions, and the routes a task's editor opens. */
+function taskStudioActions(drafts) {
+  return {
     select: drafts.selectGatheringTask,
     create: drafts.createGatheringTask,
     edit: drafts.editGatheringTask,
@@ -118,5 +125,9 @@ export function createTaskStudio({
     toggle: drafts.toggleGatheringTaskEnabled,
     /** Gathering settings' Readiness tab, where the system's mode is chosen. */
     openModeSettings: () => drafts.openGatheringSection('settings', 'readiness'),
+    /** Checks › Gathering, where a d100 attempt's failure rule and triggers are set. */
+    openGatheringCheck: () => drafts.openGatheringCheck(),
+    /** Gathering › Events, where the system's events are made. */
+    openEvents: () => drafts.openGatheringSection('events'),
   };
 }

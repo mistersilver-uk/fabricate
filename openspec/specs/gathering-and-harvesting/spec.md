@@ -911,7 +911,7 @@ The two surfaces are evaluated independently.
     No player screen, chat card, response or public hook states that an event was forced: each carries a forced event without `forced` or `roll`, and only the actor's stored run keeps `forced: true` and `roll: null`.
     A forced event is named at every `eventVisibility` tier, as any event that happened is.
 11. A d100 task's `failureEvents` ties events to its failure, a **Failure Tie** (`docs/domain/terms.md`, Gathering Event).
-    Each tie is `{ id, eventId, mode, value? }`: `forced` makes the event happen as a Forced Event does, and `chance` adds its whole signed `value` to the event's chance as one more contribution under the system's `dropModifierMode`.
+    Each tie is `{ id, eventId, mode, value? }`: `forced` makes the event happen as a Forced Event does, and `chance` adds its whole signed `value`, which the save path clamps to -100 through 100, to the event's chance as one more contribution under the system's `dropModifierMode`.
     A task keeps one tie per event, drops a tie with no event or an unknown mode, and carries no `failureEvents` key when it has no tie, so an older task is unchanged.
     The ties are read inside the d100 attempt, after the failure rule and before its events roll, only when the attempt has failed by then: by the failure rule or by a fired trigger.
     An attempt its events fail never reads them, and neither does an attempt that passes.
@@ -976,7 +976,7 @@ GatheringTask = {
     id: string,
     eventId: string,
     mode: "forced" | "chance",
-    value?: number, // chance ties only, a whole signed number
+    value?: number, // chance ties only, a whole signed number from -100 to 100
   }>,
 }
 ```

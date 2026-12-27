@@ -1,7 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The gathering task editor: a fixed tab strip over one scrolling tab panel — Overview, Results
-  and Validation, each in `gathering-task/`. The tab is the caller's
+  (a d100 task's Drops, then Failure while its system can fail an attempt) and Validation, each in
+  `gathering-task/`. The tab is the caller's
   (`activeTab`, `onTabChange`). The lists' searches, pages and tag picks live here, so they survive
   a tab switch. One readiness reading feeds the Validation tab, its marks and the Results notices.
 -->
@@ -15,6 +16,7 @@
   import GatheringTaskEditorTabs from './gathering-task/GatheringTaskEditorTabs.svelte';
   import GatheringTaskOverviewTab from './gathering-task/GatheringTaskOverviewTab.svelte';
   import GatheringTaskResultsTab from './gathering-task/GatheringTaskResultsTab.svelte';
+  import { d100FailureRoutes, failureTabCount } from './gathering-task/gatheringFailureTab.js';
   import GatheringTaskValidationTab from './gathering-task/GatheringTaskValidationTab.svelte';
   import { resultRowTarget } from './gathering-task/gatheringTaskCurrencyRows.js';
   import {
@@ -116,6 +118,11 @@
     return Array.isArray(routedCheck?.[key]) ? routedCheck[key].length : 0;
   });
   const dropRows = $derived(Array.isArray(task?.dropRows) ? task.dropRows : []);
+  // A d100 task's Failure tab shows while the system can fail an attempt, counting what it holds.
+  const failureRoutes = $derived(
+    taskResolutionMode === 'd100' ? d100FailureRoutes(gatheringCheck, rewardRules) : null
+  );
+  const failureCount = $derived(failureRoutes ? failureTabCount(task) : null);
   const readiness = $derived(
     gatheringTaskValidation(
       {
@@ -134,9 +141,21 @@
         currency: studio
           ? { enabled: studio.currencyEnabled === true, units: studio.currencyUnits ?? [] }
           : null,
+        events: studio?.systemConfig?.events,
       },
       text
     )
+  );
+
+  // A Failure tab the system no longer draws falls back to Drops.
+  const shownTab = $derived(activeTab === 'failure' && !failureRoutes ? 'results' : activeTab);
+  // Each tab's own blocking notice: the Failure set's errors on Failure, the rest on Results.
+  const tabBlockingNotice = $derived(
+    shownTab === 'results'
+      ? readiness.blockingNotice
+      : shownTab === 'failure'
+        ? readiness.failureBlockingNotice
+        : ''
   );
 
   // The row action's three seats: this editor's root, the route-only fallback, and the live region.
@@ -182,19 +201,20 @@
   </div>
   {#if task}
     <GatheringTaskEditorTabs
-      {activeTab}
+      activeTab={shownTab}
       mode={taskResolutionMode}
       dropCount={dropRows.length}
+      {failureCount}
       badges={{ validation: readiness.marks }}
       onSelect={onTabChange}
     />
     <!-- The blocking notice's page position, outside the scroller so it stays in view. -->
-    {#if activeTab === 'results' && readiness.blockingNotice}
+    {#if tabBlockingNotice}
       <div class="manager-editor-notice-position" data-notice-position="page">
         <Notice
           blocking
           tone="danger"
-          title={readiness.blockingNotice}
+          title={tabBlockingNotice}
           action={{
             label: text(
               'FABRICATE.Admin.Manager.Environment.Tasks.Validation.Review',
@@ -209,18 +229,23 @@
     <div
       class="manager-editor-tab-panel manager-gathering-task-panel"
       role="tabpanel"
-      id={`gathering-task-panel-${activeTab}`}
-      aria-labelledby={`gathering-task-tab-${activeTab}`}
+      id={`gathering-task-panel-${shownTab}`}
+      aria-labelledby={`gathering-task-tab-${shownTab}`}
       tabindex="-1"
       data-keyboard-focus="true"
-      data-gathering-task-panel={activeTab}
+      data-gathering-task-panel={shownTab}
       bind:this={tabPanel}
     >
-      {#if activeTab === 'validation'}
+      {#if shownTab === 'validation'}
         <GatheringTaskValidationTab {text} validation={readiness} onSelectIssue={selectIssue} />
-      {:else if activeTab === 'results'}
+      {:else if shownTab === 'results' || shownTab === 'failure'}
         <GatheringTaskResultsTab
           {text}
+          section={shownTab}
+          {failureRoutes}
+          eventOptions={studio?.systemConfig?.events ?? []}
+          onOpenCheck={studio?.openGatheringCheck ?? null}
+          onOpenEvents={studio?.openEvents ?? null}
           {task}
           {taskResolutionMode}
           routedOutcomeTiers={routedTiers}
@@ -229,6 +254,7 @@
           {outcomeCount}
           onOpenMode={studio?.openModeSettings ?? null}
           warnings={readiness.warnings}
+          heldBlock={readiness.heldBlock}
           selectedRowId={selectedDropId}
           modifierEditor={dropModifierEditor}
           {rewardRules}

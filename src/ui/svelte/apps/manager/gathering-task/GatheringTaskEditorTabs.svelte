@@ -1,6 +1,6 @@
 <!--
   The gathering task editor's tab strip: a thin caller of `EditorTabs` drawing `taskTabsFor(mode)`,
-  where a d100 task's Results tab is Drops with its rule count, with
+  where a d100 task's Results tab is Drops with its rule count, then Failure while it shows, with
   the `data-gathering-task-tab` hook and the `gathering-task-tab-*` / `gathering-task-panel-*` id
   stem whose one panel `GatheringTaskEditView` renders. The selection and the `badges` marks
   (`data-gathering-task-tab-badge`) are the caller's.
@@ -14,13 +14,15 @@
     activeTab = 'overview',
     mode = null,
     dropCount = 0,
+    // A number while a d100 task's Failure tab shows: what it holds.
+    failureCount = null,
     badges = {},
     onSelect = () => {},
   } = $props();
 </script>
 
 <EditorTabs
-  tabs={localizeTabs(taskTabsFor(mode, dropCount))}
+  tabs={localizeTabs(taskTabsFor(mode, dropCount, failureCount))}
   {activeTab}
   {badges}
   {onSelect}

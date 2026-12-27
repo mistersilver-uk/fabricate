@@ -1,11 +1,13 @@
 <!--
   The gathering task editor's Results tab, by its system's mode: a Simple or routed task's result
   sets, a d100 task's component browser, how its drop rules are read and the rules, or a Progressive task's ordered steps.
+  Its `failure` section is a d100 task's Failure tab, `GatheringTaskFailureTab`, sharing the slot writer.
   A Simple task under a check that is on (`simpleAward` other than `noCheck`) draws its Success set
   and, while results on failure are on, its Failure set, each a reserved slot. A d100 task draws
-  the same Failure slot below its drop rules while those results are on or it holds a set.
+  the same Failure slot on its Failure tab while those results are on or it holds a set.
   A system with no mode yet, below the world's upgrade, draws none of them.
   Its readiness warnings (`warnings`, the Validation tab's own rows) lead it in the stacking region;
+  a d100 task whose system cannot fail holds its Failure set and ties there in one notice instead.
   the view holds the save-blocking notice above the panel. The system's mode callout follows them,
   before the first card, its Resolution mode button calling `onOpenMode`; a world below the upgrade
   draws none. Result sets are written whole via
@@ -19,7 +21,6 @@
   import Callout from '../../../components/Callout.svelte';
   import Notice from '../../../components/Notice.svelte';
   import CheckModeCallout from '../checks/CheckModeCallout.svelte';
-  import RecipeResultGroupCard from '../recipe/RecipeResultGroupCard.svelte';
   import RecipeResultsSection from '../recipe/RecipeResultsSection.svelte';
   import { newDraftId } from '../../../util/draftId.js';
   import GatheringTaskCard from './GatheringTaskCard.svelte';
@@ -27,10 +28,20 @@
   import GatheringTaskSimpleResults from './GatheringTaskSimpleResults.svelte';
   import GatheringTaskDropRuleNotes from './GatheringTaskDropRuleNotes.svelte';
   import GatheringTaskDropRows from './GatheringTaskDropRows.svelte';
+  import GatheringTaskFailureTab from './GatheringTaskFailureTab.svelte';
+  import GatheringTaskHeldFailureNotice from './GatheringTaskHeldFailureNotice.svelte';
+  import { failureEventsOf } from './gatheringFailureTab.js';
 
   let {
     text,
     task,
+    // `results`, or `failure` for a d100 task's Failure tab, which `failureRoutes` says it may draw.
+    section = 'results',
+    failureRoutes = null,
+    // The system's events a failure may tie to, and what opens the gathering check.
+    eventOptions = [],
+    onOpenCheck = null,
+    onOpenEvents = null,
     taskResolutionMode,
     routedOutcomeTiers = [],
     // `failure`, `noFailure` or `noCheck`: what a Simple task's sets award, from its system's check.
@@ -38,6 +49,9 @@
     // Whether the system's results on failure are on, which a d100 task's Failure set reads.
     failureResults = false,
     warnings = [],
+    // Why a held d100 Failure set stops every attempt (`currencyOff`, `currencyUnitMissing` or
+    // `amount`), or empty while it stops none.
+    heldBlock = '',
     selectedRowId = '',
     rewardRules = null,
     // The system's gathering check, whose failure rule decides which faces drop nothing.
@@ -79,9 +93,27 @@
   const failureGroup = $derived(
     resultGroups.find(isFailureGroup) || { name: '', role: 'failure', results: [] }
   );
-  // A d100 task's Failure set shows while results on failure are on, or while it holds one with
-  // a result.
-  const d100FailureSlot = $derived(failureResults || failureGroup.results?.length > 0);
+  const failureTab = $derived(
+    section === 'failure' && taskResolutionMode === 'd100' && Boolean(failureRoutes)
+  );
+  const ties = $derived(failureEventsOf(task));
+  // The warnings the held notice tells in their place.
+  const HELD_WARNINGS = new Set(['failureUnread', 'failureHeldBlocks']);
+  // A d100 system that can never fail reads none of the task's failure data: one notice holds it.
+  const heldD100 = $derived(
+    taskResolutionMode === 'd100' &&
+      !failureRoutes &&
+      (failureGroup.results?.length > 0 || ties.length > 0)
+  );
+  const shownWarnings = $derived(
+    heldD100 ? warnings.filter((warning) => !HELD_WARNINGS.has(warning.id)) : warnings
+  );
+  function removeHeldD100() {
+    onUpdateTask({
+      resultGroups: resultGroups.filter((group) => !isFailureGroup(group)),
+      failureEvents: [],
+    });
+  }
   const SLOT_NAMES = {
     success: 'FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleSuccess',
     failure: 'FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleFailure',
@@ -122,9 +154,19 @@
   }
 </script>
 
-{#if warnings.length > 0}
+{#if (shownWarnings.length > 0 || heldD100) && !failureTab}
   <div class="manager-task-notices" data-notice-position="stack">
-    {#each warnings as warning (warning.id)}
+    {#if heldD100}
+      <GatheringTaskHeldFailureNotice
+        {text}
+        group={failureGroup}
+        reason="cannotFail"
+        ties={ties.length}
+        blocks={heldBlock}
+        onRemove={removeHeldD100}
+      />
+    {/if}
+    {#each shownWarnings as warning (warning.id)}
       <Notice
         tone="warning"
         title={warning.title}
@@ -135,7 +177,7 @@
   </div>
 {/if}
 
-{#if taskResolutionMode}
+{#if taskResolutionMode && !failureTab}
   <!-- The tab's heading block: one callout stating the system's mode. -->
   <div class="manager-task-results-heading" data-tab-heading>
     <CheckModeCallout
@@ -148,7 +190,24 @@
   </div>
 {/if}
 
-{#if taskResolutionMode === 'straight' || taskResolutionMode === 'simple'}
+{#if failureTab}
+  <GatheringTaskFailureTab
+    {text}
+    {task}
+    routes={failureRoutes}
+    {failureGroup}
+    holdsFailure={failureGroup.results?.length > 0}
+    {failureResults}
+    {managedItemOptions}
+    {eventOptions}
+    modifierMode={rewardRules?.dropModifierMode}
+    onUpdateSlot={updateSimpleSlot}
+    {onUpdateTask}
+    {onOpenCheck}
+    {onOpenEvents}
+    {resultKinds}
+  />
+{:else if taskResolutionMode === 'straight' || taskResolutionMode === 'simple'}
   <GatheringTaskSimpleResults
     {text}
     {resultGroups}
@@ -213,26 +272,6 @@
     {onDuplicateDrop}
     {onImportDrop}
   />
-
-  {#if d100FailureSlot}
-    <GatheringTaskCard
-      class="manager-task-results-card"
-      title={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.D100FailureTitle')}
-      hint={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.D100FailureHint')}
-      data-gathering-task-results="d100-failure"
-      data-set-card-scope
-    >
-      <RecipeResultGroupCard
-        group={failureGroup}
-        componentOptions={managedItemOptions}
-        {resultKinds}
-        failureResultsAllowed={failureResults}
-        reservedRole="failure"
-        staticLabel={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleFailure')}
-        onChange={(nextGroup) => updateSimpleSlot('failure', nextGroup)}
-      />
-    </GatheringTaskCard>
-  {/if}
 {:else}
   <!-- A world below the upgrade has no mode, so no result editor: say why, never a blank tab. -->
   <Callout

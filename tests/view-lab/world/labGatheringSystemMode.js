@@ -127,6 +127,64 @@ const SEEDS = Object.freeze({
   'd100-dice-long': { mode: 'd100', check: true, diceDrop: '2d6 + @abilities.str.mod' },
   // A 5% Frostcap ranked under the 100% Bitterbark, which always hits too: never granted.
   'd100-never-granted': { mode: 'd100', check: true, rarerBelow: true },
+  // Results on failure off and no Failure set held: the Failure tab says why a failure awards nothing.
+  'd100-failure-none': {
+    mode: 'd100',
+    check: true,
+    d100: { failureRule: 'natural1' },
+    policy: 'never',
+  },
+  // The same task with two events tied to failing: the wolves always come, the storm shifts.
+  'd100-failure-events': {
+    mode: 'd100',
+    check: true,
+    d100: { failureRule: 'natural1' },
+    kept: true,
+    failureEvents: [
+      { id: 'lab-tie-wolves', eventId: 'hb-event-wolves', mode: 'forced' },
+      { id: 'lab-tie-storm', eventId: 'hb-event-storm', mode: 'chance', value: 25 },
+    ],
+  },
+  // The same ties on a system with no events, whose Add event says why it cannot add.
+  'd100-failure-no-events': {
+    mode: 'd100',
+    check: true,
+    d100: { failureRule: 'natural1' },
+    noEvents: true,
+  },
+  // No failure rule and no trigger: the task's Failure set and ties are held on Drops.
+  'd100-failure-held': {
+    mode: 'd100',
+    check: true,
+    d100: { failureRule: 'none' },
+    kept: true,
+    failureEvents: [{ id: 'lab-tie-wolves', eventId: 'hb-event-wolves', mode: 'forced' }],
+  },
+  // Only an event fails an attempt, which reads no tie: the Failure tab offers only their removal.
+  'd100-failure-events-only': {
+    mode: 'd100',
+    check: true,
+    d100: { failureRule: 'none' },
+    eventPolicy: 'failureWithEvent',
+    failureEvents: [{ id: 'lab-tie-wolves', eventId: 'hb-event-wolves', mode: 'forced' }],
+  },
+  // The kept Failure set pays 5 copper beside its herbs, currency on.
+  'd100-failure-currency': {
+    mode: 'd100',
+    check: true,
+    d100: { failureRule: 'natural1' },
+    kept: true,
+    currency: true,
+  },
+  // The same copper while nothing fails and currency is off: the held set stops every attempt.
+  'd100-failure-held-blocks': {
+    mode: 'd100',
+    check: true,
+    d100: { failureRule: 'none' },
+    kept: true,
+    currency: true,
+    currencyOff: true,
+  },
   'd100-failure-set-off': {
     mode: 'd100',
     check: true,
@@ -546,8 +604,9 @@ function rollSimpleTask(content, system, seed) {
   content.gatheringConfig.tasks = content.gatheringConfig.tasks.map(rolled);
 }
 
-/** Scrape Ridge Moss's Failure set, as a Simple task keeps one: a fixed and a dice amount. */
-function keepFailureSet(slice) {
+/** Scrape Ridge Moss's Failure set, as a Simple task keeps one: a fixed and a dice amount, and
+ * 5 copper under `currency`. */
+function keepFailureSet(slice, currency) {
   const failure = {
     id: 'lab-ridgemoss-failure',
     name: 'Failure',
@@ -560,6 +619,7 @@ function keepFailureSet(slice) {
         quantity: 1,
         quantityFormula: '1d3',
       },
+      ...(currency ? [coins('ridgemoss-coppers', 'cp', 5)] : []),
     ],
   };
   slice.tasks = slice.tasks.map((task) =>
@@ -609,7 +669,15 @@ export function seedGatheringSystemMode(content, flag) {
     const check = system.gatheringCraftingCheck;
     check.simple = withTriggers(check.simple, seed);
   }
-  if (seed.kept) keepFailureSet(slice);
+  if (seed.kept) keepFailureSet(slice, seed.currency && seed.mode === 'd100');
+  if (seed.currency && seed.mode === 'd100') {
+    const enabled = seed.currencyOff !== true;
+    system.requirements = { ...system.requirements, currency: { enabled } };
+  }
+  if (seed.failureEvents) {
+    const tied = (task) => ({ ...task, failureEvents: seed.failureEvents });
+    slice.tasks = slice.tasks.map((task) => (task.id === 'hb-task-ridgemoss' ? tied(task) : task));
+  }
   if (seed.diceDrop) {
     const rolled = (row) => ({ ...row, quantityFormula: seed.diceDrop });
     slice.tasks = slice.tasks.map((task) =>
@@ -638,6 +706,7 @@ export function seedGatheringSystemMode(content, flag) {
     content.gatheringConfig.events = (content.gatheringConfig.events ?? []).filter((e) => !own(e));
   }
   if (seed.realms) system.gatheringRealmSettings = { enabled: true };
+  if (seed.eventPolicy) slice.rules = { ...slice.rules, eventPolicy: seed.eventPolicy };
   if (seed.rules) {
     const limits = { rewardLimit: 2, eventSelectionMode: seed.rules, eventLimit: 2 };
     slice.rules = { ...slice.rules, rewardSelectionMode: seed.rules, ...limits };

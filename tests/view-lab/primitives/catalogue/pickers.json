@@ -731,5 +731,42 @@
         { "id": "clear", "label": "Clear the award", "icon": "fa-solid fa-xmark", "danger": true }
       ]
     }
+  },
+  {
+    "spec": "<ChanceSlider>",
+    "cap": "a chance — the fill from the start, inked by the drop-rate ramp",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/ChanceSlider.svelte",
+    "fixture": "ChanceSliderInked",
+    "data": { "ink": "var(--fab-drop-rate-rare)" },
+    "undrawn": {
+      "Drop chance slider": "the range's accessible name; the drawing names only its number field"
+    },
+    "props": {
+      "value": 25,
+      "numberLabel": "Drop chance percent",
+      "rangeLabel": "Drop chance slider"
+    }
+  },
+  {
+    "spec": "<ChanceSlider>",
+    "cap": "signed — a shift from zero, its sign in the ink",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/ChanceSlider.svelte",
+    "fixture": "ChanceSliderInked",
+    "data": { "below": "var(--fab-danger)", "above": "var(--fab-success)" },
+    "undrawn": {
+      "Chance shift slider for Cave-In": "the range's accessible name; the drawing names only its number field",
+      "var(--fab-danger)": "the ink below zero; the drawn +25 shows only the ink above it",
+      "var(--fab-success)": "the ink from zero up, which the drawing paints as a fill, not a word"
+    },
+    "props": {
+      "value": 25,
+      "min": -100,
+      "max": 100,
+      "signed": true,
+      "numberLabel": "Chance shift for Cave-In",
+      "rangeLabel": "Chance shift slider for Cave-In"
+    }
   }
 ]

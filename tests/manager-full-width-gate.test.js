@@ -174,8 +174,8 @@ test('the gathering task editor keeps its inspector track on Overview alone', ()
   assert.equal(entry.predicate, 'isGatheringTaskFullWidth');
   assert.match(
     rootSource,
-    /function isGatheringTaskFullWidth\(view, \{ gatheringTaskTab: tab \}\) \{\s*return view === 'gathering-task-edit' && \(tab === 'validation' \|\| tab === 'results'\);/,
-    'the gathering-task predicate should release Validation and Results; Overview keeps its rail'
+    /function isGatheringTaskFullWidth\(view, \{ gatheringTaskTab: tab \}\) \{\s*return view === 'gathering-task-edit' && \['validation', 'results', 'failure'\]\.includes\(tab\);/,
+    'the gathering-task predicate should release Validation, Results and Failure; Overview keeps its rail'
   );
   assert.match(
     rootSource,

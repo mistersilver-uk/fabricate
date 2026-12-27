@@ -42,8 +42,9 @@ export async function tieEventToFailure({ systemId, environmentId, taskId, event
 }
 
 /**
- * In-page (GM): gather `taskId` once for `actorId` with every die read from `uniform`, and record
- * each public gathering hook's JSON; answers acceptance, the new run's id and the hooks.
+ * In-page (GM): gather `taskId` once for `actorId` with every Foundry die read from `uniform`, and
+ * record each public gathering hook's JSON; answers acceptance, the new run's id and the hooks.
+ * Each event throws its own d100 from `Math.random`, which 0.495 pins to a 50.
  */
 export async function gatherPinned({ actorId, environmentId, taskId, uniform }) {
   const actor = game.actors.get(actorId);
@@ -58,6 +59,8 @@ export async function gatherPinned({ actorId, environmentId, taskId, uniform }) 
   const ids = names.map((name) => [name, Hooks.on(name, heard)]);
   CONFIG.Dice.parityOriginal ??= CONFIG.Dice.randomUniform;
   CONFIG.Dice.randomUniform = () => uniform;
+  const eventRandom = Math.random;
+  Math.random = () => 0.495;
   let started;
   try {
     started = await game.fabricate.startGatheringAttempt({
@@ -67,6 +70,7 @@ export async function gatherPinned({ actorId, environmentId, taskId, uniform }) 
     });
   } finally {
     CONFIG.Dice.randomUniform = CONFIG.Dice.parityOriginal;
+    Math.random = eventRandom;
     for (const [name, id] of ids) Hooks.off(name, id);
   }
   const record = runs.getRunHistory(actor).find((entry) => !seen.has(entry.id)) ?? null;

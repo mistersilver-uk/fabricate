@@ -24,6 +24,14 @@ export const TASK_TABS = Object.freeze([
   },
 ]);
 
+/** A d100 task's Failure tab, drawn after Drops while the system can fail an attempt. */
+export const FAILURE_TAB = Object.freeze({
+  id: 'failure',
+  icon: 'fas fa-circle-xmark',
+  labelKey: 'FABRICATE.Admin.Manager.Environment.Tasks.Tabs.Failure',
+  label: 'Failure',
+});
+
 /** A d100 task's results are its drop rules, so its Results tab is named Drops. */
 const D100_RESULTS = Object.freeze({
   icon: 'fas fa-dice-d20',
@@ -36,10 +44,17 @@ export function taskTabFor(tab, mode) {
   return mode === 'd100' && tab?.id === 'results' ? { ...tab, ...D100_RESULTS } : tab;
 }
 
-/** The tabs under `mode`; a d100 task's Drops tab counts its drop rules. */
-export function taskTabsFor(mode, dropCount = 0) {
-  return TASK_TABS.map((tab) => {
+/**
+ * The tabs under `mode`; a d100 task's Drops tab counts its drop rules, and `failureCount`, a
+ * number while the system can fail an attempt, adds the Failure tab after it with that count.
+ */
+export function taskTabsFor(mode, dropCount = 0, failureCount = null) {
+  return TASK_TABS.flatMap((tab) => {
     const named = taskTabFor(tab, mode);
-    return named === tab ? tab : { ...named, count: dropCount };
+    if (named === tab) return [tab];
+    const drops = { ...named, count: dropCount };
+    return Number.isInteger(failureCount)
+      ? [drops, { ...FAILURE_TAB, count: failureCount }]
+      : [drops];
   });
 }

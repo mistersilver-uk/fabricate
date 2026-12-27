@@ -27,6 +27,7 @@ import { withThemeVariants } from './view-lab-cases/caseFactories.js';
 import { CASES as coverageMatrixCases } from './view-lab-cases/coverageMatrix.js';
 import { CASES as gatheringD100FailureAwardCases } from './view-lab-cases/gatheringD100FailureAward.js';
 import { CASES as gatheringD100FailureFramesCases } from './view-lab-cases/gatheringD100FailureFrames.js';
+import { CASES as gatheringD100FailureTabCases } from './view-lab-cases/gatheringD100FailureTab.js';
 import { CASES as managerChecksCases } from './view-lab-cases/managerChecks.js';
 import { CASES as managerChecksGatheringCases } from './view-lab-cases/managerChecksGathering.js';
 import { CASES as managerComponentsCases } from './view-lab-cases/managerComponents.js';
@@ -207,6 +208,7 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('playerGatheringModes', playerGatheringModesCases),
   caseFile('gatheringD100FailureAward', gatheringD100FailureAwardCases),
   caseFile('gatheringD100FailureFrames', gatheringD100FailureFramesCases),
+  caseFile('gatheringD100FailureTab', gatheringD100FailureTabCases),
   caseFile('playerGatheringSimpleDetail', playerGatheringSimpleDetailCases),
   caseFile('playerAllOfRail', playerAllOfRailCases),
   caseFile('playerJournal', playerJournalCases),

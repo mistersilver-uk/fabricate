@@ -19,10 +19,16 @@ import { failureSetOfError } from '../../../stores/gatheringResultSetLabel.js';
 import { checkOverrideField } from '../component/overridePlayerSees.js';
 import { deletedTierRow, taskDifficultySubject } from '../component/taskOverrideCopy.js';
 
+import {
+  d100FailureRows,
+  failureReadinessCopy,
+  HELD_FAILURE_TARGET,
+  holdsFailureSet,
+} from './gatheringFailureReadiness.js';
 import { routedTierProblems } from './gatheringRoutedResultsModel.js';
 import { currencyCopy, currencyRows } from './gatheringTaskCurrencyRows.js';
 import { readTaskDuration } from './gatheringTaskDurationModel.js';
-import { TASK_TABS, taskTabFor } from './gatheringTaskTabs.js';
+import { FAILURE_TAB, TASK_TABS, taskTabFor } from './gatheringTaskTabs.js';
 import {
   incompleteConsumedReferences,
   namesConsumed,
@@ -37,7 +43,7 @@ import {
 } from './taskToolReferences.js';
 
 /** The groups, in the editor's tab order: every tab but Validation, which draws them. */
-const GROUPS = TASK_TABS.filter((tab) => tab.id !== 'validation');
+const GROUPS = [...TASK_TABS.filter((tab) => tab.id !== 'validation'), FAILURE_TAB];
 
 /** The control a failing name row focuses: the Overview name input writes it as a literal. */
 export const TASK_NAME_TARGET = 'gathering-task-name';
@@ -54,11 +60,6 @@ export const dropRuleTarget = (id) => `gathering-drop-rule-${id}`;
 const TIER_MODES = new Set(['routed', 'simple']);
 
 const RESULT_MODES = new Set(['d100', 'routed', 'progressive']);
-
-/** Whether the task holds a Failure set with a result, which a failed attempt can award. */
-const holdsFailureSet = (task) =>
-  Array.isArray(task?.resultGroups) &&
-  task.resultGroups.some((group) => group?.role === 'failure' && group.results?.length > 0);
 
 function hasRepeatedComponent(dropRows) {
   const ids = dropRows.map((row) => row?.componentId).filter(Boolean);
@@ -243,6 +244,7 @@ const legacyItemRow = (dropRows) =>
  * system's results-on-failure switch, a failed attempt awards it. A d100 task whose Rewards rule
  * never keeps a rule, under `gatheringCheck`'s failure rule, warns with those rules' ids.
  * `currency`, the system's `{ enabled, units }`, warns on each currency row no attempt can credit.
+ * `events`, the system's events, lets a tie naming a deleted event warn.
  */
 export function gatheringTaskReadiness({
   task = null,
@@ -258,6 +260,7 @@ export function gatheringTaskReadiness({
   gatheringCheck = null,
   currency = null,
   text = (key, fallback) => fallback,
+  events,
 } = {}) {
   const nameErrors = messages(validation?.nameErrors);
   const nameError = nameErrors[0] ?? null;
@@ -320,12 +323,13 @@ export function gatheringTaskReadiness({
       setId: task.resultGroups.find((group) => group?.role === 'failure').id ?? '',
     });
   }
+  const failureRows = d100FailureRows(rows, { task, mode, gatheringCheck, rewardRules, events });
   return {
-    rows,
+    rows: failureRows,
     counts: {
-      passing: rows.filter((row) => row.status === 'pass').length,
-      warnings: rows.filter((row) => row.status === 'warn').length,
-      blocking: rows.filter((row) => row.status === 'block').length,
+      passing: failureRows.filter((row) => row.status === 'pass').length,
+      warnings: failureRows.filter((row) => row.status === 'warn').length,
+      blocking: failureRows.filter((row) => row.status === 'block').length,
     },
   };
 }
@@ -549,6 +553,7 @@ function copyFor(text, mode) {
     ],
     ...toolCopy(text),
     ...dropRuleCopy(text),
+    ...failureReadinessCopy(text),
     failureSet: [
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Validation.FailureSetAwarded',
@@ -640,10 +645,13 @@ function summaryFor(text, counts) {
 
 /** A failing row's address. A passing row draws no View, but a Failure set row lands on its set. */
 function addressOf(row) {
-  if (row.rowTarget) return { target: 'results', focusTarget: row.rowTarget };
+  if (row.rowTarget) {
+    return { target: row.group === 'failure' ? 'failure' : 'results', focusTarget: row.rowTarget };
+  }
   if (row.ruleIds) return { target: 'results', focusTarget: dropRuleTarget(row.ruleIds[0]) };
-  if (row.setId) return { target: 'results', focusTarget: `result-group-${row.setId}` };
+  if (row.setId) return { target: row.group, focusTarget: `result-group-${row.setId}` };
   if (row.status === 'pass') return {};
+  if (row.target) return { target: row.target, focusTarget: row.focusTarget };
   if (row.id === 'switchedOff') return { target: 'overview', focusTarget: TASK_ENABLED_TARGET };
   if (row.id === 'checkTier') return { target: 'overview', focusTarget: TASK_CHECK_TIER_TARGET };
   if (row.id === 'duration') return { target: 'overview', focusTarget: TASK_DURATION_TARGET };
@@ -719,9 +727,10 @@ export function gatheringTaskValidation(context, text) {
       ...addressOf(row),
     };
   });
-  const resultsBlocking = presented.filter(
-    (row) => row.group === 'results' && row.status === 'block'
-  ).length;
+  const blockingIn = (group) =>
+    presented.filter((row) => row.group === group && row.status === 'block').length;
+  const resultsBlocking = blockingIn('results');
+  const failureBlocking = blockingIn('failure');
   return {
     counts,
     summary: summaryFor(text, counts),
@@ -738,9 +747,13 @@ export function gatheringTaskValidation(context, text) {
       counts.warnings > 0 && { label: String(counts.warnings), tone: 'warning' },
     ].filter(Boolean),
     blockingNotice: resultsBlocking > 0 ? blockingNoticeTitle(text, resultsBlocking) : '',
-    // The Results notice reads the sentence: its title is the warning's detail.
+    failureBlockingNotice: failureBlocking > 0 ? blockingNoticeTitle(text, failureBlocking) : '',
+    // The Results notice reads the sentence: its title is the warning's detail. A held Failure
+    // set's row is told by its notice instead, as `heldBlock`, why no attempt can start.
     warnings: presented
       .filter((row) => row.status === 'warn' && row.group === 'results')
+      .filter((row) => row.focusTarget !== HELD_FAILURE_TARGET)
       .map((row) => ({ ...row, title: row.detail })),
+    heldBlock: rows.find((row) => row.heldWhy)?.heldWhy ?? '',
   };
 }

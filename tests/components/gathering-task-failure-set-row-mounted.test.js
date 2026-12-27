@@ -1,6 +1,7 @@
 /**
- * A d100 task holding a Failure set, mounted in the task editor on its Validation tab: the row
- * follows the system's results-on-failure switch, as the gathering check stores it.
+ * A d100 task holding a Failure set, mounted in the task editor on its Validation tab under a
+ * natural-1 failure rule: the row follows the system's results-on-failure switch, as the gathering
+ * check stores it.
  */
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -36,7 +37,7 @@ async function failureRows(policy) {
     task: TASK,
     activeTab: 'validation',
     resolutionMode: 'd100',
-    gatheringCheck: { failureResultPolicy: policy },
+    gatheringCheck: { failureResultPolicy: policy, d100: { failureRule: 'natural1' } },
   });
   return [...root.querySelectorAll(':scope [data-gathering-task-validation-check]')]
     .map((row) => row.dataset.gatheringTaskValidationCheck)

@@ -2248,8 +2248,30 @@
 .fabricate-slider .manager-drop-rate-fill {
   display: block;
   width: var(--fab-drop-rate-value);
+  margin-left: var(--fab-drop-rate-start, 0);
   height: 100%;
   background: var(--fab-drop-rate-color);
+}
+
+/* A signed slider's zero: a 2px rule in the control outline, drawn over the fill. */
+.fabricate-slider .manager-chance-slider-zero {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: var(--fab-drop-rate-zero, 50%);
+  margin-left: -1px;
+  border-left: 2px solid var(--fab-control-outline);
+}
+
+/* A signed value above zero reads with its +, as the input draws a minus. */
+.fabricate-slider .manager-drop-rate-percent > span.manager-chance-slider-sign {
+  position: absolute;
+  right: auto;
+  left: 8px;
+  top: 50%;
+  pointer-events: none;
+  transform: translateY(-50%);
 }
 
 .fabricate-slider .manager-drop-rate-control.has-continuous-gradient .manager-drop-rate-fill {

@@ -25,6 +25,10 @@ export const GATHERING_TASK_EDITOR_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/RowDisclosure.svelte',
   'src/ui/svelte/components/SortableList.svelte',
   'src/ui/svelte/components/ItemDropZone.svelte',
+  // The d100 Failure tab and its events-on-failure rows.
+  'src/ui/svelte/apps/manager/gathering-task/GatheringTaskFailureTab.svelte',
+  'src/ui/svelte/apps/manager/gathering-task/GatheringTaskFailureEvents.svelte',
+  'src/ui/svelte/components/SegmentedControl.svelte',
   // The Resource node card's shared pool fields, its dice field and their captions.
   'src/ui/svelte/components/Caption.svelte',
   'src/ui/svelte/components/RollDataExpressionInput.svelte',
@@ -98,6 +102,10 @@ export const GATHERING_TASK_EDITOR_RAW_MODULES = Object.freeze([
   'src/ui/svelte/apps/manager/gathering-task/taskConsumedReferences.js',
   'src/models/consumedRequirements.js',
   'src/ui/svelte/apps/manager/gathering-task/gatheringTaskTabs.js',
+  // The d100 Failure tab's routes, count and tie edits, and the ties as the save path keeps them.
+  'src/ui/svelte/apps/manager/gathering-task/gatheringFailureTab.js',
+  'src/ui/svelte/apps/manager/gathering-task/gatheringFailureReadiness.js',
+  'src/utils/gatheringFailureEvents.js',
   // The Drops tab's rule notes, read from the Rules tab's own rule definitions.
   'src/ui/svelte/apps/manager/gathering-task/gatheringDropRuleNotes.js',
   'src/ui/svelte/apps/manager/gathering-settings/gatheringRuleDefs.js',
