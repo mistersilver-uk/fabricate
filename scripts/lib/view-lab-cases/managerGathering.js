@@ -49,10 +49,6 @@ const PLAYER_TASK_ROW_PATTERN = /^src\/ui\/svelte\/apps\/gathering\/GatheringTas
 /** Blanks the task's name, the one Overview error the Validation tab can draw. */
 const BLANK_NAME = Object.freeze([{ selector: '[data-gathering-task-field="name"]', fill: '' }]);
 
-/** Select Slowbloom's drop by focusing its chance field: focus entering a rule's row selects it. */
-const SELECT_SLOWBLOOM_DROP = Object.freeze({
-  selector: '[data-gathering-task-drop-id="hb-slowbloom-drop"] .manager-drop-rate-percent input',
-});
 const AVAILABLE_SPRING_ROW = '[data-section="available-to-add"] [data-record-id="hb-task-spring"]';
 /** A straight task's result rows; a step or a single-element check reads the first. */
 const STRAIGHT_RESULT = '[data-gathering-task-results="straight"] [data-recipe-result-item]';
@@ -234,31 +230,6 @@ export const CASES = Object.freeze([
       GATHERING_TASK_EDITOR_PATTERN,
     ],
   }),
-  // A d100 task's Results, the one tab whose rail holds the selected-drop editor, wide and narrow.
-  ...[
-    ['results', null],
-    ['results-narrow', { width: 1000, height: 720 }],
-  ].map(([suffix, position]) =>
-    managerCase({
-      id: `manager-gathering-task-editor-${suffix}`,
-      label: `Manager — Gathering task editor ${suffix.replace('-', ' tab, ')}`,
-      reaches: 'beyond',
-      smokeLabels: [],
-      query: { system: 'lab-herbalism' },
-      ...(position && { position }),
-      steps: ['Gathering', ...OPEN_SLOWBLOOM_TASK, taskTab('results')],
-      expectView: 'gathering-task-edit',
-      // The d100 callout leads the panel; the wide frame's rail holds the selected-drop editor.
-      expectSelector: position
-        ? '.fabricate-manager [data-gathering-task-panel="results"] > [data-tab-heading] > [data-checks-mode-callout="gathering:d100"]'
-        : '.fabricate-manager:not([data-gathering-task-layout])' +
-          ':has([data-gathering-task-panel="results"] > [data-tab-heading] > [data-checks-mode-callout="gathering:d100"])' +
-          ' aside.manager-inspector [data-gathering-task-drop-inspector]',
-      expectCenterHit: '[data-gathering-task-tab="results"]',
-      kinds: ['manager', 'environments'],
-      sourceMatches: [GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN],
-    })
-  ),
   // Overview in each rolled or no-roll mode, with no mode picker; each standing statement and
   // warning the editor routes to a Callout or a Notice, on the tab that draws it; and a
   // Progressive system's task's ordered steps on Results.
@@ -934,29 +905,6 @@ export const CASES = Object.freeze([
       ...ANCHORED_POPOVER_SOURCES,
     ],
   }),
-  // A d100 task's Results tab at the stacking width: the side rail stays, and the drop
-  // rail stacks beneath the editor, so the tab bar sits where Overview left it.
-  managerCase({
-    id: 'manager-gathering-task-editor-stacked',
-    label: 'Manager — Gathering task editor stacked, Results',
-    smokeLabels: ['manager-gathering-task-editor-stacked'],
-    reaches: 'exact',
-    query: { system: 'lab-herbalism' },
-    steps: ['Gathering', ...OPEN_SLOWBLOOM_TASK, taskTab('results')],
-    expectView: 'gathering-task-edit',
-    expectSelector:
-      '.fabricate-manager:not([data-gathering-task-layout]) .manager-body > aside.manager-inspector [data-gathering-task-drop-inspector]',
-    expectCenterHit: '[data-gathering-task-tab="results"]',
-    // 1000x720, the width its smoke counterpart stacks at; 1280x820 was the normal geometry.
-    position: { width: 1000, height: 720 },
-    kinds: ['manager', 'environments', 'responsive'],
-    sourceMatches: [
-      GATHERING_ROUTE_MODEL_PATTERN,
-      /^src\/ui\/svelte\/apps\/manager\/Environment/,
-      /^src\/ui\/svelte\/apps\/manager\/Gathering(Economy|EventEditView|EventsBrowserView|MapLinksTab|PartiesTab|RealmsTab|TaskEditView|TasksBrowserView)/,
-      GATHERING_TASK_EDITOR_PATTERN,
-    ],
-  }),
   // The ranked drop rules at the intermediate width: the ordered list's numbers, grips and move
   // buttons over two rows, each a picker row that wraps rather than scrolls.
   managerCase({
@@ -1335,42 +1283,6 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
     ],
   }),
-  managerCase({
-    id: 'manager-gathering-task-drop-modifiers-normal',
-    label: 'Manager — Gathering task drop modifiers normal',
-    // Beyond the smoke: its walk never selects a drop, so no existing frame draws this column.
-    reaches: 'beyond',
-    smokeLabels: [],
-    query: { system: 'lab-herbalism' },
-    // The rail's gathering group is a submenu, so the task library is two clicks; the drop row is
-    // the third, and the drop panel is the aside's third track.
-    steps: [
-      'Gathering',
-      { selector: '#manager-gathering-nav-tasks' },
-      {
-        selector:
-          '[data-gathering-task-id="hb-task-slowbloom"] .fabricate-icon-button[aria-label^="Edit"]',
-      },
-      taskTab('results'),
-      SELECT_SLOWBLOOM_DROP,
-      { selector: '[data-gathering-drop-condition-modifiers="biome"]', scroll: true },
-    ],
-    expectView: 'gathering-task-edit',
-    // The drop half of the shared modifier panel, which no other case in the registry reaches.
-    expectSelector:
-      '.fabricate-manager .manager-inspector [data-gathering-drop-condition-modifiers="biome"]',
-    kinds: ['manager', 'environments'],
-    sourceMatches: [
-      GATHERING_ROUTE_MODEL_PATTERN,
-      /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader)\.svelte|headerBreadcrumbs\.js)$/,
-      /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringModifierEditor\.svelte$/,
-      /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringTaskInspector\.svelte$/,
-      // And the rail that renders that leaf, since it moved out of the root too.
-      /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
-      // Its drop row sits on the Results tab.
-      GATHERING_TASK_EDITOR_PATTERN,
-    ],
-  }),
   // The two compact typeaheads' lists open, which no case drew: the component browser's
   // tag filter and the drop's character-modifier search, each a `Typeahead` over the search field.
   managerCase({
@@ -1395,99 +1307,6 @@ export const CASES = Object.freeze([
       GATHERING_TASK_EDITOR_PATTERN,
       TYPEAHEAD_COMBOBOX_SOURCE,
       ...ANCHORED_POPOVER_SOURCES,
-    ],
-  }),
-  managerCase({
-    id: 'manager-gathering-task-drop-modifier-suggestions',
-    label: 'Manager — Gathering task drop, the character-modifier list open',
-    reaches: 'beyond',
-    smokeLabels: [],
-    query: { system: 'lab-herbalism' },
-    steps: [
-      'Gathering',
-      ...OPEN_SLOWBLOOM_TASK,
-      taskTab('results'),
-      SELECT_SLOWBLOOM_DROP,
-      { selector: '[data-gathering-drop-character-modifiers]', scroll: true },
-      { selector: '[data-gathering-drop-character-modifier-search] input', fill: 'i' },
-    ],
-    expectView: 'gathering-task-edit',
-    expectSelector:
-      '.fabricate-manager > .fabricate-typeahead-list[data-gathering-drop-character-modifier-suggestions]' +
-      ' [data-gathering-drop-character-modifier-suggestion]',
-    kinds: ['manager', 'environments'],
-    sourceMatches: [
-      /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringModifierEditor\.svelte$/,
-      TYPEAHEAD_COMBOBOX_SOURCE,
-      ...ANCHORED_POPOVER_SOURCES,
-    ],
-  }),
-  managerCase({
-    id: 'manager-gathering-task-drop-condition-modifier-attached',
-    label: 'Manager — Gathering task drop with an attached condition modifier',
-    // Beyond the smoke: it attaches a biome modifier, so a condition modifier's one-line rule row
-    // is on screen, which the empty card above never draws.
-    reaches: 'beyond',
-    smokeLabels: [],
-    query: { system: 'lab-herbalism' },
-    steps: [
-      'Gathering',
-      { selector: '#manager-gathering-nav-tasks' },
-      {
-        selector:
-          '[data-gathering-task-id="hb-task-slowbloom"] .fabricate-icon-button[aria-label^="Edit"]',
-      },
-      taskTab('results'),
-      SELECT_SLOWBLOOM_DROP,
-      {
-        selector: '[data-gathering-drop-condition-modifier-picker="biome"] .fabricate-icon-button',
-      },
-      { selector: '[data-gathering-drop-condition-modifiers="biome"]', scroll: true },
-    ],
-    expectView: 'gathering-task-edit',
-    expectSelector:
-      '.fabricate-manager .manager-inspector [data-gathering-drop-condition-modifiers="biome"] [data-gathering-drop-modifier-id]',
-    kinds: ['manager', 'environments'],
-    sourceMatches: [
-      /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringModifierEditor\.svelte$/,
-      /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringTaskInspector\.svelte$/,
-      /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
-      GATHERING_TASK_EDITOR_PATTERN,
-    ],
-  }),
-  managerCase({
-    id: 'manager-gathering-task-drop-character-modifier-attached',
-    label: 'Manager — Gathering task drop with an attached character modifier',
-    // Beyond the smoke: it attaches a library modifier, so the reference row's operator select
-    // and its sign tone are on screen, which no other frame draws.
-    reaches: 'beyond',
-    smokeLabels: [],
-    query: { system: 'lab-herbalism' },
-    steps: [
-      'Gathering',
-      { selector: '#manager-gathering-nav-tasks' },
-      {
-        selector:
-          '[data-gathering-task-id="hb-task-slowbloom"] .fabricate-icon-button[aria-label^="Edit"]',
-      },
-      taskTab('results'),
-      { selector: '[data-gathering-task-drop-id="hb-slowbloom-drop"]' },
-      { selector: '[data-gathering-drop-character-modifier-search] input', fill: 'Herb' },
-      {
-        selector: '[data-gathering-drop-character-modifier-suggestion="hb-mod-herbalism-training"]',
-      },
-      { selector: '[data-gathering-drop-character-modifier-ref]', scroll: true },
-    ],
-    expectView: 'gathering-task-edit',
-    expectSelector:
-      '.fabricate-manager .manager-inspector [data-gathering-drop-character-modifier-ref]' +
-      ' .manager-character-modifier-operator-select.is-positive .fabricate-select-trigger',
-    kinds: ['manager', 'environments'],
-    sourceMatches: [
-      /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringModifierEditor\.svelte$/,
-      /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringTaskInspector\.svelte$/,
-      /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
-      GATHERING_TASK_EDITOR_PATTERN,
     ],
   }),
   taskOverrideCase({

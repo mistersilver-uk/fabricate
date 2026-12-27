@@ -191,10 +191,10 @@ describe('GatheringEventEditView source contract', () => {
   });
   defineStructureContract('hands each scope its own keydown stepper', MANAGER_ROOT, {
     passesProps: [
-      ['GatheringInspectorRail', 'onDropConditionModifierKeydown'],
+      ['GatheringTaskEditView', 'dropModifierEditor'],
       ['GatheringInspectorRail', 'onEventConditionModifierKeydown'],
     ],
-    reads: ['modifiers.onGatheringDropModifierKeydown', 'modifiers.onGatheringEventModifierKeydown'],
+    reads: ['modifiers.onGatheringEventModifierKeydown'],
   });
 
   it('exposes an optional linked-scene row with drag-drop, unlink, and right-click removal', () => {

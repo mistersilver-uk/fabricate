@@ -129,7 +129,7 @@ const diceEditorCases = WIDTHS.map(([width, position]) =>
     scrollTo: CELL,
     position,
     sources: [
-      /^src\/ui\/svelte\/apps\/manager\/environment\/Gathering(?:TaskInspector|InspectorRail)\.svelte$/,
+      /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
     ],
   })
 );

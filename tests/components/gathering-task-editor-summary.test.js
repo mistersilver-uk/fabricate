@@ -10,10 +10,6 @@ const editorPath = resolve(repoRoot, 'src/ui/svelte/apps/manager/GatheringTaskEd
 const economyPath = resolve(repoRoot, 'src/ui/svelte/apps/manager/GatheringEconomyView.svelte');
 const rootPath = resolve(repoRoot, 'src/ui/svelte/apps/manager/CraftingSystemManagerRoot.svelte');
 // The inspector leaves; the root's facts here are the editor mount and the draft.
-const taskInspectorPath = resolve(
-  repoRoot,
-  'src/ui/svelte/apps/manager/environment/GatheringTaskInspector.svelte'
-);
 const eventInspectorPath = resolve(
   repoRoot,
   'src/ui/svelte/apps/manager/environment/GatheringEventInspector.svelte'
@@ -32,12 +28,11 @@ const editorSource = [
   .join('\n');
 const economySource = readFileSync(economyPath, 'utf8');
 const rootSource = readFileSync(rootPath, 'utf8');
-const taskInspectorSource = readFileSync(taskInspectorPath, 'utf8');
 const browseInspectorPath = resolve(
   repoRoot,
   'src/ui/svelte/apps/manager/environment/GatheringTaskBrowseInspector.svelte'
 );
-const inspectorSource = [taskInspectorPath, browseInspectorPath, eventInspectorPath]
+const inspectorSource = [browseInspectorPath, eventInspectorPath]
   .map((path) => readFileSync(path, 'utf8'))
   .join('\n');
 const lang = JSON.parse(readFileSync(langPath, 'utf8'));
@@ -114,7 +109,6 @@ describe('Selected gathering task — editor and inspector', () => {
     assert.ok(editorSource.includes('<RecipeResultsSection'));
     assert.ok(editorSource.includes('<RecipeResultGroupCard'));
     assert.equal(editorSource.includes('checkOutcomeIds'), false);
-    assert.ok(taskInspectorSource.includes('const dropMode = $derived(taskResolutionMode);'));
     // The lede lives in `headerModel.svelte.js`; its key is the contract here, not its wording.
     assert.equal(typeof lang.FABRICATE.Admin.Manager.Environment.Tasks.EditSubtitle, 'string');
   });

@@ -6,8 +6,6 @@ manager-gathering-tasks-browse-narrow
 manager-gathering-tasks-availability-filter-list
 manager-gathering-task-editor-normal
 manager-gathering-task-editor-normal-hearth-herb
-manager-gathering-task-editor-results
-manager-gathering-task-editor-results-narrow
 manager-gathering-task-editor-overview-simple
 manager-gathering-task-editor-overview-routed
 manager-gathering-task-editor-overview-progressive
@@ -56,7 +54,6 @@ manager-gathering-task-editor-routed-narrow
 manager-gathering-task-editor-routed
 manager-gathering-task-editor-routed-unmatched
 manager-gathering-task-availability-menu
-manager-gathering-task-editor-stacked
 manager-gathering-task-drops-ranked-narrow
 manager-environment-edit-placeholder
 manager-environment-empty-membership-normal
@@ -73,11 +70,7 @@ manager-environment-edit-available-row-open-narrow
 manager-environment-edit-events-ranked
 manager-gathering-events-normal
 manager-gathering-event-editor-normal
-manager-gathering-task-drop-modifiers-normal
 manager-gathering-task-component-tag-suggestions
-manager-gathering-task-drop-modifier-suggestions
-manager-gathering-task-drop-condition-modifier-attached
-manager-gathering-task-drop-character-modifier-attached
 manager-gathering-task-editor-check-fixed-over
 manager-gathering-task-editor-check-fixed-under
 manager-gathering-task-editor-check-add

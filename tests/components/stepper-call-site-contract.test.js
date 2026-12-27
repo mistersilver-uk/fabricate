@@ -214,10 +214,8 @@ describe('Stepper unset-value split', () => {
 
   it('routes both character-modifier scopes through the one shared bounds row', () => {
     // Four fields here are genuine absence: drop min/max and event min/max. The modifier panel is
-    // written once, so the bounds row has one call site rather than two; the two panel tags live in
-    // the task and event leaves and the chain that picks between them lives in the rail, so each
-    // scope's wiring spans the leaf's panel tag and the rail's tag for the leaf, and the root
-    // carries both scopes through its one rail tag.
+    // written once, so the bounds row has one call site rather than two; its two tags live in the
+    // drop rows and the event leaf, and each scope's wiring runs from that tag to its writer.
     const root = markup['src/ui/svelte/apps/manager/CraftingSystemManagerRoot.svelte'] ?? '';
     const rail = markup[CHARACTER_MODIFIER_RAIL_PATH] ?? '';
     const panel = markup[CHARACTER_MODIFIER_PANEL_PATH] ?? '';
@@ -228,13 +226,15 @@ describe('Stepper unset-value split', () => {
     const chains = CHARACTER_MODIFIER_PANEL_LEAVES.map((leaf) => {
       const leafSource = markup[leaf.path] ?? '';
       const panelTags = [...leafSource.matchAll(/<GatheringModifierEditor\b[\s\S]*?\/>/g)];
-      const railTags = [...rail.matchAll(new RegExp(`<${leaf.railTag}\\b[\\s\\S]*?\\/>`, 'g'))];
+      const railTags = leaf.railTag
+        ? [...rail.matchAll(new RegExp(`<${leaf.railTag}\\b[\\s\\S]*?\\/>`, 'g'))]
+        : [[readFileSync(resolve(repoRoot, leaf.scopePath), 'utf8')]];
       return { leaf, panelTags, railTags };
     });
     assert.deepEqual(
       chains.filter(({ panelTags, railTags }) => panelTags.length !== 1 || railTags.length !== 1),
       [],
-      'each leaf renders the shared panel exactly once and the rail renders that leaf exactly once'
+      'each leaf renders the shared panel exactly once, and the rail renders an event leaf once'
     );
     assert.deepEqual(
       chains.filter(({ leaf, panelTags, railTags }) => {
@@ -247,10 +247,11 @@ describe('Stepper unset-value split', () => {
     );
     const rootRailTags = [...root.matchAll(/<GatheringInspectorRail\b[\s\S]*?\/>/g)];
     assert.equal(rootRailTags.length, 1, 'the root renders the rail exactly once');
+    const railScopes = CHARACTER_MODIFIER_PANEL_LEAVES.filter((leaf) => leaf.railTag);
     assert.deepEqual(
-      CHARACTER_MODIFIER_BOUNDS_SCOPES.filter((scope) => !rootRailTags[0][0].includes(scope)),
+      railScopes.filter((leaf) => !rootRailTags[0][0].includes(leaf.scope)).map((leaf) => leaf.scope),
       [],
-      'and hands it both scope update functions, since the rail owns the arm that picks each leaf'
+      'and hands it the event scope, since the rail owns the arm that picks the event leaf'
     );
     assert.deepEqual(
       CHARACTER_MODIFIER_BOUNDS_SCOPES.filter(

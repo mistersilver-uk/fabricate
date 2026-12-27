@@ -1064,12 +1064,6 @@ const HAIRLINE_EDGES = Object.freeze([
   ],
   [
     MODULE_SHEET,
-    '.fabricate-manager .manager-drop-editor-card input:not([type="checkbox"])' +
-      ':not([type="radio"]):not([type="range"])',
-    'input',
-  ],
-  [
-    MODULE_SHEET,
     '.fabricate-manager .manager-environment-drop-adjustment-input ' +
       '.manager-condition-modifier-value input',
     'input',
@@ -1078,12 +1072,6 @@ const HAIRLINE_EDGES = Object.freeze([
     MODULE_SHEET,
     '.fabricate-manager .manager-task-component-browser-card, ' +
       '.fabricate-manager .manager-selected-drop-editor',
-    'card',
-  ],
-  [
-    MODULE_SHEET,
-    '.fabricate-manager .manager-drop-editor-card [data-gathering-drop-inspector-rate] ' +
-      '.manager-drop-rate-control',
     'card',
   ],
 ]);

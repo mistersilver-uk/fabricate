@@ -40,7 +40,6 @@ import {
 let Component;
 let EnvironmentEditViewComponent;
 let GatheringModifierEditorComponent;
-let GatheringTaskInspectorComponent;
 let GatheringEventInspectorComponent;
 let GatheringTaskBrowseInspectorComponent;
 let mounted;
@@ -164,7 +163,6 @@ export function registerEnvironmentsCases() {
       Component,
       EnvironmentEditViewComponent,
       GatheringModifierEditorComponent,
-      GatheringTaskInspectorComponent,
       GatheringEventInspectorComponent,
       GatheringTaskBrowseInspectorComponent,
     } = await managerComponents());
@@ -1109,24 +1107,20 @@ export function registerEnvironmentsCases() {
     assert.ok(coreEditor.querySelector('.manager-link-button') === null);
     assert.equal(coreEditor.textContent.includes('Back to task library'), false);
     assert.ok(target.textContent.includes('Task Identity'));
-    // The drop table and the rail that edits a row are the Results tab's.
+    // The drop rules are the Results tab's, each row's body holding its modifiers, not the rail.
     target.querySelector('[data-gathering-task-tab="results"]').click();
     await tick();
     flushSync();
     assert.ok(target.querySelector('[data-gathering-task-drop-rules]'));
-    assert.ok(target.querySelector('[data-gathering-task-drop-inspector]'));
-    const dropInspector = target.querySelector('[data-gathering-task-drop-inspector]');
-    const dropInspectorChildren = Array.from(dropInspector.children);
-    assert.ok(dropInspectorChildren[0].classList.contains('manager-drop-editor-header-card'));
-    assert.equal(dropInspectorChildren[0].classList.contains('is-sticky'), false);
-    assert.ok(dropInspectorChildren[1].classList.contains('manager-drop-inspector-divider'));
-    assert.ok(dropInspectorChildren[2].classList.contains('manager-drop-inspector-scroll'));
-    assert.ok(dropInspectorChildren[2].querySelector('.manager-drop-editor-card'));
-    assert.ok(dropInspectorChildren[2].querySelector('[data-gathering-drop-character-modifiers]'));
+    const body = '[data-gathering-drop-modifier-body] [data-gathering-drop-character-modifiers]';
+    assert.ok(target.querySelector(`.manager-main ${body}`));
+    assert.ok(
+      target.querySelector(`aside.manager-inspector [data-gathering-drop-character-modifiers]`) ===
+        null
+    );
     assert.ok(target.querySelector('.manager-task-editor-tabs') === null);
     assert.ok(target.querySelector('[data-gathering-task-summary]') === null);
     assert.ok(target.querySelector('[data-gathering-task-matching-logic]') === null);
-    assert.ok(target.textContent.includes('Drop chance'));
     assert.ok(target.querySelector('.manager-task-card-header .manager-drop-count') === null);
     const populatedDropRow = target.querySelector(
       '[data-gathering-task-drop-id="drop-nightshade"]'
@@ -1212,7 +1206,7 @@ export function registerEnvironmentsCases() {
     quantityInput.dispatchEvent(new Event('input', { bubbles: true }));
     await tick();
     flushSync();
-    // The four condition modifiers are a count here; the rail names each one.
+    // The four condition modifiers are a count on the line; the row's body names each one.
     assert.equal(
       populatedDropRow.querySelector('[data-gathering-drop-modifiers]')?.dataset
         .gatheringDropModifiers,
@@ -1220,127 +1214,6 @@ export function registerEnvironmentsCases() {
     );
     assert.ok(populatedDropRow.querySelector('[aria-label="Duplicate"]') === null);
     assert.ok(populatedDropRow.querySelector('[aria-label="Delete"]') === null);
-    const selectedDropInspector = target.querySelector('[data-gathering-task-drop-inspector]');
-    const selectedDropActions = selectedDropInspector.querySelector('.manager-drop-editor-actions');
-    assert.ok(selectedDropActions);
-    assert.ok(
-      selectedDropActions.previousElementSibling?.classList.contains('manager-inspector-title-row')
-    );
-    assert.ok(selectedDropActions.querySelector('[aria-label="Duplicate"]'));
-    assert.ok(selectedDropActions.querySelector('[aria-label="Delete"]'));
-    assert.equal(selectedDropInspector.textContent.includes('Select a component'), false);
-    const inspectorRateEditor = selectedDropInspector.querySelector(
-      '[data-gathering-drop-inspector-rate]'
-    );
-    assert.ok(inspectorRateEditor.textContent.includes('Drop chance'));
-    const inspectorRateInput = inspectorRateEditor.querySelector(
-      '.manager-drop-rate-percent input'
-    );
-    // The inspector renders the shared `ChanceSlider`.
-    assert.equal(inspectorRateInput.getAttribute('type'), 'number');
-    assert.equal(inspectorRateInput.getAttribute('min'), '0');
-    assert.equal(inspectorRateInput.getAttribute('max'), '100');
-    assert.equal(inspectorRateInput.value, '0');
-    const inspectorRateControl = inspectorRateEditor.querySelector('.manager-drop-rate-control');
-    assert.ok(inspectorRateControl.classList.contains('manager-chance-slider-control'));
-    assert.ok(inspectorRateControl.classList.contains('is-none'));
-    assert.ok(inspectorRateControl.getAttribute('style').includes('--fab-drop-rate-value: 0%;'));
-    assert.ok(
-      inspectorRateControl
-        .getAttribute('style')
-        .includes('--fab-drop-rate-color: var(--fab-drop-rate-none);')
-    );
-    inspectorRateInput.value = '9';
-    inspectorRateInput.dispatchEvent(new Event('input', { bubbles: true }));
-    await tick();
-    flushSync();
-    assert.equal(inspectorRateInput.value, '9');
-    // Out of range clamps rather than being held un-committed until blur.
-    inspectorRateInput.value = '150';
-    inspectorRateInput.dispatchEvent(new Event('input', { bubbles: true }));
-    await tick();
-    flushSync();
-    assert.equal(inspectorRateInput.value, '100');
-    // Commit-on-blur is preserved: an emptied field reverts to the model value on blur
-    // instead of committing an empty rate.
-    inspectorRateInput.value = '9';
-    inspectorRateInput.dispatchEvent(new Event('input', { bubbles: true }));
-    await tick();
-    flushSync();
-    inspectorRateInput.value = '';
-    inspectorRateInput.dispatchEvent(new Event('input', { bubbles: true }));
-    await tick();
-    flushSync();
-    assert.equal(inspectorRateInput.value, '', 'an emptied field is left alone while editing');
-    inspectorRateInput.dispatchEvent(new Event('blur', { bubbles: true }));
-    await tick();
-    flushSync();
-    assert.equal(
-      inspectorRateInput.value,
-      '9',
-      'blur restores the model value, it does not commit empty'
-    );
-    let refreshedInspectorRateInput = selectedDropInspector.querySelector(
-      '[data-gathering-drop-inspector-rate] .manager-drop-rate-percent input'
-    );
-    const inspectorRateArrowUpEvent = new KeyboardEvent('keydown', {
-      key: 'ArrowUp',
-      bubbles: true,
-      cancelable: true,
-    });
-    refreshedInspectorRateInput.dispatchEvent(inspectorRateArrowUpEvent);
-    await tick();
-    flushSync();
-    assert.equal(inspectorRateArrowUpEvent.defaultPrevented, true);
-    assert.equal(refreshedInspectorRateInput.value, '10');
-    refreshedInspectorRateInput = selectedDropInspector.querySelector(
-      '[data-gathering-drop-inspector-rate] .manager-drop-rate-percent input'
-    );
-    refreshedInspectorRateInput.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true })
-    );
-    await tick();
-    flushSync();
-    assert.equal(refreshedInspectorRateInput.value, '9');
-    const inspectorCountEditor = selectedDropInspector.querySelector(
-      '[data-gathering-drop-inspector-count]'
-    );
-    assert.ok(inspectorCountEditor.textContent.includes('Count'));
-    const inspectorCountInput = inspectorCountEditor.querySelector('input');
-    assert.equal(inspectorCountInput.getAttribute('type'), 'text');
-    assert.equal(inspectorCountInput.getAttribute('inputmode'), 'numeric');
-    assert.equal(inspectorCountInput.getAttribute('pattern'), '[1-9][0-9]{0,2}');
-    assert.equal(inspectorCountInput.value, '1');
-    inspectorCountInput.value = '06x';
-    inspectorCountInput.dispatchEvent(new Event('input', { bubbles: true }));
-    await tick();
-    flushSync();
-    assert.equal(inspectorCountInput.value, '6');
-    let refreshedInspectorCountInput = selectedDropInspector.querySelector(
-      '[data-gathering-drop-inspector-count] input'
-    );
-    const inspectorCountArrowDownEvent = new KeyboardEvent('keydown', {
-      key: 'ArrowDown',
-      bubbles: true,
-      cancelable: true,
-    });
-    refreshedInspectorCountInput.dispatchEvent(inspectorCountArrowDownEvent);
-    await tick();
-    flushSync();
-    assert.equal(inspectorCountArrowDownEvent.defaultPrevented, true);
-    assert.equal(refreshedInspectorCountInput.value, '5');
-    refreshedInspectorCountInput = selectedDropInspector.querySelector(
-      '[data-gathering-drop-inspector-count] input'
-    );
-    refreshedInspectorCountInput.value = '1000';
-    refreshedInspectorCountInput.dispatchEvent(new Event('input', { bubbles: true }));
-    await tick();
-    flushSync();
-    assert.equal(refreshedInspectorCountInput.value, '1000');
-    refreshedInspectorCountInput.dispatchEvent(new Event('blur', { bubbles: true }));
-    await tick();
-    flushSync();
-    assert.equal(refreshedInspectorCountInput.value, '5');
     // Back to Overview for the identity card, which the tab switch redrew.
     target.querySelector('[data-gathering-task-tab="overview"]').click();
     await tick();
@@ -1538,23 +1411,10 @@ export function registerEnvironmentsCases() {
         'picker menu should dismiss on outside mousedown'
       );
     }
-    // Back to the drop table and its rail.
+    // Back to the drop table.
     target.querySelector('[data-gathering-task-tab="results"]').click();
     await tick();
     flushSync();
-    const inspectorSlider = target.querySelector(
-      '[data-gathering-task-drop-inspector] input[type="range"]'
-    );
-    inspectorSlider.value = '35';
-    inspectorSlider.dispatchEvent(new Event('input', { bubbles: true }));
-    await tick();
-    flushSync();
-    assert.equal(
-      target.querySelector(
-        '[data-gathering-task-drop-inspector] [data-gathering-drop-inspector-rate] .manager-drop-rate-percent input'
-      ).value,
-      '35'
-    );
     const chanceSlider = target.querySelector(
       '[data-gathering-task-drop-id="drop-nightshade"] input[type="range"]'
     );
@@ -1568,10 +1428,6 @@ export function registerEnvironmentsCases() {
       ).value,
       '25'
     );
-    target.querySelector('[data-gathering-task-drop-inspector] [aria-label="Duplicate"]').click();
-    await tick();
-    flushSync();
-    assert.ok(target.querySelector('[data-gathering-task-reward-rule-notice]'));
     // The chosen component's clear empties the rule back to its component search.
     target
       .querySelector('[data-gathering-task-drop-id="drop-nightshade"] [data-recipe-option-clear]')
@@ -3669,71 +3525,6 @@ export function registerEnvironmentsCases() {
       );
     });
   }
-
-  // The rate and count editors are `Field` labels: each caption wraps and names its control, and
-  // the rate's slider writes `dropRate` for the selected drop.
-  it('writes the drop rate and names both drop editors through their Field labels', () => {
-    useKeyedCopy();
-    const shell = modifierEditorShell('drop', []);
-    const writes = [];
-    mounted = mount(GatheringTaskInspectorComponent, {
-      target: applicationRootTarget(),
-      props: {
-        ...shell.props,
-        editing: true,
-        task: { id: 'task-1' },
-        taskResolutionMode: 'd100',
-        selectedDrop: { id: 'drop-1', dropRate: 40, quantity: 2 },
-        gatheringDropRateValue: (drop) => drop.dropRate,
-        gatheringDropCountValue: (drop) => drop.quantity,
-        onUpdateDrop: (id, patch) => {
-          writes.push([id, patch]);
-        },
-        characterModifierSearchTerm: '',
-      },
-    });
-    flushSync();
-    const rate = target.querySelector('[data-gathering-drop-inspector-rate]');
-    const count = target.querySelector('[data-gathering-drop-inspector-count]');
-    const task = (key) => rendered(`FABRICATE.Admin.Manager.Environment.Tasks.${key}`);
-    for (const [field, caption, label] of [
-      [rate, task('DropChance'), task('DropChancePercent')],
-      [count, task('DropQuantityColumn'), task('DropQuantityColumn')],
-    ]) {
-      assert.equal(field.tagName, 'LABEL', `${caption}: the Field host is the label`);
-      assert.equal(field.querySelector(':scope > span').textContent.trim(), caption);
-      assert.equal(field.querySelector('input').getAttribute('aria-label'), label);
-    }
-    const range = rate.querySelector('input[type="range"]');
-    range.value = '55';
-    range.dispatchEvent(new Event('input', { bubbles: true }));
-    flushSync();
-    assert.deepEqual(writes.at(-1), ['drop-1', { dropRate: 55 }]);
-  });
-
-  it('searches the drop panel through GatheringTaskInspector, the leaf that owns it', async () => {
-    const shell = modifierEditorShell('drop', []);
-    mounted = mount(GatheringTaskInspectorComponent, {
-      target: applicationRootTarget(),
-      props: {
-        ...shell.props,
-        editing: true,
-        task: { id: 'task-1' },
-        taskResolutionMode: 'd100',
-        selectedDrop: { id: 'drop-1' },
-        // Forwarded on to the panel via `bind:`; a leaf-level bindable with no fallback of its
-        // own needs an entry value, or the panel's own `$bindable('')` fallback throws.
-        characterModifierSearchTerm: '',
-      },
-    });
-    flushSync();
-    searchCharacterModifiers(target, 'drop');
-
-    assert.ok(
-      Boolean(target.querySelector('[data-gathering-drop-character-modifier-suggestion]')),
-      'the task leaf must forward the suggestions and the search term to the shared panel'
-    );
-  });
 
   it('searches the event panel through GatheringEventInspector, the leaf that owns it', async () => {
     const shell = modifierEditorShell('event', []);

@@ -216,18 +216,6 @@ describe('a d100 task’s drop rule rows', () => {
     );
   });
 
-  it('selects a rule for the rail when focus enters its row', async () => {
-    const { root, calls } = await mountRows([drop('a', 'cmp-ash', 5), drop('b', 'cmp-ore', 50)], {
-      selectedDropId: 'a',
-    });
-    assert.equal(rowOf(root, 'a').getAttribute('aria-current'), 'true');
-    rowOf(root, 'b').querySelector('input[type="range"]').focus();
-    assert.deepEqual(callsOf(calls, 'select'), [['b']]);
-    await harness.setProps({ selectedDropId: 'b' });
-    assert.ok(rowOf(root, 'b').classList.contains('is-selected'), 'the marker moves to it');
-    assert.equal(rowOf(root, 'a').hasAttribute('aria-current'), false);
-  });
-
   it('adds a rule from a dropped component or Item on the adder', async () => {
     const { root, calls } = await mountRows([]);
     const adder = root.querySelector('.manager-gathering-drop-adder');

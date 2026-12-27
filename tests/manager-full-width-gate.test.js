@@ -168,19 +168,19 @@ test('every entry\'s PREDICATE answers for its own id', () => {
   assertPredicatesMatchTheirIds(rootSource);
 });
 
-test('the gathering task editor keeps its inspector track on Overview and a d100 task`s Results tab', () => {
+test('the gathering task editor keeps its inspector track on Overview alone', () => {
   const entry = REGISTRY.find(candidate => candidate.id === 'gathering-task-edit');
   assert.ok(entry, 'gathering-task-edit should have a mode-dependent full-width entry');
   assert.equal(entry.predicate, 'isGatheringTaskFullWidth');
   assert.match(
     rootSource,
-    /function isGatheringTaskFullWidth\(view, \{ gatheringTaskTab: tab, resultGroupTaskMode \}\) \{\s*return \(\s*view === 'gathering-task-edit' &&\s*\(tab === 'validation' \|\| \(tab === 'results' && resultGroupTaskMode === true\)\)\s*\);/,
-    'the gathering-task predicate should release Validation, and Results in a result-group mode; Overview keeps its rail'
+    /function isGatheringTaskFullWidth\(view, \{ gatheringTaskTab: tab \}\) \{\s*return view === 'gathering-task-edit' && \(tab === 'validation' \|\| tab === 'results'\);/,
+    'the gathering-task predicate should release Validation and Results; Overview keeps its rail'
   );
   assert.match(
     rootSource,
-    /resultGroupTaskMode:\s*gathering\.gatheringTaskResultGroupMode,\s*gatheringTaskTab:\s*gathering\.gatheringTaskTab/,
-    'the full-width derivation should receive the selected task mode and the editor tab'
+    /travelTab:\s*activeTravelTab,\s*gatheringTaskTab:\s*gathering\.gatheringTaskTab/,
+    'the full-width derivation should receive the editor tab'
   );
   assert.match(
     rootSource,

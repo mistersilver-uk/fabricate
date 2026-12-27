@@ -988,7 +988,7 @@ describe('the Results tab`s notices and authoring', () => {
   });
 
   // Focus entering a row selects it; a click inside one of its controls is no second pick.
-  it('selects a row once as focus enters its controls, never again from their clicks', async () => {
+  it('selects no row from focus in its controls or their clicks: only opening a row selects it', async () => {
     const view = await mountControlled({
       task: { ...taskFixture(), dropRows: [row('drop-a'), row('drop-b'), row('drop-c')] },
       activeTab: 'results',
@@ -1009,8 +1009,8 @@ describe('the Results tab`s notices and authoring', () => {
       control.click();
       assert.deepEqual(
         view.calls.filter(([name]) => name === 'select'),
-        [['select', 'drop-b']],
-        `${selector} selects its row once`
+        [],
+        `${selector} selects nothing`
       );
     }
   });

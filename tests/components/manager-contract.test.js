@@ -214,8 +214,8 @@ const ENVIRONMENT_EDIT = 'src/ui/svelte/apps/manager/EnvironmentEditView.svelte'
 const GATHERING_INSPECTOR_RAIL =
   'src/ui/svelte/apps/manager/environment/GatheringInspectorRail.svelte';
 const GATHERING_RULE_CARD = 'src/ui/svelte/apps/manager/gathering-settings/GatheringRuleCard.svelte';
-const GATHERING_TASK_INSPECTOR =
-  'src/ui/svelte/apps/manager/environment/GatheringTaskInspector.svelte';
+const GATHERING_DROP_ROWS =
+  'src/ui/svelte/apps/manager/gathering-task/GatheringTaskDropRows.svelte';
 const GATHERING_RULE_STEPPER =
   'src/ui/svelte/apps/manager/gathering-settings/GatheringRuleLimitStepper.svelte';
 const ENVIRONMENTS_BROWSER = 'src/ui/svelte/apps/manager/EnvironmentsBrowserView.svelte';
@@ -1832,7 +1832,7 @@ describe('CraftingSystemManager source contract', () => {
       'toggleGatheringTaskEnabled',
       'addGatheringDropModifier',
       'updateGatheringDropModifier',
-      'onGatheringDropCountKeydown',
+      'deleteGatheringTaskDrop',
       'deleteGatheringTaskDraft',
     ],
     reads: ['store.duplicateGatheringLibraryTask'],
@@ -1856,16 +1856,11 @@ describe('CraftingSystemManager source contract', () => {
     }
   );
 
-  // The browsed task's inspector draws the task; the editor's inspector draws its selected drop.
+  // The browsed task's inspector draws the task; a drop rule's opened row edits its modifiers.
   defineStructureContract('draws the browsed task inspector', 'src/ui/svelte/apps/manager/environment/GatheringTaskBrowseInspector.svelte', {
     writes: ['data-gathering-task-inspector', 'data-gathering-task-tags', 'data-gathering-task-fact'], calls: ['taskTagChips', 'taskInspectorFacts', 'taskInspectorList', 'inspectorEnvironments'] });
-  defineStructureContract('draws the gathering task drop editor', GATHERING_TASK_INSPECTOR, {
-    writes: [
-      'data-gathering-task-drop-inspector',
-      'data-gathering-drop-inspector-rate',
-      'data-gathering-drop-inspector-count',
-    ],
-    spellsExactly: ['manager-drop-editor-actions', 'manager-drop-editor-values'],
+  defineStructureContract('opens a drop rule in place to its modifiers', GATHERING_DROP_ROWS, {
+    writes: ['data-gathering-drop-modifier-body'],
     spellsNo: ['manager-drop-rate-control', 'manager-drop-rate-track', 'manager-drop-rate-fill'],
   });
 

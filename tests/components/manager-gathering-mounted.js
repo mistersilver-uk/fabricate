@@ -298,7 +298,7 @@ export function registerGatheringCases() {
     assert.deepEqual(saved.slice(1, 3), ['smithing', 'task-forge'], 'saved on the new system');
 
     await openTaskTab('results');
-    target.querySelector('[data-gathering-task-drop-id="drop-nightshade"]').click();
+    target.querySelector('[data-sortable-disclosure="drop-nightshade"]').click();
     await settle();
     const search = target.querySelector('[data-gathering-drop-character-modifier-search] input');
     setInputValue(search, 'lore');
@@ -555,15 +555,15 @@ export function registerGatheringCases() {
     });
   }
 
-  // Each drop verb selects the row it lands on, so the inspector beside the table edits it next.
-  it('selects the drop row each drop verb lands on', async () => {
+  // The footer adds a rule, and an Item dropped on it imports one.
+  it('adds a drop rule from the footer and imports an Item dropped on it', async () => {
     const row = (id) => ({ id, componentId: 'c3', quantity: 1, dropRate: 40, enabled: true });
     target = document.createElement('div');
     document.body.appendChild(target);
     mounted = mount(Component, {
       target,
       props: {
-        store: createStore([], { taskDropRows: [row('drop-a'), row('drop-b'), row('drop-c')] }),
+        store: createStore([], { taskDropRows: [row('drop-a'), row('drop-b')] }),
         services: {
           openCurrentAdmin: () => {},
           importSingleManagedItemFromDrop: async () => ({ id: 'c1', name: 'Iron Ore' }),
@@ -578,57 +578,19 @@ export function registerGatheringCases() {
     await openEditor('task', 'task-herbs');
     await openTaskTab('results');
     const rows = () =>
-      Array.from(target.querySelectorAll('[data-gathering-task-drop-id]')).map((node) =>
-        node.getAttribute('data-gathering-task-drop-id')
-      );
-    const selected = () =>
-      target
-        .querySelector('.is-selected[data-gathering-task-drop-id]')
-        ?.getAttribute('data-gathering-task-drop-id');
-    const press = async (node) => {
-      node.click();
-      await settleRouteExit();
-    };
-    const inspectorAction = (label) =>
-      target.querySelector(`.manager-inspector .manager-drop-editor-actions [aria-label="${label}"]`);
-
-    // Focus entering a rule's row selects it.
-    const pick = async (id) => {
-      const chance = target.querySelector(`[data-gathering-task-drop-id="${id}"] input[type="range"]`);
-      chance.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
-      await settleRouteExit();
-    };
-    await press(target.querySelector('[data-gathering-add-drop="footer"]'));
-    assert.equal(selected(), rows().at(-1), 'an added drop is selected');
-
-    await pick('drop-b');
-    await press(inspectorAction('Duplicate'));
-    const copy = rows()[2];
-    assert.ok(!['drop-b', 'drop-c'].includes(copy), 'the copy lands after its source');
-    assert.equal(selected(), copy, 'a duplicate is selected');
-
-    await press(inspectorAction('Delete'));
-    assert.equal(selected(), 'drop-c', 'a deleted drop hands the selection to its neighbour');
-
-    await pick('drop-a');
+      [...target.querySelectorAll('[data-gathering-task-drop-id]')].map((node) => node.dataset.gatheringTaskDropId);
+    target.querySelector('[data-gathering-add-drop="footer"]').click();
+    await settleRouteExit();
+    assert.equal(rows().length, 3, 'the footer adds one rule');
     const drop = new Event('drop', { bubbles: true, cancelable: true });
     const payload = JSON.stringify({ type: 'Item', uuid: 'Item.imported' });
     Object.defineProperty(drop, 'dataTransfer', {
       value: { getData: (type) => (type === 'text/plain' ? payload : '') },
     });
-    const before = rows();
     target.querySelector(':scope .manager-gathering-drop-adder [data-item-drop-zone]').dispatchEvent(drop);
     await settleRouteExit();
-    const imported = rows().filter((id) => !before.includes(id));
-    assert.equal(imported.length, 1, 'an Item dropped on the adder imports one new rule');
-    assert.equal(selected(), imported[0], 'and selects it');
+    assert.equal(rows().length, 4, 'an Item dropped on the adder imports one new rule');
   });
-
-  // Focus entering a rule's row selects it, as a keyboard or a click on a control does.
-  const focusRow = (id) =>
-    target
-      .querySelector(`[data-gathering-task-drop-id="${id}"] input[type="range"]`)
-      .dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
 
   /** Open the Results tab of a task whose drop rows and reward mode the options shape. */
   async function openDropTable(storeOptions) {
@@ -646,53 +608,46 @@ export function registerGatheringCases() {
     await openEditor('task', 'task-herbs');
     await openTaskTab('results');
     const ids = () =>
-      [...target.querySelectorAll('[data-gathering-task-drop-id]')].map(
-        (node) => node.dataset.gatheringTaskDropId
-      );
-    const selectedId = () => target.querySelector('[aria-current="true"][data-gathering-task-drop-id]')?.dataset.gatheringTaskDropId;
-    return { ids, selectedId };
+      [...target.querySelectorAll('[data-gathering-task-drop-id]')].map((node) => node.dataset.gatheringTaskDropId);
+    const openId = () => target.querySelector('.is-expanded[data-gathering-task-drop-id]')?.dataset.gatheringTaskDropId;
+    const disclose = async (id) => {
+      target.querySelector(`[data-sortable-disclosure="${id}"]`).click();
+      await settleRouteExit();
+    };
+    return { ids, openId, disclose };
   }
+  const dropRule = (id, dropRate = 40) => ({ id, componentId: 'c1', quantity: 1, dropRate, enabled: true });
 
-  // A lone row is also the editor's default selection, so this proves the empty state's add only;
-  // the next test proves an add selects the NEW row over another one.
-  it('selects the first drop rule added to the empty list', async () => {
-    const { ids, selectedId } = await openDropTable({ taskDropRows: [] });
-    assert.deepEqual(ids(), [], 'the list opens empty');
-    target.querySelector('[data-gathering-add-drop="footer"]').click();
-    await settleRouteExit();
-    assert.equal(ids().length, 1, 'the footer adds a row');
-    assert.equal(selectedId(), ids()[0], 'and selects it, so the rail edits it next');
+  it('opens a drop rule in place to its own chance modifiers, one rule at a time', async () => {
+    const { openId, disclose } = await openDropTable({ taskDropRows: [dropRule('drop-a'), dropRule('drop-b')] });
+    assert.equal(openId(), undefined, 'every rule opens closed');
+    await disclose('drop-b');
+    const body = target.querySelector('[data-gathering-task-drop-id="drop-b"] [data-gathering-drop-modifier-body]');
+    assert.equal(openId(), 'drop-b');
+    assert.ok(body.closest('[hidden]') === null, 'its body shows');
+    assert.ok(body.querySelector('[data-gathering-drop-condition-modifiers="biome"]'));
+    await disclose('drop-a');
+    assert.equal(openId(), 'drop-a', 'opening another closes it');
   });
 
-  it('selects a drop rule added from the footer over the rule that was selected', async () => {
-    const row = (id, dropRate = 40) => ({ id, componentId: 'c1', quantity: 1, dropRate, enabled: true });
-    const { ids, selectedId } = await openDropTable({
-      taskDropRows: [row('drop-a'), row('drop-b', 30)],
-    });
-    focusRow('drop-b');
-    await settleRouteExit();
-    const rail = target.querySelector(':scope [data-gathering-drop-inspector-rate] input[type="number"]').value;
-    assert.deepEqual([selectedId(), rail], ['drop-b', '30'], 'focus in row 2 moves the marker and the rail together');
+  it('closes the opened rule when the footer adds one', async () => {
+    const { ids, openId, disclose } = await openDropTable({ taskDropRows: [dropRule('drop-a'), dropRule('drop-b', 30)] });
+    await disclose('drop-b');
     target.querySelector('[data-gathering-add-drop="footer"]').click();
     await settleRouteExit();
-    const added = ids().filter((id) => id !== 'drop-a' && id !== 'drop-b');
-    assert.equal(added.length, 1, 'the footer adds one rule');
-    assert.equal(selectedId(), added[0], 'and the rail moves to it');
+    assert.deepEqual([ids().length, openId()], [3, undefined]);
   });
 
-  it('keeps the selected drop selected when its move button moves it', async () => {
-    const row = (id) => ({ id, componentId: 'c1', quantity: 1, dropRate: 40, enabled: true });
-    const { ids, selectedId } = await openDropTable({
-      taskDropRows: [row('drop-a'), row('drop-b'), row('drop-c')],
+  it('keeps an opened drop rule open when its move button moves it', async () => {
+    const { ids, openId, disclose } = await openDropTable({
+      taskDropRows: [dropRule('drop-a'), dropRule('drop-b'), dropRule('drop-c')],
       rewardSelectionMode: 'highestRankedDrop',
     });
-    focusRow('drop-b');
-    await settleRouteExit();
-    assert.equal(selectedId(), 'drop-b');
+    await disclose('drop-b');
     target.querySelector(':scope [data-gathering-task-drop-id="drop-b"] [data-sortable-move="down"]').click();
     await settleRouteExit();
     assert.deepEqual(ids(), ['drop-a', 'drop-c', 'drop-b'], 'the move button moved the row');
-    assert.equal(selectedId(), 'drop-b', 'and the selection stayed with it');
+    assert.equal(openId(), 'drop-b', 'and it stayed open');
   });
 
   /** Mount on the Tasks section of a system whose library the options shape. */
@@ -716,7 +671,7 @@ export function registerGatheringCases() {
     await openEditor('task', id);
   }
 
-  // The inspector and the editor draw with the presenters and flags the shell hands them.
+  // The inspector and a drop rule's body draw with the presenters and flags the shell hands them.
   it('names the selected task and its drop through the shell’s presenters', async () => {
     useKeyedCopy();
     const store = await openTasks();
@@ -731,13 +686,15 @@ export function registerGatheringCases() {
 
     await openEditor('task', 'task-herbs');
     await openTaskTab('results');
-    const stack = inspector().querySelector('.manager-drop-inspector-stack');
+    target.querySelector('[data-sortable-disclosure="drop-nightshade"]').click();
+    await settleRouteExit();
+    const rule = () => target.querySelector('[data-gathering-task-drop-id="drop-nightshade"]');
     assert.equal(
-      stack.querySelector('img.manager-recipe-preview').getAttribute('src'),
+      rule().querySelector('.manager-recipe-option-name-field img, [data-recipe-option] img').getAttribute('src'),
       'icons/consumables/plants/nightshade.jpg',
-      'the selected drop pictures its managed item'
+      'the rule pictures its managed item'
     );
-    const biome = stack.querySelector('[data-gathering-drop-condition-modifiers="biome"]');
+    const biome = rule().querySelector('[data-gathering-drop-modifier-body] [data-gathering-drop-condition-modifiers="biome"]');
     assert.equal(
       biome.querySelector('.manager-card-title').textContent.trim(),
       rendered(`${TASKS}.BiomeModifiers`)
@@ -760,26 +717,23 @@ export function registerGatheringCases() {
       return { ...state, selectedSystem: { ...state.selectedSystem, managedItemOptions } };
     });
     await settleRouteExit();
-    assert.equal(
-      inspector().querySelector('.manager-drop-inspector-stack .manager-inspector-name').textContent.trim(),
-      'Renamed Nightshade'
-    );
+    assert.ok(rule().querySelector('[data-recipe-option]').textContent.includes('Renamed Nightshade'));
   });
 
-  it('keeps the drop inspector to a task that rolls d100', async () => {
+  it('keeps the player preview to Overview on a Progressive task', async () => {
     await openTasks({ gatheringResolutionMode: 'progressive' });
     await openEditor('task', 'task-herbs');
     assert.ok(target.querySelector(PLAYER_PREVIEW), 'Overview keeps its rail for the preview');
     await openTaskTab('results');
     assert.ok(
-      !target.querySelector(`[data-gathering-task-drop-inspector], ${PLAYER_PREVIEW}`),
-      'a Progressive system`s task Results draws neither the drop inspector nor the preview'
+      !target.querySelector(PLAYER_PREVIEW),
+      'a Progressive system`s task Results draws no preview'
     );
     assert.equal(target.querySelector('.fabricate-manager').dataset.gatheringTaskLayout, 'full');
   });
 
-  // Overview's rail holds the player preview, a d100 task's Results its drop editor; the tab is the shell's.
-  it('keeps the rail on Overview and a d100 task`s Results, and reopens the next task on Overview', async () => {
+  // Overview's rail holds the player preview; a d100 task's Results goes full width. The tab is the shell's.
+  it('keeps the rail on Overview alone, and reopens the next task on Overview', async () => {
     await openTasks();
     await openEditor('task', 'task-herbs');
     const manager = () => target.querySelector('.fabricate-manager');
@@ -793,13 +747,8 @@ export function registerGatheringCases() {
       assert.equal(Boolean(target.querySelector(PLAYER_PREVIEW)), tab === 'overview', tab);
     }
     await openTaskTab('results');
-    assert.equal(manager().dataset.gatheringTaskLayout, undefined, 'Results keeps its track');
-    assert.ok(
-      Boolean(
-        target.querySelector(':scope aside.manager-inspector [data-gathering-task-drop-inspector]')
-      ),
-      'the rail holds the selected-drop editor'
-    );
+    assert.equal(manager().dataset.gatheringTaskLayout, 'full', 'Results takes the rail`s track');
+    assert.ok(!target.querySelector(':scope aside.manager-inspector'), 'and draws no rail');
 
     // A save keeps the tab; leaving and re-entering, even the same task, opens on Overview.
     target.querySelector('[data-gathering-add-drop="footer"]').click();
@@ -1180,8 +1129,8 @@ export function registerGatheringCases() {
     await openTaskTab('results');
     assert.ok(target.querySelector('[data-gathering-task-drop-rules]'));
     assert.equal(target.querySelector('[data-gathering-task-results]').dataset.gatheringTaskResults, 'd100-failure');
-    assert.ok(target.querySelector('.manager-inspector'), 'd100 keeps the drop inspector');
-    assert.equal(target.querySelector('.fabricate-manager').dataset.gatheringTaskLayout, undefined);
+    assert.ok(!target.querySelector('.manager-inspector'), 'd100 edits its modifiers in the rows');
+    assert.equal(target.querySelector('.fabricate-manager').dataset.gatheringTaskLayout, 'full');
 
     await mountInMode('simple');
     await openTaskTab('results');
@@ -1198,10 +1147,6 @@ export function registerGatheringCases() {
       target.querySelector('[data-gathering-task-results-validation] .fab-notice-title')?.textContent.trim(),
       rendered(`${TASKS}.Results.ValidationBlocksSaveOne`),
       'the blocking count is rendered beside Simple results'
-    );
-    assert.ok(
-      !target.querySelector('[data-gathering-task-drop-inspector]'),
-      'inactive d100 rows do not keep their inspector active'
     );
 
     const calls = await mountInMode('routed');
@@ -1321,7 +1266,7 @@ export function registerGatheringCases() {
     );
   });
 
-  it('edits gathering task drop rules from unresolved row through inspector modifiers', async () => {
+  it('edits gathering task drop rules from an unresolved row', async () => {
     const calls = [];
     useKeyedCopy();
     target = document.createElement('div');
@@ -1363,70 +1308,23 @@ export function registerGatheringCases() {
       addedDropRow.querySelector('.manager-gathering-drop-chance input[type="range"]'),
       'the row draws its chance slider'
     );
-    target
-      .querySelector(':scope [data-gathering-task-drop-id="drop-nightshade"] input[type="range"]')
-      .dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
-    await tick();
-    flushSync();
-    const dropInspector = () => target.querySelector('[data-gathering-task-drop-inspector]');
-    assert.ok(
-      dropInspector().textContent.includes(
-        'Nightshade With An Exceptionally Long Localized Component Name'
-      )
+    const nightshade = target.querySelector('[data-gathering-task-drop-id="drop-nightshade"]');
+    assert.ok(nightshade.textContent.includes('Nightshade With An Exceptionally Long Localized Component Name'));
+    assert.ok(mentions(addedDropRow.querySelector('input[type="range"]').getAttribute('aria-label'), dropChance));
+    assert.deepEqual(
+      [
+        addedDropRow.querySelector('.manager-drop-rate-percent input').value,
+        addedDropRow.querySelector('input.manager-recipe-option-quantity').value,
+      ],
+      ['25', '1'],
+      'a new rule reads 25% and one'
     );
-    assert.ok(mentions(dropInspector().textContent, dropChance), 'the inspector does');
-    addedDropRow
-      .querySelector('input[type="range"]')
-      .dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
-    await tick();
-    flushSync();
-    assert.equal(
-      target.querySelector(
-        '[data-gathering-task-drop-inspector] [data-gathering-drop-inspector-rate] .manager-drop-rate-percent input'
-      ).value,
-      '25'
-    );
-    assert.equal(
-      target.querySelector(
-        '[data-gathering-task-drop-inspector] [data-gathering-drop-inspector-count] input'
-      ).value,
-      '1'
-    );
-    const dropVerb = (verb) => `[aria-label="${rendered([TASKS, verb + 'Drop'].join('.'))}"]`;
-    for (const verb of ['Duplicate', 'Delete']) {
-      const row = '[data-gathering-task-drop-id="drop-nightshade"]';
-      assert.ok(!target.querySelector(`${row} ${dropVerb(verb)}`), `the row draws no ${verb}`);
-    }
-
-    const inspectorSlider = target.querySelector(
-      '[data-gathering-task-drop-inspector] input[type="range"]'
-    );
-    inspectorSlider.value = '100';
-    inspectorSlider.dispatchEvent(new Event('input', { bubbles: true }));
-    await tick();
-    flushSync();
-
-    target.querySelector(`[data-gathering-task-drop-inspector] ${dropVerb('Duplicate')}`).click();
-    await tick();
-    flushSync();
-    const unresolvedDropsAtRate100 = Array.from(
-      target.querySelectorAll('[data-gathering-task-drop-id]')
-    ).filter((node) => !node.querySelector('[data-recipe-option-chosen]'));
-    assert.ok(
-      unresolvedDropsAtRate100.length >= 2,
-      'duplicate should stage a second unresolved drop row'
-    );
-    target
-      .querySelector(`[data-gathering-task-drop-id="${addedRow.id}"] input[type="range"]`)
-      .dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
-    await tick();
-    flushSync();
-    target.querySelector(`[data-gathering-task-drop-inspector] ${dropVerb('Delete')}`).click();
+    addedDropRow.querySelector('[data-sortable-remove]').click();
     await tick();
     flushSync();
     assert.ok(
       target.querySelector(`[data-gathering-task-drop-id="${addedRow.id}"]`) === null,
-      'delete should stage removal of the row'
+      'the row`s remove stages its removal'
     );
   });
 
@@ -2481,7 +2379,7 @@ export function registerGatheringCases() {
     const calls = [];
     await openDirtyGatheringTaskEditor(calls, {});
     await openTaskTab('results');
-    target.querySelector('[data-gathering-task-drop-id="drop-nightshade"]').click();
+    target.querySelector('[data-sortable-disclosure="drop-nightshade"]').click();
     await settleSaveAttempt();
 
     const biomeCard = target.querySelector('[data-gathering-drop-condition-modifiers="biome"]');
@@ -2542,45 +2440,6 @@ export function registerGatheringCases() {
     );
   });
 
-  // The task leaf's own controls: the count field and the duplicate action
-  // are handed writers pre-bound to the selected drop inside the leaf, so only a gesture proves
-  // the row they reach is the selected one rather than the first.
-  it('persists a drop count typed into the selected drop inspector', async () => {
-    const calls = [];
-    await openDirtyGatheringTaskEditor(calls, {});
-    await openTaskTab('results');
-    target.querySelector('[data-gathering-task-drop-id="drop-nightshade"]').click();
-    await settleSaveAttempt();
-
-    const countField = target.querySelector('[data-gathering-drop-inspector-count]');
-    assert.ok(Boolean(countField), 'the drop inspector renders the count field');
-    const countInput = countField.querySelector('input');
-    assert.equal(countInput.value, '2', 'the count field reads the fixture drop\'s own quantity');
-    setInputValue(countInput, '7');
-    await settleSaveAttempt();
-
-    const duplicate = [...target.querySelectorAll('.manager-drop-editor-actions button')].find(
-      (button) => button.getAttribute('aria-label') === rendered(`${TASKS}.DuplicateDrop`)
-    );
-    assert.ok(Boolean(duplicate), 'the drop header renders its duplicate action');
-    duplicate.click();
-    await settleSaveAttempt();
-
-    await clickHeaderSave();
-    const saved = calls.findLast((call) => call[0] === 'updateGatheringLibraryTask');
-    assert.equal(saved[2], 'task-herbs', 'the save carries the task being edited');
-    const typed = saved[3].dropRows.filter((row) => row.id === 'drop-nightshade');
-    assert.equal(typed.length, 1, 'the drop the inspector was bound to is still one row');
-    assert.equal(typed[0].quantity, 7, 'the typed count landed on that row, by its real id');
-    const copies = saved[3].dropRows.filter((row) => row.componentId === typed[0].componentId);
-    assert.equal(copies.length, 2, 'duplicating the selected drop added a second copy of it');
-    assert.deepEqual(
-      copies.map((row) => row.quantity),
-      [7, 7],
-      'the copy was taken from the selected row after the typed count, not from the first row'
-    );
-  });
-
   // The event half's glue: its pick writer is bound to `editingGatheringEvent` at that call site.
   it('persists a character modifier picked from the event editor suggestions', async () => {
     const calls = [];
@@ -2634,7 +2493,7 @@ export function registerGatheringCases() {
       ],
     });
     await openTaskTab('results');
-    target.querySelector('[data-gathering-task-drop-id="drop-nightshade"]').click();
+    target.querySelector('[data-sortable-disclosure="drop-nightshade"]').click();
     await settleSaveAttempt();
 
     const search = target.querySelector('[data-gathering-drop-character-modifier-search]');
@@ -2709,7 +2568,7 @@ export function registerGatheringCases() {
     await settleSaveAttempt();
     if (subject === 'drop') {
       await openTaskTab('results');
-      target.querySelector('[data-gathering-task-drop-id="drop-herb"]').click();
+      target.querySelector('[data-sortable-disclosure="drop-herb"]').click();
       await settleSaveAttempt();
     }
   }
@@ -2855,9 +2714,7 @@ export function registerGatheringCases() {
       'the typed term opens the suggestion list'
     );
 
-    target
-      .querySelector(':scope [data-gathering-task-drop-id="drop-root"] input[type="range"]')
-      .dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    target.querySelector('[data-sortable-disclosure="drop-root"]').click();
     await settleSaveAttempt();
     assert.equal(search().querySelector('input').value, '', 'another drop starts a new search');
 

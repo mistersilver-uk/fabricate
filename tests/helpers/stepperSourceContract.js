@@ -224,14 +224,14 @@ export const CHARACTER_MODIFIER_RAIL_PATH =
   'src/ui/svelte/apps/manager/environment/GatheringInspectorRail.svelte';
 
 /**
- * The two leaves that render the shared panel, each with the rail tag that renders it and the
- * scope its chain has to carry. The wiring spans three files: the leaf's panel tag, the rail's
- * tag for the leaf, and the root's one tag for the rail.
+ * The two leaves that render the shared panel, each with the scope its chain has to carry. An
+ * event's chain is the leaf's panel tag, the rail's tag for the leaf and the root's rail tag; a
+ * drop rule's is the panel tag in its row and the module that binds the row's writers.
  */
 export const CHARACTER_MODIFIER_PANEL_LEAVES = Object.freeze([
   Object.freeze({
-    path: 'src/ui/svelte/apps/manager/environment/GatheringTaskInspector.svelte',
-    railTag: 'GatheringTaskInspector',
+    path: 'src/ui/svelte/apps/manager/gathering-task/GatheringTaskDropRows.svelte',
+    scopePath: 'src/ui/svelte/apps/manager/gathering-task/dropModifierEditor.js',
     scope: 'onUpdateDropCharacterModifier',
   }),
   Object.freeze({
