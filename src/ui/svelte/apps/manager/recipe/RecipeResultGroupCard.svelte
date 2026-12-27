@@ -70,6 +70,8 @@
     // its failure-result policy permits results on a failed check, which the failure set's note reads.
     outcomeTiersDefined = false,
     failureResultsAllowed = false,
+    // False drops the note that the policy awards nothing, for a host whose lead already says so.
+    policyNote = true,
     // The set's index in its scope, naming an unnamed set "Set N" unless `unnamedName` names it;
     // `routingCopy` replaces the route line's `{ empty, unreachable, shared }` words.
     setIndex = null,
@@ -115,6 +117,7 @@
   const validationTarget = $derived(group?.id ? `result-group-${group.id}` : undefined);
 
   const results = $derived(Array.isArray(group?.results) ? group.results : []);
+  const noted = $derived(reservedRole === 'failure' && (failureResultsAllowed || policyNote));
   const rowKeys = $derived(uniqueRowKeys(results));
 
   // A splice emits the reordered group; the drag and keyboard halves are the list's.
@@ -298,7 +301,7 @@
     if (id === 'remove') onRemove();
   }}
   sources={routed || reservedRole ? routeLine : undefined}
-  note={sharedCount > 1 ? sharedNote : reservedRole === 'failure' ? failureNote : undefined}
+  note={sharedCount > 1 ? sharedNote : noted ? failureNote : undefined}
   adder={!progressive || results.length === 0 ? adderSlot : undefined}
   children={reservedRole === 'failure' && results.length === 0 ? undefined : body}
   data-recipe-set

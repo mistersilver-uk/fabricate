@@ -145,6 +145,7 @@
       componentOptions={managedItemOptions}
       {resultKinds}
       failureResultsAllowed={failureResults}
+      policyNote={false}
       reservedRole="failure"
       staticLabel={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.FailureSet')}
       onChange={(nextGroup) => onUpdateSlot('failure', nextGroup)}
