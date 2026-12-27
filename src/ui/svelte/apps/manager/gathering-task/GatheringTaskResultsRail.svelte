@@ -2,7 +2,9 @@
 <!--
   The task editor's Results rail, in a mode that draws one (`gatheringTaskRails.js`): the draft as
   the player's list draws it, then the shared try-out roll with the mode's own reading of what the
-  attempt awards. A mode adds its reader and body here; "What each outcome yields" is not drawn.
+  attempt awards. A mode adds its reader and body here. Routed draws "What each outcome yields"
+  under the player row and before the roll: the projected row's own tiers, as the player's
+  inspector draws them.
   d100 draws its rules' chances under the roll, and on its Failure tab what a failed attempt does
   in the roll's place, ahead of the player card, at every width. Progressive draws its award steps
   under the roll, and after one the state the engine's award report gives each; its held roll also
@@ -36,6 +38,7 @@
   import GatheringTaskD100TryBody from './GatheringTaskD100TryBody.svelte';
   import GatheringTaskPreviewCard from './GatheringTaskPreviewCard.svelte';
   import GatheringTaskProgressiveLadder from './GatheringTaskProgressiveLadder.svelte';
+  import GatheringTaskRoutedTiers from './GatheringTaskRoutedTiers.svelte';
   import GatheringTaskRoutedTryBody from './GatheringTaskRoutedTryBody.svelte';
   import GatheringTaskTryRoll from './GatheringTaskTryRoll.svelte';
 
@@ -126,7 +129,9 @@
   data-gathering-task-rail-tab={failure ? 'failure' : 'results'}
 >
   <div class="manager-gathering-task-results-rail">
-    {#if !failure}
+    {#if studio.mode === 'routed'}
+      <GatheringTaskPreviewCard {row}><GatheringTaskRoutedTiers {row} /></GatheringTaskPreviewCard>
+    {:else if !failure}
       <GatheringTaskPreviewCard {row} />
     {/if}
     {#if studio.mode === 'routed'}

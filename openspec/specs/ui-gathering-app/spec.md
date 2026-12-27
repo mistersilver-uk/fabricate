@@ -152,7 +152,7 @@ If the environment is `targeted`:
   - availability state
   - start/select action
 - potential result previews may be shown for targeted visible tasks and GM-visible tasks, but must not reveal hidden blind-task results to non-GM users
-- the row's bottom strip holds what the attempt rolls: a d100 task's "Success chance" bar, or for a Simple task the "Gathering check" caption with "Pass / fail" where the percentage sits when the attempt rolls a check and "No roll" when it does not, with no bar, at the same height; a Simple task claims no chance anywhere, and a routed or progressive task draws no strip
+- the row's bottom strip holds what the attempt rolls: a d100 task's "Success chance" bar, or for a Simple task the "Gathering check" caption with "Pass / fail" where the percentage sits when the attempt rolls a check and "No roll" when it does not, with no bar, at the same height; a Simple task claims no chance anywhere; a Routed task's strip carries the same caption with what its outcomes are graded against, "DC N" for a relative check, "N successes" for a count check, "Roll bands" for fixed bands or a character-value target and "No DC" where its target cannot be read, and a Progressive task's carries "Thresholds", neither with a bar or a chance
 - the strip's words are part of the row's accessible name
 - a selected Simple task's inspector reads, in order: the header, a blocked notice, the description, the node and duration lines, the "Gathering check" in the chance bar's slot, Requirements, then its outcomes inside "What you might find"; it draws no second card and claims no chance
 - a selected Routed task's inspector reads in the same order, its outcomes being one tier per outcome of the system's active Routed list, and a selected Progressive task's reads the "Gathering check", Requirements, then its award steps; neither claims a chance
@@ -165,7 +165,7 @@ If the environment is `targeted`:
 - when the attempt does not roll, the one sentence "This task needs no roll." takes that slot
 - a rolling task's outcomes are an `OutcomeLadder` with "On a pass" over its Success set and "On a fail" over its Failure set, which shows only when the failure policy permits it and the task has one, and otherwise reads "Awards nothing."
 - a task that does not roll draws one tier, "Every attempt", over its Success set, and an amount rolled from dice shows as its expression in either state
-- a blocked Simple or Routed task keeps its check and outcomes beneath its reason, and a blocked Progressive task its check; a discovered blind Simple or Routed task shows its check and outcomes, and a discovered blind Progressive task its check, as a targeted one does, though never its award steps; an opaque task shows none of them
+- a blocked Simple or Routed task keeps its check and outcomes beneath its reason, and a blocked Progressive task its check; a discovered blind Simple or Routed task shows its check and outcomes, and a discovered blind Progressive task its check, as a targeted one does, though never its award steps, which one caption says the place keeps hidden; an opaque task shows none of them
 
 If the environment is `blind`:
 
@@ -207,7 +207,8 @@ A selected visible d100 task's inspector previews its drop rows under "What you 
 
 ### Award Steps
 
-A selected clear Progressive task's inspector lists its award steps under "Award steps", after Requirements and before what the task might yield.
+A selected clear Progressive task's inspector lists its award steps under "Award steps", after the "Gathering check" card and Requirements, and before what the task might yield.
+Where a discovered Progressive task's place is blind, so its steps are not sent, one caption takes their place, "This place keeps its award steps hidden.", so the "Thresholds" on its row are explained; it is a caption, not a notice.
 
 - The list is crafting's: `SortableList`, numbered and always open, each row a `ProgressiveStageRow` stacked with `inlineNumbers`, so a long component name wraps and is never cut, with the component's picture, its whole name, crafting's gauge and "DC N", and the plain text "Reached at ≥N", the least check total that reaches the step under the system's award mode.
 - The hint under the heading says the check total is spent down the steps in order, and, only where the task allows re-ordering, that the order is the player's to change.

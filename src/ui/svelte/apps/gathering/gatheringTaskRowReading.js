@@ -29,17 +29,34 @@ export function taskRowCallouts(task, localize) {
   return out;
 }
 
-/** A Simple task's check, which only a task with no chance carries, or null. A Routed or
- *  Progressive check, graded against a `ladder`, is the inspector's alone. */
+/** The check a task with no chance carries, or null: a Simple, Routed or Progressive check. */
 export function taskRowCheck(task) {
-  if (task?.check?.ladder) return null;
   return (task?.successChance ?? null) == null && task?.check ? task.check : null;
 }
 
-/** The check strip's value: Pass / fail for a check that rolls, else No roll; '' with no check. */
+const ROW_CHECK = 'FABRICATE.App.Gathering.RowCheck';
+
+/** A Routed check's value: the successes a count needs, the DC the bands are measured from, No DC
+ *  where the target cannot be read, else Roll bands, for fixed bands or a character value. */
+function routedValue(check, localize) {
+  const needed = check.successesNeeded;
+  if (needed != null) {
+    return needed === 1
+      ? localize(`${ROW_CHECK}.SuccessOne`)
+      : localize(`${ROW_CHECK}.Successes`, { count: needed });
+  }
+  if (typeof check.dc === 'number') return localize(`${ROW_CHECK}.Dc`, { dc: check.dc });
+  if (check.target?.unresolved) return localize(`${ROW_CHECK}.NoDc`);
+  return localize(`${ROW_CHECK}.RollBands`);
+}
+
+/** The check strip's value: Pass / fail or No roll for Simple, the Routed target, Thresholds for
+ *  Progressive; '' with no check. */
 export function taskRowCheckValue(task, localize) {
   const check = taskRowCheck(task);
   if (!check) return '';
+  if (check.ladder === 'outcomes') return routedValue(check, localize);
+  if (check.ladder === 'steps') return localize(`${ROW_CHECK}.Thresholds`);
   return localize(
     check.rolls === true
       ? 'FABRICATE.App.Gathering.Detail.CheckPassFail'

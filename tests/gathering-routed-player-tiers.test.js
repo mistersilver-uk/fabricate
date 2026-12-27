@@ -12,6 +12,7 @@ import {
   routedTaskCard,
 } from '../src/ui/presenters/gatheringTaskCheckCard.js';
 import { RunJournalBuilder } from '../src/ui/presenters/RunJournalBuilder.js';
+import { taskRowCheckValue } from '../src/ui/svelte/apps/gathering/gatheringTaskRowReading.js';
 
 import { countEvaluation } from './helpers/countFixtures.js';
 import { LADDER } from './helpers/gatheringCurrencyWorld.js';
@@ -218,6 +219,19 @@ describe("a Routed or Progressive row's check card", () => {
     assert.equal(typeof check.target?.text, 'string', 'the target the roll prompt names');
     assert.equal(check.dc, null);
     assert.equal(card(task, system).check.dc, null, 'no number with no acting character');
+  });
+
+  it("names on the row what the card's check is graded against, in a word or two", () => {
+    const ROW = 'FABRICATE.App.Gathering.RowCheck';
+    const value = (config, actor = null) => {
+      const { system, task } = routedWorld(config);
+      return taskRowCheckValue({ check: card(task, system, actor).check }, localize);
+    };
+    assert.equal(value(RELATIVE), `${ROW}.Dc${JSON.stringify({ dc: RELATIVE.dc })}`);
+    assert.equal(value(FIXED), `${ROW}.RollBands`);
+    assert.equal(value(COUNTED), `${ROW}.Successes${JSON.stringify({ count: 2 })}`);
+    assert.equal(value(ATTRIBUTE, ranked), `${ROW}.RollBands`);
+    assert.equal(value(ATTRIBUTE, { getRollData: () => ({}) }), `${ROW}.NoDc`);
   });
 
   it('names no target for a Progressive check, its thresholds being the award steps', () => {

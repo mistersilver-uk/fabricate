@@ -143,4 +143,27 @@ describe('GatheringTaskDetail award steps', () => {
     await settle();
     assert.deepEqual(attempts, [{ environmentId: 'env-1', taskId: 'task-1' }]);
   });
+
+  it('says a blind place keeps its award steps hidden, under the check card', async () => {
+    const check = { rolls: true, ladder: 'steps', dc: null, formula: '1d20' };
+    const hiddenOf = (root) => root.querySelector(':scope [data-gathering-award-steps-hidden]');
+    const blind = task({ blind: true, check, progressive: undefined });
+    const { root } = await mountDetail({ props: { task: blind } });
+    const caption = hiddenOf(root);
+    assert.ok(Boolean(caption), 'the caption');
+    assert.equal(
+      caption.textContent.trim(),
+      localized('FABRICATE.App.Gathering.Detail.AwardStepsHidden')
+    );
+    assert.ok(!root.querySelector(':scope [data-gathering-award-steps]'), 'no steps');
+    const card = root.querySelector(':scope [data-gathering-check-card]');
+    const after = card.compareDocumentPosition(caption) & Node.DOCUMENT_POSITION_FOLLOWING;
+    assert.ok(after, 'the caption follows the check card');
+    harness.remount();
+    const open = task({ blind: false, check, progressive: undefined });
+    assert.ok(!hiddenOf((await mountDetail({ props: { task: open } })).root), 'a clear place');
+    harness.remount();
+    const listed = task({ blind: true, check });
+    assert.ok(!hiddenOf((await mountDetail({ props: { task: listed } })).root), 'steps it lists');
+  });
 });

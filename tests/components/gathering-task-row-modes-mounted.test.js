@@ -1,7 +1,7 @@
 /**
  * The task row's bottom strip in each resolution mode: d100 draws its success chance, a Simple
- * task names whether it rolls a pass-or-fail check and claims no chance, and Routed and
- * Progressive draw no strip at all.
+ * task names whether it rolls a pass-or-fail check and claims no chance, a Routed task names the
+ * DC its outcomes are graded against and Progressive its thresholds, neither with a chance.
  */
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -75,15 +75,23 @@ describe('GatheringTaskRow in each resolution mode', () => {
     assert.ok(!checkOf(root), 'no check strip');
   });
 
-  for (const [resolutionMode, ladder] of [
-    ['routed', 'outcomes'],
-    ['progressive', 'steps'],
+  for (const [resolutionMode, check, value] of [
+    ['routed', { rolls: true, ladder: 'outcomes', dc: 13 }, ['RowCheck.Dc', { dc: 13 }]],
+    ['progressive', { rolls: true, ladder: 'steps', dc: null }, ['RowCheck.Thresholds']],
   ]) {
-    it(`draws no strip for a ${resolutionMode} task, whose check the inspector states`, async () => {
-      const check = { rolls: true, ladder };
+    it(`names what a ${resolutionMode} roll is graded against in the strip, with no chance`, async () => {
       const root = await harness.mount({ task: task({ resolutionMode, check }) });
-      assert.ok(!stripOf(root), `${resolutionMode} has no strip`);
-      assert.ok(!nameOf(root).includes(localized(`${DETAIL}CheckLabel`)), 'nor a check name');
+      const strip = checkOf(root);
+      assert.ok(Boolean(strip), `${resolutionMode} draws the check strip`);
+      const words = localized(`FABRICATE.App.Gathering.${value[0]}`, value[1]);
+      const shown = strip.querySelector(':scope [data-gathering-check-value]');
+      assert.equal(shown.textContent.trim(), words);
+      assert.ok(!shown.textContent.includes(localized(`${DETAIL}CheckPassFail`)), 'no pass / fail');
+      assert.ok(!root.querySelector(':scope [role="meter"]'), 'no meter of any kind');
+      assert.ok(
+        nameOf(root).includes(localized(`${DETAIL}CheckSummary`, { value: words })),
+        'the strip is part of the row’s name'
+      );
     });
   }
 

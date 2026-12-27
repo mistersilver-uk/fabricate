@@ -4,8 +4,9 @@
   GatheringTaskRow draws one task of the center column as a selectable ListRow;
   selecting it drives the right-column inspector, which holds the detail and the Attempt. The 56px
   thumb leads, each blocking issue is a list-density `Chip`, the economy is meta, the description is the
-  row's content and the aside is the bottom strip: d100's success ChanceBar, or a Simple task's check,
-  "Pass / fail" or "No roll", which claims no chance. A blocked row stays enabled, because it opens
+  row's content and the aside is the bottom strip: d100's success ChanceBar, or any other task's
+  check, which claims no chance: Simple's "Pass / fail" or "No roll", the DC, successes or "Roll
+  bands" a Routed task's outcomes are graded against, or Progressive's "Thresholds". A blocked row stays enabled, because it opens
   the inspector that explains it, and its name says it is blocked.
 -->
 <script>
@@ -39,7 +40,7 @@
   const attemptable = $derived(task?.attemptable === true);
   const blocked = $derived(!attemptable);
   const successChance = $derived(task?.successChance ?? null);
-  // Only a Simple task's check reaches the strip; a d100 strip keeps its chance, other modes none.
+  // A d100 strip keeps its chance; every other mode's check names what the roll is graded against.
   const check = $derived(taskRowCheck(task));
   const checkValue = $derived(taskRowCheckValue(task, localize));
 

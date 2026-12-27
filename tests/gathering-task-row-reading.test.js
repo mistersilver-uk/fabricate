@@ -42,11 +42,26 @@ describe('gathering task row reading', () => {
     assert.equal(taskRowAccessibleName(chanced, localize), `Dig, ${DETAIL}.SuccessChance(50)`);
   });
 
-  it('leaves a check graded against outcomes or steps to the inspector', () => {
-    for (const ladder of ['outcomes', 'steps']) {
-      const graded = { name: 'Dig', check: { ...CHECK, ladder }, attemptable: true };
-      assert.equal(taskRowCheck(graded), null, ladder);
-      assert.equal(taskRowAccessibleName(graded, localize), 'Dig', ladder);
+  it('names what a Routed roll is graded against, and Progressive its thresholds', () => {
+    const ROW = 'FABRICATE.App.Gathering.RowCheck';
+    for (const [check, value] of [
+      [{ ladder: 'outcomes', dc: 14 }, `${ROW}.Dc(14)`],
+      [{ ladder: 'outcomes', dc: 0 }, `${ROW}.Dc(0)`],
+      [{ ladder: 'outcomes', dc: null, successesNeeded: 3 }, `${ROW}.Successes(3)`],
+      [{ ladder: 'outcomes', dc: null, successesNeeded: 1 }, `${ROW}.SuccessOne`],
+      [{ ladder: 'outcomes', dc: null }, `${ROW}.RollBands`],
+      [{ ladder: 'outcomes', dc: null, target: { name: 'Strength' } }, `${ROW}.RollBands`],
+      [{ ladder: 'outcomes', dc: null, target: { unresolved: 'x' } }, `${ROW}.NoDc`],
+      [{ ladder: 'steps', dc: null }, `${ROW}.Thresholds`],
+    ]) {
+      const graded = { name: 'Dig', check: { ...CHECK, ...check }, attemptable: true };
+      assert.equal(taskRowCheck(graded), graded.check);
+      assert.equal(taskRowCheckValue(graded, localize), value, JSON.stringify(check));
+      assert.equal(
+        taskRowAccessibleName(graded, localize),
+        `Dig, ${DETAIL}.CheckSummary(${value})`,
+        'the value is part of the row name'
+      );
     }
   });
 

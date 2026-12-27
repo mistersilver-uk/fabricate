@@ -41,6 +41,7 @@
   import { localize } from '../../util/foundryBridge.js';
   import { toPercent as pct } from '../../util/gatheringFormat.js';
   import GatheringDropModifiers from './GatheringDropModifiers.svelte';
+  import { namedYields, routedLadderTiers } from './gatheringRoutedLadder.js';
 
   let {
     breakdown = null,
@@ -55,23 +56,13 @@
   const DEFAULT_DROP_IMG = 'icons/svg/item-bag.svg';
   /** A drop the world left nameless still has to be named, so the row names the kind. */
   const NAMELESS_DROP = 'FABRICATE.Labels.UnknownComponent';
-  /** A Routed outcome the engine would refuse, shared by several sets or a success none lists. */
-  const NEEDS_SETUP = 'FABRICATE.App.Gathering.Detail.OutcomeNeedsSetup';
 
-  const named = (items) =>
-    (Array.isArray(items) ? items : []).map((item) => ({
-      ...item,
-      name: item.name || localize(NAMELESS_DROP),
-    }));
+  const named = (items) => namedYields(items, localize);
   const tiers = $derived(
     !outcomes
       ? []
       : Array.isArray(outcomes.tiers)
-        ? outcomes.tiers.map((tier) => ({
-            ...tier,
-            yields: named(tier.yields),
-            ...(tier.refused && { emptyText: localize(NEEDS_SETUP) }),
-          }))
+        ? routedLadderTiers(outcomes.tiers, localize)
         : rolls
           ? [
               {

@@ -215,6 +215,8 @@ const SHARED_PRIMITIVES = [
   // both render the first, and the second is in its static closure wherever it is mounted.
   'src/ui/svelte/components/NavSidebar.svelte',
   'src/ui/svelte/components/NavSidebarRows.svelte',
+  // The control caption: the manager's rails and the player's gathering inspector draw it.
+  'src/ui/svelte/components/Caption.svelte',
 ];
 
 /** Components adjudicated AGAINST membership, and why a non-entry is worth recording. */

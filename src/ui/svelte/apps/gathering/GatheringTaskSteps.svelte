@@ -8,11 +8,15 @@
   `ProgressiveStageBand` in the forecast tense, which rides on the step and so moves with it. A
   task that forbids re-ordering draws no grip and no chevrons, and says the GM set the order; the
   hint says the order is the player's to choose only where it is. There is no reset, as crafting
-  has none.
+  has none. A discovered Progressive task in a blind place sends no steps, so under its check card
+  one caption says the place keeps them hidden, and a player who reads "Thresholds" on its row
+  knows why none are listed.
 
-  `order` is `createGatheringStepOrder`'s answer, held by the inspector, whose Attempt sends it.
+  `order` is `createGatheringStepOrder`'s answer, held by the inspector, whose Attempt sends it;
+  `task` is the selected task row.
 -->
 <script>
+  import Caption from '../../components/Caption.svelte';
   import Chip from '../../components/Chip.svelte';
   import Kicker from '../../components/Kicker.svelte';
   import SortableList from '../../components/SortableList.svelte';
@@ -24,9 +28,13 @@
     stageRowData,
   } from '../crafting/detail/ProgressiveStageRow.svelte';
 
-  let { order, taskId = '' } = $props();
+  let { order, task = null } = $props();
 
+  const taskId = $derived(String(task?.id ?? ''));
   const steps = $derived(order?.steps ?? []);
+  const hidden = $derived(
+    task?.blind === true && task?.check?.ladder === 'steps' && task?.progressive == null
+  );
   const reorderable = $derived(order?.reorderable === true);
 </script>
 
@@ -77,6 +85,11 @@
       </p>
     {/if}
   </section>
+{:else if hidden}
+  <Caption
+    text={localize('FABRICATE.App.Gathering.Detail.AwardStepsHidden')}
+    data-gathering-award-steps-hidden=""
+  />
 {/if}
 
 <style>

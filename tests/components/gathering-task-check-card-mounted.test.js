@@ -266,6 +266,7 @@ describe("a Routed or Progressive task's check and outcomes in its inspector", (
       localized(`${DETAIL}OutcomeNeedsSetup`),
     ]);
     assert.ok(root.querySelector(':scope [data-gathering-check-card="rolls"]'), 'the card');
+    assert.ok(!root.querySelector(':scope [role="meter"], :scope [data-gathering-success]'));
   });
 
   it("draws a Progressive task's check card, which names no DC", async () => {
@@ -275,6 +276,9 @@ describe("a Routed or Progressive task's check and outcomes in its inspector", (
     const card = root.querySelector(':scope [data-gathering-check-card="rolls"]');
     assert.ok(card, 'the check card is drawn');
     assert.ok(card.querySelector('[data-check-dc]') === null, 'no DC line');
+    const target = '[data-check-target], [data-check-successes-needed]';
+    assert.ok(card.querySelector(target) === null, 'no target of any kind');
+    assert.ok(!root.querySelector(':scope [role="meter"], :scope [data-gathering-success]'));
     assert.ok(card.querySelector('[data-check-formula]').textContent.includes('1d20 + 3'));
   });
 });

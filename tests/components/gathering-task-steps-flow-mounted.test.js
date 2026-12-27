@@ -172,13 +172,21 @@ describe('GatheringTaskDetail award steps, driven', () => {
     assert.deepEqual(attempts, [{ environmentId: 'env-1', taskId: 'task-1' }]);
   });
 
-  it('draws Requirements before the award steps', async () => {
-    const { root } = await mountDetail({});
+  it('draws the check card, then Requirements, then the award steps', async () => {
+    const check = { rolls: true, ladder: 'steps', dc: null, formula: '1d20' };
+    const { root } = await mountDetail({ props: { task: task({ check }) } });
+    const NAMES = {
+      'data-gathering-check-card': 'check',
+      'data-gathering-details': 'requirements',
+      'data-gathering-award-steps': 'steps',
+    };
     const order = [
       ...root.querySelectorAll(
-        ':scope [data-gathering-award-steps], :scope [data-gathering-details]'
+        Object.keys(NAMES)
+          .map((name) => `:scope [${name}]`)
+          .join(', ')
       ),
-    ].map((node) => (node.hasAttribute('data-gathering-award-steps') ? 'steps' : 'requirements'));
-    assert.deepEqual(order, ['requirements', 'steps']);
+    ].map((node) => NAMES[Object.keys(NAMES).find((name) => node.hasAttribute(name))]);
+    assert.deepEqual(order, ['check', 'requirements', 'steps']);
   });
 });

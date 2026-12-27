@@ -355,7 +355,7 @@
 
     <GatheringTaskRequirements {task} />
 
-    <GatheringTaskSteps order={stepOrder} taskId={id} />
+    <GatheringTaskSteps order={stepOrder} {task} />
 
     <GatheringTaskDrops
       {breakdown}
