@@ -5,6 +5,7 @@ manager-gathering-task-biome-terms-routed
 manager-gathering-task-biome-terms-routed-narrow
 manager-gathering-task-biome-terms-routed-least
 manager-gathering-task-biome-terms-routed-fixed
+manager-gathering-task-biome-terms-routed-fixed-least
 manager-gathering-task-biome-terms-progressive
 manager-gathering-task-biome-terms-simple-off
 manager-gathering-task-biome-terms-d100

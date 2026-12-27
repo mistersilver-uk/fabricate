@@ -3,7 +3,7 @@
  * of the `gatheringSystemMode` lab flag: Tend the Slow Bloom lists Mountain, Forest, Coast and an
  * id the vocabulary no longer holds, each with a Roll and a DC shift. Simple, Routed relative and
  * Progressive draw a Roll per biome, Routed relative a signed DC stepper too, at 1280, 1000 and
- * 640; Routed fixed keeps the shifts unused, Simple with its check off keeps the Rolls unused, and
+ * 640; Routed fixed, at 1280 and 640, keeps the shifts unused, Simple with its check off keeps the Rolls unused, and
  * d100 draws the card as before. The last frames the Rules tab's Biome modifiers card in Routed.
  */
 
@@ -108,6 +108,13 @@ export const CASES = Object.freeze([
     seed: 'biome-terms-routed-fixed',
     label: 'Routed fixed, the Rolls and the DC shifts it keeps but does not use',
     expectSelector: `${CARD('rolls')}:not(:has([data-gathering-task-biome-shift])) [data-gathering-task-biomes-kept]`,
+  }),
+  termsCase({
+    id: 'manager-gathering-task-biome-terms-routed-fixed-least',
+    seed: 'biome-terms-routed-fixed',
+    label: 'Routed fixed at 640x720, the kept line under the stacked rows',
+    expectSelector: `${CARD('rolls')}:not(:has([data-gathering-task-biome-shift])) [data-gathering-task-biomes-kept]`,
+    width: 'least',
   }),
   termsCase({
     id: 'manager-gathering-task-biome-terms-progressive',
