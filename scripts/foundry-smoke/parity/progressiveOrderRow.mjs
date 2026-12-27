@@ -5,6 +5,10 @@
  * so no event can fail an attempt. Each start runs on the dnd5e player's client and sends its
  * order with the start; the GM keeps what the task allows.
  *
+ * - On the player's screen the task's award steps draw in authored order, their totals 20 and 40;
+ *   one arrow moves the first step down, the totals are worked out again, and Gather pressed at
+ *   once, inside the write's debounce, is granted the second step. After a reload of the player's
+ *   client, their own stored setting holds that order.
  * - A ready start sending the second step first is granted the second step, and its run records
  *   the order in its award report.
  * - A timed start sending the second step first holds that order on its start snapshot, which a
@@ -13,9 +17,9 @@
  * - Once the GM forbids re-ordering and the player's client holds that, a start sending the second
  *   step first is granted the first, and its run records no order.
  *
- * The order the player's screen sends comes with the player's stage list (PL); here the start
- * names it, as that screen will. The row captures every system, the gathering config and the
- * actor's items the attempts add to, and puts them back with the manager closed.
+ * The later phases name the order in the start, as the screen does. The row captures every
+ * system, the gathering config, the actor's items the attempts add to and the player's stored
+ * orders, and puts them back with the manager closed.
  */
 
 import { heldItems, restoreHeldItems } from './d100FailureAwardRow.mjs';
@@ -28,13 +32,20 @@ import {
   PLAYER_SIZE,
   selectWorkpiece,
 } from './nav.mjs';
+import { ROW } from './playerModeFactRows.mjs';
 import { captureStored, restoreStored } from './routedTierIdsRow.mjs';
 import { expectFacts, expectState } from './rowState.mjs';
+import { newRunId, runIds } from './simpleCurrencySaveRow.mjs';
 import { awaitRunSettled } from './upgradeProbes.mjs';
 import { finishInJournal } from './upgradeRows.mjs';
 
 const TASK = 'parity-gather-moss';
 const TWO_HOURS = 2 * 60 * 60;
+const ORDER_SETTING = 'progressiveResultOrder';
+const CARD = (id) => `${PLAYER_APP} .gathering-env-card[data-environment-id="${id}"]`;
+const STEPS = `${PLAYER_APP} [data-gathering-task-detail] [data-gathering-award-steps]`;
+const ATTEMPT = `${PLAYER_APP} [data-gathering-task-detail] [data-gathering-attempt]`;
+const PROMPT_SUBMIT = `${PLAYER_APP} [data-roll-prompt] button[type="submit"]`;
 
 /**
  * In-page (GM): store `systemId` Progressive with events off, its check always totalling 20, and
@@ -131,6 +142,79 @@ export function runOrderFacts({ actorId, runId }) {
   };
 }
 
+/** In-page (player): this user's stored orders, whole, which the row puts back. */
+export function storedOrders({ setting }) {
+  return foundry.utils.deepClone(game.settings.get('fabricate', setting) ?? {});
+}
+
+/** In-page (player): store `orders` as this user's orders, whole. */
+export async function putOrders({ setting, orders }) {
+  await game.settings.set('fabricate', setting, orders);
+}
+
+/** In-page (player): the award steps the inspector draws, each as its id and its total. */
+export function drawnSteps({ root }) {
+  return [...document.querySelectorAll(`${root} [data-progressive-stage]`)].map((row) => [
+    row.dataset.progressiveStage,
+    row.querySelector('[data-progressive-stage-threshold]')?.dataset.progressiveStageThreshold ??
+      null,
+  ]);
+}
+
+/** In-page (player): whether the steps draw `ids` in that order. */
+export function drawsOrder({ root, ids }) {
+  const drawn = [...document.querySelectorAll(`${root} [data-progressive-stage]`)];
+  return JSON.stringify(drawn.map((row) => row.dataset.progressiveStage)) === JSON.stringify(ids);
+}
+
+/**
+ * Phase (a), on the player's screen: open the task, read its steps, move the first down with its
+ * arrow and press Gather at once; answers what was drawn, the run's facts and the stored order.
+ */
+async function screenOrder(c, where, { first, second, read }) {
+  const { actorId } = c.ids;
+  const key = `gathering:${where.systemId}:${where.taskId}`;
+  const orders = await c.player.evaluate(storedOrders, { setting: ORDER_SETTING });
+  delete orders[key];
+  await c.player.evaluate(putOrders, { setting: ORDER_SETTING, orders });
+  await c.player.evaluate(closeApplication, { id: PLAYER_APP.slice(1) });
+  await openPlayerApp(c.player, actorId, 'gathering');
+  await expectState(c.player, CARD(where.environmentId), 'the place');
+  await c.player.locator(CARD(where.environmentId)).first().click();
+  await c.player
+    .locator(`${ROW(where.taskId)} .gathering-task-summary`)
+    .first()
+    .click();
+  await expectState(c.player, STEPS, "the task's award steps");
+  const authored = await c.player.evaluate(drawnSteps, { root: STEPS });
+  await c.player
+    .locator(`${STEPS} [data-progressive-stage="${first}"] [data-sortable-move="down"]`)
+    .first()
+    .click();
+  await c.player.waitForFunction(
+    drawsOrder,
+    { root: STEPS, ids: [second, first] },
+    {
+      timeout: 10_000,
+    }
+  );
+  const moved = await c.player.evaluate(drawnSteps, { root: STEPS });
+  const seen = await c.gm.evaluate(runIds, { actorId });
+  await c.player.locator(ATTEMPT).first().click();
+  const prompt = c.player.locator(PROMPT_SUBMIT).first();
+  if (await prompt.isVisible({ timeout: 5000 }).catch(() => false)) await prompt.click();
+  const handle = await c.gm.waitForFunction(
+    newRunId,
+    { actorId, taskId: where.taskId, seen },
+    { timeout: 30_000 }
+  );
+  const run = await read(await handle.jsonValue());
+  await c.player.evaluate(closeApplication, { id: PLAYER_APP.slice(1) });
+  await c.reloadPlayer();
+  const kept = (await c.player.evaluate(storedOrders, { setting: ORDER_SETTING }))[key] ?? null;
+  return { authored, moved, run, kept };
+}
+
 const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 
 /** GA116's three phases; answers their facts and the timed run's id, which the frame shows. */
@@ -150,6 +234,7 @@ async function playerOrders(c, where) {
 
   const { steps } = await store(0);
   const [first, second] = steps;
+  const screen = await screenOrder(c, where, { first, second, read });
   const ready = await read(await start([second, first]));
 
   await store(2);
@@ -165,7 +250,7 @@ async function playerOrders(c, where) {
   await c.gm.evaluate(forbidOrder, where);
   await c.player.waitForFunction(forbidsReorder, where, { timeout: 10_000 });
   const forbidden = await read(await start([second, first]));
-  return { first, second, ready, waiting, timed, forbidden, timedRun };
+  return { first, second, screen, ready, waiting, timed, forbidden, timedRun };
 }
 
 const orderRow = {
@@ -182,9 +267,11 @@ const orderRow = {
     const held = await Promise.all(
       names.map((name) => c.gm.evaluate(heldItems, { actorId, name }))
     );
+    const orders = await c.player.evaluate(storedOrders, { setting: ORDER_SETTING });
     const after = async () => {
       try {
         await c.player.evaluate(closeApplication, { id: PLAYER_APP.slice(1) });
+        await c.player.evaluate(putOrders, { setting: ORDER_SETTING, orders });
         for (const [index, name] of names.entries()) {
           await c.gm.evaluate(restoreHeldItems, { actorId, name, held: held[index] });
         }
@@ -196,10 +283,28 @@ const orderRow = {
     };
     return restoring(c, after, async () => {
       const facts = await playerOrders(c, where);
-      const { first, second, ready, waiting, timed, forbidden } = facts;
+      const { first, second, screen, ready, waiting, timed, forbidden } = facts;
       const note = expectFacts(
         facts,
         {
+          "the player's screen drew the steps in authored order, reached at 20 and 40": same(
+            screen.authored,
+            [
+              [first, '20'],
+              [second, '40'],
+            ]
+          ),
+          'one arrow moved the first step down and the totals followed': same(screen.moved, [
+            [second, '20'],
+            [first, '40'],
+          ]),
+          'Gather pressed at once was granted the step the player moved first':
+            screen.run.status === 'succeeded' && same(screen.run.granted, [second]),
+          'and that run recorded the screen’s order': same(screen.run.awardOrder, [second, first]),
+          "after a reload the player's own setting holds that order": same(screen.kept, [
+            second,
+            first,
+          ]),
           'a ready start sending the second step first was granted it':
             ready.status === 'succeeded' && same(ready.granted, [second]),
           'and recorded that order on its award': same(ready.awardOrder, [second, first]),
