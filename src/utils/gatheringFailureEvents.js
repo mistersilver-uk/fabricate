@@ -1,14 +1,18 @@
 /**
  * A d100 task's failure ties: the events a failed attempt forces (`forced`) or rolls at a signed
- * chance (`chance`, its `value` read under the system's Modifier mode). One tie per event; an
- * entry with no event or an unknown mode is dropped. The field is attached only when non-empty.
+ * chance (`chance`, its whole `value` clamped to -100..100 and read under the system's Modifier
+ * mode). One tie per event; an entry with no event or an unknown mode is dropped. The field is
+ * attached only when non-empty.
  */
 
 export const FAILURE_EVENT_MODES = Object.freeze(['forced', 'chance']);
 
+export const FAILURE_EVENT_SHIFT_LIMIT = 100;
+
 function chanceValue(raw) {
   const value = Math.trunc(Number(raw));
-  return Number.isFinite(value) ? value : 0;
+  if (!Number.isFinite(value)) return 0;
+  return Math.max(-FAILURE_EVENT_SHIFT_LIMIT, Math.min(FAILURE_EVENT_SHIFT_LIMIT, value)) || 0;
 }
 
 function tieOf(entry) {
