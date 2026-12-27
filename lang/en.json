@@ -254,6 +254,7 @@
         "Overflow": "…and {count} more"
       },
       "GatheringProgressiveEvents": {
+        "Lead": "Progressive gathering now rolls environment events, as every other mode does.",
         "SystemKept": "Events stay off for Progressive tasks in {system}. Turn them on in Gathering settings › Rules."
       },
       "GatheringSystemModes": {

@@ -1,11 +1,13 @@
-/** The GM notice for the Progressive events pass: one line per system whose Progressive tasks keep
- * events off, in the toast. Silent when no system was marked; informational otherwise. Pure. */
+/** The GM notice for the Progressive events pass: what changed, then one line per system whose
+ * Progressive tasks keep events off, in the toast. Silent when no system was marked; informational otherwise. Pure. */
 import { finishMigrationNotice, localizeNoticeClause } from '../migration/migrationNoticeDetail.js';
 import { arrayOrEmpty } from '../utils/scalars.js';
 
+const LEAD_KEY = 'FABRICATE.Migration.GatheringProgressiveEvents.Lead';
 const KEY = 'FABRICATE.Migration.GatheringProgressiveEvents.SystemKept';
 
-/** The notice key's English copy, verbatim from `lang/en.json`. */
+/** The notice keys' English copy, verbatim from `lang/en.json`. */
+const LEAD = 'Progressive gathering now rolls environment events, as every other mode does.';
 const COPY =
   'Events stay off for Progressive tasks in {system}. Turn them on in Gathering settings › Rules.';
 
@@ -19,10 +21,11 @@ export function buildGatheringProgressiveEventsNotice(report, localize) {
       COPY
     )
   );
-  return { ...finishMigrationNotice(lines, [], localize), severity: 'info' };
+  const lead = lines.length > 0 ? [localizeNoticeClause(localize, LEAD_KEY, {}, LEAD)] : [];
+  return { ...finishMigrationNotice([...lead, ...lines], [], localize), severity: 'info' };
 }
 
 /** The notice copy, exposed read-only for the fallback-agreement test. */
 export function gatheringProgressiveEventsNoticeCopy() {
-  return { [KEY]: COPY };
+  return { [LEAD_KEY]: LEAD, [KEY]: COPY };
 }

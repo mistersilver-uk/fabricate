@@ -20,11 +20,13 @@ import { MigrationRunner } from '../src/migration/MigrationRunner.js';
 import { FABRICATE_EXPORT_SCHEMA_VERSION } from '../src/systems/authoringExport.js';
 import { electPackGatheringMode } from '../src/systems/CraftingSystemExporter.js';
 import { buildSystemExport, readExportSources } from '../src/systems/exportSources.js';
+import { resolveRulesForAttempt } from '../src/systems/gatheringDropChance.js';
 import {
   buildGatheringProgressiveEventsNotice,
   gatheringProgressiveEventsNoticeCopy,
 } from '../src/systems/gatheringProgressiveEventsNotice.js';
 
+import { makeRichState } from './helpers/gathering.js';
 import { dispatchMigrationSummary } from './helpers/migrationPassDriver.js';
 
 const results = [{ id: 'r', componentId: 'ore', quantity: 1 }];
@@ -113,6 +115,32 @@ test('the runner runs it once: events a GM then turns on stay on', async () => {
   assert.equal(keyOf(store.get('gatheringConfig').systems.prog), 'absent');
 });
 
+test('the pass changes no other rule a place resolves under', () => {
+  const place = { eventSelectionMode: 'allDrops', eventLimit: 4, eventPolicy: 'failureWithEvent' };
+  const environment = { id: 'env', craftingSystemId: 'held', tasks: [], ...place };
+  const resolved = (slice) => {
+    const { service } = makeRichState({ config: { systems: { held: slice } } });
+    const composed = service.composeEnvironment(environment, { id: 'held' });
+    const legacyTask = { itemSelectionMode: 'allDrops' };
+    const { progressiveEvents, ...rules } = resolveRulesForAttempt(legacyTask, composed);
+    return { progressiveEvents, rules };
+  };
+  for (const [name, authored] of Object.entries({
+    absent: {},
+    empty: { rules: {} },
+    some: { rules: { eventLimit: 2 } },
+    complications: { rules: { progressiveComplications: false } },
+  })) {
+    const slice = { ...structuredClone(SLICES.held), ...authored };
+    const systems = { held: slice };
+    const { gatheringConfig } = migrateGatheringProgressiveEvents({ gatheringConfig: { systems } });
+    const [before, after] = [resolved(slice), resolved(gatheringConfig.systems.held)];
+    assert.deepEqual(after.rules, before.rules, `${name}: the same rules`);
+    assert.deepEqual([before.progressiveEvents, after.progressiveEvents], [undefined, false], name);
+    assert.equal(before.rules.eventPolicy === place.eventPolicy, name === 'absent', name);
+  }
+});
+
 test('the registry entry is the last, at the one version constant, with its caveat', () => {
   const entry = MIGRATIONS.at(-1);
   assert.equal(entry.version, GATHERING_PROGRESSIVE_EVENTS_VERSION);
@@ -195,6 +223,10 @@ test('an older bundle imports with events off, as the world pass keeps them', ()
     ],
     [false, false, false, 'absent', true, 'absent']
   );
+  // A bundle from an older schema elects its mode, then keeps events off too.
+  const older = bundle('1.0.0', { tasks: [task('g', { resolutionMode: 'progressive' })] });
+  const { system: upcast } = migrateExportPayload({ ...older, schemaVersion: 5 }).gatheringConfig;
+  assert.deepEqual([upcast.resolutionMode, keyOf(upcast)], ['progressive', false]);
   // A raw pack handed to `importFromPack` is upcast as a file is; a prepared one was already.
   const pack = (extra) => electPackGatheringMode({ ...bundle('1.39.0', SLICES.prog), ...extra });
   assert.deepEqual(

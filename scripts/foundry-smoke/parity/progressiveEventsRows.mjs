@@ -13,10 +13,11 @@
  * reloads, the key is gone and the next attempt, found by its id, lists the event.
  *
  * Each row first captures every system, the gathering config, the migration version and the
- * glade's event list, since resetting the version reruns 1.40.0 over the whole world, and puts
+ * glade's event list, and the actor's items the attempts add to, since resetting the version reruns 1.40.0 over the whole world, and puts
  * them back, with the manager closed, before a last reload.
  */
 
+import { heldItems, restoreHeldItems } from './d100FailureAwardRow.mjs';
 import { gatherPinned, storedRunEvents } from './d100FailureEventsRow.mjs';
 import { restoring, seeded, SPEC } from './gatheringNav.mjs';
 import { GATHERING_SYSTEM } from './gatheringSeed.mjs';
@@ -119,6 +120,12 @@ export async function storeEventsOn({ systemId }) {
   await game.settings.set('fabricate', 'gatheringConfig', config);
 }
 
+/** In-page: the name of `systemId`'s first component, which every attempt here awards. */
+export function awardedName({ systemId }) {
+  const systems = game.settings.get('fabricate', 'craftingSystems');
+  return systems.find((entry) => entry.id === systemId).components[0].name;
+}
+
 /** Capture the world, run `act`, then put it back with the manager closed and reload. */
 function eventsRow(id, act) {
   return {
@@ -131,11 +138,18 @@ function eventsRow(id, act) {
       await c.gm.evaluate(closeApplication, { id: MANAGER.slice(1) });
       const stored = await c.gm.evaluate(captureStored);
       const enabledEventIds = await c.gm.evaluate(gladeEventIds, { environmentId });
+      const actorId = c.ids.actorId;
+      const name = await c.gm.evaluate(awardedName, { systemId });
+      const held = await c.gm.evaluate(heldItems, { actorId, name });
       const after = async () => {
-        await c.gm.evaluate(closeApplication, { id: MANAGER.slice(1) });
-        await c.gm.evaluate(restoreStored, { stored });
-        await c.gm.evaluate(restoreGladeEvents, { environmentId, enabledEventIds });
-        await c.reloadGm();
+        try {
+          await c.gm.evaluate(restoreHeldItems, { actorId, name, held });
+        } finally {
+          await c.gm.evaluate(closeApplication, { id: MANAGER.slice(1) });
+          await c.gm.evaluate(restoreStored, { stored });
+          await c.gm.evaluate(restoreGladeEvents, { environmentId, enabledEventIds });
+          await c.reloadGm();
+        }
       };
       const where = { systemId, environmentId, taskId: TASK, event: SQUALL };
       return restoring(c, after, () => act(c, where));

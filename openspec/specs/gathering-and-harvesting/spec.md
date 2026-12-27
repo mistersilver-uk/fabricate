@@ -533,9 +533,12 @@ Missing `progressiveComplications` reads as `true`, which is the behaviour befor
 Only a literal `false` switches complications off.
 Missing `progressiveEvents` reads as `true`, and normalization stores the key only when it is `false`.
 A run's start snapshot records `progressiveEvents: true` only for a Progressive run with events on and no key otherwise, and a snapshot without `true` reads as `false`, so a run started before `1.40.0` rolls no ordinary event.
+A run whose snapshot holds no task resolves against its live place, so it reads the live switch.
 An export stamps the resolved value for a system whose mode is Progressive or that holds a switched-off Progressive task.
 A system with no authored rules keeps complications on.
 An older Fabricate ignores `progressiveComplications` and reads `rarestDrop` and `limitedRarestDrops` as its default mode; its next save of gathering settings writes those defaults and drops the switch.
+It also ignores `progressiveEvents` and drops it on that save, so upgrading again rolls Progressive events in that system (`destructive-changes-and-migrations/spec.md` § Gathering Progressive Events).
+A `rules` object holding `progressiveEvents` alone authors no rules: each place keeps its own legacy selection mode, limit and event policy, as with no `rules` object, and the switch still applies.
 The manager and the runtime read rules through one normalizer, which reads the legacy `hazardSelectionMode`, `hazardLimit`, `hazardPolicy` and `hazardVisibility` keys where their `event*` key is absent, and maps the legacy `successWithHazard` and `failureWithHazard` policies onto their event names.
 2a. `dropModifierMode` is the single global application mode for ALL drop-chance modifiers — character modifiers AND condition modifiers (weather, time of day, biome).
 It is applied uniformly and cannot be overridden per modifier.

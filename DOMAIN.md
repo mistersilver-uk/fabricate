@@ -113,7 +113,7 @@ A configured place where gathering occurs for one crafting system.
 
 #### Gathering Rules
 
-A crafting system's rules for reward and event selection, event outcome and visibility, and progressive complications.
+A crafting system's rules for reward and event selection, event outcome and visibility, and whether Progressive rolls events and fires complications.
 Rarest selection keeps the hits with the lowest real chance this attempt, ties going to the lower authored rank.
 
 [Notes](docs/domain/records.md#gathering-rules)

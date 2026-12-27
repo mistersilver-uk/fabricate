@@ -5,6 +5,7 @@
  * Pure and non-mutating; the world pass, the import upcast and the startup election share
  * `markProgressiveEventsOff`.
  */
+import { withProgressiveEventsStored } from '../systems/gatheringRules.js';
 import { isPlainObject, stringOrNull } from '../utils/scalars.js';
 
 import { FatalMigrationError } from './migrationErrors.js';
@@ -41,9 +42,8 @@ export function holdsProgressive(slice) {
  * value, else `slice` itself. Safe to run again: a stored value is never rewritten. */
 export function markProgressiveEventsOff(slice) {
   if (!holdsProgressive(slice)) return slice;
-  const rules = isPlainObject(slice.rules) ? slice.rules : {};
-  if (Object.hasOwn(rules, 'progressiveEvents')) return slice;
-  return { ...slice, rules: { ...rules, progressiveEvents: false } };
+  if (Object.hasOwn(slice.rules ?? {}, 'progressiveEvents')) return slice;
+  return { ...slice, rules: withProgressiveEventsStored(slice.rules, false) };
 }
 
 /**

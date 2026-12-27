@@ -10,6 +10,7 @@ import {
   resolveGatheringResolution,
   withGatheringSystemMode,
 } from './gatheringResolutionMode.js';
+import { withProgressiveEventsStored } from './gatheringRules.js';
 
 /**
  * The slices from the stores: `environments.list()`, each other `get()`; absent reads empty. The
@@ -67,7 +68,6 @@ function stampGatheringMode(payload, system, migrationVersion) {
 function stampProgressiveEvents(payload) {
   const slice = payload.gatheringConfig.system;
   if (!holdsProgressive(slice)) return;
-  const rules = slice.rules && typeof slice.rules === 'object' ? slice.rules : {};
-  const progressiveEvents = rules.progressiveEvents !== false;
-  payload.gatheringConfig.system = { ...slice, rules: { ...rules, progressiveEvents } };
+  const rules = withProgressiveEventsStored(slice.rules, slice.rules?.progressiveEvents !== false);
+  payload.gatheringConfig.system = { ...slice, rules };
 }

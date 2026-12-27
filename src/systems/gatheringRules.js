@@ -3,7 +3,7 @@
  * the manager and the runtime read them through, how each drop selection mode keeps the rows or
  * events that dropped, and whether a progressive attempt fires component complications.
  */
-import { cloneJson } from '../utils/scalars.js';
+import { cloneJson, isPlainObject } from '../utils/scalars.js';
 
 import { GATHERING_EVENT_VISIBILITIES } from './gatheringEventVisibility.js';
 import { runtimeTaskMode } from './gatheringResolutionMode.js';
@@ -129,6 +129,22 @@ export function normalizeGatheringRules(rules = {}) {
   return normalized;
 }
 
+/** Whether stored rules replace each place's own: any rules object but one the `1.40.0` pass made,
+ * which holds the Progressive events switch alone. */
+export function authorsGatheringRules(rules) {
+  if (!isPlainObject(rules)) return false;
+  const keys = Object.keys(rules);
+  return !(keys.length === 1 && keys[0] === 'progressiveEvents');
+}
+
+/** `rules` with the Progressive events switch stored, reading as the same rules otherwise: absent
+ * rules stay unauthored, and empty ones, which read as the defaults, are written out as them. */
+export function withProgressiveEventsStored(rules, progressiveEvents) {
+  if (!isPlainObject(rules)) return { progressiveEvents };
+  const kept = Object.keys(rules).length === 0 ? normalizeGatheringRules(rules) : rules;
+  return { ...kept, progressiveEvents };
+}
+
 /** Whether a selection mode keeps every row or event that dropped. */
 export function keepsEveryHit(mode) {
   return mode === 'allDrops';
@@ -191,9 +207,7 @@ export function complicationsEnabled(task, environment) {
 /** Whether a Progressive attempt skips its ordinary event roll: only literal `false` in the rules
  * it resolves against does. A trigger-forced event is never stopped. */
 export function progressiveEventsOff(task, environment) {
-  return (
-    runtimeTaskMode(task) === 'progressive' && environment?.rules?.progressiveEvents === false
-  );
+  return runtimeTaskMode(task) === 'progressive' && environment?.rules?.progressiveEvents === false;
 }
 
 /** Whether `events`, the events an attempt keeps, fail it under the event `policy`. */
