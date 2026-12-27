@@ -3,7 +3,8 @@
  * top with the callout and the Failure set, and scrolled to its events on failure, one always
  * happening and one a signed chance; with results on failure off and no set held; with a
  * chance tie's shift dragged below zero; with Add event off and its reason; on a system only events
- * fail; and on one that cannot fail, its failure data held on Drops and warned in Validation.
+ * fail; on one that cannot fail, its failure data held on Drops and warned in Validation; and
+ * with a kept set while results on failure are off.
  */
 
 import { GATHERING_TASK_EDITOR_PATTERN } from './caseConstants.js';
@@ -94,6 +95,17 @@ const reasonCases = EDGE_WIDTHS.flatMap(([width, position]) =>
   )
 );
 
+// A kept Failure set on the Failure tab while results on failure are off.
+const setOffCases = EDGE_WIDTHS.map(([width, position]) =>
+  failureTab({
+    id: `manager-gathering-task-editor-d100-failure-tab-set-off-${width}`,
+    label: `a d100 task’s kept Failure set on its Failure tab with results on failure off at ${width}px`,
+    seed: 'd100-failure-set-off',
+    expectSelector: `${PANEL} [data-gathering-task-results="d100-failure"]`,
+    position,
+  })
+);
+
 // A system only events fail, and one that cannot fail, at both edges.
 const routeCases = EDGE_WIDTHS.flatMap(([width, position]) => [
   failureTab({
@@ -142,4 +154,5 @@ export const CASES = Object.freeze([
   }),
   ...reasonCases,
   ...routeCases,
+  ...setOffCases,
 ]);

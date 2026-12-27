@@ -16,3 +16,5 @@ manager-gathering-task-editor-d100-failure-unread-validation-1280
 manager-gathering-task-editor-d100-failure-events-only-640
 manager-gathering-task-editor-d100-failure-held-640
 manager-gathering-task-editor-d100-failure-unread-validation-640
+manager-gathering-task-editor-d100-failure-tab-set-off-1280
+manager-gathering-task-editor-d100-failure-tab-set-off-640
