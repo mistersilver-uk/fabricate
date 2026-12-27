@@ -3,7 +3,7 @@
  * the `d100-failed-card` lab seeds: its kept Failure set awarded, with half the stamina back and
  * the node kept; nothing awarded because results on failure are off, under full costs; and its
  * events on failure, the wolves certain and named and the storm a chance, only counted. The events
- * card is taller than a 640 frame, so that frame scrolls on to its closing note.
+ * card is taller than the stacked rail at 1000 and 640, so those frames scroll on to its note.
  */
 
 import { GATHERING_TASK_EDITOR_PATTERN } from './caseConstants.js';
@@ -52,7 +52,7 @@ function failedCardCase({ id }) {
       { selector: `[data-gathering-task-id="${MOSS}"] .fabricate-icon-button[aria-label^="Edit"]` },
       { selector: '[data-gathering-task-tab="failure"]' },
       { selector: CARD, scroll: true },
-      ...(state === 'events' && width === '640' ? [{ selector: NOTE, scroll: true }] : []),
+      ...(state === 'events' && width !== '1280' ? [{ selector: NOTE, scroll: true }] : []),
     ],
     expectView: 'gathering-task-edit',
     expectSelector: claim,
