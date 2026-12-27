@@ -94,6 +94,25 @@ describe('a gathering currency credit cut short', () => {
   });
 });
 
+describe('a gathering currency credit whose stored plan is gone', () => {
+  it('is left for the GM on an opaque blind run, not acknowledged as paid', async () => {
+    const economy = currencyWorld({ selectionMode: 'blind' });
+    const started = await economy.start();
+    const store = economy.world.engine.blindRunStore;
+    const get = store.get.bind(store);
+    store.get = (runId) => {
+      const record = get(runId);
+      return record && { ...record, currencyPlan: undefined };
+    };
+    const failed = await settled(economy.execute(started));
+    assert.equal(failed?.code, 'RECOVERY_REQUIRED');
+    const run = onlyRun(economy);
+    assert.equal(run.executionJournal.status, 'recoveryRequired');
+    assert.notEqual(phases(run).rewards, 'applied');
+    assert.equal(goldOf(economy.world.actor), 5);
+  });
+});
+
 describe('a gathering currency credit paid', () => {
   it('goes to the gatherer while a companion pays the items the task uses up', async () => {
     const economy = currencyWorld({

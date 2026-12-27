@@ -92,7 +92,7 @@ export async function parkBlindCurrency(engine, { activeRun, plan, opaqueBlind }
   const entries = currencyPlanOf(plan?.createdResults);
   if (!opaqueBlind || entries.length === 0) return;
   const stored = await engine.blindRunStore?.planCurrency?.(activeRun?.id, entries);
-  if (!stored) throw new Error('Gathering currency plan could not be recorded for the GM');
+  if (!stored) throw new Error('Gathering plan could not be recorded for the GM');
 }
 
 /** The currency entries stored before any effect ran: the journal's, else the GM-only record's. */
@@ -116,6 +116,8 @@ export function gatheringRewardEffects(engine, context) {
   if (entries.length === 0 && !(opaqueBlind && awarding)) return [];
   const apply = async () => {
     const stored = storedCurrencyPlan(engine, context);
+    // A plan gone from its record is left for the GM, never acknowledged as paid.
+    if (stored.length !== entries.length) throw new Error('Gathering plan is missing');
     const credit = { actor, system, plan: stored, runId: state.run?.id ?? null };
     const awards = stored.length > 0 ? await engine.resultCreator.credit(credit) : null;
     state.currencyCredits = awards?.currencyCredits ?? [];
