@@ -6,6 +6,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { numericModifier } from '../src/systems/gatheringRichStateInternals.js';
+import { GatheringRichStateService } from '../src/systems/GatheringRichStateService.js';
 import {
   d100AuthoredChances,
   d100CapNote,
@@ -66,7 +68,16 @@ describe("a d100 draft's chances before a roll", () => {
 
   it("adds the task's modifier once, read from its provider as an attempt reads it", () => {
     assert.equal(percent({ provider: 'flat', value: 10 }), 50);
-    assert.equal(percent({ provider: 'flat', formula: '-5' }), 35);
+    assert.equal(percent({ provider: 'flat', value: -5 }), 35);
+  });
+
+  it('reads each provider as the task an attempt runs carries it', () => {
+    const service = new GatheringRichStateService({});
+    const providers = [{ value: 10 }, { formula: '5' }, { value: 'x', formula: '5' }, 10, null];
+    for (const provider of providers) {
+      const runtime = service._libraryTaskToRuntimeTask(task(provider), null, {});
+      assert.equal(percent(provider), 40 + numericModifier(runtime.gatheringModifier));
+    }
   });
 
   it('reads a bare number as no modifier, as the task library keeps none', () => {

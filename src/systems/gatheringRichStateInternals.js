@@ -3,7 +3,7 @@
  * `GatheringNodeService` and the Journal's d100 preview, defined once so they cannot drift.
  */
 
-import { arrayOrEmpty, cloneJson } from '../utils/scalars.js';
+import { arrayOrEmpty, cloneJson, laxNumberOrNull } from '../utils/scalars.js';
 
 /** Foundry flag namespace + key the actor-scoped gathering state persists under. */
 export const FLAG_NAMESPACE = 'fabricate';
@@ -41,11 +41,21 @@ export function numericModifier(provider = null, fallback = 0) {
   return Number.isFinite(fallbackNumber) ? fallbackNumber : 0;
 }
 
-/** A task's flat modifier as an attempt reads it: only a provider object counts, as the task
- * normalizer keeps no other shape, so a bare number reads 0. */
+/** A stored modifier provider in its whole shape, or null: only an object is one. */
+export function normalizeModifierProvider(provider = null) {
+  if (!provider || typeof provider !== 'object') return null;
+  return {
+    provider: stringOrFallback(provider.provider, ''),
+    value: laxNumberOrNull(provider.value),
+    formula: stringOrFallback(provider.formula, ''),
+    macroUuid: stringOrFallback(provider.macroUuid, ''),
+  };
+}
+
+/** A task's flat modifier as a library task's attempt reads it: through the normalized provider, so
+ * a bare number, or a formula with no value, reads 0. */
 export function taskModifierOf(task) {
-  const provider = task?.gatheringModifier ?? task?.modifier;
-  return provider && typeof provider === 'object' ? numericModifier(provider) : 0;
+  return numericModifier(normalizeModifierProvider(task?.gatheringModifier ?? task?.modifier));
 }
 
 /** The library character modifiers an environment carries, else an empty map. */
