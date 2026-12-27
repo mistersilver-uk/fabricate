@@ -15,7 +15,6 @@ import {
   stringOrNull,
   successSets,
 } from '../../systems/gatheringEngineInternals.js';
-import { routedGroupsFor } from '../../systems/gatheringRoutedGroups.js';
 import { withRunCredits } from '../../systems/gatheringRunCredits.js';
 import { runResolutionMode, runStartSystem } from '../../systems/gatheringRunSnapshot.js';
 import {
@@ -27,8 +26,6 @@ import { historyEvidenceFields, splitHistoryReceipts } from '../../systems/runHi
 import {
   craftingOutcomeBand,
   ladderRule,
-  routedOutcomeBand,
-  taskCountRequired,
   withCountBotch,
 } from '../../systems/runJournalOutcomeBands.js';
 import {
@@ -52,6 +49,7 @@ import { cloneJson } from '../../utils/scalars.js';
 import { resolveRecipeImage } from '../svelte/util/craftingImageDefaults.js';
 import { essenceIconOrNull } from '../svelte/util/essenceIcons.js';
 
+import { routedBandLabels, routedYieldTiers } from './gatheringRoutedTiers.js';
 import { gatheringHistoryYield, gatheringLiveYield } from './gatheringRunYield.js';
 import { materialStock } from './iterative/iterativeMaterialStock.js';
 import { iterativeRunFields } from './iterative/iterativeRunPresentation.js';
@@ -1826,14 +1824,8 @@ export class RunJournalBuilder {
     };
   }
 
-  /** The ladder's localized words: a multiply ladder's tier with no adjustment is Otherwise. */
   _bandLabels() {
-    return {
-      otherwise: this.localize('FABRICATE.App.Journal.StepDetails.BandOtherwise'),
-      needed: this.localize('FABRICATE.App.Journal.StepDetails.BandNeeded'),
-      named: (tier, adjustment) =>
-        this.localize('FABRICATE.App.Journal.StepDetails.BandAdjustment', { tier, adjustment }),
-    };
+    return routedBandLabels(this.localize);
   }
 
   _ladderRuleField(routed) {
@@ -2287,29 +2279,8 @@ export class RunJournalBuilder {
   }
 
   _routedYieldTiers(task, system, systemId) {
-    const routed = plainObjectOrNull(system?.gatheringCraftingCheck?.routed) ?? {};
-    const outcomes = iterableToArray(
-      routed.type === 'fixed' ? routed.fixedOutcomes : routed.relativeOutcomes
-    );
-    const permitFailure = activityPermitsFailureResults(system, 'gathering');
-    const tiers = outcomes.map((outcome, index) => {
-      const fail = outcome?.success !== true;
-      // The sets the tier names, by the engine's router.
-      const groups = routedGroupsFor({ groups: task?.resultGroups, tier: outcome }).matched;
-      const results =
-        fail && !permitFailure ? [] : groups.flatMap((group) => iterableToArray(group?.results));
-      return {
-        id: stringOrNull(outcome?.id) || `tier-${index + 1}`,
-        name: stringOrEmpty(outcome?.name).trim(),
-        band: routedOutcomeBand(outcome, routed, task, this._bandLabels()),
-        fail,
-        yields: results.map((result, resultIndex) =>
-          this._tierYield(result, systemId, resultIndex)
-        ),
-      };
-    });
-    const botch = this.localize('FABRICATE.Check.CountEvidence.Botch');
-    return withCountBotch(tiers, routed, botch, taskCountRequired(routed, task));
+    const yieldOf = (result, index) => this._tierYield(result, systemId, index);
+    return routedYieldTiers({ task, system, localize: this.localize, yieldOf });
   }
 
   _tierYield(result, systemId, index, veiled) {

@@ -153,6 +153,30 @@ describe('the player preview task', () => {
     });
   }
 
+  it("blocks Progressive's summed roll-under with the listing's own reason", () => {
+    const progressive = (direction) => ({
+      gatheringCraftingCheck: {
+        progressive: { rollFormula: '1d20', evaluation: { product: 'sum', direction } },
+      },
+    });
+    const under = playerPreviewTask({
+      task: draft(),
+      mode: 'progressive',
+      system: progressive('under'),
+    });
+    assert.equal(under.attemptable, false);
+    assert.deepEqual(
+      under.blockedReasons.map((reason) => reason.code),
+      ['PROGRESSIVE_CHECK_REFUSED']
+    );
+    const over = playerPreviewTask({
+      task: draft(),
+      mode: 'progressive',
+      system: progressive('over'),
+    });
+    assert.deepEqual(over.blockedReasons, [], 'the control: summed roll-over is rolled');
+  });
+
   it('lets Simple run without its check, since it then needs no roll', () => {
     const off = simpleSystem({ enabled: false });
     const row = playerPreviewTask({ task: draft(), mode: 'simple', system: off });

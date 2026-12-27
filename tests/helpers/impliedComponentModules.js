@@ -371,6 +371,7 @@ const ROUTED_ROUTER_MODULES = Object.freeze([
 // stacked row and the order store, which every tree that draws the inspector compiles.
 const TASK_STEP_MODULES = Object.freeze([
   'src/ui/svelte/apps/gathering/GatheringTaskSteps.svelte',
+  `${COMPONENTS}/Caption.svelte`,
   `${COMPONENTS}/SortableList.svelte`,
   `${COMPONENTS}/IconButton.svelte`,
   `${COMPONENTS}/RowDisclosure.svelte`,
@@ -395,10 +396,24 @@ const TASK_STEP_MODULES = Object.freeze([
 export const IMPLIED_MODULES = Object.freeze(
   new Map([
     ['src/ui/svelte/apps/gathering/GatheringTaskDetail.svelte', TASK_STEP_MODULES],
-    // A clear Progressive row's award steps, which every reader of the projection reads.
+    // A Routed row's tiers in the ladder's shape, which the GM's Results rail reads too.
+    [
+      'src/ui/svelte/apps/gathering/GatheringTaskDrops.svelte',
+      ['src/ui/svelte/apps/gathering/gatheringRoutedLadder.js'],
+    ],
+    // A clear Progressive row's award steps and static refusal, and a Routed row's outcome
+    // tiers, which every reader of the projection reads.
     [
       'src/ui/presenters/gatheringTaskProjection.js',
       [
+        'src/systems/gatheringProgressiveRefusal.js',
+        'src/systems/countCheck.js',
+        'src/systems/countEvaluation.js',
+        'src/ui/presenters/gatheringRoutedTiers.js',
+        'src/systems/runJournalOutcomeBands.js',
+        'src/systems/checkRouting.js',
+        'src/utils/checkAdjustmentFormat.js',
+        'src/utils/routedOutcomeKeywords.js',
         'src/ui/presenters/gatheringProgressiveSteps.js',
         'src/systems/gatheringProgressiveAward.js',
         'src/systems/gatheringProgressiveStages.js',

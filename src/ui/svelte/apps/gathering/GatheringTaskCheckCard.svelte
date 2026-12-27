@@ -1,9 +1,9 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  GatheringTaskCheckCard states a Simple task's gathering check in the task inspector, in the slot
-  a d100 task's chance bar takes. A task that rolls draws the crafting check card under the
-  "Gathering check" title and no badge, since every Simple check rolls: its DC and how the roll
-  compares with it, or its target, a count's successes needed, the skill, and the formula resolved
+  GatheringTaskCheckCard states a Simple, Routed or Progressive task's gathering check in the task
+  inspector, in the slot a d100 task's chance bar takes. A task that rolls draws the crafting check
+  card under the "Gathering check" title and no badge, since every such check rolls: what the
+  projection sends of its DC, target or successes needed, the skill, and the formula resolved
   for the selected character. A target or formula that cannot be read draws no notice here: the
   inspector's "Can't attempt" strip states it. A task that does not roll draws one sentence that
   says so. Neither claims a chance.

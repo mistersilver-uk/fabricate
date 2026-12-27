@@ -29,6 +29,7 @@ export const BLOCK_LABEL_KEYS = Object.freeze({
   BLIND_NO_CANDIDATE: 'FABRICATE.App.Gathering.Detail.Callout.NothingToGather',
   CHECK_UNAVAILABLE: 'FABRICATE.App.Gathering.Detail.Callout.CheckUnavailable',
   STEP_NO_DIFFICULTY: 'FABRICATE.App.Gathering.Detail.Callout.StepNoDifficulty',
+  PROGRESSIVE_CHECK_REFUSED: 'FABRICATE.App.Gathering.Detail.Callout.ProgressiveCheckRefused',
   CONSUMED_BLOCKED: 'FABRICATE.App.Gathering.Detail.Callout.MissingMaterials',
 });
 
@@ -142,6 +143,11 @@ const CALLOUT_PRESENTATION = Object.freeze({
     key: 'FABRICATE.App.Gathering.Detail.Chip.CheckUnavailable',
   },
   STEP_NO_DIFFICULTY: {
+    icon: 'fa-triangle-exclamation',
+    tone: 'warning',
+    key: 'FABRICATE.App.Gathering.Detail.Chip.NeedsSetup',
+  },
+  PROGRESSIVE_CHECK_REFUSED: {
     icon: 'fa-triangle-exclamation',
     tone: 'warning',
     key: 'FABRICATE.App.Gathering.Detail.Chip.NeedsSetup',

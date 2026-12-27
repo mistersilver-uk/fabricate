@@ -2358,6 +2358,13 @@
           "AllUnavailableHidden": "All unavailable environments are hidden.",
           "ShowUnavailable": "Show unavailable"
         },
+        "RowCheck": {
+          "Dc": "DC {dc}",
+          "RollBands": "Roll bands",
+          "Successes": "{count} successes",
+          "SuccessOne": "1 success",
+          "Thresholds": "Thresholds"
+        },
         "Detail": {
           "SelectHint": "Select an available environment from the left menu.",
           "SelectTaskHint": "Select a gathering task",
@@ -2425,6 +2432,7 @@
           "OutcomeFail": "On a fail",
           "OutcomeEveryAttempt": "Every attempt",
           "OutcomeEmpty": "Awards nothing.",
+          "OutcomeNeedsSetup": "Needs setup.",
           "CheckUnavailableDetail": "This check can't be worked out for the selected character.",
           "HighestDanger": "Danger",
           "EventChance": "Event chance: {x}%",
@@ -2455,10 +2463,12 @@
           "EventTimeOfDay": "Time of day",
           "EventBiomes": "Biomes",
           "AwardSteps": "Award steps",
+          "AwardStepsHidden": "This place keeps its award steps hidden.",
           "AwardStepsHint": "Your check total is spent down these steps in order.",
           "AwardStepsHintReorder": "Your check total is spent down these steps in order, which you can change.",
           "StepNoDc": "No DC",
           "StepNoDifficultyDetail": "The award step {name} has no DC yet, so this task can't be attempted. Ask your GM to set one.",
+          "ProgressiveCheckRefusedDetail": "This task's gathering check can't be rolled as it is set up, so this task can't be attempted. Ask your GM.",
           "WhatYouMightFind": "What you might find",
           "DropsLoading": "Calculating finds…",
           "DropsError": "Fabricate couldn’t work out what you might find here.",
@@ -2542,6 +2552,7 @@
             "NotUpgraded": "World upgrade pending",
             "NothingToGather": "Nothing to gather",
             "StepNoDifficulty": "Award step needs a DC",
+            "ProgressiveCheckRefused": "Check needs setup",
             "CheckUnavailable": "Check unavailable",
             "MissingMaterials": "Missing materials",
             "MissingMaterialsNeeded": "Missing materials: this attempt needs {items}"
@@ -6383,6 +6394,7 @@
             "Preview": {
               "Heading": "How players see it",
               "Caption": "The task card in the player app's gathering list, at authored chances.",
+              "CaptionRouted": "The task card in the player app's gathering list, and what each outcome yields.",
               "NodesAvailable": "{current} of {max} available",
               "NodesLabel": "Preview available nodes",
               "OwnedTools": "Owned tools",
@@ -6394,7 +6406,12 @@
               "D100None": "This task has no drop rules, so every attempt finds nothing.",
               "SimpleNoRoll": "No roll is needed: an attempt awards the Success set.",
               "RoutedRelative": "Outcome tiers are offsets from the DC this check reads: this task's, or the system's when the check uses one DC for every attempt.",
-              "Progressive": "The check total is spent down the award steps in order, and the award mode decides where awarding stops."
+              "Progressive": "The check total is spent down the award steps in order, and the award mode decides where awarding stops.",
+              "OutcomesHeading": "What each outcome yields",
+              "OutcomesUnroutedOne": "An attempt that lands on {name} is refused until it has a result set of its own.",
+              "OutcomesUnroutedMany": "An attempt that lands on {names} is refused until each has a result set of its own.",
+              "OutcomesSharedOne": "An attempt that lands on {name} is refused because several result sets are assigned to it. Keep one.",
+              "OutcomesSharedMany": "An attempt that lands on any of {names} is refused because each has several result sets. Keep one for each."
             },
             "Try": {
               "Heading": "Try a roll",

@@ -11,6 +11,7 @@ import {
   uniqueReasons,
 } from '../../systems/gatheringEngineInternals.js';
 import { publicPoolPlans } from '../../systems/gatheringFailureSettlement.js';
+import { progressiveStaticRefusal } from '../../systems/gatheringProgressiveRefusal.js';
 import { runtimeTaskMode } from '../../systems/gatheringResolutionMode.js';
 import { complicationsEnabled } from '../../systems/gatheringRules.js';
 import { unspendableSteps } from '../../systems/gatheringUnspendableSteps.js';
@@ -20,6 +21,8 @@ import { progressiveTaskSteps } from './gatheringProgressiveSteps.js';
 import {
   checkUnavailableReasons,
   d100FailureYields,
+  progressiveTaskCheck,
+  routedTaskCard,
   simpleTaskCard,
 } from './gatheringTaskCheckCard.js';
 
@@ -129,6 +132,27 @@ function stepDifficultyReasons({ system = null, localize = (key) => key } = {}, 
   }));
 }
 
+/** A `PROGRESSIVE_CHECK_REFUSED` reason when the start gate refuses the task's check for anyone:
+ * a GM reads the gate's rule, a player a sentence in their own words. */
+function progressiveRefusalReasons(
+  { system = null, actor = null, localize = (key) => key },
+  task,
+  gm
+) {
+  const rule = progressiveStaticRefusal({ task, system, actor });
+  if (!rule) return [];
+  const messageKey = 'FABRICATE.App.Gathering.Detail.ProgressiveCheckRefusedDetail';
+  const message = gm ? rule : localize(messageKey);
+  return [{ code: 'PROGRESSIVE_CHECK_REFUSED', messageKey, message, data: null }];
+}
+
+/** What each mode's transparent row previews before the attempt; d100 has its chance. */
+const TASK_CARDS = Object.freeze({
+  simple: simpleTaskCard,
+  routed: routedTaskCard,
+  progressive: progressiveTaskCheck,
+});
+
 /**
  * The row for a clear task: a targeted task, a discovered task or any task a GM sees.
  *
@@ -142,12 +166,12 @@ function stepDifficultyReasons({ system = null, localize = (key) => key } = {}, 
  * @param {?number} args.successChance
  * @param {object[]} args.tools
  * @param {object} args.rich
- * @param {object} [args.card] What a Simple task's card reads beside the task: `simpleTaskCard`'s
- *   system, actor, `localize`, formula resolver, components and currency units. A d100 task
- *   reads it for `failureYields`, what a failed attempt awards, sent only when it awards
- *   something. A Progressive task outside a blind place reads it for `progressive`, its award
- *   steps (`progressiveTaskSteps`), each with its complication forecast where the place fires
- *   them.
+ * @param {object} [args.card] What a task's card reads beside the task: `simpleTaskCard`'s
+ *   system, actor, `localize`, formula resolver, components and currency units, for a Simple,
+ *   Routed or Progressive task's `check`, and a Simple or Routed task's `outcomes`. A d100 task
+ *   reads it for `failureYields`, sent only when it awards something. A Progressive task outside
+ *   a blind place reads it for `progressive`, its award steps (`progressiveTaskSteps`), and for
+ *   its check's static refusal.
  */
 export function projectClearTask({
   task,
@@ -162,12 +186,13 @@ export function projectClearTask({
   card = {},
 }) {
   const mode = runtimeTaskMode(task);
-  const preview = mode === 'simple' ? simpleTaskCard({ ...card, task }) : null;
+  const preview = Object.hasOwn(TASK_CARDS, mode) ? TASK_CARDS[mode]({ ...card, task }) : null;
   const failureYields = mode === 'd100' ? d100FailureYields({ ...card, task }) : [];
   // A check the actor's own row cannot work out refuses the attempt; an opaque row never reads it.
   const blind = environment.selectionMode === 'blind';
   const reasons = [
     ...blockedReasons,
+    ...(mode === 'progressive' && !blind ? progressiveRefusalReasons(card, task, view.gm) : []),
     ...(mode === 'progressive' && !blind ? stepDifficultyReasons(card, task) : []),
     ...checkUnavailableReasons({ ...card, task }),
   ];

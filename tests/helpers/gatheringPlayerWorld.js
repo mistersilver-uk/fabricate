@@ -28,6 +28,16 @@ export const SENTINEL = Object.freeze({
   minutes: 3907,
   yield: 'sentinel-yield',
   amount: '7d13',
+  failureYield: 'sentinel-spoil-yield',
+});
+
+/** The Routed outcome `routedFailure` adds, failing, and the set it routes to. */
+const SPOIL_TIER = Object.freeze({ id: 'tier-spoil', name: 'Spoil', success: false, dc: -5 });
+const SPOILS = Object.freeze({
+  id: 'spoils',
+  name: 'Spoils',
+  checkOutcomeIds: [SPOIL_TIER.id],
+  results: [{ id: SENTINEL.failureYield, componentId: 'herb', quantity: 1 }],
 });
 
 const STAMINA = { current: 9000, max: 9000 };
@@ -62,6 +72,7 @@ export function sentinelTask(overrides = {}) {
       {
         id: 'haul',
         name: 'Haul',
+        checkOutcomeIds: ['tier-haul'],
         results: [
           {
             id: SENTINEL.yield,
@@ -106,9 +117,11 @@ function modeSlice(mode) {
   return mode;
 }
 
-function gatheringCheck(mode, d100) {
+function gatheringCheck(mode, d100, routedFailure) {
+  const spoil = routedFailure ? [SPOIL_TIER] : [];
   return {
     enabled: true,
+    ...(routedFailure && { failureResultPolicy: routedFailure }),
     // An unreadable formula, as a GM can store one.
     simple: mode === 'simple-off' ? {} : { rollFormula: '1d20 + @@unreadable', dc: SENTINEL.dc },
     // A stored threshold outside 2 to 99 reads as the default bar.
@@ -118,7 +131,7 @@ function gatheringCheck(mode, d100) {
       dc: SENTINEL.dc,
       type: 'relative',
       thresholdMode: 'meet',
-      relativeOutcomes: [{ id: 'tier-haul', name: 'Haul', success: true, dc: 0 }],
+      relativeOutcomes: [{ id: 'tier-haul', name: 'Haul', success: true, dc: 0 }, ...spoil],
       checkBreakage: { triggers: [] },
     },
     progressive: { rollFormula: '1d20', awardMode: 'equal' },
@@ -138,6 +151,8 @@ function gatheringCheck(mode, d100) {
  * @param {object} [options.runManager] A run manager in place of the helper's fake.
  * @param {object} [options.d100] The system's d100 failure rule, in place of the default.
  * @param {object} [options.economy] The system's economy block, in place of both switches on.
+ * @param {?string} [options.routedFailure] A failure-result policy: the Routed check gains a
+ *   failing outcome, and the sentinel task a set it routes to, holding `SENTINEL.failureYield`.
  */
 export async function playerWorld({
   mode = 'd100',
@@ -155,14 +170,19 @@ export async function playerWorld({
   runManager = null,
   d100 = null,
   economy = { stamina: { enabled: true }, nodes: { enabled: true } },
+  routedFailure = null,
 } = {}) {
+  const spoiled = (task) =>
+    routedFailure && task.id === SENTINEL.task
+      ? { ...task, resultGroups: [...task.resultGroups, structuredClone(SPOILS)] }
+      : task;
   const config = {
     systems: {
       [SYSTEM_ID]: {
         resolutionMode: modeSlice(mode),
         economy,
         rules: { eventVisibility: tier, revealPolicy: 'onAttempt', revealScope: 'actor', ...rules },
-        tasks,
+        tasks: tasks.map(spoiled),
         events,
       },
     },
@@ -172,7 +192,7 @@ export async function playerWorld({
   const system = {
     ...rich.system,
     tools: [{ id: 'tool-axe', name: SENTINEL.tool, componentId: 'herb', enabled: true }],
-    gatheringCraftingCheck: gatheringCheck(mode, d100),
+    gatheringCraftingCheck: gatheringCheck(mode, d100, routedFailure),
   };
   const actor = makeFakeActor();
   await actor.setFlag('fabricate', 'gatheringState', { stamina: { [SYSTEM_ID]: STAMINA } });

@@ -85,6 +85,14 @@ describe('gatheringBlockedReasons', () => {
     });
   });
 
+  it("a Progressive check the gate refuses reads as setup, as an award step with no DC does", () => {
+    const refused = calloutFor('PROGRESSIVE_CHECK_REFUSED', localize);
+    assert.deepEqual(refused, { ...calloutFor('STEP_NO_DIFFICULTY', localize), code: 'PROGRESSIVE_CHECK_REFUSED' });
+    assert.deepEqual(localizeBlockedReasons([{ code: 'PROGRESSIVE_CHECK_REFUSED', message: 'raw' }], localize), [
+      'FABRICATE.App.Gathering.Detail.Callout.ProgressiveCheckRefused'
+    ]);
+  });
+
   it('calloutFor preserves the neutral tone for paused / duplicate-run chips', () => {
     assert.equal(calloutFor('GAME_PAUSED', localize).tone, 'neutral');
     assert.equal(calloutFor('DUPLICATE_ACTIVE_RUN', localize).tone, 'neutral');
