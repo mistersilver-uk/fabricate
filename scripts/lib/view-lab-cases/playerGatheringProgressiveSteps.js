@@ -5,7 +5,7 @@
  * keeps three columns) and 1024px (the window's least width); after one move down, the forecast
  * moving with its step; fixed by the GM; under long component names; with the system's component
  * complications off; and blocked by a step with no DC. A discovered Progressive task in Shadow
- * Thicket, a blind place, lists no steps.
+ * Thicket, a blind place, lists no steps, and one caption says the place keeps them hidden.
  */
 
 import { PLAYER_DETAIL_HEADER } from './caseConstants.js';
@@ -115,6 +115,8 @@ export const CASES = Object.freeze([
     mode: 'progressive-steps-blind',
     env: 'hb-env-thicket',
     taskId: 'hb-task-forage',
-    expectSelector: '[data-gathering-task-detail]:not(:has([data-gathering-award-steps]))',
+    // No steps, and the caption that says the place keeps them hidden.
+    expectSelector:
+      '[data-gathering-task-detail]:not(:has([data-gathering-award-steps])) [data-gathering-award-steps-hidden]',
   }),
 ]);

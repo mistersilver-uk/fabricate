@@ -13,6 +13,7 @@ import { createRealmLockedEnvironment, removeRealmLockedEnvironment } from './ga
 import { closeApplication, openPlayerApp, PLAYER_APP, PLAYER_SIZE } from './nav.mjs';
 import { PLAYER_MODE_FACT_ROWS } from './playerModeFactRows.mjs';
 import { PLAYER_PICKS_ROWS } from './playerPicksRow.mjs';
+import { PLAYER_ROUTED_PROGRESSIVE_ROWS } from './playerRoutedProgressiveRows.mjs';
 import { PLAYER_SIMPLE_DETAIL_ROWS } from './playerSimpleDetailRows.mjs';
 import { expectFacts, expectState } from './rowState.mjs';
 import { TOOL_ALTERNATIVE_PLAYER_ROWS } from './toolAlternativeRows.mjs';
@@ -97,6 +98,7 @@ export const PLAYER_GATHERING_ROWS = Object.freeze([
   blindPlaceRow,
   ...PLAYER_MODE_FACT_ROWS,
   ...PLAYER_SIMPLE_DETAIL_ROWS,
+  ...PLAYER_ROUTED_PROGRESSIVE_ROWS,
   ...PLAYER_PICKS_ROWS,
   conditionGateRow,
   ...TOOL_ALTERNATIVE_PLAYER_ROWS,

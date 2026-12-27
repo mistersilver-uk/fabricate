@@ -8,6 +8,7 @@ import { LAB_SYSTEM_IDS } from './labContent.js';
 import { CONSUMED_SEEDS, seedConsumed } from './labGatheringConsumed.js';
 import { LADDER_SEEDS, seedLadderSteps } from './labGatheringProgressiveLadder.js';
 import { seedProgressiveSteps } from './labGatheringProgressiveSteps.js';
+import { seedRoutedPlayer } from './labGatheringRoutedPlayer.js';
 import { SIMPLE_DETAIL_SEEDS, seedSimpleDetail } from './labGatheringSimpleDetail.js';
 import { TOOL_ALTERNATIVE_SEEDS, seedToolAlternatives } from './labGatheringToolAlternatives.js';
 import { seedNodeEconomy } from './labNodeEconomy.js';
@@ -689,6 +690,7 @@ function keepFailureSet(slice, currency) {
 export function seedGatheringSystemMode(content, flag) {
   if (seedNodePoolState(content, flag) || seedNodeEconomy(content, flag)) return;
   if (seedProgressiveSteps(content, flag, seedGatheringSystemMode)) return;
+  if (seedRoutedPlayer(content, flag, seedGatheringSystemMode)) return;
   const detail = SIMPLE_DETAIL_SEEDS[flag];
   if (detail) {
     seedGatheringSystemMode(content, detail.base);

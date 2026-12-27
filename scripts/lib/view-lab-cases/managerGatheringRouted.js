@@ -4,7 +4,9 @@
  * them, one with no name, Assign open on a set and on a second set while the outcome is on the
  * first, a check with no outcomes, a Failure set kept from Simple, and the Validation row that
  * blocks Save. Then the Results rail's try-out roll on Forage for Herbs: not rolled yet, a roll
- * that awards, one that fails, and one landing in an outcome no set is assigned to.
+ * that awards, one that fails, and one landing in an outcome no set is assigned to. Last, the
+ * Results rail's "What each outcome yields" on Scrape Ridge Moss: six outcomes, one no set lists,
+ * a long name, a dice amount and a set of three results, scrolled to Try a roll beneath them.
  */
 
 import { GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN } from './caseConstants.js';
@@ -170,6 +172,40 @@ function tryCase({ id }) {
   });
 }
 
+const TIER_SOURCES = Object.freeze([
+  ...TRY_SOURCES,
+  /^src\/ui\/svelte\/apps\/gathering\/gatheringRoutedLadder\.js$/,
+  /^src\/ui\/svelte\/components\/OutcomeLadder\.svelte$/,
+]);
+
+/** The case `id` names it: `manager-gathering-task-routed-rail-tiers-<width>`. */
+function railTiersCase({ id }) {
+  const [, width] = /^manager-gathering-task-routed-rail-tiers-(\d+)$/.exec(id);
+  const position = POSITIONS[width];
+  return managerCase({
+    id,
+    label: `Manager — Routed task Results rail, what each outcome yields at ${width}`,
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { system: 'lab-herbalism', gatheringSystemMode: 'routed-player-long' },
+    ...(position && { position }),
+    steps: [
+      'Gathering',
+      { selector: '#manager-gathering-nav-tasks' },
+      {
+        selector:
+          '[data-gathering-task-id="hb-task-ridgemoss"] .fabricate-icon-button[aria-label^="Edit"]',
+      },
+      { selector: '[data-gathering-task-tab="results"]' },
+      { selector: `${RAIL} [data-gathering-task-rail-tiers]`, scroll: true },
+    ],
+    expectView: 'gathering-task-edit',
+    expectSelector: `.fabricate-manager ${RAIL}:has([data-gathering-task-rail-tiers-refused]) [data-gathering-task-try-roll]`,
+    kinds: ['manager', 'environments'],
+    sourceMatches: TIER_SOURCES,
+  });
+}
+
 export const CASES = Object.freeze([
   routedCase({
     id: 'manager-gathering-task-routed-mapped-1280',
@@ -311,5 +347,14 @@ export const CASES = Object.freeze([
   }),
   tryCase({
     id: 'manager-gathering-task-routed-try-overview-640',
+  }),
+  railTiersCase({
+    id: 'manager-gathering-task-routed-rail-tiers-1280',
+  }),
+  railTiersCase({
+    id: 'manager-gathering-task-routed-rail-tiers-1000',
+  }),
+  railTiersCase({
+    id: 'manager-gathering-task-routed-rail-tiers-640',
   }),
 ]);

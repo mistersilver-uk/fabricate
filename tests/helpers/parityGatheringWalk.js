@@ -31,7 +31,7 @@ export const GATHERING_WALK = [
       'GA66'
     )
     .concat('GA67', 'GA69', 'GA117'),
-  ...ga(75, 81).toSpliced(7, 0, 'GA38', ...ga(70, 74), 'GA92', 'GA93', 'GA97'),
+  ...ga(75, 81).toSpliced(7, 0, 'GA38', ...ga(70, 74), ...ga(121, 123), 'GA92', 'GA93', 'GA97'),
   ...ga(9, 17),
   ...ga(19, 21),
   'GA07',
