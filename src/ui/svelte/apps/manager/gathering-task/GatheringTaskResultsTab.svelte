@@ -45,6 +45,8 @@
     gatheringCheck = null,
     itemCards = [],
     managedItemOptions = [],
+    // The system's components' trimmed tags, `{ id, tags }`, which a drop rule's search reads.
+    componentTagOptions = [],
     // The drop rules' chance-modifier editor, from `createDropModifierEditor`.
     modifierEditor = null,
     componentSearchTerm = $bindable(),
@@ -214,7 +216,7 @@
     {rewardRules}
     {gatheringCheck}
     {managedItemOptions}
-    componentTags={itemCards}
+    componentTags={componentTagOptions}
     {modifierEditor}
     {onUpdateTask}
     {onAddDrop}

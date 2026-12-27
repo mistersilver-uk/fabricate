@@ -7,7 +7,10 @@ import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
 
 import { createDropModifierEditor } from '../../src/ui/svelte/apps/manager/gathering-task/dropModifierEditor.js';
-import { createGatheringTaskEditorHarness } from '../helpers/gatheringTaskEditorHarness.js';
+import {
+  createGatheringTaskEditorHarness,
+  taskStudioOf,
+} from '../helpers/gatheringTaskEditorHarness.js';
 import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 
 const harness = createGatheringTaskEditorHarness('fabricate-gathering-drop-rule-names-');
@@ -27,9 +30,10 @@ const COMPONENTS = Object.freeze([
   { id: 'cmp-ash', name: 'Ash', img: 'icons/ash.webp' },
   { id: 'cmp-tonic', name: 'Tonic', img: 'icons/tonic.webp' },
 ]);
-const CARDS = Object.freeze([
-  { id: 'cmp-ash', name: 'Ash', tags: ['cinder'] },
-  { id: 'cmp-tonic', name: 'Tonic', tags: ['potion'] },
+// The system's `componentTagOptions`, which the drop rules' search reads.
+const TAG_OPTIONS = Object.freeze([
+  { id: 'cmp-ash', tags: ['cinder'] },
+  { id: 'cmp-tonic', tags: ['potion'] },
 ]);
 const drop = (id, componentId = 'cmp-ash') => ({ id, componentId, quantity: 1, dropRate: 40 });
 const RULE_NAME = 'FABRICATE.Admin.Manager.Environment.Tasks.DropRows.RuleName';
@@ -58,10 +62,9 @@ async function mountRows(dropRows, on = {}) {
   const root = await harness.mount({
     task: { id: 'task-ash', name: 'Sift', dropRows, resultGroups: [] },
     activeTab: 'results',
-    resolutionMode: 'd100',
+    studio: taskStudioOf({ mode: 'd100', system: { componentTagOptions: TAG_OPTIONS } }),
     selectedDropId: dropRows[0]?.id ?? '',
     managedItemOptions: COMPONENTS,
-    itemCards: CARDS,
     dropModifierEditor: createDropModifierEditor({ modifiers: noModifiers(), gathering }),
     onUpdateTask: (patch) => {
       calls.push(['update', patch]);

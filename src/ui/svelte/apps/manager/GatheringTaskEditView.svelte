@@ -222,6 +222,7 @@
           {gatheringCheck}
           {itemCards}
           {managedItemOptions}
+          componentTagOptions={studio?.system?.componentTagOptions ?? []}
           bind:componentSearchTerm
           bind:componentTagSearchTerm
           bind:selectedComponentTags

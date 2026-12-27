@@ -2,7 +2,8 @@
  * A d100 task's Drops tab, full width, with a drop rule opened in place to its chance modifiers:
  * the tab wide and at the stacking width, the rule's condition and character cards at 1280, 1000
  * and 640, the character-modifier search open, and a condition and a library modifier attached.
- * A new rule's component search finds components by a tag, at the same three widths.
+ * A new rule's component search finds components by a tag, at the same three widths, and a long
+ * name found by a long tag at 640.
  */
 
 import {
@@ -156,4 +157,27 @@ export const CASES = Object.freeze([
       kinds: position ? ['responsive'] : [],
     })
   ),
+  // A long name and a long tag at 640: the tag is capped, so the name keeps the width.
+  dropCase({
+    id: 'manager-gathering-task-drop-tag-search-long-640',
+    label: "a new rule's search finding a long name by a long tag at 640px",
+    query: { system: 'lab-herbalism', gatheringSystemMode: 'long-component-tag' },
+    position: WIDTHS[2][2],
+    steps: [
+      { selector: '[data-gathering-add-drop="footer"]' },
+      {
+        selector: '[data-gathering-task-drop-rules] [data-recipe-option-search]',
+        fill: 'reagent',
+      },
+      // The pointer off the panel, and the keyboard cursor on the option, its tag hint highlighted.
+      { selector: '[data-gathering-task-drop-rules] [data-recipe-option-search]', hover: true },
+      {
+        selector: '[data-gathering-task-drop-rules] [data-recipe-option-search]',
+        press: 'ArrowDown',
+      },
+    ],
+    expectSelector: `${REQUIREMENT_SUGGESTION}[data-recipe-option-suggestion="hb-antitoxin"]`,
+    sourceMatches: [...SOURCES, PICKER_ROW_NAME_FIELD],
+    kinds: ['responsive'],
+  }),
 ]);

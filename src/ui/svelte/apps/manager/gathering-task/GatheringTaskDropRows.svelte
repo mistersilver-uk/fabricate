@@ -110,8 +110,8 @@
   // The list's name for a rule, its position first, so two rules for one component differ.
   const ruleName = (row) =>
     text('FABRICATE.Admin.Manager.Environment.Tasks.DropRows.RuleName', 'Rule {index}: {name}')
-      .replace('{index}', String(dropRows.findIndex((entry) => entry.id === row?.id) + 1))
-      .replace('{name}', nameOf(row));
+      .replace('{index}', () => String(dropRows.findIndex((entry) => entry.id === row?.id) + 1))
+      .replace('{name}', () => nameOf(row));
 
   function modifierCount(row) {
     const conditions = row?.conditionModifiers ?? {};
@@ -307,7 +307,7 @@
         ariaLabel={text(
           'FABRICATE.Admin.Manager.Environment.Tasks.DropRows.DuplicateNamed',
           'Duplicate {name}'
-        ).replace('{name}', ruleName(row))}
+        ).replace('{name}', () => ruleName(row))}
         onclick={() => duplicate(row)}
       >
         <i class="fas fa-copy" aria-hidden="true"></i>

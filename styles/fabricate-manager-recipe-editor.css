@@ -965,10 +965,13 @@
   text-overflow: ellipsis;
 }
 
-/* The tag a suggestion was found by, when its name was not: muted, after the name, never cut. */
+/* The tag a suggestion was found by, when its name was not: muted, after the name. It gives way first, down to a short stub, so a long tag never squeezes the name it follows. */
 .fabricate-picker-row-panel .manager-recipe-option-suggestion > .manager-recipe-option-suggestion-tag {
-  flex: 0 0 auto;
+  flex: 0 1000 auto;
+  min-width: 4rem;
+  max-width: 40%;
   margin-left: auto;
+  text-align: right;
   color: var(--fab-text-muted);
 }
 

@@ -8,7 +8,7 @@
   | --- | --- | --- | --- |
   | `kind` | a known kind | `'component'` | Picks the placeholder and empty hint, and the `data-recipe-option-<kind>` marker on a currency, essence or knowledge field. |
   | `chosen` | catalogue entry \| `null` | `null` | The named subject; `null` draws the search. |
-  | `entries` | `[{ id, label, icon, img, offered, tags }]` | `[]` | The kind's catalogue; suggestions list every entry whose `offered` is not `false` and whose label, or one of whose optional `tags`, contains the query, in catalogue order, scrolling inside a bounded panel. An entry found by a tag alone shows that tag after its label. |
+  | `entries` | `[{ id, label, icon, img, offered, tags }]` | `[]` | The kind's catalogue; suggestions list every entry whose `offered` is not `false` and whose label, or one of whose optional `tags`, contains the query, ignoring case, scrolling inside a bounded panel: name matches first, then entries found by a tag alone, each in catalogue order. A tag-only match shows the first matching tag, as stored, after its label, capped so the label wins the width. |
   | `tone` | tone suffix | `'component'` | The `is-<tone>` tint on every mark. |
   | `clearable` / `disabled` | booleans | `true` / `false` | The subject cell's clear; and every control off. |
   | `clearName` | string | `''` | The clear's accessible name. |
@@ -110,12 +110,16 @@
     contains(entry.label)
       ? ''
       : ((Array.isArray(entry.tags) ? entry.tags : []).find(contains) ?? null);
-  const suggestions = $derived(
-    offered
-      .map((entry) => ({ entry, tag: matchedTag(entry) }))
-      .filter(({ tag }) => tag !== null)
-      .map(({ entry, tag }) => (tag ? { ...entry, matchedTag: tag } : entry))
-  );
+  // Name matches first, so Enter takes the component the GM typed the name of.
+  const suggestions = $derived.by(() => {
+    const found = offered.map((entry) => ({ entry, tag: matchedTag(entry) }));
+    return [
+      ...found.filter(({ tag }) => tag === '').map(({ entry }) => entry),
+      ...found.filter(({ tag }) => tag).map(({ entry, tag }) => ({ ...entry, matchedTag: tag })),
+    ];
+  });
+  const tagSpoken = (tag) =>
+    localizeOr('FABRICATE.Common.Picker.FoundByTag', ', tag {tag}').replaceAll('{tag}', () => tag);
 
   // The typed name the list's last option offers to create, or '' while no create is offered.
   const typedName = $derived(query.trim());
@@ -264,9 +268,13 @@
             {/if}
             <span>{suggestion.label}</span>
             {#if suggestion.matchedTag}
-              <span class="manager-recipe-option-suggestion-tag" data-recipe-option-matched-tag
-                >#{suggestion.matchedTag}</span
+              <span
+                class="manager-recipe-option-suggestion-tag"
+                data-recipe-option-matched-tag
+                title={`#${suggestion.matchedTag}`}
+                aria-hidden="true">#{suggestion.matchedTag}</span
               >
+              <span class="visually-hidden">{tagSpoken(suggestion.matchedTag)}</span>
             {/if}
           </button>
         {/each}
