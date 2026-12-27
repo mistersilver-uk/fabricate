@@ -62,7 +62,7 @@
 
 {#snippet complicationRows(step)}
   <div class="fab-stack" data-gap="1" data-gathering-task-ladder-complications>
-    <Kicker size="8">{localizeOr(`${KEY}ComplicationsKicker`, 'Complications')}</Kicker>
+    <Kicker>{localizeOr(`${KEY}ComplicationsKicker`, 'Complications')}</Kicker>
     {#each step.complications as complication (complication.id)}
       {@const state = complication.state}
       {#snippet mark()}
@@ -93,7 +93,7 @@
     <Medallion text={rank} size={22} />
     {#if step.state}<i class={STATES[step.state][0]} aria-hidden="true"></i>{/if}
     <span data-gathering-task-ladder-picture={picture.art || picture.icon}
-      ><Medallion {...picture} alt="" size={22} /></span
+      ><Medallion art={picture.art} icon={picture.icon} alt="" size={22} /></span
     >
   {/snippet}
   {#snippet facts()}

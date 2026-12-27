@@ -18,7 +18,7 @@ const ART_RESOLVER = 'resolveCraftingArt(';
 const MEDALLION_SITES = 81;
 
 /** How many of them bind artwork at all. The rest are glyph-only and `alt` is moot for them. */
-const ART_BEARING_SITES = 56;
+const ART_BEARING_SITES = 57;
 
 /** `<Medallion …>` opening tags in `src/`, as `{ path, tag }`. */
 const TAGS = Object.entries(SOURCES).flatMap(([path, source]) =>
