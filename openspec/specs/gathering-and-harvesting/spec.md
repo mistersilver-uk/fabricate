@@ -2522,6 +2522,7 @@ A progressive gathering attempt fires the component complications its committed 
    The chat card is posted by the caller, after this.
 2. The order the award spent is fire order: the order on the run's start snapshot where the task allows re-ordering, else the authored order, the same rule § Award Modes states for the award itself.
    Under `highest`, a step covered but not granted is bucket `met`: it causes no complication, whatever that complication's conditions are.
+   The rule is read when the run ends, not from its start snapshot, so a run started before the rule existed fires nothing for its met step either.
 3. **An attempt aborted by the `fail` invalid-cost policy fires NOTHING.**
    Progressive gathering is the one activity that treats an invalid progressive difficulty as a hard misconfiguration rather than a skip, and it aborts before the award, so the firing point is never reached.
    That is the same rule the crafting misconfiguration gate states, and for the same reason: a GM authoring gap is not a narrative outcome.
