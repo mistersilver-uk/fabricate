@@ -32,6 +32,8 @@ const CONSUMERS = Object.freeze([
 const ROW_CALLERS_WITHOUT_ESSENCES = Object.freeze({
   'src/ui/svelte/apps/manager/component/ComponentSalvageCard.svelte':
     'A salvage result names a component and nothing else, so its catalogue has no essence kind.',
+  'src/ui/svelte/apps/manager/gathering-task/GatheringTaskDropRows.svelte':
+    'A drop rule names a component and nothing else, so its catalogue has no essence kind.',
   'src/ui/svelte/components/ChoiceGroup.svelte':
     "The group draws its caller's offer, whose essence catalogue `ingredientOffer.js` projects.",
   'src/ui/svelte/components/ChoiceGroupIngredient.svelte':

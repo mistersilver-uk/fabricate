@@ -53,10 +53,6 @@ const MOUNTS = Object.freeze({
     name: 'Chip',
     props: { class: 'manager-recipe-duration-pill', children: label('2h 30m') },
   },
-  'drop-modifier-pill': {
-    name: 'Chip',
-    props: { class: 'manager-drop-modifier-pill', children: label('Rain <strong>+2</strong>') },
-  },
   'drop-zone': {
     name: 'ItemDropZone',
     bold: true,

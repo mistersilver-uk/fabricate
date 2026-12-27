@@ -1077,7 +1077,7 @@ const HAIRLINE_EDGES = Object.freeze([
   [
     MODULE_SHEET,
     '.fabricate-manager .manager-task-component-browser-card, ' +
-      '.fabricate-manager .manager-task-drops-card, .fabricate-manager .manager-selected-drop-editor',
+      '.fabricate-manager .manager-selected-drop-editor',
     'card',
   ],
   [
@@ -1296,9 +1296,9 @@ const STATE_TINTS = Object.freeze([
   ],
   [
     MODULE_SHEET,
-    '.fabricate-data-table .fabricate-data-table-row.is-selected > .fabricate-data-table-cell:first-child::before',
+    '.fabricate-data-table .fabricate-data-table-row.is-selected > .fabricate-data-table-cell:first-child::before, .fabricate-sortable-list-row.is-selected::before',
     'var(--fab-accent)',
-    'the selected row’s leading bar, a mark',
+    'the selected row’s leading bar, a mark, which a selected ordered row shares',
   ],
   [
     MODULE_SHEET,

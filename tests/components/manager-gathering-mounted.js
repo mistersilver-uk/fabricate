@@ -21,7 +21,7 @@ import { choosePageSize, pageSizeValue } from '../helpers/page-size-control.js';
 import { railCounts } from '../helpers/validationSurfaceReadings.js';
 import {
   booksScrollsFixtures,
-  assertDropComponentCellKeyboardPath,
+  assertDropRowKeyboardPath,
   managerComponents,
   managerLocalizer,
   settleBetweenTests,
@@ -578,12 +578,12 @@ export function registerGatheringCases() {
     await openEditor('task', 'task-herbs');
     await openTaskTab('results');
     const rows = () =>
-      Array.from(target.querySelectorAll('tr[data-gathering-task-drop-id]')).map((node) =>
+      Array.from(target.querySelectorAll('[data-gathering-task-drop-id]')).map((node) =>
         node.getAttribute('data-gathering-task-drop-id')
       );
     const selected = () =>
       target
-        .querySelector('tr.is-selected[data-gathering-task-drop-id]')
+        .querySelector('.is-selected[data-gathering-task-drop-id]')
         ?.getAttribute('data-gathering-task-drop-id');
     const press = async (node) => {
       node.click();
@@ -592,10 +592,16 @@ export function registerGatheringCases() {
     const inspectorAction = (label) =>
       target.querySelector(`.manager-inspector .manager-drop-editor-actions [aria-label="${label}"]`);
 
-    await press(target.querySelector('[data-gathering-add-drop="toolbar"]'));
+    // Focus entering a rule's row selects it.
+    const pick = async (id) => {
+      const chance = target.querySelector(`[data-gathering-task-drop-id="${id}"] input[type="range"]`);
+      chance.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      await settleRouteExit();
+    };
+    await press(target.querySelector('[data-gathering-add-drop="footer"]'));
     assert.equal(selected(), rows().at(-1), 'an added drop is selected');
 
-    await press(target.querySelector('[data-gathering-task-drop-id="drop-b"]'));
+    await pick('drop-b');
     await press(inspectorAction('Duplicate'));
     const copy = rows()[2];
     assert.ok(!['drop-b', 'drop-c'].includes(copy), 'the copy lands after its source');
@@ -604,16 +610,25 @@ export function registerGatheringCases() {
     await press(inspectorAction('Delete'));
     assert.equal(selected(), 'drop-c', 'a deleted drop hands the selection to its neighbour');
 
-    await press(target.querySelector('[data-gathering-task-drop-id="drop-a"]'));
+    await pick('drop-a');
     const drop = new Event('drop', { bubbles: true, cancelable: true });
     const payload = JSON.stringify({ type: 'Item', uuid: 'Item.imported' });
     Object.defineProperty(drop, 'dataTransfer', {
       value: { getData: (type) => (type === 'text/plain' ? payload : '') },
     });
-    target.querySelector('[data-gathering-task-drop-id="drop-c"]').dispatchEvent(drop);
+    const before = rows();
+    target.querySelector(':scope .manager-gathering-drop-adder [data-item-drop-zone]').dispatchEvent(drop);
     await settleRouteExit();
-    assert.equal(selected(), 'drop-c', 'an imported item selects the row it landed on');
+    const imported = rows().filter((id) => !before.includes(id));
+    assert.equal(imported.length, 1, 'an Item dropped on the adder imports one new rule');
+    assert.equal(selected(), imported[0], 'and selects it');
   });
+
+  // Focus entering a rule's row selects it, as a keyboard or a click on a control does.
+  const focusRow = (id) =>
+    target
+      .querySelector(`[data-gathering-task-drop-id="${id}"] input[type="range"]`)
+      .dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
 
   /** Open the Results tab of a task whose drop rows and reward mode the options shape. */
   async function openDropTable(storeOptions) {
@@ -631,57 +646,52 @@ export function registerGatheringCases() {
     await openEditor('task', 'task-herbs');
     await openTaskTab('results');
     const ids = () =>
-      [...target.querySelectorAll('tr[data-gathering-task-drop-id]')].map(
+      [...target.querySelectorAll('[data-gathering-task-drop-id]')].map(
         (node) => node.dataset.gatheringTaskDropId
       );
-    const selectedId = () =>
-      target.querySelector('tr.is-selected[data-gathering-task-drop-id]')?.dataset
-        .gatheringTaskDropId;
+    const selectedId = () => target.querySelector('[aria-current="true"][data-gathering-task-drop-id]')?.dataset.gatheringTaskDropId;
     return { ids, selectedId };
   }
 
   // A lone row is also the editor's default selection, so this proves the empty state's add only;
   // the next test proves an add selects the NEW row over another one.
-  it('selects the first drop rule added from the empty drop table', async () => {
+  it('selects the first drop rule added to the empty list', async () => {
     const { ids, selectedId } = await openDropTable({ taskDropRows: [] });
-    assert.deepEqual(ids(), [], 'the table opens empty');
-    target.querySelector('[data-gathering-add-drop="empty"]').click();
+    assert.deepEqual(ids(), [], 'the list opens empty');
+    target.querySelector('[data-gathering-add-drop="footer"]').click();
     await settleRouteExit();
-    assert.equal(ids().length, 1, 'the empty state adds a row');
+    assert.equal(ids().length, 1, 'the footer adds a row');
     assert.equal(selectedId(), ids()[0], 'and selects it, so the rail edits it next');
   });
 
-  it('selects a drop rule added from the toolbar over the rule that was selected', async () => {
-    const row = (id) => ({ id, componentId: 'c1', quantity: 1, dropRate: 40, enabled: true });
+  it('selects a drop rule added from the footer over the rule that was selected', async () => {
+    const row = (id, dropRate = 40) => ({ id, componentId: 'c1', quantity: 1, dropRate, enabled: true });
     const { ids, selectedId } = await openDropTable({
-      taskDropRows: [row('drop-a'), row('drop-b')],
+      taskDropRows: [row('drop-a'), row('drop-b', 30)],
     });
-    target.querySelector('[data-gathering-task-drop-id="drop-b"]').click();
+    focusRow('drop-b');
     await settleRouteExit();
-    assert.equal(selectedId(), 'drop-b', 'precondition: another rule is selected');
-    target.querySelector('[data-gathering-add-drop="toolbar"]').click();
+    const rail = target.querySelector(':scope [data-gathering-drop-inspector-rate] input[type="number"]').value;
+    assert.deepEqual([selectedId(), rail], ['drop-b', '30'], 'focus in row 2 moves the marker and the rail together');
+    target.querySelector('[data-gathering-add-drop="footer"]').click();
     await settleRouteExit();
     const added = ids().filter((id) => id !== 'drop-a' && id !== 'drop-b');
-    assert.equal(added.length, 1, 'the toolbar adds one rule');
+    assert.equal(added.length, 1, 'the footer adds one rule');
     assert.equal(selectedId(), added[0], 'and the rail moves to it');
   });
 
-  it('keeps the selected drop selected when a rank rocker moves it', async () => {
+  it('keeps the selected drop selected when its move button moves it', async () => {
     const row = (id) => ({ id, componentId: 'c1', quantity: 1, dropRate: 40, enabled: true });
     const { ids, selectedId } = await openDropTable({
       taskDropRows: [row('drop-a'), row('drop-b'), row('drop-c')],
       rewardSelectionMode: 'highestRankedDrop',
     });
-    target.querySelector('[data-gathering-task-drop-id="drop-b"]').click();
+    focusRow('drop-b');
     await settleRouteExit();
     assert.equal(selectedId(), 'drop-b');
-    target
-      .querySelector(
-        ':scope [data-gathering-task-drop-id="drop-b"] [data-gathering-task-drop-move="down"]'
-      )
-      .click();
+    target.querySelector(':scope [data-gathering-task-drop-id="drop-b"] [data-sortable-move="down"]').click();
     await settleRouteExit();
-    assert.deepEqual(ids(), ['drop-a', 'drop-c', 'drop-b'], 'the rocker moved the row');
+    assert.deepEqual(ids(), ['drop-a', 'drop-c', 'drop-b'], 'the move button moved the row');
     assert.equal(selectedId(), 'drop-b', 'and the selection stayed with it');
   });
 
@@ -792,7 +802,7 @@ export function registerGatheringCases() {
     );
 
     // A save keeps the tab; leaving and re-entering, even the same task, opens on Overview.
-    target.querySelector('[data-gathering-add-drop="toolbar"]').click();
+    target.querySelector('[data-gathering-add-drop="footer"]').click();
     await settleRouteExit();
     headerSaveButton(target).click();
     await settleRouteExit();
@@ -806,31 +816,7 @@ export function registerGatheringCases() {
     }
   });
 
-  it('keeps the drop table`s page across a tab round trip', async () => {
-    const dropRows = Array.from({ length: 7 }, (_, index) => ({
-      id: `drop-trip-${index + 1}`,
-      componentId: 'c1',
-      quantity: 1,
-      dropRate: 10,
-      enabled: true,
-    }));
-    useKeyedCopy();
-    await openTasks({ taskDropRows: dropRows });
-    await openEditor('task', 'task-herbs');
-    await openTaskTab('results');
-    const page = () =>
-      target.querySelector(':scope .manager-task-drops-card [data-pagination-page]').textContent.trim();
-    target.querySelector(':scope .manager-task-drops-card [data-pagination-next]').click();
-    await settleRouteExit();
-    assert.equal(page(), pagerPage(2, 2));
-    await openTaskTab('overview');
-    await openTaskTab('results');
-    assert.equal(page(), pagerPage(2, 2), 'the page survives the round trip');
-    assert.ok(Boolean(target.querySelector('[data-gathering-task-drop-id="drop-trip-6"]')));
-  });
-
   // Every list state the view owns, each set away from its default on its own tab.
-  const DROPS = '.manager-task-drops-card';
   const BROWSER = '[data-gathering-task-component-browser]';
   const pageOf = (card) => target.querySelector(`${card} [data-pagination-page]`).textContent.trim();
   const pageSizeOf = (card) => pageSizeValue(target, card);
@@ -839,13 +825,6 @@ export function registerGatheringCases() {
     await settleRouteExit();
   };
   const TAB_SURVIVING_STATES = [
-    {
-      state: 'pageSize',
-      tab: 'results',
-      set: () => choosePageSize(target, DROPS, 10),
-      read: () => pageSizeOf(DROPS),
-      expected: '10',
-    },
     {
       state: 'componentPageIndex',
       tab: 'results',
@@ -1199,7 +1178,7 @@ export function registerGatheringCases() {
     await mountInMode('d100');
     assert.ok(target.querySelector(PLAYER_PREVIEW), 'Overview keeps the player preview under d100');
     await openTaskTab('results');
-    assert.ok(target.querySelector('[data-gathering-task-drops-table]'));
+    assert.ok(target.querySelector('[data-gathering-task-drop-rules]'));
     assert.equal(target.querySelector('[data-gathering-task-results]').dataset.gatheringTaskResults, 'd100-failure');
     assert.ok(target.querySelector('.manager-inspector'), 'd100 keeps the drop inspector');
     assert.equal(target.querySelector('.fabricate-manager').dataset.gatheringTaskLayout, undefined);
@@ -1209,7 +1188,7 @@ export function registerGatheringCases() {
     assert.ok(target.querySelector('[data-gathering-task-results="straight"]'));
     assert.ok(target.querySelector('[data-recipe-result-item]'));
     assert.ok(target.textContent.includes('Iron Ore'), 'Simple results are visible');
-    assert.ok(!target.querySelector('[data-gathering-task-drops-table]'));
+    assert.ok(!target.querySelector('[data-gathering-task-drop-rules]'));
     assert.ok(
       !target.querySelector('.manager-inspector'),
       'Simple suppresses the entire unused inspector'
@@ -1367,7 +1346,7 @@ export function registerGatheringCases() {
         (node) => node.dataset.gatheringTaskDropId
       )
     );
-    target.querySelector('.manager-task-drops-card [data-gathering-add-drop="toolbar"]').click();
+    target.querySelector(':scope [data-gathering-task-drop-rules] [data-gathering-add-drop="footer"]').click();
     await tick();
     flushSync();
 
@@ -1376,19 +1355,17 @@ export function registerGatheringCases() {
     );
     assert.ok(addedDropRow, 'add drop should stage an unresolved selected drop row');
     const addedRow = { id: addedDropRow.dataset.gatheringTaskDropId };
-    assert.ok(addedDropRow.querySelector('[data-gathering-task-drop-zone]'));
-    const createOrAssign = rendered(`${TASKS}.CreateOrAssign`);
-    assert.ok(addedDropRow.textContent.includes(rendered(`${TASKS}.NoComponent`)));
-    assert.ok(addedDropRow.textContent.includes(createOrAssign));
     // The empty branch of the row's keyboard path: the zero-point case, and the only
     // place the shared-wrapper claim can fail, because a new row is always born in it.
-    assertDropComponentCellKeyboardPath(addedDropRow, { empty: true, label: createOrAssign });
+    assertDropRowKeyboardPath(addedDropRow, { empty: true, label: '' });
     const dropChance = `${TASKS}.DropChance`;
     assert.ok(
-      addedDropRow.querySelector('[data-gathering-task-drop-chance-cell] input[type="range"]'),
+      addedDropRow.querySelector('.manager-gathering-drop-chance input[type="range"]'),
       'the row draws its chance slider'
     );
-    target.querySelector('[data-gathering-task-drop-id="drop-nightshade"]').click();
+    target
+      .querySelector(':scope [data-gathering-task-drop-id="drop-nightshade"] input[type="range"]')
+      .dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
     await tick();
     flushSync();
     const dropInspector = () => target.querySelector('[data-gathering-task-drop-inspector]');
@@ -1398,7 +1375,9 @@ export function registerGatheringCases() {
       )
     );
     assert.ok(mentions(dropInspector().textContent, dropChance), 'the inspector does');
-    addedDropRow.click();
+    addedDropRow
+      .querySelector('input[type="range"]')
+      .dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
     await tick();
     flushSync();
     assert.equal(
@@ -1432,12 +1411,14 @@ export function registerGatheringCases() {
     flushSync();
     const unresolvedDropsAtRate100 = Array.from(
       target.querySelectorAll('[data-gathering-task-drop-id]')
-    ).filter((node) => node.textContent.includes(rendered(`${TASKS}.NoComponent`)));
+    ).filter((node) => !node.querySelector('[data-recipe-option-chosen]'));
     assert.ok(
       unresolvedDropsAtRate100.length >= 2,
       'duplicate should stage a second unresolved drop row'
     );
-    target.querySelector(`[data-gathering-task-drop-id="${addedRow.id}"]`).click();
+    target
+      .querySelector(`[data-gathering-task-drop-id="${addedRow.id}"] input[type="range"]`)
+      .dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
     await tick();
     flushSync();
     target.querySelector(`[data-gathering-task-drop-inspector] ${dropVerb('Delete')}`).click();
@@ -1497,7 +1478,7 @@ export function registerGatheringCases() {
     await openTaskTab('results');
 
     const browser = target.querySelector('[data-gathering-task-component-browser]');
-    const dropsCard = target.querySelector('.manager-task-drops-card');
+    const dropsCard = target.querySelector('[data-gathering-task-drop-rules]');
     assert.ok(browser, 'component browser should render in the task editor');
     assert.equal(
       Boolean(browser.compareDocumentPosition(dropsCard) & Node.DOCUMENT_POSITION_FOLLOWING),
@@ -1630,7 +1611,7 @@ export function registerGatheringCases() {
       row.dispatchEvent(dropEvent);
     }
 
-    const emptyRow = target.querySelector('[data-gathering-task-drop-id="drop-empty"]');
+    const adder = target.querySelector('.manager-gathering-drop-adder');
     const glassPayload = dragPayloadFrom(
       target.querySelector('[data-gathering-component-card="c2"]')
     );
@@ -1638,29 +1619,21 @@ export function registerGatheringCases() {
       type: 'FabricateManagedComponent',
       componentId: 'c2',
     });
-    dropPayloadOn(emptyRow, glassPayload);
+    const rulesBefore = target.querySelectorAll('[data-gathering-task-drop-id]').length;
+    dropPayloadOn(adder, glassPayload);
     await tick();
     flushSync();
-    const emptyRowAfter = target.querySelector('[data-gathering-task-drop-id="drop-empty"]');
+    const rulesAfter = [...target.querySelectorAll('[data-gathering-task-drop-id]')];
+    assert.equal(rulesAfter.length, rulesBefore + 1, 'a dragged component adds one rule');
     assert.ok(
-      emptyRowAfter && emptyRowAfter.textContent.includes('Glass Vial'),
-      'managed-component drag should stage the new component on the drop row'
+      rulesAfter.at(-1).textContent.includes('Glass Vial'),
+      'managed-component drag onto the adder stages a new rule with that component'
     );
 
-    const staleRow = target.querySelector('[data-gathering-task-drop-id="drop-stale"]');
-    const coalPayload = dragPayloadFrom(
-      target.querySelector('[data-gathering-component-card="c4"]')
+    dropPayloadOn(
+      adder.querySelector('[data-item-drop-zone]'),
+      JSON.stringify({ type: 'Item', uuid: 'Item.imported' })
     );
-    dropPayloadOn(staleRow, coalPayload);
-    await tick();
-    flushSync();
-    const staleRowAfter = target.querySelector('[data-gathering-task-drop-id="drop-stale"]');
-    assert.ok(
-      staleRowAfter && !staleRowAfter.textContent.includes('Legacy Name'),
-      'managed-component drag onto a stale row should stage the replacement'
-    );
-
-    dropPayloadOn(staleRow, JSON.stringify({ type: 'Item', uuid: 'Item.imported' }));
     await Promise.resolve();
     await tick();
     flushSync();
@@ -1825,14 +1798,12 @@ export function registerGatheringCases() {
     const fiveModifierRow = target.querySelector(
       '[data-gathering-task-drop-id="drop-five-modifiers"]'
     );
-    // Up to four modifiers render as chips (which scroll within the cell if long names wrap);
-    // five or more collapse into one count chip; the selected rule's inspector lists them.
-    assert.equal(fourModifierRow.querySelectorAll('.manager-drop-modifier-pill').length, 4);
+    // A row counts its modifiers in one chip; the selected rule's inspector lists them.
+    const chip = (row) => row.querySelector('[data-gathering-drop-modifiers]');
+    assert.equal(chip(fourModifierRow).dataset.gatheringDropModifiers, '4');
+    assert.equal(chip(fiveModifierRow).dataset.gatheringDropModifiers, '5');
     const overflow = rendered(`${TASKS}.DropModifierCount`, { count: 5 });
-    assert.ok(!fourModifierRow.querySelector(':scope .manager-drop-modifier-overflow'));
-    assert.equal(fiveModifierRow.querySelectorAll('.manager-drop-modifier-pill').length, 0);
-    assert.ok(fiveModifierRow.querySelector('.manager-drop-modifier-overflow'));
-    assert.ok(fiveModifierRow.textContent.includes(overflow));
+    assert.ok(chip(fiveModifierRow).textContent.includes(overflow));
   });
 
   it('colours gathering task drop chance sliders by rarity threshold', async () => {
@@ -1893,14 +1864,10 @@ export function registerGatheringCases() {
       }
     }
 
-    assertRenderedRarityRows(rarityRows.slice(0, 5));
-    target.querySelector('.manager-task-drops-card [data-pagination-next]').click();
-    await tick();
-    flushSync();
-    assertRenderedRarityRows(rarityRows.slice(5));
+    assertRenderedRarityRows(rarityRows);
   });
 
-  it('paginates gathering task editor drop rules without snapping back to the selected row', async () => {
+  it('draws every gathering task drop rule in one list, with no pages', async () => {
     const dropRows = Array.from({ length: 12 }, (_, index) => ({
       id: `drop-page-${index + 1}`,
       componentId: index % 2 === 0 ? 'c1' : 'c3',
@@ -1913,30 +1880,16 @@ export function registerGatheringCases() {
     await openEditor('task', 'task-herbs');
     await openTaskTab('results');
 
-    const dropRulesCard = target.querySelector('.manager-task-drops-card');
-    assert.ok(target.querySelector('[data-gathering-task-drop-id="drop-page-1"]'));
+    const dropRulesCard = target.querySelector('[data-gathering-task-drop-rules]');
     assert.equal(
       dropRulesCard.querySelectorAll('[data-gathering-task-drop-id]').length,
-      5,
-      'drop rules should default to five rows per page'
+      12,
+      'every drop rule is drawn in one list'
     );
-    assert.equal(
-      dropRulesCard.querySelector('[data-pagination-page]').textContent.trim(),
-      pagerPage(1, 3)
-    );
-    dropRulesCard.querySelector('[data-pagination-next]').click();
-    await tick();
-    flushSync();
-
-    assert.equal(
-      dropRulesCard.querySelector('[data-pagination-page]').textContent.trim(),
-      pagerPage(2, 3)
-    );
-    assert.ok(target.querySelector('[data-gathering-task-drop-id="drop-page-1"]') === null);
-    assert.ok(target.querySelector('[data-gathering-task-drop-id="drop-page-6"]'));
+    assert.ok(!dropRulesCard.querySelector('[data-pagination-next]'), 'which has no pages');
   });
 
-  it('shows the drop rank column with boundary-aware reorder buttons under highestRankedDrop mode', async () => {
+  it('numbers the drop rules with boundary-aware move buttons under highestRankedDrop mode', async () => {
     const dropRows = [
       { id: 'drop-rank-1', componentId: 'c1', quantity: 1, dropRate: 90, enabled: true },
       { id: 'drop-rank-2', componentId: 'c1', quantity: 1, dropRate: 60, enabled: true },
@@ -1969,36 +1922,24 @@ export function registerGatheringCases() {
     flushSync();
     await openTaskTab('results');
 
-    const table = target.querySelector('[data-gathering-task-drops-table]');
-    assert.ok(
-      table.classList.contains('is-ranked-mode'),
-      'drop table should opt into ranked-mode layout'
-    );
-    const rankCells = table.querySelectorAll('[data-gathering-task-drop-rank-cell]');
-    assert.equal(rankCells.length, 3, 'every visible drop row should expose a rank cell');
-    const ranks = Array.from(rankCells).map((cell) =>
-      cell.querySelector('[data-gathering-task-drop-rank]').textContent.trim()
-    );
-    assert.deepEqual(
-      ranks,
-      ['#1', '#2', '#3'],
-      'rank labels should reflect 1-indexed position in dropRows'
-    );
+    const ordinals = () =>
+      [...target.querySelectorAll('[data-sortable-ordinal]')].map((node) => node.textContent);
+    assert.deepEqual(ordinals(), ['1', '2', '3'], 'numbers reflect the 1-indexed position');
 
     const firstRow = target.querySelector('[data-gathering-task-drop-id="drop-rank-1"]');
     const lastRow = target.querySelector('[data-gathering-task-drop-id="drop-rank-3"]');
     assert.equal(
-      firstRow.querySelector('[data-gathering-task-drop-move="up"]').disabled,
+      firstRow.querySelector('[data-sortable-move="up"]').disabled,
       true,
       'first row should not be movable up'
     );
     assert.equal(
-      lastRow.querySelector('[data-gathering-task-drop-move="down"]').disabled,
+      lastRow.querySelector('[data-sortable-move="down"]').disabled,
       true,
       'last row should not be movable down'
     );
 
-    firstRow.querySelector('[data-gathering-task-drop-move="down"]').click();
+    firstRow.querySelector('[data-sortable-move="down"]').click();
     await tick();
     flushSync();
 
@@ -2010,24 +1951,17 @@ export function registerGatheringCases() {
       ['drop-rank-2', 'drop-rank-1', 'drop-rank-3'],
       'moving the top row down should swap it with its neighbor in dropRows'
     );
-    const updatedRanks = Array.from(target.querySelectorAll('[data-gathering-task-drop-rank]')).map(
-      (node) => node.textContent.trim()
-    );
-    assert.deepEqual(
-      updatedRanks,
-      ['#1', '#2', '#3'],
-      'rank labels should re-derive from the new array order'
-    );
+    assert.deepEqual(ordinals(), ['1', '2', '3'], 'numbers re-derive from the new order');
   });
 
-  // A limit walks the rank order, so it ranks; the rarest modes and all drops do not.
+  // Order decides under every mode but all drops: a rank, or the tie-break between equal chances.
   for (const [mode, ranked] of [
     ['allDrops', false],
-    ['rarestDrop', false],
-    ['limitedRarestDrops', false],
+    ['rarestDrop', true],
+    ['limitedRarestDrops', true],
     ['limitedDrops', true],
   ])
-  it(`${ranked ? 'shows' : 'hides'} the drop rank column under ${mode}`, async () => {
+  it(`${ranked ? 'numbers' : 'does not number'} the drop rules under ${mode}`, async () => {
     const dropRows = [
       { id: 'drop-unranked-1', componentId: 'c1', quantity: 1, dropRate: 70, enabled: true },
       { id: 'drop-unranked-2', componentId: 'c1', quantity: 1, dropRate: 40, enabled: true },
@@ -2056,10 +1990,10 @@ export function registerGatheringCases() {
     flushSync();
     await openTaskTab('results');
 
-    const table = target.querySelector('[data-gathering-task-drops-table]');
-    assert.equal(table.classList.contains('is-ranked-mode'), ranked, mode);
-    const cells = table.querySelectorAll('[data-gathering-task-drop-rank-cell]').length;
-    assert.equal(cells, ranked ? dropRows.length : 0, mode);
+    const list = target.querySelector('[data-gathering-task-drop-rules]');
+    const numbers = list.querySelectorAll('[data-sortable-ordinal]').length;
+    assert.equal(numbers, ranked ? dropRows.length : 0, mode);
+    assert.equal(Boolean(list.querySelector('[data-sortable-grip]')), ranked, `${mode}: grips`);
   });
 
   it('saves an any-one-of group the Required tools card forms with “or…”', async () => {
@@ -2921,7 +2855,9 @@ export function registerGatheringCases() {
       'the typed term opens the suggestion list'
     );
 
-    target.querySelector('[data-gathering-task-drop-id="drop-root"]').click();
+    target
+      .querySelector(':scope [data-gathering-task-drop-id="drop-root"] input[type="range"]')
+      .dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
     await settleSaveAttempt();
     assert.equal(search().querySelector('input').value, '', 'another drop starts a new search');
 

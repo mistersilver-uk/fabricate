@@ -49,10 +49,9 @@ const PLAYER_TASK_ROW_PATTERN = /^src\/ui\/svelte\/apps\/gathering\/GatheringTas
 /** Blanks the task's name, the one Overview error the Validation tab can draw. */
 const BLANK_NAME = Object.freeze([{ selector: '[data-gathering-task-field="name"]', fill: '' }]);
 
-/** Select Slowbloom's drop through its component button: the row's centre is its chance slider. */
+/** Select Slowbloom's drop by focusing its chance field: focus entering a rule's row selects it. */
 const SELECT_SLOWBLOOM_DROP = Object.freeze({
-  selector:
-    '[data-gathering-task-drop-id="hb-slowbloom-drop"] [data-gathering-task-drop-component-cell] button',
+  selector: '[data-gathering-task-drop-id="hb-slowbloom-drop"] .manager-drop-rate-percent input',
 });
 const AVAILABLE_SPRING_ROW = '[data-section="available-to-add"] [data-record-id="hb-task-spring"]';
 /** A straight task's result rows; a step or a single-element check reads the first. */
@@ -958,11 +957,11 @@ export const CASES = Object.freeze([
       GATHERING_TASK_EDITOR_PATTERN,
     ],
   }),
-  // The ranked drop table at the intermediate width, where the retired column grid took
-  // its narrow track set: the `DataTable` that replaced it, its rank column and rockers over two rows.
+  // The ranked drop rules at the intermediate width: the ordered list's numbers, grips and move
+  // buttons over two rows, each a picker row that wraps rather than scrolls.
   managerCase({
     id: 'manager-gathering-task-drops-ranked-narrow',
-    label: 'Manager — Gathering task drop table, ranked, at the intermediate width',
+    label: 'Manager — Gathering task drop rules, ranked, at the intermediate width',
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-herbalism', gatheringTaskMode: 'reward-rule' },
@@ -970,15 +969,30 @@ export const CASES = Object.freeze([
       'Gathering',
       ...OPEN_SLOWBLOOM_TASK,
       taskTab('results'),
-      { selector: '[data-gathering-task-drops-table]', scroll: true },
+      { selector: '[data-gathering-task-drop-rules]', scroll: true },
     ],
     position: { width: 1180, height: 1000 },
     expectView: 'gathering-task-edit',
-    expectSelector:
-      '.fabricate-manager [data-gathering-task-drops-table].is-ranked-mode [data-gathering-task-drop-rank-cell]',
-    expectCenterHit:
-      '[data-gathering-task-drops-table] [data-gathering-task-drop-move="down"]:not([disabled])',
-    expectNoHorizontalOverflow: '[data-gathering-task-drops-table] .fabricate-data-table-scroll',
+    expectSelector: '.fabricate-manager [data-gathering-task-drop-rules] [data-sortable-ordinal]',
+    expectCenterHit: '[data-gathering-task-drop-rules] [data-sortable-move="down"]:not([disabled])',
+    expectNoHorizontalOverflow: '[data-gathering-task-drop-rules]',
+    // Two lines a row, each at one left edge on every row: the subject and its band, then the
+    // chance and the amount.
+    expectLayout: {
+      containerSelector: '[data-gathering-task-drop-rules]',
+      wrappedRows: {
+        rows: '[data-gathering-task-drop-rules] [data-recipe-option]',
+        lines: [
+          [
+            '.manager-recipe-option-lead',
+            '.manager-recipe-option-name-field',
+            '[data-gathering-drop-rarity]',
+          ],
+          ['.manager-gathering-drop-chance', '[data-recipe-option-amount-mode]'],
+        ],
+      },
+      alignedLeft: '[data-gathering-task-drop-rules] .manager-gathering-drop-odds',
+    },
     kinds: ['manager', 'environments', 'responsive'],
     sourceMatches: [GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN],
   }),

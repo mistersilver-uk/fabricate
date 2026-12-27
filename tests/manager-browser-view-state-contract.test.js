@@ -130,11 +130,6 @@ describe('the lifted manager browser view-state is wired end to end', () => {
 
 /** State that MUST die with its mount, and the reason it must. */
 const SESSION_SCOPED_STATE = [
-  [
-    'GatheringTaskEditView',
-    'searchTerm',
-    'the drop-rule picker inside ONE task editing session; the next task is a different question',
-  ],
   ['GatheringTaskEditView', 'componentSearchTerm', 'the component picker, same session, same rule'],
   ['GatheringTaskEditView', 'componentTagSearchTerm', 'the tag picker, same session, same rule'],
   [

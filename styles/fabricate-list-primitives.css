@@ -1085,8 +1085,17 @@
   background: var(--fab-surface-raised);
 }
 
-.fabricate-data-table .fabricate-data-table-row.is-selected > .fabricate-data-table-cell {
+/* One selected treatment for both record lists: `SortableList`'s `selectedId` row shares it. */
+
+/* ratchet-exempt(design-system): the ordered row joins the table's wash, anchoring its bar below. */
+.fabricate-data-table .fabricate-data-table-row.is-selected > .fabricate-data-table-cell,
+.fabricate-sortable-list-row.is-selected {
   background: var(--fab-surface-active);
+}
+
+/* ratchet-exempt(design-system): the bar's anchor, which the table's cells hold for themselves. */
+.fabricate-sortable-list-row.is-selected {
+  position: relative;
 }
 
 /* The selected row's accent bar, drawn by its first cell so the table's own geometry never moves. The first cell grounds on --fab-bg-2, important, and draws the wash as a layer behind its content, so a companion's unlayered ground on a pinned first column, which hides the scrolled cells under it, cannot lose the highlight. The cell is a stacking context, so a panel opened from it is portaled, never drawn past it. */
@@ -1105,7 +1114,8 @@
   background: var(--fab-surface-active);
 }
 
-.fabricate-data-table .fabricate-data-table-row.is-selected > .fabricate-data-table-cell:first-child::before {
+.fabricate-data-table .fabricate-data-table-row.is-selected > .fabricate-data-table-cell:first-child::before,
+.fabricate-sortable-list-row.is-selected::before {
   content: "";
   position: absolute;
   inset: 0 auto 0 0;

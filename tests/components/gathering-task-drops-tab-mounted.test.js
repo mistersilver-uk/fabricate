@@ -1,7 +1,6 @@
 /**
  * A d100 task's Drops tab, mounted: the tab named Drops with its rule count, the notes that say
- * how the rules are read leading the rules, the never-granted warning above them naming its rule,
- * and the Count column a rolled amount widens.
+ * how the rules are read leading the rules, and the never-granted warning above them naming its rule.
  */
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -58,7 +57,7 @@ describe('a d100 task’s Drops tab', () => {
       rewardRules: { rewardSelectionMode: 'rarestDrop' },
     });
     const notes = root.querySelector('[data-gathering-task-drop-notes]');
-    assert.ok(notes.nextElementSibling.matches('[data-gathering-task-drops-table]'));
+    assert.ok(notes.nextElementSibling.matches('[data-gathering-task-drop-rules]'));
     assert.ok(mentions(notes.textContent, `${TASKS}.DropRuleNotes.IntroRarest`));
     assert.deepEqual(
       [...notes.querySelectorAll('[data-gathering-task-drop-note]')].map(
@@ -80,16 +79,5 @@ describe('a d100 task’s Drops tab', () => {
     assert.ok(stack().textContent.includes(named), 'the warning names the rule');
     await harness.setProps({ task: task([ore, ash]) });
     assert.equal(Boolean(stack()), false, 'the rarer rule first is granted');
-  });
-
-  it('lets a rolled amount set its Count column’s width, which a fixed amount keeps at 56px', async () => {
-    // No Rewards rule given, so no rank column: Component, Drop chance, Count, Modifiers.
-    const countCol = (root) =>
-      root.querySelectorAll(':scope [data-gathering-task-drops-table] col')[2];
-    const fixed = await mountTask({ dropRows: [drop('a', 'cmp-ash', 5)] });
-    assert.equal(countCol(fixed).style.width, '56px');
-    await harness.remount();
-    const rolled = { ...drop('a', 'cmp-ash', 5), quantityFormula: '2d6 + @abilities.str.mod' };
-    assert.equal(countCol(await mountTask({ dropRows: [rolled] })).style.width, '');
   });
 });

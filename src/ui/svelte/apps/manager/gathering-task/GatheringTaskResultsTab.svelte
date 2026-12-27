@@ -27,7 +27,7 @@
   import Well from '../../../components/Well.svelte';
   import GatheringTaskComponentBrowserCard from './GatheringTaskComponentBrowserCard.svelte';
   import GatheringTaskDropRuleNotes from './GatheringTaskDropRuleNotes.svelte';
-  import GatheringTaskDropsCard from './GatheringTaskDropsCard.svelte';
+  import GatheringTaskDropRows from './GatheringTaskDropRows.svelte';
 
   let {
     text,
@@ -41,15 +41,10 @@
     warnings = [],
     selectedRowId = '',
     rewardRules = null,
+    // The system's gathering check, whose failure rule decides which faces drop nothing.
+    gatheringCheck = null,
     itemCards = [],
     managedItemOptions = [],
-    weatherOptions = [],
-    timeOfDayOptions = [],
-    biomeOptions = [],
-    characterModifierLibrary = [],
-    searchTerm = $bindable(),
-    pageIndex = $bindable(),
-    pageSize = $bindable(),
     componentSearchTerm = $bindable(),
     componentTagSearchTerm = $bindable(),
     selectedComponentTags = $bindable(),
@@ -59,7 +54,7 @@
     onAddDrop = () => {},
     onSelectDrop = () => {},
     onUpdateDrop = () => {},
-    onMoveDrop = () => {},
+    onDeleteDrop = () => {},
     onImportDrop = () => {},
     // A step's Edit, which opens its component: its DC is the step's cost.
     onOpenComponent = () => {},
@@ -371,23 +366,19 @@
 
   <GatheringTaskDropRuleNotes {text} {rewardRules} />
 
-  <GatheringTaskDropsCard
+  <GatheringTaskDropRows
     {text}
+    {task}
     {dropRows}
     {selectedRowId}
     {rewardRules}
+    {gatheringCheck}
     {managedItemOptions}
-    {weatherOptions}
-    {timeOfDayOptions}
-    {biomeOptions}
-    {characterModifierLibrary}
-    bind:searchTerm
-    bind:pageIndex
-    bind:pageSize
+    {onUpdateTask}
     {onAddDrop}
     {onSelectDrop}
     {onUpdateDrop}
-    {onMoveDrop}
+    {onDeleteDrop}
     {onImportDrop}
   />
 

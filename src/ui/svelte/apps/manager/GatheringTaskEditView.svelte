@@ -66,7 +66,7 @@
     onSelectDrop = () => {},
     onAddDrop = () => {},
     onUpdateDrop = () => {},
-    onMoveDrop = () => {},
+    onDeleteDrop = () => {},
     onImportDrop = () => {},
     // A Progressive step's Edit, which opens its component's editor.
     onOpenComponent = () => {},
@@ -81,9 +81,6 @@
   const taskResolutionMode = $derived(isGatheringRunMode(systemMode) ? systemMode : null);
 
   // The route change that switches the task unmounts this view, so it is these lists' reset.
-  let searchTerm = $state('');
-  let pageIndex = $state(0);
-  let pageSize = $state(5);
   let componentSearchTerm = $state('');
   let componentTagSearchTerm = $state('');
   let selectedComponentTags = $state([]);
@@ -222,15 +219,9 @@
           warnings={readiness.warnings}
           selectedRowId={selectedDrop?.id || ''}
           {rewardRules}
+          {gatheringCheck}
           {itemCards}
           {managedItemOptions}
-          weatherOptions={conditionSettings?.weather?.values ?? []}
-          timeOfDayOptions={conditionSettings?.timeOfDay?.values ?? []}
-          {biomeOptions}
-          {characterModifierLibrary}
-          bind:searchTerm
-          bind:pageIndex
-          bind:pageSize
           bind:componentSearchTerm
           bind:componentTagSearchTerm
           bind:selectedComponentTags
@@ -240,7 +231,7 @@
           {onAddDrop}
           {onSelectDrop}
           {onUpdateDrop}
-          {onMoveDrop}
+          {onDeleteDrop}
           {onImportDrop}
           {onOpenComponent}
           {macroOptions}

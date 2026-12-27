@@ -1,7 +1,7 @@
 /**
- * The d100 drop rules table keeps its own height in the task editor's panel when a card below it
+ * The d100 drop rules card keeps its own height in the task editor's panel when a card below it
  * overflows the panel, as the Failure set card does: the panel's rows size to their cards, and a
- * clipping table must not let its row collapse to its border. Measured in Chromium against the
+ * card must not let its row collapse to its border. Measured in Chromium against the
  * shipped stylesheet; the panel's grid is restated here, as `GatheringTaskEditView` scopes it.
  */
 import assert from 'node:assert/strict';
@@ -30,9 +30,9 @@ before(async () => {
   <div class="manager-editor-tab-panel manager-gathering-task-panel"
        style="display:grid;grid-auto-rows:auto;gap:12px;height:400px">
     <div style="height:340px">browser</div>
-    <div class="fabricate-data-table manager-task-drops-card" data-case="table">
+    <section class="fabricate-card manager-task-drop-rules-card" data-case="table">
       <div style="height:${ROWS}px">rows</div>
-    </div>
+    </section>
     <section style="height:300px">failure set</section>
   </div>
 </div></body></html>`
@@ -41,7 +41,7 @@ before(async () => {
 
 after(() => browser?.close());
 
-it('keeps the drop rules table at its rows’ height under a card that overflows the panel', async () => {
+it('keeps the drop rules card at its rows’ height under a card that overflows the panel', async () => {
   const height = await tab.$eval('[data-case="table"]', (el) => el.getBoundingClientRect().height);
-  assert.ok(height >= ROWS, `the table is ${height}px tall, below its ${ROWS}px of rows`);
+  assert.ok(height >= ROWS, `the card is ${height}px tall, below its ${ROWS}px of rows`);
 });

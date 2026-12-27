@@ -24,6 +24,7 @@ import {
   namesConsumed,
   staleConsumedReferences,
 } from './taskConsumedReferences.js';
+import { isLegacyDrop } from './taskEditorLookups.js';
 import {
   namesTools,
   repeatedToolReferences,
@@ -207,6 +208,10 @@ function neverGrantedRow(task, gatheringCheck, rules) {
   return [{ id: 'neverGranted', group: 'results', status: 'warn', ruleIds }];
 }
 
+// Only a failing row: a rule that names a Foundry item by uuid rather than a component.
+const legacyItemRow = (dropRows) =>
+  dropRows.some(isLegacyDrop) ? [{ id: 'legacyItem', group: 'results', status: 'warn' }] : [];
+
 /**
  * The rows, string-free: `{ id, group, status, message? }`. The store's `nameErrors` and
  * `durationErrors` are Overview rows, and every other error in `errors` is a Results row. A check that does not apply is
@@ -272,6 +277,7 @@ export function gatheringTaskReadiness({
     });
   }
   if (mode === 'd100') rows.push(...neverGrantedRow(task, gatheringCheck, rewardRules));
+  if (mode === 'd100') rows.push(...legacyItemRow(dropRows));
   if (mode === 'd100' && holdsFailureSet(task)) {
     rows.push({
       id: failureResults ? 'failureSet' : 'failureSetOff',
@@ -299,6 +305,16 @@ function dropRuleCopy(text) {
         'Every drop rule can be granted'
       ),
       '',
+    ],
+    legacyItem: [
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.LegacyItem',
+        'Every drop rule names a component'
+      ),
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.LegacyItemDetail',
+        'A drop rule names a Foundry item from before components. Pick a component for it.'
+      ),
     ],
   };
 }

@@ -2,13 +2,13 @@
 <!--
   The amount slot of a `PickerRow`: a stepper, or behind a Fixed | Rolled toggle a roll expression.
   It renders a fragment into the row's trailing controls and owns no wrapper element, except under
-  `formula`, which draws one flex-wrapping root so its notes sit under the controls on any host.
+  `formula` or `amount.fill`, which draw one flex-wrapping root so notes sit under the controls.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `value` | the row's `value` | `{}` | Reads `kind`, `quantity` and `quantityFormula`; an absent or non-positive `quantity` shows as 1 and is not written back. |
-  | `amount` | `{ min, max, unit, format, inputProps, ariaLabel, decrementLabel, incrementLabel, zeroLabel, fixedLabel, rolledLabel, modeAriaLabel, formulaAriaLabel }` | `{}` | The stepper's bounds, a unit drawn after it, attributes added to its input beside the row's own hook, and copy that overrides this slot's own: the stepper's and its two buttons' names, `{name}` filled in the first, the signed zero's message, the two segment words, and the toggle's and the expression's names. `format: 'signed'` reads `quantity` verbatim, draws a positive after a `+`, bounds it to −999…999 unless `min` / `max` say otherwise, refuses 0 by drawing it invalid with `zeroLabel`, and draws no toggle. |
+  | `amount` | `{ min, max, unit, format, fill, inputProps, ariaLabel, decrementLabel, incrementLabel, zeroLabel, fixedLabel, rolledLabel, modeAriaLabel, formulaAriaLabel }` | `{}` | `fill` is `formula.fill` for a `rollable` amount's Rolled field. The stepper's bounds, a unit drawn after it, attributes added to its input beside the row's own hook, and copy that overrides this slot's own: the stepper's and its two buttons' names, `{name}` filled in the first, the signed zero's message, the two segment words, and the toggle's and the expression's names. `format: 'signed'` reads `quantity` verbatim, draws a positive after a `+`, bounds it to −999…999 unless `min` / `max` say otherwise, refuses 0 by drawing it invalid with `zeroLabel`, and draws no toggle. |
   | `name` | string | `''` | The subject's name, or the kind word while unnamed: the stepper is `Quantity for {name}`, the toggle `Amount for {name}` and the expression `Rolled amount for {name}`. |
   | `rollable` | boolean | `false` | Draws the Fixed \| Rolled toggle. Only a `component` or `currency` result has a formula, so every other kind ignores it. |
   | `formula` | `{ resolve?, unresolvedLabel?, tokens?, tokensLabel?, placeholder?, hint?, fill? }` \| `null` | `null` | Supersedes `rollable`: the Fixed \| Formula toggle draws for every kind. An absent `amount.min` or `amount.max` is unbounded and the stepper shows a stored number verbatim, 0 included, and a `null` amount as "—", unset. `resolve`, `unresolvedLabel`, `tokens` and `tokensLabel` go to the expression field; `placeholder` may truncate at its 102px, so `hint` carries the full example, drawn as muted text under the Formula input and only there, and described after the reading. `fill` runs the Formula input on to the end of the host's slot, beside the toggle and on one line, instead of its fixed 102px; the host's slot must have a width to fill. |
@@ -174,6 +174,37 @@
   {/if}
 {/snippet}
 
+{#snippet toggle()}
+  <SegmentedControl
+    options={modes}
+    value={rolled ? 'rolled' : 'fixed'}
+    density="inline"
+    groupName={`picker-row-amount-${uid}`}
+    ariaLabel={amount.modeAriaLabel ||
+      named('FABRICATE.Admin.Manager.Recipe.AmountFor', 'Amount for {name}')}
+    optionDataAttr="data-recipe-option-amount-mode"
+    onChange={setMode}
+  />
+{/snippet}
+
+{#snippet rolledField()}
+  <RollDataExpressionInput
+    value={stored}
+    placeholder="1d4+1"
+    {disabled}
+    data-recipe-option-formula=""
+    ariaLabel={amount.formulaAriaLabel ||
+      named('FABRICATE.Admin.Manager.Recipe.RolledAmountFor', 'Rolled amount for {name}')}
+    title={localizeOr(
+      'FABRICATE.Admin.Manager.Recipe.RolledAmountHint',
+      'A dice expression such as 1d4+1, rolled when the result is awarded. A missing character value counts as 0.'
+    )}
+    aria-invalid={invalid ? 'true' : undefined}
+    aria-describedby={invalid ? errorId : undefined}
+    onChange={writeFormula}
+  />
+{/snippet}
+
 <!-- The plain branch renders the stepper alone, so an unadorned row gains no text node. -->
 {#if readonly}
   <!-- Read-only amount, on the same marker so the currency count stays locatable. -->
@@ -231,33 +262,31 @@
       >
     {/if}
   </div>
+{:else if togglable && amount.fill}
+  <div class="fab-picker-row-amount-formula is-fill">
+    {@render toggle()}
+    {#if rolled}
+      <div class="fab-picker-row-amount-field">{@render rolledField()}</div>
+    {:else}
+      {@render stepper()}
+    {/if}
+    {#if amount.unit}
+      <span class="manager-recipe-option-unit" title={amount.unit} data-recipe-option-unit
+        >{amount.unit}</span
+      >
+    {/if}
+    {#if problem}
+      <span
+        id={errorId}
+        class="manager-recipe-option-invalid fab-picker-row-amount-note"
+        data-recipe-option-invalid>{problem}</span
+      >
+    {/if}
+  </div>
 {:else if togglable}
-  <SegmentedControl
-    options={modes}
-    value={rolled ? 'rolled' : 'fixed'}
-    density="inline"
-    groupName={`picker-row-amount-${uid}`}
-    ariaLabel={amount.modeAriaLabel ||
-      named('FABRICATE.Admin.Manager.Recipe.AmountFor', 'Amount for {name}')}
-    optionDataAttr="data-recipe-option-amount-mode"
-    onChange={setMode}
-  />
+  {@render toggle()}
   {#if rolled}
-    <RollDataExpressionInput
-      value={stored}
-      placeholder="1d4+1"
-      {disabled}
-      data-recipe-option-formula=""
-      ariaLabel={amount.formulaAriaLabel ||
-        named('FABRICATE.Admin.Manager.Recipe.RolledAmountFor', 'Rolled amount for {name}')}
-      title={localizeOr(
-        'FABRICATE.Admin.Manager.Recipe.RolledAmountHint',
-        'A dice expression such as 1d4+1, rolled when the result is awarded. A missing character value counts as 0.'
-      )}
-      aria-invalid={invalid ? 'true' : undefined}
-      aria-describedby={invalid ? errorId : undefined}
-      onChange={writeFormula}
-    />
+    {@render rolledField()}
   {:else}
     {@render stepper()}
   {/if}
@@ -290,7 +319,7 @@
     align-self: flex-start;
   }
 
-  /* `formula.fill`: the toggle keeps its width and the field takes the rest of the slot's first line,
+  /* `formula.fill` or `amount.fill`: the toggle keeps its width and the field takes the rest of the slot's first line,
      notes wrapping beneath; the editor sheet widens the input itself. */
   .fab-picker-row-amount-formula.is-fill .fab-picker-row-amount-field {
     flex: 1 1 0;

@@ -89,10 +89,10 @@ const onFailureCases = WIDTHS.slice(1).map(([width, position]) =>
 );
 
 // A d100 drop row's dice amount, under the `d100-dice-drop` seed, where Scrape Ridge Moss's one
-// drop row rolls `1d4 + 1`: the player's drop line, and the editor's count cell and rail.
+// drop row rolls `1d4 + 1`: the player's drop line, and the editor's row, open on Rolled.
 const SEED = 'd100-dice-drop';
 const DROP = '[data-gathering-drops-state="ready"] [data-yield-entry]';
-const CELL = '[data-gathering-drop-amount="rolled"] [data-recipe-currency-readonly-amount]';
+const CELL = '[data-gathering-task-drop-rules] [data-recipe-option-formula]';
 
 const dicePlayerCases = [
   [1280, null],
@@ -122,7 +122,7 @@ const dicePlayerCases = [
 const diceEditorCases = WIDTHS.map(([width, position]) =>
   mossEditor({
     id: `manager-gathering-task-editor-d100-dice-amount-${width}`,
-    label: `a d100 drop’s dice amount, read-only, at ${width}px`,
+    label: `a d100 drop’s dice amount, on Rolled in its row, at ${width}px`,
     seed: SEED,
     tab: 'results',
     expectSelector: `[data-gathering-task-panel="results"] ${CELL}`,
@@ -139,7 +139,7 @@ const diceEditorCases = WIDTHS.map(([width, position]) =>
 // on Validation; and a long dice amount at 640, Add drop rule still whole inside its card.
 const NEVER = 'd100-never-granted';
 const NOTES = '[data-gathering-task-drop-notes]';
-const TABLE = '[data-gathering-task-drops-table]';
+const RULES = '[data-gathering-task-drop-rules]';
 const notesCases = WIDTHS.map(([width, position]) =>
   mossEditor({
     id: `manager-gathering-task-editor-d100-drop-notes-${width}`,
@@ -191,11 +191,11 @@ export const CASES = Object.freeze([
     label: 'the d100 Drops tab’s notes with the Drop rules header below them, both in view',
     seed: NEVER,
     tab: 'results',
-    expectSelector: `${NOTES} + ${TABLE}`,
-    scrollTo: `${TABLE} .fabricate-data-table-heading`,
+    expectSelector: `${NOTES} + ${RULES}`,
+    scrollTo: `${RULES} .fab-card-title`,
     position: { width: 1280, height: 1000 },
     checks: {
-      expectContained: [NOTES, `${TABLE} .fabricate-data-table-heading`].map((target) => ({
+      expectContained: [NOTES, `${RULES} .fab-card-title`].map((target) => ({
         container: '.manager-gathering-task-edit-view',
         target,
       })),
@@ -218,7 +218,24 @@ export const CASES = Object.freeze([
     scrollTo: CELL,
     position: { width: 640, height: 820 },
     checks: {
-      expectContained: [{ container: TABLE, target: '[data-gathering-add-drop="toolbar"]' }],
+      expectContained: [{ container: RULES, target: '[data-gathering-add-drop="footer"]' }],
+      // At 640 each part of the two lines takes a line of its own, from one left edge, and the
+      // whole expression reads in its field.
+      expectLayout: {
+        containerSelector: RULES,
+        wrappedRows: {
+          rows: `${RULES} [data-recipe-option]`,
+          lines: [
+            ['.manager-recipe-option-lead', '.manager-recipe-option-kind'],
+            ['.manager-recipe-option-name-field'],
+            ['[data-gathering-drop-rarity]'],
+            ['.manager-gathering-drop-chance'],
+            ['[data-recipe-option-amount-mode]'],
+            ['[data-recipe-option-formula]'],
+          ],
+        },
+        unclipped: CELL,
+      },
     },
   }),
 ]);

@@ -1903,16 +1903,17 @@ test('the application-root-attribute clause names a caller’s own container', (
   );
 
   // NON-VACUITY: the clause reaches every entry's shipped caller-container rules, not just the
-  // synthetic control above.
+  // synthetic control above. Measured at 10: the task editor's compact search rule, qualified by
+  // `[data-manager-view="gathering-task-edit"]`, went with the drop rules toolbar it sized.
   const callerContainerSelectors = PRIMITIVES.flatMap((primitive) =>
     pickerSelectors(classesWrittenBy(primitive), primitive).filter((selector) =>
       compoundsOf(selector).some((compound) => namesCallersOwnContainer(compound, primitive))
     )
   );
   assert.ok(
-    callerContainerSelectors.length >= 11,
+    callerContainerSelectors.length >= 10,
     `only ${callerContainerSelectors.length} selectors were recognised by the ` +
-      'application-root-attribute clause across every entry, against a floor of 11. A lower number means the clause ' +
+      'application-root-attribute clause across every entry, against a floor of 10. A lower number means the clause ' +
       'has stopped recognising a caller’s own container and those rules would wrongly enter the ' +
       'owned set below.'
   );

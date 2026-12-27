@@ -124,13 +124,10 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'player-journal-iterative-idle',
     'player-journal-iterative-history',
   ]),
-  // The data table: the drop rules with a row selected, ranked at the intermediate width,
-  // and the crafting detail's tool and output groups, one holding a choice group; then an iterative
-  // recipe's Counters table, with its hint and footer; then the Workpiece view's paged
+  // The data table: the crafting detail's tool and output groups, one holding a choice group; then an
+  // iterative recipe's Counters table, with its hint and footer; then the Workpiece view's paged
   // Sessions, whose pager takes the compact density; then the published tables that fill their boxes.
   'src/ui/svelte/components/DataTable.svelte': Object.freeze([
-    'manager-gathering-task-drop-modifiers-normal',
-    'manager-gathering-task-drops-ranked-narrow',
     'player-crafting-results-choice-group',
     'manager-recipe-edit-iterative',
     'player-journal-iterative-sessions',
@@ -809,6 +806,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-environment-edit-blind-weights-narrow',
     'player-crafting-progressive',
     'player-salvage',
+    // The drop rules, one of them the selected row.
+    'manager-gathering-task-drops-ranked-narrow',
     // And the published leaves specimen, which mounts it through the seam.
     'manager-published-leaves-specimen',
   ]),

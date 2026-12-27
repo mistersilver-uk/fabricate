@@ -567,8 +567,9 @@
 }
 
 
-/* A progressive stage is the shared list's row, so the item row inside it drops its own border / fill / padding — no double box. It wraps where the name would fall under its minimum: the DC and Edit first, then the name. */
-.fabricate-manager .manager-progressive-stage-row .manager-recipe-ingredient-option-row {
+/* A progressive stage, like a gathering drop rule, is the shared list's row, so the item row inside it drops its own border / fill / padding — no double box. It wraps where the name would fall under its minimum: the DC and Edit first, then the name. */
+.fabricate-manager .manager-progressive-stage-row .manager-recipe-ingredient-option-row,
+.fabricate-manager .manager-gathering-drop-row .manager-recipe-ingredient-option-row {
   flex: 1 1 auto;
   flex-wrap: wrap;
 

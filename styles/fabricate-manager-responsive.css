@@ -21,18 +21,9 @@
     width: auto;
   }
 
-  .fabricate-manager[data-manager-view="gathering-task-edit"] .manager-task-drop-controls {
-    justify-content: space-between;
-  }
-
   .fabricate-manager[data-manager-view="gathering-task-edit"] .manager-task-component-browser-controls {
     grid-template-columns: minmax(0, 1fr);
     min-width: 0;
-  }
-
-  .fabricate-manager[data-manager-view="gathering-task-edit"] .manager-task-drop-controls .fabricate-search.is-compact {
-    width: auto;
-    max-width: none;
   }
 }
 

@@ -4410,7 +4410,7 @@
         {complicationTriggerOptions}
         onAddDrop={drafts.addGatheringTaskDrop}
         onUpdateDrop={drafts.updateGatheringTaskDrop}
-        onMoveDrop={drafts.moveGatheringTaskDrop}
+        onDeleteDrop={drafts.deleteGatheringTaskDrop}
         onImportDrop={drafts.importGatheringTaskDrop}
       />
     {:else if currentView === 'gathering-event-edit' && selectedSystem}

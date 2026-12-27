@@ -37,10 +37,6 @@ const TABLE = Object.freeze({
   undrawn: new Set(),
 });
 
-/** The one selector that names the root and needs a class the published keys cannot write. */
-const KEPT_OFF =
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-manager .manager-gathering-task-drops-table.fabricate-data-table .fabricate-data-table-row.is-drop-active > .fabricate-data-table-cell';
-
 /** The `hideBelow` rungs, each inside `@container fabricate-data-table`, the table's own wrapper. */
 const RUNG_RULES = Object.freeze(
   [1024, 900, 640, 480].map(
@@ -55,10 +51,10 @@ const reachingOf = (census) => census.filter(({ safe }) => !safe);
 const census = () => shippedCensus(TABLE, 'DataTable');
 
 describe('the module sheet and every component style against the published DataTable', () => {
-  it('names its root in 62 selectors, 61 of which a published table can match', () => {
+  it('names its root in 61 selectors, every one of which a published table can match', () => {
     const shipped = census();
-    assert.equal(shipped.length, 62);
-    assert.deepEqual(writtenOf(shipped.filter(({ safe }) => safe)), [KEPT_OFF]);
+    assert.equal(shipped.length, 61);
+    assert.deepEqual(writtenOf(shipped.filter(({ safe }) => safe)), []);
     assert.equal(reachingOf(shipped).length, 61);
     assert.deepEqual(staleAncestors(TABLE, shipped, publishedManagerClasses()), []);
   });

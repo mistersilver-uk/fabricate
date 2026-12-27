@@ -66,7 +66,7 @@ describe('a d100 task’s Failure slot', () => {
       assert.equal(Boolean(card), true, `${policy}: the slot is drawn`);
       assert.equal(card.dataset.recipeResultSetId, 'set-failure', policy);
       assert.equal(card.querySelectorAll('[data-recipe-result-item]').length, 1, policy);
-      const drops = root.querySelector(':scope [data-gathering-task-drops-table]');
+      const drops = root.querySelector(':scope [data-gathering-task-drop-rules]');
       const after =
         drops.compareDocumentPosition(card) & globalThis.Node.DOCUMENT_POSITION_FOLLOWING;
       assert.ok(after, `${policy}: below the drop rules`);

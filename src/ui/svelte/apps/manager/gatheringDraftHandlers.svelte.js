@@ -354,15 +354,24 @@ function createDropCountHandlers(updateGatheringTaskDrop) {
 function createDropHandlers({ gathering, store, services, selectedSystemId }, updateTask) {
   const editingTask = () => gathering.editingGatheringTask;
   const selectedDropId = () => gathering.selectedGatheringDrop?.id;
+  // Rules added empty here, switched on by their first component; any other rule given a component
+  // stays on or off as it was. Kept with the draft, as the rows unmount with their tab.
+  const unassigned = new Set();
 
   function gatheringDropRowId() {
     return `drop-${Date.now().toString(36)}-${randomBase36(5)}`;
   }
 
+  // An `undefined` in `updates` removes that key, so a fixed amount stores no formula.
   function updateGatheringTaskDrop(rowId, updates = {}) {
     if (!editingTask() || !rowId) return;
+    const first = updates.componentId && unassigned.delete(rowId) ? { enabled: true } : null;
+    const merge = (row) =>
+      Object.fromEntries(
+        Object.entries({ ...row, ...first, ...updates }).filter(([, value]) => value !== undefined)
+      );
     const rows = gatheringTaskDropRows(editingTask()).map((row) =>
-      row.id === rowId ? { ...row, ...updates } : row
+      row.id === rowId ? merge(row) : row
     );
     const patch =
       store().gatheringTaskAutopopulateFromComponent?.(selectedSystemId(), editingTask(), rows) ||
@@ -370,31 +379,38 @@ function createDropHandlers({ gathering, store, services, selectedSystemId }, up
     updateTask({ dropRows: rows, ...patch });
   }
 
+  // `assign` names the new row's component, which the task's autopopulate then reads.
+  function addGatheringTaskDrop(assign = null) {
+    if (!editingTask()) return '';
+    const row = {
+      id: gatheringDropRowId(),
+      name: '',
+      componentId: '',
+      itemUuid: '',
+      quantity: 1,
+      dropRate: 25,
+      conditionModifiers: { biome: [], timeOfDay: [], weather: [] },
+      enabled: false,
+    };
+    gathering.selectedGatheringDropId = row.id;
+    updateTask({ dropRows: [...gatheringTaskDropRows(editingTask()), row] });
+    unassigned.add(row.id);
+    if (assign?.componentId) updateGatheringTaskDrop(row.id, assign);
+    return row.id;
+  }
+
   return {
     gatheringDropRowId,
     updateGatheringTaskDrop,
     ...createDropCountHandlers(updateGatheringTaskDrop),
-    addGatheringTaskDrop() {
-      if (!editingTask()) return;
-      const row = {
-        id: gatheringDropRowId(),
-        name: '',
-        componentId: '',
-        itemUuid: '',
-        quantity: 1,
-        dropRate: 25,
-        conditionModifiers: { biome: [], timeOfDay: [], weather: [] },
-        enabled: false,
-      };
-      gathering.selectedGatheringDropId = row.id;
-      updateTask({ dropRows: [...gatheringTaskDropRows(editingTask()), row] });
-    },
+    addGatheringTaskDrop,
     duplicateGatheringTaskDrop(rowId = selectedDropId()) {
       if (!editingTask() || !rowId) return;
       const rows = gatheringTaskDropRows(editingTask());
       const index = rows.findIndex((row) => row.id === rowId);
       if (index === -1) return;
       const duplicate = { ...JSON.parse(JSON.stringify(rows[index])), id: gatheringDropRowId() };
+      if (unassigned.has(rowId)) unassigned.add(duplicate.id);
       gathering.selectedGatheringDropId = duplicate.id;
       updateTask({ dropRows: [...rows.slice(0, index + 1), duplicate, ...rows.slice(index + 1)] });
     },
@@ -403,34 +419,15 @@ function createDropHandlers({ gathering, store, services, selectedSystemId }, up
       const rows = gatheringTaskDropRows(editingTask());
       const index = rows.findIndex((row) => row.id === rowId);
       const nextRows = rows.filter((row) => row.id !== rowId);
+      unassigned.delete(rowId);
       gathering.selectedGatheringDropId = nextRows[Math.min(index, nextRows.length - 1)]?.id || '';
       updateTask({ dropRows: nextRows });
     },
-    moveGatheringTaskDrop(rowId, direction) {
-      if (!editingTask() || !rowId) return;
-      const rows = gatheringTaskDropRows(editingTask());
-      const index = rows.findIndex((row) => row.id === rowId);
-      if (index === -1) return;
-      const target = direction === 'up' ? index - 1 : index + 1;
-      if (target < 0 || target >= rows.length) return;
-      const next = [...rows];
-      next[index] = rows[target];
-      next[target] = rows[index];
-      updateTask({ dropRows: next });
-    },
-    // `data` reaches the service exactly as the drop delivered it.
-    async importGatheringTaskDrop(rowId, data) {
-      if (!rowId) return false;
+    // A dropped document becomes a new row; `data` reaches the service exactly as it arrived.
+    async importGatheringTaskDrop(data) {
       const item = await services()?.importSingleManagedItemFromDrop?.(data);
       if (!item?.id) return false;
-      updateGatheringTaskDrop(rowId, {
-        componentId: item.id,
-        itemUuid: '',
-        name: '',
-        enabled: true,
-      });
-      gathering.selectedGatheringDropId = rowId;
-      return true;
+      return Boolean(addGatheringTaskDrop({ componentId: item.id }));
     },
   };
 }

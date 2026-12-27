@@ -100,12 +100,29 @@ A task keeps what it has for the other modes, and it comes back if you switch ba
 In a **d100 roll** system, the **Drops** tab lists a task's drop rules.
 Above them, the tab says how they are read under the system's **Rewards** rule, and names the **Rewards**, **Modifier mode** and **Biome modifiers** settings as they stand.
 The **Modifier mode** line also says where modifiers come from: the biome, weather and time of day, and the character.
-Add a rule with **Add drop rule**, below the list beside its search.
-Set a rule's component by dragging a component from the **Components** browser onto its row.
-Each rule has a drop chance from 0 to 100 and a **Count**.
-Select a rule to edit its chance, count and modifiers in the inspector beside the list.
-A rule whose amount is rolled, such as one imported or set in the task's data, shows its dice expression in place of the count, on one line, and the count cannot be typed there.
+Each rule is a row with its component, its drop chance from 0 to 100, the rarity that chance falls in, and its amount.
+Pick a rule's component in the row's search, and clear it with the cross beside its name.
+Add a rule with **Add drop rule** at the foot of the list, or drag a component from the **Components** browser onto **Add drop rule** to add a rule for it.
+Drop an Item from Foundry on the drop space under **Add drop rule** to import it as a component and add a rule for it.
+Remove a rule with its bin.
+A row that names a Foundry item from before components shows **Legacy item**, and Validation warns about it until you pick a component.
+A row marked **Never granted** has the warning described under [The Validation tab](#the-validation-tab).
+A row also counts the modifiers it has.
+Focus a rule's row, or anything in it, to edit its modifiers in the inspector beside the list.
 A rolled amount is rolled once when the rule is awarded, against the gathering character, and a task whose expression that character cannot roll is refused before it starts.
+
+### Write a rolled amount
+
+A rule's amount is **Fixed** or **Rolled**.
+
+1. Choose **Rolled** in the rule's row.
+2. Type a dice expression in its field, such as `1d4 + 1` or `2d6 + @abilities.str.mod`.
+   The `@` values read the gathering character's data.
+3. Save the task.
+
+The row says when an expression cannot be rolled, or can never total more than zero.
+Choosing **Fixed** removes the expression, and the rule awards its set number again.
+See [Expressions]({% link expressions.md %}) for what an expression can use.
 Assigning the first component to a drop rule on a task that still has its default name renames the task "Gather" followed by the component name, so check the name before you save.
 
 A d100 roll task needs at least one drop rule to save.
@@ -113,7 +130,9 @@ Fabricate also refuses a rule that points at a component or item that no longer 
 
 The system's **Rewards** rule decides how many of the successful rules are awarded.
 The order of the rules is their rank, and the rank matters when **Rewards** is **Highest ranked successful drop** or **Limit to first N by rank**.
-The **#** column, with its move up and move down controls, appears only under **Highest ranked successful drop**.
+Under the rarest modes, order breaks ties between rules with the same chance.
+The rules are numbered, with a grip and move up and move down controls, under every **Rewards** rule except **All successful drops**, where order changes nothing.
+The list has no pages.
 See [Gathering Rules]({% link gathering/settings.md %}#gathering-rules).
 
 ### How a drop chance is worked out

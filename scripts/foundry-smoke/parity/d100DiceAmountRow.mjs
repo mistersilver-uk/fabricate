@@ -4,21 +4,22 @@
  * through the `gatheringConfig` setting. The GM gathers once with the d100 pinned to 100 and the
  * next die to its lowest face, so the amount is 3: the stored run plans 3 once, records the roll,
  * and awards 3 while later dice read 4, so a second roll would award 6. After both clients reload,
- * the GM's task editor draws the expression read-only in the row's count cell and the player's
- * drop breakdown sends it. The frame is that Results tab. The row puts back all it changed.
+ * the GM's task editor opens the rule's row on Rolled with the expression in its field, and the
+ * player's drop breakdown sends it. The frame is that Results tab. The row puts back all it changed.
  */
 
 import { actorItemCounts, restoreActorItems } from './d100FailureEventsRow.mjs';
 import { captureFailureCosts, restoreFailureCosts } from './failureCostRow.mjs';
 import { M, restoring, seeded, shown, SPEC, TASK_EDITOR, taskEditor } from './gatheringNav.mjs';
 import { GATHERING_SYSTEM } from './gatheringSeed.mjs';
+import { MANAGER, closeApplication } from './nav.mjs';
 import { expectFacts, expectState } from './rowState.mjs';
 import { heldCount } from './upgradeProbes.mjs';
 
 const TASK = 'parity-gather-moss';
 const ROW = 'parity-drop-moss';
 const FORMULA = '1d4 + 2';
-const AMOUNT = '[data-gathering-drop-amount="rolled"] [data-recipe-currency-readonly-amount]';
+const AMOUNT = `[data-gathering-task-drop-id="${ROW}"] [data-recipe-option-formula]`;
 
 /** In-page (GM): Wildwood stores d100 with no failure rule, and `rowId` drops always, rolled. */
 export async function storeDiceDrop({ systemId, taskId, rowId, formula }) {
@@ -115,6 +116,8 @@ const d100DiceAmountRow = {
     const prior = await c.gm.evaluate(captureFailureCosts, where);
     const held = await c.gm.evaluate(actorItemCounts, { actorId });
     const after = async () => {
+      // An open manager keeps the check it read, and would save it over the one put back.
+      await c.gm.evaluate(closeApplication, { id: MANAGER.slice(1) });
       const failed = [];
       try {
         await c.gm.evaluate(restoreActorItems, { actorId, held });
@@ -147,8 +150,8 @@ const d100DiceAmountRow = {
       await taskEditor(c, { id: systemId, name: GATHERING_SYSTEM }, TASK);
       await c.gm.locator(`${TASK_EDITOR} #gathering-task-tab-results`).first().click();
       const cell = `${M} [data-gathering-task-panel="results"] ${AMOUNT}`;
-      await expectState(c.gm, cell, "the drop row's read-only dice amount");
-      const drawn = (await c.gm.locator(cell).first().textContent())?.trim() ?? null;
+      await expectState(c.gm, cell, "the drop row's Rolled amount field");
+      const drawn = (await c.gm.locator(cell).first().inputValue())?.trim() ?? null;
       const note = expectFacts(
         { run, gained, sent, drawn },
         {

@@ -351,6 +351,9 @@ const ALLOWLIST = Object.freeze({
     // two allowed edges in one declaration, whose value Prettier wraps off the property's line.
     'box-shadow:': 2,
     '.fabricate-list-row.is-selection-bar:not(.is-danger):dir(rtl) box-shadow: inset -3px 0 0 var(--fab-accent)': 1,
+    // The table's selected row and the ordered row share one wash and accent bar.
+    '.fabricate-data-table .fabricate-data-table-row.is-selected > .fabricate-data-table-cell': 1,
+    '.fabricate-sortable-list-row.is-selected {': 1,
   },
 });
 

@@ -275,7 +275,7 @@ test('a selected browser row reads as an identity cue in the accent family, not 
   );
   const selectedSystemBlock = blockFor('.fabricate-manager .manager-system-row.is-selected');
   const identityFocusBlock = blockFor(
-    '.fabricate-manager .manager-system-identity:focus-visible,\n.fabricate-manager .manager-recipe-identity:focus-visible,\n.fabricate-manager .manager-component-identity:focus-visible,\n.fabricate-manager .manager-environment-identity:focus-visible,\n.fabricate-manager .manager-gathering-task-identity:focus-visible,\n.fabricate-manager .manager-essence-identity:focus-visible'
+    '.fabricate-manager .manager-system-identity:focus-visible,\n.fabricate-manager .manager-recipe-identity:focus-visible,\n.fabricate-manager .manager-component-identity:focus-visible,\n.fabricate-manager .manager-environment-identity:focus-visible,\n.fabricate-manager .manager-essence-identity:focus-visible'
   );
 
   for (const [name, block] of [
@@ -507,7 +507,7 @@ test('manager components browser defines drop target and compact responsive list
 // `EssenceRow.svelte`'s own scoped block.
 test('manager essence browser defines a wrapping card row rather than a column template', () => {
   const identityResetBlock = blockFor(
-    '.fabricate-manager .manager-recipe-identity,\n.fabricate-manager .manager-component-identity,\n.fabricate-manager .manager-environment-identity,\n.fabricate-manager .manager-gathering-task-identity,\n.fabricate-manager .manager-essence-identity'
+    '.fabricate-manager .manager-recipe-identity,\n.fabricate-manager .manager-component-identity,\n.fabricate-manager .manager-environment-identity,\n.fabricate-manager .manager-essence-identity'
   );
 
   assert.ok(
