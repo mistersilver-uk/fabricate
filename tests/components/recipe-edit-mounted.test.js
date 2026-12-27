@@ -1922,6 +1922,20 @@ describe('RecipeEditView (mounted)', () => {
     editHarness.remount();
   });
 
+  it('check mode: an unnamed set reads "Set N" in its name and in another set’s Assign', async () => {
+    const groups = [
+      { ...ROUTED_RESULT_GROUPS[0], name: '', checkOutcomeIds: ['tier-myth'] },
+      { ...ROUTED_RESULT_GROUPS[1], checkOutcomeIds: [] },
+    ];
+    const { target } = await checkRouted(groups);
+    const setOne = `${recipeText('SetLabel')} 1`;
+    const name = resultCard(target, 0).querySelector('[data-recipe-result-set-field="name"]');
+    assert.equal(name.getAttribute('placeholder'), setOne, 'its placeholder is its default name');
+    const mythic = (await openAssign(target, 1)).find((row) => row.textContent.includes('Mythic'));
+    assert.ok(mythic?.textContent.includes(setOne), 'Assign names the set it routes to now');
+    editHarness.remount();
+  });
+
   it('check mode: Assign on the card with a struck tier re-points it from the set listing it first', async () => {
     const groups = [
       { ...ROUTED_RESULT_GROUPS[0], checkOutcomeIds: ['tier-myth'] },

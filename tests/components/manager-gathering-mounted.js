@@ -8,7 +8,7 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { chooseSelectOption, selectTriggerText } from '../helpers/select-control.js';
 import { createStore } from '../helpers/manager/managerStoreFake.js';
 import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
-import { assertPageCard, assertWell } from '../helpers/containerLevels.js';
+import { assertPageCard } from '../helpers/containerLevels.js';
 import { createKeyedI18n, localizedIn, mentions, rendered } from '../helpers/localizedCopy.js';
 import { pagerPage } from '../helpers/manager/managerLocalization.js';
 import {
@@ -1157,23 +1157,20 @@ export function registerGatheringCases() {
       'Check suppresses the entire unused inspector'
     );
     assert.equal(target.querySelector('.fabricate-manager').dataset.gatheringTaskLayout, 'full');
+    const tierList = target.querySelector('[data-gathering-routed-tier-list]');
     assert.deepEqual(
-      Array.from(target.querySelectorAll('[data-gathering-routed-tier-status]')).map((row) => [
-        row.dataset.gatheringRoutedTierStatus,
-        row.dataset.matchCount,
+      Array.from(tierList.querySelectorAll('[data-routing-overview-row]')).map((row) => [
+        row.dataset.routingOverviewRow,
+        row.dataset.routingOverviewKind,
+        row.querySelector('[data-routing-overview-value]')?.textContent,
       ]),
       [
-        ['rich', '1'],
-        ['poor', '1'],
+        ['rich', 'stated', 'Rich Vein'],
+        ['poor', 'stated', 'Poor Vein'],
       ],
-      'each routed tier matches the one result set that lists its id'
+      'each routed outcome states the one result set that lists its id'
     );
-    const tierList = target.querySelector('[data-gathering-routed-tier-list][role="list"]');
     assertPageCard(tierList.closest('[data-gathering-task-results]'), 'the routed results');
-    for (const row of tierList.querySelectorAll('[data-gathering-routed-tier-status]')) {
-      assertWell(row, 'a routed tier', { tone: '', inCard: true });
-      assert.ok(row.matches('[role="listitem"].is-matched') && row.querySelector('i.fa-check-circle'));
-    }
 
     await openTaskTab('overview');
     setInputValue(target.querySelector('[data-gathering-task-field="name"]'), 'Moon Herbs');

@@ -1,13 +1,13 @@
 /**
- * The Results tab's outcome list, mounted, against the shared Routed table: each outcome the
- * editor offers states what the router says of it, and the set it is assigned to carries it.
+ * The Results tab's outcome list, mounted, against the shared Routed table: each outcome of the
+ * active list states what the router says of it, and the set it is assigned to carries it.
  */
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
 
 import { gatheringRoutedTiers } from '../../src/systems/gatheringRoutedGroups.js';
 import { createGatheringTaskEditorHarness } from '../helpers/gatheringTaskEditorHarness.js';
-import { installKeyedI18n } from '../helpers/localizedCopy.js';
+import { installKeyedI18n, mentions, rendered } from '../helpers/localizedCopy.js';
 import {
   offeredFor,
   ROUTED_ROUTE_CASES,
@@ -32,28 +32,32 @@ describe("the Results tab's tier list", () => {
   for (const entry of ROUTED_ROUTE_CASES) {
     it(entry.name, async () => {
       const check = routedCaseSystem(entry).gatheringCraftingCheck;
-      const tiers = gatheringRoutedTiers(check, { offered: true });
+      const tiers = gatheringRoutedTiers(check);
       const root = await harness.mount({
         task: routedCaseTask(entry),
         activeTab: 'results',
         resolutionMode: 'routed',
         routedOutcomeTiers: tiers,
+        gatheringCheck: check,
       });
 
       const row = root.querySelector(
         `:scope [data-gathering-routed-tier-list] [data-routing-overview-row="${entry.tier.id}"]`
       );
-      const shown = offeredFor(entry);
-      assert.equal(row !== null, shown, 'a tier is listed while a set is offered for it');
+      assert.ok(row !== null, 'every outcome of the active list is listed');
       assert.equal(
         root.querySelectorAll(
           ':scope [data-gathering-routed-tier-list] [data-routing-overview-row]'
         ).length,
         tiers.length,
-        'one row for each offered tier'
+        'one row for each outcome'
       );
-      if (!shown) return;
       assert.equal(row.dataset.routingOverviewBlocked ?? null, stateOf(entry), 'the row says why');
+      const stated = row.querySelector(':scope [data-routing-overview-value]');
+      assert.equal(stated !== null, stateOf(entry) === null, 'a routed row states its target');
+      const awards = entry.route.matched.length === 1 && offeredFor(entry);
+      if (stated) assert.equal(stated.classList.contains('is-muted'), !awards, 'awards nothing');
+      if (!offeredFor(entry)) return;
       // The set an outcome is assigned to carries it as a chip, and Assign never offers it unnamed.
       for (const setId of entry.route.groups) {
         const card = root.querySelector(`[data-recipe-result-set-id="${setId}"]`);
@@ -84,19 +88,21 @@ describe('Assign on a Routed task’s result set', () => {
     ...document.querySelectorAll('.fabricate-route-sources-popover [role="option"]'),
   ];
 
-  async function mountTwoSets() {
-    let task = {
-      id: 'task-routed',
-      name: 'Forage',
-      dropRows: [],
-      resultGroups: [set('set-a', ['tier-steady']), set('set-b', [])],
-    };
+  async function mountTwoSets({
+    tiers = TIERS,
+    resultGroups = [set('set-a', ['tier-steady']), set('set-b', [])],
+    gatheringCheck = null,
+  } = {}) {
+    let task = { id: 'task-routed', name: 'Forage', dropRows: [], resultGroups };
+    let writes = 0;
     const root = await harness.mount({
       task,
       activeTab: 'results',
       resolutionMode: 'routed',
-      routedOutcomeTiers: TIERS,
+      routedOutcomeTiers: tiers,
+      gatheringCheck,
       onUpdateTask: (patch) => {
+        writes += 1;
         task = { ...task, ...patch };
       },
     });
@@ -105,8 +111,13 @@ describe('Assign on a Routed task’s result set', () => {
       await settle();
     };
     const card = (id) => root.querySelector(`[data-recipe-result-set-id="${id}"]`);
-    return { root, card, sync, task: () => task };
+    return { root, card, sync, task: () => task, writes: () => writes };
   }
+  const openAssign = async (view, setId) => {
+    view.card(setId).querySelector('[data-route-sources-assign]').click();
+    await settle();
+    return options();
+  };
 
   it('moves an outcome from its old set, offers no nameless one, and returns focus to Assign', async () => {
     const view = await mountTwoSets();
@@ -119,6 +130,7 @@ describe('Assign on a Routed task’s result set', () => {
     assert.ok(steady !== undefined, 'the outcome on another set is offered');
     steady.click();
     await view.sync();
+    assert.equal(view.writes(), 1, 'the move off the old set is one write');
     assert.deepEqual(
       view.task().resultGroups.map((group) => group.checkOutcomeIds),
       [[], ['tier-steady']],
@@ -157,6 +169,96 @@ describe('Assign on a Routed task’s result set', () => {
       focused?.matches('[data-route-sources-assign]') &&
         focused.closest('[data-recipe-result-set-id]')?.dataset.recipeResultSetId === 'set-a',
       'focus lands on the same set’s Assign'
+    );
+  });
+
+  const BARREN = { id: 'tier-barren', name: 'Barren', success: false };
+  const checkOf = (policy) => ({
+    enabled: true,
+    failureResultPolicy: policy,
+    routed: {
+      type: 'relative',
+      relativeOutcomes: [
+        { ...TIERS[0], dc: 0 },
+        { ...TIERS[1], dc: 5 },
+        { ...BARREN, dc: -10 },
+      ],
+    },
+  });
+
+  it('offers a failing outcome only while results on failure are on', async () => {
+    const tiers = [TIERS[0], TIERS[1], BARREN];
+    const off = await mountTwoSets({ tiers, gatheringCheck: checkOf('never') });
+    const offered = (await openAssign(off, 'set-b')).map((option) => option.textContent);
+    assert.ok(
+      offered.every((label) => !label.includes('Barren')),
+      offered.join(', ')
+    );
+    const row = off.root.querySelector('[data-routing-overview-row="tier-barren"]');
+    assert.ok(row.querySelector(':scope [data-routing-overview-value].is-muted'), 'awards nothing');
+    harness.remount();
+    const on = await mountTwoSets({ tiers, gatheringCheck: checkOf('perRecord') });
+    const shown = (await openAssign(on, 'set-b')).map((option) => option.textContent);
+    assert.ok(
+      shown.some((label) => label.includes('Barren')),
+      shown.join(', ')
+    );
+  });
+
+  it("reads each relative outcome's DC from the task's base DC, the lowest or below", async () => {
+    const view = await mountTwoSets({
+      tiers: [TIERS[0], TIERS[1], BARREN],
+      gatheringCheck: checkOf('perRecord'),
+    });
+    const summary = (id) =>
+      view.root.querySelector(
+        `[data-routing-overview-row="${id}"] .fabricate-routing-overview-summary`
+      )?.textContent;
+    assert.equal(summary('tier-steady'), 'DC 15');
+    assert.equal(summary('tier-rich'), 'DC 20 (+5)');
+    const orBelow = 'FABRICATE.Admin.Manager.Environment.Tasks.Results.BandOrBelow';
+    assert.equal(summary('tier-barren'), rendered(orBelow, { band: 'DC 5 (−10)' }));
+  });
+
+  it('names an unnamed outcome’s chip and an unnamed set, and hints the other sets on a shared one', async () => {
+    const view = await mountTwoSets({
+      resultGroups: [set('set-a', ['tier-steady', 'tier-nameless']), set('set-b', ['tier-steady'])],
+    });
+    const nameless = view.card('set-a').querySelector('[data-route-sources-chip="tier-nameless"]');
+    const unnamed = 'FABRICATE.Admin.Manager.Environment.Tasks.Results.UnnamedOutcome';
+    assert.ok(mentions(nameless.textContent, unnamed), nameless.textContent);
+    const name = view.card('set-a').querySelector('[data-recipe-result-set-field="name"]');
+    const unnamedSet = 'FABRICATE.Admin.Manager.Environment.Tasks.Results.UnnamedSet';
+    assert.equal(name.getAttribute('placeholder'), rendered(unnamedSet, { n: 1 }), 'Result set 1');
+    const shared = view.card('set-a').querySelector('[data-route-sources-chip="tier-steady"]');
+    const hint = 'FABRICATE.Admin.Manager.Environment.Tasks.Results.SharedChip';
+    assert.ok(mentions(shared.textContent, hint), shared.textContent);
+  });
+
+  it('draws a held Failure set apart, never assignable, kept on edits until removed', async () => {
+    const failure = { id: 'set-fail', name: 'Failure', role: 'failure', results: [] };
+    const view = await mountTwoSets({
+      resultGroups: [set('set-a', ['tier-steady']), failure, set('set-b', [])],
+    });
+    const apart = view.root.querySelector('[data-gathering-routed-held-failure]');
+    assert.ok(apart?.querySelector('[data-recipe-result-set-id="set-fail"]'), 'drawn apart');
+    assert.ok(!apart.querySelector('[data-route-sources-assign]'), 'the Failure set has no Assign');
+    await openAssign(view, 'set-b');
+    view.root.ownerDocument
+      .querySelector(':scope .fabricate-route-sources-popover [role="option"]')
+      .click();
+    await view.sync();
+    assert.deepEqual(
+      view.task().resultGroups.map((group) => group.id),
+      ['set-a', 'set-fail', 'set-b'],
+      'an edit to the sets keeps the Failure set where it stood'
+    );
+    view.root.querySelector('[data-gathering-routed-remove-failure]').click();
+    await view.sync();
+    assert.deepEqual(
+      view.task().resultGroups.map((group) => group.id),
+      ['set-a', 'set-b'],
+      'Remove takes it away'
     );
   });
 });

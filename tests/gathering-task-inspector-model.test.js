@@ -145,7 +145,11 @@ describe('gathering task inspector model', () => {
         list.rows.map(({ id, name, value }) => [id, name, value]),
         [
           ['g1', 'Success', rendered(`${BROWSE}.ResultOne`, { count: 1 })],
-          ['g2', rendered(`${BROWSE}.UnnamedSet`), rendered(`${BROWSE}.ResultMany`, { count: 2 })],
+          [
+            'g2',
+            rendered('FABRICATE.Admin.Manager.Environment.Tasks.Results.UnnamedSet', { n: 2 }),
+            rendered(`${BROWSE}.ResultMany`, { count: 2 }),
+          ],
         ]
       );
     }

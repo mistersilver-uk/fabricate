@@ -13,6 +13,7 @@
   `GatheringTaskRoutedResults`.
 -->
 <script>
+  import { gatheringBaseDc } from '../../../../../systems/gatheringCheckTarget.js';
   import Callout from '../../../components/Callout.svelte';
   import Notice from '../../../components/Notice.svelte';
   import CheckModeCallout from '../checks/CheckModeCallout.svelte';
@@ -170,6 +171,7 @@
     {resultGroups}
     {routedOutcomeTiers}
     routedCheck={gatheringCheck?.routed ?? null}
+    baseDc={gatheringBaseDc(gatheringCheck?.routed, task)}
     {failureResults}
     {managedItemOptions}
     onUpdateResultGroups={updateResultGroups}

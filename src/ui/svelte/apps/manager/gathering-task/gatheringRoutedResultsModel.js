@@ -58,8 +58,10 @@ export function routedTierProblems(tiers, groups) {
   return { unassigned: of('unassigned'), shared: of('shared'), unnamed: of('unnamed') };
 }
 
-/** A tier's band: a fixed tier's span, or a relative tier's offset from the task's DC. */
-function bandOf(outcome, routed) {
+/** A tier's band: a fixed tier's span, or a relative tier's DC resolved against `baseDc`, its
+ * offset in brackets; the lowest relative tier also takes every roll below it, as the engine
+ * clamps one, so it reads "or below". */
+function bandOf(outcome, routed, baseDc, text) {
   const number = (value) => (Number.isFinite(Number(value)) ? Number(value) : null);
   if (routed?.type === 'fixed') {
     const [start, end] = [number(outcome?.start), number(outcome?.end)];
@@ -67,20 +69,28 @@ function bandOf(outcome, routed) {
     return end === null || end === start ? String(start) : `${start}–${end}`;
   }
   const offset = number(outcome?.dc);
-  if (offset === null) return '';
-  if (offset === 0) return 'DC';
-  return `DC ${offset > 0 ? '+' : '−'}${Math.abs(offset)}`;
+  if (offset === null || baseDc === null) return '';
+  const sign = offset > 0 ? '+' : '−';
+  const band = offset === 0 ? `DC ${baseDc}` : `DC ${baseDc + offset} (${sign}${Math.abs(offset)})`;
+  const offsets = asArray(routed?.relativeOutcomes)
+    .map((entry) => number(entry?.dc))
+    .filter((entry) => entry !== null);
+  if (offsets.length < 2 || offset !== Math.min(...offsets)) return band;
+  return fill(
+    text('FABRICATE.Admin.Manager.Environment.Tasks.Results.BandOrBelow', '{band} or below'),
+    { band }
+  );
 }
 
-/** One `RoutingOverview` row per tier: its band, and the set it is assigned to, read-only. */
-export function routedOverviewRows({ tiers, groups, routed, text }) {
+/**
+ * One `RoutingOverview` row per tier of the active list: its band, and the set it is assigned to
+ * stated as text. A failing outcome awards nothing while results on failure are off.
+ */
+export function routedOverviewRows({ tiers, groups, routed, baseDc = null, failureResults, text }) {
   const sets = asArray(groups);
   const stored = [...asArray(routed?.relativeOutcomes), ...asArray(routed?.fixedOutcomes)];
-  const options = sets.map((group, index) => ({
-    value: group?.id || `set-${index}`,
-    label: gatheringSetName(group, index, text),
-  }));
-  const names = (indexes) => indexes.map((index) => options[index]?.label).join(', ');
+  const labels = sets.map((group, index) => gatheringSetName(group, index, text));
+  const names = (indexes) => indexes.map((index) => labels[index]).join(', ');
   return routedTierStates(tiers, sets).map(({ tier, state, sets: listed }) => {
     const outcome = stored.find((entry) => entry?.id === tier.id) ?? tier;
     const face = {
@@ -89,16 +99,18 @@ export function routedOverviewRows({ tiers, groups, routed, text }) {
         String(tier.name ?? '').trim() ||
         text('FABRICATE.Admin.Manager.Environment.Tasks.Results.UnnamedOutcome', 'Unnamed outcome'),
       tone: tier.success ? 'positive' : 'danger',
-      summary: bandOf(outcome, routed),
+      summary: bandOf(outcome, routed, baseDc, text),
     };
     if (state === 'assigned' || state === 'optional') {
-      // A failing outcome assigned to no set reads "Awards nothing", with no warning skin.
-      const value = state === 'assigned' ? options[listed[0]].value : '';
-      const placeholder = text(
-        'FABRICATE.Admin.Manager.Environment.Tasks.Results.TierAwardsNothing',
-        'Awards nothing'
-      );
-      return { ...face, kind: 'source', readonly: true, options, value, placeholder };
+      // A failing outcome awards nothing while it has no set or results on failure are off.
+      const awards = state === 'assigned' && (tier.success || failureResults);
+      const target = awards
+        ? labels[listed[0]]
+        : text(
+            'FABRICATE.Admin.Manager.Environment.Tasks.Results.TierAwardsNothing',
+            'Awards nothing'
+          );
+      return { ...face, kind: 'stated', target, muted: !awards };
     }
     const blocked = {
       unassigned: () =>
@@ -110,14 +122,14 @@ export function routedOverviewRows({ tiers, groups, routed, text }) {
         fill(
           text(
             'FABRICATE.Admin.Manager.Environment.Tasks.Results.TierShared',
-            'Assigned to {sets}, so a roll on it is refused'
+            'Assigned to {count} result sets ({sets}), so a roll on it is refused'
           ),
-          { sets: names(listed) }
+          { count: listed.length, sets: names(listed) }
         ),
       unnamed: () =>
         text(
           'FABRICATE.Admin.Manager.Environment.Tasks.Results.TierUnnamed',
-          'Has no name, so it cannot be assigned. Name it on the gathering check'
+          'Has no name, so it cannot be assigned. Name it on the gathering check.'
         ),
     }[state]();
     return { ...face, kind: 'blocked', blockedReason: state, blocked };

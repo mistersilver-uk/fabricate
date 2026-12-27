@@ -1138,7 +1138,7 @@ In their place the mode section draws a neutral callout (`FABRICATE.Admin.Manage
 A staged mode other than the saved one shows a confirmation, and only its Save writes.
 13. The confirmation counts every task of the system, and grades each enabled task without a switch-off marker by what the start gate does after the save.
 A task is ready only when it holds results for the staged mode, passes the engine's task validation, can land its awards, and the start gate under the saved check switch would let it start.
-Routed awards land only through a success tier with exactly one matching result set; a Progressive result needs a difficulty.
+Routed awards land only through a success tier exactly one result set lists in checkOutcomeIds; a Progressive result needs a difficulty.
 A task with no results for the staged mode needs results; any other failing task needs changes, named with a pointer to Validation.
 When the system check has no roll formula for a Routed or Progressive mode, the confirmation shows one row naming the formula and blames no task for it.
 When the check stays off and the staged mode needs it, no task is called ready.

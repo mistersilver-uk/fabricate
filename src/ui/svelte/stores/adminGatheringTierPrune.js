@@ -58,3 +58,10 @@ export function pruneGatheringTierIds({ services, systemId, routed }) {
     }
   );
 }
+
+/** `task` as Save stores it: its sets list no tier id `routed`'s lists lack. */
+export function prunedTaskTierIds(task, routed) {
+  const kept = keptTierIds(routed);
+  if (!kept || !Array.isArray(task?.resultGroups)) return task;
+  return { ...task, resultGroups: task.resultGroups.map((group) => prunedSet(group, kept)) };
+}

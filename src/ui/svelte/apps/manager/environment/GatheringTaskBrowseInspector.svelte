@@ -124,7 +124,7 @@
 
 {#snippet unmatchedChip()}
   <Chip tone="warning" icon="fas fa-triangle-exclamation" data-gathering-task-unmatched=""
-    >{localizeOr('FABRICATE.Admin.Manager.Environment.Tasks.Browse.NoTier', 'No tier')}</Chip
+    >{localizeOr('FABRICATE.Admin.Manager.Environment.Tasks.Browse.NoTier', 'Unassigned')}</Chip
   >
 {/snippet}
 

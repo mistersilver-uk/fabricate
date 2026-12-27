@@ -532,9 +532,12 @@ function seedGatheringTaskMode(content, mode) {
     'straight',
     'routed',
     'routed-unmatched',
-    // Two sets named after one outcome, which the upgrade assigns to both; an outcome with no name.
+    // Two sets named after one outcome, which the upgrade assigns to both; an outcome with no name;
+    // a second set no outcome names, beside the one Abundant is on; a Failure set kept from Simple.
     'routed-shared',
     'routed-unnamed',
+    'routed-second-set',
+    'routed-failure-held',
     'routed-no-tiers',
     'straight-duplicate',
     ...Object.keys(keepsDrops),
@@ -575,14 +578,17 @@ function seedGatheringTaskMode(content, mode) {
       name: mode === 'routed-unmatched' ? 'Old abundance name' : 'Abundant',
       results: [{ id: 'lab-gathering-emberbloom', componentId: 'hb-emberbloom', quantity: 2 }],
     },
-    ...(mode === 'routed-shared'
+    ...(mode === 'routed-shared' || mode === 'routed-second-set'
       ? [
           {
             id: 'lab-gathering-yield-too',
-            name: 'abundant',
+            name: mode === 'routed-shared' ? 'abundant' : 'Moonleaf',
             results: [{ id: 'lab-gathering-moonleaf', componentId: 'hb-moonleaf', quantity: 1 }],
           },
         ]
+      : []),
+    ...(mode === 'routed-failure-held'
+      ? [{ id: 'lab-gathering-failure', name: 'Failure', role: 'failure', results: [] }]
       : []),
   ];
   // `straight-duplicate`: the same result listed twice under one id, which Save refuses.

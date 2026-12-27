@@ -1963,6 +1963,23 @@
   width: 170px;
 }
 
+/* A stated row's target: the set it awards as text, in the select's slot (library §12). */
+.fabricate-routing-overview .fabricate-routing-overview-value {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  color: var(--fab-text);
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fabricate-routing-overview .fabricate-routing-overview-value.is-muted {
+  color: var(--fab-text-muted);
+  font-weight: 400;
+}
+
 .fabricate-routing-overview .fabricate-routing-overview-actions {
   display: flex;
   flex-wrap: wrap;

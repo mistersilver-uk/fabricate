@@ -7,7 +7,7 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `label` | localized string | `Common.RouteSources.ProducedBy` | The line's visible name, which also names its group. |
-  | `sources` | `[{ id, label, removable, hint?, nonRouting? }]` | `[]` | The effective sources, then the `nonRouting` ones; `hint` is a word drawn after a source's name, such as "default". |
+  | `sources` | `[{ id, label, removable, hint?, nonRouting? }]` | `[]` | The effective sources, then the `nonRouting` ones; `hint` is a word drawn after a source's name, such as "default"; on a `nonRouting` source it is said in place of "not routing". |
   | `candidates` / `assigned` | `[{ id, label, routedTo? }]` / id[] | `[]` | Assign's options, each with the set it routes to today, and the ids it marks chosen. |
   | `implicitLabel` | localized string | `''` | A reserved role's words; while set they replace the chips and Assign. |
   | `unreachable` | boolean | `false` | Draws the warning badge, from the same flag as the card's warning edge, so the two agree. |
@@ -147,14 +147,15 @@
         density="row"
         struck
         truncate
-        title={`${source.label}${separator}${notRouting}`}
+        title={`${source.label}${separator}${source.hint || notRouting}`}
         removable={Boolean(source.removable)}
         removeLabel={removeLabelFor(source)}
         onRemove={() => onRemove(source.id)}
         {disabled}
         data-route-sources-chip={source.id}
         data-route-sources-struck=""
-        >{source.label}<span class="visually-hidden">{separator}{notRouting}</span></Chip
+        >{source.label}<span class="visually-hidden">{separator}{source.hint || notRouting}</span
+        ></Chip
       >
     {/each}
     {#if options.length === 0}

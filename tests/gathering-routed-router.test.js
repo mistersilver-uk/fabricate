@@ -17,6 +17,7 @@ import {
 import { routedTierGroupErrors } from '../src/systems/gatheringRoutedTierErrors.js';
 import { RunJournalBuilder } from '../src/ui/presenters/RunJournalBuilder.js';
 import { taskInspectorList } from '../src/ui/svelte/apps/manager/environment/gatheringTaskInspectorModel.js';
+import { routedOverviewRows } from '../src/ui/svelte/apps/manager/gathering-task/gatheringRoutedResultsModel.js';
 import { gatheringTaskReadiness } from '../src/ui/svelte/apps/manager/gathering-task/gatheringTaskReadiness.js';
 
 import { createSvelteModuleCompiler } from './helpers/compile-svelte-module.js';
@@ -161,8 +162,37 @@ describe("the editor's tiers, which the inspector and the Results tab route", ()
         text: (key) => key,
       });
       const tier = model.gatheringTaskRoutedOutcomeTiers.find(({ id }) => id === entry.tier.id);
-      assert.equal(tier !== undefined, offeredFor(entry), 'offered while a set may be');
-      if (tier) assert.equal(tier.name, entry.tier.name.trim(), 'its name as stored');
+      assert.ok(tier !== undefined, 'every outcome of the active list is listed');
+      assert.equal(tier.name, entry.tier.name.trim(), 'its name as stored');
+    });
+  }
+});
+
+describe("the Results tab's outcome list states the set each outcome awards", () => {
+  const text = (key, fallback) => fallback;
+  for (const entry of ROUTED_ROUTE_CASES) {
+    it(entry.name, () => {
+      const { route } = entry;
+      const system = routedCaseSystem(entry);
+      const sets = routedCaseTask(entry).resultGroups.filter((group) => group.role !== 'failure');
+      const tiers = gatheringRoutedTiers(system.gatheringCraftingCheck);
+      const row = routedOverviewRows({
+        tiers,
+        groups: sets,
+        routed: system.gatheringCraftingCheck.routed,
+        failureResults: offeredFor(entry),
+        text,
+      }).find(({ key }) => key === entry.tier.id);
+      const nameOf = (id) => sets.find((group) => group.id === id).name.trim();
+      if (route.status === 'refused' || !entry.tier.name.trim()) {
+        assert.equal(row.kind, 'blocked', JSON.stringify(row));
+        for (const id of route.matched) assert.ok(row.blocked.includes(nameOf(id)), row.blocked);
+        return;
+      }
+      const awards = route.matched.length === 1 && offeredFor(entry);
+      assert.equal(row.kind, 'stated');
+      assert.equal(row.target, awards ? nameOf(route.matched[0]) : 'Awards nothing');
+      assert.equal(row.muted, !awards);
     });
   }
 });

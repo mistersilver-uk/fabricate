@@ -1,7 +1,8 @@
 /**
  * `RoutingOverview`: the marker column, drawn only while a row holds marker text, the
  * value-based select tone held off read-only and disabled triggers, blocked and gap rows,
- * the badge, the select's name and description, and `onChange(key, value)`.
+ * the badge, the select's name and description, `onChange(key, value)`, and the opt-in stated
+ * row that names its target as text.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -194,6 +195,45 @@ describe('RoutingOverview rows', () => {
     );
     assert.ok(!gap.querySelector('.fabricate-routing-overview-blocked'));
     assert.equal(gap.querySelector('.fabricate-routing-overview-connector').textContent, '');
+  });
+});
+
+describe('RoutingOverview stated rows', () => {
+  const STATED = [
+    { key: 'Rich', kind: 'stated', source: 'Rich', summary: 'DC 20', target: 'Ore' },
+    { key: 'Barren', kind: 'stated', source: 'Barren', target: 'Nothing', muted: true },
+    sourceRow('Set A', { value: 'g1', readonly: true }),
+  ];
+
+  it('states the target as text named by its badge and connector, muted while it awards nothing', async () => {
+    const { row } = await mountOverview({ rows: STATED });
+    const value = row('Rich').querySelector(
+      ':scope .fabricate-routing-overview-target [data-routing-overview-value]'
+    );
+    assert.equal(value.textContent, 'Ore');
+    assert.ok(!row('Rich').querySelector('.fabricate-select-trigger'), 'no select');
+    assert.equal(
+      row('Rich').querySelector('.fabricate-routing-overview-connector').textContent,
+      PRODUCES
+    );
+    const names = value.getAttribute('aria-labelledby').split(' ');
+    assert.deepEqual(
+      names.map((id) => document.querySelector(`#${id}`)?.textContent),
+      ['Rich', PRODUCES, 'Ore']
+    );
+    assert.ok(!value.classList.contains('is-muted'));
+    assert.ok(
+      row('Barren').querySelector('[data-routing-overview-value]').classList.contains('is-muted')
+    );
+  });
+
+  it('keeps a read-only source row a select beside stated rows', async () => {
+    const { row } = await mountOverview({ rows: STATED });
+    assert.ok(
+      row('Set A').querySelector('.fabricate-select-trigger'),
+      'a source row keeps its select'
+    );
+    assert.ok(!row('Set A').querySelector('[data-routing-overview-value]'));
   });
 });
 

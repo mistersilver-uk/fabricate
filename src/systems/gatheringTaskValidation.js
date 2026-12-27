@@ -57,7 +57,8 @@ export function validateTaskConfiguration(task, system = null, Roll = diceEngine
     errors.push('Gathering task requires at least one result group');
   }
   if (resolutionMode !== 'd100') {
-    errors.push(...validateResultGroupNames(resultGroups));
+    // Routed sets route by the outcome ids they list, so their names are labels and decide nothing.
+    if (resolutionMode !== 'routed') errors.push(...validateResultGroupNames(resultGroups));
     if (hasInvalidFixedResultQuantity(resultGroups)) {
       errors.push('Gathering results require finite positive numeric quantities');
     }

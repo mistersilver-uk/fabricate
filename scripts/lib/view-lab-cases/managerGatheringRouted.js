@@ -1,7 +1,9 @@
 /**
  * A Routed gathering task's Results and Validation at 1280, 1000 and 640: every outcome assigned,
- * a success outcome assigned to no set, an outcome the upgrade gave two sets, one with no name, Assign
- * open on a set, and the Validation row that blocks Save.
+ * a success outcome assigned to no set, an outcome the upgrade gave two sets and the second of
+ * them, one with no name, Assign open on a set and on a second set while the outcome is on the
+ * first, a check with no outcomes, a Failure set kept from Simple, and the Validation row that
+ * blocks Save.
  */
 
 import { GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN } from './caseConstants.js';
@@ -11,7 +13,6 @@ const SOURCES = Object.freeze([
   GATHERING_ROUTE_MODEL_PATTERN,
   GATHERING_TASK_EDITOR_PATTERN,
   /^src\/ui\/svelte\/apps\/manager\/recipe\/(?:Recipe(?:ResultGroupCard|ResultsSection)\.svelte|recipeRoutingModel\.js)$/,
-  /^src\/ui\/svelte\/components\/(?:RoutingOverview|RouteSources)\.svelte$/,
   /^src\/systems\/gatheringRouted(?:Groups|TierErrors)\.js$/,
 ]);
 
@@ -28,6 +29,9 @@ const ROW = (state) =>
     state ? `[data-routing-overview-blocked="${state}"]` : ':not([data-routing-overview-blocked])'
   }`;
 const ASSIGN = '[data-recipe-result-set-id="lab-gathering-yield"] [data-route-sources-assign]';
+const SECOND = '[data-recipe-result-set-id="lab-gathering-yield-too"]';
+// The upgrade's own notice that it assigned one outcome to both sets named for it.
+const SHARED_NOTICE = Object.freeze([/now awards by assigned outcome, not by set name/]);
 
 /** Each state: the lab's task mode, the tab, what it scrolls to, then clicks, and its claim. */
 const STATES = Object.freeze({
@@ -36,8 +40,12 @@ const STATES = Object.freeze({
   shared: {
     mode: 'routed-shared',
     claim: ROW('shared'),
-    // The upgrade's own notice that it assigned one outcome to both sets named for it.
-    allowedConsoleErrors: [/now awards by assigned outcome, not by set name/],
+    allowedConsoleErrors: SHARED_NOTICE,
+  },
+  'shared-sets': {
+    mode: 'routed-shared',
+    claim: `${SECOND} [data-route-sources-chip="lab-abundant"][data-route-sources-struck]`,
+    allowedConsoleErrors: SHARED_NOTICE,
   },
   unnamed: { mode: 'routed-unnamed', claim: ROW('unnamed') },
   'assign-open': {
@@ -45,6 +53,17 @@ const STATES = Object.freeze({
     scrollTo: ASSIGN,
     end: [{ selector: ASSIGN }],
     claim: `${ASSIGN}[aria-expanded="true"]`,
+  },
+  'assign-moved': {
+    mode: 'routed-second-set',
+    scrollTo: SECOND,
+    end: [{ selector: `${SECOND} [data-route-sources-assign]` }],
+    claim: `${SECOND} [data-route-sources-assign][aria-expanded="true"]`,
+  },
+  'no-tiers': { mode: 'routed-no-tiers', claim: '[data-gathering-routed-no-tiers]' },
+  'failure-held': {
+    mode: 'routed-failure-held',
+    claim: '[data-gathering-routed-held-failure] [data-recipe-set-role="failure"]',
   },
   validation: {
     mode: 'routed-unmatched',
@@ -115,6 +134,15 @@ export const CASES = Object.freeze([
     id: 'manager-gathering-task-routed-shared-640',
   }),
   routedCase({
+    id: 'manager-gathering-task-routed-shared-sets-1280',
+  }),
+  routedCase({
+    id: 'manager-gathering-task-routed-shared-sets-1000',
+  }),
+  routedCase({
+    id: 'manager-gathering-task-routed-shared-sets-640',
+  }),
+  routedCase({
     id: 'manager-gathering-task-routed-unnamed-1280',
   }),
   routedCase({
@@ -131,6 +159,33 @@ export const CASES = Object.freeze([
   }),
   routedCase({
     id: 'manager-gathering-task-routed-assign-open-640',
+  }),
+  routedCase({
+    id: 'manager-gathering-task-routed-assign-moved-1280',
+  }),
+  routedCase({
+    id: 'manager-gathering-task-routed-assign-moved-1000',
+  }),
+  routedCase({
+    id: 'manager-gathering-task-routed-assign-moved-640',
+  }),
+  routedCase({
+    id: 'manager-gathering-task-routed-no-tiers-1280',
+  }),
+  routedCase({
+    id: 'manager-gathering-task-routed-no-tiers-1000',
+  }),
+  routedCase({
+    id: 'manager-gathering-task-routed-no-tiers-640',
+  }),
+  routedCase({
+    id: 'manager-gathering-task-routed-failure-held-1280',
+  }),
+  routedCase({
+    id: 'manager-gathering-task-routed-failure-held-1000',
+  }),
+  routedCase({
+    id: 'manager-gathering-task-routed-failure-held-640',
   }),
   routedCase({
     id: 'manager-gathering-task-routed-validation-1280',

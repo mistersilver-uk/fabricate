@@ -503,11 +503,11 @@ function copyFor(text, mode) {
     routedTiers: [
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Validation.RoutedTiersPass',
-        'The gathering check defines outcome tiers'
+        'The gathering check defines its outcomes'
       ),
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Results.NoRoutedTiers',
-        'Define outcome tiers in the gathering check before assigning them to result sets.'
+        'Define the gathering check’s outcomes before assigning them to result sets.'
       ),
     ],
     ...routedCopy(text),

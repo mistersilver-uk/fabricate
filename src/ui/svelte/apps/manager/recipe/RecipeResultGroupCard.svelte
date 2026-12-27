@@ -191,9 +191,10 @@
     onChange({ ...group, name });
   }
   const namePlaceholder = $derived(
-    unnamedName || setIndex == null
-      ? localizeOr('FABRICATE.Admin.Manager.Recipe.ResultSetNamePlaceholder', 'Result set name')
-      : defaultSetName(setIndex)
+    unnamedName ||
+      (setIndex == null
+        ? localizeOr('FABRICATE.Admin.Manager.Recipe.ResultSetNamePlaceholder', 'Result set name')
+        : defaultSetName(setIndex))
   );
 
   let root = $state(null);

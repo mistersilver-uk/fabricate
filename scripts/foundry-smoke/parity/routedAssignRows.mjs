@@ -3,9 +3,10 @@
  * check whose roll is fixed. GA107 assigns the failing outcome in the editor and saves; after a
  * reload the stored ids are unchanged, a failed roll awards that set while results on failure are
  * on, and nothing once they are off. GA109 replaces an outcome in Checks with a new one of the
- * same name: no set lists the old id, Validation blocks Save, and an attempt that lands on it is
- * refused before it spends anything. GA110 starts a timed run in a world stored at `1.38.0`, routed
- * by name; it matures after the upgrade reload and awards the set its outcome named. Each row
+ * same name: no set lists the old id, Validation blocks Save after an edit, and an attempt that
+ * lands on it is refused before it spends anything. GA110 starts a timed run in a world stored at
+ * `1.38.0` and stores its snapshot as the released build did, routed by name; it matures after the
+ * upgrade reload and awards the set its outcome named. Each row
  * restores the stored config and deletes its chat cards, then reloads; they walk after GA106.
  */
 
@@ -187,7 +188,8 @@ const assignRow = routedRow('GA107', async (c, where) => {
     },
     'a failing outcome assigned in the task editor'
   );
-  return { page: c.gm, root: MANAGER, size: null, note };
+  // The restore closes the manager before the frame is taken, so it frames the sidebar.
+  return { page: c.gm, root: '#sidebar', size: null, note };
 });
 
 const replacedTierRow = routedRow('GA109', async (c, where) => {
@@ -207,6 +209,8 @@ const replacedTierRow = routedRow('GA109', async (c, where) => {
     ],
   });
   await gatheringChecks(c, system(systemId));
+  // Checks › Gathering opens on The roll; the outcome rows are on its Outcomes tab.
+  await c.gm.locator(`${M} [data-checks-section-button="outcomes"]`).first().click();
   const rows = `${M} [data-outcome-row]`;
   await c.gm.locator(`${M} [data-outcome-row="ga109-rich"] [data-remove-outcome]`).first().click();
   await c.gm.locator(`${M} [data-add-outcome-tier]`).first().click();
@@ -219,7 +223,14 @@ const replacedTierRow = routedRow('GA109', async (c, where) => {
   await taskEditor(c, system(systemId), where.taskId);
   await c.gm.locator(`${TASK_EDITOR} [data-gathering-task-tab="validation"]`).first().click();
   await expectState(c.gm, ROUTED_BLOCK, 'the Validation row for the unassigned outcome');
-  const saveOff = await c.gm.locator(SAVE_TASK).first().isDisabled();
+  // Save is off with no unsaved change too, so an edit first leaves Validation alone to block it.
+  await c.gm.locator(`${TASK_EDITOR} [data-gathering-task-tab="overview"]`).first().click();
+  await c.gm
+    .locator(`${TASK_EDITOR} [data-gathering-task-field="name"]`)
+    .first()
+    .fill('GA109 edit');
+  const save = c.gm.locator(SAVE_TASK).first();
+  const saveOff = (await save.isDisabled()) && ((await save.getAttribute('title')) ?? '');
   await c.gm.evaluate(closeApplication, { id: MANAGER.slice(1) });
   const spent = { actorId: c.ids.actorId, environmentId: SPEC.environmentId };
   const before = await c.gm.evaluate(spentState, spent);
@@ -232,7 +243,7 @@ const replacedTierRow = routedRow('GA109', async (c, where) => {
       'the new outcome has a new id': newIds.length === 1 && newIds[0] !== 'ga109-rich',
       'no set lists the removed outcome': listed['ga109-set-rich'] === '',
       'the other set keeps its outcome': listed['ga109-set-steady'] === 'ga109-steady',
-      'Validation blocks Save': saveOff,
+      'after an edit, Validation blocks Save on the new outcome': saveOff.includes('"Rich"'),
       'the attempt on the new outcome is refused': !refused.accepted,
       'it spent nothing': before === afterState,
     },
@@ -240,6 +251,29 @@ const replacedTierRow = routedRow('GA109', async (c, where) => {
   );
   return { page: c.gm, root: '#sidebar', size: null, note };
 });
+
+/**
+ * In-page: store run `runId`'s start snapshot as the released build did, which routed by name: no
+ * routing marker and no ids on its sets (`storeSnapshotsAsReleasedBuild`). True once stored so.
+ */
+export async function storeRunAsReleasedBuild({ actorId, runId }) {
+  const actor = game.actors.get(actorId);
+  const container = foundry.utils.deepClone(actor.getFlag('fabricate', 'gatheringRuns'));
+  const snapshot = container?.active?.[runId]?.economyEvidence?.runtimeSnapshot;
+  if (!snapshot) return false;
+  // A flag write merges, so the marker is cleared rather than deleted.
+  snapshot.routing = null;
+  for (const group of snapshot.task?.resultGroups ?? []) group.checkOutcomeIds = [];
+  await actor.setFlag('fabricate', 'gatheringRuns', container);
+  game.fabricate.getGatheringRunManager().invalidateCache?.(actor);
+  const stored = actor.getFlag('fabricate', 'gatheringRuns')?.active?.[runId];
+  const groups = stored?.economyEvidence?.runtimeSnapshot?.task?.resultGroups ?? [];
+  return (
+    stored?.economyEvidence?.runtimeSnapshot?.routing == null &&
+    groups.length > 0 &&
+    groups.every((group) => (group.checkOutcomeIds ?? []).length === 0)
+  );
+}
 
 const timedUpgradeRow = routedRow('GA110', async (c, where) => {
   const actorId = c.ids.actorId;
@@ -264,6 +298,7 @@ const timedUpgradeRow = routedRow('GA110', async (c, where) => {
     taskId: where.taskId,
     completionMode: 'worldTime',
   });
+  const released = await c.gm.evaluate(storeRunAsReleasedBuild, { actorId, runId });
   await c.reloadGm();
   await c.hideNotifications();
   const upgraded = await c.gm.evaluate(storedSets, where);
@@ -271,8 +306,9 @@ const timedUpgradeRow = routedRow('GA110', async (c, where) => {
   const run = await c.gm.evaluate(awaitRunSettled, { actorId, runId });
   const awarded = await c.gm.evaluate(runComponents, { actorId, runId });
   const note = expectFacts(
-    { upgraded, run, awarded },
+    { released, upgraded, run, awarded },
     {
+      'the run was stored as the released build stored it': released,
       'the reload upgraded the world': upgraded.version !== '1.38.0',
       'the run started before it matured': run?.status === 'succeeded',
       'it awards the set its outcome named': awarded.join(',') === awards['ga110-set-success'],

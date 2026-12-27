@@ -706,5 +706,46 @@
         }
       ]
     }
+  },
+  {
+    "spec": "<RoutingOverview>",
+    "cap": "stated targets — a gathering task’s outcomes",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/RoutingOverview.svelte",
+    "fixture": "RoutingOverviewStates",
+    "undrawn": {
+      "Outcomes": "the list's accessible name; the card's heading names it"
+    },
+    "props": {
+      "label": "Outcomes",
+      "connectorLabel": "awards",
+      "rows": [
+        {
+          "key": "Rich",
+          "kind": "stated",
+          "source": "Rich",
+          "tone": "positive",
+          "summary": "DC 20 (+5)",
+          "target": "Result set 1"
+        },
+        {
+          "key": "Steady",
+          "kind": "stated",
+          "source": "Steady",
+          "tone": "positive",
+          "summary": "DC 15",
+          "target": "Ore"
+        },
+        {
+          "key": "Barren",
+          "kind": "stated",
+          "source": "Barren",
+          "tone": "danger",
+          "summary": "DC 5 (−10) or below",
+          "target": "Awards nothing",
+          "muted": true
+        }
+      ]
+    }
   }
 ]
