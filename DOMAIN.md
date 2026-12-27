@@ -220,14 +220,14 @@ The legacy scheduling rule: matured crafting steps await an owner action, while 
 
 #### Result Order Permission
 
-The **GM-authored** policy deciding whether a player may reorder a progressive recipe's or salvage's result stages.
+The **GM-authored** policy deciding whether a player may reorder the stages of a progressive recipe, salvage or gathering task.
 
 [Notes](docs/domain/records.md#result-order-permission)
 
 #### Player Result Order
 
 The **per-user runtime preference** naming the order a player wants a progressive recipe's stages spent in.
-Stored as **result ids** (not indices, so it survives GM edits) under namespaced keys (`recipe:<recipeId>` / `salvage:<systemId>:<componentId>` — namespaced because recipe and component ids are drawn from different id spaces and can collide; the salvage key is also system-qualified because component ids are not globally unique; both `recipe:` and `salvage:` keys are written as of issue 675, whose salvage panel is the first writer of the latter) in the `PROGRESSIVE_RESULT_ORDER` setting, which is **`scope: 'user'`** — per user **within a world**, not per account globally, and a replicated document write rather than localStorage.
+Stored as **result ids** (not indices, so it survives GM edits) under scoped keys (`recipe:`, `salvage:`, `gathering:`; see Notes) in the user-scope `PROGRESSIVE_RESULT_ORDER` setting, per user within a world.
 
 [Notes](docs/domain/records.md#player-result-order)
 
@@ -235,7 +235,7 @@ Stored as **result ids** (not indices, so it survives GM edits) under namespaced
 
 **Cross-activity asymmetry (deliberate, not drift).**
 Crafting reads the **Player Result Order** _live at resolve time_, and it is the **executing user's** — a GM invoking `craft` through the API resolves down the GM's order, which is defensible because the recipe path resolves on the acting client.
-Salvage instead reads an order **snapshotted onto the Salvage Run at start** and never reads settings at all.
+Salvage and gathering instead read an order **snapshotted onto the run at start** and never read settings at all.
 
 [Notes](docs/domain/records.md#result-order-asymmetry)
 

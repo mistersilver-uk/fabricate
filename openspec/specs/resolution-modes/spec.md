@@ -911,7 +911,7 @@ There is no `(componentId, complicationId)` firing key anywhere in the runtime, 
 
 The only surviving dedupe is WITHIN one entry: a component that authors the same complication id twice fires it once for that entry.
 
-Fire order is the ordered stage list's own order: the player's reordered list for crafting, the order captured onto the run at start for salvage, and the authored order for gathering, which has no reorder feature.
+Fire order is the ordered stage list's own order: the player's reordered list for crafting, the order captured onto the run at start for salvage, and the order captured on the run at start for gathering, else the authored order.
 Firings are emitted in that entry order, and a component's several firings are therefore interleaved with other components' at the positions their entries occupy.
 
 Evaluation and firing are ONE unit, and both readings below are normative on a player surface.
@@ -922,7 +922,7 @@ A surface that collapsed the forecast to one entry per component would hide the 
 Because a complication can now fire more than once in one resolution, an output listing fired complications MAY show the same complication more than once, and MUST NOT de-duplicate those rows: collapsing them under-reports what happened.
 Repeated rows are told APART instead of merged.
 Every player-facing fired-complication row therefore carries the STAGE POSITION of the entry that produced it: the 1-based place of that entry in the ordered stage list, counting every stage so the numbering keeps its gaps.
-It is the same number, meaning the same thing, that a player-facing per-stage list numbers its rows by — the player's own arrangement for crafting and salvage, the authored order for gathering — because a number that named a row the player cannot find would be worse than no number.
+It is the same number, meaning the same thing, that a player-facing per-stage list numbers its rows by — the player's own arrangement for crafting, salvage and gathering — because a number that named a row the player cannot find would be worse than no number.
 
 A row states that position when, and ONLY when, another row in the SAME rendered output would draw identically to it.
 A complication that fired once is already unambiguous, and a position appended to it is noise.
@@ -952,11 +952,10 @@ Two distinct concepts govern it and MUST NOT be collapsed: the GM-authored **Res
 
 #### Result Order Permission (GM-authored)
 
-- The permission lives on the entity whose results are being ordered, and nowhere else: `Recipe.allowPlayerResultReorder` for crafting, `Component.salvage.allowPlayerResultReorder` for salvage.
+- The permission lives on the entity whose results are being ordered, and nowhere else: `Recipe.allowPlayerResultReorder` for crafting, `Component.salvage.allowPlayerResultReorder` for salvage, and the gathering task's `allowPlayerResultReorder` for a Progressive gathering task.
 - Both default to `true`.
 - An absent key reads as `true`, so no migration seeds the field; only an explicit `false` pins the authored order.
 - The retired system-level `craftingCheck.progressive.allowPlayerReorder` is gone from all three progressive check blocks (crafting, salvage, gathering).
-- Gathering has no reorder feature: it exposes no ordered result-stage surface, so the retired flag was removed without replacement.
 - When the permission is `false` the authored order is authoritative and any stored player order is ignored.
 - `Component.salvage.allowPlayerResultReorder` has its **first UI consumer**: the player Inventory tab's salvage panel (`ui-crafting-app` §Player Salvage Surface).
 It was previously modelled, normalized, GM-authorable, captured onto every salvage run, and read at award time — with no surface that let a player exercise it, so the permission a GM set had no observable effect.
@@ -964,10 +963,11 @@ It was previously modelled, normalized, GM-authorable, captured onto every salva
 #### Player Result Order (per-user runtime state)
 
 - The order is stored as a list of **result ids**, not indices, so it survives a GM editing the recipe.
-- Keys are namespaced by scope: `recipe:<recipeId>` and `salvage:<systemId>:<componentId>`.
+- Keys are namespaced by scope: `recipe:<recipeId>`, `salvage:<systemId>:<componentId>` and `gathering:<systemId>:<taskId>`.
 - The salvage key is system-qualified because component ids are not globally unique (copy-mode import preserves them), so a component-id-only key would let two systems' components share one order.
 - The stale-preference sweep removes a `salvage:<systemId>:<componentId>` key only when that system no longer holds that component.
 - It also keeps the legacy component-id-only `salvage:<componentId>` key while any system holds that component, and nothing reads or writes that form now.
+- It removes a `gathering:<systemId>:<taskId>` key only when that system no longer holds that task, reading the whole gathering library, disabled and switched-off tasks included, and trying every `:` as the separator; a client whose library read fails removes none.
 - One key per recipe, not per step.
 - The order is a **standing preference**: it applies to every craft of that recipe until the player changes it, and is NOT a per-attempt gesture.
 - It is stored per-user **within a world**, not per-account globally: the same player in a second world starts from the authored order.
@@ -1006,6 +1006,11 @@ The captured order is retained but ignored.
 - The player-facing salvage surface writes only the **standing preference** under `salvage:<systemId>:<componentId>` and relies on the existing run-record capture; it MUST NOT thread an order into the salvage call.
 The "no settings fallback" rule above is unaffected by that surface existing and MUST NOT be relaxed.
 - A pending debounced order write MUST be **flushed before a salvage run starts**: the capture happens once, at start, so a run begun inside the debounce window captures the **stale** order.
+- **Gathering reads the order the starting client sent with its start request and the GM stored on the run's start snapshot.**
+The active GM executes every gathering start, so the order travels with the request rather than being read from the GM's settings, and a start without one uses the authored order, with no settings fallback.
+The starting client flushes its pending order write first.
+The permission is read from the snapshot, as every gathering rule is, so turning it off mid-run does not change that run.
+Two clients of one user can overwrite each other's stored order, as recipe keys can; this is a recorded limit.
 
 ### Validation
 

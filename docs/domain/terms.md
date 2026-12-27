@@ -738,6 +738,9 @@ Spec reference: openspec/specs/resolution-modes/spec.md
 `runFormulaProgressive` (`src/systems/checkRoll.js`) reports `success: true` for every completed roll that reaches a dice engine, however low the total, because a progressive award spends the rolled value against result difficulties rather than gating pass/fail on a DC; there is no low-roll failure branch to hit.
 The ONLY reachable progressive failure — for crafting, salvage or gathering alike — is `success: false` from the roll itself rejecting, in the dice-engine `catch` (the `catch` around `evaluateCheckRoll` in `runFormulaProgressive`, `src/systems/checkRoll.js`).
 A "progressive failure" test scenario must therefore be driven by a dice-engine rejection, never by an authored low roll, and this holds equally for progressive salvage.
+A gathering task's Progressive stages are called award steps in its copy.
+A rolled step reads Granted (bucket `full`), Partial (`partial`), Skipped (`met`: covered but not granted under highest only) or Not reached (`halted` or `unreached`).
+The UI word Skipped is not the bucket `skipped`, an invalid-cost skip, which gathering never produces because it refuses an invalid cost.
 
 Canonical mapping: `resolutionMode: "progressive"`; `runFormulaProgressive` in `src/systems/checkRoll.js`
 
@@ -1501,7 +1504,7 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-mo
 It names what goes wrong, how severe it is, whether the player is told, which activities it applies to, the conditions that fire it, and two optional effects: a dice expression rolled to chat and a script Macro.
 It is persisted TOP-LEVEL on the component beside `difficulty` and deliberately NOT under `salvage`, because the concern spans all three activities and `salvage` is one activity's sub-record — and because `salvage` is only valid when the salvage feature is on, which a crafting-output complication must not depend on.
 Its conditions read the six stage buckets a progressive award produces (`full`, `partial`, `met`, `halted`, `unreached`, `skipped`), it fires AT MOST ONCE per component per resolution, and it is strictly DOWNSTREAM of the award: it never influences what was granted.
-`met` is a step that gathering's "highest step only" covered but did not grant, and no condition reads it.
+`met` is a step that gathering's "highest step only" covered but did not grant; no condition reads it, and in gathering it causes no complication of any kind.
 `visibility: 'gmOnly'` is a **disclosure** guarantee across every Fabricate surface and NOT a confidentiality one — `craftingSystems` is a world setting and replicates unfiltered, and the GM-only chat card does not narrow that: Foundry broadcasts a whispered `ChatMessage` in full to every client and `visible` is presentational only, exactly as it is for core's own Private GM Roll.
 So a GM authoring a secret must understand the limit.
 **`Complication.severity` (`minor` | `major` | `severe`) is a NARRATIVE-GRAVITY axis and is distinct from the two existing `severity` fields**: the System Validation report's `critical` | `warning` | `info` authoring diagnostics, and the startup notice channel's `warn` | `info`.

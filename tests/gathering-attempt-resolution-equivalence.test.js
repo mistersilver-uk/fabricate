@@ -468,7 +468,8 @@ test('progressive complications via commit: full, halted, skipped, unreached, an
       authoredComplication({ id: 'cb', when: { stageMissed: true }, activity: 'gathering' }),
     ],
   };
-  const compC = { id: 'comp-c', name: 'C', difficulty: 0 };
+  // Spendable at start, which refuses a step it cannot spend; unspendable by maturity, so skipped.
+  const compC = { id: 'comp-c', name: 'C', difficulty: 1 };
   const compD = { id: 'comp-d', name: 'D', difficulty: 1 };
   const results = [
     { id: 'a1', componentId: 'comp-a', quantity: 1 },
@@ -481,10 +482,18 @@ test('progressive complications via commit: full, halted, skipped, unreached, an
     mode: 'progressive',
     components: [compA, compB, compC, compD],
     resultGroups: [{ id: 'group-a', name: 'Ore', results }],
+    timeRequirement: { minutes: 1 },
   });
   fixture.system.gatheringCraftingCheck.progressive = { rollFormula: '1d20', awardMode: 'equal' };
 
-  const result = await runRealGatheringAttempt({ ...fixture, rollTotal: 6 });
+  const result = await runRealGatheringAttempt({
+    ...fixture,
+    rollTotal: 6,
+    matureWorldTime: 300,
+    beforeMature: () => {
+      compC.difficulty = 0;
+    },
+  });
 
   assert.equal(result.error, null);
   assert.deepEqual(result.record.checkResult.resolutionMeta, {
@@ -495,7 +504,7 @@ test('progressive complications via commit: full, halted, skipped, unreached, an
     skippedResultIds: ['c1'],
   });
   assert.deepEqual(
-    result.response.complications.map((entry) => [
+    result.maturedResult.completed[0].complications.map((entry) => [
       entry.resultId,
       entry.componentId,
       entry.buckets[0],

@@ -42,6 +42,7 @@ function makeGatheringActorResolvers({ actorsById = {}, selectableActorIds = [] 
     // every `salvage:` key against an empty set, so every fixture must state the component
     // corpus it is pruning against — here, an empty one.
     validSalvageComponentsBySystem: new Map(),
+    validGatheringTasksBySystem: new Map(),
     resolveGatheringActor: (actorId) => actorsById[actorId] ?? null,
     isSelectableGatheringActor: (actor) => selectable.has(actor?.id)
   };
@@ -55,7 +56,7 @@ test('resets lastManagedCraftingSystem to empty when it references a missing sys
   });
 
   await cleanupStalePreferences(new Set(), new Set(), getSetting, setSetting, {
-    validSalvageComponentsBySystem: new Map()
+    validSalvageComponentsBySystem: new Map(), validGatheringTasksBySystem: new Map()
   });
 
   assert.equal(store.get('lastManagedCraftingSystem'), '');
@@ -70,7 +71,7 @@ test('leaves lastManagedCraftingSystem unchanged when it references a valid syst
   });
 
   await cleanupStalePreferences(new Set(['system-a', 'system-b']), new Set(), getSetting, setSetting, {
-    validSalvageComponentsBySystem: new Map()
+    validSalvageComponentsBySystem: new Map(), validGatheringTasksBySystem: new Map()
   });
 
   assert.equal(store.get('lastManagedCraftingSystem'), 'system-a');
@@ -84,7 +85,7 @@ test('resets lastAlchemySystem when it references a missing system', async () =>
   });
 
   await cleanupStalePreferences(new Set(['system-other']), new Set(), getSetting, setSetting, {
-    validSalvageComponentsBySystem: new Map()
+    validSalvageComponentsBySystem: new Map(), validGatheringTasksBySystem: new Map()
   });
 
   assert.equal(store.get('lastAlchemySystem'), '');
@@ -99,7 +100,7 @@ test('leaves lastAlchemySystem unchanged when it references a valid system', asy
   });
 
   await cleanupStalePreferences(new Set(['system-a']), new Set(), getSetting, setSetting, {
-    validSalvageComponentsBySystem: new Map()
+    validSalvageComponentsBySystem: new Map(), validGatheringTasksBySystem: new Map()
   });
 
   assert.equal(store.get('lastAlchemySystem'), 'system-a');
@@ -113,7 +114,7 @@ test('leaves lastManagedCraftingSystem unchanged when it is already empty', asyn
   });
 
   await cleanupStalePreferences(new Set(), new Set(), getSetting, setSetting, {
-    validSalvageComponentsBySystem: new Map()
+    validSalvageComponentsBySystem: new Map(), validGatheringTasksBySystem: new Map()
   });
 
   assert.equal(store.get('lastManagedCraftingSystem'), '');
@@ -198,7 +199,7 @@ test('preserves lastGatheringActor when cleanup runs without gathering actor res
     new Set(),
     getSetting,
     setSetting,
-    { validSalvageComponentsBySystem: new Map() }
+    { validSalvageComponentsBySystem: new Map(), validGatheringTasksBySystem: new Map() }
   );
 
   assert.equal(store.get('lastGatheringActor'), 'actor-1');
@@ -272,7 +273,7 @@ test('removes progressive-order entries for missing recipes', async () => {
   });
 
   await cleanupStalePreferences(new Set(), new Set(['recipe-valid']), getSetting, setSetting, {
-    validSalvageComponentsBySystem: new Map()
+    validSalvageComponentsBySystem: new Map(), validGatheringTasksBySystem: new Map()
   });
 
   const result = store.get('progressiveResultOrder');
@@ -286,7 +287,7 @@ test('retains all progressive-order entries when all recipes are valid', async (
   });
 
   await cleanupStalePreferences(new Set(), new Set(['recipe-a', 'recipe-b']), getSetting, setSetting, {
-    validSalvageComponentsBySystem: new Map()
+    validSalvageComponentsBySystem: new Map(), validGatheringTasksBySystem: new Map()
   });
 
   assert.deepEqual(store.get('progressiveResultOrder'), order);
@@ -302,7 +303,7 @@ test('does not call setSetting for progressiveResultOrder when no entries need r
   });
 
   await cleanupStalePreferences(new Set(), new Set(['recipe-x']), getSetting, setSetting, {
-    validSalvageComponentsBySystem: new Map()
+    validSalvageComponentsBySystem: new Map(), validGatheringTasksBySystem: new Map()
   });
 
   const setKeys = calls.set.map(c => c.key);
@@ -318,7 +319,7 @@ test('keeps a salvage: entry for a valid component and prunes it for an invalid 
   });
 
   await cleanupStalePreferences(new Set(), new Set(), getSetting, setSetting, {
-    validSalvageComponentsBySystem: new Map([['sys-a', new Set(['comp-live'])]])
+    validSalvageComponentsBySystem: new Map([['sys-a', new Set(['comp-live'])]]), validGatheringTasksBySystem: new Map()
   });
 
   assert.deepEqual(store.get('progressiveResultOrder'), { 'salvage:comp-live': ['r1', 'r2'] });
@@ -339,7 +340,7 @@ test('keeps a system-qualified salvage key only while that system holds that com
     validSalvageComponentsBySystem: new Map([
       ['sys-a', new Set(['comp-1'])],
       ['sys-b', new Set(['comp-2'])]
-    ])
+    ]), validGatheringTasksBySystem: new Map()
   });
 
   assert.deepEqual(Object.keys(store.get('progressiveResultOrder')), [
@@ -357,7 +358,7 @@ test('keeps a salvage key whose system id itself contains a colon', async () => 
   });
 
   await cleanupStalePreferences(new Set(), new Set(), getSetting, setSetting, {
-    validSalvageComponentsBySystem: new Map([['world:sys-a', new Set(['comp-1'])]])
+    validSalvageComponentsBySystem: new Map([['world:sys-a', new Set(['comp-1'])]]), validGatheringTasksBySystem: new Map()
   });
 
   assert.deepEqual(Object.keys(store.get('progressiveResultOrder')), ['salvage:world:sys-a:comp-1']);
@@ -368,7 +369,7 @@ test('does not call setSetting when every namespaced entry is live (recipe AND s
   const { calls, getSetting, setSetting } = makeSettings({ progressiveResultOrder: order });
 
   await cleanupStalePreferences(new Set(), new Set(['recipe-a']), getSetting, setSetting, {
-    validSalvageComponentsBySystem: new Map([['sys-a', new Set(['comp-a'])]])
+    validSalvageComponentsBySystem: new Map([['sys-a', new Set(['comp-a'])]]), validGatheringTasksBySystem: new Map()
   });
 
   const setKeys = calls.set.map(c => c.key);
@@ -385,7 +386,7 @@ test('scopes the two namespaces separately — a component id does not validate 
 
   // `shared-id` is a live COMPONENT but not a live recipe: only the salvage: key survives.
   await cleanupStalePreferences(new Set(), new Set(), getSetting, setSetting, {
-    validSalvageComponentsBySystem: new Map([['sys-a', new Set(['shared-id'])]])
+    validSalvageComponentsBySystem: new Map([['sys-a', new Set(['shared-id'])]]), validGatheringTasksBySystem: new Map()
   });
 
   assert.deepEqual(store.get('progressiveResultOrder'), { 'salvage:shared-id': ['r2'] });
@@ -405,7 +406,7 @@ test('drops unknown-prefix and legacy BARE-id keys', async () => {
   });
 
   await cleanupStalePreferences(new Set(), new Set(['recipe-valid']), getSetting, setSetting, {
-    validSalvageComponentsBySystem: new Map()
+    validSalvageComponentsBySystem: new Map(), validGatheringTasksBySystem: new Map()
   });
 
   assert.deepEqual(
@@ -431,7 +432,7 @@ test('cleans both stale system and stale recipe preferences in one call', async 
     new Set(['live-recipe']),
     getSetting,
     setSetting,
-    { validSalvageComponentsBySystem: new Map() }
+    { validSalvageComponentsBySystem: new Map(), validGatheringTasksBySystem: new Map() }
   );
 
   assert.equal(store.get('lastManagedCraftingSystem'), '');
@@ -453,7 +454,7 @@ test('does nothing when all preferences are valid — no setSetting calls for ei
     new Set(['recipe-1']),
     getSetting,
     setSetting,
-    { validSalvageComponentsBySystem: new Map() }
+    { validSalvageComponentsBySystem: new Map(), validGatheringTasksBySystem: new Map() }
   );
 
   assert.equal(calls.set.length, 0, 'setSetting should not be called at all when all preferences are valid');
@@ -487,7 +488,7 @@ test('an explicitly empty validSalvageComponentsBySystem still prunes, so the gu
   });
 
   await cleanupStalePreferences(new Set(), new Set(), getSetting, setSetting, {
-    validSalvageComponentsBySystem: new Map()
+    validSalvageComponentsBySystem: new Map(), validGatheringTasksBySystem: new Map()
   });
 
   assert.deepEqual(

@@ -14,6 +14,7 @@ import {
   plainObjectOrNull,
   stringOrNull,
 } from './gatheringEngineInternals.js';
+import { keptResultOrder } from './gatheringProgressiveAward.js';
 import { runtimeTaskMode } from './gatheringResolutionMode.js';
 
 // The routing a start snapshot records: its Routed sets route by the tier ids they list.
@@ -22,8 +23,9 @@ const ROUTES_BY_TIER_IDS = 'tierIds';
 /** The snapshot a run takes at start. `check` holds the system's whole gathering check: its
  * formula and DC, the mode rules (`routed`, `progressive`), the failure-result policy and the
  * modifier selection. `rules` stamps `progressiveEvents: true` only for a Progressive run that
- * rolls its ordinary events; any other run records no key, which reads as off. */
-export function takeRunSnapshot({ system, environment, task }) {
+ * rolls its ordinary events; any other run records no key, which reads as off. `resultOrder` is
+ * the order a start sent, as the GM keeps it for a task that allows one; else there is no key. */
+export function takeRunSnapshot({ system, environment, task, resultOrder = null }) {
   const { progressiveEvents, ...rules } = plainObjectOrNull(cloneJson(environment?.rules)) ?? {};
   const eventsOn = runtimeTaskMode(task) === 'progressive' && progressiveEvents !== false;
   return {
@@ -37,8 +39,11 @@ export function takeRunSnapshot({ system, environment, task }) {
     eventLimit: environment?.eventLimit,
     eventPolicy: stringOrNull(environment?.eventPolicy),
     conditions: plainObjectOrNull(cloneJson(environment?.conditions)) || {},
+    ...withKey('resultOrder', keptResultOrder(task, resultOrder)),
   };
 }
+
+const withKey = (key, value) => (value ? { [key]: value } : {});
 
 /** A stored snapshot in the current shape, or null for none; a field an older snapshot lacks
  * reads as null, which its reader takes as "use the live value". */
@@ -73,13 +78,21 @@ export function resolveRunSnapshotContext({ run, system, environment, liveTask =
   };
 }
 
+/** A stored run's snapshot task, null for none, and `system` as it reads it, the snapshot's
+ * order kept on the task as the runtime-only `playerResultOrder`, which no write persists. */
+export function runStartTask(snapshot, system) {
+  const start = startTaskAsStored(snapshot, system);
+  const playerResultOrder = keptResultOrder(start.task, snapshot?.resultOrder);
+  return playerResultOrder ? { ...start, task: { ...start.task, playerResultOrder } } : start;
+}
+
 /**
- * A stored run's snapshot task, null for none, and `system` as it reads it. A Routed task stored
+ * The snapshot task as `runStartTask` reads it, before its order. A Routed task stored
  * before its sets listed tier ids routed by name, so each set lists the start check's tiers named
  * after it, as the `1.39.0` pass lists them, and a run in flight at the upgrade ends as it would
  * have. A check tier with no id is given the one that pass gives it, in `system` too.
  */
-export function runStartTask(snapshot, system) {
+function startTaskAsStored(snapshot, system) {
   const task = plainObjectOrNull(snapshot?.task);
   if (
     !task ||

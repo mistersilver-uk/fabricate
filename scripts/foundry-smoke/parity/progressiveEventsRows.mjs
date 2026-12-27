@@ -12,7 +12,7 @@
  * Gathering settings › Readiness lists the events-off finding; its Open shows Rules with the Events
  * switch focused, and pressing the switch removes the key from the stored rules. After the manager
  * closes and the GM reloads, the key is still gone and the next attempt, found by its id, lists the
- * event. Whether that event's complication fires is checked with E2.
+ * event and the complication of the step it awarded.
  *
  * Each row first captures every system, the gathering config, the migration version and the
  * glade's event list, and the actor's items the attempts add to, since resetting the version reruns 1.40.0 over the whole world, and puts
@@ -33,6 +33,19 @@ import { finishInJournal } from './upgradeRows.mjs';
 
 const TASK = 'parity-gather-moss';
 const SQUALL = Object.freeze({ id: 'parity-event-squall', name: 'Squall' });
+/** A visible gathering complication on the awarded step, so a player's run records its firing. */
+const THORNS = Object.freeze({
+  id: 'parity-moss-thorns',
+  name: 'Thorny Moss',
+  description: 'The moss hides thorns.',
+  severity: 'minor',
+  visibility: 'visible',
+  activities: { crafting: false, salvage: false, gathering: true },
+  match: 'any',
+  when: { stageAwarded: true, stagePartial: false, stageMissed: false },
+  rollCondition: { enabled: false, expr: '1d20', cmp: 'eq', value: '1' },
+  effectRoll: { enabled: false, expr: '1d4', label: '' },
+});
 const TWO_HOURS = 2 * 60 * 60;
 const RELEASED_VERSION = '1.39.0';
 
@@ -51,7 +64,7 @@ export async function restoreGladeEvents({ environmentId, enabledEventIds }) {
  * In-page (GM): store `systemId` Progressive, its check always totalling 31, `taskId` awarding
  * one step of the system's first component at DC 1, `rules` over its stored rules with no switch
  * unless `rules` names one, and a 100% `event` composed into `environmentId`; `hours` makes the
- * task timed, and `version` is stored when given.
+ * task timed, `version` is stored when given, and `complication` is the step's component's own.
  */
 export async function storeProgressiveEventWorld({
   systemId,
@@ -61,11 +74,13 @@ export async function storeProgressiveEventWorld({
   rules = {},
   hours = 0,
   version = null,
+  complication = null,
 }) {
   const systems = foundry.utils.deepClone(game.settings.get('fabricate', 'craftingSystems'));
   const system = systems.find((entry) => entry.id === systemId);
   const [component] = system.components;
   component.difficulty = 1;
+  if (complication) component.complications = [complication];
   system.gatheringCraftingCheck = {
     ...system.gatheringCraftingCheck,
     enabled: true,
@@ -188,6 +203,17 @@ const gather = (c, where) =>
     taskId: where.taskId,
     uniform: 0.5,
   });
+/** In-page: the complication ids `runId`'s journal records as fired. */
+export function firedComplicationIds({ actorId, runId }) {
+  const run = game.fabricate.getGatheringRunManager().getRun(game.actors.get(actorId), runId);
+  const effect = (run?.executionJournal?.effects ?? []).find(
+    (entry) => entry?.effectId === 'complications'
+  );
+  return Array.isArray(effect?.receipt) ? effect.receipt.map((entry) => entry?.complicationId) : [];
+}
+
+const firedOf = (c, runId) =>
+  c.gm.evaluate(firedComplicationIds, { actorId: c.ids.actorId, runId });
 const eventsOf = async (c, runId) =>
   (await c.gm.evaluate(storedRunEvents, { actorId: c.ids.actorId, runIds: [runId] }))[0] ?? [];
 
@@ -233,6 +259,7 @@ const switchRow = eventsRow('GA115', async (c, where) => {
   await c.gm.evaluate(storeProgressiveEventWorld, {
     ...where,
     rules: { progressiveEvents: false },
+    complication: THORNS,
   });
   const off = await gather(c, where);
   const offEvents = off.runId ? await eventsOf(c, off.runId) : null;
@@ -243,8 +270,9 @@ const switchRow = eventsRow('GA115', async (c, where) => {
   const stored = await c.gm.evaluate(storedSwitch, where);
   const on = await gather(c, where);
   const onEvents = on.runId ? await eventsOf(c, on.runId) : null;
+  const onFired = on.runId ? await firedOf(c, on.runId) : null;
   const note = expectFacts(
-    { off, offEvents, stored, on, onEvents },
+    { off, offEvents, stored, on, onEvents, onFired },
     {
       'with events off the attempt ran': off.accepted && off.runId !== null,
       'and recorded no event': offEvents?.length === 0,
@@ -252,6 +280,7 @@ const switchRow = eventsRow('GA115', async (c, where) => {
       'the next attempt, found by its id, lists the event': onEvents?.some(
         (event) => event.id === SQUALL.id && !event.forced
       ),
+      'and fired its awarded step’s complication': onFired?.includes(THORNS.id),
     },
     "a Progressive system's events, off then on"
   );

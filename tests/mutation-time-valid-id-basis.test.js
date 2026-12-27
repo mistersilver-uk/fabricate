@@ -482,6 +482,23 @@ test('the preference sweep KEEPS the live salvage key while dropping the stale o
   }
 });
 
+test('the preference sweep reads the stored gathering tasks, keeping a live key only', async () => {
+  const fixture = makeSystemFixture();
+  try {
+    fixture.env.settings.set(SETTING_KEYS.GATHERING_CONFIG, {
+      systems: { [SYSTEM_ID]: { tasks: [{ id: 't-live', enabled: false }] } },
+    });
+    fixture.env.settings.set(SETTING_KEYS.PROGRESSIVE_RESULT_ORDER, {
+      [`gathering:${SYSTEM_ID}:t-live`]: ['live task'],
+      [`gathering:${SYSTEM_ID}:t-gone`]: ['stale task'],
+    });
+    await fixture.manager._cleanupCraftingPreferences();
+    assert.deepEqual(Object.keys(fixture.order()), [`gathering:${SYSTEM_ID}:t-live`]);
+  } finally {
+    fixture.restore();
+  }
+});
+
 test('the preference pass is omitted when the COMPONENT basis alone is incomplete', () => {
   // The union declaration doing its job, asserted at the BUILDER seam because no production
   // seam can produce an incomplete basis. This pass rewrites one map keyed

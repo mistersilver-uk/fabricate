@@ -951,6 +951,7 @@ GatheringTask = {
   toolIds: string[],  // references the system-owned Tools library (system.tools[].id, the craftingSystems setting); legacy tasks default to []
   toolAlternatives?: ToolAlternatives[],  // any-one-of Tool groups beside `toolIds` (data-models § IngredientSet requirement 4); omitted while empty
   consumedRequirements?: IngredientGroup[], // items each attempt uses up at its start (§ Gathering Consumed Requirements); absent consumes nothing
+  allowPlayerResultReorder?: false, // a Progressive task's Result Order Permission (§ Award Modes); absent reads true, so only false is stored
   defaultEnvironmentId?: string | null,  // NEW optional field; drop-time env-resolution middle tier (placement hint only; see data-models Canvas Interactables)
   visibility?: GatheringVisibilityGate,
   timeRequirement?: {
@@ -1031,6 +1032,7 @@ Paused runs do not advance through world-time processing.
 The lifecycle does not change the shared d100 item-drop resolver or independent event rolls.
 Versioned start effects, including blind-store, reservation and economy writes, MUST carry execution-journal evidence rather than being hidden inside an unrecorded aggregate effect.
 - Every stored run, waiting or ready, targeted or blind, takes a start snapshot holding the task with its Task Resolution Mode, the system's whole gathering check (formula, DC, mode rules, failure-result policy and modifier selection), and the environment's rules, events, event-selection settings and conditions.
+It also holds the order a player sent for a Progressive task, as `resultOrder`, when the task allows re-ordering.
 The run's check prompt, its validation at completion and its outcome all read that snapshot, so no edit made after start changes a run in progress.
 The actor's own data, the system's components and modifier catalogue values, item documents, Tools and node pools stay live.
 Stamina needs no copy, because the start commit spends and records it, and an immediate attempt resolves within its start call and stores no snapshot.
@@ -2458,8 +2460,11 @@ Progressive gathering reuses the award semantics from `resolution-modes/spec.md`
 - `exceed`
 - `partial`
 
-There is no player-reorder step in gathering.
-Task-defined result order is authoritative.
+A Progressive task's Result Order Permission, `allowPlayerResultReorder` (absent reads `true`), decides whether a player's order replaces the authored one.
+The starting client sends the order with its start; the GM keeps its string ids that name the task's results, once each, and drops it for an opaque start, a task that forbids re-ordering, or a task that is not Progressive.
+The order is stored on the run's start snapshot, and the award spends the steps in that order, reconciled as `resolution-modes/spec.md` § Reconciliation contract states, recording it as `resolutionMeta.resultOrder`.
+An attempt with no snapshot, and a blind draw, spend in authored order.
+The permission is read from the start snapshot, so turning it off mid-run leaves that run's order in place, unlike salvage.
 
 Gathering alone adds `gatheringCraftingCheck.progressive.awardStages`, `all` or `highest`, which decides which of the steps the value covered are granted.
 `all` grants every awarded step, as the award loop reports them, and is what an absent or unknown value reads as.
@@ -2468,6 +2473,7 @@ Gathering alone adds `gatheringCraftingCheck.progressive.awardStages`, `all` or 
 A value that covers no step grants nothing under either.
 The award report carries `metResultIds` only when a step was met and not granted, so a system that stores no `awardStages` records every run exactly as before.
 A timed or blind run reads `awardStages` from its start snapshot, as it reads the rest of the check.
+Under `highest`, the granted step is the last covered one in the order spent, the player's where it applies.
 
 | Checks card | `awardMode` | `awardStages` |
 | --- | --- | --- |
@@ -2504,6 +2510,7 @@ The shared d100 drop roll is never graded by a check evaluation.
 4. The single result group must contain at least one ordered result.
 5. Every referenced `Component` must have `difficulty >= 1`.
 6. If a check resolves to `failure`, progressive awarding is skipped.
+7. A start refuses with `TASK_MISCONFIGURED`, before anything is spent, a task with a step whose component has no finite difficulty of at least 1; a difficulty changed after start is still refused at resolve as `INVALID_PROGRESSIVE_DIFFICULTY`.
 
 ### Component Complications
 
@@ -2513,7 +2520,9 @@ A progressive gathering attempt fires the component complications its committed 
    An outcome that guard refuses awarded nothing, so its stages never happened and it fires nothing.
    An attempt an event fails is such an outcome: it awards nothing, its `resultGroups` are cleared, its `resolutionMeta` records `voidedBy: 'event'`, and it fires no complication, `stageMissed` included.
    The chat card is posted by the caller, after this.
-2. Gathering has no player reorder step, so the AUTHORED result order is fire order — the same rule § Award Modes states for the award itself.
+2. The order the award spent is fire order: the order on the run's start snapshot where the task allows re-ordering, else the authored order, the same rule § Award Modes states for the award itself.
+   Under `highest`, a step covered but not granted is bucket `met`: it causes no complication, whatever that complication's conditions are.
+   The rule is read when the run ends, not from its start snapshot, so a run started before the rule existed fires nothing for its met step either.
 3. **An attempt aborted by the `fail` invalid-cost policy fires NOTHING.**
    Progressive gathering is the one activity that treats an invalid progressive difficulty as a hard misconfiguration rather than a skip, and it aborts before the award, so the firing point is never reached.
    That is the same rule the crafting misconfiguration gate states, and for the same reason: a GM authoring gap is not a narrative outcome.

@@ -35,7 +35,14 @@ const PLAYER = Object.freeze({ id: 'user-gathering', isGM: false });
 const HERB_UUID = 'Compendium.fixture.materials.Item.herb';
 const HERB = compendiumSourceItem({ uuid: HERB_UUID, name: 'Herb', img: 'icons/herb.webp' });
 const COMPONENTS = [
-  { id: 'herb', name: 'Herb', img: 'icons/herb.webp', registeredItemUuid: HERB_UUID },
+  // A difficulty a Progressive step can spend, so that mode's start reaches its roll.
+  {
+    id: 'herb',
+    name: 'Herb',
+    img: 'icons/herb.webp',
+    registeredItemUuid: HERB_UUID,
+    difficulty: 1,
+  },
 ];
 const GLOBAL_KEYS = ['game', 'foundry', 'Roll', 'ChatMessage', 'fromUuidSync'];
 /** Two flat entries (+2, and +3 from roll data) and one rolling entry (1d4). */

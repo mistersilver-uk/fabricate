@@ -215,6 +215,24 @@ test('a step highest step only did not grant is met, and no stage clause fires o
   );
 });
 
+test('in gathering a met step causes no complication, its trigger and dice clauses included', () => {
+  const both = { gathering: true, salvage: true };
+  const triggered = complication({ activities: both, when: { checkTrigger: 'nat1' } });
+  const diceOnly = complication({
+    activities: both,
+    rollCondition: { enabled: true, expr: '1d20', cmp: 'eq', value: '1' },
+  });
+  const stages = [stage('r1', component('c1', [triggered, diceOnly]))];
+  const award = { awarded: [], metResults: [{ id: 'r1' }], skippedResults: [] };
+  const triggers = { matchedTriggerIds: ['nat1'], checkTriggerIds: ['nat1'] };
+
+  const gathering = planComplications({ activity: 'gathering', stages, award, ...triggers });
+  assert.deepEqual(bucketsByResultId(gathering), { r1: 'met' });
+  assert.deepEqual(gathering.firings, [], 'a step passed over causes nothing');
+  const salvage = planComplications({ activity: 'salvage', stages, award, ...triggers });
+  assert.equal(salvage.firings.length, 2, 'salvage’s met step still reads both clauses');
+});
+
 // ── the per-RESULT-ENTRY firing rule ────────────────────────────────────────
 
 test('a component staged three times fires its matching complication THREE times', () => {

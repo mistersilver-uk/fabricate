@@ -47,6 +47,7 @@ import { GM_SIZE, MANAGER, sizeApp } from './nav.mjs';
 import { NODE_POOL_ROWS } from './nodePoolRows.mjs';
 import { PLAYER_GATHERING_ROWS } from './playerGatheringRows.mjs';
 import { PROGRESSIVE_EVENTS_ROWS } from './progressiveEventsRows.mjs';
+import { PROGRESSIVE_ORDER_ROWS } from './progressiveOrderRow.mjs';
 import { PROGRESSIVE_ROWS } from './progressiveRows.mjs';
 import { ROUTED_ASSIGN_ROWS } from './routedAssignRows.mjs';
 import { ROUTED_TIER_ID_ROWS } from './routedTierIdsRow.mjs';
@@ -272,6 +273,7 @@ export const GATHERING_ROWS = Object.freeze([
   ...ROUTED_ASSIGN_ROWS,
   // They reset the version and reload, so they follow every row that needs the world as seeded.
   ...PROGRESSIVE_EVENTS_ROWS,
+  ...PROGRESSIVE_ORDER_ROWS,
   // A Progressive system of its own, which stores its mode: it walks last, after every reload.
   ...PROGRESSIVE_ROWS,
 ]);

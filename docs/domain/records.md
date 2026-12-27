@@ -387,11 +387,11 @@ Spec reference: openspec/specs/recipes-and-steps/spec.md, openspec/specs/data-mo
 
 ## Result Order Permission
 
-It lives on the aggregate whose results are ordered — `Recipe.allowPlayerResultReorder` and `Component.salvage.allowPlayerResultReorder`, both default `true` — and is **exported** as authoring data (via `Recipe.toJSON()`'s allowlist and the salvage definition).
+It lives on the aggregate whose results are ordered — `Recipe.allowPlayerResultReorder`, `Component.salvage.allowPlayerResultReorder` and `GatheringTask.allowPlayerResultReorder`, all default `true` — and is **exported** as authoring data (via `Recipe.toJSON()`'s allowlist, the salvage definition and the gathering task).
 It is NOT the player's chosen order; see **Player Result Order**.
 There is exactly ONE owner: the former system-level `craftingCheck.progressive.allowPlayerReorder` was retired from all three progressive check blocks by the 1.17.0 migration precisely so no second copy with unstated precedence survives.
 An absent key reads `true`, which is why nothing seeds it.
-Gathering has no reorder feature (no ordered result-stage surface exists), so it carries no such copy.
+A Progressive gathering task carries its own, read from the run's start snapshot.
 The salvage half's UI consumer is the player Inventory tab's salvage panel.
 
 Canonical mapping: `Recipe.allowPlayerResultReorder`.
@@ -404,6 +404,10 @@ Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/data-mod
 ## Player Result Order
 
 It is a **standing preference** applying to every craft of that recipe until changed, NOT a per-attempt gesture.
+Its keys are `recipe:<recipeId>`, `salvage:<systemId>:<componentId>` and `gathering:<systemId>:<taskId>`.
+They are namespaced because recipe, component and task ids are drawn from different id spaces and can collide.
+The salvage and gathering keys are also system-qualified, because component and task ids are not globally unique.
+The setting is **`scope: 'user'`**: per user **within a world**, not per account globally, and a replicated document write rather than localStorage.
 It is **never exported**: both halves ride on state `import-export` §Authoring-versus-runtime boundary already excludes (a salvage run's captured order is "active timed runs"; the settings map is user-scoped runtime state), so the split between this and **Result Order Permission** lands exactly on the spec's existing authoring/runtime boundary with no new rule invented.
 Reconciliation against the authored list is one shared pure rule: never drops a result, tail-appends the unranked in authored order (so an unranked stage can never displace a ranked one), never reorders an id-less result, and first-match-wins on duplicate ids (the editors and the save path refuse a result id repeated within one recipe or step, so only stored data that predates that refusal reaches this rule).
 
