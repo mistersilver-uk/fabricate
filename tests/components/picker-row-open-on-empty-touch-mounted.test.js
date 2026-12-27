@@ -123,6 +123,16 @@ describe('an opted-in name field after it closes', () => {
     assert.deepEqual(listed(), ['c-oak', 'c-ash', 'c-ore']);
   });
 
+  it('keeps the list shut after a typed choice clears its query', async () => {
+    const { input, option, listed, changes } = await open();
+    await type(input, 'ash');
+    option('c-ash').click();
+    await settle();
+    assert.equal(changes.at(-1)?.[0]?.id, 'c-ash');
+    assert.equal(input.value, '');
+    assert.deepEqual(listed(), []);
+  });
+
   it('empties an unmatched query on Escape and keeps the list shut', async () => {
     const { input, listed, key } = await open();
     await type(input, 'zzz');
