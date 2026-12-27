@@ -9,6 +9,10 @@ import { migrateCharacterLibrariesToWorldScope } from './migrateCharacterLibrari
 import { migrateComponentEssenceSections } from './migrateComponentEssenceSections.js';
 import { migrateCurrencyToWorldScope } from './migrateCurrencyToWorldScope.js';
 import { migrateDefaultOnTimeRequirements } from './migrateDefaultOnTimeRequirements.js';
+import {
+  GATHERING_PROGRESSIVE_EVENTS_VERSION,
+  migrateGatheringProgressiveEvents,
+} from './migrateGatheringProgressiveEvents.js';
 import { migrateGatheringRoutedTierIds } from './migrateGatheringRoutedTierIds.js';
 import { migrateGatheringSystemModes } from './migrateGatheringSystemModes.js';
 import { migrateManualCompositionForces } from './migrateManualCompositionForces.js';
@@ -41,6 +45,7 @@ export const MIGRATION_CAVEAT_CODES = Object.freeze({
   MERGE_IRREVERSIBLE: 'MERGE_IRREVERSIBLE',
   DOWNGRADE_DOES_NOT_UNDO_MERGE: 'DOWNGRADE_DOES_NOT_UNDO_MERGE',
   REUPGRADE_KEEPS_EARLIER_ASSIGNMENTS: 'REUPGRADE_KEEPS_EARLIER_ASSIGNMENTS',
+  REUPGRADE_TURNS_PROGRESSIVE_EVENTS_ON: 'REUPGRADE_TURNS_PROGRESSIVE_EVENTS_ON',
 });
 
 /** The entries from 1.18.0, every one carrying a `downgradeTo` for GM recovery guidance. */
@@ -488,6 +493,22 @@ const CURRENT_MIGRATIONS = [
     downgradeLosesData: false,
     // Reports through `_gatheringRoutedTierReport`.
     migrate: (data) => migrateGatheringRoutedTierIds(data),
+  },
+  {
+    version: GATHERING_PROGRESSIVE_EVENTS_VERSION,
+    label:
+      'Progressive gathering now rolls environment events, as every other mode does. Systems that ' +
+      'already resolve progressively keep events off, so their tasks behave as before; turn them ' +
+      'on in Gathering settings › Rules. DOWNGRADING IS NOT LOSSLESS: 1.39.0 rolls no Progressive ' +
+      'events, and a save of gathering settings there drops the stored setting. UPGRADING AGAIN ' +
+      'DOES NOT RESTORE IT: such a system, and a Progressive system made or imported there, then ' +
+      'rolls events in Progressive, so check its Rules after upgrading again',
+    downgradeTo: '1.39.0',
+    caveats: Object.freeze([MIGRATION_CAVEAT_CODES.REUPGRADE_TURNS_PROGRESSIVE_EVENTS_ON]),
+    // 1.39.0 drops the stored `false` on any rules save, and the pass runs once.
+    downgradeLosesData: true,
+    // Reports through `_gatheringProgressiveEventsReport`.
+    migrate: (data) => migrateGatheringProgressiveEvents(data),
   },
 ];
 

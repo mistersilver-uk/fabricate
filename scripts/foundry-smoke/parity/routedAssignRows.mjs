@@ -273,8 +273,9 @@ const replacedTierRow = routedRow('GA109', async (c, where) => {
 });
 
 /**
- * In-page: store run `runId`'s start snapshot as the released build did, which routed by name: no
- * routing marker and no ids on its sets (`storeSnapshotsAsReleasedBuild`). True once stored so.
+ * In-page: store run `runId`'s start snapshot as the released build did, which routed by name and
+ * rolled no Progressive events: no routing marker, no ids on its sets and no events stamp
+ * (`storeSnapshotsAsReleasedBuild`). True once stored so.
  */
 export async function storeRunAsReleasedBuild({ actorId, runId }) {
   const actor = game.actors.get(actorId);
@@ -283,13 +284,16 @@ export async function storeRunAsReleasedBuild({ actorId, runId }) {
   if (!snapshot) return false;
   // A flag write merges, so the marker is cleared rather than deleted.
   snapshot.routing = null;
+  if (snapshot.rules) snapshot.rules.progressiveEvents = null;
   for (const group of snapshot.task?.resultGroups ?? []) group.checkOutcomeIds = [];
   await actor.setFlag('fabricate', 'gatheringRuns', container);
   game.fabricate.getGatheringRunManager().invalidateCache?.(actor);
   const stored = actor.getFlag('fabricate', 'gatheringRuns')?.active?.[runId];
   const groups = stored?.economyEvidence?.runtimeSnapshot?.task?.resultGroups ?? [];
+  const kept = stored?.economyEvidence?.runtimeSnapshot;
   return (
-    stored?.economyEvidence?.runtimeSnapshot?.routing == null &&
+    kept?.routing == null &&
+    kept?.rules?.progressiveEvents == null &&
     groups.length > 0 &&
     groups.every((group) => (group.checkOutcomeIds ?? []).length === 0)
   );

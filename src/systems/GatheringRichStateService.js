@@ -63,7 +63,12 @@ import {
   readState,
   stringOrFallback,
 } from './gatheringRichStateInternals.js';
-import { eventPolicyFails, normalizeGatheringRules, selectDrops } from './gatheringRules.js';
+import {
+  eventPolicyFails,
+  normalizeGatheringRules,
+  rulesForPlace,
+  selectDrops,
+} from './gatheringRules.js';
 import { normalizeRunSnapshot } from './gatheringRunSnapshot.js';
 import { GatheringStaminaService } from './GatheringStaminaService.js';
 import { snapshotlessRunTask } from './gatheringSwitchOffMarker.js';
@@ -251,15 +256,8 @@ export class GatheringRichStateService {
     const stamp = runtimeResolutionStamp({ slice: libraries, system, world: this });
     const systemConditions = resolveSystemConditionSettings(config, systemId);
     const currentConditions = conditionSettingsToCurrent(systemConditions);
-    const rawRules = rawConfig?.systems?.[systemId]?.rules;
-    const hasSystemRules = rawRules && typeof rawRules === 'object' && !Array.isArray(rawRules);
-    const rules = hasSystemRules
-      ? normalizeGatheringRules(libraries.rules)
-      : normalizeGatheringRules({
-          eventSelectionMode: environment.eventSelectionMode,
-          eventLimit: environment.eventLimit,
-          eventPolicy: environment.eventPolicy,
-        });
+    const storedRules = rawConfig?.systems?.[systemId]?.rules;
+    const { hasSystemRules, rules } = rulesForPlace(storedRules, libraries.rules, environment);
     const compositionMode = resolveGatheringCompositionMode(environment);
     const tasks = sortRecordsByOrder(
       arrayOrEmpty(libraries.tasks)

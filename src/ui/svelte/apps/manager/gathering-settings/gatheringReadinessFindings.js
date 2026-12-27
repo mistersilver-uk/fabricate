@@ -43,6 +43,11 @@ const WHERE = Object.freeze({
     'FABRICATE.Admin.Manager.GatheringSettings.Findings.WhereCheck',
     'Checks · Gathering',
   ],
+  gatheringRules: [
+    'fas fa-scale-balanced',
+    'FABRICATE.Admin.Manager.GatheringSettings.Findings.WhereRules',
+    'Gathering settings · Rules',
+  ],
 });
 // The link keys whose finding is about a named record.
 const RECORDS = new Set(['environment', 'task', 'event', 'gatheringTask']);
@@ -71,6 +76,11 @@ const OPENS = Object.freeze({
     'FABRICATE.Admin.Manager.GatheringSettings.Findings.OpenTasks',
     'Open tasks',
   ],
+  gatheringRules: [
+    'rules',
+    'FABRICATE.Admin.Manager.GatheringSettings.Findings.OpenEventsSwitch',
+    'Open events switch',
+  ],
 });
 // Task and event issues open their owning environment.
 const OPEN_KEYS = Object.freeze({ task: 'environment', event: 'environment' });
@@ -80,7 +90,7 @@ const nameOf = (value) => String(value ?? '').trim();
 
 /** The name of the record an Open opens: the owning environment's, else the issue's own. */
 function openedName(issue, kind, environments) {
-  if (kind === 'check' || kind === 'tasks') return '';
+  if (['check', 'tasks', 'rules'].includes(kind)) return '';
   if (kind === 'environment' && issue.kind !== 'environment') {
     const owner = environments.find((environment) => environment?.id === issue.environmentId);
     return nameOf(owner?.name);

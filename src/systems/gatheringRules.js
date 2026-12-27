@@ -3,7 +3,7 @@
  * the manager and the runtime read them through, how each drop selection mode keeps the rows or
  * events that dropped, and whether a progressive attempt fires component complications.
  */
-import { cloneJson } from '../utils/scalars.js';
+import { cloneJson, isPlainObject } from '../utils/scalars.js';
 
 import { GATHERING_EVENT_VISIBILITIES } from './gatheringEventVisibility.js';
 import { runtimeTaskMode } from './gatheringResolutionMode.js';
@@ -71,8 +71,9 @@ const oneOf = (allowed, value, fallback) => (allowed.has(value) ? value : fallba
 /**
  * Stored rules in their current shape, any unknown value read as its default. The legacy
  * `hazard*` keys are read where the `event*` key is absent, and `characterModifierMode` where
- * `dropModifierMode` is unknown; neither is emitted. `progressiveComplications` is emitted only
- * when it is `false`, so rules stored before the switch keep their exact shape.
+ * `dropModifierMode` is unknown; neither is emitted. `progressiveComplications` and
+ * `progressiveEvents` are emitted only when `false`, so rules stored before each switch keep
+ * their exact shape.
  */
 export function normalizeGatheringRules(rules = {}) {
   const defaults = DEFAULT_GATHERING_RULES;
@@ -124,7 +125,35 @@ export function normalizeGatheringRules(rules = {}) {
     ),
   };
   if (rules?.progressiveComplications === false) normalized.progressiveComplications = false;
+  if (rules?.progressiveEvents === false) normalized.progressiveEvents = false;
   return normalized;
+}
+
+/** Whether stored rules replace each place's own: any rules object but one the `1.40.0` pass made,
+ * which holds the Progressive events switch alone. */
+function authorsGatheringRules(rules) {
+  if (!isPlainObject(rules)) return false;
+  const keys = Object.keys(rules);
+  return !(keys.length === 1 && keys[0] === 'progressiveEvents');
+}
+
+/** The rules a place resolves under: its system's when `storedRules` author any, else its own
+ * legacy event keys with the system's Progressive events switch. */
+export function rulesForPlace(storedRules, systemRules, environment) {
+  const hasSystemRules = authorsGatheringRules(storedRules);
+  if (hasSystemRules) return { hasSystemRules, rules: normalizeGatheringRules(systemRules) };
+  const { eventSelectionMode, eventLimit, eventPolicy } = environment;
+  const legacy = { eventSelectionMode, eventLimit, eventPolicy };
+  const { progressiveEvents } = systemRules ?? {};
+  return { hasSystemRules, rules: normalizeGatheringRules({ ...legacy, progressiveEvents }) };
+}
+
+/** `rules` with the Progressive events switch stored, reading as the same rules otherwise: absent
+ * rules stay unauthored, and empty ones, which read as the defaults, are written out as them. */
+export function withProgressiveEventsStored(rules, progressiveEvents) {
+  if (!isPlainObject(rules)) return { progressiveEvents };
+  const kept = Object.keys(rules).length === 0 ? normalizeGatheringRules(rules) : rules;
+  return { ...kept, progressiveEvents };
 }
 
 /** Whether a selection mode keeps every row or event that dropped. */
@@ -184,6 +213,12 @@ export function complicationsEnabled(task, environment) {
     runtimeTaskMode(task) === 'progressive' &&
     environment?.rules?.progressiveComplications !== false
   );
+}
+
+/** Whether a Progressive attempt skips its ordinary event roll: only literal `false` in the rules
+ * it resolves against does. A trigger-forced event is never stopped. */
+export function progressiveEventsOff(task, environment) {
+  return runtimeTaskMode(task) === 'progressive' && environment?.rules?.progressiveEvents === false;
 }
 
 /** Whether `events`, the events an attempt keeps, fail it under the event `policy`. */

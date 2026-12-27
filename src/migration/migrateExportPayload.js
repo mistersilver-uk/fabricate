@@ -22,6 +22,10 @@ import {
   stripSystemCurrencyConfig,
 } from './migrateCurrencyToWorldScope.js';
 import {
+  markProgressiveEventsOff,
+  predatesProgressiveEvents,
+} from './migrateGatheringProgressiveEvents.js';
+import {
   applyGatheringRoutedTierIds,
   predatesRoutedTierIds,
 } from './migrateGatheringRoutedTierIds.js';
@@ -361,6 +365,19 @@ export function mapGatheringRoutedTierIds(migrated) {
   migrated[GATHERING_ROUTED_TIER_REPORT_KEY] = applied.report;
 }
 
+/**
+ * Through `1.40.0`, after the mode election, as the world registry runs it: a bundle made before
+ * that release, or recording no release, keeps events off for a Progressive slice that stores no
+ * value; the export stamp is what keeps a bundle recording no release as it was.
+ */
+export function markGatheringProgressiveEvents(migrated) {
+  if (!predatesProgressiveEvents(migrated?.fabricateVersion)) return;
+  const config = isPlainObject(migrated.gatheringConfig) ? migrated.gatheringConfig : null;
+  const slice = isPlainObject(config?.system) ? config.system : null;
+  const marked = slice ? markProgressiveEventsOff(slice) : slice;
+  if (marked !== slice) migrated.gatheringConfig = { ...config, system: marked };
+}
+
 /** Through `1.25.0`; a present key is never overwritten. */
 function seedFailureResultPolicy(migrated) {
   const system = migrated?.system;
@@ -420,6 +437,7 @@ export function migrateExportPayload(payload) {
     mergeEquivalentBundleEssences(current);
     electGatheringMode(current);
     mapGatheringRoutedTierIds(current);
+    markGatheringProgressiveEvents(current);
     return current;
   }
 
@@ -462,6 +480,7 @@ export function migrateExportPayload(payload) {
   mergeEquivalentBundleEssences(migrated);
   electGatheringMode(migrated);
   mapGatheringRoutedTierIds(migrated);
+  markGatheringProgressiveEvents(migrated);
 
   return migrated;
 }

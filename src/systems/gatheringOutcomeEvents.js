@@ -1,9 +1,10 @@
 /**
- * A gathering outcome's environmental events: the ordinary roll a Simple, Routed or d100 attempt
- * makes, then the events a fired trigger forces, in every mode. A forced event skips its chance
- * and the event limit, but never its own gate: it must be in the run's event set, enabled, and
- * open under the same weather and time gate as the ordinary roll. The event rule then applies to
- * every event alike, so `failureWithEvent` fails the attempt.
+ * A gathering outcome's environmental events: the ordinary roll every attempt makes, a Progressive
+ * one only while its rules do not store `progressiveEvents: false`, then the events a fired
+ * trigger forces, in every mode. A forced event skips its chance and the event limit, but never
+ * its own gate: it must be in the run's event set, enabled, and open under the same weather and
+ * time gate as the ordinary roll. The event rule then applies to every event alike, so
+ * `failureWithEvent` fails the attempt, and a Progressive attempt it fails awards nothing.
  */
 
 import { cloneJson, iterableToArray, stringOrNull } from '../utils/scalars.js';
@@ -15,7 +16,8 @@ import {
   plainObjectOrNull,
 } from './gatheringEngineInternals.js';
 import { eventGateOpen } from './gatheringMatch.js';
-import { eventPolicyFails } from './gatheringRules.js';
+import { runtimeTaskMode } from './gatheringResolutionMode.js';
+import { eventPolicyFails, progressiveEventsOff } from './gatheringRules.js';
 
 const RESOLVED = new Set(['succeeded', 'failed']);
 
@@ -26,6 +28,7 @@ export async function resolveOutcomeEvents(
 ) {
   if (!RESOLVED.has(outcome?.status)) return outcome;
   if (typeof richState?.resolveEnvironmentalEvents !== 'function') return outcome;
+  if (progressiveEventsOff(task, environment)) return outcome;
   const eventModifier = Number(
     environment?.eventModifier?.value ?? environment?.eventModifier ?? 0
   );
@@ -47,7 +50,7 @@ export async function resolveOutcomeEvents(
     outcome.characterModifierSnapshot,
     resolved?.characterModifierSnapshot
   );
-  return {
+  return voidedByEvent(task, resolved?.status === 'failed', {
     ...outcome,
     status: resolved?.status === 'failed' ? 'failed' : outcome.status,
     characterModifierSnapshot,
@@ -57,6 +60,21 @@ export async function resolveOutcomeEvents(
       eventPolicy: stringOrNull(resolved?.eventPolicy),
       characterModifierSnapshot,
     },
+  });
+}
+
+/**
+ * `outcome` once an event has failed it (`failed`): a Progressive one awards nothing, so its sets
+ * are cleared and its reading records `voidedBy: 'event'`. Any other is returned as is.
+ */
+export function voidedByEvent(task, failed, outcome) {
+  if (!failed || runtimeTaskMode(task) !== 'progressive') return outcome;
+  const checkResult = plainObjectOrNull(outcome.checkResult) ?? {};
+  const meta = plainObjectOrNull(checkResult.resolutionMeta) ?? {};
+  return {
+    ...outcome,
+    resultGroups: [],
+    checkResult: { ...checkResult, resolutionMeta: { ...meta, voidedBy: 'event' } },
   };
 }
 
@@ -93,9 +111,10 @@ export function withForcedEvents({ task, environment, outcome, triggerEffects })
   const forced = forceEvents({ environment, selected, forceEventIds });
   if (forced.length === 0) return outcome;
   const { eventPolicy } = resolveRulesForAttempt(task, environment);
-  return {
+  const failed = eventPolicyFails(forced, eventPolicy);
+  return voidedByEvent(task, failed, {
     ...outcome,
-    status: eventPolicyFails(forced, eventPolicy) ? 'failed' : outcome.status,
+    status: failed ? 'failed' : outcome.status,
     checkResult: { ...checkResult, events: [...selected, ...forced], eventPolicy },
-  };
+  });
 }

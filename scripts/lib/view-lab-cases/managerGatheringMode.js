@@ -3,7 +3,8 @@
  * stores a mode: `gatheringSystemMode` seeds Herbalism's stored mode and check switch. The Readiness
  * cases frame each mode Current with its findings, the blocked findings with their Open buttons and
  * the narrow window's headline; Rules, Economy and Conditions frame their tabs, and Rules each mode's
- * own rules, with Component Studio's pill once Progressive's complications are off. `gatheringNotUpgraded`
+ * own rules, with Component Studio's pill once Progressive's complications are off. Progressive's
+ * Events switch and Readiness's events-off finding are framed at 1280, 1000 and 640. `gatheringNotUpgraded`
  * holds the world below the upgrade, where settings and a task's Results draw the callout instead.
  * Two frame a Progressive task's steps: emptied, which blocks Save, and a component complication
  * whose one-line sentence names a check trigger. The last four frame the browsed task's inspector
@@ -99,7 +100,7 @@ const MODE_RULES_SOURCES = Object.freeze([
 const MODE_RULES = (mode) => `${RULES} [data-gathering-mode-rules="${mode}"]`;
 
 /** One frame of a mode's own rules on the Rules tab, scrolled to its section. */
-function modeRulesCase({ id, seed, mode, label, own }) {
+function modeRulesCase({ id, seed, mode, label, own, ...rest }) {
   return tabCase({
     id,
     seed,
@@ -108,8 +109,42 @@ function modeRulesCase({ id, seed, mode, label, own }) {
     end: [{ selector: MODE_RULES(mode), scroll: true }],
     expectSelector: `${MODE_RULES(mode)} ${own}`,
     sourceMatches: [...TAB_SOURCES, ...MODE_RULES_SOURCES],
+    ...rest,
   });
 }
+
+// Progressive's Events switch, and the Readiness finding that opens it, at each width. The switch
+// frames claim the switch's reading and the read-only event rules; the mode section's own frame,
+// which draws the switch beside Component complications, is `…-rules-progressive-complications`.
+const EVENTS_SOURCES = Object.freeze([
+  /^src\/ui\/svelte\/apps\/manager\/gathering-settings\/(?:GatheringRulesTab\.svelte|gatheringModeToggles\.js)$/,
+]);
+const EVENTS_SWITCH = '#manager-gathering-rule-progressive-events';
+const EVENTS_FINDING = `${READINESS} [data-gathering-readiness-finding="progressiveEventsOff"]`;
+const WIDTHS = Object.freeze([
+  ['', undefined],
+  ['-1000', Object.freeze({ width: 1000, height: 820 })],
+  ['-640', Object.freeze({ width: 640, height: 820 })],
+]);
+const PROGRESSIVE_EVENTS_CASES = WIDTHS.flatMap(([suffix, position]) => [
+  modeRulesCase({
+    id: `manager-gathering-settings-rules-progressive-events-off${suffix}`,
+    seed: 'progressive-events-off',
+    mode: 'progressive',
+    label: `Progressive’s Events switch off, beside Component complications${suffix}`,
+    own: `${EVENTS_SWITCH}[aria-checked="false"]`,
+    sourceMatches: EVENTS_SOURCES,
+    ...(position && { position }),
+  }),
+  tabCase({
+    id: `manager-gathering-settings-readiness-progressive-events${suffix}`,
+    seed: 'progressive-events-off',
+    label: `the optional events-off finding with its Open${suffix}`,
+    end: [{ selector: EVENTS_FINDING, scroll: true }],
+    expectSelector: `${EVENTS_FINDING} [data-gathering-readiness-open="rules"]`,
+    ...(position && { position }),
+  }),
+]);
 
 export const CASES = Object.freeze([
   modeCase({
@@ -186,8 +221,8 @@ export const CASES = Object.freeze([
   }),
   tabCase({
     id: 'manager-gathering-settings-readiness-progressive',
-    seed: 'progressive',
-    label: 'Progressive Current, above its findings',
+    seed: 'progressive-events-on',
+    label: 'Progressive Current with its events on, above its findings',
     expectSelector: `${READINESS}:has(${OPTION('progressive')}.is-active) [data-gathering-readiness-findings]`,
   }),
   tabCase({
@@ -226,7 +261,8 @@ export const CASES = Object.freeze([
     id: 'manager-gathering-settings-rules-progressive',
     seed: 'progressive-limited-rarest',
     tab: 'rules',
-    label: 'the three event rules and the event limit read-only, each saying why',
+    label:
+      'events off: the Events rule and its limit read-only, saying why, and the other two editable',
     expectSelector: `${RULES} [data-gathering-rule-stepper="eventLimit"] button[disabled]`,
     sourceMatches: RULES_SOURCES,
   }),
@@ -290,6 +326,23 @@ export const CASES = Object.freeze([
     mode: 'simple',
     label: 'Simple’s results on failure, a live switch while the check is on',
     own: '#manager-gathering-rule-simple-failure:not([aria-disabled="true"])',
+  }),
+  ...PROGRESSIVE_EVENTS_CASES,
+  modeRulesCase({
+    id: 'manager-gathering-settings-rules-progressive-events-on',
+    seed: 'progressive-events-on',
+    mode: 'progressive',
+    label: 'Progressive’s Events switch on, the event rules above editable',
+    own: `${EVENTS_SWITCH}[aria-checked="true"]`,
+    sourceMatches: EVENTS_SOURCES,
+  }),
+  tabCase({
+    id: 'manager-gathering-settings-readiness-progressive-events-open',
+    seed: 'progressive-events-off',
+    label: 'the events-off finding’s Open: Rules, the Events switch focused',
+    end: [{ selector: `${EVENTS_FINDING} [data-gathering-readiness-open="rules"]` }],
+    expectSelector: `${RULES} ${EVENTS_SWITCH}:focus`,
+    sourceMatches: [...FINDINGS_SOURCES, TAB_STATE],
   }),
   modeRulesCase({
     id: 'manager-gathering-settings-rules-progressive-complications',

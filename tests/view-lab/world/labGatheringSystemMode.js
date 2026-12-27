@@ -118,8 +118,21 @@ const SEEDS = Object.freeze({
   'progressive-partial': { mode: 'progressive', check: true, award: { awardMode: 'partial' } },
   // The Rules tab's Component complications switch off.
   'progressive-complications-off': { mode: 'progressive', check: true, complicationsOff: true },
-  // Events keep the two rarest hits, so the read-only event limit stepper shows.
-  'progressive-limited-rarest': { mode: 'progressive', check: true, rules: 'limitedRarestDrops' },
+  // Events keep the two rarest hits, so the event limit stepper shows: read-only with events off.
+  'progressive-limited-rarest': {
+    mode: 'progressive',
+    check: true,
+    rules: 'limitedRarestDrops',
+    eventsOff: true,
+  },
+  'progressive-events-on': {
+    mode: 'progressive',
+    check: true,
+    rules: 'limitedRarestDrops',
+    eventsOn: true,
+  },
+  // Events off, as the 1.40.0 upgrade keeps them: the Rules switch and Readiness's finding.
+  'progressive-events-off': { mode: 'progressive', check: true, eventsOff: true },
   'progressive-unreadable': { mode: 'progressive', check: true, formula: UNREADABLE_FORMULA },
   'd100-check-off': { mode: 'd100', check: false },
   // The d100 failure rule: a natural 1, and a face below 15.
@@ -758,6 +771,10 @@ export function seedGatheringSystemMode(content, flag) {
     slice.rules = { ...slice.rules, rewardSelectionMode: seed.rules, ...limits };
   }
   if (seed.complicationsOff) slice.rules = { ...slice.rules, progressiveComplications: false };
+  if (seed.eventsOff) slice.rules = { ...slice.rules, progressiveEvents: false };
+  // The boot's 1.40.0 pass keeps events off for a Progressive slice that stores no value, so an
+  // events-on seed stores the stamped `true` an export writes, which normalization then drops.
+  if (seed.eventsOn) slice.rules = { ...slice.rules, progressiveEvents: true };
   if (seed.empty) slice.tasks = [];
   if (seed.twice) {
     const again = (task) => ({ ...task, id: `${task.id}-again`, name: `${task.name} (again)` });

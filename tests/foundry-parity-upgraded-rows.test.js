@@ -40,7 +40,7 @@ describe('the upgrade rows', () => {
         return [e.name, e.arg.version ?? e.arg.taskId];
       });
     assert.deepEqual(writes.slice(1), [
-      ['storeMigrationVersion', '1.39.0'],
+      ['storeMigrationVersion', '1.40.0'],
       ['patchGatheringSlice', 'd100'],
       ['startTimedRun', 'parity-fen-eels'],
       ['patchGatheringSlice', null],

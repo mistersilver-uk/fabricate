@@ -84,7 +84,7 @@ test('one pass writes the systems, then the gathering config, then the version',
   const { store, writes, runner } = settingsWorld(mixedWorld());
   const summary = await runner.run();
   assert.deepEqual(writes, ['craftingSystems', 'gatheringConfig', 'migrationVersion']);
-  assert.equal(store.get('migrationVersion'), '1.39.0');
+  assert.equal(store.get('migrationVersion'), '1.40.0');
   const report = summary.gatheringModeReport;
   assert.deepEqual(
     report.systems.map((entry) => [entry.systemId, entry.mode, entry.checkEnabled]),

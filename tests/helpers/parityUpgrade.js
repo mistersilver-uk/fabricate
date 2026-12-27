@@ -3,6 +3,7 @@
  * run through the module's own 1.38.0 migration in Node, the notice copy as `lang/en.json` holds
  * it, and a scripted page and capture context the upgrade rows are driven against.
  */
+import { migrateGatheringProgressiveEvents } from '../../src/migration/migrateGatheringProgressiveEvents.js';
 import { migrateGatheringRoutedTierIds } from '../../src/migration/migrateGatheringRoutedTierIds.js';
 import { migrateGatheringSystemModes } from '../../src/migration/migrateGatheringSystemModes.js';
 
@@ -55,10 +56,15 @@ export function upgrade(snapshot) {
   };
   // The `1.39.0` pass the same reload runs next.
   const listed = migrateGatheringRoutedTierIds(elected);
-  const after = {
-    version: '1.39.0',
+  // Then `1.40.0`'s, which keeps Progressive events off where Progressive was already elected.
+  const kept = migrateGatheringProgressiveEvents({
     systems: listed.systems ?? elected.systems,
     gatheringConfig: listed.gatheringConfig ?? elected.gatheringConfig,
+  });
+  const after = {
+    version: '1.40.0',
+    systems: listed.systems ?? elected.systems,
+    gatheringConfig: kept.gatheringConfig ?? listed.gatheringConfig ?? elected.gatheringConfig,
   };
   return {
     after,

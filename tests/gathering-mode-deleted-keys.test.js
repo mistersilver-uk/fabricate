@@ -33,7 +33,7 @@ const config = () => ({
 function richWorld() {
   const settings = new Map([
     ['gatheringConfig', config()],
-    ['migrationVersion', '1.39.0'],
+    ['migrationVersion', '1.40.0'],
   ]);
   const hooks = [];
   const service = new GatheringRichStateService({

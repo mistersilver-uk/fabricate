@@ -1,6 +1,6 @@
 /** The Checks Studio simulator's rolled readout, over hand-built runner results. */
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 
 import { buildReadoutModel } from '../src/ui/svelte/apps/manager/checks/checkReadoutModel.js';
 
@@ -261,6 +261,14 @@ describe('the note', () => {
     );
     assert.equal(forced(progressive, false, { success: true }).text,
       sim('NoteForcedNoneAwarded'));
+    const lastOnly = (awardStages, success) =>
+      readout(progressive, {
+        ...result(success, { total: 5, diceGroups: d20(1), forcedOutcome: success ? 'success' : 'failure' }),
+        success,
+      }, { sandbox: { awardStages } }).note.text;
+    assert.equal(lastOnly('highest', true), sim('NoteForcedLastGranted'), 'highest grants the last');
+    assert.equal(lastOnly('all', true), sim('NoteForcedAllAwarded'));
+    assert.equal(lastOnly('highest', false), sim('NoteForcedNoneAwarded'));
     const routed = plan(OVER, { kind: 'routed', args: { type: 'relative' } });
     assert.equal(
       forced(routed, true, { outcome: 'Masterwork' }).text,

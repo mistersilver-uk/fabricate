@@ -9,7 +9,8 @@
   route, so a staged mode survives a tab switch, marked on the Readiness tab while another is open,
   and only the confirmation's Save writes it; a system switch shows Readiness again and the route
   discards the staged mode. The open tab is the snapshot's `settings`, shared with the rail, else
-  the view's own; Show findings opens Readiness and focuses its first finding.
+  the view's own; Show findings opens Readiness and focuses its first finding, and the events-off
+  finding's Open opens Rules and focuses Progressive's Roll events switch, writing nothing.
 
   Props:
   | prop | values | default | contract |
@@ -113,19 +114,33 @@
       : {}
   );
 
-  // Show findings: once Readiness is drawn, focus its first finding, else the findings section.
+  // The events-off finding opens its own switch here, rather than the Rules tab alone.
+  const EVENTS_SWITCH = 'manager-gathering-rule-progressive-events';
+  const openIssue = $derived(
+    onOpenIssue &&
+      ((issue) =>
+        issue?.entityKind === 'gatheringRules'
+          ? settings.showControl(EVENTS_SWITCH)
+          : onOpenIssue(issue))
+  );
+
+  // Show findings: once Readiness is drawn, focus its first finding, else the findings section;
+  // a control's request focuses that control on the tab it opened.
   let panel = $state(null);
   let handled = untrack(() => settings.focusRequest);
   $effect(() => {
     const request = settings.focusRequest;
     if (request === handled) return;
     handled = request;
+    const id = settings.focusId;
     tick().then(() => {
-      const target =
-        panel?.querySelector('[data-gathering-readiness-item]') ??
-        panel?.querySelector('[data-gathering-readiness-findings]');
+      const target = id
+        ? panel?.querySelector(`#${id}`)
+        : (panel?.querySelector('[data-gathering-readiness-item]') ??
+          panel?.querySelector('[data-gathering-readiness-findings]'));
       target?.focus({ preventScroll: true });
-      target?.scrollIntoView?.({ block: 'nearest' });
+      // A control is centred, so its card's help and effect show around it.
+      target?.scrollIntoView?.({ block: id ? 'center' : 'nearest' });
     });
   });
 </script>
@@ -188,7 +203,7 @@
       <GatheringReadinessFindings
         validation={snapshot?.validation ?? null}
         environments={snapshot?.environments ?? []}
-        {onOpenIssue}
+        onOpenIssue={openIssue}
       />
     {:else if activeTab === 'rules'}
       <GatheringRulesTab

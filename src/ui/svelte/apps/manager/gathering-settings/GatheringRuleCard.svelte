@@ -12,6 +12,7 @@
   | `rule` | a `localizeRule` entry of `gatheringRuleDefs.js` | required | The field, trigger id, glyph, copy, options and effective lines. |
   | `rules` | normalized gathering rules | `{}` | The value shown, and its limit's. |
   | `reason` | localized string | `''` | When given, the rule has nothing to decide in the system's mode: the select is readonly, so it keeps focus and shows the stored value, the stepper is off, and the caption gives this reason instead. |
+  | `scope` | localized string | `''` | A sentence after the value's effect, saying what the rule still decides in the system's mode. |
   | `onUpdate` | `(patch) => void` | no-op | Persists one field. |
 
   Invariants:
@@ -25,10 +26,11 @@
   import { LIMITED_MODES } from '../../../../../systems/gatheringRules.js';
   import GatheringRuleLimitStepper from './GatheringRuleLimitStepper.svelte';
 
-  let { rule, rules = {}, reason = '', onUpdate = () => {} } = $props();
+  let { rule, rules = {}, reason = '', scope = '', onUpdate = () => {} } = $props();
 
   const value = $derived(rules[rule.field] ?? null);
   const chosen = $derived(rule.options.find((option) => option.value === value)?.label ?? '');
+  const effect = $derived([rule.effective[value], scope].filter(Boolean).join(' '));
   const limited = $derived(Boolean(rule.limit) && LIMITED_MODES.has(value));
 </script>
 
@@ -75,7 +77,7 @@
     <Caption
       id={`${rule.id}-effect`}
       icon="fas fa-arrow-turn-up fa-rotate-90"
-      text={reason || rule.effective[value] || ''}
+      text={reason || effect}
       data-gathering-rule-effect=""
     />
   </div>

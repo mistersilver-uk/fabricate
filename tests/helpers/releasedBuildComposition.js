@@ -36,8 +36,9 @@ export function composeAsReleasedBuild(holder, readConfig) {
   };
 }
 
-/** Store `actor`'s start snapshots as the released build did, which routed by name: no routing
- * marker and no tier ids on a set. Such a run still routes by name once this build matures it. */
+/** Store `actor`'s start snapshots as the released build did, which routed by name and rolled no
+ * Progressive events: no routing marker, no tier ids on a set and no events stamp. Such a run
+ * still routes by name, and rolls no Progressive event, once this build matures it. */
 export async function storeSnapshotsAsReleasedBuild({ actor, runManager }) {
   const container = structuredClone(actor.getFlag('fabricate', 'gatheringRuns'));
   // A flag write merges, as Foundry's does, so the marker is cleared rather than deleted.
@@ -45,6 +46,7 @@ export async function storeSnapshotsAsReleasedBuild({ actor, runManager }) {
     const snapshot = run.economyEvidence?.runtimeSnapshot;
     if (!snapshot) continue;
     snapshot.routing = null;
+    if (snapshot.rules) snapshot.rules.progressiveEvents = null;
     for (const group of snapshot.task?.resultGroups ?? []) group.checkOutcomeIds = [];
   }
   await actor.setFlag('fabricate', 'gatheringRuns', container);

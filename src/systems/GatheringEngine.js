@@ -137,6 +137,7 @@ import { complicationsEnabled } from './gatheringRules.js';
 import { gatheringRunCredits } from './gatheringRunCredits.js';
 import { resolveRunSnapshotContext, takeRunSnapshot } from './gatheringRunSnapshot.js';
 import { rollSimpleCheck, simpleCheckOutcome } from './gatheringSimpleCheck.js';
+import { difficultyForResult } from './gatheringStageDifficulty.js';
 import { startConfigurationRefusal } from './gatheringStartRefusal.js';
 import {
   chosenTaskTools,
@@ -2808,7 +2809,8 @@ export class GatheringEngine {
         return this._resolveD100Outcome({ viewer, actor, system, environment, task, ...answer });
       }
       case 'progressive': {
-        return this._resolveProgressiveOutcome({ ...checked, viewer, environment });
+        outcome = await this._resolveProgressiveOutcome({ ...checked, viewer, environment });
+        break;
       }
       default: {
         outcome = await this._resolveRoutedOutcome(checked);
@@ -4713,14 +4715,6 @@ function resolveProgressiveAward({ system, task, checkResult }) {
       },
     },
   };
-}
-
-export function difficultyForResult(system, result) {
-  const componentId = stringOrNull(result?.componentId ?? result?.systemItemId);
-  if (!componentId) return null;
-  const component = resolvedComponentsFor(system).find((entry) => entry?.id === componentId);
-  const difficulty = Number(component?.difficulty);
-  return Number.isFinite(difficulty) ? difficulty : null;
 }
 
 function normalizeVisibilityResult(result) {

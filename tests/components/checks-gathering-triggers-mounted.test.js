@@ -19,7 +19,7 @@ import {
   CHECK_EDITOR_RAW_MODULES,
 } from '../helpers/checksHarnessModules.js';
 import { expandTrigger } from '../helpers/checkTriggersFixtures.js';
-import { installKeyedI18n } from '../helpers/localizedCopy.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import { openSelectPanel } from '../helpers/select-control.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
@@ -133,6 +133,23 @@ describe('Gathering triggers (mounted): the world step', () => {
       assert.equal(kept(mode, last()[0]).depletesNode, true);
     });
   }
+
+  it('names a Progressive natural success by what the draft’s award card grants', async () => {
+    const labels = async (awardStages) => {
+      const value = { rollFormula: '1d20', awardMode: 'equal', awardStages };
+      const { root } = await mountMode('progressive', [], { value });
+      const text = root.textContent;
+      harness.remount();
+      return text;
+    };
+    const key = 'FABRICATE.Admin.Manager.Checks.Gathering.Presets';
+    const [covers, awards] = ['NaturalCoversAll', 'NaturalAwardsAll'].map((name) =>
+      rendered(`${key}.${name}`, { face: 20 })
+    );
+    const [highest, all] = [await labels('highest'), await labels('all')];
+    assert.deepEqual([highest.includes(covers), highest.includes(awards)], [true, false]);
+    assert.deepEqual([all.includes(covers), all.includes(awards)], [false, true]);
+  });
 
   it('writes a signed stamina change, a negative one included', async () => {
     const { root, last } = await mountMode('simple', [total('w')]);

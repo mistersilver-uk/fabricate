@@ -2,12 +2,15 @@
  * The world slices a system export carries, and the payload built from them: every export path
  * (Export, `game.fabricate.exportSystem`, Publish) builds through here, so all carry the same.
  */
+import { holdsProgressive } from '../migration/migrateGatheringProgressiveEvents.js';
+
 import { buildExportPayload } from './CraftingSystemExporter.js';
 import {
   MIGRATION_VERSION_SETTING,
   resolveGatheringResolution,
   withGatheringSystemMode,
 } from './gatheringResolutionMode.js';
+import { withProgressiveEventsStored } from './gatheringRules.js';
 
 /**
  * The slices from the stores: `environments.list()`, each other `get()`; absent reads empty. The
@@ -47,6 +50,7 @@ export function buildSystemExport(system, { recipeManager, version, sources }) {
     sources.toolScope
   );
   stampGatheringMode(payload, system, sources.migrationVersion);
+  stampProgressiveEvents(payload);
   return { payload, recipes };
 }
 
@@ -57,4 +61,13 @@ function stampGatheringMode(payload, system, migrationVersion) {
   const resolution = resolveGatheringResolution({ slice, system, migrationVersion });
   if (resolution.source !== 'system') return;
   payload.gatheringConfig.system = withGatheringSystemMode(slice, resolution.mode);
+}
+
+/** The bundle's slice stamped with whether Progressive rolls events, true or false, under the
+ * import upcast's own condition, so a bundle recording no release still imports as it was. */
+function stampProgressiveEvents(payload) {
+  const slice = payload.gatheringConfig.system;
+  if (!holdsProgressive(slice)) return;
+  const rules = withProgressiveEventsStored(slice.rules, slice.rules?.progressiveEvents !== false);
+  payload.gatheringConfig.system = { ...slice, rules };
 }
