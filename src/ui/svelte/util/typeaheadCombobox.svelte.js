@@ -18,7 +18,7 @@ const quietFocus = new WeakSet();
 
 /**
  * Focuses `element`; a typeahead field taking it keeps an `openOnEmpty` list shut until a click, a
- * key or an edit, so a list never opens under a pointer that pressed some other control.
+ * down arrow or an edit, so a list never opens under a pointer that pressed some other control.
  * @param {HTMLElement | null | undefined} element
  */
 export function focusQuietly(element) {

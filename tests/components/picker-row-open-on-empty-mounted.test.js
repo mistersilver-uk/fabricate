@@ -103,7 +103,7 @@ describe('a name field that lists its catalogue while empty', () => {
     assert.equal(changes.at(-1)?.[0]?.id, 'c-oak');
   });
 
-  it('closes on Escape until a click, a key or an edit opens it again', async () => {
+  it('closes on Escape until a click, a down arrow or an edit opens it again', async () => {
     const { input, listed, key } = await open();
     await focusIn(input);
     const escape = await key('Escape');
