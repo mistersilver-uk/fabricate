@@ -188,7 +188,7 @@ test('the registry runs the pass at 1.37.0, once, and a rerun writes no setting'
       store.set(key, JSON.parse(JSON.stringify(value)));
     },
   });
-  assert.equal((await runner.run()).ran, 2, 'this pass and the 1.38.0 election');
+  assert.equal((await runner.run()).ran, 3, 'this pass, the 1.38.0 election and 1.39.0');
   assert.deepEqual(writes, ['craftingSystems', 'migrationVersion']);
   assert.equal(store.get('craftingSystems')[1].components.length, 2);
 

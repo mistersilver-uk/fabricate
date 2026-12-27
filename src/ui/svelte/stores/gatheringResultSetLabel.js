@@ -3,9 +3,9 @@
  * that land on the set they name.
  */
 
-/** A result group as its errors name it: its name, else its id, else its place in the list. */
+/** A result group as its errors name it: its name, else "Result set N", as the editor shows it. */
 export const groupLabelOf = (group, index) =>
-  String(group?.name || '').trim() || group?.id || index + 1;
+  String(group?.name || '').trim() || `Result set ${index + 1}`;
 
 /** The id of the Failure set a result-set error names, or null. */
 export function failureSetOfError(message, resultGroups) {

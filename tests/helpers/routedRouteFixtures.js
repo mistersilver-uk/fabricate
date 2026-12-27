@@ -1,10 +1,14 @@
 /**
  * One table of Routed gathering cases that every reader of a tier's sets is checked against: the
  * router, Save, the task inspector, the Results tab's tier list, the Journal's tier ladder and the
- * engine. Each case names its task's sets, the final tier as `{ id, name, success }`, the failure
+ * engine. Each case is a task stored by name, which the `1.39.0` pass gives ids, and its route is
+ * the one names gave, so every reader is also checked to route by ids as names did. Each case
+ * names its task's sets, the final tier as `{ id, name, success }`, the failure
  * result policy, and the route: its status, its refusal code, the sets it carries and the sets
  * the tier names.
  */
+
+import { applyGatheringRoutedTierIds } from '../../src/migration/migrateGatheringRoutedTierIds.js';
 
 const result = (id) => ({ id: `${id}-result`, componentId: 'cmp-moss', quantity: 1 });
 const set = (id, name, extra = {}) => ({ id, name, results: [result(id)], ...extra });
@@ -145,31 +149,90 @@ export const ROUTED_ROUTE_CASES = Object.freeze([
     policy: 'perRecord',
     route: { status: 'succeeded', groups: ['set-rich'], matched: ['set-rich'] },
   },
+  {
+    name: 'a success tier of a fixed check naming one set',
+    groups: [RICH, POOR],
+    tier: RICH_TIER,
+    list: 'fixed',
+    policy: 'perRecord',
+    route: { status: 'succeeded', groups: ['set-rich'], matched: ['set-rich'] },
+  },
+  {
+    name: 'a failing tier of a fixed check naming two sets',
+    groups: [POOR, POOR_TOO],
+    tier: POOR_TIER,
+    list: 'fixed',
+    policy: 'perRecord',
+    route: {
+      status: 'refused',
+      code: 'ROUTED_TIER_AMBIGUOUS',
+      groups: [],
+      matched: ['set-poor', 'set-poor-too'],
+    },
+  },
+  {
+    // Only the other list holds a tier the set is named after.
+    name: 'a fixed tier naming none, beside a set named after a tier of the relative list',
+    groups: [RICH],
+    tier: { id: 'tier-bountiful', name: 'Bountiful', success: true },
+    list: 'fixed',
+    inactive: [RICH_TIER],
+    policy: 'perRecord',
+    route: { status: 'refused', code: 'ROUTED_TIER_UNROUTED', groups: [], matched: [] },
+  },
+  {
+    // The other list holds the same id under another name.
+    name: 'a success tier whose id a tier of the other list holds under another name',
+    groups: [RICH, POOR],
+    tier: RICH_TIER,
+    inactive: [{ ...POOR_TIER, id: RICH_TIER.id }],
+    policy: 'perRecord',
+    route: { status: 'succeeded', groups: ['set-rich'], matched: ['set-rich'] },
+  },
 ]);
 
-/** The system a case's task belongs to: a relative Routed check holding the case's tier
- * after the one `beside` it. */
-export function routedCaseSystem({ tier, beside = null, policy }) {
+/** The system a case's task belongs to: a Routed check whose `list` (relative unless the case
+ * says fixed) holds the case's tier after the one `beside` it, and whose other list holds the
+ * case's `inactive` tiers. */
+export function routedCaseSystem({
+  tier,
+  beside = null,
+  policy,
+  list = 'relative',
+  inactive = [],
+}) {
   const tiers = beside ? [beside, tier] : [tier];
+  const fixed = list === 'fixed';
   return {
     id: 'sys-routed',
     name: 'Herbalism',
     gatheringCraftingCheck: {
       enabled: true,
       failureResultPolicy: policy,
-      routed: { type: 'relative', rollFormula: '1d20', relativeOutcomes: tiers, fixedOutcomes: [] },
+      routed: {
+        type: list,
+        rollFormula: '1d20',
+        relativeOutcomes: fixed ? inactive : tiers,
+        fixedOutcomes: fixed ? tiers : inactive,
+      },
     },
   };
 }
 
-/** A case's task, Routed, holding its sets. */
-export const routedCaseTask = ({ groups }) => ({
+/** A case's task as it was stored before ids, Routed, holding its sets named for tiers. */
+export const routedCaseNamedTask = ({ groups }) => ({
   id: 'task-forage',
   name: 'Forage',
   resolutionMode: 'routed',
   dropRows: [],
   resultGroups: structuredClone(groups),
 });
+
+/** A case's task as the `1.39.0` pass leaves it: each set lists the tiers named after it. */
+export function routedCaseTask(entry) {
+  const slice = { resolutionMode: 'routed', tasks: [routedCaseNamedTask(entry)] };
+  return applyGatheringRoutedTierIds({ system: routedCaseSystem(entry), slice }).slice.tasks[0];
+}
 
 /** Whether the editor offers a set for a case's tier: a success tier, or any while results on
  * failure are on. */

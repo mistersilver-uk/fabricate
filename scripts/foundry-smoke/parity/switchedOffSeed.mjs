@@ -22,7 +22,10 @@ const LONG_SYSTEM =
 const LONG_TASK = 'Cut Sea-Lavender from the Tidal Flats below the Salt-White Southern Cliffs';
 
 const drop = (id, item, dropRate) => ({ id, item, quantity: 1, dropRate, enabled: true });
-const success = (id, item) => [{ id, name: 'Success', results: [{ item, quantity: 1 }] }];
+// A Success set listing the routed check's Success tier, so a Routed task routes to it.
+const success = (id, item) => [
+  { id, name: 'Success', checkOutcomeIds: ['success'], results: [{ item, quantity: 1 }] },
+];
 /** `img` is relative to core Foundry's `icons/`: every path is one the 14.365 release ships. */
 const task = (id, name, img, extra) => ({
   id,

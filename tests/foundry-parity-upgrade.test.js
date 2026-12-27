@@ -124,6 +124,8 @@ function releasedProjectRuntimeTask(normalized, mapDropRow, stamp = null) {
   return runtimeTask;
 }
 
+const withoutRouting = ({ routing: _routing, ...snapshot }) => snapshot;
+
 describe('the start snapshot GA31 stores for a released run', () => {
   it('is the snapshot v1.16.0 stored for a task of a system with no stored mode', async () => {
     const { RELEASED_SNAPSHOT_KEYS, releasedRunSnapshot } = await seed();
@@ -156,11 +158,10 @@ describe('the start snapshot GA31 stores for a released run', () => {
       environment,
       task: projectRuntimeTask(normalized, keep, { resolutionMode: 'd100', checkEnabled: true }),
     });
-    const released = takeRunSnapshot({
-      system,
-      environment,
-      task: releasedProjectRuntimeTask(normalized, keep),
-    });
+    // It wrote no routing marker: its Routed sets routed by name.
+    const released = withoutRouting(
+      takeRunSnapshot({ system, environment, task: releasedProjectRuntimeTask(normalized, keep) })
+    );
     assert.deepEqual(releasedRunSnapshot(current, 'd100'), released);
     assert.deepEqual([...RELEASED_SNAPSHOT_KEYS], Object.keys(released));
     assert.equal('checkEnabled' in releasedRunSnapshot(current, 'd100').task, false);
@@ -175,7 +176,9 @@ describe('the start snapshot GA31 stores for a released run', () => {
         }),
         'routed'
       ),
-      takeRunSnapshot({ system, environment, task: releasedProjectRuntimeTask(routed, keep) })
+      withoutRouting(
+        takeRunSnapshot({ system, environment, task: releasedProjectRuntimeTask(routed, keep) })
+      )
     );
   });
 });

@@ -261,7 +261,7 @@ test('admin gathering task validation reads only the selected result source', as
   const routed = {
     ...straight,
     resolutionMode: 'routed',
-    resultGroups: [{ id: 'rich', name: '  rich vein  ', results: [richResult] }]
+    resultGroups: [{ id: 'rich', name: '  rich vein  ', checkOutcomeIds: ['rich'], results: [richResult] }]
   };
   assert.equal(
     validate(routed).valid,
@@ -309,7 +309,7 @@ test('admin gathering task validation reads only the selected result source', as
     ...routed,
     resultGroups: [
       ...routed.resultGroups,
-      { id: 'miss', name: 'Miss', results: [{ id: 'dust', componentId: 'dust', quantity: 1 }] }
+      { id: 'miss', name: 'Miss', checkOutcomeIds: ['miss'], results: [{ id: 'dust', componentId: 'dust', quantity: 1 }] }
     ]
   };
   assert.equal(validate(withFailure).valid, true);
@@ -317,7 +317,7 @@ test('admin gathering task validation reads only the selected result source', as
     ...withFailure,
     resultGroups: [
       ...withFailure.resultGroups,
-      { id: 'miss-copy', name: 'Miss', results: [{ id: 'dust-2', componentId: 'dust', quantity: 1 }] }
+      { id: 'miss-copy', name: 'Miss', checkOutcomeIds: ['miss'], results: [{ id: 'dust-2', componentId: 'dust', quantity: 1 }] }
     ]
   });
   assert.equal(duplicateFailure.valid, false);

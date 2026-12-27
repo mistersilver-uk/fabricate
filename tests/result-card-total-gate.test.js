@@ -272,7 +272,10 @@ async function gatherCards({ rollMode = 'publicroll', resolved = null } = {}) {
 }
 
 test('a gathering card states no total whatever the roll mode or secrecy', async () => {
-  const resolved = { ...(await preparedCheck(true)), status: 'success', outcome: 'Yield' };
+  const prepared = await preparedCheck(true);
+  // The Yield tier it landed on, by the id a routed roll records.
+  const data = { ...prepared.data, outcomeId: 'tier-Yield' };
+  const resolved = { ...prepared, data, status: 'success', outcome: 'Yield' };
   const runs = [
     ...['publicroll', ...PRIVATE_MODES].map((rollMode) => ({ rollMode })),
     { resolved },

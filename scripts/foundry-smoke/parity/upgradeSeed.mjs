@@ -21,7 +21,8 @@ import {
 
 /** The version the rows store before each reload, and the one the upgrade must leave. */
 export const OLD_VERSION = '1.37.0';
-export const UPGRADED_VERSION = '1.38.0';
+/** The version a reload stores: the last registered migration's. */
+export const UPGRADED_VERSION = '1.39.0';
 
 const drop = (id, item, dropRate) => ({ id, item, quantity: 1, dropRate, enabled: true });
 const success = (id, resultId, item) => [
@@ -259,9 +260,9 @@ export async function attemptStart({ actorId, environmentId, taskId }) {
 
 /**
  * The start snapshot a released Fabricate stored, as v1.16.0 (tag commit 0fcd2186) wrote it for a
- * run in a world below the mode upgrade: `takeRunSnapshot`'s nine keys, its `task` the runtime
- * task with its own authored `resolutionMode` and no `checkEnabled`, which only a stored system
- * mode stamps. Every other field is the shape 1.38.0 still writes.
+ * run in a world below the mode upgrade: `takeRunSnapshot`'s keys but `routing`, its `task` the
+ * runtime task with its own authored `resolutionMode` and no `checkEnabled`, which only a stored
+ * system mode stamps. Every other field is the shape 1.39.0 still writes.
  */
 export const RELEASED_SNAPSHOT_KEYS = Object.freeze([
   'task',

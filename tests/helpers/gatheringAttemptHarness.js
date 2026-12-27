@@ -65,6 +65,7 @@ export function timedEnvironment({ timed = true, selectionMode = 'targeted' } = 
           {
             id: 'group-a',
             name: 'Iron',
+            checkOutcomeIds: ['tier-Iron'],
             results: [{ id: 'r-a', componentId: 'comp-a', quantity: 2 }],
           },
         ],

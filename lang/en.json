@@ -236,6 +236,21 @@
         "EquivalentEssenceCandidates": "{count} essence(s) look like the same essence in more than one system and were kept separate.",
         "EquivalentEssenceCandidatesDetail": "{count} essence(s) look like the same essence in more than one system and were kept separate: {names}. Review them under World › Essences."
       },
+      "GatheringRoutedTiers": {
+        "Lead": "Routed gathering now awards by assigned outcome, not by set name.",
+        "UnmatchedOne": "1 result set has no outcome assigned, so it is never awarded.",
+        "UnmatchedMany": "{count} result sets have no outcome assigned, so they are never awarded.",
+        "SharedOne": "1 outcome is assigned to several result sets, so a roll on it is refused.",
+        "SharedMany": "{count} outcomes are assigned to several result sets, so a roll on them is refused.",
+        "LeadDetail": "Each check outcome was assigned to every result set named after it, so every task awards what it did before.",
+        "UnmatchedOneDetail": "1 result set is named after no outcome of its gathering check, so it has no outcome assigned and is never awarded. Open its task’s Results and assign an outcome to it: {names}.",
+        "UnmatchedManyDetail": "{count} result sets are named after no outcome of their gathering check, so they have no outcome assigned and are never awarded. Open each task’s Results and assign an outcome to each: {names}.",
+        "SharedOneDetail": "1 outcome had several result sets named after it, so it is assigned to all of them and a roll on it is still refused. Open its task’s Results and assign it to one set only: {names}.",
+        "SharedManyDetail": "{count} outcomes had several result sets named after them, so each is assigned to all of them and a roll on them is still refused. Open each task’s Results and assign each to one set only: {names}.",
+        "SetEntry": "{set} in {task} ({system})",
+        "TierEntry": "{tier} in {task} ({system}): {sets}",
+        "Overflow": "…and {count} more"
+      },
       "GatheringSystemModes": {
         "Lead": "Each crafting system now has one gathering mode.",
         "SwitchedOffOne": "1 task made for another mode was switched off; players can’t use it until you switch it back on.",
@@ -3238,7 +3253,9 @@
         "ChangedHeading": "Changed on import",
         "Gathering": {
           "Converted": "Players now roll d100 for the same items.",
-          "SwitchedOff": "{reason} Open it to see what it needs, then switch it back on."
+          "SwitchedOff": "{reason} Open it to see what it needs, then switch it back on.",
+          "RoutedSetUnmatched": "The result set {set} has no check outcome assigned, so players never receive it. Open the task’s Results and assign an outcome to it.",
+          "RoutedTierShared": "The outcome {tier} is assigned to several result sets ({sets}), so a roll that lands on it is refused. Open the task’s Results and assign it to one set only."
         },
         "Close": "Close",
         "Kind": {
@@ -3260,6 +3277,8 @@
           "worldEssenceMergeRefused": "Refused equivalent essence merge",
           "gatheringTaskConverted": "Gathering tasks now using the d100 roll",
           "gatheringTaskSwitchedOff": "Gathering tasks switched off",
+          "gatheringRoutedSetUnmatched": "Unassigned sets",
+          "gatheringRoutedTierShared": "Shared outcomes",
           "unknown": "Other references"
         },
         "Issue": {
@@ -3281,6 +3300,8 @@
           "worldEssenceMergeRefused": "Refused equivalent essence merge",
           "gatheringTaskConverted": "Gathering task now uses the d100 roll",
           "gatheringTaskSwitchedOff": "Gathering task switched off",
+          "gatheringRoutedSetUnmatched": "Unassigned set",
+          "gatheringRoutedTierShared": "Shared outcome",
           "unknown": "Other reference"
         },
         "OwnerType": {
@@ -6403,7 +6424,7 @@
               "NoDropRules": "No drop rules",
               "NoResultSets": "No result sets",
               "NoAwardSteps": "No award steps",
-              "NoTier": "No tier",
+              "NoTier": "Unassigned",
               "ActiveEnvironment": "Active environment",
               "Duration": "Duration",
               "Stamina": "Stamina",
@@ -6414,7 +6435,6 @@
               "Chance": "{chance}%",
               "ResultOne": "{count} result",
               "ResultMany": "{count} results",
-              "UnnamedSet": "Unnamed set",
               "AwardStep": "{index} {component}",
               "NoEnvironments": "No environment includes this task.",
               "NoEnvironmentsDisabled": "No environment includes this task while it is disabled."
@@ -6459,13 +6479,30 @@
               "SimpleFailure": "Failure",
               "D100FailureTitle": "On a failed attempt",
               "D100FailureHint": "A failed attempt awards this set in place of any drop. It awards nothing while results on failure are off for this system.",
-              "RoutedTitle": "Results by check",
-              "RoutedHint": "Name each result set after a gathering-check tier. Matching ignores surrounding spaces and letter case.",
-              "NoRoutedTiers": "Define outcome tiers in the gathering check before routing result sets.",
-              "Matched": "Matched",
-              "MatchCount": "{count} matching sets",
+              "RoutedTitle": "Results by outcome",
+              "RoutedHint": "Assign each check outcome to the result set it awards. A success outcome with no set is refused; a failing one awards nothing.",
+              "NoRoutedTiers": "Define the gathering check’s outcomes before assigning them to result sets.",
+              "OutcomeListLabel": "Check outcomes and the result set each is assigned to",
+              "OutcomeAwards": "awards",
+              "TierUnassigned": "Assigned to no result set, so a roll on it is refused",
+              "TierShared": "Assigned to {count} result sets ({sets}), so a roll on it is refused",
+              "TierUnnamed": "Has no name, so it cannot be assigned. Name it on the gathering check.",
+              "TierNothing": "nothing",
+              "AssignNoNamedOutcome": "Name the gathering check’s outcomes before assigning them.",
+              "SetUnassigned": "No outcome awards it",
+              "UnnamedOutcome": "Unnamed outcome",
+              "DeletedOutcome": "Deleted outcome",
+              "SharedChip": "Also assigned to {sets}, so a roll on it is refused",
+              "BandOrBelow": "{band} or below",
+              "HeldFailureTitle": "Failure set not used",
+              "HeldFailureNone": "Routed awards the set each outcome is assigned to. This one was kept from another mode, with no results, and stays saved until you remove it.",
+              "HeldFailureOne": "Routed awards the set each outcome is assigned to. This one was kept from another mode, with 1 result, and stays saved until you remove it.",
+              "HeldFailureMany": "Routed awards the set each outcome is assigned to. This one was kept from another mode, with {count} results, and stays saved until you remove it.",
+              "RemoveHeldFailure": "Remove Failure set",
+              "SetShared": "{count} outcomes are assigned to this set, so editing its results changes what each awards.",
+              "UnnamedSet": "Result set {n}",
               "Empty": "No result sets yet",
-              "EmptyHint": "Add a named set for each gathering-check tier that can produce results.",
+              "EmptyHint": "Add a result set, then assign the check outcomes that award it.",
               "AddSet": "Add result set",
               "ValidationBlocksSaveOne": "1 result issue blocks save",
               "ValidationBlocksSave": "{count} result issues block save",
@@ -6485,7 +6522,15 @@
               "DropRuleFail": "A drop rule is incomplete",
               "ResultSetsPass": "Every result set is complete",
               "ResultSetFail": "The result sets are incomplete",
-              "RoutedTiersPass": "The gathering check defines outcome tiers",
+              "RoutedTiersPass": "The gathering check defines its outcomes",
+              "RoutedAssignedPass": "Every success outcome is assigned to a result set",
+              "RoutedAssignedFail": "A success outcome is assigned to no result set",
+              "RoutedAssignedDetail": "A roll on {names} is refused in play. Assign each to a result set.",
+              "RoutedSharedPass": "Each outcome is assigned to one result set",
+              "RoutedSharedFail": "An outcome is assigned to several result sets",
+              "RoutedSharedDetail": "A roll on {names} is refused in play. Assign each to one result set only.",
+              "RoutedUnnamedPass": "Every check outcome has a name",
+              "RoutedUnnamedFail": "An outcome has no name, so it cannot be assigned and a roll on it awards nothing. Name it on the gathering check.",
               "RewardRulePass": "Each component has one drop row",
               "NeverGranted": "Every drop rule can be granted",
               "NeverGrantedOne": "{name} is never granted at its set chance: whenever it hits, the Rewards rule keeps another rule. Move it higher, or change its chance.",
@@ -10038,7 +10083,7 @@
             "SalvageSimpleBody": "One roll is measured against the difficulty. A cleared roll returns the item’s salvage results, and a missed one returns nothing.",
             "SalvageProgressiveBody": "The roll produces a value rather than a verdict, and that value is spent down the item’s ordered salvage results until it runs out.",
             "GatheringD100": "d100 roll",
-            "GatheringRoutedBody": "The roll is mapped onto a named tier, and the task’s result set named after that tier is produced.",
+            "GatheringRoutedBody": "The roll lands on one of the check’s outcomes, and the task awards the result set that outcome is assigned to.",
             "GatheringProgressiveBody": "The roll yields a value, not a verdict, which is spent down the task’s ordered results until it runs out.",
             "GatheringD100Body": "Each attempt rolls one d100, and every drop rule on the task is read against that one roll.",
             "Iterative": "Iterative",
@@ -12238,7 +12283,8 @@
       },
       "Diagnostics": {
         "ResultSourceUnresolved": "A gathering result points at an item that no longer resolves.",
-        "RoutedTierUnrouted": "A gathering success tier has no result set named after it."
+        "RoutedTierUnrouted": "A gathering success outcome is assigned to no result set, so the attempt is refused. Assign it to one in the task’s Results.",
+        "RoutedTierAmbiguous": "A gathering outcome is assigned to several result sets, so the attempt is refused. Assign it to one set only in the task’s Results."
       },
       "Realm": {
         "UndiscoveredPlaceholder": "Undiscovered realm"

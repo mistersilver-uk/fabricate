@@ -31,6 +31,8 @@ export const GATHERING_TASK_EDITOR_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/apps/manager/gathering-task/NodePoolFields.svelte',
   // The Results tab's mode callout.
   'src/ui/svelte/apps/manager/checks/CheckModeCallout.svelte',
+  // A Routed task's outcome list.
+  'src/ui/svelte/components/RoutingOverview.svelte',
   // The Duration card's unit field, and the popover its other form opens.
   'src/ui/svelte/components/Popover.svelte',
   'src/ui/svelte/components/DurationField.svelte',
@@ -84,6 +86,8 @@ export const GATHERING_TASK_EDITOR_RAW_MODULES = Object.freeze([
   'src/systems/gatheringResolutionMode.js',
   'src/systems/gatheringEventVisibility.js',
   'src/ui/svelte/apps/manager/gathering-task/gatheringTaskReadiness.js',
+  'src/ui/svelte/apps/manager/gathering-task/gatheringRoutedResultsModel.js',
+  'src/systems/gatheringRoutedTierErrors.js',
   'src/ui/svelte/apps/manager/gathering-task/taskToolReferences.js',
   'src/ui/svelte/apps/manager/gathering-task/taskConsumedReferences.js',
   'src/models/consumedRequirements.js',

@@ -8,7 +8,7 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { chooseSelectOption, selectTriggerText } from '../helpers/select-control.js';
 import { createStore } from '../helpers/manager/managerStoreFake.js';
 import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
-import { assertPageCard, assertWell } from '../helpers/containerLevels.js';
+import { assertPageCard } from '../helpers/containerLevels.js';
 import { createKeyedI18n, localizedIn, mentions, rendered } from '../helpers/localizedCopy.js';
 import { pagerPage } from '../helpers/manager/managerLocalization.js';
 import {
@@ -866,7 +866,7 @@ export function registerGatheringCases() {
   };
   const NAME_OR_RESULT_ERRORS = (task) => {
     const nameErrors = String(task?.name ?? '').trim() ? [] : ['Task name is required'];
-    const resultErrors = ['Task check tier "Rich" requires exactly one matching result group'];
+    const resultErrors = ['Task success outcome "Rich" is assigned to no result set'];
     return { valid: false, errors: [...nameErrors, ...resultErrors], nameErrors, resultErrors };
   };
 
@@ -1078,12 +1078,12 @@ export function registerGatheringCases() {
     const retainedGroups = [
       {
         id: 'group-rich',
-        name: '  Rich Vein ',
+        name: '  Rich Vein ', checkOutcomeIds: ['rich'],
         results: [{ id: 'result-ore', componentId: 'c1', quantity: 2 }],
       },
       {
         id: 'group-poor',
-        name: 'Poor Vein',
+        name: 'Poor Vein', checkOutcomeIds: ['poor'],
         results: [{ id: 'result-coal', componentId: 'c4', quantity: 1 }],
       },
     ];
@@ -1157,23 +1157,20 @@ export function registerGatheringCases() {
       'Check suppresses the entire unused inspector'
     );
     assert.equal(target.querySelector('.fabricate-manager').dataset.gatheringTaskLayout, 'full');
+    const tierList = target.querySelector('[data-gathering-routed-tier-list]');
     assert.deepEqual(
-      Array.from(target.querySelectorAll('[data-gathering-routed-tier-status]')).map((row) => [
-        row.dataset.gatheringRoutedTierStatus,
-        row.dataset.matchCount,
+      Array.from(tierList.querySelectorAll('[data-routing-overview-row]')).map((row) => [
+        row.dataset.routingOverviewRow,
+        row.dataset.routingOverviewKind,
+        row.querySelector('[data-routing-overview-value]')?.textContent,
       ]),
       [
-        ['rich', '1'],
-        ['poor', '1'],
+        ['rich', 'stated', 'Rich Vein'],
+        ['poor', 'stated', 'Poor Vein'],
       ],
-      'routed tiers match result-group names after trimming and case folding'
+      'each routed outcome states the one result set that lists its id'
     );
-    const tierList = target.querySelector('[data-gathering-routed-tier-list][role="list"]');
     assertPageCard(tierList.closest('[data-gathering-task-results]'), 'the routed results');
-    for (const row of tierList.querySelectorAll('[data-gathering-routed-tier-status]')) {
-      assertWell(row, 'a routed tier', { tone: '', inCard: true });
-      assert.ok(row.matches('[role="listitem"].is-matched') && row.querySelector('i.fa-check-circle'));
-    }
 
     await openTaskTab('overview');
     setInputValue(target.querySelector('[data-gathering-task-field="name"]'), 'Moon Herbs');

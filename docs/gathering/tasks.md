@@ -65,7 +65,7 @@ Select a row to see the task in the inspector beside the list.
 The inspector shows the task's biome, time-of-day and weather tags, its description, and four facts: the mode's count, the active environments, the duration, and the stamina cost while stamina is on or the number of biomes while it is off.
 Under them it lists what the task awards in the system's mode.
 A d100 roll task lists its drop rules with their chances, a Simple or Routed by check task its result sets and their results, and a Progressive task its award steps in order.
-A Routed by check result set whose name matches none of the check's outcomes is marked **No tier**.
+A Routed by check result set with no check outcome assigned to it is marked **Unassigned**.
 Last, it lists each environment that includes or excludes the task, marked **Included**, **Forced** or **Excluded**.
 An environment whose included task cannot be attempted under the current time of day or weather is also marked **Waiting**, and it is not counted as active.
 **Edit task**, **Duplicate** and **Delete gathering task** sit at the foot of the inspector.
@@ -80,7 +80,7 @@ See [Gathering Resolution]({% link gathering/settings.md %}#gathering-resolution
 
 - **Simple** awards the task's one success result set with no roll, unless the system's [gathering check]({% link checks/gathering.md %}) is on and has a roll formula.
 - **d100 roll** rolls once against the task's drop rules.
-- **Routed by check** rolls the system's gathering check, and the outcome picks the result set with the same name.
+- **Routed by check** rolls the system's gathering check, and awards the result set the outcome is assigned to.
 - **Progressive** rolls the gathering check and spends its value down the task's steps in order.
 
 Simple and Routed by check tasks author **result sets** on the **Results** tab.
@@ -157,8 +157,9 @@ The player sees each rule's current chance, and what makes it up, in the [Gather
 In a **Simple** system, a task has a **Success** set, which is already there on **Results**, and it needs at least one result.
 While the gathering check and results on failure are both on, the task can also have one **Failure** set, which may be empty.
 Choose **Add item** and pick a component to add a result.
-In a **Routed by check** system, a task needs one result set for each success outcome of the gathering check.
-Choose **Add result set**, name the set after an outcome, then choose **Add item** in it for each result.
+In a **Routed by check** system, each success outcome of the gathering check must be assigned to one result set.
+Choose **Add result set**, choose **Assign** on it and pick the outcomes it awards, then choose **Add item** in it for each result.
+A set's name is optional; an unnamed set is shown as **Result set 1**, **Result set 2** and so on.
 Each result has a component and an amount, and the amount can be **Fixed** or **Rolled**.
 See [Result Amounts]({% link crafting/recipes/index.md %}#result-amounts-fixed-or-rolled) for how a rolled amount is written and checked.
 
@@ -169,16 +170,25 @@ A task uses these rules when its system's gathering mode is **Routed by check**.
 Tasks do not carry their own roll.
 They are resolved by the system's gathering check, which sits on **Checks** > **Gathering**.
 See [Gathering Checks]({% link checks/gathering.md %}).
-The check rolls and produces a named outcome, and the task awards the result set with the same name.
-Names are matched ignoring upper and lower case and surrounding spaces, so each result set needs a name that is unique once case is ignored.
-The **Results by check** list on the **Results** tab shows each of the check's outcomes and whether exactly one set matches it.
+The check rolls and produces an outcome, and the task awards the result set that outcome is assigned to.
+Set names do not decide anything: renaming a set or an outcome keeps every assignment.
+The **Results by outcome** list on the **Results** tab shows each of the check's outcomes, its band and the set it is assigned to.
 
-- Each success outcome needs exactly one matching set, or the task cannot be saved.
-- A failure outcome may have one matching set.
+- Choose **Assign** on a result set to assign outcomes to it.
+An outcome belongs to one set, so assigning it to a set moves it from the set it was on.
+- Each success outcome must be assigned to one result set, or the task cannot be saved.
+- A failure outcome may be assigned to one set.
 It is awarded only when the gathering check's **Produce a result on a failed check** setting allows failures to produce results.
-- If a success outcome still has no match, or more than one, when the task is attempted, the player is told the task needs GM configuration and nothing is awarded.
+While it does not, **Assign** does not offer failure outcomes, and the list shows that each one awards nothing.
+A failure outcome assigned to no set awards nothing.
+- An outcome assigned to several result sets, as an upgrade can leave one, cannot be saved either.
+Both sets show it struck through, and assigning it on one of them removes it from the others.
+- An outcome with no name is not offered by **Assign**: name it on the gathering check first.
+- A Failure set kept from another mode is not shown as a set, because Routed does not use it.
+A notice says how many results it holds, and it stays saved until you choose **Remove Failure set**.
+- If a success outcome is still assigned to no set, or to several, when the task is attempted, the player is told the task needs GM configuration and nothing is awarded.
 
-If the system's gathering check defines no outcomes, the task saves with a warning and **Results by check** has nothing to match.
+If the system's gathering check defines no outcomes, the task saves with a warning and there is nothing to assign.
 
 In a **d100 roll** system there is no formula to author: **Checks** > **Gathering** > **The roll** sets the failure rule and **Modifier mode**.
 In a **Routed by check** system you author the check there.

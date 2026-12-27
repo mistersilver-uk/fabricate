@@ -3,7 +3,10 @@ import { normalizeNodeRuntime } from '../../src/systems/gatheringNodeConfig.js';
 import { COMPONENTS, systemCheck } from '../fixtures/gatheringModeWorldCases.js';
 
 import { GatheringDocumentActor, runRealGatheringAttempt } from './real-gathering-attempt.js';
-import { composeAsReleasedBuild } from './releasedBuildComposition.js';
+import {
+  composeAsReleasedBuild,
+  storeSnapshotsAsReleasedBuild,
+} from './releasedBuildComposition.js';
 
 const STAMINA_MAX = 5;
 const START_WORLD_TIME = 100;
@@ -130,6 +133,7 @@ export async function runWorldAttempt(worldCase, attempt, index, upgrading = {})
   let restore = () => {};
   const beforeMature = async (context) => {
     restore();
+    if (released) await storeSnapshotsAsReleasedBuild(context);
     if (upgrade && upgradeAt === 'mature') upgrade(world);
     await attempt.beforeMature?.(context);
   };
@@ -164,7 +168,7 @@ export async function runWorldAttempt(worldCase, attempt, index, upgrading = {})
     richStateMethods: ['evaluateStart', 'composeEnvironment'],
   });
   const record = result.record ?? null;
-  return plain({
+  const fields = plain({
     error: result.error?.code ?? null,
     state: (attempt.timed ? result.maturedResult?.completed?.[0] : result.response)?.state ?? null,
     status: record?.status ?? null,
@@ -182,4 +186,9 @@ export async function runWorldAttempt(worldCase, attempt, index, upgrading = {})
     })),
     ...observed(worldCase, { record, actor: result.actor, response: result.response }),
   });
+  // The released build stored no tier ids on a set, so its record holds none.
+  if (!released) return fields;
+  return JSON.parse(
+    JSON.stringify(fields, (key, entry) => (key === 'checkOutcomeIds' ? undefined : entry))
+  );
 }

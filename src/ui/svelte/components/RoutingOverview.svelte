@@ -6,7 +6,7 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `rows` | `[{ key, kind, blockedReason?, source, tone?, struck?, summary?, value?, options?, placeholder?, fallback?, shared?, hint?, blocked?, action?, readonly?, ariaDescribedBy?, triggerProps? }]` | `[]` | `kind` is `source`, `blocked` or `gap`; a source draws a select over `options` (`{ value, label }`), a blocked row its `blocked` words, and either other kind the `rowAction` snippet while `action` is set. `shared` above 1 marks the target shared. |
+  | `rows` | `[{ key, kind, blockedReason?, source, tone?, struck?, summary?, value?, options?, placeholder?, fallback?, shared?, hint?, blocked?, action?, readonly?, target?, muted?, ariaDescribedBy?, triggerProps? }]` | `[]` | `kind` is `source`, `stated`, `blocked` or `gap`; a source draws a select over `options` (`{ value, label }`), a stated row its `target` as text, muted while `muted`, a blocked row its `blocked` words, and either other kind the `rowAction` snippet while `action` is set. `shared` above 1 marks the target shared. |
   | `label` | localized string | required | The list's accessible name. |
   | `connectorLabel` / `defaultLabel` / `sharedLabel` | localized strings | `Common.RoutingOverview.*` | "produces", the inherited-target marker, and the shared marker, whose `{count}` is the row's `shared`. |
   | `disabled` | boolean | `false` | Every select off. |
@@ -102,6 +102,7 @@
     {#each listed as row, index (row.key)}
       {@const markers = markersOf(row)}
       {@const isSource = row.kind === 'source'}
+      {@const isStated = row.kind === 'stated'}
       <li
         class="fabricate-routing-overview-row"
         data-routing-overview-row={row.key}
@@ -123,11 +124,19 @@
           title={row.summary || undefined}>{row.summary || ''}</span
         >
         <span class="fabricate-routing-overview-connector" id={`${uid}-${index}-connector`}
-          >{isSource ? connectorText : ''}</span
+          >{isSource || isStated ? connectorText : ''}</span
         >
-        {#if isSource || (row.action && rowAction)}
+        {#if isSource || isStated || (row.action && rowAction)}
           <div class="fabricate-routing-overview-target">
-            {#if isSource}
+            {#if isStated}
+              <!-- An opt-in row whose target is a statement, not a control: Assign elsewhere edits it. -->
+              <span
+                class={['fabricate-routing-overview-value', row.muted && 'is-muted']}
+                data-routing-overview-value
+                aria-describedby={describedByOf(row, index, markers) || undefined}
+                title={row.target || undefined}>{row.target || ''}</span
+              >
+            {:else if isSource}
               <Select
                 size="inline"
                 class="fabricate-routing-overview-select"

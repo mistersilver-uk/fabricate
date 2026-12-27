@@ -814,8 +814,8 @@ describe('the Results tab`s notices and authoring', () => {
     assert.deepEqual(validationMarks(root), [['warning', '1']], 'a d100 reward rule');
   });
 
-  it('draws both routed result sets when two of them repeat an id, and flags the tier both match', async () => {
-    const group = { id: 'dup', name: 'Rich', results: [{ id: 'res', componentId: 'c1', quantity: 1 }] };
+  it('draws both routed result sets when two of them repeat an id, and flags the tier both list', async () => {
+    const group = { id: 'dup', name: 'Rich', checkOutcomeIds: ['tier-rich'], results: [{ id: 'res', componentId: 'c1', quantity: 1 }] };
     const { root } = await mountControlled({
       task: { ...taskFixture(), resultGroups: [group, { ...group }] },
       resolutionMode: 'routed',
@@ -823,9 +823,8 @@ describe('the Results tab`s notices and authoring', () => {
       activeTab: 'results',
     });
     assert.equal(root.querySelectorAll('[data-recipe-result-set-id="dup"]').length, 2);
-    const tier = root.querySelector('[data-gathering-routed-tier-status="tier-rich"]');
-    assert.ok(tier.matches('.fab-well.is-mismatched[data-match-count="2"]'), 'a mismatched tier');
-    assert.ok(tier.querySelector(':scope > i.fa-triangle-exclamation') && tier.querySelector('.is-warning'));
+    const tier = root.querySelector(':scope [data-gathering-routed-tier-list] [data-routing-overview-row="tier-rich"]');
+    assert.equal(tier?.dataset.routingOverviewBlocked, 'shared', 'the tier both sets list is shared');
   });
 
   // Each Results notice belongs to one mode; another mode with the same inputs raises none.

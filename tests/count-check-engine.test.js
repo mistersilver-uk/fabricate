@@ -515,8 +515,8 @@ async function gatheringAttempt(mode, check, { faces = [], skills = null, task =
       { id: 'g-yield', name: 'Fine', results: [{ id: 'r-herb', componentId: 'herb', quantity: 1 }] },
     ],
     components: [{ id: 'herb', name: 'Herb', difficulty: 1 }],
+    modeCheck: check,
   });
-  fixture.system.gatheringCraftingCheck[mode] = check;
   Object.assign(fixture.environment.tasks[0], task);
   const actor = new GatheringDocumentActor('Gatherer', { ownerIds: ['user-gathering'] });
   if (skills) actor.system = { skills };

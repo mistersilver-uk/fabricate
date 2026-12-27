@@ -1,93 +1,170 @@
 <!--
-  A Routed gathering task's result sets on its Results tab: the check's tiers, each with how many
-  sets other than the Failure set the engine's router finds for it, then every set, each written
-  whole through `onUpdateResultGroups`, with a set added or removed the same way.
+  A Routed gathering task's result sets on its Results tab. The check's outcomes lead, read-only in
+  `RoutingOverview`, each with its band and the set it is assigned to, or why it awards none. Each
+  set follows in `RecipeResultsSection` under check routing, where Assign is the one control that
+  assigns an outcome to a set: an outcome belongs to one set, so assigning it moves it here, and
+  an outcome with no name, or a failing one while results on failure are off, is not offered. A
+  Failure set kept from another mode is never drawn as a set: a notice counts its results and removes it.
+  Sets are written whole through `onUpdateResultGroups`, the Failure set kept in its place.
 -->
 <script>
   import Button from '../../../components/Button.svelte';
-  import Chip from '../../../components/Chip.svelte';
   import EmptyState from '../../../components/EmptyState.svelte';
-  import Well from '../../../components/Well.svelte';
-  import RecipeResultGroupCard from '../recipe/RecipeResultGroupCard.svelte';
-  import { uniqueRowKeys } from '../../../components/resultRows.js';
-  import { routedTierMatches as routedTierMatchesFor } from '../../../../../systems/gatheringRoutedGroups.js';
-  import { newDraftId } from '../../../util/draftId.js';
+  import Notice from '../../../components/Notice.svelte';
+  import RoutingOverview from '../../../components/RoutingOverview.svelte';
+  import RecipeResultsSection from '../recipe/RecipeResultsSection.svelte';
+  import { fill } from '../../../../../utils/fillPlaceholders.js';
+  import { addResultGroup } from '../recipe/recipeRoutingEdits.js';
   import GatheringTaskCard from './GatheringTaskCard.svelte';
+  import {
+    gatheringSetName,
+    gatheringTierRoute,
+    routedOverviewRows,
+  } from './gatheringRoutedResultsModel.js';
 
   let {
     text,
     resultGroups = [],
-    // The Routed check's outcome tiers the editor offers.
+    // Every outcome of the Routed check's active list, the stored check, and the task's base DC.
     routedOutcomeTiers = [],
+    routedCheck = null,
+    baseDc = null,
+    // Whether the system's results on failure are on, so a failing outcome's set awards.
+    failureResults = false,
     managedItemOptions = [],
     onUpdateResultGroups = () => {},
   } = $props();
 
-  const groupKeys = $derived(uniqueRowKeys(resultGroups));
-  // How many success sets each tier names, by the engine's router.
-  const routedTierMatches = $derived(routedTierMatchesFor(resultGroups, routedOutcomeTiers));
+  const tiers = $derived(Array.isArray(routedOutcomeTiers) ? routedOutcomeTiers : []);
+  const isFailureSet = (group) => group?.role === 'failure';
+  // The router never reads a Failure set, so it is neither listed with the sets nor assignable.
+  const sets = $derived(resultGroups.filter((group) => !isFailureSet(group)));
+  const heldFailure = $derived(resultGroups.find(isFailureSet) ?? null);
+  const named = (tier) => String(tier?.name ?? '').trim() !== '';
+  // Assign offers a named outcome, a failing one only while results on failure are on.
+  const offered = $derived(tiers.filter((tier) => named(tier) && (tier.success || failureResults)));
+  const unnamedOutcome = $derived(
+    text('FABRICATE.Admin.Manager.Environment.Tasks.Results.UnnamedOutcome', 'Unnamed outcome')
+  );
+  const labelled = $derived(
+    tiers.map((tier) => ({
+      ...tier,
+      name: named(tier) ? (tier.label ?? tier.name) : unnamedOutcome,
+    }))
+  );
+  const overview = $derived(
+    routedOverviewRows({
+      tiers,
+      groups: sets,
+      routed: routedCheck,
+      baseDc,
+      failureResults,
+      text,
+    })
+  );
+  const routingCopy = $derived({
+    empty:
+      tiers.length === 0
+        ? text(
+            'FABRICATE.Admin.Manager.Environment.Tasks.Results.NoRoutedTiers',
+            'Define the gathering check’s outcomes before assigning them to result sets.'
+          )
+        : text(
+            'FABRICATE.Admin.Manager.Environment.Tasks.Results.AssignNoNamedOutcome',
+            'Name the gathering check’s outcomes before assigning them.'
+          ),
+    unreachable: text(
+      'FABRICATE.Admin.Manager.Environment.Tasks.Results.SetUnassigned',
+      'No outcome awards it'
+    ),
+    deleted: text(
+      'FABRICATE.Admin.Manager.Environment.Tasks.Results.DeletedOutcome',
+      'Deleted outcome'
+    ),
+    sharedChip: text(
+      'FABRICATE.Admin.Manager.Environment.Tasks.Results.SharedChip',
+      'Also assigned to {sets}, so a roll on it is refused'
+    ),
+    shared: text(
+      'FABRICATE.Admin.Manager.Environment.Tasks.Results.SetShared',
+      '{count} outcomes are assigned to this set, so editing its results changes what each awards.'
+    ),
+  });
+  const defaultName = (index) => gatheringSetName(null, index, text);
 
-  function updateRoutedResultGroup(index, nextGroup) {
-    onUpdateResultGroups(
-      resultGroups.map((group, groupIndex) => (groupIndex === index ? nextGroup : group))
+  // The sets' edits, with the Failure set kept where it stood.
+  function updateSets(nextSets) {
+    const queue = [...nextSets];
+    const merged = resultGroups.flatMap((group) => {
+      if (isFailureSet(group)) return [group];
+      return queue.length > 0 ? [queue.shift()] : [];
+    });
+    const after = merged.findLastIndex((group) => !isFailureSet(group)) + 1;
+    merged.splice(after, 0, ...queue);
+    onUpdateResultGroups(merged);
+  }
+  const addRoutedResultGroup = () => updateSets(addResultGroup(sets));
+  // The held set's result count, in the line's none, one or many form.
+  const heldFailureText = $derived.by(() => {
+    const count = Array.isArray(heldFailure?.results) ? heldFailure.results.length : 0;
+    if (count === 0) {
+      return text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Results.HeldFailureNone',
+        'Routed awards the set each outcome is assigned to. This one was kept from another mode, with no results, and stays saved until you remove it.'
+      );
+    }
+    if (count === 1) {
+      return text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Results.HeldFailureOne',
+        'Routed awards the set each outcome is assigned to. This one was kept from another mode, with 1 result, and stays saved until you remove it.'
+      );
+    }
+    const many = text(
+      'FABRICATE.Admin.Manager.Environment.Tasks.Results.HeldFailureMany',
+      'Routed awards the set each outcome is assigned to. This one was kept from another mode, with {count} results, and stays saved until you remove it.'
     );
-  }
-
-  function addRoutedResultGroup() {
-    onUpdateResultGroups([...resultGroups, { id: newDraftId(), name: '', results: [] }]);
-  }
-
-  function removeRoutedResultGroup(index) {
-    onUpdateResultGroups(resultGroups.filter((_, groupIndex) => groupIndex !== index));
-  }
+    return fill(many, { count });
+  });
+  const removeHeldFailure = () =>
+    onUpdateResultGroups(resultGroups.filter((group) => !isFailureSet(group)));
 </script>
 
 <GatheringTaskCard
   class="manager-task-results-card"
-  title={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.RoutedTitle', 'Results by check')}
+  title={text(
+    'FABRICATE.Admin.Manager.Environment.Tasks.Results.RoutedTitle',
+    'Results by outcome'
+  )}
   hint={text(
     'FABRICATE.Admin.Manager.Environment.Tasks.Results.RoutedHint',
-    'Name each result set after a gathering-check tier. Matching ignores surrounding spaces and letter case.'
+    'Assign each check outcome to the result set it awards. A success outcome with no set is refused; a failing one awards nothing.'
   )}
   data-gathering-task-results="routed"
   data-set-card-scope
 >
-  {#if routedTierMatches.length > 0}
-    <!-- Each tier is a well, so the list states its roles rather than taking them from tags. -->
-    <div class="manager-gathering-routed-tier-list" role="list" data-gathering-routed-tier-list>
-      {#each routedTierMatches as tier (tier.id)}
-        <Well
-          role="listitem"
-          class={`manager-gathering-routed-tier ${tier.matchCount === 1 ? 'is-matched' : 'is-mismatched'}`}
-          data-gathering-routed-tier-status={tier.id}
-          data-match-count={tier.matchCount}
-        >
-          <i
-            class={tier.matchCount === 1 ? 'fas fa-check-circle' : 'fas fa-triangle-exclamation'}
-            aria-hidden="true"
-          ></i>
-          <span class="manager-gathering-routed-tier-name">{tier.label}</span>
-          <Chip tone={tier.matchCount === 1 ? 'positive' : 'warning'}>
-            {tier.matchCount === 1
-              ? text('FABRICATE.Admin.Manager.Environment.Tasks.Results.Matched', 'Matched')
-              : text(
-                  'FABRICATE.Admin.Manager.Environment.Tasks.Results.MatchCount',
-                  '{count} matching sets'
-                ).replace('{count}', tier.matchCount)}
-          </Chip>
-        </Well>
-      {/each}
-    </div>
+  {#if tiers.length > 0}
+    <RoutingOverview
+      rows={overview}
+      label={text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Results.OutcomeListLabel',
+        'Check outcomes and the result set each is assigned to'
+      )}
+      connectorLabel={text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Results.OutcomeAwards',
+        'awards'
+      )}
+      data-gathering-routed-tier-list
+    />
   {/if}
 
-  {#if resultGroups.length === 0}
+  {#if sets.length === 0}
     <EmptyState
       compact
       icon="fas fa-gift"
       title={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.Empty', 'No result sets yet')}
       hint={text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Results.EmptyHint',
-        'Add a named set for each gathering-check tier that can produce results.'
+        'Add a result set, then assign the check outcomes that award it.'
       )}
     >
       <Button
@@ -107,18 +184,21 @@
       </Button>
     </EmptyState>
   {:else}
-    <ul class="manager-recipe-result-groups">
-      {#each resultGroups as group, index (groupKeys[index])}
-        <li class="manager-recipe-result-group-item">
-          <RecipeResultGroupCard
-            {group}
-            componentOptions={managedItemOptions}
-            onChange={(nextGroup) => updateRoutedResultGroup(index, nextGroup)}
-            onRemove={() => removeRoutedResultGroup(index)}
-          />
-        </li>
-      {/each}
-    </ul>
+    <RecipeResultsSection
+      resultGroups={sets}
+      componentOptions={managedItemOptions}
+      idPrefix="gathering-task-"
+      routingProvider="check"
+      outcomeTierOptions={offered}
+      routedOutcomeTiers={labelled}
+      outcomeTiersDefined={tiers.length > 0}
+      failureResultsAllowed={failureResults}
+      tierRouter={gatheringTierRoute}
+      {defaultName}
+      {routingCopy}
+      addsSets={false}
+      onChange={updateSets}
+    />
     <Button
       role="dashed"
       fullWidth
@@ -132,33 +212,23 @@
       >
     </Button>
   {/if}
+
+  {#if heldFailure}
+    <Notice
+      tone="warning"
+      title={text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Results.HeldFailureTitle',
+        'Failure set not used'
+      )}
+      detail={heldFailureText}
+      action={{
+        label: text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.Results.RemoveHeldFailure',
+          'Remove Failure set'
+        ),
+        onClick: removeHeldFailure,
+      }}
+      data-gathering-routed-held-failure
+    />
+  {/if}
 </GatheringTaskCard>
-
-<style>
-  .manager-gathering-routed-tier-list {
-    display: grid;
-    gap: var(--fab-space-2);
-  }
-
-  /* `:global()` because `Well` writes each tier row. */
-  .manager-gathering-routed-tier-list > :global(.manager-gathering-routed-tier) {
-    display: flex;
-    align-items: center;
-    gap: var(--fab-space-2);
-    min-width: 0;
-  }
-
-  .manager-gathering-routed-tier-name {
-    flex: 1 1 auto;
-    min-width: 0;
-    font-weight: 600;
-  }
-
-  .manager-gathering-routed-tier-list > :global(.manager-gathering-routed-tier.is-matched > i) {
-    color: var(--fab-success-text);
-  }
-
-  .manager-gathering-routed-tier-list > :global(.manager-gathering-routed-tier.is-mismatched > i) {
-    color: var(--fab-warning-text);
-  }
-</style>

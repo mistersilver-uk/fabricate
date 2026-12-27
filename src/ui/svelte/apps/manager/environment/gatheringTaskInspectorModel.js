@@ -125,14 +125,16 @@ const resultCount = (group) => {
       });
 };
 
-/** A Routed set no tier names, by the engine's router; `tiers` is null elsewhere. */
+/** A Routed set no tier is assigned to, by the engine's router; `tiers` is null elsewhere. */
 const setRows = (task, tiers) =>
   awardedSets(task).map((group, index) => ({
     id: String(group?.id ?? index),
     art: '',
     name:
       String(group?.name ?? '').trim() ||
-      localizeOr('FABRICATE.Admin.Manager.Environment.Tasks.Browse.UnnamedSet', 'Unnamed set'),
+      localizeOr('FABRICATE.Admin.Manager.Environment.Tasks.Results.UnnamedSet', 'Result set {n}', {
+        n: index + 1,
+      }),
     value: resultCount(group),
     unmatched:
       tiers !== null &&

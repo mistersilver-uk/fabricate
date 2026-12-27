@@ -6,6 +6,8 @@
 import {
   electGatheringMode,
   GATHERING_MODE_REPORT_KEY,
+  GATHERING_ROUTED_TIER_REPORT_KEY,
+  mapGatheringRoutedTierIds,
   migrateExportPayload,
   WORLD_SCOPE_UPCAST_REPORT_KEY,
 } from '../migration/migrateExportPayload.js';
@@ -254,7 +256,7 @@ export function prepareForImport(rawData, mode = 'keep', options = null) {
   const worldScopeRefusals = Array.isArray(upcastReport?.refusals)
     ? structuredClone(upcastReport.refusals)
     : [];
-  const worldScopeReferences = gatheringModeReferences(data[GATHERING_MODE_REPORT_KEY]);
+  const worldScopeReferences = gatheringUpcastReferences(data);
   if (upcastReport?.droppedToolBreakage) {
     // A separate kind: the authority is `toolScope`'s fourth, world-scope sub-key rather than a
     // default, so it takes the `unknown` owner type and names the setting.
@@ -323,15 +325,64 @@ export function prepareForImport(rawData, mode = 'keep', options = null) {
 }
 
 /** `packData` elected as an export is when its slice stores no mode, as a raw pack handed to
- * `importFromPack` may, its tasks joining the report; a prepared pack stores one already. */
+ * `importFromPack` may, its tasks joining the report; a prepared pack stores one already. A raw
+ * pack's Routed sets list tier ids as a file's do, when it records a release before them or none;
+ * a prepared pack, which `prepareForImport` marks with `worldScopeRefusals`, was listed then. */
 export function electPackGatheringMode(packData) {
   const pack = { ...packData };
   electGatheringMode(pack);
+  if (!Array.isArray(pack.worldScopeRefusals)) mapGatheringRoutedTierIds(pack);
   const report = pack[GATHERING_MODE_REPORT_KEY];
-  if (!report) return packData;
+  const routed = pack[GATHERING_ROUTED_TIER_REPORT_KEY];
+  if (!report && !routed) return packData;
   delete pack[GATHERING_MODE_REPORT_KEY];
-  const references = [...arrayOrEmpty(packData.worldScopeReferences)];
-  return { ...pack, worldScopeReferences: [...references, ...gatheringModeReferences(report)] };
+  delete pack[GATHERING_ROUTED_TIER_REPORT_KEY];
+  const references = [
+    ...arrayOrEmpty(packData.worldScopeReferences),
+    ...gatheringModeReferences(report),
+    ...gatheringRoutedTierReferences(routed),
+  ];
+  return { ...pack, worldScopeReferences: references };
+}
+
+/** The rows the gathering mode election and the `1.39.0` tier id mapping report. */
+function gatheringUpcastReferences(data) {
+  return [
+    ...gatheringModeReferences(data[GATHERING_MODE_REPORT_KEY]),
+    ...gatheringRoutedTierReferences(data[GATHERING_ROUTED_TIER_REPORT_KEY]),
+  ];
+}
+
+/** Each Routed set the `1.39.0` mapping found no outcome for, and each outcome naming several
+ * sets, reported on its task; both route as they did by name, so each needs the GM. */
+function gatheringRoutedTierReferences(report) {
+  const reference = (kind, entry, referenceValue) => ({
+    kind,
+    ownerType: 'task',
+    ownerId: String(entry?.taskId ?? ''),
+    ownerName: String(entry?.taskName || entry?.taskId || ''),
+    referenceValue,
+    disposition: 'reported',
+  });
+  return [
+    ...arrayOrEmpty(report?.unmatchedSets).map((entry) => ({
+      ...reference(
+        REFERENCE_KINDS.GATHERING_ROUTED_SET_UNMATCHED,
+        entry,
+        String(entry?.setName || entry?.setId || '')
+      ),
+      routedSet: String(entry?.setName || entry?.setId || ''),
+    })),
+    ...arrayOrEmpty(report?.sharedTiers).map((entry) => ({
+      ...reference(
+        REFERENCE_KINDS.GATHERING_ROUTED_TIER_SHARED,
+        entry,
+        String(entry?.tierName || entry?.tierId || '')
+      ),
+      routedTier: String(entry?.tierName || entry?.tierId || ''),
+      routedSets: arrayOrEmpty(entry?.setNames).join(', '),
+    })),
+  ];
 }
 
 /**

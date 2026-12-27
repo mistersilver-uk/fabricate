@@ -50,8 +50,8 @@ const TARGETS = {
     resolutionMode: 'routed',
     timeRequirement: { minutes: 1 },
     resultGroups: [
-      { id: 'group-iron', name: 'Iron', results: ore(3) },
-      { id: 'group-barren', name: 'Barren', results: [] },
+      { id: 'group-iron', name: 'Iron', checkOutcomeIds: ['tier-Iron'], results: ore(3) },
+      { id: 'group-barren', name: 'Barren', checkOutcomeIds: ['tier-Barren'], results: [] },
     ],
   },
 };

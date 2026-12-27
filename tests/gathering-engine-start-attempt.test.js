@@ -196,7 +196,7 @@ function task(overrides = {}) {
     enabled: true,
     resolutionMode: 'routed',
     toolIds: [],
-    resultGroups: [{ id: 'group-a', name: 'Iron', results: [] }],
+    resultGroups: [{ id: 'group-a', name: 'Iron', checkOutcomeIds: ['tier-Iron'], results: [] }],
     ...overrides
   };
 }
@@ -219,7 +219,7 @@ test('startAttempt resolves a fully guarded immediate task into terminal history
   const immediateTask = task({
     resultGroups: [{
       id: 'group-a',
-      name: 'Iron',
+      name: 'Iron', checkOutcomeIds: ['tier-Iron'],
       results: [{ id: 'result-a', componentId: 'iron', quantity: 2 }]
     }]
   });
@@ -274,7 +274,7 @@ test('startAttempt resolves a fully guarded immediate task into terminal history
 test('startAttempt settles the actual awards into the terminal record it created', async () => {
   const calls = {};
   const immediateTask = task({
-    resultGroups: [{ id: 'group-a', name: 'Iron', results: [{ id: 'result-a', componentId: 'iron', quantity: 2 }] }]
+    resultGroups: [{ id: 'group-a', name: 'Iron', checkOutcomeIds: ['tier-Iron'], results: [{ id: 'result-a', componentId: 'iron', quantity: 2 }] }]
   });
   const awarded = [{ actorUuid: actor.uuid, itemUuid: 'Item.iron', name: null, img: null, quantity: 2 }];
   const engine = makeEngine({
@@ -808,7 +808,7 @@ test('startAttempt rejects task misconfiguration after tools but before run writ
 test('startAttempt rejects a rolled result amount that can never award anything', async () => {
   const { Roll } = seededRollClass({ maxima: { '1d20': 20, '1d4+1': 5, '1d4 - 10': -6 } });
   const rolledTask = quantityFormula => task({
-    resultGroups: [{ id: 'group-a', name: 'Iron', results: [{ id: 'ore', componentId: 'ore', quantity: 1, quantityFormula }] }]
+    resultGroups: [{ id: 'group-a', name: 'Iron', checkOutcomeIds: ['tier-Iron'], results: [{ id: 'ore', componentId: 'ore', quantity: 1, quantityFormula }] }]
   });
   await withRoll(Roll, async () => {
     const start = quantityFormula => makeEngine({ environments: [environment({ tasks: [rolledTask(quantityFormula)] })] })
@@ -1230,7 +1230,7 @@ test('blind allMatching gate keeps blocked tasks in the pool so they can still b
 });
 
 const ironTask = (overrides = {}) => task({
-  resultGroups: [{ id: 'group-iron', name: 'Iron', results: [{ id: 'result-iron', componentId: 'iron', quantity: 1 }] }],
+  resultGroups: [{ id: 'group-iron', name: 'Iron', checkOutcomeIds: ['tier-Iron'], results: [{ id: 'result-iron', componentId: 'iron', quantity: 1 }] }],
   ...overrides
 });
 

@@ -48,7 +48,12 @@ const routedLibraryTask = () => ({
   ...blindLibraryTask({ nodeMax: null }),
   resolutionMode: 'routed',
   resultGroups: [
-    { id: 'group-a', name: 'Iron', results: [{ id: 'r-a', componentId: 'comp-ore', quantity: 1 }] },
+    {
+      id: 'group-a',
+      name: 'Iron',
+      checkOutcomeIds: ['tier-Iron'],
+      results: [{ id: 'r-a', componentId: 'comp-ore', quantity: 1 }],
+    },
   ],
 });
 
@@ -107,7 +112,12 @@ test('a versioned manual run prompts and resolves with the check it started with
     consumeExecutionGrant: async (_grant, context) => ({
       operationId: `${context.operation}-operation`,
       ...(context.operation === 'execute' && {
-        resolvedCheckResult: { success: true, outcome: 'Iron', value: 18, data: {} },
+        resolvedCheckResult: {
+          success: true,
+          outcome: 'Iron',
+          value: 18,
+          data: { outcomeId: 'tier-Iron' },
+        },
       }),
     }),
   });
@@ -307,3 +317,48 @@ for (const [edit, change] of [
     assert.deepEqual(forcedIds(economy, later.runId), []);
   });
 }
+
+/** `snapshot` as a release before tier ids stored it: no routing marker, no ids on a set. */
+function storedByName(snapshot) {
+  snapshot.routing = null;
+  for (const group of snapshot.task.resultGroups) group.checkOutcomeIds = [];
+}
+
+test('a targeted run started before tier ids routes by name at maturity', async () => {
+  const world = snapshotWorld();
+  await world.start();
+  const container = structuredClone(world.actor.getFlag('fabricate', 'gatheringRuns'));
+  for (const run of Object.values(container.active))
+    storedByName(run.economyEvidence.runtimeSnapshot);
+  await world.actor.setFlag('fabricate', 'gatheringRuns', container);
+  world.runManager.invalidateCache?.(world.actor);
+  const stored = world.runManager.getActiveRuns(world.actor)[0].economyEvidence.runtimeSnapshot;
+  assert.deepEqual(stored.task.resultGroups[0].checkOutcomeIds, [], 'stored with no ids');
+  await world.mature();
+  assert.equal(world.lastRun().status, 'succeeded');
+  assert.equal(world.lastRun().checkResult.outcome, 'Iron');
+});
+
+test('a blind run started before tier ids routes by name at maturity', async () => {
+  const world = makeBlindWorld({
+    tasks: [routedLibraryTask()],
+    nodesEnabled: false,
+    systemOverrides: { gatheringCraftingCheck: startCheck() },
+    slice: { resolutionMode: 'routed' },
+  });
+  await world.start();
+  const secret = Object.values(world.blindRecords())[0];
+  storedByName(secret.snapshot);
+  assert.deepEqual(
+    Object.values(world.blindRecords())[0].snapshot.task.resultGroups[0].checkOutcomeIds,
+    [],
+    'stored with no ids'
+  );
+  routedRoll(true);
+  try {
+    await world.mature();
+  } finally {
+    delete globalThis.Roll;
+  }
+  assert.equal(world.runManager.getRunHistory(world.actor)[0].status, 'succeeded');
+});

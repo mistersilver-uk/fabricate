@@ -69,8 +69,11 @@
     // its failure-result policy permits results on a failed check, which the failure set's note reads.
     outcomeTiersDefined = false,
     failureResultsAllowed = false,
-    // The set's index in its scope, naming an unnamed set "Set N"; `null` off a recipe.
+    // The set's index in its scope, naming an unnamed set "Set N" unless `unnamedName` names it;
+    // `routingCopy` replaces the route line's `{ empty, unreachable, shared }` words.
     setIndex = null,
+    unnamedName = '',
+    routingCopy = null,
     // The two-slot editor (`SetCard`'s reserved form): `staticLabel` is the slot's fixed name and
     // `reservedRole` its role, `'success'` or `'failure'`, which states how the slot is produced.
     staticLabel = '',
@@ -188,9 +191,10 @@
     onChange({ ...group, name });
   }
   const namePlaceholder = $derived(
-    setIndex == null
-      ? localizeOr('FABRICATE.Admin.Manager.Recipe.ResultSetNamePlaceholder', 'Result set name')
-      : defaultSetName(setIndex)
+    unnamedName ||
+      (setIndex == null
+        ? localizeOr('FABRICATE.Admin.Manager.Recipe.ResultSetNamePlaceholder', 'Result set name')
+        : defaultSetName(setIndex))
   );
 
   let root = $state(null);
@@ -255,6 +259,7 @@
   // no outcome tiers at all would be told to change a policy.
   const emptyHint = $derived.by(() => {
     if (routingProvider !== 'check') return '';
+    if (routingCopy?.empty) return routingCopy.empty;
     if (!outcomeTiersDefined) {
       return localizeOr(
         'FABRICATE.Admin.Manager.Recipe.RoutingNoOutcomeTiers',
@@ -397,6 +402,7 @@
     {assigned}
     implicitLabel={implicitLine}
     unreachable={routed && unreachable}
+    unreachableLabel={routingCopy?.unreachable ?? ''}
     emptyLabel={emptyHint}
     assignLabel={localizeOr('FABRICATE.Common.RouteSources.AssignTo', 'Assign to {name}', {
       name: group?.name || namePlaceholder,
@@ -408,7 +414,9 @@
 {/snippet}
 
 {#snippet sharedNote()}
-  {#if routingProvider === 'check'}
+  {#if routingCopy?.shared}
+    {routingCopy.shared.replace('{count}', String(sharedCount))}
+  {:else if routingProvider === 'check'}
     {localizeOr(
       'FABRICATE.Admin.Manager.Recipe.RoutingSharedOutcomeTiers',
       '{count} outcome tiers route here, so editing these results changes what each of them awards.',

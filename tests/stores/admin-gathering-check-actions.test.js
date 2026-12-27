@@ -96,3 +96,88 @@ describe('gathering check savers', () => {
     assert.equal(refreshes[0].settled, true);
   });
 });
+
+describe('saving the routed check removes its deleted tiers from every set', () => {
+  const listing = (id, ids) => ({ id, name: id, checkOutcomeIds: ids, results: [] });
+  const routed = {
+    type: 'relative',
+    relativeOutcomes: [{ id: 'rich', name: 'Rich', success: true }],
+    fixedOutcomes: [{ id: 'band', name: 'Band', success: true }],
+  };
+
+  it('keeps each set, unmapped, and the ids of both tier lists', async () => {
+    const tasks = [
+      {
+        id: 't',
+        resultGroups: [
+          listing('a', ['rich', 'gone']),
+          listing('b', ['gone']),
+          listing('c', ['band']),
+        ],
+      },
+      { id: 'u', resultGroups: [listing('d', ['rich'])] },
+    ];
+    const { saved, config } = await saveWith(tasks, routed);
+    assert.ok(saved.length === 1, 'the check is written');
+    const sets = config.systems.sys.tasks.map((task) =>
+      task.resultGroups.map((group) => [group.id, group.checkOutcomeIds])
+    );
+    assert.deepEqual(sets, [
+      [
+        ['a', ['rich']],
+        ['b', []],
+        ['c', ['band']],
+      ],
+      [['d', ['rich']]],
+    ]);
+    assert.deepEqual(config.systems.other.tasks, OTHER_TASKS, "another system's tasks are its own");
+  });
+
+  it('writes nothing when no set lists a deleted tier', async () => {
+    const tasks = [{ id: 't', resultGroups: [listing('a', ['rich'])] }];
+    const { settingWrites } = await saveWith(tasks, routed);
+    assert.equal(settingWrites, 0);
+  });
+});
+
+/** Another system's task, listing a tier `sys` does not hold. */
+const OTHER_TASKS = Object.freeze([
+  {
+    id: 'elsewhere',
+    resultGroups: [{ id: 'z', name: 'z', checkOutcomeIds: ['gone'], results: [] }],
+  },
+]);
+
+/** Save `routed` for system `sys` over a gathering config holding `tasks` in it and another. */
+async function saveWith(tasks, routed) {
+  let config = {
+    systems: {
+      // Another system first, with its own task, so a prune of the first slice would show.
+      other: { tasks: structuredClone(OTHER_TASKS) },
+      sys: { resolutionMode: 'routed', tasks: structuredClone(tasks) },
+    },
+  };
+  let settingWrites = 0;
+  const saved = [];
+  const services = {
+    getCraftingSystemManager: () => ({
+      getSystem: (id) => (id === 'sys' ? { id, gatheringCraftingCheck: {} } : null),
+      updateSystem: async (id, patch) => {
+        saved.push([id, patch]);
+      },
+    }),
+    getSetting: (key) => (key === 'gatheringConfig' ? config : undefined),
+    setSetting: async (key, value) => {
+      assert.equal(key, 'gatheringConfig');
+      settingWrites += 1;
+      config = value;
+    },
+  };
+  const actions = createGatheringCheckActions({
+    services,
+    selectedSystemId: writable('sys'),
+    refresh: async () => {},
+  });
+  await actions.saveGatheringCheckRouted(routed);
+  return { saved, config, settingWrites };
+}

@@ -454,7 +454,7 @@ export async function createPersistedGatheringHistory({ mode = 'straight', timed
   const outputs = [2, 1].map((quantity, index) => ({ id: `row-${index}`, componentId: `output-${index}`, quantity }));
   const task = { id: 'gathering-task', name: 'Gathering', enabled: true, resolutionMode: mode, toolIds: [],
     timeRequirement: timed ? { minutes: 1 } : null,
-    resultGroups: [{ id: 'yield', name: 'Yield', results: outputs }],
+    resultGroups: [{ id: 'yield', name: 'Yield', checkOutcomeIds: ['tier-Yield'], results: outputs }],
     dropRows: outputs.map((row) => ({ ...row, enabled: true, dropRate: 100 })),
   };
   const environment = { id: 'gathering-environment', craftingSystemId: 'gathering-system', name: 'Environment', enabled: true, selectionMode: 'targeted', tasks: [task], events: [], conditions: {}, rules: { rewardSelectionMode: 'allDrops' } };
@@ -483,7 +483,7 @@ export async function createPersistedGatheringHistory({ mode = 'straight', timed
       nowWorldTime: () => now,
     });
     engine.installVersionedRunAuthority({ consumeExecutionGrant: async (_grant, context) => ({ operationId: `operation-${context.requestId}`,
-      resolvedCheckResult: { success: true, status: 'success', outcome: mode === 'routed' ? 'Yield' : null, value: 18, data: { total: 18, formula: '1d20' } },
+      resolvedCheckResult: { success: true, status: 'success', outcome: mode === 'routed' ? 'Yield' : null, value: 18, data: { total: 18, formula: '1d20', ...(mode === 'routed' && { outcomeId: 'tier-Yield' }) } },
     }) });
     const args = { actor, viewer, environmentId: environment.id, taskId: task.id, requestId: 'start', executionGrant: 'grant' };
     let response;

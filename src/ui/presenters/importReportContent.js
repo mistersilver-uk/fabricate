@@ -120,6 +120,15 @@ function groupReferences(references, t) {
 /** A gathering mode report row as a sentence, its reason in the task editor's words; '' otherwise. */
 function gatheringSentence(ref, t) {
   if (ref.kind === 'gatheringTaskConverted') return t(`${L}.Gathering.Converted`);
+  if (ref.kind === 'gatheringRoutedSetUnmatched') {
+    return t(`${L}.Gathering.RoutedSetUnmatched`, { set: ref.routedSet ?? '' });
+  }
+  if (ref.kind === 'gatheringRoutedTierShared') {
+    return t(`${L}.Gathering.RoutedTierShared`, {
+      tier: ref.routedTier ?? '',
+      sets: ref.routedSets ?? '',
+    });
+  }
   if (!ref.modeSwitchOff) return '';
   return t(`${L}.Gathering.SwitchedOff`, { reason: switchOffReason(ref.modeSwitchOff, t) });
 }

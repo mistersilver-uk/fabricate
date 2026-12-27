@@ -38,7 +38,7 @@ export function createTaskStudio({
     get components() {
       return componentOptions();
     },
-    /** The Routed check's success tiers a result set is named after to award on. */
+    /** Every outcome of the Routed check's active list, failing ones offered by policy. */
     get routedTiers() {
       return gathering.gatheringTaskRoutedOutcomeTiers ?? [];
     },

@@ -21,6 +21,10 @@ import {
   buildWorldCurrencyConfig,
   stripSystemCurrencyConfig,
 } from './migrateCurrencyToWorldScope.js';
+import {
+  applyGatheringRoutedTierIds,
+  predatesRoutedTierIds,
+} from './migrateGatheringRoutedTierIds.js';
 import { applyGatheringModeElection } from './migrateGatheringSystemModes.js';
 import { applyManualCompositionForceFold } from './migrateManualCompositionForces.js';
 import { applyMaxModifierPicks } from './migrateMaxModifierPicks.js';
@@ -337,6 +341,26 @@ export function electGatheringMode(migrated) {
   migrated[GATHERING_MODE_REPORT_KEY] = elected.report;
 }
 
+/** The transient key carrying the `1.39.0` routed tier report to `prepareForImport`. */
+export const GATHERING_ROUTED_TIER_REPORT_KEY = '_gatheringRoutedTierReport';
+
+/**
+ * Through `1.39.0`, after the mode election, as the world registry runs it: a bundle made before
+ * that release, or recording no release, has its Routed sets given the ids of the outcomes their
+ * names match.
+ */
+export function mapGatheringRoutedTierIds(migrated) {
+  const system = migrated?.system;
+  if (!isPlainObject(system) || !predatesRoutedTierIds(migrated.fabricateVersion)) return;
+  const config = isPlainObject(migrated.gatheringConfig) ? migrated.gatheringConfig : null;
+  const slice = isPlainObject(config?.system) ? config.system : null;
+  const applied = applyGatheringRoutedTierIds({ system, slice });
+  if (!applied) return;
+  migrated.system = applied.system;
+  if (slice) migrated.gatheringConfig = { ...config, system: applied.slice };
+  migrated[GATHERING_ROUTED_TIER_REPORT_KEY] = applied.report;
+}
+
 /** Through `1.25.0`; a present key is never overwritten. */
 function seedFailureResultPolicy(migrated) {
   const system = migrated?.system;
@@ -395,6 +419,7 @@ export function migrateExportPayload(payload) {
     deriveWorldScopeEntitySlices(current);
     mergeEquivalentBundleEssences(current);
     electGatheringMode(current);
+    mapGatheringRoutedTierIds(current);
     return current;
   }
 
@@ -436,6 +461,7 @@ export function migrateExportPayload(payload) {
   deriveWorldScopeEntitySlices(migrated);
   mergeEquivalentBundleEssences(migrated);
   electGatheringMode(migrated);
+  mapGatheringRoutedTierIds(migrated);
 
   return migrated;
 }

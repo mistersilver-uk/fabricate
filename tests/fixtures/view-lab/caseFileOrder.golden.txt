@@ -24,6 +24,7 @@ scripts/lib/view-lab-cases/managerGatheringToolsConsumed.js
 scripts/lib/view-lab-cases/managerGatheringConsumed.js
 scripts/lib/view-lab-cases/playerGatheringSources.js
 scripts/lib/view-lab-cases/managerGatheringNodes.js
+scripts/lib/view-lab-cases/managerGatheringRouted.js
 scripts/lib/view-lab-cases/managerGatheringSwitchedOff.js
 scripts/lib/view-lab-cases/managerGatheringDropModifiers.js
 scripts/lib/view-lab-cases/publishedOptionCards.js

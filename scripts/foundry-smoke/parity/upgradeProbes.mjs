@@ -63,10 +63,18 @@ export function missingAuthored(before, after) {
 }
 
 /** Each task of `before` stored the same in `after` apart from its own mode, which 1.38.0 drops,
- * and on as before when it was on. */
+ * and its sets' tier ids, which 1.39.0 writes; and on as before when it was on. */
 export function changedTasks(before, after) {
   const now = slicesOf(after);
-  const strip = ({ resolutionMode: _own, ...rest }) => JSON.stringify(rest);
+  const unlisted = (group) => {
+    const { checkOutcomeIds: _ids, ...rest } = group ?? {};
+    return rest;
+  };
+  const strip = ({ resolutionMode: _own, resultGroups, ...rest }) =>
+    JSON.stringify({
+      ...rest,
+      ...(resultGroups && { resultGroups: list(resultGroups).map(unlisted) }),
+    });
   const problems = [];
   for (const [systemId, slice] of Object.entries(slicesOf(before))) {
     const tasks = new Map(list(now[systemId]?.tasks).map((task) => [task?.id, task]));

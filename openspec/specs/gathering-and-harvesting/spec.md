@@ -960,8 +960,8 @@ GatheringTask = {
 
   // Used by straight, routed and progressive modes; inactive for d100.
   // Routed resolution routes a system-check outcome tier to the result group
-  // whose name matches that tier (see the routed-resolution requirement below);
-  // a routed task carries no per-task result-selection provider.
+  // whose `checkOutcomeIds` lists that tier's id (see the routed-resolution
+  // requirement below); a routed task carries no per-task result-selection provider.
   resultGroups: ResultGroup[],
 
   // Present only when resolutionMode === "progressive".
@@ -1138,7 +1138,7 @@ In their place the mode section draws a neutral callout (`FABRICATE.Admin.Manage
 A staged mode other than the saved one shows a confirmation, and only its Save writes.
 13. The confirmation counts every task of the system, and grades each enabled task without a switch-off marker by what the start gate does after the save.
 A task is ready only when it holds results for the staged mode, passes the engine's task validation, can land its awards, and the start gate under the saved check switch would let it start.
-Routed awards land only through a success tier with exactly one matching result set; a Progressive result needs a difficulty.
+Routed awards land only through a success tier exactly one result set lists in checkOutcomeIds; a Progressive result needs a difficulty.
 A task with no results for the staged mode needs results; any other failing task needs changes, named with a pointer to Validation.
 When the system check has no roll formula for a Routed or Progressive mode, the confirmation shows one row naming the formula and blames no task for it.
 When the check stays off and the staged mode needs it, no task is called ready.
@@ -2250,7 +2250,7 @@ Resolve exactly one result group, or a special outcome, without ingredients.
 
 Routed gathering resolves exclusively through the system-level gathering check.
 A routed task carries no per-task result-selection provider; resolution rolls the
-system routed check formula and routes its outcome tier to a result group by name.
+system routed check formula and routes its outcome tier to the result group that lists it.
 
 ### Semantics
 
@@ -2293,26 +2293,28 @@ threshold/outcome-tier configuration) drives resolution:
    checks step exactly as crafting and salvage do, in both tier types.
    See `resolution-modes/spec.md` § Routed Tier Stepping for the modes, the
    composition rule and the disposition-preserving constraint.
-   The tier NAME that resolves the result group below is the **final** (post-step)
-   tier's name, and its `success` flag is the disposition, so a step changes which
-   result group a gather produces.
+   The tier that resolves the result group below is the **final** (post-step) tier, read by its id from the check result's `data.outcomeId`, and its `success` flag is the disposition, so a step changes which result group a gather produces.
    Stepping records `data.tierStepApplied` evidence on a real tier change; gathering
    threads that evidence to no chat surface today.
 4. A failing tier, or a tier with no name, takes the failure path.
-   A failing tier carries the one success set it names, if any, which the failure result policy may award.
-5. A succeeding tier name must match the name of exactly one success set (a `ResultGroup` that is not the Failure set) under
-   trim-normalized, case-insensitive comparison; the matched group is awarded.
-6. A succeeding tier with no match resolves to `ROUTED_TIER_UNROUTED`.
-   Any named tier, succeeding or failing, that matches more than one success set resolves to `ROUTED_TIER_AMBIGUOUS`, whatever the failure result policy.
+   A failing tier carries the one success set that lists it, if any, which the failure result policy may award.
+5. Gathering routes by `checkOutcomeIds`, the field crafting routes by: a succeeding tier must be listed by exactly one success set (a `ResultGroup` that is not the Failure set), and that set is awarded.
+   A set's name is only its label, so renaming a tier or a set changes no routing.
+   Gathering differs from crafting in four ways: the tier's id comes from `data.outcomeId` after any tier step; a tier that several sets list is refused; a failing tier that no set lists fails plainly; and there is no single-set default, so a task with no listed set routes nothing.
+6. A succeeding tier that no success set lists resolves to `ROUTED_TIER_UNROUTED`.
+   Any named tier, succeeding or failing, that more than one success set lists resolves to `ROUTED_TIER_AMBIGUOUS`, whatever the failure result policy.
    Both are misconfiguration, never terminal failure.
-   Gathering routes by NAME, so renaming a tier on the system silently unroutes every
-   task whose groups were named for the old tier; reporting it as misconfigured surfaces
-   the drift on the first roll and — because a misconfigured outcome becomes a blocked
+   Reporting them as misconfigured surfaces the drift on the first roll and — because a misconfigured outcome becomes a blocked
    start before any commit — costs the player nothing.
+   Saving the routed gathering check removes each tier id that neither of its tier lists still holds from every result set of the system's tasks.
+   The set stays, listing no outcome, and so names what it lost: Save and the task inspector mark it until the GM lists an outcome on it.
+   Both lists count, so switching the check between fixed and relative tiers removes nothing.
    **A misconfigured outcome never participates in failure awarding**: under
    `always` the stale "terminal failure" reading would have turned authoring drift into
    failure loot.
-   Save, the mode change's grading, the task inspector, the Results tab's tier list and the Journal's tier ladder read items 4 to 6 through the one router the engine reads (`gatheringRoutedGroups.js`).
+   Save, the mode change's grading, the task inspector, the Results tab's tier list and the Journal's tier ladder read items 4 to 6 through the one router the engine reads (`gatheringRoutedGroups.js`), which routes by id alone.
+   A run's start snapshot records `routing: 'tierIds'`.
+   A snapshot without it was taken before `1.39.0`, when sets routed by name, so its Routed task's sets list the start check's tiers by name, as the `1.39.0` migration lists them, and a run in flight at the upgrade ends as it would have; the engine and the Journal read it so (`runStartTask` in `gatheringRunSnapshot.js`).
    So Save blocks exactly the tiers an attempt refuses, an ambiguous failing tier whatever the failure result policy, and asks no set for a tier with no name, which never awards.
 7. A routed task with no system routed `rollFormula` reports a GM-fix-required
    misconfiguration diagnostic and does not resolve.
@@ -2374,9 +2376,8 @@ roll time.
 The Checks Studio's gathering On-failure section cross-references it read-only.
 
 Task normalization and composition preserve routed mode and authored result groups, so this path executes for routed tasks.
-A policy-permitted failure result requires exactly one normalized-name match.
-No match means the record authors no failure output and produces nothing, including under `always`; multiple matches resolve to `ROUTED_TIER_AMBIGUOUS` misconfiguration.
-Gathering matches group names, never recipe `checkOutcomeIds`.
+A policy-permitted failure result requires exactly one success set listing the failing tier.
+No listing set means the record authors no failure output and produces nothing, including under `always`; several resolve to `ROUTED_TIER_AMBIGUOUS` misconfiguration.
 The task-authoring controls are separate from this contract.
 
 ### Reserved Keywords

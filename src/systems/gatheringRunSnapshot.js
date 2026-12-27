@@ -6,6 +6,8 @@
  * switched-off task from the library in its marker's mode.
  */
 
+import { applyGatheringRoutedTierIds } from '../migration/migrateGatheringRoutedTierIds.js';
+
 import {
   cloneJson,
   iterableToArray,
@@ -13,11 +15,15 @@ import {
   stringOrNull,
 } from './gatheringEngineInternals.js';
 
+// The routing a start snapshot records: its Routed sets route by the tier ids they list.
+const ROUTES_BY_TIER_IDS = 'tierIds';
+
 /** The snapshot a run takes at start. `check` holds the system's whole gathering check: its
  * formula and DC, the mode rules (`routed`, `progressive`), the failure-result policy and the
  * modifier selection. */
 export function takeRunSnapshot({ system, environment, task }) {
   return {
+    routing: ROUTES_BY_TIER_IDS,
     task: cloneJson(task),
     check: plainObjectOrNull(cloneJson(system?.gatheringCraftingCheck)) ?? {},
     events: iterableToArray(environment?.events).map((event) => cloneJson(event)),
@@ -55,10 +61,42 @@ export function runResolutionMode(snapshot, liveTask = null) {
  */
 export function resolveRunSnapshotContext({ run, system, environment, liveTask = null }) {
   const snapshot = normalizeRunSnapshot(run?.economyEvidence?.runtimeSnapshot);
+  const start = runStartTask(snapshot, runStartSystem(system, snapshot));
   return {
-    system: runStartSystem(system, snapshot),
+    system: start.system,
     environment: snapshot?.task ? snapshotEnvironment({ snapshot, run, environment }) : environment,
-    task: snapshot?.task ?? withStartCheck(liveTask, snapshot),
+    task: start.task ?? withStartCheck(liveTask, snapshot),
+  };
+}
+
+/**
+ * A stored run's snapshot task, null for none, and `system` as it reads it. A Routed task stored
+ * before its sets listed tier ids routed by name, so each set lists the start check's tiers named
+ * after it, as the `1.39.0` pass lists them, and a run in flight at the upgrade ends as it would
+ * have. A check tier with no id is given the one that pass gives it, in `system` too.
+ */
+export function runStartTask(snapshot, system) {
+  const task = plainObjectOrNull(snapshot?.task);
+  if (
+    !task ||
+    snapshot.routing === ROUTES_BY_TIER_IDS ||
+    runResolutionMode(snapshot) !== 'routed'
+  ) {
+    return { system, task };
+  }
+  const unlisted = iterableToArray(task.resultGroups).map((group) =>
+    plainObjectOrNull(group) ? { ...group, checkOutcomeIds: [] } : group
+  );
+  const slice = { resolutionMode: 'routed', tasks: [{ ...task, resultGroups: unlisted }] };
+  const listed = applyGatheringRoutedTierIds({ system, slice });
+  if (!listed) return { system, task };
+  const check = listed.system.gatheringCraftingCheck;
+  return {
+    system:
+      listed.system === system
+        ? system
+        : withOwnDescriptors(system, { gatheringCraftingCheck: check }),
+    task: listed.slice.tasks[0],
   };
 }
 

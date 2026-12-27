@@ -704,7 +704,7 @@ export function createGatheringRouteModel(inputs = {}) {
   // authoring, and with no mode yet the Results tab is the not-upgraded callout alone.
   const gatheringTaskResultGroupMode = $derived(resolution.gatheringResolutionMode !== 'd100');
   const gatheringTaskRoutedOutcomeTiers = $derived.by(() =>
-    gatheringRoutedTiers(selectedSystem()?.gatheringCraftingCheck, { offered: true })
+    gatheringRoutedTiers(selectedSystem()?.gatheringCraftingCheck)
   );
   let lastGatheringSystemId = $state('');
 

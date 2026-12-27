@@ -13937,6 +13937,31 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         </div>
         <span class="k-hint">The component Salvage card draws its outcome routing in the same rows: neutral badges, no summary, and &ldquo;Unrouted&rdquo; kept, because an unrouted salvage outcome awards nothing rather than failing.</span>
       </div>
+      <div class="unit">
+        <span class="cap">stated targets &mdash; a gathering task&rsquo;s outcomes</span>
+        <div style="display:grid;gap:6px">
+          <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:9px;background:var(--fab-bg-1);border:1px solid var(--fab-border)">
+            <span style="flex:none;min-width:64px;max-width:140px;justify-content:center;display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:10px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--fab-success-soft);border:1px solid var(--fab-success-border);color:var(--fab-success-text)" title="Rich">Rich</span>
+            <span class="k-hint grow" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">DC 20 (+5)</span>
+            <span class="k-hint" style="flex:none">awards</span>
+            <span style="width:170px;flex:none;font-size:12px;color:var(--fab-text);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Result set 1</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:9px;background:var(--fab-bg-1);border:1px solid var(--fab-border)">
+            <span style="flex:none;min-width:64px;max-width:140px;justify-content:center;display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:10px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--fab-success-soft);border:1px solid var(--fab-success-border);color:var(--fab-success-text)" title="Steady">Steady</span>
+            <span class="k-hint grow" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">DC 15</span>
+            <span class="k-hint" style="flex:none">awards</span>
+            <span style="width:170px;flex:none;font-size:12px;color:var(--fab-text);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Ore</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:9px;background:var(--fab-bg-1);border:1px solid var(--fab-border)">
+            <span style="flex:none;min-width:64px;max-width:140px;justify-content:center;display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:10px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--fab-danger-soft);border:1px solid var(--fab-danger-border);color:var(--fab-danger-text)" title="Barren">Barren</span>
+            <span class="k-hint grow" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">DC 5 (&minus;10) or below</span>
+            <span class="k-hint" style="flex:none">awards</span>
+            <span style="width:170px;flex:none;font-size:12px;color:var(--fab-text-muted);font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">nothing</span>
+          </div>
+        </div>
+        <span class="k-hint">An opt-in <code>stated</code> row names its target as text where a source row draws its select, because another control edits it: a gathering task&rsquo;s outcomes are assigned with Assign on each set.
+The connector and marker column are a source row&rsquo;s; a target that awards nothing is muted. Read-only source rows, crafting&rsquo;s borrowed scopes, keep their select.</span>
+      </div>
     </div>
     <div class="notes">
       <div>
@@ -13947,6 +13972,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li><b>summary</b> grows and truncates with a title; <b>connector</b> &ldquo;produces&rdquo;, its cell kept empty on a blocked or gap row</li>
         <li><b>target</b> <code>&lt;Select&gt;</code> at the inline rung in a 170 slot, skinned by its value &mdash; success when chosen, warning when empty unless the row is danger &mdash; and never on a read-only or disabled trigger; focus repaints the border in the accent</li>
         <li><b>markers</b> a fixed 84 column, right-aligned at line-height 1.4, stacking &ldquo;default&rdquo;, &ldquo;shared &middot; N&rdquo; and the row&rsquo;s hint; every select row draws it while any row in the list has marker text, and none does otherwise, so an unmarked list leaves no empty gutter</li>
+        <li><b>stated</b> opt-in: the target as text in the select&rsquo;s 170 slot, 12px at weight 600 in <code>--fab-text</code>, muted in <code>--fab-text-muted</code> at 400 while <code>muted</code>, truncated with a title; named by its badge and connector as a select is</li>
         <li><b>blocked</b> no select: the words span the slot and the marker column, or the slot alone in an unmarked list, in <code>--fab-text-muted</code>, wrapping to two lines; with an action, the caller&rsquo;s control fills the slot instead</li>
         <li><b>names</b> a select is named by its badge and connector and described by the summary, the markers when they hold text, and the caller&rsquo;s ids</li>
       </ul>
@@ -13955,7 +13981,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <h5>Svelte API</h5>
         <ul>
         <li class="k-hint"><b>SHIPPED</b> &mdash; read from <code>RoutingOverview.svelte</code>&rsquo;s <code>$props()</code>.</li>
-        <li><b>rows</b> {key, kind, blockedReason, source, tone, struck, summary, value, options, placeholder, fallback, shared, hint, blocked, action, readonly, ariaDescribedBy, triggerProps}[] &middot; <b>label</b> &mdash; required</li>
+        <li><b>rows</b> {key, kind, blockedReason, source, tone, struck, summary, value, options, placeholder, fallback, shared, hint, blocked, action, readonly, target, muted, ariaDescribedBy, triggerProps}[] &middot; <b>label</b> &mdash; required</li>
         <li><b>connectorLabel</b> = &ldquo;produces&rdquo; &middot; <b>defaultLabel</b> = &ldquo;default&rdquo; &middot; <b>sharedLabel</b> = &ldquo;shared &middot; {count}&rdquo;</li>
         <li><b>onChange</b>(key, value) &middot; <b>disabled</b> &middot; snippets <b>rowAction</b>(row), <b>note</b>, <b>actions</b> &middot; <b>class</b> and a rest spread</li>
       </ul>

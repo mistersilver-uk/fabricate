@@ -1354,7 +1354,7 @@ test('a rolled amount is stated beside the number every yield projection carries
       id: 'routed-task',
       name: 'Hunt',
       resolutionMode: 'routed',
-      resultGroups: [{ id: 'bounty-group', name: 'Bounty', results: [rolled, fixed] }],
+      resultGroups: [{ id: 'bounty-group', name: 'Bounty', checkOutcomeIds: ['pass'], results: [rolled, fixed] }],
     }),
     getComponent,
   }).buildListing({ actor: ACTOR, viewer: PLAYER }).activeRuns[0].gatheringYield.tiers;
@@ -1365,7 +1365,7 @@ test('a rolled amount is stated beside the number every yield projection carries
   );
 });
 
-test('gathering routed yield uses authored tier bands, normalized group names, and failure policy', () => {
+test('gathering routed yield uses authored tier bands, the sets listing each tier, and failure policy', () => {
   const system = {
     ...SYSTEM,
     gatheringCraftingCheck: {
@@ -1387,8 +1387,8 @@ test('gathering routed yield uses authored tier bands, normalized group names, a
     resolutionMode: 'routed',
     dcOverride: 14,
     resultGroups: [
-      { id: 'failure-group', name: 'setback', results: [{ id: 'hide', componentId: 'hide', quantity: 1 }] },
-      { id: 'success-group', name: ' BOUNTY ', results: [{ id: 'venison', componentId: 'venison', quantity: 4 }] },
+      { id: 'failure-group', name: 'setback', checkOutcomeIds: ['fail'], results: [{ id: 'hide', componentId: 'hide', quantity: 1 }] },
+      { id: 'success-group', name: ' BOUNTY ', checkOutcomeIds: ['pass'], results: [{ id: 'venison', componentId: 'venison', quantity: 4 }] },
     ],
   };
   const run = makeBuilder({

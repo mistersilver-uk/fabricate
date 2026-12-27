@@ -124,8 +124,6 @@ const RESULT_GROUP_ALLOWED = [
   'src/ui/svelte/stores/adminGatheringResultValidation.js:  result group ',
   'src/ui/svelte/stores/adminGatheringResultValidation.js:  result group "',
   'src/ui/svelte/stores/adminGatheringResultValidation.js:  Direct mode requires exactly one result group',
-  'src/systems/gatheringRoutedTierErrors.js: " allows at most one matching result group',
-  'src/systems/gatheringRoutedTierErrors.js: " requires exactly one matching result group',
 ];
 
 /** What a node spells: a string literal, a regex pattern, a template chunk or Svelte markup text. */

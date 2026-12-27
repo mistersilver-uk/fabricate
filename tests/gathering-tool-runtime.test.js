@@ -158,7 +158,7 @@ function baseTask(overrides = {}) {
     enabled: true,
     resolutionMode: 'routed',
     tools: [],
-    resultGroups: [{ id: 'g', name: 'Iron', results: [{ id: 'r', componentId: 'comp-iron', quantity: 1 }] }],
+    resultGroups: [{ id: 'g', name: 'Iron', checkOutcomeIds: ['tier-Iron'], results: [{ id: 'r', componentId: 'comp-iron', quantity: 1 }] }],
     ...overrides
   };
 }

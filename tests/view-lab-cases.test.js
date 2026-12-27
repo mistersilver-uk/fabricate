@@ -3343,12 +3343,19 @@ test('the capture runner threads the per-case console allowance into the render'
     // A rejected Knowledge read is rethrown by the store, and a failed roll-under or counting
     // craft or salvage, a refused Tool save and a GM complication card's skipped macro each raise
     // a toast the lab reports. A thrown Iterative Attempt and a refused enable are logged by their
-    // stores, and a companion kind that throws is logged once by the registry.
+    // stores, and a companion kind that throws is logged once by the registry. A Routed task whose
+    // two sets are named for one outcome raises the upgrade's notice that both are assigned it.
     [
       'manager-recipes-iterative-enable-refused',
       'manager-recipes-blocked-enable-flash',
       'manager-tool-editor-save-failed',
       'manager-knowledge-error',
+      'manager-gathering-task-routed-shared-1280',
+      'manager-gathering-task-routed-shared-1000',
+      'manager-gathering-task-routed-shared-640',
+      'manager-gathering-task-routed-shared-sets-1280',
+      'manager-gathering-task-routed-shared-sets-1000',
+      'manager-gathering-task-routed-shared-sets-640',
       'player-salvage-under-result-fail',
       'player-crafting-roll-result-under-fail',
       'player-crafting-chat-card-under-fail',

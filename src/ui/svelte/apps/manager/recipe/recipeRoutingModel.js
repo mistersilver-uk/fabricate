@@ -70,7 +70,7 @@ function locateMinimum(rankedTiers, minSuccessOutcomeId) {
   return found && Number.isFinite(found.start) ? found : null;
 }
 
-function tierSources(tiers, groups, { minimum, rankedTiers, direction }) {
+function tierSources(tiers, groups, { minimum, rankedTiers, direction, routeTier }) {
   const context = {
     anyListed: groups.some((group) => listedTiers(group).length > 0),
     minimum,
@@ -78,7 +78,9 @@ function tierSources(tiers, groups, { minimum, rankedTiers, direction }) {
     startOf: (id) => rankedTiers.find((tier) => tier?.id === id)?.start,
   };
   return tiers.map((tier) => {
-    const [targets, how, blockedReason] = tierRoute(tier, groups, context);
+    const [targets, how, blockedReason] = routeTier
+      ? routeTier(tier, groups)
+      : tierRoute(tier, groups, context);
     const base = { id: tier.id, kind: 'tier', name: tier.name };
     return source(
       { ...base, targetId: groups[targets[0]]?.id ?? null },
@@ -120,6 +122,9 @@ function unassignedIndexes(provider, sets, groups, tiers) {
  *   under `null` it is empty.
  * - `unassigned`: the groups that claim no offered source, failure-role ones included.
  * - `minimum`: the located minimum tier, or `null`.
+ *
+ * `routeTier(tier, groups)`, when given, answers a tier's `[targets, how, blockedReason]` in place
+ * of crafting's rule, so a gathering task routes by its own router, with no default.
  */
 export function buildRoutingModel({
   provider = null,
@@ -130,6 +135,7 @@ export function buildRoutingModel({
   setName = () => '',
   minSuccessOutcomeId = null,
   direction = 'over',
+  routeTier = null,
 } = {}) {
   const sets = asArray(ingredientSets);
   const groups = asArray(resultGroups);
@@ -140,7 +146,7 @@ export function buildRoutingModel({
   if (provider === 'ingredientSet') {
     sources = sets.map((set, index) => setSource(set, index, groups, setName));
   } else if (provider === 'check') {
-    sources = tierSources(offered, groups, { minimum, rankedTiers: ranked, direction });
+    sources = tierSources(offered, groups, { minimum, rankedTiers: ranked, direction, routeTier });
   }
   const inbound = groups.map(() => []);
   for (const entry of sources) for (const target of entry.targets) inbound[target].push(entry);

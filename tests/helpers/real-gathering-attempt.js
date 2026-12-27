@@ -3,7 +3,7 @@
 import { GatheringEngine } from '../../src/systems/GatheringEngine.js';
 import { GatheringRichStateService } from '../../src/systems/GatheringRichStateService.js';
 
-import { routedSystemCheck, stubRoll } from './gathering.js';
+import { routedSystemCheck, stubRoll, withRoutedTierIds } from './gathering.js';
 import { FakeActor } from './run-manager-fakes.js';
 
 /**
@@ -411,7 +411,8 @@ export async function runRealGatheringAttempt({
  * Compose the system/environment/task trio {@link runRealGatheringAttempt} executes.
  *
  * @param {object} [options] Resolution `mode`, authored rows/groups, resolved `components`,
- * environment `selectionMode`, the system's `failureResultPolicy` and the task's
+ * environment `selectionMode`, the system's `failureResultPolicy`, the check `modeCheck` authors
+ * for `mode`, against which a Routed task's sets list tiers, and the task's
  * `timeRequirement` — null resolves immediately; set, it waits and matures (see
  * {@link runRealGatheringAttempt}'s `matureWorldTime`).
  */
@@ -426,8 +427,14 @@ export function gatheringFixture({
   taskName = 'Forage',
   taskImg = null,
   timeRequirement = null,
+  modeCheck = null,
 } = {}) {
-  const task = {
+  const check = {
+    ...routedSystemCheck({ tierName: 'Yield', failureTierName: 'Ruined' }),
+    ...(failureResultPolicy ? { failureResultPolicy } : {}),
+    ...(modeCheck && { [mode]: modeCheck }),
+  };
+  const authored = {
     id: 'task-fixture',
     name: taskName,
     img: taskImg,
@@ -438,6 +445,7 @@ export function gatheringFixture({
     resultGroups,
     dropRows,
   };
+  const task = mode === 'routed' ? withRoutedTierIds(authored, check) : authored;
   const environment = {
     id: 'env-fixture',
     craftingSystemId: 'system-fixture',
@@ -454,13 +462,25 @@ export function gatheringFixture({
     name: 'Fixture System',
     enabled: true,
     features: { gathering: true, chatOutput },
-    gatheringCraftingCheck: {
-      ...routedSystemCheck({ tierName: 'Yield', failureTierName: 'Ruined' }),
-      ...(failureResultPolicy ? { failureResultPolicy } : {}),
-    },
+    gatheringCraftingCheck: check,
     components,
   };
   return { system, environment, task, taskId: task.id };
+}
+
+/** Relist `fixture`'s Routed sets, in place, against the check its system holds now: each lists
+ * the tiers of its name, as for a check the test replaced after {@link gatheringFixture}. */
+export function relistRoutedTiers(fixture) {
+  const resultGroups = fixture.task.resultGroups.map((group) => ({
+    ...group,
+    checkOutcomeIds: [],
+  }));
+  const check = fixture.system.gatheringCraftingCheck;
+  fixture.task.resultGroups = withRoutedTierIds(
+    { ...fixture.task, resultGroups },
+    check
+  ).resultGroups;
+  return fixture;
 }
 
 /** A pack-owned source Item double: what an award is created FROM, never where it lands. */
@@ -477,6 +497,7 @@ export function resolvedCheck(success, outcome) {
     status: success ? 'success' : 'failure',
     outcome,
     value,
-    data: { total: value, formula: '1d20' },
+    // The tier the roll landed on, as the roll records it; `routedSystemCheck` ids it by name.
+    data: { total: value, formula: '1d20', ...(outcome && { outcomeId: `tier-${outcome}` }) },
   };
 }

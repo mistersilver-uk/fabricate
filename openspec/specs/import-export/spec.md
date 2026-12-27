@@ -184,13 +184,18 @@ A bundle above the current schema, written by a newer build, still takes the leg
 It is idempotent, because a second pass finds the mark already non-empty and returns at the same test that made it so.
 
 A payload whose gathering slice stores no valid `resolutionMode` MUST have the world-side `1.38.0` gathering mode election applied to its one system, using the SAME per-system function that migration applies (`applyGatheringModeElection`), with the bundle's own environments as the adjustment source.
-It runs branch-independently and last, as `1.38.0` is the last world migration, so the bundle reaches the destination exactly as an in-place upgrade of the same data would.
+It runs branch-independently, after every step but the `1.39.0` mapping below, so the bundle reaches the destination exactly as an in-place upgrade of the same data would.
 It is keyed on the slice storing no mode, so it is idempotent and needs no schema bump; a bundle without a gathering slice gets its system's check switch and no invented slice, as a slice with no mode reads as `d100` in an upgraded world.
 Its report rides the transient `_gatheringModeReport`, which `prepareForImport` turns into references owned by the task: each converted task as a `changed` `gatheringTaskConverted`, and each switched-off task as a reported `gatheringTaskSwitchedOff` with its reason and the mode it was made for.
 The import report lists a switched-off task as needing attention, its row giving the task editor's reason and saying to open it to see what it needs, then switch it back on, and a converted task under Changed on import, saying players now roll d100 for the same items, without counting it as needing attention.
 Both rows draw their reference as wrapping text with no copy action; neither is persisted.
 `game.fabricate.importFromPack` hands `importFromPackData` a raw pack that may never have passed this upcast, so `importFromPackData` first runs the same election on it (`electPackGatheringMode`), and the pack gets the same tasks and report rows as the file import without a change to the API's contract.
 An export stamps the gathering mode its system resolves in onto the slice (`readExportSources` reads the world's `migrationVersion`), so a bundle from an upgraded world is never elected again; a slice the exporting world has no mode for yet is left unstamped for the destination to elect.
+A payload whose `fabricateVersion` is below `1.39.0`, or records none, MUST then have the world-side `1.39.0` routed tier ids mapping applied to its one system, using the SAME per-system function (`applyGatheringRoutedTierIds`): each Routed set lists the ids of the tiers named after it, and a stored tier with no id is given one (`destructive-changes-and-migrations/spec.md` § Gathering Routed Tier Ids).
+It is keyed on the version because a set that lists no tier is a legitimate answer a later bundle may hold; a bundle recording no release is accepted and mapped, which is an accepted limit, since every bundle this release makes records it.
+Its report rides the transient `_gatheringRoutedTierReport`, which `prepareForImport` turns into reported references owned by the task: `gatheringRoutedSetUnmatched` for each set named after no tier and `gatheringRoutedTierShared` for each tier several sets are named after, each needing attention and each saying to open the task's Results.
+`importFromPackData` maps a raw pack as a file is mapped, when it records a release below `1.39.0` or none; a prepared pack, which `prepareForImport` marks with `worldScopeRefusals`, is not mapped twice.
+Tier ids travel with their check, so nothing is remapped on import, a copy included.
 The imported gathering slice is written through the client's `gatheringConfig` write queue.
 
 `CompendiumImporter.importFromPackData`, which file and pack imports both reach, MUST refuse an export it cannot read before any write or progress toast, right after its GM gate.

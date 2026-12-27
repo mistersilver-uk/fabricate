@@ -90,6 +90,7 @@ export function snapshotWorld({
           {
             id: 'group-a',
             name: 'Iron',
+            checkOutcomeIds: ['tier-Iron'],
             results: [{ id: 'r-a', componentId: 'comp-a', quantity: 2 }],
           },
         ],

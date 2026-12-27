@@ -51,8 +51,6 @@ manager-gathering-task-editor-straight
 manager-gathering-task-editor-straight-rolled
 manager-gathering-task-editor-straight-narrow
 manager-gathering-task-editor-routed-narrow
-manager-gathering-task-editor-routed
-manager-gathering-task-editor-routed-unmatched
 manager-gathering-task-availability-menu
 manager-gathering-task-drops-ranked-narrow
 manager-environment-edit-placeholder

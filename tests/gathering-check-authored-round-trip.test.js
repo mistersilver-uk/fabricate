@@ -24,6 +24,7 @@ import { hydrateSystems } from './helpers/hydrateSystem.js';
 import {
   compendiumSourceItem,
   gatheringFixture,
+  relistRoutedTiers,
   runRealGatheringAttempt,
 } from './helpers/real-gathering-attempt.js';
 import {
@@ -267,9 +268,11 @@ function attemptWith(system, rollTotal, task = {}) {
     ],
   });
   Object.assign(fixture.task, task);
+  fixture.system = { ...fixture.system, gatheringCraftingCheck: system.gatheringCraftingCheck };
+  // Each set lists the authored tier of its name, as the GM picks it on the task.
+  relistRoutedTiers(fixture);
   return runRealGatheringAttempt({
     ...fixture,
-    system: { ...fixture.system, gatheringCraftingCheck: system.gatheringCraftingCheck },
     sources: SOURCES,
     rollTotal,
   });

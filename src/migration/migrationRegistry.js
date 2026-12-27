@@ -9,6 +9,7 @@ import { migrateCharacterLibrariesToWorldScope } from './migrateCharacterLibrari
 import { migrateComponentEssenceSections } from './migrateComponentEssenceSections.js';
 import { migrateCurrencyToWorldScope } from './migrateCurrencyToWorldScope.js';
 import { migrateDefaultOnTimeRequirements } from './migrateDefaultOnTimeRequirements.js';
+import { migrateGatheringRoutedTierIds } from './migrateGatheringRoutedTierIds.js';
 import { migrateGatheringSystemModes } from './migrateGatheringSystemModes.js';
 import { migrateManualCompositionForces } from './migrateManualCompositionForces.js';
 import { migrateMaxModifierPicks } from './migrateMaxModifierPicks.js';
@@ -39,6 +40,7 @@ export const MIGRATION_CAVEAT_CODES = Object.freeze({
   REFUSED_GROUPS_UNCHANGED: 'REFUSED_GROUPS_UNCHANGED',
   MERGE_IRREVERSIBLE: 'MERGE_IRREVERSIBLE',
   DOWNGRADE_DOES_NOT_UNDO_MERGE: 'DOWNGRADE_DOES_NOT_UNDO_MERGE',
+  REUPGRADE_KEEPS_EARLIER_ASSIGNMENTS: 'REUPGRADE_KEEPS_EARLIER_ASSIGNMENTS',
 });
 
 /** The entries from 1.18.0, every one carrying a `downgradeTo` for GM recovery guidance. */
@@ -463,6 +465,29 @@ const CURRENT_MIGRATIONS = [
     // The per-task modes are gone, which an early-access 1.37.0 without the resolver still reads.
     downgradeLosesData: true,
     migrate: (data) => migrateGatheringSystemModes(data),
+  },
+  {
+    version: '1.39.0',
+    label:
+      'Award each Routed gathering result set by the check outcomes assigned to it, as crafting ' +
+      'does, instead of by its name. Each outcome is assigned to every set named after it, so every ' +
+      'task awards exactly what it did, and a stored outcome without an id is given one. You are ' +
+      'told which sets have no outcome assigned and which outcomes are assigned to several sets. ' +
+      'DOWNGRADING IS LOSSLESS FOR DATA: 1.38.0 ignores the assignments and matches by name again, ' +
+      'so a set renamed, a check outcome renamed or an outcome reassigned after this upgrade ' +
+      'routes differently there. UPGRADING AGAIN DOES NOT REASSIGN: a set renamed or edited on ' +
+      '1.38.0 keeps the outcomes assigned to it before, and a set or outcome added there has none ' +
+      "assigned, so check each such task's Results after upgrading again",
+    downgradeTo: '1.38.0',
+    caveats: Object.freeze([
+      MIGRATION_CAVEAT_CODES.DOWNGRADE_LOSSLESS_FOR_DATA,
+      MIGRATION_CAVEAT_CODES.REUPGRADE_KEEPS_EARLIER_ASSIGNMENTS,
+    ]),
+    // The written ids are ignored by `1.38.0`, which routes by the unchanged names; the pass runs
+    // once, so a re-upgrade keeps them.
+    downgradeLosesData: false,
+    // Reports through `_gatheringRoutedTierReport`.
+    migrate: (data) => migrateGatheringRoutedTierIds(data),
   },
 ];
 

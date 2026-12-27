@@ -117,6 +117,7 @@ import {
 } from './adminGatheringConditionOptions.js';
 import { createGatheringConfigEdit, unwritten } from './adminGatheringConfigEdit.js';
 import { newSystemPayload } from './adminGatheringModeActions.js';
+import { prunedTaskTierIds } from './adminGatheringTierPrune.js';
 import { createIterativeLibrarySection } from './adminIterativeLibrarySection.js';
 import {
   buildRecipeList as _buildRecipeList,
@@ -4699,11 +4700,10 @@ export function createAdminStore(services) {
         mergedUpdates = { ...patch, ...updates };
       }
     }
-    const nextTask = existing
-      ? _normalizeGatheringTask({ ...existing, ...mergedUpdates }, _randomID)
-      : null;
-    // A fresh task's identity can be authored before either result source exists.
-    // Once sources are authored, a rename still validates their active-mode content.
+    const routed = _selectedGatheringSystem(systemId)?.gatheringCraftingCheck?.routed;
+    const merged = _normalizeGatheringTask({ ...existing, ...mergedUpdates }, _randomID);
+    const nextTask = existing ? prunedTaskTierIds(merged, routed) : null;
+    // A fresh task's identity is authored before its results; a later rename validates them.
     const renamesAuthoredTask =
       Object.hasOwn(updates, 'name') &&
       (nextTask?.dropRows.length > 0 || nextTask?.resultGroups.length > 0);

@@ -13,6 +13,7 @@ import {
 import { buildMigrationRecoveryPrompt } from '../migration/migrationRecoveryPrompt.js';
 import { MIGRATION_DEFERRAL_REASONS, MigrationRunner } from '../migration/MigrationRunner.js';
 import { buildGatheringModeElectionNotice } from '../systems/gatheringModeElectionNotice.js';
+import { buildGatheringRoutedTierNotice } from '../systems/gatheringRoutedTierNotice.js';
 import { buildScopedIdentityReconcileNotice } from '../systems/scopedIdentityReconcileNotice.js';
 import {
   buildWorldEssenceMergeNotice,
@@ -211,7 +212,7 @@ function reportLaterVersionNotices(summary, localize) {
   }
 }
 
-/** The 1.30.0 to 1.38.0 GM notices, in release order. */
+/** The 1.30.0 to 1.39.0 GM notices, in release order. */
 function reportWorldScopeNotices(summary, localize) {
   // 1.30.0. The report is `null` unless the migration ran, so an omission is silent;
   // tests assert its presence.
@@ -248,6 +249,15 @@ function reportWorldScopeNotices(summary, localize) {
     dispatchSeverityNotice(
       '1.38.0 gathering system modes',
       buildGatheringModeElectionNotice(gatheringModeReport, localize)
+    );
+  }
+
+  // 1.39.0: silent unless a Routed set has no outcome or an outcome has several sets.
+  const gatheringRoutedTierReport = summary?.gatheringRoutedTierReport ?? null;
+  if (gatheringRoutedTierReport && game.user?.isGM) {
+    dispatchSeverityNotice(
+      '1.39.0 gathering routed tier ids',
+      buildGatheringRoutedTierNotice(gatheringRoutedTierReport, localize)
     );
   }
 }

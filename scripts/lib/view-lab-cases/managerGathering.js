@@ -815,58 +815,6 @@ export const CASES = Object.freeze([
     })
   ),
   managerCase({
-    id: 'manager-gathering-task-editor-routed',
-    label: 'Manager — Gathering task Matched check yields',
-    smokeLabels: [],
-    reaches: 'beyond',
-    query: { system: 'lab-herbalism', gatheringTaskMode: 'routed' },
-    steps: [
-      'Gathering',
-      { selector: '#manager-gathering-nav-tasks' },
-      {
-        selector:
-          '[data-gathering-task-id="hb-task-slowbloom"] .fabricate-icon-button[aria-label^="Edit"]',
-      },
-      taskTab('results'),
-      { selector: '[data-gathering-task-results]', scroll: true },
-    ],
-    expectView: 'gathering-task-edit',
-    expectSelector: '[data-gathering-routed-tier-status="lab-abundant"][data-match-count="1"]',
-    kinds: ['manager', 'environments'],
-    sourceMatches: [
-      GATHERING_ROUTE_MODEL_PATTERN,
-      /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader|GatheringTaskEditView)\.svelte|headerBreadcrumbs\.js)$/,
-      GATHERING_TASK_EDITOR_PATTERN,
-      /^src\/ui\/svelte\/apps\/manager\/recipe\/Recipe(ResultGroupCard|ResultsSection)\.svelte$/,
-    ],
-  }),
-  managerCase({
-    id: 'manager-gathering-task-editor-routed-unmatched',
-    label: 'Manager — Gathering task Unmatched check yields',
-    smokeLabels: [],
-    reaches: 'beyond',
-    query: { system: 'lab-herbalism', gatheringTaskMode: 'routed-unmatched' },
-    steps: [
-      'Gathering',
-      { selector: '#manager-gathering-nav-tasks' },
-      {
-        selector:
-          '[data-gathering-task-id="hb-task-slowbloom"] .fabricate-icon-button[aria-label^="Edit"]',
-      },
-      taskTab('results'),
-      { selector: '[data-gathering-task-results]', scroll: true },
-    ],
-    expectView: 'gathering-task-edit',
-    expectSelector: '[data-gathering-routed-tier-status="lab-abundant"][data-match-count="0"]',
-    kinds: ['manager', 'environments'],
-    sourceMatches: [
-      GATHERING_ROUTE_MODEL_PATTERN,
-      /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader|GatheringTaskEditView)\.svelte|headerBreadcrumbs\.js)$/,
-      GATHERING_TASK_EDITOR_PATTERN,
-      /^src\/ui\/svelte\/apps\/manager\/recipe\/Recipe(ResultGroupCard|ResultsSection)\.svelte$/,
-    ],
-  }),
-  managerCase({
     id: 'manager-gathering-task-availability-menu',
     label: 'Manager — Gathering task Add biome picker open',
     // Beyond the smoke: no smoke routine opens an availability menu, so there is no counterpart frame.
