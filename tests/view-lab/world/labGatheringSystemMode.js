@@ -22,6 +22,18 @@ const LONG_NAME =
 const NEW_COSTS = Object.freeze({ failureStamina: 'full', failureDepletesNode: false });
 /** Each flag value as the stored mode, the check switch, and the system name it sets. */
 const UNREADABLE_FORMULA = '1d20 + @skills.missing.level';
+const FAILED_CARD = Object.freeze({
+  mode: 'd100',
+  check: true,
+  d100: { failureRule: 'natural1' },
+  kept: true,
+  limits: true,
+  moss: {
+    staminaCost: 4,
+    timeRequirement: { hours: 6 },
+    nodes: { enabled: true, max: 3, depletionTiming: 'onSuccess' },
+  },
+});
 const SIMPLE_TRIGGERS = Object.freeze({
   mode: 'simple',
   check: true,
@@ -247,6 +259,22 @@ const SEEDS = Object.freeze({
     d100: { failureRule: 'threshold', failureBelow: 99 },
     kept: true,
     rarerBelow: 80,
+  },
+  // The Failure rail's failed-attempt card on Scrape Ridge Moss, its Failure set kept, costing
+  // 4 stamina and 6 hours from a pool of 3 nodes: half the stamina back and the node kept; the
+  // same with results on failure off under full costs; and its two ties, with no stamina back.
+  'd100-failed-card': {
+    ...FAILED_CARD,
+    failureCosts: { failureStamina: 'half', failureDepletesNode: false },
+  },
+  'd100-failed-card-off': { ...FAILED_CARD, policy: 'never', failureCosts: NEW_COSTS },
+  'd100-failed-card-events': {
+    ...FAILED_CARD,
+    failureCosts: { failureStamina: 'full', failureDepletesNode: true },
+    failureEvents: [
+      { id: 'lab-tie-wolves', eventId: 'hb-event-wolves', mode: 'forced' },
+      { id: 'lab-tie-storm', eventId: 'hb-event-storm', mode: 'chance', value: 25 },
+    ],
   },
   // On failure in each mode, stamina and nodes on, with a new system's failure costs.
   'd100-on-failure': { mode: 'd100', check: true, limits: true, failureCosts: NEW_COSTS },
@@ -651,6 +679,12 @@ export function seedGatheringSystemMode(content, flag) {
   if (seed.currency && seed.mode === 'd100') {
     const enabled = seed.currencyOff !== true;
     system.requirements = { ...system.requirements, currency: { enabled } };
+  }
+  if (seed.moss) {
+    const costed = (task) => ({ ...task, ...seed.moss });
+    slice.tasks = slice.tasks.map((task) =>
+      task.id === 'hb-task-ridgemoss' ? costed(task) : task
+    );
   }
   if (seed.failureEvents) {
     const tied = (task) => ({ ...task, failureEvents: seed.failureEvents });
