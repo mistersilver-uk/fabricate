@@ -144,9 +144,15 @@ function appliesToActivity(complication, activity) {
   return complication?.activities?.[activity] === true;
 }
 
+/** Whether `entry` was passed over: a skipped cost, or, in gathering, a step covered but not
+ * granted under highest-only, which causes no complication of any kind. */
+function passedOver(entry, ctx) {
+  return entry.bucket === 'skipped' || (entry.bucket === 'met' && ctx.activity === 'gathering');
+}
+
 /** In authored complication order. */
 function entryFirings(entry, ctx) {
-  if (!entry.componentId || entry.bucket === 'skipped') return [];
+  if (!entry.componentId || passedOver(entry, ctx)) return [];
   const facts = stageFacts(entry.bucket);
   const firings = [];
   const seen = new Set();
