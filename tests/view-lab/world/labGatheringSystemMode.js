@@ -176,6 +176,15 @@ const SEEDS = Object.freeze({
     kept: true,
     currency: true,
   },
+  // The same copper while nothing fails and currency is off: the held set stops every attempt.
+  'd100-failure-held-blocks': {
+    mode: 'd100',
+    check: true,
+    d100: { failureRule: 'none' },
+    kept: true,
+    currency: true,
+    currencyOff: true,
+  },
   'd100-failure-set-off': {
     mode: 'd100',
     check: true,
@@ -662,7 +671,8 @@ export function seedGatheringSystemMode(content, flag) {
   }
   if (seed.kept) keepFailureSet(slice, seed.currency && seed.mode === 'd100');
   if (seed.currency && seed.mode === 'd100') {
-    system.requirements = { ...system.requirements, currency: { enabled: true } };
+    const enabled = seed.currencyOff !== true;
+    system.requirements = { ...system.requirements, currency: { enabled } };
   }
   if (seed.failureEvents) {
     const tied = (task) => ({ ...task, failureEvents: seed.failureEvents });
