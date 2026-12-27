@@ -30,6 +30,11 @@ const STATES = Object.freeze({
     seed: 'simple-failure-broken',
     claim: '[data-gathering-task-results-validation]',
   },
+  // A Success set paying gold beside its bark, and a Failure set paying copper.
+  currency: {
+    seed: 'simple-currency',
+    claim: `[data-gathering-simple-award="failure"] [data-recipe-set-role="success"] [data-recipe-option-currency]`,
+  },
   // An older task's two success sets keep their list, with its held Failure set below.
   'several-sets': {
     seed: 'simple-several-sets',
@@ -144,5 +149,14 @@ export const CASES = Object.freeze([
   }),
   simpleCase({
     id: 'manager-gathering-task-simple-failure-broken-validation-640',
+  }),
+  simpleCase({
+    id: 'manager-gathering-task-simple-currency-1280',
+  }),
+  simpleCase({
+    id: 'manager-gathering-task-simple-currency-1000',
+  }),
+  simpleCase({
+    id: 'manager-gathering-task-simple-currency-640',
   }),
 ]);

@@ -31,6 +31,7 @@
     // Whether the system's results on failure are on, so a failing outcome's set awards.
     failureResults = false,
     managedItemOptions = [],
+    resultKinds = null,
     onUpdateResultGroups = () => {},
   } = $props();
 
@@ -165,6 +166,7 @@
     <RecipeResultsSection
       resultGroups={sets}
       componentOptions={managedItemOptions}
+      {resultKinds}
       idPrefix="gathering-task-"
       routingProvider="check"
       outcomeTierOptions={offered}

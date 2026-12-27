@@ -45,6 +45,8 @@
     managedItemOptions = [],
     // The system's components' trimmed tags, `{ id, tags }`, which a drop rule's search reads.
     componentTagOptions = [],
+    // What a result set's rows offer, a currency beside a component; never a drop row or a step.
+    resultKinds = null,
     // The drop rules' chance-modifier editor, from `createDropModifierEditor`.
     modifierEditor = null,
     onUpdateTask = () => {},
@@ -153,6 +155,7 @@
     {simpleAward}
     {failureGroup}
     {managedItemOptions}
+    {resultKinds}
     onUpdateSlot={updateSimpleSlot}
     onUpdateResultGroups={updateResultGroups}
   />
@@ -186,6 +189,7 @@
     baseDc={gatheringBaseDc(gatheringCheck?.routed, task)}
     {failureResults}
     {managedItemOptions}
+    {resultKinds}
     onUpdateResultGroups={updateResultGroups}
   />
 {:else if taskResolutionMode === 'd100'}
@@ -221,6 +225,7 @@
       <RecipeResultGroupCard
         group={failureGroup}
         componentOptions={managedItemOptions}
+        {resultKinds}
         failureResultsAllowed={failureResults}
         reservedRole="failure"
         staticLabel={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleFailure')}

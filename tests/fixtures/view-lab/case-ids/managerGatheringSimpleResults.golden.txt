@@ -17,3 +17,6 @@ manager-gathering-task-simple-failure-off-validation-1280
 manager-gathering-task-simple-failure-off-validation-640
 manager-gathering-task-simple-failure-broken-validation-1280
 manager-gathering-task-simple-failure-broken-validation-640
+manager-gathering-task-simple-currency-1280
+manager-gathering-task-simple-currency-1000
+manager-gathering-task-simple-currency-640

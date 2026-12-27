@@ -1,5 +1,25 @@
 import { countComponentsByTag } from '../../../../model/vocabularyUsage.js';
 
+/** `tools`, each with its component's `componentName` and `componentImg`. */
+function toolsWithComponents(tools, options) {
+  const components = new Map(options.map((item) => [String(item?.id), item]));
+  return tools.map((tool) => {
+    const component = components.get(String(tool?.componentId));
+    return { ...tool, componentName: component?.name || '', componentImg: component?.img || '' };
+  });
+}
+
+/** What a Consumed requirement in `system` may name. */
+function consumedCatalogueOf(system, options) {
+  const essences = system.features?.essences === true ? system.essenceDefinitions : null;
+  return {
+    componentOptions: options,
+    essenceOptions: Array.isArray(essences) ? essences : [],
+    itemTags: Array.isArray(system.itemTags) ? system.itemTags : [],
+    tagComponentCounts: countComponentsByTag(system.componentTagOptions || []),
+  };
+}
+
 /**
  * One getter object for every gathering task surface: the system's mode and stamina switch, what
  * the environment count reads, the system, its vocabulary, components, tools, rules, node economy,
@@ -42,6 +62,14 @@ export function createTaskStudio({
     get routedTiers() {
       return gathering.gatheringTaskRoutedOutcomeTiers ?? [];
     },
+    /** The world's currency units, which a result set's currency row names. */
+    get currencyUnits() {
+      return gathering.gatheringCurrencyUnits ?? [];
+    },
+    /** Whether the system takes part in currency, so its result sets may award it. */
+    get currencyEnabled() {
+      return gathering.gatheringSystem?.requirements?.currency?.enabled === true;
+    },
     /** The task open in the editor, or null. */
     get editing() {
       return gathering.editingGatheringTask ?? null;
@@ -69,29 +97,14 @@ export function createTaskStudio({
     },
     /** The system's tools, each with its component's `componentName` and `componentImg`. */
     get toolsLibrary() {
-      const components = new Map(componentOptions().map((item) => [String(item?.id), item]));
-      return this.tools.map((tool) => {
-        const component = components.get(String(tool?.componentId));
-        return {
-          ...tool,
-          componentName: component?.name || '',
-          componentImg: component?.img || '',
-        };
-      });
+      return toolsWithComponents(this.tools, componentOptions());
     },
     /**
      * What a Consumed requirement may name: the system's components, its essences while the
      * essence feature is on, and its item tags with how many components carry each.
      */
     get consumedCatalogue() {
-      const system = gathering.gatheringSystem ?? {};
-      const essences = system.features?.essences === true ? system.essenceDefinitions : null;
-      return {
-        componentOptions: componentOptions(),
-        essenceOptions: Array.isArray(essences) ? essences : [],
-        itemTags: Array.isArray(system.itemTags) ? system.itemTags : [],
-        tagComponentCounts: countComponentsByTag(system.componentTagOptions || []),
-      };
+      return consumedCatalogueOf(gathering.gatheringSystem ?? {}, componentOptions());
     },
     /** The selected task's switch-on readiness while a stored system mode keeps it off. */
     get switchOff() {

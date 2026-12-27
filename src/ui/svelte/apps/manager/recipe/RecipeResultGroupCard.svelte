@@ -50,7 +50,8 @@
     componentOptions = [],
     // `'recipe'` draws the `Result` adder over `resultKinds` (`recipeResultKinds(…)`), appending an
     // empty row; any other surface, a gathering task's, picks a component and raises a fixed row
-    // already producing it. Only a recipe's flat rows are reward rows.
+    // already producing it, or, given `resultKinds` offering more kinds, adds as a recipe does.
+    // Only a recipe's flat rows are reward rows.
     surface = 'gathering',
     resultKinds = null,
     // `'ingredientSet'` or `'check'` draws `RouteSources` from the section's routing rows:
@@ -170,9 +171,11 @@
   const controls = $derived(recipeSurface ? subjectControls : null);
   const hiddenOf = $derived(controls ? hiddenResultFor : null);
   const offer = $derived(
-    recipeSurface && resultKinds
-      ? resultKinds
-      : { kinds: ['component'], readonlyKinds: [], catalogue: componentCatalogue(componentOptions) }
+    resultKinds ?? {
+      kinds: ['component'],
+      readonlyKinds: [],
+      catalogue: componentCatalogue(componentOptions),
+    }
   );
   const kinds = $derived(progressive ? ['component'] : offer.kinds);
   const allowAllOf = $derived(recipeSurface && acceptsAllOf(resolutionMode));
@@ -450,7 +453,7 @@
 {/snippet}
 
 {#snippet resultAdder()}
-  {#if recipeSurface}
+  {#if recipeSurface || kinds.length > 1}
     <KindAdder
       {kinds}
       label={progressive

@@ -538,6 +538,8 @@ function seedGatheringTaskMode(content, mode) {
     'routed-unnamed',
     'routed-second-set',
     'routed-failure-held',
+    // Abundant's set pays gold beside its Emberbloom, under a system that takes part in currency.
+    'routed-currency',
     'routed-no-tiers',
     'straight-duplicate',
     ...Object.keys(keepsDrops),
@@ -576,7 +578,12 @@ function seedGatheringTaskMode(content, mode) {
     {
       id: 'lab-gathering-yield',
       name: mode === 'routed-unmatched' ? 'Old abundance name' : 'Abundant',
-      results: [{ id: 'lab-gathering-emberbloom', componentId: 'hb-emberbloom', quantity: 2 }],
+      results: [
+        { id: 'lab-gathering-emberbloom', componentId: 'hb-emberbloom', quantity: 2 },
+        ...(mode === 'routed-currency'
+          ? [{ id: 'lab-gathering-gold', kind: 'currency', unit: 'gp', quantity: 25 }]
+          : []),
+      ],
     },
     ...(mode === 'routed-shared' || mode === 'routed-second-set'
       ? [
@@ -598,6 +605,9 @@ function seedGatheringTaskMode(content, mode) {
   }
   // `routed-under`: a roll-under target read from Brenna's Intelligence, difficulty -1.
   if (mode === 'routed-under') task.adjustmentOverride = -1;
+  if (mode === 'routed-currency') {
+    system.requirements = { ...system.requirements, currency: { enabled: true } };
+  }
   if (!mode.startsWith('straight')) {
     const evaluation = underEvaluations[mode];
     system.gatheringCraftingCheck = {

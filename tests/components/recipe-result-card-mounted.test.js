@@ -379,7 +379,7 @@ describe('RecipeResultGroupCard: a gathering task’s component picker', () => {
         { id: 'r1', componentId: 'cmp-herb', quantity: 2 },
         { id: 'r2', componentId: 'cmp-water', quantity: 1, quantityFormula: '1d4+1' },
       ],
-      { surface: undefined, resultKinds: ALL_KINDS }
+      { surface: undefined }
     );
     assert.equal(target.querySelector(ADDER).textContent.trim(), recipeText('AddResultItem'));
     for (const row of rows(target)) {
@@ -1037,5 +1037,31 @@ describe('RecipeResultGroupCard: a result choice group', () => {
     assert.ok(Boolean(adder), 'the box draws its adder');
     assert.ok(!adder.hasAttribute('aria-haspopup'), 'one kind opens no menu');
     assert.ok(adder.classList.contains('is-size-28'), 'and stands on the 28px rung');
+  });
+
+  it('offers a currency beside a component when its kinds include one, as no reward row', async () => {
+    const kinds = recipeResultKinds({
+      componentOptions: COMPONENTS,
+      currencyUnits: [{ id: 'gp', label: 'Gold' }],
+      currencyEnabled: true,
+    });
+    const { target, groups } = await mountCard(
+      [{ id: 'r1', componentId: 'cmp-herb', quantity: 2 }],
+      {
+        surface: undefined,
+        resultKinds: kinds,
+      }
+    );
+    assert.deepEqual(selectOptionValues(target, KIND_TRIGGER), ['component', 'currency']);
+    assert.ok(!rows(target)[0].classList.contains('is-reward'), 'a gathering row is no reward row');
+    target.querySelector(ADDER).click();
+    await settle();
+    const doc = target.ownerDocument;
+    [...doc.querySelectorAll(':scope .manager-recipe-result-menu [role="menuitem"]')]
+      .find((entry) => entry.getAttribute('data-menu-item') === 'result-currency')
+      .click();
+    await settle();
+    const added = groups.at(-1).results[1];
+    assert.deepEqual({ ...added, id: 'x' }, { id: 'x', kind: 'currency', unit: '', quantity: 1 });
   });
 });

@@ -80,6 +80,8 @@ const SEEDS = Object.freeze({
   'simple-bad-formula': { mode: 'simple', check: true, rollSimple: true, simpleFormula: '1d20 +' },
   // An older task holding two success sets beside its Failure set.
   'simple-several-sets': { mode: 'simple', check: true, rollSimple: true, secondSuccess: true },
+  // A Success set paying gold beside its bark and a Failure set paying copper, currency on.
+  'simple-currency': { mode: 'simple', check: true, rollSimple: true, currency: true },
   'simple-dc-system': { mode: 'simple', check: true, rollSimple: true, dcScope: 'system' },
   'simple-difficulty-tiers': {
     mode: 'simple',
@@ -472,6 +474,14 @@ function seededCheck(check, seed) {
 
 const SLOWBLOOM = 'hb-task-slowbloom';
 
+/** A currency result paying `quantity` of `unit`. */
+const coins = (id, unit, quantity) => ({
+  id: `lab-gathering-${id}`,
+  kind: 'currency',
+  unit,
+  quantity,
+});
+
 /**
  * Simple's own check, 1d20 (or the seed's formula) against DC 15, and Tend the Slow Bloom stamped to roll it, with a
  * Failure set beside its success set. Its run is the Journal's check-prompt run, which looks its
@@ -496,6 +506,7 @@ function rollSimpleTask(content, system, seed) {
         componentId: 'hb-bitterbark',
         quantity: seed.brokenFailure ? 0 : 1,
       },
+      ...(seed.currency ? [coins('coppers', 'cp', 5)] : []),
     ],
   };
   const bloom = (id, name, quantity) => ({
@@ -504,7 +515,11 @@ function rollSimpleTask(content, system, seed) {
     results: [{ id: `lab-gathering-${id}-bark`, componentId: 'hb-bitterbark', quantity }],
   });
   const several = [bloom('rich', 'Rich Bloom', 2), bloom('thin', 'Thin Bloom', 1)];
-  const sets = (task) => [...(task.resultGroups ?? []), ...(secondSuccess ? several : []), failure];
+  const haul = { ...bloom('haul', '', 1) };
+  haul.results = [...haul.results, coins('gold', 'gp', 25)];
+  const extra = [...(secondSuccess ? several : []), ...(seed.currency ? [haul] : [])];
+  if (seed.currency) system.requirements = { ...system.requirements, currency: { enabled: true } };
+  const sets = (task) => [...(task.resultGroups ?? []), ...extra, failure];
   const rolled = (task) =>
     task.id === SLOWBLOOM
       ? {
