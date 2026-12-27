@@ -1,15 +1,16 @@
 /**
  * GA112: a d100 task's Failure tab, saved through the editor and read by a real attempt, on real
  * Foundry. Wildwood stores d100 under a natural 1 with GA100's Failure set on Scrape Ridge Moss, a
- * 0% Ambush tied to failing as `forced`, and an untied 55% Storm, which a 50 fires unshifted. The
+ * 0% Ambush tied to failing as `forced`, and an untied 55% Storm, every event's own throw a 50. The
  * Failure tab sits after Drops counting the set's result and the tie. The GM adds a tie, makes it
  * Chance at -15 and saves; the stored config holds it, the editor reads the save back and the tab
  * counts the second tie. A further edit, then "Open the check", opens the unsaved-changes prompt
  * (Save, Discard Changes, Keep Editing): Keep Editing keeps the editor and the edit, Discard
  * Changes lands on Checks › Gathering and stores nothing. Under a face-60 bar the GM gathers
  * on a 50, which fails, forces Ambush by the failure and keeps Storm away at 55 - 15, and on a 100,
- * which passes and reads no tie; the player's listing carries no mark. Under no failure rule the
- * editor draws no Failure tab and Drops holds the set and ties in one notice, which is the frame.
+ * which passes, reads no tie and fires Storm at its unshifted 55; the player's listing carries no
+ * mark. Under no failure rule the editor draws no Failure tab and Drops holds the set and ties in
+ * one notice, which is the frame.
  * The row closes the manager, then puts back all it changed, the actor's items included.
  */
 
@@ -274,8 +275,10 @@ const d100FailureTabRow = {
             runs.settled[0]?.status === 'failed' && runs.settled[1]?.status === 'succeeded',
           'the failure forces Ambush, marked as the failure’s':
             failure(AMBUSH.id)?.forcedBy === 'failure',
-          'the -15 keeps Storm away, which the unshifted 55% would fire':
-            failure(STORM.id) === null,
+          'the -15 keeps Storm away from the failed run': failure(STORM.id) === null,
+          'the passing run fires Storm at its unshifted 55%': (onPass ?? []).some(
+            (event) => event.id === STORM.id
+          ),
           'the passing run reads no tie': (onPass ?? []).every(
             (event) => event.forcedBy === null && event.failureChance === null
           ),
