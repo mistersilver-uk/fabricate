@@ -108,6 +108,7 @@ import {
 } from './adminGatheringConditionOptions.js';
 import { createGatheringConfigEdit, unwritten } from './adminGatheringConfigEdit.js';
 import { newSystemPayload } from './adminGatheringModeActions.js';
+import { prunedTaskTierIds } from './adminGatheringTierPrune.js';
 import { createIterativeLibrarySection } from './adminIterativeLibrarySection.js';
 import {
   buildRecipeList as _buildRecipeList,

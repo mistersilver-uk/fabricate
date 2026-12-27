@@ -5,9 +5,9 @@
  * on, and nothing once they are off. GA109 replaces an outcome in Checks with a new one of the
  * same name: no set lists the old id, Validation blocks Save after an edit, and an attempt that
  * lands on it is refused before it spends anything. GA110 starts a timed run in a world stored at
- * `1.38.0` and stores its snapshot as the released build did, routed by name; it matures after the
- * upgrade reload and awards the set its outcome named. Each row
- * restores the stored config and deletes its chat cards, then reloads; they walk after GA106.
+ * `1.38.0` and stores its snapshot as the released build did, routed by name; after
+ * the upgrade reload its player finishes it in the Journal, and it awards the set its outcome
+ * named. Each row restores the stored config and deletes its chat cards, then reloads; they walk after GA106.
  */
 
 import {
@@ -25,6 +25,7 @@ import { MANAGER, closeApplication } from './nav.mjs';
 import { captureStored, gatherOnce, restoreStored, storedSets } from './routedTierIdsRow.mjs';
 import { expectFacts, expectState } from './rowState.mjs';
 import { awaitRunSettled, spentState } from './upgradeProbes.mjs';
+import { finishInJournal } from './upgradeRows.mjs';
 
 const TASK = 'parity-gather-moss';
 const SAVE_TASK = `${M} [data-gathering-task-back] ~ button:has(.fa-save)`;
@@ -88,6 +89,24 @@ export async function patchGatheringCheck({ systemId, patch }) {
   const manager = game.fabricate.getCraftingSystemManager();
   const check = manager.getSystem(systemId).gatheringCraftingCheck;
   await manager.updateSystem(systemId, { gatheringCraftingCheck: { ...check, ...patch } });
+}
+
+/** In-page: `taskId`'s stored sets once none lists `tierId`, or as they stand after ten seconds. */
+export async function storedSetsWithout({ systemId, taskId, tierId, turns = 100 }) {
+  const read = () => {
+    const config = game.settings.get('fabricate', 'gatheringConfig');
+    const task = config.systems?.[systemId]?.tasks?.find((entry) => entry.id === taskId);
+    return (task?.resultGroups ?? []).map((group) => ({
+      id: group.id,
+      ids: [...(group.checkOutcomeIds ?? [])],
+    }));
+  };
+  let sets = read();
+  for (let turn = 0; turn < turns && sets.some(({ ids }) => ids.includes(tierId)); turn += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    sets = read();
+  }
+  return { sets };
 }
 
 /** In-page: the ids of `systemId`'s stored routed tiers named `name`. */
@@ -219,7 +238,8 @@ const replacedTierRow = routedRow('GA109', async (c, where) => {
   await c.gm.locator(`${M} [data-checks-save]`).first().click();
   await expectState(c.gm, `${M} [data-checks-save]:disabled`, 'Checks, once saved');
   const newIds = await c.gm.evaluate(tierIdsNamed, { systemId, name: 'Rich' });
-  const pruned = await c.gm.evaluate(storedSets, where);
+  // The check is stored first and its tasks after, so the row waits, and fails if none follows.
+  const pruned = await c.gm.evaluate(storedSetsWithout, { ...where, tierId: 'ga109-rich' });
   await taskEditor(c, system(systemId), where.taskId);
   await c.gm.locator(`${TASK_EDITOR} [data-gathering-task-tab="validation"]`).first().click();
   await expectState(c.gm, ROUTED_BLOCK, 'the Validation row for the unassigned outcome');
@@ -296,21 +316,22 @@ const timedUpgradeRow = routedRow('GA110', async (c, where) => {
     actorId,
     environmentId: SPEC.environmentId,
     taskId: where.taskId,
-    completionMode: 'worldTime',
   });
   const released = await c.gm.evaluate(storeRunAsReleasedBuild, { actorId, runId });
   await c.reloadGm();
   await c.hideNotifications();
   const upgraded = await c.gm.evaluate(storedSets, where);
   await c.gm.evaluate((seconds) => game.time.advance(seconds), TWO_HOURS);
+  // A Routed run asks its player for the roll, so the clock alone never finishes it.
+  const pressed = await finishInJournal(c, runId);
   const run = await c.gm.evaluate(awaitRunSettled, { actorId, runId });
   const awarded = await c.gm.evaluate(runComponents, { actorId, runId });
   const note = expectFacts(
-    { released, upgraded, run, awarded },
+    { released, upgraded, pressed, run, awarded },
     {
       'the run was stored as the released build stored it': released,
       'the reload upgraded the world': upgraded.version !== '1.38.0',
-      'the run started before it matured': run?.status === 'succeeded',
+      'its player finished the run in the Journal': run?.status === 'succeeded',
       'it awards the set its outcome named': awarded.join(',') === awards['ga110-set-success'],
     },
     'a timed run started before the upgrade'

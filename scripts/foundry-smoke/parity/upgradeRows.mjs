@@ -762,7 +762,7 @@ function producedOne({ root, name }) {
  * it raises; answers what the press met. A missing or refused button throws: a run the upgrade
  * switched off would then be stranded, a product defect to report, never to work around.
  */
-async function finishInJournal(c, runId) {
+export async function finishInJournal(c, runId) {
   await openPlayerApp(c.player, c.ids.actorId, 'journal');
   await expectState(c.player, `${PLAYER_APP} [data-journal-state]`, 'the Journal');
   await selectWorkpiece(c.player, runId);
