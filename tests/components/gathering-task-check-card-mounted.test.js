@@ -213,6 +213,7 @@ const routedTask = () => ({
     tiers: [
       { id: 'meagre', name: 'Meagre', band: '<15', fail: true, yields: [] },
       { id: 'fair', name: 'Fair', band: '≥15, <20', fail: false, yields: [YIELD] },
+      { id: 'rich', name: 'Rich', band: '≥20', fail: false, refused: true, yields: [] },
     ],
   },
 });
@@ -252,9 +253,18 @@ describe("a Routed or Progressive task's check and outcomes in its inspector", (
       [
         [task.outcomes.tiers[0].band, 'danger'],
         [task.outcomes.tiers[1].band, 'neutral'],
+        [task.outcomes.tiers[2].band, 'neutral'],
       ]
     );
     assert.ok(tiers[1].textContent.includes(YIELD.name));
+    const empty = tiers.map((tier) =>
+      tier.querySelector('[data-outcome-empty]')?.textContent.trim()
+    );
+    assert.deepEqual(empty, [
+      localized(`${DETAIL}OutcomeEmpty`),
+      undefined,
+      localized(`${DETAIL}OutcomeNeedsSetup`),
+    ]);
     assert.ok(root.querySelector(':scope [data-gathering-check-card="rolls"]'), 'the card');
   });
 

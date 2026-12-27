@@ -22,9 +22,10 @@
   drops draws that tier alone.
 
   A Simple or Routed task's outcomes come from its listing row instead, as `outcomes` with `rolls`:
-  a Routed row's `tiers` as they come, each with its band; for Simple one `OutcomeLadder` tier for a
-  task that does not roll, else a pass tier and a fail tier, the fail tier saying it awards nothing
-  where the task sends no Failure set. None draws a chance.
+  a Routed row's `tiers` as they come, each with its band, one the engine refuses saying it needs
+  setup; for Simple one `OutcomeLadder` tier for a task that does not roll, else a pass tier and a
+  fail tier, the fail tier saying it awards nothing where the task sends no Failure set. None draws
+  a chance.
 
   The fourth state is the fetch failing. Clearing the breakdown would render exactly what "this
   task has no drops" renders, so the parent passes `error` and this section says so, at
@@ -54,6 +55,8 @@
   const DEFAULT_DROP_IMG = 'icons/svg/item-bag.svg';
   /** A drop the world left nameless still has to be named, so the row names the kind. */
   const NAMELESS_DROP = 'FABRICATE.Labels.UnknownComponent';
+  /** A Routed outcome the engine would refuse, shared by several sets or a success none lists. */
+  const NEEDS_SETUP = 'FABRICATE.App.Gathering.Detail.OutcomeNeedsSetup';
 
   const named = (items) =>
     (Array.isArray(items) ? items : []).map((item) => ({
@@ -64,7 +67,11 @@
     !outcomes
       ? []
       : Array.isArray(outcomes.tiers)
-        ? outcomes.tiers.map((tier) => ({ ...tier, yields: named(tier.yields) }))
+        ? outcomes.tiers.map((tier) => ({
+            ...tier,
+            yields: named(tier.yields),
+            ...(tier.refused && { emptyText: localize(NEEDS_SETUP) }),
+          }))
         : rolls
           ? [
               {

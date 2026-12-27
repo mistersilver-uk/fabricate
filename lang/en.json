@@ -2425,6 +2425,7 @@
           "OutcomeFail": "On a fail",
           "OutcomeEveryAttempt": "Every attempt",
           "OutcomeEmpty": "Awards nothing.",
+          "OutcomeNeedsSetup": "Needs setup.",
           "CheckUnavailableDetail": "This check can't be worked out for the selected character.",
           "HighestDanger": "Danger",
           "EventChance": "Event chance: {x}%",
