@@ -3293,7 +3293,7 @@ A table that states none of `fill`, `pagerPersistent`, `headingHidden`, a text c
 
 Every editor’s validation surface MUST use one arrangement: a verdict stating in the product’s own words what the blocking issues prevent, then the pass, warning and blocking counts in that order, then the issues grouped by the part of the record they belong to, in the order the editor’s own tabs run.
 It is a full-width screen with no inspector rail, because the issues are the content.
-The manager's shell selects full width per view, or per editor state where a predicate reads one (the gathering task editor's Validation tab, and its Results tab in every mode that draws no try-out roll there; Routed keeps the rail for its try-out roll).
+The manager's shell selects full width per view, or per editor state where a predicate reads one (the gathering task editor's Validation tab, and its Results and Failure tabs in every mode that draws no rail body there; Routed keeps the rail on Results for its try-out roll, and d100 on Drops and Failure).
 An editor whose validation is a tab is full width there or states why it keeps its third column: the Tool editor keeps it for its own content (`self-owned-3-track`), and the essence editor keeps the shared rail for its behaviour preview, which is recorded debt.
 A passing group still renders, so a GM sees what was checked rather than inferring it from silence, and blocking issues sort above warnings inside a group.
 A site MAY pass `issuesFirst` to lift warnings above passes as well, so every issue precedes every pass; the Checks validation route does, after the GM Checks Studio prototype's Validation frames.
