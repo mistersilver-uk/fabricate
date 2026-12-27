@@ -62,9 +62,7 @@
 
 {#snippet complicationRows(step)}
   <div class="fab-stack" data-gap="1" data-gathering-task-ladder-complications>
-    <Kicker size="8"
-      >{localizeOr(`${KEY}ComplicationsKicker`, 'Complications')}</Kicker
-    >
+    <Kicker size="8">{localizeOr(`${KEY}ComplicationsKicker`, 'Complications')}</Kicker>
     {#each step.complications as complication (complication.id)}
       {@const state = complication.state}
       {#snippet mark()}

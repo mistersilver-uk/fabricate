@@ -222,7 +222,7 @@ describe("a Progressive task's try-out roll", () => {
       reading.summary,
       [
         note,
-        `${KEY}ProgressiveStoppedBefore|${JSON.stringify({ name: 'Bitterroot' })}`,
+        `${KEY}ProgressiveStoppedBefore|${JSON.stringify({ rank: 3, name: 'Bitterroot' })}`,
         `${KEY}ProgressiveComplicationCount|${JSON.stringify({ fires: 2, undecided: 1 })}`,
       ].join(' '),
       'the live region says the note, where the total stopped and what the complications do'
@@ -265,6 +265,10 @@ describe("a Progressive task's try-out roll", () => {
       `${KEY}ProgressiveGrantedPartialCount|${JSON.stringify({ granted: 1, partial: 1, steps: 3 })}`
     );
     assert.equal(partial.chip.state, 'granted', 'a partial step is still an award');
+    assert.ok(
+      partial.summary.includes(`${KEY}ProgressiveRanOutOn|{"rank":2,`),
+      `the total ran out on the partial step: ${partial.summary}`
+    );
     const none = read(answer({ ...META, awardedResultIds: [], haltedResultId: 's1' }));
     assert.deepEqual(statesOf(none), ['notReached', 'notReached', 'notReached']);
     assert.equal(none.chip.state, 'nothing');
@@ -304,7 +308,10 @@ describe("a Progressive task's try-out roll", () => {
 
   it('says once that complications are off, only where a step has one', () => {
     const steps = progressiveSteps({ task: TASK, system: system(), components: COMPONENTS });
-    assert.equal(progressiveComplicationsOff(steps, false, text), `${KEY}ProgressiveComplicationsOff`);
+    assert.equal(
+      progressiveComplicationsOff(steps, false, text),
+      `${KEY}ProgressiveComplicationsOff`
+    );
     assert.equal(progressiveComplicationsOff(steps, true, text), '');
     const bare = COMPONENTS.map((entry) => ({ ...entry, complications: [] }));
     const plain = progressiveSteps({ task: TASK, system: system(), components: bare });

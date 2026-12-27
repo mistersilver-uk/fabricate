@@ -257,21 +257,34 @@ function countNote(steps, text) {
   );
 }
 
+/** Where the total ran out, by rank and name: on the step it paid part of, before the first step
+ * it did not cover, or nowhere. */
+function stopSentence(steps, cut, text) {
+  const partial = steps.findIndex((step) => step.state === 'partial');
+  const at = partial === -1 ? cut : partial;
+  if (at >= steps.length)
+    return text(`${KEY}ProgressiveCoveredAll`, 'The total covered every step.');
+  const data = { rank: at + 1, name: steps[at].name };
+  return partial === -1
+    ? text(`${KEY}ProgressiveStoppedBefore`, 'Stopped before step {rank}, {name}.', data)
+    : text(`${KEY}ProgressiveRanOutOn`, 'The total ran out on step {rank}, {name}.', data);
+}
+
 /** What the live region adds to the note: where the total stopped, and what its complications
  * do. */
 function spokenFacts(steps, cut, text) {
-  const facts = [
-    cut < steps.length
-      ? text(`${KEY}ProgressiveStoppedBefore`, 'Stopped before {name}.', { name: steps[cut].name })
-      : text(`${KEY}ProgressiveCoveredAll`, 'The total covered every step.'),
-  ];
+  const facts = [stopSentence(steps, cut, text)];
   const states = steps.flatMap((step) => step.complications.map((entry) => entry.state));
   if (states.some(Boolean)) {
     facts.push(
-      text(`${KEY}ProgressiveComplicationCount`, 'Complications that fire: {fires}; undecided: {undecided}.', {
-        fires: states.filter((state) => state === 'fires').length,
-        undecided: states.filter((state) => state === 'undecided').length,
-      })
+      text(
+        `${KEY}ProgressiveComplicationCount`,
+        'Complications that fire: {fires}; undecided: {undecided}.',
+        {
+          fires: states.filter((state) => state === 'fires').length,
+          undecided: states.filter((state) => state === 'undecided').length,
+        }
+      )
     );
   }
   return facts;

@@ -365,7 +365,7 @@ describe("a Progressive task's rail", () => {
     assert.deepEqual(count.data, { granted: '1', partial: '1', steps: '3' });
     assert.ok(!mentions(note(), `${KEY}ProgressiveAwardPartial`), 'the rule is not repeated');
     const status = target.querySelector('[data-gathering-task-try-status]').textContent;
-    assert.ok(mentions(status, `${KEY}ProgressiveStoppedBefore`), 'the live region says where');
+    assert.ok(mentions(status, `${KEY}ProgressiveRanOutOn`), 'the live region says where');
   });
 
   it("drops the held roll when a step component's DC changes", async () => {
