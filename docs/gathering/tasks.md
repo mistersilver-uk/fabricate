@@ -355,7 +355,17 @@ If a player's attempt would be refused before it costs anything, the roll says s
 That covers an amount of 0, an amount the character can't roll, and currency the world can't pay.
 The **Checks** > **Gathering** roll tester does not make that test.
 
-- **In a Routed by check system**, the roll shows the outcome it reached and the result sets awarded, marked **Granted** or **Failed**.
+- **In a Routed by check system**, the column also shows **What each outcome yields** under the player's card, before **Try a roll**.
+It lists one entry for each outcome of the check, in the check's order, each with its band and the results a player gets from it, drawn as the player's own list draws them.
+A failing outcome yields nothing while results on failure are off, and then reads **Awards nothing.**
+An outcome that is refused reads **Needs setup.**
+A warning under the list says why, naming the outcomes, once for each cause.
+For a success outcome no set lists, it reads "An attempt that lands on {name} is refused until it has a result set of its own."
+For an outcome that several sets list, it reads "An attempt that lands on {name} is refused because several result sets are assigned to it."
+It then says to keep one.
+With several outcomes, each sentence names them all.
+A count check's **Botch** entry copies its lowest outcome, so it is never named: fix that outcome.
+The roll shows the outcome it reached and the result sets awarded, marked **Granted** or **Failed**.
 A success outcome assigned to no set, or any outcome assigned to several, reads **Refused** and awards **Nothing**, because a player's attempt is refused too.
 A failing outcome assigned to no set reads **Failed** and awards **Nothing**.
 - **In a d100 roll system**, one d100 face is read by every drop rule, and the roll's total is that face.
@@ -384,7 +394,16 @@ The **Failure** tab rolls nothing.
 Its column starts with **A failed roll**: what fails the attempt, what a failure awards, or **Nothing** and why, and each tied event.
 A forced event reads **Always** with its own chance beside it, a chance shift reads as its chance before and after, and an event that is switched off is listed as off.
 A tie works only where a place offers its event, and the column says so.
-**How players see it** comes after it.
+The failed-attempt card follows, under **How players see it**, with the caption "What a character walks away with when the attempt fails."
+It shows the task's picture and name, then chips for how long the task takes, or **Immediate**, the stamina a failed attempt finally spends while stamina is on, and **Node spent** or **Node kept** while the task draws from a node pool.
+The stamina chip is what the system's failure rules still charge, and the node chip says whether they use a node up.
+Under **Fails on** it names the failure rule and, where they can fail the attempt, an event, or a tool that breaks, in the words a player would read.
+It never names a check trigger, because no player screen does.
+Next is **On a fail**, the same entry the player's list shows, with the Failure set's results or **Awards nothing.** while results on failure are off.
+Under **Events** it names each event a forced tie makes certain, marked **Certain**, and only counts the ones that may still fire, as "An event may also fire."
+A closing note says in a sentence what the system's rules charge of the stamina and the node.
+The card is for you: no player screen changes.
+It is not a full account of a failure, because a fired trigger or a breaking tool can change what an attempt costs.
 
 ## Set when a task can be attempted
 

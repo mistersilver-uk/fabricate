@@ -143,13 +143,48 @@ A blind task you have not discovered shows neither.
 
 {% include screenshot.html case="player-gathering-simple-detail" caption="A Simple task's Gathering check and what passing and failing award." %}
 
+### The gathering check on a Routed or Progressive task
+
+A Routed or Progressive task claims no chance and draws no bar, because its check decides the attempt.
+Its row shows **Gathering check** with what your roll is graded against.
+
+- A Routed task reads **DC** and its number, such as **DC 15**, when its outcomes are measured from a DC.
+It reads **1 success** or a number of **successes** when its check counts successes.
+It reads **Roll bands** when the roll falls into fixed bands, or is graded against a value read from your character.
+- A Progressive task reads **Thresholds**, because what you get depends on how far your total reaches down its award steps, not on one target.
+
+Select the task to read its **Gathering check** card.
+It shows the skill and your roll formula worked out for your character, with your modifiers.
+A Routed card also names the DC, or the successes needed, where the task has one.
+The DC has no "meet or beat" word, because each outcome's band is measured from it.
+A task with fixed bands shows no DC.
+A Progressive card shows the formula alone, because its steps carry the numbers.
+
+When your formula or target can't be worked out, **Attempt** is disabled under **Can't attempt — Check unavailable**, as it is for a Simple task.
+A Progressive task whose check can't be rolled as your GM set it up is disabled too, with the chip **Needs setup** and the notice **Can't attempt — Check needs setup**.
+**Requirements** then says the task's gathering check can't be rolled as it is set up, so the task can't be attempted, and to ask your GM.
+A blocked Routed task keeps its check and its outcomes, and a blocked Progressive task its check, so you can still plan.
+
+**What you might find** on a Routed task lists one entry for each outcome of the check, in the check's order.
+Each entry shows the outcome's name, the band your roll must fall in, such as **<10** or **≥10, <15**, and what that outcome gives.
+An outcome that is a failure is marked as one.
+It gives nothing while your GM has results on failure off, and then it reads **Awards nothing.**
+A count check that can botch adds a **Botch** entry.
+An outcome your GM has not finished setting up reads **Needs setup.**
+The task stays attemptable, but an attempt that lands on that outcome is refused before it costs you anything, and gives nothing.
+If you are told a task needs GM configuration, tell your GM.
+
+In a blind place, a task you have not discovered shows none of this.
+A discovered task shows its check and, for a Routed task, its outcomes, the same as in any other place.
+A discovered Progressive task shows its check but not its award steps, and one line, "This place keeps its award steps hidden.", explains why its row reads **Thresholds**.
+
 ### Award steps on a Progressive task
 
 A Progressive task lists its **Award steps** under its requirements.
 Your check total is spent down the steps in order, and each step shows its component, its **DC** and **Reached at ≥**, the least total that reaches it.
 A step whose component can go wrong shows under it what could go wrong, whether the step is granted or missed.
 A step with no DC reads **No DC**, and the task is blocked, with a reason that names the step, until your GM sets one.
-A hidden (blind) place shows no steps, even for a task you have discovered there.
+A hidden (blind) place shows no steps, even for a task you have discovered there, and says so.
 
 If your GM allows it, you choose the order.
 Drag a step by its grip, or use its arrows or the keyboard, to move it earlier or later.
