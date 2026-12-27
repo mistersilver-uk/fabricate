@@ -130,7 +130,13 @@
 >
   <div class="manager-gathering-task-results-rail">
     {#if studio.mode === 'routed'}
-      <GatheringTaskPreviewCard {row}><GatheringTaskRoutedTiers {row} /></GatheringTaskPreviewCard>
+      <GatheringTaskPreviewCard
+        {row}
+        caption={localizeOr(
+          'FABRICATE.Admin.Manager.Environment.Tasks.Preview.CaptionRouted',
+          "The task card in the player app's gathering list, and what each outcome yields."
+        )}><GatheringTaskRoutedTiers {row} /></GatheringTaskPreviewCard
+      >
     {:else if !failure}
       <GatheringTaskPreviewCard {row} />
     {/if}

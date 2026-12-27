@@ -1,7 +1,8 @@
 /**
  * The Routed Results rail's "What each outcome yields": under the player row and before the roll,
  * the tiers the player's inspector draws, read from the projected row itself, each with its band;
- * an outcome the engine refuses reads as the player's does, with one warning caption naming it.
+ * an outcome the engine refuses reads as the player's does, with one warning caption per cause
+ * naming its outcomes; a yield whose component is gone reads the fallback word.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -43,29 +44,30 @@ const COMPONENTS = [
   { id: 'cmp-bark', name: 'Bark', img: '' },
 ];
 const result = (id, componentId) => ({ id, componentId, quantity: 1 });
-const draft = () => ({
+const GROUPS = [
+  {
+    id: 'g1',
+    name: 'Timber',
+    checkOutcomeIds: ['tier-steady'],
+    results: [result('r1', 'cmp-oak')],
+  },
+  {
+    id: 'g2',
+    name: 'Scraps',
+    checkOutcomeIds: ['tier-poor'],
+    results: [result('r2', 'cmp-bark')],
+  },
+];
+const draft = (resultGroups = GROUPS) => ({
   id: 't1',
   name: 'Fell a Tree',
   enabled: true,
-  resultGroups: [
-    {
-      id: 'g1',
-      name: 'Timber',
-      checkOutcomeIds: ['tier-steady'],
-      results: [result('r1', 'cmp-oak')],
-    },
-    {
-      id: 'g2',
-      name: 'Scraps',
-      checkOutcomeIds: ['tier-poor'],
-      results: [result('r2', 'cmp-bark')],
-    },
-  ],
+  resultGroups,
 });
 
-function studioFor(mode = 'routed', system = SYSTEM) {
+function studioFor(mode = 'routed', system = SYSTEM, groups = GROUPS) {
   return {
-    editing: draft(),
+    editing: draft(groups),
     mode,
     system,
     staminaOn: false,
@@ -98,6 +100,12 @@ const tiersOf = (target) =>
       empty: tier.querySelector(':scope [data-outcome-empty]')?.textContent.trim() ?? null,
     })
   );
+
+const captionsOf = (target) =>
+  [...target.querySelectorAll(':scope [data-gathering-task-rail-tiers-refused]')].map((caption) => [
+    caption.dataset.gatheringTaskRailTiersRefused,
+    caption.textContent.trim(),
+  ]);
 
 describe("the Routed Results rail's outcome tiers", () => {
   let restoreI18n;
@@ -136,14 +144,30 @@ describe("the Routed Results rail's outcome tiers", () => {
     assert.equal(heading.textContent.trim(), localized(`${PREVIEW}OutcomesHeading`));
   });
 
-  it('names each refused outcome in one warning caption', async () => {
+  it('names a refused outcome in the warning caption for its cause', async () => {
     const target = await harness.mount({ studio: studioFor(), actors: [] });
-    const caption = target.querySelector(':scope [data-gathering-task-rail-tiers-refused]');
-    assert.ok(caption, 'the warning caption');
-    assert.equal(
-      caption.textContent.trim(),
-      localized(`${PREVIEW}OutcomesRefused`, { names: 'Rich' })
-    );
+    assert.deepEqual(captionsOf(target), [
+      ['ROUTED_TIER_UNROUTED', localized(`${PREVIEW}OutcomesUnroutedOne`, { name: 'Rich' })],
+    ]);
+  });
+
+  it('gives a shared outcome its own caption, beside the unrouted one', async () => {
+    const shared = [
+      ...GROUPS,
+      { id: 'g3', name: 'More scraps', checkOutcomeIds: ['tier-poor'], results: [] },
+    ];
+    const target = await harness.mount({ studio: studioFor('routed', SYSTEM, shared), actors: [] });
+    assert.deepEqual(captionsOf(target), [
+      ['ROUTED_TIER_UNROUTED', localized(`${PREVIEW}OutcomesUnroutedOne`, { name: 'Rich' })],
+      ['ROUTED_TIER_AMBIGUOUS', localized(`${PREVIEW}OutcomesSharedOne`, { name: 'Poor' })],
+    ]);
+  });
+
+  it('names a yield whose component is gone by the fallback word', async () => {
+    const gone = [{ ...GROUPS[0], results: [result('r1', 'cmp-gone')] }, GROUPS[1]];
+    const target = await harness.mount({ studio: studioFor('routed', SYSTEM, gone), actors: [] });
+    const steady = tiersOf(target).find(({ id }) => id === 'tier-steady');
+    assert.deepEqual(steady.yields, [localized('FABRICATE.Labels.UnknownComponent')]);
   });
 
   it('draws nothing for a failing outcome while results on failure are off', async () => {
@@ -167,5 +191,15 @@ describe("the Routed Results rail's outcome tiers", () => {
   it('draws no tiers in another mode', async () => {
     const target = await harness.mount({ studio: studioFor('progressive'), actors: [] });
     assert.ok(target.querySelector(':scope [data-gathering-task-rail-tiers]') === null, 'no tiers');
+  });
+
+  it("says the Routed section also holds each outcome's yields, the list card's words elsewhere", async () => {
+    const captionOf = (target) =>
+      target.querySelector(':scope .manager-gathering-task-preview-caption')?.textContent.trim();
+    const routed = await harness.mount({ studio: studioFor(), actors: [] });
+    assert.equal(captionOf(routed), localized(`${PREVIEW}CaptionRouted`));
+    harness.remount();
+    const progressive = await harness.mount({ studio: studioFor('progressive'), actors: [] });
+    assert.equal(captionOf(progressive), localized(`${PREVIEW}Caption`));
   });
 });

@@ -100,7 +100,11 @@ for (const entry of ROUTED_ROUTE_CASES) {
       const ladder = builder._routedYieldTiers(routedCaseTask(entry), system, system.id);
       const tier = ladder.find((candidate) => candidate.id === entry.tier.id);
       const refused = route.status === 'refused';
-      assert.equal(tier.refused === true, refused, 'a refused route is marked');
+      assert.equal(
+        tier.refused,
+        refused ? route.code : undefined,
+        'a refused route names its cause'
+      );
       const awards = !refused && (entry.tier.success || entry.policy !== 'never');
       const sets = awards ? route.matched : [];
       // Each fixture set holds one result, named for it.

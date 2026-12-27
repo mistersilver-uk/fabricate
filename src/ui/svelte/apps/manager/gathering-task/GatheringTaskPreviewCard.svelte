@@ -3,12 +3,14 @@
 <!--
   "How players see it": the draft as the player's gathering list draws it, an inert picture of
   the player's row said once in its own words. The Overview rail adds its node stepper beneath it
-  as `children`; the Results rail draws it alone above its try-out roll.
+  as `children`; the Results rail draws it above its try-out roll, Routed with what each outcome
+  yields beneath it as `children` and its own `caption`.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `row` | `playerPreviewTask`'s row \| null | required | The row the player's list would draw; none draws the heading alone. |
+  | `caption` | string | the list card's own | The section's caption, said for what it holds. |
   | `children` | snippet | none | Drawn under the row. |
 -->
 <script>
@@ -18,7 +20,7 @@
   import GatheringTaskRow from '../../gathering/GatheringTaskRow.svelte';
   import { taskRowAccessibleName } from '../../gathering/gatheringTaskRowReading.js';
 
-  let { row, children = undefined } = $props();
+  let { row, caption = '', children = undefined } = $props();
 </script>
 
 <section class="fab-stack" data-gap="2" data-gathering-task-preview-card>
@@ -30,10 +32,11 @@
       )}</Kicker
     >
     <p class="manager-gathering-task-preview-caption">
-      {localizeOr(
-        'FABRICATE.Admin.Manager.Environment.Tasks.Preview.Caption',
-        "The task card in the player app's gathering list, at authored chances."
-      )}
+      {caption ||
+        localizeOr(
+          'FABRICATE.Admin.Manager.Environment.Tasks.Preview.Caption',
+          "The task card in the player app's gathering list, at authored chances."
+        )}
     </p>
   </div>
   {#if row}

@@ -30,9 +30,10 @@ export function routedBandLabels(localize) {
 
 /**
  * `[{ id, name, band, fail, yields, refused? }]` for `task`. A tier the router refuses (shared by
- * several sets, or a success no set lists) is `refused` and yields nothing; a tier fails where the
- * router fails it, a success with no name included, and yields nothing while the failure policy
- * forbids it. A ladder's only tier, which covers every roll, has no band. `yieldOf(result, index)` is the reader's own yield.
+ * several sets, or a success no set lists) carries the router's code as `refused` and yields
+ * nothing; a tier fails where the router fails it, a success with no name included, and yields
+ * nothing while the failure policy forbids it. A ladder's only tier, which covers every roll, has
+ * no band. `yieldOf(result, index)` is the reader's own yield.
  *
  * @param {{task: object, system: object, localize: Function, yieldOf: Function}} args
  */
@@ -55,7 +56,7 @@ export function routedYieldTiers({ task, system, localize, yieldOf }) {
       name: stringOrEmpty(outcome?.name).trim(),
       band: band === UNBOUNDED_BAND ? '' : band,
       fail,
-      ...(refused && { refused: true }),
+      ...(refused && { refused: route.code }),
       yields: results.map((result, resultIndex) => yieldOf(result, resultIndex)),
     };
   });

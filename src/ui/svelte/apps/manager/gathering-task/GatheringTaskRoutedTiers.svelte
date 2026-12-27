@@ -3,8 +3,10 @@
   "What each outcome yields" under the Routed Results rail's player row: the tiers the player's
   inspector draws, read from the same projected row through the same mapper, each with its band,
   so the GM sees what a player sees. An outcome the engine refuses, shared by several sets or a
-  success no set lists, reads "Needs setup." as the player's does, and one warning caption beneath
-  names each such outcome, because the start refuses an attempt that lands on it.
+  success no set lists, reads "Needs setup." as the player's does, and one warning caption per
+  cause beneath names its outcomes in a localized list, because an attempt that lands on one is
+  refused. The count check's Botch row copies its lowest outcome and is never named: the GM fixes
+  that outcome, not the row.
 
   Props:
   | prop | values | default | contract |
@@ -16,13 +18,15 @@
   import Kicker from '../../../components/Kicker.svelte';
   import OutcomeLadder from '../../../components/OutcomeLadder.svelte';
   import { localize } from '../../../util/foundryBridge.js';
+  import { formatList } from '../../../util/foundryLocalize.js';
   import { localizeOr } from '../../../util/localizeOr.js';
   import { routedLadderTiers } from '../../gathering/gatheringRoutedLadder.js';
+  import { routedRefusalCaptions } from './gatheringRoutedRefusalCaptions.js';
 
   let { row } = $props();
 
   const tiers = $derived(routedLadderTiers(row?.outcomes?.tiers, localize));
-  const refused = $derived(tiers.filter((tier) => tier.refused).map((tier) => tier.name));
+  const captions = $derived(routedRefusalCaptions(tiers, { text: localizeOr, formatList }));
 </script>
 
 {#if tiers.length > 0}
@@ -39,17 +43,13 @@
       successLabel={localize('FABRICATE.Check.Evidence.Success')}
       failureLabel={localize('FABRICATE.Check.Evidence.Failure')}
     />
-    {#if refused.length > 0}
+    {#each captions as caption (caption.code)}
       <Caption
         tone="warning"
         icon="fas fa-triangle-exclamation"
-        text={localizeOr(
-          'FABRICATE.Admin.Manager.Environment.Tasks.Preview.OutcomesRefused',
-          '{names}: each needs one result set of its own in Results, or an attempt that lands there is refused.',
-          { names: refused.join(', ') }
-        )}
-        data-gathering-task-rail-tiers-refused=""
+        text={caption.text}
+        data-gathering-task-rail-tiers-refused={caption.code}
       />
-    {/if}
+    {/each}
   </div>
 {/if}

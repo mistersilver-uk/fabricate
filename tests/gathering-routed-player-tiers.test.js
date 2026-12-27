@@ -56,7 +56,11 @@ describe("a Routed row's outcomes are the Journal's, on every case of the router
       assert.deepEqual(tiers, journalTiers(task, system));
       const tier = tiers.find((candidate) => candidate.id === entry.tier.id);
       const refused = entry.route.status === 'refused';
-      assert.equal(tier.refused === true, refused, 'a refused route is marked');
+      assert.equal(
+        tier.refused,
+        refused ? entry.route.code : undefined,
+        'a refused route names its cause'
+      );
       const fails = !entry.tier.success || entry.route.status === 'failed';
       assert.equal(tier.fail, fails, 'a tier fails where the router fails it');
       const awards = !refused && (entry.tier.success || entry.policy !== 'never');

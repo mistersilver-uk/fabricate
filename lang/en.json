@@ -6395,6 +6395,7 @@
             "Preview": {
               "Heading": "How players see it",
               "Caption": "The task card in the player app's gathering list, at authored chances.",
+              "CaptionRouted": "The task card in the player app's gathering list, and what each outcome yields.",
               "NodesAvailable": "{current} of {max} available",
               "NodesLabel": "Preview available nodes",
               "OwnedTools": "Owned tools",
@@ -6408,7 +6409,10 @@
               "RoutedRelative": "Outcome tiers are offsets from the DC this check reads: this task's, or the system's when the check uses one DC for every attempt.",
               "Progressive": "The check total is spent down the award steps in order, and the award mode decides where awarding stops.",
               "OutcomesHeading": "What each outcome yields",
-              "OutcomesRefused": "{names}: each needs one result set of its own in Results, or an attempt that lands there is refused."
+              "OutcomesUnroutedOne": "An attempt that lands on {name} is refused until it has a result set of its own.",
+              "OutcomesUnroutedMany": "An attempt that lands on {names} is refused until each has a result set of its own.",
+              "OutcomesSharedOne": "An attempt that lands on {name} is refused because several result sets are assigned to it. Keep one.",
+              "OutcomesSharedMany": "An attempt that lands on any of {names} is refused because each has several result sets. Keep one for each."
             },
             "Try": {
               "Heading": "Try a roll",
