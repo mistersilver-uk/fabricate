@@ -14,8 +14,9 @@ const ART_RESOLVER = 'resolveCraftingArt(';
 
 /** EVERY MEDALLION RENDER SITE IN `src/`, PINNED, so no clause below can pass over nothing. */
 // The count is every `<Medallion` opening tag in `src/`; a branched pair is two.
-// 82 with the d100 Failure rail's failed-attempt card, whose task picture binds art.
-const MEDALLION_SITES = 82;
+// 83 with the d100 Failure rail's failed-attempt card, whose task picture binds art, and the
+// glyph of a biome row in the task editor's Biomes card.
+const MEDALLION_SITES = 83;
 
 /** How many of them bind artwork at all. The rest are glyph-only and `alt` is moot for them. */
 const ART_BEARING_SITES = 58;

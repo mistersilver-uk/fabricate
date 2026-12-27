@@ -3,8 +3,9 @@
   the vocabulary no longer holds, and its Remove. Where the system's mode rolls no check it is the
   dense list row the card has always drawn. Where it does (`view.rolls`) it is a well that also
   takes the biome's Roll, a dice expression that may read character values, and where the check
-  reads a task's DC (`view.shifts`) a signed DC shift from −30 to 30 with the DC it reaches; below
-  a 1000px manager its inputs stack under the name, so none is cut off.
+  reads a task's DC (`view.shifts`) a signed DC shift from −30 to 30 with the DC it reaches. With a
+  DC shift, and at the 1120px rung without one, its inputs take their own line under the name, so
+  a long Roll is read whole; the Roll's title is its value.
 
   Props: `text`, `row` (`{ id, label, icon, known }`), `term` (`{ formula, dcShift }`), `view`
   (from `biomeTermsView`), `onTerm(patch)` and `onRemove()`.
@@ -29,6 +30,11 @@
   const named = (key, fallback) => text(key, fallback).replace('{name}', row.label);
   const shift = $derived(Number.isFinite(term?.dcShift) ? term.dcShift : null);
   const reached = $derived(view.baseDc === null ? null : view.baseDc + (shift ?? 0));
+  const shiftLabels = $derived(
+    stepperLabels(
+      named('FABRICATE.Admin.Manager.Environment.Tasks.BiomeDcShiftFor', 'DC shift for {name}')
+    )
+  );
   const reachedText = $derived(
     text('FABRICATE.Admin.Manager.Environment.Tasks.BiomeReachedDc', '→ DC {dc}').replace(
       '{dc}',
@@ -60,7 +66,7 @@
 
 {#if view.rolls}
   <Well class="manager-task-biome-well" data-gathering-task-biome={row.id}>
-    <div class="manager-task-biome-grid">
+    <div class="manager-task-biome-grid" class:is-stacked={view.shifts}>
       <span class="manager-task-biome-name">
         <Medallion icon={row.icon} size={30} alt="" />
         <span class="manager-task-biome-label" title={row.label}>{row.label}</span>
@@ -75,9 +81,10 @@
             id={rollId}
             class="manager-task-biome-roll"
             value={term?.formula ?? ''}
+            title={term?.formula ?? ''}
             placeholder={text(
               'FABRICATE.Admin.Manager.Environment.Tasks.BiomeRollPlaceholder',
-              'e.g. 1d4 + @abilities.wis.mod'
+              '1d4 or 1d4 + @abilities.con.mod'
             )}
             ariaLabel={named(
               'FABRICATE.Admin.Manager.Environment.Tasks.BiomeRollFor',
@@ -100,12 +107,9 @@
               format="signed"
               allowUnset
               placeholder="0"
-              {...stepperLabels(
-                named(
-                  'FABRICATE.Admin.Manager.Environment.Tasks.BiomeDcShiftFor',
-                  'DC shift for {name}'
-                )
-              )}
+              ariaLabel={shiftLabels.ariaLabel}
+              decrementLabel={shiftLabels.decrementLabel}
+              incrementLabel={shiftLabels.incrementLabel}
               inputProps={{ id: shiftId, 'data-gathering-task-biome-shift': row.id }}
               onChange={(dcShift) => onTerm({ dcShift })}
             />
@@ -186,8 +190,22 @@
     font-size: 11px;
   }
 
-  /* At the 1120 rung and below, so at a 1000px manager, the inputs take their own line under the
-     name, and the Roll fills it. */
+  /* With a DC shift beside the Roll the inputs always take their own line under the name, so a
+     long Roll reads whole, and the Roll fills it. */
+  .manager-task-biome-grid.is-stacked {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .manager-task-biome-grid.is-stacked .manager-task-biome-terms {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .manager-task-biome-grid.is-stacked .manager-task-biome-term.is-roll {
+    flex: 1 1 12rem;
+  }
+
+  /* At the 1120 rung and below, so at a 1000px manager, every row stacks the same way. */
   @container fabricate-manager (max-width: 1120px) {
     .manager-task-biome-grid {
       grid-template-columns: minmax(0, 1fr) auto;
