@@ -355,7 +355,17 @@ If a player's attempt would be refused before it costs anything, the roll says s
 That covers an amount of 0, an amount the character can't roll, and currency the world can't pay.
 The **Checks** > **Gathering** roll tester does not make that test.
 
-- **In a Routed by check system**, the roll shows the outcome it reached and the result sets awarded, marked **Granted** or **Failed**.
+- **In a Routed by check system**, the column also shows **What each outcome yields** under the player's card, before **Try a roll**.
+It lists one entry for each outcome of the check, in the check's order, each with its band and the results a player gets from it, drawn as the player's own list draws them.
+A failing outcome yields nothing while results on failure are off, and then reads **Awards nothing.**
+An outcome that is refused reads **Needs setup.**
+A warning under the list says why, naming the outcomes, once for each cause.
+For a success outcome no set lists, it reads "An attempt that lands on {name} is refused until it has a result set of its own."
+For an outcome that several sets list, it reads "An attempt that lands on {name} is refused because several result sets are assigned to it."
+That sentence then says to keep one, or one for each.
+With several outcomes, each sentence names them all.
+A count check's **Botch** entry copies its lowest outcome, so it is never named: fix that outcome.
+The roll shows the outcome it reached and the result sets awarded, marked **Granted** or **Failed**.
 A success outcome assigned to no set, or any outcome assigned to several, reads **Refused** and awards **Nothing**, because a player's attempt is refused too.
 A failing outcome assigned to no set reads **Failed** and awards **Nothing**.
 - **In a d100 roll system**, one d100 face is read by every drop rule, and the roll's total is that face.
@@ -384,7 +394,20 @@ The **Failure** tab rolls nothing.
 Its column starts with **A failed roll**: what fails the attempt, what a failure awards, or **Nothing** and why, and each tied event.
 A forced event reads **Always** with its own chance beside it, a chance shift reads as its chance before and after, and an event that is switched off is listed as off.
 A tie works only where a place offers its event, and the column says so.
-**How players see it** comes after it.
+The failed-attempt card follows, under **How players see it**, with the caption "What a failed attempt costs and gives under this system's failure rules."
+It shows the task's picture and name, then chips for how long the task takes, or **Immediate**, the stamina a failed attempt finally spends of the task's own stamina cost, while stamina is on and the task costs any, and **Node spent** or **Node kept** while the task draws from a node pool.
+Both chips are what the system's failure rules charge before any check trigger.
+The stamina is the task's cost with no character's modifiers, because the preview has no character.
+A node is spent only from a pool taken on start under rules that spend it, and a pool taken on success keeps its node on every failure.
+Under **Fails on** it names the failure rule, **An event** where an event fails the attempt, and **A tool breaks** where the task needs a tool and the rules fail an attempt whose tool breaks, in the words a player would read.
+Where only a check trigger fails the attempt, it draws no **Fails on** part.
+It never names a check trigger, because no player screen does.
+Next is **On a fail**, the same entry the player's list shows, with the Failure set's results or **Awards nothing.** while results on failure are off.
+Under **Events** it names each event a forced tie makes certain, marked **Certain**, and only counts the chance ties that may still fire, plus each event a failing check trigger forces, as "An event may also fire." or "{count} events may also fire."
+A closing note says what the system's rules charge of the stamina and the node.
+It adds "Some failed rolls change these costs." where a failing check trigger changes stamina or the node, naming no trigger, and "It still uses up what it consumes." where the task uses up items.
+The card is for you: no player screen changes.
+It previews no character, so a character's stamina modifiers can change the real cost.
 
 ## Set when a task can be attempted
 
