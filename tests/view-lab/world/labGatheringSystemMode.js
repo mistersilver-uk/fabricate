@@ -6,6 +6,7 @@
  */
 import { LAB_SYSTEM_IDS } from './labContent.js';
 import { CONSUMED_SEEDS, seedConsumed } from './labGatheringConsumed.js';
+import { LADDER_SEEDS, seedLadderSteps } from './labGatheringProgressiveLadder.js';
 import { SIMPLE_DETAIL_SEEDS, seedSimpleDetail } from './labGatheringSimpleDetail.js';
 import { TOOL_ALTERNATIVE_SEEDS, seedToolAlternatives } from './labGatheringToolAlternatives.js';
 import { seedNodeEconomy } from './labNodeEconomy.js';
@@ -711,12 +712,13 @@ export function seedGatheringSystemMode(content, flag) {
     antitoxin.tags = ['potion-of-the-alchemical-reagent-guild'];
     return;
   }
-  const seed = SEEDS[flag];
+  const seed = SEEDS[flag] ?? LADDER_SEEDS[flag];
   if (!seed) return;
   const system = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.HERBALISM);
   const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.HERBALISM];
   slice.resolutionMode = seed.mode;
   slice.tasks = seededTasks(slice.tasks, seed);
+  if (seed.ladder) seedLadderSteps(content, slice);
   system.gatheringCraftingCheck = seededCheck(system.gatheringCraftingCheck, seed);
   if (seed.name) system.name = seed.name;
   if (seed.rollSimple) rollSimpleTask(content, system, seed);

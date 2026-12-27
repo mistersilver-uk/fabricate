@@ -4,7 +4,9 @@
   the player's list draws it, then the shared try-out roll with the mode's own reading of what the
   attempt awards. A mode adds its reader and body here; "What each outcome yields" is not drawn.
   d100 draws its rules' chances under the roll, and on its Failure tab what a failed attempt does
-  in the roll's place, ahead of the player card, at every width.
+  in the roll's place, ahead of the player card, at every width. Progressive draws its award steps
+  under the roll, and after one the state the engine's award report gives each; its held roll also
+  drops when a step component's DC or complications change.
 
   Props:
   | prop | values | default | contract |
@@ -20,12 +22,20 @@
   import { listPreviewActors } from '../checks/checkPreview.js';
   import { d100FailurePreview } from './gatheringD100FailurePreview.js';
   import { d100AuthoredChances, d100CapNote, d100TryReading } from './gatheringD100TryModel.js';
+  import {
+    progressiveAwardNote,
+    progressiveBlocked,
+    progressiveComplicationsOff,
+    progressiveSteps,
+    progressiveTryReading,
+  } from './gatheringProgressiveTryModel.js';
   import { routedTryReading } from './gatheringRoutedTryModel.js';
   import { playerPreviewTask, previewNodePool } from './gatheringTaskPlayerPreviewModel.js';
   import GatheringTaskD100Chances from './GatheringTaskD100Chances.svelte';
   import GatheringTaskD100FailureRail from './GatheringTaskD100FailureRail.svelte';
   import GatheringTaskD100TryBody from './GatheringTaskD100TryBody.svelte';
   import GatheringTaskPreviewCard from './GatheringTaskPreviewCard.svelte';
+  import GatheringTaskProgressiveLadder from './GatheringTaskProgressiveLadder.svelte';
   import GatheringTaskRoutedTryBody from './GatheringTaskRoutedTryBody.svelte';
   import GatheringTaskTryRoll from './GatheringTaskTryRoll.svelte';
 
@@ -77,6 +87,35 @@
       ? d100AuthoredChances({ task, system: studio.system, components: studio.components })
       : []
   );
+  const complicationsOn = $derived(studio.rules?.progressiveComplications !== false);
+  const progressiveReading = (result) =>
+    progressiveTryReading({
+      task,
+      system: studio.system,
+      result,
+      components: studio.components,
+      complicationsOn,
+      text: localizeOr,
+    });
+  const steps = $derived(
+    studio.mode === 'progressive'
+      ? progressiveSteps({
+          task,
+          system: studio.system,
+          components: studio.components,
+          text: localizeOr,
+        })
+      : []
+  );
+  const awardNote = $derived(
+    studio.mode === 'progressive' ? progressiveAwardNote(studio.system, localizeOr) : ''
+  );
+  const offNote = $derived(progressiveComplicationsOff(steps, complicationsOn, localizeOr));
+  // What a held Progressive roll reads beyond the draft: each step component's DC and
+  // complications, so a change to one drops the roll.
+  const stepFacts = $derived(
+    steps.map((step) => [step.componentId, step.dc, step.complications, complicationsOn])
+  );
   const capNote = $derived(
     authored.some((rule) => rule.capped) ? d100CapNote(studio.system, localizeOr) : ''
   );
@@ -97,6 +136,27 @@
           {#if reading}
             <GatheringTaskRoutedTryBody {reading} />
           {/if}
+        {/snippet}
+      </GatheringTaskTryRoll>
+    {:else if studio.mode === 'progressive'}
+      <GatheringTaskTryRoll {studio} {actors} read={progressiveReading} holdOn={stepFacts}>
+        {#snippet body(result)}
+          {@const reading = progressiveReading(result)}
+          {#if reading}
+            <GatheringTaskProgressiveLadder
+              steps={reading.steps}
+              total={reading.total}
+              cut={reading.cut}
+              note={[reading.note, reading.diceNote, offNote].filter(Boolean).join(' ')}
+            />
+          {/if}
+        {/snippet}
+        {#snippet idle()}
+          <GatheringTaskProgressiveLadder
+            {steps}
+            note={[awardNote, offNote].filter(Boolean).join(' ')}
+            blocked={progressiveBlocked(steps, localizeOr)}
+          />
         {/snippet}
       </GatheringTaskTryRoll>
     {:else if failure}
