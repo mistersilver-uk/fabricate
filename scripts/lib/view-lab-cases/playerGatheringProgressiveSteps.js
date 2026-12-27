@@ -1,9 +1,11 @@
 /**
  * A Progressive task's award steps in the player's Gathering tab, under the `progressive-steps`
  * seeds of the `gatheringSystemMode` lab flag: Scrape Ridge Moss's three steps re-orderable at rest,
- * after one move down, fixed by the GM, at 1024px, the window's least width, and under long
- * component names at 1280px and at 1064px, the narrowest width that keeps three columns. A
- * discovered Progressive task in Shadow Thicket, a blind place, lists no steps.
+ * Bitterbark's "This can go wrong" forecast under it, at 1280px, 1064px (the narrowest width that
+ * keeps three columns) and 1024px (the window's least width); after one move down, the forecast
+ * moving with its step; fixed by the GM; under long component names; with the system's component
+ * complications off; and blocked by a step with no DC. A discovered Progressive task in Shadow
+ * Thicket, a blind place, lists no steps.
  */
 
 import { PLAYER_DETAIL_HEADER } from './caseConstants.js';
@@ -16,7 +18,9 @@ const pick = (taskId) => ({
 const SOURCES = [
   /^src\/ui\/svelte\/apps\/gathering\//,
   PLAYER_DETAIL_HEADER,
-  /^src\/ui\/svelte\/apps\/crafting\/detail\/ProgressiveStageRow\.svelte$/,
+  /^src\/ui\/svelte\/apps\/crafting\/detail\/ProgressiveStage(Row|Band)\.svelte$/,
+  /^src\/utils\/(progressiveStageComplications|complicationPlan)\.js$/,
+  /^src\/systems\/gatheringUnspendableSteps\.js$/,
   /^src\/ui\/svelte\/stores\/(gatheringStepOrder|playerResultOrder)/,
   /^src\/ui\/presenters\/gatheringProgressiveSteps\.js$/,
   /^src\/utils\/progressiveResultOrder\.js$/,
@@ -25,6 +29,7 @@ const RIDGEMOSS = 'hb-task-ridgemoss';
 const STEPS = '[data-gathering-task-detail] [data-gathering-award-steps]';
 const MOVED = `${STEPS} [data-progressive-stage="lab-${RIDGEMOSS}-hb-moonleaf"] [data-sortable-move="down"]`;
 const NARROW = { width: 1024, height: 860 };
+const BAND = `${STEPS} [data-progressive-stage="lab-${RIDGEMOSS}-hb-bitterbark"] [data-progressive-stage-complications]`;
 
 /** One player case under a `progressive-steps` seed, Scrape Ridge Moss picked in Frostmark Ridge. */
 function stepsCase({ id, label, mode, steps = [], expectSelector, position, env, taskId }) {
@@ -47,14 +52,22 @@ export const CASES = Object.freeze([
     id: 'player-gathering-progressive-steps',
     label: 'Player app — Gathering Progressive task’s award steps, re-orderable',
     mode: 'progressive-steps',
-    expectSelector: `${STEPS} [data-progressive-stage-reorderable] [data-sortable-grip]`,
+    expectSelector: BAND,
+  }),
+  stepsCase({
+    id: 'player-gathering-progressive-steps-1064',
+    label:
+      'Player app — Gathering Progressive award steps and their forecast at three columns’ least width',
+    mode: 'progressive-steps',
+    expectSelector: BAND,
+    position: { width: 1064, height: 860 },
   }),
   stepsCase({
     id: 'player-gathering-progressive-steps-reordered',
     label: 'Player app — Gathering Progressive award steps after one move down',
     mode: 'progressive-steps',
     steps: [{ selector: MOVED }],
-    expectSelector: `${STEPS} [data-progressive-stage="lab-${RIDGEMOSS}-hb-bitterbark"] [data-progressive-stage-threshold="3"]`,
+    expectSelector: `${STEPS} [data-progressive-stage="lab-${RIDGEMOSS}-hb-bitterbark"]:first-child [data-progressive-stage-complications]`,
   }),
   stepsCase({
     id: 'player-gathering-progressive-steps-fixed',
@@ -68,7 +81,7 @@ export const CASES = Object.freeze([
     mode: 'progressive-steps',
     // The steps sit below the stacked task list at this width, so the frame scrolls to them.
     steps: [{ selector: STEPS, scroll: true }],
-    expectSelector: `${STEPS} [data-progressive-stage-threshold]`,
+    expectSelector: BAND,
     position: NARROW,
   }),
   stepsCase({
@@ -83,6 +96,18 @@ export const CASES = Object.freeze([
     mode: 'progressive-steps-long-names',
     expectSelector: `${STEPS} [data-progressive-stage-threshold]`,
     position: { width: 1064, height: 860 },
+  }),
+  stepsCase({
+    id: 'player-gathering-progressive-steps-complications-off',
+    label: 'Player app — Gathering Progressive award steps with component complications off',
+    mode: 'progressive-steps-complications-off',
+    expectSelector: `${STEPS}:not(:has([data-progressive-stage-complications]))`,
+  }),
+  stepsCase({
+    id: 'player-gathering-progressive-steps-no-dc',
+    label: 'Player app — Gathering Progressive task blocked by an award step with no DC',
+    mode: 'progressive-steps-no-dc',
+    expectSelector: `${STEPS} [data-gathering-step-no-dc]`,
   }),
   stepsCase({
     id: 'player-gathering-progressive-steps-blind',
