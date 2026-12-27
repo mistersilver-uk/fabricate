@@ -167,6 +167,9 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/apps/manager/gathering-task/GatheringTaskHeldFailureNotice.svelte': {
     '<script': 1,
   },
+  'src/ui/svelte/apps/manager/gathering-task/GatheringTaskPreviewCard.svelte': {
+    '<script': 1,
+  },
   'src/ui/svelte/apps/manager/gathering-task/NodePoolFields.svelte': {
     '<Stepper': 4,
     '<script': 1,
