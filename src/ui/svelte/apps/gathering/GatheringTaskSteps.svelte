@@ -8,9 +8,9 @@
   `ProgressiveStageBand` in the forecast tense, which rides on the step and so moves with it. A
   task that forbids re-ordering draws no grip and no chevrons, and says the GM set the order; the
   hint says the order is the player's to choose only where it is. There is no reset, as crafting
-  has none. A discovered Progressive task in a blind place sends no steps, so under its check card
-  one caption says the place keeps them hidden, and a player who reads "Thresholds" on its row
-  knows why none are listed.
+  has none. A discovered Progressive task in a blind place sends no steps, so in their place,
+  under Requirements, one caption says the place keeps them hidden, and a player who reads
+  "Thresholds" on its row knows why none are listed.
 
   `order` is `createGatheringStepOrder`'s answer, held by the inspector, whose Attempt sends it;
   `task` is the selected task row.
