@@ -25,7 +25,9 @@ const TASK = {
   id: 'task-1',
   name: 'Forage',
   dropRows: [{ id: 'a', componentId: 'c1', quantity: 1, dropRate: 10 }],
-  resultGroups: [{ id: 'kept', name: 'Kept', role: 'failure', results: [] }],
+  resultGroups: [
+    { id: 'kept', name: 'Kept', role: 'failure', results: [{ id: 'r', componentId: 'c1' }] },
+  ],
 };
 
 /** The ids of the Failure set rows the Validation tab draws under `policy`. */

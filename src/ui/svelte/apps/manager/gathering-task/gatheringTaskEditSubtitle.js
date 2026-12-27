@@ -13,6 +13,6 @@ export function gatheringTaskEditSubtitle(task, studio) {
   return [
     readTaskDuration(task.timeRequirement).label,
     ...(studio?.staminaOn ? [taskStaminaLabel(task)] : []),
-    taskModeCountLabel(task, studio?.mode),
+    taskModeCountLabel(task, studio?.mode, studio),
   ].join(' · ');
 }

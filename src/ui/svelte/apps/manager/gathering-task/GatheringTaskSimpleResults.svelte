@@ -1,14 +1,16 @@
 <!--
   A Simple or legacy straight gathering task's result sets on its Results tab. Under a check that
   is on (`simpleAward` other than `noCheck`) it draws the reserved Success slot and, while results
-  on failure are on, the Failure slot, each written through `onUpdateSlot`; several success sets
-  keep the list. With the check off it draws the one result set. Whole sets are written through
-  `onUpdateResultGroups`.
+  on failure are on or the task holds one, the Failure slot, each written through `onUpdateSlot`; a
+  Failure set held while those results are off is kept and drawn, but awards nothing. Several success sets
+  keep the list. With the check off it draws the success set, and a held Failure set is a notice
+  that it awards nothing, with its removal. Whole sets are written through `onUpdateResultGroups`.
 -->
 <script>
   import RecipeResultGroupCard from '../recipe/RecipeResultGroupCard.svelte';
   import RecipeResultsSection from '../recipe/RecipeResultsSection.svelte';
   import GatheringTaskCard from './GatheringTaskCard.svelte';
+  import GatheringTaskHeldFailureNotice from './GatheringTaskHeldFailureNotice.svelte';
 
   let {
     text,
@@ -26,6 +28,11 @@
   const successGroups = $derived(resultGroups.filter((group) => !isFailureGroup(group)));
   // A Simple check that is on: the reserved Success slot, unless an older task holds several.
   const simpleSlots = $derived(simpleAward !== 'noCheck' && successGroups.length <= 1);
+  // The Failure slot follows d100's rule: shown while results on failure are on, or while the task
+  // holds a Failure set with a result. An empty set an older version kept would leave a slot whose
+  // last row cannot be removed.
+  const keepsFailure = $derived(failureGroup?.results?.length > 0);
+  const failureSlot = $derived(simpleAward === 'failure' || keepsFailure);
   // Simple needs exactly one success set, check on or off, so several block every attempt and the
   // intro says that rather than what a pass awards.
   const SEVERAL_SETS_KEY = 'FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintSeveral';
@@ -52,7 +59,9 @@
       ? text(SEVERAL_SETS_KEY)
       : simpleAward === 'failure'
         ? text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintFailure')
-        : text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintNoFailure')}
+        : keepsFailure
+          ? text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintFailureKept')
+          : text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintNoFailure')}
     data-gathering-task-results="simple"
     data-gathering-simple-award={simpleAward}
     data-set-card-scope
@@ -74,11 +83,11 @@
         onChange={updateSuccessGroups}
       />
     {/if}
-    {#if simpleAward === 'failure'}
+    {#if failureSlot}
       <RecipeResultGroupCard
         group={failureGroup}
         componentOptions={managedItemOptions}
-        failureResultsAllowed
+        failureResultsAllowed={simpleAward === 'failure'}
         reservedRole="failure"
         staticLabel={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleFailure')}
         onChange={(nextGroup) => onUpdateSlot('failure', nextGroup)}
@@ -93,16 +102,24 @@
       ? text(SEVERAL_SETS_KEY)
       : text(
           'FABRICATE.Admin.Manager.Environment.Tasks.Results.StraightHint',
-          'Direct gathering awards every item in this one result set without a yield roll.'
+          'Direct gathering awards every item in this one result set without a check.'
         )}
     data-gathering-task-results="straight"
   >
     <RecipeResultsSection
-      {resultGroups}
+      resultGroups={successGroups}
       componentOptions={managedItemOptions}
       idPrefix="gathering-task-"
       addsSets={successGroups.length === 0}
-      onChange={onUpdateResultGroups}
+      onChange={updateSuccessGroups}
     />
+    {#if resultGroups.some(isFailureGroup)}
+      <GatheringTaskHeldFailureNotice
+        {text}
+        group={failureGroup}
+        reason="checkOff"
+        onRemove={() => onUpdateResultGroups(successGroups)}
+      />
+    {/if}
   </GatheringTaskCard>
 {/if}

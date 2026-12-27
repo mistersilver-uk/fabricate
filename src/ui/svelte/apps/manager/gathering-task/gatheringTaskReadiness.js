@@ -54,9 +54,10 @@ const TIER_MODES = new Set(['routed', 'simple']);
 
 const RESULT_MODES = new Set(['d100', 'routed', 'progressive']);
 
-/** Whether the task holds a Failure set, the result group a failed attempt can award. */
+/** Whether the task holds a Failure set with a result, which a failed attempt can award. */
 const holdsFailureSet = (task) =>
-  Array.isArray(task?.resultGroups) && task.resultGroups.some((group) => group?.role === 'failure');
+  Array.isArray(task?.resultGroups) &&
+  task.resultGroups.some((group) => group?.role === 'failure' && group.results?.length > 0);
 
 function hasRepeatedComponent(dropRows) {
   const ids = dropRows.map((row) => row?.componentId).filter(Boolean);
@@ -304,7 +305,9 @@ export function gatheringTaskReadiness({
   }
   if (mode === 'd100') rows.push(...neverGrantedRow(task, gatheringCheck, rewardRules));
   if (mode === 'd100') rows.push(...legacyItemRow(dropRows));
-  if (mode === 'd100' && holdsFailureSet(task)) {
+  // A Simple task reads its Failure set only with the check on, so the row needs that too.
+  const simpleChecked = mode === 'simple' && gatheringCheck?.enabled === true;
+  if ((mode === 'd100' || simpleChecked) && holdsFailureSet(task)) {
     rows.push({
       id: failureResults ? 'failureSet' : 'failureSetOff',
       group: 'results',

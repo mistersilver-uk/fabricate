@@ -1185,7 +1185,10 @@ Two GMs switching on or saving on two clients at once are not serialised; the la
 25. System validation lists each marked task as a warning that opens its editor, and a gathering check that is off while the system's mode needs it as a blocking issue that opens Checks › Gathering; a system with no mode raises neither.
 A `simple` system whose check is switched on with no active check is listed as a warning, `simpleCheckNoFormula`, that opens Checks › Gathering, because its attempts award with no roll.
 26. In the Checks studio a `simple` system's check is optional: with it on, the page edits Simple's own check, and with it off the page states that an attempt awards the Success set with no roll and offers to turn the check on.
-A Simple task whose system's check is on draws a reserved Success set on its Results tab, and a reserved Failure set while the failure result policy permits it; with the check off it draws its one result set as before.
+A Simple task whose system's check is on draws a reserved Success set on its Results tab, and below it the reserved Failure set while the failure result policy permits it or while the task holds one, as a d100 task draws it; a held set awards nothing while the policy is `never`, and says so.
+With the check off it lists its success set alone, and a Failure set it holds is a notice that the set awards nothing, with an action that removes it, never a set it awards.
+Removing a Failure set's last result removes the set, in Simple and in d100, so a task holds a Failure set only while it has a result.
+Scenario: a Simple system whose check is on and whose failure result policy is `never` has a task holding a Failure set with one result; its Results tab draws the Success set and the Failure set below it, the hint says the Failure set awards nothing, its Validation row passes as unread by the switch, and a failed attempt awards nothing.
 For a system the resolver answers with the `system` source, the roll section's mode callout offers a "Resolution mode" action that opens Gathering settings.
 27. For a system the resolver answers with the `system` source in a mode needing the gathering check, `d100` included, an off check's page states that no gathering task can be attempted and offers to turn it on, and the rail's switch hint and digest say the same.
 

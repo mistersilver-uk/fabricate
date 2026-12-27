@@ -2,6 +2,7 @@
  * What a gathering task browser row shows beside the task's name: its duration chip, its facts
  * (the mode count, active environments and stamina) and its biome, time and weather tags.
  */
+import { permitsFailureResults } from '../../../../utils/failureResultPolicy.js';
 import { iterableToArray } from '../../../../utils/scalars.js';
 import { taskEnvironmentEntries } from '../../../model/gatheringTaskEnvironments.js';
 import { biomeChipStyle } from '../../util/gatheringFormat.js';
@@ -10,7 +11,7 @@ import { localizeOr } from '../../util/localizeOr.js';
 import { readTaskDuration } from './gathering-task/gatheringTaskDurationModel.js';
 import { gatheringModeOptions } from './gatheringModeOptions.js';
 
-/** A task's result sets but its Failure set, which only a failed Simple check awards. */
+/** A task's result sets but its Failure set, which only a failed attempt awards. */
 export const awardedSets = (task) =>
   iterableToArray(task?.resultGroups).filter((group) => group?.role !== 'failure');
 
@@ -60,6 +61,23 @@ const counted = (forms, count) => {
   return localizeOr(key, fallback, { count });
 };
 
+/**
+ * The Failure set a Simple task's system awards, or null: its check, the studio's, and results on
+ * failure are on, and the set has a result. Every count and list of the task includes it.
+ */
+export function shownFailureSet(task, mode, studio) {
+  const check = studio?.system?.gatheringCraftingCheck;
+  const awarded = check?.enabled === true && permitsFailureResults(check?.failureResultPolicy);
+  if (mode !== 'simple' || !awarded) return null;
+  const holds = (group) => group?.role === 'failure' && iterableToArray(group.results).length > 0;
+  return iterableToArray(task?.resultGroups).find(holds) ?? null;
+}
+
+/** The mode count every screen shows, on a row, a header or the inspector. */
+export function taskShownCount(task, mode, studio) {
+  return taskModeCount(task, mode) + (shownFailureSet(task, mode, studio) ? 1 : 0);
+}
+
 /** The mode a task is counted in: a world not yet upgraded keeps its drop rules. */
 const countedMode = (mode) => (Object.hasOwn(MODE_COUNTS, mode) ? mode : 'd100');
 
@@ -68,10 +86,10 @@ export function taskModeCount(task, mode) {
   return MODE_COUNTS[countedMode(mode)].count(task);
 }
 
-/** The mode count as one phrase, such as "5 drop rules". */
-export function taskModeCountLabel(task, mode) {
+/** The mode count as one phrase, such as "5 drop rules", read with the `studio`'s system. */
+export function taskModeCountLabel(task, mode, studio = null) {
   const known = countedMode(mode);
-  return counted(MODE_COUNTS[known], taskModeCount(task, known));
+  return counted(MODE_COUNTS[known], taskShownCount(task, known, studio));
 }
 
 /** The task's stamina cost as one phrase, such as "4 stamina". */
@@ -95,7 +113,7 @@ export function taskRowMeta(task, studio) {
     {
       id: 'mode',
       icon: gatheringModeOptions.find((option) => option.value === mode).icon,
-      text: taskModeCountLabel(task, mode),
+      text: taskModeCountLabel(task, mode, studio),
     },
     { id: 'environments', icon: 'fas fa-mountain-sun', text: counted(ENVIRONMENTS, activeCount) },
   ];

@@ -249,7 +249,7 @@ describe('Assign on a Routed task’s result set', () => {
           { ...set('set-fail', []), role: 'failure', results },
         ],
       });
-      const notice = held.root.querySelector('[data-gathering-routed-held-failure]');
+      const notice = held.root.querySelector('[data-gathering-held-failure="routed"]');
       assert.ok(mentions(notice.textContent, `${R}.${form}`), notice.textContent);
       harness.remount();
     }
@@ -257,7 +257,7 @@ describe('Assign on a Routed task’s result set', () => {
     const view = await mountTwoSets({
       resultGroups: [set('set-a', ['tier-steady']), failure, set('set-b', [])],
     });
-    const notice = view.root.querySelector('[data-gathering-routed-held-failure]');
+    const notice = view.root.querySelector('[data-gathering-held-failure="routed"]');
     assert.ok(mentions(notice.textContent, `${R}.HeldFailureTitle`), 'titled');
     assert.ok(
       !view.root.querySelector('[data-recipe-result-set-id="set-fail"]'),

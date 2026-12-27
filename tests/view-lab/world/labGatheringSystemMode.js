@@ -73,6 +73,9 @@ const SEEDS = Object.freeze({
   'simple-check-on': { mode: 'simple', check: true, rollSimple: true },
   // The same, with results on failure off, with no formula, and with one that cannot evaluate.
   'simple-failure-off': { mode: 'simple', check: true, rollSimple: true, policy: 'never' },
+  // The same Failure set with the check off, and with a result amount of 0 that blocks Save.
+  'simple-check-off': { mode: 'simple', check: false, rollSimple: true },
+  'simple-failure-broken': { mode: 'simple', check: true, rollSimple: true, brokenFailure: true },
   'simple-no-formula': { mode: 'simple', check: true, rollSimple: true, simpleFormula: '' },
   'simple-bad-formula': { mode: 'simple', check: true, rollSimple: true, simpleFormula: '1d20 +' },
   // An older task holding two success sets beside its Failure set.
@@ -487,7 +490,13 @@ function rollSimpleTask(content, system, seed) {
     id: 'lab-gathering-failure',
     name: 'Failure',
     role: 'failure',
-    results: [{ id: 'lab-gathering-ash', componentId: 'hb-bitterbark', quantity: 1 }],
+    results: [
+      {
+        id: 'lab-gathering-ash',
+        componentId: 'hb-bitterbark',
+        quantity: seed.brokenFailure ? 0 : 1,
+      },
+    ],
   };
   const bloom = (id, name, quantity) => ({
     id: `lab-gathering-${id}`,

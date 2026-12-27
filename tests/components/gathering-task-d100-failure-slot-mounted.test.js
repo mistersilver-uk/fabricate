@@ -1,8 +1,8 @@
 /**
  * A d100 task's Failure set on its Results tab, mounted: Simple's reserved Failure slot, drawn
  * below the drop rules while results on failure are on or while the task holds a set, so a set a
- * failed attempt awards is always in view. Removing its rows clears it, and its Validation row
- * lands on it.
+ * failed attempt awards is always in view. Removing its last row removes the set, and its
+ * Validation row lands on it.
  */
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -83,17 +83,34 @@ describe('a d100 task’s Failure slot', () => {
     assert.equal(Boolean(off.slot()), false, 'off: nothing to show');
   });
 
-  it('clears the set on its row’s Remove and keeps every other set in its place', async () => {
-    const { slot, patches } = await mountD100({ resultGroups: [KEPT, FAILURE] });
-    slot().querySelector('[data-recipe-remove="result-item"]').click();
-    await harness.setProps({});
-    assert.deepEqual(
-      patches.at(-1).resultGroups.map((group) => [group.id, group.results.length]),
-      [
-        ['set-kept', 0],
-        ['set-failure', 0],
-      ]
-    );
+  it('removes the set with its last row, keeping every other set, under either policy', async () => {
+    for (const [policy, stays] of [
+      ['perRecord', true],
+      ['never', false],
+    ]) {
+      const { root, slot, patches } = await mountD100({ policy, resultGroups: [KEPT, FAILURE] });
+      const remove = slot().querySelector('[data-recipe-remove="result-item"]');
+      remove.focus();
+      remove.click();
+      const { resultGroups } = patches.at(-1);
+      assert.deepEqual(
+        resultGroups.map((group) => group.id),
+        ['set-kept'],
+        `${policy}: the emptied Failure set is removed`
+      );
+      await harness.setProps({
+        task: { id: 'task-ash', name: 'Sift', dropRows: DROPS, resultGroups },
+      });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert.equal(Boolean(slot()), stays, `${policy}: the slot stays only while results are on`);
+      const focused = document.activeElement;
+      assert.ok(
+        focused !== document.body && root.contains(focused),
+        `${policy}: focus stays in the editor`
+      );
+      if (!stays) assert.ok(focused.matches('[data-gathering-task-panel]'), 'on the panel');
+      await harness.remount();
+    }
   });
 
   it('is where its Validation row’s View lands', async () => {

@@ -73,6 +73,7 @@ export const GATHERING_TASK_EDITOR_COMPILED_MODULES = Object.freeze([
     'ResultsTab',
     'SimpleResults',
     'RoutedResults',
+    'HeldFailureNotice',
     'ValidationTab',
     'EditorTabs',
   ].map(PART),

@@ -289,6 +289,7 @@ const GATHERING_TASK_ROW_MODULES = Object.freeze([
   FOCUS_TOOLTIP_MODULE,
   `${MANAGER_DIR}/gathering-task/GatheringTaskStatusCell.svelte`,
   `${MANAGER_DIR}/gatheringTasksBrowserModel.js`,
+  'src/utils/failureResultPolicy.js',
   `${MANAGER_DIR}/gatheringModeOptions.js`,
   `${MANAGER_DIR}/gathering-settings/gatheringModeChangeWarning.js`,
   ...['gatheringSwitchOffCopy', 'gatheringTaskDurationModel'].map(

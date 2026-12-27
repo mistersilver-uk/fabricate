@@ -63,7 +63,7 @@ const STATES = Object.freeze({
   'no-tiers': { mode: 'routed-no-tiers', claim: '[data-gathering-routed-no-tiers]' },
   'failure-held': {
     mode: 'routed-failure-held',
-    claim: '[data-gathering-routed-held-failure]',
+    claim: '[data-gathering-held-failure="routed"]',
   },
   validation: {
     mode: 'routed-unmatched',

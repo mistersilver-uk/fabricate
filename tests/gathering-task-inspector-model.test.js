@@ -73,6 +73,26 @@ describe('gathering task inspector model', () => {
     assert.deepEqual(factValues('progressive')[0], ['mode', 1]);
   });
 
+  it("counts a Simple task's Failure set only while a failed attempt awards it, as its row does", () => {
+    const simple = (check) => factValues('simple', { system: { gatheringCraftingCheck: check } });
+    assert.deepEqual(simple({ enabled: true, failureResultPolicy: 'perRecord' })[0], ['mode', 3]);
+    assert.deepEqual(simple({ enabled: true, failureResultPolicy: 'never' })[0], ['mode', 2]);
+    const listed = (failureResultPolicy) =>
+      taskInspectorList(
+        task,
+        studioIn('simple', {
+          system: { gatheringCraftingCheck: { enabled: true, failureResultPolicy } },
+        })
+      ).rows.map((row) => [row.id, row.name]);
+    const FAILURE = localized('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleFailure');
+    assert.deepEqual(listed('perRecord').at(-1), ['gf', FAILURE], 'the list holds what it counts');
+    assert.deepEqual(
+      listed('never').map(([id]) => id),
+      ['g1', 'g2']
+    );
+    assert.deepEqual(simple({ enabled: false, failureResultPolicy: 'perRecord' })[0], ['mode', 2]);
+  });
+
   it('reads a duration players cannot start as invalid', () => {
     const broken = { ...task, timeRequirement: { days: -1 } };
     const duration = taskInspectorFacts(broken, studioIn('d100'), 2).find(

@@ -75,6 +75,7 @@ export const GATHERING_TASK_PLAYER_PREVIEW_RAW_MODULES = Object.freeze([
   'src/ui/svelte/apps/manager/gathering-task/gatheringTaskPlayerPreviewModel.js',
   'src/ui/svelte/apps/manager/gatheringDisplay.js',
   'src/ui/svelte/apps/manager/gatheringTasksBrowserModel.js',
+  'src/utils/failureResultPolicy.js',
   'src/ui/svelte/util/gatheringFormat.js',
   'src/ui/svelte/util/recipeDuration.js',
   'src/ui/svelte/util/statusChipTone.js',
