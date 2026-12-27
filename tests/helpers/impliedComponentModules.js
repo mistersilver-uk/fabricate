@@ -45,6 +45,16 @@ const JOURNAL_YIELD_MODULES = [
   'src/ui/presenters/journalYieldRows.js',
   'src/ui/presenters/gatheringRunYield.js',
 ];
+// Gathering's target rule and what it reads: the task's placed biome check term and its rule.
+const GATHERING_CHECK_TARGET_MODULES = [
+  'src/systems/gatheringCheckTarget.js',
+  'src/systems/gatheringBiomeCheckTerm.js',
+  'src/systems/gatheringResolutionMode.js',
+  'src/systems/gatheringRules.js',
+  'src/systems/gatheringEventVisibility.js',
+  'src/utils/rollExpressionAverage.js',
+  'src/utils/rollFormulaRollability.js',
+];
 // The manual radio keys a radio group of frames or cards roams by.
 const RADIO_ROAM_MODULE = 'src/ui/svelte/util/manualRadioRoam.js';
 // What Gathering settings' tab view draws: the economy, the mode cards, the Readiness
@@ -689,7 +699,7 @@ export const IMPLIED_MODULES = Object.freeze(
         ...D100_ODDS_MODULES,
         // The Difficulty card's source cards, and the engine's own reader of the choice.
         `${CHECKS_GATHERING_DIR}/GatheringDcScope.svelte`,
-        'src/systems/gatheringCheckTarget.js',
+        ...GATHERING_CHECK_TARGET_MODULES,
         `${CHECKS_GATHERING_DIR}/gatheringTierListCopy.js`,
         ...ON_FAILURE_MODULES,
         ...GATHERING_TRIGGER_LIST_MODULES,
@@ -700,7 +710,7 @@ export const IMPLIED_MODULES = Object.freeze(
     [
       'src/ui/svelte/apps/manager/gathering-task/GatheringTaskCheckOverrideCard.svelte',
       [
-        'src/systems/gatheringCheckTarget.js',
+        ...GATHERING_CHECK_TARGET_MODULES,
         'src/ui/svelte/apps/manager/gathering-task/GatheringTaskCheckTier.svelte',
         'src/ui/svelte/apps/manager/recipe/recipeOverviewSelectOptions.js',
         'src/utils/checkAdjustmentFormat.js',
@@ -718,7 +728,7 @@ export const IMPLIED_MODULES = Object.freeze(
     [
       'src/ui/svelte/apps/manager/gathering-task/gatheringTaskReadiness.js',
       [
-        'src/systems/gatheringCheckTarget.js',
+        ...GATHERING_CHECK_TARGET_MODULES,
         'src/ui/svelte/apps/manager/gathering-task/gatheringTaskTabs.js',
         // A Failure-set error's row lands on the set its words name.
         'src/ui/svelte/stores/gatheringResultSetLabel.js',
@@ -758,7 +768,7 @@ export const IMPLIED_MODULES = Object.freeze(
         // The Progressive slot keeps `awardStages` through the engine's own award rule.
         'src/systems/gatheringProgressiveStages.js',
         // Simple and Routed keep `dcScope` through the engine's own target rule.
-        'src/systems/gatheringCheckTarget.js',
+        ...GATHERING_CHECK_TARGET_MODULES,
         // On failure's stored policy and economy limits, through the engine's own readers.
         'src/systems/gatheringFailureCosts.js',
         ...['gatheringEconomyConfig', 'gatheringNodeConfig', 'gatheringPoolWriteKey'].map(
@@ -776,7 +786,7 @@ export const IMPLIED_MODULES = Object.freeze(
     // Readiness and Convert read a gathering task's override through the engine's own target rule.
     ...['countFormulaConversion.js', 'checkOverrideReadiness.js'].map((name) => [
       `src/ui/svelte/apps/manager/checks/${name}`,
-      ['src/systems/gatheringCheckTarget.js'],
+      GATHERING_CHECK_TARGET_MODULES,
     ]),
     // The select's tree level, drawn in every row of every tree that draws the select.
     [`${COMPONENTS}/Select.svelte`, [`${COMPONENTS}/SelectOptionLevel.svelte`]],

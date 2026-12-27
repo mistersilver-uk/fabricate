@@ -175,6 +175,10 @@ export const CHECKS_TREE_RAW_MODULES = Object.freeze([
   'src/systems/gatheringProgressiveStages.js',
   // Gathering's one DC for every attempt, which readiness and Convert read a task override through.
   'src/systems/gatheringCheckTarget.js',
+  // The task's biome check term, whose placed DC shift that target reads, and its biome rule.
+  'src/systems/gatheringBiomeCheckTerm.js',
+  'src/systems/gatheringRules.js',
+  'src/systems/gatheringEventVisibility.js',
   // The progressive preview sandbox derivation.
   'src/systems/progressiveCheckSandbox.js',
   // `checkRoll.js` evaluates a trigger's condition through the shared breakage evaluator, and that

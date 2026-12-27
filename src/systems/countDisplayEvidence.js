@@ -6,7 +6,14 @@
 import { benefitSign, destinationFor, preRollBenefit } from './checkModifierRouter.js';
 import { countThresholdSource } from './countCheck.js';
 
-const SOURCES = Object.freeze(['tool', 'circumstance', 'library', 'situational', 'advantage']);
+const SOURCES = Object.freeze([
+  'tool',
+  'circumstance',
+  'biome',
+  'library',
+  'situational',
+  'advantage',
+]);
 
 /**
  * Each source's settled benefit on the pool and on the threshold, `{ pool, threshold }` lists of

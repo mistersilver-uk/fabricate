@@ -7,8 +7,11 @@ The **Resource nodes switch** is a system's `economy.nodes.enabled`: while it is
 **Node Pool Defaults** are the stored `economy.nodes.defaults` a system keeps.
 They are copied into a task once, when the GM presses Add node pool, and never read for that task again.
 They are distinct from World Defaults, which are read live, and from a task's own node rules, which every environment pool reads live.
+A **biome check term** is a task's per-biome roll expression, DC shift, or both, stored as `biomeCheckTerms`, which helps or hinders its formula-rolled check in a place with that biome.
+It is not a library Check Modifier: the check's modifier selection does not govern it, it is never offered as a pick, and a player sees only whether each biome helps, hinders or varies.
+The place's biome aggregation combines the rolled totals into one benefit and the DC shifts into one shift, and `dropModifierMode` never reads it.
 
-Canonical mapping: `features.gathering`, `GatheringEnvironment`, `GatheringTask`
+Canonical mapping: `features.gathering`, `GatheringEnvironment`, `GatheringTask`, `biomeCheckTerms` and `placedBiomeCheck` in `src/systems/gatheringBiomeCheckTerm.js`, `withBiomeTerm` in `src/systems/gatheringBiomeCheckRoll.js`
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/ui-gathering-app/spec.md, openspec/specs/gathering-and-harvesting/spec.md
 

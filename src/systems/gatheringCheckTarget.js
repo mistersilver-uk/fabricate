@@ -5,8 +5,15 @@
  * (`checkTierId`), else the check's own; under `system` every task reads the check's, and its
  * overrides and tier stay stored. This module is the one reader of that rule.
  */
-import { activeCheckEvaluation, actorRollData, attributeTargetBasis } from './checkTarget.js';
+import {
+  activeCheckEvaluation,
+  actorRollData,
+  attributeTargetBasis,
+  isFixedSumOver,
+} from './checkTarget.js';
 import { countRequired, resolveActivityCheck } from './countCheck.js';
+import { biomeTermLines } from './gatheringBiomeCheckTerm.js';
+import { runtimeResolutionBranch } from './gatheringResolutionMode.js';
 
 /** `system` when one DC serves every attempt; anything else, absence included, reads as `task`. */
 export function readDcScope(check) {
@@ -63,12 +70,20 @@ export function gatheringTaskDifficulty(check, task) {
   };
 }
 
-/** The base DC: the task's finite DC it reads, else the check's `dc` (default 15), truncated. */
+/** Whether `check` reads a task's biome DC shift: relative Routed tiers a roll-over total meets
+ * against a DC, under dcScope `task`. */
+export function readsBiomeDcShift(check) {
+  if (readDcScope(check) === 'system' || check?.type !== 'relative') return false;
+  return isFixedSumOver(activeCheckEvaluation(check));
+}
+
+/** The base DC: the task's finite DC it reads, else the check's `dc` (default 15), truncated, then
+ * moved by the task's biome DC shift where the check reads one. */
 export function gatheringBaseDc(check, task) {
   const override = gatheringTaskDifficulty(check, task).dcOverride;
-  if (Number.isFinite(override)) return Math.trunc(override);
-  const dc = Number(check?.dc);
-  return Number.isFinite(dc) ? Math.trunc(dc) : 15;
+  const dc = Number.isFinite(override) ? override : Number(check?.dc);
+  const base = Number.isFinite(dc) ? Math.trunc(dc) : 15;
+  return base + taskBiomeDcShift(check, task);
 }
 
 /** A count check's required count: the task's successes needed it reads, else the pool's; the
@@ -99,4 +114,22 @@ export function gatheringTargetBasis(check, task, actor) {
     label,
     readRollData: () => actorRollData(actor),
   });
+}
+
+/** The placed biome DC shift a Routed `task` adds to `check`'s DC; 0 for any other. */
+function taskBiomeDcShift(check, task) {
+  const shift = Number(task?.biomeCheck?.dcShift);
+  if (!Number.isFinite(shift) || runtimeResolutionBranch(task) !== 'routed') return 0;
+  return readsBiomeDcShift(check) ? shift : 0;
+}
+
+/** What a player reads of the biome check terms of a `task` that rolls a check in `system`, a DC
+ * shift read as the task's own check reads it; `readExpression` reads a character's values into
+ * an expression and `names` resolves biome ids to their tags. */
+export function gatheringBiomeLines(system, task, { readExpression = null, names = null } = {}) {
+  const branch = runtimeResolutionBranch(task);
+  if (!['simple', 'routed', 'progressive'].includes(branch)) return [];
+  const routed = branch === 'routed';
+  const readsShift = routed && readsBiomeDcShift(system?.gatheringCraftingCheck?.routed);
+  return biomeTermLines(task, { readExpression, readsShift, names });
 }

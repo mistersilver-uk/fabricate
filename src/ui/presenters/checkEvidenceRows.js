@@ -23,6 +23,7 @@ const KEYS = Object.freeze({
   tierAdjustment: 'FABRICATE.Check.Evidence.TierAdjustment',
   tools: 'FABRICATE.Check.Evidence.Tools',
   circumstance: 'FABRICATE.Check.Evidence.Circumstance',
+  biome: 'FABRICATE.Check.Evidence.Biome',
   modifiers: 'FABRICATE.Check.Evidence.Modifiers',
   situational: 'FABRICATE.Check.Evidence.Situational',
   preRoll: 'FABRICATE.Check.Evidence.PreRoll',
@@ -37,6 +38,7 @@ const KEYS = Object.freeze({
 const BENEFIT_GROUPS = Object.freeze([
   ['tools', ['tool']],
   ['circumstance', ['circumstance']],
+  ['biome', ['biome']],
   ['modifiers', ['library', 'advantage']],
   ['situational', ['situational']],
 ]);

@@ -20,6 +20,7 @@ const DEFERRED_MODIFIER_SLOT = `(modifier)[${CHECK_MODIFIER_TERM_LABEL}]`;
 const BENEFIT_SOURCES = Object.freeze([
   'tool',
   'circumstance',
+  'biome',
   'library',
   'situational',
   'advantage',

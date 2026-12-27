@@ -148,6 +148,21 @@ export function rulesForPlace(storedRules, systemRules, environment) {
   return { hasSystemRules, rules: normalizeGatheringRules({ ...legacy, progressiveEvents }) };
 }
 
+/** Signed values combined under a biome modifier rule: `cumulative` sums them, `dominant` keeps
+ * the largest magnitude, and `strongestOfEach` adds the largest boost to the largest penalty. */
+export function aggregateBiomeModifierValues(values = [], aggregation = 'strongestOfEach') {
+  if (!Array.isArray(values) || values.length === 0) return 0;
+  if (aggregation === 'cumulative') return values.reduce((sum, value) => sum + value, 0);
+  if (aggregation === 'dominant') {
+    return values.reduce((best, value) => (Math.abs(value) > Math.abs(best) ? value : best), 0);
+  }
+  const positives = values.filter((value) => value > 0);
+  const negatives = values.filter((value) => value < 0);
+  const maxPositive = positives.length > 0 ? Math.max(...positives) : 0;
+  const minNegative = negatives.length > 0 ? Math.min(...negatives) : 0;
+  return maxPositive + minNegative;
+}
+
 /** `rules` with the Progressive events switch stored, reading as the same rules otherwise: absent
  * rules stay unauthored, and empty ones, which read as the defaults, are written out as them. */
 export function withProgressiveEventsStored(rules, progressiveEvents) {

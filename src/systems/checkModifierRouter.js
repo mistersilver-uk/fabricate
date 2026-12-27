@@ -6,6 +6,7 @@
 const SOURCES = new Set([
   'tool',
   'circumstance',
+  'biome',
   'library',
   'situational',
   'advantage',
@@ -45,7 +46,7 @@ export const SUM_OVER_EVALUATION = Object.freeze({
 });
 
 function placementOrder({ source, form }) {
-  if (source === 'tool' || source === 'circumstance') return 0;
+  if (['tool', 'circumstance', 'biome'].includes(source)) return 0;
   if (source === 'library') return form === 'scalar' ? 1 : 2;
   if (source === 'situational') return 3;
   return source === 'advantage' ? 4 : 5;

@@ -17,6 +17,7 @@ import {
   stringOrFallback,
 } from './gatheringRichStateInternals.js';
 import {
+  aggregateBiomeModifierValues,
   DROP_MODIFIER_MODES,
   EVENT_POLICIES,
   normalizeGatheringRules,
@@ -254,20 +255,6 @@ export function matchingBiomeModifierEntries(
     });
   }
   return entries;
-}
-
-function aggregateBiomeModifierValues(values = [], aggregation = 'strongestOfEach') {
-  if (!Array.isArray(values) || values.length === 0) return 0;
-  if (aggregation === 'cumulative') return values.reduce((sum, value) => sum + value, 0);
-  if (aggregation === 'dominant') {
-    return values.reduce((best, value) => (Math.abs(value) > Math.abs(best) ? value : best), 0);
-  }
-  // strongestOfEach: largest boost plus largest penalty.
-  const positives = values.filter((value) => value > 0);
-  const negatives = values.filter((value) => value < 0);
-  const maxPositive = positives.length > 0 ? Math.max(...positives) : 0;
-  const minNegative = negatives.length > 0 ? Math.min(...negatives) : 0;
-  return maxPositive + minNegative;
 }
 
 export function resolveRulesForAttempt(task = {}, environment = {}) {

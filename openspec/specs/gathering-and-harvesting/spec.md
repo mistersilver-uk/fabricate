@@ -541,6 +541,7 @@ It also ignores `progressiveEvents` and drops it on that save, so upgrading agai
 A `rules` object holding `progressiveEvents` alone authors no rules: each place keeps its own legacy selection mode, limit and event policy, as with no `rules` object, and the switch still applies.
 The manager and the runtime read rules through one normalizer, which reads the legacy `hazardSelectionMode`, `hazardLimit`, `hazardPolicy` and `hazardVisibility` keys where their `event*` key is absent, and maps the legacy `successWithHazard` and `failureWithHazard` policies onto their event names.
 2a. `dropModifierMode` is the single global application mode for ALL drop-chance modifiers — character modifiers AND condition modifiers (weather, time of day, biome).
+It governs drop chances only: a biome check term (§Biome Check Terms) ignores it.
 It is applied uniformly and cannot be overridden per modifier.
 It is one of `additive` or `multiplicative` and an unknown value normalizes to `additive`.
 On read, the new `dropModifierMode` key is honored first, then the legacy `characterModifierMode` key (read-time backwards compatibility), then the default; normalization emits only `dropModifierMode` and never re-emits the legacy key.
@@ -712,6 +713,7 @@ GatheringTaskDefinition = {
   staminaCost?: number,
   gatheringModifier?: ModifierProvider,
   dcOverride: number | null,        // default null; per-task override of the system-level gatheringCraftingCheck default DC at gather time; kept but unread under dcScope "system"
+  biomeCheckTerms?: Array<{ biomeId: string, formula: string | null, dcShift: number | null }>, // §Biome Check Terms; a DC shift is kept but unread under dcScope "system"
   adjustmentOverride: number | null, // default null; per-task adjustment for an attribute target, else the evaluation's baseAdjustment
   successesOverride: number | null,  // default null; retained per-task required count, clamped 0–20
   checkTierId: string | null, // default null; names one of the gathering check's tiers, read after the task's own override; kept but unread under dcScope "system"; a deleted id reads as the check's own number
@@ -736,9 +738,10 @@ A row without the key is fixed, so an older row is unchanged and needs no migrat
 A selected dice row is rolled once against the gathering character when the award is planned, the plan and the award reading that one roll; a total of zero creates no item, and the run records the roll.
 A start is refused before anything is spent when a dice amount the task can award, its enabled drop rows, whatever their drop chance, and its Failure set under d100 and its result sets under every other mode but Progressive, cannot total finitely against the character's roll data.
 7. Drop row condition modifier values are signed integer percentage-point adjustments.
-Every condition modifier (time-of-day, weather, biome) applies under the single global `rules.dropModifierMode`; the mode is NOT selectable per entry.
+Every drop-row condition modifier (time-of-day, weather, biome) applies under the single global `rules.dropModifierMode`; the mode is NOT selectable per entry.
 In additive mode matching modifiers are summed into the final drop chance; in multiplicative mode matching modifiers scale it.
 Biome modifiers are aggregated by the system biome aggregation (`strongestOfEach`/`cumulative`/`dominant`): in additive mode their signed values aggregate into one additive delta (preserving prior additive-only behavior for every aggregation); in multiplicative mode their signed percents aggregate over the SAME aggregation into one combined signed percent that becomes a single biome factor (`1 ± percent/100`, floored at 0).
+The same aggregation combines a task's biome check terms, the rolled totals into one check benefit and the DC shifts into one shift (§Biome Check Terms).
 Gathering modifiers affect the d100 roll instead.
 8. `itemSelectionMode` is a legacy compatibility field.
 New Manager authoring and d100 runtime behavior use system Gathering Rules once they are authored.
@@ -794,7 +797,8 @@ A **check-modifier selection**, made by `gatheringCraftingCheck`'s own `{default
 The two arithmetics stay incompatible — unifying the LIBRARY does not unify them — so an entry is a shared definition, never a shared application.
 
 **A ROLL-SHAPED expression is legal for BOTH consumers**.
-A drop row evaluates the expression and applies the result; a check appends the DICE to its roll formula, so the authored variance survives to the roll.
+A drop row evaluates the expression and applies the result; a check appends the DICE of a selected library entry to its roll formula, so the authored variance survives to the roll.
+A biome check term is not a library entry: its expression is rolled before the check and only the combined total joins the roll (§Biome Check Terms).
 The two consumers still read an entry differently — a delta on a chance, against a term in a formula — but neither refuses a roll.
 The blocking `modifierRollExpression` readiness issue is retired; the two BOUNDS faults are unaffected, and for a rolling entry they clamp the rolled result rather than a resolved number.
 
@@ -806,6 +810,35 @@ These formula checks use the shared modifier placement plan, placed by the check
 The separate drop-row and event chance references, the `d100` situational-bonus path, and gathering's absence of numeric Tool bonuses retain their own behavior.
 Both library normalizers preserve `GatheringTask.checkModifierIds` and `resultGroups`, and a task's own `resolutionMode` only on a slice that stores no system mode, as the election's input; `_libraryTaskToRuntimeTask` forwards them to the engine.
 A task resolves in its system's Gathering Resolution Mode, and nothing but the election reads a task's own.
+
+## Biome Check Terms
+
+A gathering task may store `biomeCheckTerms`, one row per biome it lists: a roll expression, a whole DC shift from -30 to 30, or both.
+The store keeps the first row for each listed biome, trims the expression, truncates and clamps the shift, and drops a row that names an unlisted biome or holds neither value.
+A task without the field behaves, records and is drawn exactly as before it existed.
+An older build drops the field on its next save (`destructive-changes-and-migrations/spec.md`).
+
+The runtime task for one place carries only the rows of the biomes that place has, with the place's `biomeModifierAggregation`.
+The filter runs when the task is projected, so a run's start snapshot keeps the rows it started with, and a run started before the field existed rolls none.
+
+A biome check term applies to the formula-rolled checks, Simple, Routed and Progressive, whatever the check's modifier selection allows.
+It is not a library Check Modifier: it is never offered as a pick and Player picks cannot remove it.
+`d100` never reads it.
+At the authority's roll each placed expression is rolled once, and the totals combine under the place's aggregation into one mandatory `biome` benefit.
+The check's own router places that benefit as it places a Tool bonus: sum/over appends the signed total to the formula, sum/under moves the target, and a count check reads it on its pool or threshold.
+No message is posted for the term, and a secret check's formula carries the total with no biome label.
+An expression that rolls no finite total counts as 0.
+
+The placed DC shifts combine under the same aggregation into one shift.
+Only a relative Routed check whose summed total meets a fixed DC from above, under `dcScope` `task`, reads it, and the bands it lists include it.
+Simple, a fixed Routed check, Progressive, a roll-under check, an attribute target and a count check ignore it, and `dcScope` `system` keeps it stored but unread.
+
+A player sees, for each placed biome that moves the check, its name and whether it helps, hinders or varies, and never the expression.
+An expression whose range covers both signs, or that reads a character value the viewer's character cannot supply, varies.
+A positive DC shift hinders.
+The roll prompt shows the same lines unless the check is secret, and an opaque row shows none.
+
+A start is refused before anything is spent when a placed expression cannot be rolled, as an unreadable check formula is.
 
 ## Gathering Character Modifiers
 
@@ -845,7 +878,7 @@ Each reference applies as either a signed percentage-point delta (additive mode)
 The application mode is NOT selectable per reference — it is the single system-wide `rules.dropModifierMode` applied uniformly to every drop/condition/character modifier.
 5a.
 The application mode is a single global system setting `gatheringConfig.systems[systemId].rules.dropModifierMode`, one of `"additive"` or `"multiplicative"`, defaulting to `"additive"`.
-It governs EVERY character-modifier reference AND condition modifier (weather/time-of-day/biome) and cannot be overridden or subverted per modifier.
+It governs EVERY character-modifier reference AND drop-row condition modifier (weather/time-of-day/biome) and cannot be overridden or subverted per modifier.
 The default is back-compatible: configs with no mode set resolve as pre-feature additive behavior.
 The legacy `rules.characterModifierMode` key is still honored on read and mapped onto `dropModifierMode`.
 6. Row `min` and `max` bounds clamp the resolved numeric VALUE before the operator and mode are applied. `min > max` is misconfigured.
@@ -1237,6 +1270,7 @@ A run recorded as `straight` keeps that mode.
 1. A task in a `simple` system whose stamped check is on rolls Simple's own check, `gatheringCraftingCheck.simple`, through the shared pass/fail runner, against the task's DC override, else its difficulty tier, else the check's own target.
 A task's difficulty tier is the check's `tiers` entry its `checkTierId` names; a tier since deleted reads as the check's own target.
 Under Simple's `dcScope` `system`, one DC for every attempt, it reads no task override or tier and keeps each one stored.
+Simple never reads a biome DC shift (§Biome Check Terms).
 A stored run reads `dcScope` from its start snapshot with the rest of the check, so switching it never changes a timed run already started.
 The outcome reads the roll's `success` alone, a forced outcome included, and records `{ kind: 'check', mode: 'simple' }` with no tier.
 2. A pass awards the success set.

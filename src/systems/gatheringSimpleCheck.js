@@ -7,13 +7,14 @@
 import { buildInteractiveRollOptions } from '../ui/svelte/apps/crafting/rollPrompt.js';
 
 import { authoredOfferOptions } from './checkAdvantage.js';
-import { runFormulaPassFail } from './checkRoll.js';
 import { activeCheckEvaluation, checkTargetRefusal } from './checkTarget.js';
 import { checkRequestOptions } from './countCheckRoll.js';
+import { rollPassFailCheck } from './gatheringBiomeCheckRoll.js';
 import { gatheringCheckTarget, gatheringTargetBasis } from './gatheringCheckTarget.js';
 import { failureSets, successSets } from './gatheringEngineInternals.js';
 
-/** Rolls `check` through the shared pass/fail runner; a target refusal answers before any roll. */
+/** Rolls `check` through the shared pass/fail runner with the task's biome check term; a target
+ * refusal answers before any roll. */
 export async function rollSimpleCheck({
   check,
   rollFormula,
@@ -25,7 +26,7 @@ export async function rollSimpleCheck({
   const target = gatheringCheckTarget(check, task, actor);
   if (!target.ok) return checkTargetRefusal(target.reason, 'Gathering', target);
   const evaluation = activeCheckEvaluation(check);
-  return runFormulaPassFail({
+  return rollPassFailCheck(task, {
     formula: rollFormula,
     dc: target.target,
     targetTerms: target.terms,

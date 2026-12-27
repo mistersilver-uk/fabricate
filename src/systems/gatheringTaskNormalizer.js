@@ -5,6 +5,7 @@ import { authoredFailureEvents } from '../utils/gatheringFailureEvents.js';
 import { authoredFailureOutcome } from '../utils/gatheringFailureOutcome.js';
 import { cloneJson, normalizeTag } from '../utils/scalars.js';
 
+import { biomeCheckTermsEntry, placedBiomeCheck } from './gatheringBiomeCheckTerm.js';
 import { hideConditionRequirements } from './gatheringConditionGate.js';
 import { normalizeNodeConfig } from './gatheringNodeConfig.js';
 import { normalizeGatheringResultGroups } from './gatheringResultGroups.js';
@@ -89,13 +90,14 @@ export function normalizeStoreTask(task, randomID, helpers, keepMode = true) {
   const nodes = normalizeNodeConfig(task.nodes);
   const plainClone = (value) =>
     value && typeof value === 'object' ? helpers.clonePlain(value) : null;
+  const biomes = helpers.tagList(task.biomes);
   return {
     id,
     name: String(task.name || 'Gather'),
     description: String(task.description || ''),
     img: String(task.img || helpers.img),
     ...switchOffFields(task),
-    biomes: helpers.tagList(task.biomes),
+    biomes,
     weather: helpers.conditionIdList(task.weather),
     timeOfDay: helpers.conditionIdList(task.timeOfDay),
     itemSelectionMode: task.itemSelectionMode === 'allDrops' ? 'allDrops' : 'highestRankedDrop',
@@ -119,6 +121,7 @@ export function normalizeStoreTask(task, randomID, helpers, keepMode = true) {
       null,
     ...(nodes && { nodes }),
     ...authoredFields(task),
+    ...biomeCheckTermsEntry(task.biomeCheckTerms, biomes),
     ...overrideFields(task),
   };
 }
@@ -131,13 +134,14 @@ export function normalizeStoreTask(task, randomID, helpers, keepMode = true) {
  */
 export function normalizeLibraryTask(task, helpers, keepMode = true) {
   const id = helpers.text(task.id, `task-${normalizeTag(task.name) || 'gather'}`);
+  const biomes = helpers.tagList(task.biomes);
   return {
     id,
     name: helpers.text(task.name, 'Gather'),
     description: helpers.text(task.description, ''),
     img: helpers.text(task.img, 'icons/svg/item-bag.svg'),
     ...switchOffFields(task),
-    biomes: helpers.tagList(task.biomes),
+    biomes,
     weather: helpers.conditionIdList(task.weather),
     timeOfDay: helpers.conditionIdList(task.timeOfDay),
     itemSelectionMode: LEGACY_DROP_SELECTION_MODES.has(task.itemSelectionMode)
@@ -154,6 +158,7 @@ export function normalizeLibraryTask(task, helpers, keepMode = true) {
     ...toolAlternativesEntry(task.toolAlternatives),
     nodes: normalizeNodeConfig(task.nodes),
     ...authoredFields(task),
+    ...biomeCheckTermsEntry(task.biomeCheckTerms, biomes),
     ...overrideFields(task),
   };
 }
@@ -163,9 +168,10 @@ export function normalizeLibraryTask(task, helpers, keepMode = true) {
  * the per-environment pool), its required weather and time of day hidden on it. `mapDropRow`
  * applies the environment's drop-rate adjustment, and `stamp`, from `runtimeResolutionStamp`, is
  * the task's mode and check switch, never its own: absent, the task has no mode and cannot be
- * gathered.
+ * gathered. `place`, the `{ environment, rules }` it is listed in, places the biome check terms of a
+ * task its stamp does not make d100.
  */
-export function projectRuntimeTask(normalized, mapDropRow, stamp = NO_MODE_STAMP) {
+export function projectRuntimeTask(normalized, mapDropRow, stamp = NO_MODE_STAMP, place = {}) {
   const runtimeTask = {
     id: normalized.id,
     name: normalized.name,
@@ -183,6 +189,7 @@ export function projectRuntimeTask(normalized, mapDropRow, stamp = NO_MODE_STAMP
     gatheringModifier: normalized.gatheringModifier,
     resultGroups: cloneJson(normalized.resultGroups),
     ...authoredFields(normalized),
+    ...(stamp.resolutionMode !== 'd100' && placedBiomeCheck(normalized, place)),
     dcOverride: normalized.dcOverride,
     adjustmentOverride: normalized.adjustmentOverride,
     successesOverride: normalized.successesOverride,
