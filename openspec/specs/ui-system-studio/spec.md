@@ -1742,6 +1742,13 @@ Current GM editor behavior:
   With no consumed warning, a task a save leaves consuming anything shows a passing consumed row.
   The difficulty card shows for a Routed task and for a Simple task while Simple's check is on; Check modifiers shows under the `bySubject` policy for those and for a Progressive task, never for d100; Stamina shows while stamina is on.
   The Biomes card lists each stored biome id as a dense row with its own Remove, under an Add biome picker in the card's head that offers the biomes not yet picked; an id outside the system's vocabulary is drawn by its id with an Unknown chip, and a d100 task's hint adds that per-biome chance modifiers live on each drop rule.
+  Where the task's mode rolls a check (Simple with its check on, Routed and Progressive), the card is titled Biomes and biome modifiers and each row is a well holding the biome, a Roll expression field and its Remove: in a place with that biome the Roll is rolled once and added to the gathering check.
+  A Routed task whose system's check uses relative tiers over a DC read from the task also gives each row a signed DC stepper from −30 to +30 with the DC it reaches, and no other mode draws one.
+  Under a 1120px manager the Roll and DC take their own line under the biome's name, and nothing is cut off at 640px.
+  With two or more biomes listed a caption names the system's Biome modifiers rule the terms combine under.
+  A Roll or DC shift the mode does not read stays stored and a muted line says how many are kept but not used: Simple with its check off keeps the Rolls, and a fixed-band or one-DC Routed check keeps the shifts.
+  A blank Roll or a zero shift writes none, a row left with neither is dropped, and removing a biome removes its row with it, without a further warning.
+  A Roll Foundry cannot read draws a Validation warning whose View focuses that Roll, and never blocks Save, since the attempt refuses it; with every Roll readable a passing row says so.
   With no biome stored it says, in one line, that automatic environments include the task whatever their biomes.
   Adding a biome returns focus to the picker, and removing one moves focus to the next row's Remove, else to the picker.
   When it can be attempted holds the task's weather and time-of-day lists, says the current weather and time of day must each be one of them and an empty list allows any, and, for a kind the system has switched off, says that its list is not checked.
