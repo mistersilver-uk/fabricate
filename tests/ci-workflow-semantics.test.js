@@ -103,8 +103,8 @@ test('the required unit-tests check is green only when every shard of the suite 
   const gate = jobs['unit-tests'];
 
   // Each shard runs its quarter: `test:shard` reads the shard from the job's env.
-  assert.equal(jobEnv(ci, 'unit-test-shards').UNIT_TEST_SHARD, '${{ matrix.shard }}/4');
-  assert.match(ci, /\n {8}shard: \[1, 2, 3, 4\]\n/, 'the matrix must run all four shards');
+  assert.equal(jobEnv(ci, 'unit-test-shards').UNIT_TEST_SHARD, '${{ matrix.shard }}/6');
+  assert.match(ci, /\n {8}shard: \[1, 2, 3, 4, 5, 6\]\n/, 'the matrix must run all six shards');
   assert.match(ci, /\n {6}fail-fast: false\n/, 'one red shard must not cancel the others');
   assert.ok(Number(shards['timeout-minutes']) <= 15, 'a shard is a quarter of the suite');
 
@@ -1185,10 +1185,10 @@ test('the ratchet jobs check out and name their base, and a release test run opt
     for (const [name, job] of testing) {
       assert.equal(jobEnv(source, name).RATCHET_BASE, 'none', `${file} job "${name}" runs npm test`);
       // Sharded and bounded as in ci.yml.
-      assert.equal(jobEnv(source, name).UNIT_TEST_SHARD, '${{ matrix.shard }}/4', `${file} job "${name}"`);
+      assert.equal(jobEnv(source, name).UNIT_TEST_SHARD, '${{ matrix.shard }}/6', `${file} job "${name}"`);
       assert.ok(Number(job['timeout-minutes']) <= 15, `${file} job "${name}" runs a quarter of the suite`);
       assert.ok(job.steps.every((step) => !/\bnpm test\b/.test(step.run)), `${file} runs the whole suite`);
     }
-    assert.match(source, /\n {8}shard: \[1, 2, 3, 4\]\n/, `${file} must run all four shards`);
+    assert.match(source, /\n {8}shard: \[1, 2, 3, 4, 5, 6\]\n/, `${file} must run all six shards`);
   }
 });
