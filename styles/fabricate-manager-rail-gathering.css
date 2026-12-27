@@ -2253,6 +2253,26 @@
   background: var(--fab-drop-rate-color);
 }
 
+/* A signed slider's zero, drawn over the fill so a small shift has its reference point. */
+.fabricate-slider .manager-chance-slider-zero {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--fab-drop-rate-zero, 50%);
+  width: 1px;
+  background: var(--fab-border-strong);
+}
+
+/* A signed value above zero reads with its +, as the input draws a minus. */
+.fabricate-slider .manager-drop-rate-percent > span.manager-chance-slider-sign {
+  position: absolute;
+  right: auto;
+  left: 8px;
+  top: 50%;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
 .fabricate-slider .manager-drop-rate-control.has-continuous-gradient .manager-drop-rate-fill {
   width: 100%;
   background: var(--fab-chance-slider-track-gradient);

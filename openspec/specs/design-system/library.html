@@ -3390,10 +3390,11 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <div class="unit">
         <span class="cap">signed &mdash; a shift from zero, its sign in the ink</span>
         <div style="display:flex;align-items:center;gap:12px;width:326px">
-          <span style="position:relative;flex:0 0 64px"><input class="k-input" aria-label="Chance shift for Cave-In" value="25" style="width:64px;font-family:var(--fab-font-mono)"><span aria-hidden="true" style="position:absolute;right:8px;top:50%;transform:translateY(-50%)">%</span></span>
-          <span style="position:relative;flex:1 1 auto;height:6px;border-radius:999px;background:var(--fab-bg-0);border:1px solid var(--fab-border);overflow:hidden"><span style="display:block;margin-left:50%;width:12.5%;height:100%;background:var(--fab-success)"></span></span>
+          <span style="position:relative;flex:0 0 64px"><span aria-hidden="true" style="position:absolute;left:8px;top:50%;transform:translateY(-50%)">+</span><input class="k-input" aria-label="Chance shift for Cave-In" value="25" style="width:64px;font-family:var(--fab-font-mono)"><span aria-hidden="true" style="position:absolute;right:8px;top:50%;transform:translateY(-50%)">%</span></span>
+          <span style="position:relative;flex:1 1 auto;height:6px;border-radius:999px;background:var(--fab-bg-0);border:1px solid var(--fab-border);overflow:hidden"><span style="display:block;margin-left:50%;width:12.5%;height:100%;background:var(--fab-success)"></span><span style="position:absolute;top:0;bottom:0;left:50%;width:1px;background:var(--fab-border-strong)"></span></span>
         </div>
-        <span class="k-hint">The field keeps its place before the track in both forms; only the fill&rsquo;s origin moves.</span>
+        <span class="k-hint">The field keeps its place before the track in both forms; only the fill&rsquo;s origin moves.
+          Signed, a value above zero reads with a leading +, a 1px tick marks zero, and the range announces the caller&rsquo;s <code>valueText</code>, such as &ldquo;+25 percentage points&rdquo;.</span>
       </div>
     </div>
     <div class="notes">
@@ -3404,7 +3405,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>track</b> 6px, pill, a dark wash under a 1px light edge; the range input over it takes the pointer and the keys</li>
           <li><b>fill</b> from the track&rsquo;s start to the value; <b>signed</b>, from the zero point to the value, on whichever side it falls</li>
           <li><b>ink</b> the caller&rsquo;s <code>resolveColor</code>(value) &mdash; the drop-rate ramp for a chance, danger below zero and success above it for a shift</li>
-          <li><b>a11y</b> both inputs are named by the caller; a value typed or dragged is stepped and clamped into <code>[min, max]</code> before it is written</li>
+          <li><b>a11y</b> both inputs are named by the caller; a value typed or dragged is stepped and clamped into <code>[min, max]</code> before it is written; with <b>valueText</b> the range announces it as <code>aria-valuetext</code> and the number is described by it</li>
         </ul>
       </div>
       <div>
@@ -3414,7 +3415,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>onChange</b> (value) <span class="req">required</span></li>
           <li><b>numberLabel</b> &middot; <b>rangeLabel</b> &mdash; each input&rsquo;s accessible name</li>
           <li><b>unit</b> default <code>%</code> &middot; <b>resolveColor</b> (value) &middot; <b>controlClass</b> &middot; <b>trackGradient</b></li>
-          <li><b>signed</b> boolean, default false &mdash; the fill runs from zero, for a range that spans it</li>
+          <li><b>signed</b> boolean, default false &mdash; the fill runs from zero, for a range that spans it, with a zero tick and a + before a value above zero</li>
+          <li><b>valueText</b> (value) &rarr; string &mdash; the localized reading of a value, sign and unit spoken</li>
           <li><b>stopPropagation</b> &middot; <b>numberInputProps</b> &middot; <b>rangeInputProps</b> &mdash; a row&rsquo;s own hooks on each input</li>
         </ul>
       </div>
