@@ -402,6 +402,12 @@ function createSectionHandlers(inputs) {
 
   return {
     openGatheringSection,
+    /** Checks › Gathering, where the d100 failure rule and its triggers are set. */
+    openGatheringCheck() {
+      inputs.afterTruthyResult(inputs.confirmRouteExit('checks-gathering'), () =>
+        inputs.setActiveView('checks-gathering')
+      );
+    },
     selectGatheringTab(tabId) {
       gathering.activeGatheringTab = offeredTab(tabId);
       navRail().expandGroup('gathering');

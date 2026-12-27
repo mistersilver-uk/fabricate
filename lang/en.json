@@ -6482,6 +6482,7 @@
               "SimpleFailure": "Failure",
               "D100FailureTitle": "On a failed attempt",
               "D100FailureHint": "A failed attempt awards this set in place of any drop. It awards nothing while results on failure are off for this system.",
+              "D100FailureOffHint": "Results on failure are off for this system, so a failed attempt awards nothing. Switch them on under the gathering check’s On failure.",
               "RoutedTitle": "Results by outcome",
               "RoutedHint": "Assign each check outcome to the result set it awards. A success outcome with no set is refused; a failing one awards nothing.",
               "NoRoutedTiers": "Define the gathering check’s outcomes before assigning them to result sets.",
@@ -6514,11 +6515,35 @@
               "ValidationBlocksSave": "{count} result issues block save",
               "ProgressiveOrderHint": "The check’s value is spent down these steps in order. Each step costs its component’s DC, set on the component, and the award mode on the Checks tab decides where awarding stops and which covered steps are granted."
             },
+            "Failure": {
+              "RuleNatural1": "Fails on a natural 1",
+              "RuleBelow": "Fails on a roll under {below}",
+              "RuleNone": "No roll fails it on its own",
+              "TriggerOne": "A check trigger can also fail it.",
+              "Triggers": "{count} check triggers can also fail it.",
+              "Events": "An event that fires fails it, under the event outcome rule.",
+              "SetOnCheck": "Set on the gathering check.",
+              "OpenCheck": "Open the check"
+            },
+            "FailureEvents": {
+              "Title": "Events on failure",
+              "Hint": "A failure can make an event certain, or shift its chance, for this task only.",
+              "Empty": "No event is tied to failing this task. Events still roll on their own chance.",
+              "Forced": "Always happens",
+              "Chance": "Chance",
+              "Event": "Event",
+              "Mode": "How a failure brings {name}",
+              "ChanceNumber": "Chance shift for {name}",
+              "ChanceRange": "Chance shift for {name}",
+              "Add": "Add event",
+              "UnknownEvent": "Missing event"
+            },
             "Tabs": {
               "Label": "Gathering task sections",
               "Overview": "Overview",
               "Results": "Results",
               "Drops": "Drops",
+              "Failure": "Failure",
               "Validation": "Validation"
             },
             "Validation": {
@@ -6545,6 +6570,8 @@
               "LegacyItemDetail": "A drop rule names a Foundry item from before components. Pick a component for it.",
               "FailureSetAwarded": "A failed attempt awards its Failure set",
               "FailureSetUnread": "Its Failure set awards nothing while results on failure are off",
+              "FailureUnreadPass": "Its failure results can be read",
+              "FailureUnread": "This system never fails a d100 attempt, so the Failure set and events on failure are never read. Set a failure rule or trigger on the gathering check to read them.",
               "CheckTierPass": "Its difficulty tier exists",
               "DurationPass": "Its duration is stored as the editor writes it",
               "DurationOdd": "Its duration was stored outside the editor. The Duration card says what players wait.",

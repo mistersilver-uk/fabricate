@@ -19,10 +19,11 @@ import { failureSetOfError } from '../../../stores/gatheringResultSetLabel.js';
 import { checkOverrideField } from '../component/overridePlayerSees.js';
 import { deletedTierRow, taskDifficultySubject } from '../component/taskOverrideCopy.js';
 
+import { d100FailureRoutes, failureEventsOf } from './gatheringFailureTab.js';
 import { routedTierProblems } from './gatheringRoutedResultsModel.js';
 import { currencyCopy, currencyRows } from './gatheringTaskCurrencyRows.js';
 import { readTaskDuration } from './gatheringTaskDurationModel.js';
-import { TASK_TABS, taskTabFor } from './gatheringTaskTabs.js';
+import { FAILURE_TAB, TASK_TABS, taskTabFor } from './gatheringTaskTabs.js';
 import {
   incompleteConsumedReferences,
   namesConsumed,
@@ -37,7 +38,7 @@ import {
 } from './taskToolReferences.js';
 
 /** The groups, in the editor's tab order: every tab but Validation, which draws them. */
-const GROUPS = TASK_TABS.filter((tab) => tab.id !== 'validation');
+const GROUPS = [...TASK_TABS.filter((tab) => tab.id !== 'validation'), FAILURE_TAB];
 
 /** The control a failing name row focuses: the Overview name input writes it as a literal. */
 export const TASK_NAME_TARGET = 'gathering-task-name';
@@ -230,6 +231,21 @@ function neverGrantedRow(task, gatheringCheck, rules) {
   return [{ id: 'neverGranted', group: 'results', status: 'warn', ruleIds }];
 }
 
+const FAILURE_SET_ROWS = new Set(['failureSet', 'failureSetOff']);
+
+// A d100 task's Failure-set rows move to its Failure tab while the system can fail an attempt;
+// while it cannot, a task holding a Failure set or events on failure warns that none is read.
+function d100FailureRows(rows, task, mode, gatheringCheck, rules) {
+  if (mode !== 'd100') return rows;
+  if (d100FailureRoutes(gatheringCheck, rules)) {
+    return rows.map((row) =>
+      FAILURE_SET_ROWS.has(row.id) || row.setId ? { ...row, group: 'failure' } : row
+    );
+  }
+  const holds = holdsFailureSet(task) || failureEventsOf(task).length > 0;
+  return holds ? [...rows, { id: 'failureUnread', group: 'results', status: 'warn' }] : rows;
+}
+
 // Only a failing row: a rule that names a Foundry item by uuid rather than a component.
 const legacyItemRow = (dropRows) =>
   dropRows.some(isLegacyDrop) ? [{ id: 'legacyItem', group: 'results', status: 'warn' }] : [];
@@ -320,13 +336,30 @@ export function gatheringTaskReadiness({
       setId: task.resultGroups.find((group) => group?.role === 'failure').id ?? '',
     });
   }
+  const failureRows = d100FailureRows(rows, task, mode, gatheringCheck, rewardRules);
   return {
-    rows,
+    rows: failureRows,
     counts: {
-      passing: rows.filter((row) => row.status === 'pass').length,
-      warnings: rows.filter((row) => row.status === 'warn').length,
-      blocking: rows.filter((row) => row.status === 'block').length,
+      passing: failureRows.filter((row) => row.status === 'pass').length,
+      warnings: failureRows.filter((row) => row.status === 'warn').length,
+      blocking: failureRows.filter((row) => row.status === 'block').length,
     },
+  };
+}
+
+/** The warning a d100 task gets when its system cannot fail an attempt but it holds failure results. */
+function failureTabCopy(text) {
+  return {
+    failureUnread: [
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.FailureUnreadPass',
+        'Its failure results can be read'
+      ),
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.FailureUnread',
+        'This system never fails a d100 attempt, so the Failure set and events on failure are never read. Set a failure rule or trigger on the gathering check to read them.'
+      ),
+    ],
   };
 }
 
@@ -549,6 +582,7 @@ function copyFor(text, mode) {
     ],
     ...toolCopy(text),
     ...dropRuleCopy(text),
+    ...failureTabCopy(text),
     failureSet: [
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Validation.FailureSetAwarded',
@@ -642,7 +676,7 @@ function summaryFor(text, counts) {
 function addressOf(row) {
   if (row.rowTarget) return { target: 'results', focusTarget: row.rowTarget };
   if (row.ruleIds) return { target: 'results', focusTarget: dropRuleTarget(row.ruleIds[0]) };
-  if (row.setId) return { target: 'results', focusTarget: `result-group-${row.setId}` };
+  if (row.setId) return { target: row.group, focusTarget: `result-group-${row.setId}` };
   if (row.status === 'pass') return {};
   if (row.id === 'switchedOff') return { target: 'overview', focusTarget: TASK_ENABLED_TARGET };
   if (row.id === 'checkTier') return { target: 'overview', focusTarget: TASK_CHECK_TIER_TARGET };
@@ -719,9 +753,10 @@ export function gatheringTaskValidation(context, text) {
       ...addressOf(row),
     };
   });
-  const resultsBlocking = presented.filter(
-    (row) => row.group === 'results' && row.status === 'block'
-  ).length;
+  const blockingIn = (group) =>
+    presented.filter((row) => row.group === group && row.status === 'block').length;
+  const resultsBlocking = blockingIn('results');
+  const failureBlocking = blockingIn('failure');
   return {
     counts,
     summary: summaryFor(text, counts),
@@ -738,6 +773,7 @@ export function gatheringTaskValidation(context, text) {
       counts.warnings > 0 && { label: String(counts.warnings), tone: 'warning' },
     ].filter(Boolean),
     blockingNotice: resultsBlocking > 0 ? blockingNoticeTitle(text, resultsBlocking) : '',
+    failureBlockingNotice: failureBlocking > 0 ? blockingNoticeTitle(text, failureBlocking) : '',
     // The Results notice reads the sentence: its title is the warning's detail.
     warnings: presented
       .filter((row) => row.status === 'warn' && row.group === 'results')

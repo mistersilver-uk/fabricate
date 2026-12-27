@@ -1,7 +1,7 @@
 /**
- * A d100 task's Failure set on its Results tab, mounted: Simple's reserved Failure slot, drawn
- * below the drop rules while results on failure are on or while the task holds a set, so a set a
- * failed attempt awards is always in view. Removing its last row removes the set, and its
+ * A d100 task's Failure set on its Failure tab, mounted: Simple's reserved Failure slot, drawn
+ * apart from the drop rules while results on failure are on or while the task holds a set, so a
+ * set a failed attempt awards is always in view. Removing its last row removes the set, and its
  * Validation row lands on it.
  */
 import assert from 'node:assert/strict';
@@ -35,14 +35,14 @@ const KEPT = { id: 'set-kept', name: 'Kept', results: [] };
 const SLOT = '[data-gathering-task-results="d100-failure"] [data-recipe-set-role="failure"]';
 
 /** Mount a d100 task on `tab` under `policy`, recording its patches and tab changes. */
-async function mountD100({ policy = 'perRecord', resultGroups = [FAILURE], tab = 'results' }) {
+async function mountD100({ policy = 'perRecord', resultGroups = [FAILURE], tab = 'failure' }) {
   const patches = [];
   const tabs = [];
   const root = await harness.mount({
     task: { id: 'task-ash', name: 'Sift', dropRows: DROPS, resultGroups },
     activeTab: tab,
     resolutionMode: 'd100',
-    gatheringCheck: { failureResultPolicy: policy },
+    gatheringCheck: { failureResultPolicy: policy, d100: { failureRule: 'natural1' } },
     managedItemOptions: COMPONENTS,
     onUpdateTask: (patch) => {
       patches.push(patch);
@@ -56,7 +56,7 @@ async function mountD100({ policy = 'perRecord', resultGroups = [FAILURE], tab =
 }
 
 describe('a d100 task’s Failure slot', () => {
-  it('draws the set the task holds, after the drop rules, whatever the policy', async () => {
+  it('draws the set the task holds, apart from the drop rules, whatever the policy', async () => {
     for (const [policy, note] of [
       ['perRecord', 'optional'],
       ['never', 'policy'],
@@ -67,9 +67,7 @@ describe('a d100 task’s Failure slot', () => {
       assert.equal(card.dataset.recipeResultSetId, 'set-failure', policy);
       assert.equal(card.querySelectorAll('[data-recipe-result-item]').length, 1, policy);
       const drops = root.querySelector(':scope [data-gathering-task-drop-rules]');
-      const after =
-        drops.compareDocumentPosition(card) & globalThis.Node.DOCUMENT_POSITION_FOLLOWING;
-      assert.ok(after, `${policy}: below the drop rules`);
+      assert.ok(drops === null, `${policy}: the drop rules stay on Drops`);
       assert.equal(Boolean(card.querySelector(`[data-recipe-failure-set-note="${note}"]`)), true);
       await harness.remount();
     }
@@ -118,7 +116,7 @@ describe('a d100 task’s Failure slot', () => {
     const row = view.root.querySelector('[data-gathering-task-validation-check="failureSet"]');
     row.querySelector('[data-gathering-task-validation-view]').click();
     await harness.setProps({});
-    assert.deepEqual(view.tabs, ['results']);
+    assert.deepEqual(view.tabs, ['failure']);
     assert.equal(document.activeElement === view.slot(), true, 'the Failure set takes focus');
   });
 });

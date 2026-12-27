@@ -1,7 +1,8 @@
 /**
  * The Validation row for a Failure set a d100 task, or a Simple task with its check on, holds: a
- * passing row that says whether the results-on-failure switch lets a failed attempt award it, and
- * whose View lands on the set. A Simple task with its check off, and the other modes, draw none.
+ * passing row, under the Failure tab for a d100 task, that says whether the results-on-failure
+ * switch lets a failed attempt award it, and whose View lands on the set. A Simple task with its
+ * check off, and the other modes, draw none.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -31,6 +32,7 @@ const context = (overrides) => ({
   task: task([FAILURE]),
   mode: 'd100',
   validation: { valid: true, errors: [] },
+  gatheringCheck: { d100: { failureRule: 'natural1' } },
   ...overrides,
 });
 const failureRows = (rows) => rows.filter((row) => row.id.startsWith('failureSet'));
@@ -44,18 +46,18 @@ describe('a d100 task’s Failure set row', () => {
       const { rows, counts } = gatheringTaskReadiness(context({ failureResults }));
       assert.deepEqual(
         failureRows(rows).map((row) => [row.id, row.group, row.status]),
-        [[id, 'results', 'pass']]
+        [[id, 'failure', 'pass']]
       );
       assert.deepEqual(counts, { passing: 4, warnings: 0, blocking: 0 }, id);
       const results = gatheringTaskValidation(context({ failureResults }), text).groups.find(
-        (group) => group.id === 'results'
+        (group) => group.id === 'failure'
       );
       const drawn = results.rows.find((row) => row.id === id);
       assert.equal(drawn.title, localized(`${VALIDATION}.${key}`), id);
       assert.equal(drawn.detail, '', `${id}: a pass draws no detail`);
       assert.deepEqual(
         [drawn.target, drawn.focusTarget],
-        ['results', 'result-group-kept'],
+        ['failure', 'result-group-kept'],
         `${id}: its View lands on the set`
       );
     }
