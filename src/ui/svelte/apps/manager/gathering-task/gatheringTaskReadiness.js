@@ -185,6 +185,28 @@ function consumedRows(task, catalogue) {
     : [];
 }
 
+// The store's errors about results. An error in a Failure set lands on that set.
+function resultErrorRows(task, resultErrors) {
+  return resultErrors.map((message, index) => {
+    const setId = failureSetOfError(message, task?.resultGroups);
+    return {
+      id: `result-${index + 1}`,
+      group: 'results',
+      status: 'block',
+      message,
+      ...(setId && { setId }),
+    };
+  });
+}
+
+// Only a failing row: a rule the Rewards rule never keeps whenever it hits.
+function neverGrantedRow(task, gatheringCheck, rules) {
+  const system = { gatheringCraftingCheck: gatheringCheck };
+  const ruleIds = d100NeverGranted(task, { system, rules });
+  if (ruleIds.length === 0) return [];
+  return [{ id: 'neverGranted', group: 'results', status: 'warn', ruleIds }];
+}
+
 /**
  * The rows, string-free: `{ id, group, status, message? }`. The store's `nameErrors` and
  * `durationErrors` are Overview rows, and every other error in `errors` is a Results row. A check that does not apply is
@@ -220,17 +242,7 @@ export function gatheringTaskReadiness({
     nameError
       ? { id: 'name', group: 'overview', status: 'block', message: nameError }
       : { id: 'name', group: 'overview', status: 'pass' },
-    // An error in a Failure set lands on that set.
-    ...resultErrors.map((message, index) => {
-      const setId = failureSetOfError(message, task?.resultGroups);
-      return {
-        id: `result-${index + 1}`,
-        group: 'results',
-        status: 'block',
-        message,
-        ...(setId && { setId }),
-      };
-    }),
+    ...resultErrorRows(task, resultErrors),
   ];
   if (switchedOff) rows.push({ id: 'switchedOff', group: 'overview', status: 'warn' });
   rows.push(...checkTierRow(task, mode, checkConfig));
@@ -259,13 +271,7 @@ export function gatheringTaskReadiness({
       status: hasRepeatedComponent(dropRows) ? 'warn' : 'pass',
     });
   }
-  // Only a failing row: a rule the Rewards rule never keeps whenever it hits.
-  const system = { gatheringCraftingCheck: gatheringCheck };
-  const neverGranted =
-    mode === 'd100' ? d100NeverGranted(task, { system, rules: rewardRules }) : [];
-  if (neverGranted.length > 0) {
-    rows.push({ id: 'neverGranted', group: 'results', status: 'warn', ruleIds: neverGranted });
-  }
+  if (mode === 'd100') rows.push(...neverGrantedRow(task, gatheringCheck, rewardRules));
   if (mode === 'd100' && holdsFailureSet(task)) {
     rows.push({
       id: failureResults ? 'failureSet' : 'failureSetOff',
