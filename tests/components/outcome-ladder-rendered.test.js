@@ -1,8 +1,8 @@
 /**
- * OutcomeLadder's yield chips in a 240px column, measured in Chromium: every chip
- * stays inside its tier, a choice group keeps its whole name while its members wrap at whitespace,
- * a long item name wraps whole beside its picture with its full name as its title, a long amount
- * takes the next line, and a one-line chip is 24px tall.
+ * OutcomeLadder's yield chips in a 240px column, measured in Chromium: every chip stays inside its
+ * tier; a choice group keeps its whole name while its members wrap at whitespace, beside a short
+ * name and under one that fills its line; a long item name wraps whole beside its picture with its
+ * full name as its title, a long amount takes the next line; and a one-line chip is 24px tall.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -34,6 +34,7 @@ const harness = createMountedComponentHarness({
 const COLUMN = 240;
 const LONG_NAME = 'Masterwork Runeblade of the Ashfall Forge-Hall, Inscribed';
 const GROUP_NAME = 'Choose one reagent';
+const LONG_GROUP_NAME = 'Choose one reagent from the Hollow Ridge stores';
 const DICE_NAME = 'Moonleaf Gathered Under the Second Harvest Moon';
 const DICE_AMOUNT = '×1d4 + @abilities.str.mod';
 const MEMBERS = [
@@ -51,6 +52,7 @@ const TIERS = [
     yields: [
       { id: 'long', name: LONG_NAME, icon: 'fas fa-khanda', quantity: '×1' },
       { id: 'group', name: GROUP_NAME, icon: 'fas fa-list', detail: MEMBERS },
+      { id: 'longgroup', name: LONG_GROUP_NAME, icon: 'fas fa-list', detail: MEMBERS },
       { id: 'short', name: 'Iron Nodule', icon: 'fas fa-hammer', quantity: '×2' },
       { id: 'dice', name: DICE_NAME, icon: 'fas fa-leaf', quantity: DICE_AMOUNT },
     ].map((item) => ({ ...item, props: { 'data-yield-id': item.id } })),
@@ -121,6 +123,10 @@ function measureChips() {
           amountBreaks: breaks(chip.querySelector('.fab-outcome-yield-quantity')),
           nameBox: box(chip.querySelector('.fab-outcome-yield-name')),
           markBox: box(chip.querySelector('.fab-outcome-yield-glyph')),
+          headBox: box(chip.querySelector('.fab-outcome-yield-head')),
+          detailBox: chip.querySelector('.fab-outcome-yield-detail')
+            ? box(chip.querySelector('.fab-outcome-yield-detail'))
+            : null,
           detailBreaks: breaks(chip.querySelector('.fab-outcome-yield-detail')),
         },
       ])
@@ -148,7 +154,7 @@ after(async () => {
 
 describe('OutcomeLadder yield chips at 240px, rendered', () => {
   it('keeps every chip inside its tier', () => {
-    assert.deepEqual(Object.keys(chips), ['long', 'group', 'short', 'dice']);
+    assert.deepEqual(Object.keys(chips), ['long', 'group', 'longgroup', 'short', 'dice']);
     for (const [id, { box, yields }] of Object.entries(chips)) {
       assert.ok(
         box.left >= yields.left - 0.5 && box.right <= yields.right + 0.5,
@@ -168,6 +174,18 @@ describe('OutcomeLadder yield chips at 240px, rendered', () => {
       detailBreaks.filter((line) => !line.atBoundary),
       [],
       "the group's members break inside a word"
+    );
+  });
+
+  it("sets a group's members beside a short name, and under one that fills its line", () => {
+    const { headBox, detailBox } = chips.group;
+    assert.ok(detailBox.top < headBox.bottom, 'the members start beside a short name');
+    assert.ok(detailBox.left >= headBox.right, 'and after it');
+    const long = chips.longgroup;
+    assert.ok(long.name.scrollWidth <= long.name.clientWidth, "the long group's name is cut");
+    assert.ok(
+      long.detailBox.top >= long.headBox.bottom - 0.5,
+      'the members take the line under a long name'
     );
   });
 

@@ -314,7 +314,8 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* A zero basis leaves the group's name its full width; the members wrap in what remains. */
+  /* A zero basis leaves the group's name its full width; the members wrap in what remains of its
+     line, or take the next line under a name that fills it. */
   .fab-outcome-yield-detail {
     flex: 1 1 0;
     min-width: 0;
