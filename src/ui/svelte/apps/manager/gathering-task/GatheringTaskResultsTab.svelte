@@ -9,22 +9,19 @@
   the view holds the save-blocking notice above the panel. The system's mode callout follows them,
   before the first card, its Resolution mode button calling `onOpenMode`; a world below the upgrade
   draws none. Result sets are written whole via
-  `onUpdateTask`.
+  `onUpdateTask`. The Simple and Routed sets are drawn by `GatheringTaskSimpleResults` and
+  `GatheringTaskRoutedResults`.
 -->
 <script>
-  import Button from '../../../components/Button.svelte';
   import Callout from '../../../components/Callout.svelte';
-  import Chip from '../../../components/Chip.svelte';
-  import EmptyState from '../../../components/EmptyState.svelte';
   import Notice from '../../../components/Notice.svelte';
   import CheckModeCallout from '../checks/CheckModeCallout.svelte';
   import RecipeResultGroupCard from '../recipe/RecipeResultGroupCard.svelte';
   import RecipeResultsSection from '../recipe/RecipeResultsSection.svelte';
-  import { uniqueRowKeys } from '../../../components/resultRows.js';
-  import { routedTierMatches as routedTierMatchesFor } from '../../../../../systems/gatheringRoutedGroups.js';
   import { newDraftId } from '../../../util/draftId.js';
   import GatheringTaskCard from './GatheringTaskCard.svelte';
-  import Well from '../../../components/Well.svelte';
+  import GatheringTaskRoutedResults from './GatheringTaskRoutedResults.svelte';
+  import GatheringTaskSimpleResults from './GatheringTaskSimpleResults.svelte';
   import GatheringTaskComponentBrowserCard from './GatheringTaskComponentBrowserCard.svelte';
   import GatheringTaskDropRuleNotes from './GatheringTaskDropRuleNotes.svelte';
   import GatheringTaskDropRows from './GatheringTaskDropRows.svelte';
@@ -74,19 +71,8 @@
     'which covered steps are granted.';
 
   const resultGroups = $derived(Array.isArray(task?.resultGroups) ? task.resultGroups : []);
-  const groupKeys = $derived(uniqueRowKeys(resultGroups));
   const dropRows = $derived(Array.isArray(task?.dropRows) ? task.dropRows : []);
   const isFailureGroup = (group) => group?.role === 'failure';
-  // Tiers match success sets only, so a Failure set named like a tier never counts.
-  const successGroups = $derived(resultGroups.filter((group) => !isFailureGroup(group)));
-  // How many success sets each tier names, by the engine's router.
-  const routedTierMatches = $derived(routedTierMatchesFor(resultGroups, routedOutcomeTiers));
-  // A Simple check that is on: the reserved Success slot, unless an older task holds several.
-  const simpleSlots = $derived(simpleAward !== 'noCheck' && successGroups.length <= 1);
-  // Simple needs exactly one success set, check on or off, so several block every attempt and the
-  // intro says that rather than what a pass awards.
-  const SEVERAL_SETS_KEY = 'FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintSeveral';
-  const severalSets = $derived(successGroups.length > 1);
   const failureGroup = $derived(
     resultGroups.find(isFailureGroup) || { name: '', role: 'failure', results: [] }
   );
@@ -113,34 +99,8 @@
     added.name = nextGroup?.name || name;
     updateResultGroups(failure ? [...resultGroups, added] : [added, ...resultGroups]);
   }
-  // Several success sets keep the list. Its sets take the success places in order; a set it adds
-  // follows the last of them, and the Failure set keeps its place.
-  function updateSuccessGroups(nextGroups) {
-    const queue = [...nextGroups];
-    const merged = resultGroups.flatMap((group) => {
-      if (isFailureGroup(group)) return [group];
-      return queue.length > 0 ? [queue.shift()] : [];
-    });
-    const after = merged.findLastIndex((group) => !isFailureGroup(group)) + 1;
-    merged.splice(after, 0, ...queue);
-    updateResultGroups(merged);
-  }
   function updateResultGroups(nextGroups) {
     onUpdateTask({ resultGroups: nextGroups });
-  }
-
-  function updateRoutedResultGroup(index, nextGroup) {
-    updateResultGroups(
-      resultGroups.map((group, groupIndex) => (groupIndex === index ? nextGroup : group))
-    );
-  }
-
-  function addRoutedResultGroup() {
-    updateResultGroups([...resultGroups, { id: newDraftId(), name: '', results: [] }]);
-  }
-
-  function removeRoutedResultGroup(index) {
-    updateResultGroups(resultGroups.filter((_, groupIndex) => groupIndex !== index));
   }
 </script>
 
@@ -170,67 +130,16 @@
   </div>
 {/if}
 
-{#if (taskResolutionMode === 'straight' || taskResolutionMode === 'simple') && simpleAward !== 'noCheck'}
-  <GatheringTaskCard
-    class="manager-task-results-card"
-    title={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleTitle')}
-    hint={severalSets
-      ? text(SEVERAL_SETS_KEY)
-      : simpleAward === 'failure'
-        ? text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintFailure')
-        : text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintNoFailure')}
-    data-gathering-task-results="simple"
-    data-gathering-simple-award={simpleAward}
-    data-set-card-scope
-  >
-    {#if simpleSlots}
-      <RecipeResultGroupCard
-        group={successGroups[0] || { results: [] }}
-        componentOptions={managedItemOptions}
-        reservedRole="success"
-        staticLabel={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleSuccess')}
-        onChange={(nextGroup) => updateSimpleSlot('success', nextGroup)}
-      />
-    {:else}
-      <RecipeResultsSection
-        resultGroups={successGroups}
-        componentOptions={managedItemOptions}
-        idPrefix="gathering-task-"
-        addsSets={false}
-        onChange={updateSuccessGroups}
-      />
-    {/if}
-    {#if simpleAward === 'failure'}
-      <RecipeResultGroupCard
-        group={failureGroup}
-        componentOptions={managedItemOptions}
-        failureResultsAllowed
-        reservedRole="failure"
-        staticLabel={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleFailure')}
-        onChange={(nextGroup) => updateSimpleSlot('failure', nextGroup)}
-      />
-    {/if}
-  </GatheringTaskCard>
-{:else if taskResolutionMode === 'straight' || taskResolutionMode === 'simple'}
-  <GatheringTaskCard
-    class="manager-task-results-card"
-    title={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.Title', 'Results')}
-    hint={severalSets
-      ? text(SEVERAL_SETS_KEY)
-      : text(
-          'FABRICATE.Admin.Manager.Environment.Tasks.Results.StraightHint',
-          'Direct gathering awards every item in this one result set without a yield roll.'
-        )}
-    data-gathering-task-results="straight"
-  >
-    <RecipeResultsSection
-      {resultGroups}
-      componentOptions={managedItemOptions}
-      idPrefix="gathering-task-"
-      addsSets={successGroups.length === 0}
-      onChange={updateResultGroups}
-    />
-  </GatheringTaskCard>
+{#if taskResolutionMode === 'straight' || taskResolutionMode === 'simple'}
+  <GatheringTaskSimpleResults
+    {text}
+    {resultGroups}
+    {simpleAward}
+    {failureGroup}
+    {managedItemOptions}
+    onUpdateSlot={updateSimpleSlot}
+    onUpdateResultGroups={updateResultGroups}
+  />
 {:else if taskResolutionMode === 'progressive'}
   <GatheringTaskCard
     class="manager-task-results-card"
@@ -253,106 +162,13 @@
     />
   </GatheringTaskCard>
 {:else if taskResolutionMode === 'routed'}
-  <GatheringTaskCard
-    class="manager-task-results-card"
-    title={text(
-      'FABRICATE.Admin.Manager.Environment.Tasks.Results.RoutedTitle',
-      'Results by check'
-    )}
-    hint={text(
-      'FABRICATE.Admin.Manager.Environment.Tasks.Results.RoutedHint',
-      'Name each result set after a gathering-check tier. Matching ignores surrounding spaces and letter case.'
-    )}
-    data-gathering-task-results="routed"
-    data-set-card-scope
-  >
-    {#if routedTierMatches.length > 0}
-      <!-- Each tier is a well, so the list states its roles rather than taking them from tags. -->
-      <div class="manager-gathering-routed-tier-list" role="list" data-gathering-routed-tier-list>
-        {#each routedTierMatches as tier (tier.id)}
-          <Well
-            role="listitem"
-            class={`manager-gathering-routed-tier ${tier.matchCount === 1 ? 'is-matched' : 'is-mismatched'}`}
-            data-gathering-routed-tier-status={tier.id}
-            data-match-count={tier.matchCount}
-          >
-            <i
-              class={tier.matchCount === 1 ? 'fas fa-check-circle' : 'fas fa-triangle-exclamation'}
-              aria-hidden="true"
-            ></i>
-            <span class="manager-gathering-routed-tier-name">{tier.label}</span>
-            <Chip tone={tier.matchCount === 1 ? 'positive' : 'warning'}>
-              {tier.matchCount === 1
-                ? text('FABRICATE.Admin.Manager.Environment.Tasks.Results.Matched', 'Matched')
-                : text(
-                    'FABRICATE.Admin.Manager.Environment.Tasks.Results.MatchCount',
-                    '{count} matching sets'
-                  ).replace('{count}', tier.matchCount)}
-            </Chip>
-          </Well>
-        {/each}
-      </div>
-    {/if}
-
-    {#if resultGroups.length === 0}
-      <EmptyState
-        compact
-        icon="fas fa-gift"
-        title={text(
-          'FABRICATE.Admin.Manager.Environment.Tasks.Results.Empty',
-          'No result sets yet'
-        )}
-        hint={text(
-          'FABRICATE.Admin.Manager.Environment.Tasks.Results.EmptyHint',
-          'Add a named set for each gathering-check tier that can produce results.'
-        )}
-      >
-        <Button
-          role="dashed"
-          fullWidth
-          data-gathering-add-result-set="empty"
-          data-set-card-remove-fallback
-          onclick={addRoutedResultGroup}
-        >
-          <i class="fas fa-plus" aria-hidden="true"></i>
-          <span
-            >{text(
-              'FABRICATE.Admin.Manager.Environment.Tasks.Results.AddSet',
-              'Add result set'
-            )}</span
-          >
-        </Button>
-      </EmptyState>
-    {:else}
-      <ul class="manager-recipe-result-groups">
-        {#each resultGroups as group, index (groupKeys[index])}
-          <li class="manager-recipe-result-group-item">
-            <RecipeResultGroupCard
-              {group}
-              componentOptions={managedItemOptions}
-              onChange={(nextGroup) => updateRoutedResultGroup(index, nextGroup)}
-              onRemove={() => removeRoutedResultGroup(index)}
-            />
-          </li>
-        {/each}
-      </ul>
-      <Button
-        role="dashed"
-        fullWidth
-        data-gathering-add-result-set="footer"
-        data-set-card-remove-fallback
-        onclick={addRoutedResultGroup}
-      >
-        <i class="fas fa-plus" aria-hidden="true"></i>
-        <span
-          >{text(
-            'FABRICATE.Admin.Manager.Environment.Tasks.Results.AddSet',
-            'Add result set'
-          )}</span
-        >
-      </Button>
-    {/if}
-  </GatheringTaskCard>
+  <GatheringTaskRoutedResults
+    {text}
+    {resultGroups}
+    {routedOutcomeTiers}
+    {managedItemOptions}
+    onUpdateResultGroups={updateResultGroups}
+  />
 {:else if taskResolutionMode === 'd100'}
   <GatheringTaskComponentBrowserCard
     {text}
@@ -434,32 +250,5 @@
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-2);
-  }
-
-  .manager-gathering-routed-tier-list {
-    display: grid;
-    gap: var(--fab-space-2);
-  }
-
-  /* `:global()` because `Well` writes each tier row. */
-  .manager-gathering-routed-tier-list > :global(.manager-gathering-routed-tier) {
-    display: flex;
-    align-items: center;
-    gap: var(--fab-space-2);
-    min-width: 0;
-  }
-
-  .manager-gathering-routed-tier-name {
-    flex: 1 1 auto;
-    min-width: 0;
-    font-weight: 600;
-  }
-
-  .manager-gathering-routed-tier-list > :global(.manager-gathering-routed-tier.is-matched > i) {
-    color: var(--fab-success-text);
-  }
-
-  .manager-gathering-routed-tier-list > :global(.manager-gathering-routed-tier.is-mismatched > i) {
-    color: var(--fab-warning-text);
   }
 </style>

@@ -64,6 +64,8 @@ export const GATHERING_TASK_EDITOR_COMPILED_MODULES = Object.freeze([
     'BiomesCard',
     'CheckModifiersCard',
     'ResultsTab',
+    'SimpleResults',
+    'RoutedResults',
     'ValidationTab',
     'EditorTabs',
   ].map(PART),

@@ -225,21 +225,11 @@ const GATHERING_TASK_EDIT = 'src/ui/svelte/apps/manager/GatheringTaskEditView.sv
 // The task editor's tabs and cards.
 const taskPart = (name) => `src/ui/svelte/apps/manager/gathering-task/GatheringTask${name}.svelte`;
 const GATHERING_TASK_PARTS = Object.freeze(
-  [
-    'EditorTabs',
-    'OverviewTab',
-    'NodesCard',
-    'BiomesCard',
-    'CheckModifiersCard',
-    'AvailabilityCard',
-    'StaminaCard',
-    'CheckOverrideCard',
-    'ToolsCard',
-    'ResultsTab',
-    'ComponentBrowserCard',
-    'DropRows',
-    'Card',
-  ].map(taskPart)
+  `EditorTabs OverviewTab NodesCard BiomesCard CheckModifiersCard AvailabilityCard StaminaCard
+  CheckOverrideCard ToolsCard ResultsTab SimpleResults RoutedResults ComponentBrowserCard DropRows
+  Card`
+    .split(/\s+/)
+    .map(taskPart)
 );
 const GATHERING_TASKS_BROWSER = 'src/ui/svelte/apps/manager/GatheringTasksBrowserView.svelte';
 const GATHERING_TASK_BROWSER_ROW = 'src/ui/svelte/apps/manager/GatheringTaskBrowserRow.svelte';

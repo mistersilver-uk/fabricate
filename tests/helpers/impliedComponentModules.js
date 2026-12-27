@@ -369,7 +369,7 @@ export const IMPLIED_MODULES = Object.freeze(
   new Map([
     // Each reader of a Routed tier's sets routes through the one router.
     ...[
-      `${MANAGER_DIR}/gathering-task/GatheringTaskResultsTab.svelte`,
+      `${MANAGER_DIR}/gathering-task/GatheringTaskRoutedResults.svelte`,
       `${MANAGER_DIR}/gatheringRouteModel.svelte.js`,
     ].map((module) => [module, ROUTED_ROUTER_MODULES]),
     [
