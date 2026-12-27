@@ -418,6 +418,7 @@ A requirement names a catalogue ENTRY by id rather than carrying a free name, so
 The input is the holder of `design-system`'s listbox contract: `ArrowDown` and `ArrowUp` move the active option, which the field names through `aria-activedescendant`, and a new query starts with none active.
 The list is open only while the field holds focus and the query is non-empty, so a blur or a press elsewhere closes it and keeps the query.
 `Escape` clears the query, which closes the list.
+A row that passes `openOnEmpty` also lists every offered entry, in catalogue order, while its focused query is empty, opening on focus, a click or `ArrowDown`; there `Escape` first closes a shown list and keeps the query, the list stays closed until the next click, key or edit, and `Enter` with no option active and an empty query commits nothing.
 - **An empty catalogue DEGRADES the field rather than blocking it.**
 The input still renders and is still typeable, and its own placeholder says there is nothing to name yet.
 A world with no components and no essences is the state every world starts in, so it is a first-class face of this control rather than an error.

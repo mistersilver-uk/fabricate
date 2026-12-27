@@ -48,7 +48,6 @@ const PAGER = Object.freeze({
   ancestors: new Set([
     'manager-travel-parties-pagination',
     'manager-tools-browser-pagination',
-    'manager-task-component-browser-footer',
     'manager-tool-required-for',
     'manager-scoped-roster-card',
     'manager-scoped-list-column',
@@ -83,7 +82,7 @@ const FAMILY = Object.freeze([
 ]);
 
 /**
- * The three selectors that name the root only inside a host's `:has()`, so each draws its host and
+ * The two selectors that name the root only inside a host's `:has()`, so each draws its host and
  * never the pager, by the host class each needs, which no published closure spells.
  */
 const HAS_HOSTS = Object.freeze({
@@ -91,8 +90,6 @@ const HAS_HOSTS = Object.freeze({
     'crafting-browser-pagination',
   'src/ui/svelte/apps/gathering/GatheringView.svelte: .gathering-view-column-left :global(.gathering-env-pagination:has(> .fabricate-pagination))':
     'gathering-env-pagination',
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-manager .manager-task-component-browser-footer:not(:has(.fabricate-pagination))':
-    'manager-task-component-browser-footer',
 });
 
 /**
@@ -119,15 +116,15 @@ const OWN_RING = '.fabricate-pagination button:focus-visible';
 const writtenOf = (census) => census.map(({ written }) => written).sort(byName);
 const reachingOf = (census) => census.filter(({ safe }) => !safe);
 const census = () => shippedCensus(PAGER, 'Pagination');
-/** The reaching selectors that draw on the pager: all but the four host rules. */
+/** The reaching selectors that draw on the pager: all but the three host rules. */
 const drawingOf = (reaching) =>
   reaching.filter(({ written }) => !Object.hasOwn(ALL_HAS_HOSTS, written));
 
 describe('the module sheet and every component style against the published Pagination', () => {
-  it('reaches a published pager through 24 of the 30 selectors that name its root: the family’s 20 rules and four host rules', () => {
+  it('reaches a published pager through 23 of the 28 selectors that name its root: the family’s 20 rules and three host rules', () => {
     const shipped = census();
-    assert.equal(shipped.length, 30, 'the census of every selector naming the root');
-    assert.equal(shipped.filter(({ safe }) => safe).length, 6, 'six under a host');
+    assert.equal(shipped.length, 28, 'the census of every selector naming the root');
+    assert.equal(shipped.filter(({ safe }) => safe).length, 5, 'five under a host');
     const reaching = reachingOf(shipped);
     assert.deepEqual(
       writtenOf(reaching),

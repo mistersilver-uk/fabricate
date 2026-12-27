@@ -35,6 +35,7 @@ const SOURCES = Object.freeze([
   GATHERING_TASK_EDITOR_PATTERN,
   /^src\/ui\/svelte\/apps\/manager\/environment\/(?:GatheringModifierEditor|GatheringInspectorRail)\.svelte$/,
 ]);
+const NEW_SEARCH = '[data-gathering-task-drop-rules] [data-recipe-option-search]';
 const PICKER_ROW_NAME_FIELD = /^src\/ui\/svelte\/components\/PickerRowNameField\.svelte$/;
 const WIDTHS = [
   ['manager-gathering-task-drop-modifiers-normal', 1280, null],
@@ -147,16 +148,45 @@ export const CASES = Object.freeze([
       position,
       steps: [
         { selector: '[data-gathering-add-drop="footer"]' },
-        {
-          selector: '[data-gathering-task-drop-rules] [data-recipe-option-search]',
-          fill: 'potion',
-        },
+        { selector: NEW_SEARCH, fill: 'potion' },
+        // The pointer off the panel, which now opens under the adder it was pressed on.
+        { selector: NEW_SEARCH, hover: true },
       ],
       expectSelector: `${REQUIREMENT_SUGGESTION}[data-recipe-option-suggestion="hb-antitoxin"]`,
       sourceMatches: [...SOURCES, PICKER_ROW_NAME_FIELD],
       kinds: position ? ['responsive'] : [],
     })
   ),
+  // Add drop rule focuses the new rule's empty search, which lists every component, and ArrowUp
+  // takes the cursor to the last one, scrolling the bounded panel to its end.
+  ...WIDTHS.flatMap(([modifiersId, width, position]) =>
+    [
+      ['drop-list-open', 'open, listing every component', []],
+      ['drop-list-scrolled', 'scrolled to its last component', [{ press: 'ArrowUp' }]],
+    ].map(([name, what, keys]) =>
+      dropCase({
+        id: modifiersId.replace('drop-modifiers', name),
+        label: `a new rule's empty search ${what}, at ${width}px`,
+        position,
+        steps: [
+          { selector: '[data-gathering-add-drop="footer"]' },
+          { selector: NEW_SEARCH, hover: true },
+          ...keys.map((key) => ({ selector: NEW_SEARCH, ...key })),
+        ],
+        expectSelector: REQUIREMENT_SUGGESTION,
+        sourceMatches: [...SOURCES, PICKER_ROW_NAME_FIELD, TYPEAHEAD_COMBOBOX_SOURCE],
+        kinds: position ? ['responsive'] : [],
+      })
+    )
+  ),
+  // The Drops tab at 640, with no component browser above its rules.
+  dropCase({
+    id: 'manager-gathering-task-editor-results-640',
+    label: 'the Drops tab at 640px',
+    position: WIDTHS[2][2],
+    expectSelector: `.fabricate-manager[data-gathering-task-layout="full"] ${CALLOUT}`,
+    kinds: ['responsive'],
+  }),
   // A long name and a long tag at 640: the tag is capped, so the name keeps the width.
   dropCase({
     id: 'manager-gathering-task-drop-tag-search-long-640',

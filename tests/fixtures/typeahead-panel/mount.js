@@ -7,7 +7,6 @@ import { mount } from 'svelte';
 
 import en from '../../../lang/en.json';
 import GatheringModifierEditor from '../../../src/ui/svelte/apps/manager/environment/GatheringModifierEditor.svelte';
-import GatheringTaskEditView from '../../../src/ui/svelte/apps/manager/GatheringTaskEditView.svelte';
 import RecipeItemLimitsTab from '../../../src/ui/svelte/apps/manager/recipe-item/RecipeItemLimitsTab.svelte';
 import PickerRow from '../../../src/ui/svelte/components/PickerRow.svelte';
 import { installFixtureI18n } from '../select-fixture-shared.js';
@@ -67,8 +66,7 @@ function limitsTab(target) {
 
 /**
  * Each family names the product class that clips its list, the input the suite types into, and
- * how its component mounts. A family whose component renders the clipping ancestor itself sets
- * `ownsScroller`, and the stage becomes the page that component scrolls in.
+ * how its component mounts.
  */
 const FAMILIES = {
   requirement: {
@@ -112,26 +110,6 @@ const FAMILIES = {
         },
       }),
   },
-  // An unbreakable tag per card: the list's row is a glyph column and a label, and a tag is bare
-  // text, so a tag with a space or a hyphen wraps in the glyph column and measures two rows.
-  task: {
-    clip: 'manager-task-component-browser-card',
-    input: '[data-gathering-component-tag-search] input',
-    ownsScroller: true,
-    mount: (target) => {
-      // The component browser is a Results card, so the page above it is drawn here.
-      target.append(element('div', 'fixture-above'));
-      return mount(GatheringTaskEditView, {
-        target,
-        props: {
-          task: { id: 'task-1', name: 'Forage', dropRows: [] },
-          activeTab: 'results',
-          studio: { mode: 'd100', routedTiers: [] },
-          itemCards: NAMES.map((entry) => ({ ...entry, tags: [entry.id.replace('-', '')] })),
-        },
-      });
-    },
-  },
 };
 
 const chosen = FAMILIES[family] ?? FAMILIES.requirement;
@@ -146,25 +124,15 @@ content.append(managerRoot);
 frame.append(content);
 document.body.append(frame);
 
-if (chosen.ownsScroller) {
-  stage.classList.add('is-owned');
-  chosen.mount(stage);
-  // The field onto the stage's own bottom edge, or a little under its top one.
-  const input = stage.querySelector(chosen.input);
-  const box = input.getBoundingClientRect();
-  const stageBox = stage.getBoundingClientRect();
-  stage.scrollTop += edge === 'bottom' ? box.bottom - stageBox.bottom + 8 : box.top - 160;
-} else {
-  stage.style.width = `${width}px`;
-  const scroller = element('div', `${chosen.clip} fixture-scroller`);
-  const mountPoint = element('div', 'fixture-mount');
-  scroller.append(element('div', 'fixture-spacer'), mountPoint);
-  stage.append(scroller);
-  chosen.mount(mountPoint);
-  // The field's bottom edge onto the scroller's, wherever the component put the field.
-  const input = scroller.querySelector(chosen.input);
-  scroller.scrollTop +=
-    input.getBoundingClientRect().bottom - scroller.getBoundingClientRect().bottom + 8;
-}
+stage.style.width = `${width}px`;
+const scroller = element('div', `${chosen.clip} fixture-scroller`);
+const mountPoint = element('div', 'fixture-mount');
+scroller.append(element('div', 'fixture-spacer'), mountPoint);
+stage.append(scroller);
+chosen.mount(mountPoint);
+// The field's bottom edge onto the scroller's, wherever the component put the field.
+const input = scroller.querySelector(chosen.input);
+scroller.scrollTop +=
+  input.getBoundingClientRect().bottom - scroller.getBoundingClientRect().bottom + 8;
 
 document.documentElement.dataset.typeaheadReady = 'true';

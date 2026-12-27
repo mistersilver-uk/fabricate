@@ -11,19 +11,9 @@
     max-width: 12ch;
   }
 
-  .fabricate-manager[data-manager-view="gathering-task-edit"] .manager-task-card-header {
-    align-items: stretch;
-    flex-wrap: wrap;
-  }
-
   .fabricate-manager[data-manager-view="gathering-task-edit"] .fabricate-search.is-compact {
     flex: 1 1 180px;
     width: auto;
-  }
-
-  .fabricate-manager[data-manager-view="gathering-task-edit"] .manager-task-component-browser-controls {
-    grid-template-columns: minmax(0, 1fr);
-    min-width: 0;
   }
 }
 
@@ -100,7 +90,6 @@
   .fabricate-manager .manager-task-core-grid,
   .fabricate-manager .manager-task-card-heading,
   .fabricate-manager .manager-task-identity-fields,
-  .fabricate-manager .manager-task-component-grid,
   .fabricate-manager .manager-task-availability-row {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -313,11 +302,6 @@
     max-width: none;
   }
 
-  .fabricate-manager .manager-task-card-header {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
   .fabricate-search.fabricate-search.is-compact {
     width: 100%;
   }
@@ -364,6 +348,5 @@
     border-right: 0;
     border-bottom: 1px solid var(--fab-border);
   }
-
 }
 

@@ -154,12 +154,8 @@
     onDeleteDrop(row.id);
   }
 
-  // A component dragged from the browser becomes a new rule; anything else is imported as one.
+  // An Item dropped on the adder is imported as a new rule.
   function dropOnAdder(data) {
-    if (data?.type === 'FabricateManagedComponent' && data.componentId) {
-      onAddDrop({ componentId: data.componentId });
-      return true;
-    }
     onImportDrop(data);
     return true;
   }
@@ -199,6 +195,7 @@
     value={valueOf(row)}
     kinds={KINDS}
     {catalogue}
+    openOnEmpty
     amount={false}
     removable={false}
     {invalid}

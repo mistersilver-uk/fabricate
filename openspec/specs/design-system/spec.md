@@ -1126,7 +1126,7 @@ A theme foundation read only by a companion module is declared and exempted the 
 Control height MUST be one of 26, 28, 30, 34, 38, or 44 for a control a spec marks touch-reachable.
 The values 32, 36 and 40 are RETIRED as CONTROL heights and MUST NOT be reintroduced as such.
 The search field is 38 at radius 9 on every non-compact site of Fabricate's own, the journal included, and it carries the one named EXCEPTION to the retired 32: `SearchField`'s `density="compact"` at its ruled sites, recorded as an exception and never as a rung, so the 26 / 28 / 30 / 34 / 38 / 44 ladder stays closed.
-The two gathering typeaheads draw the compact box through `Typeahead`, which passes `density` through to its field, and as typeahead opt-outs they add no site to its four.
+The gathering modifier editor's typeahead draws the compact box through `Typeahead`, which passes `density` through to its field, and as a typeahead opt-out it adds no site to its three.
 A `Select` that shares a row with a non-compact search takes the `form` rung, so the row is one 38px shell; a select on a toolbar's second row keeps `toolbar`.
 The `Select` `toolbar` rung is 34px at radius 9, 11.5px at weight 600, the literal weight of the sort-direction `Button` sharing its `FilterBar` row.
 `Button`'s `size` names a rung by its height: `''` draws the manager button's 34, `'38'` the page header's actions, `'30'` a trigger that shares a row with `inline` selects, and `'28'` a choice group's `Alternative` adder, each at its band's corner.
@@ -2359,6 +2359,7 @@ A suggestion list positioned inside its own row is clipped by that row's scrolli
 Its input is the HOLDER of the listbox contract above: DOM focus never leaves it, the holder's key map moves an active option it names through `aria-activedescendant`, and each suggestion is a `role="option"` row with `tabindex="-1"`.
 The list is open only while the input holds focus and its query is non-empty, and a choice closes it until the query is edited.
 In the data form, `openOnEmpty` at the literal `true` opens it on a blank query too, on focus or on `ArrowDown` once Escape, a choice or an outside press closed it, with no option active, so a short set is shown whole before any typing; Fabricate's own typeaheads never pass it.
+The requirement row's name cell takes the same opt-in as `PickerRow`'s `openOnEmpty`, off by default, where a click on the focused field reopens a closed list too and Escape closes a shown list before it empties the query; the d100 drop rule's component search is its one caller.
 Each edit of the query leaves no option active, so a query typed again never brings an active option back, and `Enter` at the query a choice was made at commits nothing more.
 `Escape` empties the query from the holder rather than from the document, because without `openOnEmpty` an empty query is the only closed state this widget has; under `openOnEmpty` the emptied query keeps the list closed until focus, an edit or `ArrowDown`, as a choice does.
 `Enter` commits the active option, and with none active it commits nothing unless the call site's own requirement names what it commits.

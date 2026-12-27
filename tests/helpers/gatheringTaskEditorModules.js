@@ -64,7 +64,6 @@ export const GATHERING_TASK_EDITOR_COMPILED_MODULES = Object.freeze([
     'ToolsCard',
     'ConsumedCard',
     'NodesCard',
-    'ComponentBrowserCard',
     'DropRuleNotes',
     'DropRows',
     'OverviewTab',

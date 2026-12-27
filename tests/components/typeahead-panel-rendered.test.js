@@ -57,7 +57,6 @@ const GAP = 4;
 /** The viewport every page opens at, and the shorter one the resize clause moves to. */
 const VIEWPORT = Object.freeze({ width: 1280, height: 800 });
 const SHORTER = Object.freeze({ width: 1280, height: 700 });
-const NARROWER = Object.freeze({ width: 1000, height: 800 });
 /** A root narrower than the wide requirement field, so the panel's clamp to the root engages. */
 const CLAMPING = Object.freeze({ width: 420, height: 800 });
 
@@ -66,9 +65,7 @@ const CLAMPING = Object.freeze({ width: 420, height: 800 });
  * visual box, or `''` where the input is that box. `scrolls` is the ancestor the scroll clause
  * moves, which is the clipping ancestor itself unless that ancestor cannot scroll. `committed`
  * is where a family with no commit callback shows its choice. `resize` is the edge the resize
- * clause opens at and the viewport it moves to: a wrapped field rides the root's bottom edge, and
- * a field inside a whole mounted editor reflows down the page with the root's width instead, so
- * it starts near the top to stay inside the root.
+ * clause opens at and the viewport it moves to; a family without one rides the root's bottom edge.
  */
 const FAMILIES = Object.freeze([
   Object.freeze({
@@ -101,17 +98,6 @@ const FAMILIES = Object.freeze([
     clip: '.manager-drop-inspector-scroll',
     input: '[data-gathering-drop-character-modifier-search] input',
     field: '',
-    panel: '.fabricate-typeahead-list',
-  }),
-  Object.freeze({
-    name: 'task',
-    surface: 'the component-tag search, under the task browser card',
-    clip: '.manager-task-component-browser-card',
-    scrolls: '.fixture-stage',
-    committed: '[data-gathering-component-tag-pills]',
-    resize: Object.freeze({ edge: 'scroller', viewport: NARROWER }),
-    input: '[data-gathering-component-tag-search] input',
-    field: '.manager-task-component-tag-search',
     panel: '.fabricate-typeahead-list',
   }),
 ]);
@@ -439,7 +425,6 @@ describe('typeahead suggestion list: the root’s clamp', () => {
 const LONG_LISTS = Object.freeze([
   Object.freeze({ name: 'knowledge', cap: 148, optionHeight: 28 }),
   Object.freeze({ name: 'modifier', cap: 148, optionHeight: 30 }),
-  Object.freeze({ name: 'task', cap: 132, optionHeight: 28 }),
 ]);
 
 function flooredPanelHeight({ cap, optionHeight }) {

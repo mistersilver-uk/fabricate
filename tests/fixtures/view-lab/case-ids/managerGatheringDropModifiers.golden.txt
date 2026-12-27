@@ -10,4 +10,11 @@ manager-gathering-task-drop-character-modifier-attached
 manager-gathering-task-drop-tag-search-normal
 manager-gathering-task-drop-tag-search-1000
 manager-gathering-task-drop-tag-search-640
+manager-gathering-task-drop-list-open-normal
+manager-gathering-task-drop-list-scrolled-normal
+manager-gathering-task-drop-list-open-1000
+manager-gathering-task-drop-list-scrolled-1000
+manager-gathering-task-drop-list-open-640
+manager-gathering-task-drop-list-scrolled-640
+manager-gathering-task-editor-results-640
 manager-gathering-task-drop-tag-search-long-640

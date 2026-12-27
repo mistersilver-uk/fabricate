@@ -4970,7 +4970,6 @@ const ANCHORED_POPOVER_FRAMES = [
   'manager-gathering-condition-current-list',
   'manager-gathering-rules-select-open',
   'manager-gathering-task-availability-menu',
-  'manager-gathering-task-component-tag-suggestions',
   'manager-gathering-task-drop-modifier-suggestions',
   'manager-gathering-task-node-respawn-list',
   'manager-gathering-task-stamina-modifier-list',

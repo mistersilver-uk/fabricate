@@ -1824,23 +1824,6 @@
   color: var(--fab-text);
 }
 
-.fabricate-manager .manager-task-component-browser-card,
-.fabricate-manager .manager-selected-drop-editor {
-  min-width: 0;
-  border: 1px solid var(--fab-border);
-  border-radius: 11px;
-  background: var(--fab-bg-3);
-}
-
-.fabricate-manager .manager-task-component-browser-card {
-  display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
-  height: 340px;
-  min-height: 340px;
-  max-height: 340px;
-  overflow: hidden;
-}
-
 .fabricate-manager .manager-task-card-heading {
   display: flex;
   align-items: start;
@@ -2138,24 +2121,6 @@
   text-align: center;
 }
 
-.fabricate-manager .manager-task-card-header h3,
-.fabricate-manager .manager-selected-drop-editor h3,
-.fabricate-manager .manager-drop-modifier-panel h4 {
-  margin: 0;
-  color: var(--fab-text);
-  font-size: 1rem;
-}
-
-.fabricate-manager .manager-task-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--fab-space-2);
-  min-width: 0;
-  padding: var(--fab-space-3);
-  border-bottom: 1px solid var(--fab-border);
-}
-
 .fabricate-manager .manager-task-drop-header-copy {
   display: grid;
   gap: var(--fab-space-2xs);
@@ -2166,166 +2131,11 @@
   margin: 0;
 }
 
-.fabricate-manager .manager-task-card-header h3,
-.fabricate-manager .manager-task-card-header h4 {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--fab-space-2);
-  min-width: 0;
-}
-
 .fabricate-search.fabricate-search.is-compact {
   width: min(220px, 30%);
 
   /* ratchet-exempt(design-system): the compact search's 32, the one exception to the retired 32 the geometry requirement names */
   min-height: 32px;
-}
-
-.fabricate-manager .manager-task-component-browser-controls {
-  display: grid;
-  grid-template-columns: minmax(180px, 0.9fr) minmax(180px, 0.9fr);
-  gap: var(--fab-space-2);
-  align-items: start;
-  justify-content: end;
-  min-width: min(420px, 100%);
-}
-
-.fabricate-manager .manager-task-component-browser-controls .fabricate-search.is-compact {
-  position: relative;
-  width: 100%;
-  min-width: 0;
-}
-
-.fabricate-manager .manager-task-component-tag-suggestions {
-  max-height: 132px;
-}
-
-.fabricate-manager .manager-task-component-pills {
-  min-height: 0;
-  padding: var(--fab-space-2) var(--fab-space-3) 0;
-  border-top: 1px solid var(--fab-border);
-}
-
-.fabricate-manager .manager-task-component-browser-scroll {
-  grid-row-start: 3;
-  min-height: 0;
-  padding: var(--fab-space-3);
-  overflow: hidden auto;
-}
-
-.fabricate-manager .manager-task-component-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--fab-space-2);
-  min-width: 0;
-}
-
-.fabricate-manager .manager-task-component-card {
-  display: grid;
-  grid-template-columns: 38px minmax(0, 1fr) 18px;
-  gap: var(--fab-space-2);
-  align-items: center;
-  min-width: 0;
-  min-height: 72px;
-  padding: var(--fab-space-2);
-  border: 1px solid var(--fab-border);
-  border-radius: 11px;
-  color: var(--fab-text);
-  background: var(--fab-bg-2);
-  cursor: grab;
-  user-select: none;
-}
-
-.fabricate-manager .manager-task-component-card:active {
-  cursor: grabbing;
-}
-
-.fabricate-manager .manager-task-component-card-image {
-  width: 38px;
-  height: 38px;
-  border-radius: 9px;
-  object-fit: cover;
-  background: var(--fab-bg-3);
-}
-
-.fabricate-manager .manager-task-component-card-copy {
-  display: grid;
-  gap: var(--fab-space-2xs);
-  min-width: 0;
-}
-
-.fabricate-manager .manager-task-component-card-copy strong,
-.fabricate-manager .manager-task-component-card-copy > span:not(.manager-task-component-card-tags) {
-  display: -webkit-box;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  -webkit-box-orient: vertical;
-  white-space: normal;
-}
-
-.fabricate-manager .manager-task-component-card-copy strong {
-  -webkit-line-clamp: 1;
-  font-size: 0.84rem;
-  line-height: 1.15;
-}
-
-.fabricate-manager .manager-task-component-card-copy > span:not(.manager-task-component-card-tags) {
-  -webkit-line-clamp: 1;
-  color: var(--fab-text-muted);
-  font-size: 0.74rem;
-  line-height: 1.2;
-}
-
-.fabricate-manager .manager-task-component-card-tags {
-  display: flex;
-  gap: var(--fab-space-1);
-  min-width: 0;
-  overflow: hidden;
-}
-
-.fabricate-manager .manager-task-component-card-tags small {
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 72px;
-  padding: 1px var(--fab-space-1);
-  border: 1px solid var(--fab-border);
-  border-radius: 999px;
-  color: var(--fab-text-muted);
-  background: var(--fab-overlay-light-06);
-  font-size: 0.66rem;
-  line-height: 1.25;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.fabricate-manager .manager-task-component-card-grip {
-  justify-self: end;
-  color: var(--fab-text-muted);
-  font-size: 1rem;
-  line-height: 1;
-  letter-spacing: 0;
-}
-
-.fabricate-manager .manager-task-component-browser-footer {
-  grid-row-start: 4;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--fab-space-2);
-  min-width: 0;
-}
-
-.fabricate-manager .manager-task-component-browser-footer .fabricate-pagination {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-/* The pager is the footer's only content and renders nothing at or below the smallest page. */
-.fabricate-manager .manager-task-component-browser-footer:not(:has(.fabricate-pagination)) {
-  display: none;
 }
 
 .fabricate-slider.manager-drop-rate-value {

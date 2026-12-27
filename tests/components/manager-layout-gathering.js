@@ -359,26 +359,6 @@ test('manager gathering task browser defines bounded toolbar and compact table g
   const toolsIdentityBlock = blockFor('.fabricate-manager .manager-tools-identity');
   const editorBlock = blockFor('.fabricate-manager .manager-gathering-task-edit-view');
   const availabilityBlock = blockFor('.fabricate-manager .manager-task-availability-row');
-  const componentBrowserBlock = blockFor('.fabricate-manager .manager-task-component-browser-card');
-  const componentBrowserControlsBlock = blockFor(
-    '.fabricate-manager .manager-task-component-browser-controls'
-  );
-  const componentBrowserScrollBlock = blockFor(
-    '.fabricate-manager .manager-task-component-browser-scroll'
-  );
-  const componentGridBlock = blockFor('.fabricate-manager .manager-task-component-grid');
-  const componentCardBlock = blockFor('.fabricate-manager .manager-task-component-card');
-  const componentCardCopySharedBlock = blockFor(
-    '.fabricate-manager .manager-task-component-card-copy strong,\n.fabricate-manager .manager-task-component-card-copy > span:not(.manager-task-component-card-tags)'
-  );
-  const componentCardGripBlock = blockFor('.fabricate-manager .manager-task-component-card-grip');
-  const componentBrowserFooterBlock = blockFor(
-    '.fabricate-manager .manager-task-component-browser-footer'
-  );
-  const componentBrowserFooterPaginationBlock = blockFor(
-    '.fabricate-manager .manager-task-component-browser-footer .fabricate-pagination'
-  );
-  const componentPillsBlock = blockFor('.fabricate-manager .manager-task-component-pills');
   // Three classes: the pill is a `Chip`.
   const selectedTagPillBlock = blockFor(
     '.fabricate-manager .manager-chip.manager-selected-tag-pill'
@@ -563,67 +543,8 @@ test('manager gathering task browser defines bounded toolbar and compact table g
     'task availability controls should form a stable two-column grid'
   );
   assert.ok(
-    componentBrowserBlock.includes('height: 340px;') &&
-      componentBrowserBlock.includes('max-height: 340px;') &&
-      componentBrowserBlock.includes('overflow: hidden;'),
-    'component browser should own a fixed bounded height that keeps the footer visible'
-  );
-  assert.ok(
-    componentBrowserBlock.includes('grid-template-rows: auto auto minmax(0, 1fr) auto;'),
-    'component browser should reserve header, optional pills, card scroll, and footer rows'
-  );
-  assert.ok(
-    componentPillsBlock.includes('border-top: 1px solid var(--fab-border);'),
-    'component browser selected tags should occupy a distinct pill row'
-  );
-  assert.ok(
     selectedTagPillBlock.includes('background: var(--fab-success-soft);'),
     'selected component tag filters should use removable selected-tag pill styling'
-  );
-  assert.ok(
-    componentBrowserControlsBlock.includes(
-      'grid-template-columns: minmax(180px, 0.9fr) minmax(180px, 0.9fr);'
-    ),
-    'component browser should keep name and tag search in a compact control grid'
-  );
-  assert.ok(
-    componentBrowserScrollBlock.includes('overflow: hidden auto;'),
-    'component browser card area should scroll internally without horizontal overflow'
-  );
-  assert.ok(
-    componentGridBlock.includes('grid-template-columns: repeat(3, minmax(0, 1fr));'),
-    'component browser should use a three-column card grid'
-  );
-  assert.ok(
-    componentCardBlock.includes('grid-template-columns: 38px minmax(0, 1fr) 18px;') &&
-      componentCardBlock.includes('min-height: 72px;'),
-    'component browser cards should reserve image, copy, and grip columns'
-  );
-  assert.ok(
-    componentCardCopySharedBlock.includes('text-overflow: ellipsis;'),
-    'component card shared copy should truncate within the card'
-  );
-  assert.ok(
-    css.includes(
-      '.fabricate-manager .manager-task-component-card-copy strong {\n  -webkit-line-clamp: 1;'
-    ) &&
-      css.includes(
-        '.fabricate-manager .manager-task-component-card-copy > span:not(.manager-task-component-card-tags) {\n  -webkit-line-clamp: 1;'
-      ),
-    'component card name and description should clamp to one line'
-  );
-  assert.ok(
-    componentCardGripBlock.includes('letter-spacing: 0;'),
-    'component grip should avoid viewport-scaled or negative tracking'
-  );
-  assert.ok(
-    !componentBrowserFooterBlock.includes('border-top') &&
-      !componentBrowserFooterBlock.includes('background'),
-    'component browser footer is layout only: its compact pager paints its own rule'
-  );
-  assert.ok(
-    !componentBrowserFooterPaginationBlock.includes('background'),
-    'component browser footer should not nest pagination chrome'
   );
   assert.ok(
     dropCardBlock.includes('display: flex;') &&

@@ -3,7 +3,8 @@
 // picker announces the panel it opens": the list is open only while the field holds focus and its
 // query is non-empty, or with `openOnEmpty` blank too, each edit leaves no option active, a choice
 // closes the list until the query changes, and Escape empties the query, or with `escapeCloses`
-// first closes an open list.
+// first closes an open list. With `clickOpens` too, a click on the focused field reopens a closed
+// list.
 // A call site spreads `field`, `list` and `option(index)` onto its own markup and applies
 // `typeaheadPanel` with `panel`; it writes no handler of its own. Every config value that can
 // change is a thunk read at call time.
@@ -82,6 +83,7 @@ class TypeaheadCombobox {
       onfocus: this.#hold,
       onblur: this.#onBlur,
       onkeydown: this.#onKeydown,
+      ...(this.#config.clickOpens && { onclick: this.#hold }),
     };
   }
 
@@ -247,6 +249,8 @@ class TypeaheadCombobox {
  *   empties it only while none is shown
  * @param {boolean} [config.hasNote] the caller shows a note while the query lists nothing
  * @param {boolean} [config.openOnEmpty] a blank query opens the list on focus or ArrowDown
+ * @param {boolean} [config.clickOpens] a click on the field reopens a list a choice, Escape or an
+ *   outside press closed
  * @param {boolean} [config.processKeyComposes] a `keyCode` 229 key counts as composing
  * @param {number} [config.maxHeightCap] the panel's height bound
  * @param {{pitch: number, gap: number, chrome: number}} [config.rows] floors that bound to rows

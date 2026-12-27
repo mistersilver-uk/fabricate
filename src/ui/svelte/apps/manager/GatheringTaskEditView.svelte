@@ -41,7 +41,6 @@
     resolvePreviewCharacter = () => null,
     // The header Save's own evaluation, `{ valid, errors }`: its errors are the blocking rows.
     validation = null,
-    itemCards = [],
     managedItemOptions = [],
     // The system's weather and time-of-day settings: each kind's switch and its values.
     conditionSettings = null,
@@ -82,13 +81,6 @@
   const taskSwitchOff = $derived(studio?.switchOff ?? null);
   const routedTiers = $derived(studio?.routedTiers ?? []);
   const taskResolutionMode = $derived(isGatheringRunMode(systemMode) ? systemMode : null);
-
-  // The route change that switches the task unmounts this view, so it is these lists' reset.
-  let componentSearchTerm = $state('');
-  let componentTagSearchTerm = $state('');
-  let selectedComponentTags = $state([]);
-  let componentPageIndex = $state(0);
-  let componentPageSize = $state(6);
 
   const routedCheck = $derived(checkConfig ?? gatheringCheck?.routed ?? null);
   // The check this task's mode reads a difficulty from: Routed's, or Simple's while it is on.
@@ -220,14 +212,8 @@
           modifierEditor={dropModifierEditor}
           {rewardRules}
           {gatheringCheck}
-          {itemCards}
           {managedItemOptions}
           componentTagOptions={studio?.system?.componentTagOptions ?? []}
-          bind:componentSearchTerm
-          bind:componentTagSearchTerm
-          bind:selectedComponentTags
-          bind:componentPageIndex
-          bind:componentPageSize
           {onUpdateTask}
           {onAddDrop}
           {onSelectDrop}

@@ -93,31 +93,6 @@
       .fixture-spacer {
         height: 220px;
       }
-
-      /*
-        A component that renders its own clipping ancestor is mounted whole, so the stage becomes
-        the page it scrolls in. The task editor's browser card is 340px in the product, which
-        leaves its tag list room; it is shortened here so the field sits on the card's bottom edge
-        like every other family's, and the card's own `overflow` is still the product's. That
-        makes this family a manufactured reproduction: no shipped card is this short.
-      */
-      .fixture-stage.is-owned {
-        inset: 0;
-        padding: 0 40px;
-        overflow: auto;
-      }
-
-      .fixture-stage.is-owned .manager-task-component-browser-card {
-        height: 64px;
-        min-height: 0;
-        max-height: 64px;
-      }
-
-      /* The page above the card, which the Overview cards drew before the task editor's tabs:
-         without it the field cannot be scrolled onto the stage's bottom edge. */
-      .fixture-above {
-        height: 100vh;
-      }
     </style>
   </head>
   <body class="vtt game theme-dark">

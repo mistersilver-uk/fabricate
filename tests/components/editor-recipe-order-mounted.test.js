@@ -304,7 +304,7 @@ const EDITORS = {
     open: () => openTaskEditor(),
     cards:
       '.manager-task-core-card, .manager-task-availability-card, .manager-task-results-card, ' +
-      `.manager-task-component-browser-card, ${VALIDATION}`,
+      `.manager-task-drop-rule-notes, ${VALIDATION}`,
     raise: async () => {
       await openTaskEditor({
         gatheringResolutionMode: 'simple',

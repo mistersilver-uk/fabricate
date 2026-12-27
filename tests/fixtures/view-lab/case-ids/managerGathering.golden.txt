@@ -68,7 +68,6 @@ manager-environment-edit-available-row-open-narrow
 manager-environment-edit-events-ranked
 manager-gathering-events-normal
 manager-gathering-event-editor-normal
-manager-gathering-task-component-tag-suggestions
 manager-gathering-task-editor-check-fixed-over
 manager-gathering-task-editor-check-fixed-under
 manager-gathering-task-editor-check-add

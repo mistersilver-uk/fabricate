@@ -16,6 +16,7 @@
   | `describedBy` | element id | `''` | The search input's description, a help line the row draws. |
   | `invalid` | boolean | `false` | Marks the search input `aria-invalid`, for a part that must name something. |
   | `labels` | the row's `labels` | `{}` | The caller's `search`, `empty`, `noMatches` and `clearHint`, which win over this field's own. |
+  | `openOnEmpty` | boolean | `false` | An empty field lists every offered entry, in catalogue order, on focus, a click or ArrowDown, until Escape, a choice or a press elsewhere closes it; Escape closes a shown list and keeps the query, and Enter with no option active and an empty query commits nothing. |
   | `createTemplate` / `creatable` | string / boolean | `''` / `false` | With both, the list's last option offers to create the typed name, trimmed, while no entry's label matches it ignoring case; `{name}` in the template is that name. |
 
   Callbacks:
@@ -55,6 +56,7 @@
     labels = {},
     createTemplate = '',
     creatable = false,
+    openOnEmpty = false,
     onCreate = () => {},
     onChoose = () => {},
   } = $props();
@@ -178,6 +180,15 @@
     onChoose: chooseAt,
     onEnterUnchosen: commitTyped,
     maxHeightCap: SUGGESTIONS_HEIGHT,
+    get openOnEmpty() {
+      return openOnEmpty;
+    },
+    get clickOpens() {
+      return openOnEmpty;
+    },
+    get escapeCloses() {
+      return openOnEmpty;
+    },
   });
   const optionAttributes = $derived(
     Array.from({ length: optionTotal() }, (_, index) => combo.option(index))
@@ -292,7 +303,7 @@
           </button>
         {/if}
       </span>
-    {:else if combo.open}
+    {:else if combo.open && normalizedQuery !== ''}
       <span
         class="fabricate-picker-row-panel manager-recipe-option-suggestions"
         {...combo.note}
