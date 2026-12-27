@@ -83,3 +83,27 @@ test('a DC shift draws only for a relative Routed check over a DC that reads the
   assert.equal(shifts('simple', { rollFormula: '1d20', dc: 12 }).shifts, false);
   assert.equal(shifts('progressive', ROUTED).shifts, false);
 });
+
+test('a stored value the check does not read is kept, each for its own reason', () => {
+  const stored = {
+    biomes: ['forest', 'marsh', 'coast'],
+    biomeCheckTerms: [
+      { biomeId: 'forest', formula: '1d4', dcShift: 2 },
+      { biomeId: 'marsh', formula: null, dcShift: -1 },
+      { biomeId: 'coast', formula: '1', dcShift: null },
+    ],
+  };
+  const kept = (mode, checkConfig, at = stored) =>
+    biomeTermsView({ mode, checkConfig, task: at }).kept;
+  assert.deepEqual(kept('simple', null), { rolls: 3, withShifts: true, shifts: null });
+  const rollsOnly = { ...stored, biomeCheckTerms: [stored.biomeCheckTerms[2]] };
+  assert.deepEqual(kept('simple', null, rollsOnly), { rolls: 1, withShifts: false, shifts: null });
+  const simple = { rollFormula: '1d20', dc: 12 };
+  assert.equal(kept('simple', simple).shifts, 'mode');
+  assert.equal(kept('progressive', ROUTED).shifts, 'mode');
+  assert.equal(kept('routed', { ...ROUTED, type: 'fixed' }).shifts, 'fixed');
+  assert.equal(kept('routed', { ...ROUTED, dcScope: 'system' }).shifts, 'scope');
+  const under = { ...ROUTED, evaluation: { product: 'sum', direction: 'under' } };
+  assert.equal(kept('routed', under).shifts, 'evaluation');
+  assert.equal(kept('routed', ROUTED).shifts, null, 'a check that reads the shift keeps none');
+});

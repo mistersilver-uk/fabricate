@@ -155,8 +155,11 @@ describe('the Biomes card’s check terms', () => {
   it('counts what the mode keeps but does not read', async () => {
     const terms = [{ biomeId: 'forest', formula: '1d4', dcShift: 2 }];
     const off = await mountCard({ biomeCheckTerms: terms }, 'simpleOff');
-    assert.equal(off.kept().length, 1, 'a Roll kept while the check is off');
-    assert.ok(off.kept()[0].textContent.includes('1'), 'it counts the kept Roll');
+    assert.deepEqual(
+      off.kept().map((line) => line.textContent.trim()),
+      [localized(`${TASKS}.BiomesKeptTermsOne`)],
+      'one biome keeps its Roll and DC shift while the check is off'
+    );
     await harness.remount();
     const fixed = await mountCard({ biomeCheckTerms: terms }, 'routedFixed');
     assert.deepEqual(

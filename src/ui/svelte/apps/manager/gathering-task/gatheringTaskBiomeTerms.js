@@ -5,7 +5,11 @@
  * reads one; a value the mode does not read stays stored and is counted as kept. A Roll Foundry
  * cannot read warns on the Validation tab and never blocks Save: the start refuses it.
  */
-import { gatheringBaseDc, readsBiomeDcShift } from '../../../../../systems/gatheringCheckTarget.js';
+import {
+  gatheringBaseDc,
+  readDcScope,
+  readsBiomeDcShift,
+} from '../../../../../systems/gatheringCheckTarget.js';
 import { formulaReads } from '../../../../../utils/rollFormulaRollability.js';
 
 export const BIOME_DC_SHIFT_LIMIT = 30;
@@ -22,28 +26,37 @@ export function biomeTermOf(task, biomeId) {
 
 /**
  * How the card reads `task` under `mode`: `rolls` and `shifts` say which inputs draw, `baseDc` is
- * the DC a shift moves, and `kept` names what is stored but unread: `rolls` while Simple's check is
- * off, `shifts` in a mode that never reads one (`mode`), under fixed bands (`fixed`) or under a
- * Routed check that reads no task's DC (`unread`).
+ * the DC a shift moves, and `kept` names what is stored but unread. While Simple's check is off,
+ * `rolls` counts the biomes holding a Roll or a DC shift and `withShifts` says whether any holds a
+ * shift. Otherwise `shifts` names why a stored shift is unread: a mode that never reads one
+ * (`mode`), fixed bands (`fixed`), one DC for every attempt (`scope`), or a check that rolls no
+ * total over a DC (`evaluation`).
  */
 export function biomeTermsView({ mode, checkConfig = null, task = null }) {
   const listed = new Set(Array.isArray(task?.biomes) ? task.biomes : []);
   const stored = termsOf(task).filter((term) => listed.has(term?.biomeId));
   const rolls = ['routed', 'progressive'].includes(mode) || (mode === 'simple' && !!checkConfig);
   const shifts = mode === 'routed' && readsBiomeDcShift(checkConfig);
-  const keptRolls = mode === 'simple' && !checkConfig ? stored.filter(hasFormula).length : 0;
+  const off = mode === 'simple' && !checkConfig;
+  const keptRolls = off ? stored.filter((term) => hasFormula(term) || hasShift(term)).length : 0;
   const unreadShifts = rolls && !shifts ? stored.filter(hasShift).length : 0;
-  const routedWhy = checkConfig?.type === 'fixed' ? 'fixed' : 'unread';
-  const why = mode === 'routed' ? routedWhy : 'mode';
+  const why = mode === 'routed' ? routedShiftReason(checkConfig) : 'mode';
   return {
     rolls,
     shifts,
     baseDc: shifts ? gatheringBaseDc(checkConfig, task) : null,
     kept: {
       rolls: keptRolls,
+      withShifts: off && stored.some(hasShift),
       shifts: unreadShifts > 0 ? why : null,
     },
   };
+}
+
+/** Why a Routed check that is not `readsBiomeDcShift` leaves a stored DC shift unread. */
+function routedShiftReason(checkConfig) {
+  if (checkConfig?.type === 'fixed') return 'fixed';
+  return readDcScope(checkConfig) === 'system' ? 'scope' : 'evaluation';
 }
 
 /**

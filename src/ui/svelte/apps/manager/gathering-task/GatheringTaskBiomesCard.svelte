@@ -77,11 +77,11 @@
     if (!view.rolls) return '';
     const roll = text(
       'FABRICATE.Admin.Manager.Environment.Tasks.BiomesHintRoll',
-      'In a place with a biome, its Roll is added to the gathering check: a number or a dice expression, which may read character values.'
+      'In a place with a biome, its Roll counts toward the gathering check: a positive Roll helps and a negative one hinders. It can be a number or a dice expression, which may read character values.'
     );
     const shift = text(
       'FABRICATE.Admin.Manager.Environment.Tasks.BiomesHintShift',
-      'Its DC moves the task’s DC up or down.'
+      'Its DC shift moves the task’s DC: a positive shift makes the attempt harder.'
     );
     return view.shifts ? `${roll} ${shift}` : roll;
   });
@@ -113,33 +113,51 @@
         );
     return sentence.replace('{rule}', ruleName);
   });
+  const keptOff = $derived.by(() => {
+    const n = view.kept.rolls;
+    if (n === 0) return '';
+    const one = n === 1;
+    if (view.kept.withShifts) {
+      return one
+        ? text(
+            'FABRICATE.Admin.Manager.Environment.Tasks.BiomesKeptTermsOne',
+            '1 biome’s Roll or DC shift is kept but not used while the check is off.'
+          )
+        : text(
+            'FABRICATE.Admin.Manager.Environment.Tasks.BiomesKeptTerms',
+            '{n} biomes’ Rolls and DC shifts are kept but not used while the check is off.'
+          ).replace('{n}', String(n));
+    }
+    return one
+      ? text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.BiomesKeptRollsOne',
+          '1 biome’s Roll is kept but not used while the check is off.'
+        )
+      : text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.BiomesKeptRolls',
+          '{n} biomes’ Rolls are kept but not used while the check is off.'
+        ).replace('{n}', String(n));
+  });
+  const shiftReasons = {
+    mode: [
+      'FABRICATE.Admin.Manager.Environment.Tasks.BiomesKeptShiftsMode',
+      'DC shifts are kept but not used: only a Routed check with relative tiers reads them.',
+    ],
+    fixed: [
+      'FABRICATE.Admin.Manager.Environment.Tasks.BiomesKeptShiftsFixed',
+      'DC shifts are kept but not used with fixed roll bands.',
+    ],
+    scope: [
+      'FABRICATE.Admin.Manager.Environment.Tasks.BiomesKeptShifts',
+      'DC shifts are kept but not used, as this system’s check reads no task’s DC.',
+    ],
+    evaluation: [
+      'FABRICATE.Admin.Manager.Environment.Tasks.BiomesKeptShiftsEvaluation',
+      'DC shifts are kept but not used: only a check that rolls a total over a DC reads them.',
+    ],
+  };
   const keptLines = $derived(
-    [
-      view.kept.rolls > 0
-        ? text(
-            'FABRICATE.Admin.Manager.Environment.Tasks.BiomesKeptRolls',
-            '{n} biome modifiers are kept but not used while the check is off.'
-          ).replace('{n}', String(view.kept.rolls))
-        : '',
-      view.kept.shifts === 'mode'
-        ? text(
-            'FABRICATE.Admin.Manager.Environment.Tasks.BiomesKeptShiftsMode',
-            'DC shifts are kept but not used: only a Routed check with relative tiers reads them.'
-          )
-        : '',
-      view.kept.shifts === 'fixed'
-        ? text(
-            'FABRICATE.Admin.Manager.Environment.Tasks.BiomesKeptShiftsFixed',
-            'DC shifts are kept but not used with fixed roll bands.'
-          )
-        : '',
-      view.kept.shifts === 'unread'
-        ? text(
-            'FABRICATE.Admin.Manager.Environment.Tasks.BiomesKeptShifts',
-            'DC shifts are kept but not used, as this system’s check reads no task’s DC.'
-          )
-        : '',
-    ].filter(Boolean)
+    [keptOff, view.kept.shifts ? text(...shiftReasons[view.kept.shifts]) : ''].filter(Boolean)
   );
   // A system with no biomes says so, and where they are defined, in the empty line and the picker.
   const hasOptions = $derived((biomeOptions || []).length > 0);
