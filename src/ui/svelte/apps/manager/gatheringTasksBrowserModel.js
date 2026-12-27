@@ -2,6 +2,7 @@
  * What a gathering task browser row shows beside the task's name: its duration chip, its facts
  * (the mode count, active environments and stamina) and its biome, time and weather tags.
  */
+import { permitsFailureResults } from '../../../../utils/failureResultPolicy.js';
 import { iterableToArray } from '../../../../utils/scalars.js';
 import { taskEnvironmentEntries } from '../../../model/gatheringTaskEnvironments.js';
 import { biomeChipStyle } from '../../util/gatheringFormat.js';
@@ -60,6 +61,19 @@ const counted = (forms, count) => {
   return localizeOr(key, fallback, { count });
 };
 
+/**
+ * A row's or header's mode count: a Simple task's Failure set counts while its system, the
+ * studio's, awards it, with the check and results on failure on.
+ */
+function shownCount(task, mode, studio) {
+  const count = taskModeCount(task, mode);
+  const check = studio?.system?.gatheringCraftingCheck;
+  const awarded = check?.enabled === true && permitsFailureResults(check?.failureResultPolicy);
+  if (mode !== 'simple' || !awarded) return count;
+  const holds = iterableToArray(task?.resultGroups).some((group) => group?.role === 'failure');
+  return count + (holds ? 1 : 0);
+}
+
 /** The mode a task is counted in: a world not yet upgraded keeps its drop rules. */
 const countedMode = (mode) => (Object.hasOwn(MODE_COUNTS, mode) ? mode : 'd100');
 
@@ -68,10 +82,10 @@ export function taskModeCount(task, mode) {
   return MODE_COUNTS[countedMode(mode)].count(task);
 }
 
-/** The mode count as one phrase, such as "5 drop rules". */
-export function taskModeCountLabel(task, mode) {
+/** The mode count as one phrase, such as "5 drop rules", read with the `studio`'s system. */
+export function taskModeCountLabel(task, mode, studio = null) {
   const known = countedMode(mode);
-  return counted(MODE_COUNTS[known], taskModeCount(task, known));
+  return counted(MODE_COUNTS[known], shownCount(task, known, studio));
 }
 
 /** The task's stamina cost as one phrase, such as "4 stamina". */
@@ -95,7 +109,7 @@ export function taskRowMeta(task, studio) {
     {
       id: 'mode',
       icon: gatheringModeOptions.find((option) => option.value === mode).icon,
-      text: taskModeCountLabel(task, mode),
+      text: taskModeCountLabel(task, mode, studio),
     },
     { id: 'environments', icon: 'fas fa-mountain-sun', text: counted(ENVIRONMENTS, activeCount) },
   ];

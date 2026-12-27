@@ -1681,7 +1681,7 @@ Current GM editor behavior:
 - Each Gathering Tasks library row SHALL be the shared `ListRow` at the default density with a 38px mark, and a disabled task's row SHALL be muted.
   Its badges SHALL be the switched-off chip, when the task is marked, and a duration chip.
   Its duration chip SHALL read "Timed · " followed by the task's compact duration, or "Immediate" when the engine reads no duration.
-  Its meta SHALL be the mode count ("drop rules" in d100 and before the gathering-mode upgrade, "result sets" in Simple and Routed, "award steps" in Progressive, a Failure set never counted), the count of active environments, and, while stamina is on, the stamina cost.
+  Its meta SHALL be the mode count ("drop rules" in d100 and before the gathering-mode upgrade, "result sets" in Simple and Routed, "award steps" in Progressive, a Failure set counted only for a Simple task whose system's check and results on failure are on), the count of active environments, and, while stamina is on, the stamina cost.
   An active environment is an enabled environment of the system, or one with no system, that composes the task and whose conditions do not leave it waiting.
   Its trailing controls SHALL be the task's switch, which keeps the switched-off guard (unavailable, described by its reason, inert when pressed), then Edit; the row has no menu and draws no tags.
 - Selecting a Gathering Tasks library row SHALL fill the inspector with that task, and with no row selected the inspector SHALL draw its empty state.
@@ -1737,7 +1737,7 @@ Current GM editor behavior:
   Add drop rule is the list's footer, which also takes a dragged component as a new rule and a dropped Item as an imported one; Add drop rule focuses the new rule's component search, and a removed rule hands focus to the next rule's remove, else to Add drop rule.
   Opening a rule selects it and closes the rule that was open, focus inside a row selects nothing, and a rule the selection leaves stays closed until it is opened again.
   An opened rule ends with Duplicate rule, which places a copy with its modifiers after it, selects the copy and hands focus to the copy's disclosure.
-  A d100 task's Results tab draws Simple's reserved Failure slot below its drop rules while the results-on-failure switch is on or while the task holds a Failure set, with Simple's policy note; removing its rows clears it.
+  A d100 task's Results tab draws Simple's reserved Failure slot below its drop rules while the results-on-failure switch is on or while the task holds a Failure set, with Simple's policy note; removing its last row removes the set, and while the switch is off focus then moves to the Results panel, since the slot goes with it.
   Its Results and Validation tabs take the full width and draw no rail.
   Validation groups its rows in tab order: the name and the difficulty tier under Overview, the name read from the validation's own name errors and focusing the name input, and the drop-rule and result-set errors under Results, landing on its panel.
   A Progressive task blocks Save with no award step, with a step that names no component, and with a step whose component has no DC the award can spend, naming that component.

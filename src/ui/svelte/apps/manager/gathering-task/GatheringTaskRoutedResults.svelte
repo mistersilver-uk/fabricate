@@ -10,12 +10,11 @@
 <script>
   import Button from '../../../components/Button.svelte';
   import EmptyState from '../../../components/EmptyState.svelte';
-  import Notice from '../../../components/Notice.svelte';
   import RoutingOverview from '../../../components/RoutingOverview.svelte';
   import RecipeResultsSection from '../recipe/RecipeResultsSection.svelte';
-  import { fill } from '../../../../../utils/fillPlaceholders.js';
   import { addResultGroup } from '../recipe/recipeRoutingEdits.js';
   import GatheringTaskCard from './GatheringTaskCard.svelte';
+  import GatheringTaskHeldFailureNotice from './GatheringTaskHeldFailureNotice.svelte';
   import {
     gatheringSetName,
     gatheringTierRoute,
@@ -104,27 +103,6 @@
     onUpdateResultGroups(merged);
   }
   const addRoutedResultGroup = () => updateSets(addResultGroup(sets));
-  // The held set's result count, in the line's none, one or many form.
-  const heldFailureText = $derived.by(() => {
-    const count = Array.isArray(heldFailure?.results) ? heldFailure.results.length : 0;
-    if (count === 0) {
-      return text(
-        'FABRICATE.Admin.Manager.Environment.Tasks.Results.HeldFailureNone',
-        'Routed awards the set each outcome is assigned to. This one was kept from another mode, with no results, and stays saved until you remove it.'
-      );
-    }
-    if (count === 1) {
-      return text(
-        'FABRICATE.Admin.Manager.Environment.Tasks.Results.HeldFailureOne',
-        'Routed awards the set each outcome is assigned to. This one was kept from another mode, with 1 result, and stays saved until you remove it.'
-      );
-    }
-    const many = text(
-      'FABRICATE.Admin.Manager.Environment.Tasks.Results.HeldFailureMany',
-      'Routed awards the set each outcome is assigned to. This one was kept from another mode, with {count} results, and stays saved until you remove it.'
-    );
-    return fill(many, { count });
-  });
   const removeHeldFailure = () =>
     onUpdateResultGroups(resultGroups.filter((group) => !isFailureSet(group)));
 </script>
@@ -214,20 +192,11 @@
   {/if}
 
   {#if heldFailure}
-    <Notice
-      tone="warning"
-      title={text(
-        'FABRICATE.Admin.Manager.Environment.Tasks.Results.HeldFailureTitle',
-        'Failure set not used'
-      )}
-      detail={heldFailureText}
-      action={{
-        label: text(
-          'FABRICATE.Admin.Manager.Environment.Tasks.Results.RemoveHeldFailure',
-          'Remove Failure set'
-        ),
-        onClick: removeHeldFailure,
-      }}
+    <GatheringTaskHeldFailureNotice
+      {text}
+      group={heldFailure}
+      reason="routed"
+      onRemove={removeHeldFailure}
       data-gathering-routed-held-failure
     />
   {/if}

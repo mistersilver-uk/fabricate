@@ -2,7 +2,8 @@
  * A Simple task's Results tab, mounted. While the system's gathering check is on, the tab draws
  * the reserved Success set, and the reserved Failure set while results on failure are on or the
  * task holds one; each
- * edit writes back every set the task holds. With the check off it keeps its one result set. A
+ * edit writes back every set the task holds, and an emptied Failure set is removed. With the check
+ * off it lists the success set, and a held Failure set is a notice that removes it. A
  * Routed task's tiers match its success sets only, so a Failure set named like a tier never counts.
  */
 import assert from 'node:assert/strict';
@@ -259,11 +260,70 @@ describe('a Simple task’s Results tab', () => {
     assert.ok(!role('failure'), 'no Failure slot');
   });
 
-  it('keeps the one result set, with no reserved slot, while the check is off', async () => {
-    const { panel, role } = await mountSimple({ enabled: false, resultGroups: [SUCCESS, FAILURE] });
-    assert.ok(panel.querySelector('[data-gathering-task-results="straight"]'));
-    assert.ok(!panel.querySelector('[data-gathering-task-results="simple"]'));
-    assert.ok(!role('success') && !role('failure'));
+  it('lists the success set alone while the check is off, a held Failure set a notice', async () => {
+    const { panel, role, patches } = await mountSimple({
+      enabled: false,
+      resultGroups: [SUCCESS, FAILURE],
+    });
+    const card = panel.querySelector('[data-gathering-task-results="straight"]');
+    assert.ok(card && !panel.querySelector('[data-gathering-task-results="simple"]'));
+    assert.ok(!role('success') && !role('failure'), 'no reserved slot');
+    assert.deepEqual(
+      [...card.querySelectorAll('[data-recipe-result-set-id]')].map(
+        (set) => set.dataset.recipeResultSetId
+      ),
+      ['set-success'],
+      'the Failure set is never drawn as a set the task awards'
+    );
+    const notice = card.querySelector(':scope [data-gathering-held-failure="checkOff"]');
+    assert.ok(notice.textContent.includes(localized(`${RESULTS}.HeldFailureCheckOffOne`)));
+    await rollRow(card.querySelector('[data-recipe-result-set-id="set-success"]'));
+    assert.deepEqual(
+      patches[0].resultGroups.map((group) => group.id),
+      ['set-success', 'set-failure'],
+      'an edit keeps the Failure set'
+    );
+    notice.querySelector(':scope [data-notice-action]').click();
+    assert.deepEqual(
+      patches.at(-1).resultGroups.map((group) => group.id),
+      ['set-success'],
+      'Remove Failure set removes it'
+    );
+  });
+
+  it('draws no held-set notice while the check is off and the task holds none', async () => {
+    const { panel } = await mountSimple({ enabled: false });
+    assert.ok(!panel.querySelector('[data-gathering-held-failure]'));
+  });
+
+  it('removes the Failure set with its last row, under either policy', async () => {
+    for (const [policy, stays] of [
+      ['perRecord', true],
+      ['never', false],
+    ]) {
+      const { root, panel, role, patches } = await mountSimple({
+        policy,
+        resultGroups: [SUCCESS, FAILURE],
+      });
+      const remove = role('failure').querySelector('[data-recipe-remove="result-item"]');
+      remove.focus();
+      remove.click();
+      const { resultGroups } = patches.at(-1);
+      assert.deepEqual(
+        resultGroups.map((group) => group.id),
+        ['set-success'],
+        `${policy}: the emptied Failure set is removed`
+      );
+      await harness.setProps({
+        task: { id: 'task-bloom', name: 'Tend', dropRows: [], resultGroups },
+      });
+      await settle();
+      assert.equal(Boolean(role('failure')), stays, `${policy}: the slot stays only while on`);
+      const focused = root.ownerDocument.activeElement;
+      assert.ok(root.contains(focused), `${policy}: focus stays in the editor`);
+      if (!stays) assert.ok(focused === panel, 'on the panel');
+      harness.remount();
+    }
   });
 });
 

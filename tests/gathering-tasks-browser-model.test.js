@@ -98,6 +98,23 @@ describe('gathering task browser row model', () => {
     assert.equal(taskModeCount(task, 'progressive'), 2);
   });
 
+  it('counts a Simple task’s Failure set on the row while its system awards it', () => {
+    const failure = { id: 'f', role: 'failure', results: [{ id: 'x' }] };
+    const task = { ...TASK, resultGroups: [...sets(2), failure] };
+    const many = 'FABRICATE.Admin.Manager.Environment.Tasks.Row.ResultSetMany';
+    const one = 'FABRICATE.Admin.Manager.Environment.Tasks.Row.ResultSetOne';
+    const under = (enabled, failureResultPolicy, mode = 'simple') =>
+      studio(mode, { system: { gatheringCraftingCheck: { enabled, failureResultPolicy } } });
+    assert.equal(factText(task, under(true, 'perRecord'), 'mode'), rendered(many, { count: '2' }));
+    for (const [label, source] of [
+      ['results on failure off', under(true, 'never')],
+      ['the check off', under(false, 'perRecord')],
+      ['Routed', under(true, 'perRecord', 'routed')],
+    ]) {
+      assert.equal(factText(task, source, 'mode'), rendered(one, { count: '1' }), label);
+    }
+  });
+
   it('counts the active environments, singular for one', () => {
     assert.equal(
       factText(TASK, studio('d100'), 'environments'),

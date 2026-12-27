@@ -84,8 +84,10 @@ See [Gathering Resolution]({% link gathering/settings.md %}#gathering-resolution
 - **Progressive** rolls the gathering check and spends its value down the task's steps in order.
 
 Simple and Routed by check tasks author **result sets** on the **Results** tab.
-While a Simple system's check is on, the tab shows a **Success** set, and a **Failure** set while results on failure are on.
-A failed check awards the **Failure** set, and an empty one awards nothing.
+While a Simple system's check is on, the tab shows a **Success** set, and below it a **Failure** set while results on failure are on, or while the task holds one.
+A failed check awards the **Failure** set while results on failure are on; while they are off it awards nothing, and the tab says so.
+While the check is off, the tab lists the success set, and a **Failure** set the task holds is shown as a notice with **Remove Failure set**, because nothing can fail.
+Removing a **Failure** set's last result removes the set.
 A d100 roll task authors **drop rules** there instead, and the tab is named **Drops**, with the number of drop rules beside it.
 A failed d100 attempt awards no drop rule; while results on failure are on, it awards the task's **Failure** set, such as one it kept from Simple, and its **Validation** tab says so.
 A d100 task's **Drops** tab shows that **Failure** set below its drop rules while results on failure are on, or while the task holds one.
@@ -155,7 +157,8 @@ The player sees each rule's current chance, and what makes it up, in the [Gather
 ## Set a task's result sets
 
 In a **Simple** system, a task has a **Success** set, which is already there on **Results**, and it needs at least one result.
-While the gathering check and results on failure are both on, the task can also have one **Failure** set, which may be empty.
+While the gathering check is on, the task can also have one **Failure** set below it, awarded on a failed check while results on failure are on.
+The set is added with its first result and removed with its last.
 Choose **Add item** and pick a component to add a result.
 In a **Routed by check** system, each success outcome of the gathering check must be assigned to one result set.
 Choose **Add result set**, choose **Assign** on it and pick the outcomes it awards, then choose **Add item** in it for each result.

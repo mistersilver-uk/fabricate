@@ -13,6 +13,8 @@
   `GatheringTaskRoutedResults`.
 -->
 <script>
+  import { tick } from 'svelte';
+
   import { gatheringBaseDc } from '../../../../../systems/gatheringCheckTarget.js';
   import Callout from '../../../components/Callout.svelte';
   import Notice from '../../../components/Notice.svelte';
@@ -88,10 +90,15 @@
   };
   // Only the edited set changes; every other set keeps its place. An absent set is added on its
   // first edit, named as its slot is since a task's sets need names: Success first, Failure last.
+  // An emptied Failure set is removed, so a task holds one only while it has results.
   function updateSimpleSlot(slot, nextGroup) {
     const failure = slot === 'failure';
     const role = failure ? { role: 'failure' } : {};
     const index = resultGroups.findIndex((group) => isFailureGroup(group) === failure);
+    if (failure && !(nextGroup?.results?.length > 0)) {
+      if (index >= 0) removeFailureSet(index);
+      return;
+    }
     if (index >= 0) {
       const current = resultGroups[index];
       const next = { ...current, ...nextGroup, id: current.id || nextGroup?.id, ...role };
@@ -102,6 +109,15 @@
     const added = { id: newDraftId(), results: [], ...nextGroup, ...role };
     added.name = nextGroup?.name || name;
     updateResultGroups(failure ? [...resultGroups, added] : [added, ...resultGroups]);
+  }
+  // While results on failure are off the slot goes with the set, so focus moves to the panel.
+  async function removeFailureSet(index) {
+    const slotStays = taskResolutionMode === 'd100' ? failureResults : simpleAward === 'failure';
+    const panel = document.activeElement?.closest?.('[data-gathering-task-panel]') ?? null;
+    updateResultGroups(resultGroups.filter((_, at) => at !== index));
+    if (slotStays || !panel) return;
+    await tick();
+    panel.focus();
   }
   function updateResultGroups(nextGroups) {
     onUpdateTask({ resultGroups: nextGroups });

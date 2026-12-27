@@ -3,13 +3,14 @@
   is on (`simpleAward` other than `noCheck`) it draws the reserved Success slot and, while results
   on failure are on or the task holds one, the Failure slot, each written through `onUpdateSlot`; a
   Failure set held while those results are off is kept and drawn, but awards nothing. Several success sets
-  keep the list. With the check off it draws the one result set. Whole sets are written through
-  `onUpdateResultGroups`.
+  keep the list. With the check off it draws the success set, and a held Failure set is a notice
+  that it awards nothing, with its removal. Whole sets are written through `onUpdateResultGroups`.
 -->
 <script>
   import RecipeResultGroupCard from '../recipe/RecipeResultGroupCard.svelte';
   import RecipeResultsSection from '../recipe/RecipeResultsSection.svelte';
   import GatheringTaskCard from './GatheringTaskCard.svelte';
+  import GatheringTaskHeldFailureNotice from './GatheringTaskHeldFailureNotice.svelte';
 
   let {
     text,
@@ -99,16 +100,24 @@
       ? text(SEVERAL_SETS_KEY)
       : text(
           'FABRICATE.Admin.Manager.Environment.Tasks.Results.StraightHint',
-          'Direct gathering awards every item in this one result set without a yield roll.'
+          'Direct gathering awards every item in this one result set without a check.'
         )}
     data-gathering-task-results="straight"
   >
     <RecipeResultsSection
-      {resultGroups}
+      resultGroups={successGroups}
       componentOptions={managedItemOptions}
       idPrefix="gathering-task-"
       addsSets={successGroups.length === 0}
-      onChange={onUpdateResultGroups}
+      onChange={updateSuccessGroups}
     />
+    {#if holdsFailure}
+      <GatheringTaskHeldFailureNotice
+        {text}
+        group={failureGroup}
+        reason="checkOff"
+        onRemove={() => onUpdateResultGroups(successGroups)}
+      />
+    {/if}
   </GatheringTaskCard>
 {/if}
