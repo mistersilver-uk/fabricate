@@ -1091,11 +1091,8 @@ export function registerGatheringCases() {
     const calls = await mountInMode('routed');
     await openTaskTab('results');
     assert.ok(target.querySelector('[data-gathering-task-results="routed"]'));
-    assert.ok(
-      !target.querySelector('.manager-inspector'),
-      'Check suppresses the entire unused inspector'
-    );
-    assert.equal(target.querySelector('.fabricate-manager').dataset.gatheringTaskLayout, 'full');
+    assert.ok(target.querySelector('[data-gathering-task-results-rail="routed"]')?.closest('.manager-inspector'), 'Routed docks its rail');
+    assert.notEqual(target.querySelector('.fabricate-manager').dataset.gatheringTaskLayout, 'full');
     const tierList = target.querySelector('[data-gathering-routed-tier-list]');
     assert.deepEqual(
       Array.from(tierList.querySelectorAll('[data-routing-overview-row]')).map((row) => [
