@@ -765,7 +765,15 @@ export const CASES = Object.freeze([
       { selector: `${STRAIGHT_RESULT} [data-recipe-option-amount-mode="rolled"]` },
       { selector: `${STRAIGHT_RESULT} [data-recipe-option-formula]`, fill: '1d4+1' },
       { selector: '[data-gathering-task-results="straight"] [data-recipe-add="result-item"]' },
-      { selector: '.manager-travel-option:has-text("Moonleaf")' },
+      { selector: '.manager-recipe-result-menu [data-menu-item="result-component"]' },
+      {
+        selector: '[data-gathering-task-results="straight"] [data-recipe-option-search]',
+        fill: 'Moonleaf',
+      },
+      {
+        selector: '[data-gathering-task-results="straight"] [data-recipe-option-search]',
+        press: 'Enter',
+      },
     ],
     expectView: 'gathering-task-edit',
     expectSelector: `${STRAIGHT_RESULT} [data-recipe-option-formula]:not([aria-invalid])`,
