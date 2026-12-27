@@ -49,6 +49,7 @@ import { PLAYER_GATHERING_ROWS } from './playerGatheringRows.mjs';
 import { PROGRESSIVE_EVENTS_ROWS } from './progressiveEventsRows.mjs';
 import { PROGRESSIVE_ORDER_ROWS } from './progressiveOrderRow.mjs';
 import { PROGRESSIVE_ROWS } from './progressiveRows.mjs';
+import { PROGRESSIVE_TRY_ROLL_ROWS } from './progressiveTryRollRow.mjs';
 import { ROUTED_ASSIGN_ROWS } from './routedAssignRows.mjs';
 import { ROUTED_TIER_ID_ROWS } from './routedTierIdsRow.mjs';
 import { ROUTED_TRY_ROLL_ROWS } from './routedTryRollRow.mjs';
@@ -244,6 +245,7 @@ const MODE_CARD_ROWS = [
   ...D100_FAILURE_EVENTS_ROWS,
   ...D100_FAILURE_TAB_ROWS,
   ...D100_TRY_ROLL_ROWS,
+  ...PROGRESSIVE_TRY_ROLL_ROWS,
   ...D100_DROP_RULES_ROWS,
   ...SIMPLE_FAILURE_SAVE_ROWS,
   ...CURRENCY_AWARD_ROWS,

@@ -6,6 +6,7 @@
  */
 import { LAB_SYSTEM_IDS } from './labContent.js';
 import { CONSUMED_SEEDS, seedConsumed } from './labGatheringConsumed.js';
+import { LADDER_SEEDS, seedLadderSteps } from './labGatheringProgressiveLadder.js';
 import { seedProgressiveSteps } from './labGatheringProgressiveSteps.js';
 import { SIMPLE_DETAIL_SEEDS, seedSimpleDetail } from './labGatheringSimpleDetail.js';
 import { TOOL_ALTERNATIVE_SEEDS, seedToolAlternatives } from './labGatheringToolAlternatives.js';
@@ -713,12 +714,13 @@ export function seedGatheringSystemMode(content, flag) {
     antitoxin.tags = ['potion-of-the-alchemical-reagent-guild'];
     return;
   }
-  const seed = SEEDS[flag];
+  const seed = SEEDS[flag] ?? LADDER_SEEDS[flag];
   if (!seed) return;
   const system = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.HERBALISM);
   const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.HERBALISM];
   slice.resolutionMode = seed.mode;
   slice.tasks = seededTasks(slice.tasks, seed);
+  if (seed.ladder) seedLadderSteps(content, slice);
   system.gatheringCraftingCheck = seededCheck(system.gatheringCraftingCheck, seed);
   if (seed.name) system.name = seed.name;
   if (seed.rollSimple) rollSimpleTask(content, system, seed);
@@ -782,15 +784,12 @@ export function seedGatheringSystemMode(content, flag) {
     const again = (task) => ({ ...task, id: `${task.id}-again`, name: `${task.name} (again)` });
     slice.tasks = [...slice.tasks, ...slice.tasks.map(again)];
   }
-  if (seed.bare) {
-    slice.tasks = slice.tasks.map((task) =>
-      task.id === seed.bare ? { ...task, dropRows: [] } : task
-    );
-  }
+  const change = (id, next) => {
+    slice.tasks = slice.tasks.map((task) => (task.id === id ? next(task) : task));
+  };
+  if (seed.bare) change(seed.bare, (task) => ({ ...task, dropRows: [] }));
   if (seed.removedTool) {
-    slice.tasks = slice.tasks.map((task) =>
-      task.id === seed.removedTool ? { ...task, toolIds: [...task.toolIds, 'hb-tool-gone'] } : task
-    );
+    change(seed.removedTool, (task) => ({ ...task, toolIds: [...task.toolIds, 'hb-tool-gone'] }));
   }
   if (seed.idle) {
     for (const environment of content.environments) {

@@ -304,7 +304,7 @@ describe('the try-out roll in words', () => {
 
 describe('which task editor tabs keep the inspector rail', () => {
   it('keeps it on Overview always, and on the tabs a mode draws a rail body on', () => {
-    assert.deepEqual(RESULTS_RAIL_MODES, ['routed', 'd100']);
+    assert.deepEqual(RESULTS_RAIL_MODES, ['routed', 'd100', 'progressive']);
     const table = ['simple', 'routed', 'progressive', 'd100', null, 'toString'].map((mode) => [
       mode,
       ['overview', 'results', 'failure', 'validation'].filter((tab) => taskTabKeepsRail(tab, mode)),
@@ -312,7 +312,7 @@ describe('which task editor tabs keep the inspector rail', () => {
     assert.deepEqual(table, [
       ['simple', ['overview']],
       ['routed', ['overview', 'results']],
-      ['progressive', ['overview']],
+      ['progressive', ['overview', 'results']],
       ['d100', ['overview', 'results', 'failure']],
       [null, ['overview']],
       ['toString', ['overview']],

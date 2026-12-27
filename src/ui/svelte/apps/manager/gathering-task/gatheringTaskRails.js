@@ -2,11 +2,12 @@
  * Which task editor tabs keep the inspector rail. Overview always does, for the player preview;
  * a mode that draws its own rail body lists the tabs it draws one on, and every other tab goes
  * full width. Routed tries a roll on Results; d100 on Drops (`results`) and reads a failure on
- * Failure.
+ * Failure; Progressive on Award steps (`results`).
  */
 export const RAIL_TABS = Object.freeze({
   routed: Object.freeze(['results']),
   d100: Object.freeze(['results', 'failure']),
+  progressive: Object.freeze(['results']),
 });
 
 /** The modes whose Results tab, under whatever name the mode gives it, keeps the rail. */

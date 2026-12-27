@@ -4,7 +4,7 @@
   previewed as, the formula, Roll, and once rolled the total with one short chip and the line
   that says how. The mode's `body` then says what the attempt awards. The roll is the engine's own
   sandbox attempt of the unsaved draft, with no place, which writes nothing to the world; a held
-  roll is dropped when the draft, the check, the mode or the character moves. A polite live region
+  roll is dropped when the draft, the check, the mode, the character or the mode's `holdOn` moves. A polite live region
   says each roll in one sentence, focus stays on Roll, and the result is scrolled into view in a
   docked rail.
 
@@ -15,6 +15,7 @@
   | `read` | `(result) => { chip, reached, summary } \| null` | `() => null` | The mode's reading: its one chip (`{ label, tone, state }`) beside the total, the band the total `reached` (`{ name, band, meets }`) for the line, and the `summary` the live region says after the chip. |
   | `body` | snippet `(result, actorName)` | none | The mode's own reading of a rolled attempt for the picked character, drawn under the line. |
   | `idle` | snippet | none | What the mode draws in the result's place before a roll, once a held roll is dropped, or after a roll that drew no total. |
+  | `holdOn` | JSON-able value | `null` | What else the mode's reading of a held roll depends on beyond the draft, such as its step components' DCs; a change drops the roll. |
   | `empty` | string | `''` | Already localized: what the live region says after a roll that drew no total, such as a d100 task with no drop rule on. |
   | `actors` | `[{ id, name, img }]` | the world's player characters | The Preview-as roster. |
 -->
@@ -43,6 +44,7 @@
     body = undefined,
     idle = undefined,
     empty = '',
+    holdOn = null,
     actors = listPreviewActors(),
   } = $props();
 
@@ -59,6 +61,7 @@
       studio.mode,
       $state.snapshot(studio.system?.gatheringCraftingCheck ?? null),
       actorId,
+      $state.snapshot(holdOn),
     ])
   );
   const result = $derived(held?.signature === signature ? held.value : null);
