@@ -168,14 +168,14 @@ test('every entry\'s PREDICATE answers for its own id', () => {
   assertPredicatesMatchTheirIds(rootSource);
 });
 
-test('the gathering task editor keeps its inspector track on Overview alone', () => {
+test('the gathering task editor keeps its inspector track where its mode draws a rail', () => {
   const entry = REGISTRY.find(candidate => candidate.id === 'gathering-task-edit');
   assert.ok(entry, 'gathering-task-edit should have a mode-dependent full-width entry');
   assert.equal(entry.predicate, 'isGatheringTaskFullWidth');
   assert.match(
     rootSource,
-    /function isGatheringTaskFullWidth\(view, \{ gatheringTaskTab: tab \}\) \{\s*return view === 'gathering-task-edit' && \['validation', 'results', 'failure'\]\.includes\(tab\);/,
-    'the gathering-task predicate should release Validation, Results and Failure; Overview keeps its rail'
+    /function isGatheringTaskFullWidth\(view\) \{\s*return view === 'gathering-task-edit' && gathering\.gatheringTaskKeepsRail !== true;/,
+    'the gathering-task predicate should go full width unless the tab and mode keep the rail'
   );
   assert.match(
     rootSource,

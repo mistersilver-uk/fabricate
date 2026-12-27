@@ -8,6 +8,7 @@ import { CHECKS_TREE_RAW_MODULES } from './checksHarnessModules.js';
 export const GATHERING_TASK_PLAYER_PREVIEW_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/apps/gathering/GatheringTaskRow.svelte',
   'src/ui/svelte/apps/manager/InspectorPanel.svelte',
+  'src/ui/svelte/apps/manager/gathering-task/GatheringTaskPreviewCard.svelte',
   'src/ui/svelte/apps/manager/environment/GatheringTaskEnvironmentList.svelte',
   'src/ui/svelte/components/Callout.svelte',
   'src/ui/svelte/components/Kicker.svelte',

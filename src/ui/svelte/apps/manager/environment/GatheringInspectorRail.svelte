@@ -14,6 +14,8 @@
   import GatheringEventInspector from './GatheringEventInspector.svelte';
   import GatheringTaskBrowseInspector from './GatheringTaskBrowseInspector.svelte';
   import GatheringTaskPlayerPreview from '../gathering-task/GatheringTaskPlayerPreview.svelte';
+  import GatheringTaskResultsRail from '../gathering-task/GatheringTaskResultsRail.svelte';
+  import { taskTabKeepsRail } from '../gathering-task/gatheringTaskRails.js';
   import Button from '../../../components/Button.svelte';
   import TravelInspector from '../world/TravelInspector.svelte';
   import { localize } from '../../../util/foundryBridge.js';
@@ -98,6 +100,8 @@
   />
 {:else if currentView === 'gathering-task-edit' && taskStudio.editorTab === 'overview'}
   <GatheringTaskPlayerPreview studio={taskStudio} {environmentImage} {environmentName} />
+{:else if currentView === 'gathering-task-edit' && taskTabKeepsRail(taskStudio.editorTab, taskStudio.mode)}
+  <GatheringTaskResultsRail studio={taskStudio} />
 {:else if currentView === 'gathering-task-edit'}
   <!-- A drop rule edits its chance modifiers in its own row, so the other tabs draw nothing here. -->
 {:else if (currentView === 'environments' && displayedGatheringTab === 'encounters') || currentView === 'gathering-event-edit'}

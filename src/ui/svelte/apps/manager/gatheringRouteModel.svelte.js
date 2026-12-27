@@ -13,6 +13,7 @@ import { gatheringRoutedTiers } from '../../../../systems/gatheringRoutedGroups.
 
 import { complicationsOn } from './gathering-settings/gatheringModeToggles.js';
 import { createGatheringSettingsTab } from './gathering-settings/gatheringSettingsTab.svelte.js';
+import { taskTabKeepsRail } from './gathering-task/gatheringTaskRails.js';
 import {
   activeEnvironmentCount,
   environmentDirtyFor,
@@ -725,6 +726,10 @@ export function createGatheringRouteModel(inputs = {}) {
       },
       get gatheringTaskRoutedOutcomeTiers() {
         return gatheringTaskRoutedOutcomeTiers;
+      },
+      // Whether the task editor's open tab keeps the inspector rail, which the mode decides.
+      get gatheringTaskKeepsRail() {
+        return taskTabKeepsRail(taskTab.gatheringTaskTab, resolution.gatheringResolutionMode);
       },
       // The crafting system the tasks belong to, with its gathering check and tools.
       get gatheringSystem() {

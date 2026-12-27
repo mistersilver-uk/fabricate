@@ -3,7 +3,8 @@
  * a success outcome assigned to no set, an outcome the upgrade gave two sets and the second of
  * them, one with no name, Assign open on a set and on a second set while the outcome is on the
  * first, a check with no outcomes, a Failure set kept from Simple, and the Validation row that
- * blocks Save.
+ * blocks Save. Then the Results rail's try-out roll on Forage for Herbs: not rolled yet, a roll
+ * that awards, one that fails, and one landing in an outcome no set is assigned to.
  */
 
 import { GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN } from './caseConstants.js';
@@ -110,6 +111,51 @@ function routedCase({ id }) {
   });
 }
 
+const TRY_SOURCES = Object.freeze([
+  ...SOURCES,
+  /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
+  /^src\/systems\/gatheringSandboxAttempt\.js$/,
+]);
+const RAIL = 'aside.manager-inspector [data-gathering-task-results-rail="routed"]';
+const ROLL = Object.freeze({ selector: '[data-gathering-task-try-roll]' });
+/** Each try state: the lab's system seed, whether it rolls, and the chip tone it reaches. */
+const TRY_STATES = Object.freeze({
+  unrolled: { seed: 'routed-try', rolls: false, claim: '[data-gathering-task-try-roll]' },
+  success: { seed: 'routed-try', claim: '[data-gathering-task-try-chip="positive"]' },
+  failure: { seed: 'routed-try-failure', claim: '[data-gathering-task-try-chip="negative"]' },
+  unassigned: { seed: 'routed-try-unassigned', claim: '[data-gathering-task-try-chip="danger"]' },
+});
+
+/** The case `id` names it: `manager-gathering-task-routed-try-<state>-<width>`. */
+function tryCase({ id }) {
+  const [, state, width] = /^manager-gathering-task-routed-try-(.+)-(\d+)$/.exec(id);
+  const { seed, rolls = true, claim } = TRY_STATES[state];
+  const position = POSITIONS[width];
+  return managerCase({
+    id,
+    label: `Manager — Routed task try-out roll, ${state} at ${width}`,
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { system: 'lab-herbalism', gatheringSystemMode: seed },
+    ...(position && { position }),
+    steps: [
+      'Gathering',
+      { selector: '#manager-gathering-nav-tasks' },
+      {
+        selector:
+          '[data-gathering-task-id="hb-task-forage"] .fabricate-icon-button[aria-label^="Edit"]',
+      },
+      { selector: '[data-gathering-task-tab="results"]' },
+      ...(rolls ? [ROLL] : []),
+      { selector: `${RAIL} [data-gathering-task-try]`, scroll: true },
+    ],
+    expectView: 'gathering-task-edit',
+    expectSelector: `.fabricate-manager ${RAIL} ${claim}`,
+    kinds: ['manager', 'environments'],
+    sourceMatches: TRY_SOURCES,
+  });
+}
+
 export const CASES = Object.freeze([
   routedCase({
     id: 'manager-gathering-task-routed-mapped-1280',
@@ -209,5 +255,41 @@ export const CASES = Object.freeze([
   }),
   routedCase({
     id: 'manager-gathering-task-routed-validation-640',
+  }),
+  tryCase({
+    id: 'manager-gathering-task-routed-try-unrolled-1280',
+  }),
+  tryCase({
+    id: 'manager-gathering-task-routed-try-unrolled-1000',
+  }),
+  tryCase({
+    id: 'manager-gathering-task-routed-try-unrolled-640',
+  }),
+  tryCase({
+    id: 'manager-gathering-task-routed-try-success-1280',
+  }),
+  tryCase({
+    id: 'manager-gathering-task-routed-try-success-1000',
+  }),
+  tryCase({
+    id: 'manager-gathering-task-routed-try-success-640',
+  }),
+  tryCase({
+    id: 'manager-gathering-task-routed-try-failure-1280',
+  }),
+  tryCase({
+    id: 'manager-gathering-task-routed-try-failure-1000',
+  }),
+  tryCase({
+    id: 'manager-gathering-task-routed-try-failure-640',
+  }),
+  tryCase({
+    id: 'manager-gathering-task-routed-try-unassigned-1280',
+  }),
+  tryCase({
+    id: 'manager-gathering-task-routed-try-unassigned-1000',
+  }),
+  tryCase({
+    id: 'manager-gathering-task-routed-try-unassigned-640',
   }),
 ]);

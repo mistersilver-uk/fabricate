@@ -1280,8 +1280,8 @@
   // `tests/manager-full-width-gate.test.js` asserts set equality between these and the
   // stylesheet's own, so a route released here and not there (or the reverse) fails at test
   // time rather than as a dead 300px strip.
-  function isGatheringTaskFullWidth(view, { gatheringTaskTab: tab }) {
-    return view === 'gathering-task-edit' && ['validation', 'results', 'failure'].includes(tab);
+  function isGatheringTaskFullWidth(view) {
+    return view === 'gathering-task-edit' && gathering.gatheringTaskKeepsRail !== true;
   }
 
   const FULL_WIDTH_VIEWS = Object.freeze([
@@ -1292,8 +1292,8 @@
       predicate: (view) => view === 'environment-edit',
     },
     {
-      // ROUTE + TAB. Overview keeps the rail for the player preview; Validation and Results go
-      // full, a d100 drop rule editing its modifiers in its own row.
+      // ROUTE + TAB + MODE. Overview keeps the rail for the player preview, and Results where
+      // the mode draws a try-out roll there (`gatheringTaskRails.js`); every other tab goes full.
       id: 'gathering-task-edit',
       layoutClass: 'full-width-2-track',
       selector:

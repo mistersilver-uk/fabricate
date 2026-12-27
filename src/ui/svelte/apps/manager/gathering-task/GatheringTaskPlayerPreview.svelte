@@ -23,11 +23,10 @@
   import { stepperLabels } from '../../../components/stepperLabels.js';
   import { localize } from '../../../util/foundryBridge.js';
   import { localizeOr } from '../../../util/localizeOr.js';
-  import GatheringTaskRow from '../../gathering/GatheringTaskRow.svelte';
-  import { taskRowAccessibleName } from '../../gathering/gatheringTaskRowReading.js';
   import InspectorPanel from '../InspectorPanel.svelte';
   import GatheringTaskEnvironmentList from '../environment/GatheringTaskEnvironmentList.svelte';
   import { inspectorEnvironments } from '../environment/gatheringTaskInspectorModel.js';
+  import GatheringTaskPreviewCard from './GatheringTaskPreviewCard.svelte';
   import {
     playerPreviewTask,
     previewModeNote,
@@ -103,31 +102,7 @@
 
 <InspectorPanel data-gathering-task-player-preview="">
   <div class="manager-gathering-task-preview">
-    <section class="fab-stack" data-gap="2" data-gathering-task-preview-card>
-      <div class="fab-stack" data-gap="1">
-        <Kicker as="h3"
-          >{localizeOr(
-            'FABRICATE.Admin.Manager.Environment.Tasks.Preview.Heading',
-            'How players see it'
-          )}</Kicker
-        >
-        <p class="manager-gathering-task-preview-caption">
-          {localizeOr(
-            'FABRICATE.Admin.Manager.Environment.Tasks.Preview.Caption',
-            "The task card in the player app's gathering list, at authored chances."
-          )}
-        </p>
-      </div>
-      {#if row}
-        <!-- The row is a picture of the player's, so it is hidden from assistive technology and
-             said once in the row's own words; never live, or every keystroke in Name would speak. -->
-        <p class="visually-hidden" data-gathering-task-preview-spoken>
-          {taskRowAccessibleName(row, localize)}
-        </p>
-        <div aria-hidden="true" inert data-gathering-task-preview-row>
-          <GatheringTaskRow task={row} />
-        </div>
-      {/if}
+    <GatheringTaskPreviewCard {row}>
       {#if pool}
         <ListRow
           name={localizeOr(
@@ -155,7 +130,7 @@
           {/snippet}
         </ListRow>
       {/if}
-    </section>
+    </GatheringTaskPreviewCard>
 
     {#if tools.length > 0}
       <section class="fab-stack" data-gap="1" data-gathering-task-preview-tools>
@@ -221,12 +196,5 @@
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-4);
-  }
-
-  .manager-gathering-task-preview-caption {
-    margin: 0;
-    color: var(--fab-text-muted);
-    font-size: 0.72rem;
-    line-height: 1.5;
   }
 </style>

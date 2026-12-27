@@ -453,12 +453,13 @@ export function createGatheringDraftHandlers(inputs) {
     toggleGatheringEventEnabled: events.toggle,
     updateSelectedGatheringEvent: events.updateSelected,
   };
-  const { gathering, selectedSystemId, componentOptions } = inputs;
+  const { gathering, selectedSystemId, componentOptions, services } = inputs;
   handlers.taskStudio = createTaskStudio({
     gathering,
     drafts: handlers,
     selectedSystemId,
     componentOptions,
+    services,
   });
   return handlers;
 }
