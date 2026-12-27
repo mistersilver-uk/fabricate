@@ -48,6 +48,7 @@ import { PLAYER_GATHERING_ROWS } from './playerGatheringRows.mjs';
 import { PROGRESSIVE_ROWS } from './progressiveRows.mjs';
 import { ROUTED_ASSIGN_ROWS } from './routedAssignRows.mjs';
 import { ROUTED_TIER_ID_ROWS } from './routedTierIdsRow.mjs';
+import { ROUTED_TRY_ROLL_ROWS } from './routedTryRollRow.mjs';
 import { expectState } from './rowState.mjs';
 import { SANDBOX_RAIL_ROWS } from './sandboxRailRows.mjs';
 import { SIMPLE_CURRENCY_SAVE_ROWS } from './simpleCurrencySaveRow.mjs';
@@ -251,6 +252,7 @@ const MODE_CARD_ROWS = [
   }),
   ...CHECKS_TRIGGER_ROWS,
   ...SANDBOX_RAIL_ROWS,
+  ...ROUTED_TRY_ROLL_ROWS,
   ...NODE_POOL_ROWS,
   ...TASK_BROWSER_ROWS,
 ];
