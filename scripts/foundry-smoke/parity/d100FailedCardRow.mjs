@@ -206,7 +206,8 @@ const d100FailedCardRow = {
       } finally {
         await c.gm.evaluate(pinLowestFaces, { pinned: false });
       }
-      const net = (failed.before.pool ?? 0) - (failed.after.pool ?? 0);
+      // A pool nothing has charged yet stores no value, and starts full.
+      const net = (failed.before.pool ?? POOL) - failed.after.pool;
       const words = await c.gm.evaluate(cardWords, {
         key: KEY,
         systemId,
