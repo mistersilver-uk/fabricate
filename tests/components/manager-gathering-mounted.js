@@ -729,8 +729,8 @@ export function registerGatheringCases() {
     });
   }
 
-  // Overview's rail holds the player preview; a d100 task's Results goes full width. The tab is the shell's.
-  it('keeps the rail on Overview alone, and reopens the next task on Overview', async () => {
+  // Overview's rail holds the player preview, a d100 task's Results its own; Validation has none.
+  it('keeps a rail on Overview and Results, and reopens the next task on Overview', async () => {
     await openTasks();
     await openEditor('task', 'task-herbs');
     const manager = () => target.querySelector('.fabricate-manager');
@@ -744,8 +744,8 @@ export function registerGatheringCases() {
       assert.equal(Boolean(target.querySelector(PLAYER_PREVIEW)), tab === 'overview', tab);
     }
     await openTaskTab('results');
-    assert.equal(manager().dataset.gatheringTaskLayout, 'full', 'Results takes the rail`s track');
-    assert.ok(!target.querySelector(':scope aside.manager-inspector'), 'and draws no rail');
+    assert.equal(manager().dataset.gatheringTaskLayout, undefined, 'Results keeps the rail`s track');
+    assert.ok(target.querySelector(':scope aside.manager-inspector [data-gathering-task-results-rail="d100"]'));
 
     // A save keeps the tab; leaving and re-entering, even the same task, opens on Overview.
     target.querySelector('[data-gathering-add-drop="footer"]').click();
