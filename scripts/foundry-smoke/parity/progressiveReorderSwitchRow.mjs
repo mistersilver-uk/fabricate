@@ -45,10 +45,13 @@ export function storedReorder({ systemId, taskId }) {
   };
 }
 
-/** In-page (GM): whether the stored `taskId` reads `want` as its reorder key, `null` for none. */
+/** In-page (GM): whether the stored `taskId` reads `want` as its reorder key, `null` for none. It
+ * reads the setting itself, because the page has none of this module's functions. */
 function storesReorder({ systemId, taskId, want }) {
-  const { held, value } = storedReorder({ systemId, taskId });
-  return want === null ? !held : held && value === want;
+  const slice = game.settings.get('fabricate', 'gatheringConfig')?.systems?.[systemId];
+  const task = (slice?.tasks ?? []).find((entry) => entry?.id === taskId);
+  const held = Boolean(task) && Object.hasOwn(task, 'allowPlayerResultReorder');
+  return want === null ? Boolean(task) && !held : held && task.allowPlayerResultReorder === want;
 }
 
 /** In-page (player): whether this client's copy of `taskId` allows re-ordering again. */
