@@ -118,6 +118,16 @@ describe("a task's biome lines in its inspector", () => {
     assert.doesNotMatch(formula, /forest|swamp|biome/i);
   });
 
+  it("draws each biome under its own icon, as the place's chips do", async () => {
+    const terms = [{ ...TERMS[0], icon: 'fas fa-tree' }, TERMS[1]];
+    const root = await mountTask(task({ biomeTerms: terms }));
+    const icons = [...root.querySelectorAll('[data-gathering-biome-term]')].map((fact) =>
+      [...fact.querySelectorAll('i, [class*="fa-"]')].map((node) => node.className).join(' ')
+    );
+    assert.match(icons[0], /fa-tree/u, 'the biome’s own icon');
+    assert.match(icons[1], /fa-mountain-sun/u, 'the default, for a biome with none');
+  });
+
   it('draws no biome strip on a row without terms, as an opaque row is', async () => {
     const root = await mountTask(task({ blind: true }));
     assert.ok(root.querySelector('[data-gathering-biome-terms]') === null, 'no strip');

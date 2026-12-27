@@ -366,10 +366,12 @@ test('a clear row draws the lines, an opaque row none', () => {
     actor,
     localize: (key) => key,
     resolve: () => null,
-    biomeTags: () => [{ id: 'forest', label: 'Old Forest' }],
+    biomeTags: () => [{ id: 'forest', label: 'Old Forest', icon: 'fas fa-tree' }],
   };
   const clear = projectClearTask({ ...facts, successChance: null, card });
-  assert.deepEqual(clear.biomeTerms, [{ biomeId: 'forest', name: 'Old Forest', effect: 'helps' }]);
+  assert.deepEqual(clear.biomeTerms, [
+    { biomeId: 'forest', name: 'Old Forest', icon: 'fas fa-tree', effect: 'helps' },
+  ]);
   assert.doesNotMatch(JSON.stringify(clear), /1d4/);
   const opaque = projectOpaqueTask({
     label: 'Hidden',

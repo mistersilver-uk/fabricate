@@ -1,7 +1,7 @@
 /**
  * What a player reads of a gathering task's biome check terms (`docs/domain/terms.md`): one fact
- * line per biome, "{biome} · bonus", "· penalty" or "· varies", from the `biomeTerms` the listing
- * and the check prompt carry. Never the expression, which no player payload holds.
+ * line per biome, "{biome} · bonus", "· penalty" or "· varies", under the biome's own icon as the
+ * place's chips draw it, from the `biomeTerms` the listing and the check prompt carry. Never the expression, which no player payload holds.
  */
 import { localizeOr } from './localizeOr.js';
 
@@ -23,7 +23,7 @@ export function biomeTermFacts(terms) {
       (term) => typeof term?.name === 'string' && term.name && Object.hasOwn(EFFECTS, term.effect)
     )
     .map((term) => ({
-      icon: 'fas fa-mountain-sun',
+      icon: typeof term.icon === 'string' && term.icon ? term.icon : 'fas fa-mountain-sun',
       prose: true,
       value: localizeOr('FABRICATE.App.Gathering.BiomeTerms.Line', '{biome} · {effect}', {
         biome: term.name,
