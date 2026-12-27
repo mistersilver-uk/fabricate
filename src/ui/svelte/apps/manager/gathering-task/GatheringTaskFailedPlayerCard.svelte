@@ -117,6 +117,7 @@
     border: 1px solid var(--fab-danger-border);
     border-radius: 11px;
     background: var(--fab-bg-1);
+    container-type: inline-size;
   }
 
   .manager-gathering-task-failed-card-head {
@@ -156,6 +157,15 @@
     flex-direction: column;
     align-items: flex-end;
     gap: var(--fab-space-1);
+  }
+
+  /* In a narrow card the readout takes its own line under the title, label and value on the
+     left edge; the query, not a flex wrap, decides it, so the two never disagree. */
+  @container (max-width: 24rem) {
+    .manager-gathering-task-failed-card-fails {
+      flex-basis: 100%;
+      align-items: flex-start;
+    }
   }
 
   .manager-gathering-task-failed-card-route {
