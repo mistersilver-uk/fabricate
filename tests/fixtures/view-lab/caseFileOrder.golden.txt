@@ -44,6 +44,7 @@ scripts/lib/view-lab-cases/gatheringD100FailureAward.js
 scripts/lib/view-lab-cases/gatheringD100FailureFrames.js
 scripts/lib/view-lab-cases/gatheringD100FailureTab.js
 scripts/lib/view-lab-cases/playerGatheringSimpleDetail.js
+scripts/lib/view-lab-cases/playerGatheringProgressiveSteps.js
 scripts/lib/view-lab-cases/playerAllOfRail.js
 scripts/lib/view-lab-cases/playerJournal.js
 scripts/lib/view-lab-cases/playerJournalIterative.js
