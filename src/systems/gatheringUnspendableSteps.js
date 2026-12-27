@@ -1,7 +1,6 @@
 /**
- * The award steps of a Progressive gathering task that no check total can spend: each whose
- * component has no finite difficulty of at least 1. The start gate refuses a task with one, and the
- * player listing lists that task as blocked from this same reading, so the two cannot disagree.
+ * The Progressive award steps no check total can spend: a component with no difficulty of at least 1.
+ * The start gate and the player listing both read this, so they cannot disagree.
  */
 import { isSpendableCost } from '../utils/progressiveAward.js';
 
@@ -10,9 +9,7 @@ import { difficultyForResult } from './gatheringStageDifficulty.js';
 import { resolvedComponentsFor } from './scopedEntityReads.js';
 
 /**
- * Each unspendable step of `task`, in authored order, with the name its component goes by (its
- * id, else the step's, when the system names no such component).
- *
+ * In authored order. `name` falls back to the component's id, then the step's.
  * @returns {{result: object, name: string}[]}
  */
 export function unspendableSteps(system, task) {
