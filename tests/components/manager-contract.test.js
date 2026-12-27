@@ -226,7 +226,7 @@ const GATHERING_TASK_EDIT = 'src/ui/svelte/apps/manager/GatheringTaskEditView.sv
 const taskPart = (name) => `src/ui/svelte/apps/manager/gathering-task/GatheringTask${name}.svelte`;
 const GATHERING_TASK_PARTS = Object.freeze(
   `EditorTabs OverviewTab NodesCard BiomesCard CheckModifiersCard AvailabilityCard StaminaCard
-  CheckOverrideCard ToolsCard ResultsTab SimpleResults RoutedResults ComponentBrowserCard DropRows
+  CheckOverrideCard ToolsCard ResultsTab SimpleResults RoutedResults DropRows
   Card`
     .split(/\s+/)
     .map(taskPart)
@@ -1818,7 +1818,6 @@ describe('CraftingSystemManager source contract', () => {
     declares: ['itemCards'],
     passesProps: [
       ['EnvironmentsBrowserView', 'taskStudio'],
-      ['GatheringTaskEditView', 'itemCards'],
       ['GatheringTaskEditView', 'studio'],
     ],
   });
@@ -1898,7 +1897,8 @@ describe('CraftingSystemManager source contract', () => {
       'GatheringTaskResultsTab',
       'GatheringTaskValidationTab',
     ],
-    names: ['componentPageSize', 'readiness'],
+    names: ['readiness'],
+    namesNo: ['componentPageSize', 'componentSearchTerm'],
     writes: ['data-gathering-task-editor', 'data-gathering-task-panel'],
   });
   defineStructureContract('draws the task identity on Overview', taskPart('OverviewTab'), {
@@ -1920,23 +1920,7 @@ describe('CraftingSystemManager source contract', () => {
     writes: ['data-gathering-task-required-tools'],
     spellsExactly: ['manager-task-required-tools-card'],
   });
-  defineStructureContract('browses components to drag', taskPart('ComponentBrowserCard'), {
-    calls: ['onComponentDragStart'],
-    writes: [
-      'data-gathering-task-component-browser',
-      'data-gathering-task-component-grid',
-      'data-gathering-component-card',
-      'data-gathering-component-name-search',
-      'data-gathering-component-tag-search',
-    ],
-    spellsExactly: [
-      'manager-selected-tag-pill',
-      'manager-task-component-browser-card',
-      'manager-task-component-grid',
-      'manager-task-component-card-grip',
-    ],
-  });
-  // An ordered list of picker rows; its adder takes a dragged component or a dropped Item.
+  // An ordered list of picker rows; its adder takes a dropped Item.
   defineStructureContract('lists the drop rules', taskPart('DropRows'), {
     renders: ['SortableList', 'PickerRow', 'ChanceSlider', 'ItemDropZone'],
     names: ['dragDrop', 'dropOnAdder'],
@@ -1965,16 +1949,15 @@ describe('CraftingSystemManager source contract', () => {
     });
   }
 
-  // Asserted where it is decided rather than over the whole file: a managed component dropped on
-  // the adder becomes a new rule naming it, and anything else is imported.
+  // Asserted where it is decided rather than over the whole file: whatever is dropped on the
+  // adder is imported, as no component browser drags a managed component in.
   defineStructureContract(
-    'adds a drop rule for a managed component dropped on the adder',
+    'imports what is dropped on the adder',
     { file: taskPart('DropRows'), fn: 'dropOnAdder' },
     {
-      compares: ['FabricateManagedComponent'],
-      calls: ['onAddDrop', 'onImportDrop'],
-      reads: ['data.componentId'],
-      keys: ['componentId'],
+      calls: ['onImportDrop'],
+      callsNo: ['onAddDrop'],
+      comparesNo: ['FabricateManagedComponent'],
     }
   );
 

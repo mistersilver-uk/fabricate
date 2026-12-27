@@ -9,7 +9,7 @@
   | --- | --- | --- | --- |
   | `value` | `{ kind, id, level, tags, tagMatch, quantity, quantityFormula, label, reason }` | `{}` | `toValue(entry)` from `pickerRowKinds.js`. A `kind` the kind table does not name draws the misconfigured face; a component, currency, tool, knowledge, standing or activity `id` no `catalogue` entry holds, the missing face, except a component or currency row over an empty catalogue, which keeps its empty-catalogue field. |
   | `kinds` | kinds | the four match types | What the kind select offers; the row's own kind is always listed too. |
-  | `catalogue` | `{ [kind]: [{ id, label, icon, img, offered, count, unit }] }` | `{}` | Suggestions list the entries whose `offered` is not `false`; the subject cell resolves `value.id` against all of them. `catalogue.tags` is the tag picker's vocabulary, each tag drawn after a `#`, and a tag entry's finite `count` draws as how many components carry it; an entry without one draws no count. A currency entry's `unit`, its abbreviation, draws right of the stepper unless `amount.unit` is given. |
+  | `catalogue` | `{ [kind]: [{ id, label, icon, img, offered, count, unit, tags }] }` | `{}` | Suggestions list the entries whose `offered` is not `false`, matching an entry's label or one of its optional `tags` (see `PickerRowNameField`); the subject cell resolves `value.id` against all of them. `catalogue.tags` is the tag picker's vocabulary, each tag drawn after a `#`, and a tag entry's finite `count` draws as how many components carry it; an entry without one draws no count. A currency entry's `unit`, its abbreviation, draws right of the stepper unless `amount.unit` is given. |
   | `readonlyKinds` | kinds | `[]` | Kinds drawn on the read-only face, `READONLY_FACES` in `pickerRowKinds.js`: a `currency` row while currency is off, and a `knowledge` row while learning is not observable. |
   | `disabled` | boolean | `false` | Forwarded to every control the row draws. The `trailing` snippet is the caller's own. |
   | `invalid` | `{ amount?: string, name?: boolean, ariaDescribedBy?: string }` | `{}` | Marks the amount control invalid and describes it with the message; `name` marks the search field `aria-invalid`, and `ariaDescribedBy` names the element that says why. |
@@ -24,6 +24,7 @@
   | `menuHeading` / `menuHint` | localized strings | `''` | That menu's eyebrow and its trigger's tooltip; empty reads the ingredient side's. |
   | `clearable` / `removeHook` | boolean / string | `true` / `'alternative'` | The subject cell's clear; and the remove's `data-recipe-remove` value. The remove is `Remove {name}` and the kind select `Kind of {name}`, `{name}` being the subject's or, unnamed, the kind's. |
   | `nameProps` / `removeProps` | attribute objects | `{}` | A caller's own hooks on the name field and on the remove, spread before the row's own. |
+  | `openOnEmpty` | boolean | `false` | The name field lists every offered entry while its query is empty, on focus, a click or ArrowDown, as `PickerRowNameField` states; typing filters as before. |
   | `createTemplates` | `{ [kind]: template }` | `{}` | The create footer's text per kind, `{name}` being the name; a kind with none draws its fallback. |
 
   Snippets:
@@ -34,13 +35,8 @@
   - `onChange(value)` — the whole next `value`; the caller merges it with `fromValue(entry, value)`.
   - `onRemove()` — the remove button was pressed.
   - `onSelect(kind)` — a kind was chosen from the `or…` or `and` menu.
-  - `onCreate(kind, name)` — the tag catalogue's footer offers a new tag (`kind` `'tags'`) for a typed name,
-    trimmed, lower-cased and less one leading `#`, that no vocabulary tag and no held tag matches; a press
-    adds it to the row and calls this once, keeping the panel open with focus in its query. `null` draws no
-    footer. A rejection takes the tag back off the row; the caller says so. Any other kind offers a create
-    only where `createTemplates[kind]` is given: the name list's last option offers the typed name, trimmed,
-    while no entry's label matches it, and a press calls this and writes nothing, the caller updating
-    `value` and `catalogue` itself. `createTemplates[kind]` is the offer's localized text, `{name}` the name.
+  - `onCreate(kind, name)` — the tag catalogue's footer offers a new tag (`kind` `'tags'`) for a typed name, trimmed, lower-cased and less one leading `#`, that no vocabulary tag and no held tag matches; a press adds it to the row and calls this once, keeping the panel open with focus in its query. `null` draws no footer. A rejection takes the tag back off the row; the caller says so.
+    Any other kind offers a create only where `createTemplates[kind]` is given: the name list's last option offers the typed name, trimmed, while no entry's label matches it, and a press calls this and writes nothing, the caller updating `value` and `catalogue` itself. `createTemplates[kind]` is the offer's localized text, `{name}` the name.
 
   Rest spread:
   - `{...rest}` lands on the root `<div>`, after `class={…}` and `data-recipe-option`; `class` is a named prop, so a rest key cannot replace the row's classes.
@@ -135,6 +131,7 @@
     onSelect = () => {},
     onCreate = null,
     createTemplates = {},
+    openOnEmpty = false,
     labels = {},
     kindLabels = {},
     levelLabel = '',
@@ -427,6 +424,7 @@
         {labels}
         {createTemplate}
         creatable={Boolean(onCreate)}
+        {openOnEmpty}
         onCreate={create}
         onChoose={choose}
       />

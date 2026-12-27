@@ -51,6 +51,7 @@ const DECLARED_PROPS = Object.freeze([
   'gripLabel',
   'removeLabel',
   'announcementTemplate',
+  'announcedLabel',
 ]);
 
 /** The component's `$props()` destructuring, comments stripped, in source order. */

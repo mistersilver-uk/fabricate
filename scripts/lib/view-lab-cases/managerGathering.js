@@ -11,7 +11,6 @@ import {
   ENVIRONMENT_EDITOR_STATE_MATCHES,
   GATHERING_ROUTE_MODEL_PATTERN,
   GATHERING_TASK_EDITOR_PATTERN,
-  TYPEAHEAD_COMBOBOX_SOURCE,
 } from './caseConstants.js';
 import {
   chooseSelectOption,
@@ -1229,32 +1228,6 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringEventInspector\.svelte$/,
       // And the rail that renders that leaf, since it moved out of the root too.
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
-    ],
-  }),
-  // The two compact typeaheads' lists open, which no case drew: the component browser's
-  // tag filter and the drop's character-modifier search, each a `Typeahead` over the search field.
-  managerCase({
-    id: 'manager-gathering-task-component-tag-suggestions',
-    label: 'Manager — Gathering task component browser, the tag list open',
-    reaches: 'beyond',
-    smokeLabels: [],
-    query: { system: 'lab-herbalism' },
-    steps: [
-      'Gathering',
-      ...OPEN_SLOWBLOOM_TASK,
-      taskTab('results'),
-      { selector: '[data-gathering-component-tag-search]', scroll: true },
-      { selector: '[data-gathering-component-tag-search] input', fill: 'p' },
-    ],
-    expectView: 'gathering-task-edit',
-    expectSelector:
-      '.fabricate-manager > .fabricate-typeahead-list[data-gathering-component-tag-suggestions]' +
-      ' [data-gathering-component-tag-suggestion]',
-    kinds: ['manager', 'environments'],
-    sourceMatches: [
-      GATHERING_TASK_EDITOR_PATTERN,
-      TYPEAHEAD_COMBOBOX_SOURCE,
-      ...ANCHORED_POPOVER_SOURCES,
     ],
   }),
   taskOverrideCase({

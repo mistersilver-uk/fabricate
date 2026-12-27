@@ -90,6 +90,43 @@
   },
   {
     "spec": "<PickerRow> <ChoiceGroup>",
+    "cap": "empty, listing on focus — openOnEmpty",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/PickerRow.svelte",
+    "fixture": "PickerRowOpenOnEmpty",
+    "slot": { "width": 582, "height": 167 },
+    "note": "The act focuses the empty search and types nothing: openOnEmpty lists the whole catalogue, in order, in the same bounded panel the typed search opens. A boxed slot, because the list is portalled to the window; its size is the typed search's, as the list is the same three rows.",
+    "props": {
+      "value": {
+        "kind": "component",
+        "quantity": 1
+      },
+      "kinds": ["component", "tags", "essence", "currency"],
+      "catalogue": {
+        "component": [
+          {
+            "id": "steel-ingot",
+            "label": "Steel Ingot",
+            "icon": "fas fa-cube"
+          },
+          {
+            "id": "iron-ingot",
+            "label": "Iron Ingot",
+            "icon": "fas fa-cube"
+          },
+          {
+            "id": "silver-ingot",
+            "label": "Silver Ingot",
+            "icon": "fas fa-cube"
+          }
+        ]
+      },
+      "allowAny": true,
+      "openOnEmpty": true
+    }
+  },
+  {
+    "spec": "<PickerRow> <ChoiceGroup>",
     "cap": "ingredient side — the kinds this context offers",
     "draws": ":scope > div > div:nth-child(1)",
     "path": "src/ui/svelte/components/PickerRow.svelte",

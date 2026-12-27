@@ -1734,7 +1734,7 @@ Current GM editor behavior:
   Before its drop rules it says how they are read: one short intro for the system's Rewards rule, on how order decides which hits are kept, and a well naming the Rewards, Modifier mode and Biome modifiers settings each with the line its value reads on the Rules tab, the Modifier mode line also naming where modifiers come from: biome, weather, time of day and character.
   Its drop rules are one ordered list with no pages, each rule a component picker row with its chance, the band word that chance falls in, and a Fixed or Rolled amount, with a Never granted chip on a rule the warning below names, a Legacy item face on a rule that names a pre-component Foundry item, and a count of its modifiers.
   The list is numbered and reorderable under every Rewards rule but All successful drops, and holds every rule on one unpaged list.
-  Add drop rule is the list's footer, which also takes a dragged component as a new rule and a dropped Item as an imported one; Add drop rule focuses the new rule's component search, and a removed rule hands focus to the next rule's remove, else to Add drop rule.
+  Add drop rule is the list's footer, which also takes a dropped Item as an imported rule; Add drop rule focuses the new rule's component search with its list shut until the GM clicks, presses the down arrow or types, and a removed rule hands focus to the next rule's remove, else to Add drop rule.
   Opening a rule selects it and closes the rule that was open, focus inside a row selects nothing, and a rule the selection leaves stays closed until it is opened again.
   An opened rule ends with Duplicate rule, which places a copy with its modifiers after it, selects the copy and hands focus to the copy's disclosure.
   A d100 task's Results tab draws Simple's reserved Failure slot below its drop rules while the results-on-failure switch is on or while the task holds a Failure set, with Simple's policy note; removing its last row removes the set, and while the switch is off focus then moves to the Results panel, since the slot goes with it.
@@ -1761,9 +1761,12 @@ Current GM editor behavior:
   Until the world is upgraded, a task of a system with no mode has a Results tab that draws no result editor.
   It draws a neutral callout (`FABRICATE.Admin.Manager.GatheringMode.NotUpgraded`) saying the world has not finished upgrading to the new gathering modes, that reloading Foundry finishes it, and to check the console (F12) if the message stays.
   Gathering settings' Readiness tab draws the same callout where its mode cards would be.
-  Each list's search, page, page size and tag picks survive a tab switch, and an open availability menu closes with its tab.
+  An open availability menu closes with its tab.
 - Gathering Task authoring includes identity, image, description, enabled state, task-level time/weather availability gates, d100 drop rules numbered and reordered wherever the Rewards rule reads their order, unresolved drop-zone rows, and final chance preview.
   Each d100 drop rule carries its chance and a Fixed or Rolled amount on its row, and opens in place to its chance modifiers.
+  A rule's component search finds a component by its name or by one of its tags, listing name matches first, and a component found by a tag alone shows that tag after its name.
+  An empty rule's component search lists every component in catalogue order once it is focused or clicked, so a GM can pick one without typing; typing filters the list, Escape closes it until the next click, down arrow or edit, and Enter with no component highlighted picks nothing.
+  The Drops tab draws no component browser: a rule names its component through its own search, and an Item dropped on Add drop rule imports a rule.
   D100 row selection is controlled by selected-system Gathering Rules, not Gathering Task authoring.
 - Gathering Task authoring may also include node count, depletion timing, respawn policy, stamina cost, attempt limits, risk overrides, encounter hooks, natural expression providers, and macro providers where the selected economy/features use them.
 - A Routed task's difficulty card, and a Simple task's while Simple's check is on, is titled in the word of the one value the check reads, `Task DC`, `Task target`, `Task adjustment` or `Task successes needed`, whatever the task stores.

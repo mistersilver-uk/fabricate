@@ -4387,7 +4387,6 @@
         previewActors={overridePreviewActors}
         {resolvePreviewCharacter}
         validation={gathering.gatheringTaskValidation}
-        {itemCards}
         managedItemOptions={selectedSystem.managedItemOptions || []}
         conditionSettings={gathering.selectedGatheringSystemConfig?.conditions ?? null}
         biomeOptions={modifiers.gatheringVocabularyOptions('biomes')}

@@ -39,7 +39,7 @@ let mountedStore;
 
 // The locators read `target` through a getter rather than a captured element.
 const queries = createManagerQueries(() => target);
-const { assertHeaderBackIsGhost, gatheringSubitem, gatheringToggle, navButton } = queries;
+const { assertHeaderBackIsGhost, navButton } = queries;
 const { mountManager } = createManagerMounts({
   queries,
   component: () => Component,
@@ -1254,48 +1254,6 @@ export function registerComponentsCases() {
           'stored image, "Linked Compendium" for an unresolved source, and an em dash for a ' +
           'description that lives on the source document'
       );
-    });
-
-    // The gathering task editor's component picker paginates the SAME `itemCards`.
-    it('asks the gathering task picker page to hydrate, on a route with no components browser', async () => {
-      const requests = new Set();
-      mountManager({ componentHydrationRequests: requests });
-
-      gatheringToggle().click();
-      await tick();
-      flushSync();
-      gatheringSubitem('Tasks').click();
-      await tick();
-      flushSync();
-      target
-        .querySelector(
-          '[data-gathering-task-id="task-herbs"] [aria-label="Edit Gather Moon Herbs"]'
-        )
-        .click();
-      await tick();
-      flushSync();
-      // The picker is a Results card.
-      target.querySelector('[data-gathering-task-tab="results"]').click();
-      await tick();
-      flushSync();
-
-      assert.equal(
-        target.querySelector('.fabricate-manager').dataset.managerView,
-        'gathering-task-edit',
-        'pre-condition: the task editor is open'
-      );
-      assert.equal(
-        target.querySelectorAll('[data-component-id]').length,
-        0,
-        'pre-condition: the components browser is not mounted on this route'
-      );
-      const picked = Array.from(target.querySelectorAll('[data-gathering-component-card]')).map(
-        (node) => node.dataset.gatheringComponentCard
-      );
-      assert.ok(picked.includes('c2'), 'pre-condition: the picker rendered the second component');
-
-      // `c2` is never the inspector's selection and never the editor's subject.
-      assert.equal(requests.has('c2'), true, 'the picker asked its own rendered page to hydrate');
     });
   });
 

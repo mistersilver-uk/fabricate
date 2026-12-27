@@ -11,7 +11,7 @@
 
   Copy: `gripLabel` and `removeLabel` are a caller's `{name}` templates for the grip and the delete,
   and `announcementTemplate` its `{name}`, `{position}`, `{total}` move sentence; a blank one keeps
-  the localized default. Every word localizes through the `APP_LOCALIZER` context, and a mount with
+  the localized default. `announcedLabel` names the moved item in that sentence, else `itemLabel`. Every word localizes through the `APP_LOCALIZER` context, and a mount with
   none draws the English.
 
   Rest spread:
@@ -78,6 +78,8 @@
     gripLabel = '',
     removeLabel = '',
     announcementTemplate = '',
+    // The name the move sentence speaks; a caller whose names carry a position passes the bare one.
+    announcedLabel = undefined,
     class: extraClass = '',
     ...rest
   } = $props();
@@ -178,7 +180,7 @@
     if (target < 0 || target >= list.length || target === index) return null;
     const sentence = reorderSentence(
       localizeApp,
-      nameOf(list[index]),
+      announcedLabel ? String(announcedLabel(list[index]) ?? '') : nameOf(list[index]),
       target + 1,
       list.length,
       announcementTemplate

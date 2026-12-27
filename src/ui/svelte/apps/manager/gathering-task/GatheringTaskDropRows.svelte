@@ -4,9 +4,9 @@
   and reordered under every Rewards rule but "All successful drops", where order decides nothing.
   A row opens in place to its chance modifiers, and opening one selects it, which the modifier
   pickers and search read; its body's foot duplicates the rule. The footer adds a rule, and takes a
-  dropped Item or a dragged component.
+  dropped Item.
 
-  Focus: Add drop rule moves to the new row's search, and Duplicate rule to the copy's disclosure; a
+  Focus: Add drop rule moves to the new row's search with its list shut, and Duplicate rule to the copy's disclosure; a
   removed row hands focus to the next row's remove, or to Add drop rule when it was the last.
 -->
 <script>
@@ -21,6 +21,7 @@
   import { componentCatalogue, resultAmountInvalid } from '../../../components/resultRows.js';
   import { dragDrop } from '../../../actions/dragDrop.js';
   import { createPendingFocus } from '../../../util/pendingFocus.js';
+  import { focusQuietly } from '../../../util/typeaheadCombobox.svelte.js';
   import {
     dropRateTierClass,
     dropRateTierColor,
@@ -42,6 +43,8 @@
     // The system's gathering check, whose failure rule decides which faces drop nothing.
     gatheringCheck = null,
     managedItemOptions = [],
+    // Records of `{ id, tags }`, so a rule's search finds a component by one of its tags.
+    componentTags = [],
     // `createDropModifierEditor`'s readers and writers; null draws no row body.
     modifierEditor = null,
     onUpdateTask = () => {},
@@ -55,7 +58,7 @@
 
   const KINDS = ['component'];
   const ROW_HOOK = 'data-gathering-task-drop-id';
-  const catalogue = $derived(componentCatalogue(managedItemOptions));
+  const catalogue = $derived(componentCatalogue(managedItemOptions, componentTags));
   const ordered = $derived(
     !keepsEveryHit(normalizeGatheringRules(rewardRules ?? {}).rewardSelectionMode)
   );
@@ -108,8 +111,8 @@
   // The list's name for a rule, its position first, so two rules for one component differ.
   const ruleName = (row) =>
     text('FABRICATE.Admin.Manager.Environment.Tasks.DropRows.RuleName', 'Rule {index}: {name}')
-      .replace('{index}', String(dropRows.findIndex((entry) => entry.id === row?.id) + 1))
-      .replace('{name}', nameOf(row));
+      .replace('{index}', () => String(dropRows.findIndex((entry) => entry.id === row?.id) + 1))
+      .replace('{name}', () => nameOf(row));
 
   function modifierCount(row) {
     const conditions = row?.conditionModifiers ?? {};
@@ -152,12 +155,8 @@
     onDeleteDrop(row.id);
   }
 
-  // A component dragged from the browser becomes a new rule; anything else is imported as one.
+  // An Item dropped on the adder is imported as a new rule.
   function dropOnAdder(data) {
-    if (data?.type === 'FabricateManagedComponent' && data.componentId) {
-      onAddDrop({ componentId: data.componentId });
-      return true;
-    }
     onImportDrop(data);
     return true;
   }
@@ -184,7 +183,7 @@
         request.removed === undefined
           ? ids.length > request.count && ids.includes(selected)
           : !ids.includes(request.removed),
-      (request) => focusTarget(request)?.focus()
+      (request) => focusQuietly(focusTarget(request))
     );
   });
 </script>
@@ -197,6 +196,7 @@
     value={valueOf(row)}
     kinds={KINDS}
     {catalogue}
+    openOnEmpty
     amount={false}
     removable={false}
     {invalid}
@@ -302,6 +302,10 @@
         role="ghost"
         size="28"
         data-gathering-duplicate-drop={row.id}
+        ariaLabel={text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.DropRows.DuplicateNamed',
+          'Duplicate {name}'
+        ).replace('{name}', () => ruleName(row))}
         onclick={() => duplicate(row)}
       >
         <i class="fas fa-copy" aria-hidden="true"></i>
@@ -350,6 +354,7 @@
     <SortableList
       items={dropRows}
       itemLabel={ruleName}
+      announcedLabel={nameOf}
       numbered={ordered}
       reorderable={ordered}
       removable

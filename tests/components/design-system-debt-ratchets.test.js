@@ -1068,12 +1068,6 @@ const HAIRLINE_EDGES = Object.freeze([
       '.manager-condition-modifier-value input',
     'input',
   ],
-  [
-    MODULE_SHEET,
-    '.fabricate-manager .manager-task-component-browser-card, ' +
-      '.fabricate-manager .manager-selected-drop-editor',
-    'card',
-  ],
 ]);
 
 test('every rule whose inset hairline was dropped keeps its 1px border', () => {

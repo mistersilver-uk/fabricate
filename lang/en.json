@@ -13,6 +13,8 @@
         "NoMatches": "No matches",
         "Loading": "Loading…",
         "Error": "The list could not load",
+        "FoundByTag": ", tag {tag}",
+        "ListedOnEmpty": "{count} listed. Type to filter.",
         "KeyHints": {
           "List": "↑↓ move · ↵ pick · esc close",
           "Grid": "←↑↓→ move · ↵ pick · esc close"
@@ -5373,7 +5375,6 @@
           "TagSearchPlaceholder": "Search tags...",
           "TagSuggestions": "Matching component tags",
           "TagNoMatches": "No matching tags",
-          "SelectedTags": "Selected component tags",
           "RemoveTag": "Remove tag",
           "RemoveTagNamed": "Remove tag {name}",
           "EssenceFilterLabel": "Filter components by essence",
@@ -6638,6 +6639,7 @@
               "RuleName": "Rule {index}: {name}",
               "ChanceModifiers": "Chance modifiers",
               "Duplicate": "Duplicate rule",
+              "DuplicateNamed": "Duplicate {name}",
               "Band": {
                 "Guaranteed": "Guaranteed",
                 "Common": "Common",
@@ -6663,15 +6665,6 @@
             "ConditionPickerLabel": "Condition",
             "AllConditionsAdded": "All conditions already added.",
             "AddConditionModifier": "Add modifier",
-            "ComponentBrowser": "Components",
-            "ComponentBrowserHint": "Drag a component onto Add drop rule below to add it as a new rule.",
-            "SearchComponentsPlaceholder": "Search components...",
-            "SearchComponentsByName": "Search component names",
-            "SearchTagsPlaceholder": "Search tags...",
-            "SearchComponentTags": "Search component tags",
-            "RemoveComponentTagFilter": "Remove {tag}",
-            "NoComponents": "No components available",
-            "EmptyComponentSearchTitle": "No components match these filters",
             "DropRuleNotes": {
               "Label": "How drop rules are read",
               "IntroAll": "Every rule that hits is granted, so order changes nothing.",

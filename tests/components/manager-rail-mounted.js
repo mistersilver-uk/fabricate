@@ -963,67 +963,6 @@ export function registerRailCases() {
     );
   });
 
-  it('does NOT lift the task editor three session search terms — they still reset', async () => {
-    // The other half of the rule, and the half a future change is most likely to erode. The
-    // editor's component / tag / drop-rule pickers belong to ONE editing session: they
-    // name what the GM is attaching to THIS task right now, so carrying them back into the next
-    // task would apply a filter nobody set on a record nobody was editing.
-    useKeyedCopy();
-    mountManager([]);
-    await tick();
-    flushSync();
-    railRow('manager-nav-gathering').click();
-    await tick();
-    flushSync();
-    target.querySelector('#manager-gathering-nav-tasks').click();
-    await tick();
-    flushSync();
-    editNamed('Environment.Tasks.', 'Gather Moon Herbs')();
-    await tick();
-    flushSync();
-
-    // The two searches the gathering task editor's tabs draw (the `gathering-task/` cards). The
-    // manager root's own `Search character modifiers to add` box is NOT one of them — it is the
-    // shell's modifier picker, a different surface with a different owner, and asserting on it
-    // here would have measured something this component does not control.
-    // Each on the tab that draws it, so the terms also cross a tab switch.
-    const EDITOR_SEARCHES = [
-      [manager('Environment.Tasks.SearchComponentsByName'), 'results'],
-      [manager('Environment.Tasks.SearchComponentTags'), 'results'],
-    ];
-    const openTab = async (tab) => {
-      target.querySelector(`[data-gathering-task-tab="${tab}"]`).click();
-      await tick();
-      flushSync();
-    };
-    for (const [label, tab] of EDITOR_SEARCHES) {
-      await openTab(tab);
-      typeIntoSearch(label, 'zzz');
-    }
-    await tick();
-    flushSync();
-    for (const [label, tab] of EDITOR_SEARCHES) {
-      await openTab(tab);
-      assert.equal(searchValue(label), 'zzz', `${label} took the term and kept it across tabs`);
-    }
-
-    target.querySelector('[data-gathering-task-back]').click();
-    await tick();
-    flushSync();
-    editNamed('Environment.Tasks.', 'Gather Moon Herbs')();
-    await tick();
-    flushSync();
-
-    for (const [label, tab] of EDITOR_SEARCHES) {
-      await openTab(tab);
-      assert.equal(
-        searchValue(label),
-        '',
-        `${label} is editor-session state and must still reset on re-entry`
-      );
-    }
-  });
-
   it('shows the Crafting group unconditionally and gates only Graph on experimental features', async () => {
     // Experimental OFF (the shipped default).
     target = document.createElement('div');

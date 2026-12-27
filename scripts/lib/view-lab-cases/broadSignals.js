@@ -159,7 +159,6 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
   'src/ui/svelte/components/Typeahead.svelte': Object.freeze([
     'manager-recipe-item-limits',
     'manager-recipe-item-limits-suggestions',
-    'manager-gathering-task-component-tag-suggestions',
     'manager-gathering-task-drop-modifier-suggestions',
     'manager-published-typeahead-specimen',
     'manager-published-typeahead-no-match',

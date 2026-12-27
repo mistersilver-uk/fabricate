@@ -2948,8 +2948,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       The set already owns the meaning of <code>Combobox</code>, so the published name is the component&rsquo;s own.
       The function props stay Fabricate&rsquo;s, and every rule the data form adds hangs on a class only it writes, so the call sites above draw as before.</div>
     <div class="delta ok"><b>One shared control for the three typeahead comboboxes.</b>
-      The recipe-item limits tab&rsquo;s Required Knowledge and Learning prerequisites, the gathering task component browser&rsquo;s tag filter and the gathering modifier editor&rsquo;s character-modifier search render through it, over the holder contract and the shared floating list.
-      The limits tab&rsquo;s two fields draw the 38px search shell; the two gathering fields stay <code>compact</code>.
+      The recipe-item limits tab&rsquo;s Required Knowledge and Learning prerequisites, and the gathering modifier editor&rsquo;s character-modifier search render through it, over the holder contract and the shared floating list.
+      The limits tab&rsquo;s two fields draw the 38px search shell; the gathering field stays <code>compact</code>.
       The requirement row&rsquo;s name field keeps the holder contract directly: it is an inline name cell in a fixed-height row, not a search shell.<span class="cite"><b>Typeahead.svelte</b> &middot; <b>typeaheadPanel.js</b></span></div>
   </div>
 
@@ -8823,7 +8823,51 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           The lead chip is dashed and untinted until a kind resolves a value.
           Picking a result replaces the search with the subject cell at its fixed width, and the row stops moving.
           The quantity and the convert control are live from the start, so a GM can set an amount before choosing the thing.
-          Typing opens the suggestions beneath the search; an empty query opens nothing.</span>
+          Typing opens the suggestions beneath the search; an empty query opens nothing, unless the row passes <code>openOnEmpty</code>, which lists every offered entry in catalogue order once the empty field is focused or clicked, in the same bounded panel, until Escape, a choice or a press elsewhere closes it.
+          An entry may carry tags, and the search matches them too, listing name matches first; an entry found by a tag alone shows that tag after its name as a muted <code>#tag</code>, capped so the name wins, and a screen reader hears it as &ldquo;tag&rdquo; and its name.</span>
+        </div>
+      <div class="unit">
+        <span class="cap">empty, listing on focus &mdash; openOnEmpty</span>
+        <div style="display:grid;padding-bottom:99px">
+          <div style="display:flex;align-items:center;gap:8px;padding:8px;border-radius:9px;background:var(--fab-bg-1);border:1px solid var(--fab-border);flex-wrap:wrap">
+            <span style="width:26px;height:26px;border-radius:6px;display:grid;place-items:center;flex:none;color:var(--fab-text-subtle);background:transparent;border:1px dashed var(--fab-border-strong)">
+              <svg class="i" style="width:12px;height:12px"><use href="#i-grid"/></svg>
+            </span>
+            <div class="k-field inline" style="width:150px;flex:none">Component<svg class="i chev"><use href="#i-cd"/></svg></div>
+            <span style="position:relative;display:inline-flex;align-items:center;gap:8px;min-width:180px;flex:1;height:34px;padding:0 10px;border-radius:7px;background:var(--fab-bg-2);border:1px solid var(--fab-accent-border)">
+              <svg class="i" style="width:12px;height:12px;color:var(--fab-text-subtle);flex:none"><use href="#i-search"/></svg>
+              <span aria-hidden="true" style="width:1px;height:14px;flex:none;background:var(--fab-text)"></span>
+              <div style="position:absolute;z-index:1;left:-1px;top:calc(100% + 5px);box-sizing:border-box;width:calc(100% + 2px);min-width:220px;padding:4px;border-radius:9px;background:var(--fab-bg-0);border:1px solid var(--fab-border-strong);box-shadow:var(--fab-shadow-lg);display:flex;flex-direction:column;gap:2px">
+                <div style="display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;border-radius:6px;font-size:11px;font-weight:500;color:var(--fab-text)">
+                  <svg class="i" style="width:10px;height:10px;margin:0 1px;flex:none;color:var(--fab-success)"><use href="#i-grid"/></svg>
+                  <span>Steel Ingot</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;border-radius:6px;font-size:11px;font-weight:500;color:var(--fab-text)">
+                  <svg class="i" style="width:10px;height:10px;margin:0 1px;flex:none;color:var(--fab-success)"><use href="#i-grid"/></svg>
+                  <span>Iron Ingot</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;border-radius:6px;font-size:11px;font-weight:500;color:var(--fab-text)">
+                  <svg class="i" style="width:10px;height:10px;margin:0 1px;flex:none;color:var(--fab-success)"><use href="#i-grid"/></svg>
+                  <span>Silver Ingot</span>
+                </div>
+              </div>
+            </span>
+            <span style="flex:1;min-width:6px"></span>
+            <div class="k-pair" style="flex:none">
+              <div class="k-step">
+                <button><svg class="i"><use href="#i-minus"/></svg></button>
+                <input id="spec-pe-1b" aria-label="Component quantity" value="1" readonly>
+                <button><svg class="i"><use href="#i-plus"/></svg></button>
+              </div>
+            </div>
+            <button class="k-btn dashed" style="height:28px;min-height:28px;flex:none;border-radius:7px">or&hellip;</button>
+            <button class="k-btn bare" style="flex:none"><svg class="i" style="width:9px;height:9px"><use href="#i-x"/></svg></button>
+          </div>
+        </div>
+        <span class="k-hint">With <code>openOnEmpty</code>, focusing or clicking the empty search lists <b>every offered entry, in catalogue order</b>, in the same bounded panel a typed query opens, so a GM can pick without typing.
+          Typing filters the list as before; Escape closes it until the next click, down arrow or edit; Enter with no entry highlighted picks nothing. It is off by default, and the d100 drop rule is its one caller.
+          The focused field draws its caret and no placeholder, as every focused field does, and a screen reader hears the count once as the list opens.
+          A field a script focuses through <code>focusQuietly</code>, as Add drop rule focuses its new rule, keeps the list shut until a click, a down arrow or an edit, so it never opens under the pointer that pressed Add.</span>
         </div>
       <div class="unit">
         <span class="cap">result side &mdash; hidden until crafted, with its subject controls and body</span>
@@ -11204,6 +11248,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>onReorderSettled</b> () — called after a pointer drop has moved a row; never for a drop that moves nothing, nor for a grip key or rocker move, which arrive in bursts a caller may coalesce</li>
           <li><b>itemKey</b> (item, index), default the item&rsquo;s <code>id</code>, else its index — each row&rsquo;s render key only, for a caller whose records may share an id, and the keys it returns MUST be unique; disclosure state stays keyed by <code>id</code></li>
           <li><b>gripLabel</b> · <b>removeLabel</b> — a caller&rsquo;s <code>{name}</code> template naming each grip and delete; <b>announcementTemplate</b> — its <code>{name}</code>, <code>{position}</code>, <code>{total}</code> move sentence; blank keeps the localized default, and every word localizes through the <code>APP_LOCALIZER</code> context</li>
+          <li><b>announcedLabel</b> (item), default <code>itemLabel</code> — the name the move sentence speaks, for a caller whose control names carry a position the move itself changes</li>
           <li class="k-hint">Published on <code>game.fabricate.api.ui</code> as <code>SortableList</code>: with no <code>row</code> the line draws <code>item.label</code> over its muted <code>item.detail</code>, <code>itemLabel</code> defaulting to the label, the <code>row</code> item slot gives each item one host drawn on the line in place of the label and detail, whose controls never start a drag or move a row, and the line wraps where the content cannot sit beside the controls; and the <code>body</code> item slot gives each item one host while a body is drawn (<code>expandable</code> or <code>alwaysOpen</code>), kept across collapse, reopen and reorder and released with its item or its body.</li>
         </ul>
       </div>

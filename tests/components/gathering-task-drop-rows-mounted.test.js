@@ -216,14 +216,13 @@ describe('a d100 task’s drop rule rows', () => {
     );
   });
 
-  it('adds a rule from a dropped component or Item on the adder', async () => {
+  it('imports an Item dropped on the adder, and adds no rule by itself', async () => {
     const { root, calls } = await mountRows([]);
     const adder = root.querySelector('.manager-gathering-drop-adder');
-    dropOn(adder, { type: 'FabricateManagedComponent', componentId: 'cmp-ore' });
-    assert.deepEqual(callsOf(calls, 'add'), [[{ componentId: 'cmp-ore' }]]);
     const item = { type: 'Item', uuid: 'Item.x' };
     dropOn(adder.querySelector('[data-item-drop-zone]'), item);
     assert.deepEqual(callsOf(calls, 'import'), [[item]]);
+    assert.deepEqual(callsOf(calls, 'add'), []);
   });
 
   it('focuses the new rule’s search after Add drop rule', async () => {

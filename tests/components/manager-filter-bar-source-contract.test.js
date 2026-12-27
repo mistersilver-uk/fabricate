@@ -170,7 +170,7 @@ test('every search field takes exactly one naming route', () => {
 
 test('every typeahead takes exactly one naming route, which also names its list', () => {
   const sites = componentCallSites('Typeahead');
-  assert.ok(sites.length >= 4, `only ${sites.length} <Typeahead> call sites were found`);
+  assert.ok(sites.length >= 3, `only ${sites.length} <Typeahead> call sites were found`);
   assert.ok(
     field.callSites.some((site) => site.file === TYPEAHEAD_PATH),
     'the typeahead no longer composes the search field, so excusing its forward hides nothing'
@@ -217,12 +217,10 @@ test('no call site restates the class the primitive emits itself', () => {
   );
 });
 
-/** The ruled compact exception: two fields, two typeaheads. */
+/** The ruled compact exception: one field, one typeahead. */
 const RULED_COMPACT_SITES = Object.freeze([
-  'SearchField src/ui/svelte/apps/manager/gathering-task/GatheringTaskComponentBrowserCard.svelte',
   'SearchField src/ui/svelte/apps/manager/scoped/ScopedEntrySystemsCard.svelte',
   'Typeahead src/ui/svelte/apps/manager/environment/GatheringModifierEditor.svelte',
-  'Typeahead src/ui/svelte/apps/manager/gathering-task/GatheringTaskComponentBrowserCard.svelte',
 ]);
 
 test('only the ruled sites take the compact density, each as a literal', () => {

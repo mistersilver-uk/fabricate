@@ -8,7 +8,7 @@
   | --- | --- | --- | --- |
   | `kind` | a known kind | `'component'` | Picks the placeholder and empty hint, and the `data-recipe-option-<kind>` marker on a currency, essence or knowledge field. |
   | `chosen` | catalogue entry \| `null` | `null` | The named subject; `null` draws the search. |
-  | `entries` | `[{ id, label, icon, img, offered }]` | `[]` | The kind's catalogue; suggestions list every entry whose `offered` is not `false` and whose label contains the query, in catalogue order, scrolling inside a bounded panel. |
+  | `entries` | `[{ id, label, icon, img, offered, tags }]` | `[]` | The kind's catalogue; suggestions list every entry whose `offered` is not `false` and whose label, or one of whose optional `tags`, contains the query, ignoring case, scrolling inside a bounded panel: name matches first, then entries found by a tag alone, each in catalogue order. A tag-only match shows the first matching tag, as stored, after its label, capped so the label wins the width. |
   | `tone` | tone suffix | `'component'` | The `is-<tone>` tint on every mark. |
   | `clearable` / `disabled` | booleans | `true` / `false` | The subject cell's clear; and every control off. |
   | `clearName` | string | `''` | The clear's accessible name. |
@@ -16,6 +16,7 @@
   | `describedBy` | element id | `''` | The search input's description, a help line the row draws. |
   | `invalid` | boolean | `false` | Marks the search input `aria-invalid`, for a part that must name something. |
   | `labels` | the row's `labels` | `{}` | The caller's `search`, `empty`, `noMatches` and `clearHint`, which win over this field's own. |
+  | `openOnEmpty` | boolean | `false` | An empty field lists every offered entry, in catalogue order, on focus, a click or ArrowDown, until Escape, a choice or a press elsewhere closes it; Escape closes a shown list and keeps the query, and Enter with no option active and an empty query commits nothing. A list opened on an empty query is announced once with its count. |
   | `createTemplate` / `creatable` | string / boolean | `''` / `false` | With both, the list's last option offers to create the typed name, trimmed, while no entry's label matches it ignoring case; `{name}` in the template is that name. |
 
   Callbacks:
@@ -55,6 +56,7 @@
     labels = {},
     createTemplate = '',
     creatable = false,
+    openOnEmpty = false,
     onCreate = () => {},
     onChoose = () => {},
   } = $props();
@@ -101,13 +103,25 @@
   const emptyCatalogueHint = $derived(labelOr(labels, localizeOr, 'empty', ...searchCopy[1]));
 
   const normalizedQuery = $derived(query.trim().toLowerCase());
-  const suggestions = $derived(
-    offered.filter((entry) =>
-      String(entry.label || '')
-        .toLowerCase()
-        .includes(normalizedQuery)
-    )
-  );
+  const contains = (text) =>
+    String(text || '')
+      .toLowerCase()
+      .includes(normalizedQuery);
+  // The tag an entry is found by: '' when its label matches, null when neither it nor a tag does.
+  const matchedTag = (entry) =>
+    contains(entry.label)
+      ? ''
+      : ((Array.isArray(entry.tags) ? entry.tags : []).find(contains) ?? null);
+  // Name matches first, so Enter takes the component the GM typed the name of.
+  const suggestions = $derived.by(() => {
+    const found = offered.map((entry) => ({ entry, tag: matchedTag(entry) }));
+    return [
+      ...found.filter(({ tag }) => tag === '').map(({ entry }) => entry),
+      ...found.filter(({ tag }) => tag).map(({ entry, tag }) => ({ ...entry, matchedTag: tag })),
+    ];
+  });
+  const tagSpoken = (tag) =>
+    localizeOr('FABRICATE.Common.Picker.FoundByTag', ', tag {tag}').replaceAll('{tag}', () => tag);
 
   // The typed name the list's last option offers to create, or '' while no create is offered.
   const typedName = $derived(query.trim());
@@ -166,7 +180,25 @@
     onChoose: chooseAt,
     onEnterUnchosen: commitTyped,
     maxHeightCap: SUGGESTIONS_HEIGHT,
+    get openOnEmpty() {
+      return openOnEmpty;
+    },
+    get clickOpens() {
+      return openOnEmpty;
+    },
+    get escapeCloses() {
+      return openOnEmpty;
+    },
   });
+  // Said once as an empty query's list opens, by a status only an `openOnEmpty` field draws.
+  const listedCount = $derived(
+    openOnEmpty && combo.listed && normalizedQuery === ''
+      ? localizeOr(
+          'FABRICATE.Common.Picker.ListedOnEmpty',
+          '{count} listed. Type to filter.'
+        ).replaceAll('{count}', () => String(suggestions.length))
+      : ''
+  );
   const optionAttributes = $derived(
     Array.from({ length: optionTotal() }, (_, index) => combo.option(index))
   );
@@ -229,6 +261,9 @@
         {...combo.field}
       />
     </span>
+    {#if openOnEmpty}
+      <span class="visually-hidden" role="status" data-recipe-option-listed>{listedCount}</span>
+    {/if}
     {#if combo.listed}
       <span
         class="fabricate-picker-row-panel manager-recipe-option-suggestions"
@@ -254,7 +289,16 @@
                 aria-hidden="true"
               ></i>
             {/if}
-            <span>{suggestion.label}</span>
+            <span title={suggestion.label}>{suggestion.label}</span>
+            {#if suggestion.matchedTag}
+              <span
+                class="manager-recipe-option-suggestion-tag"
+                data-recipe-option-matched-tag
+                title={`#${suggestion.matchedTag}`}
+                aria-hidden="true">#{suggestion.matchedTag}</span
+              >
+              <span class="visually-hidden">{tagSpoken(suggestion.matchedTag)}</span>
+            {/if}
           </button>
         {/each}
         {#if createName}
@@ -271,7 +315,7 @@
           </button>
         {/if}
       </span>
-    {:else if combo.open}
+    {:else if combo.open && normalizedQuery !== ''}
       <span
         class="fabricate-picker-row-panel manager-recipe-option-suggestions"
         {...combo.note}

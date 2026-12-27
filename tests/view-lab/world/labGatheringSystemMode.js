@@ -563,6 +563,13 @@ export function seedGatheringSystemMode(content, flag) {
     seedEventConditions(content);
     return;
   }
+  if (flag === 'long-component-tag') {
+    // Antitoxin under a long name and a long tag, which a tag-only match shows after the name.
+    const antitoxin = content.components.find((entry) => entry.id === 'hb-antitoxin');
+    antitoxin.name = 'Antitoxin of the Greater Marsh Apothecaries';
+    antitoxin.tags = ['potion-of-the-alchemical-reagent-guild'];
+    return;
+  }
   const seed = SEEDS[flag];
   if (!seed) return;
   const system = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.HERBALISM);

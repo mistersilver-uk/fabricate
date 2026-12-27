@@ -25,7 +25,6 @@
   import GatheringTaskCard from './GatheringTaskCard.svelte';
   import GatheringTaskRoutedResults from './GatheringTaskRoutedResults.svelte';
   import GatheringTaskSimpleResults from './GatheringTaskSimpleResults.svelte';
-  import GatheringTaskComponentBrowserCard from './GatheringTaskComponentBrowserCard.svelte';
   import GatheringTaskDropRuleNotes from './GatheringTaskDropRuleNotes.svelte';
   import GatheringTaskDropRows from './GatheringTaskDropRows.svelte';
 
@@ -43,15 +42,11 @@
     rewardRules = null,
     // The system's gathering check, whose failure rule decides which faces drop nothing.
     gatheringCheck = null,
-    itemCards = [],
     managedItemOptions = [],
+    // The system's components' trimmed tags, `{ id, tags }`, which a drop rule's search reads.
+    componentTagOptions = [],
     // The drop rules' chance-modifier editor, from `createDropModifierEditor`.
     modifierEditor = null,
-    componentSearchTerm = $bindable(),
-    componentTagSearchTerm = $bindable(),
-    selectedComponentTags = $bindable(),
-    componentPageIndex = $bindable(),
-    componentPageSize = $bindable(),
     onUpdateTask = () => {},
     onAddDrop = () => {},
     onSelectDrop = () => {},
@@ -194,16 +189,6 @@
     onUpdateResultGroups={updateResultGroups}
   />
 {:else if taskResolutionMode === 'd100'}
-  <GatheringTaskComponentBrowserCard
-    {text}
-    {itemCards}
-    bind:componentSearchTerm
-    bind:componentTagSearchTerm
-    bind:selectedComponentTags
-    bind:componentPageIndex
-    bind:componentPageSize
-  />
-
   <GatheringTaskDropRuleNotes {text} {rewardRules} />
 
   <GatheringTaskDropRows
@@ -214,6 +199,7 @@
     {rewardRules}
     {gatheringCheck}
     {managedItemOptions}
+    componentTags={componentTagOptions}
     {modifierEditor}
     {onUpdateTask}
     {onAddDrop}

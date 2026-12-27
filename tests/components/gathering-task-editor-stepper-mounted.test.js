@@ -919,23 +919,6 @@ describe('the Results tab`s notices and authoring', () => {
     assert.ok(Boolean(view.root.querySelector('[data-gathering-task-drop-id="drop-new"]')));
   });
 
-  // The component browser clamps its page once the list it pages shrinks under it.
-  it('returns the component browser to its first page when its last page empties', async () => {
-    const cards = Array.from({ length: 8 }, (_, index) => ({ id: `c${index}`, name: `Part ${index}` }));
-    const view = await mountControlled({
-      task: taskFixture(),
-      activeTab: 'results',
-      resolutionMode: 'd100',
-      itemCards: cards,
-    });
-    const next = (card) => view.press(`${card} [data-pagination-next]`);
-    const count = (selector) => view.root.querySelectorAll(selector).length;
-
-    await next('[data-gathering-task-component-browser]');
-    await harness.setProps({ itemCards: cards.slice(0, 3) });
-    assert.equal(count('[data-gathering-component-card]'), 3, 'the component browser');
-  });
-
   it('forwards every drop row control to the host', async () => {
     const view = await mountControlled({
       task: { ...taskFixture(), dropRows: [row('drop-a'), row('drop-b', { componentId: '' })] },
