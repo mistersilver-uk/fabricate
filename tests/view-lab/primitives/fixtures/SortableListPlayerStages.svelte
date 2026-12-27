@@ -1,4 +1,4 @@
-<!-- A progressive recipe's stage list, as `ProgressiveBody` wires `SortableList`. -->
+<!-- A progressive stage list, as `ProgressiveBody` wires `SortableList`, or stacked as `GatheringTaskSteps` does. -->
 <script>
   import ProgressiveStageBand from '../../../../src/ui/svelte/apps/crafting/detail/ProgressiveStageBand.svelte';
   import ProgressiveStageRow, {
@@ -7,7 +7,13 @@
     stageRowData,
   } from '../../../../src/ui/svelte/apps/crafting/detail/ProgressiveStageRow.svelte';
 
-  let { component: Specimen, props = {}, tense } = $props();
+  let {
+    component: Specimen,
+    props = {},
+    tense,
+    layout = 'inline',
+    longThreshold = false,
+  } = $props();
 
   function ignore() {}
 </script>
@@ -20,6 +26,6 @@
   onReorder={ignore}
   onReorderSettled={ignore}
 >
-  {#snippet row(stage)}<ProgressiveStageRow {stage} />{/snippet}
+  {#snippet row(stage)}<ProgressiveStageRow {stage} {layout} {longThreshold} />{/snippet}
   {#snippet body(stage)}<ProgressiveStageBand {stage} {tense} />{/snippet}
 </Specimen>

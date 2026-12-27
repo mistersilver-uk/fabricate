@@ -1594,6 +1594,46 @@
   },
   {
     "spec": "<SortableList>",
+    "cap": "player — gathering award steps, stacked, fixed by the GM",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/SortableList.svelte",
+    "window": "player",
+    "fixture": "SortableListPlayerStages",
+    "slot": { "width": 320 },
+    "props": {
+      "numbered": true,
+      "reorderable": false,
+      "alwaysOpen": true,
+      "items": [
+        {
+          "id": "moonleaf",
+          "name": "Moonleaf Gathered Under the Second Harvest Moon",
+          "img": "icons/commodities/flowers/blooms-purple.webp",
+          "difficulty": 2,
+          "threshold": 2
+        },
+        {
+          "id": "bitterbark",
+          "name": "Bitterbark",
+          "img": "icons/commodities/wood/bark-tan.webp",
+          "difficulty": 3,
+          "threshold": 5
+        }
+      ]
+    },
+    "data": {
+      "tense": "forecast",
+      "layout": "stacked",
+      "longThreshold": true
+    },
+    "undrawn": {
+      "icons/commodities/flowers/blooms-purple.webp": "the step's art path, drawn as its 30px picture rather than as text",
+      "icons/commodities/wood/bark-tan.webp": "the step's art path, drawn as its 30px picture rather than as text"
+    },
+    "note": "Wired as `GatheringTaskSteps` wires its award steps: `ProgressiveStageRow` stacked with `longThreshold` in `row`, the list fixed, standing in the player window at the task inspector's width, which the slot gives it so a long name wraps."
+  },
+  {
+    "spec": "<SortableList>",
     "cap": "read-only — a GM stage’s complications, nested and fixed",
     "draws": ":scope > div",
     "path": "src/ui/svelte/apps/manager/ProgressiveStageList.svelte",

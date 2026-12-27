@@ -202,6 +202,21 @@ A selected visible d100 task's inspector previews its drop rows under "What you 
   One labelled `RowDisclosure` beneath it opens one region holding every drop's modifier breakdown, each headed by its drop's name, in scale order.
 - Loading, a failed fetch and an empty drop table stay distinct: a loading line, an error notice, and no section.
 
+### Award Steps
+
+A selected clear Progressive task's inspector lists its award steps under "Award steps", after the description and the chance or check slot and before Requirements.
+
+- The list is crafting's: `SortableList`, numbered and always open, each row a `ProgressiveStageRow` stacked, so a long component name wraps and is never cut, with the component's picture, its whole name, its "DC N" and the plain text "Reached at ≥N", the least check total that reaches the step under the system's award mode.
+- A step whose component has no DC of at least 1 shows neither number; the start refuses that task, and a GM's refused Attempt names the step's rule in its notice, as for every misconfigured task.
+- The rows are in the viewer's own order, kept under `gathering:<systemId>:<taskId>` in the player's stored orders, and every "Reached at" is worked out again for that order after each move.
+- Where the task allows re-ordering (`allowPlayerResultReorder`, absent reads true), each row has the list's grip and its two chevrons, a move is announced in the list's live region, and the write is debounced and reverted and announced if it is refused, as crafting's.
+- Where it forbids re-ordering, the rows draw no grip and no chevrons, in authored order whatever the player stored, under "Order set by your GM."
+- There is no control to restore the authored order, as crafting has none.
+- Attempt first lands a pending order write, then sends the order the list draws with the start, never the stored setting; a refused write starts nothing, its revert already announced.
+  A task that forbids re-ordering sends no order.
+- A blind place lists no steps for any viewer, discovered tasks included, and an opaque row carries none.
+- What an attempt reached is the Journal's to show, not this list's.
+
 ### Start Gathering Flow
 
 Before creating a run, the UI must check:
