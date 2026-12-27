@@ -87,7 +87,7 @@ Each switch applies at once and affects every later attempt in that system.
 | Chat output | On | A chat card after every craft, salvage and gathering attempt. See [Chat cards](#chat-cards). |
 | Time requirements | On | Recipes and steps can take time. See [Time Requirements](#time-requirements). |
 | Refund on player cancel | On | A player who cancels a craft in progress gets their ingredients and spent currency back. Turn it off to forfeit them. It needs Time requirements on, because only a timed craft can be cancelled. |
-| Currency | Off | Recipe ingredients can cost coins. See [Currency Requirements](#currency-requirements). |
+| Currency | Off | Recipe ingredients can cost coins, and gathering results can pay them. See [Currency Requirements](#currency-requirements). |
 | Travel & Realms | Off | Gates the system's gathering environments on where the party is. It appears only while Gathering is on. See [Realms & travel]({% link world/travel/index.md %}). |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
@@ -182,3 +182,4 @@ See [World Currency]({% link world/rules/currency.md %}).
 The recipe editor offers a coin cost only while Currency is on and the world has at least one coin defined.
 Turning Currency off keeps the costs you authored.
 Each one becomes read-only, is marked **Currency off**, and does nothing until you turn Currency back on.
+A gathering task that pays a coin can't be attempted while Currency is off, as [Gathering Tasks]({% link gathering/tasks.md %}#currency-results) describes.

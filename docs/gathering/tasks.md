@@ -25,8 +25,9 @@ The task is added to the library at once, named **New Gathering Task**, and sele
 3. Select **Edit** on its row to open the editor.
 4. On **Overview**, name the task, then set where and when it can be attempted, what it needs and what it uses up.
 5. On **Results**, say what the task awards.
-What you author here depends on the system's gathering mode.
-6. Open **Validation** to see anything that blocks saving, then select **Save task**.
+What you author here depends on the system's gathering mode, and in a d100 roll system the tab is named **Drops**.
+6. In a d100 roll system, open **Failure** to say what a failed attempt awards.
+7. Open **Validation** to see anything that blocks saving, then select **Save task**.
 You stay in the editor after saving.
 
 Under the editor's title, the header reads the task's duration, its stamina cost while stamina is on, and how many drop rules, result sets or steps it has.
@@ -90,8 +91,8 @@ A failed check awards the **Failure** set while results on failure are on; while
 While the check is off, the tab lists the success set, and a **Failure** set the task holds is shown as a notice with **Remove Failure set**, because nothing can fail.
 Removing a **Failure** set's last result removes the set.
 A d100 roll task authors **drop rules** there instead, and the tab is named **Drops**, with the number of drop rules beside it.
-A failed d100 attempt awards no drop rule; while results on failure are on, it awards the task's **Failure** set, such as one it kept from Simple, and its **Validation** tab says so.
-A d100 task's **Drops** tab shows that **Failure** set below its drop rules while results on failure are on, or while the task holds one.
+A failed d100 attempt awards no drop rule.
+What it awards instead is set on the task's **Failure** tab, described under [Set what a failed d100 attempt awards](#set-what-a-failed-d100-attempt-awards).
 The tab, whichever its name, opens with a callout naming the system's mode, and its **Resolution mode** button opens **Gathering** > **Settings** where the mode is chosen.
 A world that has not been upgraded to gathering modes shows no such callout.
 A Progressive task authors ordered steps, described under [Progressive tasks](#progressive-tasks).
@@ -112,7 +113,8 @@ Remove a rule with its bin.
 A row that names a Foundry item from before components shows **Legacy item**, and Validation warns about it until you pick a component.
 A row marked **Never granted** has the warning described under [The Validation tab](#the-validation-tab).
 A row also counts the modifiers it has.
-Open a rule with its chevron to edit its chance modifiers in the row.
+Open a rule with its chevron to edit its chance modifiers in the row, described under [Add chance modifiers to a rule](#add-chance-modifiers-to-a-rule).
+An opened rule ends with **Duplicate rule**, which places a copy, modifiers included, after it.
 A rolled amount is rolled once when the rule is awarded, against the gathering character, and a task whose expression that character cannot roll is refused before it starts.
 
 ### Write a rolled amount
@@ -125,6 +127,7 @@ A rule's amount is **Fixed** or **Rolled**.
 3. Save the task.
 
 The row says when an expression cannot be rolled, or can never total more than zero.
+A total of zero awards nothing for that attempt.
 Choosing **Fixed** removes the expression, and the rule awards its set number again.
 See [Expressions]({% link expressions.md %}) for what an expression can use.
 Assigning the first component to a drop rule on a task that still has its default name renames the task "Gather" followed by the component name, so check the name before you save.
@@ -138,6 +141,24 @@ Under the rarest modes, order breaks ties between rules with the same chance.
 The rules are numbered, with a grip and move up and move down controls, under every **Rewards** rule except **All successful drops**, where order changes nothing.
 The list has no pages.
 See [Gathering Rules]({% link gathering/settings.md %}#gathering-rules).
+
+### Add chance modifiers to a rule
+
+A modifier changes the rule's chance for the attempts it fits, without changing the chance you set.
+Open the rule with its chevron to see **Chance modifiers**.
+
+1. For a condition, use the **Time modifiers**, **Weather modifiers** or **Biome modifiers** card.
+Pick the condition in the card's picker, select **Add modifier**, and type its value.
+Under **Additive (percentage points)** the value is points added to the chance, and under **Multiplicative (scale by percentage)** it is a percentage that scales it.
+The system's **Modifier mode** setting decides which, and no single modifier can choose differently.
+2. For the character, search **Character modifiers** for a modifier from the world's library and add it.
+Choose whether it is **Positive** or **Negative**, and optionally give it **Min** and **Max** bounds.
+Switch **Override?** on to write an expression for this rule alone in place of the library's.
+3. Save the task.
+
+While the world has no character modifiers, the search says to add one to the library first.
+See [Modifiers]({% link world/rules/modifiers.md %}) for the library.
+The row's count reads how many modifiers the rule carries.
 
 ### How a drop chance is worked out
 
@@ -156,6 +177,38 @@ Modifiers never make an unavailable task available.
 They only change a rule's chance once the task is already attemptable.
 The player sees each rule's current chance, and what makes it up, in the [Gathering window]({% link player-app/gathering.md %}#success-chance-and-what-you-might-find).
 
+## Set what a failed d100 attempt awards
+
+A d100 attempt fails when the system's failure rule fails the face it rolled, when a check trigger fails it, or when an event fails it and **Event outcome** is **Gathering fails**.
+A failed attempt reads no drop rule, and its events still roll.
+The failure rule and the triggers are set on **Checks** > **Gathering**.
+See [Gathering Checks]({% link checks/gathering.md %}).
+
+The **Failure** tab sits after **Drops** while the system can fail an attempt one of those ways, and it carries a count of the Failure set's results and the events tied to failing.
+A system that can never fail a d100 attempt draws no **Failure** tab.
+
+1. Open the **Failure** tab.
+Its callout says how an attempt fails here, with **Open the check** to change it.
+2. Under **On a failed attempt**, choose **Result** to add what a failure awards.
+A result is a component or, while the system takes part in currency, a coin, as under [Currency results](#currency-results).
+3. Optionally, under **Events on failure**, choose **Add event** and pick an event the system has.
+Each event can be tied once.
+Choose **Always happens** to make a failure bring it every time, or **Chance** to shift its chance by a signed number, read under the system's **Modifier mode**.
+The tie applies where the environment offers that event.
+4. Save the task.
+
+A failed attempt awards the **Failure** set in place of any drop, but only while **Award gathering results on failure?** is on under **Gathering** > **Settings** > **Rules**.
+While it is off, the tab says a failed attempt awards nothing, and a **Failure** set the task already holds, such as one it kept from Simple, stays listed and awards nothing.
+A task with no **Failure** set awards nothing on a failure.
+Removing the set's last result removes the set.
+
+**Events on failure** is offered only where the failure rule or a failing trigger can fail the attempt, because a failure an event causes changes no other event.
+A system that fails only through events says so in its place, and the tab offers only to remove ties the task holds.
+
+When the system can no longer fail a d100 attempt, a **Failure** set or tie the task holds is never read.
+The **Drops** tab then warns, and one action removes the set and every tie.
+If a currency row in that unread set can't be paid, **Failure results stop every attempt** says so and no attempt can start until you remove the failure results.
+
 ## Set a task's result sets
 
 In a **Simple** system, a task has a **Success** set, which is already there on **Results**, and it needs at least one result.
@@ -169,6 +222,13 @@ A set's name is optional; an unnamed set is shown as **Result set 1**, **Result 
 Each result has a component and an amount, and the amount can be **Fixed** or **Rolled**.
 See [Result Amounts]({% link crafting/recipes/index.md %}#result-amounts-fixed-or-rolled) for how a rolled amount is written and checked.
 
+### What players get
+
+The character who gathered receives every result of the set the attempt awards.
+A rolled amount is rolled once, when the attempt is awarded.
+Players see what a task can award on its card in the [Gathering window]({% link player-app/gathering.md %}), and the chat card and the Journal list what an attempt brought back.
+A task with no set to award, or a Routed outcome with none assigned, awards nothing.
+
 ### Currency results
 
 A Simple task's sets, a Routed task's sets and a d100 task's **Failure** set can pay a currency as well as components.
@@ -180,6 +240,8 @@ A fixed amount must be whole, and a rolled amount is rolled once, when the attem
 The coin is credited to the character who gathered, never to a companion or party member who paid for the attempt.
 The player's task card lists it with the components, such as **Gold** and **25 gp**, the chat card lists it under what was gathered, and the Journal's history lists it as a reward.
 A hidden (blind) task never names the coin, to the player or in chat.
+
+{% include screenshot.html case="manager-gathering-task-simple-currency-1280" caption="A Simple task's Success and Failure sets, each paying a coin beside a component." %}
 
 If currency is turned off for the system, or its unit is removed from the world, a task that still pays it can't be attempted.
 The row stays in its set, read-only while currency is off, and the **Validation** tab warns about it.
@@ -196,6 +258,8 @@ The check rolls and produces an outcome, and the task awards the result set that
 Set names do not decide anything: renaming a set or an outcome keeps every assignment.
 The **Results by outcome** list on the **Results** tab shows each of the check's outcomes, its band and the set it is assigned to.
 
+{% include screenshot.html case="manager-gathering-task-routed-mapped-1280" caption="A Routed by check task's Results tab, with each outcome and the result set it awards." %}
+
 - Choose **Assign** on a result set to assign outcomes to it.
 An outcome belongs to one set, so assigning it to a set moves it from the set it was on.
 - Each success outcome must be assigned to one result set, or the task cannot be saved.
@@ -206,6 +270,7 @@ A failure outcome assigned to no set awards nothing.
 - An outcome assigned to several result sets, as an upgrade can leave one, cannot be saved either.
 Both sets show it struck through, and assigning it on one of them removes it from the others.
 - An outcome with no name is not offered by **Assign**: name it on the gathering check first.
+- A set no outcome is assigned to says **No outcome awards it**, and a set that several outcomes share says how many, because editing its results changes what each of them awards.
 - A Failure set kept from another mode is not shown as a set, because Routed does not use it.
 A notice says how many results it holds, and it stays saved until you choose **Remove Failure set**.
 - If a success outcome is still assigned to no set, or to several, when the task is attempted, the player is told the task needs GM configuration and nothing is awarded.
@@ -241,6 +306,50 @@ See [Salvage and gathering task overrides]({% link checks/crafting.md %}#salvage
 
 If the system's gathering check lets each gathering task choose its own check modifiers, a **Check modifiers** card also appears on **Overview**, unless the system rolls d100 or is **Simple** with its check off.
 See [Let each recipe, component or gathering task choose]({% link checks/index.md %}#let-each-recipe-component-or-gathering-task-choose).
+
+## What a failed attempt awards
+
+What a failure brings back depends on the mode.
+
+- **Simple** awards the **Failure** set when the gathering check is on and results on failure are on, and nothing otherwise.
+While the check is off, nothing can fail.
+- **Routed by check** awards the result set a failing outcome is assigned to, while **Map failure tiers** is on, and nothing otherwise.
+- **d100 roll** awards the **Failure** set while results on failure are on, and nothing otherwise.
+- **Progressive** has no failure result.
+An attempt awards the steps its roll reaches.
+
+**Map failure tiers** and both **Award gathering results on failure?** switches are one setting, so see [Gathering Rules]({% link gathering/settings.md %}#rules-for-each-mode).
+A player sees "Gathering failed and brought back only its failure results" when a failure awarded something, and "Gathering produced no results" when it did not.
+The check's **On failure** card sets how much stamina and which node a failed attempt still spends.
+See [What a failed attempt spends]({% link checks/gathering.md %}#what-a-failed-attempt-spends).
+
+## Try a roll
+
+The task editor can roll a draft for you before you save it.
+A Routed task's **Results** tab and a d100 task's **Drops** tab keep a column on the right with **How players see it** and **Try a roll**.
+Simple and Progressive tasks have no roll to try.
+
+1. Under **Try a roll**, pick a character in **Preview as**, or leave **No actor**.
+2. Select **Roll**.
+
+{% include screenshot.html case="manager-gathering-task-routed-try-success-1280" caption="Try a roll on a Routed by check task, showing the outcome reached and the result set it awards." %}
+
+The roll uses your unsaved edits and the system's own rules, with the modifiers of the character you picked.
+Nothing is spent, awarded or saved, and the roll is dropped as soon as you change the draft, the mode, the check or the character.
+
+It rolls in no place, so it never draws an event and never applies a place modifier, the weather or the time of day.
+A d100 roll reads each drop rule's chance before place, weather and time of day, so a player's chance at the table can differ.
+
+If a player's attempt would be refused before it costs anything, the roll says so in the engine's words and shows no total.
+That covers an amount of 0, an amount the character can't roll, and currency the world can't pay.
+The **Checks** > **Gathering** roll tester does not make that test.
+
+- **In a Routed by check system**, the roll shows the outcome it reached and the result sets awarded, marked **Granted** or **Failed**.
+An outcome assigned to no set, or to several, reads **Refused** and awards **Nothing**, because a player's attempt is refused too.
+- **In a d100 roll system**, one d100 face is read by every drop rule.
+Each rule that hit reads **Granted** or **Not kept**, because the **Rewards** rule can keep fewer rules than hit, and a rule that did not hit reads **Missed**.
+A failed roll reads no rule and says why, and what the failure awards.
+The **Failure** tab rolls nothing: it states what fails the attempt, what a failure awards and each tied event's chance.
 
 ## Set when a task can be attempted
 
@@ -428,6 +537,19 @@ Its **Overview** tab opens with a warning that says why it was switched off and 
 The switch stays unavailable until the task's saved results fit the system's mode.
 A switched-off task never reaches players, and a run already in progress on it still finishes.
 
+## What an upgrade changes in tasks
+
+A task keeps everything authored on it when a world upgrades, and a task that does not fit its system's mode is switched off as described above.
+Two changes to results come with the upgrade.
+
+- In a **Routed by check** system, a result set was once matched to a check outcome by its name.
+Each outcome is now assigned to the sets that were named after it, so every task awards what it did before.
+A set named after no outcome is assigned none and is never awarded, and an outcome with several sets named after it is assigned to all of them and is still refused.
+Fabricate lists both after the upgrade, and the task's **Results** tab says which set or outcome needs an assignment.
+The name no longer decides anything, so you can rename or blank it.
+- A **Failure** set a task kept from another mode is read wherever the system's mode uses one: below **Success** in a Simple system, and on the **Failure** tab in a d100 roll system.
+In a Routed by check system it is shown as **Failure set not used**, with **Remove Failure set**.
+
 ## The Validation tab
 
 The **Validation** tab lists a row for each check the task passes or fails, so you can see why **Save task** is disabled.
@@ -441,13 +563,20 @@ These rows block saving.
 - A task with no name.
 - In a d100 roll system, a task with no drop rule, or a drop rule that is incomplete.
 - In a Simple system, a task without exactly one **Success** set, a **Success** set that is empty or incomplete, or a task with more than one **Failure** set.
+- In a d100 roll system, a task with more than one **Failure** set, or a **Failure** set result whose amount is not a positive number.
 - In a Routed by check system, a task whose success outcome does not have exactly one matching result set.
 - In a Routed by check system, a task whose failure outcome has more than one matching result set, when the gathering check lets failures produce results.
+- A result whose amount is not a positive number, or a result with no component.
 - A currency result whose fixed amount is not a whole number.
+
+A result that would be refused when a player starts, such as an amount that can't be rolled, also stops the attempt.
+Use **Try a roll** to see it in a Routed by check or d100 roll task.
 
 These rows warn.
 
-- A Routed by check task whose gathering check defines no outcomes.
+- A Routed by check task whose gathering check defines no outcomes, or one that has an outcome with no name.
+- A d100 roll task whose system can never fail an attempt but which holds a **Failure** set or events on failure, which are never read.
+- A d100 roll task with an event on failure the system no longer has.
 - A d100 roll task that uses the same component on more than one drop rule, when the system's Rewards rule may award only one of them.
 - A d100 roll task with a drop rule that is never granted at its set chance, because whenever it hits the Rewards rule keeps another rule, such as a rarer rule ranked below a commoner one, or the later of two rules with the same chance.
   The warning names the rule, or counts the rules when there are several, and **View** opens the first of them.

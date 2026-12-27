@@ -59,6 +59,8 @@ If no event is on and matched, the environment is mechanically safe even when it
 The system's rules decide what a triggered event does.
 It can leave the attempt successful, or it can make the attempt fail so that nothing is awarded.
 They also decide how many triggered events count, and how much of an event a player sees.
+In a d100 roll system a task can also tie an event to its failures, so a failed attempt makes the event certain or shifts its chance.
+See [Set what a failed d100 attempt awards]({% link gathering/tasks.md %}#set-what-a-failed-d100-attempt-awards).
 See [Gathering Rules]({% link gathering/settings.md %}#gathering-rules).
 
 ## Open a scene when an event triggers

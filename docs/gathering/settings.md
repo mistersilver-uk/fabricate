@@ -219,7 +219,9 @@ See [Set what a d100 task drops]({% link gathering/tasks.md %}#set-what-a-d100-t
 
 All of a task's drop rules share one d100 roll, while each event rolls on its own.
 A d100 attempt where no drop rule rolls still succeeds, with nothing found.
-It only fails when an event triggers and **Event outcome** is **Gathering fails**, or when a required tool breaks and **Tool breakage** is **Attempt fails on break**.
+It fails when the gathering check's failure rule fails the face it rolled or a trigger fails it, when an event triggers and **Event outcome** is **Gathering fails**, or when a required tool breaks and **Tool breakage** is **Attempt fails on break**.
+A failed attempt awards the task's **Failure** set while **Award gathering results on failure?** is on, and nothing otherwise.
+See [Set what a failed d100 attempt awards]({% link gathering/tasks.md %}#set-what-a-failed-d100-attempt-awards).
 
 ## Blind Mode
 
