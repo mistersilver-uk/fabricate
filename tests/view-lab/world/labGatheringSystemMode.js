@@ -145,6 +145,29 @@ const SEEDS = Object.freeze({
       { id: 'lab-tie-storm', eventId: 'hb-event-storm', mode: 'chance', value: 25 },
     ],
   },
+  // The same ties on a system with no events, whose Add event says why it cannot add.
+  'd100-failure-no-events': {
+    mode: 'd100',
+    check: true,
+    d100: { failureRule: 'natural1' },
+    noEvents: true,
+  },
+  // No failure rule and no trigger: the task's Failure set and ties are held on Drops.
+  'd100-failure-held': {
+    mode: 'd100',
+    check: true,
+    d100: { failureRule: 'none' },
+    kept: true,
+    failureEvents: [{ id: 'lab-tie-wolves', eventId: 'hb-event-wolves', mode: 'forced' }],
+  },
+  // Only an event fails an attempt, which reads no tie: the Failure tab offers only their removal.
+  'd100-failure-events-only': {
+    mode: 'd100',
+    check: true,
+    d100: { failureRule: 'none' },
+    eventPolicy: 'failureWithEvent',
+    failureEvents: [{ id: 'lab-tie-wolves', eventId: 'hb-event-wolves', mode: 'forced' }],
+  },
   'd100-failure-set-off': {
     mode: 'd100',
     check: true,
@@ -660,6 +683,7 @@ export function seedGatheringSystemMode(content, flag) {
     content.gatheringConfig.events = (content.gatheringConfig.events ?? []).filter((e) => !own(e));
   }
   if (seed.realms) system.gatheringRealmSettings = { enabled: true };
+  if (seed.eventPolicy) slice.rules = { ...slice.rules, eventPolicy: seed.eventPolicy };
   if (seed.rules) {
     const limits = { rewardLimit: 2, eventSelectionMode: seed.rules, eventLimit: 2 };
     slice.rules = { ...slice.rules, rewardSelectionMode: seed.rules, ...limits };

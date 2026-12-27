@@ -1,8 +1,9 @@
 /**
  * A d100 task's Failure tab: Scrape Ridge Moss under a natural 1, at 1280, 1000 and 640, at its
  * top with the callout and the Failure set, and scrolled to its events on failure, one always
- * happening and one a signed chance; with results on failure off and no set held; and with a
- * chance tie's shift dragged below zero.
+ * happening and one a signed chance; with results on failure off and no set held; with a
+ * chance tie's shift dragged below zero; with Add event off and its reason; on a system only events
+ * fail; and on one that cannot fail, its failure data held on Drops and warned in Validation.
  */
 
 import { GATHERING_TASK_EDITOR_PATTERN } from './caseConstants.js';
@@ -16,13 +17,20 @@ const WIDTHS = Object.freeze([
   [1000, { width: 1000, height: 820 }],
   [640, { width: 640, height: 820 }],
 ]);
-const SOURCES = [
-  GATHERING_TASK_EDITOR_PATTERN,
-  /^src\/ui\/svelte\/components\/ChanceSlider\.svelte$/,
-];
+// ChanceSlider is a broad signal, so every render-file case already reaches it.
+const SOURCES = [GATHERING_TASK_EDITOR_PATTERN];
 
 /** Scrape Ridge Moss's Failure tab under `seed`, scrolled to `scrollTo` when given. */
-function failureTab({ id, label, seed, expectSelector, scrollTo, position, extraSteps = [] }) {
+function failureTab({
+  id,
+  label,
+  seed,
+  expectSelector,
+  scrollTo,
+  position,
+  extraSteps = [],
+  tab = 'failure',
+}) {
   return managerCase({
     id,
     label: `Manager — Gathering task editor, ${label}`,
@@ -33,7 +41,7 @@ function failureTab({ id, label, seed, expectSelector, scrollTo, position, extra
       'Gathering',
       { selector: '#manager-gathering-nav-tasks' },
       { selector: `[data-gathering-task-id="${MOSS}"] .fabricate-icon-button[aria-label^="Edit"]` },
-      { selector: '[data-gathering-task-tab="failure"]' },
+      { selector: `[data-gathering-task-tab="${tab}"]` },
       ...(scrollTo ? [{ selector: scrollTo, scroll: true }] : []),
       ...extraSteps,
     ],
@@ -66,6 +74,55 @@ const eventCases = WIDTHS.map(([width, position]) =>
   })
 );
 
+const EDGE_WIDTHS = [WIDTHS[0], WIDTHS[2]];
+const REASON = `${EVENTS} [data-gathering-failure-add-reason]`;
+
+// Add event off, and why: every event tied, or none in the system.
+const reasonCases = EDGE_WIDTHS.flatMap(([width, position]) =>
+  [
+    ['all-tied', 'd100-failure-events', 'every event already tied'],
+    ['no-events', 'd100-failure-no-events', 'a system with no events'],
+  ].map(([name, seed, what]) =>
+    failureTab({
+      id: `manager-gathering-task-editor-d100-failure-add-${name}-${width}`,
+      label: `a d100 task’s Add event off over ${what} at ${width}px`,
+      seed,
+      expectSelector: REASON,
+      scrollTo: REASON,
+      position,
+    })
+  )
+);
+
+// A system only events fail, and one that cannot fail, at both edges.
+const routeCases = EDGE_WIDTHS.flatMap(([width, position]) => [
+  failureTab({
+    id: `manager-gathering-task-editor-d100-failure-events-only-${width}`,
+    label: `a d100 task’s Failure tab on a system only events fail at ${width}px`,
+    seed: 'd100-failure-events-only',
+    expectSelector: `${PANEL} [data-gathering-task-failure-events="unread"]`,
+    scrollTo: EVENTS,
+    position,
+  }),
+  failureTab({
+    id: `manager-gathering-task-editor-d100-failure-held-${width}`,
+    label: `a d100 task’s failure data held on Drops when nothing fails at ${width}px`,
+    seed: 'd100-failure-held',
+    tab: 'results',
+    expectSelector:
+      '[data-gathering-task-panel="results"] [data-gathering-held-failure="cannotFail"]',
+    position,
+  }),
+  failureTab({
+    id: `manager-gathering-task-editor-d100-failure-unread-validation-${width}`,
+    label: `a d100 task’s never-read failure data on Validation at ${width}px`,
+    seed: 'd100-failure-held',
+    tab: 'validation',
+    expectSelector: '[data-gathering-task-validation-check="failureUnread"]',
+    position,
+  }),
+]);
+
 export const CASES = Object.freeze([
   ...topCases,
   ...eventCases,
@@ -83,4 +140,6 @@ export const CASES = Object.freeze([
     extraSteps: [{ selector: '[data-gathering-failure-event-value="lab-tie-storm"]', fill: '-40' }],
     expectSelector: `${EVENTS} [data-chance-slider-signed]`,
   }),
+  ...reasonCases,
+  ...routeCases,
 ]);

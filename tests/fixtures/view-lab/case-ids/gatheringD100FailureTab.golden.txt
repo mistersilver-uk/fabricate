@@ -6,3 +6,13 @@ manager-gathering-task-editor-d100-failure-events-1000
 manager-gathering-task-editor-d100-failure-events-640
 manager-gathering-task-editor-d100-failure-tab-off
 manager-gathering-task-editor-d100-failure-events-negative
+manager-gathering-task-editor-d100-failure-add-all-tied-1280
+manager-gathering-task-editor-d100-failure-add-no-events-1280
+manager-gathering-task-editor-d100-failure-add-all-tied-640
+manager-gathering-task-editor-d100-failure-add-no-events-640
+manager-gathering-task-editor-d100-failure-events-only-1280
+manager-gathering-task-editor-d100-failure-held-1280
+manager-gathering-task-editor-d100-failure-unread-validation-1280
+manager-gathering-task-editor-d100-failure-events-only-640
+manager-gathering-task-editor-d100-failure-held-640
+manager-gathering-task-editor-d100-failure-unread-validation-640

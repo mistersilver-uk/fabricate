@@ -3,6 +3,7 @@ manager-gathering-task-editor-d100-failure-slot-1000
 manager-gathering-task-editor-d100-failure-slot-640
 manager-gathering-task-editor-d100-failure-set-640
 manager-gathering-task-editor-d100-failure-set-off
+manager-gathering-task-editor-d100-failure-set-off-640
 manager-checks-gathering-d100-on-failure-1000
 manager-checks-gathering-d100-on-failure-640
 player-gathering-d100-dice-amount-1280
