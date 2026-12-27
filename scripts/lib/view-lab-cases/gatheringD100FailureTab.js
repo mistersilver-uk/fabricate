@@ -178,6 +178,18 @@ const railCases = Object.entries(RAIL_STATES).flatMap(([state, [seed, tab, extra
   )
 );
 
+// A rule's whole name in a 640px dock: it wraps beside its chance, its verdict under it.
+const longNameCase = failureTab({
+  id: 'manager-gathering-task-d100-rail-long-640',
+  label: 'a d100 task’s rail, rolled, with a long rule name, at 640px',
+  seed: 'd100-try-long',
+  tab: 'results',
+  extraSteps: [ROLL, SHOW_RESULT],
+  expectSelector: `${RAIL} [data-gathering-task-chance="lab-ridgemoss-rare:1"] [data-gathering-task-try-verdict]`,
+  position: WIDTHS.at(-1)[1],
+  sources: RAIL_SOURCES,
+});
+
 export const CASES = Object.freeze([
   ...topCases,
   ...eventCases,
@@ -212,4 +224,5 @@ export const CASES = Object.freeze([
     expectSelector: '[data-gathering-held-failure-blocks="currencyOff"]',
   }),
   ...railCases,
+  longNameCase,
 ]);

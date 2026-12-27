@@ -31,3 +31,4 @@ manager-gathering-task-d100-rail-failed-640
 manager-gathering-task-d100-rail-failure-1280
 manager-gathering-task-d100-rail-failure-1000
 manager-gathering-task-d100-rail-failure-640
+manager-gathering-task-d100-rail-long-640

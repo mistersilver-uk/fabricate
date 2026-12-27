@@ -1,7 +1,7 @@
 /**
- * A d100 task's Drops tab, full width, with a drop rule opened in place to its chance modifiers:
- * the tab wide and at the stacking width, the rule's condition and character cards at 1280, 1000
- * and 640, the character-modifier search open, and a condition and a library modifier attached.
+ * A d100 task's Drops tab beside its rail, with a drop rule opened in place to its chance
+ * modifiers: the tab at 1280 and at the stacking width, where the rail docks beneath the editor,
+ * the rule's condition and character cards at 1280, 1000 and 640, the character-modifier search open, and a condition and a library modifier attached.
  * A new rule's component search finds components by a tag, at the same three widths, and a long
  * name found by a long tag at 640.
  */
@@ -26,8 +26,11 @@ const RESULTS = [
 ];
 const DROP = 'hb-slowbloom-drop';
 const OPEN_DROP = Object.freeze({ selector: `[data-sortable-disclosure="${DROP}"]` });
+// The Drops tab keeps its rail: the manager holds the d100 rail in its inspector column.
+const RAILED =
+  '.fabricate-manager:has(aside.manager-inspector [data-gathering-task-results-rail="d100"])';
 // The opened row's body; a closed row keeps its body hidden, so `.is-expanded` is what shows.
-const BODY = `.fabricate-manager[data-gathering-task-layout="full"] .is-expanded[data-gathering-task-drop-id="${DROP}"] [data-gathering-drop-modifier-body]`;
+const BODY = `${RAILED} .is-expanded[data-gathering-task-drop-id="${DROP}"] [data-gathering-drop-modifier-body]`;
 const CALLOUT =
   '[data-gathering-task-panel="results"] > [data-tab-heading] > [data-checks-mode-callout="gathering:d100"]';
 const SOURCES = Object.freeze([
@@ -61,27 +64,27 @@ function dropCase({ id, label, steps = [], expectSelector, position = null, kind
 }
 
 export const CASES = Object.freeze([
-  // The Drops tab takes the whole width: the drop rules edit their modifiers in their own rows.
+  // The Drops tab beside its rail: the drop rules edit their modifiers in their own rows.
   ...[
     ['results', null],
     ['results-narrow', { width: 1000, height: 720 }],
   ].map(([suffix, position]) =>
     dropCase({
       id: `manager-gathering-task-editor-${suffix}`,
-      label: `the Drops tab, full width${position ? ', narrow' : ''}`,
+      label: `the Drops tab beside its rail${position ? ', narrow' : ''}`,
       position,
-      expectSelector: `.fabricate-manager[data-gathering-task-layout="full"] ${CALLOUT}`,
+      expectSelector: `${RAILED} ${CALLOUT}`,
       expectCenterHit: '[data-gathering-task-tab="results"]',
     })
   ),
-  // At the stacking width the side rail stays and no drop rail stacks beneath the editor.
+  // At the stacking width the rail docks beneath the editor, holding the d100 roll.
   dropCase({
     id: 'manager-gathering-task-editor-stacked',
-    label: 'the Drops tab at the stacking width',
+    label: 'the Drops tab at the stacking width, its rail docked',
     smokeLabels: ['manager-gathering-task-editor-stacked'],
     reaches: 'exact',
     position: { width: 1000, height: 720 },
-    expectSelector: `.fabricate-manager[data-gathering-task-layout="full"]:not(:has(aside.manager-inspector)) ${CALLOUT}`,
+    expectSelector: `${RAILED}:not([data-gathering-task-layout]) ${CALLOUT}`,
     expectCenterHit: '[data-gathering-task-tab="results"]',
     kinds: ['responsive'],
   }),
@@ -195,7 +198,7 @@ export const CASES = Object.freeze([
     id: 'manager-gathering-task-editor-results-640',
     label: 'the Drops tab at 640px',
     position: WIDTHS[2][2],
-    expectSelector: `.fabricate-manager[data-gathering-task-layout="full"] ${CALLOUT}`,
+    expectSelector: `${RAILED} ${CALLOUT}`,
     kinds: ['responsive'],
   }),
   // A long name and a long tag at 640: the tag is capped, so the name keeps the width.

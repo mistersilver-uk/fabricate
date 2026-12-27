@@ -216,6 +216,14 @@ const SEEDS = Object.freeze({
       { id: 'lab-tie-storm', eventId: 'hb-event-storm', mode: 'chance', value: 25 },
     ],
   },
+  // The same rail, its Frostcap under a name long enough to wrap in a 640px dock.
+  'd100-try-long': {
+    mode: 'd100',
+    check: true,
+    d100: { failureRule: 'natural1' },
+    rarerBelow: 80,
+    longRuleName: true,
+  },
   'd100-try-fail': {
     mode: 'd100',
     check: true,
@@ -728,6 +736,10 @@ export function seedGatheringSystemMode(content, flag) {
     slice.tasks = slice.tasks.map((task) =>
       task.id === 'hb-task-ridgemoss' ? { ...task, dropRows: [...task.dropRows, frostcap] } : task
     );
+  }
+  if (seed.longRuleName) {
+    const frostcap = content.components.find((entry) => entry.id === 'hb-frostcap');
+    frostcap.name = 'Moonlit Frostcap Mushroom of the Northern Ridge, Gathered at Dawn';
   }
   if (seed.economy) exhaustForage(content, slice);
   if (seed.limits) {
