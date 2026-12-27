@@ -110,9 +110,9 @@ const verdicts = (target) =>
     (entry) => entry.dataset.gatheringTaskTryRule
   );
 const chances = (target) =>
-  [...target.querySelectorAll('[data-gathering-task-chances] [data-banded-bar-percent]')].map(
-    (entry) => entry.textContent.trim()
-  );
+  [
+    ...target.querySelectorAll(':scope [data-gathering-task-chances] [data-banded-bar-percent]'),
+  ].map((entry) => entry.textContent.trim());
 
 describe("a d100 task's Drops rail", () => {
   before(async () => {

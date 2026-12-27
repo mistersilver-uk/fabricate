@@ -119,7 +119,7 @@ describe("the d100 reading of the engine's answer", () => {
       ['a:0', 'granted', 11],
       ['b:1', 'unkept', 51],
     ]);
-    assert.equal([reading.hits, reading.granted].join(), '2,1');
+    assert.equal([reading.hits, reading.granted].join(','), '2,1');
     assert.equal(reading.note, `${KEY}D100Unkept|{"hits":2,"granted":1}`);
   });
 
@@ -154,7 +154,10 @@ describe("the d100 reading of the engine's answer", () => {
     const { result } = await world.roll([rule('a', 100)]);
     const reading = read(world, result);
     assert.equal(reading.chip.state, 'failed');
-    assert.match(reading.note, new RegExp(`^${KEY}D100FailedTrigger\\|\\{"condition":"FABRICATE`));
+    assert.match(
+      reading.note,
+      new RegExp(String.raw`^${KEY}D100FailedTrigger\|\{"condition":"FABRICATE`)
+    );
   });
 
   it("moves every rule's chance by a fired trigger's shift", async () => {

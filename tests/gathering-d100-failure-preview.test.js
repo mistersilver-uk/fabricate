@@ -61,7 +61,7 @@ describe("a d100 task's Failure rail", () => {
   });
 
   it('says how it fails, in a word or two', () => {
-    assert.equal(preview().failsOn, `${KEY}FailsNatural1`);
+    assert.equal(preview({}).failsOn, `${KEY}FailsNatural1`);
     const below = {
       gatheringCraftingCheck: { d100: { failureRule: 'threshold', failureBelow: 9 } },
     };
@@ -72,12 +72,12 @@ describe("a d100 task's Failure rail", () => {
   });
 
   it("names the Failure set's results with their amounts while the policy awards it", () => {
-    assert.equal(preview().awards, 'Hide, 1d3 × Bark, 5 cp');
+    assert.equal(preview({}).awards, 'Hide, 1d3 × Bark, 5 cp');
     assert.equal(preview({ awards: false }).awards, `${KEY}Nothing`);
   });
 
   it('reads each tie whose event the system has, before and after it', () => {
-    assert.deepEqual(preview().ties, [
+    assert.deepEqual(preview({}).ties, [
       { id: 'tie-wolves', name: 'Wolf Pack', base: 20, after: 100, forced: true },
       {
         id: 'tie-storm',
@@ -88,7 +88,7 @@ describe("a d100 task's Failure rail", () => {
         shift: `${KEY}ShiftPoints|{"value":"+25"}`,
       },
     ]);
-    assert.equal(preview().tiesRead, true);
+    assert.equal(preview({}).tiesRead, true);
   });
 
   it("reads a chance tie under the system's Modifier mode, as the engine adds it", () => {

@@ -44,15 +44,15 @@ export async function storeTwoRules({ systemId, taskId }) {
 export function pinDice({ uniform }) {
   CONFIG.Dice.parityOriginal ??= CONFIG.Dice.randomUniform;
   CONFIG.Dice.randomUniform = () => uniform;
-  globalThis.__ga118Random ??= Math.random;
+  CONFIG.Dice.parityRandom ??= Math.random;
   Math.random = () => 0.495;
 }
 
 /** In-page: put Foundry's dice and the event throws back. */
 export function unpinDice() {
   if (CONFIG.Dice.parityOriginal) CONFIG.Dice.randomUniform = CONFIG.Dice.parityOriginal;
-  if (globalThis.__ga118Random) Math.random = globalThis.__ga118Random;
-  delete globalThis.__ga118Random;
+  if (CONFIG.Dice.parityRandom) Math.random = CONFIG.Dice.parityRandom;
+  delete CONFIG.Dice.parityRandom;
 }
 
 /** In-page: the rail's readout. */

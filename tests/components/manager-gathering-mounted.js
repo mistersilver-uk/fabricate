@@ -1068,7 +1068,7 @@ export function registerGatheringCases() {
     await openTaskTab('results');
     assert.ok(target.querySelector('[data-gathering-task-drop-rules]'));
     assert.ok(target.querySelector('[data-gathering-task-results]') === null, 'no Failure slot on Drops');
-    assert.ok(target.querySelector('.manager-inspector [data-gathering-task-results-rail="d100"]'));
+    assert.ok(target.querySelector(':scope .manager-inspector [data-gathering-task-results-rail="d100"]'));
     assert.notEqual(target.querySelector('.fabricate-manager').dataset.gatheringTaskLayout, 'full');
 
     await mountInMode('simple');
