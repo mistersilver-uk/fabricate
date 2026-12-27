@@ -157,6 +157,14 @@ describe('GatheringView sends a Progressive task’s order with its start', () =
     assert.deepEqual([starts[0].taskId, starts[0].resultOrder], ['t1', ['b', 'a']]);
   });
 
+  it('sends the order drawn at the press, even after a move while the write lands', async () => {
+    const { root, held } = await pressedWithWriteHeld();
+    await click(root, '[data-progressive-stage="a"] [data-sortable-move="up"]');
+    await held.landAll();
+    assert.equal(starts.length, 1);
+    assert.deepEqual(starts[0].resultOrder, ['b', 'a'], 'the order the player pressed Attempt on');
+  });
+
   it('starts nothing when the player picks another task before the write lands', async () => {
     const { root, held } = await pressedWithWriteHeld();
     await click(root, '[data-task-id="t2"] .gathering-task-summary');

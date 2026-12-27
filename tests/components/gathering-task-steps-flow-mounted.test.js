@@ -163,6 +163,15 @@ describe('GatheringTaskDetail award steps, driven', () => {
     assert.equal(hint(), localized('FABRICATE.App.Gathering.Detail.AwardStepsHint'));
   });
 
+  it('never sends an empty order, for a re-orderable task with no steps', async () => {
+    const empty = task({ progressive: progressive({ steps: [] }) });
+    const { root, attempts } = await mountDetail({ props: { task: empty } });
+    attempt(root);
+    await settle();
+    await settle();
+    assert.deepEqual(attempts, [{ environmentId: 'env-1', taskId: 'task-1' }]);
+  });
+
   it('draws Requirements before the award steps', async () => {
     const { root } = await mountDetail({});
     const order = [
