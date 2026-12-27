@@ -30,6 +30,18 @@ It shows the selected environment's current weather and time of day, the party's
 Each one appears only when the crafting system uses it.
 A realm the party has not discovered reads **Undiscovered realm**.
 
+### Whose items an attempt uses {#whose-items-an-attempt-uses}
+
+Some tasks use up items on each attempt, such as bait.
+While a task listed in the window uses up items, the bar also shows **Component sources**, the same ones the **Crafting** tab uses.
+Your gathering character is always first and pays first.
+Choose **+** to add other characters you own, and their items cover whatever your character lacks.
+In a blind environment, a task you have not discovered is paid for only from your gathering character's own items, whichever characters you have chosen.
+Changing them here changes them on the **Crafting**, **Alchemy** and **Inventory** tabs too.
+Tools are different: your gathering character must carry its own, and its own tools are never used up.
+
+{% include screenshot.html case="player-gathering-sources-spend-1280" caption="Component sources on the Gathering tab, and a task that says what each attempt spends." %}
+
 ## Pick an environment
 
 The left column lists the environments you can gather in.
@@ -57,6 +69,8 @@ A GM must be online for you to gather.
 - **Targeted environments** list their tasks.
   Select a task to open it on the right, then choose **Attempt**.
   Its panel shows what the task needs and costs, such as the required time of day or weather, tools you must carry, stamina, the nodes left, and how long the task takes.
+  A task that uses up items says under **Requirements** what each attempt spends, such as **Each attempt spends 2 Moonleaf or 1 Emberbloom.**
+  Where a task accepts any one of several tools, its row names the one the attempt will use.
 - **Blind environments** hide their tasks.
   Choose **Attempt gathering** in the environment's header and Fabricate resolves one hidden task at random.
   Where your GM lets you reveal tasks, a **Discovered Tasks** list shows the ones you have found.
@@ -70,7 +84,9 @@ A GM must be online for you to gather.
 
 A blocked task stays in the list, greyed, with its reasons beside it.
 Its **Attempt** button is disabled, and a **Can't attempt** note under the header says why.
-The usual reasons are the wrong time of day or weather, a missing or broken tool, too little stamina, a depleted node, a run of this task already in progress, and a paused game.
+The usual reasons are the wrong time of day or weather, a missing or broken tool, missing materials, too little stamina, a depleted node, a run of this task already in progress, and a paused game.
+A task whose items you and your component sources cannot cover reads **Can't attempt — Missing materials**, and its **Requirements** say what is not at hand.
+If the items run out after you opened the list, the attempt is refused with a notice naming what it needs, and nothing is spent.
 A blind environment names a reason that is about the world, the place or your own selection, such as a paused game, the wrong realm, a run already in progress, or no character you can gather with.
 Any other cause may be a task you cannot see, so it reads only that there is nothing you can gather here right now.
 
@@ -144,7 +160,8 @@ How the attempt resolves depends on the task.
   A timed task that needs no check also offers **When ready**, where **Complete** collects it automatically.
 
 If you dismiss a prompt or dialog, the run stays ready in the Journal with its start costs already spent, and **Roll a d100** or **Roll check** asks again.
-Stamina and nodes are spent when the run starts.
+Stamina, nodes and any items the task uses up are spent when the run starts.
+Used-up items are never given back, even if the attempt fails or you cancel the run.
 Cancelling keeps what has already been spent and delivered.
 If the task needs a tool, the run shows **Needs tools** until you hold a working copy or an active [tool station]({% link canvas-interactables.md %}#virtual-present-station-tools) supplies one.
 Pausing, resuming and cancelling are in the [Journal]({% link player-app/journal.md %}).

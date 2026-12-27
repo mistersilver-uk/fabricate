@@ -584,6 +584,16 @@
       "case": "player-journal-iterative-routes",
       "alt": "The Journal detail of an Iterative workpiece on its second step, listing the result sets Fine edge, Plain edge and Slag, with the Fine edge marked as the one it would produce now by its Integrity condition.",
       "sha256": "defe342969bf7b58a9908ceb07cdc73b6e0449749ac852154b334f7f96102aba"
+    },
+    {
+      "case": "manager-gathering-task-editor-consumed-rows-1280",
+      "alt": "The gathering task editor on Overview, scrolled to the Consumed on the attempt card. Its rows name an essence total, a tag read Any of, two tags read All of, an any-one-of group of 2 Moonleaf or 1 Emberbloom, and a component the system no longer has, marked missing, above Add consumed requirement.",
+      "sha256": "efbef9c72d30b935093c1d1eec066cd65738643a26c5390adce268bf04b12808"
+    },
+    {
+      "case": "player-gathering-sources-spend-1280",
+      "alt": "The player Gathering tab with Cut Icecap Fronds selected and ready to attempt. The bar above shows the weather, the time of day and Component sources with six character portraits, and the task's requirements card reads Each attempt spends 2 Moonleaf or 1 Emberbloom.",
+      "sha256": "5bbb0ea87a49105c2eb2c12625e73c842ec93efb439d7e9307195df50dff28e9"
     }
   ]
 }
