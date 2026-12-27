@@ -251,6 +251,8 @@ const d100FailedCardRow = {
         },
         "a d100 task's failed-attempt card"
       );
+      // The attempt ran with the manager closed; the frame shows the priced card again.
+      await readCard(c, systemId);
       return shown(c, note);
     });
   },
