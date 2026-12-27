@@ -583,8 +583,19 @@ function copyFor(text, mode) {
   };
 }
 
-/** The Results notice's title: how many Results rows block save. */
-function blockingNoticeTitle(text, count) {
+/** The Results notice's title: how many Results rows block save, named award steps in Progressive. */
+function blockingNoticeTitle(text, count, mode) {
+  if (mode === 'progressive') {
+    return count === 1
+      ? text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.Results.ValidationBlocksSaveStepOne',
+          '1 award step issue blocks save'
+        )
+      : text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.Results.ValidationBlocksSaveSteps',
+          '{count} award step issues block save'
+        ).replace('{count}', String(count));
+  }
   return count === 1
     ? text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Results.ValidationBlocksSaveOne',
@@ -746,8 +757,10 @@ export function gatheringTaskValidation(context, text) {
       counts.blocking > 0 && { label: String(counts.blocking), tone: 'danger' },
       counts.warnings > 0 && { label: String(counts.warnings), tone: 'warning' },
     ].filter(Boolean),
-    blockingNotice: resultsBlocking > 0 ? blockingNoticeTitle(text, resultsBlocking) : '',
-    failureBlockingNotice: failureBlocking > 0 ? blockingNoticeTitle(text, failureBlocking) : '',
+    blockingNotice:
+      resultsBlocking > 0 ? blockingNoticeTitle(text, resultsBlocking, context?.mode) : '',
+    failureBlockingNotice:
+      failureBlocking > 0 ? blockingNoticeTitle(text, failureBlocking, 'failure') : '',
     // The Results notice reads the sentence: its title is the warning's detail. A held Failure
     // set's row is told by its notice instead, as `heldBlock`, why no attempt can start.
     warnings: presented

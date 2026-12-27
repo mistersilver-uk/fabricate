@@ -105,7 +105,7 @@
       <span data-gathering-task-ladder-dc>{localizeOr(`${KEY}StepDc`, 'DC {dc}', step)}</span>
     {/if}
     {#if step.threshold === null}
-      <span data-gathering-task-ladder-no-dc>{localizeOr(`${KEY}StepNoDc`, 'No usable DC')}</span>
+      <span data-gathering-task-ladder-no-dc>{localizeOr(`${KEY}StepNoDc`, 'No DC')}</span>
     {:else}
       <span data-gathering-task-ladder-threshold
         >{localizeOr(`${KEY}StepReachedAt`, 'Reached at ≥{threshold}', step)}</span

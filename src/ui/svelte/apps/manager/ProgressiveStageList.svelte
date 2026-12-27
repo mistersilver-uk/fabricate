@@ -21,6 +21,7 @@
   | `dcLabel` / `dcUnsetLabel` / `editLabel` / `editTitle` | strings | `''` | the caller's own copy |
   | `editAriaLabel(item)` | function | `() => ''` | the Edit link's accessible name |
   | `macroNames` / `triggerLabels` | `Map` | `undefined` | passed to `StageComplicationList` |
+  | `thresholdOf(item, index)` | function | `null` | opt-in: the caller's already-localized plain text drawn beneath the DC, such as `Reached at ≥9`, or `{ text, tone }` with `tone` `'danger'` for a stage that says why it has none; blank draws nothing. Absent, as on the recipe and salvage lists, nothing is drawn. |
   | `itemKey(item, index)` | function | `undefined` | `SortableList`'s render key, for stages that may share an id |
   | `adderClass` | string | `''` | the class of the footer `<li>` around `adder` |
   | `subjectControls` | snippet `(item, index)` | `null` | drawn right after each stage's name field; absent, nothing is drawn |
@@ -73,6 +74,7 @@
     macroNames = undefined,
     triggerLabels = undefined,
     itemKey = undefined,
+    thresholdOf = null,
     adder = undefined,
     adderClass = '',
     subjectControls = null,
@@ -141,7 +143,7 @@
       data-recipe-result-item={recipeItemHook ? '' : undefined}
       onChange={(value) => onItemChange(item, index, value)}
     >
-      {#snippet trailing()}{@render stageControls(item)}{/snippet}
+      {#snippet trailing()}{@render stageControls(item, index)}{/snippet}
     </PickerRow>
   {/snippet}
   {#snippet body(item)}
@@ -160,15 +162,18 @@
 {/snippet}
 
 <!-- The stage component's read-only DC and its Edit link: the component's own editor owns
-     `difficulty` and its save lifecycle, so the link is the one route to changing it. -->
-{#snippet stageControls(item)}
+     `difficulty` and its save lifecycle, so the link is the one route to changing it. A caller's
+     `thresholdOf` text sits beneath the DC, so the row's trailing controls keep their one line. -->
+{#snippet stageControls(item, index)}
   {@const component = componentFor(item)}
-  {@const difficulty = difficultyOf(component)}
-  <span
-    class="manager-progressive-stage-dc"
-    {...{ [difficultyDataAttr]: difficulty === null ? '' : String(difficulty) }}
-    >{difficulty === null ? dcUnsetLabel : `${dcLabel} ${difficulty}`}</span
-  >
+  {#if thresholdOf}
+    <span class="manager-progressive-stage-facts">
+      {@render stageDc(component)}
+      {@render stageThreshold(thresholdOf(item, index))}
+    </span>
+  {:else}
+    {@render stageDc(component)}
+  {/if}
   {#if component}
     <button
       type="button"
@@ -185,3 +190,46 @@
     </button>
   {/if}
 {/snippet}
+
+{#snippet stageDc(component)}
+  {@const difficulty = difficultyOf(component)}
+  <span
+    class="manager-progressive-stage-dc"
+    {...{ [difficultyDataAttr]: difficulty === null ? '' : String(difficulty) }}
+    >{difficulty === null ? dcUnsetLabel : `${dcLabel} ${difficulty}`}</span
+  >
+{/snippet}
+
+{#snippet stageThreshold(read)}
+  {@const threshold = typeof read === 'string' ? { text: read, tone: '' } : (read ?? {})}
+  {#if threshold.text}
+    <span
+      class="manager-progressive-stage-threshold"
+      class:is-danger={threshold.tone === 'danger'}
+      data-progressive-stage-threshold={threshold.tone || 'reached'}>{threshold.text}</span
+    >
+  {/if}
+{/snippet}
+
+<style>
+  /* The DC over its threshold, end-aligned, a reason wrapping within its narrow column so the row's controls keep one line. */
+  .manager-progressive-stage-facts {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    max-width: 7rem;
+    text-align: end;
+  }
+
+  /* Plain text, as the player's stage row draws its threshold: never a chip. */
+  .manager-progressive-stage-threshold {
+    color: var(--fab-text-muted);
+    font-size: 0.72rem;
+    line-height: 1.3;
+  }
+
+  .manager-progressive-stage-threshold.is-danger {
+    color: var(--fab-danger-text);
+  }
+</style>
