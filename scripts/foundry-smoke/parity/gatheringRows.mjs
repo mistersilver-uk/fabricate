@@ -24,6 +24,7 @@ import { COMPANION_ROWS } from './companionPaysRow.mjs';
 import { CONSUMED_ROWS } from './consumedRow.mjs';
 import { CURRENCY_AWARD_ROWS } from './currencyAwardRow.mjs';
 import { D100_DICE_AMOUNT_ROWS } from './d100DiceAmountRow.mjs';
+import { D100_DROP_RULES_ROWS } from './d100DropRulesRow.mjs';
 import { D100_FAILURE_AWARD_ROWS } from './d100FailureAwardRow.mjs';
 import { D100_FAILURE_EVENTS_ROWS } from './d100FailureEventsRow.mjs';
 import { FAILURE_COST_ROWS } from './failureCostRow.mjs';
@@ -233,6 +234,7 @@ const MODE_CARD_ROWS = [
   ...D100_DICE_AMOUNT_ROWS,
   ...D100_FAILURE_AWARD_ROWS,
   ...D100_FAILURE_EVENTS_ROWS,
+  ...D100_DROP_RULES_ROWS,
   ...SIMPLE_FAILURE_SAVE_ROWS,
   ...CURRENCY_AWARD_ROWS,
   taskRow('GA06', {

@@ -112,7 +112,7 @@ export default {
         .waitFor({ state: 'visible', timeout: 5000 });
     };
     for (const [tab, expected] of [
-      ['results', '[data-gathering-task-drops-table]'],
+      ['results', '[data-gathering-task-drop-rules]'],
       ['overview', '[data-gathering-task-core-editor]'],
       ['overview', '[data-gathering-task-biomes]'],
       ['overview', '[data-gathering-task-availability]'],
