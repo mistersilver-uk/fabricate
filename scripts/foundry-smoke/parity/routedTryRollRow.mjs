@@ -24,11 +24,11 @@ const SET_NAME = `${M} [data-recipe-result-set-id="${SUCCESS_SET}"] [data-recipe
 
 /**
  * In-page (GM): store `intelligence` as `actorId`'s Intelligence score, the ability its Nature
- * skill rolls, handing back the character, its Nature total now, and the score stored before.
+ * skill rolls, handing back the character, its Nature total now, and its score before.
  */
 export async function storeIntelligence({ actorId, intelligence }) {
   const actor = game.actors.get(actorId);
-  const before = actor.toObject().system.abilities.int.value;
+  const before = actor.system.abilities.int.value;
   await actor.update({ 'system.abilities.int.value': intelligence });
   return { id: actor.id, before, modifier: Number(actor.system.skills.nat.total) || 0 };
 }
