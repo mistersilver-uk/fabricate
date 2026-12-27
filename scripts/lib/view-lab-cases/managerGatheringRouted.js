@@ -175,7 +175,6 @@ function tryCase({ id }) {
 const TIER_SOURCES = Object.freeze([
   ...TRY_SOURCES,
   /^src\/ui\/svelte\/apps\/gathering\/gatheringRoutedLadder\.js$/,
-  /^src\/ui\/svelte\/components\/OutcomeLadder\.svelte$/,
 ]);
 
 /** The case `id` names it: `manager-gathering-task-routed-rail-tiers-<width>`. */

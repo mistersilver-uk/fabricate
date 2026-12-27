@@ -21,7 +21,6 @@ const SOURCES = [
   PLAYER_DETAIL_HEADER,
   /^src\/ui\/presenters\/gathering(TaskCheckCard|RoutedTiers|TaskProjection)\.js$/,
   /^src\/systems\/(gatheringProgressiveRefusal|runJournalOutcomeBands)\.js$/,
-  /^src\/ui\/svelte\/components\/OutcomeLadder\.svelte$/,
 ];
 const DETAIL = '[data-gathering-task-detail]';
 const tier = (id, part) => `${DETAIL} [data-outcome-tier="${id}"] ${part}`;
