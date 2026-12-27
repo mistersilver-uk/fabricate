@@ -2,7 +2,8 @@
  * A d100 task's rail rows, mounted: one row per drop rule, its whole name, chance and meter,
  * joined after a roll by its verdict and the face it hits on; why a sure rule tops out below
  * 100; a roll with no rule on said aloud; and the Failure tab leading with what a failure does,
- * a forced tie's own chance, and a tie to a switched-off event still listed.
+ * then the failed-attempt card, a forced tie's own chance, and a tie to a switched-off event
+ * still listed.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -181,14 +182,18 @@ describe("a d100 task's Failure rail, in order", () => {
     harness.teardown();
   });
 
-  it('leads with what a failure does, and puts the player card last', async () => {
+  it('leads with what a failure does, and puts the failed-attempt card last', async () => {
     const target = await mountRail(null, { tab: 'failure' });
     const failure = target.querySelector('[data-gathering-task-failure-rail]');
-    const card = target.querySelector('[data-gathering-task-preview-card]');
+    const card = target.querySelector('[data-gathering-task-failed-card]');
     assert.ok(failure && card);
     assert.ok(
       failure.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING,
-      'the player card follows the failure reading'
+      'the failed-attempt card follows the failure reading'
+    );
+    assert.ok(
+      target.querySelector('[data-gathering-task-preview-card]') === null,
+      "the failed-attempt card takes the player row's place"
     );
   });
 

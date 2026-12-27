@@ -1,0 +1,220 @@
+/**
+ * The d100 Failure rail's failed-attempt card, mounted through the rail: its yields are the ones
+ * the player's inspector lists "On a fail", and none while results on failure are off; what fails
+ * the attempt, with no check trigger; the time, stamina and node the failure-cost policy really
+ * spends; a forced tie's event named and a chance tie's only counted; and no events part where
+ * no tie can fire.
+ */
+import assert from 'node:assert/strict';
+import { resolve } from 'node:path';
+import { after, afterEach, before, describe, it } from 'node:test';
+
+import { failureStaminaRefund } from '../../src/systems/gatheringFailureCosts.js';
+import { playerPreviewTask } from '../../src/ui/svelte/apps/manager/gathering-task/gatheringTaskPlayerPreviewModel.js';
+import {
+  GATHERING_TASK_RESULTS_RAIL_COMPILED_MODULES,
+  GATHERING_TASK_RESULTS_RAIL_PATH,
+  GATHERING_TASK_RESULTS_RAIL_RAW_MODULES,
+} from '../helpers/gatheringTaskResultsRailModules.js';
+import { installKeyedI18n, mentions, rendered } from '../helpers/localizedCopy.js';
+import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
+
+const harness = createMountedComponentHarness({
+  repoRoot: resolve(import.meta.dirname, '../..'),
+  tmpPrefix: 'fabricate-gathering-task-failed-card-',
+  rawModules: GATHERING_TASK_RESULTS_RAIL_RAW_MODULES,
+  compiledModules: GATHERING_TASK_RESULTS_RAIL_COMPILED_MODULES,
+  componentPath: GATHERING_TASK_RESULTS_RAIL_PATH,
+});
+
+const KEY = 'FABRICATE.Admin.Manager.Environment.Tasks.FailedCard.';
+const TRY = 'FABRICATE.Admin.Manager.Environment.Tasks.Try.';
+const DETAIL = 'FABRICATE.App.Gathering.Detail.';
+const COMPONENTS = [
+  { id: 'cap', name: 'Frostcap', img: '' },
+  { id: 'bark', name: 'Bitterbark', img: '' },
+];
+const EVENTS = [
+  { id: 'wolves', name: 'Wolves on the Ridge', dropRate: 20 },
+  { id: 'storm', name: 'Sudden Squall', dropRate: 10 },
+  { id: 'quiet', name: 'Quiet Snowfall', dropRate: 30, enabled: false },
+];
+const FORCED = { id: 'tie-wolves', eventId: 'wolves', mode: 'forced' };
+const CHANCE = { id: 'tie-storm', eventId: 'storm', mode: 'chance', value: 25 };
+const OFF = { id: 'tie-quiet', eventId: 'quiet', mode: 'forced' };
+
+const system = ({ policy = 'always', check = {} } = {}) => ({
+  id: 's1',
+  gatheringCraftingCheck: {
+    enabled: true,
+    failureResultPolicy: policy,
+    d100: { failureRule: 'natural1' },
+    ...check,
+  },
+});
+const draft = ({ ties = [], staminaCost = 0, timeRequirement = null } = {}) => ({
+  id: 't1',
+  name: 'Scrape Ridge Moss',
+  enabled: true,
+  dropRows: [{ id: 'a', componentId: 'bark', quantity: 1, dropRate: 50, enabled: true }],
+  resultGroups: [
+    {
+      id: 'f',
+      role: 'failure',
+      results: [{ id: 'r1', type: 'component', componentId: 'cap', quantity: 2 }],
+    },
+  ],
+  failureEvents: ties,
+  staminaCost,
+  ...(timeRequirement && { timeRequirement }),
+});
+
+let restoreI18n;
+
+function mountCard({ task = draft(), sys = system(), staminaOn = false, nodeEconomy = null } = {}) {
+  const studio = {
+    editing: task,
+    editorTab: 'failure',
+    mode: 'd100',
+    system: sys,
+    rules: {},
+    systemConfig: { events: EVENTS },
+    staminaOn,
+    nodeEconomy,
+    components: COMPONENTS,
+    currencyUnits: [],
+    trySandbox: async () => null,
+  };
+  return harness.mount({ studio, actors: [] });
+}
+
+const cardOf = (target) => target.querySelector('[data-gathering-task-failed-card]');
+const chip = (card, id) => card.querySelector(`[data-gathering-task-failed-chip="${id}"]`);
+const yieldNames = (card) =>
+  [
+    ...card.querySelectorAll(':scope [data-gathering-task-failed-yields] .fab-outcome-yield-name'),
+  ].map((node) => node.textContent.trim());
+
+describe("the d100 Failure rail's failed-attempt card", () => {
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
+  afterEach(() => harness.remount());
+  after(() => {
+    restoreI18n?.();
+    harness.teardown();
+  });
+
+  it("lists the yields the player's inspector lists on a fail, and none when the policy forbids them", async () => {
+    const card = cardOf(await mountCard());
+    const row = playerPreviewTask({
+      task: draft(),
+      mode: 'd100',
+      system: system(),
+      components: COMPONENTS,
+      localize: (key) => key,
+    });
+    assert.deepEqual(
+      yieldNames(card),
+      row.failureYields.map((item) => item.name),
+      "the card's yields are the player row's"
+    );
+    assert.deepEqual(yieldNames(card), ['Frostcap'], 'the control: the Failure set is listed');
+    harness.remount();
+    const off = cardOf(await mountCard({ sys: system({ policy: 'never' }) }));
+    assert.deepEqual(yieldNames(off), [], 'results on failure off list no Failure set');
+    assert.ok(mentions(off.textContent, `${DETAIL}OutcomeEmpty`), 'it awards nothing, said so');
+    assert.ok(!off.textContent.includes('Frostcap'));
+  });
+
+  it('says what fails the attempt, and never a check trigger', async () => {
+    const triggers = [{ id: 'x', outcome: 'failure', when: 'natural', value: 2 }];
+    const sys = system({
+      check: { d100: { failureRule: 'natural1', checkBreakage: { triggers } } },
+    });
+    const card = cardOf(await mountCard({ sys }));
+    const fails = card.querySelector('[data-gathering-task-failed-fails]');
+    assert.ok(mentions(fails.textContent, `${TRY}FailsNatural1`));
+    assert.ok(!mentions(card.textContent, `${TRY}FailsTrigger`), 'no trigger is named');
+  });
+
+  it('names an event a forced tie makes happen, and only counts one a chance tie may fire', async () => {
+    const card = cardOf(await mountCard({ task: draft({ ties: [FORCED, CHANCE, OFF] }) }));
+    const named = [...card.querySelectorAll('[data-gathering-task-failed-event]')];
+    assert.deepEqual(
+      named.map((node) => node.textContent.includes('Wolves on the Ridge')),
+      [true],
+      'the forced tie is named, once'
+    );
+    assert.ok(!card.textContent.includes('Sudden Squall'), "the chance tie's event is not named");
+    assert.ok(!card.textContent.includes('Quiet Snowfall'), 'a switched-off event is not named');
+    const chance = card.querySelector('[data-gathering-task-failed-chance]');
+    assert.equal(chance.textContent.trim(), rendered(`${KEY}ChanceOne`));
+  });
+
+  it('draws no events part while no tie can fire', async () => {
+    const none = cardOf(await mountCard());
+    assert.ok(none.querySelector('[data-gathering-task-failed-events]') === null, 'no ties');
+    harness.remount();
+    const zero = { ...CHANCE, value: -100 };
+    const dead = cardOf(await mountCard({ task: draft({ ties: [OFF, zero] }) }));
+    assert.ok(
+      dead.querySelector('[data-gathering-task-failed-events]') === null,
+      'a switched-off event and a chance shifted to nothing cannot fire'
+    );
+    harness.remount();
+    const control = cardOf(await mountCard({ task: draft({ ties: [CHANCE] }) }));
+    assert.ok(control.querySelector('[data-gathering-task-failed-events]'), 'the control');
+  });
+
+  it('states the stamina and node the failure-cost policy spends, as the engine settles them', async () => {
+    const pool = { enabled: true, max: 3 };
+    const nodeEconomy = { enabled: true };
+    for (const [failureStamina, failureDepletesNode] of [
+      ['full', true],
+      ['half', false],
+      ['none', true],
+    ]) {
+      const sys = system({ check: { failureStamina, failureDepletesNode } });
+      const task = { ...draft({ staminaCost: 5 }), nodes: pool };
+      const card = cardOf(await mountCard({ task, sys, staminaOn: true, nodeEconomy }));
+      const spent = 5 - failureStaminaRefund(5, failureStamina);
+      const stamina = chip(card, 'stamina').textContent.trim();
+      assert.equal(
+        stamina,
+        spent > 0
+          ? rendered(`${KEY}Stamina`, { spent: String(spent) })
+          : rendered(`${KEY}StaminaNone`),
+        `${failureStamina}: the stamina it spends`
+      );
+      const note = card.querySelector('[data-gathering-task-failed-note]').textContent;
+      const sentence = {
+        full: 'NoteStaminaFull',
+        half: 'NoteStaminaHalf',
+        none: 'NoteStaminaNone',
+      };
+      const said = rendered(`${KEY}${sentence[failureStamina]}`, {
+        cost: '5',
+        spent: String(spent),
+        back: String(5 - spent),
+      });
+      assert.ok(note.includes(said), `${failureStamina}: the policy's sentence`);
+      const node = failureDepletesNode ? 'NodeSpent' : 'NodeKept';
+      assert.equal(chip(card, 'node').textContent.trim(), rendered(`${KEY}${node}`));
+      assert.ok(note.includes(rendered(`${KEY}Note${node}`)));
+      harness.remount();
+    }
+  });
+
+  it('draws no stamina or node chip where neither economy is on, and the time it takes', async () => {
+    const task = draft({ staminaCost: 5, timeRequirement: { hours: 6 } });
+    const card = cardOf(await mountCard({ task }));
+    assert.ok(chip(card, 'stamina') === null, 'stamina off draws no stamina chip');
+    assert.ok(chip(card, 'node') === null, 'no pool draws no node chip');
+    assert.ok(!mentions(chip(card, 'time').textContent, `${KEY}Immediate`), 'a timed task');
+    harness.remount();
+    const now = cardOf(await mountCard());
+    assert.ok(mentions(chip(now, 'time').textContent, `${KEY}Immediate`), 'the control');
+  });
+});
