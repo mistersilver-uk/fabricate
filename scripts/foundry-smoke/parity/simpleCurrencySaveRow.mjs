@@ -111,6 +111,18 @@ export function newCards({ seen }) {
     .filter((content) => content.includes('fabricate-gather-chat'));
 }
 
+/** In-page (GM): whether run `runId`'s credit is applied and a gathering card has been posted. */
+export function creditSettled({ actorId, runId, seen }) {
+  const actor = game.actors.get(actorId);
+  const run = game.fabricate.getGatheringRunManager().getRun(actor, runId);
+  const credit = (run?.executionJournal?.effects ?? []).find((e) => e.effectId === 'rewards');
+  const known = new Set(seen);
+  const posted = game.messages.contents.some(
+    (message) => !known.has(message.id) && (message.content ?? '').includes('fabricate-gather-chat')
+  );
+  return credit?.phase === 'applied' && posted;
+}
+
 /** In-page: the reward rows of the Journal history's open run, as their text. */
 export function historyRewards({ root }) {
   return [...document.querySelectorAll(`${root} [data-fact-row]`)]
@@ -213,14 +225,20 @@ const simpleCurrencySaveRow = {
       const seenRuns = await c.gm.evaluate(runIds, { actorId });
       const seenCards = await c.gm.evaluate(messageIds);
       const runId = await attemptAsPlayer(c, seenRuns);
+      // The run succeeds before its credit is applied and its card posted; a timeout throws
+      // nothing of its own, so the facts name what is missing.
+      await c.gm
+        .waitForFunction(creditSettled, { actorId, runId, seen: seenCards }, { timeout: 15_000 })
+        .catch(() => null);
       const facts = await c.gm.evaluate(creditFacts, { actorId, runId });
-      const cards = await c.gm.evaluate(newCards, { seen: seenCards });
       await c.player.evaluate(closeApplication, { id: PLAYER_APP.slice(1) });
       await openPlayerApp(c.player, actorId, 'journal');
       await expectState(c.player, `${PLAYER_APP} [data-journal-state]`, 'the Journal');
       await selectWorkpiece(c.player, runId);
       await expectState(c.player, HISTORY, "the run's history");
       const rewards = await c.player.evaluate(historyRewards, { root: HISTORY });
+      // Read last, so a second card posted meanwhile is still counted.
+      const cards = await c.gm.evaluate(newCards, { seen: seenCards });
       const credited = `${AMOUNT} gp`;
       const note = expectFacts(
         { stored, runId, facts, cards, rewards, before: priorCurrency.gold },
