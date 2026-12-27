@@ -116,6 +116,13 @@ describe('a player’s order on a Progressive gathering start', () => {
     assert.deepEqual(run.fired, [stepId('gem'), stepId('coal')]);
   });
 
+  it('spends the steps an order leaves out after it, in authored order', async () => {
+    const run = await attempt({ order: [stepId('coal')], value: 15 });
+    const spent = [stepId('coal'), stepId('ore'), stepId('gem')];
+    assert.deepEqual(run.meta.awardedResultIds, spent);
+    assert.deepEqual(run.fired, spent);
+  });
+
   it('spends authored order with no order sent, and records none', async () => {
     const run = await attempt();
     assert.deepEqual(run.awarded, ['ore']);

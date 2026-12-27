@@ -7,8 +7,9 @@
  *
  * - A ready start sending the second step first is granted the second step, and its run records
  *   the order in its award report.
- * - A timed start sending the authored order holds it on its start snapshot, which a finished run
- *   no longer carries, and keeps it after the GM reverses the authored steps mid-run: the matured run, finished in the player's Journal, grants the first step.
+ * - A timed start sending the second step first holds that order on its start snapshot, which a
+ *   finished run no longer carries. The GM forbids re-ordering mid-run, and the matured run,
+ *   finished in the player's Journal, still grants the second step.
  * - Once the GM forbids re-ordering and the player's client holds that, a start sending the second
  *   step first is granted the first, and its run records no order.
  *
@@ -81,12 +82,11 @@ export function stepNames({ systemId }) {
   return system.components.slice(0, 2).map((entry) => entry.name);
 }
 
-/** In-page (GM): reverse `taskId`'s authored steps, or forbid re-ordering, in the stored task. */
-export async function patchOrderTask({ systemId, taskId, reverse = false, forbid = false }) {
+/** In-page (GM): forbid re-ordering in the stored `taskId`. */
+export async function forbidOrder({ systemId, taskId }) {
   const config = foundry.utils.deepClone(game.settings.get('fabricate', 'gatheringConfig'));
   const task = config.systems[systemId].tasks.find((entry) => entry.id === taskId);
-  if (reverse) task.resultGroups[0].results.reverse();
-  if (forbid) task.allowPlayerResultReorder = false;
+  task.allowPlayerResultReorder = false;
   await game.settings.set('fabricate', 'gatheringConfig', config);
 }
 
@@ -153,16 +153,16 @@ async function playerOrders(c, where) {
   const ready = await read(await start([second, first]));
 
   await store(2);
-  const timedRun = await start([first, second]);
+  const timedRun = await start([second, first]);
   const waiting = await c.gm.evaluate(snapshotOrder, { actorId, runId: timedRun });
-  await c.gm.evaluate(patchOrderTask, { ...where, reverse: true });
+  await c.gm.evaluate(forbidOrder, where);
   await c.gm.evaluate((seconds) => game.time.advance(seconds), TWO_HOURS);
   // A Progressive run asks its player for the roll, so the clock alone never finishes it.
   await finishInJournal(c, timedRun);
   const timed = await read(timedRun);
 
   await store(0);
-  await c.gm.evaluate(patchOrderTask, { ...where, forbid: true });
+  await c.gm.evaluate(forbidOrder, where);
   await c.player.waitForFunction(forbidsReorder, where, { timeout: 10_000 });
   const forbidden = await read(await start([second, first]));
   return { first, second, ready, waiting, timed, forbidden, timedRun };
@@ -203,9 +203,9 @@ const orderRow = {
           'a ready start sending the second step first was granted it':
             ready.status === 'succeeded' && same(ready.granted, [second]),
           'and recorded that order on its award': same(ready.awardOrder, [second, first]),
-          'a waiting run holds its start order on its snapshot': same(waiting, [first, second]),
-          'it kept that order after the authored steps were reversed':
-            timed.status === 'succeeded' && same(timed.granted, [first]),
+          'a waiting run holds its start order on its snapshot': same(waiting, [second, first]),
+          'it was granted the second step though re-ordering was forbidden mid-run':
+            timed.status === 'succeeded' && same(timed.granted, [second]),
           'with re-ordering forbidden the authored first step was granted':
             forbidden.status === 'succeeded' && same(forbidden.granted, [first]),
           'and the run recorded no order': forbidden.awardOrder === null,
