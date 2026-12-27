@@ -3,11 +3,19 @@
  * against the GM's authored result list.
  */
 
-/** Build the settings key a player's stored order lives under. */
+const ORDER_SCOPES = new Set(['recipe', 'salvage', 'gathering']);
+
+/** Build the settings key a player's stored order lives under. A gathering id is
+ * {@link gatheringOrderId}'s, one order per system and task whatever the environment. */
 export function progressiveOrderKey({ scope, id } = {}) {
-  if (scope !== 'recipe' && scope !== 'salvage') return null;
+  if (!ORDER_SCOPES.has(scope)) return null;
   if (typeof id !== 'string' || id.trim() === '') return null;
   return `${scope}:${id}`;
+}
+
+/** A gathering task's order id, `<systemId>:<taskId>`; either may itself contain `:`. */
+export function gatheringOrderId(systemId, taskId) {
+  return `${systemId}:${taskId}`;
 }
 
 /** Reconcile an authored result list against a player's preferred order of result ids. */

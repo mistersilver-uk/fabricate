@@ -888,7 +888,7 @@ describe('inventoryStore', () => {
           async (name, value) => {
             settings[name] = value;
           },
-          { validSalvageComponentsBySystem: held }
+          { validSalvageComponentsBySystem: held, validGatheringTasksBySystem: new Map() }
         );
       await sweep(new Map([['sys', new Set(['c1'])]]));
       assert.deepEqual(Object.keys(settings.progressiveResultOrder), [key], 'the live key survives');

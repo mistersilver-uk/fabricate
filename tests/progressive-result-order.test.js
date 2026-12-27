@@ -28,7 +28,7 @@ test('progressiveOrderKey keeps the two namespaces distinct for a colliding id',
 });
 
 test('progressiveOrderKey returns null for an unusable scope or id', () => {
-  assert.equal(progressiveOrderKey({ scope: 'gathering', id: 'x' }), null);
+  assert.equal(progressiveOrderKey({ scope: 'crafting', id: 'x' }), null);
   assert.equal(progressiveOrderKey({ scope: 'recipe', id: '' }), null);
   assert.equal(progressiveOrderKey({ scope: 'recipe', id: '   ' }), null);
   assert.equal(progressiveOrderKey({ scope: 'recipe', id: undefined }), null);

@@ -26,6 +26,7 @@ export const MUTATION_CLEANUP_ENTITY_KINDS = Object.freeze({
     'systems',
     'components',
     'componentIdentityRemap',
+    'gatheringTasks',
   ]),
 });
 

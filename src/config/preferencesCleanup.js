@@ -58,8 +58,27 @@ function _isLiveSalvageOrderId(id, validSalvageComponentsBySystem) {
   return false;
 }
 
+/**
+ * Whether a `gathering:` key's id, `<systemId>:<taskId>`, still names a stored task, whichever `:`
+ * splits the two. A null map is a library this client could not read, so every such key is kept.
+ */
+function _isLiveGatheringOrderId(id, validGatheringTasksBySystem) {
+  if (validGatheringTasksBySystem === null) return true;
+  for (
+    let separator = id.indexOf(':');
+    separator !== -1;
+    separator = id.indexOf(':', separator + 1)
+  ) {
+    if (validGatheringTasksBySystem.get(id.slice(0, separator))?.has(id.slice(separator + 1))) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /** Decide whether one `progressiveResultOrder` key still names something that exists. */
-function _isLiveProgressiveOrderKey(key, validRecipeIds, validSalvageComponentsBySystem) {
+function _isLiveProgressiveOrderKey(key, validRecipeIds, bases) {
+  const { validSalvageComponentsBySystem, validGatheringTasksBySystem } = bases;
   if (typeof key !== 'string') return false;
   const separator = key.indexOf(':');
   if (separator === -1) return false;
@@ -68,6 +87,7 @@ function _isLiveProgressiveOrderKey(key, validRecipeIds, validSalvageComponentsB
   if (id === '') return false;
   if (scope === 'recipe') return validRecipeIds.has(id);
   if (scope === 'salvage') return _isLiveSalvageOrderId(id, validSalvageComponentsBySystem);
+  if (scope === 'gathering') return _isLiveGatheringOrderId(id, validGatheringTasksBySystem);
   return false;
 }
 
@@ -81,6 +101,7 @@ export async function cleanupStalePreferences(
     resolveGatheringActor = null,
     isSelectableGatheringActor = null,
     validSalvageComponentsBySystem,
+    validGatheringTasksBySystem,
   } = {}
 ) {
   if (!(validSalvageComponentsBySystem instanceof Map)) {
@@ -88,6 +109,13 @@ export async function cleanupStalePreferences(
       'cleanupStalePreferences requires validSalvageComponentsBySystem: a corpus-derived prune with no component ids drops every salvage: preference key.'
     );
   }
+  // Null is the unread library, which keeps every gathering key; a missing map is a caller's slip.
+  if (!(validGatheringTasksBySystem instanceof Map) && validGatheringTasksBySystem !== null) {
+    throw new TypeError(
+      'cleanupStalePreferences requires validGatheringTasksBySystem: a prune with no task ids drops every gathering: preference key.'
+    );
+  }
+  const bases = { validSalvageComponentsBySystem, validGatheringTasksBySystem };
   // 1.
   const lastSystem = getSetting(SETTING_KEYS.LAST_MANAGED_CRAFTING_SYSTEM);
   if (lastSystem && !validSystemIds.has(lastSystem)) {
@@ -122,7 +150,7 @@ export async function cleanupStalePreferences(
     const cleaned = {};
     let changed = false;
     for (const [key, order] of Object.entries(progressiveOrder)) {
-      if (_isLiveProgressiveOrderKey(key, validRecipeIds, validSalvageComponentsBySystem)) {
+      if (_isLiveProgressiveOrderKey(key, validRecipeIds, bases)) {
         cleaned[key] = order;
       } else {
         changed = true;

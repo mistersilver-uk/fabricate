@@ -18,6 +18,7 @@ import { cleanupStalePreferences } from '../config/preferencesCleanup.js';
 import {
   buildStartupPassList,
   componentIdsBySystem,
+  preferenceIdBases,
   WHOLE_CORPUS_ID_BASIS,
 } from './startupMaintenance.js';
 import { hasPendingWorldScopeRekey } from './worldScopeRekeyPending.js';
@@ -72,7 +73,7 @@ export function composeStartupPassList({
         cleanupStalePreferences(validSystems, validRecipes, getSetting, setSetting, {
           resolveGatheringActor,
           isSelectableGatheringActor,
-          validSalvageComponentsBySystem,
+          ...preferenceIdBases(craftingSystemManager.getSystems(), getSetting),
         }),
       'stalePreferences',
     ],
