@@ -42,6 +42,7 @@ scripts/lib/view-lab-cases/playerGatheringChips.js
 scripts/lib/view-lab-cases/playerGatheringModes.js
 scripts/lib/view-lab-cases/gatheringD100FailureAward.js
 scripts/lib/view-lab-cases/gatheringD100FailureFrames.js
+scripts/lib/view-lab-cases/gatheringD100FailureTab.js
 scripts/lib/view-lab-cases/playerGatheringSimpleDetail.js
 scripts/lib/view-lab-cases/playerAllOfRail.js
 scripts/lib/view-lab-cases/playerJournal.js

@@ -1,0 +1,8 @@
+manager-gathering-task-editor-d100-failure-tab-1280
+manager-gathering-task-editor-d100-failure-tab-1000
+manager-gathering-task-editor-d100-failure-tab-640
+manager-gathering-task-editor-d100-failure-events-1280
+manager-gathering-task-editor-d100-failure-events-1000
+manager-gathering-task-editor-d100-failure-events-640
+manager-gathering-task-editor-d100-failure-tab-off
+manager-gathering-task-editor-d100-failure-events-negative

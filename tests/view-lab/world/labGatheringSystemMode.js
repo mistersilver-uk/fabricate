@@ -127,6 +127,24 @@ const SEEDS = Object.freeze({
   'd100-dice-long': { mode: 'd100', check: true, diceDrop: '2d6 + @abilities.str.mod' },
   // A 5% Frostcap ranked under the 100% Bitterbark, which always hits too: never granted.
   'd100-never-granted': { mode: 'd100', check: true, rarerBelow: true },
+  // Results on failure off and no Failure set held: the Failure tab says why a failure awards nothing.
+  'd100-failure-none': {
+    mode: 'd100',
+    check: true,
+    d100: { failureRule: 'natural1' },
+    policy: 'never',
+  },
+  // The same task with two events tied to failing: the wolves always come, the storm shifts.
+  'd100-failure-events': {
+    mode: 'd100',
+    check: true,
+    d100: { failureRule: 'natural1' },
+    kept: true,
+    failureEvents: [
+      { id: 'lab-tie-wolves', eventId: 'hb-event-wolves', mode: 'forced' },
+      { id: 'lab-tie-storm', eventId: 'hb-event-storm', mode: 'chance', value: 25 },
+    ],
+  },
   'd100-failure-set-off': {
     mode: 'd100',
     check: true,
@@ -610,6 +628,10 @@ export function seedGatheringSystemMode(content, flag) {
     check.simple = withTriggers(check.simple, seed);
   }
   if (seed.kept) keepFailureSet(slice);
+  if (seed.failureEvents) {
+    const tied = (task) => ({ ...task, failureEvents: seed.failureEvents });
+    slice.tasks = slice.tasks.map((task) => (task.id === 'hb-task-ridgemoss' ? tied(task) : task));
+  }
   if (seed.diceDrop) {
     const rolled = (row) => ({ ...row, quantityFormula: seed.diceDrop });
     slice.tasks = slice.tasks.map((task) =>
