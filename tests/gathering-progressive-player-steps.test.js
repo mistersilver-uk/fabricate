@@ -2,11 +2,13 @@
  * What a player's listing row carries for a Progressive task's award steps: each step's component,
  * its DC and the total that reaches it in authored order, the key the viewer's order is stored
  * under and whether the task allows one; nothing in a blind place, for any viewer, nor on an
- * opaque row.
+ * opaque row. A step whose component has no DC blocks the task, named in the player's words, from
+ * the reading the start gate refuses it by.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { unspendableSteps } from '../src/systems/gatheringUnspendableSteps.js';
 import { projectClearTask } from '../src/ui/presenters/gatheringTaskProjection.js';
 
 import {
@@ -61,7 +63,12 @@ function row({ task, system = systemOf(), selectionMode = 'targeted', gm = false
     successChance: null,
     tools: [],
     rich: {},
-    card: { system, actor: null, localize: (key) => key, components: () => byId },
+    card: {
+      system,
+      actor: null,
+      localize: (key, data) => `${key} ${JSON.stringify(data)}`,
+      components: () => byId,
+    },
   });
 }
 
@@ -97,6 +104,31 @@ test('a step without a usable DC has no DC and no total, and a fractional DC is 
       [1.5, 4],
     ]
   );
+});
+
+test('a step without a usable DC blocks the task, naming that step, as the start gate reads it', () => {
+  const task = progressiveTask(['reed', 'none', 'ghost']);
+  const listed = row({ task });
+  assert.equal(listed.attemptable, false);
+  const key = 'FABRICATE.App.Gathering.Detail.StepNoDifficultyDetail';
+  assert.deepEqual(
+    listed.blockedReasons.map((reason) => [reason.code, reason.messageKey, reason.data]),
+    [
+      ['STEP_NO_DIFFICULTY', key, { name: 'Driftwood' }],
+      ['STEP_NO_DIFFICULTY', key, { name: 'ghost' }],
+    ]
+  );
+  assert.equal(listed.blockedReasons[0].message, `${key} {"name":"Driftwood"}`);
+  assert.deepEqual(
+    unspendableSteps(systemOf(), task).map((entry) => entry.name),
+    listed.blockedReasons.map((reason) => reason.data.name),
+    'the gate’s reading'
+  );
+  assert.equal(row({ task: progressiveTask(['reed', 'cap']) }).attemptable, true);
+  for (const gm of [false, true]) {
+    const blind = row({ task, selectionMode: 'blind', gm });
+    assert.deepEqual(blind.blockedReasons, [], `gm ${gm}: nothing changes in a blind place`);
+  }
 });
 
 test('the totals follow the system’s award mode', () => {

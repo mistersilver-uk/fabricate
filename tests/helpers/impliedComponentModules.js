@@ -407,6 +407,12 @@ export const IMPLIED_MODULES = Object.freeze(
         'src/utils/progressiveAward.js',
         'src/utils/progressiveResultOrder.js',
         'src/utils/progressiveStageThresholds.js',
+        'src/systems/gatheringRules.js',
+        'src/systems/gatheringUnspendableSteps.js',
+        'src/systems/gatheringEventVisibility.js',
+        'src/utils/progressiveStageComplications.js',
+        'src/utils/complicationPlan.js',
+        'src/utils/componentComplications.js',
       ],
     ],
     // Each reader of a Routed tier's sets routes through the one router.

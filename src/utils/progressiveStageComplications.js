@@ -4,7 +4,7 @@
  * desynchronise it, and {@link attachStageComplications} returns its input array and every
  * unaffected row by identity. The audience filter lives here in {@link forecastComplications},
  * never in a panel — a disclosure guarantee, not a confidentiality one, since `craftingSystems`
- * replicates to every client. Salvage and crafting reach it; gathering ships dormant.
+ * replicates to every client. Salvage, crafting and the gathering listing reach it.
  */
 
 import { forecastComplications } from './complicationPlan.js';

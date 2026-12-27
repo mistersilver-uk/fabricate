@@ -4,7 +4,6 @@
  */
 import { checkUnavailableReasons } from '../ui/presenters/gatheringTaskCheckCard.js';
 import { permitsFailureResults } from '../utils/failureResultPolicy.js';
-import { isSpendableCost } from '../utils/progressiveAward.js';
 
 import { resolveCheckFormulaDisplay } from './checkRoll.js';
 import { actorRollData, refusalMessage } from './checkTarget.js';
@@ -13,10 +12,8 @@ import { COUNT_REFUSALS } from './countEvaluation.js';
 import { gatheringAmountRefusals } from './gatheringAmountRefusal.js';
 import { blindIgnoringReveals } from './gatheringBlindView.js';
 import { gatheringCurrencyStartRefusals } from './gatheringCurrencyAward.js';
-import { iterableToArray, successSets } from './gatheringEngineInternals.js';
 import { runtimeResolutionBranch } from './gatheringResolutionMode.js';
-import { difficultyForResult } from './gatheringStageDifficulty.js';
-import { resolvedComponentsFor } from './scopedEntityReads.js';
+import { unspendableSteps } from './gatheringUnspendableSteps.js';
 
 /** What `read` answers, or null when it throws, so a check that cannot be read refuses nothing. */
 function orNull(read) {
@@ -37,20 +34,16 @@ function progressiveErrors({ actor, system, task }) {
   const config = system?.gatheringCraftingCheck?.progressive;
   const refusal = progressiveCheckRefusal(config, () => actorRollData(actor));
   if (STATIC_REFUSALS.has(refusal?.reason)) return [refusalMessage(refusal, 'Gathering')];
-  const unspendable = unspendableSteps(system, task);
+  const unspendable = unspendableStepErrors(system, task);
   return unspendable.length > 0 ? unspendable : null;
 }
 
 /** One error for each award step whose component has no finite difficulty of at least 1, which
  * the award would refuse after the roll; a difficulty changed after start is still refused there. */
-function unspendableSteps(system, task) {
-  return iterableToArray(successSets(task)[0]?.results)
-    .filter((result) => !isSpendableCost(difficultyForResult(system, result)))
-    .map((result) => {
-      const id = result?.componentId ?? result?.systemItemId;
-      const name = resolvedComponentsFor(system).find((entry) => entry?.id === id)?.name ?? id;
-      return `Award step "${name ?? result?.id}" has no difficulty of at least 1 to spend.`;
-    });
+function unspendableStepErrors(system, task) {
+  return unspendableSteps(system, task).map(
+    ({ name }) => `Award step "${name}" has no difficulty of at least 1 to spend.`
+  );
 }
 
 /** The refused start, or null: a misconfigured task, an amount this character cannot roll, a

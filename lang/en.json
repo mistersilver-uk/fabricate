@@ -2456,6 +2456,9 @@
           "EventBiomes": "Biomes",
           "AwardSteps": "Award steps",
           "AwardStepsHint": "Your check total is spent down these steps in order.",
+          "AwardStepsHintReorder": "Your check total is spent down these steps in order, which you can change.",
+          "StepNoDc": "No DC",
+          "StepNoDifficultyDetail": "The award step {name} has no DC yet, so this task can't be attempted. Ask your GM to set one.",
           "WhatYouMightFind": "What you might find",
           "DropsLoading": "Calculating finds…",
           "DropsError": "Fabricate couldn’t work out what you might find here.",
@@ -2538,6 +2541,7 @@
             "NoRealm": "No party realm set",
             "NotUpgraded": "World upgrade pending",
             "NothingToGather": "Nothing to gather",
+            "StepNoDifficulty": "Award step needs a DC",
             "CheckUnavailable": "Check unavailable",
             "MissingMaterials": "Missing materials",
             "MissingMaterialsNeeded": "Missing materials: this attempt needs {items}"
