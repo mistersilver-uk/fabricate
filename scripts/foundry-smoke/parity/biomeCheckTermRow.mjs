@@ -50,8 +50,10 @@ const BLIND = Object.freeze({
 });
 const PROMPT = `${PLAYER_APP} [data-roll-prompt]`;
 const CARD = (id) => `${PLAYER_APP} .gathering-env-card[data-environment-id="${id}"]`;
-/** What no surface a player reads may hold: the biome's id, its displayed name, the expression. */
-const SECRETS = Object.freeze([MARSH, 'Parity Biome Marsh', TERM]);
+/** What no surface a player reads may hold: the biome's id and the expression. */
+const SECRETS = Object.freeze([MARSH, TERM]);
+/** A blind place's secrets also hold the biome's displayed name, which a clear place shows. */
+const BLIND_SECRETS = Object.freeze([...SECRETS, 'Parity Biome Marsh']);
 const TIERS = Object.freeze([
   { id: 'parity-tier-yield', name: 'Yield', success: true, dc: 0 },
   { id: 'parity-tier-ruin', name: 'Ruined', success: false, dc: -10 },
@@ -241,7 +243,7 @@ async function blindAttempt(c, where) {
     await c.gm.waitForFunction(newestRun, { actorId, seen }, { timeout: 30_000 });
     const run = await c.gm.evaluate(newestRun, { actorId, seen });
     const rolls = await c.gm.evaluate(unwatchRolls);
-    return { ...run, rolls, prompt: SECRETS.filter((secret) => prompt.includes(secret)) };
+    return { ...run, rolls, prompt: BLIND_SECRETS.filter((secret) => prompt.includes(secret)) };
   } catch (error) {
     await c.gm.evaluate(unwatchRolls);
     throw error;
@@ -288,7 +290,8 @@ const biomeRow = {
       const read = { actorId, secrets: SECRETS, root: PLAYER_APP };
       const journal = await c.player.evaluate(playerHolds, read);
       await selectWorkpiece(c.player, blind.id);
-      const blindJournal = await c.player.evaluate(playerHolds, read);
+      const blindRead = { ...read, secrets: BLIND_SECRETS };
+      const blindJournal = await c.player.evaluate(playerHolds, blindRead);
       await selectWorkpiece(c.player, withTerm.runId);
       const facts = { ...attempts, blind, journal, blindJournal };
       const note = expectFacts(facts, biomeFacts(facts), "a task's biome check term");
@@ -332,7 +335,8 @@ function biomeFacts({
       routedWith.status === 'succeeded' &&
       termRolls(routedWith).length === 0 &&
       checkRoll(routedWith)?.formula === '1d1 + 9',
-    'the player’s Journal and chat hold neither the biome nor its expression': holdsNone(journal),
+    'the player’s Journal and chat hold neither the biome’s id nor its expression':
+      holdsNone(journal),
     'the blind place drew the task and its secret check rolled the term once, unlabelled':
       Boolean(blind.id) &&
       termRolls(blind).length === 1 &&
