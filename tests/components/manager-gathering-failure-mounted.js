@@ -10,8 +10,8 @@ import { afterEach, before, it } from 'node:test';
 import { flushSync, mount, tick, unmount } from 'svelte';
 
 import { headerSaveButton } from '../helpers/manager/managerQueries.js';
-import { type } from '../helpers/pickerRowFixtures.js';
 import { createStore } from '../helpers/manager/managerStoreFake.js';
+import { type } from '../helpers/pickerRowFixtures.js';
 import {
   compendiumSourceItem,
   gatheringFixture,
