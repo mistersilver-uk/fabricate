@@ -139,6 +139,41 @@
       "createdResults": []
     },
     {
+      "id": "settled-current",
+      "actorUuid": "Actor.gatherer",
+      "userId": null,
+      "craftingSystemId": "system-1",
+      "environmentId": "env-1",
+      "taskId": "task-s",
+      "status": "succeeded",
+      "startedAtWorldTime": 0,
+      "updatedAtWorldTime": 0,
+      "lifecycleVersion": 1,
+      "runRevision": 0,
+      "completionMode": "manual",
+      "pausedDurationSeconds": 0,
+      "completedAtWorldTime": 50,
+      "usedTools": [],
+      "createdResults": []
+    },
+    {
+      "id": "settled-legacy",
+      "actorUuid": "Actor.gatherer",
+      "userId": null,
+      "craftingSystemId": "system-1",
+      "environmentId": "env-1",
+      "taskId": "task-s",
+      "status": "succeeded",
+      "startedAtWorldTime": 0,
+      "updatedAtWorldTime": 0,
+      "completedAtWorldTime": 40,
+      "historySettlement": {
+        "awards": "complete"
+      },
+      "usedTools": [],
+      "createdResults": []
+    },
+    {
       "id": "future",
       "craftingSystemId": "system-1",
       "environmentId": "env-1",

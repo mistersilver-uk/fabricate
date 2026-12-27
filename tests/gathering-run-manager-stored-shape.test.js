@@ -1,8 +1,8 @@
 /**
  * Pins what GatheringRunManager writes and skips, byte for byte, before its normalization,
  * removal and journal reconstruction moved out of the class (#3875): a stored container with
- * every kind of record it reads, the record kinds a removal leaves alone, and the writes a
- * reconstruction makes.
+ * every kind of record it reads, a history settlement kept only on a legacy run, the record
+ * kinds a removal leaves alone, and the writes a reconstruction makes.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -91,6 +91,21 @@ const RICH_FLAG = Object.freeze({
       futureField: { kept: true },
     },
     { id: 'active-in-history', ...ref('task-h'), status: 'inProgress' },
+    {
+      id: 'settled-current',
+      ...ref('task-s'),
+      status: 'succeeded',
+      completedAtWorldTime: 50,
+      lifecycleVersion: 1,
+      historySettlement: { awards: 'complete' },
+    },
+    {
+      id: 'settled-legacy',
+      ...ref('task-s'),
+      status: 'succeeded',
+      completedAtWorldTime: 40,
+      historySettlement: { awards: 'complete' },
+    },
   ],
 });
 
@@ -155,7 +170,7 @@ test('a removal by task within a place leaves the task elsewhere', async () => {
   const runs = manager([actor]);
   await runs.removeRunsForTask('task-t', { environmentId: 'env-1' });
   const ids = runs.getRunHistory(actor).map((run) => run.id);
-  assert.deepEqual(ids, ['cancelled', 'future']);
+  assert.deepEqual(ids, ['cancelled', 'settled-current', 'settled-legacy', 'future']);
 });
 
 test('a reconstruction with no applying journal inspects nothing and writes nothing', async () => {
