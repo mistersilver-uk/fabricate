@@ -7,6 +7,7 @@
 import { LAB_SYSTEM_IDS } from './labContent.js';
 import { CONSUMED_SEEDS, seedConsumed } from './labGatheringConsumed.js';
 import { LADDER_SEEDS, seedLadderSteps } from './labGatheringProgressiveLadder.js';
+import { seedProgressiveSteps } from './labGatheringProgressiveSteps.js';
 import { SIMPLE_DETAIL_SEEDS, seedSimpleDetail } from './labGatheringSimpleDetail.js';
 import { TOOL_ALTERNATIVE_SEEDS, seedToolAlternatives } from './labGatheringToolAlternatives.js';
 import { seedNodeEconomy } from './labNodeEconomy.js';
@@ -687,6 +688,7 @@ function keepFailureSet(slice, currency) {
 
 export function seedGatheringSystemMode(content, flag) {
   if (seedNodePoolState(content, flag) || seedNodeEconomy(content, flag)) return;
+  if (seedProgressiveSteps(content, flag, seedGatheringSystemMode)) return;
   const detail = SIMPLE_DETAIL_SEEDS[flag];
   if (detail) {
     seedGatheringSystemMode(content, detail.base);
@@ -782,15 +784,12 @@ export function seedGatheringSystemMode(content, flag) {
     const again = (task) => ({ ...task, id: `${task.id}-again`, name: `${task.name} (again)` });
     slice.tasks = [...slice.tasks, ...slice.tasks.map(again)];
   }
-  if (seed.bare) {
-    slice.tasks = slice.tasks.map((task) =>
-      task.id === seed.bare ? { ...task, dropRows: [] } : task
-    );
-  }
+  const change = (id, next) => {
+    slice.tasks = slice.tasks.map((task) => (task.id === id ? next(task) : task));
+  };
+  if (seed.bare) change(seed.bare, (task) => ({ ...task, dropRows: [] }));
   if (seed.removedTool) {
-    slice.tasks = slice.tasks.map((task) =>
-      task.id === seed.removedTool ? { ...task, toolIds: [...task.toolIds, 'hb-tool-gone'] } : task
-    );
+    change(seed.removedTool, (task) => ({ ...task, toolIds: [...task.toolIds, 'hb-tool-gone'] }));
   }
   if (seed.idle) {
     for (const environment of content.environments) {

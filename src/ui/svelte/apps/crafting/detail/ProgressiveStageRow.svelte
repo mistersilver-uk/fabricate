@@ -9,6 +9,7 @@
   | --- | --- | --- | --- |
   | `stage` | stage row | `null` | `difficulty` and `threshold` are computed builder-side; a null one is omitted, never zeroed, because no budget reaches that stage. |
   | `layout` | `'inline'` \| `'stacked'` | `'inline'` | Stacked makes the identity a column (name, then numbers, then the chip) so a narrow inspector wraps the name instead of crushing it. |
+  | `inlineNumbers` | boolean | `false` | Stacked, reads the numbers as the inline row does, the gauge beside the DC and "Reached at ≥N", for a column with that room. Salvage leaves it off and keeps the medal and "Reach ≥N". |
 
   Snippets:
   - `stateChip(stage)` — optional; after the numbers inline, last in the identity column stacked.
@@ -43,7 +44,7 @@
   import Medallion from '../../../components/Medallion.svelte';
   import { detailsOpener, getItemDetailsHost, resultSource } from '../itemDetailsContext.js';
 
-  let { stage = null, layout = 'inline', stateChip = undefined } = $props();
+  let { stage = null, layout = 'inline', inlineNumbers = false, stateChip = undefined } = $props();
 
   // A stage naming a component opens its details, where the recipe holds an entry for it.
   const host = getItemDetailsHost();
@@ -61,6 +62,8 @@
   );
 
   const stacked = $derived(layout === 'stacked');
+  // The stacked row's own short numbers, unless the caller opted into the inline ones.
+  const short = $derived(stacked && !inlineNumbers);
   const known = (value) => value !== null && value !== undefined;
 </script>
 
@@ -70,7 +73,7 @@
       class="progressive-stage-difficulty"
       data-progressive-stage-difficulty={String(stage.difficulty)}
     >
-      <i class="fas {stacked ? 'fa-medal' : 'fa-gauge-high'}" aria-hidden="true"></i>{localizeOr(
+      <i class="fas {short ? 'fa-medal' : 'fa-gauge-high'}" aria-hidden="true"></i>{localizeOr(
         'FABRICATE.App.Crafting.Detail.StageDifficultyDc',
         'DC {difficulty}',
         { difficulty: stage.difficulty }
@@ -82,7 +85,7 @@
       class="progressive-stage-threshold"
       data-progressive-stage-threshold={String(stage.threshold)}
     >
-      {stacked
+      {short
         ? localizeOr('FABRICATE.App.Crafting.Detail.StageThresholdShort', 'Reach ≥{threshold}', {
             threshold: stage.threshold,
           })

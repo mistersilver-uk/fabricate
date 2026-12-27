@@ -63,6 +63,7 @@ import { CASES as playerAllOfRailCases } from './view-lab-cases/playerAllOfRail.
 import { CASES as playerGatheringAndCraftingCases } from './view-lab-cases/playerGatheringAndCrafting.js';
 import { CASES as playerGatheringChipsCases } from './view-lab-cases/playerGatheringChips.js';
 import { CASES as playerGatheringModesCases } from './view-lab-cases/playerGatheringModes.js';
+import { CASES as playerGatheringProgressiveStepsCases } from './view-lab-cases/playerGatheringProgressiveSteps.js';
 import { CASES as playerGatheringSimpleDetailCases } from './view-lab-cases/playerGatheringSimpleDetail.js';
 import { CASES as playerGatheringSourcesCases } from './view-lab-cases/playerGatheringSources.js';
 import { CASES as playerInventoryCases } from './view-lab-cases/playerInventory.js';
@@ -212,6 +213,7 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('gatheringD100FailureTab', gatheringD100FailureTabCases),
   caseFile('gatheringProgressiveRail', gatheringProgressiveRailCases),
   caseFile('playerGatheringSimpleDetail', playerGatheringSimpleDetailCases),
+  caseFile('playerGatheringProgressiveSteps', playerGatheringProgressiveStepsCases),
   caseFile('playerAllOfRail', playerAllOfRailCases),
   caseFile('playerJournal', playerJournalCases),
   caseFile('playerJournalIterative', playerJournalIterativeCases),

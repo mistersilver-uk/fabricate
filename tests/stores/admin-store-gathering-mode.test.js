@@ -122,7 +122,11 @@ test('a Progressive step with no component says so, rather than naming an empty 
       { id: 'rg', name: '', results: [STEP('a', 'ingot'), { id: 'b', quantity: 1 }] },
     ]);
     assert.equal(errors.length, 1);
-    assert.match(errors[0], /award step 2 needs a component$/);
+    assert.match(errors[0], /\b2\b/, 'the error names the step by its place');
+    assert.ok(
+      COMPONENTS.every(({ name }) => !errors[0].includes(name)),
+      'and no component'
+    );
     assert.ok(!errors[0].includes('""'), 'no empty quoted name');
   } finally {
     delete COMPONENTS[0].difficulty;

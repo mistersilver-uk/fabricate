@@ -719,6 +719,7 @@ The rail's geometry — a 72px column of labelled 44px icon wells, with the Jour
 This section governs **every ordered-stage surface**, not crafting alone: the progressive recipe body and the progressive **salvage** body in the Inventory tab's salvage panel (§Player Salvage Surface) render the same shared ordered list (`SortableList`) with the same row content (`ProgressiveStageRow`) under the same invariants.
 Where a requirement says "recipe", read it as "the progressive subject" — a recipe or a salvageable component.
 The salvage deltas are stated at the end of this section; everything else applies identically to both.
+The gathering task inspector's award steps reuse the same list, row and forecast band; their deltas are stated in `ui-gathering-app` § Award Steps.
 
 - A progressive recipe's detail body renders an **ordered stage list**, replacing the generic input/output table: a progressive output is not a flat set, because one roll is spent down the list and the order decides what the player receives.
 - The stage list is built from the **authored** result group and deliberately bypasses the award loop.

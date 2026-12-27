@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, it } from 'node:test';
+import { before, describe, it } from 'node:test';
 
 import { gatheringAmountRefusals } from '../src/systems/gatheringAmountRefusal.js';
 import { validateTaskConfiguration } from '../src/systems/GatheringEngine.js';
@@ -16,6 +16,7 @@ import {
   reportRefusal,
 } from '../src/ui/svelte/apps/gathering/gatheringBlockedReasons.js';
 
+import { gatheringFixture, runRealGatheringAttempt } from './helpers/real-gathering-attempt.js';
 import { withRoll } from './helpers/seededRoll.js';
 
 const en = JSON.parse(readFileSync(resolve(import.meta.dirname, '../lang/en.json'), 'utf8'));
@@ -36,7 +37,31 @@ const step = (id) => ({ id, componentId: 'c1', quantity: 1 });
 // The engine's group names reach the rules with angle brackets stripped.
 const plain = (text) => text.replaceAll(/[<>]/g, '');
 
+/** The start gate's own sentences for a Progressive step whose component has a DC of 0. */
+async function progressiveGateErrors() {
+  const fixture = gatheringFixture({
+    mode: 'progressive',
+    components: [{ id: 'coal', name: 'Coal', difficulty: 0 }],
+    resultGroups: [
+      { id: 'g', name: 'Steps', results: [{ id: 's', componentId: 'coal', quantity: 1 }] },
+    ],
+  });
+  fixture.system.gatheringCraftingCheck.progressive = { rollFormula: '1d20', awardMode: 'equal' };
+  const rolled = { success: true, status: 'success', value: 20, data: { total: 20 } };
+  const result = await runRealGatheringAttempt({
+    ...fixture,
+    versioned: true,
+    resolvedCheckResult: rolled,
+  });
+  return result.response.blockedReasons.flatMap((reason) => reason.data?.errors ?? []);
+}
+
 describe('misconfigurationRules', () => {
+  let gateErrors = [];
+  before(async () => {
+    gateErrors = await progressiveGateErrors();
+  });
+
   it('tells a Progressive task with no result set one line: it needs exactly one', () => {
     const task = { id: 't', resolutionMode: 'progressive', resultGroups: [] };
     assert.equal(validateTaskConfiguration(task).length, 2, 'the engine words two rules');
@@ -170,6 +195,19 @@ describe('misconfigurationRules', () => {
         assert.equal(entry?.[1], `${PREFIX}AmountForCharacter`, `"${error}" has its rule`);
         hit.add(entry[1]);
       }
+      assert.ok(gateErrors.length > 0, 'the start gate refuses a step with no DC');
+      for (const error of gateErrors) {
+        const entry = ENGINE_RULES.find(([pattern]) => pattern.test(plain(error)));
+        assert.equal(entry?.[1], `${PREFIX}StepDifficulty`, `"${error}" has its rule`);
+        hit.add(entry[1]);
+      }
+      assert.deepEqual(
+        misconfigurationRules(
+          [{ code: 'TASK_MISCONFIGURED', data: { errors: gateErrors } }],
+          localize
+        ),
+        [`${PREFIX}StepDifficulty ${JSON.stringify({ name: 'Coal' })}`]
+      );
       const missed = ENGINE_RULES.map(([, key]) => key).filter((key) => !hit.has(key));
       assert.deepEqual(missed, [], 'every rule is reached by a real engine sentence');
     }));

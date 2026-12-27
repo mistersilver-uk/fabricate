@@ -6,13 +6,15 @@
    - no task selected but tasks exist  -> "Select a gathering task" hint
    - no tasks at all in the environment -> "No available tasks" hint
    - a task selected -> the identity header (tile, name, and the pane's one primary,
-     Attempt), the description, the success-chance bar or a Simple task's check card, then the
+     Attempt), the description, the success-chance bar or a Simple task's check card, a
+     Progressive task's award steps in the viewer's order, which Attempt sends, then the
      shared task requirements section (the same one shown inline when a row is expanded in the
      center column).
 
   It also carries a lazily-loaded "What you might find" section for the selected task.
 -->
 <script>
+  import { untrack } from 'svelte';
   import { DEFAULT_GATHERING_TASK_IMG } from '../../../../gatheringImageDefaults.js';
   import PlayerDetailHeader from '../PlayerDetailHeader.svelte';
   import { isGameMaster, localize } from '../../util/foundryBridge.js';
@@ -26,6 +28,8 @@
   import GatheringTaskDrops from './GatheringTaskDrops.svelte';
   import ChanceBar from './ChanceBar.svelte';
   import GatheringTaskCheckCard from './GatheringTaskCheckCard.svelte';
+  import GatheringTaskSteps from './GatheringTaskSteps.svelte';
+  import { createGatheringStepOrder } from '../../stores/gatheringStepOrder.svelte.js';
 
   let {
     task = null,
@@ -143,9 +147,22 @@
       : (task?.successChance ?? null)
   );
 
+  const stepOrder = createGatheringStepOrder({ task: () => task, services: () => services });
+  // Each listing re-reads the stored orders; a pending move survives the seed.
+  $effect(() => {
+    void task;
+    untrack(() => stepOrder.seed());
+  });
+  $effect(() => () => void stepOrder.flush());
+
+  // Everything the start names is read at the press: the place, the task and the order the list
+  // draws, which the view sends once its pending write lands; a refused write starts nothing.
   function handleAttempt(event) {
     if (!attemptable || busy) return;
-    withRollPromptOrigin(event, () => onAttempt?.({ environmentId, taskId: id }));
+    const order = stepOrder.startOrder();
+    withRollPromptOrigin(event, () =>
+      onAttempt?.({ environmentId, taskId: id, ...(order && { order }) })
+    );
   }
 
   $effect(() => {
@@ -337,6 +354,8 @@
     {/if}
 
     <GatheringTaskRequirements {task} />
+
+    <GatheringTaskSteps order={stepOrder} taskId={id} />
 
     <GatheringTaskDrops
       {breakdown}

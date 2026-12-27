@@ -36,7 +36,6 @@ const ADDER = `${SUCCESS} [data-recipe-add="result-item"]`;
 const ROWS = `${SUCCESS} [data-recipe-result-item]`;
 const SAVE_TASK = `.fabricate-manager [data-gathering-task-back] ~ button:has(.fa-save)`;
 const CARD = (id) => `${PLAYER_APP} .gathering-env-card[data-environment-id="${id}"]`;
-const PROMPT_SUBMIT = `${PLAYER_APP} [data-roll-prompt] button[type="submit"]`;
 const HISTORY = `${PLAYER_APP} [data-journal-history-detail]`;
 
 /** In-page (GM): Simple with its check off, currency and the chat card on, the task untimed. */
@@ -146,7 +145,8 @@ async function addGoldAndSave(c) {
   await c.gm.locator(SAVE_TASK).first().click();
 }
 
-/** The player attempts the task once from its inspector, answering a roll prompt if one opens. */
+/** The player attempts the task once from its inspector. Its check is off, so no roll prompt opens;
+ * one that did would hold the start and fail the wait for the run loudly. */
 async function attemptAsPlayer(c, seen) {
   await c.player.evaluate(closeApplication, { id: PLAYER_APP.slice(1) });
   await openPlayerApp(c.player, c.ids.actorId, 'gathering');
@@ -158,8 +158,6 @@ async function attemptAsPlayer(c, seen) {
     .click();
   await c.player.locator(`${PLAYER_APP} [data-gathering-attempt]`).first().click();
   const where = { actorId: c.ids.actorId, taskId: SIMPLE_TASK_ID, seen };
-  const prompt = c.player.locator(PROMPT_SUBMIT).first();
-  if (await prompt.isVisible({ timeout: 3000 }).catch(() => false)) await prompt.click();
   const handle = await c.gm.waitForFunction(newRunId, where, { timeout: 30_000 });
   return handle.jsonValue();
 }

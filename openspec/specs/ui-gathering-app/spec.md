@@ -202,6 +202,30 @@ A selected visible d100 task's inspector previews its drop rows under "What you 
   One labelled `RowDisclosure` beneath it opens one region holding every drop's modifier breakdown, each headed by its drop's name, in scale order.
 - Loading, a failed fetch and an empty drop table stay distinct: a loading line, an error notice, and no section.
 
+### Award Steps
+
+A selected clear Progressive task's inspector lists its award steps under "Award steps", after Requirements and before what the task might yield.
+
+- The list is crafting's: `SortableList`, numbered and always open, each row a `ProgressiveStageRow` stacked with `inlineNumbers`, so a long component name wraps and is never cut, with the component's picture, its whole name, crafting's gauge and "DC N", and the plain text "Reached at ≥N", the least check total that reaches the step under the system's award mode.
+- The hint under the heading says the check total is spent down the steps in order, and, only where the task allows re-ordering, that the order is the player's to change.
+- A step whose component has no DC of at least 1 shows neither number and carries a "No DC" chip.
+  The listing reads the same rule the start gate refuses by, so such a task is listed blocked, Attempt off, with a reason naming the step in the player's words; a GM's refused Attempt still names the step's rule.
+  Nothing of this is projected in a blind place.
+- Each step opens to crafting's "This can go wrong" band (`ProgressiveStageBand`, forecast tense), per `ui-crafting-app` § Progressive Stage List, listing what its component could fire.
+  The forecast is the listing's (`attachStageComplications`): only `visible` complications the component authors for the gathering activity, only those gathering's own Progressive check could fire, and none where the place's rules switch component complications off (`progressiveComplications: false`).
+  A `gmOnly` complication never reaches a client through the listing, for a player or a GM.
+  A component staged on several steps is forecast on each, per `resolution-modes`, and the band rides on its step, so it moves with the step.
+- The rows are in the viewer's own order, kept under `gathering:<systemId>:<taskId>` in the player's stored orders, and every "Reached at" is worked out again for that order after each move.
+- Where the task allows re-ordering (`allowPlayerResultReorder`, absent reads true), each row has the list's grip and its two chevrons, a move is announced in the list's live region with focus kept on the control that moved it, and the write is debounced, still made if the inspector closes inside the debounce, and reverted and announced if it is refused, as crafting's.
+- Where it forbids re-ordering, the rows draw no grip and no chevrons, in authored order whatever the player stored, under "Order set by your GM."
+- There is no control to restore the authored order.
+- Attempt reads the place, the task, the actor, the sources and the order the list draws at the press, turns Attempt off, lands a pending order write, then sends that order with the start, never the stored setting and never an empty list.
+  As salvage does, any refused order write starts nothing, its revert already announced, and so does a player who has moved to another place, task or actor by the time the write lands.
+  A second press while the write is pending starts nothing more.
+  A task that forbids re-ordering sends no order.
+- A blind place lists no steps for any viewer, discovered tasks included, and an opaque row carries none.
+- What an attempt reached is the Journal's to show, not this list's.
+
 ### Start Gathering Flow
 
 Before creating a run, the UI must check:

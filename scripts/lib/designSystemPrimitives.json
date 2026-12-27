@@ -240,7 +240,7 @@
       "evidence": "targeted",
       "scope": "shared",
       "why": [
-        "The player progressive stage row's content in `SortableList`'s `row` snippet: the stage's `Medallion` art, its name and its DC and cumulative threshold, inline in the crafting body (`ProgressiveBody`) and stacked in the salvage body.",
+        "The player progressive stage row's content in `SortableList`'s `row` snippet: the stage's `Medallion` art, its name and its DC and cumulative threshold, inline in the crafting body (`ProgressiveBody`), stacked in the salvage body, and stacked with `inlineNumbers` in the gathering task inspector's award steps (`GatheringTaskSteps`).",
         "It has no library entry of its own, and its callers are player applications, so it is shared."
       ]
     },

@@ -12,8 +12,11 @@ import {
 } from '../../systems/gatheringEngineInternals.js';
 import { publicPoolPlans } from '../../systems/gatheringFailureSettlement.js';
 import { runtimeTaskMode } from '../../systems/gatheringResolutionMode.js';
+import { complicationsEnabled } from '../../systems/gatheringRules.js';
+import { unspendableSteps } from '../../systems/gatheringUnspendableSteps.js';
 import { durationToSeconds } from '../../utils/timeRequirementSeconds.js';
 
+import { progressiveTaskSteps } from './gatheringProgressiveSteps.js';
 import {
   checkUnavailableReasons,
   d100FailureYields,
@@ -114,6 +117,18 @@ export function projectOpaqueTask({
   };
 }
 
+/** One `STEP_NO_DIFFICULTY` reason for each award step the start gate would refuse, naming its
+ * component, so the row says why Attempt is off before it is pressed. */
+function stepDifficultyReasons({ system = null, localize = (key) => key } = {}, task) {
+  const messageKey = 'FABRICATE.App.Gathering.Detail.StepNoDifficultyDetail';
+  return unspendableSteps(system, task).map(({ name }) => ({
+    code: 'STEP_NO_DIFFICULTY',
+    messageKey,
+    message: localize(messageKey, { name }),
+    data: { name },
+  }));
+}
+
 /**
  * The row for a clear task: a targeted task, a discovered task or any task a GM sees.
  *
@@ -130,7 +145,9 @@ export function projectOpaqueTask({
  * @param {object} [args.card] What a Simple task's card reads beside the task: `simpleTaskCard`'s
  *   system, actor, `localize`, formula resolver, components and currency units. A d100 task
  *   reads it for `failureYields`, what a failed attempt awards, sent only when it awards
- *   something.
+ *   something. A Progressive task outside a blind place reads it for `progressive`, its award
+ *   steps (`progressiveTaskSteps`), each with its complication forecast where the place fires
+ *   them.
  */
 export function projectClearTask({
   task,
@@ -148,14 +165,24 @@ export function projectClearTask({
   const preview = mode === 'simple' ? simpleTaskCard({ ...card, task }) : null;
   const failureYields = mode === 'd100' ? d100FailureYields({ ...card, task }) : [];
   // A check the actor's own row cannot work out refuses the attempt; an opaque row never reads it.
-  const reasons = [...blockedReasons, ...checkUnavailableReasons({ ...card, task })];
+  const blind = environment.selectionMode === 'blind';
+  const reasons = [
+    ...blockedReasons,
+    ...(mode === 'progressive' && !blind ? stepDifficultyReasons(card, task) : []),
+    ...checkUnavailableReasons({ ...card, task }),
+  ];
+  const complications = complicationsEnabled(task, environment);
+  const steps =
+    mode === 'progressive' && !blind
+      ? progressiveTaskSteps({ ...card, task, complications })
+      : null;
   return {
     id: stringOrNull(task.id),
     name: stringOrEmpty(task.name),
     label: stringOrEmpty(task.name),
     description: stringOrEmpty(task.description),
     img: stringOrNull(task.img),
-    blind: environment.selectionMode === 'blind',
+    blind,
     visible: true,
     attemptable: reasons.length === 0,
     blockedReasons: view.gm ? reasons : reasons.map(clearReason),
@@ -169,6 +196,7 @@ export function projectClearTask({
     duration: time ? { seconds: durationToSeconds(time) } : null,
     ...preview,
     ...(failureYields.length > 0 && { failureYields }),
+    ...(steps && { progressive: steps }),
     successChance,
     tools: Array.isArray(tools) ? tools : [],
     rich,

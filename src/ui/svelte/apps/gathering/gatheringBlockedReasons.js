@@ -28,6 +28,7 @@ export const BLOCK_LABEL_KEYS = Object.freeze({
   GATHERING_NOT_UPGRADED: 'FABRICATE.App.Gathering.Detail.Callout.NotUpgraded',
   BLIND_NO_CANDIDATE: 'FABRICATE.App.Gathering.Detail.Callout.NothingToGather',
   CHECK_UNAVAILABLE: 'FABRICATE.App.Gathering.Detail.Callout.CheckUnavailable',
+  STEP_NO_DIFFICULTY: 'FABRICATE.App.Gathering.Detail.Callout.StepNoDifficulty',
   CONSUMED_BLOCKED: 'FABRICATE.App.Gathering.Detail.Callout.MissingMaterials',
 });
 
@@ -139,6 +140,11 @@ const CALLOUT_PRESENTATION = Object.freeze({
     icon: 'fa-dice-d20',
     tone: 'warning',
     key: 'FABRICATE.App.Gathering.Detail.Chip.CheckUnavailable',
+  },
+  STEP_NO_DIFFICULTY: {
+    icon: 'fa-triangle-exclamation',
+    tone: 'warning',
+    key: 'FABRICATE.App.Gathering.Detail.Chip.NeedsSetup',
   },
   CONSUMED_BLOCKED: {
     icon: 'fa-box-open',
@@ -334,6 +340,10 @@ export const ENGINE_RULES = Object.freeze([
   [
     /failureOutcome macro mode requires macroUuid$/,
     'FABRICATE.App.Gathering.Detail.Rule.FailureMacro',
+  ],
+  [
+    /^Award step "(.*)" has no difficulty of at least 1 to spend\.$/,
+    'FABRICATE.App.Gathering.Detail.Rule.StepDifficulty',
   ],
 ]);
 
