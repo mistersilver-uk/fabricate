@@ -184,7 +184,7 @@ const MODES = Object.freeze({
     ...BASE_MODES['salvage:routed'],
     body: [
       'GatheringRoutedBody',
-      'The roll is mapped onto a named tier, and the task’s result set named after that tier is produced.',
+      'The roll is mapped onto a named tier, and the task’s result set that tier is assigned to is awarded.',
     ],
   },
   'gathering:progressive': {

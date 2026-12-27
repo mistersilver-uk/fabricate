@@ -132,7 +132,9 @@ const setRows = (task, tiers) =>
     art: '',
     name:
       String(group?.name ?? '').trim() ||
-      localizeOr('FABRICATE.Admin.Manager.Environment.Tasks.Browse.UnnamedSet', 'Unnamed set'),
+      localizeOr('FABRICATE.Admin.Manager.Environment.Tasks.Results.UnnamedSet', 'Result set {n}', {
+        n: index + 1,
+      }),
     value: resultCount(group),
     unmatched:
       tiers !== null &&

@@ -76,6 +76,11 @@
     idPrefix = '',
     // False drops the trailing "Add result set" under a non-empty list; its sets still remove.
     addsSets = true,
+    // A gathering task's own rule, `buildRoutingModel`'s `routeTier`, which also drops the
+    // default-route note; `defaultName(index)` names an unnamed set; `routingCopy` the card's words.
+    tierRouter = null,
+    defaultName = null,
+    routingCopy = null,
   } = $props();
 
   const groups = $derived(Array.isArray(resultGroups) ? resultGroups : []);
@@ -95,6 +100,7 @@
       tiers: tierOptions,
       rankedTiers: Array.isArray(routedOutcomeTiers) ? routedOutcomeTiers : [],
       setName: setDisplayName,
+      routeTier: tierRouter,
       ...routedMinimum,
     })
   );
@@ -111,7 +117,9 @@
   );
   // Assigning the first tier ends the default route for every other tier (`tierRoute`).
   const assignNote = $derived(
-    routingProvider === 'check' && !groups.some((group) => group?.checkOutcomeIds?.length > 0)
+    routingProvider === 'check' &&
+      !tierRouter &&
+      !groups.some((group) => group?.checkOutcomeIds?.length > 0)
       ? localizeOr(
           'FABRICATE.Admin.Manager.Recipe.RoutingAssignNote',
           'Assigning a tier stops the other tiers reaching a result set by default.'
@@ -119,6 +127,10 @@
       : ''
   );
   const FALLBACK_HOWS = new Set(['fallback', 'single', 'name']);
+  const nameOfSet = (group, index) =>
+    defaultName
+      ? String(group?.name || '').trim() || defaultName(index)
+      : setDisplayName(group, index);
 
   /** The group at `index`'s `RouteSources` rows: what reaches it, and what Assign offers. */
   function routeRows(group, index) {
@@ -132,7 +144,7 @@
         hint: FALLBACK_HOWS.has(chip.how) ? defaultHint : undefined,
         nonRouting: chip.nonRouting,
       })),
-      candidates: assignCandidates({ model, index, groups, groupName: setDisplayName }).map(
+      candidates: assignCandidates({ model, index, groups, groupName: nameOfSet }).map(
         (candidate) => ({ id: candidate.id, label: candidate.name, routedTo: candidate.routedTo })
       ),
       assigned: chips.filter((chip) => chip.explicit).map((chip) => chip.id),
@@ -372,6 +384,8 @@
             {assignNote}
             {outcomeTiersDefined}
             {failureResultsAllowed}
+            {routingCopy}
+            unnamedName={defaultName ? defaultName(index) : ''}
             onRoute={(id, add) => route(group, index, id, add)}
             onChange={(nextGroup) => updateGroup(index, nextGroup)}
             onRemove={() => removeGroup(index)}

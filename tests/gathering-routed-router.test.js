@@ -17,6 +17,7 @@ import {
 import { routedTierGroupErrors } from '../src/systems/gatheringRoutedTierErrors.js';
 import { RunJournalBuilder } from '../src/ui/presenters/RunJournalBuilder.js';
 import { taskInspectorList } from '../src/ui/svelte/apps/manager/environment/gatheringTaskInspectorModel.js';
+import { gatheringTaskReadiness } from '../src/ui/svelte/apps/manager/gathering-task/gatheringTaskReadiness.js';
 
 import { createSvelteModuleCompiler } from './helpers/compile-svelte-module.js';
 import { createLangBackedI18n } from './helpers/langBackedI18n.js';
@@ -50,6 +51,34 @@ for (const entry of ROUTED_ROUTE_CASES) {
         error.includes(`"${entry.tier.name.trim() || entry.tier.id}"`)
       );
       assert.equal(named.length > 0, route.status === 'refused', JSON.stringify(errors));
+    });
+
+    it('Validation names a refused tier in its own blocking row, and no other', () => {
+      const system = routedCaseSystem(entry);
+      const task = routedCaseTask(entry);
+      const errors = routedTierGroupErrors(task.resultGroups, system, 'Task');
+      const { rows, counts } = gatheringTaskReadiness({
+        task: { ...task, name: 'Forage' },
+        mode: 'routed',
+        validation: { valid: errors.length === 0, errors },
+        gatheringCheck: system.gatheringCraftingCheck,
+      });
+      const label = gatheringRoutedTiers(system.gatheringCraftingCheck).find(
+        (tier) => tier.id === entry.tier.id
+      ).label;
+      const naming = rows.filter(
+        (row) =>
+          row.status === 'block' &&
+          String(row.names ?? '')
+            .split(', ')
+            .includes(label)
+      );
+      assert.equal(naming.length, route.status === 'refused' ? 1 : 0, JSON.stringify(rows));
+      assert.ok(
+        rows.every((row) => !row.id.startsWith('result-')),
+        'no raw Save message'
+      );
+      assert.equal(counts.blocking, naming.length, 'it blocks as Save does');
     });
 
     it('the inspector marks a set no offered tier names', () => {

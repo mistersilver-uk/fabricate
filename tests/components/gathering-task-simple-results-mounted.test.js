@@ -276,7 +276,13 @@ describe('a Routed task’s tier list', () => {
       routedOutcomeTiers: [{ id: 'tier-a', name: 'Abundant', success: true }],
       managedItemOptions: COMPONENTS,
     });
-    const tier = root.querySelector('[data-gathering-routed-tier-status="tier-a"]');
-    assert.equal(tier?.dataset.matchCount, '1', 'the Failure set listing the tier is not a match');
+    const tier = root.querySelector(
+      ':scope [data-gathering-routed-tier-list] [data-routing-overview-row="tier-a"]'
+    );
+    assert.ok(tier, 'the tier is listed');
+    assert.ok(
+      tier.dataset.routingOverviewBlocked === undefined,
+      'the Failure set listing the tier does not share it'
+    );
   });
 });

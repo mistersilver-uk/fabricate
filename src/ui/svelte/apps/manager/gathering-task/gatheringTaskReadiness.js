@@ -9,6 +9,8 @@ import {
   readDcScope,
 } from '../../../../../systems/gatheringCheckTarget.js';
 import { d100NeverGranted } from '../../../../../systems/gatheringD100Odds.js';
+import { gatheringRoutedTiers } from '../../../../../systems/gatheringRoutedGroups.js';
+import { ROUTED_TIER_FINDING } from '../../../../../systems/gatheringRoutedTierErrors.js';
 import { resolvesWithoutRoll } from '../../../../../systems/gatheringTaskModes.js';
 import { normalizeCheckEvaluation } from '../../../../../systems/normalize/checkEvaluation.js';
 import { fill } from '../../../../../utils/fillPlaceholders.js';
@@ -17,6 +19,7 @@ import { failureSetOfError } from '../../../stores/gatheringResultSetLabel.js';
 import { checkOverrideField } from '../component/overridePlayerSees.js';
 import { deletedTierRow, taskDifficultySubject } from '../component/taskOverrideCopy.js';
 
+import { routedTierProblems } from './gatheringRoutedResultsModel.js';
 import { readTaskDuration } from './gatheringTaskDurationModel.js';
 import { TASK_TABS, taskTabFor } from './gatheringTaskTabs.js';
 import {
@@ -200,6 +203,23 @@ function resultErrorRows(task, resultErrors) {
   });
 }
 
+// A success outcome assigned to no set, or an outcome assigned to several, is refused in play, so
+// it blocks Save; a failing outcome assigned to none awards nothing, and one with no name warns.
+function routedAssignRows(task, gatheringCheck) {
+  const tiers = gatheringRoutedTiers(gatheringCheck);
+  if (tiers.length === 0) return [];
+  const { unassigned, shared, unnamed } = routedTierProblems(tiers, task?.resultGroups);
+  const names = (list) => list.map((tier) => tier.label).join(', ');
+  const row = (id, status, extra = {}) => ({ id, group: 'results', status, ...extra });
+  return [
+    unassigned.length > 0
+      ? row('routedAssigned', 'block', { names: names(unassigned) })
+      : row('routedAssigned', 'pass'),
+    ...(shared.length > 0 ? [row('routedShared', 'block', { names: names(shared) })] : []),
+    ...(unnamed.length > 0 ? [row('routedUnnamed', 'warn')] : []),
+  ];
+}
+
 // Only a failing row: a rule the Rewards rule never keeps whenever it hits.
 function neverGrantedRow(task, gatheringCheck, rules) {
   const system = { gatheringCraftingCheck: gatheringCheck };
@@ -238,8 +258,11 @@ export function gatheringTaskReadiness({
   const nameError = nameErrors[0] ?? null;
   const durationErrors = messages(validation?.durationErrors);
   const overviewErrors = [...nameErrors, ...durationErrors];
+  // A Routed outcome Save refuses is drawn as its own row, naming the outcomes, not as a message.
+  const drawsRoutedRows = mode === 'routed' && gatheringRoutedTiers(gatheringCheck).length > 0;
   const resultErrors = messages(validation?.errors).filter(
-    (error) => !overviewErrors.includes(error)
+    (error) =>
+      !overviewErrors.includes(error) && !(drawsRoutedRows && ROUTED_TIER_FINDING.test(error))
   );
   const dropRows = Array.isArray(task?.dropRows) ? task.dropRows : [];
 
@@ -267,7 +290,10 @@ export function gatheringTaskReadiness({
   }
   if (mode === 'routed') {
     const tiers = Array.isArray(routedOutcomeTiers) ? routedOutcomeTiers : [];
-    rows.push({ id: 'routedTiers', group: 'results', status: tiers.length > 0 ? 'pass' : 'warn' });
+    rows.push(
+      { id: 'routedTiers', group: 'results', status: tiers.length > 0 ? 'pass' : 'warn' },
+      ...routedAssignRows(task, gatheringCheck)
+    );
   }
   if (mode === 'd100' && rewardRules?.rewardSelectionMode !== 'allDrops') {
     rows.push({
@@ -317,6 +343,57 @@ function dropRuleCopy(text) {
       ),
     ],
   };
+}
+
+/** The Routed assignment rows' title pairs; a blocking row's detail names its outcomes. */
+function routedCopy(text) {
+  return {
+    routedAssigned: [
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.RoutedAssignedPass',
+        'Every success outcome is assigned to a result set'
+      ),
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.RoutedAssignedFail',
+        'A success outcome is assigned to no result set'
+      ),
+    ],
+    routedShared: [
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.RoutedSharedPass',
+        'Each outcome is assigned to one result set'
+      ),
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.RoutedSharedFail',
+        'An outcome is assigned to several result sets'
+      ),
+    ],
+    routedUnnamed: [
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.RoutedUnnamedPass',
+        'Every check outcome has a name'
+      ),
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.RoutedUnnamedFail',
+        'An outcome has no name, so it cannot be assigned and a roll on it awards nothing. Name it on the gathering check.'
+      ),
+    ],
+  };
+}
+
+/** A blocking Routed row's detail: the outcomes it names, and what to do. */
+function routedDetail(row, text) {
+  const template =
+    row.id === 'routedShared'
+      ? text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.Validation.RoutedSharedDetail',
+          'A roll on {names} is refused in play. Assign each to one result set only.'
+        )
+      : text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.Validation.RoutedAssignedDetail',
+          'A roll on {names} is refused in play. Assign each to a result set.'
+        );
+  return fill(template, { names: row.names });
 }
 
 /** The required-tool rows' title and detail pairs. */
@@ -430,9 +507,10 @@ function copyFor(text, mode) {
       ),
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Results.NoRoutedTiers',
-        'Define outcome tiers in the gathering check before routing result sets.'
+        'Define outcome tiers in the gathering check before assigning them to result sets.'
       ),
     ],
+    ...routedCopy(text),
     switchedOff: [
       text(
         'FABRICATE.Admin.Manager.GatheringMode.SwitchedOff.ValidationTitle',
@@ -623,7 +701,11 @@ export function gatheringTaskValidation(context, text) {
       status: row.status,
       // A warning is titled by its check name (the passing copy), with its sentence as the detail.
       title: row.status === 'block' ? fail : pass,
-      detail: row.ruleIds ? neverGrantedDetail(row, context, text) : detailOf(row, fail),
+      detail: row.ruleIds
+        ? neverGrantedDetail(row, context, text)
+        : row.names
+          ? routedDetail(row, text)
+          : detailOf(row, fail),
       ...addressOf(row),
     };
   });

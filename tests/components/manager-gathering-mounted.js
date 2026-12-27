@@ -866,7 +866,7 @@ export function registerGatheringCases() {
   };
   const NAME_OR_RESULT_ERRORS = (task) => {
     const nameErrors = String(task?.name ?? '').trim() ? [] : ['Task name is required'];
-    const resultErrors = ['Task check tier "Rich" requires exactly one matching result group'];
+    const resultErrors = ['Task success outcome "Rich" is assigned to no result set'];
     return { valid: false, errors: [...nameErrors, ...resultErrors], nameErrors, resultErrors };
   };
 

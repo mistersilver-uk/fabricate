@@ -532,6 +532,9 @@ function seedGatheringTaskMode(content, mode) {
     'straight',
     'routed',
     'routed-unmatched',
+    // Two sets named after one outcome, which the upgrade assigns to both; an outcome with no name.
+    'routed-shared',
+    'routed-unnamed',
     'routed-no-tiers',
     'straight-duplicate',
     ...Object.keys(keepsDrops),
@@ -572,6 +575,15 @@ function seedGatheringTaskMode(content, mode) {
       name: mode === 'routed-unmatched' ? 'Old abundance name' : 'Abundant',
       results: [{ id: 'lab-gathering-emberbloom', componentId: 'hb-emberbloom', quantity: 2 }],
     },
+    ...(mode === 'routed-shared'
+      ? [
+          {
+            id: 'lab-gathering-yield-too',
+            name: 'abundant',
+            results: [{ id: 'lab-gathering-moonleaf', componentId: 'hb-moonleaf', quantity: 1 }],
+          },
+        ]
+      : []),
   ];
   // `straight-duplicate`: the same result listed twice under one id, which Save refuses.
   if (mode === 'straight-duplicate') {
@@ -594,7 +606,12 @@ function seedGatheringTaskMode(content, mode) {
           mode === 'routed-no-tiers'
             ? []
             : [
-                { id: 'lab-abundant', name: 'Abundant', success: true, dc: 0 },
+                {
+                  id: 'lab-abundant',
+                  name: mode === 'routed-unnamed' ? '' : 'Abundant',
+                  success: true,
+                  dc: 0,
+                },
                 { id: 'lab-failed', name: 'Failed', success: false, dc: -15 },
               ],
       },

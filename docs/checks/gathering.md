@@ -16,7 +16,7 @@ Individual gathering tasks do not carry their own check.
 ## What the check decides
 
 In a system whose gathering mode is **Routed by check**, this check resolves every task.
-The check rolls and produces a named outcome, and the task awards the result set with the same name.
+The check rolls and produces an outcome, and the task awards the result set that outcome is assigned to.
 See [Routed Result Selection]({% link gathering/tasks.md %}#routed-result-selection).
 
 A **Routed by check** system with no gathering check roll formula reports a setup problem for the GM to fix and does not resolve.
@@ -123,7 +123,7 @@ The tools one appears only under **Check-driven** breakage.
 **Roll a test gathering check** in the rail runs one real attempt for the character in **Preview as**, at the **Task** and **Environment** you pick there, with your unsaved changes, and changes nothing in the world.
 It reads the chosen task's own DC, or for **Progressive** its own order of result difficulties, as a real attempt does.
 It shows what the attempt awarded, what it cost in stamina and the node, each event it drew, and on d100 each drop rule's chance and whether it hit.
-If the attempt cannot resolve, for example because a success tier has no result set of that name, the rail says why instead.
+If the attempt cannot resolve, for example because a success outcome is assigned to no result set, the rail says why instead.
 Each trigger that attempt fired is marked **Fired**; changing the check clears the marks until you roll again.
 The test does not break tools, and a modifier's macro runs just as it does in a real attempt.
 

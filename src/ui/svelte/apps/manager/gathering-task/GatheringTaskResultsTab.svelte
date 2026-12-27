@@ -169,6 +169,8 @@
     {text}
     {resultGroups}
     {routedOutcomeTiers}
+    routedCheck={gatheringCheck?.routed ?? null}
+    {failureResults}
     {managedItemOptions}
     onUpdateResultGroups={updateResultGroups}
   />
