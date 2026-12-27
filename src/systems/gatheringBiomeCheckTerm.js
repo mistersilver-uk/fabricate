@@ -77,6 +77,21 @@ export function biomeTermErrors(task, branch, Roll) {
     .map((term) => `Gathering biome check term for "${term.biomeId}" cannot be rolled`);
 }
 
+/**
+ * Whether a placed expression reads a value `actor` lacks, substituted as the check card reads
+ * the check's formula; without a dice engine nothing is read.
+ */
+export function biomeTermUnreadFor(task, actor, Roll) {
+  if (typeof Roll?.replaceFormulaData !== 'function') return false;
+  const rollData = actor?.getRollData?.() ?? actor?.system ?? {};
+  return placedTerms(task).some(({ formula } = {}) => {
+    if (typeof formula !== 'string' || formula === '') return false;
+    const text = Roll.replaceFormulaData(formula, rollData, { missing: 'NaN', warn: false });
+    if (/NaN|@/.test(text)) return true;
+    return typeof Roll.validate === 'function' && Roll.validate(text) !== true;
+  });
+}
+
 /** The private `{ aggregation, formulas }` a prepared check rolls at the authority, or null. */
 export function biomeRollPlan(task) {
   const formulas = placedTerms(task)
