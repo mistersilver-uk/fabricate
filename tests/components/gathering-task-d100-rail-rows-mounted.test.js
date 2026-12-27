@@ -132,6 +132,12 @@ describe("a d100 task's rule rows", () => {
     assert.ok(cap && mentions(cap.textContent, `${KEY}CapNatural1`));
   });
 
+  it('gives no cap when no rule reaches it', async () => {
+    const target = await mountRail(null, { dropRows: RULES.slice(1) });
+    assert.equal(rows(target).length, 1);
+    assert.equal(target.querySelector('[data-gathering-task-chances-cap]'), null);
+  });
+
   it('joins each verdict and the face it hits on to its own row, in one list', async () => {
     const target = await mountRail(
       thrown(70, [settled('a', 0, 'cap', 100, true), settled('b', 1, 'root', 40, true)])
