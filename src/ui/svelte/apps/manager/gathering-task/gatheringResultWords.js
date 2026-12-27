@@ -9,7 +9,6 @@ import {
   findCurrencyUnit,
 } from '../../../../../systems/currencyProfile.js';
 
-const KEY = 'FABRICATE.Admin.Manager.Environment.Tasks.Try.';
 const asArray = (value) => (Array.isArray(value) ? value : []);
 
 /** A result's amount: its formula when it rolls one, else its fixed quantity, else 1. */
@@ -26,12 +25,22 @@ export function resultWords(entry, { components = [], currencyUnits = [], text }
   if (entry?.kind === 'currency') {
     const unit = currencyUnitDisplayName(findCurrencyUnit(currencyUnits, entry.unit));
     const name = unit || String(entry.unit ?? '');
-    return name ? text(`${KEY}ResultCurrency`, '{amount} {unit}', { amount, unit: name }) : '';
+    return name
+      ? text('FABRICATE.Admin.Manager.Environment.Tasks.Try.ResultCurrency', '{amount} {unit}', {
+          amount,
+          unit: name,
+        })
+      : '';
   }
   const component = asArray(components).find((each) => each?.id === entry?.componentId);
   const name = component?.name || entry?.name || entry?.componentId || '';
   if (!name) return '';
-  return amount === 1 ? name : text(`${KEY}ResultAmount`, '{amount} × {name}', { amount, name });
+  return amount === 1
+    ? name
+    : text('FABRICATE.Admin.Manager.Environment.Tasks.Try.ResultAmount', '{amount} × {name}', {
+        amount,
+        name,
+      });
 }
 
 /** Every result of `results` in words, in order, skipping any that names nothing. */
