@@ -11,7 +11,7 @@
     component: Specimen,
     props = {},
     tense,
-    layout = 'inline',
+    layout = undefined,
     inlineNumbers = false,
   } = $props();
 

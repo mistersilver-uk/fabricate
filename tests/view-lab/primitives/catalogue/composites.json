@@ -1637,7 +1637,6 @@
     "undrawn": {
       "icons/commodities/flowers/blooms-purple.webp": "the step's art path, drawn as its 30px picture rather than as text",
       "icons/commodities/wood/bark-tan.webp": "the step's art path, drawn as its 30px picture rather than as text",
-      "sap-burns": "the complication's id, a key the band never draws",
       "severe": "the complication's severity value, drawn as its label"
     },
     "note": "Wired as `GatheringTaskSteps` wires its award steps: `ProgressiveStageRow` stacked with `inlineNumbers` in `row` and `ProgressiveStageBand` in the forecast tense in `body`, the list fixed, standing in the player window at the task inspector's width, which the slot gives it so a long name wraps."
