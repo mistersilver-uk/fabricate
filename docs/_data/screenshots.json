@@ -193,7 +193,7 @@
     {
       "case": "manager-gathering-task-editor-normal",
       "alt": "The Overview tab of the gathering task editor, showing a task’s name, description, image and on switch, its default environment and biomes, and beside them How players see it: the task’s card as the player’s gathering list draws it, a note on how its d100 roll is read, and the environment it is available in.",
-      "sha256": "0440045169a08ce23332a862677bd2fd2de4d37660ecfb0d61c9c23ba53170dc"
+      "sha256": "bcd1fc4ce8a8194183bffd29b1c2b1e87ec073c8c7410bd39f8798a3fabe19b8"
     },
     {
       "case": "manager-gathering-tasks-browse-normal",
@@ -588,12 +588,47 @@
     {
       "case": "manager-gathering-task-editor-consumed-rows-1280",
       "alt": "The gathering task editor on Overview, scrolled to the Consumed on the attempt card. Its rows name an essence total, a tag read Any of, two tags read All of, an any-one-of group of 2 Moonleaf or 1 Emberbloom, and a component the system no longer has, marked missing, above Add consumed requirement.",
-      "sha256": "efbef9c72d30b935093c1d1eec066cd65738643a26c5390adce268bf04b12808"
+      "sha256": "c7f885b8e4fc97195b5891e04bbc26d134b504c8568a49385093dc0bf301f294"
     },
     {
       "case": "player-gathering-sources-spend-1280",
       "alt": "The player Gathering tab with Cut Icecap Fronds selected and ready to attempt. The bar above shows the weather, the time of day and Component sources with six character portraits, and the task's requirements card reads Each attempt spends 2 Moonleaf or 1 Emberbloom.",
       "sha256": "5bbb0ea87a49105c2eb2c12625e73c842ec93efb439d7e9307195df50dff28e9"
+    },
+    {
+      "case": "manager-gathering-task-routed-mapped-1280",
+      "alt": "The Results tab of a Routed by check gathering task, marked with the Routed icon and a count of 1. Under the Routed by check callout, Results by outcome lists the check's outcomes Abundant and Failed with their bands and what each awards, and below it the result set Abundant is produced by the Abundant outcome and holds 2 Emberbloom, above Add result set. Beside it, How players see it and Try a roll.",
+      "sha256": "414b7ae1efe2fe8595f03988d7e47b59623d6c93811d2368c550aac73ecb81cd"
+    },
+    {
+      "case": "manager-gathering-task-routed-try-success-1280",
+      "alt": "The Results tab, counting 4 sets, of a Routed by check task after Roll in Try a roll: the dice, a total of 20 marked Granted, the line Dice 20, against DC 15: meets Rich (DC 20), the outcome Rich and the result set awarded, Rich. The outcome list beside it shows five outcomes and what each awards.",
+      "sha256": "1a0e356465224791ab08615b2d681a1c4ef0bdcad22a1a19526ff580b3c451ba"
+    },
+    {
+      "case": "manager-gathering-task-simple-currency-1280",
+      "alt": "The Results tab of a Simple gathering task, counting 2 sets, scrolled to Result sets. The Success set holds 1 Bitterbark and 25 gp of Gold, and the Failure set holds 1 Bitterbark and 5 cp of Copper, each row a Component or Currency with a Fixed or Rolled amount.",
+      "sha256": "b9030de1f04da147babbe706d00c8ada95dcb5f6496ecf69589c120684c6dce2"
+    },
+    {
+      "case": "manager-gathering-task-d100-rail-rolled-1280",
+      "alt": "The Drops tab of a d100 gathering task after Roll in Try a roll. The rail shows a d100 face of 97 marked Granted, then one row per drop rule: Bitterbark at 99% Granted, hits on 2 or more, and Frostcap Mushroom at 80% Not kept, hits on 21 or more, with a note that a natural 1 fails and that 2 rules hit and the Rewards rule kept 1.",
+      "sha256": "5814a7cc92117266e79958a1943fed590b488456ad3f91419e8d640c0308a563"
+    },
+    {
+      "case": "manager-gathering-task-editor-d100-failure-tab-1280",
+      "alt": "The Failure tab of a d100 gathering task. A callout says it fails on a natural 1 and offers Open the check. On a failed attempt lists the Failure set, holding 1 Frostcap Mushroom and a rolled 1d3 Bitterbark, above Events on failure. The rail starts with A failed roll: what fails the attempt, what it awards and two tied events.",
+      "sha256": "938a8c2ec94ea3ab5fda58d1ee234338c02b92e43b934d69ab27696167c7f230"
+    },
+    {
+      "case": "manager-gathering-task-drop-modifiers-normal",
+      "alt": "A d100 drop rule opened to its Chance modifiers: Biome modifiers, Time modifiers and Weather modifiers cards, each with a condition picker and an add button, and the Character modifiers card with its search box. The rule's chance, Fixed or Rolled amount and band sit above them.",
+      "sha256": "fc550e0127a4dc5418848d42a9ab30a8f10348da50581fc60d7ffe5cdee0edd0"
+    },
+    {
+      "case": "manager-gathering-task-drop-character-modifier-attached",
+      "alt": "A d100 drop rule opened to its Character modifiers card. The search box sits above an attached Herbalism Training modifier, with a Positive choice, empty Min and Max bounds and an Override? switch, and Duplicate rule below.",
+      "sha256": "0a688af7cb1a672eb7865a3a9b4398a1fdeacede2f37c8c67179684a666060e0"
     }
   ]
 }

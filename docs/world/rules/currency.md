@@ -9,7 +9,7 @@ grand_parent: World
 # World Currency
 
 A world has one set of coins, shared by every crafting system that takes part.
-Set them up once under **World > Rules & Resources > Currency**, so recipes and salvage can charge coins as well as items.
+Set them up once under **World > Rules & Resources > Currency**, so recipes and salvage can charge coins as well as items, and gathering tasks can pay them.
 You can set currency up before any crafting system uses it.
 
 {: .gm }

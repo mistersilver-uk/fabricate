@@ -190,8 +190,8 @@ Changing it later makes failed checks start producing results.
 1. Open **Checks** > **Crafting**, **Salvage** or **Gathering**, go to **On failure**, and read the card.
    Each activity has its own copy, so crafting on **Always** says nothing about salvage.
 2. If the section says the setting does not apply in this mode, that is the answer.
-   **Routed by ingredients** and **Progressive** have no failure outcome, and a gathering task in a d100 roll system has no **Failure** set either.
-   A d100 roll system's failure rule can still fail an attempt, which then awards nothing.
+   **Routed by ingredients** and **Progressive** have no failure outcome.
+   A gathering task in a d100 roll system awards its **Failure** set on a failed attempt while **Award gathering results on failure?** is on, and nothing while it is off.
 3. The setting only picks a failure result you authored.
    Open the recipe's **Results** tab, or the component's salvage panel, and make sure a failure result set exists.
    In a Simple system with its crafting check on, a recipe has none until you turn on **Award results on a failed check** on its **Results** tab.
@@ -531,7 +531,7 @@ The Foundry Graph module is a known example when a GM performs the attempt.
 Nothing is spent, no run starts, and it is refused every time.
 
 **Cause:** The task fails one of Fabricate's checks.
-Typical causes are a **Routed by check** system with no gathering check roll formula, two result sets in one task with the same name, a task in a d100 roll system with no item drop rows, and a character modifier the task uses that is missing from the character modifier library.
+Typical causes are a **Routed by check** system with no gathering check roll formula, a **Routed by check** success outcome assigned to no result set, any **Routed by check** outcome assigned to several, a task in a d100 roll system with no drop rules, a currency result that can't be paid, and a character modifier the task uses that is missing from the character modifier library.
 
 **Fix:**
 
