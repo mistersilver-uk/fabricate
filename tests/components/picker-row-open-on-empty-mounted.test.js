@@ -154,4 +154,17 @@ describe('a name field without the opt-in', () => {
     assert.ok(doc.querySelector('[role="listbox"]') === null);
     assert.equal(input.getAttribute('aria-expanded'), 'false');
   });
+
+  it('empties a typed query on Escape, and a click then lists nothing', async () => {
+    const { input, listed, key } = await open({ openOnEmpty: false });
+    await focusIn(input);
+    await type(input, 'ash');
+    assert.deepEqual(listed(), ['c-ash']);
+    await key('Escape');
+    assert.deepEqual(listed(), []);
+    assert.equal(input.value, '');
+    input.click();
+    await settle();
+    assert.deepEqual(listed(), []);
+  });
 });

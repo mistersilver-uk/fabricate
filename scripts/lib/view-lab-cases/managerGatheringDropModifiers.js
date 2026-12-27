@@ -36,7 +36,6 @@ const SOURCES = Object.freeze([
   /^src\/ui\/svelte\/apps\/manager\/environment\/(?:GatheringModifierEditor|GatheringInspectorRail)\.svelte$/,
 ]);
 const NEW_SEARCH = '[data-gathering-task-drop-rules] [data-recipe-option-search]';
-const PICKER_ROW_NAME_FIELD = /^src\/ui\/svelte\/components\/PickerRowNameField\.svelte$/;
 const WIDTHS = [
   ['manager-gathering-task-drop-modifiers-normal', 1280, null],
   ['manager-gathering-task-drop-modifiers-1000', 1000, { width: 1000, height: 1000 }],
@@ -153,12 +152,24 @@ export const CASES = Object.freeze([
         { selector: NEW_SEARCH, hover: true },
       ],
       expectSelector: `${REQUIREMENT_SUGGESTION}[data-recipe-option-suggestion="hb-antitoxin"]`,
-      sourceMatches: [...SOURCES, PICKER_ROW_NAME_FIELD],
+      sourceMatches: [...SOURCES],
       kinds: position ? ['responsive'] : [],
     })
   ),
-  // Add drop rule focuses the new rule's empty search, which lists every component, and ArrowUp
-  // takes the cursor to the last one, scrolling the bounded panel to its end.
+  // Add drop rule focuses the new rule's empty search with its list shut, under the pointer.
+  ...[WIDTHS[0], WIDTHS[2]].map(([modifiersId, width, position]) =>
+    dropCase({
+      id: modifiersId.replace('drop-modifiers', 'drop-added'),
+      label: `a new rule's search just after Add drop rule, its list shut, at ${width}px`,
+      position,
+      steps: [{ selector: '[data-gathering-add-drop="footer"]' }],
+      expectSelector: `${NEW_SEARCH}[aria-expanded="false"]:focus`,
+      sourceMatches: [...SOURCES, TYPEAHEAD_COMBOBOX_SOURCE],
+      kinds: position ? ['responsive'] : [],
+    })
+  ),
+  // A click into the new rule's empty search lists every component, and ArrowUp takes the cursor
+  // to the last one, scrolling the bounded panel to its end.
   ...WIDTHS.flatMap(([modifiersId, width, position]) =>
     [
       ['drop-list-open', 'open, listing every component', []],
@@ -170,11 +181,11 @@ export const CASES = Object.freeze([
         position,
         steps: [
           { selector: '[data-gathering-add-drop="footer"]' },
-          { selector: NEW_SEARCH, hover: true },
+          { selector: NEW_SEARCH },
           ...keys.map((key) => ({ selector: NEW_SEARCH, ...key })),
         ],
         expectSelector: REQUIREMENT_SUGGESTION,
-        sourceMatches: [...SOURCES, PICKER_ROW_NAME_FIELD, TYPEAHEAD_COMBOBOX_SOURCE],
+        sourceMatches: [...SOURCES, TYPEAHEAD_COMBOBOX_SOURCE],
         kinds: position ? ['responsive'] : [],
       })
     )
@@ -207,7 +218,7 @@ export const CASES = Object.freeze([
       },
     ],
     expectSelector: `${REQUIREMENT_SUGGESTION}[data-recipe-option-suggestion="hb-antitoxin"]`,
-    sourceMatches: [...SOURCES, PICKER_ROW_NAME_FIELD],
+    sourceMatches: [...SOURCES],
     kinds: ['responsive'],
   }),
 ]);

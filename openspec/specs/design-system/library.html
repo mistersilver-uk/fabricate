@@ -8836,7 +8836,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             <div class="k-field inline" style="width:150px;flex:none">Component<svg class="i chev"><use href="#i-cd"/></svg></div>
             <span style="position:relative;display:inline-flex;align-items:center;gap:8px;min-width:180px;flex:1;height:34px;padding:0 10px;border-radius:7px;background:var(--fab-bg-2);border:1px solid var(--fab-accent-border)">
               <svg class="i" style="width:12px;height:12px;color:var(--fab-text-subtle);flex:none"><use href="#i-search"/></svg>
-              <span style="font-size:11.5px;font-weight:500;color:var(--fab-text-subtle)">Search components&hellip;</span>
+              <span aria-hidden="true" style="width:1px;height:14px;flex:none;background:var(--fab-text)"></span>
               <div style="position:absolute;z-index:1;left:-1px;top:calc(100% + 5px);box-sizing:border-box;width:calc(100% + 2px);min-width:220px;padding:4px;border-radius:9px;background:var(--fab-bg-0);border:1px solid var(--fab-border-strong);box-shadow:var(--fab-shadow-lg);display:flex;flex-direction:column;gap:2px">
                 <div style="display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;border-radius:6px;font-size:11px;font-weight:500;color:var(--fab-text)">
                   <svg class="i" style="width:10px;height:10px;margin:0 1px;flex:none;color:var(--fab-success)"><use href="#i-grid"/></svg>
@@ -8865,7 +8865,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           </div>
         </div>
         <span class="k-hint">With <code>openOnEmpty</code>, focusing or clicking the empty search lists <b>every offered entry, in catalogue order</b>, in the same bounded panel a typed query opens, so a GM can pick without typing.
-          Typing filters the list as before; Escape closes it until the next click, key or edit; Enter with no entry highlighted picks nothing. It is off by default, and the d100 drop rule is its one caller.</span>
+          Typing filters the list as before; Escape closes it until the next click, key or edit; Enter with no entry highlighted picks nothing. It is off by default, and the d100 drop rule is its one caller.
+          The focused field draws its caret and no placeholder, as every focused field does, and a screen reader hears the count once as the list opens.
+          A field a script focuses through <code>focusQuietly</code>, as Add drop rule focuses its new rule, keeps the list shut until a click, a key or an edit, so it never opens under the pointer that pressed Add.</span>
         </div>
       <div class="unit">
         <span class="cap">result side &mdash; hidden until crafted, with its subject controls and body</span>

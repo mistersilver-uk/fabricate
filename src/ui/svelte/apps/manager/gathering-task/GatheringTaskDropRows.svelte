@@ -4,9 +4,9 @@
   and reordered under every Rewards rule but "All successful drops", where order decides nothing.
   A row opens in place to its chance modifiers, and opening one selects it, which the modifier
   pickers and search read; its body's foot duplicates the rule. The footer adds a rule, and takes a
-  dropped Item or a dragged component.
+  dropped Item.
 
-  Focus: Add drop rule moves to the new row's search, and Duplicate rule to the copy's disclosure; a
+  Focus: Add drop rule moves to the new row's search with its list shut, and Duplicate rule to the copy's disclosure; a
   removed row hands focus to the next row's remove, or to Add drop rule when it was the last.
 -->
 <script>
@@ -21,6 +21,7 @@
   import { componentCatalogue, resultAmountInvalid } from '../../../components/resultRows.js';
   import { dragDrop } from '../../../actions/dragDrop.js';
   import { createPendingFocus } from '../../../util/pendingFocus.js';
+  import { focusQuietly } from '../../../util/typeaheadCombobox.svelte.js';
   import {
     dropRateTierClass,
     dropRateTierColor,
@@ -182,7 +183,7 @@
         request.removed === undefined
           ? ids.length > request.count && ids.includes(selected)
           : !ids.includes(request.removed),
-      (request) => focusTarget(request)?.focus()
+      (request) => focusQuietly(focusTarget(request))
     );
   });
 </script>

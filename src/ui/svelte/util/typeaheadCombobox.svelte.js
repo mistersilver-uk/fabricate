@@ -4,7 +4,7 @@
 // query is non-empty, or with `openOnEmpty` blank too, each edit leaves no option active, a choice
 // closes the list until the query changes, and Escape empties the query, or with `escapeCloses`
 // first closes an open list. With `clickOpens` too, a click on the focused field reopens a closed
-// list.
+// list. A field a script focuses through `focusQuietly` takes focus with its list shut.
 // A call site spreads `field`, `list` and `option(index)` onto its own markup and applies
 // `typeaheadPanel` with `panel`; it writes no handler of its own. Every config value that can
 // change is a thunk read at call time.
@@ -12,6 +12,24 @@ import { activeOptionId, holderKeyIntent } from './listboxNavigation.js';
 
 // Per instance, because two fields both indexing their options from 0 would emit one DOM id twice.
 let instances = 0;
+
+// The fields `focusQuietly` is focusing, read by their own focus handler within that call.
+const quietFocus = new WeakSet();
+
+/**
+ * Focuses `element`; a typeahead field taking it keeps an `openOnEmpty` list shut until a click, a
+ * key or an edit, so a list never opens under a pointer that pressed some other control.
+ * @param {HTMLElement | null | undefined} element
+ */
+export function focusQuietly(element) {
+  if (!element) return;
+  quietFocus.add(element);
+  try {
+    element.focus();
+  } finally {
+    quietFocus.delete(element);
+  }
+}
 
 function suppressPointerFocus(event) {
   event.preventDefault();
@@ -80,7 +98,7 @@ class TypeaheadCombobox {
       'aria-controls': listed ? this.#listId : undefined,
       'aria-activedescendant': listed ? activeOptionId(this.#prefix, this.#active) : undefined,
       oninput: this.#onInput,
-      onfocus: this.#hold,
+      onfocus: this.#onFocus,
       onblur: this.#onBlur,
       onkeydown: this.#onKeydown,
       ...(this.#config.clickOpens && { onclick: this.#hold }),
@@ -134,6 +152,11 @@ class TypeaheadCombobox {
     this.#focused = true;
     this.#dismissedAt = null;
     this.#shut = false;
+  };
+
+  #onFocus = (event) => {
+    this.#hold(event);
+    if (quietFocus.has(event.currentTarget)) this.#shut = true;
   };
 
   #onInput = (event) => {

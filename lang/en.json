@@ -14,6 +14,7 @@
         "Loading": "Loading…",
         "Error": "The list could not load",
         "FoundByTag": ", tag {tag}",
+        "ListedOnEmpty": "{count} listed. Type to filter.",
         "KeyHints": {
           "List": "↑↓ move · ↵ pick · esc close",
           "Grid": "←↑↓→ move · ↵ pick · esc close"

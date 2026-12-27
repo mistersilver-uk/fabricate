@@ -65,7 +65,10 @@ async function mountRule() {
     managedItemOptions: COMPONENTS,
     dropModifierEditor: createDropModifierEditor({ modifiers: noModifiers(), gathering }),
     onUpdateDrop: (...args) => {
-      updates.push(args);
+      updates.push(['drop', ...args]);
+    },
+    onUpdateTask: (...args) => {
+      updates.push(['task', ...args]);
     },
   });
   return { root, updates };
@@ -89,6 +92,8 @@ describe('a d100 drop rule’s component search', () => {
     );
     await settle();
     assert.deepEqual(updates, []);
+    const row = root.querySelector(':scope [data-gathering-task-drop-id="new"]');
+    assert.ok(row.querySelector('[data-recipe-option-chosen]') === null);
   });
 
   it('draws no component browser on the Drops tab', async () => {
