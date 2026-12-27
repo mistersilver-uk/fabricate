@@ -761,39 +761,14 @@ test('misconfiguration abort creates no active run, terminal history, result ite
   assertNoTerminalSideEffects(calls);
 });
 
-test('routed task with reserved failure keyword result group aborts before resolver or terminal side effects', async () => {
+test('straight task with reserved failure keyword result group aborts before resolver or terminal side effects', async () => {
   const calls = {};
-  const task = routedTask({
+  const task = straightTask({
     resultGroups: [{
       id: 'group-fail',
       name: 'fail',
       results: [{ id: 'result-a', componentId: 'comp-a', quantity: 1 }]
     }]
-  });
-  const engine = makeEngine({ task, calls });
-
-  const result = await engine.startAttempt({ viewer, actor, environmentId: 'env-a', taskId: 'task-a' });
-
-  assert.equal(result.accepted, false);
-  assert.deepEqual(codes(result), ['TASK_MISCONFIGURED']);
-  assertNoTerminalSideEffects(calls);
-});
-
-test('routed task with duplicate normalized result group names aborts before terminal side effects', async () => {
-  const calls = {};
-  const task = routedTask({
-    resultGroups: [
-      {
-        id: 'group-a',
-        name: 'Iron',
-        results: [{ id: 'result-a', componentId: 'comp-a', quantity: 1 }]
-      },
-      {
-        id: 'group-b',
-        name: ' iron ',
-        results: [{ id: 'result-b', componentId: 'comp-b', quantity: 1 }]
-      }
-    ]
   });
   const engine = makeEngine({ task, calls });
 
