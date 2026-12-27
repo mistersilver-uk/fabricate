@@ -1764,6 +1764,7 @@ Current GM editor behavior:
   Each list's search, page, page size and tag picks survive a tab switch, and an open availability menu closes with its tab.
 - Gathering Task authoring includes identity, image, description, enabled state, task-level time/weather availability gates, d100 drop rules numbered and reordered wherever the Rewards rule reads their order, unresolved drop-zone rows, and final chance preview.
   Each d100 drop rule carries its chance and a Fixed or Rolled amount on its row, and opens in place to its chance modifiers.
+  A rule's component search finds a component by its name or by one of its tags, and a component found by a tag alone shows that tag after its name.
   D100 row selection is controlled by selected-system Gathering Rules, not Gathering Task authoring.
 - Gathering Task authoring may also include node count, depletion timing, respawn policy, stamina cost, attempt limits, risk overrides, encounter hooks, natural expression providers, and macro providers where the selected economy/features use them.
 - A Routed task's difficulty card, and a Simple task's while Simple's check is on, is titled in the word of the one value the check reads, `Task DC`, `Task target`, `Task adjustment` or `Task successes needed`, whatever the task stores.

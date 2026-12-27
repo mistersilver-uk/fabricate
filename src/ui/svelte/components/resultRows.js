@@ -14,15 +14,22 @@ import { currencyUnitIcon, currencyUnitLabel } from '../../presenters/recipeCurr
 
 import { KIND_META, shownAmount } from './pickerRowKinds.js';
 
-/** `PickerRow`'s `catalogue` for a result: components alone, an art-less one drawn as a glyph. */
-export const componentCatalogue = (componentOptions) => ({
-  component: (componentOptions || []).map((option) => ({
-    id: option.id,
-    label: option.name,
-    img: option.img,
-    icon: 'fas fa-cube',
-  })),
-});
+/**
+ * `PickerRow`'s `catalogue` for a result: components alone, an art-less one drawn as a glyph. With
+ * `tagged`, records of `{ id, tags }`, each component carries its tags, which its search also reads.
+ */
+export const componentCatalogue = (componentOptions, tagged = null) => {
+  const tagsOf = new Map((tagged || []).map((record) => [record?.id, record?.tags]));
+  return {
+    component: (componentOptions || []).map((option) => ({
+      id: option.id,
+      label: option.name,
+      img: option.img,
+      icon: 'fas fa-cube',
+      ...(Array.isArray(tagsOf.get(option.id)) && { tags: tagsOf.get(option.id) }),
+    })),
+  };
+};
 
 /**
  * What a recipe's result rows offer and name: `component` always, `currency` while

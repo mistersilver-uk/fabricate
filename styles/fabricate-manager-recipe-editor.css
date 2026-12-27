@@ -965,6 +965,13 @@
   text-overflow: ellipsis;
 }
 
+/* The tag a suggestion was found by, when its name was not: muted, after the name, never cut. */
+.fabricate-picker-row-panel .manager-recipe-option-suggestion > .manager-recipe-option-suggestion-tag {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--fab-text-muted);
+}
+
 /* The non-tag create: an action, not a match, so a hairline sets it off as the footer offer is. */
 .fabricate-picker-row-panel .manager-recipe-option-suggestion.fabricate-picker-row-create {
   border-top: 1px solid var(--fab-border);

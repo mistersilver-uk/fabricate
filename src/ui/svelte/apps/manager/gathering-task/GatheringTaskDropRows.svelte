@@ -42,6 +42,8 @@
     // The system's gathering check, whose failure rule decides which faces drop nothing.
     gatheringCheck = null,
     managedItemOptions = [],
+    // Records of `{ id, tags }`, so a rule's search finds a component by one of its tags.
+    componentTags = [],
     // `createDropModifierEditor`'s readers and writers; null draws no row body.
     modifierEditor = null,
     onUpdateTask = () => {},
@@ -55,7 +57,7 @@
 
   const KINDS = ['component'];
   const ROW_HOOK = 'data-gathering-task-drop-id';
-  const catalogue = $derived(componentCatalogue(managedItemOptions));
+  const catalogue = $derived(componentCatalogue(managedItemOptions, componentTags));
   const ordered = $derived(
     !keepsEveryHit(normalizeGatheringRules(rewardRules ?? {}).rewardSelectionMode)
   );
@@ -302,6 +304,10 @@
         role="ghost"
         size="28"
         data-gathering-duplicate-drop={row.id}
+        ariaLabel={text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.DropRows.DuplicateNamed',
+          'Duplicate {name}'
+        ).replace('{name}', ruleName(row))}
         onclick={() => duplicate(row)}
       >
         <i class="fas fa-copy" aria-hidden="true"></i>
@@ -350,6 +356,7 @@
     <SortableList
       items={dropRows}
       itemLabel={ruleName}
+      announcedLabel={nameOf}
       numbered={ordered}
       reorderable={ordered}
       removable

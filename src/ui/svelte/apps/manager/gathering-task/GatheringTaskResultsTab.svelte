@@ -214,6 +214,7 @@
     {rewardRules}
     {gatheringCheck}
     {managedItemOptions}
+    componentTags={itemCards}
     {modifierEditor}
     {onUpdateTask}
     {onAddDrop}

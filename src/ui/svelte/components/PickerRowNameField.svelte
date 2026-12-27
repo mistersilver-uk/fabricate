@@ -8,7 +8,7 @@
   | --- | --- | --- | --- |
   | `kind` | a known kind | `'component'` | Picks the placeholder and empty hint, and the `data-recipe-option-<kind>` marker on a currency, essence or knowledge field. |
   | `chosen` | catalogue entry \| `null` | `null` | The named subject; `null` draws the search. |
-  | `entries` | `[{ id, label, icon, img, offered }]` | `[]` | The kind's catalogue; suggestions list every entry whose `offered` is not `false` and whose label contains the query, in catalogue order, scrolling inside a bounded panel. |
+  | `entries` | `[{ id, label, icon, img, offered, tags }]` | `[]` | The kind's catalogue; suggestions list every entry whose `offered` is not `false` and whose label, or one of whose optional `tags`, contains the query, in catalogue order, scrolling inside a bounded panel. An entry found by a tag alone shows that tag after its label. |
   | `tone` | tone suffix | `'component'` | The `is-<tone>` tint on every mark. |
   | `clearable` / `disabled` | booleans | `true` / `false` | The subject cell's clear; and every control off. |
   | `clearName` | string | `''` | The clear's accessible name. |
@@ -101,12 +101,20 @@
   const emptyCatalogueHint = $derived(labelOr(labels, localizeOr, 'empty', ...searchCopy[1]));
 
   const normalizedQuery = $derived(query.trim().toLowerCase());
+  const contains = (text) =>
+    String(text || '')
+      .toLowerCase()
+      .includes(normalizedQuery);
+  // The tag an entry is found by: '' when its label matches, null when neither it nor a tag does.
+  const matchedTag = (entry) =>
+    contains(entry.label)
+      ? ''
+      : ((Array.isArray(entry.tags) ? entry.tags : []).find(contains) ?? null);
   const suggestions = $derived(
-    offered.filter((entry) =>
-      String(entry.label || '')
-        .toLowerCase()
-        .includes(normalizedQuery)
-    )
+    offered
+      .map((entry) => ({ entry, tag: matchedTag(entry) }))
+      .filter(({ tag }) => tag !== null)
+      .map(({ entry, tag }) => (tag ? { ...entry, matchedTag: tag } : entry))
   );
 
   // The typed name the list's last option offers to create, or '' while no create is offered.
@@ -255,6 +263,11 @@
               ></i>
             {/if}
             <span>{suggestion.label}</span>
+            {#if suggestion.matchedTag}
+              <span class="manager-recipe-option-suggestion-tag" data-recipe-option-matched-tag
+                >#{suggestion.matchedTag}</span
+              >
+            {/if}
           </button>
         {/each}
         {#if createName}

@@ -2,12 +2,14 @@
  * A d100 task's Drops tab, full width, with a drop rule opened in place to its chance modifiers:
  * the tab wide and at the stacking width, the rule's condition and character cards at 1280, 1000
  * and 640, the character-modifier search open, and a condition and a library modifier attached.
+ * A new rule's component search finds components by a tag, at the same three widths.
  */
 
 import {
   ANCHORED_POPOVER_SOURCES,
   GATHERING_ROUTE_MODEL_PATTERN,
   GATHERING_TASK_EDITOR_PATTERN,
+  REQUIREMENT_SUGGESTION,
   TYPEAHEAD_COMBOBOX_SOURCE,
 } from './caseConstants.js';
 import { managerCase } from './caseFactories.js';
@@ -32,6 +34,7 @@ const SOURCES = Object.freeze([
   GATHERING_TASK_EDITOR_PATTERN,
   /^src\/ui\/svelte\/apps\/manager\/environment\/(?:GatheringModifierEditor|GatheringInspectorRail)\.svelte$/,
 ]);
+const PICKER_ROW_NAME_FIELD = /^src\/ui\/svelte\/components\/PickerRowNameField\.svelte$/;
 const WIDTHS = [
   ['manager-gathering-task-drop-modifiers-normal', 1280, null],
   ['manager-gathering-task-drop-modifiers-1000', 1000, { width: 1000, height: 1000 }],
@@ -135,4 +138,22 @@ export const CASES = Object.freeze([
       `${BODY} [data-gathering-drop-character-modifier-ref]` +
       ' .manager-character-modifier-operator-select.is-positive .fabricate-select-trigger',
   }),
+  // A new rule's search typed with a tag: Antitoxin is found by its `potion` tag alone.
+  ...WIDTHS.map(([modifiersId, width, position]) =>
+    dropCase({
+      id: modifiersId.replace('drop-modifiers', 'drop-tag-search'),
+      label: `a new rule's component search, found by a tag, at ${width}px`,
+      position,
+      steps: [
+        { selector: '[data-gathering-add-drop="footer"]' },
+        {
+          selector: '[data-gathering-task-drop-rules] [data-recipe-option-search]',
+          fill: 'potion',
+        },
+      ],
+      expectSelector: `${REQUIREMENT_SUGGESTION}[data-recipe-option-suggestion="hb-antitoxin"]`,
+      sourceMatches: [...SOURCES, PICKER_ROW_NAME_FIELD],
+      kinds: position ? ['responsive'] : [],
+    })
+  ),
 ]);

@@ -7,3 +7,6 @@ manager-gathering-task-drop-modifiers-640
 manager-gathering-task-drop-modifier-suggestions
 manager-gathering-task-drop-condition-modifier-attached
 manager-gathering-task-drop-character-modifier-attached
+manager-gathering-task-drop-tag-search-normal
+manager-gathering-task-drop-tag-search-1000
+manager-gathering-task-drop-tag-search-640

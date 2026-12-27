@@ -6638,6 +6638,7 @@
               "RuleName": "Rule {index}: {name}",
               "ChanceModifiers": "Chance modifiers",
               "Duplicate": "Duplicate rule",
+              "DuplicateNamed": "Duplicate {name}",
               "Band": {
                 "Guaranteed": "Guaranteed",
                 "Common": "Common",
