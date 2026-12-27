@@ -131,10 +131,21 @@ export function normalizeGatheringRules(rules = {}) {
 
 /** Whether stored rules replace each place's own: any rules object but one the `1.40.0` pass made,
  * which holds the Progressive events switch alone. */
-export function authorsGatheringRules(rules) {
+function authorsGatheringRules(rules) {
   if (!isPlainObject(rules)) return false;
   const keys = Object.keys(rules);
   return !(keys.length === 1 && keys[0] === 'progressiveEvents');
+}
+
+/** The rules a place resolves under: its system's when `storedRules` author any, else its own
+ * legacy event keys with the system's Progressive events switch. */
+export function rulesForPlace(storedRules, systemRules, environment) {
+  const hasSystemRules = authorsGatheringRules(storedRules);
+  if (hasSystemRules) return { hasSystemRules, rules: normalizeGatheringRules(systemRules) };
+  const { eventSelectionMode, eventLimit, eventPolicy } = environment;
+  const legacy = { eventSelectionMode, eventLimit, eventPolicy };
+  const { progressiveEvents } = systemRules ?? {};
+  return { hasSystemRules, rules: normalizeGatheringRules({ ...legacy, progressiveEvents }) };
 }
 
 /** `rules` with the Progressive events switch stored, reading as the same rules otherwise: absent
