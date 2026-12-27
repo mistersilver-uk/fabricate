@@ -150,12 +150,12 @@ Its row shows **Gathering check** with what your roll is graded against.
 
 - A Routed task reads **DC** and its number, such as **DC 15**, when its outcomes are measured from a DC.
 It reads **1 success** or a number of **successes** when its check counts successes.
-It reads **Roll bands** when the roll falls into fixed bands, or is graded against a value read from your character.
+It reads **Roll bands** when the roll falls into fixed bands, is graded against a value read from your character, or its DC or successes can't be worked out for your character.
 - A Progressive task reads **Thresholds**, because what you get depends on how far your total reaches down its award steps, not on one target.
 
 Select the task to read its **Gathering check** card.
 It shows the skill and your roll formula worked out for your character, with your modifiers.
-A Routed card also names the DC, or the successes needed, where the task has one.
+A Routed card also names what it is graded against where it has one: the DC, the successes needed, or the value read from your character.
 The DC has no "meet or beat" word, because each outcome's band is measured from it.
 A task with fixed bands shows no DC.
 A Progressive card shows the formula alone, because its steps carry the numbers.
@@ -171,7 +171,9 @@ An outcome that is a failure is marked as one.
 It gives nothing while your GM has results on failure off, and then it reads **Awards nothing.**
 A count check that can botch adds a **Botch** entry.
 An outcome your GM has not finished setting up reads **Needs setup.**
-The task stays attemptable, but an attempt that lands on that outcome is refused before it costs you anything, and gives nothing.
+The task stays attemptable, but an attempt that lands on that outcome is refused and gives nothing.
+An immediate attempt costs you nothing.
+A timed one rolls when it finishes, so the stamina and items it spent at the start are not given back.
 If you are told a task needs GM configuration, tell your GM.
 
 In a blind place, a task you have not discovered shows none of this.

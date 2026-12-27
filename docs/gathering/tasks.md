@@ -362,7 +362,7 @@ An outcome that is refused reads **Needs setup.**
 A warning under the list says why, naming the outcomes, once for each cause.
 For a success outcome no set lists, it reads "An attempt that lands on {name} is refused until it has a result set of its own."
 For an outcome that several sets list, it reads "An attempt that lands on {name} is refused because several result sets are assigned to it."
-It then says to keep one.
+That sentence then says to keep one, or one for each.
 With several outcomes, each sentence names them all.
 A count check's **Botch** entry copies its lowest outcome, so it is never named: fix that outcome.
 The roll shows the outcome it reached and the result sets awarded, marked **Granted** or **Failed**.
@@ -394,16 +394,20 @@ The **Failure** tab rolls nothing.
 Its column starts with **A failed roll**: what fails the attempt, what a failure awards, or **Nothing** and why, and each tied event.
 A forced event reads **Always** with its own chance beside it, a chance shift reads as its chance before and after, and an event that is switched off is listed as off.
 A tie works only where a place offers its event, and the column says so.
-The failed-attempt card follows, under **How players see it**, with the caption "What a character walks away with when the attempt fails."
-It shows the task's picture and name, then chips for how long the task takes, or **Immediate**, the stamina a failed attempt finally spends while stamina is on, and **Node spent** or **Node kept** while the task draws from a node pool.
-The stamina chip is what the system's failure rules still charge, and the node chip says whether they use a node up.
-Under **Fails on** it names the failure rule and, where they can fail the attempt, an event, or a tool that breaks, in the words a player would read.
+The failed-attempt card follows, under **How players see it**, with the caption "What a failed attempt costs and gives under this system's failure rules."
+It shows the task's picture and name, then chips for how long the task takes, or **Immediate**, the stamina a failed attempt finally spends of the task's own stamina cost, while stamina is on and the task costs any, and **Node spent** or **Node kept** while the task draws from a node pool.
+Both chips are what the system's failure rules charge before any check trigger.
+The stamina is the task's cost with no character's modifiers, because the preview has no character.
+A node is spent only from a pool taken on start under rules that spend it, and a pool taken on success keeps its node on every failure.
+Under **Fails on** it names the failure rule, **An event** where an event fails the attempt, and **A tool breaks** where the task needs a tool and the rules fail an attempt whose tool breaks, in the words a player would read.
+Where only a check trigger fails the attempt, it draws no **Fails on** part.
 It never names a check trigger, because no player screen does.
 Next is **On a fail**, the same entry the player's list shows, with the Failure set's results or **Awards nothing.** while results on failure are off.
-Under **Events** it names each event a forced tie makes certain, marked **Certain**, and only counts the ones that may still fire, as "An event may also fire."
-A closing note says in a sentence what the system's rules charge of the stamina and the node.
+Under **Events** it names each event a forced tie makes certain, marked **Certain**, and only counts the chance ties that may still fire, plus each event a failing check trigger forces, as "An event may also fire." or "{count} events may also fire."
+A closing note says what the system's rules charge of the stamina and the node.
+It adds "Some failed rolls change these costs." where a failing check trigger changes stamina or the node, naming no trigger, and "It still uses up what it consumes." where the task uses up items.
 The card is for you: no player screen changes.
-It is not a full account of a failure, because a fired trigger or a breaking tool can change what an attempt costs.
+It previews no character, so a character's stamina modifiers can change the real cost.
 
 ## Set when a task can be attempted
 
