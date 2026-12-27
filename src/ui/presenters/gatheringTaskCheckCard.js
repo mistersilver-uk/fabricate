@@ -1,10 +1,10 @@
 /**
- * What a transparent Simple task tells a player before the attempt: whether it rolls, the check
- * card's facts in the shape the crafting check card reads, and what each outcome gives; and what
- * a failed d100 attempt awards. The target
- * comes from `gatheringCheckTarget` alone, which reads the check's DC scope and the task's
- * overrides, and the formula is resolved with the modifier context the engine rolls with. Pure
- * over its arguments; the Foundry-facing formula resolver is injected.
+ * What a transparent task tells a player before the attempt: a Simple, Routed or Progressive
+ * task's check card in the shape the crafting check card reads, what a Simple or Routed task's
+ * outcomes give, and what a failed d100 attempt awards. The target comes from `gatheringCheckTarget`
+ * alone, which reads the check's DC scope and the task's overrides, and the formula is resolved
+ * with the modifier context the engine rolls with. Pure over its arguments; the Foundry-facing
+ * formula resolver is injected.
  */
 import { activeCheckEvaluation, isFixedSumOver } from '../../systems/checkTarget.js';
 import { gatheringCheckTarget } from '../../systems/gatheringCheckTarget.js';
@@ -20,6 +20,7 @@ import { activityPermitsFailureResults } from '../../utils/failureResultPolicy.j
 
 import { comparisonText, describeCheckTarget } from './checkDescriptor.js';
 import { countFormulaDisplay, sumFormulaDisplay } from './craftingFormulaDisplay.js';
+import { routedYieldTiers } from './gatheringRoutedTiers.js';
 import { tierYield } from './journalYieldRows.js';
 
 const ACTIVITY_KEY = 'FABRICATE.App.Nav.Gathering';
@@ -81,16 +82,38 @@ function formulaLine({ slot, task, system, actor, localize, resolveCheckFormula 
   return { check, evaluation, rollFormula, line };
 }
 
-/** The check card for a rolling Simple task, in the crafting check card's shape. */
-function rollingCheck({ task, system, actor, localize, resolveCheckFormula }) {
-  const read = { slot: 'simple', task, system, actor, localize, resolveCheckFormula };
+/**
+ * Routed target facts: a DC with no comparison, the bands being measured from it; a count's
+ * successes needed; a character value as Simple names it; nothing for fixed bands.
+ */
+function routedTargetFacts(read) {
+  const { check, evaluation, resolved } = read;
+  if (check?.type === 'fixed') return {};
+  if (!resolved.ok || resolved.source === 'count' || evaluation.target?.source === 'attribute') {
+    return targetFacts(read);
+  }
+  return { dc: resolved.target };
+}
+
+const TARGET_FACTS = { simple: targetFacts, routed: routedTargetFacts, progressive: () => ({}) };
+
+/** What a Routed or Progressive roll is graded against, for a reader that tells them from a
+ *  Simple pass or fail: its outcome tiers, or its award steps. */
+const LADDERS = { routed: 'outcomes', progressive: 'steps' };
+
+/** The check card for the check `slot` rolls, in the crafting check card's shape. A Progressive
+ *  check names no target, its thresholds being the award steps'. */
+function rollingCheck({ slot, task, system, actor, localize, resolveCheckFormula }) {
+  const read = { slot, task, system, actor, localize, resolveCheckFormula };
   const { check, evaluation, rollFormula, line } = formulaLine(read);
   const { appliedModifiers = [], ...formula } = line;
-  const resolved = gatheringCheckTarget(check, task, actor);
+  const resolved = slot === 'progressive' ? null : gatheringCheckTarget(check, task, actor);
+  const facts = { check, evaluation, resolved, actor, modifiers: appliedModifiers, localize };
   return {
     rolls: true,
+    ...(Object.hasOwn(LADDERS, slot) && { ladder: LADDERS[slot] }),
     dc: null,
-    ...targetFacts({ check, evaluation, resolved, actor, modifiers: appliedModifiers, localize }),
+    ...TARGET_FACTS[slot](facts),
     ...formula,
     skill: stringOrNull(check.skill),
     mandatory: true,
@@ -129,27 +152,39 @@ export function checkUnavailableReasons(args) {
   return [{ code: 'CHECK_UNAVAILABLE', messageKey, message: localize(messageKey), data: null }];
 }
 
-/** Each result of `groups` as an outcome tier's yield, named from the system's components and
- *  the world's currency units. */
-function setYields(groups, { components, localize, currencyUnits }) {
-  return groups
-    .flatMap((group) => iterableToArray(group?.results))
-    .map((result, index) =>
-      tierYield(result, index, {
-        localize,
-        units: () => currencyUnits?.() ?? [],
-        mapped: () => {
-          const component = components().get(stringOrNull(result?.componentId));
-          return {
-            componentId: stringOrNull(result?.componentId),
-            name: stringOrNull(component?.name),
-            img: stringOrNull(component?.img),
-            amountLabel: stringOrNull(result?.quantityFormula),
-          };
-        },
-      })
-    );
+/** One result as an outcome tier's yield, named from the system's components and the world's
+ *  currency units. */
+const resultYield =
+  ({ components, localize, currencyUnits }) =>
+  (result, index) =>
+    tierYield(result, index, {
+      localize,
+      units: () => currencyUnits?.() ?? [],
+      mapped: () => {
+        const component = components().get(stringOrNull(result?.componentId));
+        return {
+          componentId: stringOrNull(result?.componentId),
+          itemUuid: stringOrNull(result?.itemUuid),
+          name: stringOrNull(component?.name),
+          img: stringOrNull(component?.img),
+          amountLabel: stringOrNull(result?.quantityFormula),
+        };
+      },
+    });
+
+/** Each result of `groups` as an outcome tier's yield. */
+function setYields(groups, read) {
+  return groups.flatMap((group) => iterableToArray(group?.results)).map(resultYield(read));
 }
+
+/** A card's check read, its resolver in the crafting display's signature. */
+const checkRead = ({ task, system, actor, localize, resolve }) => ({
+  task,
+  system,
+  actor,
+  localize,
+  resolveCheckFormula: display(resolve),
+});
 
 /**
  * `{ check, outcomes }` for a transparent Simple task. A task that does not roll sends `{ rolls: false }`
@@ -172,7 +207,7 @@ export function simpleTaskCard({ task, system, actor, localize, resolve, ...name
     rolls && activityPermitsFailureResults(system, 'gathering') ? failureSets(task) : [];
   return {
     check: rolls
-      ? rollingCheck({ task, system, actor, localize, resolveCheckFormula: display(resolve) })
+      ? rollingCheck({ slot: 'simple', ...checkRead({ task, system, actor, localize, resolve }) })
       : { rolls: false },
     outcomes: {
       success: setYields(successSets(task), read),
@@ -191,4 +226,31 @@ export function simpleTaskCard({ task, system, actor, localize, resolve, ...name
 export function d100FailureYields({ task, system, localize, components, currencyUnits }) {
   if (!activityPermitsFailureResults(system, 'gathering')) return [];
   return setYields(failureSets(task), { components, currencyUnits, localize });
+}
+
+/**
+ * `{ check, outcomes: { tiers } }` for a transparent Routed task: its check card and one tier per
+ * outcome (`routedYieldTiers`), as the Journal previews them.
+ *
+ * @param {object} args `simpleTaskCard`'s arguments.
+ */
+export function routedTaskCard({ task, system, actor, localize, resolve, ...names }) {
+  const read = { components: names.components, currencyUnits: names.currencyUnits, localize };
+  const yieldOf = resultYield(read);
+  return {
+    check: rollingCheck({
+      slot: 'routed',
+      ...checkRead({ task, system, actor, localize, resolve }),
+    }),
+    outcomes: { tiers: routedYieldTiers({ task, system, localize, yieldOf }) },
+  };
+}
+
+/**
+ * `{ check }` for a transparent Progressive task: its formula and skill, and no target.
+ *
+ * @param {object} args `simpleTaskCard`'s task, system, actor, `localize` and `resolve`.
+ */
+export function progressiveTaskCheck(args) {
+  return { check: rollingCheck({ slot: 'progressive', ...checkRead(args) }) };
 }

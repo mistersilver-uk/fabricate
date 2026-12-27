@@ -395,10 +395,19 @@ const TASK_STEP_MODULES = Object.freeze([
 export const IMPLIED_MODULES = Object.freeze(
   new Map([
     ['src/ui/svelte/apps/gathering/GatheringTaskDetail.svelte', TASK_STEP_MODULES],
-    // A clear Progressive row's award steps, which every reader of the projection reads.
+    // A clear Progressive row's award steps and static refusal, and a Routed row's outcome
+    // tiers, which every reader of the projection reads.
     [
       'src/ui/presenters/gatheringTaskProjection.js',
       [
+        'src/systems/gatheringProgressiveRefusal.js',
+        'src/systems/countCheck.js',
+        'src/systems/countEvaluation.js',
+        'src/ui/presenters/gatheringRoutedTiers.js',
+        'src/systems/runJournalOutcomeBands.js',
+        'src/systems/checkRouting.js',
+        'src/utils/checkAdjustmentFormat.js',
+        'src/utils/routedOutcomeKeywords.js',
         'src/ui/presenters/gatheringProgressiveSteps.js',
         'src/systems/gatheringProgressiveAward.js',
         'src/systems/gatheringProgressiveStages.js',

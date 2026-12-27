@@ -165,7 +165,7 @@ test("a check the character's row cannot work out refuses the attempt, and says 
 const ROLLED_MODES = ['simple-on', 'routed', 'progressive'];
 const slotOf = (mode) => (mode === 'simple-on' ? 'simple' : mode);
 
-test('a Routed or Progressive row its character cannot work out carries the reason alone', () =>
+test('a Routed or Progressive row its character cannot work out carries the reason, as Simple', () =>
   withReadingRoll(async () => {
     for (const mode of ['routed', 'progressive']) {
       const row = async (rollFormula) => {
@@ -178,7 +178,7 @@ test('a Routed or Progressive row its character cannot work out carries the reas
       assert.equal(refused.attemptable, false, mode);
       const codes = refused.blockedReasons.map((reason) => reason.code);
       assert.ok(codes.includes('CHECK_UNAVAILABLE'), `${mode}: ${codes}`);
-      assert.equal('check' in refused, false, `${mode}: no card`);
+      assert.equal(refused.check.formulaResolved, false, `${mode}: no resolved number`);
       const read = await row('1d20 + 2');
       assert.equal(holds(JSON.stringify(read), 'CHECK_UNAVAILABLE'), false, `${mode}: control`);
     }

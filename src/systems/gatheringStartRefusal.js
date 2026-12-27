@@ -6,12 +6,10 @@ import { checkUnavailableReasons } from '../ui/presenters/gatheringTaskCheckCard
 import { permitsFailureResults } from '../utils/failureResultPolicy.js';
 
 import { resolveCheckFormulaDisplay } from './checkRoll.js';
-import { actorRollData, refusalMessage } from './checkTarget.js';
-import { progressiveCheckRefusal } from './countCheck.js';
-import { COUNT_REFUSALS } from './countEvaluation.js';
 import { gatheringAmountRefusals } from './gatheringAmountRefusal.js';
 import { blindIgnoringReveals } from './gatheringBlindView.js';
 import { gatheringCurrencyStartRefusals } from './gatheringCurrencyAward.js';
+import { progressiveStaticRefusal } from './gatheringProgressiveRefusal.js';
 import { runtimeResolutionBranch } from './gatheringResolutionMode.js';
 import { unspendableSteps } from './gatheringUnspendableSteps.js';
 
@@ -24,16 +22,12 @@ function orNull(read) {
   }
 }
 
-/** What a Progressive check is refused for whoever rolls it: summed roll-under, or a pool's rules. */
-const STATIC_REFUSALS = new Set(['progressive-under', ...COUNT_REFUSALS]);
-
-/** A Progressive check's static refusal, read as its roll reads it, or an award step it cannot
- * spend, as task errors; else null. */
+/** A Progressive check's static refusal, or an award step it cannot spend, as task errors;
+ * else null. */
 function progressiveErrors({ actor, system, task }) {
   if (runtimeResolutionBranch(task) !== 'progressive') return null;
-  const config = system?.gatheringCraftingCheck?.progressive;
-  const refusal = progressiveCheckRefusal(config, () => actorRollData(actor));
-  if (STATIC_REFUSALS.has(refusal?.reason)) return [refusalMessage(refusal, 'Gathering')];
+  const refused = progressiveStaticRefusal({ task, system, actor });
+  if (refused) return [refused];
   const unspendable = unspendableStepErrors(system, task);
   return unspendable.length > 0 ? unspendable : null;
 }

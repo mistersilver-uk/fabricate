@@ -29,8 +29,10 @@ export function taskRowCallouts(task, localize) {
   return out;
 }
 
-/** A Simple task's check, which only a task with no chance carries, or null. */
+/** A Simple task's check, which only a task with no chance carries, or null. A Routed or
+ *  Progressive check, graded against a `ladder`, is the inspector's alone. */
 export function taskRowCheck(task) {
+  if (task?.check?.ladder) return null;
   return (task?.successChance ?? null) == null && task?.check ? task.check : null;
 }
 

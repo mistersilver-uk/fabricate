@@ -39,7 +39,7 @@
   const attemptable = $derived(task?.attemptable === true);
   const blocked = $derived(!attemptable);
   const successChance = $derived(task?.successChance ?? null);
-  // Only a Simple task carries `check`; a d100 strip keeps its chance and the other modes draw none.
+  // Only a Simple task's check reaches the strip; a d100 strip keeps its chance, other modes none.
   const check = $derived(taskRowCheck(task));
   const checkValue = $derived(taskRowCheckValue(task, localize));
 

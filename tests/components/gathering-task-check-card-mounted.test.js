@@ -1,7 +1,8 @@
 /**
  * A Simple task's inspector: the Gathering check card in the chance bar's slot, or one sentence
  * when the task needs no roll, and what each outcome gives inside "What you might find", with no
- * chance drawn. A blocked task still shows both.
+ * chance drawn. A blocked task still shows both. A Routed row's outcome tiers draw as it sends
+ * them, each with its band, and a Routed or Progressive check takes the same card.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -201,5 +202,69 @@ describe("a Simple task's check and outcomes in its inspector", () => {
     assert.ok(root.querySelector(':scope [data-gathering-attempt-reason]'), 'the reason shows');
     assert.ok(root.querySelector(':scope [data-gathering-check-card="rolls"]'));
     assert.ok(root.querySelector(':scope [data-gathering-outcomes]'));
+  });
+});
+
+/** A transparent Routed task row as the listing sends it: one tier per outcome. */
+const routedTask = () => ({
+  ...simpleTask({ id: 'ridge', resolutionMode: 'routed' }),
+  check: { ...ROLLING, ladder: 'outcomes' },
+  outcomes: {
+    tiers: [
+      { id: 'meagre', name: 'Meagre', band: '<15', fail: true, yields: [] },
+      { id: 'fair', name: 'Fair', band: '≥15, <20', fail: false, yields: [YIELD] },
+    ],
+  },
+});
+
+describe("a Routed or Progressive task's check and outcomes in its inspector", () => {
+  let restoreI18n;
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n();
+    globalThis.game.user = { isGM: false };
+  });
+  afterEach(() => harness.remount());
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
+
+  it('draws each Routed outcome as its row sends it, with its band, and fetches nothing', async () => {
+    const asked = [];
+    const services = {
+      getGatheringDropBreakdown: (args) => {
+        asked.push(args.taskId);
+        return null;
+      },
+    };
+    const task = routedTask();
+    const root = await mountTask(task, services);
+    assert.deepEqual(asked, [], 'the outcomes ride on the row');
+    const tiers = [...root.querySelectorAll(':scope [data-outcome-tier]')];
+    assert.deepEqual(
+      tiers.map((tier) => tier.dataset.outcomeTier),
+      task.outcomes.tiers.map(({ id }) => id)
+    );
+    const bands = tiers.map((tier) => tier.querySelector('[data-outcome-band]'));
+    assert.deepEqual(
+      bands.map((band) => [band.textContent.trim(), band.dataset.outcomeBand]),
+      [
+        [task.outcomes.tiers[0].band, 'danger'],
+        [task.outcomes.tiers[1].band, 'neutral'],
+      ]
+    );
+    assert.ok(tiers[1].textContent.includes(YIELD.name));
+    assert.ok(root.querySelector(':scope [data-gathering-check-card="rolls"]'), 'the card');
+  });
+
+  it("draws a Progressive task's check card, which names no DC", async () => {
+    const check = { ...ROLLING, dc: null, ladder: 'steps' };
+    const task = simpleTask({ resolutionMode: 'progressive', check, outcomes: undefined });
+    const root = await mountTask(task);
+    const card = root.querySelector(':scope [data-gathering-check-card="rolls"]');
+    assert.ok(card, 'the check card is drawn');
+    assert.ok(card.querySelector('[data-check-dc]') === null, 'no DC line');
+    assert.ok(card.querySelector('[data-check-formula]').textContent.includes('1d20 + 3'));
   });
 });

@@ -21,9 +21,10 @@
   events can fail the attempt, so the hints need not say a failure awards nothing; a task with no
   drops draws that tier alone.
 
-  A Simple task's outcomes come from its listing row instead, as `outcomes` with `rolls`: one
-  `OutcomeLadder` tier for a task that does not roll, else a pass tier and a fail tier, the fail tier
-  saying it awards nothing where the task sends no Failure set. Neither draws a chance.
+  A Simple or Routed task's outcomes come from its listing row instead, as `outcomes` with `rolls`:
+  a Routed row's `tiers` as they come, each with its band; for Simple one `OutcomeLadder` tier for a
+  task that does not roll, else a pass tier and a fail tier, the fail tier saying it awards nothing
+  where the task sends no Failure set. None draws a chance.
 
   The fourth state is the fetch failing. Clearing the breakdown would render exactly what "this
   task has no drops" renders, so the parent passes `error` and this section says so, at
@@ -62,27 +63,29 @@
   const tiers = $derived(
     !outcomes
       ? []
-      : rolls
-        ? [
-            {
-              id: 'pass',
-              name: localize('FABRICATE.App.Gathering.Detail.OutcomePass'),
-              yields: named(outcomes.success),
-            },
-            {
-              id: 'fail',
-              name: localize('FABRICATE.App.Gathering.Detail.OutcomeFail'),
-              fail: true,
-              yields: named(outcomes.failure),
-            },
-          ]
-        : [
-            {
-              id: 'every',
-              name: localize('FABRICATE.App.Gathering.Detail.OutcomeEveryAttempt'),
-              yields: named(outcomes.success),
-            },
-          ]
+      : Array.isArray(outcomes.tiers)
+        ? outcomes.tiers.map((tier) => ({ ...tier, yields: named(tier.yields) }))
+        : rolls
+          ? [
+              {
+                id: 'pass',
+                name: localize('FABRICATE.App.Gathering.Detail.OutcomePass'),
+                yields: named(outcomes.success),
+              },
+              {
+                id: 'fail',
+                name: localize('FABRICATE.App.Gathering.Detail.OutcomeFail'),
+                fail: true,
+                yields: named(outcomes.failure),
+              },
+            ]
+          : [
+              {
+                id: 'every',
+                name: localize('FABRICATE.App.Gathering.Detail.OutcomeEveryAttempt'),
+                yields: named(outcomes.success),
+              },
+            ]
   );
 
   const drops = $derived(Array.isArray(breakdown?.drops) ? breakdown.drops : []);

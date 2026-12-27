@@ -169,7 +169,7 @@
     const taskId = id;
     const envId = String(environmentId ?? '');
     void rememberedActorId;
-    // A Simple task's outcomes ride on its row, so it fetches no drop breakdown.
+    // A Simple or Routed task's outcomes ride on its row, so it fetches no drop breakdown.
     if (!taskId || task?.outcomes || typeof services?.getGatheringDropBreakdown !== 'function') {
       breakdown = null;
       dropsLoading = false;

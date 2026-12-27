@@ -42,6 +42,14 @@ describe('gathering task row reading', () => {
     assert.equal(taskRowAccessibleName(chanced, localize), `Dig, ${DETAIL}.SuccessChance(50)`);
   });
 
+  it('leaves a check graded against outcomes or steps to the inspector', () => {
+    for (const ladder of ['outcomes', 'steps']) {
+      const graded = { name: 'Dig', check: { ...CHECK, ladder }, attemptable: true };
+      assert.equal(taskRowCheck(graded), null, ladder);
+      assert.equal(taskRowAccessibleName(graded, localize), 'Dig', ladder);
+    }
+  });
+
   it('says a chance of 0, and the lock unless the task is known to be attemptable', () => {
     assert.equal(
       taskRowAccessibleName({ name: 'Dig', successChance: 0 }, localize),

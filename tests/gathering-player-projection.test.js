@@ -40,8 +40,9 @@ const TASK_SECRETS = [
   SENTINEL.yield,
   SENTINEL.amount,
 ];
-// What only a transparent Simple row previews: its outcomes; a GM control holds them in no other mode.
+// What only a transparent Simple or Routed row previews: its outcomes; no other mode holds them.
 const OUTCOME_SECRETS = new Set([SENTINEL.yield, SENTINEL.amount]);
+const PREVIEWS_OUTCOMES = (mode) => mode.startsWith('simple') || mode === 'routed';
 // Secrets no transparent row carries, the DC aside; the control is the world the engine reads.
 const WORLD_SECRETS = [SENTINEL.dc, SENTINEL.failure, SENTINEL.modifier];
 
@@ -57,7 +58,7 @@ test('an opaque row carries no opaque task fact in any mode or tier', async () =
       );
       for (const secret of TASK_SECRETS) {
         if (secret === SENTINEL.drop && mode !== 'd100') continue;
-        if (OUTCOME_SECRETS.has(secret) && !mode.startsWith('simple')) continue;
+        if (OUTCOME_SECRETS.has(secret) && !PREVIEWS_OUTCOMES(mode)) continue;
         assert.equal(holds(hidden, secret), false, `${label}: ${secret} leaks`);
         assert.ok(holds(gm, secret), `${label}: the GM control holds ${secret}`);
       }
@@ -66,8 +67,8 @@ test('an opaque row carries no opaque task fact in any mode or tier', async () =
       const seeds = `${JSON.stringify(composedWorld(world))}${JSON.stringify(world.system)}`;
       for (const secret of WORLD_SECRETS) {
         assert.equal(holds(hidden, secret), false, `${label}: ${secret} leaks`);
-        // A rolling Simple row's check card names its DC; nothing else names a world secret.
-        const sent = secret === SENTINEL.dc && mode === 'simple-on';
+        // A rolling Simple or Routed row's check card names its DC; nothing else names a secret.
+        const sent = secret === SENTINEL.dc && ['simple-on', 'routed'].includes(mode);
         assert.equal(holds(targeted, secret), sent, `${label}: ${secret} sent is ${sent}`);
         assert.ok(holds(seeds, secret), `${label}: the world holds ${secret}`);
       }
@@ -293,7 +294,9 @@ test('a blind start response names no task secret but the cost the player paid',
 });
 
 test('a discovered task is clear, and another actor or scope reveals nothing', async () => {
-  for (const mode of ['d100', 'simple-on']) await discoveredOnlyByItsActor(mode);
+  for (const mode of ['d100', 'simple-on', 'routed', 'progressive']) {
+    await discoveredOnlyByItsActor(mode);
+  }
 });
 
 async function discoveredOnlyByItsActor(mode) {
@@ -313,8 +316,17 @@ async function discoveredOnlyByItsActor(mode) {
   assert.equal(row.visibility.diagnostic, null, "a player's transparent row has no diagnostic");
   assert.equal(own.tasks[0].action, 'blindGather', 'the generic row stays opaque');
   assert.equal(own.discoveredTaskCount, 1);
-  const simple = mode === 'simple-on';
+  const simple = ['simple-on', 'routed'].includes(mode);
   if (simple) assert.equal(row.check.dc, SENTINEL.dc, 'the control: its own card names the DC');
+  if (mode === 'routed') {
+    const yields = row.outcomes.tiers.flatMap((tier) => tier.yields.map(({ id }) => id));
+    assert.deepEqual(yields, [SENTINEL.yield], 'a discovered Routed task sends its outcomes');
+  }
+  if (mode === 'progressive') {
+    assert.equal(row.check.rolls, true, 'a discovered Progressive task sends its check');
+    assert.equal('progressive' in row, false, 'and no award steps in a blind place');
+    assert.deepEqual(row.blockedReasons, [], 'and no step or static refusal reason');
+  }
 
   const other = await discover(({ service }) =>
     service.revealTask(
@@ -341,9 +353,11 @@ async function discoveredOnlyByItsActor(mode) {
     assert.deepEqual(entry.discoveredTasks, [], `${label} reveals nothing`);
     assert.equal(entry.discoveredTaskCount, 0, label);
     const text = JSON.stringify(entry);
-    const secrets = simple
-      ? [SENTINEL.cost, SENTINEL.dc, SENTINEL.yield, '"outcomes"', '"check"']
-      : [SENTINEL.cost];
+    const secrets = {
+      'simple-on': [SENTINEL.cost, SENTINEL.dc, SENTINEL.yield, '"outcomes"', '"check"'],
+      routed: [SENTINEL.cost, SENTINEL.dc, SENTINEL.yield, '"outcomes"', '"check"'],
+      progressive: [SENTINEL.cost, '"check"'],
+    }[mode] ?? [SENTINEL.cost];
     for (const secret of secrets) {
       assert.equal(holds(text, secret), false, `${label}: ${secret}`);
     }
@@ -500,8 +514,8 @@ test('an opaque history entry sends no character modifier contribution and no ev
 
 const rowOf = (payload, id) => place(payload).tasks.find((task) => task.id === id);
 
-test('a clear row says whether a Simple task rolls, and only a Simple task', async () => {
-  const expected = { 'simple-on': true, 'simple-off': false };
+test('a clear row says whether its check rolls, and a d100 row sends no check', async () => {
+  const expected = { 'simple-on': true, 'simple-off': false, routed: true, progressive: true };
   for (const mode of MODES) {
     const world = await playerWorld({ mode, selectionMode: 'targeted' });
     const payload = await playerPayload(world);
@@ -602,5 +616,28 @@ test("a find's listed chance counts the rule's failing faces, and a task modifie
       assert.equal(breakdownOf(payload).drops[0].finalChance, listed, label);
       assert.equal(place(payload).tasks[0].successChance, listed, `${label}: the row's chance`);
     }
+  }
+});
+
+test('a Routed failing outcome lists its yields only where the failure policy permits', async () => {
+  for (const [routedFailure, sent] of [
+    ['never', false],
+    ['perRecord', true],
+  ]) {
+    const targeted = await playerWorld({
+      mode: 'routed',
+      selectionMode: 'targeted',
+      routedFailure,
+    });
+    const payload = await playerPayload(targeted);
+    const spoil = rowOf(payload, SENTINEL.task).outcomes.tiers.find((tier) => tier.fail);
+    assert.equal(spoil?.id, 'tier-spoil', `${routedFailure}: the failing outcome is listed`);
+    const text = JSON.stringify(payload);
+    assert.equal(holds(text, SENTINEL.failureYield), sent, `${routedFailure}: failure yield`);
+    const opaque = JSON.stringify(
+      await playerPayload(await playerWorld({ mode: 'routed', routedFailure }))
+    );
+    assert.equal(holds(opaque, SENTINEL.failureYield), false, `${routedFailure}: opaque row`);
+    assert.equal(holds(opaque, SENTINEL.yield), false, `${routedFailure}: opaque success yield`);
   }
 });

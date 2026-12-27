@@ -75,9 +75,13 @@ describe('GatheringTaskRow in each resolution mode', () => {
     assert.ok(!checkOf(root), 'no check strip');
   });
 
-  for (const resolutionMode of ['routed', 'progressive']) {
-    it(`draws no strip for a ${resolutionMode} task`, async () => {
-      const root = await harness.mount({ task: task({ resolutionMode }) });
+  for (const [resolutionMode, ladder] of [
+    ['routed', 'outcomes'],
+    ['progressive', 'steps'],
+  ]) {
+    it(`draws no strip for a ${resolutionMode} task, whose check the inspector states`, async () => {
+      const check = { rolls: true, ladder };
+      const root = await harness.mount({ task: task({ resolutionMode, check }) });
       assert.ok(!stripOf(root), `${resolutionMode} has no strip`);
       assert.ok(!nameOf(root).includes(localized(`${DETAIL}CheckLabel`)), 'nor a check name');
     });
