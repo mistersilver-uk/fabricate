@@ -549,7 +549,8 @@ See [Gathering Checks]({% link checks/gathering.md %}) and [Complications]({% li
 When a world is upgraded to one mode for each system, a task that does not fit its system's mode is switched off.
 It keeps everything authored on it, and nothing is deleted.
 A **Failure** set it kept from another mode is read wherever the system's mode uses one: on **Results** in a Simple system, and on the **Failure** tab in a d100 roll system.
-Where the mode reads none, the tab says so and offers **Remove Failure set**.
+In a Routed by check system, or a Simple one with its check off, it is shown as a notice with **Remove Failure set**.
+In a d100 roll system that can't fail an attempt, the **Drops** tab warns and offers **Remove failure results**.
 [Gathering Settings]({% link gathering/settings.md %}#what-happens-to-an-existing-world) says which tasks convert and which are switched off.
 
 To switch one back on:
