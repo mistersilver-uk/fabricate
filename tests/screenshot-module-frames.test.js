@@ -171,6 +171,7 @@ const MODULE_FRAMES = Object.freeze({
   // The Rules tab's rule definitions, which its frames and the d100 Drops tab's notes draw.
   'src/ui/svelte/apps/manager/gathering-settings/gatheringRuleDefs.js': {
     cases: [
+      'manager-gathering-settings-rules-biome-modifiers-routed',
       'manager-gathering-settings-rules-d100',
       'manager-gathering-settings-rules-events-limited-rarest',
       'manager-gathering-settings-rules-limited-rarest',
@@ -208,6 +209,19 @@ const MODULE_FRAMES = Object.freeze({
     views: ['theme-or-global-ui'],
   },
   // The actor bar's state, which Gathering's fullest header draws.
+  // A player's biome lines, which the inspector draws under each placed task's check.
+  'src/ui/svelte/util/biomeTermFacts.js': {
+    cases: [
+      'player-gathering-biome-terms-discovered',
+      'player-gathering-biome-terms-discovered-1024',
+      'player-gathering-biome-terms-opaque',
+      'player-gathering-biome-terms-routed',
+      'player-gathering-biome-terms-simple',
+      'player-gathering-biome-terms-simple-1024',
+      'player-gathering-biome-terms-simple-1064',
+    ],
+    views: ['theme-or-global-ui'],
+  },
   'src/ui/svelte/stores/actorBarStore.svelte.js': {
     cases: [
       'player-gathering-sources-full-header-1024',

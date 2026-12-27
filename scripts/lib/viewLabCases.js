@@ -35,6 +35,7 @@ import { CASES as managerChecksGatheringCases } from './view-lab-cases/managerCh
 import { CASES as managerComponentsCases } from './view-lab-cases/managerComponents.js';
 import { CASES as managerEssencesCases } from './view-lab-cases/managerEssences.js';
 import { CASES as managerGatheringCases } from './view-lab-cases/managerGathering.js';
+import { CASES as managerGatheringBiomeTermsCases } from './view-lab-cases/managerGatheringBiomeTerms.js';
 import { CASES as managerGatheringConsumedCases } from './view-lab-cases/managerGatheringConsumed.js';
 import { CASES as managerGatheringDropModifiersCases } from './view-lab-cases/managerGatheringDropModifiers.js';
 import { CASES as managerGatheringModeCases } from './view-lab-cases/managerGatheringMode.js';
@@ -62,6 +63,7 @@ import { CASES as managerWorldPartiesAndDowntimeCases } from './view-lab-cases/m
 import { CASES as managerWorldTravelCases } from './view-lab-cases/managerWorldTravel.js';
 import { CASES as playerAllOfRailCases } from './view-lab-cases/playerAllOfRail.js';
 import { CASES as playerGatheringAndCraftingCases } from './view-lab-cases/playerGatheringAndCrafting.js';
+import { CASES as playerGatheringBiomeTermsCases } from './view-lab-cases/playerGatheringBiomeTerms.js';
 import { CASES as playerGatheringChipsCases } from './view-lab-cases/playerGatheringChips.js';
 import { CASES as playerGatheringModesCases } from './view-lab-cases/playerGatheringModes.js';
 import { CASES as playerGatheringProgressiveStepsCases } from './view-lab-cases/playerGatheringProgressiveSteps.js';
@@ -197,6 +199,7 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('managerGatheringNodes', managerGatheringNodesCases),
   caseFile('managerGatheringRouted', managerGatheringRoutedCases),
   caseFile('managerGatheringSwitchedOff', managerGatheringSwitchedOffCases),
+  caseFile('managerGatheringBiomeTerms', managerGatheringBiomeTermsCases),
   caseFile('managerGatheringDropModifiers', managerGatheringDropModifiersCases),
   caseFile('publishedOptionCards', publishedOptionCardsCases),
   caseFile('publishedActionMenuUnavailable', publishedActionMenuUnavailableCases),
@@ -216,6 +219,7 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('gatheringD100FailedCard', gatheringD100FailedCardCases),
   caseFile('gatheringProgressiveRail', gatheringProgressiveRailCases),
   caseFile('playerGatheringSimpleDetail', playerGatheringSimpleDetailCases),
+  caseFile('playerGatheringBiomeTerms', playerGatheringBiomeTermsCases),
   caseFile('playerGatheringProgressiveSteps', playerGatheringProgressiveStepsCases),
   caseFile('playerGatheringRoutedProgressive', playerGatheringRoutedProgressiveCases),
   caseFile('playerAllOfRail', playerAllOfRailCases),
