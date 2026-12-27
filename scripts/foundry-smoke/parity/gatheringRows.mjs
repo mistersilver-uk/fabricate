@@ -20,6 +20,7 @@ import {
   SIMPLE_CHECK_ROWS,
 } from './checkScreenRows.mjs';
 import { CHECKS_TRIGGER_ROWS } from './checksTriggerRows.mjs';
+import { COMPANION_ROWS } from './companionPaysRow.mjs';
 import { CONSUMED_ROWS } from './consumedRow.mjs';
 import { D100_DICE_AMOUNT_ROWS } from './d100DiceAmountRow.mjs';
 import { D100_FAILURE_AWARD_ROWS } from './d100FailureAwardRow.mjs';
@@ -226,6 +227,7 @@ const MODE_CARD_ROWS = [
   ...ON_FAILURE_ROWS,
   ...FAILURE_COST_ROWS,
   ...CONSUMED_ROWS,
+  ...COMPANION_ROWS,
   ...D100_DICE_AMOUNT_ROWS,
   ...D100_FAILURE_AWARD_ROWS,
   ...D100_FAILURE_EVENTS_ROWS,

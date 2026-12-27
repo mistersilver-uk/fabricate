@@ -60,23 +60,26 @@ export async function storeConsumed({
   await actor.createEmbeddedDocuments('Item', [data]);
 }
 
-/** In-page: the herbs the actor holds, and its newest history entry's status and consumed count. */
-export function herbFacts({ actorId }) {
+/** In-page: the herbs the actor holds, and the named run's stored status and consumed count. The
+ * run is read by id, as a reload orders runs that ended at one world time by their ids. */
+export function herbFacts({ actorId, runId }) {
   const actor = game.actors.get(actorId);
   const herbs = actor.items
     .filter((item) => item.getFlag('fabricate', 'parityHerb'))
     .reduce((sum, item) => sum + Number(item.system?.quantity ?? 0), 0);
-  const [latest] = game.fabricate.getGatheringRunManager().getRunHistory(actor);
-  const consumed = latest?.economyEvidence?.consumed?.items ?? [];
+  const history = game.fabricate.getGatheringRunManager().getRunHistory(actor);
+  const run = history.find((entry) => entry.id === runId);
+  const consumed = run?.economyEvidence?.consumed?.items ?? [];
   return {
     herbs,
-    status: latest?.status ?? null,
+    status: run?.status ?? null,
     consumed: consumed.reduce((sum, entry) => sum + Number(entry.quantity), 0),
   };
 }
 
 /** In-page: a timed start, then its cancel through the Journal command; answers whether the
- * start was accepted and found waiting. The cancel is judged by what it stored. */
+ * start was accepted and found waiting, and what the cancel answered, which only a failure
+ * message reads: the cancel is judged by what it stored. */
 export async function startThenCancel({ actorId, environmentId, taskId }) {
   await game.fabricate.setSelectedGatheringActorId(actorId);
   const started = await game.fabricate.startGatheringAttempt({
@@ -87,8 +90,9 @@ export async function startThenCancel({ actorId, environmentId, taskId }) {
   const actor = game.actors.get(actorId);
   const runs = game.fabricate.getGatheringRunManager().getActiveRuns(actor);
   const run = runs.find((entry) => entry.taskId === taskId) ?? null;
+  let answer = null;
   if (run) {
-    await game.fabricate.executeJournalRunCommand(
+    answer = await game.fabricate.executeJournalRunCommand(
       {
         actorUuid: actor.uuid,
         runType: 'gathering',
@@ -100,7 +104,12 @@ export async function startThenCancel({ actorId, environmentId, taskId }) {
       { interactive: false }
     );
   }
-  return { started: started?.accepted === true, waiting: run !== null };
+  return {
+    started: started?.accepted === true,
+    waiting: run !== null,
+    runId: run?.id ?? null,
+    answer,
+  };
 }
 
 const consumedAttemptRow = {
@@ -131,13 +140,13 @@ const consumedAttemptRow = {
       const failed = await c.gm.evaluate(failOnce, attempt);
       // What a fresh client reads from the stored actor, not the page's memory.
       await c.reloadGm();
-      const afterFailure = await c.gm.evaluate(herbFacts, where);
+      const afterFailure = await c.gm.evaluate(herbFacts, { ...where, runId: failed.runId });
       await stock(0);
       const refused = await c.gm.evaluate(failOnce, attempt);
       await stock(1, 1);
       const cancel = await c.gm.evaluate(startThenCancel, attempt);
       await c.reloadGm();
-      const afterCancel = await c.gm.evaluate(herbFacts, where);
+      const afterCancel = await c.gm.evaluate(herbFacts, { ...where, runId: cancel.runId });
       const note = expectFacts(
         { failed, afterFailure, refused, cancel, afterCancel },
         {

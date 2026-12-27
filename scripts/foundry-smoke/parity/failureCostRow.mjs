@@ -131,6 +131,7 @@ export async function failOnce({ systemId, actorId, environmentId, taskId, nodes
     accepted: started?.accepted === true,
     // A refusal's code, so a row can tell why a start did not go ahead.
     code: started?.blockedReasons?.[0]?.code ?? started?.code ?? null,
+    runId: record?.id ?? null,
     status: record?.status ?? null,
     // The amounts are the journal's receipts; a stored run's evidence keeps only the listing's.
     stamina: {

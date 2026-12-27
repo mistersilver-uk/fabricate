@@ -24,17 +24,11 @@ export function createActorBarStore({ services } = {}) {
   let selectableActors = $state([]);
   let staminaPool = $state(null);
   let conditions = $state(null);
-  // Per-condition display visibility for the header bar's weather/time-of-day
-  // chips, mirroring the active gathering system's enable toggles. Defaults to
-  // shown so non-gathering tabs and the pre-load window keep prior behavior; the
-  // gathering tab pushes the selected environment's flags via setConditionVisibility.
+  // What the gathering tab pushes for the header: its condition chips (shown until told), its
+  // realm summary (hidden until told) and whether a task it names consumes items (off until told).
   let conditionVisibility = $state({ weather: true, timeOfDay: true, labels: null });
-  // The party's current-realm summary for the header bar, mirroring the active
-  // gathering system's realm/travel subsystem. `enabled` gates the chip;
-  // `realms` is the redaction-safe disclosure list (empty → "no realm
-  // selected"). Defaults to disabled so the chip is hidden until the gathering
-  // tab pushes the selected environment's realm summary via setRealmContext.
   let realmContext = $state({ enabled: false, realms: [] });
+  let gatheringConsumes = $state(false);
   let loaded = $state(false);
 
   const selectedActor = $derived(
@@ -141,11 +135,8 @@ export function createActorBarStore({ services } = {}) {
   }
 
   /**
-   * Store the gathering tab's active stamina pool (`{ current, max, … }`) for
-   * the header bar, or `null` when the active system is not in stamina mode (or
-   * no actor/pool applies).
-   *
-   * @param {object|null} next Stamina pool state.
+   * @param {object|null} next The gathering tab's stamina pool (`{ current, max, … }`) for the
+   *   header bar, or `null` when the system is not in stamina mode or no actor or pool applies.
    */
   function setStaminaPool(next) {
     staminaPool = next ?? null;
@@ -172,17 +163,20 @@ export function createActorBarStore({ services } = {}) {
   }
 
   /**
-   * Set the header bar's current-realm summary, mirroring the selected gathering
-   * environment's realm/travel subsystem. `enabled` gates the chip; `realms` is
-   * the redaction-safe disclosure list (empty → "no realm selected").
-   *
-   * @param {{ enabled?: boolean, realms?: object[] }|null} next Realm summary.
+   * @param {{ enabled?: boolean, realms?: object[] }|null} next The header's realm summary:
+   *   `enabled` gates the chip; `realms` is the redaction-safe list (empty: "no realm selected").
    */
   function setRealmContext(next) {
     realmContext = {
       enabled: next?.enabled === true,
       realms: Array.isArray(next?.realms) ? next.realms : []
     };
+  }
+
+  /** @param {boolean} next Whether the gathering listing names a task that consumes items, which
+   *  shows crafting's Component Sources on the Gathering tab. */
+  function setGatheringConsumes(next) {
+    gatheringConsumes = next === true;
   }
 
   return {
@@ -204,6 +198,9 @@ export function createActorBarStore({ services } = {}) {
     get realmContext() {
       return realmContext;
     },
+    get gatheringConsumes() {
+      return gatheringConsumes;
+    },
     get loaded() {
       return loaded;
     },
@@ -217,7 +214,8 @@ export function createActorBarStore({ services } = {}) {
     setStaminaPool,
     refreshConditions,
     setConditionVisibility,
-    setRealmContext
+    setRealmContext,
+    setGatheringConsumes
   };
 }
 

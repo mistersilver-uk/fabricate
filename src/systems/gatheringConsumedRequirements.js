@@ -30,6 +30,7 @@ import { resolvedEssencesFor } from './scopedEntityReads.js';
 export const CONSUMED_BLOCKED_KEY = 'FABRICATE.Gathering.Blocked.ConsumedBlocked';
 const CONSUMED_BLOCKED_UNNAMED_KEY = 'FABRICATE.Gathering.Blocked.ConsumedBlockedUnnamed';
 const OPTION_KEY = 'FABRICATE.Gathering.Consumed.Option';
+const ANY_ONE_KEY = 'FABRICATE.Gathering.Consumed.AnyOne';
 const ESSENCE_KEY = 'FABRICATE.Labels.Essence.AmountNamed';
 const UNKNOWN_KEY = 'FABRICATE.Labels.UnknownComponent';
 
@@ -106,9 +107,40 @@ function optionLabel(engine, system, option) {
   return engine.localize(OPTION_KEY, { quantity, name });
 }
 
+/** One group as a player reads it: its options in the locale's "or" list. */
+const groupLabel = (engine, system, group) =>
+  joinList(
+    group.options.map((option) => optionLabel(engine, system, option)),
+    DISJUNCTION
+  );
+
 /**
- * `CONSUMED_BLOCKED`, naming each short group as "2 Bait or 3 Worms"; an opaque blind task's
- * carries the code alone, since what it consumes would name it.
+ * Groups as a player reads them, in the locale's "and" list. A lone group is its options; among
+ * several, each choice reads "any one of …" and follows the fixed groups, so "1 Salt and any one of
+ * 2 Bait or 3 Worms" cannot be read as "2 Bait, or 3 Worms and 1 Salt".
+ */
+function groupsLabel(engine, system, groups) {
+  const choice = (group) => groups.length > 1 && group.options.length > 1;
+  const label = (group) => {
+    const options = groupLabel(engine, system, group);
+    return choice(group) ? engine.localize(ANY_ONE_KEY, { options }) : options;
+  };
+  const ordered = [...groups.filter((g) => !choice(g)), ...groups.filter(choice)];
+  return joinList(ordered.map(label), CONJUNCTION);
+}
+
+/**
+ * What each attempt at the task spends, as {@link groupsLabel} reads it, or '' when it consumes
+ * nothing. The listing gives it to a clear row only, since an opaque one would name the task.
+ */
+export function consumedSpendLabel(engine, { system, task }) {
+  return groupsLabel(engine, system, normalizeConsumedRequirements(task?.consumedRequirements));
+}
+
+/**
+ * `CONSUMED_BLOCKED`, naming the short groups as {@link groupsLabel} reads them, with `allShort`
+ * when they are every group; an opaque blind task's carries the code alone, since what it
+ * consumes would name it.
  */
 function consumedBlocked(engine, { system, task, redact, groups, selection }) {
   if (redact)
@@ -116,36 +148,46 @@ function consumedBlocked(engine, { system, task, redact, groups, selection }) {
   const missing = arrayOrEmpty(selection.missingGroups).flatMap((entry) => {
     const group = groups.find((candidate) => candidate.id === entry?.group?.id);
     if (!group) return [];
-    const labels = group.options.map((option) => optionLabel(engine, system, option));
-    const label = joinList(labels, DISJUNCTION);
+    const label = groupLabel(engine, system, group);
     return [
       { groupId: group.id, have: Number(entry.have) || 0, need: Number(entry.need) || 0, label },
     ];
   });
-  const items = joinList(
-    missing.map((entry) => entry.label),
-    CONJUNCTION
-  );
-  const data = { taskId: stringOrNull(task?.id), items, missing };
+  const short = groups.filter((group) => missing.some((entry) => entry.groupId === group.id));
+  const items = groupsLabel(engine, system, short);
+  const allShort = short.length === groups.length;
+  const data = { taskId: stringOrNull(task?.id), items, missing, allShort };
   return engine._blockedReason('CONSUMED_BLOCKED', { messageKey: CONSUMED_BLOCKED_KEY, data });
 }
 
 /**
  * The listing's reason when the gatherer and the Component Sources its request names cannot
- * cover the task, else null; the gatherer alone until a request names any.
+ * cover the task, else null; the gatherer alone until a request names any, and for an opaque
+ * blind row, which only the gatherer's own items may pay for.
  */
 export async function listingConsumedReason(engine, context) {
   const { actor, system, task, redact, componentSourceActors = null } = context;
   if (normalizeConsumedRequirements(task?.consumedRequirements).length === 0) return null;
   const excludedItems = toolItems(engine, context);
   const { groups, selection } = consumedSelection(engine, {
-    actors: consumedSourceActors(actor, componentSourceActors),
+    actors: consumedSourceActors(actor, redact ? null : componentSourceActors),
     system,
     task,
     excludedItems,
   });
   if (selection.success === true) return null;
   return consumedBlocked(engine, { system, task, redact, groups, selection });
+}
+
+/**
+ * Whether only the gatherer's own items may pay for a start's task: a blind draw, which judges the
+ * gatherer alone, or a blind task its player has not revealed and so cannot read by name.
+ */
+function gathererPaysAlone(engine, { environment, viewer, actor, task, taskId }) {
+  if (environment?.selectionMode !== 'blind') return false;
+  return (
+    !stringOrNull(taskId) || engine._isBlindIdentityHidden({ environment, viewer, actor, task })
+  );
 }
 
 /**
@@ -160,10 +202,12 @@ async function startConsumption(engine, context) {
     const message = 'A gathering task that consumes items needs run lifecycle version 1.';
     return { refusal: versionedGatheringFailure(message, 'LIFECYCLE_VERSION_REQUIRED') };
   }
-  const actors = consumedSourceActors(actor, componentSourceActors);
+  const alone = gathererPaysAlone(engine, context);
+  // A player's record of such a task names no item and no source; a GM's names them.
+  const opaque = alone && blindIgnoringReveals({ environment, viewer });
+  const actors = consumedSourceActors(actor, alone ? null : componentSourceActors);
   const excludedItems = toolItems(engine, context);
   const { groups, selection } = consumedSelection(engine, { actors, system, task, excludedItems });
-  const opaque = blindIgnoringReveals({ environment, viewer });
   if (selection.success !== true) {
     const reason = consumedBlocked(engine, { system, task, redact: opaque, groups, selection });
     return { refusal: engine._blockedStart({ viewer, actor, environment, task, reason }) };

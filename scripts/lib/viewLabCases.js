@@ -59,6 +59,7 @@ import { CASES as playerGatheringAndCraftingCases } from './view-lab-cases/playe
 import { CASES as playerGatheringChipsCases } from './view-lab-cases/playerGatheringChips.js';
 import { CASES as playerGatheringModesCases } from './view-lab-cases/playerGatheringModes.js';
 import { CASES as playerGatheringSimpleDetailCases } from './view-lab-cases/playerGatheringSimpleDetail.js';
+import { CASES as playerGatheringSourcesCases } from './view-lab-cases/playerGatheringSources.js';
 import { CASES as playerInventoryCases } from './view-lab-cases/playerInventory.js';
 import { CASES as playerItemDetailsCases } from './view-lab-cases/playerItemDetails.js';
 import { CASES as playerJournalCases } from './view-lab-cases/playerJournal.js';
@@ -183,6 +184,7 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('managerGatheringSnapshot', managerGatheringSnapshotCases),
   caseFile('managerGatheringToolsConsumed', managerGatheringToolsConsumedCases),
   caseFile('managerGatheringConsumed', managerGatheringConsumedCases),
+  caseFile('playerGatheringSources', playerGatheringSourcesCases),
   caseFile('managerGatheringNodes', managerGatheringNodesCases),
   caseFile('managerGatheringSwitchedOff', managerGatheringSwitchedOffCases),
   caseFile('publishedOptionCards', publishedOptionCardsCases),

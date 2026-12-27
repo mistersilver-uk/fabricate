@@ -3,8 +3,9 @@
   GatheringTaskRequirements renders a task's "Requirements" section — the
   required-tool rows (with present/damaged/missing state) plus any remaining
   blocking reasons as text lines. It is the right-column task inspector's
-  requirements card, rendered by GatheringTaskDetail. A Missing materials reason reads what each
-  attempt spends and is short, or nothing named for an opaque blind task.
+  requirements card, rendered by GatheringTaskDetail. A task read by name that consumes items says
+  what each attempt spends, ready or not; a Missing materials reason adds what is short, or
+  nothing named for an opaque blind task, whose row carries no spend either.
 
   Tool-blocked and the environment-level scene gate are excluded from the text
   lines: tools have their own panel, and the scene gate is shown once above the
@@ -29,6 +30,7 @@
   const blocked = $derived(task?.attemptable !== true);
   const blockedReasons = $derived(Array.isArray(task?.blockedReasons) ? task.blockedReasons : []);
   const tools = $derived(Array.isArray(task?.tools) ? task.tools : []);
+  const consumes = $derived(typeof task?.consumes === 'string' ? task.consumes : '');
 
   // A condition reason names its values by the GM's labels, or by id when it carries none.
   const namesOf = (labels, ids) => (Array.isArray(labels) ? labels : Array.isArray(ids) ? ids : []);
@@ -53,9 +55,11 @@
         );
       if (lines.length > 0) return lines;
     }
-    // An opaque blind task's reason carries no data, so what is short stays unnamed.
+    // An opaque blind task's reason carries no data, so what is short stays unnamed; when every
+    // group is short, the spend line above already names them.
     if (reason?.code === 'CONSUMED_BLOCKED') {
-      const items = typeof data?.items === 'string' ? data.items : '';
+      const named = typeof data?.items === 'string' && !(data.allShort === true && consumes);
+      const items = named ? data.items : '';
       return [
         items
           ? localize('FABRICATE.App.Gathering.Detail.ConsumedShort', { items })
@@ -71,7 +75,7 @@
       .flatMap(blockedLines)
   );
 
-  const isEmpty = $derived(tools.length === 0 && detailLines.length === 0);
+  const isEmpty = $derived(tools.length === 0 && detailLines.length === 0 && !consumes);
 
   const requirementsHeading = $derived(
     localize(
@@ -141,6 +145,13 @@
       {/if}
     </div>
 
+    {#if consumes}
+      <p class="gathering-task-spend" data-gathering-consumes>
+        <i class="fas fa-basket-shopping" aria-hidden="true"></i>
+        {localize('FABRICATE.App.Gathering.Detail.ConsumedSpend', { items: consumes })}
+      </p>
+    {/if}
+
     {#if detailLines.length > 0}
       <ul class="gathering-task-blocked" data-gathering-blocked>
         {#each detailLines as line, index (index)}
@@ -175,6 +186,19 @@
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-2);
+  }
+
+  .gathering-task-spend {
+    margin: 0;
+    display: flex;
+    align-items: baseline;
+    gap: var(--fab-space-1);
+    font-size: 11px;
+    color: var(--fab-text-muted);
+  }
+
+  .gathering-task-spend i {
+    font-size: 10px;
   }
 
   .gathering-task-blocked {

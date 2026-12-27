@@ -31,9 +31,12 @@ export const BLOCK_LABEL_KEYS = Object.freeze({
   CONSUMED_BLOCKED: 'FABRICATE.App.Gathering.Detail.Callout.MissingMaterials',
 });
 
-/** The label of a reason whose data names what is short, used in place of its plain label. */
+/**
+ * A refused start's label for a reason whose data names what the attempt needs. The callout keeps
+ * the plain label, its requirements card naming what is short beneath it.
+ */
 const NAMED_LABEL_KEYS = Object.freeze({
-  CONSUMED_BLOCKED: 'FABRICATE.App.Gathering.Detail.Callout.MissingMaterialsNamed',
+  CONSUMED_BLOCKED: 'FABRICATE.App.Gathering.Detail.Callout.MissingMaterialsNeeded',
 });
 
 const GENERIC_BLOCKED_KEY = 'FABRICATE.App.Gathering.Detail.Blocked';
@@ -194,9 +197,10 @@ export function blockedReasonSentences(reasons, localize) {
  *
  * @param {Array<{code?: string, message?: string}>} reasons
  * @param {(key: string, data?: object) => string} localize
+ * @param {{named?: boolean}} [options] `named` uses a refused start's label that names items.
  * @returns {string[]} Deduplicated localized labels (possibly empty).
  */
-export function localizeBlockedReasons(reasons, localize) {
+export function localizeBlockedReasons(reasons, localize, { named = false } = {}) {
   const list = Array.isArray(reasons) ? reasons : [];
   const seen = new Set();
   const labels = [];
@@ -205,7 +209,7 @@ export function localizeBlockedReasons(reasons, localize) {
     if (!code || seen.has(code)) continue;
     seen.add(code);
     const items = reason?.data?.items;
-    if (NAMED_LABEL_KEYS[code] && typeof items === 'string' && items !== '') {
+    if (named && NAMED_LABEL_KEYS[code] && typeof items === 'string' && items !== '') {
       labels.push(localize(NAMED_LABEL_KEYS[code], { items }));
       continue;
     }
@@ -386,7 +390,7 @@ export function misconfigurationDetail(reasons, localize) {
  */
 export function reportRefusal(reasons, localize, notify, gm) {
   if (gm) logMisconfiguration(reasons);
-  notify(describeBlockedReasons(reasons, localize, { includeDetail: gm }));
+  notify(describeBlockedReasons(reasons, localize, { includeDetail: gm, named: true }));
   return gm && misconfiguredReasons(reasons).length > 0 ? reasons : null;
 }
 
@@ -415,11 +419,15 @@ export function logMisconfiguration(reasons) {
  *
  * @param {Array<{code?: string, message?: string, data?: object|null}>} reasons
  * @param {(key: string, data?: object) => string} localize
- * @param {{includeDetail?: boolean}} [options]
+ * @param {{includeDetail?: boolean, named?: boolean}} [options] `named` as for the labels.
  * @returns {string} Localized blocked-reason sentence.
  */
-export function describeBlockedReasons(reasons, localize, { includeDetail = false } = {}) {
-  const labels = localizeBlockedReasons(reasons, localize);
+export function describeBlockedReasons(
+  reasons,
+  localize,
+  { includeDetail = false, named = false } = {}
+) {
+  const labels = localizeBlockedReasons(reasons, localize, { named });
   if (labels.length === 0) return localize(GENERIC_BLOCKED_KEY);
   const reason = labels.join(', ');
   const items = includeDetail ? misconfigurationDetail(reasons, localize) : [];
