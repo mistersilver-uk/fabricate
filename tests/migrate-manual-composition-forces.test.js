@@ -309,12 +309,12 @@ test('the runner runs 1.29.0 from 1.28.0 and bumps the version', async () => {
   assert.equal(summary.aborted, false);
   assert.equal(
     summary.ran,
-    11,
+    12,
     '1.29.0, the 1.30.0 world-scope lift, the 1.31.0 tool-requirement backfill, the 1.32.0 ' +
       'essence election, the 1.33.0 subject-mark seed, the 1.34.0 essence merge, the 1.35.0 ' +
       'alchemy break-tools-on-fail default, the 1.36.0 identity reconciliation, the 1.37.0 ' +
-      'component row seed, the 1.38.0 gathering mode election and the 1.39.0 routed tier ids are ' +
-      'all pending'
+      'component row seed, the 1.38.0 gathering mode election, the 1.39.0 routed tier ids and ' +
+      'the 1.40.0 Progressive events are all pending'
   );
   assert.equal(ladder.store.get('migrationVersion'), '1.40.0');
   const migrated = ladder.store.get('gatheringEnvironments')[0];
@@ -355,9 +355,9 @@ test('1.29.0 composes with the neighbouring 1.28.0 migration in one pass', async
 
   assert.equal(
     summary.ran,
-    12,
-    '1.28.0, 1.29.0, 1.30.0, 1.31.0, 1.32.0, 1.33.0, 1.34.0, 1.35.0, 1.36.0, 1.37.0, 1.38.0 and 1.39.0 ' +
-      'all run'
+    13,
+    '1.28.0, 1.29.0, 1.30.0, 1.31.0, 1.32.0, 1.33.0, 1.34.0, 1.35.0, 1.36.0, 1.37.0, 1.38.0, 1.39.0 ' +
+      'and 1.40.0 all run'
   );
   assert.equal(ladder.store.get('migrationVersion'), '1.40.0');
   // 1.28.0's leg still lands …

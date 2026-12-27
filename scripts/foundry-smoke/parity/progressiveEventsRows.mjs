@@ -1,0 +1,223 @@
+/**
+ * GA114 and GA115: Progressive gathering's ordinary events on real Foundry, over Wildwood stored
+ * Progressive with Scrape Ridge Moss awarding one step it always covers, and a 100% event composed
+ * into Mossback Glade.
+ *
+ * GA114, the upgrade: the world is stored at 1.39.0 with Wildwood's rules holding no switch, and a
+ * timed run is started and stored as the released build stored it. The reload runs 1.40.0: the
+ * rules then store `progressiveEvents: false`, a toast names Wildwood, and the run, finished in
+ * the Journal once matured, records no ordinary event.
+ *
+ * GA115, the switch: the rules store `progressiveEvents: false`, so an attempt records no event;
+ * once the switch is removed from the stored rules, as turning events on writes them, and the GM
+ * reloads, the key is gone and the next attempt, found by its id, lists the event.
+ *
+ * Each row first captures every system, the gathering config, the migration version and the
+ * glade's event list, since resetting the version reruns 1.40.0 over the whole world, and puts
+ * them back, with the manager closed, before a last reload.
+ */
+
+import { gatherPinned, storedRunEvents } from './d100FailureEventsRow.mjs';
+import { restoring, seeded, SPEC } from './gatheringNav.mjs';
+import { GATHERING_SYSTEM } from './gatheringSeed.mjs';
+import { startTimedRun } from './gatheringWrites.mjs';
+import { closeApplication, MANAGER } from './nav.mjs';
+import { storeRunAsReleasedBuild } from './routedAssignRows.mjs';
+import { captureStored, restoreStored } from './routedTierIdsRow.mjs';
+import { expectFacts } from './rowState.mjs';
+import { awaitRunSettled, toastFacts } from './upgradeProbes.mjs';
+import { finishInJournal } from './upgradeRows.mjs';
+
+const TASK = 'parity-gather-moss';
+const SQUALL = Object.freeze({ id: 'parity-event-squall', name: 'Squall' });
+const TWO_HOURS = 2 * 60 * 60;
+const RELEASED_VERSION = '1.39.0';
+
+/** In-page: the glade's composed event ids, to put back. */
+export function gladeEventIds({ environmentId }) {
+  const place = game.fabricate.getGatheringEnvironmentStore().get(environmentId);
+  return [...(place?.enabledEventIds ?? [])];
+}
+
+/** In-page (GM): put the glade's composed event ids back. */
+export async function restoreGladeEvents({ environmentId, enabledEventIds }) {
+  await game.fabricate.getGatheringEnvironmentStore().update(environmentId, { enabledEventIds });
+}
+
+/**
+ * In-page (GM): store `systemId` Progressive, its check always totalling 31, `taskId` awarding
+ * one step of the system's first component at DC 1, `rules` over its stored rules with no switch
+ * unless `rules` names one, and a 100% `event` composed into `environmentId`; `hours` makes the
+ * task timed, and `version` is stored when given.
+ */
+export async function storeProgressiveEventWorld({
+  systemId,
+  environmentId,
+  taskId,
+  event,
+  rules = {},
+  hours = 0,
+  version = null,
+}) {
+  const systems = foundry.utils.deepClone(game.settings.get('fabricate', 'craftingSystems'));
+  const system = systems.find((entry) => entry.id === systemId);
+  const [component] = system.components;
+  component.difficulty = 1;
+  system.gatheringCraftingCheck = {
+    ...system.gatheringCraftingCheck,
+    enabled: true,
+    progressive: { rollFormula: '1d1 + 30', awardMode: 'equal' },
+  };
+  const config = foundry.utils.deepClone(game.settings.get('fabricate', 'gatheringConfig'));
+  const slice = config.systems[systemId];
+  const { progressiveEvents: _kept, ...stored } = slice.rules ?? {};
+  slice.rules = { ...stored, ...rules };
+  slice.resolutionMode = 'progressive';
+  const entry = { ...event, description: `${event.name}.`, enabled: true, dropRate: 100 };
+  slice.events = [
+    ...(slice.events ?? []).filter((each) => each.id !== event.id),
+    { ...entry, craftingSystemId: systemId },
+  ];
+  slice.tasks = slice.tasks.map((task) =>
+    task.id === taskId
+      ? {
+          ...task,
+          enabled: true,
+          resultGroups: [
+            {
+              id: `${taskId}-steps`,
+              name: '',
+              results: [{ id: `${taskId}-step`, componentId: component.id, quantity: 1 }],
+            },
+          ],
+          timeRequirement: { minutes: 0, hours, days: 0, months: 0, years: 0 },
+        }
+      : task
+  );
+  await game.settings.set('fabricate', 'craftingSystems', systems);
+  await game.settings.set('fabricate', 'gatheringConfig', config);
+  const places = game.fabricate.getGatheringEnvironmentStore();
+  const enabledEventIds = [...(places.get(environmentId)?.enabledEventIds ?? [])];
+  if (!enabledEventIds.includes(event.id)) {
+    await places.update(environmentId, { enabledEventIds: [...enabledEventIds, event.id] });
+  }
+  if (version) await game.settings.set('fabricate', 'migrationVersion', version);
+}
+
+/** In-page: `systemId`'s stored rules, whether they hold the switch, and its value. */
+export function storedSwitch({ systemId }) {
+  const rules = game.settings.get('fabricate', 'gatheringConfig')?.systems?.[systemId]?.rules;
+  const held = Boolean(rules) && Object.hasOwn(rules, 'progressiveEvents');
+  return { held, value: held ? rules.progressiveEvents : null };
+}
+
+/** In-page (GM): store `systemId`'s rules without the switch, as turning events on writes them. */
+export async function storeEventsOn({ systemId }) {
+  const config = foundry.utils.deepClone(game.settings.get('fabricate', 'gatheringConfig'));
+  const { progressiveEvents: _off, ...rules } = config.systems[systemId].rules ?? {};
+  config.systems[systemId].rules = rules;
+  await game.settings.set('fabricate', 'gatheringConfig', config);
+}
+
+/** Capture the world, run `act`, then put it back with the manager closed and reload. */
+function eventsRow(id, act) {
+  return {
+    id,
+    app: 'gm',
+    setup: seeded,
+    async drive(c) {
+      const { systemId } = await seeded(c);
+      const environmentId = SPEC.environmentId;
+      await c.gm.evaluate(closeApplication, { id: MANAGER.slice(1) });
+      const stored = await c.gm.evaluate(captureStored);
+      const enabledEventIds = await c.gm.evaluate(gladeEventIds, { environmentId });
+      const after = async () => {
+        await c.gm.evaluate(closeApplication, { id: MANAGER.slice(1) });
+        await c.gm.evaluate(restoreStored, { stored });
+        await c.gm.evaluate(restoreGladeEvents, { environmentId, enabledEventIds });
+        await c.reloadGm();
+      };
+      const where = { systemId, environmentId, taskId: TASK, event: SQUALL };
+      return restoring(c, after, () => act(c, where));
+    },
+  };
+}
+
+const gather = (c, where) =>
+  c.gm.evaluate(gatherPinned, {
+    actorId: c.ids.actorId,
+    environmentId: where.environmentId,
+    taskId: where.taskId,
+    uniform: 0.5,
+  });
+const eventsOf = async (c, runId) =>
+  (await c.gm.evaluate(storedRunEvents, { actorId: c.ids.actorId, runIds: [runId] }))[0] ?? [];
+
+const upgradeRow = eventsRow('GA114', async (c, where) => {
+  const actorId = c.ids.actorId;
+  await c.gm.evaluate(storeProgressiveEventWorld, {
+    ...where,
+    hours: 2,
+    version: RELEASED_VERSION,
+  });
+  const before = await c.gm.evaluate(storedSwitch, where);
+  const runId = await c.gm.evaluate(startTimedRun, {
+    actorId,
+    environmentId: where.environmentId,
+    taskId: where.taskId,
+  });
+  const released = await c.gm.evaluate(storeRunAsReleasedBuild, { actorId, runId });
+  await c.reloadGm();
+  const toasts = await c.gm.evaluate(toastFacts);
+  await c.hideNotifications();
+  const after = await c.gm.evaluate(storedSwitch, where);
+  await c.gm.evaluate((seconds) => game.time.advance(seconds), TWO_HOURS);
+  // A Progressive run asks its player for the roll, so the clock alone never finishes it.
+  await finishInJournal(c, runId);
+  const run = await c.gm.evaluate(awaitRunSettled, { actorId, runId });
+  const events = await eventsOf(c, runId);
+  const note = expectFacts(
+    { before, released, toasts, after, run, events },
+    {
+      'the rules stored no switch at 1.39.0': before.held === false,
+      'the run was stored as the released build stored it': released,
+      'the reload stored events off': after.held && after.value === false,
+      'a toast names the system': toasts.some((toast) => toast.text.includes(GATHERING_SYSTEM)),
+      'the run finished': run?.status === 'succeeded',
+      'the matured run recorded no ordinary event': events.length === 0,
+    },
+    'a Progressive world upgraded to 1.40.0'
+  );
+  return { page: c.gm, root: '#sidebar', size: null, note };
+});
+
+const switchRow = eventsRow('GA115', async (c, where) => {
+  await c.gm.evaluate(storeProgressiveEventWorld, {
+    ...where,
+    rules: { progressiveEvents: false },
+  });
+  const off = await gather(c, where);
+  const offEvents = off.runId ? await eventsOf(c, off.runId) : null;
+  await c.gm.evaluate(storeEventsOn, where);
+  await c.gm.evaluate(closeApplication, { id: MANAGER.slice(1) });
+  await c.reloadGm();
+  await c.hideNotifications();
+  const stored = await c.gm.evaluate(storedSwitch, where);
+  const on = await gather(c, where);
+  const onEvents = on.runId ? await eventsOf(c, on.runId) : null;
+  const note = expectFacts(
+    { off, offEvents, stored, on, onEvents },
+    {
+      'with events off the attempt ran': off.accepted && off.runId !== null,
+      'and recorded no event': offEvents?.length === 0,
+      'turning events on removed the switch from the stored rules': stored.held === false,
+      'the next attempt, found by its id, lists the event': onEvents?.some(
+        (event) => event.id === SQUALL.id && !event.forced
+      ),
+    },
+    "a Progressive system's events, off then on"
+  );
+  return { page: c.gm, root: '#sidebar', size: null, note };
+});
+
+export const PROGRESSIVE_EVENTS_ROWS = Object.freeze([upgradeRow, switchRow]);

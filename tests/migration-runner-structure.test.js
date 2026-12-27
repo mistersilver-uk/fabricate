@@ -211,8 +211,8 @@ const CURRENT_MIGRATIONS = MIGRATIONS.slice(SEALED_MIGRATIONS.length);
 
 test('the registry holds 50 entries with unique versions and labels, strictly ascending', () => {
   assert.equal(MIGRATIONS.length, 50);
-  assert.equal(new Set(MIGRATIONS.map((m) => m.version)).size, 49, 'unique versions');
-  assert.equal(new Set(MIGRATIONS.map((m) => m.label)).size, 49, 'unique labels');
+  assert.equal(new Set(MIGRATIONS.map((m) => m.version)).size, 50, 'unique versions');
+  assert.equal(new Set(MIGRATIONS.map((m) => m.label)).size, 50, 'unique labels');
   for (const [index, migration] of MIGRATIONS.entries()) {
     assert.equal(typeof migration.migrate, 'function', `${migration.version} is runnable`);
     if (index === 0) continue;
@@ -227,7 +227,7 @@ test('the registry holds 50 entries with unique versions and labels, strictly as
 
 test('the sealed half is the head of the registry, entry by entry and by identity', () => {
   assert.equal(SEALED_MIGRATIONS.length, 27);
-  assert.equal(CURRENT_MIGRATIONS.length, 22);
+  assert.equal(CURRENT_MIGRATIONS.length, 23);
   for (const [index, migration] of SEALED_MIGRATIONS.entries()) {
     // Identity, not deep equality: a re-literalled or cloned entry is a second copy to maintain.
     assert.equal(MIGRATIONS[index], migration, `sealed entry ${index} is the registry's own`);

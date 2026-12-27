@@ -1317,6 +1317,33 @@ The pass (`src/migration/migrateGatheringRoutedTierIds.js`) writes those ids so 
 - **THEN** each named set lists its tier's id, the task awards what it did, and the GM is told of the set named after no tier
 - **AND** renaming the tier in the Checks Studio afterwards changes which set it awards to nothing
 
+### Gathering Progressive Events (`1.40.0`, `downgradeTo: '1.39.0'`, pure, idempotent)
+
+Progressive gathering used to roll no ordinary environment event; from this release it rolls them as every other mode does, unless the system's rules store `progressiveEvents: false` (`gathering-and-harvesting/spec.md` § Gathering Rules).
+The pass (`src/migration/migrateGatheringProgressiveEvents.js`) keeps them off where a system already resolves progressively, so its tasks behave as before.
+Its version is the one constant `GATHERING_PROGRESSIVE_EVENTS_VERSION`, which the registry entry and the import gate both read.
+
+1. **WHICH SYSTEMS ARE MARKED.** The pass writes `progressiveEvents: false` on a slice whose rules store no value and that either stores the mode `progressive`, or stores a mode and holds a task whose `modeSwitchOff.mode` is `progressive`, since such a task comes back once the system is switched to Progressive.
+   A stored value is never rewritten, so a second pass changes nothing.
+   A pass that cannot finish throws a `FatalMigrationError`, so the runner rolls back and the version stays below `1.40.0`.
+2. **THE GM IS TOLD.** The pass reports each system it marked through the transient `_gatheringProgressiveEventsReport`, and the active GM sees one informational toast with a line per system: "Events stay off for Progressive tasks in {system}. Turn them on in Gathering settings › Rules."
+   A world where no system was marked sees nothing.
+3. **RUNS IN PROGRESS END AS THEY WOULD HAVE.** A start snapshot taken by this release records the resolved `progressiveEvents`, `true` or `false`.
+   One that records no `true` reads it as `false`, so a run started before the upgrade rolls no ordinary event when it matures.
+4. **IMPORT SHARES IT.** `migrateExportPayload` marks a slice the same way, after the mode election, in both schema branches, when the bundle's `fabricateVersion` is below `1.40.0` or records none; `game.fabricate.importFromPack` marks a raw pack as a file is marked, and leaves a pack `prepareForImport` prepared as it is.
+   An export stamps the resolved value, `true` or `false`, on a slice that holds Progressive as item 1 reads it, so a bundle that records no release but carries a stamped `true` imports with events on; store-time normalization then drops the `true`.
+5. **THE STARTUP ELECTION MARKS WHAT IT ELECTS.** A system the startup election elects (§ Gathering Resolution Mode Election) was made by a release that rolled no Progressive events, so each slice it elects is marked as item 1 reads it.
+6. **THE DOWNGRADE LOSES DATA.** `downgradeLosesData: true`.
+   The released `1.39.0` rolls no Progressive event, and a save of gathering settings there drops the stored `progressiveEvents`.
+   Upgrading again runs no pass, since the stored version is already `1.40.0`: such a system, and a Progressive system made or imported on `1.39.0`, then rolls events in Progressive, so its Rules need checking after upgrading again.
+   The registry label states both directions under the `REUPGRADE_TURNS_PROGRESSIVE_EVENTS_ON` caveat.
+
+#### Scenario: a world resolving progressively
+
+- **WHEN** a world at `1.39.0` holds a Progressive system whose rules store no `progressiveEvents`, and a timed Progressive run started there
+- **THEN** its rules store `progressiveEvents: false`, the GM is told, and the run matures with no ordinary event
+- **AND** turning events on in its Rules removes the key, and the next attempt rolls its events
+
 ### Subject Modifier Mark Seed (`1.33.0`, `downgradeTo: '1.32.0'`, pure, clone-first, idempotent)
 
 Records the mark that keeps every existing subject check-modifier pick rolling, now that under `bySubject` an activity check's `defaultModifierIds` BOUNDS the subject's pick rather than merely defaulting it (`resolution-modes/spec.md`).

@@ -361,9 +361,9 @@ test('idempotence: a world already at 1.30.0 never re-enters the migration', asy
   };
   const { runner, writes } = makeRunner(initial);
   const summary = await runner.run();
-  // Nine entries are pending and none is this one: `1.31.0` through `1.39.0` all sit above
+  // Ten entries are pending and none is this one: `1.31.0` through `1.40.0` all sit above
   // `1.30.0` on the ladder.
-  assert.equal(summary.ran, 9, 'only the nine passes above it are pending');
+  assert.equal(summary.ran, 10, 'only the ten passes above it are pending');
   // This world claims 1.30.0 with unseeded scopes, so `1.36.0` registers its essence and tool rows;
   // nothing 1.30.0 owns is written.
   assert.deepEqual(

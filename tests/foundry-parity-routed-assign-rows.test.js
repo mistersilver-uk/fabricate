@@ -43,6 +43,7 @@ const startedRun = () => ({
       economyEvidence: {
         runtimeSnapshot: {
           routing: 'tierIds',
+          rules: { progressiveEvents: true },
           task: {
             resultGroups: [
               { id: 'set-other', checkOutcomeIds: ['tier-other'] },
@@ -56,12 +57,13 @@ const startedRun = () => ({
 });
 
 describe("GA110's run stored as the released build stored it", () => {
-  it('clears the routing marker and every set’s ids, and says so', async () => {
+  it('clears the routing marker, the events stamp and every set’s ids, and says so', async () => {
     const flags = standIn(startedRun());
     const stored = await storeRunAsReleasedBuild({ actorId: 'actor-1', runId: 'run-1' });
     assert.equal(stored, true);
     const snapshot = flags.gatheringRuns.active['run-1'].economyEvidence.runtimeSnapshot;
     assert.ok(snapshot.routing === null, 'no routing marker');
+    assert.ok(snapshot.rules.progressiveEvents === null, 'no Progressive events stamp');
     assert.deepEqual(
       snapshot.task.resultGroups.map((group) => group.checkOutcomeIds),
       [[], []]

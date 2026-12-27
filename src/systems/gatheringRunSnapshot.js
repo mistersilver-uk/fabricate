@@ -135,11 +135,12 @@ function snapshotEnvironment({ snapshot, run, environment }) {
   });
 }
 
-/** The rules a stored run resolves against: its snapshot's, which a run started before
- * Progressive rolled events does not stamp, so it reads them off and keeps its behaviour. */
+/** The rules a stored run resolves against: its snapshot's. Only a stamped `true` rolls
+ * Progressive events; a run started before they rolled stamps nothing, so it reads them off and
+ * keeps its behaviour. */
 function startRules(snapshot, environment) {
   const rules = plainObjectOrNull(snapshot.rules) || plainObjectOrNull(environment?.rules) || {};
-  return Object.hasOwn(rules, 'progressiveEvents') ? rules : { ...rules, progressiveEvents: false };
+  return rules.progressiveEvents === true ? rules : { ...rules, progressiveEvents: false };
 }
 
 /** `base` with `overrides` applied. A spread drops non-enumerable members, such as the

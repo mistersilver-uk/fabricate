@@ -22,13 +22,13 @@ import {
   stripSystemCurrencyConfig,
 } from './migrateCurrencyToWorldScope.js';
 import {
-  applyGatheringRoutedTierIds,
-  predatesRoutedTierIds,
-} from './migrateGatheringRoutedTierIds.js';
-import {
   markProgressiveEventsOff,
   predatesProgressiveEvents,
 } from './migrateGatheringProgressiveEvents.js';
+import {
+  applyGatheringRoutedTierIds,
+  predatesRoutedTierIds,
+} from './migrateGatheringRoutedTierIds.js';
 import { applyGatheringModeElection } from './migrateGatheringSystemModes.js';
 import { applyManualCompositionForceFold } from './migrateManualCompositionForces.js';
 import { applyMaxModifierPicks } from './migrateMaxModifierPicks.js';

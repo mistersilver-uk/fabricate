@@ -8,6 +8,7 @@ import {
   GATHERING_MODE_REPORT_KEY,
   GATHERING_ROUTED_TIER_REPORT_KEY,
   mapGatheringRoutedTierIds,
+  markGatheringProgressiveEvents,
   migrateExportPayload,
   WORLD_SCOPE_UPCAST_REPORT_KEY,
 } from '../migration/migrateExportPayload.js';
@@ -326,15 +327,20 @@ export function prepareForImport(rawData, mode = 'keep', options = null) {
 
 /** `packData` elected as an export is when its slice stores no mode, as a raw pack handed to
  * `importFromPack` may, its tasks joining the report; a prepared pack stores one already. A raw
- * pack's Routed sets list tier ids as a file's do, when it records a release before them or none;
- * a prepared pack, which `prepareForImport` marks with `worldScopeRefusals`, was listed then. */
+ * pack's Routed sets list tier ids, and its Progressive events stay off, as a file's do when it
+ * records a release before them or none; a prepared pack, which `prepareForImport` marks with
+ * `worldScopeRefusals`, was upcast then. */
 export function electPackGatheringMode(packData) {
   const pack = { ...packData };
   electGatheringMode(pack);
-  if (!Array.isArray(pack.worldScopeRefusals)) mapGatheringRoutedTierIds(pack);
+  if (!Array.isArray(pack.worldScopeRefusals)) {
+    mapGatheringRoutedTierIds(pack);
+    markGatheringProgressiveEvents(pack);
+  }
   const report = pack[GATHERING_MODE_REPORT_KEY];
   const routed = pack[GATHERING_ROUTED_TIER_REPORT_KEY];
-  if (!report && !routed) return packData;
+  if (!report && !routed)
+    return pack.gatheringConfig === packData?.gatheringConfig ? packData : pack;
   delete pack[GATHERING_MODE_REPORT_KEY];
   delete pack[GATHERING_ROUTED_TIER_REPORT_KEY];
   const references = [

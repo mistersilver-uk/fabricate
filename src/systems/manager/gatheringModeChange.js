@@ -8,11 +8,11 @@ import { arrayOrEmpty, stringOrNull } from '../../utils/scalars.js';
 import { gatheringCurrencyUnits } from '../gatheringCurrencyAward.js';
 import { heldCurrencyBlockers } from '../gatheringCurrencyBlockers.js';
 import { validateTaskConfiguration } from '../GatheringEngine.js';
-import { difficultyForResult } from '../gatheringStageDifficulty.js';
 import { isBlindWaitingTaskId, successSets } from '../gatheringEngineInternals.js';
 import { simpleCheckActive, startTaskRefusal } from '../gatheringResolutionMode.js';
 import { activeGatheringRoutedTiers, routedTierGroupErrors } from '../gatheringRoutedTierErrors.js';
 import { normalizeRunSnapshot } from '../gatheringRunSnapshot.js';
+import { difficultyForResult } from '../gatheringStageDifficulty.js';
 import { switchOffMarkerOf } from '../gatheringSwitchOffMarker.js';
 import { hasActiveCheck } from '../salvageCheckUsability.js';
 
