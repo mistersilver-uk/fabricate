@@ -25,6 +25,7 @@ import {
   buildGatheringProgressiveEventsNotice,
   gatheringProgressiveEventsNoticeCopy,
 } from '../src/systems/gatheringProgressiveEventsNotice.js';
+import { normalizeGatheringRules } from '../src/systems/gatheringRules.js';
 
 import { makeRichState } from './helpers/gathering.js';
 import { dispatchMigrationSummary } from './helpers/migrationPassDriver.js';
@@ -128,6 +129,7 @@ test('the pass changes no other rule a place resolves under', () => {
   for (const [name, authored] of Object.entries({
     absent: {},
     empty: { rules: {} },
+    array: { rules: [] },
     some: { rules: { eventLimit: 2 } },
     complications: { rules: { progressiveComplications: false } },
   })) {
@@ -137,7 +139,11 @@ test('the pass changes no other rule a place resolves under', () => {
     const [before, after] = [resolved(slice), resolved(gatheringConfig.systems.held)];
     assert.deepEqual(after.rules, before.rules, `${name}: the same rules`);
     assert.deepEqual([before.progressiveEvents, after.progressiveEvents], [undefined, false], name);
-    assert.equal(before.rules.eventPolicy === place.eventPolicy, name === 'absent', name);
+    assert.equal(
+      before.rules.eventPolicy === place.eventPolicy,
+      ['absent', 'array'].includes(name),
+      name
+    );
   }
 });
 
@@ -263,6 +269,9 @@ test('an export stamps the switch on every system the import would read', () => 
     [SLICES.prog, SLICES.kept, SLICES.held, SLICES.d100].map((slice) => keyOf(exported(slice))),
     [true, false, true, 'absent']
   );
+  // Stored empty rules read as the defaults, and still do once stamped.
+  const { progressiveEvents, ...rules } = exported({ ...SLICES.prog, rules: {} }).rules;
+  assert.deepEqual([progressiveEvents, rules], [true, normalizeGatheringRules({})]);
   // A stamp travels: such a bundle recording no release still imports with events on.
   assert.equal(imported(null, exported(SLICES.prog)), true);
 });
