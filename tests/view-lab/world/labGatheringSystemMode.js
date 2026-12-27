@@ -82,6 +82,14 @@ const SEEDS = Object.freeze({
   'simple-several-sets': { mode: 'simple', check: true, rollSimple: true, secondSuccess: true },
   // A Success set paying gold beside its bark and a Failure set paying copper, currency on.
   'simple-currency': { mode: 'simple', check: true, rollSimple: true, currency: true },
+  // The same task after the system's currency was switched off.
+  'simple-currency-off': {
+    mode: 'simple',
+    check: true,
+    rollSimple: true,
+    currency: true,
+    currencyOff: true,
+  },
   'simple-dc-system': { mode: 'simple', check: true, rollSimple: true, dcScope: 'system' },
   'simple-difficulty-tiers': {
     mode: 'simple',
@@ -518,7 +526,10 @@ function rollSimpleTask(content, system, seed) {
   const haul = { ...bloom('haul', '', 1) };
   haul.results = [...haul.results, coins('gold', 'gp', 25)];
   const extra = [...(secondSuccess ? several : []), ...(seed.currency ? [haul] : [])];
-  if (seed.currency) system.requirements = { ...system.requirements, currency: { enabled: true } };
+  if (seed.currency) {
+    const enabled = seed.currencyOff !== true;
+    system.requirements = { ...system.requirements, currency: { enabled } };
+  }
   const sets = (task) => [...(task.resultGroups ?? []), ...extra, failure];
   const rolled = (task) =>
     task.id === SLOWBLOOM

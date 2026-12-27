@@ -10,12 +10,17 @@ import { heldCurrencyBlockers } from '../../../../../systems/gatheringCurrencyBl
 export const resultRowTarget = (resultId) => `result-row-${resultId}`;
 
 /** The set `blocker` names as the editor shows it: Simple's reserved slots by their role. */
-function setNameOf(task, mode, blocker, text) {
+function setNameOf(task, mode, blocker, text, checkOn) {
   const groups = Array.isArray(task?.resultGroups) ? task.resultGroups : [];
   const index = groups.findIndex((group) => group?.id === blocker.setId);
   const group = groups[index];
   if (group?.role === 'failure') {
     return text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleFailure', 'Failure');
+  }
+  // Under a check that is on, a lone success set is the reserved Success slot, whatever its name.
+  const lone = groups.filter((entry) => entry?.role !== 'failure').length === 1;
+  if (mode === 'simple' && checkOn && lone) {
+    return text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleSuccess', 'Success');
   }
   const named = String(group?.name ?? '').trim();
   if (named) return named;
@@ -46,7 +51,7 @@ export function currencyRows(task, mode, { currency, failureResults, gatheringCh
     copy: blocker.reason === 'currencyDisabled' ? 'currencyOff' : 'currencyUnitMissing',
     group: 'results',
     status: 'warn',
-    setName: setNameOf(task, mode, blocker, text),
+    setName: setNameOf(task, mode, blocker, text, runtime.checkEnabled),
     rowTarget: resultRowTarget(blocker.resultId),
   }));
 }
@@ -61,7 +66,7 @@ export function currencyCopy(text) {
       ),
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Validation.CurrencyOffDetail',
-        '{set} pays a currency, but currency is off for this system, so no attempt can start until you switch it back on or remove the row.'
+        'The currency row in “{set}” can’t be paid while currency is off for this system, so no attempt can start. Switch Currency back on in System Overview, under Optional features, or remove the row.'
       ),
     ],
     currencyUnitMissing: [
@@ -71,7 +76,7 @@ export function currencyCopy(text) {
       ),
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Validation.CurrencyUnitMissingDetail',
-        '{set} pays a currency this world no longer has, so no attempt can start until you add it back in the currency settings or remove the row.'
+        'The currency row in “{set}” pays a coin this world no longer has, so no attempt can start. Add the coin back under World > Currency, or remove the row.'
       ),
     ],
   };

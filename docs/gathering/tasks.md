@@ -182,6 +182,7 @@ A hidden (blind) task never names the coin, to the player or in chat.
 
 If currency is turned off for the system, or its unit is removed from the world, a task that still pays it can't be attempted.
 The row stays in its set, read-only while currency is off, and the **Validation** tab warns about it.
+Switch **Currency** back on under **Optional features** in **System Overview**, add the coin back under **World** > **Currency**, or remove the row.
 
 ## Routed Result Selection
 

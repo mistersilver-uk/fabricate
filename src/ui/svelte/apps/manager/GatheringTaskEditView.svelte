@@ -103,7 +103,7 @@
     labels: {
       readonlyHint: text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Results.CurrencyOffHint',
-        'Currency is off for this system, so this task can’t be attempted until currency is switched back on or this row is removed.'
+        'Currency is off for this system, so this task can’t be attempted. Switch Currency back on in System Overview, under Optional features, or remove this row.'
       ),
     },
   });

@@ -2620,7 +2620,7 @@ That menu lists the offered kinds for the row’s context, each with its kind ti
 The offered subset belongs to the SURFACE and not to the row, and the kind select, the convert menu and the set's adder MUST all state the same subset; the All of convert menu and an All-of Alternative's adder MUST state that subset less essence and tool.
 A downtime activity awards what a patron can hand over, so it offers `component`, `currency` and `knowledge` — teaching a recipe is a reward a patron can give.
 A gathering task's result set offers `component`, and `currency` while the system takes part in currency and world units exist; its d100 drop rows and Progressive steps offer `component` alone.
-A currency row it holds while currency is off is drawn read-only, with gathering's own hint that no attempt can start until currency is back on or the row is removed.
+A currency row it holds while currency is off is drawn read-only, with gathering's own hint that no attempt can start until Currency is switched back on under System Overview's Optional features or the row is removed.
 Its set's adder reads **Result** whichever kinds it offers.
 It hands over material the character carried back, and neither recipe knowledge nor a completed activity is something a wilderness task produces.
 A row that offers a kind its surface cannot award is authoring that validation has to reject later.

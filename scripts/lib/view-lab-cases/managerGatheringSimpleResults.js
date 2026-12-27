@@ -3,7 +3,8 @@
  * on, off (the set kept, awarding nothing), the check off (a notice), a Failure set result whose
  * amount blocks Save, with the Results tab's blocking notice, and several success sets above it;
  * and the Validation tab with results on failure off and with the blocking amount, at 1280 and 640;
- * and, at 1280 and 640, the Success set's "+ Result" menu open and a currency row just added.
+ * and, at 1280 and 640, the Success set's "+ Result" menu open and a currency row just added,
+ * and a currency row held while currency is off, on Results and on Validation.
  */
 
 import { GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN } from './caseConstants.js';
@@ -69,6 +70,17 @@ const STATES = Object.freeze({
     scrollTo: SUCCESS,
     andThen: [{ selector: ADDER }, { selector: '[data-menu-item="result-currency"]' }],
     claim: `${SUCCESS} [data-recipe-result-item] [data-recipe-option-search]`,
+  },
+  // The gold row held read-only after the system's currency was switched off.
+  'currency-off': {
+    seed: 'simple-currency-off',
+    scrollTo: SUCCESS,
+    claim: `${SUCCESS} [data-recipe-currency-readonly] ~ [data-recipe-currency-disabled]`,
+  },
+  'currency-off-validation': {
+    seed: 'simple-currency-off',
+    tab: 'validation',
+    claim: '[data-gathering-task-validation-check="currency-1"]',
   },
 });
 
@@ -194,5 +206,17 @@ export const CASES = Object.freeze([
   }),
   simpleCase({
     id: 'manager-gathering-task-simple-new-currency-640',
+  }),
+  simpleCase({
+    id: 'manager-gathering-task-simple-currency-off-1280',
+  }),
+  simpleCase({
+    id: 'manager-gathering-task-simple-currency-off-640',
+  }),
+  simpleCase({
+    id: 'manager-gathering-task-simple-currency-off-validation-1280',
+  }),
+  simpleCase({
+    id: 'manager-gathering-task-simple-currency-off-validation-640',
   }),
 ]);

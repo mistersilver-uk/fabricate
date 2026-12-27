@@ -61,17 +61,28 @@ describe('a gathering task’s Validation, for a currency row no attempt can cre
     assert.equal(result.warnings.length, 1, 'the Results notice reads it too');
   });
 
-  it('names the set in its sentence', () => {
-    const named = gatheringTaskValidation(
-      {
-        task: task([GOLD]),
-        mode: 'simple',
-        gatheringCheck: CHECK,
-        currency: { enabled: false, units: LADDER },
-      },
-      (key, fallback) => fallback
-    );
-    assert.match(currencyChecks(named)[0].detail, /^Haul pays a currency/);
+  it('names the set as the editor draws it: a lone set as Success, several by their names', () => {
+    const SUCCESS = 'FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleSuccess';
+    const named = (draft) =>
+      currencyChecks(
+        gatheringTaskValidation(
+          {
+            task: draft,
+            mode: 'simple',
+            gatheringCheck: CHECK,
+            currency: { enabled: false, units: LADDER },
+          },
+          (key) => (key.endsWith('.CurrencyOffDetail') ? 'set={set}' : key)
+        )
+      ).map((row) => row.detail);
+    assert.deepEqual(named(task([GOLD])), [`set=${SUCCESS}`]);
+    const several = task([GOLD], {
+      resultGroups: [
+        { id: 'win', name: 'Haul', results: [GOLD] },
+        { id: 'more', name: 'Rich', results: [] },
+      ],
+    });
+    assert.deepEqual(named(several), ['set=Haul']);
   });
 
   it('warns when the world no longer has the unit, and not while it does', () => {
