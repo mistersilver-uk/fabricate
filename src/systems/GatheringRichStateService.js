@@ -3,7 +3,6 @@ import { dropAmountFields } from '../utils/dropRowAmount.js';
 import { randomBase36 } from '../utils/randomId.js';
 import {
   isPlainObject,
-  laxNumberOrNull,
   normalizeConditionId,
   normalizeTag,
   normalizeTagList,
@@ -57,6 +56,7 @@ import {
   cloneJson,
   dropThreshold,
   libraryModifiersOf,
+  normalizeModifierProvider,
   numericModifier,
   arrayOrEmpty,
   numberOrNull,
@@ -1690,16 +1690,6 @@ function applyEventDropRateAdjustment(event, environment) {
   const adjustments = dropRateAdjustmentMap(environment?.eventDropRateAdjustments);
   const adjustment = adjustments[id] || 0;
   return applyDropRateAdjustment(event, adjustment);
-}
-
-function normalizeModifierProvider(provider = null) {
-  if (!provider || typeof provider !== 'object') return null;
-  return {
-    provider: stringOrFallback(provider.provider, ''),
-    value: laxNumberOrNull(provider.value),
-    formula: stringOrFallback(provider.formula, ''),
-    macroUuid: stringOrFallback(provider.macroUuid, ''),
-  };
 }
 
 // Display split for one condition kind: the additive delta and the multiplicative factor (`1`

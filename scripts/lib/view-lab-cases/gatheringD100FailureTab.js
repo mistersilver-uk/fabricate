@@ -5,7 +5,8 @@
  * chance tie's shift dragged below zero; with Add event off and its reason; on a system only events
  * fail; on one that cannot fail, its failure data held on Drops and warned in Validation; and
  * with a kept set while results on failure are off, with one paying a currency, and with a held
- * one whose currency stops every attempt.
+ * one whose currency stops every attempt. Then the d100 rail: Drops before a roll, after one that
+ * grants a hit and leaves one unkept, after a failed one, and Failure's reading of a failure.
  */
 
 import { GATHERING_TASK_EDITOR_PATTERN } from './caseConstants.js';
@@ -32,6 +33,7 @@ function failureTab({
   position,
   extraSteps = [],
   tab = 'failure',
+  sources = SOURCES,
 }) {
   return managerCase({
     id,
@@ -51,7 +53,7 @@ function failureTab({
     expectSelector,
     ...(position && { position }),
     kinds: position ? ['manager', 'environments', 'responsive'] : ['manager', 'environments'],
-    sourceMatches: SOURCES,
+    sourceMatches: sources,
   });
 }
 
@@ -136,6 +138,58 @@ const routeCases = EDGE_WIDTHS.flatMap(([width, position]) => [
   }),
 ]);
 
+const RAIL = 'aside.manager-inspector [data-gathering-task-results-rail="d100"]';
+const RAIL_SOURCES = [
+  ...SOURCES,
+  /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
+  /^src\/systems\/gatheringSandboxAttempt\.js$/,
+];
+const ROLL = { selector: `${RAIL} [data-gathering-task-try-roll]` };
+const SHOW_RESULT = { selector: `${RAIL} [data-gathering-task-try]`, scroll: true };
+/** Each rail state: its seed, tab, steps after the tab and claim. */
+const RAIL_STATES = {
+  unrolled: ['d100-try', 'results', [], `${RAIL} [data-gathering-task-chances]`],
+  rolled: [
+    'd100-try',
+    'results',
+    [ROLL, SHOW_RESULT],
+    `${RAIL} [data-gathering-task-try-rule="unkept"]`,
+  ],
+  failed: [
+    'd100-try-fail',
+    'results',
+    [ROLL, SHOW_RESULT],
+    `${RAIL} [data-gathering-task-try-chip="failed"]`,
+  ],
+  failure: ['d100-try', 'failure', [], `${RAIL} [data-gathering-task-failure-tie="lab-tie-storm"]`],
+};
+const railCases = Object.entries(RAIL_STATES).flatMap(([state, [seed, tab, extraSteps, claim]]) =>
+  (state === 'failed' ? EDGE_WIDTHS : WIDTHS).map(([width, position]) =>
+    failureTab({
+      id: `manager-gathering-task-d100-rail-${state}-${width}`,
+      label: `a d100 task’s rail, ${state}, at ${width}px`,
+      seed,
+      tab,
+      extraSteps,
+      expectSelector: claim,
+      position,
+      sources: RAIL_SOURCES,
+    })
+  )
+);
+
+// A rule's whole name in a 640px dock: it wraps beside its chance, its verdict under it.
+const longNameCase = failureTab({
+  id: 'manager-gathering-task-d100-rail-long-640',
+  label: 'a d100 task’s rail, rolled, with a long rule name, at 640px',
+  seed: 'd100-try-long',
+  tab: 'results',
+  extraSteps: [ROLL, SHOW_RESULT],
+  expectSelector: `${RAIL} [data-gathering-task-chance="lab-ridgemoss-rare:1"] [data-gathering-task-try-verdict]`,
+  position: WIDTHS.at(-1)[1],
+  sources: RAIL_SOURCES,
+});
+
 export const CASES = Object.freeze([
   ...topCases,
   ...eventCases,
@@ -169,4 +223,6 @@ export const CASES = Object.freeze([
     tab: 'results',
     expectSelector: '[data-gathering-held-failure-blocks="currencyOff"]',
   }),
+  ...railCases,
+  longNameCase,
 ]);

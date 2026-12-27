@@ -1292,8 +1292,8 @@
       predicate: (view) => view === 'environment-edit',
     },
     {
-      // ROUTE + TAB + MODE. Overview keeps the rail for the player preview, and Results where
-      // the mode draws a try-out roll there (`gatheringTaskRails.js`); every other tab goes full.
+      // ROUTE + TAB + MODE. Overview keeps the rail for the player preview, and each tab a mode
+      // draws its own rail body on (`gatheringTaskRails.js`); every other tab goes full.
       id: 'gathering-task-edit',
       layoutClass: 'full-width-2-track',
       selector:
