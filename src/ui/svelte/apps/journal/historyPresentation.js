@@ -417,7 +417,12 @@ export function presentHistory(run, localize) {
         .filter(attempted)
         .map((stage) => presentStage(stage, localize));
   const results = presentMaterials(run?.createdResults, localize);
-  const rewards = stages.flatMap((stage) => stage.rewards);
+  // A gathering run's credits ride on the run itself, as it has no stages.
+  const credited = presentRewards(
+    { stepId: 'run', currencyCredits: run?.currencyCredits },
+    localize
+  );
+  const rewards = [...stages.flatMap((stage) => stage.rewards), ...credited];
   const multi = stages.length > 1;
   const mode = run?.gatheringYield?.mode;
   const gathering = run?.runType === 'gathering';

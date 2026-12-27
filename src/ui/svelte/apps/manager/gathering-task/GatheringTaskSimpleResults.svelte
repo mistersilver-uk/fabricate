@@ -20,6 +20,7 @@
     // The task's Failure set, or the empty one its slot draws.
     failureGroup,
     managedItemOptions = [],
+    resultKinds = null,
     onUpdateSlot = () => {},
     onUpdateResultGroups = () => {},
   } = $props();
@@ -70,6 +71,7 @@
       <RecipeResultGroupCard
         group={successGroups[0] || { results: [] }}
         componentOptions={managedItemOptions}
+        {resultKinds}
         reservedRole="success"
         staticLabel={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleSuccess')}
         onChange={(nextGroup) => onUpdateSlot('success', nextGroup)}
@@ -78,6 +80,7 @@
       <RecipeResultsSection
         resultGroups={successGroups}
         componentOptions={managedItemOptions}
+        {resultKinds}
         idPrefix="gathering-task-"
         addsSets={false}
         onChange={updateSuccessGroups}
@@ -87,6 +90,7 @@
       <RecipeResultGroupCard
         group={failureGroup}
         componentOptions={managedItemOptions}
+        {resultKinds}
         failureResultsAllowed={simpleAward === 'failure'}
         reservedRole="failure"
         staticLabel={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleFailure')}
@@ -109,6 +113,7 @@
     <RecipeResultsSection
       resultGroups={successGroups}
       componentOptions={managedItemOptions}
+      {resultKinds}
       idPrefix="gathering-task-"
       addsSets={successGroups.length === 0}
       onChange={updateSuccessGroups}

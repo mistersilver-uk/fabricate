@@ -10,11 +10,13 @@
   import { permitsFailureResults } from '../../../../utils/failureResultPolicy.js';
   import EmptyState from '../../components/EmptyState.svelte';
   import Notice from '../../components/Notice.svelte';
+  import { recipeResultKinds } from '../../components/resultRows.js';
   import { localize } from '../../util/foundryBridge.js';
   import GatheringTaskEditorTabs from './gathering-task/GatheringTaskEditorTabs.svelte';
   import GatheringTaskOverviewTab from './gathering-task/GatheringTaskOverviewTab.svelte';
   import GatheringTaskResultsTab from './gathering-task/GatheringTaskResultsTab.svelte';
   import GatheringTaskValidationTab from './gathering-task/GatheringTaskValidationTab.svelte';
+  import { resultRowTarget } from './gathering-task/gatheringTaskCurrencyRows.js';
   import {
     gatheringTaskIssueTab,
     gatheringTaskValidation,
@@ -89,6 +91,22 @@
     return gatheringCheck?.enabled === true ? (gatheringCheck?.simple ?? null) : null;
   });
   // What a Simple task's sets award: the Failure set only with the check on and results on failure.
+  // A result set's rows offer a currency, as a recipe's do, while the system takes part in currency;
+  // a held currency row then says that it stops every attempt, which a recipe's row does not.
+  const resultKinds = $derived({
+    ...recipeResultKinds({
+      componentOptions: managedItemOptions,
+      currencyUnits: studio?.currencyUnits ?? [],
+      currencyEnabled: studio?.currencyEnabled === true,
+    }),
+    rowTarget: (entry) => resultRowTarget(entry?.id),
+    labels: {
+      readonlyHint: text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Results.CurrencyOffHint',
+        'Currency is off for this system, so this task can’t be attempted. Switch Currency back on in System Overview, under Optional features, or remove this row.'
+      ),
+    },
+  });
   const simpleAward = $derived.by(() => {
     if (gatheringCheck?.enabled !== true) return 'noCheck';
     return permitsFailureResults(gatheringCheck?.failureResultPolicy) ? 'failure' : 'noFailure';
@@ -113,6 +131,9 @@
         consumedCatalogue: studio ? studio.consumedCatalogue : null,
         gatheringCheck,
         managedItemOptions,
+        currency: studio
+          ? { enabled: studio.currencyEnabled === true, units: studio.currencyUnits ?? [] }
+          : null,
       },
       text
     )
@@ -214,6 +235,7 @@
           {gatheringCheck}
           {managedItemOptions}
           componentTagOptions={studio?.system?.componentTagOptions ?? []}
+          {resultKinds}
           {onUpdateTask}
           {onAddDrop}
           {onSelectDrop}

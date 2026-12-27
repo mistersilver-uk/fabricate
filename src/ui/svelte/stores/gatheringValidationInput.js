@@ -6,9 +6,10 @@ import { arrayOrEmpty } from '../../../utils/scalars.js';
 
 import { gatheringWorldSeam } from './gatheringWorldSeam.js';
 
-/** `{ slice, tasks, world }` for `systemId`, read from the `gatheringConfig` setting now. */
+/** `{ slice, tasks, world, currencyUnits }` for `systemId`, read from the settings now. */
 export function gatheringValidationInput(services, systemId) {
   const slice = services.getSetting?.('gatheringConfig')?.systems?.[systemId] ?? null;
   const world = gatheringWorldSeam(services);
-  return { slice, tasks: arrayOrEmpty(slice?.tasks), world };
+  const currencyUnits = arrayOrEmpty(services.getSetting?.('currencyConfig')?.units);
+  return { slice, tasks: arrayOrEmpty(slice?.tasks), world, currencyUnits };
 }

@@ -25,6 +25,9 @@ manager-gathering-task-routed-no-tiers-640
 manager-gathering-task-routed-failure-held-1280
 manager-gathering-task-routed-failure-held-1000
 manager-gathering-task-routed-failure-held-640
+manager-gathering-task-routed-currency-1280
+manager-gathering-task-routed-currency-1000
+manager-gathering-task-routed-currency-640
 manager-gathering-task-routed-validation-1280
 manager-gathering-task-routed-validation-1000
 manager-gathering-task-routed-validation-640

@@ -13,6 +13,10 @@ import { diceEngine } from '../../../utils/rollFormulaRollability.js';
 
 import { groupLabelOf } from './gatheringResultSetLabel.js';
 
+/** A fixed currency amount no unit can pay: a credit counts whole coins, as the award refuses. */
+const fractionalCredit = (result) =>
+  result?.kind === 'currency' && !result.quantityFormula && !Number.isSafeInteger(result.quantity);
+
 /** The error strings for a task's result groups, `requireResult` demanding one in every group. */
 export function validateGatheringResultGroups(groups, label, { requireResult = false } = {}) {
   const list = Array.isArray(groups) ? groups : [];
@@ -35,6 +39,8 @@ export function validateGatheringResultGroups(groups, label, { requireResult = f
         typeof quantity === 'number' && Number.isFinite(quantity) && quantity > 0;
       if (!quantityValid) {
         errors.push(`${resultLabel} quantity must be a positive finite number`);
+      } else if (fractionalCredit(result)) {
+        errors.push(`${resultLabel}: a currency amount must be a whole number`);
       }
       // `Result` owns the remaining field contract, and its legacy quantity default is applied
       // only after the raw check above so zero cannot become one; `Roll` is injected.
@@ -71,6 +77,11 @@ function validateProgressiveSteps(groups, system, label) {
   const components = resolvedComponentsFor(system);
   return steps.flatMap((step, index) => {
     const id = String(step?.componentId ?? step?.systemItemId ?? '').trim();
+    if (step?.kind === 'currency') {
+      return [
+        `${label} award step ${index + 1} is a currency, which a Progressive step cannot award`,
+      ];
+    }
     if (!id) return [`${label} award step ${index + 1} needs a component`];
     const component = components.find((entry) => entry?.id === id);
     if (isSpendableCost(Number(component?.difficulty))) return [];

@@ -16,6 +16,7 @@ import {
   successSets,
 } from '../../systems/gatheringEngineInternals.js';
 import { routedGroupsFor } from '../../systems/gatheringRoutedGroups.js';
+import { withRunCredits } from '../../systems/gatheringRunCredits.js';
 import { runResolutionMode, runStartSystem } from '../../systems/gatheringRunSnapshot.js';
 import {
   enrichHistoricalConsumption,
@@ -71,6 +72,7 @@ import {
   progressiveStageYield,
   tierYield,
   yieldEntry,
+  yieldRead,
 } from './journalYieldRows.js';
 import { failClosedVeil, resultIdentityReader, resultVeil } from './resultIdentity.js';
 import { taughtNameReader } from './resultOutputRows.js';
@@ -134,7 +136,7 @@ function gatheringActualAwards(run) {
     (effect) => effect?.effectId === 'results' && effect?.kind === 'createGatheredResults'
   );
   if (effects.length !== 1 || effects[0].phase !== 'applied') return null;
-  return Array.isArray(effects[0].receipt) ? effects[0].receipt : null;
+  return Array.isArray(effects[0].receipt) ? withRunCredits(effects[0].receipt, run) : null;
 }
 
 function historicalStepAttempted(step, run, index) {
@@ -2275,11 +2277,7 @@ export class RunJournalBuilder {
   }
 
   _yieldEntry(result, systemId, index, chance, veiled) {
-    return yieldEntry(result, index, chance, this._yieldRead(result, systemId, veiled));
-  }
-
-  _yieldRead(result, systemId, veiled) {
-    return { veiled, localize: this.localize, mapped: () => this._mapResult(result, systemId) };
+    return yieldEntry(result, index, chance, yieldRead(this, result, systemId, veiled));
   }
 
   _gatheringActualRoll(run) {
@@ -2315,7 +2313,7 @@ export class RunJournalBuilder {
   }
 
   _tierYield(result, systemId, index, veiled) {
-    return tierYield(result, index, this._yieldRead(result, systemId, veiled));
+    return tierYield(result, index, yieldRead(this, result, systemId, veiled));
   }
 
   /**
@@ -2346,7 +2344,9 @@ export class RunJournalBuilder {
     const results = iterableToArray(createdResults).map((result) =>
       this._mapResult(result, systemId)
     );
-    return { createdResults: results, createdResultCount: results.length };
+    const credits = iterableToArray(createdResults?.currencyCredits);
+    const created = { createdResults: results, createdResultCount: results.length };
+    return credits.length > 0 ? { ...created, currencyCredits: credits } : created;
   }
 
   _derivePassthroughStatus({ status, timeGate, worldTime, run = null }) {

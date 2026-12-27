@@ -160,12 +160,29 @@ The player sees each rule's current chance, and what makes it up, in the [Gather
 In a **Simple** system, a task has a **Success** set, which is already there on **Results**, and it needs at least one result.
 While the gathering check is on, the task can also have one **Failure** set below it, awarded on a failed check while results on failure are on.
 The set is added with its first result and removed with its last.
-Choose **Add item** and pick a component to add a result.
+Choose **Result** and pick a component to add a result.
+While the system takes part in currency, **Result** also offers **Currency**, described below.
 In a **Routed by check** system, each success outcome of the gathering check must be assigned to one result set.
-Choose **Add result set**, choose **Assign** on it and pick the outcomes it awards, then choose **Add item** in it for each result.
+Choose **Add result set**, choose **Assign** on it and pick the outcomes it awards, then choose **Result** in it for each result.
 A set's name is optional; an unnamed set is shown as **Result set 1**, **Result set 2** and so on.
 Each result has a component and an amount, and the amount can be **Fixed** or **Rolled**.
 See [Result Amounts]({% link crafting/recipes/index.md %}#result-amounts-fixed-or-rolled) for how a rolled amount is written and checked.
+
+### Currency results
+
+A Simple task's sets, a Routed task's sets and a d100 task's **Failure** set can pay a currency as well as components.
+Choose **Result**, then **Currency**, and pick a unit; the choice is offered while currency is turned on for the system and the world has a currency unit.
+See [Currency]({% link world/rules/currency.md %}).
+A d100 drop rule and a Progressive step award components only.
+A fixed amount must be whole, and a rolled amount is rolled once, when the attempt is awarded.
+
+The coin is credited to the character who gathered, never to a companion or party member who paid for the attempt.
+The player's task card lists it with the components, such as **Gold** and **25 gp**, the chat card lists it under what was gathered, and the Journal's history lists it as a reward.
+A hidden (blind) task never names the coin, to the player or in chat.
+
+If currency is turned off for the system, or its unit is removed from the world, a task that still pays it can't be attempted.
+The row stays in its set, read-only while currency is off, and the **Validation** tab warns about it.
+Switch **Currency** back on under **Optional features** in **System Overview**, add the coin back under **World** > **Currency**, or remove the row.
 
 ## Routed Result Selection
 
@@ -386,7 +403,7 @@ Saving the task in the editor keeps it.
 In a **Progressive** system, an attempt rolls the system's gathering check, and the task contributes only its steps.
 The check's value is spent down the steps in order, and the award mode on the check decides where awarding stops and which of the steps it covers are granted.
 See [Progressive award mode]({% link checks/gathering.md %}#progressive-award-mode).
-On **Results**, the steps are numbered, and you can reorder them or add an item with **Add item**.
+On **Results**, the steps are numbered, and you can reorder them or add a step with **Result**.
 Each step costs its component's DC, which is read only there, so select **Edit** on a step to change the DC on the component.
 A step also lists the gathering complications its component can fire.
 See [Gathering Checks]({% link checks/gathering.md %}) and [Complications]({% link components/complications.md %}).
@@ -424,6 +441,7 @@ These rows block saving.
 - In a Simple system, a task without exactly one **Success** set, a **Success** set that is empty or incomplete, or a task with more than one **Failure** set.
 - In a Routed by check system, a task whose success outcome does not have exactly one matching result set.
 - In a Routed by check system, a task whose failure outcome has more than one matching result set, when the gathering check lets failures produce results.
+- A currency result whose fixed amount is not a whole number.
 
 These rows warn.
 
@@ -433,3 +451,6 @@ These rows warn.
   The warning names the rule, or counts the rules when there are several, and **View** opens the first of them.
   It reads each rule at its set chance, with the task's own modifier and the system's failure rule, so a condition or character modifier can change it during a real attempt.
   Move the rule higher, or change its chance.
+- A task with a currency result that can't be paid, because currency is off for the system or its unit is no longer in the world.
+  The warning names the result set, and **View** opens the row.
+  No attempt can start until you turn currency back on, add the unit back, or remove the row.

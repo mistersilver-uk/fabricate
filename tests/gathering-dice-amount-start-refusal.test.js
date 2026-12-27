@@ -24,7 +24,8 @@ const PLACES = {
     },
   },
   "a d100 task's Failure set": {
-    options: {},
+    // Read only under a failure policy that awards it, as perRecord does.
+    options: { policy: { failureResultPolicy: 'perRecord' } },
     author(task) {
       task.resultGroups = [
         {

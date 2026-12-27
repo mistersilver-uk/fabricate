@@ -971,8 +971,8 @@ export function registerGatheringCases() {
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'environments');
   });
 
-  // A gathering task's results keep their component picker and its quantity bump: only a
-  // recipe's result set took the `Result` adder, and a task's rows are not reward rows. Simple's
+  // A gathering task's results keep their component picker and its quantity bump: with one kind
+  // the adder opens the picker, not the kind menu, and a task's rows are not reward rows. Simple's
   // check is off, so the task's one result list is drawn.
   it('raises the quantity of a Direct task result when its component is picked again', async () => {
     const calls = [];
@@ -991,7 +991,7 @@ export function registerGatheringCases() {
 
     const results = target.querySelector('[data-gathering-task-results="straight"]');
     const adder = results.querySelector('[data-recipe-add="result-item"]');
-    assert.equal(adder.textContent.trim(), 'Add item', 'the component picker, not the Result adder');
+    assert.equal(adder.getAttribute('aria-haspopup'), 'dialog', 'the picker, not a kind menu');
     assert.ok(!results.querySelector('.is-reward'), 'and its rows are no reward rows');
     adder.click();
     await tick();

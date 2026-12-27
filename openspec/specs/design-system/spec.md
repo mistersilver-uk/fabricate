@@ -2547,7 +2547,8 @@ A signed amount reads `quantity` verbatim, draws a gain after a `+`, is bounded 
 `tag` and `essence` are ingredient-only because each describes a CLASS of thing to consume rather than a record, and a craft cannot produce a class.
 `knowledge` is result-only because knowing a recipe is something a craft grants and never something it consumes.
 At the commit that promoted the row, the shipped ingredient side offered `component`, `currency`, `essence` and `tag`; the shipped result side offered `component` alone, as did gathering task results and salvage.
-A recipe's non-progressive result set offers `component`, `currency` where the system takes part in currency and world units exist, and `knowledge` where learned knowledge is observable; a progressive result set, gathering task results and salvage offer `component` alone.
+A recipe's non-progressive result set offers `component`, `currency` where the system takes part in currency and world units exist, and `knowledge` where learned knowledge is observable; a progressive result set and salvage offer `component` alone.
+A gathering task's Simple sets, Routed sets and d100 Failure set offer `component`, and `currency` on the same terms as a recipe's; a d100 drop row and a Progressive step offer `component` alone.
 
 The row's core kinds map to the persisted model in one module and nowhere else; a companion kind is persisted by the companion that offers it.
 On the ingredient side the kind IS `Ingredient.match.type`, the row's `tag` being the model's `tags`; the subject is `match.componentId`, `match.essenceId` or `match.unit`, and the amount is `match.amount` for `currency` and `essence` and `Ingredient.quantity` otherwise.
@@ -2618,7 +2619,9 @@ That menu lists the offered kinds for the row’s context, each with its kind ti
 
 The offered subset belongs to the SURFACE and not to the row, and the kind select, the convert menu and the set's adder MUST all state the same subset; the All of convert menu and an All-of Alternative's adder MUST state that subset less essence and tool.
 A downtime activity awards what a patron can hand over, so it offers `component`, `currency` and `knowledge` — teaching a recipe is a reward a patron can give.
-A gathering task offers `component`, and `currency` once gathering currency ships; until then it offers `component` alone.
+A gathering task's result set offers `component`, and `currency` while the system takes part in currency and world units exist; its d100 drop rows and Progressive steps offer `component` alone.
+A currency row it holds while currency is off is drawn read-only, with gathering's own hint that no attempt can start until Currency is switched back on under System Overview's Optional features or the row is removed.
+Its set's adder reads **Result** whichever kinds it offers.
 It hands over material the character carried back, and neither recipe knowledge nor a completed activity is something a wilderness task produces.
 A row that offers a kind its surface cannot award is authoring that validation has to reject later.
 
@@ -2680,9 +2683,10 @@ Naming the adders after the kinds would state the menu's own list twice.
 
 #### Scenario: A gathering task offers fewer kinds than a downtime activity
 
-- **WHEN** a result row is rendered inside a gathering task
-- **THEN** its kind select offers component alone, gathering currency being NOT SHIPPED here
-- **AND** its convert menu and the set's adder offer that same subset
+- **WHEN** a result row is rendered inside a gathering task's Simple or Routed set, or its d100 Failure set, while the system takes part in currency and world units exist
+- **THEN** its set's adder offers component and currency, and never knowledge
+- **AND** a d100 drop row or a Progressive step offers component alone
+- **AND** a currency row held while currency is off is drawn read-only with gathering's own hint
 
 #### Scenario: Both triggers open one kind menu
 

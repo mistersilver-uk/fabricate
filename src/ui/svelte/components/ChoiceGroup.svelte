@@ -15,7 +15,9 @@
 
   `offer` is the consume side's `{ kinds, readonlyKinds, catalogue }` (a recipe's ingredients, or
   a companion's requirements), which `src/ui/presenters/ingredientOffer.js` builds from a system's
-  records, or a result set's on the result side; the group reads no record and no host itself.
+  records, or a result set's on the result side, whose `labels` its bare rows read as their own
+  and whose `rowTarget(entry)` names a bare row's Validation target, on its remove; the group
+  reads no record and no host itself.
 
   `side="result"` draws the result-side form: `group` is one result entry. A flat result is a bare
   row, whose `or…` converts it on a `reward` set; a choice group is the box under
@@ -78,9 +80,8 @@
     // A tag row's new-tag footer, `PickerRow`'s `onCreate(kind, name)` and `createTemplates`; `null` draws none.
     onCreate = null,
     createTemplates = {},
-    // What the `Any one of` pill's note says: a Tool's repair set is a different sentence about
-    // the same shape, and this note is the only place the two differ. Empty falls through to the
-    // recipe editor's own copy, so every other call site is byte-identical.
+    // What the `Any one of` pill's note says, the one place a Tool's repair set words the shape
+    // apart. Empty falls through to the recipe editor's copy, so every other site is unchanged.
     anyOneOfHint = '',
     // The bare row's `or…` tooltip; empty keeps the ingredient side's.
     orHint = '',
@@ -88,18 +89,15 @@
     addAlternativeLabel = '',
     // The caller's own word per kind, for every row and the adder's menu.
     kindLabels = {},
-    // The result-side form, and whether its rows are a recipe's rewards, which open their bodies
-    // and convert into a choice group.
+    // The result-side form, and whether its rows are rewards, which open bodies and convert.
     side = 'ingredient',
     reward = false,
-    // A recipe result's draft-id mint, `() => id`, which its conversion and its added members take;
-    // the mapped form and the ingredient side mint none.
+    // A recipe result's draft-id mint, `() => id`; the mapped form and ingredient side mint none.
     mintId = null,
     // A snippet `(option, index)` drawn beneath each ingredient-side row; absent, nothing is drawn.
     optionDetail = null,
-    // A snippet `(index)` drawn last inside each member's own `PickerRow` card, the published form's
-    // `memberDetail` item slot, whose host is the one for that position of the group's members; it
-    // draws on both sides, and absent, nothing is drawn.
+    // A snippet `(index)` drawn last in each member's `PickerRow` card, the published `memberDetail`
+    // slot, hosted per member position; it draws on both sides, and absent, nothing is drawn.
     memberDetail = null,
     // Unpublished: whether a member row offers `and`, which makes it an All-of Alternative, and
     // `announce(message)`, which speaks into the editor's polite region.
@@ -124,7 +122,7 @@
   const blankOf = (kind) => ({ kind, id: '', tags: [], tagMatch: 'any', quantity: 1 });
   const withEntries = (entries) => ({ ...group, [listKey]: entries });
 
-  const { kinds, readonlyKinds, catalogue } = $derived(offer);
+  const { kinds, readonlyKinds, catalogue, labels, rowTarget } = $derived(offer);
   const partKinds = $derived(allOfPartKinds(kinds));
   const allOfBoxed = $derived(Boolean(allOfBox) && !mapped);
 
@@ -339,6 +337,8 @@
       {catalogue}
       {readonlyKinds}
       {kindLabels}
+      {labels}
+      removeTarget={rowTarget && !member ? rowTarget(entry) : ''}
       rollable
       {reward}
       clearable={false}

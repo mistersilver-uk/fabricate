@@ -18,8 +18,9 @@
 
 import { DEFAULT_GATHERING_EVENT_IMG } from '../../gatheringImageDefaults.js';
 
-import { renderComplications } from './CraftingChatCard.js';
+import { renderComplications, rolledAmountText } from './CraftingChatCard.js';
 import { esc } from './htmlEscape.js';
+import { RESULT_KIND_GLYPHS } from './resultKindGlyphs.js';
 
 const COMPONENT_FALLBACK_IMG = 'icons/svg/item-bag.svg';
 const EVENT_FALLBACK_IMG = DEFAULT_GATHERING_EVENT_IMG;
@@ -60,11 +61,23 @@ function renderItem({ name, img, quantity }, fallbackImg) {
   ].join('');
 }
 
+/** One currency credit as a list item: the coin glyph in place of an image, the amount and unit,
+ *  and the roll that made it, as the crafting card states a credit. */
+function renderCredit({ amount, unit, unitName, rolled }, localize) {
+  const parts = [`${amount} ${unitName || unit}`, rolledAmountText(rolled, amount, localize)];
+  return [
+    '<li class="fabricate-gather-chat__item" data-reward-kind="currency">',
+    `<i class="fabricate-gather-chat__icon ${RESULT_KIND_GLYPHS.currency}" aria-hidden="true"></i>`,
+    `<span class="fabricate-gather-chat__label">${esc(parts.filter(Boolean).join(' · '))}</span>`,
+    '</li>',
+  ].join('');
+}
+
 /**
  * Render a titled section with an icon grid; returns '' when there are no entries. A modifier is
  * passed as its whole class, written literally, so a selector naming it can find it in source.
  */
-function renderSection({ heading, entries, fallbackImg, modifierClass }) {
+function renderSection({ heading, entries, fallbackImg, modifierClass, localize }) {
   if (!Array.isArray(entries) || entries.length === 0) return '';
   const sectionClass = modifierClass
     ? `fabricate-gather-chat__section ${modifierClass}`
@@ -73,7 +86,9 @@ function renderSection({ heading, entries, fallbackImg, modifierClass }) {
     `<section class="${sectionClass}">`,
     `<div class="fabricate-gather-chat__heading">${esc(heading)}</div>`,
     '<ul class="fabricate-gather-chat__grid">',
-    ...entries.map((entry) => renderItem(entry, fallbackImg)),
+    ...entries.map((entry) =>
+      entry?.kind === 'currency' ? renderCredit(entry, localize) : renderItem(entry, fallbackImg)
+    ),
     '</ul>',
     '</section>',
   ].join('');
@@ -121,6 +136,9 @@ function renderStat(icon, label, value) {
  * @param {string}  model.actorName
  * @param {string}  [model.taskName]
  * @param {Array<{name:string,img:string,quantity:number}>} [model.components]
+ * @param {Array<{unit:string,amount:number}>} [model.currency] - The run's currency credits.
+ * @param {boolean} [model.withheld] - The run's awards may be withheld, as an opaque blind run's
+ *   currency is, so an empty haul draws no "nothing found" line.
  * @param {Array<{name:string,img:string}>}                 [model.events]
  * @param {Array<{name:string,img:string}>}                 [model.brokenTools]
  * @param {number|null} [model.staminaSpent]
@@ -134,8 +152,13 @@ function renderStat(icon, label, value) {
 export function buildGatheringChatContent(model = {}, localize = (key) => key) {
   const loc = (key) => localize(key) ?? key;
   const succeeded = model.status === 'succeeded';
-  const awardedNothing =
-    succeeded && (!Array.isArray(model.components) || model.components.length === 0);
+  const awarded = [
+    ...(Array.isArray(model.components) ? model.components : []),
+    ...(Array.isArray(model.currency)
+      ? model.currency.map((c) => ({ ...c, kind: 'currency' }))
+      : []),
+  ];
+  const awardedNothing = succeeded && awarded.length === 0 && model.withheld !== true;
   // A distinct modifier so a success that awarded nothing can be styled apart from a
   // full success without changing the title — the check DID succeed.
   const emptyOrSuccess = awardedNothing
@@ -154,8 +177,9 @@ export function buildGatheringChatContent(model = {}, localize = (key) => key) {
       ? renderEmptyResults(loc(CHAT_KEYS.components), loc(CHAT_KEYS.nothing))
       : renderSection({
           heading: loc(CHAT_KEYS.components),
-          entries: model.components,
+          entries: awarded,
           fallbackImg: COMPONENT_FALLBACK_IMG,
+          localize: loc,
         }),
     renderSection({
       heading: loc(CHAT_KEYS.events),

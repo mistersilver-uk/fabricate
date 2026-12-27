@@ -128,8 +128,9 @@ export function projectOpaqueTask({
  * @param {object[]} args.tools
  * @param {object} args.rich
  * @param {object} [args.card] What a Simple task's card reads beside the task: `simpleTaskCard`'s
- *   system, actor, `localize`, formula resolver and components. A d100 task reads it for
- *   `failureYields`, what a failed attempt awards, sent only when it awards something.
+ *   system, actor, `localize`, formula resolver, components and currency units. A d100 task
+ *   reads it for `failureYields`, what a failed attempt awards, sent only when it awards
+ *   something.
  */
 export function projectClearTask({
   task,

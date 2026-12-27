@@ -182,6 +182,8 @@ describe('createTaskStudio', () => {
         'conditionSettings',
         'consumedCatalogue',
         'create',
+        'currencyEnabled',
+        'currencyUnits',
         'duplicate',
         'edit',
         'editing',

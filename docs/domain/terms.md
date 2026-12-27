@@ -1420,6 +1420,7 @@ Simple rolls `gatheringCraftingCheck.simple` only while the check is switched on
 A stored run rolls only when its own start snapshot stamped the check on.
 Unlike crafting `simple`, whose pass/fail check is mandatory, Simple gathering's check is optional and off unless authored.
 A **Failure set** is a result set with `role: 'failure'`: a failed Simple roll or a failed d100 attempt awards it, and only where the failure-result policy permits it.
+Like a Simple task's other sets and a Routed task's sets, it may pay a currency as well as components, credited to the gatherer.
 The retired per-task `straight` is named Direct.
 A task-level `simple` was never a no-roll mode: older builds ran it as `d100`, and the election counts it as `d100`.
 

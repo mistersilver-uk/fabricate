@@ -10,3 +10,5 @@ player-gathering-simple-blind-danger-only
 player-gathering-simple-blind-encounter-chance
 player-gathering-simple-blind-full
 player-gathering-simple-no-roll-narrow
+player-gathering-simple-currency
+player-gathering-simple-currency-narrow

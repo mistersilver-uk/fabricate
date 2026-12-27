@@ -3,8 +3,10 @@
  * the one `describeYield` an authored result is read through, so a veiled result carries its
  * stand-in alone (`resultIdentity`).
  */
+import { currencyUnitDisplayName } from '../../systems/currencyProfile.js';
 import { laxNumberOrNull, stringOrEmpty, stringOrNull } from '../../utils/scalars.js';
 
+import { currencyUnitIcon, currencyUnitLabel, findCurrencyUnit } from './recipeCurrency.js';
 import { failClosedVeil, hiddenIdentity, VEILED_GLYPH } from './resultIdentity.js';
 
 /** `value` without its null, undefined and empty-string fields. */
@@ -38,8 +40,33 @@ export function authoredResultsById(recipe, recipeStep) {
   return byId;
 }
 
+/**
+ * `builder`'s yield read of `result` in `systemId`: `{ veiled, localize, mapped(), units() }`,
+ * `units` the world's currency units a currency result is named by.
+ */
+export function yieldRead(builder, result, systemId, veiled) {
+  const manager = builder._recipeManager;
+  return {
+    veiled,
+    localize: builder.localize,
+    mapped: () => builder._mapResult(result, systemId),
+    units: () => manager?._resolveNormalizedCurrencyUnits?.({ craftingSystemId: systemId }) ?? [],
+  };
+}
+
+/** A currency result's display fields: its label, else its unit's name, and the unit's glyph. */
+function currencyFields(result, units, fallbackId) {
+  const unit = stringOrEmpty(result?.unit);
+  return {
+    id: stringOrNull(result?.id) || fallbackId,
+    name: stringOrEmpty(result?.label) || currencyUnitLabel(units, unit),
+    icon: currencyUnitIcon(units, unit),
+  };
+}
+
 /** A mapped result's display fields: `mapped` is `_mapResult`'s row, read only when not veiled. */
-function shownFields(result, mapped, fallbackId) {
+function shownFields(result, mapped, fallbackId, units = () => []) {
+  if (result?.kind === 'currency') return currencyFields(result, units(), fallbackId);
   return {
     id:
       stringOrNull(result?.id) ||
@@ -54,19 +81,19 @@ function shownFields(result, mapped, fallbackId) {
 }
 
 /** A direct or d100 yield entry; `read` is `{ veiled, localize, mapped() }`. */
-export function yieldEntry(result, index, chance, { veiled, localize, mapped }) {
+export function yieldEntry(result, index, chance, { veiled, localize, mapped, units }) {
   // The expression rides BESIDE the number: an absent `qty` reads as "not recorded" instead.
   const amounts = { qty: laxNumberOrNull(result?.quantity) ?? 1, chance };
   const keep = { id: stringOrNull(result?.id) || `yield-${index + 1}`, ...amounts };
   return describeYield(result, { veiled, localize, keep }, () => {
     const row = mapped();
-    const shown = shownFields(result, row, `yield-${index + 1}`);
+    const shown = shownFields(result, row, `yield-${index + 1}`, units);
     return compactPresentation({ ...shown, ...amounts, amountLabel: row.amountLabel ?? null });
   });
 }
 
 /** An outcome tier's yield; `read` is `{ veiled, localize, mapped() }`. */
-export function tierYield(result, index, { veiled, localize, mapped }) {
+export function tierYield(result, index, { veiled, localize, mapped, units = () => [] }) {
   const keep = {
     id: stringOrNull(result?.id) || `result-${index + 1}`,
     quantity: `×${laxNumberOrNull(result?.quantity) ?? 1}`,
@@ -75,10 +102,18 @@ export function tierYield(result, index, { veiled, localize, mapped }) {
     const row = mapped();
     const quantity = row.amountLabel ?? laxNumberOrNull(result?.quantity) ?? 1;
     return compactPresentation({
-      ...shownFields(result, row, `result-${index + 1}`),
-      quantity: `×${quantity}`,
+      ...shownFields(result, row, `result-${index + 1}`, units),
+      quantity: amountText(result, quantity, units),
     });
   });
+}
+
+/** A yield's amount as crafting's reward rows write it: a credit amount first with its unit's
+ *  short name ("25 gp"), an item as its count ("×2"). */
+function amountText(result, quantity, units) {
+  if (result?.kind !== 'currency') return `×${quantity}`;
+  const unit = stringOrEmpty(result?.unit);
+  return `${quantity} ${currencyUnitDisplayName(findCurrencyUnit(units(), unit)) || unit}`.trim();
 }
 
 /** A progressive preview stage; a veiled one keeps its id, quantity and cost alone. */

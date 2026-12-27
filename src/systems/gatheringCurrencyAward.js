@@ -8,19 +8,21 @@
 import { permitsFailureResults } from '../utils/failureResultPolicy.js';
 import { cloneJson, iterableToArray } from '../utils/scalars.js';
 
+import { getCurrencyRequirementConfig } from './currencyAffordance.js';
+import { normalizeCurrencyUnit } from './currencyProfile.js';
 import { gatheringAwardableSets } from './gatheringAmountRefusal.js';
+import { currencyResultsOf } from './gatheringCurrencyBlockers.js';
 import { versionedEffect } from './gatheringEffectRunner.js';
+import { GATHERING_REWARDS_EFFECT_ID } from './gatheringRunCredits.js';
 import { applyRewardPlan, planReward, rewardRefusals } from './resultKindAward.js';
 
-export const GATHERING_REWARDS_EFFECT_ID = 'rewards';
+export { GATHERING_REWARDS_EFFECT_ID } from './gatheringRunCredits.js';
 
-export const isCurrencyResult = (result) => result?.kind === 'currency';
-
-/** Every currency result `groups` hold, in award order. */
-export const currencyResultsOf = (groups) =>
-  iterableToArray(groups)
-    .flatMap((group) => iterableToArray(group?.results))
-    .filter(isCurrencyResult);
+export {
+  currencyResultsOf,
+  heldCurrencyBlockers,
+  isCurrencyResult,
+} from './gatheringCurrencyBlockers.js';
 
 /**
  * The reward helpers' recipe and seams for `system`: its currency toggle is read from the system
@@ -32,6 +34,21 @@ export function gatheringCurrencyContext(system, currencySeams = {}) {
     recipe: { craftingSystemId: system?.id ?? null, name: system?.name ?? '' },
     seams: { ...currencySeams, getCraftingSystemManager: () => ({ getSystem }) },
   };
+}
+
+/** A player card's readers for `system`: its components by id and the world's currency units,
+ *  the latter from `engine`'s result creator, whose seams the credit itself is written through. */
+export const taskCardNames = (engine, system) => ({
+  components: () => engine._componentsById(system),
+  currencyUnits: () => engine.resultCreator?.currencyUnits?.(system) ?? [],
+});
+
+/** The world's currency units `system`'s credits are named by, normalized as crafting's listing
+ *  reads them (`RecipeManager._resolveNormalizedCurrencyUnits`). */
+export function gatheringCurrencyUnits(system, currencySeams = {}) {
+  const { recipe, seams } = gatheringCurrencyContext(system, currencySeams);
+  const units = getCurrencyRequirementConfig(recipe, seams)?.units ?? [];
+  return units.map((unit) => normalizeCurrencyUnit(unit)).filter(Boolean);
 }
 
 /** Why the world cannot credit each currency result in `resultGroups` to `actor`, worded as

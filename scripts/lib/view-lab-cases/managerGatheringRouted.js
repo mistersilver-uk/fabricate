@@ -65,6 +65,11 @@ const STATES = Object.freeze({
     mode: 'routed-failure-held',
     claim: '[data-gathering-held-failure="routed"]',
   },
+  // Abundant's set pays gold beside its Emberbloom: the row's kind is Currency.
+  currency: {
+    mode: 'routed-currency',
+    claim: '[data-recipe-result-set-id="lab-gathering-yield"] [data-recipe-option-currency]',
+  },
   validation: {
     mode: 'routed-unmatched',
     tab: 'validation',
@@ -186,6 +191,15 @@ export const CASES = Object.freeze([
   }),
   routedCase({
     id: 'manager-gathering-task-routed-failure-held-640',
+  }),
+  routedCase({
+    id: 'manager-gathering-task-routed-currency-1280',
+  }),
+  routedCase({
+    id: 'manager-gathering-task-routed-currency-1000',
+  }),
+  routedCase({
+    id: 'manager-gathering-task-routed-currency-640',
   }),
   routedCase({
     id: 'manager-gathering-task-routed-validation-1280',

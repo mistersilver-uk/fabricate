@@ -54,6 +54,7 @@ import { awardsResultsFor } from './gatheringAwardGate.js';
 import { BLIND_RESERVATION_UNITS, newNodeWriteKey } from './GatheringBlindRunStore.js';
 import { blindIgnoringReveals, blindView } from './gatheringBlindView.js';
 import { gatheringCheckTarget, gatheringTargetBasis } from './gatheringCheckTarget.js';
+import { componentsById } from './gatheringComponentsById.js';
 import { unmetConditions } from './gatheringConditionGate.js';
 import {
   clearConsumedRun,
@@ -68,6 +69,7 @@ import {
   gatheringCurrencyStartRefusals,
   gatheringRewardEffects,
   parkBlindCurrency,
+  taskCardNames,
   withCurrencyPlan,
 } from './gatheringCurrencyAward.js';
 import {
@@ -132,6 +134,7 @@ import {
 import { createGatheredResults, hasAwardedResults } from './gatheringResultCalls.js';
 import { routedGroupsFor, routedRefusalDiagnostic } from './gatheringRoutedGroups.js';
 import { complicationsEnabled } from './gatheringRules.js';
+import { gatheringRunCredits } from './gatheringRunCredits.js';
 import { resolveRunSnapshotContext, takeRunSnapshot } from './gatheringRunSnapshot.js';
 import { rollSimpleCheck, simpleCheckOutcome } from './gatheringSimpleCheck.js';
 import { startConfigurationRefusal } from './gatheringStartRefusal.js';
@@ -1939,26 +1942,7 @@ export class GatheringEngine {
   }
 
   _componentsById(system) {
-    const map = new Map();
-    if (!system?.id) return map;
-    // Read through `getComponentsForSystem` first; a double stubbing only `getItems` still answers.
-    let components;
-    try {
-      if (typeof this.systemManager?.getComponentsForSystem === 'function') {
-        components = iterableToArray(this.systemManager.getComponentsForSystem(system.id));
-      } else if (typeof this.systemManager?.getItems === 'function') {
-        components = iterableToArray(this.systemManager.getItems(system.id));
-      } else {
-        components = resolvedComponentsFor(system);
-      }
-    } catch {
-      return map;
-    }
-    for (const component of components) {
-      const id = stringOrNull(component?.id);
-      if (id) map.set(id, component);
-    }
-    return map;
+    return componentsById(this.systemManager, system);
   }
 
   async _checkTools({ tools, presentTools = null, ...context }) {
@@ -2005,8 +1989,8 @@ export class GatheringEngine {
     const time = normalizeTimeRequirement(task.timeRequirement);
     const facts = { task, environment, view, visibility, blockedReasons, tools, rich, time };
     const card = { system, actor, localize: this.localize, resolve: resolveCheckFormulaDisplay };
-    const components = () => this._componentsById(system);
-    const model = projectClearTask({ ...facts, successChance, card: { ...card, components } });
+    const names = taskCardNames(this, system);
+    const model = projectClearTask({ ...facts, successChance, card: { ...card, ...names } });
     const consumes = consumedSpendLabel(this, { system, task });
     return consumes ? { ...model, consumes } : model;
   }
@@ -3892,6 +3876,7 @@ export class GatheringEngine {
       run,
       complications,
       identityHidden,
+      opaqueBlind,
     });
 
     // Publish completion hooks after side effects commit (no-op without a publisher). A timed
@@ -3940,6 +3925,8 @@ export class GatheringEngine {
    * @param {Array}   params.createdResults - Gathered item refs `{actorUuid,itemUuid,quantity}`.
    * @param {Array}   [params.complications] - Fired complications, already redacted by
    *   `_commitTerminalSideEffects`.
+   * @param {boolean} [params.opaqueBlind] - An opaque blind run, whose currency is withheld: an
+   *   empty haul then draws no "nothing found" line, which would tell whether coin was paid.
    */
   async _postGatheringChatMessage({
     actor,
@@ -3952,6 +3939,7 @@ export class GatheringEngine {
     run,
     complications = [],
     identityHidden = false,
+    opaqueBlind = false,
   }) {
     if (!system || system.features?.chatOutput !== true) return;
 
@@ -3965,8 +3953,7 @@ export class GatheringEngine {
 
       const components = iterableToArray(createdResults).map((entry) => {
         const itemUuid = stringOrNull(entry?.itemUuid);
-        // Prefer the award's own identity: a component-sourced award has no uuid to join on
-        // before its document exists.
+        // The award's own id first: a component-sourced award has no uuid before it exists.
         const componentId =
           stringOrNull(entry?.componentId) || stringOrNull(itemsByUuid.get(itemUuid)?.componentId);
         const component = componentId ? componentsById.get(componentId) : null;
@@ -4008,8 +3995,7 @@ export class GatheringEngine {
           };
         });
 
-      // `position` is the firing's place in the authored stage list, letting the renderer tell
-      // two firings of one complication apart.
+      // `position`, the firing's place in the stage list, tells two firings of one apart.
       const complicationRows = iterableToArray(complications).map((entry) => ({
         name: stringOrEmpty(entry?.name),
         description: stringOrEmpty(entry?.description),
@@ -4026,6 +4012,8 @@ export class GatheringEngine {
             ? this.localize(BLIND_TASK_LABEL_KEY)
             : stringOrEmpty(task?.name),
           components,
+          currency: gatheringRunCredits(run),
+          withheld: opaqueBlind,
           events,
           brokenTools,
           complications: complicationRows,

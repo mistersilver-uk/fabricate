@@ -285,6 +285,8 @@
       <FactRow label={text('Scale')} value={text('NotRecorded')} />
       {@render items(text('BroughtBack'), account.results, 'produced')}
     {/if}
+    <!-- A d100 run's currency comes only from its Failure set, credited beside its drops. -->
+    {#if account.mode === 'd100'}{@render rewardFacts()}{/if}
     {#if account.mode === 'routed'}
       <InspectorCard data-history-outcome-log="">
         <Kicker>{text('OutcomeLog')}</Kicker>

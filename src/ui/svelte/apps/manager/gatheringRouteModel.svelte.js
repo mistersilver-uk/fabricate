@@ -730,6 +730,11 @@ export function createGatheringRouteModel(inputs = {}) {
       get gatheringSystem() {
         return selectedSystem() ?? null;
       },
+      // The world's currency units, one ladder for every system.
+      get gatheringCurrencyUnits() {
+        const units = inputs.viewState?.()?.worldCurrency?.units;
+        return Array.isArray(units) ? units : [];
+      },
       // Component Studio's gathering pill: `true` while Progressive fires complications, `'off'`
       // while the Rules tab's switch is off, and `false` in every other mode.
       get gatheringComplicationActivity() {

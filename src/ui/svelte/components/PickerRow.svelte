@@ -15,14 +15,14 @@
   | `invalid` | `{ amount?: string, name?: boolean, ariaDescribedBy?: string }` | `{}` | Marks the amount control invalid and describes it with the message; `name` marks the search field `aria-invalid`, and `ariaDescribedBy` names the element that says why. |
   | `amount` | `false` \| `{ min, max, unit, format, inputProps, ariaLabel, … }` | `{}` | `false` draws no amount, and a `knowledge`, `tool` or `activity` row never draws one, nor a `standing` row unless `format` is `'signed'`, its awarding side; the object's keys, which carry the amount slot's localized copy, are stated in `PickerRowAmount.svelte`. |
   | `levelLabel` | localized string | `''` | A `standing` row without a signed amount whose named entry holds ordered `levels: [{ id, label }]` draws its level cell, an inline `Select` at the 30px rung and a fixed 140px led by no level, after the name field, writing `value.level`; this names it, `{name}` being the subject's. |
-  | `kindLabels` / `removeLabel` / `amountLabels` / `labels` | `{ [kind]: string }` / string / `{ ariaLabel, decrementLabel, incrementLabel, zeroLabel }` / `{ kind, clear, clearHint, search, empty, noMatches, anyLevel, unknown, unknownHint, missing, missingHint, or, addTag, tagPanel, tagCount, tagSearch, noTags, tagMatch, tagMatchAny, tagMatchAll, removeTag, tagComponents, tagComponentsOne }` | `{}` / `''` / `{}` / `{}` | The caller's own copy, each member winning over the row's localized words where non-empty: `removeLabel`, `labels.kind` and `labels.clear` fill `{name}`. A mount with no localizer, a published one, draws only these. |
+  | `kindLabels` / `removeLabel` / `amountLabels` / `labels` | `{ [kind]: string }` / string / `{ ariaLabel, decrementLabel, incrementLabel, zeroLabel }` / `{ kind, clear, clearHint, search, empty, noMatches, anyLevel, unknown, unknownHint, missing, missingHint, readonlyHint, or, addTag, tagPanel, tagCount, tagSearch, noTags, tagMatch, tagMatchAny, tagMatchAll, removeTag, tagComponents, tagComponentsOne }` | `{}` / `''` / `{}` / `{}` | The caller's own copy, each member winning over the row's localized words where non-empty: `removeLabel`, `labels.kind` and `labels.clear` fill `{name}`. A mount with no localizer, a published one, draws only these. |
   | `rollable` / `removable` | booleans | `false` / `true` | The Fixed \| Rolled toggle on a `component` or `currency` row; and the remove button. |
   | `reward` | boolean | `false` | A result surface's row: a named currency row opens its naming body and a knowledge row its help line, `PickerRowRewardBody.svelte`, beneath it. |
   | `hiddenResult` / `hiddenOf` / `subjectUpdate` | `{ name, hint, onChange(patch) }` / `(update) => hiddenResult` / `(nextEntry) => void` | `null` | A component result hidden until it is made opens its "Call it" and "Describe it" body beneath the row, `patch` being `{ label }` or `{ reason }`; `hiddenOf` builds it from the caller's `subjectUpdate`, which also reaches the `subjectControls(update)` snippet, drawn right after the name field and level cell on the first line. |
   | `allowAny` | boolean | `false` | The `or…` kind menu, `PickerRowKindMenu.svelte`, after the amount, offering `kinds`. |
   | `allowAllOf` | boolean | `false` | Unpublished. The `and` kind menu in the same slot, never beside `or…` and never on a row whose own kind is no part kind, offering `allOfPartKinds(kinds)`, headed and named from the row's subject, in a result's words on a `reward` row. |
   | `menuHeading` / `menuHint` | localized strings | `''` | That menu's eyebrow and its trigger's tooltip; empty reads the ingredient side's. |
-  | `clearable` / `removeHook` | boolean / string | `true` / `'alternative'` | The subject cell's clear; and the remove's `data-recipe-remove` value. The remove is `Remove {name}` and the kind select `Kind of {name}`, `{name}` being the subject's or, unnamed, the kind's. |
+  | `clearable` / `removeHook` / `removeTarget` | boolean / string / string | `true` / `'alternative'` / `''` | The subject cell's clear; the remove's `data-recipe-remove` value; and its `data-validation-target`, none when empty. The remove is `Remove {name}` and the kind select `Kind of {name}`, `{name}` being the subject's or, unnamed, the kind's. |
   | `nameProps` / `removeProps` | attribute objects | `{}` | A caller's own hooks on the name field and on the remove, spread before the row's own. |
   | `openOnEmpty` | boolean | `false` | The name field lists every offered entry while its query is empty, on focus, a click or ArrowDown, as `PickerRowNameField` states; typing filters as before. |
   | `createTemplates` | `{ [kind]: template }` | `{}` | The create footer's text per kind, `{name}` being the name; a kind with none draws its fallback. |
@@ -111,6 +111,7 @@
     removable = true,
     clearable = true,
     removeHook = 'alternative',
+    removeTarget = '',
     nameProps = {},
     removeProps = {},
     class: className = '',
@@ -205,8 +206,7 @@
     '.manager-recipe-option-controls :is(input, button):not([disabled])',
   ];
 
-  // Naming a row with no clear swaps its search for a cell holding nothing focusable, so focus moves
-  // on to the toggle, else the naming body, else the row's next control, once the cell renders.
+  // Naming an unclearable row leaves its cell nothing focusable: focus moves on once it renders.
   function choose(id) {
     onChange(nextValue({ id, ...withoutLevel() }));
     if (clearable || !id) return;
@@ -262,8 +262,7 @@
     copy('kind', 'FABRICATE.Admin.Manager.Recipe.KindFor', 'Kind of {name}')
   );
 
-  // A standing row is signed on the side that awards it and carries an optional level where it
-  // is consumed; an activity row, and a knowledge or tool row, carry no amount.
+  // Standing: signed where awarded, levelled where consumed; activity, knowledge, tool: no amount.
   const signed = $derived(amount !== false && amount?.format === 'signed');
   const amountShown = $derived(
     amount !== false &&
@@ -324,6 +323,7 @@
     type="button"
     class="manager-recipe-option-remove"
     data-recipe-remove={removeHook}
+    data-validation-target={removeTarget || undefined}
     data-keyboard-focus="true"
     aria-label={removeName}
     title={removeName}
@@ -388,7 +388,7 @@
       <span
         class="manager-recipe-req-tag is-disabled"
         {...FACE_HOOKS[matchType].marker}
-        title={faceWord(face.hint)}>{faceWord(face.tag)}</span
+        title={labels?.readonlyHint || faceWord(face.hint)}>{faceWord(face.tag)}</span
       >
     </span>
   {:else if missing && matchType === 'knowledge'}

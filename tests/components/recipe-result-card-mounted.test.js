@@ -379,9 +379,9 @@ describe('RecipeResultGroupCard: a gathering task’s component picker', () => {
         { id: 'r1', componentId: 'cmp-herb', quantity: 2 },
         { id: 'r2', componentId: 'cmp-water', quantity: 1, quantityFormula: '1d4+1' },
       ],
-      { surface: undefined, resultKinds: ALL_KINDS }
+      { surface: undefined }
     );
-    assert.equal(target.querySelector(ADDER).textContent.trim(), recipeText('AddResultItem'));
+    assert.equal(target.querySelector(ADDER).textContent.trim(), recipeText('ResultAdder'));
     for (const row of rows(target)) {
       assert.ok(!row.classList.contains('is-reward'), 'a gathering row is no reward row');
     }

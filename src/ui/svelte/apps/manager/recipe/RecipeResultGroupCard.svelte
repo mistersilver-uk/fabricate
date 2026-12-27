@@ -6,7 +6,7 @@
   progressive set, `ProgressiveStageList`'s stages.
   Emitted as a shallow-updated copy through `onChange(nextGroup)`. On a recipe every item it
   creates carries an id and its kind's empty subject (`KindAdder`), and focus moves to its
-  name field; on a gathering task it names the picked component. An empty group or an unnamed item
+  name field, as on a gathering set offering a currency; else it names the picked component. An empty group or an unnamed item
   is gated at the save path (`Recipe.validate`), not here, and on a non-terminal step an empty group
   is a finished state rather than a draft.
 
@@ -50,7 +50,8 @@
     componentOptions = [],
     // `'recipe'` draws the `Result` adder over `resultKinds` (`recipeResultKinds(…)`), appending an
     // empty row; any other surface, a gathering task's, picks a component and raises a fixed row
-    // already producing it. Only a recipe's flat rows are reward rows.
+    // already producing it, or, given `resultKinds` offering more kinds, adds as a recipe does.
+    // Only a recipe's flat rows are reward rows.
     surface = 'gathering',
     resultKinds = null,
     // `'ingredientSet'` or `'check'` draws `RouteSources` from the section's routing rows:
@@ -170,9 +171,11 @@
   const controls = $derived(recipeSurface ? subjectControls : null);
   const hiddenOf = $derived(controls ? hiddenResultFor : null);
   const offer = $derived(
-    recipeSurface && resultKinds
-      ? resultKinds
-      : { kinds: ['component'], readonlyKinds: [], catalogue: componentCatalogue(componentOptions) }
+    resultKinds ?? {
+      kinds: ['component'],
+      readonlyKinds: [],
+      catalogue: componentCatalogue(componentOptions),
+    }
   );
   const kinds = $derived(progressive ? ['component'] : offer.kinds);
   const allowAllOf = $derived(recipeSurface && acceptsAllOf(resolutionMode));
@@ -450,7 +453,7 @@
 {/snippet}
 
 {#snippet resultAdder()}
-  {#if recipeSurface}
+  {#if recipeSurface || kinds.length > 1}
     <KindAdder
       {kinds}
       label={progressive
@@ -470,8 +473,8 @@
       triggerButton={{ role: 'dashed' }}
       triggerClass="manager-recipe-add-component-trigger manager-recipe-add-result"
       triggerIcon="fas fa-plus"
-      triggerLabel={localizeOr('FABRICATE.Admin.Manager.Recipe.AddResultItem', 'Add item')}
-      ariaLabel={localizeOr('FABRICATE.Admin.Manager.Recipe.AddResultItem', 'Add item')}
+      triggerLabel={localizeOr('FABRICATE.Admin.Manager.Recipe.ResultAdder', 'Result')}
+      ariaLabel={addAResult}
       triggerAddMarker="result-item"
       panelLabel={localizeOr('FABRICATE.Admin.Manager.Recipe.PickComponent', 'Pick component')}
       searchPlaceholder={localizeOr(

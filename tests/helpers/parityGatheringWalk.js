@@ -22,6 +22,7 @@ export const GATHERING_WALK = [
       'GA103',
       'GA108',
       'GA111',
+      'GA113',
       'GA06',
       'GA68',
       'GA66'

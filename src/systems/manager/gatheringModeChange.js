@@ -3,7 +3,10 @@
  * A task is graded by what the start gate and the award path will do after the save, through the
  * engine's own rules.
  */
+import { permitsFailureResults } from '../../utils/failureResultPolicy.js';
 import { arrayOrEmpty, stringOrNull } from '../../utils/scalars.js';
+import { gatheringCurrencyUnits } from '../gatheringCurrencyAward.js';
+import { heldCurrencyBlockers } from '../gatheringCurrencyBlockers.js';
 import { difficultyForResult, validateTaskConfiguration } from '../GatheringEngine.js';
 import { isBlindWaitingTaskId, successSets } from '../gatheringEngineInternals.js';
 import { simpleCheckActive, startTaskRefusal } from '../gatheringResolutionMode.js';
@@ -48,19 +51,28 @@ function awardFindings(task, mode, system) {
 
 /**
  * Each task's grade after the save: `empty` (no results for `toMode`), `formula`, `changes` (a
- * validation or award finding), `check` (the start gate refuses it) or `ready`.
+ * validation or award finding, or a currency row the world cannot credit), `check` (the start
+ * gate refuses it) or `ready`.
  */
 function gradeFor({ fromMode, toMode, system }) {
   const check = system?.gatheringCraftingCheck;
   const checkAfter = gatheringCheckWrite(fromMode, toMode, check) ?? check?.enabled !== false;
   const noFormula = formulaMissing(check, toMode);
+  const currency = {
+    currencyEnabled: system?.requirements?.currency?.enabled === true,
+    units: gatheringCurrencyUnits(system),
+    failureAwards: permitsFailureResults(check?.failureResultPolicy),
+  };
   return (task) => {
     if (!holdsResultsFor(task, toMode)) return 'empty';
     if (noFormula) return 'formula';
     // Simple's switch is written off unless its own check is active, so it rolls as switched.
     const runtime = { ...task, enabled: true, resolutionMode: toMode, checkEnabled: checkAfter };
     const errors = validateTaskConfiguration(runtime, system);
-    if (errors.length + awardFindings(task, toMode, system).length > 0) return 'changes';
+    const unpaid = heldCurrencyBlockers(runtime, currency);
+    if (errors.length + awardFindings(task, toMode, system).length + unpaid.length > 0) {
+      return 'changes';
+    }
     return startTaskRefusal(runtime) ? 'check' : 'ready';
   };
 }

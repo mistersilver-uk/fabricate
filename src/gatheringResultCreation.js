@@ -8,6 +8,7 @@ import { stampItemDataRoleIdentity } from './config/flags.js';
 import {
   creditGatheringCurrency,
   gatheringCurrencyRefusals,
+  gatheringCurrencyUnits,
   isCurrencyResult,
   planGatheringCurrency,
   withCurrencyPlan,
@@ -233,6 +234,9 @@ export function createGatheringResultCreator(craftingSystemManager, { currencySe
   return {
     currencyRefusals: ({ actor, system, resultGroups }) =>
       gatheringCurrencyRefusals({ actor, system, resultGroups, currencySeams }),
+
+    /** The world's currency units, by which a player's card names `system`'s credits. */
+    currencyUnits: (system) => gatheringCurrencyUnits(system, currencySeams),
 
     /** Credit a stored currency plan, the entries `plan()` resolved, under the run's marker. */
     credit: ({ actor, system, plan = [], runId = null } = {}) =>
