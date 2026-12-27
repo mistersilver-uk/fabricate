@@ -57,11 +57,19 @@ const HELPERS = {
 
 test('a task keeps its ties through a library read, and a task with none gains no field', () => {
   const tied = normalizeLibraryTask(
-    { id: 'moss', failureEvents: [{ eventId: 'wolves', mode: 'forced' }] },
+    {
+      id: 'moss',
+      failureEvents: [
+        { eventId: 'wolves', mode: 'forced' },
+        { eventId: 'storm', mode: 'chance', value: -101 },
+      ],
+    },
     HELPERS
   );
+  // A shift past the slider's floor is clamped on the way in, as the save path stores it.
   assert.deepEqual(tied.failureEvents, [
     { id: 'failure-wolves', eventId: 'wolves', mode: 'forced' },
+    { id: 'failure-storm', eventId: 'storm', mode: 'chance', value: -100 },
   ]);
   for (const failureEvents of [undefined, [], [{ mode: 'forced' }]]) {
     const plain = normalizeLibraryTask({ id: 'moss', failureEvents }, HELPERS);
