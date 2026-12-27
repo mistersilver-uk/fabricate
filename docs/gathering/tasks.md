@@ -25,7 +25,8 @@ The task is added to the library at once, named **New Gathering Task**, and sele
 3. Select **Edit** on its row to open the editor.
 4. On **Overview**, name the task, then set where and when it can be attempted, what it needs and what it uses up.
 5. On **Results**, say what the task awards.
-What you author here depends on the system's gathering mode, and in a d100 roll system the tab is named **Drops**.
+What you author here depends on the system's gathering mode.
+The tab takes the mode's name and icon and shows a count: **Results** in a Simple or Routed by check system, **Drops** in a d100 roll system and **Award steps** in a Progressive one.
 6. In a d100 roll system, open **Failure** to say what a failed attempt awards.
 7. Open **Validation** to see anything that blocks saving, then select **Save task**.
 You stay in the editor after saving.
@@ -157,6 +158,8 @@ Switch **Override?** on to write an expression for this rule alone in place of t
 3. Save the task.
 
 {% include screenshot.html case="manager-gathering-task-drop-modifiers-normal" caption="A drop rule opened to its chance modifiers." %}
+
+{% include screenshot.html case="manager-gathering-task-drop-character-modifier-attached" caption="A character modifier attached to a rule, with its Positive or Negative choice, bounds and override." %}
 
 While the world has no character modifiers, the search says to add one to the library first.
 See [Modifiers]({% link world/rules/modifiers.md %}) for the library.
@@ -573,7 +576,7 @@ The **Validation** tab lists a row for each check the task passes or fails, so y
 A row that carries "Blocks save" stops the save, and the verdict reads "Cannot be saved".
 A row that only warns lets the task save, and the verdict reads "Saves with warnings".
 Each failing row has a **View** action that opens the tab and field that fixes it.
-The **Results** tab also shows a notice with **Review in Validation** while rows are blocking.
+The results tab, under whichever name the mode gives it, also shows a notice with **Review in Validation** while rows are blocking.
 
 These rows block saving.
 
