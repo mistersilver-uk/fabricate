@@ -325,7 +325,7 @@ While the check is off, nothing can fail.
 - **Routed by check** awards the result set a failing outcome is assigned to, while **Map failure tiers** is on, and nothing otherwise.
 - **d100 roll** awards the **Failure** set while results on failure are on, and nothing otherwise.
 - **Progressive** has no failure result.
-An attempt awards the steps its roll reaches.
+An attempt awards the steps its roll reaches, and an attempt that an event fails awards nothing.
 
 In every mode, an attempt that a broken tool failed awards nothing.
 
@@ -337,8 +337,8 @@ See [What a failed attempt spends]({% link checks/gathering.md %}#what-a-failed-
 ## Try a roll
 
 The task editor can roll a draft for you before you save it.
-A Routed task's **Results** tab and a d100 task's **Drops** tab keep a column on the right with **How players see it** and **Try a roll**.
-Simple and Progressive tasks have no roll to try.
+A Routed task's **Results** tab, a d100 task's **Drops** tab and a Progressive task's **Award steps** tab keep a column on the right with **How players see it** and **Try a roll**.
+A Simple task has no roll to try.
 
 1. Under **Try a roll**, pick a character in **Preview as**, or leave **No actor**.
 2. Select **Roll**.
@@ -369,6 +369,17 @@ A failed roll reads no rule and says why: the natural 1, the face under the fail
 It also says what the failure awards, with each amount, coin and rolled formula, or that it awards nothing.
 
 {% include screenshot.html case="manager-gathering-task-d100-rail-rolled-1280" caption="A d100 task's Drops tab after a roll, with each drop rule's verdict and the face that hits it." %}
+
+- **In a Progressive system**, the roll lists the award steps in the order the total is spent down them, each with its component, its DC and **Reached at ≥** the least total that reaches it.
+After a roll each step reads **Granted**, **Partial**, **Skipped** or **Not reached**, and a line marks where the total ran out.
+**Skipped** is a step the total covered but the award mode did not grant, as **Award the highest step only** leaves the cheaper steps.
+Under each step, every complication its component can fire reads **Fires**, **Clear** or **Undecided**.
+**Undecided** is a complication with dice of its own, which are rolled only when a real attempt commits, so the roll never rolls them.
+While the gathering rules switch component complications off, none of them fires, and the roll says so.
+If an event fails the attempt, no step is granted and the roll says so.
+The roll spends the steps in the order you authored them, because no player's order goes with a draft.
+A step with no DC of 1 or more reads **No DC**, and the roll says to set one on that component first, because Save is blocked and a player's attempt is refused.
+A task with no step says it can't be saved or attempted until you add one.
 
 The **Failure** tab rolls nothing.
 Its column starts with **A failed roll**: what fails the attempt, what a failure awards, or **Nothing** and why, and each tied event.
@@ -550,8 +561,34 @@ A step also lists the gathering complications its component can fire.
 A task that still holds several result sets from another mode shows them as result sets: Progressive spends one, so no attempt can start until you remove the others.
 
 **Allow player result re-ordering** is on by default.
-While it is on, players may drag the steps to change which awards they reach first.
+While it is on, players may re-order the steps to change which awards they reach first.
 Switch it off to keep the order fixed, and save the task.
+
+A step whose component has no DC of 1 or more blocks saving, and it also stops every attempt at a task that holds one, so the player's list marks such a task blocked.
+A task whose result sets from another mode number more than one is refused the same way until you remove the extras.
+
+### What players see and get
+
+A player who selects a Progressive task sees **Award steps**: each step with its component, its DC and **Reached at ≥** the least check total that reaches it.
+A step with no DC reads **No DC**.
+A step whose component can fire a complication opens to show what could go wrong.
+A hidden (blind) environment shows no steps, because it does not say which task the player found.
+
+Where **Allow player result re-ordering** is on, a player can drag a step, or use its arrows or the keyboard, to put it earlier or later.
+**Reached at ≥** is worked out again for the new order, and the order is remembered for that player and task.
+**Attempt** then spends the roll down the steps in the order the list shows, so a player decides which awards the total reaches first.
+A change that can't be saved is undone and announced, and the attempt does not start.
+Where re-ordering is off, the steps show no grips or arrows and read "Order set by your GM."
+Turning it off while a run is in progress leaves that run in the order it started with.
+
+### Events in a Progressive system
+
+A Progressive attempt rolls the environment's events when the system's **Roll events** switch is on, as every other mode does.
+The system's **Events**, **Event outcome** and **Event visibility** rules apply.
+An event that fails the attempt grants no step.
+Under **Award the highest step only**, a step the total covered but did not grant fires none of its complications.
+See [Gathering Rules]({% link gathering/settings.md %}#gathering-rules) for the switch.
+
 See [Gathering Checks]({% link checks/gathering.md %}) and [Complications]({% link components/complications.md %}).
 
 ## Tasks switched off by the upgrade

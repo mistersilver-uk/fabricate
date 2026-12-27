@@ -143,6 +143,22 @@ A blind task you have not discovered shows neither.
 
 {% include screenshot.html case="player-gathering-simple-detail" caption="A Simple task's Gathering check and what passing and failing award." %}
 
+### Award steps on a Progressive task
+
+A Progressive task lists its **Award steps** under its requirements.
+Your check total is spent down the steps in order, and each step shows its component, its **DC** and **Reached at ≥**, the least total that reaches it.
+A step whose component can go wrong opens to show what could happen if it is awarded.
+A step with no DC reads **No DC**, and the task is blocked, with a reason that names the step, until your GM sets one.
+A hidden place shows no steps, because it does not say which task you found.
+
+If your GM allows it, you choose the order.
+Drag a step by its grip, or use its arrows or the keyboard, to move it earlier or later.
+**Reached at ≥** changes with the order, and Fabricate remembers your order for that task.
+**Attempt** spends your roll down the list as it stands when you press it.
+If your order can't be saved, Fabricate restores the last saved order and tells you, and the attempt does not start.
+When your GM has fixed the order, the list shows no grips or arrows and reads "Order set by your GM."
+What your roll reached is shown in the [Journal]({% link player-app/journal.md %}).
+
 ## What happens after you attempt
 
 How the attempt resolves depends on the task.

@@ -195,4 +195,5 @@ A partial award covers a step the value reaches into, so the comparison is unava
 Choosing another card from **Allow a partial award** sets the comparison back to **Meets or beats**.
 
 Under **Award the highest step only**, a step the value covered but did not grant fires neither its component's step-awarded nor its step-missed complications.
+Under **Award the highest step only**, the step granted is the last one covered in the order spent, which is the player's order where the task lets players re-order its steps.
 A timed run keeps the award mode it started with.
