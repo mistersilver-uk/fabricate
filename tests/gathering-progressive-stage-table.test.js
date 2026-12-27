@@ -1,12 +1,17 @@
 /**
- * The shared Progressive stage table through the real engine: each row's attempt publishes the
- * award report the table states and awards exactly the steps it reads as granted, and the task
- * rail's reader, given that same report, draws the table's thresholds and states. A row whose step
- * has no usable cost is refused and awards nothing.
+ * The shared Progressive stage table through the real engine: each row's player attempt, with the
+ * order it sends, publishes the award report the table states and awards exactly the steps it
+ * reads as granted, and the task rail's reader, given that same report, draws the table's
+ * thresholds and states. Each row's draft also rolls through the engine's own sandbox, as the
+ * rail's Roll does, and the rail's reader of that answer draws the row's sandbox states. A row
+ * whose step has no usable cost is refused at start by both, and awards nothing.
  */
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { afterEach, describe, it } from 'node:test';
 
+import { SETTING_KEYS } from '../src/config/settings.js';
+import { evaluatePreparedRunCheck } from '../src/systems/checkRoll.js';
+import { runGatheringSandbox } from '../src/systems/gatheringSandboxAttempt.js';
 import {
   progressiveSteps,
   progressiveTryReading,
@@ -14,14 +19,18 @@ import {
 
 import {
   PROGRESSIVE_STAGE_TABLE,
+  sandboxReading,
   stageComponents,
   stageResults,
 } from './fixtures/progressiveGatheringStageTable.js';
+import { economyWorld, TASK_ID } from './helpers/gatheringEconomyWorld.js';
+import { installTriggerGlobals } from './helpers/gatheringTriggerWorld.js';
 import {
   compendiumSourceItem,
   gatheringFixture,
   runRealGatheringAttempt,
 } from './helpers/real-gathering-attempt.js';
+import { installTermBearingRoll } from './helpers/termBearingRoll.js';
 
 const text = (key) => key;
 const byText = (left, right) => left.localeCompare(right);
@@ -40,6 +49,7 @@ function world(row) {
   });
   fixture.system.gatheringCraftingCheck.progressive = { rollFormula: '1d20', ...row.award };
   fixture.environment.rules.progressiveEvents = false;
+  if (row.reorder === false) fixture.task.allowPlayerResultReorder = false;
   const sources = Object.fromEntries(
     components.map((entry) => [
       uuidOf(entry.id),
@@ -55,6 +65,7 @@ async function attempt(row) {
     ...fixture,
     sources,
     versioned: true,
+    startArgs: row.order ? { resultOrder: row.order } : {},
     resolvedCheckResult: {
       success: true,
       status: 'success',
@@ -79,8 +90,11 @@ describe('the shared Progressive stage table, through the real engine', () => {
       const record = result.record;
       const reported = record?.checkResult?.resolutionMeta ?? null;
       const awarded = result.actor.items.map((item) => item.name);
-      if (row.meta === null) {
-        assert.equal(reported, null, 'a step no total can spend is refused, with no report');
+      assert.equal(result.error, null, JSON.stringify(result.error));
+      if (row.refused) {
+        assert.equal(result.response?.accepted, false, 'the start is refused');
+        assert.equal(result.response?.blockedReasons?.[0]?.code, row.refused, 'for its step');
+        assert.equal(reported, null, 'with no report');
         assert.deepEqual(awarded, [], 'and nothing is awarded');
       } else {
         assert.deepEqual(reported, row.meta, 'the award report');
@@ -109,6 +123,73 @@ describe('the shared Progressive stage table, through the real engine', () => {
         reading.steps.map((step) => step.state),
         row.states,
         'the ladder states'
+      );
+    });
+  }
+});
+
+let restore = () => {};
+afterEach(() => {
+  restore();
+  restore = () => {};
+});
+
+/**
+ * The rail's Roll on a row: the row's steps as the editor's draft of the stored task, rolled by the
+ * engine's own sandbox in Progressive with every die landing on the row's total.
+ */
+async function sandboxAttempt(row) {
+  const globals = installTriggerGlobals();
+  const dice = installTermBearingRoll({ total: row.total });
+  restore = () => {
+    dice.restore();
+    globals.restore();
+  };
+  const economy = economyWorld({ mode: 'progressive', passes: true });
+  const { engine, actor } = economy.world;
+  engine.versionedRunAuthority.evaluatePreparedRunCheck = evaluatePreparedRunCheck;
+  const components = stageComponents(row);
+  economy.world.systems[0].components = components;
+  const system = structuredClone(economy.world.systems[0]);
+  system.gatheringCraftingCheck.progressive = { rollFormula: '1d20', ...row.award };
+  const library = economy.world.settings.get(SETTING_KEYS.GATHERING_CONFIG);
+  const stored = library.systems[system.id].tasks.find((task) => task.id === TASK_ID);
+  const draft = {
+    ...structuredClone(stored),
+    resultGroups: [{ id: 'group-steps', name: 'Steps', results: stageResults(row) }],
+    ...(row.reorder === false && { allowPlayerResultReorder: false }),
+  };
+  const result = await runGatheringSandbox(engine, {
+    system,
+    taskId: TASK_ID,
+    mode: 'progressive',
+    actor,
+    draft,
+  });
+  return { result, draft, system, components };
+}
+
+describe('the shared Progressive stage table, through the rail’s sandbox roll', () => {
+  for (const row of PROGRESSIVE_STAGE_TABLE) {
+    it(`${row.id}: the sandbox's answer, as the ladder reads it`, async () => {
+      const { result, draft, system, components } = await sandboxAttempt(row);
+      const reading = progressiveTryReading({ task: draft, system, components, result, text });
+      if (row.refused) {
+        assert.equal(result.refusal, 'start', JSON.stringify(result));
+        assert.equal(result.code, row.refused, 'the start gate names the step');
+        assert.equal(result.check, undefined, 'nothing is rolled');
+        assert.equal(reading, null, 'the ladder draws no roll; the shared refusal says why');
+        return;
+      }
+      const expected = sandboxReading(row);
+      assert.equal(result.refusal, undefined, JSON.stringify(result));
+      assert.equal(result.mode, 'progressive');
+      assert.deepEqual(result.outcome.checkResult.resolutionMeta, expected.meta, 'the report');
+      assert.equal(reading.total, row.total, 'the total the cut is drawn at');
+      assert.deepEqual(
+        reading.steps.map((step) => step.state),
+        expected.states,
+        'the ladder states, in authored order'
       );
     });
   }

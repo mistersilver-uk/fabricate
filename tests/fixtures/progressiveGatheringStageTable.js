@@ -2,21 +2,36 @@
  * One table of Progressive gathering award steps that the engine and the task rail's ladder both
  * read, so they cannot disagree: each row's step costs (a component's difficulty, `null` for none),
  * award card and rolled total, and what each reader expects. `meta` is the award report the engine
- * publishes on the attempt, which the engine test pins and the mounted ladder is answered with;
- * `thresholds` is each step's "Reached at" total, null for a step no total reaches; `states` is
- * each step's ladder state. A row whose step has no usable cost expects a refused attempt from
- * the engine (`meta: null`) and a null threshold for that step from the ladder; no reader may drop
- * it. Steps are `s1`, `s2`, … in authored order, each naming component `c1`, `c2`, … unless
- * `components` names them.
+ * publishes on a player's attempt, which the engine test pins; `thresholds` is each step's
+ * "Reached at" total in authored order, null for a step no total reaches; `states` is each
+ * authored step's ladder state read from that report. Steps are `s1`, `s2`, … in authored order,
+ * each naming component `c1`, `c2`, … unless `components` names them.
+ *
+ * A row with `order` is a player's start that sends it, under a task that allows re-ordering
+ * unless `reorder` is false; the engine keeps only the ids that name a step, once each. The task
+ * rail's try-out roll rolls the editor's draft, which no start sends an order for, so it spends
+ * the authored order: such a row's `sandbox` gives the report and states that roll reads, and a
+ * row without one reads the same on both.
+ *
+ * A row whose step has no usable cost is `refused` at start with that code, by the engine and by
+ * the rail's roll alike (`meta: null`), and the ladder draws a null threshold for that step before
+ * a roll; no reader may drop it.
  */
 
-const meta = ({ awarded, remaining, partial = null, halted = null, met = [] }) => ({
+const meta = ({ awarded, remaining, partial = null, halted = null, met = [], order = null }) => ({
   awardedResultIds: awarded,
   remaining,
   partialResultId: partial,
   haltedResultId: halted,
   skippedResultIds: [],
   ...(met.length > 0 && { metResultIds: met }),
+  ...(order && { resultOrder: order }),
+});
+
+/** What the rail's roll reads on the order rows' steps, spent in authored order. */
+const AUTHORED_ORDER = Object.freeze({
+  meta: meta({ awarded: ['s1'], remaining: 2, halted: 's2' }),
+  states: ['granted', 'notReached', 'notReached'],
 });
 
 export const PROGRESSIVE_STAGE_TABLE = Object.freeze([
@@ -115,10 +130,48 @@ export const PROGRESSIVE_STAGE_TABLE = Object.freeze([
     states: ['notReached'],
   },
   {
+    // A player's order: s3 is spent first, and the 4 left is short of s1's 5.
+    id: 'order-custom',
+    award: { awardMode: 'equal' },
+    costs: [5, 4, 3],
+    order: ['s3', 's1', 's2'],
+    total: 7,
+    meta: meta({ awarded: ['s3'], remaining: 4, halted: 's1', order: ['s3', 's1', 's2'] }),
+    thresholds: [5, 9, 12],
+    states: ['notReached', 'notReached', 'granted'],
+    sandbox: AUTHORED_ORDER,
+  },
+  {
+    // A task that forbids re-ordering spends its authored order whatever a start sends.
+    id: 'order-forbidden',
+    award: { awardMode: 'equal' },
+    costs: [5, 4, 3],
+    order: ['s3', 's1', 's2'],
+    reorder: false,
+    total: 7,
+    meta: AUTHORED_ORDER.meta,
+    thresholds: [5, 9, 12],
+    states: AUTHORED_ORDER.states,
+  },
+  {
+    // A forged order keeps only its strings that name a step, once each; the rest follow as
+    // authored.
+    id: 'order-forged',
+    award: { awardMode: 'equal' },
+    costs: [5, 4, 3],
+    order: [7, 's3', 's3', 'unknown', null],
+    total: 7,
+    meta: meta({ awarded: ['s3'], remaining: 4, halted: 's1', order: ['s3'] }),
+    thresholds: [5, 9, 12],
+    states: ['notReached', 'notReached', 'granted'],
+    sandbox: AUTHORED_ORDER,
+  },
+  {
     id: 'cost-zero',
     award: { awardMode: 'equal' },
     costs: [0, 3],
     total: 8,
+    refused: 'TASK_MISCONFIGURED',
     meta: null,
     thresholds: [null, 3],
     states: [null, null],
@@ -128,6 +181,7 @@ export const PROGRESSIVE_STAGE_TABLE = Object.freeze([
     award: { awardMode: 'equal' },
     costs: [null, 3],
     total: 8,
+    refused: 'TASK_MISCONFIGURED',
     meta: null,
     thresholds: [null, 3],
     states: [null, null],
@@ -141,6 +195,11 @@ export function stageResults(row) {
     componentId: row.components?.[index] ?? `c${index + 1}`,
     quantity: 1,
   }));
+}
+
+/** What the rail's try-out roll reads on a row: its `sandbox`, else the row's own. */
+export function sandboxReading(row) {
+  return { meta: row.sandbox?.meta ?? row.meta, states: row.sandbox?.states ?? row.states };
 }
 
 /** A row's components, each once, with its cost as its difficulty; a null cost stores none. */
