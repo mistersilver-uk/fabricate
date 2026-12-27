@@ -1334,7 +1334,7 @@ Its version is the one constant `GATHERING_PROGRESSIVE_EVENTS_VERSION`, which th
    One that records no `true` reads it as `false`, so a run started before the upgrade rolls no ordinary event when it matures.
 4. **IMPORT SHARES IT.** `migrateExportPayload` marks a slice the same way, after the mode election, in both schema branches, when the bundle's `fabricateVersion` is below `1.40.0` or records none; `game.fabricate.importFromPack` marks a raw pack as a file is marked, and leaves a pack `prepareForImport` prepared as it is.
    An export stamps the resolved value, `true` or `false`, on a slice that holds Progressive as item 1 reads it, so a bundle that records no release but carries a stamped `true` imports with events on; store-time normalization then drops the `true`.
-   A slice that stores no mode, in a world whose migrations stopped below `1.38.0`, is exported unstamped, so a bundle of it recording `1.40.0` imports with events on if the import elects it Progressive.
+   A slice that stores no mode, in a world whose migrations stopped below `1.38.0`, is exported unstamped, so a bundle of it recording `1.40.0` or later imports with events on if the import elects it Progressive.
 5. **THE STARTUP ELECTION MARKS WHAT IT ELECTS.** A system the startup election elects (§ Gathering Resolution Mode Election) was made by a release that rolled no Progressive events, so each slice it elects is marked as item 1 reads it.
 6. **THE DOWNGRADE LOSES DATA.** `downgradeLosesData: true`.
    The released `1.39.0` rolls no Progressive event, and a save of gathering settings there drops the stored `progressiveEvents`.
