@@ -45,6 +45,7 @@ export const GATHERING_TASK_PLAYER_PREVIEW_RAW_MODULES = Object.freeze([
   'src/systems/gatheringPoolWriteKey.js',
   'src/systems/gatheringResultGroups.js',
   'src/systems/gatheringRichStateInternals.js',
+  'src/systems/gatheringRoutedGroups.js',
   'src/systems/gatheringRules.js',
   'src/systems/gatheringSwitchOffMarker.js',
   'src/systems/gatheringTaskNormalizer.js',

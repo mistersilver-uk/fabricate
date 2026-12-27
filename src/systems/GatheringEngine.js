@@ -13,7 +13,6 @@ import {
 } from '../ui/svelte/apps/crafting/rollPrompt.js';
 import { planComplications, publicComplications } from '../utils/complicationPlan.js';
 import { resolveProgressiveAward as resolveProgressiveAwardLoop } from '../utils/progressiveAward.js';
-import { matchResultGroupsByName } from '../utils/routedOutcomeKeywords.js';
 import { normalizeTimeRequirement } from '../utils/timeRequirement.js';
 
 import { advantageOfferFields, authoredOfferOptions } from './checkAdvantage.js';
@@ -124,6 +123,7 @@ import {
   runtimeTaskMode,
   startTaskRefusal,
 } from './gatheringResolutionMode.js';
+import { routedGroupsFor, routedRefusalDiagnostic } from './gatheringRoutedGroups.js';
 import { complicationsEnabled } from './gatheringRules.js';
 import { resolveRunSnapshotContext, takeRunSnapshot } from './gatheringRunSnapshot.js';
 import { rollSimpleCheck, simpleCheckOutcome } from './gatheringSimpleCheck.js';
@@ -3422,44 +3422,21 @@ export class GatheringEngine {
       engineEvaluated: true,
     };
 
-    // A failing tier is a terminal failure carrying its matched group, leaving the
-    // award policy to `_terminalSideEffectPlan`. A null `outcomeName` (outside every fixed range)
-    // carries nothing and never awards.
-    if (rolled.success !== true || !outcomeName) {
-      const failureGroups = outcomeName
-        ? matchResultGroupsByName(outcomeName, successSets(task), {
-            firstOnly: false,
-          })
-        : [];
-      const matchError = outcomeName
-        ? routedGroupMatchError({
-            outcomeName,
-            matched: failureGroups,
-            task,
-            checkResult,
-            allowMissing: true,
-          })
-        : null;
-      if (matchError) return matchError;
-      return normalizeTerminalOutcome(
-        { status: 'failed', outcome: outcomeName, resultGroups: failureGroups, checkResult },
-        { retainFailureResultGroups: true }
-      );
+    // One router, read by Save and the editors too; a refusal blocks the start at no cost.
+    const tier = {
+      id: rolled.data?.outcomeId ?? null,
+      name: outcomeName,
+      success: checkResult.success,
+    };
+    const route = routedGroupsFor({ groups: task?.resultGroups, tier });
+    if (route.status === 'refused') {
+      const diagnostic = routedRefusalDiagnostic(route, tier, task);
+      return misconfiguredOutcome({ code: route.code, checkResult, diagnostic });
     }
-    const matched = matchResultGroupsByName(outcomeName, successSets(task), {
-      firstOnly: false,
-    });
-    // A success tier matching no group is reported misconfigured, which blocks the start at no
-    // cost to the player: gathering routes by name, so renaming a system tier silently unroutes
-    // tasks. An existing empty group is deliberate and renders the nothing-found card.
-    const matchError = routedGroupMatchError({ outcomeName, matched, task, checkResult });
-    if (matchError) return matchError;
-    return normalizeTerminalOutcome({
-      status: 'succeeded',
-      outcome: outcomeName,
-      resultGroups: matched,
-      checkResult,
-    });
+    // A failing tier leaves the award to the failure result policy, in `_terminalSideEffectPlan`.
+    const status = route.status;
+    const outcome = { status, outcome: outcomeName, resultGroups: route.groups, checkResult };
+    return normalizeTerminalOutcome(outcome, { retainFailureResultGroups: status === 'failed' });
   }
 
   /** Resolves the routed target before any roll; a refusal returns the misconfigured check result. */
@@ -4791,23 +4768,6 @@ function normalizeVisibilityResult(result) {
     description: stringOrEmpty(result.description),
     diagnostic: result.diagnostic ?? null,
   };
-}
-
-function routedGroupMatchError({ outcomeName, matched, task, checkResult, allowMissing = false }) {
-  if (matched.length === 1 || (allowMissing && matched.length === 0)) return null;
-  const missing = matched.length === 0;
-  const code = missing ? 'ROUTED_TIER_UNROUTED' : 'ROUTED_TIER_AMBIGUOUS';
-  return misconfiguredOutcome({
-    code,
-    checkResult,
-    diagnostic: {
-      code,
-      ...(missing && { messageKey: 'FABRICATE.Gathering.Diagnostics.RoutedTierUnrouted' }),
-      message: missing
-        ? `Gathering success tier "${outcomeName}" has no result group of that name on task "${task?.name || task?.id || 'unnamed'}"`
-        : `Gathering tier "${outcomeName}" matches more than one result group on task "${task?.name || task?.id || 'unnamed'}"`,
-    },
-  });
 }
 
 /** Whether a task takes time: at least one positive duration field. An empty or all-zero

@@ -15,6 +15,7 @@ import {
   stringOrNull,
   successSets,
 } from '../../systems/gatheringEngineInternals.js';
+import { routedGroupsFor } from '../../systems/gatheringRoutedGroups.js';
 import { runResolutionMode, runStartSystem } from '../../systems/gatheringRunSnapshot.js';
 import {
   enrichHistoricalConsumption,
@@ -67,7 +68,6 @@ import {
 import {
   authoredResultsById,
   compactPresentation,
-  normalizeName,
   progressiveStageYield,
   tierYield,
   yieldEntry,
@@ -2293,15 +2293,11 @@ export class RunJournalBuilder {
     const outcomes = iterableToArray(
       routed.type === 'fixed' ? routed.fixedOutcomes : routed.relativeOutcomes
     );
-    const groupsByName = new Map();
-    for (const group of successSets(task)) {
-      const name = normalizeName(group?.name);
-      groupsByName.set(name, [...(groupsByName.get(name) ?? []), group]);
-    }
     const permitFailure = activityPermitsFailureResults(system, 'gathering');
     const tiers = outcomes.map((outcome, index) => {
       const fail = outcome?.success !== true;
-      const groups = groupsByName.get(normalizeName(outcome?.name)) ?? [];
+      // The sets the tier names, by the engine's router.
+      const groups = routedGroupsFor({ groups: task?.resultGroups, tier: outcome }).matched;
       const results =
         fail && !permitFailure ? [] : groups.flatMap((group) => iterableToArray(group?.results));
       return {

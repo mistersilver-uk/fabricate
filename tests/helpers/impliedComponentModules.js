@@ -343,6 +343,7 @@ const GATHERING_TASK_INSPECTOR_MODULES = Object.freeze([
   `${MANAGER_DIR}/gatheringDisplay.js`,
   ...['dropRateTier', 'statusChipTone'].map((name) => `src/ui/svelte/util/${name}.js`),
   ...['routedOutcomeKeywords', 'failureResultPolicy'].map((name) => `src/utils/${name}.js`),
+  'src/systems/gatheringRoutedGroups.js',
 ]);
 // Gathering's list stages through the slot clones, d100's through its rule's normalizer.
 const TRIGGER_STAGING_MODULES = [
@@ -358,8 +359,19 @@ const GATHERING_TRIGGER_LIST_MODULES = Object.freeze([
   'src/ui/svelte/apps/manager/checks/gathering/gatheringTriggerPresets.js',
 ]);
 
+// The Routed router every reader of a tier's sets shares, and its closure.
+const ROUTED_ROUTER_MODULES = Object.freeze([
+  'src/systems/gatheringRoutedGroups.js',
+  ...['routedOutcomeKeywords', 'failureResultPolicy'].map((name) => `src/utils/${name}.js`),
+]);
+
 export const IMPLIED_MODULES = Object.freeze(
   new Map([
+    // Each reader of a Routed tier's sets routes through the one router.
+    ...[
+      `${MANAGER_DIR}/gathering-task/GatheringTaskResultsTab.svelte`,
+      `${MANAGER_DIR}/gatheringRouteModel.svelte.js`,
+    ].map((module) => [module, ROUTED_ROUTER_MODULES]),
     [
       'src/ui/svelte/apps/manager/checks/gathering/GatheringCheckTriggers.svelte',
       TRIGGER_STAGING_MODULES,

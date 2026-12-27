@@ -1,0 +1,134 @@
+/**
+ * Every reader of a Routed gathering tier's sets routes through the one router, so on every case
+ * of the shared table the router, Save, the task inspector, the Journal's tier ladder and the
+ * engine agree. The Results tab's tier list is checked against the same table, mounted.
+ */
+import assert from 'node:assert/strict';
+import { after, before, describe, it } from 'node:test';
+
+import { SvelteMap } from 'svelte/reactivity';
+
+import { GatheringEngine } from '../src/systems/GatheringEngine.js';
+import { gatheringRoutedTiers, routedGroupsFor } from '../src/systems/gatheringRoutedGroups.js';
+import { routedTierGroupErrors } from '../src/systems/gatheringRoutedTierErrors.js';
+import { RunJournalBuilder } from '../src/ui/presenters/RunJournalBuilder.js';
+import { taskInspectorList } from '../src/ui/svelte/apps/manager/environment/gatheringTaskInspectorModel.js';
+
+import { createSvelteModuleCompiler } from './helpers/compile-svelte-module.js';
+import {
+  idsOf,
+  offeredFor,
+  ROUTED_ROUTE_CASES,
+  routedCaseSystem,
+  routedCaseTask,
+} from './helpers/routedRouteFixtures.js';
+
+for (const entry of ROUTED_ROUTE_CASES) {
+  describe(entry.name, () => {
+    const { route } = entry;
+
+    it('the router', () => {
+      const answer = routedGroupsFor({
+        groups: routedCaseTask(entry).resultGroups,
+        tier: entry.tier,
+      });
+      assert.equal(answer.status, route.status);
+      assert.equal(answer.code, route.code);
+      assert.deepEqual(idsOf(answer.groups), route.groups);
+      assert.deepEqual(idsOf(answer.matched), route.matched);
+    });
+
+    it('Save blocks exactly a tier the router refuses', () => {
+      const system = routedCaseSystem(entry);
+      const errors = routedTierGroupErrors(routedCaseTask(entry).resultGroups, system, 'Task');
+      const named = errors.filter((error) =>
+        error.includes(`"${entry.tier.name.trim() || entry.tier.id}"`)
+      );
+      assert.equal(named.length > 0, route.status === 'refused', JSON.stringify(errors));
+    });
+
+    it('the inspector marks a set no offered tier names', () => {
+      const task = routedCaseTask(entry);
+      const routedTiers = gatheringRoutedTiers(routedCaseSystem(entry).gatheringCraftingCheck, {
+        offered: true,
+      }).filter((tier) => tier.id === entry.tier.id);
+      const { rows } = taskInspectorList(task, { mode: 'routed', routedTiers, components: [] });
+      const named = offeredFor(entry) ? route.matched : [];
+      for (const row of rows) {
+        assert.equal(row.unmatched, !named.includes(row.id), row.id);
+      }
+    });
+
+    it("the Journal's ladder yields the sets the tier names, while it may award them", () => {
+      const builder = new RunJournalBuilder({ localize: (key) => key });
+      const system = routedCaseSystem(entry);
+      const ladder = builder._routedYieldTiers(routedCaseTask(entry), system, system.id);
+      const tier = ladder.find((candidate) => candidate.id === entry.tier.id);
+      const awards = entry.tier.success || entry.policy !== 'never';
+      const sets = awards ? route.matched : [];
+      // Each fixture set holds one result, named for it.
+      assert.deepEqual(
+        tier.yields.map(({ id }) => id),
+        sets.map((id) => `${id}-result`)
+      );
+    });
+
+    it('the engine resolves the rolled tier as the router routes it', async () => {
+      const engine = new GatheringEngine({});
+      const system = routedCaseSystem(entry);
+      const outcome = await engine._resolveRoutedFormulaOutcome({
+        routed: system.gatheringCraftingCheck.routed,
+        rollFormula: '1d20',
+        actor: { id: 'actor-1', uuid: 'Actor.actor-1' },
+        system,
+        task: routedCaseTask(entry),
+        resolvedCheckResult: {
+          outcome: entry.tier.name || null,
+          success: entry.tier.success,
+          value: 12,
+          data: { outcomeId: entry.tier.id },
+        },
+      });
+      if (route.status === 'refused') {
+        assert.equal(outcome.status, 'misconfigured');
+        assert.equal(outcome.diagnostics[0].code, route.code);
+        return;
+      }
+      assert.equal(outcome.status, route.status);
+      assert.deepEqual(idsOf(outcome.resultGroups), route.groups);
+    });
+  });
+}
+
+describe("the editor's tiers, which the inspector and the Results tab route", () => {
+  let compiler;
+  let createGatheringRouteModel;
+  before(async () => {
+    compiler = createSvelteModuleCompiler('fabricate-gathering-routed-tiers-');
+    ({ createGatheringRouteModel } = await compiler.loadWithClosure(
+      'src/ui/svelte/apps/manager/gatheringRouteModel.svelte.js'
+    ));
+  });
+  after(() => compiler.cleanup());
+
+  for (const entry of ROUTED_ROUTE_CASES) {
+    it(entry.name, () => {
+      const system = { ...routedCaseSystem(entry), features: { gathering: true } };
+      const live = new SvelteMap([['system', system]]);
+      const model = createGatheringRouteModel({
+        store: () => ({}),
+        viewState: () => ({ environments: [], gatheringConfig: { systems: {} } }),
+        view: () => 'gathering',
+        selectedSystem: () => live.get('system'),
+        selectedSystemId: () => system.id,
+        canShowEnvironments: () => true,
+        isGatheringRoute: () => true,
+        navRail: () => ({ setGroupExpanded: () => {} }),
+        text: (key) => key,
+      });
+      const tier = model.gatheringTaskRoutedOutcomeTiers.find(({ id }) => id === entry.tier.id);
+      assert.equal(tier !== undefined, offeredFor(entry), 'offered while a set may be');
+      if (tier) assert.equal(tier.name, entry.tier.name.trim(), 'its name as stored');
+    });
+  }
+});

@@ -2,7 +2,7 @@
  * What the gathering task browse inspector shows for the selected task: its four facts, the
  * mode's own list and the environments that include or exclude it.
  */
-import { matchResultGroupsByName } from '../../../../../utils/routedOutcomeKeywords.js';
+import { routedGroupsFor } from '../../../../../systems/gatheringRoutedGroups.js';
 import { iterableToArray } from '../../../../../utils/scalars.js';
 import { taskEnvironmentEntries } from '../../../../model/gatheringTaskEnvironments.js';
 import { localizeOr } from '../../../util/localizeOr.js';
@@ -125,7 +125,7 @@ const resultCount = (group) => {
       });
 };
 
-/** A Routed set awards only on a tier its name matches, by the engine's rule; `tiers` is null elsewhere. */
+/** A Routed set no tier names, by the engine's router; `tiers` is null elsewhere. */
 const setRows = (task, tiers) =>
   awardedSets(task).map((group, index) => ({
     id: String(group?.id ?? index),
@@ -136,7 +136,9 @@ const setRows = (task, tiers) =>
     value: resultCount(group),
     unmatched:
       tiers !== null &&
-      tiers.every((tier) => matchResultGroupsByName(tier?.name, [group]).length === 0),
+      tiers.every(
+        (tier) => !routedGroupsFor({ groups: task?.resultGroups, tier }).matched.includes(group)
+      ),
   }));
 
 const dropRows = (task, components) =>

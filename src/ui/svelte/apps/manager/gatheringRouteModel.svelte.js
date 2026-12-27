@@ -9,7 +9,7 @@ import {
   resolveGatheringResolution,
   withResolvedTaskModes,
 } from '../../../../systems/gatheringResolutionMode.js';
-import { routedTierOptionsForPolicy } from '../../../../utils/routedOutcomeKeywords.js';
+import { gatheringRoutedTiers } from '../../../../systems/gatheringRoutedGroups.js';
 
 import { complicationsOn } from './gathering-settings/gatheringModeToggles.js';
 import { createGatheringSettingsTab } from './gathering-settings/gatheringSettingsTab.svelte.js';
@@ -704,10 +704,7 @@ export function createGatheringRouteModel(inputs = {}) {
   // authoring, and with no mode yet the Results tab is the not-upgraded callout alone.
   const gatheringTaskResultGroupMode = $derived(resolution.gatheringResolutionMode !== 'd100');
   const gatheringTaskRoutedOutcomeTiers = $derived.by(() =>
-    routedTierOptionsForPolicy(
-      selectedSystem()?.gatheringCraftingCheck?.routed,
-      selectedSystem()?.gatheringCraftingCheck?.failureResultPolicy
-    )
+    gatheringRoutedTiers(selectedSystem()?.gatheringCraftingCheck, { offered: true })
   );
   let lastGatheringSystemId = $state('');
 
