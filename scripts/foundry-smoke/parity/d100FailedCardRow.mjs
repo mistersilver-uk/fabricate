@@ -100,18 +100,18 @@ export function pinLowestFaces({ pinned }) {
   CONFIG.Dice.randomUniform = pinned ? () => 0.999 : CONFIG.Dice.parityOriginal;
 }
 
-/** In-page: the stored words the card's chips, note and chance line should read. */
-function cardWords({ systemId, net, charged }) {
+/** In-page: the stored words under `key` the card's chips, note and chance line should read. */
+function cardWords({ key, systemId, net, charged }) {
   const check = game.fabricate
     .getCraftingSystemManager()
     .getSystem(systemId).gatheringCraftingCheck;
   const triggers = check?.d100?.checkBreakage?.triggers ?? [];
   return {
-    stamina: game.i18n.format(`${KEY}Stamina`, { spent: net }),
-    node: game.i18n.localize(`${KEY}NodeKept`),
-    half: game.i18n.format(`${KEY}NoteStaminaHalf`, { charged, back: charged - net }),
-    kept: game.i18n.localize(`${KEY}NoteNodeKept`),
-    chanceOne: game.i18n.localize(`${KEY}ChanceOne`),
+    stamina: game.i18n.format(`${key}Stamina`, { spent: net }),
+    node: game.i18n.localize(`${key}NodeKept`),
+    half: game.i18n.format(`${key}NoteStaminaHalf`, { charged, back: charged - net }),
+    kept: game.i18n.localize(`${key}NoteNodeKept`),
+    chanceOne: game.i18n.localize(`${key}ChanceOne`),
     triggerLabels: triggers.map((trigger) => trigger?.label).filter(Boolean),
   };
 }
@@ -207,7 +207,12 @@ const d100FailedCardRow = {
         await c.gm.evaluate(pinLowestFaces, { pinned: false });
       }
       const net = (failed.before.pool ?? 0) - (failed.after.pool ?? 0);
-      const words = await c.gm.evaluate(cardWords, { systemId, net, charged: COST });
+      const words = await c.gm.evaluate(cardWords, {
+        key: KEY,
+        systemId,
+        net,
+        charged: COST,
+      });
       const note = expectFacts(
         {
           stored,
