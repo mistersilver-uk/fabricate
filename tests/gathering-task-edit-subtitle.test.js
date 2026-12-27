@@ -49,18 +49,19 @@ describe('the gathering task editor subline', () => {
   });
 
   it('counts a Simple task’s Failure set only while its system awards it', () => {
-    const held = {
-      ...TASK,
-      resultGroups: [...TASK.resultGroups, { id: 'f', role: 'failure', results: [] }],
-    };
-    const count = (failureResultPolicy) =>
-      gatheringTaskEditSubtitle(held, {
-        mode: 'simple',
-        staminaOn: false,
-        system: { gatheringCraftingCheck: { enabled: true, failureResultPolicy } },
-      }).split(' · ', 2)[1];
+    const count = (failureResultPolicy, results = [{ id: 'x' }]) =>
+      gatheringTaskEditSubtitle(
+        { ...TASK, resultGroups: [...TASK.resultGroups, { id: 'f', role: 'failure', results }] },
+        {
+          mode: 'simple',
+          staminaOn: false,
+          system: { gatheringCraftingCheck: { enabled: true, failureResultPolicy } },
+        }
+      ).split(' · ', 2)[1];
+    const one = rendered(`${ROW}.ResultSetOne`, { count: 1 });
     assert.equal(count('perRecord'), rendered(`${ROW}.ResultSetMany`, { count: 2 }));
-    assert.equal(count('never'), rendered(`${ROW}.ResultSetOne`, { count: 1 }));
+    assert.equal(count('never'), one);
+    assert.equal(count('perRecord', []), one, 'a Failure set with no results');
   });
 
   it('counts drop rules where the system has no mode yet, or one it does not know', () => {
