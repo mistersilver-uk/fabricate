@@ -218,7 +218,7 @@ A selected clear Progressive task's inspector lists its award steps under "Award
 - The rows are in the viewer's own order, kept under `gathering:<systemId>:<taskId>` in the player's stored orders, and every "Reached at" is worked out again for that order after each move.
 - Where the task allows re-ordering (`allowPlayerResultReorder`, absent reads true), each row has the list's grip and its two chevrons, a move is announced in the list's live region with focus kept on the control that moved it, and the write is debounced, still made if the inspector closes inside the debounce, and reverted and announced if it is refused, as crafting's.
 - Where it forbids re-ordering, the rows draw no grip and no chevrons, in authored order whatever the player stored, under "Order set by your GM."
-- There is no control to restore the authored order. Crafting ships none either, although `ui-crafting-app` § Progressive Stage List requires one where re-ordering is permitted; that gap is open for a maintainer decision.
+- There is no control to restore the authored order.
 - Attempt reads the place, the task, the actor, the sources and the order the list draws at the press, turns Attempt off, lands a pending order write, then sends that order with the start, never the stored setting and never an empty list.
   As salvage does, any refused order write starts nothing, its revert already announced, and so does a player who has moved to another place, task or actor by the time the write lands.
   A second press while the write is pending starts nothing more.
