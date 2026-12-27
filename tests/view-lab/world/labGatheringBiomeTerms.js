@@ -68,6 +68,13 @@ export function seedBiomeTerms(content, flag, seedBase) {
   content.gatheringConfig.tasks = content.gatheringConfig.tasks.map((task) =>
     seededTask(task, seed)
   );
+  // A formula the gatherer can read, so a Routed or Progressive task can be attempted.
+  const check = content.systems.find(
+    (entry) => entry.id === LAB_SYSTEM_IDS.HERBALISM
+  ).gatheringCraftingCheck;
+  for (const slot of ['routed', 'progressive']) {
+    if (check[slot]) check[slot] = { ...check[slot], rollFormula: '1d20 + @skills.nat.mod' };
+  }
   const ridge = content.environments.find((environment) => environment.id === RIDGE);
   ridge.biomes = ['mountain', 'forest', 'coast'];
   if (seed.discovered) {

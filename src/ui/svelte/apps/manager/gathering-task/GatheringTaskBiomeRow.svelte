@@ -134,7 +134,8 @@
 <style>
   .manager-task-biome-grid {
     display: grid;
-    grid-template-columns: minmax(8rem, 1fr) auto auto;
+    /* The name keeps a third of the row, and the Roll fills what the DC leaves of the rest. */
+    grid-template-columns: minmax(10rem, 1fr) minmax(0, 2fr) auto;
     align-items: center;
     gap: var(--fab-space-2) var(--fab-space-3);
     min-width: 0;
@@ -169,8 +170,13 @@
     min-width: 0;
   }
 
+  .manager-task-biome-term.is-roll {
+    flex: 1 1 8rem;
+  }
+
   .manager-task-biome-term :global(.manager-task-biome-roll) {
-    width: 11rem;
+    flex: 1 1 auto;
+    width: auto;
     min-width: 0;
   }
 
@@ -194,11 +200,6 @@
 
     .manager-task-biome-term.is-roll {
       flex: 1 1 12rem;
-    }
-
-    .manager-task-biome-term :global(.manager-task-biome-roll) {
-      width: auto;
-      flex: 1 1 auto;
     }
   }
 </style>

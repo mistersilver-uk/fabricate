@@ -121,6 +121,12 @@
             '{n} biome modifiers are kept but not used while the check is off.'
           ).replace('{n}', String(view.kept.rolls))
         : '',
+      view.kept.shifts === 'mode'
+        ? text(
+            'FABRICATE.Admin.Manager.Environment.Tasks.BiomesKeptShiftsMode',
+            'DC shifts are kept but not used: only a Routed check with relative tiers reads them.'
+          )
+        : '',
       view.kept.shifts === 'fixed'
         ? text(
             'FABRICATE.Admin.Manager.Environment.Tasks.BiomesKeptShiftsFixed',

@@ -164,6 +164,13 @@ describe('the Biomes card’s check terms', () => {
       [localized(`${TASKS}.BiomesKeptShiftsFixed`)]
     );
     await harness.remount();
+    const simple = await mountCard({ biomeCheckTerms: terms }, 'simple');
+    assert.deepEqual(
+      simple.kept().map((line) => line.textContent.trim()),
+      [localized(`${TASKS}.BiomesKeptShiftsMode`)],
+      'Simple reads the Roll and keeps the shift, for its mode'
+    );
+    await harness.remount();
     const read = await mountCard({ biomeCheckTerms: terms }, 'routed');
     assert.equal(read.kept().length, 0, 'a check that reads both keeps nothing unread');
   });

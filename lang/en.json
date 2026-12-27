@@ -6821,6 +6821,7 @@
             "BiomesCombine": "In a place with several of these biomes, the rolls combine under this system’s Biome modifiers rule: {rule}.",
             "BiomesCombineShifts": "In a place with several of these biomes, the rolls and DC shifts combine under this system’s Biome modifiers rule: {rule}.",
             "BiomesKeptRolls": "{n} biome modifiers are kept but not used while the check is off.",
+            "BiomesKeptShiftsMode": "DC shifts are kept but not used: only a Routed check with relative tiers reads them.",
             "BiomesKeptShiftsFixed": "DC shifts are kept but not used with fixed roll bands.",
             "BiomesKeptShifts": "DC shifts are kept but not used, as this system’s check reads no task’s DC.",
             "BiomeRoll": "Roll",

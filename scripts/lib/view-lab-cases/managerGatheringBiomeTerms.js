@@ -26,6 +26,7 @@ const OPEN_SLOWBLOOM = Object.freeze([
   },
   { selector: '[data-gathering-task-biomes]', scroll: true },
 ]);
+const FIRST_ROW = '[data-gathering-task-biome="mountain"]';
 const FIRST_ROLL = '[data-gathering-task-biome-roll="mountain"]';
 const CARD = (terms) => `.fabricate-manager [data-gathering-task-biomes-terms="${terms}"]`;
 const WIDTHS = Object.freeze({
@@ -44,8 +45,8 @@ function termsCase({ id, seed, label, expectSelector, width = 'wide' }) {
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-herbalism', gatheringSystemMode: seed },
-    // A narrow frame brings the first Roll into view, which it checks is not cut off.
-    steps: position ? [...OPEN_SLOWBLOOM, { selector: FIRST_ROLL, scroll: true }] : OPEN_SLOWBLOOM,
+    // A narrow frame brings the first biome into view, and checks its Roll is not cut off.
+    steps: position ? [...OPEN_SLOWBLOOM, { selector: FIRST_ROW, scroll: true }] : OPEN_SLOWBLOOM,
     expectView: 'gathering-task-edit',
     expectSelector,
     expectNoHorizontalOverflow: '[data-gathering-task-biomes]',

@@ -23,7 +23,8 @@ export function biomeTermOf(task, biomeId) {
 /**
  * How the card reads `task` under `mode`: `rolls` and `shifts` say which inputs draw, `baseDc` is
  * the DC a shift moves, and `kept` names what is stored but unread: `rolls` while Simple's check is
- * off, `shifts` under fixed bands (`fixed`) or any other check that reads no task's DC (`unread`).
+ * off, `shifts` in a mode that never reads one (`mode`), under fixed bands (`fixed`) or under a
+ * Routed check that reads no task's DC (`unread`).
  */
 export function biomeTermsView({ mode, checkConfig = null, task = null }) {
   const listed = new Set(Array.isArray(task?.biomes) ? task.biomes : []);
@@ -32,14 +33,14 @@ export function biomeTermsView({ mode, checkConfig = null, task = null }) {
   const shifts = mode === 'routed' && readsBiomeDcShift(checkConfig);
   const keptRolls = mode === 'simple' && !checkConfig ? stored.filter(hasFormula).length : 0;
   const unreadShifts = rolls && !shifts ? stored.filter(hasShift).length : 0;
-  const fixed = mode === 'routed' && checkConfig?.type === 'fixed';
+  const why = mode !== 'routed' ? 'mode' : checkConfig?.type === 'fixed' ? 'fixed' : 'unread';
   return {
     rolls,
     shifts,
     baseDc: shifts ? gatheringBaseDc(checkConfig, task) : null,
     kept: {
       rolls: keptRolls,
-      shifts: unreadShifts > 0 ? (fixed ? 'fixed' : 'unread') : null,
+      shifts: unreadShifts > 0 ? why : null,
     },
   };
 }
