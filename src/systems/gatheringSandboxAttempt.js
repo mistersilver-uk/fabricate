@@ -16,6 +16,8 @@ import { failurePolicyApplies, settledStaminaRefund } from './gatheringFailureSe
 import { shouldDepleteNode } from './gatheringNodeConfig.js';
 import { withForcedEvents } from './gatheringOutcomeEvents.js';
 import { runtimeResolutionBranch, runtimeResolutionStamp } from './gatheringResolutionMode.js';
+import { normalizeGatheringRules } from './gatheringRules.js';
+import { startConfigurationRefusal } from './gatheringStartRefusal.js';
 import { terminalTriggerEffects } from './gatheringTriggerEffects.js';
 import {
   conditionView,
@@ -25,8 +27,12 @@ import {
 
 const ROLLING_BRANCHES = new Set(['simple', 'routed', 'progressive']);
 
-/** The runtime task an attempt in `environment` starts, else the library task with no place. */
-function sandboxTask(engine, { system, environment, taskId, stamp }) {
+/**
+ * The runtime task an attempt in `environment` starts, else the library task with no place: the
+ * editor's unsaved `draft` where one is given, which no place composes.
+ */
+function sandboxTask(engine, { system, environment, taskId, stamp, draft }) {
+  if (draft) return engine.richState._libraryTaskToRuntimeTask(draft, null, stamp);
   if (environment) return engine._findStartTask({ environment, taskId });
   const library = engine.richState?._config?.().systems?.[String(system?.id)]?.tasks;
   const task = iterableToArray(library).find((entry) => entry?.id === taskId);
@@ -89,6 +95,35 @@ function withStagedRules(environment, rules) {
   return { ...environment, rules: { ...environment.rules, ...rules } };
 }
 
+/**
+ * The place a draft rolls in: none, so no event and no place modifier, under the system's own
+ * stored rules with the staged ones laid over them.
+ */
+function draftEnvironment(engine, system, rules) {
+  const stored = engine.richState?._config?.().systems?.[String(system?.id)]?.rules;
+  const craftingSystemId = system?.id ?? null;
+  return {
+    id: null,
+    craftingSystemId,
+    events: [],
+    rules: normalizeGatheringRules({ ...stored, ...rules }),
+  };
+}
+
+/**
+ * A draft a player's start would refuse before anything is spent, as `{ refusal, message }` with
+ * the engine's own reason; else null. Only the draft path asks: the Checks sandbox rolls a task
+ * as stored, whatever its start would say.
+ */
+function draftRefusal(engine, attempt) {
+  // A player's start is always a versioned run, so its journal can credit a currency.
+  const blocked = startConfigurationRefusal(engine, { ...attempt, versionedContext: {} });
+  const reason = blocked?.blockedReasons?.[0];
+  if (!reason) return null;
+  const errors = iterableToArray(reason.data?.errors).filter(Boolean);
+  return { refusal: 'start', code: reason.code, message: errors.join(' ') || reason.message };
+}
+
 /** A refusal's reason in words: the engine's own first diagnostic, else its message. */
 function refusalMessage(outcome) {
   const diagnostic = outcome?.diagnostic ?? iterableToArray(outcome?.diagnostics)[0];
@@ -105,15 +140,19 @@ function stagedSystem(engine, staged) {
 }
 
 /** The attempt itself; {@link runGatheringSandbox} answers its throws as a refusal. */
-async function rollSandbox(engine, { system: staged, environmentId, taskId, mode, actor, rules }) {
+async function rollSandbox(engine, request) {
+  const { system: staged, environmentId, taskId, mode, actor, rules, draft } = request;
   const system = stagedSystem(engine, staged);
   const stamp = runtimeResolutionStamp({ slice: { resolutionMode: mode }, system });
-  const raw = storedEnvironment(engine.environmentStore, environmentId);
-  const environment = withStagedRules(raw ? engine._composeEnvironment(raw, system) : null, rules);
-  const found = sandboxTask(engine, { system, environment, taskId, stamp });
+  const raw = draft ? null : storedEnvironment(engine.environmentStore, environmentId);
+  const placed = withStagedRules(raw ? engine._composeEnvironment(raw, system) : null, rules);
+  const environment = draft ? draftEnvironment(engine, system, rules) : placed;
+  const found = sandboxTask(engine, { system, environment: placed, taskId, stamp, draft });
   if (!found) return { refusal: 'task' };
   const task = { ...found, ...stamp };
   const attempt = { viewer: null, actor, system, environment, task };
+  const refused = draft ? draftRefusal(engine, attempt) : null;
+  if (refused) return refused;
   const { resolvedCheckResult, triggerFacts } = await sandboxCheck(engine, attempt);
   if (resolvedCheckResult?.cancelled) return { refusal: 'cancelled' };
   const resolveAttempt = createGatheringAttemptResolution({
@@ -151,19 +190,22 @@ async function rollSandbox(engine, { system: staged, environmentId, taskId, mode
 }
 
 /**
- * The sandbox attempt of `taskId` in `environmentId` (none for a task no place composes), under
- * the edited `system` and staged drop `rules` read in `mode`, for `actor` or nobody. Answers the
+ * The sandbox attempt of `taskId` in `environmentId` (none for a task no place composes), or of
+ * the editor's unsaved `draft` with no place under the system's own rules, under the edited
+ * `system` and staged drop `rules` read in `mode`, for `actor` or nobody. Answers the
  * outcome, the check result, its facts' fired triggers, and the stamina and node it costs; or
- * `{ refusal }`: no engine yet, no such task, a cancelled roll, the pipeline's own refusal with
- * its `message`, or `error` with the message of anything the attempt threw. It never rejects.
+ * `{ refusal }`: no engine yet, no such task, a draft a player's start refuses (`start`, with its
+ * `code` and `message`), a cancelled roll, the pipeline's own refusal with its `message`, or
+ * `error` with the message of anything the attempt threw. It never rejects.
  */
 export async function runGatheringSandbox(
   engine,
-  { system, environmentId = null, taskId, mode, actor = null, rules = null }
+  { system, environmentId = null, taskId, mode, actor = null, rules = null, draft = null }
 ) {
   if (!engine) return { refusal: 'engine' };
   try {
-    return await rollSandbox(engine, { system, environmentId, taskId, mode, actor, rules });
+    const request = { system, environmentId, taskId, mode, actor, rules, draft };
+    return await rollSandbox(engine, request);
   } catch (error) {
     return { refusal: 'error', message: error?.message ?? String(error) };
   }

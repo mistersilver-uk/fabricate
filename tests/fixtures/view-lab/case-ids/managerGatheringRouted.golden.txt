@@ -31,3 +31,17 @@ manager-gathering-task-routed-currency-640
 manager-gathering-task-routed-validation-1280
 manager-gathering-task-routed-validation-1000
 manager-gathering-task-routed-validation-640
+manager-gathering-task-routed-try-unrolled-1280
+manager-gathering-task-routed-try-unrolled-1000
+manager-gathering-task-routed-try-unrolled-640
+manager-gathering-task-routed-try-success-1280
+manager-gathering-task-routed-try-success-1000
+manager-gathering-task-routed-try-success-640
+manager-gathering-task-routed-try-failure-1280
+manager-gathering-task-routed-try-failure-1000
+manager-gathering-task-routed-try-failure-640
+manager-gathering-task-routed-try-unassigned-1280
+manager-gathering-task-routed-try-unassigned-1000
+manager-gathering-task-routed-try-unassigned-640
+manager-gathering-task-routed-try-overview-1000
+manager-gathering-task-routed-try-overview-640

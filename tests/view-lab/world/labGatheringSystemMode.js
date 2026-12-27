@@ -64,6 +64,17 @@ const SEEDS = Object.freeze({
     triggers: true,
     tierSets: true,
   },
+  // The task editor's try-out roll on Forage: every success tier assigned, the DC raised so the
+  // roll fails, and the tier the roll lands in assigned to no set.
+  'routed-try': { mode: 'routed', check: true, tiers: true, tierSets: true },
+  'routed-try-failure': { mode: 'routed', check: true, tiers: true, tierSets: true, dc: 30 },
+  'routed-try-unassigned': {
+    mode: 'routed',
+    check: true,
+    tiers: true,
+    tierSets: true,
+    unsetTier: 'Rich',
+  },
   'routed-fixed-triggers': { mode: 'routed', check: true, fixedBands: true, triggers: true },
   'progressive-triggers': { mode: 'progressive', check: true, limits: true, triggers: true },
   'd100-triggers': { mode: 'd100', check: true, limits: true, triggers: true },
@@ -283,8 +294,8 @@ const successGroup = (id, componentId) => [
 ];
 
 /** A result set named for each success tier, so a Routed attempt on the task always resolves. */
-const tierSets = (id, componentId) =>
-  ROUTED_TIERS.filter((entry) => entry.success).map((entry) => ({
+const tierSets = (id, componentId, unset = null) =>
+  ROUTED_TIERS.filter((entry) => entry.success && entry.name !== unset).map((entry) => ({
     ...successGroup(`${id}-${entry.id}`, componentId)[0],
     name: entry.name,
   }));
@@ -293,7 +304,7 @@ const tierSets = (id, componentId) =>
 function seededTasks(tasks, { waiting = false, marker = null, taskName = null, ...seed } = {}) {
   return tasks.map((task) => {
     if (seed.tierSets && task.id === 'hb-task-forage') {
-      return { ...task, resultGroups: tierSets(task.id, 'hb-moonleaf') };
+      return { ...task, resultGroups: tierSets(task.id, 'hb-moonleaf', seed.unsetTier) };
     }
     if (task.id === 'hb-task-ridgemoss') {
       return { ...task, resultGroups: successGroup(task.id, 'hb-bitterbark') };
@@ -515,7 +526,10 @@ function seededCheck(check, seed) {
     enabled: seed.check,
     routed: triggered('routed', {
       rollFormula: seed.formula ?? '1d20 + @skills.nat.total',
-      ...(seed.tiers && { dc: 15, relativeOutcomes: ROUTED_TIERS.map((entry) => ({ ...entry })) }),
+      ...(seed.tiers && {
+        dc: seed.dc ?? 15,
+        relativeOutcomes: ROUTED_TIERS.map((entry) => ({ ...entry })),
+      }),
       ...(seed.fixedBands && {
         type: 'fixed',
         fixedOutcomes: FIXED_BANDS.map((band) => ({ ...band })),

@@ -21,6 +21,15 @@ function consumedCatalogueOf(system, options) {
 }
 
 /**
+ * One attempt of `request.draft` rolled by the engine's own sandbox, which writes nothing to the
+ * world: its answer, or `{ refusal: 'engine' }` with no engine to roll it.
+ */
+async function trySandbox(services, request) {
+  const run = services()?.runGatheringSandbox;
+  return typeof run === 'function' ? run(request) : { refusal: 'engine' };
+}
+
+/**
  * One getter object for every gathering task surface: the system's mode and stamina switch, what
  * the environment count reads, the system, its vocabulary, components, tools, rules, node economy,
  * Routed tiers and switched-off state, the editor's tab, and the task library's actions; Duplicate
@@ -32,6 +41,7 @@ export function createTaskStudio({
   drafts,
   selectedSystemId,
   componentOptions = () => [],
+  services = () => null,
 }) {
   return {
     /** The system's mode, every task's; null until the world is upgraded. */
@@ -110,6 +120,7 @@ export function createTaskStudio({
     get switchOff() {
       return gathering.gatheringTaskSwitchOff ?? null;
     },
+    trySandbox: (request) => trySandbox(services, request),
     ...taskStudioActions(drafts),
   };
 }

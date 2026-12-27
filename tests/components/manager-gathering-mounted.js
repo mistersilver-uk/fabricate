@@ -717,17 +717,17 @@ export function registerGatheringCases() {
     assert.ok(rule().querySelector('[data-recipe-option]').textContent.includes('Renamed Nightshade'));
   });
 
-  it('keeps the player preview to Overview on a Progressive task', async () => {
-    await openTasks({ gatheringResolutionMode: 'progressive' });
-    await openEditor('task', 'task-herbs');
-    assert.ok(target.querySelector(PLAYER_PREVIEW), 'Overview keeps its rail for the preview');
-    await openTaskTab('results');
-    assert.ok(
-      !target.querySelector(PLAYER_PREVIEW),
-      'a Progressive system`s task Results draws no preview'
-    );
-    assert.equal(target.querySelector('.fabricate-manager').dataset.gatheringTaskLayout, 'full');
-  });
+  for (const [mode, docked] of [['progressive', false], ['routed', true]]) {
+    it(`docks the Results rail beside a ${mode} task only where it rolls there`, async () => {
+      await openTasks({ gatheringResolutionMode: mode });
+      await openEditor('task', 'task-herbs');
+      assert.ok(target.querySelector(PLAYER_PREVIEW), 'Overview keeps its rail for the preview');
+      await openTaskTab('results');
+      const rail = 'aside.manager-inspector [data-gathering-task-results-rail="routed"]';
+      assert.equal(Boolean(target.querySelector(rail)), docked, `${mode}: the docked rail`);
+      assert.equal(target.querySelector('.fabricate-manager').dataset.gatheringTaskLayout === 'full', !docked, mode);
+    });
+  }
 
   // Overview's rail holds the player preview; a d100 task's Results goes full width. The tab is the shell's.
   it('keeps the rail on Overview alone, and reopens the next task on Overview', async () => {
@@ -1091,11 +1091,8 @@ export function registerGatheringCases() {
     const calls = await mountInMode('routed');
     await openTaskTab('results');
     assert.ok(target.querySelector('[data-gathering-task-results="routed"]'));
-    assert.ok(
-      !target.querySelector('.manager-inspector'),
-      'Check suppresses the entire unused inspector'
-    );
-    assert.equal(target.querySelector('.fabricate-manager').dataset.gatheringTaskLayout, 'full');
+    assert.ok(target.querySelector('[data-gathering-task-results-rail="routed"]')?.closest('.manager-inspector'), 'Routed docks its rail');
+    assert.notEqual(target.querySelector('.fabricate-manager').dataset.gatheringTaskLayout, 'full');
     const tierList = target.querySelector('[data-gathering-routed-tier-list]');
     assert.deepEqual(
       Array.from(tierList.querySelectorAll('[data-routing-overview-row]')).map((row) => [

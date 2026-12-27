@@ -206,6 +206,7 @@ describe('createTaskStudio', () => {
         'toggle',
         'tools',
         'toolsLibrary',
+        'trySandbox',
       ]
     );
   });

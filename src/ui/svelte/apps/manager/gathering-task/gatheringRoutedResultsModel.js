@@ -58,11 +58,21 @@ export function routedTierProblems(tiers, groups) {
   return { unassigned: of('unassigned'), shared: of('shared'), unnamed: of('unnamed') };
 }
 
+const number = (value) => (Number.isFinite(Number(value)) ? Number(value) : null);
+
+/** Whether `outcome` is the lowest of several relative tiers, which also takes every roll below
+ * it, as the engine clamps one. */
+export function isFloorTier(outcome, routed) {
+  if (routed?.type === 'fixed') return false;
+  const offsets = asArray(routed?.relativeOutcomes)
+    .map((entry) => number(entry?.dc))
+    .filter((entry) => entry !== null);
+  return offsets.length > 1 && number(outcome?.dc) === Math.min(...offsets);
+}
+
 /** A tier's band: a fixed tier's span, or a relative tier's DC resolved against `baseDc`, its
- * offset in brackets; the lowest relative tier also takes every roll below it, as the engine
- * clamps one, so it reads "or below". */
-function bandOf(outcome, routed, baseDc, text) {
-  const number = (value) => (Number.isFinite(Number(value)) ? Number(value) : null);
+ * offset in brackets unless `offset` is false; the floor tier reads "or below". */
+export function bandOf(outcome, routed, baseDc, text, { offset: bracket = true } = {}) {
   if (routed?.type === 'fixed') {
     const [start, end] = [number(outcome?.start), number(outcome?.end)];
     if (start === null) return '';
@@ -71,11 +81,11 @@ function bandOf(outcome, routed, baseDc, text) {
   const offset = number(outcome?.dc);
   if (offset === null || baseDc === null) return '';
   const sign = offset > 0 ? '+' : '−';
-  const band = offset === 0 ? `DC ${baseDc}` : `DC ${baseDc + offset} (${sign}${Math.abs(offset)})`;
-  const offsets = asArray(routed?.relativeOutcomes)
-    .map((entry) => number(entry?.dc))
-    .filter((entry) => entry !== null);
-  if (offsets.length < 2 || offset !== Math.min(...offsets)) return band;
+  const shown = offset === 0 || !bracket;
+  const band = shown
+    ? `DC ${baseDc + offset}`
+    : `DC ${baseDc + offset} (${sign}${Math.abs(offset)})`;
+  if (!isFloorTier(outcome, routed)) return band;
   return fill(
     text('FABRICATE.Admin.Manager.Environment.Tasks.Results.BandOrBelow', '{band} or below'),
     { band }
