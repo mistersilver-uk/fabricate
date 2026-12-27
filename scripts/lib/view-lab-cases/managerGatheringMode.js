@@ -221,8 +221,8 @@ export const CASES = Object.freeze([
   }),
   tabCase({
     id: 'manager-gathering-settings-readiness-progressive',
-    seed: 'progressive',
-    label: 'Progressive Current, above its findings',
+    seed: 'progressive-events-on',
+    label: 'Progressive Current with its events on, above its findings',
     expectSelector: `${READINESS}:has(${OPTION('progressive')}.is-active) [data-gathering-readiness-findings]`,
   }),
   tabCase({
@@ -261,7 +261,8 @@ export const CASES = Object.freeze([
     id: 'manager-gathering-settings-rules-progressive',
     seed: 'progressive-limited-rarest',
     tab: 'rules',
-    label: 'events off: the three event rules and the event limit read-only, each saying why',
+    label:
+      'events off: the Events rule and its limit read-only, saying why, and the other two editable',
     expectSelector: `${RULES} [data-gathering-rule-stepper="eventLimit"] button[disabled]`,
     sourceMatches: RULES_SOURCES,
   }),

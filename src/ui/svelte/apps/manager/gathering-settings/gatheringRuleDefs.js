@@ -4,8 +4,9 @@
  * Each entry names its rules field, its trigger id (written whole, so the View Lab's selector guard
  * finds it in `src/`), its glyph, its title and help, its options, the effective line each option
  * reads, and the limit its limited modes reveal. Every string is `[key, fallback]`, localized by
- * `localizeRule`. `rollsEvents` marks a rule that has nothing to decide while a Progressive
- * system's events are off, because its attempts then roll none.
+ * `localizeRule`. `rollsEvents` marks the rule that has nothing to decide while a Progressive
+ * system's events are off, because its attempts then roll none; `forcedEvents` marks one that then
+ * decides only the events a trigger forces.
  */
 export const REWARDS_RULE = Object.freeze({
   field: 'rewardSelectionMode',
@@ -130,7 +131,7 @@ export const SHARED_RULES = Object.freeze([
     field: 'eventPolicy',
     id: 'manager-gathering-rule-outcome',
     icon: 'fas fa-scale-balanced',
-    rollsEvents: true,
+    forcedEvents: true,
     title: ['FABRICATE.Admin.Manager.Environment.Rules.EventOutcome', 'Event outcome'],
     help: [
       'FABRICATE.Admin.Manager.Environment.Rules.EventOutcomeDescription',
@@ -163,7 +164,7 @@ export const SHARED_RULES = Object.freeze([
     field: 'eventVisibility',
     id: 'manager-gathering-rule-event-visibility',
     icon: 'fas fa-eye',
-    rollsEvents: true,
+    forcedEvents: true,
     title: ['FABRICATE.Admin.Manager.Environment.Rules.EventVisibility', 'Event visibility'],
     help: [
       'FABRICATE.Admin.Manager.Environment.Rules.EventVisibilityDescription',

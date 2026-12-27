@@ -10,7 +10,7 @@
   and only the confirmation's Save writes it; a system switch shows Readiness again and the route
   discards the staged mode. The open tab is the snapshot's `settings`, shared with the rail, else
   the view's own; Show findings opens Readiness and focuses its first finding, and the events-off
-  finding's Open opens Rules and focuses Progressive's Events switch, writing nothing.
+  finding's Open opens Rules and focuses Progressive's Roll events switch, writing nothing.
 
   Props:
   | prop | values | default | contract |

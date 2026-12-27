@@ -75,7 +75,8 @@ export function collectGatheringModeIssues(system, gathering) {
       entityName: String(system?.name ?? ''),
       severity: 'info',
       code: 'progressiveEventsOff',
-      message: 'Events are off for Progressive tasks, so no attempt rolls one.',
+      message:
+        'Events are off for Progressive tasks: no attempt rolls one, but an event a check trigger forces still fires.',
     });
   }
   return issues;

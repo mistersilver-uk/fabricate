@@ -262,7 +262,7 @@ const ISSUE_LABELS = {
   ],
   progressiveEventsOff: [
     'IssueProgressiveEventsOff',
-    'Events are off for Progressive tasks, so no attempt rolls one. Turn them on in Gathering settings › Rules.',
+    'Events are off for Progressive tasks: no attempt rolls one, but an event a check trigger forces still fires.',
   ],
   gatheringCheckOff: [
     'IssueGatheringCheckOff',

@@ -3832,7 +3832,7 @@
           "IssueSimpleCheckNoFormula": "The Simple check is on but has no formula, so attempts still award the Success set with no roll. Add a formula in Checks › Gathering, or turn the check off.",
           "LinkGatheringCheck": "Open gathering check",
           "LinkGatheringTasks": "Open gathering tasks",
-          "IssueProgressiveEventsOff": "Events are off for Progressive tasks, so no attempt rolls one. Turn them on in Gathering settings › Rules.",
+          "IssueProgressiveEventsOff": "Events are off for Progressive tasks: no attempt rolls one, but an event a check trigger forces still fires.",
           "LinkGatheringRules": "Open gathering rules"
         },
         "Nav": {
@@ -6986,7 +6986,8 @@
             },
             "EventRarestDrop": "Rarest triggered event",
             "EventLimitedRarestDrops": "Limit to N rarest",
-            "ProgressiveNoEvents": "Off for Progressive. Turn events on under Progressive rules below."
+            "ProgressiveNoEvents": "Not used while Progressive events are off. Turn them on under Progressive rules below.",
+            "ProgressiveForcedOnly": "While Progressive events are off, this applies to events a check trigger forces."
           },
           "Conditions": {
             "TimeOfDayTitle": "Times of day",
@@ -7451,10 +7452,10 @@
             "ComplicationsHelp": "Whether a step that awards a component can fire that component’s complications.",
             "ComplicationsOn": "A component’s complications can fire when a step awards it.",
             "ComplicationsOff": "Steps award their components as authored, and no complication fires.",
-            "ProgressiveEvents": "Events",
+            "ProgressiveEvents": "Roll events",
             "ProgressiveEventsHelp": "Whether an attempt rolls the environment’s events, as every other mode does.",
             "ProgressiveEventsOn": "Each attempt rolls its environment’s events under the event rules above.",
-            "ProgressiveEventsOff": "No event is rolled; a trigger that forces one still fires it."
+            "ProgressiveEventsOff": "No event is rolled; a check trigger that forces an event still fires it."
           }
         },
         "GatheringSnapshot": {

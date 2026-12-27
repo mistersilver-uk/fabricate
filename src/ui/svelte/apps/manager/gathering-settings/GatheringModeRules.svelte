@@ -123,7 +123,7 @@
     icon: 'fas fa-bolt',
     title: localizeOr(
       'FABRICATE.Admin.Manager.GatheringSettings.Rules.ProgressiveEvents',
-      'Events'
+      'Roll events'
     ),
     help: localizeOr(
       'FABRICATE.Admin.Manager.GatheringSettings.Rules.ProgressiveEventsHelp',
@@ -135,7 +135,7 @@
     ),
     off: localizeOr(
       'FABRICATE.Admin.Manager.GatheringSettings.Rules.ProgressiveEventsOff',
-      'No event is rolled; a trigger that forces one still fires it.'
+      'No event is rolled; a check trigger that forces an event still fires it.'
     ),
   };
   const simpleReason = $derived(

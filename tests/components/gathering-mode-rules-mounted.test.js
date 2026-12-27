@@ -141,6 +141,24 @@ describe('the Rules tab’s mode section', () => {
     assert.equal(stored.eventPolicy, 'failureWithEvent', 'the other rules are kept');
   });
 
+  // The state 1.40.0 leaves a system in that stored no rules: a press stores the rules the tab shows.
+  it('stores whole rules when events are turned on where only the switch was stored', async () => {
+    const { store, settings } = await realStore({ mode: 'progressive' });
+    const slice = settings.gatheringConfig.systems['sys-1'];
+    slice.rules = { progressiveEvents: false };
+    const root = await harness.mount({
+      services: ECONOMY_SERVICES,
+      systemId: 'sys-1',
+      store,
+      snapshot: { ...snapshotOf(), rules: slice.rules },
+    });
+    await settled(() => root.querySelector('#manager-gathering-settings-tab-rules').click());
+    await settled(() => root.querySelector(EVENTS).click());
+    await settled(() => {});
+    const stored = settings.gatheringConfig.systems['sys-1'].rules;
+    assert.deepEqual(stored, normalizeGatheringRules({}));
+  });
+
   it('turns Progressive’s events off as whole rules that a system authors, through the real store', async () => {
     const { store, settings } = await realStore({ mode: 'progressive' });
     delete settings.gatheringConfig.systems['sys-1'].rules;
