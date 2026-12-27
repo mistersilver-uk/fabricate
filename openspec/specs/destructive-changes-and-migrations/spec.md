@@ -1327,7 +1327,7 @@ Its version is the one constant `GATHERING_PROGRESSIVE_EVENTS_VERSION`, which th
    A stored value is never rewritten, so a second pass changes nothing.
    Every other rule reads as it did: a slice with no `rules` object stores the switch alone, which authors no rules, and an empty one is written out as the defaults it read as.
    A pass that cannot finish throws a `FatalMigrationError`, so the runner rolls back and the version stays below `1.40.0`.
-2. **THE GM IS TOLD.** The pass reports each system it marked through the transient `_gatheringProgressiveEventsReport`, and the active GM sees one informational toast that opens "Progressive gathering now rolls environment events, as every other mode does." and has a line per system: "Events stay off for Progressive tasks in {system}. Turn them on in Gathering settings › Rules."
+2. **THE GM IS TOLD.** The pass reports each system it marked through the transient `_gatheringProgressiveEventsReport`, and the active GM sees one informational toast that opens by saying that Progressive gathering now rolls environment events and then names each system whose Progressive tasks keep events off, with where to turn them on.
    A world where no system was marked sees nothing.
    Import and the startup election report no such line.
 3. **RUNS IN PROGRESS END AS THEY WOULD HAVE.** A start snapshot taken by this release records `progressiveEvents: true` only for a Progressive run that rolls its ordinary events, and records no key otherwise.
@@ -1338,6 +1338,7 @@ Its version is the one constant `GATHERING_PROGRESSIVE_EVENTS_VERSION`, which th
 5. **THE STARTUP ELECTION MARKS WHAT IT ELECTS.** A system the startup election elects (§ Gathering Resolution Mode Election) was made by a release that rolled no Progressive events, so each slice it elects is marked as item 1 reads it.
 6. **THE DOWNGRADE LOSES DATA.** `downgradeLosesData: true`.
    The released `1.39.0` rolls no Progressive event, and a save of gathering settings there drops the stored `progressiveEvents`.
+   It also reads a marked system that stored no rules as holding the default ones, where each of its places kept its own legacy selection mode, limit and event policy.
    Upgrading again runs no pass, since the stored version is already `1.40.0`: such a system, and a Progressive system made or imported on `1.39.0`, then rolls events in Progressive, so its Rules need checking after upgrading again.
    The registry label states both directions under the `REUPGRADE_TURNS_PROGRESSIVE_EVENTS_ON` caveat.
 
