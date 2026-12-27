@@ -7,82 +7,24 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 
-import { SETTING_KEYS } from '../src/config/settings.js';
-import { createGatheringResultCreator } from '../src/gatheringResultCreation.js';
-import { ActorPropertyCoinSpender } from '../src/systems/CoinSpenders.js';
 import { RECOVERABLE_EFFECT_KINDS } from '../src/systems/gatheringEffectRecovery.js';
 import { validateTaskConfiguration } from '../src/systems/gatheringTaskValidation.js';
 
-import { applyDocumentUpdate } from './helpers/companionRewardWorld.js';
-import { BLIND_SYSTEM_ID } from './helpers/gathering-blind-runs.js';
-import { economyWorld, mergingActor } from './helpers/gatheringEconomyWorld.js';
-import { installTriggerGlobals } from './helpers/gatheringTriggerWorld.js';
+import {
+  attempt,
+  currencyWorld,
+  GOLD,
+  goldOf,
+  interruptCredit,
+  ORE,
+  purseActor,
+  restoreCurrencyWorld,
+  rewardsEffect,
+  settled,
+} from './helpers/gatheringCurrencyWorld.js';
 import { withRoll } from './helpers/seededRoll.js';
 
-const LADDER = [
-  { id: 'gp', label: 'Gold', abbreviation: 'gp', actorPath: 'system.currency.gp', contains: [] },
-];
-const GOLD = { id: 'r-gold', kind: 'currency', unit: 'gp', quantity: 25 };
-const ORE = { id: 'r', componentId: 'comp-ore', quantity: 1 };
-
-let restore = null;
-afterEach(() => {
-  restore?.();
-  restore = null;
-});
-
-/** An actor whose currency lives on `_source`, as the world's credit writer reads and writes it. */
-function purseActor(id, gp) {
-  const actor = mergingActor({ id, uuid: `Actor.${id}` });
-  actor._source = { system: { currency: { gp } }, flags: {} };
-  Object.defineProperty(actor, 'system', { get: () => actor._source.system });
-  actor.update = async (payload) => {
-    applyDocumentUpdate(actor._source, payload);
-    return actor;
-  };
-  return actor;
-}
-
-const goldOf = (actor) => actor._source.system.currency.gp;
-
-/**
- * A world whose Simple task's set holds `results`, its Items recorded rather than written and its
- * currency credited for real, under a system whose currency is on unless `currency` is false.
- */
-function currencyWorld({ results = [ORE, GOLD], currency = true, ...options } = {}) {
-  restore = installTriggerGlobals().restore;
-  const economy = economyWorld({ passes: true, ...options });
-  const { world } = economy;
-  world.actor = purseActor('actor-blind', 5);
-  const [system] = world.systems;
-  system.requirements = { currency: { enabled: currency } };
-  const { tasks } = world.settings.get(SETTING_KEYS.GATHERING_CONFIG).systems[BLIND_SYSTEM_ID];
-  tasks[0].resultGroups = [{ id: 'win', name: 'Yield', results: structuredClone(results) }];
-  const currencySeams = {
-    getCurrencyConfig: () => ({ spendStrategy: 'actorProperty', units: LADDER, macros: {} }),
-    actorPropertyCoinSpender: new ActorPropertyCoinSpender(),
-  };
-  const creator = createGatheringResultCreator(null, { currencySeams });
-  world.engine.resultCreator = {
-    ...creator,
-    create: async (payload) => {
-      world.created.push(payload);
-      return [];
-    },
-  };
-  return { ...economy, system, task: tasks[0] };
-}
-
-/** One attempt from start to its terminal commit, with the run it left. */
-async function attempt(economy, { sources = undefined } = {}) {
-  const started = await economy.start(sources && { actor: economy.world.actor });
-  if (!started?.runId) return { started, run: null };
-  const response = await economy.execute(started);
-  return { started, response, run: economy.run(started.runId) };
-}
-
-const rewardsEffect = (run) =>
-  run?.executionJournal?.effects.find((effect) => effect.effectId === 'rewards') ?? null;
+afterEach(restoreCurrencyWorld);
 
 describe('a gathering currency award', () => {
   it('credits the gatherer as its own effect after the Items, and records the credit', async () => {
@@ -95,7 +37,8 @@ describe('a gathering currency award', () => {
     const effect = rewardsEffect(run);
     assert.equal(effect.kind, 'awardRewards');
     assert.equal(effect.phase, 'applied');
-    assert.deepEqual(effect.planned, ['r-gold']);
+    const credited = { resultId: 'r-gold', unit: 'gp', amount: 25, unitName: 'gp' };
+    assert.deepEqual(effect.planned, [{ kind: 'currency', ...credited }], 'stored before it ran');
     assert.deepEqual(effect.receipt.currencyCredits, [
       { resultId: 'r-gold', unit: 'gp', amount: 25, unitName: 'gp' },
     ]);
@@ -147,6 +90,58 @@ describe('a gathering currency award', () => {
     assert.equal(RECOVERABLE_EFFECT_KINDS.includes('awardRewards'), false);
   });
 
+  it('pays the plan the run stored, not one held in memory', async () => {
+    const economy = currencyWorld();
+    const { runManager } = economy.world;
+    const completeRun = runManager.completeRun.bind(runManager);
+    runManager.completeRun = (actor, run, status, terminal, options) => {
+      const stored = options.executionPlan.effects.find((effect) => effect.effectId === 'rewards');
+      stored.planned[0].amount = 7;
+      return completeRun(actor, run, status, terminal, options);
+    };
+    await attempt(economy);
+    assert.equal(goldOf(economy.world.actor), 12, 'the stored seven gold, not the planned 25');
+  });
+
+  it('keeps an interrupted credit stated for the GM, and never pays it again', async () => {
+    const economy = currencyWorld();
+    const started = await economy.start();
+    interruptCredit(economy.world.actor);
+    const failed = await settled(economy.execute(started));
+    assert.match(failed?.message ?? '', /"rewards" requires recovery/);
+    const run = economy.run(started.runId);
+    const effect = rewardsEffect(run);
+    assert.equal(effect.phase, 'applying');
+    assert.deepEqual(
+      effect.planned.map(({ unit, amount }) => [unit, amount]),
+      [['gp', 25]],
+      'the stored plan states what was due'
+    );
+    assert.equal(goldOf(economy.world.actor), 30, 'the interrupted write landed once');
+    await settled(economy.execute(started));
+    assert.equal(goldOf(economy.world.actor), 30, 'nothing is paid again');
+  });
+
+  it('keeps an interrupted blind credit only in the GM record, unnamed to the player', async () => {
+    const economy = currencyWorld({ selectionMode: 'blind' });
+    const started = await economy.start();
+    interruptCredit(economy.world.actor);
+    const failed = await settled(economy.execute(started));
+    assert.ok(failed && !/rewards/.test(failed.message), failed?.message);
+    const record = economy.world.engine.blindRunStore.get(started.runId);
+    assert.deepEqual(
+      record.currencyPlan.map(({ unit, amount }) => [unit, amount]),
+      [['gp', 25]],
+      'the GM-only record states what was due'
+    );
+    const playerView = JSON.stringify(economy.run(started.runId));
+    for (const secret of ['r-gold', '"gp"', '"amount"']) {
+      assert.equal(playerView.includes(secret), false, secret);
+    }
+    await settled(economy.execute(started));
+    assert.equal(goldOf(economy.world.actor), 30, 'nothing is paid again');
+  });
+
   it('refuses the start before anything is spent while the world cannot credit it', async () => {
     for (const [label, change] of [
       ['currency off', (economy) => (economy.system.requirements.currency.enabled = false)],
@@ -161,8 +156,7 @@ describe('a gathering currency award', () => {
       assert.deepEqual(economy.stamina(), stamina, `${label}: no stamina spent`);
       assert.equal(goldOf(economy.world.actor), 5, label);
       assert.equal(economy.world.created.length, 0, `${label}: no Items`);
-      restore();
-      restore = null;
+      restoreCurrencyWorld();
     }
   });
 
@@ -195,6 +189,32 @@ describe('a gathering currency award', () => {
       ['CURRENCY_REWARD_REFUSED']
     );
     assert.equal(goldOf(actor), 5);
+  });
+
+  it('refuses a Failure set currency only while results on failure are on', () => {
+    for (const [policy, refused] of [
+      ['never', false],
+      ['always', true],
+    ]) {
+      const economy = currencyWorld({ results: [ORE] });
+      economy.system.gatheringCraftingCheck.failureResultPolicy = policy;
+      economy.task.resultGroups.push({
+        id: 'lose',
+        name: 'Failure',
+        role: 'failure',
+        results: [{ ...GOLD, unit: 'pp' }],
+      });
+      const { engine, actor } = economy.world;
+      const attemptAt = { actor, system: economy.system, task: economy.task };
+      const matured = engine._validateMaturedTask({ ...attemptAt, versionedContext: {} });
+      const errors = matured?.details?.errors ?? [];
+      assert.equal(
+        errors.some((error) => /"pp"/.test(error)),
+        refused,
+        errors.join('; ')
+      );
+      restoreCurrencyWorld();
+    }
   });
 
   it('refuses a currency on an attempt with no run journal to credit it in', () => {

@@ -67,6 +67,8 @@ import {
 import {
   gatheringCurrencyStartRefusals,
   gatheringRewardEffects,
+  parkBlindCurrency,
+  withCurrencyPlan,
 } from './gatheringCurrencyAward.js';
 import {
   answeredD100Roll,
@@ -2983,6 +2985,7 @@ export class GatheringEngine {
     const { runData, payload, activeRun, versionedContext } = context;
     const opaqueBlind = blindIgnoringReveals({ environment, viewer });
     const economy = await this._planTerminalEconomy(context, opaqueBlind);
+    await parkBlindCurrency(this, { ...context, opaqueBlind });
     const state = { run: null, richEvidence: null, complications: [], response: null, economy };
     const definitions = this._versionedGatheringEffects({ ...context, opaqueBlind, state });
     const executionPlan = {
@@ -3106,7 +3109,7 @@ export class GatheringEngine {
           return opaqueBlind ? { count: actual.length } : actual;
         }
       ),
-      ...gatheringRewardEffects(this.resultCreator, { ...context, awarding }),
+      ...gatheringRewardEffects(this, { ...context, awarding }),
     ];
     if (awarding) effects.push(this._versionedComplicationsEffect(context));
     effects.push(this._versionedToolsEffect(context));
@@ -3701,7 +3704,7 @@ export class GatheringEngine {
         diagnostics: planned.diagnostics ?? planned.diagnostic,
       });
     }
-    return normalizeRunItems(planned, { actor });
+    return withCurrencyPlan(normalizeRunItems(planned, { actor }), planned.currencyPlan);
   }
 
   async _planTerminalTools({

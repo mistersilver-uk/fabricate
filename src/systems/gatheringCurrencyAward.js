@@ -5,6 +5,7 @@
  * refuses the attempt at its start, again at a timed run's maturity, and again when the terminal
  * is planned, each before anything is written.
  */
+import { permitsFailureResults } from '../utils/failureResultPolicy.js';
 import { cloneJson, iterableToArray } from '../utils/scalars.js';
 
 import { gatheringAwardableSets } from './gatheringAmountRefusal.js';
@@ -47,7 +48,10 @@ export function gatheringCurrencyRefusals({ actor, system, resultGroups, currenc
  * award: a world that cannot credit it, or an attempt with no run journal to credit it in.
  */
 export function gatheringCurrencyStartRefusals(engine, { actor, system, task, versionedContext }) {
-  const resultGroups = gatheringAwardableSets(task);
+  const policy = system?.gatheringCraftingCheck?.failureResultPolicy;
+  const resultGroups = gatheringAwardableSets(task, {
+    failureAwards: permitsFailureResults(policy),
+  });
   if (currencyResultsOf(resultGroups).length === 0) return [];
   const creator = engine?.resultCreator;
   if (!versionedContext || typeof creator?.currencyRefusals !== 'function') {
@@ -73,22 +77,50 @@ export function creditGatheringCurrency(plan, { actor, system, runId, currencySe
   return applyRewardPlan(plan, { actor, recipe, runId, seams, effectId });
 }
 
+/** `items` carrying `plan`, the currency entries `plan()` resolved, as a field no list copies. */
+export function withCurrencyPlan(items, plan) {
+  return Object.defineProperty(items, 'currencyPlan', { value: iterableToArray(plan) });
+}
+
+const currencyPlanOf = (items) => iterableToArray(items?.currencyPlan);
+
 /**
- * The credit effect after the Items, only while the awarded sets hold a currency; on an opaque
- * blind run it stands wherever an award is made and names no amount, unit or count, so its
+ * Store an opaque blind run's currency entries in its GM-only record before the terminal journal
+ * is written, as its node move is; a record that will not take them refuses the terminal.
+ */
+export async function parkBlindCurrency(engine, { activeRun, plan, opaqueBlind }) {
+  const entries = currencyPlanOf(plan?.createdResults);
+  if (!opaqueBlind || entries.length === 0) return;
+  const stored = await engine.blindRunStore?.planCurrency?.(activeRun?.id, entries);
+  if (!stored) throw new Error('Gathering currency plan could not be recorded for the GM');
+}
+
+/** The currency entries stored before any effect ran: the journal's, else the GM-only record's. */
+function storedCurrencyPlan(engine, { state, opaqueBlind }) {
+  if (opaqueBlind) return iterableToArray(engine.blindRunStore?.get?.(state.run?.id)?.currencyPlan);
+  const effects = iterableToArray(state.run?.executionJournal?.effects);
+  const stored = effects.find((effect) => effect?.effectId === GATHERING_REWARDS_EFFECT_ID);
+  return iterableToArray(stored?.planned);
+}
+
+/**
+ * The credit effect after the Items, only while the awarded sets hold a currency. Its entries,
+ * each `{ resultId, unit, amount, rolled }`, are stored before any effect runs, in its `planned`
+ * or, on an opaque blind run, in the GM-only record, and the credit pays that stored plan. On an
+ * opaque blind run it stands wherever an award is made and names no amount, unit or count, so its
  * presence tells nothing the award's own effects do not.
  */
-export function gatheringRewardEffects(creator, context) {
-  const { actor, system, outcome, opaqueBlind, state, awarding } = context;
-  const groups = awarding ? outcome.resultGroups : [];
-  const planned = currencyResultsOf(groups).map((result) => result.id ?? null);
-  if (planned.length === 0 && !(opaqueBlind && awarding)) return [];
+export function gatheringRewardEffects(engine, context) {
+  const { actor, system, plan, opaqueBlind, state, awarding } = context;
+  const entries = awarding ? currencyPlanOf(plan?.createdResults) : [];
+  if (entries.length === 0 && !(opaqueBlind && awarding)) return [];
   const apply = async () => {
-    const credit = { actor, system, resultGroups: groups, runId: state.run?.id ?? null };
-    const awards = planned.length > 0 ? await creator.credit(credit) : { currencyCredits: [] };
-    state.currencyCredits = awards.currencyCredits;
-    return opaqueBlind ? { applied: true } : { currencyCredits: cloneJson(awards.currencyCredits) };
+    const stored = storedCurrencyPlan(engine, context);
+    const credit = { actor, system, plan: stored, runId: state.run?.id ?? null };
+    const awards = stored.length > 0 ? await engine.resultCreator.credit(credit) : null;
+    state.currencyCredits = awards?.currencyCredits ?? [];
+    return opaqueBlind ? { applied: true } : { currencyCredits: cloneJson(state.currencyCredits) };
   };
-  const shown = opaqueBlind ? null : planned;
+  const shown = opaqueBlind ? null : entries;
   return [versionedEffect(GATHERING_REWARDS_EFFECT_ID, 'awardRewards', shown, apply)];
 }

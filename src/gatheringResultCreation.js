@@ -10,6 +10,7 @@ import {
   gatheringCurrencyRefusals,
   isCurrencyResult,
   planGatheringCurrency,
+  withCurrencyPlan,
 } from './systems/gatheringCurrencyAward.js';
 // On the configured stack-quantity path, deliberately NOT consolidated onto
 // `createOrStackComponentItem`: the absent-field default and stack-match resolution both differ.
@@ -222,24 +223,9 @@ function awardTargets({ actor, system, resolved, components }) {
   return targets;
 }
 
-/** The currency plan `plan()` resolved for an actor, taken once by the credit that follows it. */
-function plannedCurrency() {
-  const byActor = new Map();
-  return {
-    park: (actor, plan) => byActor.set(actor?.uuid ?? actor, plan),
-    take(actor) {
-      const key = actor?.uuid ?? actor;
-      const plan = byActor.get(key);
-      byActor.delete(key);
-      return plan;
-    },
-  };
-}
-
 /** `currencySeams` carries the world's currency ladder and writers; the world's own by default. */
 export function createGatheringResultCreator(craftingSystemManager, { currencySeams } = {}) {
   const planned = plannedAmounts();
-  const currency = plannedCurrency();
   const resolveAmount = (result, actor) =>
     resolveRolledAmount(result, actor, { Roll: diceEngine() });
   const planCurrency = (resultGroups, { actor, system }) =>
@@ -248,11 +234,9 @@ export function createGatheringResultCreator(craftingSystemManager, { currencySe
     currencyRefusals: ({ actor, system, resultGroups }) =>
       gatheringCurrencyRefusals({ actor, system, resultGroups, currencySeams }),
 
-    /** Credit the awarded sets' currency, at the amounts `plan()` resolved. */
-    async credit({ actor, system, resultGroups = [], runId = null } = {}) {
-      const plan = currency.take(actor) ?? (await planCurrency(resultGroups, { actor, system }));
-      return creditGatheringCurrency(plan, { actor, system, runId, currencySeams });
-    },
+    /** Credit a stored currency plan, the entries `plan()` resolved, under the run's marker. */
+    credit: ({ actor, system, plan = [], runId = null } = {}) =>
+      creditGatheringCurrency(plan, { actor, system, runId, currencySeams }),
 
     // Diagnostics, never a shortened list: the engine blocks the start before any commit.
     async plan({ actor, system, resultGroups = [] } = {}) {
@@ -272,8 +256,8 @@ export function createGatheringResultCreator(craftingSystemManager, { currencySe
           diagnostics: refused.map((message) => ({ code: 'CURRENCY_REWARD_REFUSED', message })),
         };
       }
-      currency.park(actor, await planCurrency(resultGroups, { actor, system }));
-      const refs = [];
+      const currencyPlan = await planCurrency(resultGroups, { actor, system });
+      const refs = withCurrencyPlan([], currencyPlan);
       for (const award of awards) {
         const { amount, rolled } = await resolveAmount(award.result, actor);
         planned.park(award.result, { amount, rolled });
