@@ -403,8 +403,9 @@ const PRIMITIVES = Object.freeze([
       'manager-drop-rate-fill',
     ]),
     // NO `composesClasses`: this component writes every class it emits as a literal.
+    // Measured: 26 family selectors, once the rail's ten drop-editor rules were retired.
     writtenFloor: 7,
-    familyFloor: 31,
+    familyFloor: 26,
     ownedFloor: 20,
     // The ROOT-ELEMENT anchor, which is what a fixture copying this tree has to carry. Its two
     // ancestry-only mirrors in `manager-layout.test.js` carry `manager-drop-rate-control`

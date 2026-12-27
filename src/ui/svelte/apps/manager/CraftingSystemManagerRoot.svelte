@@ -4411,6 +4411,7 @@
         onAddDrop={drafts.addGatheringTaskDrop}
         onUpdateDrop={drafts.updateGatheringTaskDrop}
         onDeleteDrop={drafts.deleteGatheringTaskDrop}
+        onDuplicateDrop={drafts.duplicateGatheringTaskDrop}
         onImportDrop={drafts.importGatheringTaskDrop}
       />
     {:else if currentView === 'gathering-event-edit' && selectedSystem}

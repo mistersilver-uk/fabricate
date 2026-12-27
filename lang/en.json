@@ -6586,6 +6586,9 @@
               "LegacyItemHint": "This rule names a Foundry item from before components. Pick a component for it.",
               "ModifierOne": "1 modifier",
               "DropItem": "Drop an Item to add it as a rule",
+              "RuleName": "Rule {index}: {name}",
+              "ChanceModifiers": "Chance modifiers",
+              "Duplicate": "Duplicate rule",
               "Band": {
                 "Guaranteed": "Guaranteed",
                 "Common": "Common",
@@ -6611,7 +6614,6 @@
             "ConditionPickerLabel": "Condition",
             "AllConditionsAdded": "All conditions already added.",
             "AddConditionModifier": "Add modifier",
-            "NoConditionModifiers": "No modifiers attached.",
             "ComponentBrowser": "Components",
             "ComponentBrowserHint": "Drag a component onto Add drop rule below to add it as a new rule.",
             "SearchComponentsPlaceholder": "Search components...",

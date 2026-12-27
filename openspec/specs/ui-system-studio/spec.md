@@ -1755,7 +1755,8 @@ Current GM editor behavior:
   It draws a neutral callout (`FABRICATE.Admin.Manager.GatheringMode.NotUpgraded`) saying the world has not finished upgrading to the new gathering modes, that reloading Foundry finishes it, and to check the console (F12) if the message stays.
   Gathering settings' Readiness tab draws the same callout where its mode cards would be.
   Each list's search, page, page size and tag picks survive a tab switch, and an open availability menu closes with its tab.
-- Gathering Task authoring includes identity, image, description, enabled state, task-level time/weather availability gates, search/pagination for ordered d100 drop rules, unresolved drop-zone rows, inline chance/quantity controls, modifier summaries, selected-drop inspector editing, and final chance preview.
+- Gathering Task authoring includes identity, image, description, enabled state, task-level time/weather availability gates, d100 drop rules numbered and reordered wherever the Rewards rule reads their order, unresolved drop-zone rows, and final chance preview.
+  Each d100 drop rule carries its chance and a Fixed or Rolled amount on its row, and opens in place to its chance modifiers.
   D100 row selection is controlled by selected-system Gathering Rules, not Gathering Task authoring.
 - Gathering Task authoring may also include node count, depletion timing, respawn policy, stamina cost, attempt limits, risk overrides, encounter hooks, natural expression providers, and macro providers where the selected economy/features use them.
 - A Routed task's difficulty card, and a Simple task's while Simple's check is on, is titled in the word of the one value the check reads, `Task DC`, `Task target`, `Task adjustment` or `Task successes needed`, whatever the task stores.

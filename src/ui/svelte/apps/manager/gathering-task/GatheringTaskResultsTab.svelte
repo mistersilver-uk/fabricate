@@ -54,6 +54,7 @@
     onSelectDrop = () => {},
     onUpdateDrop = () => {},
     onDeleteDrop = () => {},
+    onDuplicateDrop = () => {},
     onImportDrop = () => {},
     // A step's Edit, which opens its component: its DC is the step's cost.
     onOpenComponent = () => {},
@@ -198,6 +199,7 @@
     {onSelectDrop}
     {onUpdateDrop}
     {onDeleteDrop}
+    {onDuplicateDrop}
     {onImportDrop}
   />
 

@@ -3593,24 +3593,24 @@ export function registerEnvironmentsCases() {
     );
   });
 
-  it('renders the empty condition-modifier body for a drop and nothing for an event', () => {
+  it("draws a drop's groups as wells, an event's as cards, and no empty body for either", () => {
     useKeyedCopy();
-    const dropBody = mountModifierEditor(modifierEditorShell('drop').props).querySelector(
-      '[data-gathering-drop-condition-modifiers="biome"] .manager-condition-modifier-row-list'
-    );
-    assert.equal(
-      dropBody.querySelector(':scope .manager-empty h3').textContent.trim(),
-      rendered('FABRICATE.Admin.Manager.Environment.Tasks.NoConditionModifiers'),
-      'the drop keeps the empty-state body it has always drawn'
-    );
-    const eventBody = mountModifierEditor(modifierEditorShell('event').props).querySelector(
-      '[data-gathering-event-condition-modifiers="biome"] .manager-condition-modifier-row-list'
-    );
-    assert.equal(
-      eventBody.textContent.trim(),
-      '',
-      'the event has never drawn one, and gains none from sharing the panel'
-    );
+    for (const [subject, shape] of [
+      ['drop', 'fab-well'],
+      ['event', 'fabricate-card'],
+    ]) {
+      const host = mountModifierEditor(modifierEditorShell(subject).props);
+      const group = host.querySelector(`[data-gathering-${subject}-condition-modifiers="biome"]`);
+      assert.ok(group.classList.contains(shape), `a ${subject} group is a ${shape}`);
+      assert.equal(
+        group.querySelector(':scope .manager-condition-modifier-row-list').textContent.trim(),
+        ''
+      );
+      assert.ok(
+        host.querySelector(':scope .fab-well .fabricate-card') === null,
+        'no card in a well'
+      );
+    }
   });
   /** One editor draft, varied per case: the fixture differences are what each case is about. */
   function editorDraft(overrides = {}) {

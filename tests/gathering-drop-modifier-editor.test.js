@@ -66,4 +66,12 @@ describe('a drop rule’s modifier editor', () => {
     gathering.gatheringConditionLabel = (kind, id) => `now ${id}`;
     assert.equal(readers.gatheringConditionLabel('biome', 'cave'), 'now cave');
   });
+
+  it('reads each condition kind’s own picker selection', () => {
+    const { modifiers, gathering } = shell();
+    const { readers } = createDropModifierEditor({ modifiers, gathering });
+    for (const kind of ['biome', 'weather', 'timeOfDay']) {
+      assert.equal(readers.modifierPickerSelection(kind), `picked-${kind}`, kind);
+    }
+  });
 });

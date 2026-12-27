@@ -1845,13 +1845,13 @@ describe('CraftingSystemManager source contract', () => {
     callsWithNo: [['duplicateGatheringTask', 'selectedGatheringTask']],
   });
 
-  // The shell and its gathering units select the task and tier its drop rates, and the selected
-  // drop inspector renders no component selector.
+  // The shell and its gathering units select the task, and no unit reads a component from the
+  // selected drop rule.
   defineStructureContract(
-    'selects the task and tiers its drop rates for the inspector',
+    'selects the task and reads no component from the selected drop',
     GATHERING_UNITS,
     {
-      names: ['selectedGatheringTaskId', 'gatheringDropRateTierClass', 'gatheringDropRateTierColor'],
+      names: ['selectedGatheringTaskId'],
       readsNo: ['selectedGatheringDrop.componentId', 'gathering.selectedGatheringDrop.componentId'],
     }
   );

@@ -307,7 +307,6 @@ function createRecordHandlers(inputs, kind) {
 
 function createDropHandlers({ gathering, store, services, selectedSystemId }, updateTask) {
   const editingTask = () => gathering.editingGatheringTask;
-  const selectedDropId = () => gathering.selectedGatheringDrop?.id;
   // Rules added empty here, switched on by their first component; any other rule given a component
   // stays on or off as it was. Kept with the draft, as the rows unmount with their tab.
   const unassigned = new Set();
@@ -357,7 +356,7 @@ function createDropHandlers({ gathering, store, services, selectedSystemId }, up
     gatheringDropRowId,
     updateGatheringTaskDrop,
     addGatheringTaskDrop,
-    duplicateGatheringTaskDrop(rowId = selectedDropId()) {
+    duplicateGatheringTaskDrop(rowId) {
       if (!editingTask() || !rowId) return;
       const rows = gatheringTaskDropRows(editingTask());
       const index = rows.findIndex((row) => row.id === rowId);
@@ -367,7 +366,7 @@ function createDropHandlers({ gathering, store, services, selectedSystemId }, up
       gathering.selectedGatheringDropId = duplicate.id;
       updateTask({ dropRows: [...rows.slice(0, index + 1), duplicate, ...rows.slice(index + 1)] });
     },
-    deleteGatheringTaskDrop(rowId = selectedDropId()) {
+    deleteGatheringTaskDrop(rowId) {
       if (!editingTask() || !rowId) return;
       const rows = gatheringTaskDropRows(editingTask());
       const index = rows.findIndex((row) => row.id === rowId);

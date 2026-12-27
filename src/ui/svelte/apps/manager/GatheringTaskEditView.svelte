@@ -69,6 +69,7 @@
     onAddDrop = () => {},
     onUpdateDrop = () => {},
     onDeleteDrop = () => {},
+    onDuplicateDrop = () => {},
     onImportDrop = () => {},
     // A Progressive step's Edit, which opens its component's editor.
     onOpenComponent = () => {},
@@ -231,6 +232,7 @@
           {onSelectDrop}
           {onUpdateDrop}
           {onDeleteDrop}
+          {onDuplicateDrop}
           {onImportDrop}
           {onOpenComponent}
           {macroOptions}

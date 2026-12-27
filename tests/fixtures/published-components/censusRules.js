@@ -57,7 +57,6 @@ export const BUTTON = Object.freeze({
     'manager-vocabulary-confirm',
     'manager-vocabulary-form-fields',
     'manager-checks-trigger-presets',
-    'manager-drop-editor-actions',
     'manager-setup-links',
     'fab-ic-actions',
     'fab-ic-identity-head',

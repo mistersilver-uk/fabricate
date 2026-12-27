@@ -5,8 +5,8 @@
   event. Written once.
 
   `subject` is the record a modifier attaches to, never the persisted condition `kind` this markup
-  binds. It picks the hook prefix, feeds the card-copy helpers their `scope`, and gates the
-  drop-only "No modifiers attached." body. The unit derives nothing: the shell hands down every
+  binds. It picks the hook prefix, feeds the card-copy helpers their `scope`, and draws a drop's
+  groups as wells, as they sit inside its row. The unit derives nothing: the shell hands down every
   reader and writer already bound to this record. The character-modifier search is a `Typeahead`.
 
   Invariants:
@@ -24,6 +24,7 @@
   import StatusToggle from '../../../components/StatusToggle.svelte';
   import Stepper from '../../../components/Stepper.svelte';
   import Typeahead from '../../../components/Typeahead.svelte';
+  import Well from '../../../components/Well.svelte';
   import { stepperLabels } from '../../../components/stepperLabels.js';
   import { localizeOr } from '../../../util/localizeOr.js';
 
@@ -69,6 +70,8 @@
     onSetCharacterModifierOverride = () => {},
   } = $props();
 
+  // A drop's groups sit in its row, inside the Drop rules card, and a card never contains a card.
+  const Group = $derived(subject === 'drop' ? Well : InspectorCard);
   const searchLabel = $derived(
     localizeOr(
       'FABRICATE.Admin.Manager.Gathering.CharacterModifiers.AddSearchLabel',
@@ -208,10 +211,7 @@
     </label>
   {/snippet}
   <!-- ratchet-exempt(design-system): the spread is `hook()`'s one `data-*` name from `HOOK_NAMES` -->
-  <InspectorCard
-    class="manager-drop-editor-condition-modifier-card"
-    {...hook('conditionModifiers', kind)}
-  >
+  <Group class="manager-drop-editor-condition-modifier-card" {...hook('conditionModifiers', kind)}>
     <header class="manager-character-modifier-row-card-header">
       <div class="manager-character-modifier-row-card-heading">
         <h3 class="manager-card-title">{cardTitle}</h3>
@@ -273,21 +273,9 @@
                   value: next.value,
                 })}
         />
-      {:else}
-        <!-- Drop-only, derived from the discriminator: the event copy never carried one. -->
-        {#if subject === 'drop'}
-          <EmptyState
-            compact
-            icon="fas fa-sliders"
-            title={localizeOr(
-              'FABRICATE.Admin.Manager.Environment.Tasks.NoConditionModifiers',
-              'No modifiers attached.'
-            )}
-          />
-        {/if}
       {/each}
     </div>
-  </InspectorCard>
+  </Group>
 {/each}
 
 {#snippet boundsRow(ref)}
@@ -312,7 +300,7 @@
 {/snippet}
 
 <!-- ratchet-exempt(design-system): the spread is `hook()`'s one `data-*` name from `HOOK_NAMES` -->
-<InspectorCard class="manager-character-modifier-row-card" {...hook('characterModifiers')}>
+<Group class="manager-character-modifier-row-card" {...hook('characterModifiers')}>
   <header class="manager-character-modifier-row-card-header">
     <div class="manager-character-modifier-row-card-heading">
       <h3 class="manager-card-title">
@@ -468,4 +456,4 @@
       />
     {/each}
   </div>
-</InspectorCard>
+</Group>

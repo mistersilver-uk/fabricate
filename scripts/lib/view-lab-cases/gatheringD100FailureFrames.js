@@ -128,9 +128,7 @@ const diceEditorCases = WIDTHS.map(([width, position]) =>
     expectSelector: `[data-gathering-task-panel="results"] ${CELL}`,
     scrollTo: CELL,
     position,
-    sources: [
-      /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
-    ],
+    sources: [/^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/],
   })
 );
 

@@ -3,13 +3,15 @@
   lines: its subject, band and marks, then its chance and Fixed | Rolled amount. Rows are numbered
   and reordered under every Rewards rule but "All successful drops", where order decides nothing.
   A row opens in place to its chance modifiers, and opening one selects it, which the modifier
-  pickers and search read. The footer adds a rule, and takes a dropped Item or a dragged component.
+  pickers and search read; its body's foot duplicates the rule. The footer adds a rule, and takes a
+  dropped Item or a dragged component.
 
-  Focus: Add drop rule moves to the new row's search; a removed row hands focus to the next row's
-  remove, or to Add drop rule when it was the last.
+  Focus: Add drop rule moves to the new row's search, and Duplicate rule to the copy's disclosure; a
+  removed row hands focus to the next row's remove, or to Add drop rule when it was the last.
 -->
 <script>
   import Button from '../../../components/Button.svelte';
+  import Kicker from '../../../components/Kicker.svelte';
   import ChanceSlider from '../../../components/ChanceSlider.svelte';
   import Chip from '../../../components/Chip.svelte';
   import ItemDropZone from '../../../components/ItemDropZone.svelte';
@@ -47,6 +49,7 @@
     onSelectDrop = () => {},
     onUpdateDrop = () => {},
     onDeleteDrop = () => {},
+    onDuplicateDrop = () => {},
     onImportDrop = () => {},
   } = $props();
 
@@ -73,9 +76,13 @@
   });
   const pending = createPendingFocus();
   let root = $state(null);
-  // The opened row, shown only while it is the selected one, so adding or removing a rule closes it.
+  // The opened row, shown only while it is the selected one, and forgotten once the selection
+  // leaves it, so a rule the selection returns to stays closed.
   let openId = $state('');
   const expandedId = $derived(openId && openId === selectedRowId ? openId : '');
+  $effect(() => {
+    if (openId && openId !== selectedRowId) openId = '';
+  });
 
   function toggle(id) {
     openId = id;
@@ -97,6 +104,12 @@
     row?.name ||
     row?.itemUuid ||
     text('FABRICATE.Admin.Manager.Environment.Tasks.UnresolvedDrop', 'Unresolved drop');
+
+  // The list's name for a rule, its position first, so two rules for one component differ.
+  const ruleName = (row) =>
+    text('FABRICATE.Admin.Manager.Environment.Tasks.DropRows.RuleName', 'Rule {index}: {name}')
+      .replace('{index}', String(dropRows.findIndex((entry) => entry.id === row?.id) + 1))
+      .replace('{name}', nameOf(row));
 
   function modifierCount(row) {
     const conditions = row?.conditionModifiers ?? {};
@@ -128,6 +141,11 @@
     onAddDrop();
   }
 
+  function duplicate(row) {
+    pending.arm({ count: dropRows.length, duplicated: true });
+    onDuplicateDrop(row.id);
+  }
+
   function remove(row) {
     const index = dropRows.findIndex((entry) => entry.id === row.id);
     pending.arm({ removed: row.id, next: dropRows[index + 1]?.id ?? '' });
@@ -146,6 +164,8 @@
 
   const rowSelector = (id) => `[${ROW_HOOK}="${id}"]`;
   function focusTarget(request) {
+    if (request.duplicated)
+      return root?.querySelector(`[data-sortable-disclosure="${selectedRowId}"]`);
     if (request.removed === undefined) {
       return root?.querySelector(
         `${rowSelector(selectedRowId)} .manager-recipe-option-name-field input`
@@ -250,7 +270,21 @@
 {/snippet}
 
 {#snippet modifierBody(row)}
-  <div class="manager-gathering-drop-modifiers" data-gathering-drop-modifier-body={row.id}>
+  {@const heading = `manager-gathering-drop-modifiers-${row.id}`}
+  <div
+    class="manager-gathering-drop-modifiers"
+    role="group"
+    aria-labelledby={heading}
+    data-gathering-drop-modifier-body={row.id}
+  >
+    <span class="manager-gathering-drop-modifiers-head" id={heading}
+      ><Kicker as="span"
+        >{text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.DropRows.ChanceModifiers',
+          'Chance modifiers'
+        )}</Kicker
+      ></span
+    >
     <GatheringModifierEditor
       subject="drop"
       {row}
@@ -263,6 +297,22 @@
       {...modifierEditor.readers}
       {...modifierEditor.forRow(row.id)}
     />
+    <span class="manager-gathering-drop-modifiers-foot">
+      <Button
+        role="ghost"
+        size="28"
+        data-gathering-duplicate-drop={row.id}
+        onclick={() => duplicate(row)}
+      >
+        <i class="fas fa-copy" aria-hidden="true"></i>
+        <span
+          >{text(
+            'FABRICATE.Admin.Manager.Environment.Tasks.DropRows.Duplicate',
+            'Duplicate rule'
+          )}</span
+        >
+      </Button>
+    </span>
   </div>
 {/snippet}
 
@@ -299,7 +349,7 @@
   <div class="manager-gathering-drop-rows" bind:this={root}>
     <SortableList
       items={dropRows}
-      itemLabel={nameOf}
+      itemLabel={ruleName}
       numbered={ordered}
       reorderable={ordered}
       removable
@@ -366,8 +416,15 @@
     min-width: 0;
   }
 
-  .manager-gathering-drop-modifiers > :global(.manager-character-modifier-row-card) {
+  .manager-gathering-drop-modifiers > :global(.manager-character-modifier-row-card),
+  .manager-gathering-drop-modifiers > .manager-gathering-drop-modifiers-head,
+  .manager-gathering-drop-modifiers > .manager-gathering-drop-modifiers-foot {
     flex-basis: 100%;
+  }
+
+  /* A bound's stepper keeps its own width on the full-width character group. */
+  .manager-gathering-drop-modifiers :global(.manager-character-modifier-row-bounds > *) {
+    flex: 0 1 12rem;
   }
 
   /* A narrow window gives the rows the list's tighter rhythm, and a Rolled expression a whole line. */
