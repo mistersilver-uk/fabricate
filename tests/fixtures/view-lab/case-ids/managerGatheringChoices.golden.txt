@@ -2,8 +2,10 @@ manager-gathering-task-simple-results-choice-anyone-640
 manager-gathering-task-simple-results-choice-anyone-1000
 manager-gathering-task-simple-results-choice-anyone-1280
 manager-gathering-task-simple-results-choice-upto-player-640
+manager-gathering-task-simple-results-choice-upto-player-rail-640
 manager-gathering-task-simple-results-choice-upto-player-1000
 manager-gathering-task-simple-results-choice-upto-player-1280
+manager-gathering-task-simple-results-choice-upto-player-rail-1280
 manager-gathering-task-simple-results-choice-draw-rolled-replacement-640
 manager-gathering-task-simple-results-choice-draw-rolled-replacement-1000
 manager-gathering-task-simple-results-choice-draw-rolled-replacement-1280

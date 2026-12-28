@@ -142,7 +142,13 @@ async function rowOwing(runs) {
 }
 
 test('a task carries the run of it here that still owes a pick, until the pick is made', async () => {
-  assert.deepEqual((await rowOwing([owed()])).awardPending, { runId: 'run-owed' });
+  assert.deepEqual((await rowOwing([owed()])).awardPending, { runIds: ['run-owed'] });
+  const newer = owed({ id: 'run-newer' });
+  assert.deepEqual(
+    (await rowOwing([newer, owed()])).awardPending,
+    { runIds: ['run-newer', 'run-owed'] },
+    'every owing run, newest first'
+  );
   const settled = owed({
     pendingAwardChoices: [{ ...owed().pendingAwardChoices[0], settledAt: 5, outcome: 'awarded' }],
   });
@@ -265,6 +271,13 @@ test('once settled, the run moves to Finished and reads what was picked', () => 
   assert.equal(run?.awardChoicePending, false);
   assert.equal(run.createdResultsRecorded, true);
   assert.equal(JSON.stringify(run).includes('"Ash"'), true, 'the record names the picked item');
+
+  // An opaque run's record states no award, its pick included.
+  const blind = { checkResult: { blind: true, status: 'succeeded' }, taskId: 'blind' };
+  const [opaque] = journal({ ...settled, ...blind }).history;
+  assert.equal(opaque?.id, 'run-1');
+  assert.deepEqual(opaque.createdResults ?? [], []);
+  assert.equal(JSON.stringify(opaque).includes('Item.ash'), false, 'the pick is not listed');
 });
 
 test("a record's own list adds only its settled picks to the attempt's receipt", () => {
@@ -275,14 +288,20 @@ test("a record's own list adds only its settled picks to the attempt's receipt",
   const read = (items, run) =>
     withRunCredits(items, { ...awarded, ...run }).map((entry) => entry.itemUuid);
   assert.deepEqual(read([ore], { createdResults: [pick] }), ['Item.ore', 'Item.ash']);
-  assert.deepEqual(
-    read([ore], { createdResults: [ore, pick] }),
-    ['Item.ore', 'Item.ash'],
-    'a list that copied the receipt first is read past it'
-  );
+  // The attempt and the pick each stacked 1 onto the same Item: the record lists both.
+  const one = { itemUuid: 'Item.ore', quantity: 1 };
+  assert.deepEqual(read([one], { createdResults: [one] }), ['Item.ore', 'Item.ore']);
   assert.deepEqual(read([], { createdResults: [pick] }), ['Item.ash']);
   const unsettled = { createdResults: [pick], pendingAwardChoices: [] };
   assert.deepEqual(read([ore], unsettled), ['Item.ore'], 'a run that picked nothing adds nothing');
+  const settledAs = (outcome) => ({ choiceId: 'cg', settledAt: 1, outcome });
+  const forfeited = { createdResults: [pick], pendingAwardChoices: [settledAs('forfeited')] };
+  assert.deepEqual(read([ore], forfeited), ['Item.ore'], 'a forfeit adds nothing');
+  const mixed = {
+    createdResults: [pick],
+    pendingAwardChoices: [settledAs('forfeited'), settledAs('awarded')],
+  };
+  assert.deepEqual(read([ore], mixed), ['Item.ore', 'Item.ash'], 'only the awarded pick');
   assert.deepEqual(withRunCredits([], { currencyCredits: [credit] }).currencyCredits, [credit]);
 });
 

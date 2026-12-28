@@ -4,13 +4,16 @@
  * Success set under Simple, the player choosing any one, up to two, or a rolled draw of 1d3 with
  * replacement; the first tier's set of Forage for Herbs under Routed; Scrape Ridge Moss's Failure
  * set under d100; a Success set whose group holds an all-of alternative, which the one rule
- * refuses; and Forage for Herbs found in blind Shadow Thicket, its Success set offering a pick.
+ * refuses; and Forage for Herbs found in blind Shadow Thicket, its Success set offering a pick,
+ * or, under Routed and d100, its first tier's set or its Failure set holding the pick alone.
  */
 import { LAB_SYSTEM_IDS } from './labContent.js';
 
 const SLOWBLOOM = 'hb-task-slowbloom';
 const FORAGE = 'hb-task-forage';
 const MOSS = 'hb-task-ridgemoss';
+const THICKET = 'hb-env-thicket';
+const GATHERER = 'lab-actor-brenna';
 
 const member = (id, componentId, quantity, range = null) => ({
   id: `lab-choice-${id}`,
@@ -89,6 +92,23 @@ export const CHOICE_SEEDS = Object.freeze({
     set: 'success',
     group: UP_TO,
   },
+  // The same found task under Routed and d100, a set holding the pick and nothing else.
+  'choice-blind-routed': {
+    base: 'routed-try',
+    task: FORAGE,
+    set: 'first',
+    group: ANY_ONE,
+    only: true,
+    found: true,
+  },
+  'choice-blind-d100': {
+    base: 'd100-failure-events',
+    task: FORAGE,
+    set: 'failure',
+    group: ANY_ONE,
+    only: true,
+    found: true,
+  },
 });
 
 /** The index of the set `which` names in `groups`, or -1. */
@@ -101,15 +121,30 @@ function withGroup(task, seed) {
   if (task.id !== seed.task) return task;
   const groups = structuredClone(task.resultGroups ?? []);
   let at = setIndex(groups, seed.set);
-  if (at < 0) {
+  if (at < 0 && seed.set === 'failure') {
+    at = groups.length;
+    groups.push({ id: `${task.id}-failure`, name: 'Failure', role: 'failure', results: [] });
+  } else if (at < 0) {
     groups.unshift({ id: `${task.id}-success`, name: 'Success', results: [] });
     at = 0;
   }
   const results = groups[at].results ?? [];
   // A Failure set keeps what it holds; any other set given none leads with one plain row.
   const lead = seed.set !== 'failure' && results.length === 0 ? [LEAD] : results;
-  groups[at] = { ...groups[at], results: [...lead, structuredClone(seed.group)] };
+  const kept = seed.only ? [] : lead;
+  groups[at] = { ...groups[at], results: [...kept, structuredClone(seed.group)] };
   return { ...task, resultGroups: groups };
+}
+
+/** The gatherer's reveal of Forage for Herbs in Shadow Thicket, under the party's actor key. */
+function reveal(content) {
+  const key = `actor:Actor_${GATHERER}:${THICKET}:${FORAGE}`;
+  const flags = (content.actorFlags ??= {});
+  const state = (((flags[GATHERER] ??= {}).fabricate ??= {}).gatheringState ??= {});
+  state.reveals = {
+    ...state.reveals,
+    [key]: { environmentId: THICKET, taskId: FORAGE, scope: 'party' },
+  };
 }
 
 /** Seeds `flag` when it is one of `CHOICE_SEEDS`, starting from its base through `seedBase`. */
@@ -122,5 +157,6 @@ export function seedGatheringChoices(content, flag, seedBase) {
   content.gatheringConfig.tasks = content.gatheringConfig.tasks.map((task) =>
     withGroup(task, seed)
   );
+  if (seed.found) reveal(content);
   return true;
 }

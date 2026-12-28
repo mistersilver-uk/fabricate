@@ -296,6 +296,9 @@ describe('SvelteFabricateApp shell window', () => {
         ['select', 'run-7', 'crafting'],
         ['tab', 'journal'],
       ]);
+      calls.length = 0;
+      services.navigateToJournalRun('run-9', null, 'gathering');
+      assert.deepEqual(calls[0], ['select', 'run-9', 'gathering'], 'a named run type is kept');
     });
   });
   it('a run of another actor than the Journal lists switches the Journal to it first', async () => {

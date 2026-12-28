@@ -299,6 +299,27 @@ describe('RunCard mounted behavior', () => {
     assert.equal(target.querySelector('[data-run-progress]') === null, true, 'no gauge');
   });
 
+  // Only a closed run gives up its gate: a waiting one, crafting's or gathering's, counts down.
+  it('still draws the clock of a waiting run, crafting and gathering', async () => {
+    const crafting = await harness.mount({ run: makeCraftingRun(), now: 500 });
+    assert.equal(crafting.querySelector('[data-run-countdown]') !== null, true, 'crafting');
+    harness.remount();
+    const [gathering] = new RunJournalBuilder({
+      gatheringRunSource: {
+        getActiveRuns: () => [{
+          id: 'g1', craftingSystemId: 'sys-1', environmentId: 'env-1', taskId: 't1',
+          status: 'waitingTime', lifecycleVersion: 1, runRevision: 0,
+          timeGate: { requiredSeconds: 600, availableAt: 900 },
+        }],
+        getRunHistory: () => []
+      },
+      getGatheringTask: () => ({ name: 'Forage', resolutionMode: 'straight' }),
+      nowWorldTime: () => 500
+    }).buildListing({ actor: { id: 'a', uuid: 'Actor.a', isOwner: true }, viewer: { isGM: false } }).activeRuns;
+    const target = await harness.mount({ run: gathering, now: 500 });
+    assert.equal(target.querySelector('[data-run-countdown]') !== null, true, 'gathering');
+  });
+
   it('reads "ready to finish" instead once the matured gate is the final step', async () => {
     const run = { ...makeCraftingRun(), isFinalStep: true };
     const target = await harness.mount({ run, now: 2000 });

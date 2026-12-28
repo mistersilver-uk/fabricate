@@ -7,6 +7,8 @@ gathering-task-detail-award-pending-narrow
 gathering-task-detail-blind-choice-hidden
 gathering-task-detail-blind-choice-hidden-1064
 gathering-task-detail-blind-choice-hidden-narrow
+gathering-task-detail-blind-choice-routed
+gathering-task-detail-blind-choice-d100
 journal-gathering-run-award-choice
 journal-gathering-run-award-choice-narrow
 journal-gathering-run-award-claimed

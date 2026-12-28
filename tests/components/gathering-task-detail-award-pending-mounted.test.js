@@ -86,7 +86,7 @@ describe("a player's task detail while a run of the task owes a pick", () => {
     harness.teardown();
   });
 
-  const owing = { ...TASK, awardPending: { runId: 'run-9' } };
+  const owing = { ...TASK, awardPending: { runIds: ['run-9'] } };
 
   it("shows crafting's notice, whose action opens that gathering run in the Journal", async () => {
     const { root, opened } = await mount(owing);
@@ -98,6 +98,16 @@ describe("a player's task detail while a run of the task owes a pick", () => {
     );
     notice.querySelector('button').click();
     assert.deepEqual(opened, [['run-9', 'actor-1', 'gathering']]);
+  });
+
+  it('opens the newest run this client has not settled, and shows while one is left', async () => {
+    const two = { ...TASK, awardPending: { runIds: ['run-new', 'run-old'] } };
+    const { root, opened } = await mount(two, ['run-new']);
+    root.querySelector(`:scope ${NOTICE} button`).click();
+    assert.deepEqual(opened, [['run-old', 'actor-1', 'gathering']]);
+    harness.remount();
+    const both = await mount(two, ['run-new', 'run-old']);
+    assert.equal(both.root.querySelector(`:scope ${NOTICE}`) === null, true, 'all settled');
   });
 
   it('draws no notice once the pick is settled, nor for a task that owes none', async () => {

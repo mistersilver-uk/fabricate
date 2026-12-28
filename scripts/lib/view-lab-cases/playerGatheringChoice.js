@@ -1,7 +1,8 @@
 /**
  * A gathering choice as the player meets it: Tend the Slow Bloom's Success set offering a pick
  * under crafting's caption, at 1280, 1064 and 1024; the task's notice while a finished run of it
- * owes the gatherer a pick; Forage for Herbs found in blind Shadow Thicket, which lists no group;
+ * owes the gatherer a pick; Forage for Herbs found in blind Shadow Thicket, which lists no group,
+ * and under Routed and d100 draws the set that held only the pick as its heading alone;
  * and in the Journal the owed gathering run, its list chip and award face at both widths, and the
  * same run once the Bitterbark was picked.
  */
@@ -55,6 +56,21 @@ const SCREENS = Object.freeze({
     scrollTo: '[data-gathering-outcomes="rolls"]',
     expectSelector: '[data-gathering-outcomes="rolls"]:not(:has(.is-group))',
   },
+  'blind-routed': {
+    query: { gatheringSystemMode: 'choice-blind-routed' },
+    env: 'hb-env-thicket',
+    taskId: 'hb-task-forage',
+    scrollTo: '[data-gathering-outcomes="rolls"]',
+    expectSelector: '[data-gathering-outcomes="rolls"]:not(:has(.is-group, [data-outcome-empty]))',
+  },
+  'blind-d100': {
+    query: { gatheringSystemMode: 'choice-blind-d100' },
+    env: 'hb-env-thicket',
+    taskId: 'hb-task-forage',
+    scrollTo: '[data-gathering-outcomes="d100-failure"]',
+    expectSelector:
+      '[data-gathering-outcomes="d100-failure"]:not(:has(.is-group, [data-outcome-empty]))',
+  },
 });
 
 /** One player gathering case of a {@link SCREENS} entry, at `position` when given. */
@@ -77,6 +93,7 @@ function taskCase({ id, label, screen, position = null }) {
 const HEADERS = 'Player app — Gathering task whose Success set offers a pick, under its caption';
 const PENDING = 'Player app — Gathering task while a finished run of it owes a pick';
 const BLIND = 'Player app — Gathering task found in a blind place, its pick not listed';
+const BLIND_ONLY = 'found in a blind place, a set holding only a pick drawn as its heading';
 
 const OWED_RUN = 'lab-gathering-award-choice';
 const CLAIMED_RUN = 'lab-gathering-award-claimed';
@@ -144,6 +161,16 @@ export const CASES = Object.freeze([
     label: BLIND,
     screen: 'blind',
     position: NARROW,
+  }),
+  taskCase({
+    id: 'gathering-task-detail-blind-choice-routed',
+    label: `Player app — Routed gathering task ${BLIND_ONLY}`,
+    screen: 'blind-routed',
+  }),
+  taskCase({
+    id: 'gathering-task-detail-blind-choice-d100',
+    label: `Player app — d100 gathering task ${BLIND_ONLY}`,
+    screen: 'blind-d100',
   }),
   journalCase({
     id: 'journal-gathering-run-award-choice',
