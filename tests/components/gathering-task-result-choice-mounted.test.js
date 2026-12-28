@@ -36,6 +36,8 @@ const ROUTED = {
   ...routedSystemCheck({ tierName: 'Iron', failureTierName: 'Bust' }),
 };
 const ON = { enabled: true, failureResultPolicy: 'perRecord', simple: { rollFormula: '1d20' } };
+// Simple with its check off: the one set a pass awards, drawn as the check-off card.
+const OFF = { ...ON, enabled: false };
 const HERB = (id) => ({ id, componentId: 'herb', quantity: 1 });
 const FAILURE = { id: 'fail', name: 'Failure', role: 'failure', results: [HERB('f1')] };
 const GROUP = {
@@ -99,6 +101,16 @@ describe('a gathering result set’s choice', () => {
     }
   });
 
+  it('is offered by or… on a Simple task’s set with its check off', async () => {
+    const { root } = await mount('simple', [{ id: 'win', name: '', results: [HERB('r1')] }], {
+      check: OFF,
+    });
+    assert.deepEqual(bareRows(root, '[data-gathering-task-results="straight"]'), {
+      count: 1,
+      offered: true,
+    });
+  });
+
   it('is offered on a Routed task’s sets and a d100 task’s Failure set', async () => {
     const routed = await mount(
       'routed',
@@ -139,6 +151,13 @@ describe('a gathering result set’s choice', () => {
       .click();
     await settle();
     const [written] = patches.at(-1).resultGroups[0].results;
+    const members = root.querySelectorAll(
+      ':scope [data-recipe-set-role="success"] [data-recipe-result-member]'
+    );
+    const focused = document.activeElement;
+    assert.equal(members.length, 2);
+    assert.equal(members[1].contains(focused), true, 'focus is in the new alternative');
+    assert.equal(focused?.matches('[data-recipe-option-search]'), true, 'on its name field');
     assert.equal(written.id, 'r1', 'the group keeps the row’s id');
     assert.equal(written.alternatives.length, 2);
     assert.equal(written.alternatives[0].componentId, 'herb');
@@ -166,6 +185,9 @@ describe('a gathering result set’s choice', () => {
       root.querySelector(`:scope ${scope}`).textContent.includes(localized(CHOICE_HINT));
     const simple = await mount('simple', [{ id: 'win', name: '', results: [] }]);
     assert.equal(lead(simple.root, '[data-gathering-task-results="simple"]'), true);
+    harness.remount();
+    const checkOff = await mount('simple', [{ id: 'win', name: '', results: [] }], { check: OFF });
+    assert.equal(lead(checkOff.root, '[data-gathering-task-results="straight"]'), true);
     harness.remount();
     const routed = await mount(
       'routed',

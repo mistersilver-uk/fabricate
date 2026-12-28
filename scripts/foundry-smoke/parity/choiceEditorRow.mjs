@@ -5,7 +5,8 @@
  * second component for the new alternative and saves. After a reload the stored set holds one
  * group of the two, the player choosing, and the reopened editor draws it as the box of two
  * members. The player then attempts the task once: the run succeeds, owes that one choice of the
- * two, and awards nothing yet. Before any write the row captures the system's check and features,
+ * two, and awards nothing yet. The frame is the reopened editor's choice box, drawn once more after
+ * the attempt. Before any write the row captures the system's check and features,
  * the gathering config, the places, the actor's gathering state and runs, the chat log and the
  * Items of both components, so the group, the run and every card and Item the attempt makes are
  * put back however the row ends.
@@ -84,6 +85,13 @@ async function addChoiceAndSave(c, other) {
   await c.gm.locator(SAVE_TASK).first().click();
 }
 
+/** The task's editor opened on its Results tab, its choice box drawn. */
+async function openChoiceBox(c, systemId) {
+  await taskEditor(c, { id: systemId, name: GATHERING_SYSTEM }, SIMPLE_TASK_ID);
+  await c.gm.locator(`${TASK_EDITOR} [data-gathering-task-tab="results"]`).first().click();
+  await expectState(c.gm, MEMBERS, 'the reopened choice');
+}
+
 /** The player attempts the task once from its inspector; answers the new run's id. */
 async function attemptAsPlayer(c, seen) {
   await c.player.evaluate(closeApplication, { id: PLAYER_APP.slice(1) });
@@ -131,6 +139,8 @@ const choiceEditorRow = {
         await step(name, () => c.gm.evaluate(restoreHeldItems, { actorId, name, held }));
       }
       failed.push(...(await c.gm.evaluate(restoreFailureCosts, { ...where, prior })));
+      // A fresh client reads what was put back, not the page's memory of the row's writes.
+      await step('reload', () => c.reloadGm());
       if (failed.length > 0) throw new Error(`GA147 could not restore ${failed.join('; ')}`);
     };
     return restoring(c, after, async () => {
@@ -145,9 +155,7 @@ const choiceEditorRow = {
       // What a fresh client reads from the stored setting, not the page's memory.
       await c.reloadGm();
       const stored = await c.gm.evaluate(storedChoices, where);
-      await taskEditor(c, { id: systemId, name: GATHERING_SYSTEM }, SIMPLE_TASK_ID);
-      await c.gm.locator(`${TASK_EDITOR} [data-gathering-task-tab="results"]`).first().click();
-      await expectState(c.gm, MEMBERS, 'the reopened choice');
+      await openChoiceBox(c, systemId);
       const reopened = await c.gm.locator(MEMBERS).count();
       await c.gm.evaluate(closeApplication, { id: MANAGER.slice(1) });
       const before = await Promise.all(
@@ -174,7 +182,9 @@ const choiceEditorRow = {
         },
         'a choice added in the editor, saved, reopened and owed'
       );
-      return { page: c.gm, root: '#sidebar', size: null, note };
+      // The frame is the reopened editor's choice box, the row's subject.
+      await openChoiceBox(c, systemId);
+      return { page: c.gm, root: BOX, size: null, note };
     });
   },
 };

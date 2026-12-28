@@ -1952,15 +1952,17 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'recipes'],
     sourceMatches: [...GROUP_SOURCES],
   }),
-  // Up to two of three by roll, repeats allowed: the one cell drawing every control, and at the
-  // declared floor, where each member's range cell follows its amount on a second line.
+  // Up to two of three by roll, repeats allowed: the one cell drawing every control, at the
+  // declared floor, where each member's range cell follows its amount on a second line, and at 640,
+  // where the cell wraps again with its divider.
   ...[
-    { suffix: '', position: null },
-    { suffix: '-narrow', position: { width: 1024, height: 640 } },
-  ].map(({ suffix, position }) =>
+    { suffix: '', position: null, where: '' },
+    { suffix: '-narrow', position: { width: 1024, height: 640 }, where: ', at the declared floor' },
+    { suffix: '-640', position: { width: 640, height: 720 }, where: ', at 640' },
+  ].map(({ suffix, position, where }) =>
     managerCase({
       id: `manager-recipe-edit-results-group-rolled-upto-repeats${suffix}`,
-      label: `Manager — Recipe edit results, up to two rewards by roll with repeats${suffix ? ', at the declared floor' : ''}`,
+      label: `Manager — Recipe edit results, up to two rewards by roll with repeats${where}`,
       smokeLabels: [],
       reaches: 'beyond',
       query: { system: 'lab-smithing', resultRowState: 'reward-group-rolled' },

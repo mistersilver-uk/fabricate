@@ -1486,6 +1486,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
   ],
   'manager-recipe-edit-results-group-rolled-upto-repeats': REPEATS_CONTROLS,
   'manager-recipe-edit-results-group-rolled-upto-repeats-narrow': REPEATS_CONTROLS,
+  'manager-recipe-edit-results-group-rolled-upto-repeats-640': REPEATS_CONTROLS,
   'manager-environment-edit-automatic-force-add': menuCorners(
     '.fabricate-action-menu-panel',
     '.fabricate-action-menu-panel [data-menu-item="force-include"]'

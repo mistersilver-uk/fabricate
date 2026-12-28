@@ -505,3 +505,42 @@ test('round-trip: a result All-of Alternative survives export → import → exp
   );
   assert.equal(second.recipes[0].resultGroups[0].results[0].alternatives[0].allOf.length, 2);
 });
+
+test('copy-mode: a gathering task holding a choice exports and imports with its members rewritten', () => {
+  const fixture = buildFullAuthoringFixture();
+  fixture.gatheringConfig.systems[FIXTURE_SYSTEM_ID].resolutionMode = 'simple';
+  const sourceTask = fixture.gatheringConfig.systems[FIXTURE_SYSTEM_ID].tasks[0];
+  sourceTask.resolutionMode = 'straight';
+  const member = (id, componentId) => ({ id, componentId, systemItemId: componentId, quantity: 1 });
+  sourceTask.resultGroups = [
+    {
+      id: 'choice-set',
+      name: 'Either',
+      results: [
+        {
+          id: 'choice',
+          chooser: 'playerChooses',
+          alternatives: [member('m-ore', 'comp-ore'), member('m-herb', 'comp-herb')],
+        },
+      ],
+    },
+  ];
+  const h = makeHarness(fixture);
+  const first = exportCurrent(h, FIXTURE_SYSTEM_ID);
+  const exported = first.gatheringConfig.system.tasks[0].resultGroups[0].results[0];
+  assert.equal(exported.alternatives.length, 2, 'the export keeps the choice');
+
+  const copy = prepareForImport(first, 'copy', emptyCopyOptions());
+  const newId = (oldId) =>
+    copy.system.components[first.system.components.findIndex((entry) => entry.id === oldId)].id;
+  const copied = copy.gatheringConfig.system.tasks[0].resultGroups[0].results[0];
+  assert.equal(copied.chooser, 'playerChooses');
+  assert.deepEqual(
+    copied.alternatives.map((entry) => [entry.componentId, entry.systemItemId]),
+    [
+      [newId('comp-ore'), newId('comp-ore')],
+      [newId('comp-herb'), newId('comp-herb')],
+    ]
+  );
+  assert.equal(newId('comp-ore') === 'comp-ore', false, 'copy mode regenerated the component ids');
+});
