@@ -22,6 +22,7 @@ import {
   sandboxReading,
   stageComponents,
   stageResults,
+  withSpentSteps,
 } from './fixtures/progressiveGatheringStageTable.js';
 import { economyWorld, TASK_ID } from './helpers/gatheringEconomyWorld.js';
 import { installTriggerGlobals } from './helpers/gatheringTriggerWorld.js';
@@ -97,7 +98,7 @@ describe('the shared Progressive stage table, through the real engine', () => {
         assert.equal(reported, null, 'with no report');
         assert.deepEqual(awarded, [], 'and nothing is awarded');
       } else {
-        assert.deepEqual(reported, row.meta, 'the award report');
+        assert.deepEqual(reported, withSpentSteps(row.meta, row), 'the award report');
         assert.deepEqual(
           awarded.toSorted(byText),
           grantedComponents(row).toSorted(byText),
@@ -184,7 +185,11 @@ describe('the shared Progressive stage table, through the rail’s sandbox roll'
       const expected = sandboxReading(row);
       assert.equal(result.refusal, undefined, JSON.stringify(result));
       assert.equal(result.mode, 'progressive');
-      assert.deepEqual(result.outcome.checkResult.resolutionMeta, expected.meta, 'the report');
+      assert.deepEqual(
+        result.outcome.checkResult.resolutionMeta,
+        withSpentSteps(expected.meta, row),
+        'the report'
+      );
       assert.equal(reading.total, row.total, 'the total the cut is drawn at');
       assert.deepEqual(
         reading.steps.map((step) => step.state),

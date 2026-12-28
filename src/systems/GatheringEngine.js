@@ -82,7 +82,7 @@ import {
   hasEnabledDropRows,
   prepareD100Triggers,
 } from './gatheringD100Triggers.js';
-import { economyWriteKeys, planNodeTake } from './gatheringEconomyCommit.js';
+import { economyWriteKeys, keptStart, planNodeTake } from './gatheringEconomyCommit.js';
 import { createGatheringEffectRunner, versionedEffect } from './gatheringEffectRunner.js';
 import {
   actorMatchesId,
@@ -2785,6 +2785,7 @@ export class GatheringEngine {
     interactive = false,
     resolvedCheckResult = null,
     versionedContext = null,
+    waitingRun = null,
   }) {
     if (runtimeTaskMode(sourceTask) !== 'd100' && resolvedCheckResult?.data?.d100) {
       return misconfiguredOutcome({
@@ -2793,7 +2794,7 @@ export class GatheringEngine {
       });
     }
     const task = { ...sourceTask, resultGroups: linkResultGroups(sourceTask.resultGroups) };
-    const checked = { actor, system, task, interactive, resolvedCheckResult };
+    const checked = { actor, system, task, interactive, resolvedCheckResult, waitingRun };
     let outcome;
     switch (runtimeResolutionBranch(task)) {
       case 'straight': {
@@ -3552,6 +3553,7 @@ export class GatheringEngine {
     task,
     interactive = false,
     resolvedCheckResult = null,
+    waitingRun = null,
   }) {
     const checkResult =
       resolvedCheckResult ??
@@ -3578,17 +3580,11 @@ export class GatheringEngine {
       return { status: 'failed', resultGroups: [], checkResult: normalizedCheck };
     }
 
+    const args = { actor, viewer, system, environment, task, waitingRun };
     const raw =
       typeof this.resultResolver?.resolveProgressive === 'function'
-        ? await this.resultResolver.resolveProgressive({
-            actor,
-            viewer,
-            system,
-            environment,
-            task,
-            checkResult: normalizedCheck,
-          })
-        : resolveProgressiveAward({ system, task, checkResult: normalizedCheck });
+        ? await this.resultResolver.resolveProgressive({ ...args, checkResult: normalizedCheck })
+        : resolveProgressiveAward({ ...args, checkResult: normalizedCheck });
     const outcome = normalizeTerminalOutcome({
       checkResult: normalizedCheck,
       ...raw,
@@ -4078,8 +4074,9 @@ export class GatheringEngine {
       viewer,
     });
     const state = { run: null };
+    const kept = keptStart(run, { environment: resolved.environment, viewer });
     const definitions = [
-      versionedEffect('reservation', 'releaseGatheringReservation', null, async () => {
+      versionedEffect('reservation', 'releaseGatheringReservation', kept, async () => {
         const released = await this._releaseBlindReservation(run);
         return {
           released: Boolean(released),

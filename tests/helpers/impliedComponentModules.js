@@ -2,6 +2,10 @@
 // them beside it: the one shared focus-tooltip lifecycle for its users (`ListRow`'s, with the
 // tooltip context's key) and `Chip`'s root frame.
 import {
+  GATHERING_HISTORY_FACT_MODULES,
+  GATHERING_RUN_FACT_MODULES,
+} from './gatheringHistoryFactModules.js';
+import {
   GATHERING_SETTINGS_DIR,
   GATHERING_SETTINGS_MODULES,
 } from './gatheringSettingsViewModules.js';
@@ -49,6 +53,7 @@ const JOURNAL_YIELD_MODULES = [
   ...RESULT_IDENTITY_MODULES,
   'src/ui/presenters/journalYieldRows.js',
   'src/ui/presenters/gatheringRunYield.js',
+  ...GATHERING_RUN_FACT_MODULES,
 ];
 // Gathering's target rule and what it reads: the task's placed biome check term and its rule.
 const GATHERING_CHECK_TARGET_MODULES = [
@@ -355,6 +360,7 @@ export const IMPLIED_MODULES = Object.freeze(
         'src/utils/routedOutcomeKeywords.js',
         'src/ui/presenters/gatheringProgressiveSteps.js',
         'src/systems/gatheringProgressiveAward.js',
+        'src/systems/gatheringBlindView.js',
         'src/systems/gatheringProgressiveStages.js',
         'src/systems/gatheringStageDifficulty.js',
         'src/systems/scopedEntityReads.js',
@@ -452,7 +458,9 @@ export const IMPLIED_MODULES = Object.freeze(
       path,
       path.endsWith('/StepDetails.svelte')
         ? [...ALL_OF_LABEL_MODULES, ...STAGE_BAND_MODULES]
-        : ALL_OF_LABEL_MODULES,
+        : path.endsWith('/HistoricalRunDetail.svelte')
+          ? [...ALL_OF_LABEL_MODULES, ...GATHERING_HISTORY_FACT_MODULES]
+          : ALL_OF_LABEL_MODULES,
     ]),
     [RUN_DETAIL, [HEADER_META_MODULE, ...ALL_OF_LABEL_MODULES]],
     ...RESULT_ALL_OF_READERS.map((path) => [path, RESULT_ALL_OF_MODULES]),

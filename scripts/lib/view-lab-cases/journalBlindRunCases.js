@@ -34,7 +34,11 @@ export function journalBlindRunCases() {
       id: 'fabricate-journal-blind-run',
       label: 'Player app — Journal, in-flight blind gathering run (player view)',
       query: { tab: 'journal' },
-      expectSelector: `${card}:not(:has([data-run-secret-preview]))`,
+      // No secret preview, and none of a finished gathering record's facts: no spend, steps or events.
+      expectSelector:
+        `.journal-view-grid:has(${card})` +
+        ':not(:has([data-run-secret-preview], [data-history-spent], [data-history-steps]))' +
+        ':not(:has([data-history-items="events"]))',
     }),
     playerCase({
       ...shared,

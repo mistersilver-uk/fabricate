@@ -258,6 +258,8 @@ function closedKey(run, stages, results) {
   if (run?.status === 'failed') {
     if (results.some((entry) => finite(entry.quantity) && Number(entry.quantity) > 0))
       return 'ClosedFailureAwards';
+    // A gathering record names its own cause in the banner, so the note does not restate one.
+    if (run?.gatheringFacts?.cause) return 'ClosedFailedRecorded';
     if (stages.some((stage) => stage.check) || run?.gatheringYield?.check)
       return 'ClosedFailedCheck';
     if (recordedEmptyAwards(run, stages, results)) return 'ClosedFailedEmpty';

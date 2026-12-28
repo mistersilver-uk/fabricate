@@ -50,6 +50,7 @@ import { resolveRecipeImage } from '../svelte/util/craftingImageDefaults.js';
 import { essenceIconOrNull } from '../svelte/util/essenceIcons.js';
 
 import { routedBandLabels, routedYieldTiers } from './gatheringRoutedTiers.js';
+import { closedByFabricate, historyFactFields } from './gatheringRunFacts.js';
 import { gatheringHistoryYield, gatheringLiveYield } from './gatheringRunYield.js';
 import { materialStock } from './iterative/iterativeMaterialStock.js';
 import { iterativeRunFields } from './iterative/iterativeRunPresentation.js';
@@ -2072,12 +2073,12 @@ export class RunJournalBuilder {
       structureLabel: '',
       resolutionModeLabel: '',
       ...(historyEntitled && historyEvidenceFields(run)),
-      consumedIngredients:
-        historyEntitled && runType === 'salvage'
-          ? iterableToArray(run.consumedComponents).map((entry) =>
-              this._mapResult(entry, run.craftingSystemId, false)
-            )
-          : [],
+      ...historyFactFields(this, run, runType, {
+        entitled: historyEntitled,
+        withheld,
+        context: gatheringContext,
+        viewer,
+      }),
       lastCheckResult:
         historyEntitled && runType === 'salvage' ? this._checkResultModel(run.checkResult) : null,
       gatheringYield:
@@ -2598,8 +2599,7 @@ function runIdentityFields({ run, runType, actorUuid, activityKind, lifecycleCon
     completionMode: run?.completionMode === 'worldTime' ? 'worldTime' : 'manual',
     pauseState: normalizePauseState(run?.pauseState),
     pausedDurationSeconds: Math.max(0, Number(run?.pausedDurationSeconds) || 0),
-    // Closed by invalid-run cleanup, not by anyone's cancel; absent otherwise.
-    ...(run?.executionJournal?.intent?.status === 'cleared' && { cleared: true }),
+    ...(closedByFabricate(run?.executionJournal?.intent) && { cleared: true }),
   };
 }
 

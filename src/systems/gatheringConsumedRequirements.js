@@ -9,6 +9,7 @@ import { normalizeConsumedRequirements } from '../models/consumedRequirements.js
 import { arrayOrEmpty } from '../utils/scalars.js';
 
 import { blindIgnoringReveals } from './gatheringBlindView.js';
+import { keptStart } from './gatheringEconomyCommit.js';
 import { versionedEffect } from './gatheringEffectRunner.js';
 import { cloneJson, plainObjectOrNull, stringOrNull } from './gatheringEngineInternals.js';
 import {
@@ -308,13 +309,16 @@ export function consumeEffect(consumption) {
 
 /**
  * Invalid-run cleanup for a run whose start consumed Items: nothing is returned, and the run goes
- * to history as cancelled, naming what it consumed, rather than vanishing as one that spent none.
+ * to history as cancelled, naming what it consumed and what its start spent, rather than vanishing
+ * as one that spent none.
  */
 export async function clearConsumedRun(engine, args) {
   const { viewer, actor, run, environment, versionedContext } = args;
   const persistence = engine._cancelledRunWriteData({ run, environment, viewer });
+  // Its plan replaces the start's journal, so the release keeps what the start spent.
+  const kept = keptStart(run, { environment, viewer });
   const definitions = [
-    versionedEffect('reservation', 'releaseGatheringReservation', null, async () => {
+    versionedEffect('reservation', 'releaseGatheringReservation', kept, async () => {
       const released = await engine._releaseBlindReservation(run);
       const reservationUnits = Number(released?.reservation?.units) || 0;
       return { released: Boolean(released), reservationUnits };

@@ -5,6 +5,7 @@
  * a natural 1 the run fails, the event happens and the stored run marks it `forcedBy: 'failure'`,
  * the Failure set still awarded; pinned to a 100 the run passes and no event happens. Neither
  * public hook says the event was forced, and after a reload the player's listing carries no tie.
+ * The player's Journal names the event and the natural 1 with no forced mark; the GM's keeps it.
  * The frame is the chat log. The row puts back all it changed, the actor's items included, and
  * deletes the cards it posted.
  */
@@ -12,6 +13,7 @@
 import { storeD100FailureSet } from './d100FailureAwardRow.mjs';
 import { captureFailureCosts, chatLog, restoreFailureCosts } from './failureCostRow.mjs';
 import { restoring, seeded, SPEC } from './gatheringNav.mjs';
+import { causeNamesNoTrigger, journalFactsOf } from './journalFactsProbe.mjs';
 import { expectFacts } from './rowState.mjs';
 import { awaitRunSettled } from './upgradeProbes.mjs';
 
@@ -165,12 +167,15 @@ const d100FailureEventsRow = {
         taskId: TASK,
         marks: MARKS,
       });
+      const journalOf = { actorId, runId: failed.runId };
+      const gmJournal = await c.gm.evaluate(journalFactsOf, journalOf);
+      const playerJournal = await c.player.evaluate(journalFactsOf, journalOf);
       const hookMarks = ['"forced"', ...MARKS].filter((mark) =>
         [...failed.hooks, ...passed.hooks].some((json) => json.includes(mark))
       );
       const [onFailure, onPass] = events;
       const note = expectFacts(
-        { failed, passed, settled, events, playerMarks, hookMarks },
+        { failed, passed, settled, events, playerMarks, hookMarks, gmJournal, playerJournal },
         {
           'both attempts are accepted': failed.accepted && passed.accepted,
           'the natural 1 fails and the 100 passes':
@@ -184,6 +189,14 @@ const d100FailureEventsRow = {
             failed.hooks.length > 0 && hookMarks.length === 0,
           "the player's listing carries no tie after a reload":
             playerMarks.listed && playerMarks.marks.length === 0,
+          "the Journal names the forced event and the natural 1, and the GM's keeps the mark":
+            JSON.stringify(gmJournal.facts?.events) === JSON.stringify([AMBUSH.name]) &&
+            gmJournal.facts?.cause === 'd100Natural1' &&
+            gmJournal.facts?.forcedMarks === true,
+          "the player's Journal names the event with no forced mark and no trigger":
+            JSON.stringify(playerJournal.facts?.events) === JSON.stringify([AMBUSH.name]) &&
+            playerJournal.facts?.forcedMarks === false &&
+            causeNamesNoTrigger(playerJournal.facts),
         },
         'a failed d100 attempt forcing its tied event'
       );

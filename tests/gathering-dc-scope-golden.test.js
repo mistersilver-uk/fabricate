@@ -21,6 +21,10 @@ import { routedOutcomeBand, taskCountRequired } from '../src/systems/runJournalO
 import { installCountDice } from './helpers/countEngineDice.js';
 import { countEvaluation } from './helpers/countFixtures.js';
 import {
+  withoutGatheringFactProjectionKeys,
+  withoutGatheringFactRecordKeys,
+} from './helpers/gatheringFactKeys.js';
+import {
   compendiumSourceItem,
   GatheringDocumentActor,
   gatheringFixture,
@@ -29,6 +33,8 @@ import {
 } from './helpers/real-gathering-attempt.js';
 
 const GOLDEN_URL = new URL('fixtures/gatheringDcScopeGolden.json', import.meta.url);
+// The new fact keys, removed by name before each digest, and counted as they go (ruling 16).
+const REMOVED = {};
 const RECORD_ENV = 'UPDATE_GATHERING_DC_SCOPE_GOLDEN';
 
 const uuidOf = (id) => `Compendium.fixture.materials.Item.${id}`;
@@ -169,8 +175,8 @@ async function attempt(spec) {
       awarded: result.actor.items.map((item) => item.name),
       prompt,
       ...(mode === 'routed' && bands(fixture)),
-      record: digest(record),
-      history: digest(result.project()),
+      record: digest(withoutGatheringFactRecordKeys(record, REMOVED)),
+      history: digest(withoutGatheringFactProjectionKeys(result.project(), REMOVED)),
     };
   } finally {
     dice?.restore();
@@ -211,6 +217,12 @@ async function assertGolden(tiers) {
     assert.deepEqual(value, expected[name], name);
   }
   assert.deepEqual(Object.keys(actual), Object.keys(expected));
+  // Break: strip nothing new, and the count stays zero: the key was there to strip. These
+  // attempts are immediate and keep no start, so no record here holds a `startNode`.
+  assert.ok(
+    REMOVED.gatheringFacts > 0,
+    `gatheringFacts on the projection: ${JSON.stringify(REMOVED)}`
+  );
 }
 
 test('a gathering check that stores no dcScope reads each task’s own difficulty as before', () =>

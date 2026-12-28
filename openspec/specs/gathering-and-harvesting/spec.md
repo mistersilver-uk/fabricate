@@ -455,7 +455,7 @@ GatheringEnvironmentAvailability = {
 7. When inclusion-gated and no current realm resolves, the environment is blocked with `NO_CURRENT_REALM`; an inclusion-gated environment whose current realms resolve but do not match, or any environment matched by an exclusion, is blocked with `LOCATION_BLOCKED`.
 Exclusion-only and ungated environments are not blocked by missing current-realm context.
 8. Location availability is re-evaluated freshly in the **start-attempt guard** (not only in listing), so a stale listing — e.g. an override cleared between list and start — cannot start a location-gated attempt.
-9. Availability evaluation must not leak hidden blind task identity, hidden results, hidden events, GM-only notes, or secret undiscovered realm names.
+9. Availability evaluation must not leak hidden blind task identity, hidden results, hidden events (those that have not fired, as a fired event is an outcome of the attempt and stays named), GM-only notes, or secret undiscovered realm names.
 10. All of the above is short-circuited when `gatheringRealmSettings.enabled` is `false` (the default): the engine location choke point (`_locationBlockedReasons`) early-returns the ungated shape before any location-rule check, so every environment is available and the listing `location` field reports `{ gated: false, available: true, source: "unresolved", currentRealms: [], guidance: null }`.
 The same gate disables the start-attempt location guard.
 
@@ -1732,6 +1732,7 @@ EconomyPlan = {
   stamina: { systemId: string, cost: number, base: number, seq: number } | null,
   node: { scope: "environment" | "interactable", environmentId, taskId, interactableRef, units: 1, seq: number } | null,
   startStamina?: { spent: number, base: number, charged: number } | null, // a clear terminal: the stamina its start charged
+  startNode?: { taskId, scope, consumed: number, remaining: number, authoritative: boolean } | null, // a clear terminal: the node its start took
 }
 ```
 
@@ -1763,6 +1764,12 @@ Run responses keep only each pool plan's amount, which may be negative, and an o
 Chat shows the net stamina an attempt cost, `charged − refundedAmount + extraCharged`, or `spent` on older evidence, including 0.
 9. The economy receipt's stamina evidence keeps `spent`, the task's cost, and adds `charged`, what left the pool; the refund's receipt is `{ refundedAmount }`, what came back, plus `extraCharged` when the settlement took more.
 A clear run's terminal plan records its start's stamina evidence as `startStamina`, since the terminal journal replaces the start's, so a recovered terminal receipt equals the live one.
+A finished run records the node its start took the same way, as `startNode` in the plan and the receipt, null when the start took none.
+A run seen blind or started blind records neither, so its receipt stays `{ applied: true }`; a run that started blind stays blind whoever finishes it and however its place has changed since.
+A run Fabricate cancels for a missing reference commits no economy, so its closing plan's reservation release records its start's stamina and node as `startStamina` and `startNode`, under the same rule.
+Invalid-run cleanup of a run whose start consumed items does the same; a cleanup of a run whose start consumed nothing leaves no history entry to record it on.
+A Progressive award report lists its steps in the order the total spent them, as `resolutionMeta.steps`, each with its result id and component id.
+A blind or blind-started attempt's report lists none.
 10. Correctness rests on the world-wide claim, which runs one command at a time, and on the key landing with its value; it never rests on the active-GM election or on a client's write queue.
 `activeGM` is each client's own view, and two tabs of one GM both count.
 Two tabs can both regenerate or respawn a pool, which can lose an update but never doubles a keyed effect.

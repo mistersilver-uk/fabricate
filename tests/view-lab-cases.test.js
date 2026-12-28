@@ -6136,6 +6136,7 @@ const SHARED_CASE_MODULES = Object.freeze([
   'caseFactories.js',
   'journalAwardChoiceCases.js',
   'journalBlindRunCases.js',
+  'journalGatheringFactsCases.js',
   'journalHistoryCases.js',
   'journalLifecycleCases.js',
   'playerAdditionalDicePromptCases.js',

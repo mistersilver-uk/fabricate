@@ -3,8 +3,13 @@
  * pass. The GM gathers once holding two: the run fails and, read after a reload, one herb is left
  * and the history entry names the one consumed. With none left the start is refused as Missing
  * materials (`CONSUMED_BLOCKED`) and the stamina pool and node count are as before. Made timed, a start takes the last
- * herb and a cancel gives nothing back. The row puts back the setting, the actor and the chat it
- * changed, after it is recorded.
+ * herb and a cancel gives nothing back. The Journal lists the one herb each run used up, and the
+ * stamina the cancelled run's start spent. A last timed start loses its place before it ends: the
+ * place leaves the stored places, as an import without it leaves them, because the module's own
+ * delete removes the place's runs with it and a deleted task alone leaves the run its start
+ * snapshot. Advanced, the run is closed by Fabricate, and after a reload the player's Journal
+ * lists it once as closed by Fabricate, with the stamina, node and herb its start spent. The row
+ * puts back the settings, whole, the actor and the chat it changed, after it is recorded.
  */
 
 import {
@@ -14,6 +19,7 @@ import {
   storeFailureCosts,
 } from './failureCostRow.mjs';
 import { restoring, seeded, SPEC } from './gatheringNav.mjs';
+import { journalFactsOf } from './journalFactsProbe.mjs';
 import { expectFacts } from './rowState.mjs';
 
 const TASK = 'parity-gather-moss';
@@ -112,6 +118,51 @@ export async function startThenCancel({ actorId, environmentId, taskId }) {
   };
 }
 
+/** In-page: the stored places, whole, to put back. */
+export function storedPlaces() {
+  return foundry.utils.deepClone(game.settings.get('fabricate', 'gatheringEnvironments'));
+}
+
+/** In-page: put the stored places back as they were. */
+export async function putPlaces(places) {
+  await game.settings.set('fabricate', 'gatheringEnvironments', places);
+}
+
+/** In-page: a timed start; its place then leaves the stored places, the clock passes the run's
+ * time, and the Journal command advances it. Answers the run's id and what the command answered. */
+export async function startThenLosePlace({ actorId, environmentId, taskId, seconds }) {
+  await game.fabricate.setSelectedGatheringActorId(actorId);
+  const started = await game.fabricate.startGatheringAttempt({
+    rememberedActorId: actorId,
+    environmentId,
+    taskId,
+  });
+  const actor = game.actors.get(actorId);
+  const runs = game.fabricate.getGatheringRunManager();
+  const run = runs.getActiveRuns(actor).find((entry) => entry.taskId === taskId) ?? null;
+  if (!run) return { started: started?.accepted === true, waiting: false, runId: null };
+  const places = game.settings.get('fabricate', 'gatheringEnvironments');
+  await game.settings.set(
+    'fabricate',
+    'gatheringEnvironments',
+    places.filter((place) => place.id !== environmentId)
+  );
+  await game.time.advance(seconds);
+  const current = runs.getActiveRuns(actor).find((entry) => entry.id === run.id) ?? run;
+  const answer = await game.fabricate.executeJournalRunCommand(
+    {
+      actorUuid: actor.uuid,
+      runType: 'gathering',
+      runId: run.id,
+      expectedRevision: current.runRevision,
+      action: 'execute',
+      payload: {},
+    },
+    { interactive: false }
+  );
+  return { started: started?.accepted === true, waiting: true, runId: run.id, answer };
+}
+
 const consumedAttemptRow = {
   id: 'GA96',
   app: 'gm',
@@ -120,6 +171,7 @@ const consumedAttemptRow = {
     const { systemId } = await seeded(c);
     const where = { systemId, actorId: c.ids.actorId, taskId: TASK };
     const prior = await c.gm.evaluate(captureFailureCosts, where);
+    const places = await c.gm.evaluate(storedPlaces);
     const stock = (held, hours = 0) =>
       c.gm.evaluate(storeConsumed, {
         ...where,
@@ -130,6 +182,7 @@ const consumedAttemptRow = {
       });
     const after = async () => {
       await stock(0).catch(() => {});
+      await c.gm.evaluate(putPlaces, places);
       const failed = await c.gm.evaluate(restoreFailureCosts, { ...where, prior });
       if (failed.length > 0) throw new Error(`GA96 could not restore ${failed.join('; ')}`);
     };
@@ -141,14 +194,41 @@ const consumedAttemptRow = {
       // What a fresh client reads from the stored actor, not the page's memory.
       await c.reloadGm();
       const afterFailure = await c.gm.evaluate(herbFacts, { ...where, runId: failed.runId });
+      const failedJournal = await c.gm.evaluate(journalFactsOf, {
+        actorId: c.ids.actorId,
+        runId: failed.runId,
+      });
       await stock(0);
       const refused = await c.gm.evaluate(failOnce, attempt);
       await stock(1, 1);
       const cancel = await c.gm.evaluate(startThenCancel, attempt);
       await c.reloadGm();
       const afterCancel = await c.gm.evaluate(herbFacts, { ...where, runId: cancel.runId });
+      const cancelJournal = await c.gm.evaluate(journalFactsOf, {
+        actorId: c.ids.actorId,
+        runId: cancel.runId,
+      });
+      await stock(1, 1);
+      const closed = await c.gm.evaluate(startThenLosePlace, { ...attempt, seconds: 2 * 3600 });
+      await c.gm.evaluate(putPlaces, places);
+      await c.reloadGm();
+      await c.reloadPlayer();
+      const closedJournal = await c.player.evaluate(journalFactsOf, {
+        actorId: c.ids.actorId,
+        runId: closed.runId,
+      });
       const note = expectFacts(
-        { failed, afterFailure, refused, cancel, afterCancel },
+        {
+          failed,
+          afterFailure,
+          failedJournal,
+          refused,
+          cancel,
+          afterCancel,
+          cancelJournal,
+          closed,
+          closedJournal,
+        },
         {
           'holding two herbs, the attempt is accepted and fails':
             failed.accepted && failed.status === 'failed',
@@ -166,6 +246,20 @@ const consumedAttemptRow = {
             afterCancel.herbs === 0 &&
             afterCancel.status === 'cancelled' &&
             afterCancel.consumed === 1,
+          'the Journal lists the herb the failed run used up, once':
+            failedJournal.facts?.usedUp === 1,
+          'and the herb the cancelled run used up, once, with the stamina its start spent':
+            cancelJournal.facts?.usedUp === 1 && cancelJournal.facts?.stamina === COST,
+          'a timed start whose place is lost is accepted and waits':
+            closed.started && closed.waiting,
+          "after a reload the player's Journal lists it once, closed by Fabricate":
+            closedJournal.entries === 1 &&
+            closedJournal.status === 'cancelled' &&
+            closedJournal.cleared === true,
+          'with the stamina, node and herb its start spent':
+            closedJournal.facts?.stamina === COST &&
+            closedJournal.facts?.node === 1 &&
+            closedJournal.facts?.usedUp === 1,
         },
         'a task that consumes a herb on each attempt'
       );

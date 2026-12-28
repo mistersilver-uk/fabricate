@@ -7,6 +7,7 @@
 import { resolveProgressiveAward as resolveProgressiveAwardLoop } from '../utils/progressiveAward.js';
 import { applyPlayerResultOrder } from '../utils/progressiveResultOrder.js';
 
+import { keepsRunBlind } from './gatheringBlindView.js';
 import { iterableToArray, misconfiguredOutcome, successSets } from './gatheringEngineInternals.js';
 import { grantedSteps, readAwardRule } from './gatheringProgressiveStages.js';
 import { runtimeResolutionBranch } from './gatheringResolutionMode.js';
@@ -41,8 +42,17 @@ export function spentSteps(task, order = task?.playerResultOrder) {
   return { results: kept ? applyPlayerResultOrder(results, kept) : results, order: kept };
 }
 
-/** A Progressive outcome: the total spent down the steps, `resolutionMeta` reporting each. */
-export function resolveProgressiveAward({ system, task, checkResult }) {
+const spentStepIds = (results) =>
+  results.map((result) => ({ id: result?.id ?? null, componentId: result?.componentId ?? null }));
+
+/**
+ * A Progressive outcome: the total spent down the steps, `resolutionMeta` reporting each, and
+ * `steps`, every step `{ id, componentId }` in the order spent, so the Journal reads them from the
+ * run and never from the live task. A run seen or started blind records no `steps`, as it records
+ * no start stamina: `environment`, `viewer` and `waitingRun` say whether it did.
+ */
+export function resolveProgressiveAward(args) {
+  const { system, task, checkResult } = args;
   const group = successSets(task)[0];
   if (!group) {
     return misconfiguredOutcome({
@@ -102,6 +112,7 @@ export function resolveProgressiveAward({ system, task, checkResult }) {
         skippedResultIds: skippedResults.map((result) => result.id),
         ...(metIds.length > 0 && { metResultIds: metIds }),
         ...(order && { resultOrder: order }),
+        ...(!keepsRunBlind(args) && { steps: spentStepIds(results) }),
       },
     },
   };
