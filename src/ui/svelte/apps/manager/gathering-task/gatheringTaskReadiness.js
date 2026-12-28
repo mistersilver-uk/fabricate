@@ -25,7 +25,7 @@ import {
   HELD_FAILURE_TARGET,
   holdsFailureSet,
 } from './gatheringFailureReadiness.js';
-import { routedTierProblems } from './gatheringRoutedResultsModel.js';
+import { routedEmptyAssignments, routedTierProblems } from './gatheringRoutedResultsModel.js';
 import { biomeTermCopy, biomeTermRows } from './gatheringTaskBiomeTerms.js';
 import { currencyCopy, currencyRows } from './gatheringTaskCurrencyRows.js';
 import { readTaskDuration } from './gatheringTaskDurationModel.js';
@@ -208,11 +208,13 @@ function resultErrorRows(task, resultErrors) {
 }
 
 // A success outcome assigned to no set, or an outcome assigned to several, is refused in play, so
-// it blocks Save; a failing outcome assigned to none awards nothing, and one with no name warns.
-function routedAssignRows(task, gatheringCheck) {
+// it blocks Save; a failing outcome assigned to none awards nothing, and one with no name warns, as
+// does a success outcome whose set holds no results, naming the outcome and the set.
+function routedAssignRows(task, gatheringCheck, text) {
   const tiers = gatheringRoutedTiers(gatheringCheck);
   if (tiers.length === 0) return [];
   const { unassigned, shared, unnamed } = routedTierProblems(tiers, task?.resultGroups);
+  const sets = (task?.resultGroups ?? []).filter((group) => group?.role !== 'failure');
   const names = (list) => list.map((tier) => tier.label).join(', ');
   const row = (id, status, extra = {}) => ({ id, group: 'results', status, ...extra });
   return [
@@ -221,6 +223,7 @@ function routedAssignRows(task, gatheringCheck) {
       : row('routedAssigned', 'pass'),
     ...(shared.length > 0 ? [row('routedShared', 'block', { names: names(shared) })] : []),
     ...(unnamed.length > 0 ? [row('routedUnnamed', 'warn')] : []),
+    ...routedEmptyAssignments(tiers, sets, text).map((found) => row('routedEmpty', 'warn', found)),
   ];
 }
 
@@ -301,7 +304,7 @@ export function gatheringTaskReadiness({
     const tiers = Array.isArray(routedOutcomeTiers) ? routedOutcomeTiers : [];
     rows.push(
       { id: 'routedTiers', group: 'results', status: tiers.length > 0 ? 'pass' : 'warn' },
-      ...routedAssignRows(task, gatheringCheck)
+      ...routedAssignRows(task, gatheringCheck, text)
     );
   }
   if (mode === 'd100' && rewardRules?.rewardSelectionMode !== 'allDrops') {
@@ -389,6 +392,16 @@ function routedCopy(text) {
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Validation.RoutedUnnamedFail',
         'An outcome has no name, so it cannot be assigned and a roll on it awards nothing. Name it on the gathering check.'
+      ),
+    ],
+    routedEmpty: [
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.RoutedEmptyPass',
+        'A success outcome awards nothing'
+      ),
+      text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.RoutedEmptyFail',
+        'The outcome {outcome} is assigned to the set {set}, which holds no results, so a roll on it awards nothing. Add a result to that set, or assign the outcome to another set.'
       ),
     ],
   };
@@ -710,8 +723,10 @@ function neverGrantedDetail(row, context, text) {
 }
 
 function detailOf(row, fail) {
-  if (row.status === 'warn') return row.setName ? fill(fail, { set: row.setName }) : fail;
-  return row.status === 'block' && row.group !== 'overview' ? rowDetailOf(row.message) : '';
+  if (row.status !== 'warn') {
+    return row.status === 'block' && row.group !== 'overview' ? rowDetailOf(row.message) : '';
+  }
+  return row.setName ? fill(fail, { set: row.setName, outcome: row.outcome ?? '' }) : fail;
 }
 
 /**

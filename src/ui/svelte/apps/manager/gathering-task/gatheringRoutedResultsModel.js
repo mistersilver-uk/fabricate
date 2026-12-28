@@ -58,6 +58,25 @@ export function routedTierProblems(tiers, groups) {
   return { unassigned: of('unassigned'), shared: of('shared'), unnamed: of('unnamed') };
 }
 
+/**
+ * Each success outcome assigned to one of the success `sets` that holds no results, as
+ * `{ outcome, setName, setId? }`: a roll on it awards nothing, which play allows, so the tab warns.
+ */
+export function routedEmptyAssignments(tiers, sets, text) {
+  return routedTierStates(tiers, sets)
+    .filter(
+      ({ tier, state, sets: listed }) =>
+        tier?.success === true && state === 'assigned' && listed.length === 1
+    )
+    .map(({ tier, sets: [index] }) => ({ tier, index, set: sets[index] }))
+    .filter(({ set }) => asArray(set?.results).length === 0)
+    .map(({ tier, index, set }) => ({
+      outcome: tier.label,
+      setName: gatheringSetName(set, index, text),
+      ...(set?.id && { setId: set.id }),
+    }));
+}
+
 const number = (value) => (Number.isFinite(Number(value)) ? Number(value) : null);
 
 /** Whether `outcome` is the lowest of several relative tiers, which also takes every roll below

@@ -7214,6 +7214,8 @@
               "RoutedSharedDetail": "A roll on {names} is refused in play. Assign each to one result set only.",
               "RoutedUnnamedPass": "Every check outcome has a name",
               "RoutedUnnamedFail": "An outcome has no name, so it cannot be assigned and a roll on it awards nothing. Name it on the gathering check.",
+              "RoutedEmptyPass": "A success outcome awards nothing",
+              "RoutedEmptyFail": "The outcome {outcome} is assigned to the set {set}, which holds no results, so a roll on it awards nothing. Add a result to that set, or assign the outcome to another set.",
               "RewardRulePass": "Each component has one drop row",
               "NeverGranted": "Every drop rule can be granted",
               "NeverGrantedOne": "{name} is never granted at its set chance: whenever it hits, the Rewards rule keeps another rule. Move it higher, or change its chance.",
