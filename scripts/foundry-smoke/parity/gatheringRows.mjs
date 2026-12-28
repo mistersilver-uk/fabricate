@@ -68,6 +68,7 @@ import { SIMPLE_CURRENCY_SAVE_ROWS } from './simpleCurrencySaveRow.mjs';
 import { SIMPLE_FAILURE_SAVE_ROWS } from './simpleFailureSaveRow.mjs';
 import { STAGE_ORDER_RESET_ROWS } from './stageOrderResetRow.mjs';
 import { SWITCHED_OFF_ROWS } from './switchedOffRows.mjs';
+import { SYSTEM_RULES_ROWS } from './systemRulesRow.mjs';
 import { TASK_BROWSER_ROWS } from './taskBrowserRows.mjs';
 import { TASK_DC_ROWS } from './taskDcRow.mjs';
 import { TASK_DURATION_ROWS } from './taskDurationRow.mjs';
@@ -296,6 +297,8 @@ export const GATHERING_ROWS = Object.freeze([
   ...STAGE_ORDER_RESET_ROWS,
   ...CHOICE_PLAYER_ROWS,
   ...CHOICE_EDITOR_ROWS,
+  // It resets the version and reloads, and strips every place's own rules until it restores them.
+  ...SYSTEM_RULES_ROWS,
   // A Progressive system of its own, which stores its mode: it walks last, after every reload.
   ...PROGRESSIVE_ROWS,
 ]);
