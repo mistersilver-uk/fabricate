@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { migrateGatheringSystemModes } from '../src/migration/migrateGatheringSystemModes.js';
+import { migrateGatheringSystemRules } from '../src/migration/migrateGatheringSystemRules.js';
 import { GatheringEngine } from '../src/systems/GatheringEngine.js';
 
 import { COMPONENTS, systemCheck } from './fixtures/gatheringModeWorldCases.js';
@@ -52,6 +53,9 @@ const STRAIGHT_TASK = {
   dropRows: [{ id: 'old', componentId: 'ore', quantity: 5, dropRate: 100, enabled: true }],
 };
 
+/** The other d100 tasks award every hit too, so the `1.41.0` rules keep the converted task's. */
+const OTHER_TASK = Object.freeze({ resolutionMode: 'd100', itemSelectionMode: 'allDrops' });
+
 /** A -100 adjustment keyed on the id the first converted row would take unsuffixed, switched on
  * after migration; an event that fails the attempt on a high face. */
 function legacyWorld({ systemRules }) {
@@ -73,7 +77,7 @@ function legacyWorld({ systemRules }) {
           ...(systemRules && { rules: { rewardSelectionMode: 'allDrops', ...policy } }),
           economy: { stamina: { enabled: true }, nodes: { enabled: true } },
           events: [{ id: 'ambush', name: 'Ambush', enabled: true, dropRate: 50 }],
-          tasks: [task, ...['a', 'b'].map((id) => ({ id, resolutionMode: 'd100', dropRows: [] }))],
+          tasks: [task, ...['a', 'b'].map((id) => ({ id, ...OTHER_TASK, dropRows: [] }))],
         },
       },
     },
@@ -96,11 +100,14 @@ function legacyWorld({ systemRules }) {
   };
 }
 
+/** The world after the `1.38.0` election and the `1.41.0` rules, as the runner applies them. */
 function migratedWorld(options) {
   const world = legacyWorld(options);
   const { _gatheringModeReport: report, ...changes } = migrateGatheringSystemModes(world);
   assert.equal(report.converted.length, 1);
-  const migrated = { ...world, ...changes };
+  const elected = { ...world, ...changes };
+  const { _gatheringSystemRulesReport: _rules, ...settled } = migrateGatheringSystemRules(elected);
+  const migrated = { ...elected, ...settled };
   migrated.environments[0].taskDropRateAdjustmentsEnabled = { [TASK_ID]: true };
   return migrated;
 }

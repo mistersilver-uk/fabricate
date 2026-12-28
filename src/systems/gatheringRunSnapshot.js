@@ -16,9 +16,12 @@ import {
 } from './gatheringEngineInternals.js';
 import { keptResultOrder } from './gatheringProgressiveAward.js';
 import { runtimeTaskMode } from './gatheringResolutionMode.js';
+import { EVENT_POLICIES, normalizeRuleLimit } from './gatheringRules.js';
 
 // The routing a start snapshot records: its Routed sets route by the tier ids they list.
 const ROUTES_BY_TIER_IDS = 'tierIds';
+// The selection modes a place or task could store of its own before `1.41.0`.
+const OWN_SELECTION_MODES = new Set(['highestRankedDrop', 'allDrops']);
 
 /** The snapshot a run takes at start. `check` holds the system's whole gathering check: its
  * formula and DC, the mode rules (`routed`, `progressive`), the failure-result policy and the
@@ -34,10 +37,6 @@ export function takeRunSnapshot({ system, environment, task, resultOrder = null 
     check: plainObjectOrNull(cloneJson(system?.gatheringCraftingCheck)) ?? {},
     events: iterableToArray(environment?.events).map((event) => cloneJson(event)),
     rules: eventsOn ? { ...rules, progressiveEvents: true } : rules,
-    useLegacyTaskItemSelectionMode: environment?.useLegacyTaskItemSelectionMode === true,
-    eventSelectionMode: stringOrNull(environment?.eventSelectionMode),
-    eventLimit: environment?.eventLimit,
-    eventPolicy: stringOrNull(environment?.eventPolicy),
     conditions: plainObjectOrNull(cloneJson(environment?.conditions)) || {},
     ...withKey('resultOrder', keptResultOrder(task, resultOrder)),
   };
@@ -153,8 +152,28 @@ function snapshotEnvironment({ snapshot, run, environment }) {
  * Progressive events; a run started before they rolled stamps nothing, so it reads them off and
  * keeps its behaviour. */
 function startRules(snapshot, environment) {
-  const rules = plainObjectOrNull(snapshot.rules) || plainObjectOrNull(environment?.rules) || {};
+  const stored = plainObjectOrNull(snapshot.rules);
+  const own = !stored || snapshot.useLegacyTaskItemSelectionMode === true ? ownRules(snapshot) : {};
+  const rules = { ...(stored || plainObjectOrNull(environment?.rules)), ...own };
   return rules.progressiveEvents === true ? rules : { ...rules, progressiveEvents: false };
+}
+
+/**
+ * The place's and task's own rules a run started before `1.41.0` resolved under, from its
+ * snapshot, so it ends as it started: the event fields it recorded, read as `1.40.0` read them,
+ * and its task's own reward selection where it recorded that the task's own was used.
+ */
+function ownRules(snapshot) {
+  const { eventSelectionMode, eventPolicy } = snapshot;
+  const eventLimit = normalizeRuleLimit(snapshot.eventLimit, null);
+  const reward = snapshot.task?.itemSelectionMode;
+  return {
+    ...(OWN_SELECTION_MODES.has(eventSelectionMode) && { eventSelectionMode }),
+    ...(eventLimit !== null && { eventLimit }),
+    ...(EVENT_POLICIES.has(eventPolicy) && { eventPolicy }),
+    ...(snapshot.useLegacyTaskItemSelectionMode === true &&
+      OWN_SELECTION_MODES.has(reward) && { rewardSelectionMode: reward }),
+  };
 }
 
 /** `base` with `overrides` applied. A spread drops non-enumerable members, such as the

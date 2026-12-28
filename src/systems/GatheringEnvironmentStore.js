@@ -3,6 +3,7 @@ import {
   setSetting as defaultSetSetting,
   SETTING_KEYS,
 } from '../config/settings.js';
+import { placeEventRules } from '../migration/migrateGatheringSystemRules.js';
 import { dropFormulaErrors } from '../utils/dropRowAmount.js';
 import { cloneJson, normalizeIdList, stringOrEmpty } from '../utils/scalars.js';
 
@@ -57,26 +58,6 @@ export const GATHERING_FAILURE_KEYWORDS = Object.freeze([
   'trap',
   'oops',
 ]);
-
-/**
- * Normalize an event-outcome policy, accepting the legacy hazard-schema values
- * (`successWithHazard` / `failureWithHazard`) on read and coercing them to the
- * event equivalents. Imported or pre-1.0.0-migration payloads still load with the
- * intended policy before the startup migration rewrites them. Unknown values
- * default to `successWithEvent`.
- *
- * @param {*} value
- * @returns {'successWithEvent' | 'failureWithEvent'}
- */
-function normalizeEventPolicy(value) {
-  const coerced =
-    value === 'successWithHazard'
-      ? 'successWithEvent'
-      : value === 'failureWithHazard'
-        ? 'failureWithEvent'
-        : value;
-  return ['successWithEvent', 'failureWithEvent'].includes(coerced) ? coerced : 'successWithEvent';
-}
 
 export class GatheringEnvironmentValidationError extends Error {
   constructor(issues = []) {
@@ -413,12 +394,7 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
       eventDropRateAdjustmentsEnabled: normalizeEventDropRateAdjustmentsEnabled(
         data?.eventDropRateAdjustmentsEnabled ?? data?.hazardDropRateAdjustmentsEnabled
       ),
-      eventSelectionMode: ['highestRankedDrop', 'allDrops'].includes(
-        data?.eventSelectionMode ?? data?.hazardSelectionMode
-      )
-        ? (data.eventSelectionMode ?? data.hazardSelectionMode)
-        : 'allDrops',
-      eventPolicy: normalizeEventPolicy(data?.eventPolicy ?? data?.hazardPolicy),
+      ...placeEventRules(data),
       ...(blindSelection && { blindSelection }),
       ...(forcedTaskIds.length > 0 && { forcedTaskIds }),
       ...(forcedEventIds.length > 0 && { forcedEventIds }),

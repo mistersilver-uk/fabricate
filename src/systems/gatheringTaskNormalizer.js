@@ -17,7 +17,7 @@ import {
   normalizeNullableSuccesses,
 } from './normalize/checkEvaluation.js';
 
-export const LEGACY_DROP_SELECTION_MODES = new Set(['highestRankedDrop', 'allDrops']);
+const LEGACY_DROP_SELECTION_MODES = new Set(['highestRankedDrop', 'allDrops']);
 
 /** A runtime task's stamp when its caller gives none: no mode, so it cannot be gathered. */
 const NO_MODE_STAMP = Object.freeze({ resolutionMode: null, checkEnabled: false });

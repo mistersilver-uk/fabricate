@@ -54,6 +54,8 @@ export const REFERENCE_KINDS = Object.freeze({
   // A `1.39.0` Routed set named after no outcome, and an outcome several sets are named after.
   GATHERING_ROUTED_SET_UNMATCHED: 'gatheringRoutedSetUnmatched',
   GATHERING_ROUTED_TIER_SHARED: 'gatheringRoutedTierShared',
+  // A `1.41.0` place or task whose own rule differed from the rules its system now stores.
+  GATHERING_RULE_SETTLED: 'gatheringRuleSettled',
 });
 
 /** The world-scope entity types; the maps below give each one's slice key and system array. */

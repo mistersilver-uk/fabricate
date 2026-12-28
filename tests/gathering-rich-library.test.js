@@ -1402,7 +1402,7 @@ test('d100 resolution applies system gathering rules over legacy task and enviro
   );
 });
 
-test('d100 resolution preserves legacy selection fields when system rules are missing', async () => {
+test('d100 resolution reads the default rules, never a place’s or task’s own, when its system stores none', async () => {
   const { service } = makeRichState({
     rolls: [100, 100, 100],
     config: {
@@ -1439,16 +1439,16 @@ test('d100 resolution preserves legacy selection fields when system rules are mi
   });
 
   assert.equal(result.accepted, true);
-  assert.equal(result.state, 'failed');
+  assert.equal(result.state, 'succeeded', 'an event never fails it under the default outcome');
   assert.deepEqual(
     calls.terminal[0].payload.checkResult.items.map((row) => row.id),
-    ['drop-first', 'drop-second']
+    ['drop-first'],
+    'only the highest ranked drop is kept'
   );
   assert.deepEqual(
     calls.terminal[0].payload.checkResult.events.map((row) => row.id),
     ['event-first']
   );
-  assert.equal(calls.created.length, 0);
 });
 
 test('d100 resolution applies numeric task and event modifier providers', async () => {

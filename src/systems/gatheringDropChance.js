@@ -19,11 +19,8 @@ import {
 import {
   aggregateBiomeModifierValues,
   DROP_MODIFIER_MODES,
-  EVENT_POLICIES,
   normalizeGatheringRules,
-  normalizeRuleLimit,
 } from './gatheringRules.js';
-import { LEGACY_DROP_SELECTION_MODES } from './gatheringTaskNormalizer.js';
 
 /**
  * The condition-adjusted "at least one find" chance for a task: the synchronous no-actor
@@ -257,22 +254,7 @@ export function matchingBiomeModifierEntries(
   return entries;
 }
 
-export function resolveRulesForAttempt(task = {}, environment = {}) {
-  const normalized = normalizeGatheringRules(environment?.rules);
-  if (environment?.useLegacyTaskItemSelectionMode !== true && environment?.rules) {
-    return normalized;
-  }
-  return {
-    ...normalized,
-    rewardSelectionMode: LEGACY_DROP_SELECTION_MODES.has(task?.itemSelectionMode)
-      ? task.itemSelectionMode
-      : normalized.rewardSelectionMode,
-    eventSelectionMode: LEGACY_DROP_SELECTION_MODES.has(environment?.eventSelectionMode)
-      ? environment.eventSelectionMode
-      : normalized.eventSelectionMode,
-    eventLimit: normalizeRuleLimit(environment?.eventLimit, normalized.eventLimit),
-    eventPolicy: EVENT_POLICIES.has(environment?.eventPolicy)
-      ? environment.eventPolicy
-      : normalized.eventPolicy,
-  };
+/** The rules an attempt resolves under: its place's, which are its crafting system's. */
+export function resolveRulesForAttempt(_task, environment = {}) {
+  return normalizeGatheringRules(environment?.rules);
 }

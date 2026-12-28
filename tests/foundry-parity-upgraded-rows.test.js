@@ -90,9 +90,14 @@ describe('the upgrade rows', () => {
 
   it('finish the manual run from the Journal button and both world-time runs by the clock', async () => {
     const rowOf = await rowsOf();
+    // As a release stored it: beside its rules, the place's own event values and the flag.
     const stored = (mode) => ({
       ...STARTED,
       task: { id: 'parity-fen-eels', resolutionMode: mode },
+      useLegacyTaskItemSelectionMode: true,
+      eventSelectionMode: 'allDrops',
+      eventLimit: 1,
+      eventPolicy: 'successWithEvent',
     });
     const asReleased = {
       manual: { runId: 'run-1', mode: 'd100', stored: stored('d100') },

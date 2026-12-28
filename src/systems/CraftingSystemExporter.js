@@ -10,8 +10,10 @@ import {
   mapGatheringRoutedTierIds,
   markGatheringProgressiveEvents,
   migrateExportPayload,
+  settleGatheringSystemRules,
   WORLD_SCOPE_UPCAST_REPORT_KEY,
 } from '../migration/migrateExportPayload.js';
+import { GATHERING_SYSTEM_RULES_REPORT_KEY } from '../migration/migrateGatheringSystemRules.js';
 import { arrayOrEmpty } from '../utils/scalars.js';
 
 import {
@@ -336,26 +338,56 @@ export function electPackGatheringMode(packData) {
   if (!Array.isArray(pack.worldScopeRefusals)) {
     mapGatheringRoutedTierIds(pack);
     markGatheringProgressiveEvents(pack);
+    settleGatheringSystemRules(pack);
   }
-  const report = pack[GATHERING_MODE_REPORT_KEY];
-  const routed = pack[GATHERING_ROUTED_TIER_REPORT_KEY];
-  if (!report && !routed)
-    return pack.gatheringConfig === packData?.gatheringConfig ? packData : pack;
-  delete pack[GATHERING_MODE_REPORT_KEY];
-  delete pack[GATHERING_ROUTED_TIER_REPORT_KEY];
+  const keys = [
+    GATHERING_MODE_REPORT_KEY,
+    GATHERING_ROUTED_TIER_REPORT_KEY,
+    GATHERING_SYSTEM_RULES_REPORT_KEY,
+  ];
+  if (keys.every((key) => !pack[key])) {
+    const same = ['gatheringConfig', 'gatheringEnvironments'].every(
+      (key) => pack[key] === packData?.[key]
+    );
+    return same ? packData : pack;
+  }
   const references = [
     ...arrayOrEmpty(packData.worldScopeReferences),
-    ...gatheringModeReferences(report),
-    ...gatheringRoutedTierReferences(routed),
+    ...gatheringUpcastReferences(pack),
   ];
+  for (const key of keys) delete pack[key];
   return { ...pack, worldScopeReferences: references };
 }
 
-/** The rows the gathering mode election and the `1.39.0` tier id mapping report. */
+/** The rows the gathering mode election, the `1.39.0` tier id mapping and the `1.41.0` rules
+ * settling report. */
 function gatheringUpcastReferences(data) {
   return [
     ...gatheringModeReferences(data[GATHERING_MODE_REPORT_KEY]),
     ...gatheringRoutedTierReferences(data[GATHERING_ROUTED_TIER_REPORT_KEY]),
+    ...gatheringSystemRulesReferences(data[GATHERING_SYSTEM_RULES_REPORT_KEY]),
+  ];
+}
+
+/** Each place and task the `1.41.0` settling found following other rules than its own, one row
+ * per rule, reported on its owner: it now resolves under its system's rules. */
+function gatheringSystemRulesReferences(report) {
+  const row = (ownerType, ownerId, ownerName, change) => ({
+    kind: REFERENCE_KINDS.GATHERING_RULE_SETTLED,
+    ownerType,
+    ownerId: String(ownerId ?? ''),
+    ownerName: String(ownerName || ownerId || ''),
+    referenceValue: `${change.rule}: ${change.from} → ${change.to}`,
+    disposition: 'reported',
+    settledRule: { rule: change.rule, from: change.from, to: change.to },
+  });
+  return [
+    ...arrayOrEmpty(report?.places).flatMap((place) =>
+      arrayOrEmpty(place?.changes).map((change) =>
+        row('environment', place.environmentId, place.environmentName, change)
+      )
+    ),
+    ...arrayOrEmpty(report?.tasks).map((task) => row('task', task.taskId, task.taskName, task)),
   ];
 }
 

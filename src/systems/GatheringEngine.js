@@ -4615,7 +4615,7 @@ function enrichPublicTerminalRun(run, { createdResults, usedTools = [], checkRes
 }
 
 function resolveToolBreakagePolicy(environment) {
-  const candidate = environment?.rules?.toolBreakagePolicy ?? environment?.toolBreakagePolicy;
+  const candidate = environment?.rules?.toolBreakagePolicy;
   return candidate === 'successDespiteBreak' ? 'successDespiteBreak' : 'failureOnBreak';
 }
 
