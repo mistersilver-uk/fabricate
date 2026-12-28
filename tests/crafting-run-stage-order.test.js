@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, it } from 'node:test';
 import { setJournalWriteProgressSink } from '../src/systems/journalEffectSequence.js';
 import { definiteEffectRefusal } from '../src/systems/runHistoryEvidence.js';
 import { resolveRunRecipe } from '../src/systems/runTerms.js';
+import { RunJournalBuilder } from '../src/ui/presenters/RunJournalBuilder.js';
 
 import { GM, orderWorld, OTHER, PLAYER, SAVED_GLOBALS } from './helpers/craftingOrderWorld.js';
 
@@ -211,6 +212,32 @@ describe("a Journal continue and the run's order", () => {
   });
 });
 
+describe('a start whose order names ids the recipe has not', () => {
+  /** A start as a changed client would send it: the player's own, its order swapped on the wire. */
+  const start = (world, resultOrder) => {
+    const { emit } = game.socket;
+    game.socket.emit = (event, message) => {
+      if (message.action === 'start') message.payload.resultOrder = resultOrder;
+      return emit(event, message);
+    };
+    return world.craft(PLAYER);
+  };
+
+  it('holds only the known ids, each once', async () => {
+    const world = orderWorld({ timed: true });
+    const reply = await start(world, ['r-c', 'gone', 'r-c', 7, 'r-a']);
+    assert.equal(reply.success, true, reply.message);
+    assert.deepEqual(world.read().resultOrder, ['r-c', 'r-a']);
+  });
+
+  it('holds none when it knows none', async () => {
+    const world = orderWorld({ timed: true });
+    const reply = await start(world, ['gone']);
+    assert.equal(reply.success, true, reply.message ?? reply.reason);
+    assert.equal(Object.hasOwn(world.read(), 'resultOrder'), false);
+  });
+});
+
 describe('a continue whose actor does not resolve', () => {
   it("answers the service's refusal rather than throwing", async () => {
     const world = await waitingRun({ player: PLAYERS });
@@ -318,6 +345,41 @@ describe('a resumed stage', () => {
 });
 
 describe('every other read of a run', () => {
+  it('fires complications in the order the run holds', async () => {
+    const world = await waitingRun({ player: PLAYERS, gm: ['r-b', 'r-a'] });
+    const engine = world.clients.gm.craftingEngine;
+    const fired = [];
+    engine._createResultItems = async () => ({
+      items: [],
+      resolutionMeta: { awardedResultIds: ['r-c', 'r-b'] },
+    });
+    engine._fireComponentComplications = async ({ stages }) => {
+      fired.push(stages.map((stage) => stage.resultId));
+      return null;
+    };
+    await world.command(GM, 'execute', { trigger: 'manual' });
+    assert.deepEqual(fired, [PLAYERS]);
+  });
+
+  it("draws the Journal's stages in the order the run holds, on the GM's client", async () => {
+    const world = await waitingRun({ player: PLAYERS, gm: ['r-b', 'r-a'] });
+    const gm = world.clients.gm;
+    const drawn = (run) => {
+      const builder = new RunJournalBuilder({
+        craftingRunManager: { getActiveRuns: () => [run], getRunHistory: () => [] },
+        recipeManager: gm.recipeManager,
+        resolutionModeService: gm.resolutionModeService,
+        recipeVisibility: { evaluateRecipeAccess: () => ({ visible: true }) },
+        getSystem: () => world.system,
+      });
+      const [model] = builder.buildListing({ actor: world.actor, viewer: GM }).activeRuns;
+      return model.steps[0].craftingYield.progressive.stages.map((stage) => stage.id);
+    };
+    const run = world.read();
+    assert.deepEqual(drawn(run), PLAYERS);
+    assert.deepEqual(drawn({ ...run, resultOrder: null }), ['r-a', 'r-b', 'r-c']);
+  });
+
   it("previews a run's stages in the order it holds, on any client", async () => {
     const world = await waitingRun({ player: PLAYERS, gm: ['r-b', 'r-a'] });
     const gm = world.clients.gm;

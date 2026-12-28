@@ -1,8 +1,9 @@
 /**
  * GA128: a player's stage order for a crafting recipe on real Foundry, with the GM connected.
- * Wildwood is stored Progressive for crafting, its check always totalling 20, and a recipe of its
- * own, from one of the system's third component, spends it down two stages of DC 20, so the stage spent first is the only one awarded and
- * "follows the order" and "authored order" award different items. Every craft runs on the dnd5e
+ * Wildwood is stored Progressive for crafting with every recipe visible, its check always totalling
+ * 20, and a recipe of its own, from one of the system's third component, spends it down two stages
+ * of DC 20, so the stage spent first is the only one awarded and "follows the order" and "authored
+ * order" award different items. Every craft runs on the dnd5e
  * player's client, whose stored order puts the second stage first; each stage resolves on the
  * GM's client, whose own stored order for the recipe is the authored one.
  *
@@ -34,7 +35,7 @@ const ORDER_SETTING = 'progressiveResultOrder';
 const TWO_HOURS = 2 * 60 * 60;
 
 /**
- * In-page (GM): store `systemId` Progressive for crafting, its check always totalling 20 and its
+ * In-page (GM): store `systemId` Progressive for crafting, its recipes visible, its check always totalling 20 and its
  * first two components at DC 20, and make an enabled recipe that spends it down a stage for each,
  * waiting `hours`. Answers the recipe id and the two stage ids, in authored order.
  */
@@ -44,6 +45,7 @@ export async function storeCraftingOrderWorld({ systemId, hours = 0, recipeId = 
   const components = system.components.slice(0, 2);
   for (const component of components) component.difficulty = 20;
   system.resolutionMode = 'progressive';
+  system.visibilityMode = 'global';
   system.features = { ...system.features, craftingChecks: true };
   system.craftingCheck = {
     ...system.craftingCheck,
