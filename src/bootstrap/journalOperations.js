@@ -684,8 +684,10 @@ export function createJournalCommandsForFabricate(
   // Every crafting command this client sends carries its stage order (`craftingRunOrder.js`).
   const sending = withCraftingOrderSeam(service, {
     readOrder: (entry) => fabricate._readPlayerResultOrder?.(entry) ?? null,
-    readRun: ({ actorUuid, runId }) =>
-      fabricate.craftingRunManager?.getRun?.(globalThis.fromUuidSync?.(actorUuid), runId) ?? null,
+    readRun: ({ actorUuid, runId }) => {
+      const actor = globalThis.fromUuidSync?.(actorUuid);
+      return (actor && fabricate.craftingRunManager?.getRun?.(actor, runId)) ?? null;
+    },
     currentUser: () => game.user,
   });
   installCraftingJournalRunAuthority({ engine: fabricate.craftingEngine, service: sending });

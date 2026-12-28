@@ -582,7 +582,7 @@ export const craftingFacade = {
       recipe: resolvedRecipe,
       ingredientSetId,
       options,
-      // The start stored the run's stage order, and a brew has none (`craftingRunOrder.js`).
+      // The start stored the run's stage order, so this sends none (`craftingRunOrder.js`).
       executeCommand: (command, options) =>
         this.executeJournalRunCommand(command, { ...options, sendOrder: false }),
       resolveUuid: (uuid) => globalThis.fromUuid?.(uuid),

@@ -1001,8 +1001,8 @@ A list that names no result the recipe has is treated as omitted; otherwise only
 A continue pressed by a GM on a run another user started sends no order and the GM's side ignores one it carries, so the run keeps that user's order; any owner of the actor who is not a GM may replace it.
 A stage resolved by world time sends no order, and the GM's side ignores one sent with it.
 An alchemy brew sends no order: its start names no recipe, and alchemy has no progressive award.
-The permission is read at resolve time: while the recipe forbids re-ordering the held order is kept but ignored.
-A versioned run that holds no order, one made before runs held it included, resolves and previews in the authored order on every client.
+The permission is the stricter of the run's accepted terms and the live recipe, read at resolve time: while either forbids re-ordering the held order is kept but ignored.
+A versioned run with accepted terms that holds no order, one made before runs held it included, resolves and previews in the authored order on every client.
 - **A legacy crafting run, and a craft that keeps no run, reads the order of the EXECUTING user live, at resolve time** — not the actor owner's.
 - **Salvage reads the order captured on its run record at start**, never from settings.
 - This asymmetry is deliberate and load-bearing, not drift.

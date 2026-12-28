@@ -1,7 +1,7 @@
 /**
  * GA128: a player's stage order for a crafting recipe on real Foundry, with the GM connected.
  * Wildwood is stored Progressive for crafting, its check always totalling 20, and a recipe of its
- * own spends it down two stages of DC 20, so the stage spent first is the only one awarded and
+ * own, from one of the system's third component, spends it down two stages of DC 20, so the stage spent first is the only one awarded and
  * "follows the order" and "authored order" award different items. Every craft runs on the dnd5e
  * player's client, whose stored order puts the second stage first; each stage resolves on the
  * GM's client, whose own stored order for the recipe is the authored one.
@@ -61,7 +61,20 @@ export async function storeCraftingOrderWorld({ systemId, hours = 0, recipeId = 
     name: 'Parity Ordered Brew',
     craftingSystemId: systemId,
     allowPlayerResultReorder: true,
-    ingredientSets: [{ id: 'parity-order-set', name: 'Bare', ingredientGroups: [] }],
+    ingredientSets: [
+      {
+        id: 'parity-order-set',
+        name: 'One',
+        ingredientGroups: [
+          {
+            name: 'Spent',
+            options: [
+              { quantity: 1, match: { type: 'component', componentId: system.components[2].id } },
+            ],
+          },
+        ],
+      },
+    ],
     resultGroups: [{ id: 'parity-order-stages', name: '', results: stages }],
     timeRequirement: { minutes: 0, hours, days: 0, months: 0, years: 0 },
   };
@@ -73,6 +86,27 @@ export async function storeCraftingOrderWorld({ systemId, hours = 0, recipeId = 
     await recipes.updateRecipe(id, { enabled: true }, { notify: false });
   }
   return { recipeId: id, stages: stages.map((stage) => stage.id) };
+}
+
+/** In-page: the name of the component the row's recipe spends. */
+export function spentName({ systemId }) {
+  const systems = game.settings.get('fabricate', 'craftingSystems');
+  return systems.find((entry) => entry.id === systemId).components[2].name;
+}
+
+/** In-page (GM): put two of the component the row's recipe spends on `actorId`, one a craft. */
+export async function grantSpent({ systemId, actorId }) {
+  const systems = game.settings.get('fabricate', 'craftingSystems');
+  const component = systems.find((entry) => entry.id === systemId).components[2];
+  const source = await fromUuid(component.originItemUuid || component.registeredItemUuid);
+  const { _id, folder, ...data } = source.toObject();
+  await game.actors.get(actorId).createEmbeddedDocuments('Item', [
+    {
+      ...data,
+      system: { ...data.system, quantity: 2 },
+      _stats: { ...data._stats, compendiumSource: source.uuid },
+    },
+  ]);
 }
 
 /** In-page (GM): delete the row's recipe, which removes its runs. */
@@ -123,7 +157,7 @@ const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 const count = (held) => held.reduce((sum, entry) => sum + Number(entry.quantity ?? 1), 0);
 
 /** GA128's two crafts; answers their facts and the timed run's id, which the frame shows. */
-async function craftingOrders(c, { systemId, names }) {
+async function craftingOrders(c, { systemId, names, seededRecipe }) {
   const { actorId } = c.ids;
   const counts = async () =>
     Promise.all(
@@ -144,6 +178,8 @@ async function craftingOrders(c, { systemId, names }) {
   };
 
   const { recipeId, stages } = await c.gm.evaluate(storeCraftingOrderWorld, { systemId });
+  seededRecipe(recipeId);
+  await c.gm.evaluate(grantSpent, { systemId, actorId });
   const [first, second] = stages;
   await order(recipeId, [second, first]);
   const before = await counts();
@@ -182,8 +218,9 @@ const orderRow = {
     await c.gm.evaluate(closeApplication, { id: MANAGER.slice(1) });
     const stored = await c.gm.evaluate(captureStored);
     const names = await c.gm.evaluate(stepNames, { systemId });
+    const touched = [...names, await c.gm.evaluate(spentName, { systemId })];
     const held = await Promise.all(
-      names.map((name) => c.gm.evaluate(heldItems, { actorId, name }))
+      touched.map((name) => c.gm.evaluate(heldItems, { actorId, name }))
     );
     const playerOrders = await c.player.evaluate(storedOrders, { setting: ORDER_SETTING });
     const gmOrders = await c.gm.evaluate(storedOrders, { setting: ORDER_SETTING });
@@ -194,7 +231,7 @@ const orderRow = {
         await c.player.evaluate(putOrders, { setting: ORDER_SETTING, orders: playerOrders });
         await c.gm.evaluate(putOrders, { setting: ORDER_SETTING, orders: gmOrders });
         if (recipeId) await c.gm.evaluate(deleteCraftingOrderRecipe, { recipeId });
-        for (const [index, name] of names.entries()) {
+        for (const [index, name] of touched.entries()) {
           await c.gm.evaluate(restoreHeldItems, { actorId, name, held: held[index] });
         }
       } finally {
@@ -204,8 +241,10 @@ const orderRow = {
       }
     };
     return restoring(c, after, async () => {
-      const facts = await craftingOrders(c, { systemId, names });
-      recipeId = facts.recipeId;
+      const seededRecipe = (id) => {
+        recipeId = id;
+      };
+      const facts = await craftingOrders(c, { systemId, names, seededRecipe });
       const { first, second, before, ready, waiting, finished, timed } = facts;
       const gained = (now, from) => now.map((value, index) => value - from[index]);
       const note = expectFacts(

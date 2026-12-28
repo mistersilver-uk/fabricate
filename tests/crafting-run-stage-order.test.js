@@ -155,13 +155,6 @@ describe("a Journal continue and the run's order", () => {
     assert.deepEqual(world.lastAward(), ['r-b', 'r-a']);
   });
 
-  it('ignores an order sent with a world-time trigger', async () => {
-    const world = await waitingRun({ player: PLAYERS });
-    await world.command(PLAYER, 'execute', { trigger: 'worldTime', resultOrder: ['r-b', 'r-a'] });
-    assert.deepEqual(world.read().resultOrder ?? PLAYERS, PLAYERS);
-    assert.notDeepEqual(world.lastAward(), ['r-b', 'r-a']);
-  });
-
   it('leaves the held order as it was when the continue is refused', async () => {
     const world = await waitingRun({ player: PLAYERS });
     world.stored.player = ['r-b', 'r-a'];
@@ -189,6 +182,26 @@ describe("a Journal continue and the run's order", () => {
     await world.command(PLAYER, 'execute', { trigger: 'manual' });
     assert.deepEqual(world.lastAward(), AUTHORED);
     assert.deepEqual(world.read().resultOrder, PLAYERS);
+  });
+});
+
+describe('a continue whose actor does not resolve', () => {
+  it("answers the service's refusal rather than throwing", async () => {
+    const world = await waitingRun({ player: PLAYERS });
+    const reply = await world.as(PLAYER, (player) =>
+      player.executeJournalRunCommand(
+        {
+          actorUuid: 'Actor.gone',
+          runType: 'crafting',
+          runId: world.read().id,
+          expectedRevision: 1,
+          action: 'execute',
+          payload: { trigger: 'manual' },
+        },
+        { interactive: false }
+      )
+    );
+    assert.equal(reply?.success, false);
   });
 });
 

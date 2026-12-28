@@ -36,13 +36,24 @@ export function withSentCraftingOrder(command, { readOrder, readRun, currentUser
   return { ...command, payload: { ...payload, resultOrder: [...order] } };
 }
 
+/** `command` with this client's order, or as it came when the order cannot be read, so the service
+ *  still answers a bad actor or run with its own refusal. */
+function withReadableOrder(command, seams) {
+  try {
+    return withSentCraftingOrder(command, seams);
+  } catch (error) {
+    console.warn('Fabricate | The stage order could not be read, so none is sent', error);
+    return command;
+  }
+}
+
 /** `service` sending this client's order, unless a call passes `{ sendOrder: false }`. */
 export function withCraftingOrderSeam(service, seams) {
   return {
     ...service,
     executeJournalRunCommand: (command, options = {}) => {
       const { sendOrder = true, ...forwarded } = options ?? {};
-      const sent = sendOrder ? withSentCraftingOrder(command, seams) : command;
+      const sent = sendOrder ? withReadableOrder(command, seams) : command;
       return service.executeJournalRunCommand(sent, forwarded);
     },
   };

@@ -52,9 +52,6 @@ export function resolveRunRecipe(run, recipeManager, sentOrder) {
   return markRunRecord(recipe);
 }
 
-/** The order a recipe from {@link resolveRunRecipe} resolves in; `undefined` when it holds none. */
-export const runOrderOf = (recipe) => recipe?.[RUN_RESULT_ORDER];
-
 /**
  * The live system, with a terms recipe's accepted crafting check in place of its own, less any
  * macro uuid the live check does not link. The live check is the one of the system the live recipe
