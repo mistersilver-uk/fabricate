@@ -318,7 +318,7 @@ A coin that is picked or drawn is credited as a currency result is, to the chara
 
 **If the choice is never made.**
 Deleting an environment or a crafting system removes the character's runs there, waiting or finished, and awards nothing for a pick they still owed.
-A finished run that still owed a pick may stay in the Journal once, with its pick settled as forfeited.
+When only the environment is deleted, a finished run that still owed a pick stays in the Journal, with its pick settled as forfeited.
 Deleting a task removes no runs, so a pick it still owes can still be made.
 An alternative that can no longer be awarded, such as a component or coin that no longer exists, cannot be picked, and the Journal lists it as disabled with the reason.
 When nothing in a choice can be awarded, **Close without a reward** settles the choice with nothing awarded.
