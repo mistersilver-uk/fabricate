@@ -378,25 +378,26 @@ test('one award step reads its own key', () => {
   assert.ok(steps.startsWith('FABRICATE.Chat.GatherStepAwarded|'), steps);
 });
 
-test('a failed card states its reason before its steps, in the steps line’s own class', () => {
-  const failed = (awarded) =>
+test('a failed card draws no steps line; a success draws it in its own class', () => {
+  const posted = (status, awarded) =>
     buildGatheringChatContent(
       {
-        status: 'failed',
+        status,
         facts: { cause: { code: 'event', events: ['Rockfall'] }, steps: { awarded, total: 4 } },
       },
       localize
     );
-  const reached = failed(1);
-  const reason = reached.indexOf(FACT_MARKERS.reason);
-  const steps = reached.indexOf(FACT_MARKERS.steps);
-  assert.ok(reason !== -1 && steps > reason, 'the reason, then the steps');
-  assert.ok(reached.includes('class="fabricate-gather-chat__steps"'), 'its own class');
+  for (const awarded of [0, 1]) {
+    const failed = posted('failed', awarded);
+    assert.equal(failed.includes(FACT_MARKERS.reason), true, `the reason, ${awarded} reached`);
+    assert.equal(failed.includes(FACT_MARKERS.steps), false, `no steps, ${awarded} reached`);
+  }
+  const succeeded = posted('succeeded', 1);
+  assert.equal(succeeded.includes('class="fabricate-gather-chat__steps"'), true, 'its own class');
   assert.equal(
-    /class="fabricate-gather-chat__notice"[^>]*data-gather-chat-steps/.test(reached),
+    /class="fabricate-gather-chat__notice"[^>]*data-gather-chat-steps/.test(succeeded),
     false
   );
-  assert.equal(failed(0).includes(FACT_MARKERS.steps), false, 'no step reached: no steps line');
 });
 
 test('a run that holds its check result only on itself reads its cause from there', () => {

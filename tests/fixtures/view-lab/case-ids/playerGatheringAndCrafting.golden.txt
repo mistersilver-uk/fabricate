@@ -40,7 +40,6 @@ player-gathering-chat-card-failed-reason
 player-gathering-chat-card-routed
 player-gathering-chat-card-steps
 player-gathering-chat-card-nothing-brought-back
-player-gathering-chat-card-failed-progressive
 player-gathering-chat-card-nothing-found
 player-gathering-chat-card-blind
 player-gathering-drop-open

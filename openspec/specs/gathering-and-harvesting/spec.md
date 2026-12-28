@@ -2855,12 +2855,14 @@ The comparison alone decides whether the hook fires: a change that leaves the us
 8. A gathering result card adds the run's own facts, read from the run as its record reads them:
    - a failed card names its reason in player words, by its cause (the check, its Routed outcome, a total outside every outcome, no award step, a broken tool, an event, a trigger or the d100 rule), and never names a trigger or says an event was forced;
    - a Routed card names the outcome its roll landed on;
-   - a Progressive card says how many award steps it awarded of all its steps, counting the steps reached and the one partly reached; a failed card says it after its reason, and not at all when no step was reached, since the reason already says so;
+   - a successful Progressive card says how many award steps it awarded of all its steps, counting the steps reached and the one partly reached; a failed card names no steps, since the run keeps none when it fails;
    - a card lists what the attempt's start used up under one "Consumed" section, whatever the verdict, while a broken tool stays under "Tools Broken" and an unbroken tool is never listed;
-   - a failed card that brought nothing back says so, and neither that line nor a success's "nothing found" is drawn while the run still owes the player a pick;
-   - each item on the card, used up, brought back or broken, reads the name and picture the run recorded, then its item's, then its component's, as the Journal reads them.
+   - a failed card that brought nothing back says so.
 9. None of the lines in 8 appear on the card of a run in an opaque blind place, a run whose task identity is hidden, or a run that started blind, whose check was secret.
    The verdict, the generic task label, the events that fired, the complications and the broken tools stay as they are.
+10. Every gathering result card, whether 9 hides its facts or not:
+    - names each item on it, used up, brought back or broken, by the name and picture the run recorded, then its item's, then its component's, as the Journal reads them;
+    - draws neither a failed card's "nothing brought back" nor a success's "nothing found" while the run still owes the player a pick.
 
 ## Misconfiguration Errors
 

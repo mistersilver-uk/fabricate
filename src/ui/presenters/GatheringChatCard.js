@@ -188,11 +188,10 @@ function renderReason(cause, loc) {
   );
 }
 
-/** "Awarded {n} of {m} steps", counting Reached and Partial, or '' with none to count. A failed
- *  run that reached no step says nothing here: its reason already does. Its own class keeps it
- *  out of the failure notice's tint. */
-function renderSteps(steps, succeeded, loc) {
-  if (!steps || (!succeeded && steps.awarded === 0)) return '';
+/** "Awarded {n} of {m} steps", counting Reached and Partial, or ''. The engine keeps no steps on a
+ *  failed run, so only a success draws them; its own class keeps them out of the notice's tint. */
+function renderSteps(steps, loc) {
+  if (!steps) return '';
   const key = steps.total === 1 ? CHAT_KEYS.stepAwarded : CHAT_KEYS.stepsAwarded;
   const text = fill(loc(key), { n: steps.awarded, m: steps.total });
   return `<div class="fabricate-gather-chat__steps" data-gather-chat-steps>${esc(text)}</div>`;
@@ -208,13 +207,12 @@ function renderFacts(model, awarded, loc) {
     return { outcome: '', head: [], nothingBack: '', consumed: '' };
   }
   const succeeded = model.status === 'succeeded';
-  const steps = renderSteps(facts.steps, succeeded, loc);
   return {
     // The pill's tone follows the verdict, not the outcome: an outcome is named either way.
     outcome: facts.outcome
       ? renderResultPill({ block: 'gather', succeeded, text: facts.outcome })
       : '',
-    head: succeeded ? [steps] : [renderReason(facts.cause, loc), steps],
+    head: [succeeded ? renderSteps(facts.steps, loc) : renderReason(facts.cause, loc)],
     nothingBack:
       !succeeded && awarded.length === 0 && model.awardPending !== true
         ? renderEmptyResults(loc(CHAT_KEYS.components), loc(CHAT_KEYS.nothingBack))

@@ -98,11 +98,6 @@ const GATHERING_CHAT_CASES = [
     '.fabricate-gather-chat [data-gather-chat-reason] ~ .fabricate-gather-chat__section--empty',
   ],
   [
-    'failed-progressive',
-    'a failed Progressive attempt, its reason before the steps it reached',
-    '.fabricate-gather-chat--failure [data-gather-chat-reason] + [data-gather-chat-steps]',
-  ],
-  [
     'nothing-found',
     'a success that found nothing, on its empty line',
     '.fabricate-gather-chat--empty .fabricate-gather-chat__empty',
