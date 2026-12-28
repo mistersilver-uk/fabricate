@@ -1,8 +1,11 @@
 /**
  * Removes the gathering runs a deleted system, place or task leaves behind, active and archived,
- * from every actor, and writes only the actors it changed. A run of a future lifecycle is kept.
+ * from every actor, and writes only the actors it changed. A run of a future lifecycle is kept,
+ * and so, once more, is a finished run that still owes an award choice: the choice is settled
+ * `forfeited` at `now`, as crafting's clean-up does, and the next clean-up removes the run.
  */
-import { getRunLifecycleContract } from './runLifecycleState.js';
+import { forfeitOwedChoices } from './choiceGroupAward.js';
+import { getRunLifecycleContract, incrementRunRevision } from './runLifecycleState.js';
 
 export const runsOfSystem = (systemId) => (run) => run?.craftingSystemId === String(systemId);
 
@@ -16,7 +19,7 @@ export const runsOfTask = (taskId, environmentId) => (run) => {
   return taskMatches && environmentMatches;
 };
 
-export async function removeGatheringRunsWhere(predicate, { actors, readContainer, persist }) {
+export async function removeGatheringRunsWhere(predicate, { actors, readContainer, persist, now }) {
   for (const actor of actors()) {
     const container = readContainer(actor);
     let dirty = false;
@@ -28,13 +31,16 @@ export async function removeGatheringRunsWhere(predicate, { actors, readContaine
       dirty = true;
     }
 
-    const nextHistory = container.history.filter(
-      (run) => getRunLifecycleContract(run) === 'unsupported' || !predicate(run)
-    );
-    if (nextHistory.length !== container.history.length) {
-      container.history = nextHistory;
-      dirty = true;
+    const nextHistory = [];
+    for (const run of container.history) {
+      const kept = getRunLifecycleContract(run) === 'unsupported' || !predicate(run);
+      const forfeited = !kept && forfeitOwedChoices(run, now());
+      // The new revision refuses a settle that read the run before its choice was forfeited.
+      if (forfeited) incrementRunRevision(run);
+      if (kept || forfeited) nextHistory.push(run);
+      if (!kept) dirty = true;
     }
+    container.history = nextHistory;
 
     if (dirty) {
       await persist(actor, container);

@@ -199,10 +199,11 @@ test('a raw gathering or salvage payload carrying another kind is refused', () =
   assert.deepEqual(errorsOf({ id: 'r', componentId: 'ore' }), []);
   assert.deepEqual(errorsOf(currency()), [], 'a gathering result set may award a currency');
   const [notComponent, ...moreKind] = errorsOf(knowledge());
-  const [choiceGroup, ...moreGroup] = errorsOf({ id: 'r', alternatives: [] });
+  const [choiceGroup, ...moreGroup] = errorsOf({ id: 'r', alternatives: [] }, { choices: false });
   assert.deepEqual([moreKind, moreGroup], [[], []], 'one refusal each');
   assert.notEqual(notComponent, choiceGroup, 'another kind and a choice group read differently');
-  assert.deepEqual(errorsOf(knowledge({ alternatives: [] })), [notComponent, choiceGroup]);
+  // A group's carrier kind is not read while it is a group, as `Result.validate` reads it.
+  assert.deepEqual(errorsOf(knowledge({ alternatives: [] })), [choiceGroup]);
   assert.deepEqual(errorsOf(currency(), { currency: false }), [notComponent], 'not on a stage');
 
   assert.equal(normalizeSalvageResult({ id: 'r', componentId: 'ore' })?.componentId, 'ore');

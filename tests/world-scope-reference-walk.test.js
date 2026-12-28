@@ -302,7 +302,16 @@ async function producedGatheringConfig(system) {
       {
         id: 'gathering-rg-1',
         name: 'Gathered result',
-        results: [{ id: 'gathering-result-1', componentId: 'comp-1', quantity: 1 }],
+        results: [
+          {
+            id: 'gathering-choice-1',
+            alternatives: [
+              { id: 'gathering-choice-1-a', componentId: 'comp-1', quantity: 1 },
+              { id: 'gathering-choice-1-b', componentId: 'comp-1', quantity: 2 },
+            ],
+          },
+          { id: 'gathering-result-1', componentId: 'comp-1', quantity: 1 },
+        ],
       },
     ],
   });
@@ -454,7 +463,11 @@ test('the derived corpus is genuinely maximal — the premise every assertion be
   const roots = new Set([...allLeaves.keys()].map((path) => path.split(/[.[]/)[0]));
   assert.deepEqual([...roots].sort(), ['gatheringConfig', 'recipes', 'systems']);
   // A result-side choice group's members name components too.
-  for (const prefix of ['recipes[].resultGroups[]', 'recipes[].steps[].resultGroups[]']) {
+  for (const prefix of [
+    'recipes[].resultGroups[]',
+    'recipes[].steps[].resultGroups[]',
+    'gatheringConfig.systems.*.tasks[].resultGroups[]',
+  ]) {
     const site = `${prefix}.results[].alternatives[].componentId`;
     assert.ok(allLeaves.has(site) && touched.has(site), site);
   }

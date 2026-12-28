@@ -6,8 +6,10 @@
 import { cloneJson, stringOrNull } from '../utils/scalars.js';
 import { durationToSeconds } from '../utils/timeRequirementSeconds.js';
 
+import { groupEvidenceFields, trimRunHistory } from './choiceGroupAward.js';
 import { observeExecutionJournal } from './runExecutionJournal.js';
 import { historyEvidenceFields, itemReceipt } from './runHistoryEvidence.js';
+import { RUN_JOURNAL_KEYS } from './runJournalReconstruction.js';
 import {
   getRunLifecycleContract,
   isTerminalRunStatus,
@@ -22,7 +24,16 @@ export function isActiveGatheringStatus(status) {
   return ACTIVE_STATUSES.has(status);
 }
 
-export function normalizeGatheringRunContainer(raw = {}, { actor = null, now }) {
+/** `now` as given, else a refusal that names it: a reader without a clock cannot date a gate. */
+function requireClock(now) {
+  if (typeof now === 'function') return now;
+  throw Object.assign(new TypeError('Fabricate | Reading a gathering run needs a `now` clock'), {
+    code: 'RUN_CLOCK_REQUIRED',
+  });
+}
+
+export function normalizeGatheringRunContainer(raw = {}, { actor = null, now } = {}) {
+  requireClock(now);
   const active = {};
   const latestActiveByTask = new Map();
   const activeEntries =
@@ -49,13 +60,13 @@ export function normalizeGatheringRunContainer(raw = {}, { actor = null, now }) 
   const history = (Array.isArray(raw?.history) ? raw.history : [])
     .map((record) => normalizeGatheringRun(record, { actor, terminal: true, now }))
     .filter(Boolean)
-    .sort(compareNewestFirst)
-    .slice(0, HISTORY_LIMIT);
+    .sort(compareNewestFirst);
 
-  return { active, history };
+  return { active, history: trimRunHistory(history, HISTORY_LIMIT) };
 }
 
-export function normalizeGatheringRun(record = {}, { actor = null, terminal = false, now }) {
+export function normalizeGatheringRun(record = {}, { actor = null, terminal = false, now } = {}) {
+  requireClock(now);
   if (!record || typeof record !== 'object') return null;
   if (!terminal && isTerminalRunStatus(record.status)) return null;
 
@@ -78,12 +89,11 @@ export function normalizeGatheringRun(record = {}, { actor = null, terminal = fa
     ...preserveRunLifecycleFields(record),
   };
 
-  if (
-    getRunLifecycleContract(record) === 'current' &&
-    record.executionJournal &&
-    typeof record.executionJournal === 'object'
-  ) {
-    run.executionJournal = observeExecutionJournal(record.executionJournal);
+  for (const key of RUN_JOURNAL_KEYS) {
+    const journal = record[key];
+    if (getRunLifecycleContract(record) !== 'current' || !journal || typeof journal !== 'object')
+      continue;
+    run[key] = observeExecutionJournal(journal);
   }
 
   if (terminal) {
@@ -95,7 +105,7 @@ export function normalizeGatheringRun(record = {}, { actor = null, terminal = fa
   if (!terminal && status === 'waitingTime' && !timeGate) return null;
 
   copyGatheringRunEvidence(run, record);
-  Object.assign(run, historyEvidenceFields(record));
+  Object.assign(run, historyEvidenceFields(record), groupEvidenceFields(record));
   if (getRunLifecycleContract(record) === 'current') delete run.historySettlement;
   run.usedTools = normalizeRunItems(record.usedTools);
   run.createdResults =
@@ -105,6 +115,7 @@ export function normalizeGatheringRun(record = {}, { actor = null, terminal = fa
 }
 
 export function normalizeGatheringTimeGate(data, now) {
+  requireClock(now);
   if (!data || typeof data !== 'object') return null;
   const initiatedAt = numberOrDefault(data.initiatedAt, now());
   const declaredSeconds = numberOrDefault(data.requiredSeconds, null);
@@ -147,8 +158,11 @@ export function pickRunPayload(data = {}) {
     'pauseState',
     'pausedDurationSeconds',
     'executionJournal',
+    'awardChoiceJournal',
     'resolutionSnapshot',
     'historySettlement',
+    'groupAwards',
+    'pendingAwardChoices',
   ]) {
     if (data[field] !== undefined) payload[field] = data[field];
   }
@@ -165,7 +179,7 @@ export function pickTerminalIdentity(data = {}) {
 }
 
 export function terminalRunPayload(status, payload = {}, { preserveMissingTimeGate = false } = {}) {
-  const terminalPayload = historyEvidenceFields(payload);
+  const terminalPayload = { ...historyEvidenceFields(payload), ...groupEvidenceFields(payload) };
   if (!preserveMissingTimeGate || payload.timeGate !== undefined) {
     terminalPayload.timeGate = payload.timeGate;
   }
@@ -187,7 +201,7 @@ export function terminalRunPayload(status, payload = {}, { preserveMissingTimeGa
 }
 
 export function compareNewestFirst(a, b) {
-  return compareRunFreshness(b, a);
+  return -compareRunFreshness(a, b);
 }
 
 function compareRunFreshness(a, b) {

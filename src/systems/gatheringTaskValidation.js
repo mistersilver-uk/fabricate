@@ -13,7 +13,7 @@ import { activeCheckEvaluation } from './checkTarget.js';
 import { biomeTermErrors } from './gatheringBiomeCheckTerm.js';
 import { failureSets, successSets } from './gatheringEngineInternals.js';
 import { runtimeResolutionBranch } from './gatheringResolutionMode.js';
-import { gatheringResultAmountErrors } from './gatheringResultGroups.js';
+import { gatheringResultAmountErrors, gatheringSetShape } from './gatheringResultGroups.js';
 import { isGatheringTaskMode } from './gatheringTaskModes.js';
 import { JOURNAL_RUN_REFUSALS } from './iterative/iterativeRefusals.js';
 import { hasActiveCheck } from './salvageCheckUsability.js';
@@ -63,7 +63,7 @@ export function validateTaskConfiguration(task, system = null, Roll = diceEngine
     if (hasInvalidFixedResultQuantity(resultGroups)) {
       errors.push('Gathering results require finite positive numeric quantities');
     }
-    const shape = { currency: resolutionMode !== 'progressive' };
+    const shape = gatheringSetShape(resolutionMode);
     errors.push(...gatheringResultAmountErrors(resultGroups, diceEngine(), shape));
   }
 
@@ -150,7 +150,7 @@ function d100FailureSetErrors(task, Roll) {
   if (hasInvalidFixedResultQuantity(sets)) {
     errors.push('Gathering results require finite positive numeric quantities');
   }
-  return [...errors, ...gatheringResultAmountErrors(sets, Roll)];
+  return [...errors, ...gatheringResultAmountErrors(sets, Roll, gatheringSetShape('d100'))];
 }
 
 /** A rolling Simple check's need: an active check. */

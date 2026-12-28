@@ -5,9 +5,9 @@
 import { stringOrNull } from '../utils/scalars.js';
 
 import { observeExecutionJournal, transitionExecutionJournal } from './runExecutionJournal.js';
+import { interruptedJournals } from './runJournalReconstruction.js';
 import {
   assertRunLifecycleMutation,
-  getRunLifecycleContract,
   incrementRunRevision,
   RunLifecycleError,
 } from './runLifecycleState.js';
@@ -37,9 +37,11 @@ export function assertGatheringRunMutation(
 }
 
 /**
- * Moves every applying journal of `operationId`, or of any operation when it is null, to
- * reconstruction, actor by actor, and writes only the actors it changed. Each actor's container
- * is read fresh. Returns how many runs it inspected and a line for each it reconstructed.
+ * Moves every interrupted journal of `operationId`, or of any operation when it is null, on to
+ * its reconstruction, actor by actor, as crafting's do (`interruptedJournals`): the attempt's
+ * `executionJournal` and a settle's `awardChoiceJournal` alike. Each actor's container is read
+ * fresh and only the actors it changed are written. Returns how many runs it inspected and a line
+ * for each it reconstructed.
  */
 export async function reconstructApplyingJournals(
   operationId,
@@ -53,31 +55,26 @@ export async function reconstructApplyingJournals(
     let dirty = false;
     const records = [...Object.values(container.active), ...container.history];
     for (const run of records) {
-      if (!isApplyingVersionedJournal(run, operationId)) continue;
+      const interrupted = interruptedJournals(run, operationId);
+      if (interrupted.length === 0) continue;
       inspected += 1;
-      run.executionJournal = transitionExecutionJournal(run.executionJournal, {
-        type: 'reconstructAfterReload',
-      });
+      for (const { key, transition } of interrupted) {
+        run[key] = transitionExecutionJournal(run[key], transition);
+      }
       incrementRunRevision(run);
       run.updatedAtWorldTime = now();
       dirty = true;
+      const { key } = interrupted.at(-1);
       runs.push({
         actorUuid: stringOrNull(run.actorUuid) || stringOrNull(actor.uuid),
         runId: run.id,
         status: run.status,
         runRevision: run.runRevision,
-        journalStatus: run.executionJournal.status,
+        journalStatus: run[key]?.status ?? null,
+        ...(key !== 'executionJournal' && { journal: key }),
       });
     }
     if (dirty) await persist(actor, container);
   }
   return { inspected, runs };
-}
-
-function isApplyingVersionedJournal(run, operationId) {
-  if (getRunLifecycleContract(run) !== 'current') return false;
-  const journal = run?.executionJournal;
-  if (!journal || journal.status !== 'planned') return false;
-  if (operationId && journal.operationId !== operationId) return false;
-  return journal.effects.some((effect) => effect.phase === 'applying');
 }

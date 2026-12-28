@@ -1,4 +1,5 @@
 import { normalizeQuantityFormula, quantityFormulaErrors, Result } from '../models/Result.js';
+import { isAllOfAlternative, isChoiceGroup } from '../utils/choiceGroupShape.js';
 import { diceEngine } from '../utils/rollFormulaRollability.js';
 
 function normalizeResult(result, id) {
@@ -50,33 +51,54 @@ export function normalizeGatheringResultGroups(
   });
 }
 
-/** The kinds a gathering result set may award: a component, or a currency except on a
- *  Progressive stage. Another kind or a choice group is refused at the data boundary. */
-export function gatheringResultShapeErrors(result, { currency = true } = {}) {
-  const errors = [];
+/** What a result set of a task in `mode` may hold, the one rule Save, the listing and the start
+ *  gate read: a Progressive stage awards a component alone, every other set (a d100 task's Failure
+ *  set included) a component, a currency or a choice group of those. */
+export const gatheringSetShape = (mode) => {
+  const progressive = mode === 'progressive';
+  return { currency: !progressive, choices: !progressive };
+};
+
+/** The kinds a gathering result may award under `shape`: a component, a currency where
+ *  `shape.currency`, and where `shape.choices` a choice group whose alternatives are each one of
+ *  those, never knowledge and never an all-of alternative. */
+export function gatheringResultShapeErrors(result, { currency = true, choices = false } = {}) {
+  if (isChoiceGroup(result)) {
+    if (!choices) return ['Gathering result cannot be a choice group'];
+    return result.alternatives.flatMap((member) =>
+      isAllOfAlternative(member)
+        ? ['A gathering choice cannot hold an all-of alternative']
+        : gatheringResultShapeErrors(member, { currency })
+    );
+  }
   const kind = result?.kind ?? 'component';
   if (kind === 'currency' && currency) {
-    if (!String(result?.unit ?? '').trim()) errors.push('A gathering currency needs a unit');
-  } else if (kind !== 'component') {
-    errors.push('Gathering result must award a component');
+    return String(result?.unit ?? '').trim() ? [] : ['A gathering currency needs a unit'];
   }
-  if (result && Object.hasOwn(result, 'alternatives')) {
-    errors.push('Gathering result cannot be a choice group');
-  }
-  return errors;
+  return kind === 'component' ? [] : ['Gathering result must award a component'];
 }
 
-/** The rollability floor a gathering result's amount must clear, and its shape, as task
- *  configuration errors, `shape.currency` false refusing a currency. The data boundary applies the
- *  SAME floor the authoring surface does, because a row entered by import had no editor to refuse. */
+/** The rollability floor a gathering result's amount must clear, and its shape under `shape`, as
+ *  task configuration errors; a choice group allowed there must also pass the group rules a save
+ *  does. The data boundary applies the SAME floor the authoring surface does, because a row
+ *  entered by import had no editor to refuse. */
 export function gatheringResultAmountErrors(resultGroups, Roll = diceEngine(), shape = {}) {
   const groups = Array.isArray(resultGroups) ? resultGroups : [];
   return groups.flatMap((group) =>
-    (Array.isArray(group?.results) ? group.results : []).flatMap((result) => [
-      ...gatheringResultShapeErrors(result, shape),
-      ...quantityFormulaErrors(normalizeQuantityFormula(result?.quantityFormula), Roll).map(
-        (error) => `Gathering result ${error}`
-      ),
-    ])
+    (Array.isArray(group?.results) ? group.results : []).flatMap((result) => {
+      const shapeErrors = gatheringResultShapeErrors(result, shape);
+      if (isChoiceGroup(result)) {
+        if (shapeErrors.length > 0) return shapeErrors;
+        return Result.fromJSON(result)
+          .validate({ Roll })
+          .errors.map((error) => `Gathering choice: ${error}`);
+      }
+      return [
+        ...shapeErrors,
+        ...quantityFormulaErrors(normalizeQuantityFormula(result?.quantityFormula), Roll).map(
+          (error) => `Gathering result ${error}`
+        ),
+      ];
+    })
   );
 }

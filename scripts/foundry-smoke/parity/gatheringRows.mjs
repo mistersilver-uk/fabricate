@@ -22,6 +22,7 @@ import {
   SIMPLE_CHECK_ROWS,
 } from './checkScreenRows.mjs';
 import { CHECKS_TRIGGER_ROWS } from './checksTriggerRows.mjs';
+import { CHOICE_AWARD_ROWS } from './choiceAwardRows.mjs';
 import { COMPANION_ROWS } from './companionPaysRow.mjs';
 import { CONSUMED_ROWS } from './consumedRow.mjs';
 import { CURRENCY_AWARD_ROWS } from './currencyAwardRow.mjs';
@@ -284,6 +285,7 @@ export const GATHERING_ROWS = Object.freeze([
   ...PROGRESSIVE_REORDER_SWITCH_ROWS,
   ...BIOME_CHECK_TERM_ROWS,
   ...BIOME_TERM_EDITOR_ROWS,
+  ...CHOICE_AWARD_ROWS,
   // A Progressive system of its own, which stores its mode: it walks last, after every reload.
   ...PROGRESSIVE_ROWS,
 ]);

@@ -243,10 +243,18 @@ export function groupEvidenceFields(source = {}) {
 /** Whether a pending choice is still owed: settling stamps `settledAt`, once. */
 export const isUnsettledChoice = (choice) => Boolean(choice) && choice.settledAt == null;
 
+/** The records that hold a run's award choices: a crafting run's steps, else a record that has
+ *  none, a step or a gathering run, itself, at index 0. */
+export const awardChoiceRecords = (record) => {
+  if (Array.isArray(record?.steps)) return record.steps;
+  return record ? [record] : [];
+};
+
 /** Whether a step, or any step of a run, still owes an award choice. */
 export function holdsUnsettledAwardChoice(record) {
-  const steps = Array.isArray(record?.steps) ? record.steps : [record];
-  return steps.some((step) => list(step?.pendingAwardChoices).some(isUnsettledChoice));
+  return awardChoiceRecords(record).some((step) =>
+    list(step?.pendingAwardChoices).some(isUnsettledChoice)
+  );
 }
 
 /**
@@ -255,7 +263,7 @@ export function holdsUnsettledAwardChoice(record) {
  * asked only of a run that owes a pick.
  */
 export function owesClaimablePick(run, unclaimable) {
-  const owed = list(run?.steps).flatMap((step) =>
+  const owed = awardChoiceRecords(run).flatMap((step) =>
     list(step?.pendingAwardChoices).filter(isUnsettledChoice)
   );
   if (owed.length === 0) return false;
@@ -278,7 +286,7 @@ export const pickedGroupAward = (choice, picks) => ({
  * before it would drop the run. Answers whether any choice was owed.
  */
 export function forfeitOwedChoices(run, now) {
-  const owed = list(run?.steps).flatMap((step) =>
+  const owed = awardChoiceRecords(run).flatMap((step) =>
     list(step?.pendingAwardChoices)
       .filter(isUnsettledChoice)
       .map((choice) => ({ step, choice }))

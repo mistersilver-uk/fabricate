@@ -11,11 +11,13 @@ import { cloneJson, iterableToArray } from '../utils/scalars.js';
 import { getCurrencyRequirementConfig } from './currencyAffordance.js';
 import { normalizeCurrencyUnit } from './currencyProfile.js';
 import { gatheringAwardableSets } from './gatheringAmountRefusal.js';
+import { unversionedChoiceRefusals } from './gatheringChoiceGroupAward.js';
 import { currencyResultsOf } from './gatheringCurrencyBlockers.js';
 import { versionedEffect } from './gatheringEffectRunner.js';
 import { GATHERING_REWARDS_EFFECT_ID } from './gatheringRunCredits.js';
 import { applyRewardPlan, planReward, rewardRefusals } from './resultKindAward.js';
 
+export { carryAwardPlan } from './gatheringChoiceGroupAward.js';
 export { GATHERING_REWARDS_EFFECT_ID } from './gatheringRunCredits.js';
 
 export {
@@ -76,6 +78,16 @@ export function gatheringCurrencyStartRefusals(engine, { actor, system, task, ve
     return ['Gathering currency rewards need a run journal to be credited'];
   }
   return creator.currencyRefusals({ actor, system, resultGroups });
+}
+
+/** Every refusal a start or a timed run's maturity meets for what `task` can award: a currency it
+ *  cannot credit, or a reward choice with no run journal to draw and settle it in. */
+export function gatheringAwardStartRefusals(engine, start) {
+  const policy = start.system?.gatheringCraftingCheck?.failureResultPolicy;
+  return [
+    ...gatheringCurrencyStartRefusals(engine, start),
+    ...unversionedChoiceRefusals(start, permitsFailureResults(policy)),
+  ];
 }
 
 /** The plan entry of each currency result in `resultGroups`, its amount resolved here, once. */

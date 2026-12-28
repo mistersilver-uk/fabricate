@@ -5,8 +5,11 @@
  */
 
 import { stampItemDataRoleIdentity } from './config/flags.js';
+import { isChoiceGroup } from './models/Result.js';
+import { drawGatheringChoices } from './systems/gatheringChoiceGroupAward.js';
 import {
   creditGatheringCurrency,
+  gatheringCurrencyContext,
   gatheringCurrencyRefusals,
   gatheringCurrencyUnits,
   isCurrencyResult,
@@ -24,6 +27,7 @@ import {
   writeItemAwards,
 } from './systems/runHistoryEvidence.js';
 import { resolvedComponentsFor } from './systems/scopedEntityReads.js';
+import { resultLeaves } from './utils/choiceGroupShape.js';
 import { randomId } from './utils/randomId.js';
 import { diceEngine } from './utils/rollFormulaRollability.js';
 import { stringOrNull } from './utils/scalars.js';
@@ -84,7 +88,7 @@ export function describeUnresolvedResult(result) {
 function resolveAllResults(resultGroups, system, craftingSystemManager) {
   const awards = [];
   const unresolved = [];
-  for (const result of flattenGatheringResults(resultGroups)) {
+  for (const result of flattenGatheringResults(resultGroups).flatMap(resultLeaves)) {
     if (isCurrencyResult(result)) continue;
     const award = resolveGatheringResultAward(result, system, craftingSystemManager);
     if (!award.source) {
@@ -224,9 +228,27 @@ function awardTargets({ actor, system, resolved, components }) {
   return targets;
 }
 
+/** The plan's refusal before anything is drawn: an Item row (a choice group's members included)
+ *  that resolves to nothing, else a currency the world cannot credit; `null` when neither. */
+function planDiagnostics(unresolved, currencyRefusals) {
+  if (unresolved.length > 0) {
+    return unresolved.map((reference) => ({
+      code: 'RESULT_SOURCE_UNRESOLVED',
+      messageKey: 'FABRICATE.Gathering.Diagnostics.ResultSourceUnresolved',
+      message: `Gathering result could not be resolved to an item: ${reference}`,
+    }));
+  }
+  const refused = currencyRefusals();
+  if (refused.length === 0) return null;
+  return refused.map((message) => ({ code: 'CURRENCY_REWARD_REFUSED', message }));
+}
+
 /** `currencySeams` carries the world's currency ladder and writers; the world's own by default. */
 export function createGatheringResultCreator(craftingSystemManager, { currencySeams } = {}) {
   const planned = plannedAmounts();
+  // The drawn sets `plan()` answered, by the outcome's own `resultGroups`, which `create()` is
+  // handed again: a choice group is drawn once per attempt.
+  const drawnSets = new WeakMap();
   const resolveAmount = (result, actor) =>
     resolveRolledAmount(result, actor, { Roll: diceEngine() });
   const planCurrency = (resultGroups, { actor, system }) =>
@@ -234,6 +256,9 @@ export function createGatheringResultCreator(craftingSystemManager, { currencySe
   return {
     currencyRefusals: ({ actor, system, resultGroups }) =>
       gatheringCurrencyRefusals({ actor, system, resultGroups, currencySeams }),
+
+    /** The reward helpers' recipe and seams `system`'s credits are written through. */
+    currencyContext: (system) => gatheringCurrencyContext(system, currencySeams),
 
     /** The world's currency units, by which a player's card names `system`'s credits. */
     currencyUnits: (system) => gatheringCurrencyUnits(system, currencySeams),
@@ -244,23 +269,15 @@ export function createGatheringResultCreator(craftingSystemManager, { currencySe
 
     // Diagnostics, never a shortened list: the engine blocks the start before any commit.
     async plan({ actor, system, resultGroups = [] } = {}) {
-      const { awards, unresolved } = resolveAllResults(resultGroups, system, craftingSystemManager);
-      if (unresolved.length > 0) {
-        return {
-          diagnostics: unresolved.map((reference) => ({
-            code: 'RESULT_SOURCE_UNRESOLVED',
-            messageKey: 'FABRICATE.Gathering.Diagnostics.ResultSourceUnresolved',
-            message: `Gathering result could not be resolved to an item: ${reference}`,
-          })),
-        };
-      }
-      const refused = gatheringCurrencyRefusals({ actor, system, resultGroups, currencySeams });
-      if (refused.length > 0) {
-        return {
-          diagnostics: refused.map((message) => ({ code: 'CURRENCY_REWARD_REFUSED', message })),
-        };
-      }
-      const currencyPlan = await planCurrency(resultGroups, { actor, system });
+      const checked = resolveAllResults(resultGroups, system, craftingSystemManager);
+      const diagnostics = planDiagnostics(checked.unresolved, () =>
+        gatheringCurrencyRefusals({ actor, system, resultGroups, currencySeams })
+      );
+      if (diagnostics) return { diagnostics };
+      const draw = await drawGatheringChoices(resultGroups, { actor, Roll: diceEngine() });
+      drawnSets.set(resultGroups, draw.resultGroups);
+      const { awards } = resolveAllResults(draw.resultGroups, system, craftingSystemManager);
+      const currencyPlan = await planCurrency(draw.resultGroups, { actor, system });
       const refs = withCurrencyPlan([], currencyPlan);
       for (const award of awards) {
         const { amount, rolled } = await resolveAmount(award.result, actor);
@@ -272,11 +289,24 @@ export function createGatheringResultCreator(craftingSystemManager, { currencySe
           ...(rolled && { rolled }),
         });
       }
+      const { groupAwards, pendingAwardChoices } = draw;
+      Object.defineProperty(refs, 'awardChoices', { value: { groupAwards, pendingAwardChoices } });
       return refs;
     },
 
+    /** The Items `plan()` drew and rolled for the same `resultGroups`; a choice group never
+     *  planned is refused rather than drawn here. */
     async create({ actor, system, resultGroups = [] } = {}) {
-      const { awards, unresolved } = resolveAllResults(resultGroups, system, craftingSystemManager);
+      const sets = drawnSets.get(resultGroups) ?? resultGroups;
+      if (flattenGatheringResults(sets).some(isChoiceGroup)) {
+        throw Object.assign(
+          new Error('Fabricate | A gathering choice is drawn only when planned'),
+          {
+            code: 'RESULT_CHOICE_UNPLANNED',
+          }
+        );
+      }
+      const { awards, unresolved } = resolveAllResults(sets, system, craftingSystemManager);
       // `plan` should have blocked this; throw rather than half-grant.
       if (unresolved.length > 0) {
         const error = new Error(
