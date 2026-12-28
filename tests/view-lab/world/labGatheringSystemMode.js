@@ -6,6 +6,7 @@
  */
 import { LAB_SYSTEM_IDS } from './labContent.js';
 import { seedBiomeTerms } from './labGatheringBiomeTerms.js';
+import { seedGatheringChoices } from './labGatheringChoices.js';
 import { CONSUMED_SEEDS, seedConsumed } from './labGatheringConsumed.js';
 import { LADDER_SEEDS, seedLadderSteps } from './labGatheringProgressiveLadder.js';
 import { seedProgressiveSteps } from './labGatheringProgressiveSteps.js';
@@ -640,6 +641,7 @@ export function seedGatheringSystemMode(content, flag) {
     seedProgressiveSteps,
     seedRoutedPlayer,
     seedBiomeTerms,
+    seedGatheringChoices,
   ];
   if (seeders.some((seed) => seed(content, flag, seedGatheringSystemMode))) return;
   const detail = SIMPLE_DETAIL_SEEDS[flag];
