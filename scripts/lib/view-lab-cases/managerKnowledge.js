@@ -197,7 +197,7 @@ function systemRulesImportCase(id, width, height) {
       { selector: '.application.dialog button[data-action="ok"]' },
     ],
     expectView: 'systems',
-    expectSelector: '[data-import-report-references] [data-import-report-group]',
+    expectSelector: '[data-import-report-changed] [data-import-report-group]',
     position: { width, height },
     kinds: ['manager', 'systems'],
     sourceMatches: [

@@ -370,7 +370,8 @@ function gatheringUpcastReferences(data) {
 }
 
 /** Each place and task the `1.41.0` settling found following other rules than its own, one row
- * per rule, reported on its owner: it now resolves under its system's rules. */
+ * per rule on its owner: a change the import made, told under "Changed on import", needing no
+ * attention. */
 function gatheringSystemRulesReferences(report) {
   const row = (ownerType, ownerId, ownerName, change) => ({
     kind: REFERENCE_KINDS.GATHERING_RULE_SETTLED,
@@ -378,7 +379,7 @@ function gatheringSystemRulesReferences(report) {
     ownerId: String(ownerId ?? ''),
     ownerName: String(ownerName || ownerId || ''),
     referenceValue: `${change.rule}: ${change.from} → ${change.to}`,
-    disposition: 'reported',
+    disposition: 'changed',
     settledRule: { rule: change.rule, from: change.from, to: change.to },
   });
   return [

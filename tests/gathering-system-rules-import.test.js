@@ -133,20 +133,30 @@ test('the import report names each place and task that now follows its system’
         'glade',
         'Place glade',
         { rule: 'eventPolicy', from: 'successWithEvent', to: 'failureWithEvent' },
-        'reported',
+        'changed',
       ],
       [
         'task',
         'dig',
         'Task dig',
         { rule: 'rewardSelectionMode', from: 'highestRankedDrop', to: 'allDrops' },
-        'reported',
+        'changed',
       ],
     ]
   );
   const content = buildImportReportContent({ unresolvedReferences: rows }, localized);
+  assert.deepEqual([content.hasReported, content.groups], [false, []], 'nothing needs attention');
   assert.deepEqual(
-    content.groups.flatMap((group) => group.rows.map((row) => row.referenceValue)),
+    content.changedGroups.map(({ kindLabel, issueLabel }) => [kindLabel, issueLabel]),
+    [
+      [
+        localized(`${REPORT}.Kind.gatheringRuleSettled`),
+        localized(`${REPORT}.Issue.gatheringRuleSettled`),
+      ],
+    ]
+  );
+  assert.deepEqual(
+    content.changedGroups.flatMap((group) => group.rows.map((row) => row.referenceValue)),
     [
       localized(`${REPORT}.Gathering.RuleSettled`, {
         rule: localized(`${RULES}.EventOutcome`),
