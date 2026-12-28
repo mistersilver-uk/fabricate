@@ -90,7 +90,7 @@ function renderItem({ name, img, quantity }, fallbackImg) {
 function renderCredit({ amount, unit, unitName, rolled }, localize) {
   const parts = [`${amount} ${unitName || unit}`, rolledAmountText(rolled, amount, localize)];
   return [
-    '<li class="fabricate-gather-chat__item" data-reward-kind="currency">',
+    '<li class="fabricate-gather-chat__item fabricate-gather-chat__item--reward" data-reward-kind="currency">',
     `<i class="fabricate-gather-chat__icon ${RESULT_KIND_GLYPHS.currency}" aria-hidden="true"></i>`,
     `<span class="fabricate-gather-chat__label">${esc(parts.filter(Boolean).join(' · '))}</span>`,
     '</li>',
@@ -101,7 +101,7 @@ function renderCredit({ amount, unit, unitName, rolled }, localize) {
  *  and the crafting card's words. */
 function renderAwardChoice(localize) {
   return [
-    '<li class="fabricate-gather-chat__item" data-reward-kind="awardChoice">',
+    '<li class="fabricate-gather-chat__item fabricate-gather-chat__item--reward" data-reward-kind="awardChoice">',
     '<i class="fabricate-gather-chat__icon fa-solid fa-gift" aria-hidden="true"></i>',
     `<span class="fabricate-gather-chat__label">${esc(localize('FABRICATE.Chat.AwardChoicePending'))}</span>`,
     '</li>',

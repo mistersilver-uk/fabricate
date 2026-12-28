@@ -44,6 +44,12 @@ async function posted(run, guards = {}) {
   return created[0].content;
 }
 
+test('the pending line spans the card and wraps, as it does on a crafting card', async () => {
+  // Break: drop the reward class, and a narrow chat log cuts the sentence short.
+  const content = await posted({ pendingAwardChoices: owed });
+  assert.match(content, /fabricate-gather-chat__item--reward" data-reward-kind="awardChoice"/);
+});
+
 test('a run still owing a pick posts the pending line, and a settled one does not', async () => {
   assert.equal((await posted({ pendingAwardChoices: owed })).includes(LINE), true);
   const settled = [{ ...owed[0], settledAt: 1, outcome: 'awarded', picks: ['m1'] }];
