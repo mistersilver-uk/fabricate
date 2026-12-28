@@ -21,6 +21,8 @@ import { normalizeGatheringRules } from '../src/systems/gatheringRules.js';
 import { resolveRunSnapshotContext } from '../src/systems/gatheringRunSnapshot.js';
 import {
   buildGatheringSystemRulesNotice,
+  gatheringRuleName,
+  gatheringRuleValueName,
   gatheringSystemRulesNoticeCopy,
 } from '../src/systems/gatheringSystemRulesNotice.js';
 
@@ -44,6 +46,7 @@ const OWN_KEYS = [
   'eventPolicy',
   'hazardPolicy',
   'hazardSelectionMode',
+  'hazardLimit',
 ];
 const holdsOwn = (record) => OWN_KEYS.some((key) => Object.hasOwn(record, key));
 const NOTHING = { systems: [], places: [], tasks: [], ignoredPlaces: [], ignoredTasks: [] };
@@ -200,7 +203,7 @@ test('the reward selection is what most d100 tasks used; other modes count no ta
           tasks: [task('x', best), task('y', allDrops), task('z', allDrops)],
         },
         unelected: {
-          tasks: [task('u', allDrops), task('v', { ...allDrops, resolutionMode: 'routed' })],
+          tasks: [task('u', allDrops), task('v', { ...best, resolutionMode: 'routed' })],
         },
         routed: {
           resolutionMode: 'routed',
@@ -525,8 +528,15 @@ test('the notice names each settled system, place and task, and its copy is the 
       },
     ],
   };
-  const notice = buildGatheringSystemRulesNotice(report, () => undefined);
+  const english = () => undefined;
+  const notice = buildGatheringSystemRulesNotice(report, english);
   assert.equal(notice.severity, 'warn');
+  const [systemLine] = notice.detail.split('\n');
+  assert.ok(systemLine.includes('Wildwood'), systemLine);
+  for (const [rule, value] of Object.entries(report.systems[0].rules)) {
+    const words = `${gatheringRuleName(english, rule)}: ${gatheringRuleValueName(english, rule, value)}`;
+    assert.ok(systemLine.includes(words), `${systemLine} names ${words}`);
+  }
   assert.deepEqual(
     ['Wildwood', 'Glade', 'Dig'].map((name) => notice.detail.includes(name)),
     [true, true, true]
@@ -620,14 +630,29 @@ test('a run started before the upgrade keeps its own reward and event rules', ()
     resolve({ ...started, useLegacyTaskItemSelectionMode: false }).rewardSelectionMode,
     'highestRankedDrop'
   );
-  const { rules: _none, ...older } = {
-    ...started,
-    useLegacyTaskItemSelectionMode: false,
+  // Its recorded rules decide its events: the place's own fields beside them never override them.
+  const beside = {
+    eventSelectionMode: 'highestRankedDrop',
+    eventLimit: 3,
     eventPolicy: 'failureWithEvent',
   };
-  assert.equal(
-    resolve(older).eventPolicy,
-    'failureWithEvent',
+  for (const useLegacyTaskItemSelectionMode of [true, false]) {
+    const resolved = resolve({ ...started, ...beside, useLegacyTaskItemSelectionMode });
+    assert.deepEqual(
+      [resolved.eventSelectionMode, resolved.eventLimit, resolved.eventPolicy],
+      [DEFAULTS.eventSelectionMode, DEFAULTS.eventLimit, DEFAULTS.eventPolicy]
+    );
+  }
+  // An older snapshot recorded no rules, only the place's own event fields: they are kept.
+  const { rules: _none, ...older } = {
+    ...started,
+    ...beside,
+    useLegacyTaskItemSelectionMode: false,
+  };
+  const resolved = resolve(older);
+  assert.deepEqual(
+    [resolved.eventSelectionMode, resolved.eventLimit, resolved.eventPolicy],
+    ['highestRankedDrop', 3, 'failureWithEvent'],
     'a snapshot with no rules keeps its own'
   );
 });
@@ -659,5 +684,90 @@ test('a run started before the upgrade awards every hit it would have', async ()
   assert.deepEqual(
     result.items.map((row) => row.id),
     ['first', 'second']
+  );
+});
+
+// Frozen from 1.40.0: the rules a place and its task resolved under, over stored data.
+const LEGACY_MODES = new Set(['highestRankedDrop', 'allDrops']);
+function rulesAt140(storedRules, environment, runtimeTask) {
+  const keys = storedRules && typeof storedRules === 'object' ? Object.keys(storedRules) : null;
+  const hasSystemRules = !!keys && !(keys.length === 1 && keys[0] === 'progressiveEvents');
+  const systemRules = normalizeGatheringRules(storedRules ?? {});
+  if (hasSystemRules) return systemRules;
+  const { eventSelectionMode, eventLimit, eventPolicy } = environment;
+  const { progressiveEvents } = storedRules ?? {};
+  const normalized = normalizeGatheringRules({
+    eventSelectionMode,
+    eventLimit,
+    eventPolicy,
+    progressiveEvents,
+  });
+  return {
+    ...normalized,
+    rewardSelectionMode: LEGACY_MODES.has(runtimeTask?.itemSelectionMode)
+      ? runtimeTask.itemSelectionMode
+      : normalized.rewardSelectionMode,
+  };
+}
+
+test('downgraded to 1.40.0, every place and task resolves under the rules the upgrade left', () => {
+  const minority = (id, systemId) => place(id, systemId, { eventPolicy: 'failureWithEvent' });
+  const plain = (id, systemId) => place(id, systemId, { eventPolicy: 'successWithEvent' });
+  const tasks = [
+    task('a', { itemSelectionMode: 'allDrops' }),
+    task('b', { itemSelectionMode: 'highestRankedDrop' }),
+    task('c', { itemSelectionMode: 'highestRankedDrop' }),
+  ];
+  const result = settle({
+    gatheringConfig: {
+      systems: {
+        defaults: { resolutionMode: 'd100', tasks },
+        stub: { resolutionMode: 'd100', rules: { progressiveEvents: false }, tasks },
+        settled: { resolutionMode: 'd100', tasks: tasks.slice(0, 1) },
+      },
+    },
+    environments: [
+      minority('d1', 'defaults'),
+      plain('d2', 'defaults'),
+      plain('d3', 'defaults'),
+      minority('s1', 'stub'),
+      plain('s2', 'stub'),
+      plain('s3', 'stub'),
+      minority('x1', 'settled'),
+    ],
+  });
+  assert.equal(rulesOf(result, 'defaults'), undefined, 'the defaults are not written');
+  assert.deepEqual(rulesOf(result, 'stub'), { progressiveEvents: false });
+  const checked = [];
+  for (const environment of result.environments) {
+    const slice = result.gatheringConfig.systems[environment.craftingSystemId];
+    for (const runtimeTask of slice.tasks) {
+      const now = normalizeGatheringRules(slice.rules ?? {});
+      assert.deepEqual(
+        rulesAt140(slice.rules, environment, runtimeTask),
+        now,
+        `${environment.id} ${runtimeTask.id}`
+      );
+      checked.push(`${environment.id}:${runtimeTask.id}`);
+    }
+  }
+  assert.equal(checked.length, 19);
+});
+
+test('the old spellings strip and vote: event and hazard limits, and the hazard selection', () => {
+  const hazardBest = { hazardSelectionMode: 'highestRankedDrop' };
+  const result = settle({
+    gatheringConfig: { systems: { s: { resolutionMode: 'd100', tasks: [] } } },
+    environments: [
+      place('a', 's', { ...hazardBest, hazardLimit: 2 }),
+      place('b', 's', { ...hazardBest, eventLimit: 3 }),
+      place('c', 's', { eventSelectionMode: 'allDrops' }),
+    ],
+  });
+  assert.equal(rulesOf(result, 's').eventSelectionMode, 'highestRankedDrop');
+  assert.ok(result.environments.every((environment) => !holdsOwn(environment)));
+  assert.deepEqual(
+    reportOf(result).places.map((entry) => entry.environmentId),
+    ['c']
   );
 });

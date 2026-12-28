@@ -153,27 +153,35 @@ function snapshotEnvironment({ snapshot, run, environment }) {
  * keeps its behaviour. */
 function startRules(snapshot, environment) {
   const stored = plainObjectOrNull(snapshot.rules);
-  const own = !stored || snapshot.useLegacyTaskItemSelectionMode === true ? ownRules(snapshot) : {};
-  const rules = { ...(stored || plainObjectOrNull(environment?.rules)), ...own };
+  const rules = {
+    ...(stored || plainObjectOrNull(environment?.rules)),
+    ...(stored ? {} : ownEventRules(snapshot)),
+    ...ownRewardRule(snapshot),
+  };
   return rules.progressiveEvents === true ? rules : { ...rules, progressiveEvents: false };
 }
 
 /**
- * The place's and task's own rules a run started before `1.41.0` resolved under, from its
- * snapshot, so it ends as it started: the event fields it recorded, read as `1.40.0` read them,
- * and its task's own reward selection where it recorded that the task's own was used.
+ * A run started before `1.41.0` ends under the rules it started with. A snapshot that recorded
+ * `rules` holds the event rules it resolved under; an older one recorded only the place's own
+ * event fields, read here as `1.40.0` read them.
  */
-function ownRules(snapshot) {
+function ownEventRules(snapshot) {
   const { eventSelectionMode, eventPolicy } = snapshot;
   const eventLimit = normalizeRuleLimit(snapshot.eventLimit, null);
-  const reward = snapshot.task?.itemSelectionMode;
   return {
     ...(OWN_SELECTION_MODES.has(eventSelectionMode) && { eventSelectionMode }),
     ...(eventLimit !== null && { eventLimit }),
     ...(EVENT_POLICIES.has(eventPolicy) && { eventPolicy }),
-    ...(snapshot.useLegacyTaskItemSelectionMode === true &&
-      OWN_SELECTION_MODES.has(reward) && { rewardSelectionMode: reward }),
   };
+}
+
+/** The task's own reward selection, where the snapshot recorded that it was used: no `rules`
+ * of the snapshot holds it. */
+function ownRewardRule(snapshot) {
+  const reward = snapshot.task?.itemSelectionMode;
+  const used = snapshot.useLegacyTaskItemSelectionMode === true && OWN_SELECTION_MODES.has(reward);
+  return used ? { rewardSelectionMode: reward } : {};
 }
 
 /** `base` with `overrides` applied. A spread drops non-enumerable members, such as the
