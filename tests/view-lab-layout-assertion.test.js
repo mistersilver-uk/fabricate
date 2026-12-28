@@ -498,3 +498,57 @@ test('rejects a control selector that matches more than one element', async () =
     code: CODES.SELECTOR_AMBIGUOUS,
   });
 });
+
+/** A detail span holding `text`, whose word `split` (if any) spans two lines, inside a host box. */
+function detailSpan(text, { split = null, right = 100, hostRight = 120 } = {}) {
+  const node = { data: text };
+  const ownerDocument = {
+    createTreeWalker: () => {
+      let done = false;
+      return { nextNode: () => (done ? null : ((done = true), node)) };
+    },
+    createRange: () => {
+      const range = { start: 0, end: 0 };
+      range.setStart = (_, offset) => (range.start = offset);
+      range.setEnd = (_, offset) => (range.end = offset);
+      range.getClientRects = () => {
+        const word = text.slice(range.start, range.end);
+        return word === split ? [{ top: 0 }, { top: 14 }] : [{ top: 0 }];
+      };
+      return range;
+    },
+  };
+  return {
+    ownerDocument,
+    getBoundingClientRect: () => ({ left: 10, right }),
+    closest: () => ({ getBoundingClientRect: () => ({ left: 0, right: hostRight }) }),
+  };
+}
+
+const WHOLE_WORDS = {
+  containerSelector: '.layout-container',
+  wholeWords: { selector: '.detail', within: '.row' },
+};
+
+const wordsFrame = (span) =>
+  frame({ '.layout-container': element({ width: 960 }), '.detail': [span] });
+
+test('accepts a detail whose words each keep one line inside its row', async () => {
+  await assert.doesNotReject(
+    assertViewLabLayout(wordsFrame(detailSpan('Broken now')), WHOLE_WORDS, 'whole')
+  );
+});
+
+test('rejects a detail that breaks a word over two lines', async () => {
+  const broken = detailSpan('Broken now', { split: 'Broken' });
+  await assert.rejects(assertViewLabLayout(wordsFrame(broken), WHOLE_WORDS, 'broken'), {
+    code: CODES.WORD_BROKEN,
+  });
+});
+
+test('rejects a detail whose box reaches past its row', async () => {
+  const escaping = detailSpan('Broken', { right: 140 });
+  await assert.rejects(assertViewLabLayout(wordsFrame(escaping), WHOLE_WORDS, 'escaping'), {
+    code: CODES.BOX_ESCAPES,
+  });
+});

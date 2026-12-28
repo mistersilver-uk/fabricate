@@ -151,12 +151,14 @@ fabricate-journal-native-reconciled-1024
 fabricate-journal-gathering-facts-steps-1280
 fabricate-journal-gathering-facts-event-1280
 fabricate-journal-gathering-facts-used-up-1280
+fabricate-journal-gathering-facts-long-tool-1280
 fabricate-journal-gathering-facts-routed-1280
 fabricate-journal-gathering-facts-closed-1280
 fabricate-journal-gathering-facts-chips-1280
 fabricate-journal-gathering-facts-steps-1024
 fabricate-journal-gathering-facts-event-1024
 fabricate-journal-gathering-facts-used-up-1024
+fabricate-journal-gathering-facts-long-tool-1024
 fabricate-journal-gathering-facts-routed-1024
 fabricate-journal-gathering-facts-closed-1024
 fabricate-journal-gathering-facts-chips-1024

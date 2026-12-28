@@ -822,6 +822,10 @@ const FLUSH_COLUMN_LAYOUT_CASES = {
   'world-essence-catalogue-resting': '.manager-scoped-list-rows',
 };
 const FLUSH_COLUMN_LAYOUT_CASE_IDS = Object.keys(FLUSH_COLUMN_LAYOUT_CASES);
+// And the Journal's broken tool cards, whose "Broken" keeps its word whole inside the card.
+const WHOLE_WORDS_LAYOUT_CASE_IDS = ['used-up', 'long-tool'].flatMap((state) =>
+  [1280, 1024].map((width) => `fabricate-journal-gathering-facts-${state}-${width}`)
+);
 // And the requirement, drop rule and outcome tier rows: row geometry, no grid, each its own window.
 const ROW_GEOMETRY_LAYOUT_CASE_IDS = [
   'manager-recipe-edit-results-rolled',
@@ -2653,6 +2657,7 @@ const LAYOUT_CASE_REGISTRATIONS = [
   ...BAND_LAYOUT_CASE_IDS,
   ...HEADING_FLOOR_LAYOUT_CASE_IDS,
   ...FLUSH_COLUMN_LAYOUT_CASE_IDS,
+  ...WHOLE_WORDS_LAYOUT_CASE_IDS,
   'fabricate-journal-lifecycle-narrow',
   'fabricate-journal-lifecycle-wide',
 ];
@@ -2723,6 +2728,11 @@ test('exactly the declared layout cases carry complete layout expectations', () 
         typeof oneLineRows === 'string' || typeof wrappedRows?.rows === 'string',
         `${viewCase.id} states its rows as one line or as wrapped lines`
       );
+      continue;
+    }
+    if (WHOLE_WORDS_LAYOUT_CASE_IDS.includes(viewCase.id)) {
+      assert.equal(viewCase.expectLayout.gridSelector, undefined, 'whole words need no grid');
+      assert.equal(viewCase.expectLayout.wholeWords.within, '[data-list-row]');
       continue;
     }
     if (HEADING_FLOOR_LAYOUT_CASE_IDS.includes(viewCase.id)) {
@@ -3220,6 +3230,7 @@ test('layout expectation selectors name UI that still exists', () => {
       rows.alignedRight,
       rows.alignedLeft,
       rows.unclipped,
+      rows.wholeWords?.selector,
       minInlineSize?.selector,
       ...controls.map((control) => control.selector),
     ]) {
