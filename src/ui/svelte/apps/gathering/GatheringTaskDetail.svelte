@@ -79,6 +79,8 @@
   );
   const openOutcomeRun = () =>
     services?.navigateToJournalRun?.(outcome?.runId, outcome?.actorId, 'gathering');
+  // A blind attempt's outcome is the place's, not this task's: it marks neither ladder nor steps.
+  const marks = $derived(outcome?.blind ? null : outcomeView);
 
   // A blocked task (not merely an in-flight `busy` attempt) gets a ban icon and a
   // visible reason, in the center-row callout vocabulary.
@@ -406,11 +408,11 @@
 
     <GatheringTaskRequirements {task} />
 
-    <GatheringTaskSteps order={stepOrder} {task} {busy} states={outcomeView?.stepStates} />
+    <GatheringTaskSteps order={stepOrder} {task} {busy} states={marks?.stepStates} />
 
     <GatheringTaskDrops
       {breakdown}
-      reachedId={outcomeView?.reachedId ?? null}
+      reachedId={marks?.reachedId ?? null}
       loading={dropsLoading}
       error={dropsError}
       outcomes={task?.outcomes ?? null}

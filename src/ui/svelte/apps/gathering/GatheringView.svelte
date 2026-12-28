@@ -73,16 +73,13 @@
       : null;
   // The starting task and its environment, for the lists of one draw to turn to and scroll to.
   let revealed = $state.raw(null);
-  // The last attempt's outcome or refusal, kept for its actor, place and task until they change.
+  // The last attempt's outcome or refusal, kept for its actor, place and task (a blind attempt's for
+  // its place) until they change; the window's close ends its wait.
   const outcome = createGatheringAttemptOutcome({ services: () => services });
+  $effect(() => () => outcome.clear());
   const outcomeKey = $derived(`${listing?.selectedActorId}|${selectedId}|${selectedTaskId}`);
   const shownOutcome = $derived(outcome.forKey(outcomeKey));
   $effect(() => outcome.keep(outcomeKey));
-  // A blind attempt that discovered a task this place lists selects it, and its outcome follows.
-  $effect(() => {
-    const found = outcome.discovered(outcomeKey, visibleTasks);
-    if (found) selectedTaskId = found;
-  });
 
   // A listing is "populated" only when an actor is selected and at least one environment is
   // present; anything else collapses to the empty state.
@@ -233,6 +230,7 @@
   }
 
   function onSelectTask(id) {
+    if (id !== selectedTaskId) outcome.clear(); // The player's own pick ends a blind outcome too.
     selectedTaskId = id;
   }
 
@@ -261,9 +259,10 @@
       if (sources) options.componentSourceActorIds = sourceIds;
       const start = () => services?.startGatheringAttempt?.({ ...options, ...sent });
       const gatherer = listing?.selectedActorId; // The actor the listing, and so the run, is for.
-      const key = `${gatherer}|${environmentId}|${taskId}`;
-      const actorName = store?.selectedActor?.name;
-      await outcome.attempt({ key, actorId: gatherer ?? rememberedActorId, actorName, start });
+      const [blind, actorName] = [taskId == null, store?.selectedActor?.name];
+      const key = blind ? `${gatherer}|${environmentId}` : `${gatherer}|${environmentId}|${taskId}`;
+      const actorId = gatherer ?? rememberedActorId;
+      await outcome.attempt({ key, blind, actorId, actorName, start });
       await load();
     } finally {
       busy = false;
