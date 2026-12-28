@@ -325,14 +325,14 @@ A run withheld from the viewer, an opaque blind run included, shows neither sent
 A finished gathering record lists, in this order, what it brought back, its award steps where a Routed record's outcome card sits, what it spent, the items its start used up, the tools it used or broke, and the events that fired.
 What it spent reads as net stamina and nodes, such as "2 stamina · 1 node", and names a node only when one stayed spent, so a node given back is left out.
 A record written before runs kept the node their start took names no node.
-A run Fabricate closed for a missing reference reads what its start spent and used up from its closing plan, under "Used up" rather than as spent when cancelled.
+A run Fabricate closed for a missing reference reads what its start spent from its closing plan and what it used up from its economy evidence, under "Used up" rather than as spent when cancelled.
 Its closing note says Fabricate closed it because a change to its task, place, crafting system or character left it unable to finish, and that nothing its start used up was returned.
 A failed gathering record names its cause in one sentence: the check, the Routed outcome it landed on, a Progressive total that reached no award step, a broken tool, an event, or a trigger.
 A failed gathering record whose cause is recorded closes with "Failed runs are kept so you can see what was attempted and when.", since its banner already says why.
 No record names a trigger's condition or name, and a player's events carry no forced mark.
 A Progressive record marks each award step Reached, Partial, Skipped or Not reached, in the order the run spent them, from the run's own award report and never from the live task.
 A step the total covered but the award rule did not grant reads Skipped.
-A record whose report predates its steps lists the step ids the report names, in its own order, named from its start snapshot where one is kept.
+A record whose report predates its steps lists the step ids the report names, the player's order first and then the awarded, halted, met and skipped steps, named from its start snapshot where one is kept.
 A failed check has no award report, so its record lists no steps, and its cause sentence says why.
 Each step's name is read live by its component, as a crafting record's is, and a deleted component reads the Journal's unknown-material name rather than a blank.
 When an event or a broken tool voided a Progressive award, the record keeps its Award steps heading and reads "No step was awarded." under it, and its banner says why.
