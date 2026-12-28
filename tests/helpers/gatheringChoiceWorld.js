@@ -5,6 +5,7 @@
  */
 import { createGatheringResultCreator } from '../../src/gatheringResultCreation.js';
 import { ActorPropertyCoinSpender } from '../../src/systems/CoinSpenders.js';
+import { gatheringAwardChoiceSettler } from '../../src/systems/gatheringAwardChoiceSettle.js';
 
 import { currencyWorld, LADDER } from './gatheringCurrencyWorld.js';
 
@@ -93,7 +94,20 @@ export function choiceWorld({ results = [ORE, choice([GEM, SALT])], ...options }
       return receipts;
     },
   };
-  return { ...economy, created };
+  /** Settle `choiceId` on `runId` with `picks`, as the Journal's `chooseAward` does. */
+  const choose = (runId, picks, { choiceId = 'choice', requestId = 'request-pick' } = {}) => {
+    const run = economy.run(runId);
+    return gatheringAwardChoiceSettler(world.engine, run).settle({
+      actor: world.actor,
+      runId,
+      expectedRevision: run.runRevision,
+      requestId,
+      executionGrant: { token: requestId },
+      choiceId,
+      picks,
+    });
+  };
+  return { ...economy, created, choose };
 }
 
 /** One attempt from start to its terminal commit, with the run it left. */

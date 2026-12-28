@@ -9,6 +9,7 @@ import { arrayOrEmpty as list } from '../utils/scalars.js';
 
 import {
   AWARD_PICK_CODES,
+  awardChoiceRecords,
   awardPickRefusalRecord,
   groupEvidenceFields,
   isUnsettledChoice,
@@ -118,7 +119,7 @@ export function memberUnclaimableReason(member, context) {
  * else the first still owed, else the first settled, so a repeat is refused as settled.
  */
 function locateChoice(run, choiceId, stepIndex = null) {
-  const located = list(run?.steps).flatMap((step, index) =>
+  const located = awardChoiceRecords(run).flatMap((step, index) =>
     list(step?.pendingAwardChoices)
       .filter((entry) => entry?.choiceId === choiceId)
       .map((choice) => ({ stepIndex: index, choice }))
@@ -134,7 +135,7 @@ function locateChoice(run, choiceId, stepIndex = null) {
  */
 export async function persistAwardChoiceSettlement(location, settlement, options = {}) {
   const run = location?.run;
-  if (!run) throw new RunLifecycleError('The crafting run is unavailable', 'RUN_NOT_FOUND');
+  if (!run) throw new RunLifecycleError('The run is unavailable', 'RUN_NOT_FOUND');
   location.assertMutation({ expectedRevision: options.expectedRevision, currentOnly: true });
   const journal = run.awardChoiceJournal;
   if (journal?.status !== 'planned' || journal.operationId !== options.executionOperationId) {
@@ -143,7 +144,7 @@ export async function persistAwardChoiceSettlement(location, settlement, options
       'EXECUTION_OPERATION_MISMATCH'
     );
   }
-  const step = run.steps?.[settlement.stepIndex];
+  const step = awardChoiceRecords(run)[settlement.stepIndex];
   const choice = list(step?.pendingAwardChoices).find(
     (entry) => entry?.choiceId === settlement.choiceId
   );

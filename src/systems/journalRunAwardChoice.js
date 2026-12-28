@@ -4,7 +4,11 @@
  */
 import { arrayOrEmpty as list } from '../utils/scalars.js';
 
-import { holdsUnsettledAwardChoice, isUnsettledChoice } from './choiceGroupAward.js';
+import {
+  awardChoiceRecords,
+  holdsUnsettledAwardChoice,
+  isUnsettledChoice,
+} from './choiceGroupAward.js';
 import { JOURNAL_RUN_REFUSALS } from './iterative/iterativeRefusals.js';
 import { validText } from './journalRunReply.js';
 
@@ -13,12 +17,17 @@ const { unsupportedOperation } = JOURNAL_RUN_REFUSALS;
 export const validAwardChoicePayload = (payload) =>
   validText(payload?.choiceId) && Array.isArray(payload.picks) && payload.picks.every(validText);
 
-/** After the owner-or-GM check: refuse a non-crafting run or a settled choice, but never the
- *  settle's own request, so its replay answers the committed outcome. */
+/** The run types whose runs can hold an award choice. */
+const AWARD_CHOICE_RUN_TYPES = new Set(['crafting', 'gathering']);
+
+/** After the owner-or-GM check: refuse a run type without choices or a settled choice, but never
+ *  the settle's own request, so its replay answers the committed outcome. */
 export function authorizeAwardChoice({ run, request }) {
-  if (request?.runType !== 'crafting') return { success: false, reason: unsupportedOperation };
+  if (!AWARD_CHOICE_RUN_TYPES.has(request?.runType)) {
+    return { success: false, reason: unsupportedOperation };
+  }
   if (run?.awardChoiceJournal?.requestId === request.requestId) return true;
-  const matches = list(run?.steps)
+  const matches = awardChoiceRecords(run)
     .flatMap((step) => list(step?.pendingAwardChoices))
     .filter((choice) => choice?.choiceId === request.payload?.choiceId);
   if (matches.length > 0 && !matches.some(isUnsettledChoice)) {

@@ -9,6 +9,7 @@ import { publicAdvantageOffer } from '../systems/checkAdvantage.js';
 import { evaluatePreparedCraftingCheck, postCheckRollHandoff } from '../systems/checkRoll.js';
 import { withCraftingRunPublication } from '../systems/CraftingHookPublisher.js';
 import { EVENT_SCENE_SOCKET } from '../systems/eventSceneCoordinator.js';
+import { withGatheringAwardChoice } from '../systems/gatheringAwardChoiceSettle.js';
 import { publicBiomeTerms } from '../systems/gatheringBiomeCheckTerm.js';
 import {
   createGatheringEffectRecovery,
@@ -644,12 +645,15 @@ export function createJournalCommandsForFabricate(
       gathering: withPromptActivity(
         withUnrollableCheckRefusal(
           withGatheringSources(
-            createGatheringJournalRunOperations({
-              getEngine: () => getGatheringEngine(),
-              runManager: fabricate.gatheringRunManager,
-              getService: () => service,
-              getUser: (userId) => game.users?.get(userId) ?? null,
-            })
+            withGatheringAwardChoice(
+              createGatheringJournalRunOperations({
+                getEngine: () => getGatheringEngine(),
+                runManager: fabricate.gatheringRunManager,
+                getService: () => service,
+                getUser: (userId) => game.users?.get(userId) ?? null,
+              }),
+              () => getGatheringEngine()
+            )
           )
         ),
         () =>
