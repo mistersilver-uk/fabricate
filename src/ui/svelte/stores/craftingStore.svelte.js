@@ -677,9 +677,10 @@ export function createCraftingStore({ services } = {}) {
   /**
    * Craft a recipe, guarded by `craftInFlight`. It first lands the pending stage-order write, since
    * the client sends the stored order with the craft's start: a refused write, already reverted
-   * and announced, crafts nothing. A REFUSAL (`success: false`, no resolved disposition) is notified and leaves the
-   * listing; a success or a resolved failed check records the roll and refreshes it. A throw (the
-   * currency macro path) is notified as a generic failure, and `finally` always clears the guard.
+   * and announced, crafts nothing. A REFUSAL (`success: false`, no resolved disposition) is
+   * notified and leaves the listing; a success or a resolved failed check records the roll and
+   * refreshes it. A throw (the currency macro path) is notified as a generic failure, and
+   * `finally` always clears the guard.
    *
    * @param {object|null} recipe The recipe model (or null to use the selection).
    * @returns {Promise<object|null>} The craft result.
