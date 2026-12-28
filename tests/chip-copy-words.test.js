@@ -11,6 +11,8 @@ const at = (key) => key.split('.').reduce((node, part) => node?.[part], en);
 
 const CHIPS = [
   'FABRICATE.App.Complications.Forecast',
+  'FABRICATE.Admin.ImportReport.Issue.gatheringTaskConverted',
+  'FABRICATE.Admin.ImportReport.Issue.gatheringTaskSwitchedOff',
 ];
 
 describe('chip copy', () => {

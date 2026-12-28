@@ -3720,8 +3720,8 @@
           "worldDefaultDeclined": "Declined world default",
           "worldToolBreakageDropped": "Dropped world tool breakage authority",
           "worldEssenceMergeRefused": "Refused equivalent essence merge",
-          "gatheringTaskConverted": "Gathering task now uses the d100 roll",
-          "gatheringTaskSwitchedOff": "Gathering task switched off",
+          "gatheringTaskConverted": "Now d100",
+          "gatheringTaskSwitchedOff": "Switched off",
           "gatheringRoutedSetUnmatched": "Unassigned set",
           "gatheringRoutedTierShared": "Shared outcome",
           "unknown": "Other reference"

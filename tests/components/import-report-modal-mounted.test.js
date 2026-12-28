@@ -119,7 +119,7 @@ const GATHERING_CONTENT = {
     {
       kind: 'gatheringTaskSwitchedOff',
       kindLabel: 'Gathering tasks switched off',
-      issueLabel: 'Gathering task switched off',
+      issueLabel: 'Switched off',
       count: 1,
       rows: [
         {
@@ -139,7 +139,7 @@ const GATHERING_CONTENT = {
     {
       kind: 'gatheringTaskConverted',
       kindLabel: 'Gathering tasks now using the d100 roll',
-      issueLabel: 'Gathering task now uses the d100 roll',
+      issueLabel: 'Now d100',
       count: 1,
       rows: [
         {
