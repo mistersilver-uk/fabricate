@@ -2919,9 +2919,7 @@ describe('journal run pause lifecycle at the real command boundary', () => {
       'resolveAlchemySubmissions',
       'resolvedComponentsFor',
       'createManagerMutation',
-      'publicAdvantageOffer',
-      'resolveRunRecipe',
-      'sentRunOrder',
+      'publicAdvantageOffer', 'resolveRunRecipe', 'sentRunOrder',
     ])(resolveAlchemySubmissions, resolvedComponentsFor, createManagerMutation, publicAdvantageOffer, resolveRunRecipe, sentRunOrder);
   }
 
