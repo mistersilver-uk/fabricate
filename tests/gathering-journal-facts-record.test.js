@@ -296,3 +296,49 @@ describe('where the step names come from', () => {
     assert.equal(deleted.gatheringFacts.steps[0].name, null, 'the presenter names it unknown');
   });
 });
+
+describe('a run Fabricate cleared as misconfigured', () => {
+  const requirements = [{ options: [{ quantity: 1, match: BAIT }] }];
+  const items = [{ id: 'bait', quantity: 2, componentId: 'comp-bait' }];
+
+  /** A timed Routed start whose stored check the GM broke; the run is advanced. */
+  async function clearedRun({ consumes = true } = {}) {
+    const world = consumedWorld({
+      requirements: consumes ? requirements : [],
+      items,
+      timed: true,
+      passes: true,
+      mode: 'routed',
+    });
+    const started = await world.start();
+    const { actor, runManager } = world.world;
+    const container = structuredClone(actor.getFlag('fabricate', 'gatheringRuns'));
+    container.active[started.runId].economyEvidence.runtimeSnapshot.check.routed.rollFormula = null;
+    await actor.setFlag('fabricate', 'gatheringRuns', container);
+    runManager.invalidateCache(actor);
+    await world.execute(started);
+    return { economy: world, run: world.history()[0] ?? null };
+  }
+
+  it('keeps what a consuming start spent on its closing plan, and reads it in the Journal', async () => {
+    // Break: plan the consumed cleanup's release with nothing, and its spend is lost.
+    const { economy, run } = await clearedRun();
+    assert.equal(run.executionJournal.intent.status, 'cleared');
+    const release = run.executionJournal.effects.find(
+      (effect) => effect.kind === 'releaseGatheringReservation'
+    );
+    assert.equal(release.planned.startStamina.charged, COST);
+    assert.equal(release.planned.startNode.consumed, 1);
+    const row = project(economy, BLIND_PLAYER);
+    assert.equal(row.cleared, true);
+    assert.deepEqual(row.gatheringFacts.spent, { stamina: COST, node: 1 });
+    assert.equal(row.gatheringFacts.usedUp.length, 1);
+  });
+
+  it('leaves no record of a start that consumed nothing, so there is nothing to read', async () => {
+    // `_clearInvalidVersionedRun` clears such a run outright: it never reaches the Journal.
+    const { economy, run } = await clearedRun({ consumes: false });
+    assert.equal(run, null);
+    assert.equal(economy.world.runManager.getActiveRuns(economy.world.actor).length, 0);
+  });
+});

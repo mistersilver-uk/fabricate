@@ -1767,6 +1767,7 @@ A clear run's terminal plan records its start's stamina evidence as `startStamin
 A finished run records the node its start took the same way, as `startNode` in the plan and the receipt, null when the start took none.
 A run seen blind or started blind records neither, so its receipt stays `{ applied: true }`; a run that started blind stays blind whoever finishes it and however its place has changed since.
 A run Fabricate cancels for a missing reference commits no economy, so its closing plan's reservation release records its start's stamina and node as `startStamina` and `startNode`, under the same rule.
+Invalid-run cleanup of a run whose start consumed items does the same; a cleanup of a run whose start consumed nothing leaves no history entry to record it on.
 A Progressive award report lists its steps in the order the total spent them, as `resolutionMeta.steps`, each with its result id and component id.
 A blind or blind-started attempt's report lists none.
 10. Correctness rests on the world-wide claim, which runs one command at a time, and on the key landing with its value; it never rests on the active-GM election or on a client's write queue.
