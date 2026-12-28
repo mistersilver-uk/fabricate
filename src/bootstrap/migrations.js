@@ -272,14 +272,21 @@ function reportWorldScopeNotices(summary, localize) {
     );
   }
 
-  // 1.41.0: silent unless a place or task stored a rule its system's rules now replace.
+  reportGatheringSystemRules(summary, localize);
+}
+
+/**
+ * 1.41.0: a toast only when a place or task now behaves differently; own values a system's stored
+ * rules already overrode go to the console alone. A deferred pass carries the report when its
+ * rules were saved before the failure, as places already behave differently.
+ */
+function reportGatheringSystemRules(summary, localize) {
   const gatheringSystemRulesReport = summary?.gatheringSystemRulesReport ?? null;
-  if (gatheringSystemRulesReport && game.user?.isGM) {
-    dispatchSeverityNotice(
-      '1.41.0 gathering system rules',
-      buildGatheringSystemRulesNotice(gatheringSystemRulesReport, localize)
-    );
-  }
+  if (!gatheringSystemRulesReport || !game.user?.isGM) return;
+  const label = '1.41.0 gathering system rules';
+  const notice = buildGatheringSystemRulesNotice(gatheringSystemRulesReport, localize);
+  if (notice.message) dispatchSeverityNotice(label, notice);
+  else if (notice.detail) logMigrationNoticeDetail(label, notice.detail);
 }
 
 export async function runMigrations(fabricate) {
@@ -296,7 +303,10 @@ export async function runMigrations(fabricate) {
   const summary = await runner.run();
   const localize = (key, data) =>
     data ? game.i18n?.format?.(key, data) : game.i18n?.localize?.(key);
-  if (reportDeferralOrAbort(summary, localize)) return;
+  if (reportDeferralOrAbort(summary, localize)) {
+    if (summary?.deferred === true) reportGatheringSystemRules(summary, localize);
+    return;
+  }
   reportEarlyVersionNotices(summary, localize);
   reportLaterVersionNotices(summary, localize);
   reportWorldScopeNotices(summary, localize);

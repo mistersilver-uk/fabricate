@@ -261,8 +261,9 @@ function settleWorld(data) {
 
 /**
  * The whole-world pass. The rules are written in the gathering config leg, which the runner
- * writes before the environments leg, so a pass whose environments write failed finds its rules
- * stored the next time, keeps them, and still names the places it strips. A failure is fatal:
+ * writes before the environments leg. When a later write fails, the runner hands this pass's
+ * report to the GM at once, as places already follow the stored rules; the next pass finds them
+ * stored, keeps them, strips what is left, and cannot name those places again. A failure is fatal:
  * the version must not pass `1.41.0` with places that lost rules their system never took.
  */
 export function migrateGatheringSystemRules(data) {
