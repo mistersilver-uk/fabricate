@@ -56,6 +56,7 @@ export class CraftingLifecycleExecutor {
     requestId,
     executionGrant,
     selectionPlan = null,
+    resultOrder,
     operation,
     lane = STAGE_LANE,
   }) {
@@ -117,11 +118,14 @@ export class CraftingLifecycleExecutor {
       };
       // A hydrate step sits between the plan and the first effect and may throw, so the plan then
       // persists alone and a failed hydrate leaves a plain resumable plan.
+      // A continue's stage order rides the plan write, so it never bumps the revision on its own,
+      // and a resumed plan keeps the order it was planned with.
       current = await this._transition(
         lane,
         actor,
         current,
-        planTransition({ executionPlan: plan, beginFirstEffect: !executable.hydrate })
+        planTransition({ executionPlan: plan, beginFirstEffect: !executable.hydrate }),
+        { resultOrder }
       );
       carried = !executable.hydrate && plan.effects.length > 0;
     }
@@ -264,10 +268,11 @@ export class CraftingLifecycleExecutor {
     }
   }
 
-  _transition(lane, actor, run, transition) {
+  _transition(lane, actor, run, transition, { resultOrder } = {}) {
     return this.runManager.updateExecutionJournal(actor, run.id, transition, {
       expectedRevision: run.runRevision,
       journal: lane.journal,
+      ...(resultOrder !== undefined && { resultOrder }),
     });
   }
 

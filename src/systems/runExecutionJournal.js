@@ -125,14 +125,15 @@ export function planExecutionJournal(options) {
  * @param {object|null} location Supplies `run`, `assertMutation` and async `persist`.
  * @param {object|object[]} transitions See {@link transitionExecutionJournal}; a batch persists as
  *   one write with one revision increment, and a leading `plan` is checked against the run revision.
- * @param {{expectedRevision?: number, journal?: string}} [options] `journal` is the run key the
- *   transition lands on: `executionJournal`, or the award choice's `awardChoiceJournal`.
+ * @param {{expectedRevision?: number, journal?: string, resultOrder?: string[]|null}} [options]
+ *   `journal` is the run key the transition lands on: `executionJournal`, or the award choice's
+ *   `awardChoiceJournal`. `resultOrder` is a crafting run's stage order, written in the same write.
  * @returns {Promise<object|null>} The run, or null when its location is absent.
  */
 export async function persistExecutionJournalTransition(
   location,
   transitions,
-  { journal = 'executionJournal', ...options } = {}
+  { journal = 'executionJournal', resultOrder, ...options } = {}
 ) {
   if (!location) return null;
   location.assertMutation({ ...options, currentOnly: true, allowExecutionJournal: true });
@@ -145,8 +146,17 @@ export async function persistExecutionJournalTransition(
     return location.run;
   }
   location.run[journal] = nextJournal;
+  if (resultOrder !== undefined) writeRunResultOrder(location.run, resultOrder);
   incrementRunRevision(location.run);
   return location.persist();
+}
+
+/**
+ * A crafting run's stage order, written with a plan: a non-empty list is held, else `null`, the
+ * authored order. It is written as `null`, never deleted, since a flag write merges a dropped key.
+ */
+function writeRunResultOrder(run, order) {
+  run.resultOrder = Array.isArray(order) && order.length > 0 ? [...order] : null;
 }
 
 function createPlan(existing, plan) {

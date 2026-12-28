@@ -375,7 +375,9 @@ export const craftingFacade = {
         }),
       actor: craftingActor,
       sourceActors: sources,
-      executeCommand: (command, options) => this.executeJournalRunCommand(command, options),
+      // The start stored the run's stage order, and a brew has none (`craftingRunOrder.js`).
+      executeCommand: (command, options) =>
+        this.executeJournalRunCommand(command, { ...options, sendOrder: false }),
       interactive,
       presentTools,
     });
@@ -580,7 +582,9 @@ export const craftingFacade = {
       recipe: resolvedRecipe,
       ingredientSetId,
       options,
-      executeCommand: (command, options) => this.executeJournalRunCommand(command, options),
+      // The start stored the run's stage order, and a brew has none (`craftingRunOrder.js`).
+      executeCommand: (command, options) =>
+        this.executeJournalRunCommand(command, { ...options, sendOrder: false }),
       resolveUuid: (uuid) => globalThis.fromUuid?.(uuid),
     });
   },

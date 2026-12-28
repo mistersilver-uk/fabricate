@@ -128,6 +128,7 @@ export class CraftingRunManager extends RunContainerManagerBase {
       ...lifecycleFields,
       // The run's accepted terms (`runTerms.js`), kept only while it is active.
       ...(lifecycle.termsSnapshot && { termsSnapshot: lifecycle.termsSnapshot }),
+      ...(lifecycle.resultOrder?.length > 0 && { resultOrder: [...lifecycle.resultOrder] }),
     };
 
     container.active[runId] = run;
@@ -583,10 +584,9 @@ export class CraftingRunManager extends RunContainerManagerBase {
   }
 
   /**
-   * Commit a versioned stage start in one write: lock the selection (as
-   * `setStepSelectionPlan`), record what the stage consumed (as `markStepPrepared`) and arm its
-   * time gate. The persisted plan is then authoritative and the inputs are spent. `null` for an
-   * invalid step index.
+   * Commit a versioned stage start in one write: lock the selection (as `setStepSelectionPlan`),
+   * record what the stage consumed (as `markStepPrepared`) and arm its time gate. The persisted
+   * plan is then authoritative and the inputs are spent. `null` for an invalid step index.
    */
   async markStepStarted(actor, run, stepIndex, started = {}, options = {}) {
     this._assertRunMutation(run, options);
@@ -611,11 +611,11 @@ export class CraftingRunManager extends RunContainerManagerBase {
   }
 
   /** `journal` names the run key the transition lands on: the stage's, or the award choice's. */
-  async updateExecutionJournal(actor, runId, transition, { expectedRevision, journal } = {}) {
+  async updateExecutionJournal(actor, runId, transition, options = {}) {
     return persistExecutionJournalTransition(
       this._locateRunPersistence(actor, runId, { activeOnly: false }),
       transition,
-      { expectedRevision, journal }
+      options
     );
   }
 

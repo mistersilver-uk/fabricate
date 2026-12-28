@@ -8,6 +8,7 @@ import { Recipe } from '../src/models/Recipe.js';
 import { publicAdvantageOffer } from '../src/systems/checkAdvantage.js';
 import { CraftingRunManager } from '../src/systems/CraftingRunManager.js';
 import { CraftingEngine } from '../src/systems/CraftingEngine.js';
+import { sentRunOrder } from '../src/systems/craftingRunOrder.js';
 import { GatheringEngine } from '../src/systems/GatheringEngine.js';
 import {
   createJournalEffectSequence,
@@ -254,9 +255,9 @@ describe('journal run command protocol', () => {
     assert.ok(start >= 0 && end > start, 'the production operation factory must be present');
     return compileFunction(`${source.slice(start, end)}\nreturn createCraftingJournalOperations;`,
       ['resolveAlchemySubmissions', 'resolvedComponentsFor', 'createManagerMutation', 'publicAdvantageOffer',
-        'engineWithStationPresence', 'resolveRunRecipe'])(
+        'engineWithStationPresence', 'resolveRunRecipe', 'sentRunOrder'])(
         resolveAlchemySubmissions, resolvedComponentsFor, createManagerMutation, publicAdvantageOffer,
-        engineWithStationPresence, resolveRunRecipe);
+        engineWithStationPresence, resolveRunRecipe, sentRunOrder);
   }
 
   it('describes a takeAction through the iterative describe and keeps the roll redaction', async () => {
@@ -2920,7 +2921,8 @@ describe('journal run pause lifecycle at the real command boundary', () => {
       'createManagerMutation',
       'publicAdvantageOffer',
       'resolveRunRecipe',
-    ])(resolveAlchemySubmissions, resolvedComponentsFor, createManagerMutation, publicAdvantageOffer, resolveRunRecipe);
+      'sentRunOrder',
+    ])(resolveAlchemySubmissions, resolvedComponentsFor, createManagerMutation, publicAdvantageOffer, resolveRunRecipe, sentRunOrder);
   }
 
   // A merging flag write, like Foundry's: `setFlag` never removes a key deleted from a nested

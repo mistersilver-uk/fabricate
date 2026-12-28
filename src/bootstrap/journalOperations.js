@@ -8,6 +8,7 @@ import { publicAdditionalDiceOffer } from '../systems/additionalDiceReach.js';
 import { publicAdvantageOffer } from '../systems/checkAdvantage.js';
 import { evaluatePreparedCraftingCheck, postCheckRollHandoff } from '../systems/checkRoll.js';
 import { withCraftingRunPublication } from '../systems/CraftingHookPublisher.js';
+import { withCraftingOrderSeam, sentRunOrder } from '../systems/craftingRunOrder.js';
 import { EVENT_SCENE_SOCKET } from '../systems/eventSceneCoordinator.js';
 import { withGatheringAwardChoice } from '../systems/gatheringAwardChoiceSettle.js';
 import { publicBiomeTerms } from '../systems/gatheringBiomeCheckTerm.js';
@@ -325,6 +326,7 @@ function buildRunStartOperations(fabricate) {
         recipeId: payload.recipeId,
         selectionPlan: payload.selectionPlan,
         completionMode: payload.completionMode,
+        resultOrder: sentRunOrder({ payload }),
         executionGrant,
         requestId,
       });
@@ -455,6 +457,7 @@ function buildStageOperations(fabricate) {
         expectedRevision,
         selectionPlan: payload.selectionPlan,
         trigger: payload.trigger === 'worldTime' ? 'worldTime' : 'manual',
+        resultOrder: sentRunOrder({ run, sender, payload }),
         executionGrant,
         requestId,
       });
@@ -480,6 +483,7 @@ function buildStageOperations(fabricate) {
         runId: run.id,
         expectedRevision,
         selectionPlan: payload.selectionPlan,
+        resultOrder: sentRunOrder({ run, sender, payload }),
         executionGrant,
         requestId,
       });
@@ -677,14 +681,21 @@ export function createJournalCommandsForFabricate(
     setDismissals: (value) => setSetting(SETTING_KEYS.JOURNAL_RUN_DISMISSALS, value),
     onDismissalsChanged: (payload) => Hooks.callAll('fabricate.journalDismissalsChanged', payload),
   });
-  installCraftingJournalRunAuthority({ engine: fabricate.craftingEngine, service });
+  // Every crafting command this client sends carries its stage order (`craftingRunOrder.js`).
+  const sending = withCraftingOrderSeam(service, {
+    readOrder: (entry) => fabricate._readPlayerResultOrder?.(entry) ?? null,
+    readRun: ({ actorUuid, runId }) =>
+      fabricate.craftingRunManager?.getRun?.(globalThis.fromUuidSync?.(actorUuid), runId) ?? null,
+    currentUser: () => game.user,
+  });
+  installCraftingJournalRunAuthority({ engine: fabricate.craftingEngine, service: sending });
   // A run write names its command by the journal it lands on; an id with no live command is ignored.
   setJournalWriteProgressSink((run) => {
     for (const journal of [run?.executionJournal, run?.awardChoiceJournal]) {
       if (journal?.requestId) service.notifyProgress?.({ requestId: journal.requestId });
     }
   });
-  return service;
+  return sending;
 }
 
 /**
