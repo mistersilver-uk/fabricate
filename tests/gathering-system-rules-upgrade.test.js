@@ -421,6 +421,16 @@ test('a place storing no value of its own is named on the pass whose environment
   assert.ok(retried.ran > 0);
 });
 
+test('a place of a system with no gathering slice is named when only the places were saved', async () => {
+  const store = minorityWorld([place('glade', 's', { eventPolicy: 'failureWithEvent' })]);
+  store.set('gatheringConfig', { systems: {} });
+  const deferred = await runnerOver(store, new Set(['migrationVersion'])).run();
+  assert.ok(!holdsOwn(store.get('gatheringEnvironments')[0]), 'the place was saved stripped');
+  const told = await toldGM(deferred);
+  assert.deepEqual(told.levels, ['error', 'warn']);
+  assert.ok(told.detail.includes('Place glade'), told.detail);
+});
+
 test('a pass whose rules write itself failed tells the GM nothing of the rules', async () => {
   const store = minorityWorld([place('glade', 's', { eventPolicy: 'successWithEvent' })]);
   const deferred = await runnerOver(store, new Set(['gatheringConfig'])).run();

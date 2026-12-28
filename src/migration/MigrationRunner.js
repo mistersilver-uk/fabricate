@@ -133,15 +133,17 @@ function captureObjectReports(data) {
 }
 
 /**
- * Each report whose change is in a leg already written, keyed by its summary key. The 1.41.0
- * rules are stored in the gathering config leg, so once it is written places already behave
- * differently, and a later pass finds the rules stored and cannot name them again.
+ * Each report whose change is in legs already written, with those legs, keyed by its summary key.
+ * The 1.41.0 pass stores rules in the gathering config leg and strips places in the environments
+ * leg, so once either is written a later pass cannot name every place and task again.
  */
-const REPORTS_SAVED_BY_LEG = Object.freeze([['gatheringSystemRulesReport', 'gatheringConfig']]);
+const REPORTS_SAVED_BY_LEGS = Object.freeze([
+  ['gatheringSystemRulesReport', ['gatheringConfig', 'environments']],
+]);
 function savedReports(objectReports, written) {
   return Object.fromEntries(
-    REPORTS_SAVED_BY_LEG.filter(
-      ([summaryKey, leg]) => written.has(leg) && objectReports[summaryKey]
+    REPORTS_SAVED_BY_LEGS.filter(
+      ([summaryKey, legs]) => legs.some((leg) => written.has(leg)) && objectReports[summaryKey]
     ).map(([summaryKey]) => [summaryKey, objectReports[summaryKey]])
   );
 }
