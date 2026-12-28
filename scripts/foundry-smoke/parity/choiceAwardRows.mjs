@@ -84,7 +84,7 @@ export async function storeChoiceWorld({ systemId, taskId, groupId, memberIds, .
     quantity: index + 1,
     ...(formula && { selectionRange: { from: index + 1, to: index + 1 } }),
   });
-  const members = [first, second].map(member);
+  const members = [first, second].map((component, index) => member(component, index));
   if (gold) members[0] = { ...members[0], kind: 'currency', unit: 'gp', quantity: gold };
   const group = {
     id: groupId,

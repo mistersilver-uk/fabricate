@@ -4709,10 +4709,11 @@ function sanitizeDiagnostics(diagnostics) {
 
 function redactBlindTerminalRun(run, environment) {
   const redacted = opaqueRun(run, { environment });
-  if (!redacted || typeof redacted !== 'object') return redacted;
-  delete redacted.checkResult;
-  delete redacted.usedTools;
-  delete redacted.createdResults;
+  if (redacted && typeof redacted === 'object') {
+    delete redacted.checkResult;
+    delete redacted.usedTools;
+    delete redacted.createdResults;
+  }
   return redacted;
 }
 

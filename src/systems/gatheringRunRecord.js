@@ -201,7 +201,7 @@ export function terminalRunPayload(status, payload = {}, { preserveMissingTimeGa
 }
 
 export function compareNewestFirst(a, b) {
-  return compareRunFreshness(b, a);
+  return -compareRunFreshness(a, b);
 }
 
 function compareRunFreshness(a, b) {

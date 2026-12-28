@@ -245,8 +245,10 @@ export const isUnsettledChoice = (choice) => Boolean(choice) && choice.settledAt
 
 /** The records that hold a run's award choices: a crafting run's steps, else a record that has
  *  none, a step or a gathering run, itself, at index 0. */
-export const awardChoiceRecords = (record) =>
-  Array.isArray(record?.steps) ? record.steps : record ? [record] : [];
+export const awardChoiceRecords = (record) => {
+  if (Array.isArray(record?.steps)) return record.steps;
+  return record ? [record] : [];
+};
 
 /** Whether a step, or any step of a run, still owes an award choice. */
 export function holdsUnsettledAwardChoice(record) {
