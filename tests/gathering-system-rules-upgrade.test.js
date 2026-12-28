@@ -353,19 +353,73 @@ test('the runner settles once, keeps the report off the settings, and the GM is 
   assert.equal((await runnerOver(store).run()).ran, 0);
 });
 
-test('a pass whose environments write failed keeps the rules it stored and still names the places', async () => {
-  const store = storedWorld();
+/** A d100 world at 1.40.0: three tasks, two of them `allDrops`, and places at the defaults, one
+ * storing none, so the minority task and the place storing nothing change only with the rules. */
+function minorityWorld(places) {
+  return new Map([
+    ['migrationVersion', '1.40.0'],
+    ['craftingSystems', [{ id: 's', name: 'Wildwood' }]],
+    [
+      'gatheringConfig',
+      {
+        systems: {
+          s: {
+            resolutionMode: 'd100',
+            tasks: [
+              task('a1', { itemSelectionMode: 'allDrops' }),
+              task('a2', { itemSelectionMode: 'allDrops' }),
+              task('best', { itemSelectionMode: 'highestRankedDrop' }),
+            ],
+          },
+        },
+      },
+    ],
+    ['gatheringEnvironments', places],
+  ]);
+}
+const toldGM = async (summary) => {
+  const { posted, logged } = await dispatchMigrationSummary(summary);
+  return {
+    levels: posted.map(([level]) => level),
+    detail: logged.map((entry) => entry.join(' ')).join('\n'),
+  };
+};
+
+test('a pass whose rules were saved before a later write failed tells the GM on that pass', async () => {
+  for (const failing of ['gatheringEnvironments', 'migrationVersion']) {
+    const store = minorityWorld([place('glade', 's', { eventPolicy: 'successWithEvent' })]);
+    const deferred = await runnerOver(store, new Set([failing])).run();
+    assert.equal(deferred.deferred, true, failing);
+    assert.equal(store.get('migrationVersion'), '1.40.0', 'the version waits');
+    assert.equal(store.get('gatheringConfig').systems.s.rules.rewardSelectionMode, 'allDrops');
+    const told = await toldGM(deferred);
+    assert.deepEqual(told.levels, ['error', 'warn'], `${failing}: the deferral, then the notice`);
+    assert.ok(told.detail.includes('Task best'), told.detail);
+  }
+});
+
+test('a place storing no value of its own is named on the pass whose environments write failed', async () => {
+  const store = minorityWorld([
+    place('fen', 's', { eventPolicy: 'failureWithEvent' }),
+    place('moor', 's', { eventPolicy: 'failureWithEvent' }),
+    place('glade', 's'),
+  ]);
   const deferred = await runnerOver(store, new Set(['gatheringEnvironments'])).run();
-  assert.equal(store.get('migrationVersion'), '1.40.0', 'the version waits');
   assert.equal(store.get('gatheringConfig').systems.s.rules.eventPolicy, 'failureWithEvent');
-  assert.ok(deferred);
+  const told = await toldGM(deferred);
+  assert.ok(told.detail.includes('Place glade') && !told.detail.includes('Place fen'), told.detail);
   const retried = await runnerOver(store).run();
   assert.equal(store.get('migrationVersion'), GATHERING_SYSTEM_RULES_VERSION);
   assert.equal(store.get('gatheringConfig').systems.s.rules.eventPolicy, 'failureWithEvent');
-  assert.deepEqual(
-    retried.gatheringSystemRulesReport.places.map((entry) => entry.environmentId),
-    ['glade']
-  );
+  assert.ok(store.get('gatheringEnvironments').every((environment) => !holdsOwn(environment)));
+  assert.ok(retried.ran > 0);
+});
+
+test('a pass whose rules write itself failed tells the GM nothing of the rules', async () => {
+  const store = minorityWorld([place('glade', 's', { eventPolicy: 'successWithEvent' })]);
+  const deferred = await runnerOver(store, new Set(['gatheringConfig'])).run();
+  assert.equal(store.get('gatheringConfig').systems.s.rules, undefined, 'nothing was saved');
+  assert.deepEqual((await toldGM(deferred)).levels, ['error'], 'the deferral alone');
 });
 
 test('the notice names each settled system, place and task, and its copy is the lang copy', async () => {
