@@ -232,6 +232,11 @@
   function onReorderStageSettled() {
     void store?.flushProgressiveOrder();
   }
+  function onResetStageOrder() {
+    void store?.stageOrder?.reset(
+      localize('FABRICATE.App.Crafting.Detail.StageOrderResetAnnouncement')
+    );
+  }
   async function onCraft() {
     if (!selectedRecipe) return;
     // A fresh craft re-opens the run summary for this recipe.
@@ -339,6 +344,8 @@
             {stageAnnouncement}
             {onReorderStage}
             {onReorderStageSettled}
+            stageOrderCustom={store?.stageOrder?.isCustom ?? false}
+            {onResetStageOrder}
             steps={selectedRecipe?.steps ?? []}
             {rail}
             {activeStepId}

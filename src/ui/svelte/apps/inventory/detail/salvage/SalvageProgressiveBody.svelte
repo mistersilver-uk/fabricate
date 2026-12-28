@@ -47,7 +47,6 @@
   import { localize } from '../../../../util/foundryBridge.js';
   import { statusChipTone } from '../../../../util/statusChipTone.js';
   import Chip from '../../../../components/Chip.svelte';
-  import { localizeOr } from '../../../../util/localizeOr.js';
   import SortableList from '../../../../components/SortableList.svelte';
   import ProgressiveStageBand from '../../../crafting/detail/ProgressiveStageBand.svelte';
   import ProgressiveStageRow, {
@@ -56,9 +55,9 @@
     stageRowData,
   } from '../../../crafting/detail/ProgressiveStageRow.svelte';
   import Callout from '../../../../components/Callout.svelte';
+  import ProgressiveOrderNote from '../../../crafting/detail/ProgressiveOrderNote.svelte';
   import EmptyState from '../../../../components/EmptyState.svelte';
   import Kicker from '../../../../components/Kicker.svelte';
-  import Button from '../../../../components/Button.svelte';
 
   let {
     stages = [],
@@ -76,6 +75,8 @@
     // already in is a no-op the control should not offer.
     canResetOrder = false,
     onResetOrder = () => {},
+    // A salvage is starting, so the order it reads must not move under it.
+    orderBusy = false,
   } = $props();
 
   const resolved = $derived(result?.state === 'success');
@@ -229,35 +230,18 @@
           />{/snippet}
       </SortableList>
     {/key}
-    <!-- The list explains itself in both states. Fixed, one muted line says why. Reorderable,
-         the note names the affordance — the grip is a small glyph, and reordering is the whole
-         of this feature — and carries Reset: an order the player can rearrange is an order they
-         can get LOST in, and the GM's authored order is the only one they cannot reconstruct
-         from what is on screen. Reset is disabled, not hidden, while the order is already the
-         GM's, so the note's shape does not change under the player as they drag. -->
-    {#if !canReorder}
-      <p class="progressive-stage-fixed-note" data-progressive-stage-fixed-note>
-        {localizeOr(fixedNoteKey, fixedNoteFallback)}
-      </p>
-    {:else}
-      <Callout
-        tone="neutral"
-        icon="fas fa-hand-pointer"
-        text={localize('FABRICATE.App.Inventory.Salvage.StageOrderYours')}
-        data-inventory-salvage-reorder-note
-      >
-        {#snippet actions()}
-          <Button
-            role="ghost"
-            data-inventory-salvage-reorder-reset=""
-            disabled={!canResetOrder}
-            onclick={() => onResetOrder?.()}
-          >
-            {localize('FABRICATE.App.Inventory.Salvage.StageOrderReset')}
-          </Button>
-        {/snippet}
-      </Callout>
-    {/if}
+    <!-- The list explains itself in both states, through the note every player stage list shares:
+         fixed, one muted line says why; reorderable, it names the affordance and carries "Use GM's
+         order", unavailable while the order is already the GM's or a salvage is starting. -->
+    <ProgressiveOrderNote
+      {canReorder}
+      isCustom={canResetOrder}
+      busy={orderBusy}
+      text={localize('FABRICATE.App.Inventory.Salvage.StageOrderYours')}
+      {fixedNoteKey}
+      {fixedNoteFallback}
+      onReset={onResetOrder}
+    />
   {/if}
 </div>
 

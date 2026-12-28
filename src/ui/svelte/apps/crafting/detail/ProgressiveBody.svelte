@@ -17,10 +17,10 @@
 -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
-  import { localizeOr } from '../../../util/localizeOr.js';
   import SortableList from '../../../components/SortableList.svelte';
   import RecipeBodyShell from './RecipeBodyShell.svelte';
   import IoTable from './IoTable.svelte';
+  import ProgressiveOrderNote from './ProgressiveOrderNote.svelte';
   import ProgressiveStageBand from './ProgressiveStageBand.svelte';
   import ProgressiveStageRow, {
     stageLabel,
@@ -43,6 +43,11 @@
     stageAnnouncement = '',
     onReorderStage = null,
     onReorderStageSettled = null,
+    // "Use GM's order": whether the drawn order differs from the GM's, whether a craft is in
+    // flight, and the reset, all from the store through `RecipeDetail`.
+    stageOrderCustom = false,
+    stageOrderBusy = false,
+    onResetStageOrder = null,
     // The requirement rail's interaction state, spread straight onto
     // IoTable. One cohesive value rather than eight props threaded through four
     // bodies; `{}` renders a read-only rail with no chooser.
@@ -84,11 +89,13 @@
             {#snippet body(stage)}<ProgressiveStageBand {stage} tense="forecast" />{/snippet}
           </SortableList>
         {/key}
-        {#if !canReorderStages}
-          <p class="progressive-stage-fixed-note" data-progressive-stage-fixed-note>
-            {localizeOr('FABRICATE.App.Crafting.Detail.StageOrderFixed', 'Order set by your GM.')}
-          </p>
-        {/if}
+        <ProgressiveOrderNote
+          canReorder={canReorderStages}
+          isCustom={stageOrderCustom}
+          busy={stageOrderBusy}
+          text={localize('FABRICATE.App.Crafting.Detail.StageOrderYours')}
+          onReset={onResetStageOrder}
+        />
       {:else}
         <IoTable {craftability} result={recipe?.result} {onChooseOption} {...rail} />
       {/if}

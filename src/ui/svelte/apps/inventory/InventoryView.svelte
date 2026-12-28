@@ -131,7 +131,7 @@
   // under them with no other signal.
   function onResetSalvageOrder() {
     store?.resetSalvageOrder?.(
-      localize('FABRICATE.App.Inventory.Salvage.StageOrderResetAnnouncement')
+      localize('FABRICATE.App.Crafting.Detail.StageOrderResetAnnouncement')
     );
   }
   function onSalvageReorderSettled() {

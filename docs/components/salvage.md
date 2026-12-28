@@ -247,7 +247,8 @@ Destroying cannot be undone.
 When a progressive component allows it, the player can reorder the results on the **Salvage** tab.
 They drag a result by its grip, or use its arrow keys.
 The reach values update to match, and the order is remembered for that player and component.
-**Reset** returns the list to your order.
+**Use GM's order** returns the list to your order.
+It reads as unavailable while the list is already in your order or a salvage is starting.
 
 When re-ordering is off, the tab shows your order marked **Order set by your GM**.
 Once a salvage has rolled, the list locks.

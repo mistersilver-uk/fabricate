@@ -165,6 +165,10 @@ function createOrderWriter({ write, revertMessage, debounceMs }) {
     get announcement() {
       return announcement;
     },
+    /** Whether a write is armed or in flight, so a caller waits on `flush` only when it must. */
+    get pending() {
+      return commitTimer !== null || inFlight.pending().length > 0;
+    },
     seed,
     stage,
     flush,
@@ -239,12 +243,17 @@ export function createPlayerResultOrder({
   /**
    * Drop the player's order, restoring the GM's authored one. Persists `[]` and not the authored id
    * list: `[]` means "this player expresses no preference", so a later GM re-author is followed,
-   * where writing today's ids would pin the sequence and outlive the GM changing it.
+   * where writing today's ids would pin the sequence and outlive the GM changing it. A reset is one
+   * gesture, not a burst, so it commits at once rather than after the debounce, and answers that
+   * commit's `{ok}`; a craft, salvage or Attempt pressed meanwhile awaits it through `flush`.
+   *
+   * @returns {Promise<{ok: boolean}>}
    */
   function reset(text = '') {
     const writeKey = key;
-    if (!writeKey || !current?.allowReorder) return;
+    if (!writeKey || !current?.allowReorder) return Promise.resolve({ ok: true });
     writer.stage(writeKey, [], text);
+    return writer.flush();
   }
 
   return {
@@ -262,6 +271,9 @@ export function createPlayerResultOrder({
     },
     get isCustom() {
       return isCustom;
+    },
+    get pending() {
+      return writer.pending;
     },
     seed,
     reorder,

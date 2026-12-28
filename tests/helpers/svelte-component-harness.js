@@ -976,6 +976,7 @@ export const CRAFTING_APP_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/SortableList.svelte',
   'src/ui/svelte/apps/crafting/detail/ProgressiveStageRow.svelte',
   'src/ui/svelte/apps/crafting/detail/ProgressiveStageBand.svelte',
+  'src/ui/svelte/apps/crafting/detail/ProgressiveOrderNote.svelte',
   // The per-stage complication band.
   'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',
   'src/ui/svelte/components/RowDisclosure.svelte',

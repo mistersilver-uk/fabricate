@@ -208,6 +208,7 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/svelte/components/SortableList.svelte',
     'src/ui/svelte/apps/crafting/detail/ProgressiveStageRow.svelte',
     'src/ui/svelte/apps/crafting/detail/ProgressiveStageBand.svelte',
+    'src/ui/svelte/apps/crafting/detail/ProgressiveOrderNote.svelte',
     // The shared complication summary row and the two leaves it renders.
     'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',
     // The shared `<Select>`'s whole compiled closure.

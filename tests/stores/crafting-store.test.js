@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the pinned public surface gains its one new member, the stage order whole
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
@@ -129,6 +130,7 @@ const CRAFTING_STORE_SHAPE = {
     'setCraftableOnly', 'setEssenceAllocation', 'setFavouritesOnly', 'setPage', 'setPageSize',
     'setSearch', 'setSystemFilter', 'tickWorldTime', 'toggleFavourite',
   ],
+  stores: ['stageOrder'],
 };
 
 describe('craftingStore', () => {
@@ -143,7 +145,7 @@ describe('craftingStore', () => {
     compiler.cleanup();
   });
 
-  it('returns exactly the 60 public members the crafting view reads, each still a getter', () => {
+  it('returns exactly the 61 public members the crafting view reads, each still a getter', () => {
     const store = createCraftingStore({ services: makeServices().services });
     const shape = expectedMemberKinds(CRAFTING_STORE_SHAPE);
 

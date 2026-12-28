@@ -307,6 +307,7 @@ const TASK_STEP_MODULES = Object.freeze([
   CHIP_FRAME_MODULE,
   'src/ui/svelte/apps/crafting/detail/ProgressiveStageRow.svelte',
   'src/ui/svelte/apps/crafting/detail/ProgressiveStageBand.svelte',
+  'src/ui/svelte/apps/crafting/detail/ProgressiveOrderNote.svelte',
   'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',
   ...ITEM_OPENING_MODULES,
   ...CONTEXT_LOCALIZER_MODULES,

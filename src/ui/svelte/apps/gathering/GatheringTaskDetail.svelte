@@ -363,7 +363,7 @@
 
     <GatheringTaskRequirements {task} />
 
-    <GatheringTaskSteps order={stepOrder} {task} />
+    <GatheringTaskSteps order={stepOrder} {task} {busy} />
 
     <GatheringTaskDrops
       {breakdown}

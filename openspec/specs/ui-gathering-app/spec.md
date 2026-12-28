@@ -212,7 +212,7 @@ A selected clear Progressive task's inspector lists its award steps under "Award
 Where a discovered Progressive task's place is blind, so its steps are not sent, one caption takes their place, "This place keeps its award steps hidden.", so the "Thresholds" on its row are explained; it is a caption, not a notice.
 
 - The list is crafting's: `SortableList`, numbered and always open, each row a `ProgressiveStageRow` stacked with `inlineNumbers`, so a long component name wraps and is never cut, with the component's picture, its whole name, crafting's gauge and "DC N", and the plain text "Reached at ≥N", the least check total that reaches the step under the system's award mode.
-- The hint under the heading says the check total is spent down the steps in order, and, only where the task allows re-ordering, that the order is the player's to change.
+- The hint under the heading says the check total is spent down the steps in order.
 - A step whose component has no DC of at least 1 shows neither number and carries a "No DC" chip.
   The listing reads the same rule the start gate refuses by, so such a task is listed blocked, Attempt off, with a reason naming the step in the player's words; a GM's refused Attempt still names the step's rule.
   Nothing of this is projected in a blind place.
@@ -223,7 +223,9 @@ Where a discovered Progressive task's place is blind, so its steps are not sent,
 - The rows are in the viewer's own order, kept under `gathering:<systemId>:<taskId>` in the player's stored orders, and every "Reached at" is worked out again for that order after each move.
 - Where the task allows re-ordering (`allowPlayerResultReorder`, absent reads true), each row has the list's grip and its two chevrons, a move is announced in the list's live region with focus kept on the control that moved it, and the write is debounced, still made if the inspector closes inside the debounce, and reverted and announced if it is refused, as crafting's.
 - Where it forbids re-ordering, the rows draw no grip and no chevrons, in authored order whatever the player stored, under "Order set by your GM."
-- There is no control to restore the authored order.
+- Where the task allows re-ordering, a note under the list says the order is the player's to arrange and offers "Use GM's order", which restores the authored order as crafting's list does (`ui-crafting-app` § Progressive Stage List).
+  The button sits below the note's sentence, since the rail is narrow.
+  It reads as unavailable while the steps are in the GM's order and while an Attempt is starting, and is absent where the order is fixed and in a blind place, where no steps are listed.
 - Attempt reads the place, the task, the actor, the sources and the order the list draws at the press, turns Attempt off, lands a pending order write, then sends that order with the start, never the stored setting and never an empty list.
   As salvage does, any refused order write starts nothing, its revert already announced, and so does a player who has moved to another place, task or actor by the time the write lands.
   A second press while the write is pending starts nothing more.

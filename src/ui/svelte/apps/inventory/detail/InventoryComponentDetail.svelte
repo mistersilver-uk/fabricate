@@ -50,8 +50,7 @@
     onResetSalvageOrder = () => {},
   } = $props();
 
-  // Each detail list (sources, used-by, required-for, produced-by, contributors)
-  // paginates independently at this many rows.
+  // Each detail list (sources, used-by, required-for, produced-by, contributors) pages at this size.
   const PAGE_SIZE = 6;
 
   // A physical stack backing a component in more than one crafting system carries a
@@ -393,6 +392,7 @@
         onReorderSettled={onSalvageReorderSettled}
         canResetOrder={salvageOrderIsCustom}
         onResetOrder={onResetSalvageOrder}
+        orderBusy={salvaging}
       />
     </div>
   {:else}

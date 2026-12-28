@@ -191,6 +191,8 @@ A hidden (blind) place shows no steps, even for a task you have discovered there
 If your GM allows it, you choose the order.
 Drag a step by its grip, or use its arrows or the keyboard, to move it earlier or later.
 **Reached at ≥** changes with the order, and Fabricate remembers your order for that task in every place it appears, whichever character you gather with.
+**Use GM's order**, under the list, puts the steps back in your GM's order, and you then follow any change your GM makes to it.
+It is unavailable while the steps are already in your GM's order or an attempt is starting.
 **Attempt** spends your roll down the list as it stands when you press it.
 If your order can't be saved, Fabricate restores the last saved order and tells you, and the attempt does not start.
 When your GM has fixed the order, the list shows no grips or arrows and reads "Order set by your GM."
