@@ -7,6 +7,10 @@
  * smoke run.
  */
 
+import {
+  gatheringRuleName,
+  gatheringRuleValueName,
+} from '../../systems/gatheringSystemRulesNotice.js';
 import { switchOffReason } from '../svelte/apps/manager/gathering-task/gatheringSwitchOffCopy.js';
 
 const L = 'FABRICATE.Admin.ImportReport';
@@ -127,6 +131,14 @@ function gatheringSentence(ref, t) {
     return t(`${L}.Gathering.RoutedTierShared`, {
       tier: ref.routedTier ?? '',
       sets: ref.routedSets ?? '',
+    });
+  }
+  if (ref.kind === 'gatheringRuleSettled') {
+    const { rule, from, to } = ref.settledRule ?? {};
+    return t(`${L}.Gathering.RuleSettled`, {
+      rule: gatheringRuleName(t, rule),
+      from: gatheringRuleValueName(t, rule, from),
+      to: gatheringRuleValueName(t, rule, to),
     });
   }
   if (!ref.modeSwitchOff) return '';

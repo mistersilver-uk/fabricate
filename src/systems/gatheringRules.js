@@ -1,6 +1,6 @@
 /**
- * A crafting system's gathering rules, `gatheringConfig.systems[id].rules`: the one normalizer
- * the manager and the runtime read them through, how each drop selection mode keeps the rows or
+ * A crafting system's gathering rules, `gatheringConfig.systems[id].rules`, the only rules its
+ * places and tasks resolve under: the one normalizer the manager and the runtime read them through, how each drop selection mode keeps the rows or
  * events that dropped, and whether a progressive attempt fires component complications.
  */
 import { cloneJson, isPlainObject } from '../utils/scalars.js';
@@ -127,25 +127,6 @@ export function normalizeGatheringRules(rules = {}) {
   if (rules?.progressiveComplications === false) normalized.progressiveComplications = false;
   if (rules?.progressiveEvents === false) normalized.progressiveEvents = false;
   return normalized;
-}
-
-/** Whether stored rules replace each place's own: any rules object but one the `1.40.0` pass made,
- * which holds the Progressive events switch alone. */
-function authorsGatheringRules(rules) {
-  if (!isPlainObject(rules)) return false;
-  const keys = Object.keys(rules);
-  return !(keys.length === 1 && keys[0] === 'progressiveEvents');
-}
-
-/** The rules a place resolves under: its system's when `storedRules` author any, else its own
- * legacy event keys with the system's Progressive events switch. */
-export function rulesForPlace(storedRules, systemRules, environment) {
-  const hasSystemRules = authorsGatheringRules(storedRules);
-  if (hasSystemRules) return { hasSystemRules, rules: normalizeGatheringRules(systemRules) };
-  const { eventSelectionMode, eventLimit, eventPolicy } = environment;
-  const legacy = { eventSelectionMode, eventLimit, eventPolicy };
-  const { progressiveEvents } = systemRules ?? {};
-  return { hasSystemRules, rules: normalizeGatheringRules({ ...legacy, progressiveEvents }) };
 }
 
 /** Signed values combined under a biome modifier rule: `cumulative` sums them, `dominant` keeps

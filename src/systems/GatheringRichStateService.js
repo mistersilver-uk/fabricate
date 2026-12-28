@@ -63,12 +63,7 @@ import {
   readState,
   stringOrFallback,
 } from './gatheringRichStateInternals.js';
-import {
-  eventPolicyFails,
-  normalizeGatheringRules,
-  rulesForPlace,
-  selectDrops,
-} from './gatheringRules.js';
+import { eventPolicyFails, normalizeGatheringRules, selectDrops } from './gatheringRules.js';
 import { normalizeRunSnapshot } from './gatheringRunSnapshot.js';
 import { GatheringStaminaService } from './GatheringStaminaService.js';
 import { snapshotlessRunTask } from './gatheringSwitchOffMarker.js';
@@ -249,15 +244,13 @@ export class GatheringRichStateService {
 
   composeEnvironment(environment, system) {
     if (!environment || typeof environment !== 'object') return environment;
-    const rawConfig = typeof this.getSetting === 'function' ? this.getSetting(this.settingKey) : {};
     const config = this._config();
     const systemId = String(system?.id || environment.craftingSystemId);
     const libraries = config.systems?.[systemId] || {};
     const stamp = runtimeResolutionStamp({ slice: libraries, system, world: this });
     const systemConditions = resolveSystemConditionSettings(config, systemId);
     const currentConditions = conditionSettingsToCurrent(systemConditions);
-    const storedRules = rawConfig?.systems?.[systemId]?.rules;
-    const { hasSystemRules, rules } = rulesForPlace(storedRules, libraries.rules, environment);
+    const rules = normalizeGatheringRules(libraries.rules);
     const compositionMode = resolveGatheringCompositionMode(environment);
     const tasks = sortRecordsByOrder(
       arrayOrEmpty(libraries.tasks)
@@ -321,10 +314,6 @@ export class GatheringRichStateService {
       tasks,
       events,
       rules,
-      useLegacyTaskItemSelectionMode: !hasSystemRules,
-      eventSelectionMode: rules.eventSelectionMode,
-      eventLimit: rules.eventLimit,
-      eventPolicy: rules.eventPolicy,
     };
     const hidden = (value) => ({ value, enumerable: false, configurable: true, writable: true });
     Object.defineProperties(composed, {

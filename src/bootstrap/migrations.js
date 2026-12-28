@@ -15,6 +15,7 @@ import { MIGRATION_DEFERRAL_REASONS, MigrationRunner } from '../migration/Migrat
 import { buildGatheringModeElectionNotice } from '../systems/gatheringModeElectionNotice.js';
 import { buildGatheringProgressiveEventsNotice } from '../systems/gatheringProgressiveEventsNotice.js';
 import { buildGatheringRoutedTierNotice } from '../systems/gatheringRoutedTierNotice.js';
+import { buildGatheringSystemRulesNotice } from '../systems/gatheringSystemRulesNotice.js';
 import { buildScopedIdentityReconcileNotice } from '../systems/scopedIdentityReconcileNotice.js';
 import {
   buildWorldEssenceMergeNotice,
@@ -213,7 +214,7 @@ function reportLaterVersionNotices(summary, localize) {
   }
 }
 
-/** The 1.30.0 to 1.40.0 GM notices, in release order. */
+/** The 1.30.0 to 1.41.0 GM notices, in release order. */
 function reportWorldScopeNotices(summary, localize) {
   // 1.30.0. The report is `null` unless the migration ran, so an omission is silent;
   // tests assert its presence.
@@ -268,6 +269,15 @@ function reportWorldScopeNotices(summary, localize) {
     dispatchSeverityNotice(
       '1.40.0 gathering progressive events',
       buildGatheringProgressiveEventsNotice(gatheringProgressiveEventsReport, localize)
+    );
+  }
+
+  // 1.41.0: silent unless a place or task stored a rule its system's rules now replace.
+  const gatheringSystemRulesReport = summary?.gatheringSystemRulesReport ?? null;
+  if (gatheringSystemRulesReport && game.user?.isGM) {
+    dispatchSeverityNotice(
+      '1.41.0 gathering system rules',
+      buildGatheringSystemRulesNotice(gatheringSystemRulesReport, localize)
     );
   }
 }

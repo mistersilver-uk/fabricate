@@ -204,16 +204,12 @@ const KEY_OF = await (async () => {
   );
 })();
 
-/** The start snapshot 1.38.0 stores for a run started under its task's own mode. */
+/** The start snapshot the current build stores for a run started under its task's own mode. */
 export const STARTED = {
   task: { id: 'parity-fen-eels', resolutionMode: 'd100', checkEnabled: true },
   check: {},
   events: [],
   rules: {},
-  useLegacyTaskItemSelectionMode: false,
-  eventSelectionMode: null,
-  eventLimit: undefined,
-  eventPolicy: null,
   conditions: {},
 };
 

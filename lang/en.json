@@ -262,6 +262,13 @@
         "Lead": "Progressive gathering now rolls environment events, as every other mode does.",
         "SystemKept": "Events stay off for Progressive tasks in {system}. Turn them on in Gathering settings › Rules."
       },
+      "GatheringSystemRules": {
+        "Lead": "Gathering rules now belong to each crafting system, and places and tasks no longer keep their own event and reward rules. Some places or tasks now follow their system’s rules instead of their own; check Gathering settings › Rules.",
+        "SystemDetail": "{system} now stores its gathering rules: {rules}.",
+        "PlaceDetail": "The place {place} ({system}) now follows its system’s rules: {changes}.",
+        "TaskDetail": "The task {task} ({system}) now follows its system’s rules: {changes}.",
+        "Change": "{rule} was {from}, now {to}"
+      },
       "GatheringSystemModes": {
         "Lead": "Each crafting system now has one gathering mode.",
         "SwitchedOffOne": "1 task made for another mode was switched off; players can’t use it until you switch it back on.",
@@ -3746,7 +3753,8 @@
           "Converted": "Players now roll d100 for the same items.",
           "SwitchedOff": "{reason} Open it to see what it needs, then switch it back on.",
           "RoutedSetUnmatched": "The result set {set} has no check outcome assigned, so players never receive it. Open the task’s Results and assign an outcome to it.",
-          "RoutedTierShared": "The outcome {tier} is assigned to several result sets ({sets}), so a roll that lands on it is refused. Open the task’s Results and assign it to one set only."
+          "RoutedTierShared": "The outcome {tier} is assigned to several result sets ({sets}), so a roll that lands on it is refused. Open the task’s Results and assign it to one set only.",
+          "RuleSettled": "Its own {rule} was {from}; it now follows its crafting system’s, {to}. Check Gathering settings › Rules."
         },
         "Close": "Close",
         "Kind": {
@@ -3770,6 +3778,7 @@
           "gatheringTaskSwitchedOff": "Gathering tasks switched off",
           "gatheringRoutedSetUnmatched": "Unassigned sets",
           "gatheringRoutedTierShared": "Shared outcomes",
+          "gatheringRuleSettled": "Gathering rules now set by the crafting system",
           "unknown": "Other references"
         },
         "Issue": {
@@ -3793,6 +3802,7 @@
           "gatheringTaskSwitchedOff": "Gathering task switched off",
           "gatheringRoutedSetUnmatched": "Unassigned set",
           "gatheringRoutedTierShared": "Shared outcome",
+          "gatheringRuleSettled": "Own gathering rule retired",
           "unknown": "Other reference"
         },
         "OwnerType": {

@@ -162,8 +162,14 @@ describe('the start snapshot GA31 stores for a released run', () => {
     const released = withoutRouting(
       takeRunSnapshot({ system, environment, task: releasedProjectRuntimeTask(normalized, keep) })
     );
-    assert.deepEqual(releasedRunSnapshot(current, 'd100'), released);
-    assert.deepEqual([...RELEASED_SNAPSHOT_KEYS], Object.keys(released));
+    const stored = releasedRunSnapshot(current, 'd100');
+    assert.deepEqual(stored, releasedRunSnapshot(released, 'd100'));
+    assert.deepEqual([...RELEASED_SNAPSHOT_KEYS], Object.keys(stored));
+    // A release recorded the place's own event values, the defaults it stored, beside them.
+    assert.deepEqual(
+      [stored.useLegacyTaskItemSelectionMode, stored.eventSelectionMode, stored.eventPolicy],
+      [true, 'allDrops', 'successWithEvent']
+    );
     assert.equal('checkEnabled' in releasedRunSnapshot(current, 'd100').task, false);
     // A task authored for another mode keeps that mode, as v1.16.0 stored it.
     const routed = { ...normalized, resolutionMode: 'routed' };
@@ -176,8 +182,9 @@ describe('the start snapshot GA31 stores for a released run', () => {
         }),
         'routed'
       ),
-      withoutRouting(
-        takeRunSnapshot({ system, environment, task: releasedProjectRuntimeTask(routed, keep) })
+      releasedRunSnapshot(
+        takeRunSnapshot({ system, environment, task: releasedProjectRuntimeTask(routed, keep) }),
+        'routed'
       )
     );
   });

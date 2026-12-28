@@ -68,7 +68,7 @@ const listed = (store) =>
 test('a world stored by name lists each set by its name and reports the rest', async () => {
   const { store, runner } = settingsWorld(world());
   const summary = await runner.run();
-  assert.equal(store.get('migrationVersion'), '1.40.0');
+  assert.equal(store.get('migrationVersion'), '1.41.0');
   assert.deepEqual(listed(store), [
     ['a', ['rich']],
     ['stray', []],
@@ -91,7 +91,7 @@ test('a second run changes nothing', async () => {
   const once = structuredClone(Object.fromEntries(store));
   store.set('migrationVersion', '1.38.0');
   await runner.run();
-  store.set('migrationVersion', '1.40.0');
+  store.set('migrationVersion', '1.41.0');
   assert.deepEqual(Object.fromEntries(store), once);
 });
 
