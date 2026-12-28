@@ -68,6 +68,27 @@ describe('the order a client sends', () => {
     assert.deepEqual(own.payload.resultOrder, ['b']);
   });
 
+  it('sends the command as it came when the run cannot be read', async (context) => {
+    context.mock.method(console, 'warn', () => {});
+    const received = [];
+    const service = withCraftingOrderSeam(
+      {
+        executeJournalRunCommand: async (sentCommand) => {
+          received.push(sentCommand);
+        },
+      },
+      {
+        ...seams(['b']),
+        readRun: () => {
+          throw new Error('Invalid UUID');
+        },
+      }
+    );
+    const unreadable = command('execute');
+    await service.executeJournalRunCommand(unreadable);
+    assert.deepEqual(received, [unreadable]);
+  });
+
   it('sends none with an alchemy brew, whose start names no recipe', async () => {
     const received = [];
     const service = withCraftingOrderSeam(
