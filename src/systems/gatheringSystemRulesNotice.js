@@ -5,47 +5,87 @@
 import { finishMigrationNotice, localizeNoticeClause } from '../migration/migrationNoticeDetail.js';
 import { arrayOrEmpty } from '../utils/scalars.js';
 
-const PREFIX = 'FABRICATE.Migration.GatheringSystemRules';
-const RULES = 'FABRICATE.Admin.Manager.Environment.Rules';
-
-/** The notice keys' English copy, verbatim from `lang/en.json`. */
-const COPY = Object.freeze({
-  Lead: 'Places and tasks no longer keep their own event and reward rules; each crafting system’s Gathering settings › Rules now decide. Some of yours changed.',
-  SystemDetail: '{system} now stores its gathering rules: {rules}.',
-  PlaceDetail: 'The place {place} ({system}) now follows its system’s rules: {changes}.',
-  TaskDetail: 'The task {task} ({system}) now follows its system’s rules: {changes}.',
-  Change: '{rule}: {to} (was {from})',
-  IgnoredPlaceDetail:
+/** Each notice clause as `[key, fallback]`, the fallback verbatim from `lang/en.json`. */
+const CLAUSES = Object.freeze({
+  Lead: [
+    'FABRICATE.Migration.GatheringSystemRules.Lead',
+    'Places and tasks no longer keep their own event and reward rules; each crafting system’s Gathering settings › Rules now decide. Some of yours changed.',
+  ],
+  SystemDetail: [
+    'FABRICATE.Migration.GatheringSystemRules.SystemDetail',
+    '{system} now stores its gathering rules: {rules}.',
+  ],
+  PlaceDetail: [
+    'FABRICATE.Migration.GatheringSystemRules.PlaceDetail',
+    'The place {place} ({system}) now follows its system’s rules: {changes}.',
+  ],
+  TaskDetail: [
+    'FABRICATE.Migration.GatheringSystemRules.TaskDetail',
+    'The task {task} ({system}) now follows its system’s rules: {changes}.',
+  ],
+  Change: ['FABRICATE.Migration.GatheringSystemRules.Change', '{rule}: {to} (was {from})'],
+  IgnoredPlaceDetail: [
+    'FABRICATE.Migration.GatheringSystemRules.IgnoredPlaceDetail',
     'The place {place} ({system}) stored its own {values}, which its system’s rules already overrode, so nothing changes.',
-  IgnoredTaskDetail:
+  ],
+  IgnoredTaskDetail: [
+    'FABRICATE.Migration.GatheringSystemRules.IgnoredTaskDetail',
     'The task {task} ({system}) stored its own {values}, which its system’s rules already overrode, so nothing changes.',
-  Value: '{rule}: {value}',
+  ],
+  Value: ['FABRICATE.Migration.GatheringSystemRules.Value', '{rule}: {value}'],
 });
 
 /** Each reported rule's name and each value's, as the Rules tab words them: `[key, fallback]`. */
 const RULE_NAMES = Object.freeze({
-  rewardSelectionMode: [`${RULES}.Rewards`, 'Rewards'],
-  eventSelectionMode: [`${RULES}.Events`, 'Events'],
-  eventPolicy: [`${RULES}.EventOutcome`, 'Event outcome'],
+  rewardSelectionMode: ['FABRICATE.Admin.Manager.Environment.Rules.Rewards', 'Rewards'],
+  eventSelectionMode: ['FABRICATE.Admin.Manager.Environment.Rules.Events', 'Events'],
+  eventPolicy: ['FABRICATE.Admin.Manager.Environment.Rules.EventOutcome', 'Event outcome'],
 });
 const VALUE_NAMES = Object.freeze({
   rewardSelectionMode: {
-    allDrops: [`${RULES}.AllDrops`, 'All successful drops'],
-    highestRankedDrop: [`${RULES}.HighestRankedDrop`, 'Highest ranked successful drop'],
-    rarestDrop: [`${RULES}.RarestDrop`, 'Rarest successful drop'],
-    limitedDrops: [`${RULES}.LimitedDrops`, 'Limit to first N by rank'],
-    limitedRarestDrops: [`${RULES}.LimitedRarestDrops`, 'Limit to N rarest'],
+    allDrops: ['FABRICATE.Admin.Manager.Environment.Rules.AllDrops', 'All successful drops'],
+    highestRankedDrop: [
+      'FABRICATE.Admin.Manager.Environment.Rules.HighestRankedDrop',
+      'Highest ranked successful drop',
+    ],
+    rarestDrop: ['FABRICATE.Admin.Manager.Environment.Rules.RarestDrop', 'Rarest successful drop'],
+    limitedDrops: [
+      'FABRICATE.Admin.Manager.Environment.Rules.LimitedDrops',
+      'Limit to first N by rank',
+    ],
+    limitedRarestDrops: [
+      'FABRICATE.Admin.Manager.Environment.Rules.LimitedRarestDrops',
+      'Limit to N rarest',
+    ],
   },
   eventSelectionMode: {
-    allDrops: [`${RULES}.EventAllDrops`, 'All triggered events'],
-    highestRankedDrop: [`${RULES}.EventHighestRankedDrop`, 'Highest ranked triggered event'],
-    rarestDrop: [`${RULES}.EventRarestDrop`, 'Rarest triggered event'],
-    limitedDrops: [`${RULES}.EventLimitedDrops`, 'Limit to first N by rank'],
-    limitedRarestDrops: [`${RULES}.EventLimitedRarestDrops`, 'Limit to N rarest'],
+    allDrops: ['FABRICATE.Admin.Manager.Environment.Rules.EventAllDrops', 'All triggered events'],
+    highestRankedDrop: [
+      'FABRICATE.Admin.Manager.Environment.Rules.EventHighestRankedDrop',
+      'Highest ranked triggered event',
+    ],
+    rarestDrop: [
+      'FABRICATE.Admin.Manager.Environment.Rules.EventRarestDrop',
+      'Rarest triggered event',
+    ],
+    limitedDrops: [
+      'FABRICATE.Admin.Manager.Environment.Rules.EventLimitedDrops',
+      'Limit to first N by rank',
+    ],
+    limitedRarestDrops: [
+      'FABRICATE.Admin.Manager.Environment.Rules.EventLimitedRarestDrops',
+      'Limit to N rarest',
+    ],
   },
   eventPolicy: {
-    successWithEvent: [`${RULES}.GatheringSucceeds`, 'Gathering succeeds'],
-    failureWithEvent: [`${RULES}.GatheringFails`, 'Gathering fails'],
+    successWithEvent: [
+      'FABRICATE.Admin.Manager.Environment.Rules.GatheringSucceeds',
+      'Gathering succeeds',
+    ],
+    failureWithEvent: [
+      'FABRICATE.Admin.Manager.Environment.Rules.GatheringFails',
+      'Gathering fails',
+    ],
   },
 });
 
@@ -72,7 +112,8 @@ export function gatheringRuleChange(localize, change) {
 }
 
 function clause(localize, name, data) {
-  return localizeNoticeClause(localize, `${PREFIX}.${name}`, data, COPY[name]);
+  const [key, fallback] = CLAUSES[name];
+  return localizeNoticeClause(localize, key, data, fallback);
 }
 
 /** A settled system's rules in words, in the Rules tab's order. */
@@ -155,7 +196,5 @@ export function buildGatheringSystemRulesNotice(report, localize) {
 
 /** The notice copy, exposed read-only for the fallback-agreement test. */
 export function gatheringSystemRulesNoticeCopy() {
-  return Object.fromEntries(
-    Object.entries(COPY).map(([name, copy]) => [`${PREFIX}.${name}`, copy])
-  );
+  return Object.fromEntries(Object.values(CLAUSES));
 }
