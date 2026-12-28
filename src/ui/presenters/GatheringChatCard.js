@@ -152,10 +152,10 @@ function renderStat(icon, label, value) {
   ].join('');
 }
 
-/** `text` with each `{name}` placeholder still in it filled from `values`, for a lookup that
- *  leaves them; a placeholder with no value stays as written. */
-function fill(text, values) {
-  return String(text).replaceAll(/\{(\w+)\}/g, (match, name) => values[name] ?? match);
+/** `key`'s sentence with its slots filled. The engine's lookup formats, and drops any slot it is
+ *  not given, so the values go with the key; the fill after is for a lookup that leaves them. */
+function sentence(loc, key, values) {
+  return String(loc(key, values)).replaceAll(/\{(\w+)\}/g, (match, name) => values[name] ?? match);
 }
 
 /** Which key a cause reads: a d100 trigger names its face, and a cause missing its name reads the
@@ -181,12 +181,10 @@ function renderReason(cause, loc) {
     face: cause.face ?? '',
     below: cause.below ?? '',
   };
-  // The engine's lookup formats, and drops any slot it is not given, so the values go with the key.
-  const text = fill(loc(key, values), values);
   // The cause's code names the rule, never its trigger, so a reader can tell causes apart unworded.
   return (
     `<div class="fabricate-gather-chat__notice" data-gather-chat-reason="${esc(cause.code)}">` +
-    `${esc(loc(CHAT_KEYS.reason))}: ${esc(text)}</div>`
+    `${esc(loc(CHAT_KEYS.reason))}: ${esc(sentence(loc, key, values))}</div>`
   );
 }
 
@@ -196,8 +194,7 @@ function renderSteps(steps, loc) {
   if (!steps) return '';
   const key = steps.total === 1 ? CHAT_KEYS.stepAwarded : CHAT_KEYS.stepsAwarded;
   const values = { n: steps.awarded, m: steps.total };
-  const text = fill(loc(key, values), values);
-  return `<div class="fabricate-gather-chat__steps" data-gather-chat-steps>${esc(text)}</div>`;
+  return `<div class="fabricate-gather-chat__steps" data-gather-chat-steps>${esc(sentence(loc, key, values))}</div>`;
 }
 
 /**
