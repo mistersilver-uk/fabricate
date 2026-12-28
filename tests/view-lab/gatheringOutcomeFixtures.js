@@ -18,6 +18,8 @@ export const GATHERING_OUTCOME_STATES = Object.freeze({
   'gathering-outcome-timed': { timed: true },
   // The lab gatherer's place is already busy with a blind run, so the opaque record is stored.
   'gathering-outcome-blind': { blind: true },
+  // A reply naming a run the Journal never lists: the wait runs out, and the card says so.
+  'gathering-outcome-lost': { lost: true },
 });
 
 /** The listing's row for the pressed task. */
@@ -104,12 +106,20 @@ function blindRecord(options, actor) {
   };
 }
 
+/** The record's check as the live task's DC, so the card's roll and the check card agree. */
+function dcOf(run, row) {
+  const dc = Number(row?.check?.dc);
+  const data = run.checkResult?.data;
+  if (!Number.isFinite(dc) || data?.dc == null) return run;
+  return { ...run, checkResult: { ...run.checkResult, data: { ...data, dc } } };
+}
+
 /** The seam record, stored under the pressed task's place and system, fitted to its row. */
 function fittedRecord(spec, options, row, actor) {
   const now = Number(globalThis.game?.time?.worldTime ?? 0);
   const context = { actorUuid: actor.uuid, userId: 'lab-user', now, hour: HOUR };
   const built = GATHERING_FACT_RUNS[spec.record](context, { id: options.taskId, name: row?.name });
-  const fitted = routedTo(steppedTo(built, row), row);
+  const fitted = dcOf(routedTo(steppedTo(built, row), row), row);
   return {
     ...fitted,
     id: `lab-outcome-${spec.record}`,
@@ -135,6 +145,8 @@ export function seedGatheringOutcome(_world, state) {
       // The run manager caches the container; a real write goes through it.
       fabricate.gatheringRunManager?.invalidateCache?.(actor.uuid);
     };
+    if (spec.lost)
+      return { accepted: true, terminal: true, status: 'succeeded', runId: 'lab-lost' };
     if (spec.timed) {
       const record = { ...timedRecord(options, actor), craftingSystemId: systemOf(options) };
       await store({

@@ -10,3 +10,5 @@ player-gathering-outcome-timed-started-1064
 player-gathering-outcome-timed-started-1024
 player-gathering-outcome-routed-1280
 player-gathering-outcome-routed-1024
+player-gathering-outcome-blind-discovered-1280
+player-gathering-outcome-lost-1280

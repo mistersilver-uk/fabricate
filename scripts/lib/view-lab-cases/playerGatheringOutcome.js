@@ -43,7 +43,7 @@ const STATES = Object.freeze({
       `${OUTCOME('failed')}:has([data-gathering-outcome-spent]):has([data-gathering-outcome-used-up])` +
       ':has([data-gathering-outcome-tools])',
   },
-  // An opaque place: the verdict, the generic label and Open in Journal, and nothing else.
+  // An opaque place: the verdict and Open in Journal, and nothing else.
   'blind-opaque': {
     env: 'hb-env-thicket',
     taskId: null,
@@ -58,6 +58,25 @@ const STATES = Object.freeze({
     env: 'sm-env-mine',
     taskId: 'sm-task-prospect',
     claim: `${COLUMN} [data-gathering-outcome]:has([data-gathering-outcome-roll])`,
+  },
+  // A hidden place that lists the task an earlier attempt found: the blind attempt's outcome is the
+  // place's, over that task, and marks none of its tiers.
+  'blind-discovered': {
+    mode: 'simple-detail-discovered',
+    env: 'hb-env-thicket',
+    taskId: null,
+    seeded: 'gathering-outcome-blind',
+    attempt: { selector: '[data-gathering-blind-attempt]' },
+    claim:
+      `${COLUMN}:has([data-detail-task-id="hb-task-forage"]):not(:has([data-outcome-rolled="true"]))` +
+      ' [data-gathering-outcome][data-gathering-outcome-hidden]' +
+      `:not(:has([data-gathering-outcome-awarded]))`,
+  },
+  // A wait that ran out: the card says the result is not here yet, beside Open in Journal.
+  lost: {
+    mode: 'simple-check-on',
+    seeded: 'gathering-outcome-lost',
+    claim: `${OUTCOME('lost')}:has([data-gathering-outcome-message]):has([data-gathering-outcome-journal])`,
   },
   // A timed start waits, and says when the run is ready: the reply names its running record.
   'timed-started': {
@@ -147,5 +166,11 @@ export const CASES = Object.freeze([
   }),
   outcomeCase({
     id: 'player-gathering-outcome-routed-1024',
+  }),
+  outcomeCase({
+    id: 'player-gathering-outcome-blind-discovered-1280',
+  }),
+  outcomeCase({
+    id: 'player-gathering-outcome-lost-1280',
   }),
 ]);
