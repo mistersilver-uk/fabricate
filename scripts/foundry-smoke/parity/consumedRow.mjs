@@ -3,7 +3,8 @@
  * pass. The GM gathers once holding two: the run fails and, read after a reload, one herb is left
  * and the history entry names the one consumed. With none left the start is refused as Missing
  * materials (`CONSUMED_BLOCKED`) and the stamina pool and node count are as before. Made timed, a start takes the last
- * herb and a cancel gives nothing back. The row puts back the setting, the actor and the chat it
+ * herb and a cancel gives nothing back. The Journal lists the one herb each run used up, and the
+ * stamina the cancelled run's start spent. The row puts back the setting, the actor and the chat it
  * changed, after it is recorded.
  */
 
@@ -14,6 +15,7 @@ import {
   storeFailureCosts,
 } from './failureCostRow.mjs';
 import { restoring, seeded, SPEC } from './gatheringNav.mjs';
+import { journalFactsOf } from './journalFactsProbe.mjs';
 import { expectFacts } from './rowState.mjs';
 
 const TASK = 'parity-gather-moss';
@@ -141,14 +143,22 @@ const consumedAttemptRow = {
       // What a fresh client reads from the stored actor, not the page's memory.
       await c.reloadGm();
       const afterFailure = await c.gm.evaluate(herbFacts, { ...where, runId: failed.runId });
+      const failedJournal = await c.gm.evaluate(journalFactsOf, {
+        actorId: c.ids.actorId,
+        runId: failed.runId,
+      });
       await stock(0);
       const refused = await c.gm.evaluate(failOnce, attempt);
       await stock(1, 1);
       const cancel = await c.gm.evaluate(startThenCancel, attempt);
       await c.reloadGm();
       const afterCancel = await c.gm.evaluate(herbFacts, { ...where, runId: cancel.runId });
+      const cancelJournal = await c.gm.evaluate(journalFactsOf, {
+        actorId: c.ids.actorId,
+        runId: cancel.runId,
+      });
       const note = expectFacts(
-        { failed, afterFailure, refused, cancel, afterCancel },
+        { failed, afterFailure, failedJournal, refused, cancel, afterCancel, cancelJournal },
         {
           'holding two herbs, the attempt is accepted and fails':
             failed.accepted && failed.status === 'failed',
@@ -166,6 +176,10 @@ const consumedAttemptRow = {
             afterCancel.herbs === 0 &&
             afterCancel.status === 'cancelled' &&
             afterCancel.consumed === 1,
+          'the Journal lists the herb the failed run used up, once':
+            failedJournal.facts?.usedUp === 1,
+          'and the herb the cancelled run used up, once, with the stamina its start spent':
+            cancelJournal.facts?.usedUp === 1 && cancelJournal.facts?.stamina === COST,
         },
         'a task that consumes a herb on each attempt'
       );

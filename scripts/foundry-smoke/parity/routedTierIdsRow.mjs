@@ -4,12 +4,14 @@
  * tiers and listing none, one set named for no tier. The GM client is reloaded, so the module runs
  * the migration on boot. After it the Success set lists the Success tier's id, the other set lists
  * none and the console detail names it. The tier is then renamed in the stored check, as the
- * Checks Studio writes it, and the GM gathers: the Success set is awarded, matched by item id. The
+ * Checks Studio writes it, and the GM gathers: the Success set is awarded, matched by item id, and
+ * the Journal states the target the roll needed and its margin. The
  * row closes the manager first and restores the whole stored config, deletes the gather's chat
  * card, then reloads. It walks after the upgrade rows, since each reload elects Hedgerow's mode.
  */
 
 import { restoring, seeded, SPEC } from './gatheringNav.mjs';
+import { journalFactsOf } from './journalFactsProbe.mjs';
 import { MANAGER, closeApplication } from './nav.mjs';
 import { expectFacts } from './rowState.mjs';
 
@@ -131,6 +133,7 @@ export async function gatherOnce({ actorId, environmentId, taskId }) {
   return {
     accepted: started?.accepted === true,
     code: started?.code ?? null,
+    runId: record?.id ?? null,
     status: record?.status ?? null,
     outcome: record?.checkResult?.outcome ?? null,
     outcomeId: record?.checkResult?.data?.outcomeId ?? null,
@@ -180,8 +183,12 @@ const routedTierIdsRow = {
         environmentId: SPEC.environmentId,
         taskId: TASK,
       });
+      const journal = await c.gm.evaluate(journalFactsOf, {
+        actorId: c.ids.actorId,
+        runId: gathered.runId,
+      });
       const note = expectFacts(
-        { before, upgraded, details, renamed, gathered },
+        { before, upgraded, details, renamed, gathered, journal },
         {
           'the world was stored at 1.38.0 with no set listing a tier':
             before.version === BY_NAME_VERSION && before.sets.every((set) => set.ids.length === 0),
@@ -199,6 +206,10 @@ const routedTierIdsRow = {
             gathered.outcomeId === SUCCESS_TIER &&
             components.success !== components.unmatched &&
             gathered.componentIds.join(',') === components.success,
+          'the Journal states the target the roll needed and its margin, and no cause':
+            Number.isFinite(journal.facts?.target) &&
+            Number.isFinite(journal.facts?.margin) &&
+            journal.facts?.cause === null,
         },
         'a world routed by name, upgraded, then its tier renamed'
       );

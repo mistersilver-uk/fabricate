@@ -13,7 +13,8 @@
  *   the order in its award report.
  * - A timed start sending the second step first holds that order on its start snapshot, which a
  *   finished run no longer carries. The GM forbids re-ordering mid-run, and the matured run,
- *   finished in the player's Journal, still grants the second step.
+ *   finished in the player's Journal, still grants the second step, and that Journal lists its
+ *   steps in the start's order, the second Reached and the first Not reached.
  * - Once the GM forbids re-ordering and the player's client holds that, a start sending the second
  *   step first is granted the first, and its run records no order.
  *
@@ -24,6 +25,7 @@
 
 import { heldItems, restoreHeldItems } from './d100FailureAwardRow.mjs';
 import { restoring, seeded, SPEC } from './gatheringNav.mjs';
+import { journalFactsOf } from './journalFactsProbe.mjs';
 import {
   closeApplication,
   MANAGER,
@@ -286,8 +288,9 @@ const orderRow = {
     return restoring(c, after, async () => {
       const facts = await playerOrders(c, where);
       const { first, second, screen, ready, waiting, timed, forbidden } = facts;
+      const journal = await c.player.evaluate(journalFactsOf, { actorId, runId: facts.timedRun });
       const note = expectFacts(
-        facts,
+        { ...facts, journal },
         {
           "the player's screen drew the steps in authored order, reached at 20 and 40": same(
             screen.authored,
@@ -316,6 +319,9 @@ const orderRow = {
           'with re-ordering forbidden the authored first step was granted':
             forbidden.status === 'succeeded' && same(forbidden.granted, [first]),
           'and the run recorded no order': forbidden.awardOrder === null,
+          "the player's Journal lists the timed run's steps in its start order, Reached then Not reached":
+            same(journal.facts?.stepIds, [second, first]) &&
+            same(journal.facts?.steps, ['reached', 'notReached']),
         },
         "a player's award-step order"
       );
