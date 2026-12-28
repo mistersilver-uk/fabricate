@@ -262,7 +262,7 @@ A result can be a choice between several alternatives, so one attempt awards one
 Crafting writes the same choice, so [Rewards the Player Chooses]({% link crafting/recipes/index.md %}#rewards-the-player-chooses) explains the group's settings, the **Selection** roll and the **Validation** checks, and this page only says where gathering differs.
 
 **Where a choice can be.**
-A choice can be in a Simple task's **Success** or **Failure** set, in any set of a Routed by check task, and in a d100 task's **Failure** set.
+A choice can be in a Simple task's **Success** set, in its **Failure** set while the system's check is on, in any set of a Routed by check task, and in a d100 task's **Failure** set.
 A d100 drop rule and a Progressive step cannot hold one, and offer no **or…**.
 Each alternative is a component or, while the system takes part in currency, a coin.
 An alternative cannot teach a recipe, and cannot be an **All of** reward.
@@ -278,7 +278,8 @@ The row becomes a choice with a second, empty alternative, and **Alternative** a
 4. Save the task.
 
 An incomplete choice, one whose rolled ranges overlap, or one with an alternative that cannot be awarded, is listed on the **Validation** tab and blocks **Save task**.
-The rail beside the results words a choice as "choice of 2 · player picks", "choice of 2 · rolled", "up to 2 of 3 · player picks" or "up to 2 of 3 · rolled".
+On a d100 task, the column beside the results words a choice as "choice of 2 · player picks", "choice of 2 · rolled", "up to 2 of 3 · player picks" or "up to 2 of 3 · rolled".
+Try a roll draws and picks nothing from a choice, so it only names it.
 In the task library, a task whose set holds one shows a **Choice** chip in the inspector.
 Duplicating, exporting and importing a task keeps its choices whole.
 
@@ -291,32 +292,34 @@ The chat card and the Journal list what was drawn as ordinary results.
 A choice the player makes awards nothing at the attempt and waits on the run.
 Until it is made, the run is owed a pick.
 A timed attempt owes its pick from the moment it matures.
-A **Failure** set's choice waits only when the attempt fails and the system lets a failed attempt award results.
-An attempt voided by a broken tool awards and owes nothing.
+A choice in a **Failure** set, or in a set a failing Routed outcome awards, waits only when the attempt fails and the system lets a failed attempt award results.
+An attempt that a broken tool fails, under **Tool breakage** set to **Attempt fails on break**, awards and owes nothing.
 
 **What players see.**
 
 - On the task, a choice reads as one entry, "You choose one of…" or "You choose up to 2 of…", with its alternatives' names beside it and no amounts.
 A rolled choice reads "One of these, by roll" or "Up to 2 of these, by roll".
-Your GM's **How players see it** panel and the failed-attempt card read it the same way.
+The **How players see it** panel in the task editor reads it the same way.
 - In a hidden (blind) place, the task says nothing about a choice, or its alternatives, before the attempt, and a task with nothing else to show reads as any other does.
-The player still picks, in the Journal, where the alternatives are named for the owner of the character.
+The player still picks, in the Journal, where the alternatives are named for the character's owner or a GM.
 - In the Gathering window, a notice under the task's header reads "A reward awaits your choice" and "Pick it there to claim it." with **Open in Journal**, while a finished run of that task owes a pick.
 It clears when every pick is made, and a hidden place's run, which names no task, shows none.
 - In chat, the card lists last "A reward is waiting to be chosen in the Journal", and it stays once the pick is made, so the attempt never reads as having found nothing.
 A card that hides its facts does not show the line.
-- In the Journal, the run is listed under **Active** with "Choose your reward", whatever its status, and it cannot be dismissed until the pick is made.
+- In the Journal, the run is listed under **Active**, whatever its status, with "Choose your reward" for the character's owner or a GM and "Reward pending" for anyone else.
+It cannot be hidden until the pick is made.
 The character's owner or a GM picks there, and the reward goes to the character who gathered, whoever picks.
 See [Choose a reward]({% link player-app/journal.md %}#choose-a-reward) for the pick itself.
 Once it is made, the run's record lists what the pick gave beside what the attempt awarded.
-A hidden place's run keeps only the alternatives and the pick, and no other detail of what it gave.
+A hidden place's run record names no award, and that includes the pick.
 
 **A coin as an alternative.**
 A coin that is picked or drawn is credited as a currency result is, to the character who gathered, and never to a companion or party member who paid for the attempt.
 
 **If the choice is never made.**
-Deleting the task, its environment or its crafting system removes a character's runs, and a finished run that is still owed a pick is the exception.
-It is kept once with its pick settled as forfeited, so nothing is awarded, and the next clean-up drops it.
+Deleting an environment or a crafting system removes the character's runs there, waiting or finished, and awards nothing for a pick they still owed.
+A finished run that still owed a pick may stay in the Journal once, with its pick settled as forfeited.
+Deleting a task removes no runs, so a pick it still owes can still be made.
 An alternative that can no longer be awarded, such as a component or coin that no longer exists, cannot be picked, and the Journal lists it as disabled with the reason.
 When nothing in a choice can be awarded, **Close without a reward** settles the choice with nothing awarded.
 
