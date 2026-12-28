@@ -46,6 +46,7 @@ const OWN_KEYS = [
   'hazardSelectionMode',
 ];
 const holdsOwn = (record) => OWN_KEYS.some((key) => Object.hasOwn(record, key));
+const NOTHING = { systems: [], places: [], tasks: [], ignoredPlaces: [], ignoredTasks: [] };
 
 test('a system that stores rules keeps them exactly, and its places and tasks lose their own', () => {
   const rules = {
@@ -73,16 +74,18 @@ test('a system that stores rules keeps them exactly, and its places and tasks lo
     Object.hasOwn(result.gatheringConfig.systems.kept.tasks[0], 'itemSelectionMode'),
     false
   );
-  // Their own values were already ignored, and are still named.
+  // Nothing changes: its rules already overrode them. A value that was not the default is named
+  // for the console alone.
+  const { systems, places, tasks, ignoredPlaces, ignoredTasks } = reportOf(result);
+  assert.deepEqual([systems, places, tasks], [[], [], []]);
   assert.deepEqual(
-    reportOf(result).places.map((entry) => [entry.environmentId, entry.changes.map((c) => c.rule)]),
-    [['a', ['eventSelectionMode']]]
+    ignoredPlaces.map((entry) => [entry.environmentId, entry.values]),
+    [['a', [{ rule: 'eventSelectionMode', value: 'highestRankedDrop' }]]]
   );
   assert.deepEqual(
-    reportOf(result).tasks.map((entry) => [entry.taskId, entry.from, entry.to]),
-    [['t', 'allDrops', 'rarestDrop']]
+    ignoredTasks.map((entry) => [entry.taskId, entry.value]),
+    [['t', 'allDrops']]
   );
-  assert.deepEqual(reportOf(result).systems, [], 'no system was settled');
 });
 
 test('a system holding only the Progressive events switch is settled, the switch kept as stored', () => {
@@ -265,7 +268,7 @@ test('a second pass changes nothing, and a world with nothing different reports 
   const again = settle({ ...data, ...first });
   assert.equal(again.gatheringConfig, undefined);
   assert.equal(again.environments, undefined);
-  assert.deepEqual(reportOf(again), { systems: [], places: [], tasks: [] });
+  assert.deepEqual(reportOf(again), NOTHING);
   const same = settle({
     gatheringConfig: {
       systems: {
@@ -279,7 +282,7 @@ test('a second pass changes nothing, and a world with nothing different reports 
       place('a', 's', { eventSelectionMode: 'allDrops', eventPolicy: 'successWithEvent' }),
     ],
   });
-  assert.deepEqual(reportOf(same), { systems: [], places: [], tasks: [] });
+  assert.deepEqual(reportOf(same), NOTHING);
   assert.equal(buildGatheringSystemRulesNotice(reportOf(same), () => undefined).message, '');
 });
 
@@ -420,6 +423,72 @@ test('a pass whose rules write itself failed tells the GM nothing of the rules',
   const deferred = await runnerOver(store, new Set(['gatheringConfig'])).run();
   assert.equal(store.get('gatheringConfig').systems.s.rules, undefined, 'nothing was saved');
   assert.deepEqual((await toldGM(deferred)).levels, ['error'], 'the deferral alone');
+});
+
+/** A world at 1.40.0 whose d100 system stored rules, and whose place and tasks hold `own`'s. */
+function authoredWorld(placeOwn, taskOwn) {
+  return new Map([
+    ['migrationVersion', '1.40.0'],
+    ['craftingSystems', [{ id: 's', name: 'Wildwood' }]],
+    [
+      'gatheringConfig',
+      {
+        systems: {
+          s: {
+            resolutionMode: 'd100',
+            rules: {
+              eventSelectionMode: 'highestRankedDrop',
+              eventPolicy: 'failureWithEvent',
+              rewardSelectionMode: 'allDrops',
+            },
+            tasks: [task('dig', taskOwn)],
+          },
+        },
+      },
+    ],
+    ['gatheringEnvironments', [place('glade', 's', placeOwn)]],
+  ]);
+}
+
+test('a system that stored rules, its places and tasks holding the defaults, tells the GM nothing', async () => {
+  const store = authoredWorld(
+    { eventSelectionMode: 'allDrops', eventPolicy: 'successWithEvent' },
+    { itemSelectionMode: 'highestRankedDrop' }
+  );
+  const summary = await runnerOver(store).run();
+  assert.deepEqual(summary.gatheringSystemRulesReport, NOTHING);
+  assert.deepEqual(await toldGM(summary), { levels: [], detail: '' });
+});
+
+test('an own value a system’s stored rules overrode, not the default, goes to the console alone', async () => {
+  const store = authoredWorld({ hazardPolicy: 'successWithHazard', eventLimit: 2 }, {});
+  const told = await toldGM(await runnerOver(store).run());
+  assert.deepEqual([told.levels, told.detail], [[], ''], 'the defaults are not named');
+  const { gatheringConfig } = Object.fromEntries(store);
+  assert.ok(!Object.hasOwn(gatheringConfig.systems.s.tasks[0], 'itemSelectionMode'));
+
+  const overridden = authoredWorld(
+    { eventSelectionMode: 'allDrops', eventPolicy: 'successWithEvent' },
+    { itemSelectionMode: 'highestRankedDrop' }
+  );
+  overridden.set('gatheringConfig', {
+    systems: {
+      s: {
+        resolutionMode: 'd100',
+        rules: { eventPolicy: 'failureWithEvent' },
+        tasks: [task('dig', { itemSelectionMode: 'allDrops' })],
+      },
+    },
+  });
+  overridden.set('gatheringEnvironments', [
+    place('glade', 's', { eventSelectionMode: 'highestRankedDrop' }),
+  ]);
+  const consoleOnly = await toldGM(await runnerOver(overridden).run());
+  assert.deepEqual(consoleOnly.levels, [], 'no toast');
+  assert.ok(
+    consoleOnly.detail.includes('Place glade') && consoleOnly.detail.includes('Task dig'),
+    consoleOnly.detail
+  );
 });
 
 test('the notice names each settled system, place and task, and its copy is the lang copy', async () => {

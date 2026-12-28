@@ -267,7 +267,10 @@
         "SystemDetail": "{system} now stores its gathering rules: {rules}.",
         "PlaceDetail": "The place {place} ({system}) now follows its system’s rules: {changes}.",
         "TaskDetail": "The task {task} ({system}) now follows its system’s rules: {changes}.",
-        "Change": "{rule} was {from}, now {to}"
+        "Change": "{rule} was {from}, now {to}",
+        "IgnoredPlaceDetail": "The place {place} ({system}) stored its own {values}, which its system’s rules already overrode, so nothing changes.",
+        "IgnoredTaskDetail": "The task {task} ({system}) stored its own {values}, which its system’s rules already overrode, so nothing changes.",
+        "Value": "{rule}: {value}"
       },
       "GatheringSystemModes": {
         "Lead": "Each crafting system now has one gathering mode.",
@@ -3508,7 +3511,7 @@
         "Spent": "{count} bought · spent {count}",
         "SpentResource": "{count} bought · spent {count} {resource}",
         "TileLabel": "{label}, bought",
-        "Legend": "dashed\u00a0=\u00a0bought"
+        "Legend": "dashed = bought"
       },
       "AdditionalDiceRefusal": {
         "SourceMissing": "Additional dice are unavailable: this check has no source to pay for them.",
