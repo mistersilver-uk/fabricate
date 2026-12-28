@@ -1624,7 +1624,6 @@ test('progressive gathering (DORMANT): a committed award fires its awarded stage
       'comp-c': [gatheringComplication({ id: 'cc', when: { stageMissed: true } })]
     }
   });
-
   const outcome = await driveProgressiveGathering({ engine, system, task });
 
   assert.equal(outcome.status, 'succeeded');

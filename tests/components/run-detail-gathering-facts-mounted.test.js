@@ -206,7 +206,9 @@ describe('a finished gathering record', () => {
       { name: 'Hooded Lantern', quantity: 1, broken: false },
     ];
     const target = await mount({ ...run, gatheringFacts: { ...run.gatheringFacts, tools } });
-    const rows = [...target.querySelectorAll('[data-history-items="tools"] [data-list-row]')];
+    const rows = [
+      ...target.querySelectorAll(':scope [data-history-items="tools"] [data-list-row]'),
+    ];
     assert.deepEqual(
       rows.map((row) => row.classList.contains('is-truncated')),
       [false, true]
