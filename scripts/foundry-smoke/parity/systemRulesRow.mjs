@@ -4,8 +4,9 @@
  * outcome, two new places `failureWithEvent` and Mossback Glade the default. The GM client is
  * reloaded, so the module runs the upgrade on boot. After it Wildwood's rules store
  * `failureWithEvent`, no place keeps a value of its own, a warning toast leads with the notice's
- * words, and the console detail names Mossback Glade alone, with its change in words. The weather is then changed, as the bug in #3867 did when it
- * switched the places' own values off, and each place still resolves `failureWithEvent`.
+ * words, and the console detail names Mossback Glade alone, with its change in words. The weather
+ * is then changed, as the bug in #3867 did when it switched the places' own values off, and each
+ * place still resolves `failureWithEvent`.
  *
  * The frame is the toast. The row then hides it, closes the manager, puts back the systems, the
  * gathering config, the places and the version, deletes any chat card, and reloads.
@@ -98,7 +99,7 @@ export function placeRulesFacts({ systemId, environmentIds, ownKeys }) {
 /** In-page: set the gathering weather to `weather`, as a GM's weather control does. */
 export async function changeWeather({ weather }) {
   await game.fabricate.gathering.setWeather(weather);
-  return game.fabricate.gathering.getConditions()?.weather?.current ?? null;
+  return game.fabricate.gathering.getConditions()?.weather ?? null;
 }
 
 /** In-page: the toast's lead and the glade's change, as the loaded language words them. */
