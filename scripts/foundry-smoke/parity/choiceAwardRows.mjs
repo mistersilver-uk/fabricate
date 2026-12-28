@@ -356,17 +356,19 @@ async function startBlind(c, where) {
     .then(() => true)
     .catch(() => false);
   if (prompted) await c.player.locator(PROMPT_SUBMIT).first().click();
-  await c.gm.waitForFunction(activeOrNewest, { actorId, seen }, { timeout: 30_000 });
-  return c.gm.evaluate(activeOrNewest, { actorId, seen });
+  const blindRun = { actorId, seen, environmentId: BLIND.id };
+  await c.gm.waitForFunction(newRunAt, blindRun, { timeout: 30_000 });
+  return c.gm.evaluate(newRunAt, blindRun);
 }
 
-/** In-page (GM): `actorId`'s newest run not in `seen`, waiting or finished, as `{ id, status }`. */
-export function activeOrNewest({ actorId, seen }) {
+/** In-page (GM): `actorId`'s newest run at `environmentId` not in `seen`, waiting or finished, as
+ *  `{ id, status }`. Runs that already wait elsewhere are never read. */
+export function newRunAt({ actorId, seen, environmentId }) {
   const runs = game.fabricate.getGatheringRunManager();
   const actor = game.actors.get(actorId);
   const known = new Set(seen);
   const run = [...runs.getActiveRuns(actor), ...runs.getRunHistory(actor)].find(
-    (entry) => !known.has(entry.id)
+    (entry) => entry.environmentId === environmentId && !known.has(entry.id)
   );
   return run ? { id: run.id, status: run.status } : null;
 }
