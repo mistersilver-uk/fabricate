@@ -3,8 +3,8 @@
  * from a seed of `labGatheringSystemMode.js` and gives one set a group: Tend the Slow Bloom's
  * Success set under Simple, the player choosing any one, up to two, or a rolled draw of 1d3 with
  * replacement; the first tier's set of Forage for Herbs under Routed; Scrape Ridge Moss's Failure
- * set under d100; and a Success set whose group holds an all-of alternative, which the one rule
- * refuses.
+ * set under d100; a Success set whose group holds an all-of alternative, which the one rule
+ * refuses; and Forage for Herbs found in blind Shadow Thicket, its Success set offering a pick.
  */
 import { LAB_SYSTEM_IDS } from './labContent.js';
 
@@ -82,6 +82,13 @@ export const CHOICE_SEEDS = Object.freeze({
   },
   'choice-routed': { base: 'routed-try', task: FORAGE, set: 'first', group: ANY_ONE },
   'choice-d100-failure': { base: 'd100-failure-events', task: MOSS, set: 'failure', group: DRAW },
+  // Forage for Herbs, found in blind Shadow Thicket, whose Success set offers the player a pick.
+  'choice-blind-discovered': {
+    base: 'simple-detail-discovered',
+    task: FORAGE,
+    set: 'success',
+    group: UP_TO,
+  },
 });
 
 /** The index of the set `which` names in `groups`, or -1. */

@@ -66,6 +66,7 @@ import { CASES as playerAllOfRailCases } from './view-lab-cases/playerAllOfRail.
 import { CASES as playerGatheringAndCraftingCases } from './view-lab-cases/playerGatheringAndCrafting.js';
 import { CASES as playerGatheringBiomeTermsCases } from './view-lab-cases/playerGatheringBiomeTerms.js';
 import { CASES as playerGatheringChipsCases } from './view-lab-cases/playerGatheringChips.js';
+import { CASES as playerGatheringChoiceCases } from './view-lab-cases/playerGatheringChoice.js';
 import { CASES as playerGatheringModesCases } from './view-lab-cases/playerGatheringModes.js';
 import { CASES as playerGatheringProgressiveStepsCases } from './view-lab-cases/playerGatheringProgressiveSteps.js';
 import { CASES as playerGatheringRoutedProgressiveCases } from './view-lab-cases/playerGatheringRoutedProgressive.js';
@@ -222,6 +223,7 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('gatheringD100FailedCard', gatheringD100FailedCardCases),
   caseFile('gatheringProgressiveRail', gatheringProgressiveRailCases),
   caseFile('playerGatheringSimpleDetail', playerGatheringSimpleDetailCases),
+  caseFile('playerGatheringChoice', playerGatheringChoiceCases),
   caseFile('playerGatheringBiomeTerms', playerGatheringBiomeTermsCases),
   caseFile('playerGatheringProgressiveSteps', playerGatheringProgressiveStepsCases),
   caseFile('playerStageOrderReset', playerStageOrderResetCases),

@@ -291,6 +291,14 @@ describe('RunCard mounted behavior', () => {
     );
   });
 
+  it('draws no clock on a closed run listed while it owes a pick', async () => {
+    const closed = { status: 'succeeded', derivedStatus: 'succeeded', steps: [] };
+    const run = { ...makeCraftingRun(), ...closed };
+    const target = await harness.mount({ run, now: 2000 });
+    assert.equal(target.querySelector('[data-run-countdown]') === null, true, 'no countdown');
+    assert.equal(target.querySelector('[data-run-progress]') === null, true, 'no gauge');
+  });
+
   it('reads "ready to finish" instead once the matured gate is the final step', async () => {
     const run = { ...makeCraftingRun(), isFinalStep: true };
     const target = await harness.mount({ run, now: 2000 });

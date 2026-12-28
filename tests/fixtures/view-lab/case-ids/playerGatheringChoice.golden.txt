@@ -1,0 +1,12 @@
+gathering-task-detail-yields-choice-headers
+gathering-task-detail-yields-choice-headers-1064
+gathering-task-detail-yields-choice-headers-narrow
+gathering-task-detail-award-pending
+gathering-task-detail-award-pending-1064
+gathering-task-detail-award-pending-narrow
+gathering-task-detail-blind-choice-hidden
+gathering-task-detail-blind-choice-hidden-1064
+gathering-task-detail-blind-choice-hidden-narrow
+journal-gathering-run-award-choice
+journal-gathering-run-award-choice-narrow
+journal-gathering-run-award-claimed
