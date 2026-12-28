@@ -43,13 +43,11 @@ function recordReceipt(receiptCollector, receipt) {
   receiptCollector.record(item, receipt.quantity, identity);
 }
 
-/** The settle's Item award: the picked row at the amount its settle resolved, created or stacked
- *  through the gathering creator, its receipts recorded on the settle's collector. */
+/** The settle's Item award: the picked row created or stacked through the gathering creator, which
+ *  reads the row's own `resolvedAmount`, its receipts recorded on the settle's collector. */
 function awardThroughCreator(creator, system) {
   return async (actor, row, _recipe, { receiptCollector }) => {
-    const amount = row.resolvedAmount?.amount ?? row.quantity;
-    const fixed = { ...row, quantity: amount, quantityFormula: null };
-    const receipts = await creator.create({ actor, system, resultGroups: [{ results: [fixed] }] });
+    const receipts = await creator.create({ actor, system, resultGroups: [{ results: [row] }] });
     for (const receipt of iterableToArray(receipts)) recordReceipt(receiptCollector, receipt);
     return null;
   };

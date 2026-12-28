@@ -5,7 +5,7 @@
  * `forfeited` at `now`, as crafting's clean-up does, and the next clean-up removes the run.
  */
 import { forfeitOwedChoices } from './choiceGroupAward.js';
-import { getRunLifecycleContract } from './runLifecycleState.js';
+import { getRunLifecycleContract, incrementRunRevision } from './runLifecycleState.js';
 
 export const runsOfSystem = (systemId) => (run) => run?.craftingSystemId === String(systemId);
 
@@ -34,7 +34,10 @@ export async function removeGatheringRunsWhere(predicate, { actors, readContaine
     const nextHistory = [];
     for (const run of container.history) {
       const kept = getRunLifecycleContract(run) === 'unsupported' || !predicate(run);
-      if (kept || forfeitOwedChoices(run, now())) nextHistory.push(run);
+      const forfeited = !kept && forfeitOwedChoices(run, now());
+      // The new revision refuses a settle that read the run before its choice was forfeited.
+      if (forfeited) incrementRunRevision(run);
+      if (kept || forfeited) nextHistory.push(run);
       if (!kept) dirty = true;
     }
     container.history = nextHistory;

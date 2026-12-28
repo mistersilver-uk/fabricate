@@ -163,6 +163,18 @@ describe('a gathering run that owes an award choice', () => {
     });
   }
 
+  it('moves its revision when a deletion forfeits it, so a settle that read it before is stale', async () => {
+    const current = { ...owing('owed', 2), lifecycleVersion: 1, runRevision: 3 };
+    const actor = stored([current]);
+    assert.equal(manager(actor).getRun(actor, 'owed').runRevision, 3);
+    await manager(actor).removeRunsForTask('task');
+    assert.equal(manager(actor).getRun(actor, 'owed').runRevision, 4);
+    await assert.rejects(
+      manager(actor).settleAwardChoice(actor, 'owed', {}, { expectedRevision: 3 }),
+      { code: 'STALE_RUN_REVISION' }
+    );
+  });
+
   it('is not offered again by a stale write after another client settled it', async () => {
     const actor = stored([owing('owed', 2)]);
     const stale = manager(actor);

@@ -166,10 +166,13 @@ export async function chooseOnClient({ actorId, runId, picks, requestId }) {
   return { success: reply?.success === true, reason: reply?.reason ?? reply?.code ?? null };
 }
 
-/** In-page (player): which of `secrets` the actor's flags hold. */
-export function flagsHold({ actorId, secrets }) {
-  const flags = JSON.stringify(game.actors.get(actorId)?.flags ?? {});
-  return secrets.filter((secret) => flags.includes(secret));
+/** In-page (player): which of `secrets` the stored run `runId` holds on the actor. */
+export function runHolds({ actorId, runId, secrets }) {
+  const runs = game.fabricate.getGatheringRunManager();
+  const actor = game.actors.get(actorId);
+  runs.invalidateCache?.(actor);
+  const stored = JSON.stringify(runs.getRun(actor, runId) ?? {});
+  return secrets.filter((secret) => stored.includes(secret));
 }
 
 /** A total of the Items named `name` in a `heldByName` answer. */
@@ -379,7 +382,7 @@ const opaqueTimedRow = choiceRow(
     });
     const started = await startBlind(c, where);
     const secrets = [...MEMBERS, GROUP];
-    const waiting = await c.player.evaluate(flagsHold, { actorId, secrets });
+    const waiting = await c.player.evaluate(runHolds, { actorId, runId: started.id, secrets });
     const waitingRun = await c.player.evaluate(choiceFacts, { actorId, runId: started.id });
     await c.gm.evaluate((seconds) => game.time.advance(seconds), TWO_HOURS);
     await finishInJournal(c, started.id);
