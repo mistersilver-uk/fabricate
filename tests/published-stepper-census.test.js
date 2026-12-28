@@ -54,7 +54,7 @@ const STEPPER_SELECTORS = Object.freeze([
   "styles/fabricate-manager-library.css: .fabricate-field.fabricate-field.is-invalid input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range'])[aria-invalid='true']",
   "styles/fabricate-manager-library.css: .fabricate-field.fabricate-field.is-align-center input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range'])",
   "styles/fabricate-manager-library.css: .fabricate-field.fabricate-field.is-align-end input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range'])",
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-manager .manager-gathering-task-edit-view :is( input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([data-recipe-option-formula]):not([data-recipe-option-search]):not([aria-invalid="true"]):not(.fab-stepper-input), textarea:not([aria-invalid="true"]) )',
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-manager .manager-gathering-task-edit-view :is( input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([data-recipe-option-formula]):not([data-recipe-option-search]):not([data-recipe-range]):not([aria-invalid="true"]):not(.fab-stepper-input), textarea:not([aria-invalid="true"]) )',
   'styles/fabricate-manager-tool-editor-environments.css: .fabricate-manager .manager-tool-inline-fields .manager-recipe-field input:not(.fab-stepper-input)',
   'styles/fabricate-manager-tool-editor-environments.css: .fabricate-manager [data-salvage-dc-override] .fab-stepper',
 ]);
