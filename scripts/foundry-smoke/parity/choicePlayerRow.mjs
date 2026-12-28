@@ -58,6 +58,14 @@ async function attemptAsPlayer(c, actorId, seen) {
   return handle.jsonValue();
 }
 
+/** In-page: the names of the system's first two components, the members `storeChoiceWorld`
+ *  groups, read before it writes. */
+function memberNames({ systemId }) {
+  const systems = game.settings.get('fabricate', 'craftingSystems') ?? [];
+  const system = systems.find((entry) => entry.id === systemId);
+  return (system?.components ?? []).slice(0, 2).map((component) => component.name);
+}
+
 /** In-page: whether `runId` has settled every choice it owed. */
 function settled({ actorId, runId }) {
   const runs = game.fabricate.getGatheringRunManager();
@@ -99,10 +107,13 @@ const choicePlayerRow = {
     const actorId = c.ids.actorId;
     const where = { systemId, actorId, environmentId: SPEC.environmentId, taskId: TASK };
     await c.gm.evaluate(closeApplication, { id: MANAGER.slice(1) });
-    // Everything the row changes is captured before its first write, the Items once named.
+    // Everything the row changes is captured before its first write, the members' Items too.
     const stored = await c.gm.evaluate(captureStored);
     const prior = await c.gm.evaluate(captureFailureCosts, where);
     const items = [];
+    for (const name of await c.gm.evaluate(memberNames, where)) {
+      items.push({ name, held: await c.gm.evaluate(heldItems, { actorId, name }) });
+    }
     const after = async () => {
       const failed = [];
       const step = async (name, run) => {
@@ -119,7 +130,9 @@ const choicePlayerRow = {
       for (const { name, held } of items) {
         await step(name, () => c.gm.evaluate(restoreHeldItems, { actorId, name, held }));
       }
-      failed.push(...(await c.gm.evaluate(restoreFailureCosts, { ...where, prior })));
+      await step('failure costs', async () => {
+        failed.push(...(await c.gm.evaluate(restoreFailureCosts, { ...where, prior })));
+      });
       await step('stored', () => c.gm.evaluate(restoreStored, { stored }));
       // A fresh client reads what was put back, not the page's memory of the row's writes.
       await step('reload', () => c.reloadGm());
@@ -133,9 +146,6 @@ const choicePlayerRow = {
         memberIds: MEMBERS,
         hours: 0,
       });
-      for (const name of names) {
-        items.push({ name, held: await c.gm.evaluate(heldItems, { actorId, name }) });
-      }
       const [first, second] = names;
       const before = await c.gm.evaluate(heldByName, { actorId, names });
       const seen = await c.gm.evaluate(runIds, { actorId });
