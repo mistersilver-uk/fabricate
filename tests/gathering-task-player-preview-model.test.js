@@ -291,7 +291,13 @@ describe('the preview mode note', () => {
     const relative = { gatheringCraftingCheck: { routed: { type: 'relative' } } };
     assert.match(
       previewModeNote({ mode: 'routed', system: relative, text }),
-      new RegExp(`^${KEY}.RoutedRelative`)
+      new RegExp(`^${KEY}.RoutedRelativeBiomes `),
+      'a check that reads a biome DC shift names it'
+    );
+    const oneDc = { gatheringCraftingCheck: { routed: { type: 'relative', dcScope: 'system' } } };
+    assert.match(
+      previewModeNote({ mode: 'routed', system: oneDc, text }),
+      new RegExp(`^${KEY}.RoutedRelative `)
     );
   });
 

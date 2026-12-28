@@ -841,7 +841,7 @@ The placed DC shifts combine under the same aggregation into one shift.
 Only a relative Routed check whose summed total meets a fixed DC from above, under `dcScope` `task`, reads it, and the bands it lists include it.
 Simple, a fixed Routed check, Progressive, a roll-under check, an attribute target and a count check ignore it, and `dcScope` `system` keeps it stored but unread.
 
-A player sees, for each placed biome that moves the check, its name and whether it helps, hinders or varies, and never the expression.
+A player sees, for each placed biome that moves the check, its name and whether it helps, hinders or varies, and never the expression; a player reads them as "bonus", "penalty" and "varies".
 An expression whose range covers both signs, or that reads a character value the viewer's character cannot supply, varies.
 A positive DC shift hinders.
 The roll prompt shows the same lines unless the check is secret, and an opaque row shows none.
@@ -1296,7 +1296,7 @@ A Failure set its task never awards, under a Simple check that does not roll, `r
 A start is also refused with `CHECK_UNAVAILABLE` before anything is spent or a run is made, on every start path, when the check it rolls cannot be worked out for the acting character: its formula, read as the player's check card reads it with the attempt's modifiers, a placed biome expression (§ Biome Check Terms), or, outside Progressive, its target.
 An undiscovered blind place is refused with a `TASK_MISCONFIGURED` that carries no data, so the cause never reaches it.
 A Progressive setting no roll can satisfy, a summed roll-under check or a count whose die or explode is invalid, is refused at the start with the code and message a misconfigured task gets, `TASK_MISCONFIGURED`, before anything is spent or a run is made; outside a blind place the listing shows the same refusal as `PROGRESSIVE_CHECK_REFUSED`, Attempt off.
-A timed run whose check becomes unreadable after its start matures as it did before, and a target refused at its roll still answers `CHECK_TARGET_INVALID`.
+A timed run whose check becomes unreadable after its start matures as it did before, a placed biome expression that no longer rolls refuses the check at its roll (§ Biome Check Terms), and a target refused at its roll still answers `CHECK_TARGET_INVALID`.
 An unreadable formula still reads as on, because the switch reads only whether a formula is authored.
 A formula is unreadable when its maximized roll throws or has no finite total, both with every character reference at 0 and with each distinct reference at its own non-zero value, so dividing by a character value, or by the difference of two, is not refused.
 A count check rolls its pool, so a formula it still stores is never read.

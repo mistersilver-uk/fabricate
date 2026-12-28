@@ -19,6 +19,7 @@
   import Chip from '../../components/Chip.svelte';
   import Kicker from '../../components/Kicker.svelte';
   import Field from '../../components/Field.svelte';
+  import InfoStrip from '../../components/InfoStrip.svelte';
   import Select from '../../components/Select.svelte';
   import SelectionCheckbox from '../../components/SelectionCheckbox.svelte';
   import Modal from '../../components/Modal.svelte';
@@ -216,6 +217,9 @@
           </div>
           <p class="help">{data.labels.eachAdds}</p>
         </section>
+      {/if}
+      {#if data.biomeFacts?.length}
+        <InfoStrip label={data.biomesLabel} facts={data.biomeFacts} data-roll-prompt-biomes="" />
       {/if}
 
       <!-- With the offer off there is no field, so initial focus falls through to Roll. -->

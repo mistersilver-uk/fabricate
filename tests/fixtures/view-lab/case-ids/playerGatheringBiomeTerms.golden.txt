@@ -1,0 +1,7 @@
+player-gathering-biome-terms-simple
+player-gathering-biome-terms-simple-1064
+player-gathering-biome-terms-simple-1024
+player-gathering-biome-terms-routed
+player-gathering-biome-terms-discovered
+player-gathering-biome-terms-discovered-1024
+player-gathering-biome-terms-opaque

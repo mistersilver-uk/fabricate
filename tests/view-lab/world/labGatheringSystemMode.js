@@ -5,6 +5,7 @@
  * names a ready task and a returning one beside those needing results.
  */
 import { LAB_SYSTEM_IDS } from './labContent.js';
+import { seedBiomeTerms } from './labGatheringBiomeTerms.js';
 import { CONSUMED_SEEDS, seedConsumed } from './labGatheringConsumed.js';
 import { LADDER_SEEDS, seedLadderSteps } from './labGatheringProgressiveLadder.js';
 import { seedProgressiveSteps } from './labGatheringProgressiveSteps.js';
@@ -633,9 +634,14 @@ function keepFailureSet(slice, currency) {
 }
 
 export function seedGatheringSystemMode(content, flag) {
-  if (seedNodePoolState(content, flag) || seedNodeEconomy(content, flag)) return;
-  if (seedProgressiveSteps(content, flag, seedGatheringSystemMode)) return;
-  if (seedRoutedPlayer(content, flag, seedGatheringSystemMode)) return;
+  const seeders = [
+    seedNodePoolState,
+    seedNodeEconomy,
+    seedProgressiveSteps,
+    seedRoutedPlayer,
+    seedBiomeTerms,
+  ];
+  if (seeders.some((seed) => seed(content, flag, seedGatheringSystemMode))) return;
   const detail = SIMPLE_DETAIL_SEEDS[flag];
   if (detail) {
     seedGatheringSystemMode(content, detail.base);

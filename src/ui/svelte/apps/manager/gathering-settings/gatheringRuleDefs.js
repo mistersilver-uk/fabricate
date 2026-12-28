@@ -211,7 +211,7 @@ export const SHARED_RULES = Object.freeze([
     title: ['FABRICATE.Admin.Manager.Environment.Rules.BiomeModifiers', 'Biome modifiers'],
     help: [
       'FABRICATE.Admin.Manager.Environment.Rules.BiomeModifiersDescription',
-      'How modifiers stack when an environment carries several biomes.',
+      'How biome modifiers stack when an environment carries several biomes: drop chances under d100, and a task’s biome check rolls and DC shifts in the other modes. Each check roll is made once, then the totals combine.',
     ],
     options: [
       [
@@ -233,15 +233,15 @@ export const SHARED_RULES = Object.freeze([
     effective: {
       strongestOfEach: [
         'FABRICATE.Admin.Manager.Environment.Rules.Effective.BiomeStrongestOfEach',
-        'Per modifier type, the largest biome value wins.',
+        'The largest bonus and the largest penalty both count, so +7, +3 and −10 resolve to −3.',
       ],
       cumulative: [
         'FABRICATE.Admin.Manager.Environment.Rules.Effective.BiomeCumulative',
-        'Every biome contribution is summed.',
+        'Every biome’s value is added together, so +7, +3 and −10 resolve to 0.',
       ],
       dominant: [
         'FABRICATE.Admin.Manager.Environment.Rules.Effective.BiomeDominant',
-        'The single largest magnitude wins, so +7% and −10% resolve to −10%.',
+        'The single largest value wins, bonus or penalty, so +7, +3 and −10 resolve to −10.',
       ],
     },
   },

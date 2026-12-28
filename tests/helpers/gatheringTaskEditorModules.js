@@ -72,6 +72,7 @@ export const GATHERING_TASK_EDITOR_COMPILED_MODULES = Object.freeze([
     'DropRows',
     'OverviewTab',
     'BiomesCard',
+    'BiomeRow',
     'CheckModifiersCard',
     'AwardSteps',
     'ResultsTab',
@@ -86,6 +87,8 @@ export const GATHERING_TASK_EDITOR_COMPILED_MODULES = Object.freeze([
 /** Plain modules the parts import. */
 export const GATHERING_TASK_EDITOR_RAW_MODULES = Object.freeze([
   'src/ui/svelte/apps/manager/gathering-task/taskEditorLookups.js',
+  // The Biomes card's reading of a task's biome check terms under its system's mode.
+  'src/ui/svelte/apps/manager/gathering-task/gatheringTaskBiomeTerms.js',
   'src/systems/gatheringRules.js',
   'src/utils/exportVersion.js',
   'src/systems/gatheringResolutionMode.js',

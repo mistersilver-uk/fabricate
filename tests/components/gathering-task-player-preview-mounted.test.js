@@ -280,6 +280,14 @@ describe('gathering task player preview, mounted', () => {
     assert.deepEqual(task.nodes, { max: 4, current: 4 });
   });
 
+  /** A system whose Routed check has relative tiers over a DC, which reads a biome's DC shift. */
+  const relativeSystem = (routed = {}) => ({
+    id: 's1',
+    gatheringCraftingCheck: {
+      routed: { type: 'relative', rollFormula: '1d20', dc: 15, ...routed },
+    },
+  });
+
   it('draws each mode note from its key', async () => {
     const cases = [
       ['d100', {}, `${KEY}.D100`],
@@ -287,6 +295,8 @@ describe('gathering task player preview, mounted', () => {
       ['d100', { editing: draft({ dropRows: [] }) }, `${KEY}.D100None`],
       ['simple', { system: { id: 's1' } }, `${KEY}.SimpleNoRoll`],
       ['routed', { system: { id: 's1' } }, `${KEY}.RoutedRelative`],
+      ['routed', { system: relativeSystem() }, `${KEY}.RoutedRelativeBiomes`],
+      ['routed', { system: relativeSystem({ dcScope: 'system' }) }, `${KEY}.RoutedRelative`],
       [
         'routed',
         { system: { id: 's1', gatheringCraftingCheck: { routed: { type: 'fixed' } } } },
@@ -300,6 +310,8 @@ describe('gathering task player preview, mounted', () => {
       const note = preview.querySelector('[data-gathering-task-preview-note]');
       assert.equal(note.dataset.gatheringTaskPreviewNote, mode);
       assert.ok(mentions(note.textContent, key), `${mode} reads ${key}`);
+      const biomes = `${KEY}.RoutedRelativeBiomes`;
+      if (key !== biomes) assert.ok(!mentions(note.textContent, biomes), `${mode}: no biome shift`);
     }
   });
 
