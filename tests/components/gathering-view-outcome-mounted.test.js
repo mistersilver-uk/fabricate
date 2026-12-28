@@ -195,6 +195,36 @@ describe('GatheringView shows the outcome of an attempt', () => {
     );
   });
 
+  it('reads a success still owed a pick as Gathered, with the owed-choice notice below it', async () => {
+    // Break: wait for the run in history alone, or draw the notice above the outcome.
+    const runId = UNTIMED.reply.runId;
+    const owing = { ...projected(), awardChoicePending: true };
+    world.journal = { history: [], activeRuns: [owing] };
+    const root = await mountView();
+    const taskId = root.querySelector('[data-detail-task-id]').dataset.detailTaskId;
+    // The reload after the attempt lists the pick this run owes on its task.
+    world.attempt = () => {
+      const [first, ...rest] = ENVIRONMENTS;
+      const tasks = first.tasks.map((entry) =>
+        entry.id === taskId ? { ...entry, awardPending: { runIds: [runId] } } : entry
+      );
+      world.environments = [{ ...first, tasks }, ...rest];
+      return Promise.resolve(reply());
+    };
+    await attempt(root);
+    assert.equal(phase(root), 'succeeded');
+    assert.ok(
+      card(root).textContent.includes(localized('FABRICATE.App.Gathering.Outcome.Gathered'))
+    );
+    const notice = root.querySelector('[data-gathering-award-pending]');
+    assert.equal(notice !== null, true, 'the notice is drawn');
+    assert.equal(
+      Boolean(card(root).compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING),
+      true,
+      'below the outcome'
+    );
+  });
+
   it("opens the run in the Journal as a gathering run, for the listing's gatherer", async () => {
     // Break: open it as crafting's run, and the Journal selects nothing.
     const root = await mountView();
