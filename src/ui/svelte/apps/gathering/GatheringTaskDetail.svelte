@@ -10,7 +10,8 @@
      biome that helps or hinders its check, a
      Progressive task's award steps in the viewer's order, which Attempt sends, then the
      shared task requirements section (the same one shown inline when a row is expanded in the
-     center column).
+     center column). While a finished run of the task here owes the character a pick, a notice
+     under the header opens that run in the Journal.
 
   It also carries a lazily-loaded "What you might find" section for the selected task.
 -->
@@ -55,6 +56,13 @@
   );
   const img = $derived(String(task?.img ?? ''));
   const attemptable = $derived(task?.attemptable === true);
+  // A finished run of this task here owes the character a pick, until this client settles it.
+  const pendingRunId = $derived(String(task?.awardPending?.runId ?? ''));
+  const awardPending = $derived(
+    pendingRunId !== '' && services?.journal?.awardChoiceSettled?.(pendingRunId) !== true
+  );
+  const openPendingRun = () =>
+    services?.navigateToJournalRun?.(pendingRunId, rememberedActorId, 'gathering');
 
   // A blocked task (not merely an in-flight `busy` attempt) gets a ban icon and a
   // visible reason, in the center-row callout vocabulary.
@@ -257,6 +265,19 @@
           detail={rules.join(' ')}
         />
       </div>
+    {/if}
+
+    {#if awardPending}
+      <Notice
+        tone="info"
+        title={localize('FABRICATE.App.Crafting.Run.AwardPending')}
+        detail={localize('FABRICATE.App.Crafting.Run.AwardPendingDetail')}
+        action={{
+          label: localize('FABRICATE.App.Crafting.Run.OpenJournal'),
+          onClick: openPendingRun,
+        }}
+        data-gathering-award-pending=""
+      />
     {/if}
 
     <p class="gathering-task-detail-description" class:is-fallback={!hasDescription}>

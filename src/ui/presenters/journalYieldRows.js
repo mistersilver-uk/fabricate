@@ -4,10 +4,20 @@
  * stand-in alone (`resultIdentity`).
  */
 import { currencyUnitDisplayName } from '../../systems/currencyProfile.js';
-import { laxNumberOrNull, stringOrEmpty, stringOrNull } from '../../utils/scalars.js';
+import { isChoiceGroup } from '../../utils/choiceGroupShape.js';
+import {
+  iterableToArray,
+  laxNumberOrNull,
+  stringOrEmpty,
+  stringOrNull,
+} from '../../utils/scalars.js';
 
 import { currencyUnitIcon, currencyUnitLabel, findCurrencyUnit } from './recipeCurrency.js';
 import { failClosedVeil, hiddenIdentity, VEILED_GLYPH } from './resultIdentity.js';
+import { GROUP_GLYPH, groupCaption } from './resultOutputRows.js';
+
+/** A component the world left nameless, named by its kind. */
+const UNKNOWN_COMPONENT = 'FABRICATE.Labels.UnknownComponent';
 
 /** `value` without its null, undefined and empty-string fields. */
 export function compactPresentation(value) {
@@ -42,7 +52,8 @@ export function authoredResultsById(recipe, recipeStep) {
 
 /**
  * `builder`'s yield read of `result` in `systemId`: `{ veiled, localize, mapped(), units() }`,
- * `units` the world's currency units a currency result is named by.
+ * `units` the world's currency units a currency result is named by, and `memberRead(member)` the
+ * same read of a choice group's alternative.
  */
 export function yieldRead(builder, result, systemId, veiled) {
   const manager = builder._recipeManager;
@@ -51,8 +62,31 @@ export function yieldRead(builder, result, systemId, veiled) {
     localize: builder.localize,
     mapped: () => builder._mapResult(result, systemId),
     units: () => manager?._resolveNormalizedCurrencyUnits?.({ craftingSystemId: systemId }) ?? [],
+    memberRead: (member) => yieldRead(builder, member, systemId, veiled),
   };
 }
+
+/**
+ * A choice group as one yield, as crafting's player rows read one: the caption naming who chooses
+ * and how many, and its alternatives' names as `detail`, each read through `memberRead`. How it
+ * draws, a member's selection range and a repeat are mechanics a player never reads.
+ */
+export function groupYield(group, index, { localize, memberRead }) {
+  const names = iterableToArray(group?.alternatives).map(
+    (member, memberIndex) =>
+      tierYield(member, memberIndex, memberRead(member)).name || localize(UNKNOWN_COMPONENT)
+  );
+  return compactPresentation({
+    id: stringOrNull(group?.id) || `result-${index + 1}`,
+    kind: 'group',
+    name: groupCaption(group, localize),
+    icon: GROUP_GLYPH,
+    detail: names.join(' · '),
+  });
+}
+
+/** Whether `read` can draw `result` as one choice group. */
+const asGroup = (result, read) => isChoiceGroup(result) && typeof read?.memberRead === 'function';
 
 /** A currency result's display fields: its label, else its unit's name, and the unit's glyph. */
 function currencyFields(result, units, fallbackId) {
@@ -80,8 +114,11 @@ function shownFields(result, mapped, fallbackId, units = () => []) {
   };
 }
 
-/** A direct or d100 yield entry; `read` is `{ veiled, localize, mapped() }`. */
-export function yieldEntry(result, index, chance, { veiled, localize, mapped, units }) {
+/** A direct or d100 yield entry; `read` is `{ veiled, localize, mapped() }`, and a choice group,
+ *  given `memberRead`, `groupYield`'s one entry at its chance. */
+export function yieldEntry(result, index, chance, read) {
+  if (asGroup(result, read)) return { ...groupYield(result, index, read), chance };
+  const { veiled, localize, mapped, units } = read;
   // The expression rides BESIDE the number: an absent `qty` reads as "not recorded" instead.
   const amounts = { qty: laxNumberOrNull(result?.quantity) ?? 1, chance };
   const keep = { id: stringOrNull(result?.id) || `yield-${index + 1}`, ...amounts };
@@ -92,8 +129,11 @@ export function yieldEntry(result, index, chance, { veiled, localize, mapped, un
   });
 }
 
-/** An outcome tier's yield; `read` is `{ veiled, localize, mapped() }`. */
-export function tierYield(result, index, { veiled, localize, mapped, units = () => [] }) {
+/** An outcome tier's yield; `read` is `{ veiled, localize, mapped() }`, and a choice group, given
+ *  `memberRead`, `groupYield`'s one yield. */
+export function tierYield(result, index, read) {
+  if (asGroup(result, read)) return groupYield(result, index, read);
+  const { veiled, localize, mapped, units = () => [] } = read;
   const keep = {
     id: stringOrNull(result?.id) || `result-${index + 1}`,
     quantity: `×${laxNumberOrNull(result?.quantity) ?? 1}`,

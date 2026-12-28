@@ -189,20 +189,28 @@ const GROUP_CAPTIONS = Object.freeze({
   'rolled:upTo': 'FABRICATE.App.Crafting.Io.GroupRolledUpTo',
 });
 
+/** A choice group's glyph wherever a player reads one. */
+export const GROUP_GLYPH = 'fa-solid fa-layer-group';
+
+/** The caption a player reads a choice group by: who chooses and how many, never how it rolls. */
+export function groupCaption(result, localize) {
+  const chooser = result.chooser === 'rolled' ? 'rolled' : 'playerChooses';
+  const strategy = result.awardStrategy === 'upTo' ? 'upTo' : 'anyOne';
+  const count = result.awardCountFormula || result.awardCount;
+  return localize(GROUP_CAPTIONS[`${chooser}:${strategy}`], { count });
+}
+
 /**
  * A choice group's preview row: the caption naming who chooses and how many, its
  * alternatives as `members`, and their names as its amount, for a host that draws one pill.
  */
 function groupRow(result, context) {
-  const chooser = result.chooser === 'rolled' ? 'rolled' : 'playerChooses';
-  const strategy = result.awardStrategy === 'upTo' ? 'upTo' : 'anyOne';
-  const count = result.awardCountFormula || result.awardCount;
   const members = resultOutputRows([{ results: result.alternatives }], context);
   return {
     kind: 'group',
-    name: context.localize(GROUP_CAPTIONS[`${chooser}:${strategy}`], { count }),
+    name: groupCaption(result, context.localize),
     img: null,
-    glyph: 'fa-solid fa-layer-group',
+    glyph: GROUP_GLYPH,
     qty: 1,
     amountText: members.map((member) => member.name).join(' · '),
     members,

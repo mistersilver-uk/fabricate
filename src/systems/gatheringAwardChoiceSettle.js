@@ -72,6 +72,14 @@ export function gatheringAwardChoiceSettler(engine, run) {
   });
 }
 
+/** Why each member of `run`'s choices could not be claimed by `actor` now, as its settle would
+ *  refuse it; `null` where the engine cannot settle one, so the Journal reads every member as
+ *  claimable and leaves the refusal to the command. */
+export function gatheringAwardChoiceClaimability(engine, run, actor) {
+  if (!engine?.runManager || !engine.resultCreator?.currencyContext) return null;
+  return gatheringAwardChoiceSettler(engine, run).unclaimable(run, actor);
+}
+
 /** `operations` with gathering's `chooseAward`: settle the run's choice under its own grant. */
 export function withGatheringAwardChoice(operations, getEngine) {
   return {

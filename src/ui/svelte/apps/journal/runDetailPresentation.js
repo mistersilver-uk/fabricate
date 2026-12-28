@@ -42,7 +42,11 @@ export function previewTiers(tiers, localize) {
     yields: (tier.yields ?? []).map((item) => ({
       ...item,
       name: previewName(item, localize),
-      quantity: item.quantity ?? localize('FABRICATE.App.Journal.History.NotRecorded'),
+      // A choice group names its members in its detail and has no amount of its own.
+      quantity:
+        item.kind === 'group'
+          ? null
+          : (item.quantity ?? localize('FABRICATE.App.Journal.History.NotRecorded')),
     })),
   }));
 }

@@ -24,20 +24,20 @@ import { createInventoryStore } from './svelte/stores/inventoryStore.svelte.js';
 import { createJournalStore } from './svelte/stores/journalStore.svelte.js';
 import { confirmDialog, isGameMaster, localize, notifyWarn } from './svelte/util/foundryBridge.js';
 
-/** Open run `runId` in the Journal, as a crafting outcome that left a reward to pick does.
- *  The Journal first switches, quietly, to `actorId` when it lists another actor,
- *  through the actor bar so the bar and the Journal agree. */
+/** Open run `runId`, a `runType` run, crafting unless named, in the Journal, as an outcome that
+ *  left a reward to pick does. The Journal first switches, quietly, to `actorId` when it lists
+ *  another actor, through the actor bar so the bar and the Journal agree. */
 function journalRunNavigator(services, selectTab) {
-  const open = (runId) => {
-    if (runId) services.journal?.select?.(runId, 'crafting');
+  const open = (runId, runType) => {
+    if (runId) services.journal?.select?.(runId, runType);
     selectTab('journal');
   };
-  return (runId, actorId = null) => {
+  return (runId, actorId = null, runType = 'crafting') => {
     if (!actorId || String(services.getSelectedActorId?.() || '') === String(actorId)) {
-      return open(runId);
+      return open(runId, runType);
     }
     services.actorBar?.selectScopedActor?.(actorId);
-    return Promise.resolve(services.journal?.load?.(true)).then(() => open(runId));
+    return Promise.resolve(services.journal?.load?.(true)).then(() => open(runId, runType));
   };
 }
 
