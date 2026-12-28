@@ -168,35 +168,31 @@ function eventFailed(context, task) {
   });
 }
 
-/** A failed Simple check that used up its bait, broke its pick and gave half its stamina back. */
+/**
+ * A failed Simple check that used up its bait, broke its hammer and gave half its stamina back. The
+ * bait is recorded as the engine records a used-up item, by its own name and picture and with no
+ * component; the tools as the engine records a tool, by the held item alone, named by that item.
+ */
 function usedUp(context, task) {
   const bait = [
-    ore(
-      context,
-      'facts-lamp-oil',
-      'sm-coal',
-      'Lamp Oil',
-      'consumables/potions/bottle-round-corked-yellow.webp',
-      1
-    ),
-    ore(
-      context,
-      'facts-candle',
-      'sm-coal',
-      'Tallow Candle',
-      'sundries/lights/candle-unlit-red.webp',
-      2
-    ),
-  ];
-  const tool = (id, name, img, broken) => ({
-    componentId: id,
-    itemRef: {
-      actorUuid: context.actorUuid,
-      itemUuid: `${context.actorUuid}.Item.${id}`,
-      quantity: 1,
-    },
+    ['facts-lamp-oil', 'Lamp Oil', 'consumables/potions/bottle-round-corked-yellow.webp', 1],
+    ['facts-candle', 'Tallow Candle', 'sundries/lights/candle-unlit-red.webp', 2],
+  ].map(([id, name, img, quantity]) => ({
+    actorUuid: context.actorUuid,
+    itemUuid: `${context.actorUuid}.Item.${id}`,
     name,
     img: art(img),
+    quantity,
+  }));
+  const tool = (id, broken) => ({
+    componentId: null,
+    toolId: id,
+    itemRef: {
+      actorUuid: context.actorUuid,
+      // The lab's held tool, whose uuid is its registered item's, as the gatherer holds it.
+      itemUuid: `Item.${id}`,
+      quantity: 1,
+    },
     broken,
   });
   return seamRun(context, 'history-data-gathering-used-up', {
@@ -214,8 +210,8 @@ function usedUp(context, task) {
       economy(4),
       applied('refund', 'refundGatheringStamina', { refundedAmount: 2 }),
       applied('tools', 'applyGatheringTools', [
-        tool('facts-pick', 'Miner’s Pick', 'tools/hand/pickaxe-steel-white.webp', true),
-        tool('facts-lantern', 'Hooded Lantern', 'magic/light/light-lantern-lit-white.webp', false),
+        tool('sm-tool-hammer', true),
+        tool('sm-tool-anvil', false),
       ]),
     ],
     economyEvidence: {

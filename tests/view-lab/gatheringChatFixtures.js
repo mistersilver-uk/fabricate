@@ -18,7 +18,21 @@ export const GATHERING_CHAT_STATES = Object.freeze({
   'gathering-chat-blind': { record: 'usedUp', hidden: { opaqueBlind: true, identityHidden: true } },
   // A Simple success that found nothing, which states it on today's empty line.
   'gathering-chat-nothing-found': { record: 'routed', foundNothing: true },
+  // A Progressive attempt an event failed after its total reached a step: the reason, then the
+  // steps it reached, in the card's own ink.
+  'gathering-chat-failed-progressive': { record: 'steps', failedByEvent: true },
 });
+
+/** The Progressive record failed by an event the place's rule fails on, its award not voided. */
+function failedByEvent(run) {
+  const rockfall = { id: 'chat-event-rockfall', name: 'Rockfall' };
+  return {
+    ...run,
+    status: 'failed',
+    createdResults: [],
+    checkResult: { ...run.checkResult, events: [rockfall], eventPolicy: 'failureWithEvent' },
+  };
+}
 
 /** The Routed record read as a Simple success that brought nothing back. */
 function foundNothing(run) {
@@ -43,7 +57,8 @@ function postedAttempt(spec, attempt) {
     hour: 3600,
   };
   const recorded = GATHERING_FACT_RUNS[spec.record](context, attempt.task);
-  const stored = spec.foundNothing ? foundNothing(recorded) : recorded;
+  const shaped = spec.failedByEvent ? failedByEvent(recorded) : recorded;
+  const stored = spec.foundNothing ? foundNothing(shaped) : shaped;
   const run = {
     ...stored,
     economyEvidence: {
@@ -56,7 +71,7 @@ function postedAttempt(spec, attempt) {
     ...attempt,
     status: run.status,
     run,
-    createdResults: spec.foundNothing ? [] : run.createdResults,
+    createdResults: spec.foundNothing || spec.failedByEvent ? [] : run.createdResults,
     usedTools: run.executionJournal.effects.find((e) => e.kind === 'applyGatheringTools')?.receipt,
     checkResult: run.checkResult,
     complications: [],
