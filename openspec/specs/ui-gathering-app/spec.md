@@ -292,25 +292,27 @@ A blind run's prompt offers no choice and shows no chips, and its roll takes the
 If `task.timeRequirement` is present:
 
 - create the run
-- the outcome shows the started state, "In progress", and when the run is ready, from the world-time target the Journal lists, with Open in Journal; the Journal is where the run continues
+- the outcome's head says when the run is ready, "Ready at" its world-time target as the Journal lists it ("In progress" where the world clock cannot say), with Open in Journal; the Journal is where the run continues
 - do not show terminal feedback until the timed-completion slice resolves the run; an outcome still drawn then turns to the run's verdict
 
 #### The attempt's outcome
 
 After an attempt, the task inspector shows its outcome under the task header until the player selects another task, attempts again or changes character.
+A blind attempt, which names no task, is the place's: its outcome shows over whatever task that place selects, the first discovered task a reload selects included, until the character, the place or the attempt changes, or the player picks a task; it marks none of that task's tiers or steps.
 The outcome reads the run the reply names from the Journal's own listing, by its run id, and never from the reply.
 It is busy at once, and a reply that names no run, a dismissed prompt and a refused start draw no outcome; a refusal keeps its notice, and a GM's misconfiguration refusal its reasons, as above.
-It reads again on each write to the gatherer's runs until the run is listed: a settled reply waits for the finished run, and a timed start's running run counts as arrived.
-The wait is bounded, and one that runs out shows Open in Journal alone; a new attempt, another task or character, or a configuration change stops it, and a read that lands after any of them draws nothing.
+It reads again on each write to the gatherer's runs until the run has arrived: a finished reply (an executed attempt's `terminal`, or the finished status a secret check's reply carries) waits for the run in history with its awards settled, a run the Journal lists while its awards are still being applied counting as not yet arrived; a finished run still owing a pick, which the Journal lists among its active runs, has arrived; and a timed start's running run counts as arrived, and is followed until it settles.
+The wait is bounded: one that runs out says "Result not here yet" and "Open the Journal to see how it went.", beside Open in Journal, and still turns to the verdict if the run then arrives.
+A Journal read that fails ends the wait the same way at once, and warns once.
+A new attempt, another task or character, or the window's close stops it, and a read that lands after any of them draws nothing; a configuration change reloads the listing, drops a kept refusal and lets the wait go on.
 
 - The outcome's head states the verdict, "Gathered", "Nothing was found this time." or "Attempt failed", and a failure never implies items were created; a run flagged for recovery never reads "Gathered".
-- The outcome states why a failure failed, the roll (a d100 attempt's one roll), what was brought back, what the attempt spent and used up, and any event or broken tool.
-- A Routed outcome marks the reached tier on the ladder "Your roll", and a Progressive outcome marks each step Reached, Partial, Skipped or Not reached.
-- In an opaque place the outcome takes the inspector's place and shows only the verdict, the generic task label and Open in Journal; a run whose facts the Journal withholds from the viewer, its record withheld or its attempt started blind, shows the same.
-- If a blind attempt discovers a task the place lists, the app selects that task and shows the whole outcome.
-
-### Active Runs
-
+- A failure lists only what its record awarded.
+- A success still owed a pick reads "Gathered", with what was granted so far; the owed-choice notice comes below it (#3885).
+- The outcome states why a failure failed, its cause alone, the roll (a d100 attempt's one roll), what was brought back, what the attempt spent and used up, and any event, and names a tool only when it broke ("Broken").
+- The ladder marks "Your roll" only where the record says how the roll went: a Routed outcome on the tier it reached, an event failure included; a rolled Simple check on its pass or fail tier by the check's recorded result, so a passed check that an event or a tool then failed marks the pass tier; an unrolled Simple success on its one tier; and none with no such evidence. A Progressive outcome marks each step Reached, Partial, Skipped or Not reached.
+- In an opaque place the outcome takes the inspector's place and shows only the verdict, "Attempt succeeded" or "Attempt failed", and Open in Journal; a run whose facts the Journal withholds from the viewer, its record withheld or its attempt started blind, shows the same.
+- Only the head and its message are a polite live region; focus stays on Attempt, and nothing scrolls.
 The Gathering App has no active-runs section of its own: the unified player Journal (see `ui-journal-app/spec.md` _Journal App (Player)_) lists gathering, crafting, and salvage runs together, and the Gathering App remains the place to START a gather.
 
 Each active gathering run the Journal lists shows:
