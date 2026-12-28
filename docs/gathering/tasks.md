@@ -431,6 +431,56 @@ Setting the current weather and time of day is covered in [Environments]({% link
 If a change you save would remove the task from environments that use it today, Fabricate warns first and names those environments.
 Choose **Save Anyway** to go ahead or **Keep Editing** to go back.
 
+## Let biomes help or hinder the check
+
+A task that rolls a check can let the biomes of the place it is attempted in change that check.
+This applies to a Simple task whose check is on, to a Routed by check task and to a Progressive task.
+A d100 roll task never reads it, because its biome modifiers are chance modifiers on each drop rule.
+Under **d100 roll** the **Biomes** card says that per-biome chance modifiers live on each drop rule.
+
+The **Biomes** card is then titled "Biomes and biome modifiers", and each biome you list has a **Roll** field.
+Leave **Roll** blank for a biome that should only decide where the task is found.
+
+- **Roll** is a number or a dice expression, such as `1d4` or `1d4 + @abilities.con.mod`.
+It may read values from the character who gathers.
+A positive **Roll** helps the check and a negative one hinders it.
+In a place with that biome the **Roll** is rolled once, when the check rolls, and the total joins the check.
+Under a roll-over check it is added to the roll, under a roll-under check it moves the target, and a count check reads it on its pool or threshold.
+- **DC** shifts the task's DC in a place with that biome, from −30 to +30.
+A positive shift makes the attempt harder and a negative one makes it easier.
+Beside the stepper the row shows the DC it reaches, such as "→ DC 13".
+Only a Routed by check task whose outcome tiers are offsets from the task's own DC, and whose check rolls a total that has to beat it, draws the stepper, because only that check reads a shift.
+Its tier bands are measured from the shifted DC in each place.
+
+Leaving a **Roll** blank or a **DC** at 0 stores nothing for that biome.
+A biome with neither is dropped from the card's terms, and removing a biome removes its **Roll** and **DC** with it.
+A **DC** the check does not read is kept, and once one is stored a muted line under the rows says why it is not used.
+The line reads "DC shifts are kept but not used: only a Routed check with relative tiers reads them." in Simple and Progressive.
+It reads "DC shifts are kept but not used with fixed roll bands." when the Routed check has fixed bands.
+It reads "DC shifts are kept but not used, as this system's check reads no task's DC." when the system's check uses one DC for every attempt.
+It reads "DC shifts are kept but not used: only a check that rolls a total over a DC reads them." for a check that rolls no total over a DC.
+Under a Simple task whose check is switched off, a single line counts the biomes whose **Roll** or **DC** is kept but not used while the check is off.
+The values come back into use when the check is switched on.
+
+When a place has several of the task's biomes, their rolls combine under the system's **Biome modifiers** rule.
+The card names the rule in a caption, and [Gathering settings]({% link gathering/settings.md %}#gathering-rules) explains each choice.
+Every **Roll** is rolled first, and the totals combine afterwards.
+The DC shifts combine under the same rule.
+With **Strongest of each**, the largest bonus and the largest penalty both count, so +7, +3 and −10 become −3.
+With **Cumulative**, they all add up.
+With **Dominant biome**, the one with the largest effect wins, so +7, +3 and −10 become −10.
+For a DC shift, remember that a positive value is a penalty.
+
+A **Roll** that Foundry cannot read as a dice expression shows a warning on the **Validation** tab, and **View** focuses that **Roll**.
+The warning does not stop **Save task**.
+A player's attempt in a place with that biome is refused instead, before anything is spent.
+An attempt is also refused before anything is spent when a **Roll** reads a value the attempting character does not have.
+A **Roll** that rolls no finite total refuses the check when it rolls, and this includes a timed attempt that has already started.
+Try a roll draws no place, so it never applies a biome's **Roll** or **DC**.
+
+Players never see a **Roll** or its number.
+See [Gathering]({% link player-app/gathering.md %}#biomes-that-help-or-hinder-the-check) for what they read.
+
 ## Set stamina and nodes
 
 The **Stamina cost** card appears only when stamina is switched on for the system, and the **Resource node** card only becomes editable when resource nodes are switched on.
