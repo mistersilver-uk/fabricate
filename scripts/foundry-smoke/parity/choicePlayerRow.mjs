@@ -17,13 +17,7 @@ import { choiceFacts, heldByName, storeChoiceWorld } from './choiceAwardRows.mjs
 import { heldItems, restoreHeldItems } from './d100FailureAwardRow.mjs';
 import { captureFailureCosts, restoreFailureCosts } from './failureCostRow.mjs';
 import { restoring, seeded, SPEC } from './gatheringNav.mjs';
-import {
-  closeApplication,
-  MANAGER,
-  openPlayerApp,
-  PLAYER_APP,
-  selectWorkpiece,
-} from './nav.mjs';
+import { closeApplication, MANAGER, openPlayerApp, PLAYER_APP, selectWorkpiece } from './nav.mjs';
 import { ROW } from './playerModeFactRows.mjs';
 import { captureStored, restoreStored } from './routedTierIdsRow.mjs';
 import { expectFacts, expectState } from './rowState.mjs';
