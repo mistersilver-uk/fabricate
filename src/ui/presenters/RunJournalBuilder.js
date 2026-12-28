@@ -2074,7 +2074,8 @@ export class RunJournalBuilder {
       resolutionModeLabel: '',
       ...(historyEntitled && historyEvidenceFields(run)),
       ...historyFactFields(this, run, runType, {
-        entitled: historyEntitled && !withheld,
+        entitled: historyEntitled,
+        withheld,
         context: gatheringContext,
         viewer,
       }),
@@ -2598,7 +2599,6 @@ function runIdentityFields({ run, runType, actorUuid, activityKind, lifecycleCon
     completionMode: run?.completionMode === 'worldTime' ? 'worldTime' : 'manual',
     pauseState: normalizePauseState(run?.pauseState),
     pausedDurationSeconds: Math.max(0, Number(run?.pausedDurationSeconds) || 0),
-    // Closed by invalid-run cleanup, not by anyone's cancel; absent otherwise.
     ...(closedByFabricate(run?.executionJournal?.intent) && { cleared: true }),
   };
 }

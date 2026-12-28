@@ -2,10 +2,13 @@
 // them beside it: the one shared focus-tooltip lifecycle for its users (`ListRow`'s, with the
 // tooltip context's key) and `Chip`'s root frame.
 import {
+  GATHERING_HISTORY_FACT_MODULES,
+  GATHERING_RUN_FACT_MODULES,
+} from './gatheringHistoryFactModules.js';
+import {
   GATHERING_SETTINGS_DIR,
   GATHERING_SETTINGS_MODULES,
 } from './gatheringSettingsViewModules.js';
-import { GATHERING_HISTORY_FACT_MODULES } from './gatheringHistoryFactModules.js';
 
 const COMPONENTS = 'src/ui/svelte/components';
 const FOCUS_TOOLTIP_MODULE = 'src/ui/svelte/util/focusTooltip.svelte.js';
@@ -50,6 +53,7 @@ const JOURNAL_YIELD_MODULES = [
   ...RESULT_IDENTITY_MODULES,
   'src/ui/presenters/journalYieldRows.js',
   'src/ui/presenters/gatheringRunYield.js',
+  ...GATHERING_RUN_FACT_MODULES,
 ];
 // Gathering's target rule and what it reads: the task's placed biome check term and its rule.
 const GATHERING_CHECK_TARGET_MODULES = [

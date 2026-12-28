@@ -267,7 +267,12 @@ function routed(context, task) {
   });
 }
 
-/** A waiting run Fabricate cancelled because its task went missing; its start's journal remains. */
+/**
+ * A waiting run Fabricate cancelled because its place went missing, as the engine writes it
+ * (`gathering-journal-facts-record.test.js` closes one for real): its closing plan replaces the
+ * start's journal and keeps what the start spent on the reservation release; it records no check,
+ * no snapshot and no awards, and its evidence keeps what its start used up.
+ */
 function closed(context, task) {
   const bait = ore(
     context,
@@ -277,32 +282,43 @@ function closed(context, task) {
     'consumables/potions/bottle-round-corked-yellow.webp',
     1
   );
-  const run = seamRun(context, 'history-data-gathering-closed', {
+  const {
+    checkResult: _check,
+    resolutionSnapshot: _mode,
+    ...run
+  } = seamRun(context, 'history-data-gathering-closed', {
     task,
     status: 'cancelled',
     mode: 'simple',
-    checkResult: null,
     effects: [],
-    economyEvidence: {
-      runtimeSnapshot: { task: { ...task, resolutionMode: 'simple' } },
-      consumed: { items: [bait] },
-    },
+    economyEvidence: { risk: 'safe', events: [], consumed: { items: [bait] } },
   });
-  run.executionJournal = {
-    ...run.executionJournal,
-    status: 'committed',
-    intent: { status: 'cancelled', reason: 'missingReference' },
-    effects: [
-      applied('consume', 'consumeIngredients', { items: [bait] }),
-      applied(
-        'economy',
-        'commitGatheringEconomy',
-        { node: startNode, stamina: stamina(3) },
-        { phase: 'waitingStart' }
-      ),
-    ],
+  return {
+    ...run,
+    timeGate: {
+      requiredSeconds: 2 * context.hour,
+      availableAt: run.startedAtWorldTime + 2 * context.hour,
+      initiatedAt: run.startedAtWorldTime,
+    },
+    executionJournal: {
+      ...run.executionJournal,
+      intent: {
+        activity: 'gathering',
+        trigger: 'manual',
+        status: 'cancelled',
+        reason: 'missingReference',
+        taskId: TASK_ID,
+      },
+      effects: [
+        applied(
+          'reservation',
+          'releaseGatheringReservation',
+          { released: false, reservationUnits: 0 },
+          { startStamina: stamina(3), startNode }
+        ),
+      ],
+    },
   };
-  return run;
 }
 
 /**

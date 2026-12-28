@@ -4,11 +4,12 @@
  * projection. Pure and host-free; the caller maps items to names and art.
  *
  * - Spent: net stamina from the economy receipts (charged, less refunded, plus extra), and a node
- *   only when one stayed spent. The node a start took is the terminal receipt's `startNode`; a run
- *   recorded before it shows no node rather than a guess.
+ *   only when one stayed spent. The node a start took is the terminal receipt's `startNode`, or
+ *   the closing plan's for a run Fabricate closed; a run recorded before it shows no node.
  * - Used up, tools and the events that fired, each from one place, so nothing counts twice.
- * - Steps: every Progressive step in the order the total was spent (`resolutionMeta.steps`, else
- *   the task's), each Reached, Partial, Skipped or Not reached, read from `resolutionMeta`.
+ * - Steps: only the run's own award report (`resolutionMeta`): its `steps` in the order spent, else
+ *   the ids an older report names, in its own order. A failed check has no report and no steps.
+ *   Each reads Reached, Partial, Skipped or Not reached; its name is read live by component.
  * - Cause: a code naming why a failed run failed, never text and never the trigger.
  * - Check: a Routed record's executed check, for its Needed and Margin rows.
  *
@@ -18,7 +19,6 @@
 import { plainObjectOrNull, stringOrNull } from '../../systems/gatheringEngineInternals.js';
 import { withVisibleForcedMarks } from '../../systems/gatheringEventVisibility.js';
 import { netStaminaSpent } from '../../systems/gatheringFailureSettlement.js';
-import { spentSteps } from '../../systems/gatheringProgressiveAward.js';
 import { eventPolicyFails } from '../../systems/gatheringRules.js';
 import { isTerminalRunStatus } from '../../systems/runLifecycleState.js';
 
@@ -49,7 +49,11 @@ export function closedByFabricate(intent) {
  */
 function spent(effects) {
   const economy = effects.get('commitGatheringEconomy');
-  const receipt = plainObjectOrNull(economy?.receipt);
+  // A run Fabricate closed commits no economy: its closing plan keeps what its start spent.
+  const closing = plainObjectOrNull(effects.get('releaseGatheringReservation')?.planned);
+  const receipt =
+    plainObjectOrNull(economy?.receipt) ??
+    (closing && { stamina: closing.startStamina, startNode: closing.startNode });
   const refund = plainObjectOrNull(effects.get('refundGatheringStamina')?.receipt) ?? {};
   const stamina = plainObjectOrNull(receipt?.stamina);
   const net = stamina ? netStaminaSpent({ ...stamina, ...refund }) : null;
@@ -93,12 +97,25 @@ function stepState(id, meta) {
   return 'notReached';
 }
 
-/** The steps as the run spent them, or as its task lists them for a run recorded before that. */
-function recordedSteps(meta, task) {
-  if (Array.isArray(meta?.steps)) return meta.steps;
-  return spentSteps(task, meta?.resultOrder ?? null).results.map((result) => ({
-    id: result?.id ?? null,
-    componentId: result?.componentId ?? null,
+/**
+ * The steps as the run's award report spent them; an older report without `steps` lists the ids
+ * it names, its player order first, each named by its start snapshot's step where one is kept.
+ */
+function recordedSteps(meta, snapshotTask) {
+  if (!meta) return [];
+  if (Array.isArray(meta.steps)) return meta.steps;
+  const named = [
+    ...list(meta.resultOrder),
+    ...list(meta.awardedResultIds),
+    meta.partialResultId,
+    meta.haltedResultId,
+    ...list(meta.metResultIds),
+    ...list(meta.skippedResultIds),
+  ].filter((id) => typeof id === 'string');
+  const authored = list(snapshotTask?.resultGroups).flatMap((group) => list(group?.results));
+  return [...new Set(named)].map((id) => ({
+    id,
+    componentId: authored.find((result) => result?.id === id)?.componentId ?? null,
   }));
 }
 
@@ -159,10 +176,10 @@ function voidedBy(status, meta, toolRows) {
  * @param {object} options
  * @param {object|null} options.viewer the reader; anyone but a GM gets events without forced marks
  * @param {(entry: object) => object} options.mapItem an item record as a named row
- * @param {object|null} [options.task] the task its start snapshot or the world holds, read only
- *   for a run recorded before its steps were
+ * @param {object|null} [options.snapshotTask] the task its start snapshot keeps, never the live
+ *   one, read only to name the steps of a report recorded before its steps were
  */
-export function gatheringRunFacts(run, { viewer = null, mapItem, task = null }) {
+export function gatheringRunFacts(run, { viewer = null, mapItem, snapshotTask = null }) {
   const effects = appliedEffects(run);
   const result = withVisibleForcedMarks(plainObjectOrNull(run?.checkResult) ?? {}, viewer);
   const meta = plainObjectOrNull(result?.resolutionMeta);
@@ -183,7 +200,7 @@ export function gatheringRunFacts(run, { viewer = null, mapItem, task = null }) 
     voidedBy: voided,
     steps:
       mode === 'progressive' && resolved && !voided
-        ? recordedSteps(meta, task).map((step) => ({
+        ? recordedSteps(meta, snapshotTask).map((step) => ({
             ...mapItem({ componentId: step?.componentId }),
             id: stringOrNull(step?.id),
             state: stepState(step?.id, meta),
@@ -200,7 +217,7 @@ export function gatheringRunFacts(run, { viewer = null, mapItem, task = null }) 
  * its history and may see its task (a GM through the blind-run record), and it did not start
  * blind. `builder` maps each item through its own `_mapResult`.
  */
-export function historyFactFields(builder, run, runType, { entitled, context, viewer }) {
+export function historyFactFields(builder, run, runType, { entitled, withheld, context, viewer }) {
   const systemId = stringOrNull(run?.craftingSystemId);
   const mapItem = (entry, resolve = true) => builder._mapResult(entry, systemId, resolve);
   if (runType === 'salvage') {
@@ -210,11 +227,14 @@ export function historyFactFields(builder, run, runType, { entitled, context, vi
   if (runType !== 'gathering') return { consumedIngredients: [] };
   const sees =
     entitled &&
+    !withheld &&
     isTerminalRunStatus(run?.status) &&
     run?.checkResult?.blind !== true &&
     !(context?.blind && !context.secret);
   return {
     consumedIngredients: [],
-    gatheringFacts: sees ? gatheringRunFacts(run, { viewer, mapItem, task: context?.task }) : null,
+    gatheringFacts: sees
+      ? gatheringRunFacts(run, { viewer, mapItem, snapshotTask: context?.snapshot?.task })
+      : null,
   };
 }

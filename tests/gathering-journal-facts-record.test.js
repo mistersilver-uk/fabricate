@@ -12,9 +12,11 @@ import { resolveProgressiveAward } from '../src/systems/gatheringProgressiveAwar
 import { GatheringRunManager } from '../src/systems/GatheringRunManager.js';
 import { closedByFabricate } from '../src/ui/presenters/gatheringRunFacts.js';
 import { RunJournalBuilder } from '../src/ui/presenters/RunJournalBuilder.js';
+import { presentHistory } from '../src/ui/svelte/apps/journal/historyPresentation.js';
 
 import { BLIND_GM, BLIND_PLAYER } from './helpers/gathering-blind-runs.js';
-import { economyWorld } from './helpers/gatheringEconomyWorld.js';
+import { BAIT, consumedWorld } from './helpers/gatheringConsumedWorld.js';
+import { COST, economyWorld, TASK_ID } from './helpers/gatheringEconomyWorld.js';
 
 /** Every value under `key` anywhere in `value`, with the key path that holds it. */
 function keysNamed(value, key, path = []) {
@@ -36,7 +38,11 @@ async function finishedRun(options) {
 const economyEffect = (run) =>
   run.executionJournal.effects.find((effect) => effect.kind === 'commitGatheringEconomy');
 
-function project(economy, viewer, { identityHidden = false, blindSecret = false } = {}) {
+function project(
+  economy,
+  viewer,
+  { identityHidden = false, blindSecret = false, getComponent = () => null, placeGone = false } = {}
+) {
   const { world } = economy;
   // The player owns the gatherer, as a player's own character is.
   world.actor.testUserPermission = (user, level) =>
@@ -44,11 +50,11 @@ function project(economy, viewer, { identityHidden = false, blindSecret = false 
   return new RunJournalBuilder({
     gatheringRunSource: world.runManager,
     getSystem: () => world.systems[0],
-    getGatheringTask: (_environmentId, taskId) => world.composedTask(taskId),
+    getGatheringTask: (_environmentId, taskId) => (placeGone ? null : world.composedTask(taskId)),
     getGatheringBlindSecret: blindSecret ? (runId) => world.blindStore.get(runId) : null,
     isGatheringIdentityHidden: () => identityHidden,
     getResultItem: () => null,
-    getComponent: () => null,
+    getComponent,
     localize: (key) => key,
     nowWorldTime: () => world.clock.worldTime,
   }).buildListing({ actor: world.actor, viewer }).history[0];
@@ -179,5 +185,114 @@ describe('a run Fabricate closed', () => {
     assert.equal(closedByFabricate({ status: 'cleared' }), true);
     assert.equal(closedByFabricate({ status: 'cancelled', reason: 'player' }), false);
     assert.equal(closedByFabricate(null), false);
+  });
+});
+
+describe('a run that started blind', () => {
+  async function blindStartedRun({ gmFinishes = false } = {}) {
+    const economy = economyWorld({
+      timed: true,
+      passes: true,
+      mode: 'progressive',
+      selectionMode: 'blind',
+    });
+    const started = await economy.start();
+    // The GM makes the place targeted mid-run, or finishes the run as themselves.
+    if (gmFinishes) economy.world.engine.getRunViewer = async () => BLIND_GM;
+    else economy.world.environments[0].selectionMode = 'targeted';
+    await economy.execute(started);
+    const [run] = economy.world.runManager.getRunHistory(economy.world.actor);
+    return { economy, run };
+  }
+
+  it('stores neither field once its place turns targeted, as a blind start stays blind', async () => {
+    // Break: gate on the viewer rule alone, and the now-targeted run stores both.
+    const { economy, run } = await blindStartedRun();
+    assert.equal(run.status, 'succeeded');
+    const stored = economy.world.actor.flags.fabricate;
+    assert.deepEqual(keysNamed(stored, 'startNode'), []);
+    assert.deepEqual(keysNamed(stored, 'startStamina'), []);
+    assert.deepEqual(keysNamed(stored, 'steps'), []);
+  });
+
+  it('stores neither field when a GM finishes it', async () => {
+    const { economy } = await blindStartedRun({ gmFinishes: true });
+    const stored = economy.world.actor.flags.fabricate;
+    assert.deepEqual(keysNamed(stored, 'startNode'), []);
+    assert.deepEqual(keysNamed(stored, 'steps'), []);
+  });
+});
+
+describe('a run Fabricate closed through the engine', () => {
+  const requirements = [{ options: [{ quantity: 1, match: BAIT }] }];
+  const items = [{ id: 'bait', quantity: 2, componentId: 'comp-bait' }];
+
+  /** A timed start whose place the GM deletes; the clock passes and the run is advanced. */
+  async function closedRun(options = {}) {
+    const world = consumedWorld({ requirements, items, timed: true, passes: true, ...options });
+    const started = await world.start();
+    world.world.deleteEnvironment();
+    await world.execute(started);
+    const [run] = world.history();
+    return { economy: world, run };
+  }
+
+  it('keeps what its start spent on its closing plan, with the items it used up', async () => {
+    // Break: plan the release with nothing, and the closed run keeps no receipt of its start.
+    const { run } = await closedRun();
+    assert.equal(run.status, 'cancelled');
+    assert.deepEqual(run.executionJournal.intent.reason, 'missingReference');
+    const release = run.executionJournal.effects.find(
+      (effect) => effect.kind === 'releaseGatheringReservation'
+    );
+    assert.equal(release.planned.startStamina.charged, COST);
+    assert.equal(release.planned.startNode.consumed, 1);
+    assert.deepEqual(
+      run.economyEvidence.consumed.items.map((item) => item.quantity),
+      [1]
+    );
+  });
+
+  it('reads in the Journal as closed by Fabricate, with what its start spent', async () => {
+    // Break: key the close on `cleared` alone, and the run reads as the player's cancel.
+    const { economy } = await closedRun();
+    const row = project(economy, BLIND_PLAYER, { placeGone: true });
+    assert.equal(row.cleared, true);
+    assert.deepEqual(row.gatheringFacts.spent, { stamina: COST, node: 1 });
+    assert.equal(row.gatheringFacts.usedUp.length, 1);
+    assert.equal(presentHistory(row, (key) => key.split('.').at(-1)).closed, 'ClosedCleared');
+  });
+
+  it('keeps nothing of a start that was blind', async () => {
+    // Break: plan the release without the blind gate, and the blind start's spend is kept.
+    const { economy, run } = await closedRun({ selectionMode: 'blind' });
+    assert.equal(run.status, 'cancelled');
+    assert.deepEqual(keysNamed(economy.world.actor.flags.fabricate, 'startNode'), []);
+    assert.deepEqual(keysNamed(economy.world.actor.flags.fabricate, 'startStamina'), []);
+  });
+});
+
+describe('where the step names come from', () => {
+  it("reads each step's name live by component, and never the live task's steps", async () => {
+    // Break: read the steps of the live task, which the GM gave a second step.
+    const { economy } = await finishedRun({ passes: true, mode: 'progressive' });
+    const { world } = economy;
+    const live = world.composedTask(TASK_ID);
+    const extra = { id: 'r-new', componentId: 'comp-new', quantity: 1 };
+    world.composedTask = () => ({
+      ...live,
+      resultGroups: [
+        { ...live.resultGroups[0], results: [extra, ...live.resultGroups[0].results] },
+      ],
+    });
+    const named = project(economy, BLIND_PLAYER, {
+      getComponent: (_systemId, componentId) => ({ name: `Live ${componentId}` }),
+    });
+    assert.deepEqual(
+      named.gatheringFacts.steps.map((step) => [step.id, step.name]),
+      [['r', 'Live comp-ore']]
+    );
+    const deleted = project(economy, BLIND_PLAYER);
+    assert.equal(deleted.gatheringFacts.steps[0].name, null, 'the presenter names it unknown');
   });
 });

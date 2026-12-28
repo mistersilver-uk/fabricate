@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { gatheringRunFacts } from '../src/ui/presenters/gatheringRunFacts.js';
+import { gatheringRunFacts, historyFactFields } from '../src/ui/presenters/gatheringRunFacts.js';
 
 const PLAYER = { id: 'player', isGM: false };
 const GM = { id: 'gm', isGM: true };
@@ -15,8 +15,8 @@ const mapItem = (entry) => ({
   componentId: entry?.componentId ?? null,
   quantity: entry?.quantity ?? null,
 });
-const facts = (run, viewer = PLAYER, task = null) =>
-  gatheringRunFacts(run, { viewer, mapItem, task });
+const facts = (run, viewer = PLAYER, snapshotTask = null) =>
+  gatheringRunFacts(run, { viewer, mapItem, snapshotTask });
 
 const applied = (kind, receipt, planned = null) => ({ kind, planned, phase: 'applied', receipt });
 const nodeTaken = (consumed = 1) => ({
@@ -153,6 +153,51 @@ describe('what a run spent', () => {
     assert.deepEqual(read.steps, [], 'a cancelled run reached no step');
   });
 
+  it('reads a run Fabricate closed from its closing plan, which keeps what its start spent', () => {
+    // Break: read only the economy effect, and the closed run reads as having spent nothing.
+    const run = {
+      id: 'run-closed',
+      status: 'cancelled',
+      executionJournal: {
+        intent: { status: 'cancelled', reason: 'missingReference' },
+        effects: [
+          applied(
+            'releaseGatheringReservation',
+            { released: false },
+            { startStamina: { spent: 4, base: 4, charged: 4 }, startNode: nodeTaken() }
+          ),
+        ],
+      },
+    };
+    assert.deepEqual(facts(run).spent, { stamina: 4, node: 1 });
+    const unplanned = {
+      ...run,
+      executionJournal: { effects: [applied('releaseGatheringReservation', {})] },
+    };
+    assert.deepEqual(
+      facts(unplanned).spent,
+      { stamina: null, node: null },
+      'a blind close keeps none'
+    );
+  });
+
+  it('tells no stamina receipt apart from a real net 0', () => {
+    // Break: read a missing stamina receipt as 0, and a run that recorded none says it spent 0.
+    assert.equal(facts(simpleRun({ effects: [economy({ stamina: null })] })).spent.stamina, null);
+    const refunded = simpleRun({
+      effects: [economy(), applied('refundGatheringStamina', { refundedAmount: 4 })],
+    });
+    assert.equal(facts(refunded).spent.stamina, 0);
+  });
+
+  it('shows no node when a node receipt is not authoritative', () => {
+    // Break: trust every receipt, and an unconfirmed node reads as spent.
+    const run = simpleRun({
+      effects: [economy({ startNode: { ...nodeTaken(), authoritative: false } })],
+    });
+    assert.equal(facts(run).spent.node, null);
+  });
+
   it('reads no used-up items from an opaque count', () => {
     const run = simpleRun({ economyEvidence: { consumed: { count: 2 } } });
     assert.deepEqual(facts(run).usedUp, []);
@@ -215,8 +260,8 @@ describe('Progressive steps', () => {
     assert.deepEqual(read.cause, { code: 'tool' });
   });
 
-  it("follows the run's own steps after the live task is reordered and renamed", () => {
-    // Break: read the task, which now lists other steps in another order.
+  it("follows the run's own steps, whatever its snapshot's task lists", () => {
+    // Break: read the task, which lists other steps in another order.
     const meta = { awardedResultIds: ['step-herb'], steps: STEPS.slice(0, 2) };
     const task = {
       resolutionMode: 'progressive',
@@ -228,16 +273,47 @@ describe('Progressive steps', () => {
     ]);
   });
 
-  it('lists a run recorded before its steps from its task, in its kept order', () => {
-    const meta = { awardedResultIds: ['step-root'], resultOrder: ['step-root', 'step-herb'] };
-    const task = {
-      resolutionMode: 'progressive',
-      resultGroups: [{ id: 'set', results: STEPS.slice(0, 2) }],
+  it('lists a report recorded before its steps by the ids it names, in its own order', () => {
+    // Break: list the snapshot task's steps, and its unnamed third step appears.
+    const meta = {
+      awardedResultIds: ['step-root'],
+      partialResultId: 'step-bark',
+      skippedResultIds: ['step-herb'],
     };
-    assert.deepEqual(ids(facts(progressiveRun(meta), PLAYER, task).steps), [
+    const task = { resultGroups: [{ id: 'set', results: STEPS }] };
+    const read = facts(progressiveRun(meta), PLAYER, task).steps;
+    assert.deepEqual(ids(read), [
       ['step-root', 'reached'],
-      ['step-herb', 'notReached'],
+      ['step-bark', 'partial'],
+      ['step-herb', 'skipped'],
     ]);
+    assert.deepEqual(
+      read.map((step) => step.componentId),
+      ['comp-root', 'comp-bark', 'comp-herb'],
+      'named from the snapshot'
+    );
+  });
+
+  it("puts a legacy report's player order first, and names nothing without a snapshot", () => {
+    const meta = { awardedResultIds: ['step-root'], resultOrder: ['step-herb', 'step-root'] };
+    const read = facts(progressiveRun(meta)).steps;
+    assert.deepEqual(ids(read), [
+      ['step-herb', 'notReached'],
+      ['step-root', 'reached'],
+    ]);
+    assert.deepEqual(
+      read.map((step) => step.componentId),
+      [null, null]
+    );
+  });
+
+  it('lists no steps for a failed check, which has no award report', () => {
+    // Break: fall back to the snapshot task's steps, and the failed check lists them.
+    const run = progressiveRun(undefined, { status: 'failed' });
+    run.checkResult = { success: false, value: 2, data: { total: 2 } };
+    const task = { resultGroups: [{ id: 'set', results: STEPS }] };
+    assert.deepEqual(facts(run, PLAYER, task).steps, []);
+    assert.equal(facts(run, PLAYER, task).cause.code, 'check');
   });
 
   it('reads a stored `events: null` as no events', () => {
@@ -418,5 +494,75 @@ describe('tools and the Routed check', () => {
     const { check } = facts(run);
     assert.ok(check, 'a Routed record carries its check');
     assert.equal(facts(simpleRun({ status: 'succeeded' })).check, null, 'a Simple one does not');
+  });
+});
+
+describe('who is given the facts', () => {
+  const builder = { _mapResult: (entry) => ({ name: entry?.name ?? null }) };
+  const SEEN = { blind: false, secret: false };
+  const fields = (run, options = {}) =>
+    historyFactFields(builder, run, 'gathering', {
+      entitled: true,
+      withheld: false,
+      context: SEEN,
+      viewer: PLAYER,
+      ...options,
+    }).gatheringFacts;
+  const finished = () => simpleRun();
+
+  it('gives an entitled viewer the facts of a finished run it may see', () => {
+    assert.notEqual(fields(finished()), null);
+  });
+
+  it('gives nobody the facts of a record that redacted itself blind', () => {
+    // Break: drop the blind-record guard, and the opaque record is read.
+    const run = { ...finished(), checkResult: { blind: true, status: 'cancelled' } };
+    assert.equal(fields(run), null);
+    assert.equal(fields(run, { viewer: GM }), null);
+  });
+
+  it('gives no facts of a run that has not finished', () => {
+    // Break: drop the terminal guard, and a waiting run reads as finished.
+    assert.equal(fields({ ...finished(), status: 'waiting' }), null);
+  });
+
+  it("gives the facts of a blind run only through the GM's secret record", () => {
+    // Break: drop the blind-context guard, and the player reads a blind run's facts.
+    assert.equal(fields(finished(), { context: { blind: true, secret: false } }), null);
+    assert.notEqual(
+      fields(finished(), { context: { blind: true, secret: true }, viewer: GM }),
+      null
+    );
+  });
+
+  it('gives no facts of a withheld or unentitled record', () => {
+    // Break: drop the withheld guard, and an identity-hidden record is read.
+    assert.equal(fields(finished(), { withheld: true }), null);
+    assert.equal(fields(finished(), { entitled: false }), null);
+  });
+});
+
+describe("salvage's used ingredients, as before", () => {
+  const builder = { _mapResult: (entry) => ({ name: entry?.name ?? null }) };
+  const run = { craftingSystemId: 'sys', consumedComponents: [{ name: 'Gear', quantity: 1 }] };
+  const consumed = (options) =>
+    historyFactFields(builder, run, 'salvage', { context: null, viewer: PLAYER, ...options })
+      .consumedIngredients;
+
+  it('lists them for a viewer entitled to the history, and none otherwise', () => {
+    // Break: list them whatever the entitlement, and an unentitled viewer reads them.
+    assert.deepEqual(
+      consumed({ entitled: true, withheld: false }).map((entry) => entry.name),
+      ['Gear']
+    );
+    assert.deepEqual(consumed({ entitled: false, withheld: false }), []);
+  });
+
+  it('reads the history entitlement alone, as salvage did before gathering had facts', () => {
+    // Break: gate salvage on `withheld` too, and a withheld flag hides its ingredients.
+    assert.deepEqual(
+      consumed({ entitled: true, withheld: true }).map((entry) => entry.name),
+      ['Gear']
+    );
   });
 });

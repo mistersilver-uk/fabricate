@@ -237,4 +237,10 @@ test('a d100 system with no failure rule settles every face as it did before the
     }
   }
   assert.deepEqual(Object.keys(actual), Object.keys(expected));
+  // Break: strip nothing new, and the count stays zero: the key was there to strip. These
+  // attempts are immediate and keep no start, so no record here holds a `startNode`.
+  assert.ok(
+    REMOVED.gatheringFacts > 0,
+    `gatheringFacts on the projection: ${JSON.stringify(REMOVED)}`
+  );
 });

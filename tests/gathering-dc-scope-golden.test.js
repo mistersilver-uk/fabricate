@@ -217,6 +217,12 @@ async function assertGolden(tiers) {
     assert.deepEqual(value, expected[name], name);
   }
   assert.deepEqual(Object.keys(actual), Object.keys(expected));
+  // Break: strip nothing new, and the count stays zero: the key was there to strip. These
+  // attempts are immediate and keep no start, so no record here holds a `startNode`.
+  assert.ok(
+    REMOVED.gatheringFacts > 0,
+    `gatheringFacts on the projection: ${JSON.stringify(REMOVED)}`
+  );
 }
 
 test('a gathering check that stores no dcScope reads each task’s own difficulty as before', () =>
