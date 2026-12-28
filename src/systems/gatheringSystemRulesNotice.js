@@ -15,6 +15,11 @@ const COPY = Object.freeze({
   PlaceDetail: 'The place {place} ({system}) now follows its system’s rules: {changes}.',
   TaskDetail: 'The task {task} ({system}) now follows its system’s rules: {changes}.',
   Change: '{rule} was {from}, now {to}',
+  IgnoredPlaceDetail:
+    'The place {place} ({system}) stored its own {values}, which its system’s rules already overrode, so nothing changes.',
+  IgnoredTaskDetail:
+    'The task {task} ({system}) stored its own {values}, which its system’s rules already overrode, so nothing changes.',
+  Value: '{rule}: {value}',
 });
 
 /** Each reported rule's name and each value's, as the Rules tab words them: `[key, fallback]`. */
@@ -80,12 +85,46 @@ function rulesInWords(localize, rules) {
     .join(', ');
 }
 
-/** `{ message, detail, severity }`; `message` is empty when no place or task changed. */
+/** An ignored own value, `{ rule, value }`, in words. */
+function ruleValue(localize, entry) {
+  return clause(localize, 'Value', {
+    rule: gatheringRuleName(localize, entry?.rule),
+    value: gatheringRuleValueName(localize, entry?.rule, entry?.value),
+  });
+}
+
+/** The console lines naming own values a system's stored rules already overrode. */
+function ignoredDetail(report, localize) {
+  const values = (list) => list.map((entry) => ruleValue(localize, entry)).join('; ');
+  return [
+    ...arrayOrEmpty(report?.ignoredPlaces).map((entry) =>
+      clause(localize, 'IgnoredPlaceDetail', {
+        place: entry?.environmentName,
+        system: entry?.systemName,
+        values: values(arrayOrEmpty(entry?.values)),
+      })
+    ),
+    ...arrayOrEmpty(report?.ignoredTasks).map((entry) =>
+      clause(localize, 'IgnoredTaskDetail', {
+        task: entry?.taskName,
+        system: entry?.systemName,
+        values: values([entry]),
+      })
+    ),
+  ];
+}
+
+/**
+ * `{ message, detail, severity }`. `message` is empty when no place or task behaves differently;
+ * `detail` then holds only the own values a system's stored rules already overrode, if any, for
+ * the console alone.
+ */
 export function buildGatheringSystemRulesNotice(report, localize) {
   const places = arrayOrEmpty(report?.places);
   const tasks = arrayOrEmpty(report?.tasks);
+  const ignored = ignoredDetail(report, localize);
   if (places.length === 0 && tasks.length === 0)
-    return { message: '', detail: '', severity: 'warn' };
+    return { message: '', detail: ignored.join('\n'), severity: 'warn' };
   const changes = (list) => list.map((change) => gatheringRuleChange(localize, change)).join('; ');
   const detail = [
     ...arrayOrEmpty(report?.systems).map((entry) =>
@@ -108,6 +147,7 @@ export function buildGatheringSystemRulesNotice(report, localize) {
         changes: changes([entry]),
       })
     ),
+    ...ignored,
   ];
   const lead = clause(localize, 'Lead', {});
   return { ...finishMigrationNotice([lead], detail, localize), severity: 'warn' };

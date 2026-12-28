@@ -161,3 +161,20 @@ test('the import report names each place and task that now follows its system’
     ]
   );
 });
+
+test('a bundle whose system stored rules imports with no row, its own defaults and values dropped', () => {
+  const raw = bundle('1.40.0');
+  raw.gatheringConfig.system.rules = { eventPolicy: 'successWithEvent' };
+  raw.gatheringEnvironments = [
+    place('glade', 'successWithEvent'),
+    place('fen', 'failureWithEvent'),
+  ];
+  for (const imported of [prepareForImport(raw, 'keep'), electPackGatheringMode(raw)]) {
+    assert.deepEqual(imported.gatheringConfig.system.rules, { eventPolicy: 'successWithEvent' });
+    assert.deepEqual(ownKeys(imported), []);
+    assert.deepEqual(
+      (imported.worldScopeReferences ?? []).filter(({ kind }) => kind === 'gatheringRuleSettled'),
+      []
+    );
+  }
+});

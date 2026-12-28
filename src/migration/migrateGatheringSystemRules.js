@@ -4,8 +4,9 @@
  * settled: its event selection and event outcome are the values most of its places resolved
  * under, its d100 reward selection the value most of its d100 tasks did, a tie taking the default.
  * Rules the defaults already give are not written, as the slice reads the same without them.
- * Every place loses its own event fields and every task its own reward selection, and the report
- * names each place and task whose own value differs from the rules it now follows. Pure and
+ * Every place loses its own event fields and every task its own reward selection. The report names
+ * each place and task whose behaviour changes; in a system that stored rules none does, and only
+ * an ignored own value that was not the default is named, for the console. Pure and
  * non-mutating; the world pass and the import upcast share `settleSystemRules`.
  */
 import { normalizeGatheringRules } from '../systems/gatheringRules.js';
@@ -110,37 +111,59 @@ function settledRules(stub, chosen) {
   };
 }
 
-/** Which of a place's rules it stores a value of its own for, the `hazard*` spellings included. */
-const STORED_PLACE_KEYS = Object.freeze({
-  eventSelectionMode: ['eventSelectionMode', 'hazardSelectionMode'],
-  eventPolicy: ['eventPolicy', 'hazardPolicy'],
-});
+const placeOwner = (owner, place) => {
+  const environmentId = String(place.id ?? '');
+  return { ...owner, environmentId, environmentName: stringOrNull(place.name) ?? environmentId };
+};
+const taskOwner = (owner, task) => {
+  const taskId = String(task.id ?? '');
+  return { ...owner, taskId, taskName: stringOrNull(task.name) ?? taskId };
+};
 
-/** Each place now following rules that differ from those it resolved under, with its changes.
- * In a system that stored rules a place's own values were already ignored, so only a value it
- * stores is named there. */
-function changedPlaces(owner, places, rules, storedOnly) {
+/** Each place of a system that stored no rules whose behaviour changes: the rules it resolved under
+ * differ from those it now follows. */
+function changedPlaces(owner, places, rules) {
   return places.flatMap((place) => {
     const own = placeEventRules(place);
-    const changes = PLACE_RULES.filter(
-      (rule) => own[rule] !== rules[rule] && (!storedOnly || hasAny(place, STORED_PLACE_KEYS[rule]))
-    ).map((rule) => ({ rule, from: own[rule], to: rules[rule] }));
-    if (changes.length === 0) return [];
-    const environmentId = String(place.id ?? '');
-    const environmentName = stringOrNull(place.name) ?? environmentId;
-    return [{ ...owner, environmentId, environmentName, changes }];
+    const changes = PLACE_RULES.filter((rule) => own[rule] !== rules[rule]).map((rule) => ({
+      rule,
+      from: own[rule],
+      to: rules[rule],
+    }));
+    return changes.length === 0 ? [] : [{ ...placeOwner(owner, place), changes }];
   });
 }
 
-/** Each counted task now following a reward selection that differs from its own, as for places. */
-function changedTasks(owner, tasks, rules, storedOnly) {
+/** Each counted task of a system that stored no rules whose reward selection changes. */
+function changedTasks(owner, tasks, rules) {
   const to = rules.rewardSelectionMode;
   return tasks.flatMap((task) => {
     const from = taskRewardRule(task);
-    if (from === to || (storedOnly && !Object.hasOwn(task, TASK_RULE_KEY))) return [];
-    const taskId = String(task.id ?? '');
-    const taskName = stringOrNull(task.name) ?? taskId;
-    return [{ ...owner, taskId, taskName, rule: 'rewardSelectionMode', from, to }];
+    return from === to
+      ? []
+      : [{ ...taskOwner(owner, task), rule: 'rewardSelectionMode', from, to }];
+  });
+}
+
+/** In a system that stored rules nothing changes: its rules already overrode each place's and
+ * task's own. The 1.40.0 stores wrote the defaults on every save, so only an own value that is not
+ * the default and differs from the system's rule is named, for the console alone. */
+function ignoredPlaces(owner, places, rules) {
+  return places.flatMap((place) => {
+    const own = placeEventRules(place);
+    const values = PLACE_RULES.filter(
+      (rule) => own[rule] !== DEFAULTS[rule] && own[rule] !== rules[rule]
+    ).map((rule) => ({ rule, value: own[rule] }));
+    return values.length === 0 ? [] : [{ ...placeOwner(owner, place), values }];
+  });
+}
+
+/** Each counted task of a system that stored rules whose ignored own value is named, as for places. */
+function ignoredTasks(owner, tasks, rules) {
+  return tasks.flatMap((task) => {
+    const value = taskRewardRule(task);
+    const named = value !== DEFAULTS.rewardSelectionMode && value !== rules.rewardSelectionMode;
+    return named ? [{ ...taskOwner(owner, task), rule: 'rewardSelectionMode', value }] : [];
   });
 }
 
@@ -198,8 +221,10 @@ export function settleSystemRules({ systemId, systemName, slice, places }) {
     places: places.map((place) => without(place, PLACE_RULE_KEYS)),
     report: {
       systems: settles ? [{ ...owner, rules: pickReported(rules) }] : [],
-      places: changedPlaces(owner, places, rules, authored),
-      tasks: changedTasks(owner, tasks, rules, authored),
+      places: authored ? [] : changedPlaces(owner, places, rules),
+      tasks: authored ? [] : changedTasks(owner, tasks, rules),
+      ignoredPlaces: authored ? ignoredPlaces(owner, places, rules) : [],
+      ignoredTasks: authored ? ignoredTasks(owner, tasks, rules) : [],
     },
   };
 }
@@ -212,11 +237,12 @@ function pickReported(rules) {
   return Object.fromEntries(REPORTED_RULES.map((rule) => [rule, rules[rule]]));
 }
 
-const emptyReport = () => ({ systems: [], places: [], tasks: [] });
+const REPORT_LISTS = Object.freeze(['systems', 'places', 'tasks', 'ignoredPlaces', 'ignoredTasks']);
+const emptyReport = () => Object.fromEntries(REPORT_LISTS.map((key) => [key, []]));
 
 /** `report` with `next`'s entries appended. */
 function mergeReport(report, next) {
-  for (const key of ['systems', 'places', 'tasks']) report[key].push(...next[key]);
+  for (const key of REPORT_LISTS) report[key].push(...next[key]);
   return report;
 }
 
