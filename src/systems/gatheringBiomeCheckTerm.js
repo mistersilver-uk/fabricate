@@ -177,3 +177,13 @@ export function biomeTermLines(
       return { biomeId: term.biomeId, name: tag?.label || term.biomeId, ...icon, effect };
     });
 }
+
+/** Only the fields a check prompt may show, so nothing else a descriptor holds reaches a player. */
+export function publicBiomeTerms(terms) {
+  return (Array.isArray(terms) ? terms : []).map(({ biomeId, name, icon, effect }) => ({
+    biomeId,
+    name,
+    ...(icon && { icon }),
+    effect,
+  }));
+}

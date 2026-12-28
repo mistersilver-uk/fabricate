@@ -9,6 +9,7 @@ import { publicAdvantageOffer } from '../systems/checkAdvantage.js';
 import { evaluatePreparedCraftingCheck, postCheckRollHandoff } from '../systems/checkRoll.js';
 import { withCraftingRunPublication } from '../systems/CraftingHookPublisher.js';
 import { EVENT_SCENE_SOCKET } from '../systems/eventSceneCoordinator.js';
+import { publicBiomeTerms } from '../systems/gatheringBiomeCheckTerm.js';
 import {
   createGatheringEffectRecovery,
   withGatheringEffectRecovery,
@@ -77,7 +78,7 @@ export function promptJournalStageCheck(descriptor, prompt = promptCheckRoll, { 
     advantageOffer: publicAdvantageOffer(descriptor?.advantageOffer),
     offerSituationalBonus: descriptor?.offerSituationalBonus !== false,
     modifierChoice: descriptor?.modifierChoice ?? null,
-    biomeTerms: descriptor?.biomeTerms,
+    ...(descriptor?.biomeTerms && { biomeTerms: publicBiomeTerms(descriptor.biomeTerms) }),
     ...(descriptor?.product === 'count' && {
       product: 'count',
       pool: descriptor.pool,
