@@ -1634,7 +1634,8 @@ test('progressive gathering (DORMANT): a committed award fires its awarded stage
     remaining: 0,
     partialResultId: null,
     haltedResultId: 'result-c',
-    skippedResultIds: []
+    skippedResultIds: [],
+    steps: task.resultGroups[0].results.map(({ id, componentId }) => ({ id, componentId }))
   });
   assert.equal(writer.calls.length, 1, 'one delivery for one resolution');
   assert.deepEqual(

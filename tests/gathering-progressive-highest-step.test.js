@@ -96,6 +96,8 @@ test('highest step only grants the last covered step and reports the cheaper one
     haltedResultId: 'step-ingot',
     skippedResultIds: [],
     metResultIds: ['step-ore', 'step-coal'],
+    // Every step in the order spent, so the Journal reads them from the run, not the task.
+    steps: ['ore', 'coal', 'copper', 'ingot'].map((id) => ({ id: `step-${id}`, componentId: id })),
   });
   // A met step fires neither its awarded nor its missed complication.
   assert.deepEqual(outcome.fired, [

@@ -2,6 +2,7 @@
 import { historyEvidenceFields, itemReceipt } from '../../../src/systems/runHistoryEvidence.js';
 
 import { ICON_BASE, LAB_SYSTEM_IDS } from './labContent.js';
+import { LAB_GATHERING_FACT_STATES, gatheringFactRunSets } from './labGatheringFacts.js';
 
 const MINING_TASK_ID = 'sm-task-prospect';
 const MINE_ENVIRONMENT_ID = 'sm-env-mine';
@@ -31,6 +32,7 @@ export const LAB_HISTORY_DATA_STATES = Object.freeze([
   'history-data-salvage',
   'history-data-reward-awards',
   'history-data-reward-awards-multi',
+  ...LAB_GATHERING_FACT_STATES,
 ]);
 
 const art = (componentId) => `${ICON_BASE}/${ART[componentId]}`;
@@ -608,5 +610,10 @@ export function historyDataRunSets(context) {
     'history-data-salvage': () => ({ salvageHistory: [salvage(context)] }),
     'history-data-reward-awards': () => ({ craftingHistory: [rewardAwards(context)] }),
     'history-data-reward-awards-multi': () => ({ craftingHistory: [rewardAwardsMulti(context)] }),
+    ...gatheringFactRunSets(context, {
+      task,
+      craft: () => rewardAwards(context),
+      salvage: () => salvage(context),
+    }),
   };
 }

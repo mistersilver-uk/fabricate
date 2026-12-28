@@ -13,14 +13,22 @@
   import EssencePool from '../../components/EssencePool.svelte';
   import YieldScale from '../../components/YieldScale.svelte';
   import FactRow from '../../components/FactRow.svelte';
+  import CheckEvidenceRows from '../crafting/detail/CheckEvidenceRows.svelte';
+  import GatheringHistorySteps from './GatheringHistorySteps.svelte';
   import RecoveryEvidence from './RecoveryEvidence.svelte';
   import ThisRun from './ThisRun.svelte';
   import WorkpieceRecord from './iterative/WorkpieceRecord.svelte';
   import { quantityText } from './runDetailPresentation.js';
   import { presentCurrencySpends, presentHistory } from './historyPresentation.js';
+  import { gatheringCauseText, presentGatheringFacts } from './gatheringHistoryFacts.js';
 
   let { run, services = null, transient = false, journal = null } = $props();
   const account = $derived(presentHistory(run, localize));
+  // A gathering record's own facts, null wherever the viewer may not see them.
+  const gatheringRecord = $derived(presentGatheringFacts(run?.gatheringFacts, localize));
+  const failureDetail = $derived(
+    gatheringCauseText(run?.gatheringFacts?.cause, localize) || account.failureDetail
+  );
   // A frozen verdict owns the banner, and its yields own the produced rows, so Crafted is not
   // drawn a second time beneath it. Materials used stays. A later open has no frozen yields.
   const frozen = $derived(
@@ -132,6 +140,33 @@
   {/if}
 {/snippet}
 
+<!-- A gathering record's facts: what it spent and used up, the events that fired, its steps. -->
+{#snippet gatheringFacts(shown)}
+  {#if shown.spent}<div data-history-spent>
+      <FactRow
+        icon="fa-bolt"
+        label={localize('FABRICATE.App.Journal.History.Spent')}
+        value={shown.spent}
+      />
+    </div>{/if}
+  {@render items(
+    account.cancelled ? text('AlreadySpent') : localize('FABRICATE.App.Journal.History.UsedUp'),
+    shown.usedUp,
+    'used-up'
+  )}
+  {@render items(localize('FABRICATE.App.Journal.History.EventsFired'), shown.events, 'events')}
+  {#if shown.stepsNote}<p data-history-steps-voided>{shown.stepsNote}</p>{/if}
+  {#if shown.steps.length}
+    <section class="journal-history-items" data-history-items="steps">
+      <Kicker>{localize('FABRICATE.App.Journal.History.AwardSteps')}</Kicker>
+      <GatheringHistorySteps
+        steps={shown.steps}
+        label={localize('FABRICATE.App.Journal.History.AwardSteps')}
+      />
+    </section>
+  {/if}
+{/snippet}
+
 {#snippet frozenYields()}
   {#each frozen?.yields ?? [] as item (item.id)}
     <ListRow
@@ -193,7 +228,7 @@
       <Notice
         tone={account.failed ? 'danger' : 'success'}
         title={localize(`FABRICATE.App.Journal.Verdict.${run.status}`)}
-        detail={account.failed ? account.failureDetail : ''}
+        detail={account.failed ? failureDetail : ''}
         data-journal-verdict={run.status === undefined ? '' : run.status}
         evidence={hasVerdictEvidence ? verdictEvidence : null}
       />
@@ -295,9 +330,15 @@
             value={account.gatheringCheck || text('NotRecorded')}
           />{/if}
         <FactRow label={text('Outcome')} value={account.gatheringOutcome} />
+        <CheckEvidenceRows check={gatheringRecord?.check ?? null} />
       </InspectorCard>
     {/if}
-    {@render items(text('ToolsUsed'), account.tools, 'tools')}
+    {#if gatheringRecord}{@render gatheringFacts(gatheringRecord)}{/if}
+    {@render items(
+      text('ToolsUsed'),
+      gatheringRecord?.tools.length ? gatheringRecord.tools : account.tools,
+      'tools'
+    )}
     {#if run?.iterative}<WorkpieceRecord
         iterative={run.iterative}
         runKey={String(run.key ?? run.id ?? '')}

@@ -5,6 +5,7 @@ import {
   GATHERING_SETTINGS_DIR,
   GATHERING_SETTINGS_MODULES,
 } from './gatheringSettingsViewModules.js';
+import { GATHERING_HISTORY_FACT_MODULES } from './gatheringHistoryFactModules.js';
 
 const COMPONENTS = 'src/ui/svelte/components';
 const FOCUS_TOOLTIP_MODULE = 'src/ui/svelte/util/focusTooltip.svelte.js';
@@ -355,6 +356,7 @@ export const IMPLIED_MODULES = Object.freeze(
         'src/utils/routedOutcomeKeywords.js',
         'src/ui/presenters/gatheringProgressiveSteps.js',
         'src/systems/gatheringProgressiveAward.js',
+        'src/systems/gatheringBlindView.js',
         'src/systems/gatheringProgressiveStages.js',
         'src/systems/gatheringStageDifficulty.js',
         'src/systems/scopedEntityReads.js',
@@ -452,7 +454,9 @@ export const IMPLIED_MODULES = Object.freeze(
       path,
       path.endsWith('/StepDetails.svelte')
         ? [...ALL_OF_LABEL_MODULES, ...STAGE_BAND_MODULES]
-        : ALL_OF_LABEL_MODULES,
+        : path.endsWith('/HistoricalRunDetail.svelte')
+          ? [...ALL_OF_LABEL_MODULES, ...GATHERING_HISTORY_FACT_MODULES]
+          : ALL_OF_LABEL_MODULES,
     ]),
     [RUN_DETAIL, [HEADER_META_MODULE, ...ALL_OF_LABEL_MODULES]],
     ...RESULT_ALL_OF_READERS.map((path) => [path, RESULT_ALL_OF_MODULES]),

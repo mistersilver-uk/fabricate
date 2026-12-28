@@ -15,9 +15,10 @@ import { cloneJson, readState } from './gatheringRichStateInternals.js';
  * is `{ systemId, cost, base, seq }` and `node` is `{ scope, environmentId, taskId,
  * interactableRef, units, seq }`, each `null` when that pool is left alone. `cost` is the cost the
  * start gate already checked, so a rolled modifier cannot check one cost and charge another.
- * A later commit also records `startStamina`, the stamina its start charged, which its receipt
- * keeps: its plan replaces the start's journal, so recovery reads it nowhere else. An opaque run's
- * plan does not, as its receipt states no stamina and its cost would hint at its hidden task.
+ * A later commit also records `startStamina`, the stamina its start charged, and `startNode`, the
+ * node its start took, which its receipt keeps: its plan replaces the start's journal, so recovery
+ * and the Journal read them nowhere else. An opaque run's plan does not, as its receipt states no
+ * stamina and its cost would hint at its hidden task.
  */
 export async function planAttemptEconomy(richState, args) {
   const { system, environment, phase = 'immediate', startCommit = null } = args;
@@ -27,12 +28,23 @@ export async function planAttemptEconomy(richState, args) {
     phase,
     stamina: await planStamina(richState, { ...args, systemId }),
     node: planNode(richState, { ...args, systemId, phase }),
-    ...(keepsStart && { startStamina: keptStamina(startCommit) }),
+    ...(keepsStart && { startStamina: keptStamina(startCommit), startNode: keptNode(startCommit) }),
   };
 }
 
 const keptStamina = (startCommit) =>
   startCommit?.stamina === undefined ? null : cloneJson(startCommit.stamina);
+
+const keptNode = (startCommit) =>
+  startCommit?.node === undefined ? null : cloneJson(startCommit.node);
+
+/** The receipt keeps its plan's `startNode` beside its own `node`, which the chat reads as left. */
+export function withStartNode(evidence, planned) {
+  if (planned && Object.hasOwn(planned, 'startNode')) {
+    evidence.startNode = cloneJson(planned.startNode);
+  }
+  return evidence;
+}
 
 /** The evidence a commit records besides its pools, from what it was given. */
 export function economyEvidenceBase({ environment, task, outcome }) {
@@ -130,6 +142,7 @@ export async function commitAttemptEconomy(richState, args) {
     evidence.stamina = planned.stamina
       ? await applyPlannedStamina(richState, actor, planned.stamina, keys.stamina)
       : keptStamina(startCommit);
+    withStartNode(evidence, planned);
   } else {
     const systemId = system?.id || environment?.craftingSystemId;
     const source = richState.nodeService._resolveNodeSource({ environment, task, interactableRef });

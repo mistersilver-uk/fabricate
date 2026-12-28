@@ -47,7 +47,8 @@ An iterative workpiece's rail reads its per-step progress, the focus step filled
 The player-facing badge vocabulary is `Ready`, `In progress` and `Paused`: `waiting` and `inProgress` present as ONE badge, `In progress`, with one word, one tone and one glyph, because an unpaused active craft is in progress whether it is counting world time down or sitting between stages.
 `derivedStatus` keeps both values, because the projection still distinguishes where the clock is; what merges is what the player is shown.
 The distinction a player can act on is carried BESIDE the badge by the attention vocabulary and BENEATH it by the progress rail, never by the badge itself.
-Finished rows MUST show the outcome as a visible word on a `Chip` at the right of the row, in place of an aggregate result quantity or a below-title status chip: "Made" for a succeeded run, and "Failed", "Cancelled", "Outcome unknown", the recovery title or "In progress" for the others.
+Finished rows MUST show the outcome as a visible word on a `Chip` at the right of the row, in place of an aggregate result quantity or a below-title status chip: a succeeded run's one word for its kind, and "Failed", "Cancelled", "Outcome unknown", the recovery title or "In progress" for the others.
+A succeeded run's chip reads "Made" for crafting, "Gathered" for gathering and "Recovered" for salvage.
 An iterative record's row adds its session count after its finish time.
 Succeeded, failed and cancelled remain distinct; absent or unrecognized terminal status shows localized Outcome unknown, and settlement or recovery evidence takes precedence over a terminal success face.
 - The layout has a browse zone and a selected-detail zone.
@@ -321,6 +322,17 @@ Unknown per-row award attribution MUST NOT erase known check evidence: retain th
 A failed d100 run awards no drop row, so the awards it records are its task's Failure set: they are listed once under "From the Failure set", never as unattributed awards.
 A d100 run failed by its failure rule MUST say so in its failure detail: a natural 1 as "The d100 showed a natural 1, which fails the attempt.", and a threshold as "The d100 showed {face}, below {below}, which fails the attempt.", each from the recorded `failedBy`.
 A run withheld from the viewer, an opaque blind run included, shows neither sentence, because its record keeps no `failedBy`.
+A finished gathering record lists the items its start used up, the tools it used or broke, the events that fired, and what it spent.
+What it spent reads as net stamina and nodes, such as "2 stamina · 1 node", and names a node only when one stayed spent, so a node given back is left out.
+A record written before runs kept the node their start took names no node.
+A failed gathering record names its cause in one sentence: the check, the Routed outcome it landed on, a Progressive total that reached no award step, a broken tool, an event, or a trigger.
+No record names a trigger or says an event was forced, and a player's events carry no forced mark.
+A Progressive record marks each award step Reached, Partial, Skipped or Not reached, in the order the run spent them, from the run's own record rather than the live task.
+A step the total covered but the award rule did not grant reads Skipped.
+When an event or a broken tool voided a Progressive award, the record says so in place of its steps.
+A Routed record states the target its roll needed and its margin.
+A redacted, identity-hidden or blind-started record shows none of these facts to a player.
+A GM sees them wherever the GM already sees the run's task.
 An active d100 gathering preview MUST state each row's effective-roll threshold as the gathering engine states it, through the engine's own threshold function or the engine breakdown's `threshold`, and MUST NOT do arithmetic of its own on the row's chance.
 Routed gathering success shows Final check, Brought back and How the check landed; routed failure shows its verdict and actual outcome log without repeating the log's roll in the verdict.
 The full OutcomeLadder remains an active preview; its native selection bands and highest-matching/lowest-relative-fallback rule MUST be stated truthfully rather than adopting prototype low-roll semantics.

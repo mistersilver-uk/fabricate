@@ -12,6 +12,7 @@ import {
 import { playerCase, responsiveLayout } from './caseFactories.js';
 import { journalAwardChoiceCases } from './journalAwardChoiceCases.js';
 import { journalBlindRunCases } from './journalBlindRunCases.js';
+import { journalGatheringFactsCases } from './journalGatheringFactsCases.js';
 import { journalHistoryBatchCases, journalHistoryDataCases } from './journalHistoryCases.js';
 import { journalLifecycleCases } from './journalLifecycleCases.js';
 
@@ -774,5 +775,6 @@ export const CASES = Object.freeze([
   ...journalLifecycleCases(),
   ...journalHistoryBatchCases(),
   ...journalHistoryDataCases(),
+  ...journalGatheringFactsCases(),
   ...journalAwardChoiceCases(),
 ]);

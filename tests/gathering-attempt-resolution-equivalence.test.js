@@ -502,6 +502,7 @@ test('progressive complications via commit: full, halted, skipped, unreached, an
     partialResultId: null,
     haltedResultId: 'b1',
     skippedResultIds: ['c1'],
+    steps: results.map(({ id, componentId }) => ({ id, componentId })),
   });
   assert.deepEqual(
     result.maturedResult.completed[0].complications.map((entry) => [
@@ -576,6 +577,7 @@ test('progressive complications via writeTerminalHistory: full, partial, unreach
     partialResultId: 'f2',
     haltedResultId: null,
     skippedResultIds: [],
+    steps: results.map(({ id, componentId }) => ({ id, componentId })),
   });
   assert.deepEqual(
     result.maturedResult.complications.map((entry) => [

@@ -17,6 +17,7 @@ import {
   applyPlannedStamina,
   economyEvidenceBase,
   economyWriteKeys,
+  withStartNode,
 } from './gatheringEconomyCommit.js';
 import { redactRichEvidence } from './gatheringEngineInternals.js';
 import { refundReceipt } from './gatheringFailureSettlement.js';
@@ -151,7 +152,7 @@ async function settleEconomy({ actor, run, journal, effect, deps }) {
   evidence.stamina = planned.stamina
     ? await applyPlannedStamina(richState, actor, planned.stamina, keys.stamina)
     : (cloneJson(planned.startStamina) ?? null);
-  if (!opaque) return evidence;
+  if (!opaque) return withStartNode(evidence, planned);
   return terminal ? { applied: true } : redactRichEvidence(evidence);
 }
 

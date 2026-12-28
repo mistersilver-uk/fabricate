@@ -3578,17 +3578,11 @@ export class GatheringEngine {
       return { status: 'failed', resultGroups: [], checkResult: normalizedCheck };
     }
 
+    const args = { actor, viewer, system, environment, task, checkResult: normalizedCheck };
     const raw =
       typeof this.resultResolver?.resolveProgressive === 'function'
-        ? await this.resultResolver.resolveProgressive({
-            actor,
-            viewer,
-            system,
-            environment,
-            task,
-            checkResult: normalizedCheck,
-          })
-        : resolveProgressiveAward({ system, task, checkResult: normalizedCheck });
+        ? await this.resultResolver.resolveProgressive(args)
+        : resolveProgressiveAward(args);
     const outcome = normalizeTerminalOutcome({
       checkResult: normalizedCheck,
       ...raw,

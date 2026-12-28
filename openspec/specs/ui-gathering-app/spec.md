@@ -329,6 +329,8 @@ If the completion result is:
 - `failed`: show failure feedback and any special-outcome text or macro result summary
 - `cancelled`: show that the run became invalid due to missing references or destructive change
 
+A run Fabricate closed for a missing reference reads that Fabricate closed it, never that the player cancelled it.
+
 A completion's chat card states the net stamina the attempt cost, after any failure refund, including 0.
 No player surface states what a failure would cost before an attempt, and none states that a node unit came back.
 

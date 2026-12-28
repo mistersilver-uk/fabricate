@@ -18,12 +18,18 @@ import { test } from 'node:test';
 import { d100PreviewEntries } from '../src/ui/presenters/runJournalD100Preview.js';
 
 import {
+  withoutGatheringFactProjectionKeys,
+  withoutGatheringFactRecordKeys,
+} from './helpers/gatheringFactKeys.js';
+import {
   compendiumSourceItem,
   gatheringFixture,
   runRealGatheringAttempt,
 } from './helpers/real-gathering-attempt.js';
 
 const GOLDEN_URL = new URL('fixtures/gatheringD100Golden.json', import.meta.url);
+// The new fact keys, removed by name before each digest, and counted as they go (ruling 16).
+const REMOVED = {};
 const RECORD_ENV = 'UPDATE_GATHERING_D100_GOLDEN';
 const FULL_RECORD_FACES = new Set([1, 2, 50, 100]);
 
@@ -167,9 +173,9 @@ async function attemptAt(spec, face) {
       run,
       entryFor: (row) => ({ id: row.id }),
     }),
-    history: digest(result.project()),
-    record: digest(record),
-    ...(FULL_RECORD_FACES.has(face) && { wholeRecord: record }),
+    history: digest(withoutGatheringFactProjectionKeys(result.project(), REMOVED)),
+    record: digest(withoutGatheringFactRecordKeys(record, REMOVED)),
+    ...(FULL_RECORD_FACES.has(face) && { wholeRecord: withoutGatheringFactRecordKeys(record) }),
   };
 }
 

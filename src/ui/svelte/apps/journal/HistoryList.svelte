@@ -1,8 +1,9 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The Journal's Finished list: each terminal run is a `LogList` entry opening its detail, with its
-  relative finish time (and an iterative record's session count), an outcome chip ("Made", "Failed", …) and a
-  dismiss control beside it.
+  relative finish time (and an iterative record's session count), an outcome chip ("Failed", …) and a
+  dismiss control beside it. A finished run's chip is one word for its kind: "Made" for crafting,
+  "Gathered" for gathering and "Recovered" for salvage.
 -->
 <script>
   import { localize } from '../../util/foundryBridge.js';
@@ -14,6 +15,11 @@
   import { runStatusPresentation } from './journalRunStatus.js';
   import { isTerminalRunStatus } from '../../../../systems/runLifecycleState.js';
 
+  // A succeeded run's chip by run type; any other type reads as crafting's.
+  const FINISHED_KEYS = Object.freeze({
+    gathering: 'FABRICATE.App.Journal.History.Gathered',
+    salvage: 'FABRICATE.App.Journal.History.Recovered',
+  });
   const MADE_KEY = 'FABRICATE.App.Journal.History.Made';
   const DEFAULT_RUN_IMAGE = 'icons/svg/item-bag.svg';
 
@@ -81,7 +87,11 @@
       tone: status === 'failed' ? 'danger' : '',
       outcome: {
         icon: presentation.icon,
-        label: localize(outcome === 'succeeded' ? MADE_KEY : presentation.labelKey),
+        label: localize(
+          outcome === 'succeeded'
+            ? (FINISHED_KEYS[run?.runType] ?? MADE_KEY)
+            : presentation.labelKey
+        ),
         tone: presentation.tone,
         props: { 'data-history-outcome': outcome },
       },
