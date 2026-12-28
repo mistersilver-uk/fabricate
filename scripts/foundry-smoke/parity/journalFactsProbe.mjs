@@ -1,20 +1,23 @@
 /**
  * The Journal's facts of one finished gathering run, as the Journal's own projection gives them to
  * the viewer whose page runs it: what the run spent and used up, its tools and events, its cause,
- * its Progressive steps and its Routed target and margin. Rows GA65, GA96, GA101, GA106 and GA116
- * read it after their attempt.
+ * its Progressive steps and its Routed target and margin, whether Fabricate closed it, and how
+ * many entries name it. Rows GA65, GA96, GA101, GA106 and GA116 read it after their attempt.
  */
 
 /** In-page, self-contained: the projected facts of `runId` on `actorId`'s Journal, as plain data. */
 export async function journalFactsOf({ actorId, runId }) {
   const listing = await game.fabricate.listJournalForActor({ rememberedActorId: actorId });
-  const entry = (listing?.history ?? []).find((run) => run?.id === runId) ?? null;
+  const named = (listing?.history ?? []).filter((run) => run?.id === runId);
+  const entry = named[0] ?? null;
   const facts = entry?.gatheringFacts ?? null;
   const has = (value, key) => Boolean(value) && Object.hasOwn(value, key);
   return {
     found: Boolean(entry),
     runType: entry?.runType ?? null,
     status: entry?.status ?? null,
+    entries: named.length,
+    cleared: entry?.cleared === true,
     facts: facts && {
       stamina: facts.spent?.stamina ?? null,
       node: facts.spent?.node ?? null,
