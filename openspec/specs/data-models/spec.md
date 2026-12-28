@@ -3735,7 +3735,7 @@ Authority request deduplication and safe prepare-token metadata live in the GM-o
 9. Stage browsing is transient UI state and never changes the persisted executable stage index.
 10. A terminal run accepts one kind of mutation, settling a pending award choice, once per choice.
 Each settle advances `runRevision` and journals into `awardChoiceJournal`, which holds the latest settle and never replaces `executionJournal`.
-Each settle's receipts are appended to the step that held its choice, so a later settle replacing the journal loses none of them.
+Each settle's receipts are appended to the step that held its choice, or to the gathering run itself, so a later settle replacing the journal loses none of them.
 A clean-up that forfeits an owed choice (Crafting Runs Flag requirement 5) also advances `runRevision`, without a journal entry.
 An active run's settle journals there too, so the stage's committed journal, its `award-results` receipt and its committed replay are untouched.
 The settle runs under a grant issued for `chooseAward`, a grant issued for another operation is refused, and a new request for a settled choice awards nothing.
@@ -4151,6 +4151,7 @@ CraftingRunStepState = {
    A craft refuses a reward its world cannot honour before anything is consumed, at the run's start and again when a later stage starts: an unconfigured unit, currency off, a credit the writer would refuse without writing (a synthetic-token crafter, `creditNotConfigured`, `currencySourceMissing`, `balanceUnreadable`), a taught recipe outside the system, and `knowledgeNotObservable`.
    An interrupted reward step is recovery-required and never replayed; on the unversioned paths the credits and grants it confirmed stay in `currencyCredits` and `knowledgeGrants`, never as `createdResults` rows.
 10. `groupAwards` and `pendingAwardChoices` are each absent on a step written before these fields existed, and an older build ignores them, so an unsettled choice is stranded there.
+   A gathering run holds the same two fields at its top level, with no steps; an older build drops them, and its history limit can then drop the run, so an unsettled gathering choice is lost there rather than stranded.
    `award-results` writes them into its receipt, and the step persists them when it finalizes; `award-rewards` is planned whenever the routed set holds a choice group, because a group's draw is rolled after the plan is persisted.
    A rolled group's draws award through each alternative's own kind, so a drawn credit or grant names the carrier as `resultId` and the alternative as `alternativeId`.
    A drawn or picked All-of Alternative awards every row once per draw, each through its own kind and with its own rolled amount; `selections[].alternativeId` names the All-of Alternative, and a credit or grant names the row as `alternativeId`.

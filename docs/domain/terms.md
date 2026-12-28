@@ -97,9 +97,11 @@ Spec reference: openspec/specs/data-models/spec.md
 
 A result-side choice group is something an existing result row BECAME, through the convert control that row carries; there is no adder that creates an empty one.
 
-Canonical mapping: `IngredientGroup`, `Result.alternatives`
+A gathering result set may hold one too, in a Simple or Routed task's sets and a d100 task's Failure set, never on a Progressive stage or a d100 drop row.
 
-Spec reference: openspec/specs/design-system/spec.md, openspec/specs/data-models/spec.md
+Canonical mapping: `IngredientGroup`, `Result.alternatives`, `gatheringSetShape`
+
+Spec reference: openspec/specs/design-system/spec.md, openspec/specs/data-models/spec.md, openspec/specs/gathering-and-harvesting/spec.md
 
 ## All-of Alternative
 
@@ -163,9 +165,11 @@ A choice group whose chooser is the player that has been awarded but awaits sett
 The player must pick one or more alternatives according to the **Award Strategy** to settle the choice exactly once.
 An unsettled choice blocks later stage execution with the `awardChoicePending` blocker.
 
-Canonical mapping: `CraftingRunStepState.pendingAwardChoices`
+A gathering run holds its pending choices at its top level, the run standing as the one record crafting's steps would be, and the history limit never evicts a run that owes one.
 
-Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md
+Canonical mapping: `CraftingRunStepState.pendingAwardChoices`, `GatheringRun.pendingAwardChoices`
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/gathering-and-harvesting/spec.md
 
 ## Claimable
 

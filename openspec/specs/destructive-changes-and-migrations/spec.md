@@ -1226,6 +1226,7 @@ The pass (`src/migration/migrateGatheringSystemModes.js`) gives every system tha
 5. **EVERY OTHER TASK IN ANOTHER MODE IS SWITCHED OFF.** It gets `enabled: false` and `modeSwitchOff: { mode, reason }`, keeping everything authored on it.
    The reasons are `otherMode`, `limitedRewards`, `gatheringModifier`, `choiceGroup`, `unsupportedResult`, `emptyResults` and `severalResultSets`.
    A task in the elected mode is kept as it is, whatever key its drops are stored under.
+   A task switched off for `choiceGroup` can be switched back on once its system's stored mode is Simple or Routed, whose sets hold a choice group; under d100 it still cannot.
 6. **THE GM IS TOLD.** The pass reports each system's mode, check switch, counts and tie, every converted task and every switched-off task, through the transient `_gatheringModeReport`.
    The active GM sees one toast that names no task.
    When an active task was switched off it is a permanent warning holding only the one-mode lead, the count of switched-off tasks and the console pointer, since a conversion needs no action; otherwise it is an informational toast counting the active tasks converted.

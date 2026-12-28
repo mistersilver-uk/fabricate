@@ -1135,7 +1135,8 @@ Each invocation owns immutable receipts captured at the write, including repeate
 
 A gathering result set may award a currency: `kind: 'currency'`, a `unit`, an optional `label` and `reason`, and a fixed or rolled amount.
 A Simple task's sets, a Routed task's sets and a d100 task's Failure set may hold one; a d100 drop row and a Progressive stage award components alone.
-A knowledge result or a choice group is refused in any set, and Save, the start gate and the data boundary refuse alike.
+A knowledge result is refused in any set, and Save, the start gate and the data boundary refuse alike.
+A choice group stands where [Gathering Choice Groups](#gathering-choice-groups) says, and its currency members are credited as a currency result is.
 
 - The amount is resolved once, when the terminal is planned, through the rolled-amount resolver an Item's amount uses, and the credit records the roll.
 - The credit goes to the gatherer, never to a Component Source that paid the costs, through the world currency strategy's writer and crafting's reward plan.
@@ -1169,6 +1170,37 @@ A currency row the system or world can no longer credit, currency switched off o
 The task's Validation then warns on that row, names its set and says no attempt can start until it is fixed, and its View lands on the row; the task still saves.
 The Gathering Resolution Mode confirmation counts such a task as needing changes, and system validation lists it beside the tasks that cannot start.
 A fixed amount that is not whole blocks Save, and a Progressive step that is a currency is refused by name.
+
+## Gathering Choice Groups
+
+A gathering result set may hold a choice group, crafting's result-side group: alternatives the player picks between, or that a selection roll draws, under one of the two award strategies, any one or up to N.
+A Simple task's sets, a Routed task's sets and a d100 task's Failure set may hold one; a Progressive stage and a d100 drop row may not.
+`gatheringSetShape(mode)` is the one rule, and Save, the task listing and the start gate read it alike.
+An alternative awards a component or a currency; a knowledge alternative and an all-of alternative are refused in every gathering set.
+The studio offers no control that adds a group yet, so a group reaches a task only through stored data, and a stored group in a Simple or Routed set is attempted as it stands.
+
+- The terminal plan draws each group once, before any effect runs, and the draw is written with the terminal history in the same write.
+A rolled group's draws become rows of their set, each with its own `resultRowId`: crafting's `carrier:member` for a member's first draw and `:2`, `:3` for each repeat a draw with replacement makes.
+Their amounts are rolled once there, and the `results` effect awards exactly those rows; it refuses a group it was not handed drawn, so a replay never draws again.
+- The run records crafting's `groupAwards` and `pendingAwardChoices` at the top level of the gathering run, each only when it holds an entry, so a run without a group is stored as before.
+- A drawn currency member joins the stored currency plan and is credited by the `rewards` effect; a member the roll did not draw is never planned.
+- A group the player picks awards nothing at the attempt and stays pending on the run.
+A timed run's choice is created when it matures, never at its start.
+- A voided success, a tool broken under `failureOnBreak`, draws nothing, and a Failure set's group is drawn only while the failure-result policy lets a failed attempt award results.
+- An attempt with no execution journal, an unversioned start or a legacy run, refuses a task whose awardable sets hold a group, before anything is spent and again at a timed run's maturity.
+- On an opaque blind run the player's own pending choice is written to the run once the attempt is over, naming its alternatives; that is the one result detail its history holds.
+A rolled group's draws and their rolls are not written there, as no other award of that run is.
+
+The Journal's `chooseAward` settles a gathering run's pending choice as it settles a crafting step's.
+
+- The gathering run is the one record that holds its choices, at index 0 where crafting names a step.
+- The owner of the gatherer or a GM may send it, and the award goes to the run's gatherer whoever sends it.
+An Item is created or stacked through the gathering result creator and its stack guard; a currency is credited through the run's system's currency seams.
+- The pick rules, the `awardChoiceJournal` lane, the replay of a request by its `requestId` and the refusal of a second request for a settled choice are crafting's.
+The attempt's own `executionJournal` is left as it was.
+- A choice is not settled while the run's other awards need recovery.
+- A settle cut short is reconstructed after a reload as crafting's is.
+- A write from a stale copy cannot reopen a choice another client has settled.
 
 ## Gathering Resolution Mode
 
@@ -2652,6 +2684,7 @@ The raw engine instance is not public.
 The current GM admin `Environments` editor is gated by the selected system's `features.gathering`, lists cloned environment records from the store, exposes a cloned selected draft, edits name, description, enabled state, selection mode, and scene UUID, tracks selected-draft dirty state, provides visible save/cancel actions, and falls back to a valid active tab when the environment tab is no longer visible.
 Creating an environment persists a disabled draft shell; task content is composed from the system task library — the environments editor authors the environment's library-task composition (`enabledTaskIds` in manual mode, `forcedTaskIds` in automatic mode) rather than any inline task list, and inline Environment Tasks no longer exist (task authoring lives in the system Task Library editor).
 Duplicate, delete, and reorder use environment-store methods, and delete requires confirmation before the store cleans referenced gathering runs.
+A finished run that still owes an award choice is kept once by that clean-up, its choice settled `forfeited`, as when its task or system is deleted.
 The editor's per-environment overrides (drop-rate adjustments, event ordering, blind-selection weights) are wired from the root into the tab, and the tab delegates those mutations to the admin store; base task fields, result groups, tool references, visibility gates, progressive/check config, time requirements, and failure outcomes are authored on the library task in the Task Library editor, not inline on the environment.
 Managed item options are prepared by the admin store/root and passed into the environments tab; the tab does not perform Foundry lookups.
 Progressive difficulty is displayed from selected managed component difficulty and is not persisted inline on result rows because canonical store validation uses managed component difficulty.
@@ -2885,10 +2918,13 @@ GatheringRun = {
 
 - `gatheringRuns.active` contains only non-terminal runs (`inProgress` or `waitingTime`).
 - `gatheringRuns.history` is ordered most-recent-first.
-- `gatheringRuns.history` is capped at **50** entries per actor.
+- `gatheringRuns.history` is capped at **50** entries per actor, on every read and write.
 - When the 51st terminal entry is written, the oldest entry is discarded immediately.
+- A run that still owes an award choice is never evicted by the cap, which counts only the other runs.
+A clean-up that would drop it settles the choice `forfeited` and keeps the run until the next clean-up.
 - For non-GM blind immediate and timed attempts, persisted terminal history must avoid real task identity, result details, tool details, provider diagnostics, and check internals.
 GM-started blind attempts may retain real task/result details for inspection.
+The one exception is the player's own pending award choice, which names its alternatives once the attempt is over.
 
 ### Active Run Constraints
 
