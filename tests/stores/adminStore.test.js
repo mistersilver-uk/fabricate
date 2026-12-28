@@ -5059,6 +5059,55 @@ describe('createAdminStore', () => {
       assert.equal(get(store.viewState).gatheringConfig.systems.sys1.tasks.length, 2);
     });
 
+    it('duplicates a gathering task with its choice and every alternative of it', async () => {
+      const services = createMockServices({
+        localize: (key) =>
+          key === 'FABRICATE.Admin.Manager.Environment.Tasks.CopySuffix' ? 'Copy' : key,
+      });
+      const sys = services.getCraftingSystemManager().getSystem('sys1');
+      sys.features = { gathering: true };
+      const member = (id, componentId) => ({ id, componentId, quantity: 1 });
+      const choice = {
+        id: 'choice',
+        chooser: 'rolled',
+        awardStrategy: 'upTo',
+        awardCountFormula: '1d2',
+        alternatives: [member('m-ore', 'ore'), member('m-gem', 'gem')],
+      };
+      services._store.gatheringConfig = {
+        systems: {
+          sys1: {
+            resolutionMode: 'simple',
+            tasks: [
+              {
+                id: 'task-either',
+                name: 'Either',
+                resolutionMode: 'straight',
+                dropRows: [],
+                resultGroups: [{ id: 'set', name: 'Haul', results: [choice] }],
+              },
+            ],
+          },
+        },
+      };
+      const store = createAdminStore(services);
+      await store.selectSystem('sys1');
+
+      const duplicate = await store.duplicateGatheringLibraryTask('sys1', 'task-either');
+
+      const [copied] = duplicate.resultGroups[0].results;
+      assert.equal(copied.chooser, 'rolled');
+      assert.equal(copied.awardStrategy, 'upTo');
+      assert.equal(copied.awardCountFormula, '1d2');
+      assert.deepEqual(
+        copied.alternatives.map((entry) => entry.componentId),
+        ['ore', 'gem']
+      );
+      const stored = services._store.gatheringConfig.systems.sys1.tasks;
+      assert.equal(stored.length, 2);
+      assert.equal(stored[1].resultGroups[0].results[0].alternatives.length, 2);
+    });
+
     it('normalizes gathering task drop chance zero, condition modifiers, and single-value availability', async () => {
       const services = createMockServices();
       const sys = services.getCraftingSystemManager().getSystem('sys1');

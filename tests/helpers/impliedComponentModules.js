@@ -277,6 +277,8 @@ const GATHERING_TASK_INSPECTOR_MODULES = Object.freeze([
   ...['dropRateTier', 'statusChipTone'].map((name) => `src/ui/svelte/util/${name}.js`),
   ...['routedOutcomeKeywords', 'failureResultPolicy'].map((name) => `src/utils/${name}.js`),
   'src/systems/gatheringRoutedGroups.js',
+  // The set row's Choice chip tests each result through the choice-group shape.
+  'src/utils/choiceGroupShape.js',
 ]);
 // Gathering's list stages through the slot clones, d100's through its rule's normalizer.
 const TRIGGER_STAGING_MODULES = [

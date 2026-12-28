@@ -6,6 +6,7 @@
   an outcome with no name, or a failing one while results on failure are off, is not offered. A
   Failure set kept from another mode is never drawn as a set: a notice counts its results and removes it.
   Sets are written whole through `onUpdateResultGroups`, the Failure set kept in its place.
+  The lead adds that `or…` turns a bare row into a choice, which each set's card draws.
 -->
 <script>
   import Button from '../../../components/Button.svelte';
@@ -14,6 +15,7 @@
   import RecipeResultsSection from '../recipe/RecipeResultsSection.svelte';
   import { addResultGroup } from '../recipe/recipeRoutingEdits.js';
   import GatheringTaskCard from './GatheringTaskCard.svelte';
+  import { withChoiceHint } from './gatheringChoiceHint.js';
   import GatheringTaskHeldFailureNotice from './GatheringTaskHeldFailureNotice.svelte';
   import {
     gatheringSetName,
@@ -114,9 +116,12 @@
     'FABRICATE.Admin.Manager.Environment.Tasks.Results.RoutedTitle',
     'Results by outcome'
   )}
-  hint={text(
-    'FABRICATE.Admin.Manager.Environment.Tasks.Results.RoutedHint',
-    'Assign each check outcome to the result set it awards. A success outcome with no set is refused; a failing one awards nothing.'
+  hint={withChoiceHint(
+    text,
+    text(
+      'FABRICATE.Admin.Manager.Environment.Tasks.Results.RoutedHint',
+      'Assign each check outcome to the result set it awards. A success outcome with no set is refused; a failing one awards nothing.'
+    )
   )}
   data-gathering-task-results="routed"
   data-set-card-scope

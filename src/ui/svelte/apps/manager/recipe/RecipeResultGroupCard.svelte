@@ -51,7 +51,7 @@
     // `'recipe'` draws the `Result` adder over `resultKinds` (`recipeResultKinds(…)`), appending an
     // empty row; any other surface, a gathering task's, picks a component and raises a fixed row
     // already producing it, or, given `resultKinds` offering more kinds, adds as a recipe does.
-    // Only a recipe's flat rows are reward rows.
+    // Only a recipe's flat rows are reward rows; `resultKinds.choices` lets another's rows convert.
     surface = 'gathering',
     resultKinds = null,
     // `'ingredientSet'` or `'check'` draws `RouteSources` from the section's routing rows:

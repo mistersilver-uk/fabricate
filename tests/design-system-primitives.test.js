@@ -1340,6 +1340,7 @@ const EXPRESSION_FIELD_CASES = [
   'manager-recipe-edit-results-group-rolled-anyone',
   'manager-recipe-edit-results-group-rolled-upto-repeats',
   'manager-recipe-edit-results-group-rolled-upto-repeats-narrow',
+  'manager-recipe-edit-results-group-rolled-upto-repeats-640',
   'manager-recipe-edit-results-group-rolled-overlap',
   'manager-recipe-edit-results-group-rolled-overlap-narrow',
   'manager-recipe-edit-results-group-failure-role',

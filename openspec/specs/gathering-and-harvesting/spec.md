@@ -1177,7 +1177,10 @@ A gathering result set may hold a choice group, crafting's result-side group: al
 A Simple task's sets, a Routed task's sets and a d100 task's Failure set may hold one; a Progressive stage and a d100 drop row may not.
 `gatheringSetShape(mode)` is the one rule, and Save, the task listing and the start gate read it alike.
 An alternative awards a component or a currency; a knowledge alternative and an all-of alternative are refused in every gathering set.
-The studio offers no control that adds a group yet, so a group reaches a task only through stored data, and a stored group in a Simple or Routed set is attempted as it stands.
+In the task editor a bare row of a set that may hold a group carries crafting's `or…`, which turns it into a group in place; the sets' lead says so in one sentence, and a Progressive step and a d100 drop row offer no `or…`.
+The group is drawn by crafting's `ChoiceGroup`, with its strategy, who chooses, the selection roll and the ranges, and offers no all-of alternative; Validation lists what the one rule refuses in it, and Save is blocked as for any other result error.
+The rail words a group as a choice of its count of alternatives, the player picking or rolled; the task library's inspector chips a set that holds one **Choice**; a set's result count and badges count a group as one result.
+Duplicate, export and import keep a group whole, its alternatives' references rewritten as any result's are.
 
 - The terminal plan draws each group once, before any effect runs, and the draw is written with the terminal history in the same write.
 A rolled group's draws become rows of their set, each with its own `resultRowId`: crafting's `carrier:member` for a member's first draw and `:2`, `:3` for each repeat a draw with replacement makes.

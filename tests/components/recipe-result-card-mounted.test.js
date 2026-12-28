@@ -812,7 +812,7 @@ describe('RecipeResultGroupCard: a result choice group', () => {
     assert.deepEqual(members(target).map(problem), [undefined, choice('RangeInverted')]);
   });
 
-  it('draws the cell after a divider under a titled d20, and writes the end each field names', async () => {
+  it('draws the cell led by its divider, under a titled d20, and writes the end each field names', async () => {
     const { target, groups } = await mountGroup({
       ...PLAYER_GROUP,
       chooser: 'rolled',
@@ -822,7 +822,8 @@ describe('RecipeResultGroupCard: a result choice group', () => {
       ],
     });
     const cell = members(target)[0].querySelector('[data-recipe-range-cell]');
-    assert.ok(cell.previousElementSibling.classList.contains('manager-recipe-option-divider'));
+    // The divider leads the cell inside it, so a wrapped cell takes it along.
+    assert.equal(cell.firstElementChild.classList.contains('manager-recipe-option-divider'), true);
     // The control sits at the row's end, after the amount and before the remove.
     const controls = [
       ...members(target)[0].querySelector('.manager-recipe-option-controls').children,
@@ -831,13 +832,12 @@ describe('RecipeResultGroupCard: a result choice group', () => {
       controls.findIndex((node) => node.matches(selector) || Boolean(node.querySelector(selector)));
     const order = [
       '[data-recipe-option-quantity]',
-      '.manager-recipe-option-divider',
       '[data-recipe-range-cell]',
       '[data-recipe-remove]',
     ].map(at);
     assert.ok(
       order.every((index, i) => index >= 0 && (i === 0 || index > order[i - 1])),
-      `amount, divider, cell, remove (${order.join('/')})`
+      `amount, cell, remove (${order.join('/')})`
     );
     const glyph = cell.querySelector('.fa-dice-d20');
     assert.equal(glyph.getAttribute('aria-hidden'), 'true');
