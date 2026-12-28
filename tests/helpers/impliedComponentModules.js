@@ -356,9 +356,40 @@ const TASK_STEP_MODULES = Object.freeze([
   `${COMPONENTS}/InfoStrip.svelte`,
 ]);
 
+// The last attempt's outcome under the task header: its summary and the presenter it reads through.
+const ATTEMPT_OUTCOME_MODULES = Object.freeze([
+  'src/ui/svelte/apps/gathering/GatheringRollSummary.svelte',
+  'src/ui/svelte/apps/gathering/gatheringOutcomeFacts.js',
+  'src/ui/presenters/worldTimeLabel.js',
+  'src/ui/svelte/apps/journal/historyPresentation.js',
+  'src/ui/svelte/apps/crafting/detail/AwardPill.svelte',
+  `${COMPONENTS}/FactRow.svelte`,
+  'src/utils/ingredientOptionLeaves.js',
+  'src/ui/presenters/allOfLabel.js',
+  'src/ui/presenters/resultKindGlyphs.js',
+  'src/ui/svelte/apps/journal/runDetailPresentation.js',
+  'src/utils/checkAdjustmentFormat.js',
+  'src/utils/scalars.js',
+  'src/ui/presenters/allOfJoin.js',
+  'src/systems/countEvaluation.js',
+  'src/systems/checkEvaluation.js',
+  'src/systems/checkTarget.js',
+  'src/systems/expressionReader.js',
+  'src/systems/normalize/checkEvaluation.js',
+  ...GATHERING_HISTORY_FACT_MODULES,
+]);
+
 export const IMPLIED_MODULES = Object.freeze(
   new Map([
-    ['src/ui/svelte/apps/gathering/GatheringTaskDetail.svelte', TASK_STEP_MODULES],
+    [
+      'src/ui/svelte/apps/gathering/GatheringTaskDetail.svelte',
+      [...TASK_STEP_MODULES, ...ATTEMPT_OUTCOME_MODULES],
+    ],
+    // The store that makes the view's attempt and follows its run into the Journal.
+    [
+      'src/ui/svelte/apps/gathering/GatheringView.svelte',
+      ['src/ui/svelte/stores/gatheringAttemptOutcome.svelte.js'],
+    ],
     // The crafting store hands out the character's collections, and the collection pages and the
     // dialog read the palette.
     [

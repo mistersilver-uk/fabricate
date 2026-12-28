@@ -10,8 +10,6 @@
   import { tick } from 'svelte';
   import {
     localize,
-    notifyWarn,
-    isGameMaster,
     subscribeSceneChange,
     subscribeTravelMarkerMove,
     subscribeInventoryChange,
@@ -19,10 +17,7 @@
     subscribeGatheringDataChange,
   } from '../../util/foundryBridge.js';
   import { INVALIDATION_STORES, STORE_DOMAINS } from '../../../../systems/invalidationDomains.js';
-  import { describeBlockedReasons, reportRefusal } from './gatheringBlockedReasons.js';
-  import { journalRefusalMessage } from '../../../presenters/journalRunReasons.js';
-  import { offerReleaseForRefusal } from '../journal/runRecovery.js';
-  import { notifyAdditionalDice } from '../../../presenters/additionalDicePrompt.js';
+  import { createGatheringAttemptOutcome } from '../../stores/gatheringAttemptOutcome.svelte.js';
   import GatheringEnvironmentList from './GatheringEnvironmentList.svelte';
   import GatheringDetail from './GatheringDetail.svelte';
   import GatheringTaskDetail from './GatheringTaskDetail.svelte';
@@ -78,12 +73,15 @@
       : null;
   // The starting task and its environment, for the lists of one draw to turn to and scroll to.
   let revealed = $state.raw(null);
-  // A GM's refusal of a misconfigured task, kept per window for the actor, environment and task it
-  // was refused on; another selection, Attempt or configuration drops it, and a late result too.
-  let refused = $state.raw(null);
-  const refusalKey = $derived(`${listing?.selectedActorId}|${selectedId}|${selectedTaskId}`);
+  // The last attempt's outcome or refusal, kept for its actor, place and task until they change.
+  const outcome = createGatheringAttemptOutcome({ services: () => services });
+  const outcomeKey = $derived(`${listing?.selectedActorId}|${selectedId}|${selectedTaskId}`);
+  const shownOutcome = $derived(outcome.forKey(outcomeKey));
+  $effect(() => outcome.keep(outcomeKey));
+  // A blind attempt that discovered a task this place lists selects it, and its outcome follows.
   $effect(() => {
-    if (refused && refused.key !== refusalKey) refused = null;
+    const found = outcome.discovered(outcomeKey, visibleTasks);
+    if (found) selectedTaskId = found;
   });
 
   // A listing is "populated" only when an actor is selected and at least one environment is
@@ -246,14 +244,12 @@
     activeTab = tab;
   }
 
-  // The shared attempt handler of the inspector and the blind attempt button, lifted because they
-  // live in sibling columns; refreshes the listing after. `order`, a Progressive start's, lands its
-  // write and answers what it sends, or null. The bar's actor (the one the listing was computed
-  // for, not the first-owned fallback), the sources and the selection are read at the press.
+  // The inspector's and blind button's shared attempt (sibling columns), which the outcome store
+  // makes and follows before the listing refreshes. `order`, a Progressive start's, lands its write
+  // and answers what it sends, or null; the bar's actor, sources and selection are read at the press.
   async function attempt({ environmentId, taskId = null, order = null }) {
     if (busy || !environmentId) return;
     busy = true;
-    const key = `${listing?.selectedActorId}|${environmentId}|${taskId}`;
     const rememberedActorId = store?.selectedActorId ?? null;
     const sourceIds = sources?.selectedSourceIds;
     const at = () => `${store?.selectedActorId ?? null}|${selectedId}|${selectedTaskId}`;
@@ -261,26 +257,13 @@
     try {
       const sent = order ? await order() : {};
       if (!sent || at() !== pressedAt) return; // A refused write, or the player moved on, as salvage.
-      refused = { key, reasons: null };
-      const result = await services?.startGatheringAttempt?.({
-        environmentId,
-        taskId,
-        rememberedActorId,
-        ...(sources && { componentSourceActorIds: sourceIds }),
-        interactive: true, // A player check (an untimed d100, routed or progressive task) prompts.
-        ...sent,
-      });
-      // A rejected attempt says why; a dismissed roll prompt notifies only a refused additional-dice choice.
-      notifyAdditionalDice(result, { notify: notifyWarn, localize }, store?.selectedActor?.name);
-      if (result?.cancelled === true) return await load();
-      if (result && result.accepted === false) {
-        const reasons = reportRefusal(result.blockedReasons, localize, notifyWarn, isGameMaster());
-        if (reasons && refused?.key === key) refused = { key, reasons };
-      } else if (result && result.success === false && !result.additionalDiceRefusal) {
-        // A versioned start's refusal is `{success:false, reason}` with no `accepted` or `message`.
-        notifyWarn(journalRefusalMessage(result, localize, describeBlockedReasons(null, localize)));
-      }
-      await offerReleaseForRefusal({ result, services, localize });
+      const options = { environmentId, taskId, rememberedActorId, interactive: true };
+      if (sources) options.componentSourceActorIds = sourceIds;
+      const start = () => services?.startGatheringAttempt?.({ ...options, ...sent });
+      const gatherer = listing?.selectedActorId; // The actor the listing, and so the run, is for.
+      const key = `${gatherer}|${environmentId}|${taskId}`;
+      const actorName = store?.selectedActor?.name;
+      await outcome.attempt({ key, actorId: gatherer ?? rememberedActorId, actorName, start });
       await load();
     } finally {
       busy = false;
@@ -346,7 +329,7 @@
   // check formulas and alchemy signatures. `held-inventory` is absent: the item subscription
   // above already follows the gatherer and the sources, and would be subscribed twice.
   $effect(() =>
-    subscribeCraftingDataChange(() => ((refused = null), load(true)), {
+    subscribeCraftingDataChange(() => (outcome.stop(), load(true)), {
       domains: STORE_DOMAINS[INVALIDATION_STORES.GATHERING],
     })
   );
@@ -440,7 +423,8 @@
             {busy}
             {services}
             rememberedActorId={store?.selectedActorId ?? null}
-            refusedReasons={refused?.key === refusalKey ? refused.reasons : null}
+            refusedReasons={shownOutcome?.reasons ?? null}
+            outcome={shownOutcome}
           />
         {/if}
       </section>

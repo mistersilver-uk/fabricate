@@ -1,0 +1,118 @@
+/**
+ * The in-app outcome of one gathering attempt, in words, read from the Journal's own projection of
+ * its run and never from the engine's reply: its verdict, why it failed, its roll, what it brought
+ * back, spent and used up, the events that fired and the tools that broke, the Routed tier it
+ * reached and each award step's state. A finished run whose facts the Journal withholds from this
+ * viewer (its record withheld, its place opaque, or its attempt blind) keeps only its verdict.
+ * Pure: `localize` is passed, and a sentence with a slot is given its values with its key.
+ */
+import { formatList } from '../../util/foundryLocalize.js';
+import { gatheringCauseText, presentGatheringFacts } from '../journal/gatheringHistoryFacts.js';
+import { presentHistory } from '../journal/historyPresentation.js';
+
+const TERMINAL = new Set(['succeeded', 'failed', 'cancelled']);
+
+/** Each phase's head: its title key and glyph. A success names what it found, or that it found
+ * nothing; a withheld one only that it succeeded. */
+const HEADS = Object.freeze({
+  busy: { key: 'FABRICATE.App.Gathering.Outcome.Busy', icon: 'fas fa-spinner fa-spin' },
+  lost: { key: '', icon: '' },
+  waiting: { key: 'FABRICATE.App.Gathering.Outcome.Waiting', icon: 'fas fa-hourglass-half' },
+  gathered: { key: 'FABRICATE.App.Gathering.Outcome.Gathered', icon: 'fas fa-circle-check' },
+  nothing: { key: 'FABRICATE.Chat.GatherNothing', icon: 'fas fa-circle-minus' },
+  succeeded: { key: 'FABRICATE.App.Gathering.Outcome.Succeeded', icon: 'fas fa-circle-check' },
+  failed: { key: 'FABRICATE.App.Gathering.Outcome.Failed', icon: 'fas fa-circle-xmark' },
+  closed: { key: 'FABRICATE.App.Gathering.Outcome.Closed', icon: 'fas fa-circle-stop' },
+  recovery: {
+    key: 'FABRICATE.App.Gathering.Outcome.Recovery',
+    icon: 'fas fa-triangle-exclamation',
+  },
+});
+
+const list = (value) => (Array.isArray(value) ? value : []);
+
+/** The verdict a found run reads, by its record. A run flagged for recovery never reads Gathered. */
+function verdictOf(run, awarded, hidden) {
+  if (run?.recoveryEvidence?.required === true) return 'recovery';
+  const status = String(run?.status ?? '');
+  if (!TERMINAL.has(status)) return 'waiting';
+  if (status === 'cancelled') return 'closed';
+  if (status === 'failed') return 'failed';
+  if (hidden) return 'succeeded';
+  return awarded.length > 0 || run?.awardChoicePending === true ? 'gathered' : 'nothing';
+}
+
+/** The ladder tier the roll reached: a Routed outcome's id, else a Simple check's pass or fail. */
+function reachedTier(run, record) {
+  const mode = run?.gatheringYield?.mode;
+  if (mode === 'routed') return record?.outcomeId ?? null;
+  if (mode !== 'simple' && mode !== 'straight') return null;
+  if (run?.gatheringYield?.rolled !== true) return run?.status === 'succeeded' ? 'every' : null;
+  return run?.status === 'succeeded' ? 'pass' : 'fail';
+}
+
+/** What the run brought back: each item, then each credit, as award pills. */
+function awardsOf(account) {
+  const items = account.results.map((item) => ({
+    id: item.id,
+    name: item.name,
+    img: item.img ?? '',
+    qty: item.quantity ?? null,
+  }));
+  const credits = account.rewards.map((reward) => ({
+    id: reward.id,
+    kind: reward.kind,
+    name: reward.label,
+    amountText: [reward.value].flat().join(''),
+  }));
+  return [...items, ...credits];
+}
+
+/** One roll a d100 attempt made, where its record keeps the one shared roll. */
+function oneRoll(run) {
+  const yielded = run?.gatheringYield;
+  if (yielded?.mode !== 'd100' || (yielded.rollModel ?? 'shared') !== 'shared') return null;
+  return Number.isFinite(yielded.roll) ? yielded.roll : null;
+}
+
+/**
+ * The outcome card's model for `phase` (`busy`, `lost` or `found`) and the run the Journal lists.
+ *
+ * @param {{phase: string, run?: object|null}} state
+ * @param {{localize: Function, readyAt?: (at: number) => string}} options
+ */
+export function gatheringOutcomeView({ phase, run = null }, { localize, readyAt = () => '' }) {
+  if (phase !== 'found' || !run) {
+    const head = HEADS[phase] ?? HEADS.lost;
+    return { verdict: phase, hidden: false, title: head.key ? localize(head.key) : '', ...head };
+  }
+  // The Journal leaves a finished run's facts out exactly where this viewer may not see them.
+  const hidden =
+    run.redacted === true || (TERMINAL.has(String(run.status)) && run.gatheringFacts == null);
+  const account = hidden ? null : presentHistory(run, localize);
+  const record = hidden ? null : presentGatheringFacts(run.gatheringFacts, localize);
+  const awarded = account ? awardsOf(account) : [];
+  const verdict = verdictOf(run, awarded, hidden);
+  const head = HEADS[verdict];
+  const view = { verdict, hidden, title: localize(head.key), icon: head.icon };
+  if (hidden) return { ...view, label: localize('FABRICATE.Gathering.BlindTaskLabel') };
+  return {
+    ...view,
+    message: verdict === 'failed' ? gatheringCauseText(run.gatheringFacts?.cause, localize) : '',
+    roll: oneRoll(run),
+    rolled: ['simple', 'progressive'].includes(account.mode) ? account.gatheringCheck : '',
+    check: record?.check ?? null,
+    awarded,
+    spent: record?.spent ?? '',
+    usedUp: record?.usedUp ?? [],
+    events: formatList((record?.events ?? []).map((event) => event.name)),
+    broken: formatList(
+      (record?.tools ?? []).filter((tool) => tool.broken).map((tool) => tool.name)
+    ),
+    readyAt: verdict === 'waiting' ? readyAt(Number(run.timeGate?.availableAt)) : '',
+    reachedId: reachedTier(run, run.gatheringFacts),
+    stepStates: Object.fromEntries(
+      list(record?.steps).map((step) => [step.id, { state: step.state, label: step.stateLabel }])
+    ),
+  };
+}

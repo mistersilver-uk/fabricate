@@ -3041,6 +3041,18 @@
           "StaminaKicker": "Stamina",
           "StaminaPool": "{current}/{max}",
           "StaminaPoolNone": "No stamina pool set"
+        },
+        "Outcome": {
+          "Busy": "Gathering…",
+          "Waiting": "In progress",
+          "Gathered": "Gathered",
+          "Succeeded": "Attempt succeeded",
+          "Failed": "Attempt failed",
+          "Closed": "Attempt closed",
+          "Recovery": "Needs the GM",
+          "Roll": "Roll",
+          "Broke": "Broke",
+          "YourRoll": "Your roll"
         }
       },
       "Alchemy": {

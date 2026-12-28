@@ -706,6 +706,8 @@ describe('GatheringView ↔ actor bar wiring', () => {
       assert.equal(attempt().dataset.gatheringAttemptBlocked, 'false');
 
       attempt().click();
+      // The outcome store answers the dismissal before the view reloads, so two settles.
+      await settle();
       await settle();
 
       assert.equal(listings, 2, 'the dismissal refreshed task and run state');

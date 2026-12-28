@@ -48,6 +48,8 @@
 
   let {
     breakdown = null,
+    // The ladder tier the last attempt's roll reached, marked "Your roll", or null.
+    reachedId = null,
     loading = false,
     error = false,
     outcomes = null,
@@ -184,6 +186,8 @@
     <OutcomeLadder
       {tiers}
       emptyTierText={localize('FABRICATE.App.Gathering.Detail.OutcomeEmpty')}
+      {reachedId}
+      reachedLabel={localize('FABRICATE.App.Gathering.Outcome.YourRoll')}
       successLabel={localize('FABRICATE.Check.Evidence.Success')}
       failureLabel={localize('FABRICATE.Check.Evidence.Failure')}
       data-gathering-outcomes={rolls ? 'rolls' : 'no-roll'}
