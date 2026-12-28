@@ -153,10 +153,12 @@ export async function persistExecutionJournalTransition(
 
 /**
  * A crafting run's stage order, written with a plan: a non-empty list is held, else `null`, the
- * authored order. It is written as `null`, never deleted, since a flag write merges a dropped key.
+ * authored order. It is written as `null`, never deleted, since a flag write merges a dropped key,
+ * and not at all on a run that holds none.
  */
 function writeRunResultOrder(run, order) {
-  run.resultOrder = Array.isArray(order) && order.length > 0 ? [...order] : null;
+  const next = Array.isArray(order) && order.length > 0 ? [...order] : null;
+  if (next || run.resultOrder) run.resultOrder = next;
 }
 
 function createPlan(existing, plan) {

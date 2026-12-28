@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
 import { setJournalWriteProgressSink } from '../src/systems/journalEffectSequence.js';
+import { definiteEffectRefusal } from '../src/systems/runHistoryEvidence.js';
 import { resolveRunRecipe } from '../src/systems/runTerms.js';
 
 import { GM, orderWorld, OTHER, PLAYER, SAVED_GLOBALS } from './helpers/craftingOrderWorld.js';
@@ -176,6 +177,31 @@ describe("a Journal continue and the run's order", () => {
     assert.deepEqual(world.read().resultOrder, PLAYERS);
   });
 
+  it('gives back the held order when the stage is refused after its plan was written', async () => {
+    const world = await waitingRun({ player: PLAYERS });
+    world.stored.player = ['r-b', 'r-a'];
+    const engine = world.clients.gm.craftingEngine;
+    const create = engine._createResultItems;
+    let refusedWith;
+    engine._createResultItems = async () => {
+      refusedWith = world.read().resultOrder;
+      throw definiteEffectRefusal('nothing was awarded');
+    };
+    const reply = await world.command(PLAYER, 'execute', { trigger: 'manual' });
+    assert.notEqual(reply.success, true);
+    assert.deepEqual(refusedWith, ['r-b', 'r-a'], 'the plan was written first');
+    assert.equal(world.read().executionJournal ?? null, null, 'the plan was discarded');
+    assert.deepEqual(world.read().resultOrder, PLAYERS);
+    engine._createResultItems = create;
+  });
+
+  it('stores no order field on a run that never held one', async () => {
+    const world = await waitingRun({ player: null });
+    await world.command(PLAYER, 'execute', { trigger: 'manual' });
+    assert.equal(world.read().status, 'succeeded');
+    assert.equal(Object.hasOwn(world.read(), 'resultOrder'), false);
+  });
+
   it('keeps a held order but awards the authored one while the recipe forbids re-ordering', async () => {
     const world = await waitingRun({ player: PLAYERS });
     world.recipe.allowPlayerResultReorder = false;
@@ -309,6 +335,21 @@ describe('every other read of a run', () => {
       occurrences(older),
       ['r-a', 'r-b', 'r-c'],
       'an older run, as the clock awards'
+    );
+  });
+
+  it("reads the resolving client's own order for a legacy run that holds terms", async () => {
+    const world = await waitingRun({ player: PLAYERS, gm: ['r-b', 'r-a'] });
+    const { lifecycleVersion, ...legacy } = world.read();
+    assert.ok(lifecycleVersion && legacy.termsSnapshot, 'the same run, as a legacy one');
+    const gm = world.clients.gm;
+    const occurrences = gm.resolutionModeService.progressiveStageOccurrences({
+      recipe: resolveRunRecipe(legacy, gm.recipeManager),
+      step: world.recipe.steps[0],
+    });
+    assert.deepEqual(
+      occurrences.map((stage) => stage.resultId),
+      ['r-b', 'r-a', 'r-c']
     );
   });
 
