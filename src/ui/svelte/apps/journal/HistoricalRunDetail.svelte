@@ -4,6 +4,7 @@
 <script>
   import { localize } from '../../util/foundryBridge.js';
   import Callout from '../../components/Callout.svelte';
+  import Caption from '../../components/Caption.svelte';
   import ListRow from '../../components/ListRow.svelte';
   import Kicker from '../../components/Kicker.svelte';
   import InspectorCard from '../../components/InspectorCard.svelte';
@@ -123,6 +124,7 @@
   }
 </script>
 
+<!-- A gathering tool card that broke wraps its name rather than cut it short (`wrapName`). -->
 {#snippet items(label, entries, kind)}
   {#if entries.length}
     <section class="journal-history-items" data-history-items={kind}>
@@ -133,15 +135,30 @@
             art={item.img ?? ''}
             quantity={item.quantityText}
             detail={item.evidence ?? ''}
-            truncateName
+            truncateName={!item.wrapName}
           />{/each}
       </div>
     </section>
   {/if}
 {/snippet}
 
-<!-- A gathering record's facts: what it spent and used up, the events that fired, its steps. -->
-{#snippet gatheringFacts(shown)}
+<!-- A gathering record's award steps, where a Routed record's outcome card sits; a voided award
+     names no step, and its banner says why. -->
+{#snippet awardSteps(shown)}
+  {#if shown.steps.length || shown.stepsNote}
+    <section class="journal-history-items" data-history-items="steps">
+      <Kicker>{localize('FABRICATE.App.Journal.History.AwardSteps')}</Kicker>
+      {#if shown.stepsNote}<Caption text={shown.stepsNote} data-history-steps-voided="" />{:else}
+        <GatheringHistorySteps
+          steps={shown.steps}
+          label={localize('FABRICATE.App.Journal.History.AwardSteps')}
+        />{/if}
+    </section>
+  {/if}
+{/snippet}
+
+<!-- What a gathering record spent and its start used up; a run Fabricate closed was not cancelled. -->
+{#snippet spentFacts(shown)}
   {#if shown.spent}<div data-history-spent>
       <FactRow
         icon="fa-bolt"
@@ -150,21 +167,12 @@
       />
     </div>{/if}
   {@render items(
-    account.cancelled ? text('AlreadySpent') : localize('FABRICATE.App.Journal.History.UsedUp'),
+    account.cancelled && run?.cleared !== true
+      ? text('AlreadySpent')
+      : localize('FABRICATE.App.Journal.History.UsedUp'),
     shown.usedUp,
     'used-up'
   )}
-  {@render items(localize('FABRICATE.App.Journal.History.EventsFired'), shown.events, 'events')}
-  {#if shown.stepsNote}<p data-history-steps-voided>{shown.stepsNote}</p>{/if}
-  {#if shown.steps.length}
-    <section class="journal-history-items" data-history-items="steps">
-      <Kicker>{localize('FABRICATE.App.Journal.History.AwardSteps')}</Kicker>
-      <GatheringHistorySteps
-        steps={shown.steps}
-        label={localize('FABRICATE.App.Journal.History.AwardSteps')}
-      />
-    </section>
-  {/if}
 {/snippet}
 
 {#snippet frozenYields()}
@@ -333,12 +341,19 @@
         <CheckEvidenceRows check={gatheringRecord?.check ?? null} />
       </InspectorCard>
     {/if}
-    {#if gatheringRecord}{@render gatheringFacts(gatheringRecord)}{/if}
+    {#if gatheringRecord}{@render awardSteps(gatheringRecord)}{@render spentFacts(
+        gatheringRecord
+      )}{/if}
     {@render items(
       text('ToolsUsed'),
       gatheringRecord?.tools.length ? gatheringRecord.tools : account.tools,
       'tools'
     )}
+    {#if gatheringRecord}{@render items(
+        localize('FABRICATE.App.Journal.History.EventsFired'),
+        gatheringRecord.events,
+        'events'
+      )}{/if}
     {#if run?.iterative}<WorkpieceRecord
         iterative={run.iterative}
         runKey={String(run.key ?? run.id ?? '')}
@@ -360,7 +375,7 @@
   }
   .journal-history-results {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
     gap: var(--fab-space-1);
   }
 </style>

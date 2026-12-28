@@ -3,6 +3,8 @@
  * start used up, the events that fired, its tools, its Progressive steps and why it failed. Pure:
  * it reads only the projection, which is null wherever the viewer may not see the facts.
  */
+import { formatList } from '../../util/foundryLocalize.js';
+
 import { presentMaterials } from './historyPresentation.js';
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -55,7 +57,7 @@ export function gatheringCauseText(cause, localize) {
   }
   return localize(key, {
     outcome: cause.outcome ?? '',
-    event: list(cause.events).join(', '),
+    event: formatList(list(cause.events)),
   });
 }
 
@@ -72,23 +74,21 @@ function spentText(spent, localize) {
   return parts.join(' · ');
 }
 
-/** A tool as the Journal's tool card: its name, quantity and whether it broke. */
+/** A tool as the Journal's tool card: its name, quantity and whether it broke. A broken tool's
+ * card wraps its name, so the name and "Broken" both read whole. */
 function toolCards(tools, localize) {
   return presentMaterials(tools, localize).map((tool, index) => ({
     ...tool,
     id: `tool-${index}`,
     occurrences: [],
     evidence: tool.broken ? localize('FABRICATE.App.Journal.History.ToolBroken') : '',
+    wrapName: tool.broken === true,
   }));
 }
 
 /** The facts as the Journal draws them, or null for a run whose facts are withheld. */
 export function presentGatheringFacts(facts, localize) {
   if (!facts || typeof facts !== 'object') return null;
-  const voided = {
-    event: 'FABRICATE.App.Journal.History.StepsVoidedEvent',
-    tool: 'FABRICATE.App.Journal.History.StepsVoidedTool',
-  }[facts.voidedBy];
   return {
     spent: spentText(facts.spent, localize),
     usedUp: presentMaterials(facts.usedUp, localize),
@@ -102,9 +102,12 @@ export function presentGatheringFacts(facts, localize) {
     steps: list(facts.steps).map((step, index) => ({
       ...step,
       id: step.id ?? `step-${index}`,
+      // A deleted component reads the Journal's unknown-material name, as a material row does.
+      name: step.name || localize('FABRICATE.App.Journal.History.UnknownMaterial'),
       stateLabel: localize(STEP_STATES[step.state]?.key ?? STEP_STATES.notReached.key),
     })),
-    stepsNote: voided ? localize(voided) : '',
+    // A voided award names no step; the banner says what voided it.
+    stepsNote: facts.voidedBy ? localize('FABRICATE.App.Journal.History.NoStepAwarded') : '',
     check: facts.check ?? null,
   };
 }

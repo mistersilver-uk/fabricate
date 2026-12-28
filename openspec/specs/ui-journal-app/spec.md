@@ -322,15 +322,22 @@ Unknown per-row award attribution MUST NOT erase known check evidence: retain th
 A failed d100 run awards no drop row, so the awards it records are its task's Failure set: they are listed once under "From the Failure set", never as unattributed awards.
 A d100 run failed by its failure rule MUST say so in its failure detail: a natural 1 as "The d100 showed a natural 1, which fails the attempt.", and a threshold as "The d100 showed {face}, below {below}, which fails the attempt.", each from the recorded `failedBy`.
 A run withheld from the viewer, an opaque blind run included, shows neither sentence, because its record keeps no `failedBy`.
-A finished gathering record lists the items its start used up, the tools it used or broke, the events that fired, and what it spent.
+A finished gathering record lists, in this order, what it brought back, its award steps where a Routed record's outcome card sits, what it spent, the items its start used up, the tools it used or broke, and the events that fired.
 What it spent reads as net stamina and nodes, such as "2 stamina · 1 node", and names a node only when one stayed spent, so a node given back is left out.
 A record written before runs kept the node their start took names no node.
+A run Fabricate closed for a missing reference reads what its start spent and used up from its closing plan, under "Used up" rather than as spent when cancelled.
+Its closing note says Fabricate closed it because a change to its task, place, crafting system or character left it unable to finish, and that nothing its start used up was returned.
 A failed gathering record names its cause in one sentence: the check, the Routed outcome it landed on, a Progressive total that reached no award step, a broken tool, an event, or a trigger.
-No record names a trigger or says an event was forced, and a player's events carry no forced mark.
-A Progressive record marks each award step Reached, Partial, Skipped or Not reached, in the order the run spent them, from the run's own record rather than the live task.
+A failed gathering record whose cause is recorded closes with "Failed runs are kept so you can see what was attempted and when.", since its banner already says why.
+No record names a trigger's condition or name, and a player's events carry no forced mark.
+A Progressive record marks each award step Reached, Partial, Skipped or Not reached, in the order the run spent them, from the run's own award report and never from the live task.
 A step the total covered but the award rule did not grant reads Skipped.
-When an event or a broken tool voided a Progressive award, the record says so in place of its steps.
+A record whose report predates its steps lists the step ids the report names, in its own order, named from its start snapshot where one is kept.
+A failed check has no award report, so its record lists no steps, and its cause sentence says why.
+Each step's name is read live by its component, as a crafting record's is, and a deleted component reads the Journal's unknown-material name rather than a blank.
+When an event or a broken tool voided a Progressive award, the record keeps its Award steps heading and reads "No step was awarded." under it, and its banner says why.
 A Routed record states the target its roll needed and its margin.
+A broken tool's card wraps its name, so its name and "Broken" both read whole; every other item card keeps its one cut line.
 A redacted, identity-hidden or blind-started record shows none of these facts to a player.
 A GM sees them wherever the GM already sees the run's task.
 An active d100 gathering preview MUST state each row's effective-roll threshold as the gathering engine states it, through the engine's own threshold function or the engine breakdown's `threshold`, and MUST NOT do arithmetic of its own on the row's chance.
