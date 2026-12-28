@@ -2404,7 +2404,7 @@
             "ResultChoice": "A Progressive award step cannot be a choice group.",
             "ResultChoiceAllOf": "A choice cannot offer an all-of alternative.",
             "ResultChoiceInvalid": "A choice group is not set up completely.",
-            "ResultChoiceUnversioned": "A reward choice can only be settled on a versioned run.",
+            "ResultChoiceUnversioned": "This attempt can't award a reward choice, because an older version of Fabricate started it.",
             "ResultKind": "Every result must award a component.",
             "ResultAmount": "A result's amount cannot be rolled.",
             "ResultAmountNeverPositive": "A result's amount can never be positive.",

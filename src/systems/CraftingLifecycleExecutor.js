@@ -250,7 +250,7 @@ export class CraftingLifecycleExecutor {
       run.executionJournal?.status === 'recoveryRequired' ||
       run[lane.journal]?.status === 'recoveryRequired'
     ) {
-      throw executionError('The crafting run requires recovery', 'RECOVERY_REQUIRED');
+      throw executionError('The run requires recovery', 'RECOVERY_REQUIRED');
     }
     // The two lanes exclude each other: neither plans while the other's plan is unfinished.
     if (run[lane.journal]?.status !== 'planned' && run[lane.otherJournal]?.status === 'planned') {

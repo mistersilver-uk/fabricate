@@ -1186,9 +1186,10 @@ Their amounts are rolled once there, and the `results` effect awards exactly tho
 - A drawn currency member joins the stored currency plan and is credited by the `rewards` effect; a member the roll did not draw is never planned.
 - A group the player picks awards nothing at the attempt and stays pending on the run.
 A timed run's choice is created when it matures, never at its start.
+A waiting run with no execution journal whose task has since gained a choice closes at maturity as any other misconfigured run does, and keeps what its start cost.
 - A voided success, a tool broken under `failureOnBreak`, draws nothing, and a Failure set's group is drawn only while the failure-result policy lets a failed attempt award results.
 - An attempt with no execution journal, an unversioned start or a legacy run, refuses a task whose awardable sets hold a group, before anything is spent and again at a timed run's maturity.
-- On an opaque blind run the player's own pending choice is written to the run once the attempt is over, naming its alternatives; that is the one result detail its history holds.
+- On an opaque blind run the player's own pending choice is written to the run once the attempt is over, naming its alternatives, and a settle adds what was picked and awarded; no other result detail is in its history.
 A rolled group's draws and their rolls are not written there, as no other award of that run is.
 
 The Journal's `chooseAward` settles a gathering run's pending choice as it settles a crafting step's.
@@ -2059,7 +2060,7 @@ Foundry performs no server-side read authorization, so no store exists that a pl
 What they must not be able to do is **forge** it.
 
 1. The secret state of an in-flight blind run — the resolved task, its start-time snapshot, and its resource-node reservation — is held in world-scoped state keyed by run id, which only a GM may write.
-2. The actor-scoped run record carries an environment-scoped blind marker in place of the resolved task id, the time gate, and the non-secret economy evidence only.
+2. The actor-scoped run record carries an environment-scoped blind marker in place of the resolved task id, the time gate, and the non-secret economy evidence only; once the attempt is over it also carries the player's own award choice, where the task held one.
 It carries no task identity, no start-time runtime snapshot, and the **environment's** risk rather than the task's `riskOverride`.
 3. Because the marker is environment-scoped, an actor holds at most one active blind run per blind environment, and a second attempt there is blocked with the generic `DUPLICATE_ACTIVE_RUN` reason.
 4. The task is resolved **at start**, not at maturity, and is recorded with the start snapshot every stored run takes (see Versioned Gathering Run Lifecycle).
@@ -2684,7 +2685,7 @@ The raw engine instance is not public.
 The current GM admin `Environments` editor is gated by the selected system's `features.gathering`, lists cloned environment records from the store, exposes a cloned selected draft, edits name, description, enabled state, selection mode, and scene UUID, tracks selected-draft dirty state, provides visible save/cancel actions, and falls back to a valid active tab when the environment tab is no longer visible.
 Creating an environment persists a disabled draft shell; task content is composed from the system task library — the environments editor authors the environment's library-task composition (`enabledTaskIds` in manual mode, `forcedTaskIds` in automatic mode) rather than any inline task list, and inline Environment Tasks no longer exist (task authoring lives in the system Task Library editor).
 Duplicate, delete, and reorder use environment-store methods, and delete requires confirmation before the store cleans referenced gathering runs.
-A finished run that still owes an award choice is kept once by that clean-up, its choice settled `forfeited`, as when its task or system is deleted.
+A finished run that still owes an award choice is kept once by that clean-up, as § Destructive Change and Clean-up Rules says.
 The editor's per-environment overrides (drop-rate adjustments, event ordering, blind-selection weights) are wired from the root into the tab, and the tab delegates those mutations to the admin store; base task fields, result groups, tool references, visibility gates, progressive/check config, time requirements, and failure outcomes are authored on the library task in the Task Library editor, not inline on the environment.
 Managed item options are prepared by the admin store/root and passed into the environments tab; the tab does not perform Foundry lookups.
 Progressive difficulty is displayed from selected managed component difficulty and is not persisted inline on result rows because canonical store validation uses managed component difficulty.
@@ -2919,12 +2920,12 @@ GatheringRun = {
 - `gatheringRuns.active` contains only non-terminal runs (`inProgress` or `waitingTime`).
 - `gatheringRuns.history` is ordered most-recent-first.
 - `gatheringRuns.history` is capped at **50** entries per actor, on every read and write.
-- When the 51st terminal entry is written, the oldest entry is discarded immediately.
-- A run that still owes an award choice is never evicted by the cap, which counts only the other runs.
+- When a terminal entry beyond the 50th is written, the oldest entry that owes no award choice is discarded immediately.
+- A run that still owes an award choice is never evicted by the cap, which counts only the other runs, so history holds one entry past 50 for each such run.
 A clean-up that would drop it settles the choice `forfeited` and keeps the run until the next clean-up.
 - For non-GM blind immediate and timed attempts, persisted terminal history must avoid real task identity, result details, tool details, provider diagnostics, and check internals.
 GM-started blind attempts may retain real task/result details for inspection.
-The one exception is the player's own pending award choice, which names its alternatives once the attempt is over.
+The one exception is the player's own award choice: once the attempt is over it names its alternatives, and once settled, what was picked and what that awarded; nothing else the run gave is written.
 
 ### Active Run Constraints
 
@@ -2935,6 +2936,8 @@ The one exception is the player's own pending award choice, which names its alte
 ## Destructive Change and Clean-up Rules
 
 This spec follows the principles of `destructive-changes-and-migrations/spec.md`.
+Deleting a crafting system, an environment or a task removes the actor runs that reference it, active and finished.
+A finished run that still owes an award choice is the exception: it is kept once, its choice settled `forfeited`, and the next clean-up drops it.
 
 ### Delete Environment
 
