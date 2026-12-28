@@ -11,7 +11,7 @@
  *   made, and a second request for the settled choice awards nothing.
  * - GA142: Routed, a rolled group whose selection reads 1 draws a gold member, credited once.
  * - GA143, which holds GA144: the player starts the opaque blind place Moss Hollow, which draws the
- *   two-hour task; nothing of the group is on the actor while it waits, and once the clock passes
+ *   two-hour task; nothing of the group is on its run while it waits, and once the clock passes
  *   and the player finishes it in the Journal, the run names the two members on the player's
  *   client, and holds no rolled draw.
  * - GA145: d100, a Failure set's rolled group awards the first member on a natural 1.
@@ -396,7 +396,7 @@ const opaqueTimedRow = choiceRow(
       what: "an opaque blind place's timed choice",
       checks: {
         'the player starts the blind place and its run waits': started.status === 'waitingTime',
-        'nothing of the group is on the actor while it waits':
+        'nothing of the group is on its run while it waits':
           waiting.length === 0 && waitingRun.owed.length === 0,
         'once finished, the run names its two members to the player':
           run.status === 'succeeded' && same(run.owed, [MEMBERS]),
