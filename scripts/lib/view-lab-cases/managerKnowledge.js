@@ -154,10 +154,16 @@ const SYSTEM_RULES_PAYLOAD = JSON.stringify({
   },
   recipes: [],
   gatheringEnvironments: [
-    { id: 'imp-glade', name: 'Mossback Glade', eventPolicy: 'successWithEvent' },
-    { id: 'imp-fen', name: 'Sunken Fen', eventPolicy: 'failureWithEvent' },
-    { id: 'imp-moor', name: 'Grey Moor', eventPolicy: 'failureWithEvent' },
-  ],
+    ['imp-glade', 'Mossback Glade', 'successWithEvent'],
+    ['imp-fen', 'Sunken Fen', 'failureWithEvent'],
+    ['imp-moor', 'Grey Moor', 'failureWithEvent'],
+  ].map(([id, name, eventPolicy]) => ({
+    id,
+    name,
+    craftingSystemId: 'lab-imported-mire',
+    selectionMode: 'targeted',
+    eventPolicy,
+  })),
   gatheringConfig: {
     system: {
       resolutionMode: 'd100',
