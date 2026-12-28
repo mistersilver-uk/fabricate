@@ -56,11 +56,14 @@
   );
   const img = $derived(String(task?.img ?? ''));
   const attemptable = $derived(task?.attemptable === true);
-  // A finished run of this task here owes the character a pick, until this client settles it.
-  const pendingRunId = $derived(String(task?.awardPending?.runId ?? ''));
-  const awardPending = $derived(
-    pendingRunId !== '' && services?.journal?.awardChoiceSettled?.(pendingRunId) !== true
+  // The newest finished run of this task here that owes the character a pick and this client has
+  // not settled; the notice shows while there is one.
+  const pendingRunId = $derived(
+    (Array.isArray(task?.awardPending?.runIds) ? task.awardPending.runIds : [])
+      .map(String)
+      .find((runId) => services?.journal?.awardChoiceSettled?.(runId) !== true) ?? ''
   );
+  const awardPending = $derived(pendingRunId !== '');
   const openPendingRun = () =>
     services?.navigateToJournalRun?.(pendingRunId, rememberedActorId, 'gathering');
 
@@ -393,6 +396,7 @@
       outcomes={task?.outcomes ?? null}
       rolls={task?.check?.rolls === true}
       failureYields={task?.failureYields ?? []}
+      choicesVeiled={task?.choicesVeiled === true}
     />
   </section>
 {/if}

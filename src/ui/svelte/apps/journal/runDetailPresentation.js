@@ -30,6 +30,21 @@ export function quantityText(quantity, localize) {
     : localize('FABRICATE.App.Journal.History.NotRecorded');
 }
 
+/**
+ * A stage's previewed outputs as its card lists them, each named, with its amount: a choice group
+ * of two or more as its caption over one row per member, as the card lists an any-one-of input,
+ * and a group never with an amount.
+ */
+export function producedPreviewRows(entries, localize) {
+  return (Array.isArray(entries) ? entries : []).map((item) => {
+    if (item.kind === 'group' && (item.members?.length ?? 0) > 1) {
+      return { id: item.id, groupCaption: item.name, alternatives: item.members };
+    }
+    const amount = item.kind === 'group' ? null : quantityText(item.qty, localize);
+    return { ...item, name: previewName(item, localize), quantityText: amount };
+  });
+}
+
 export function previewName(item, localize) {
   return typeof item?.name === 'string' && item.name.trim()
     ? item.name

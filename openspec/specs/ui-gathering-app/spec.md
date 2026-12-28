@@ -166,9 +166,10 @@ If the environment is `targeted`:
 - when the attempt does not roll, the one sentence "This task needs no roll." takes that slot
 - a rolling task's outcomes are an `OutcomeLadder` with "On a pass" over its Success set and "On a fail" over its Failure set, which shows only when the failure policy permits it and the task has one, and otherwise reads "Awards nothing."
 - a task that does not roll draws one tier, "Every attempt", over its Success set, and an amount rolled from dice shows as its expression in either state
-- a choice in a set is one row under crafting's shared captions, "You choose one of…", "You choose up to {count} of…", "One of these, by roll" or "Up to {count} of these, by roll", with its alternatives' names beside it; how it draws, a member's selection range and whether a member may repeat are never sent, and the GM's "How players see it", the Routed tiers rail and the failed-attempt card read the same row
-- a blind place lists no choice on a task the character has found, nor names its members, before an attempt
-- while a finished run of the task in this place owes the character a pick, an info notice under the header reads "A reward awaits your choice" and "Pick it there to claim it.", its Open in Journal action opening that run; the notice clears once the pick is made, and an opaque run, which names no task, draws none
+- a choice in a set is one row under crafting's shared captions, "You choose one of…", "You choose up to {count} of…", "One of these, by roll" or "Up to {count} of these, by roll", with its alternatives' names beside it and no amounts, which are shown at the pick; how it draws, a member's selection range and whether a member may repeat are never sent, and the GM's "How players see it", the Routed tiers rail and the failed-attempt card read the same row
+- a blind place lists no choice on a task the character has found, nor names its members, before an attempt; there every tier or set with nothing to show draws its heading alone, never "Awards nothing.", so one that held only a choice reads as any other and no wording hints at a choice
+- while any finished run of the task in this place owes the character a pick that this client has not settled, an info notice under the header reads "A reward awaits your choice" and "Pick it there to claim it.", its Open in Journal action opening the newest such run; the notice clears once every pick is made, and an opaque run, which names no task, draws none
+- the notice shows to anyone viewing the character, a GM who does not own it included, as crafting's run summary does in `CraftingView.svelte`; who may settle the pick is the Journal's to say
 - a blocked Simple or Routed task keeps its check, biome lines and outcomes beneath its reason, and a blocked Progressive task its check and biome lines; a discovered blind Simple or Routed task shows its check, biome lines and outcomes, and a discovered blind Progressive task its check and biome lines, as a targeted one does, though never its award steps, which one caption says the place keeps hidden; an opaque task shows none of them
 
 If the environment is `blind`:
@@ -336,6 +337,8 @@ A run Fabricate closed for a missing reference reads that Fabricate closed it, n
 
 A completion's chat card states the net stamina the attempt cost, after any failure refund, including 0.
 A completion that left a reward to pick lists it last among the awards, "A reward is waiting to be chosen in the Journal", as crafting's card does, and so never reads as having found nothing.
+That line records the moment the card was posted and stays once the pick is made, as crafting's does.
+A card that hides its facts, an opaque blind run's or one whose task stays hidden, draws no such line.
 No player surface states what a failure would cost before an attempt, and none states that a node unit came back.
 
 ### History

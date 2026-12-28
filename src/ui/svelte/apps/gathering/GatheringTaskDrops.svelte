@@ -21,6 +21,9 @@
   events can fail the attempt, so the hints need not say a failure awards nothing; a task with no
   drops draws that tier alone.
 
+  Where `choicesVeiled`, a blind place's player view, a tier or set with nothing to show draws its
+  heading alone, since "Awards nothing." could be a hidden choice; a refused tier still says so.
+
   A Simple or Routed task's outcomes come from its listing row instead, as `outcomes` with `rolls`:
   a Routed row's `tiers` as they come, each with its band, one the engine refuses saying it needs
   setup; for Simple one `OutcomeLadder` tier for a task that does not roll, else a pass tier and a
@@ -50,6 +53,7 @@
     outcomes = null,
     rolls = false,
     failureYields = [],
+    choicesVeiled = false,
   } = $props();
 
   /** The drop tile's stand-in when a drop record carries no artwork of its own. */
@@ -58,7 +62,7 @@
   const NAMELESS_DROP = 'FABRICATE.Labels.UnknownComponent';
 
   const named = (items) => namedYields(items, localize);
-  const tiers = $derived(
+  const ladderTiers = $derived(
     !outcomes
       ? []
       : Array.isArray(outcomes.tiers)
@@ -85,6 +89,10 @@
               },
             ]
   );
+
+  // A veiled view's empty tier draws its heading alone; a refused one keeps its own sentence.
+  const quiet = (tier) => ({ ...tier, bare: choicesVeiled && !tier.refused });
+  const tiers = $derived(ladderTiers.map(quiet));
 
   const drops = $derived(Array.isArray(breakdown?.drops) ? breakdown.drops : []);
   const hasDrops = $derived(drops.length > 0);
@@ -156,7 +164,7 @@
     const canFail = ruleHint !== '' || breakdown?.eventPolicy === 'failureWithEvent';
     if (yields.length === 0 && !canFail) return [];
     const name = localize('FABRICATE.App.Gathering.Detail.OutcomeFail');
-    return [{ id: 'fail', name, fail: true, yields }];
+    return [quiet({ id: 'fail', name, fail: true, yields })];
   });
 
   const breakdownLabel = localize('FABRICATE.App.Gathering.Detail.ChanceBreakdown');

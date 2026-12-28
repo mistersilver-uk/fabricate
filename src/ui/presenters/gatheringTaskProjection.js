@@ -265,6 +265,8 @@ export function projectClearTask({
     duration: time ? { seconds: durationToSeconds(time) } : null,
     ...preview,
     ...(failureYields.length > 0 && { failureYields }),
+    // A blind place's player is told no set's emptiness either, which a hidden choice would fake.
+    ...(veilChoices && { choicesVeiled: true }),
     ...(steps && { progressive: steps }),
     ...(biomeTerms.length > 0 && { biomeTerms }),
     successChance,

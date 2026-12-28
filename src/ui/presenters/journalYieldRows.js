@@ -68,20 +68,22 @@ export function yieldRead(builder, result, systemId, veiled) {
 
 /**
  * A choice group as one yield, as crafting's player rows read one: the caption naming who chooses
- * and how many, and its alternatives' names as `detail`, each read through `memberRead`. How it
- * draws, a member's selection range and a repeat are mechanics a player never reads.
+ * and how many, its alternatives' names as `detail`, and each as `members`, named and pictured
+ * without its amount, each read through `memberRead`. How it draws, a member's selection range and
+ * a repeat are mechanics a player never reads.
  */
 export function groupYield(group, index, { localize, memberRead }) {
-  const names = iterableToArray(group?.alternatives).map(
-    (member, memberIndex) =>
-      tierYield(member, memberIndex, memberRead(member)).name || localize(UNKNOWN_COMPONENT)
-  );
+  const members = iterableToArray(group?.alternatives).map((member, memberIndex) => {
+    const { name, art, icon, tint } = tierYield(member, memberIndex, memberRead(member));
+    return compactPresentation({ name: name || localize(UNKNOWN_COMPONENT), art, icon, tint });
+  });
   return compactPresentation({
     id: stringOrNull(group?.id) || `result-${index + 1}`,
     kind: 'group',
     name: groupCaption(group, localize),
     icon: GROUP_GLYPH,
-    detail: names.join(' · '),
+    detail: members.map(({ name }) => name).join(' · '),
+    members,
   });
 }
 

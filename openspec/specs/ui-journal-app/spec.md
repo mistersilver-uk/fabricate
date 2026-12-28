@@ -86,6 +86,7 @@ Browsing past or future stages never changes the executable stage and exposes no
 Historical authored requirements, actual spending, actual rolls and actual awards remain distinct evidence.
 Journal result items MUST use the dense ListRow image/name/quantity form for current previews, browsed past and future stages, historical receipts, outcome tiers and rarity scales.
 Only entitled projected names and images are displayed; unknown quantities remain Not recorded, and preview headings never imply inventory awards.
+A choice group in a preview has no quantity of its own: an outcome tier or the gathering scale draws it as one row under the layer glyph with crafting's caption and its members' names, and a stage's direct output lists the caption over one row per member, named without amounts, as it lists a choice among its inputs.
 - Dismissal hides only a terminal record for the current user, persisted by actor UUID, run type and run ID.
 It does not delete actor history, and another user retains independent visibility.
 The same user's clients refresh on the first setting creation as well as later setting updates.
@@ -391,7 +392,7 @@ A later stage cannot begin until the choice is settled, and the pick is one `cho
 The owner of the crafting actor or a GM may settle it, and anyone else sees read-only tiles with no confirm.
 A gathering run that owes a choice shows the same face, its own record being its one stage, and is settled through gathering's own settle.
 An opaque blind run's owed choice sits on the owner's own run with its options named there, while the rest of that run stays as hidden as before.
-Once settled, a gathering run's record lists what the pick created and credited beside what the attempt awarded.
+Once settled, a gathering run's record lists what the pick created and credited beside what the attempt awarded, except an opaque run, whose record states no award.
 An All-of Alternative is one tile under the All-of glyph, named by its rows' joined names, its pip the number of rewards it awards.
 Its title and accessible name join each row's name with its amount, and once claimed the notice lists each row with its amount.
 An unclaimable All-of Alternative's tile is disabled, and its reading names the row that blocks it.

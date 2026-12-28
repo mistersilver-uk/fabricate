@@ -15,22 +15,15 @@ export function gatheringRunCredits(run) {
   return [...attempt, ...iterableToArray(run?.currencyCredits)];
 }
 
-const sameReceipt = (a, b) => a?.itemUuid === b?.itemUuid && a?.quantity === b?.quantity;
-
-/** The picks `run`'s own list adds to `items`, read past a copy of the receipt it starts with. */
-function settledPicks(items, run) {
-  const picked = iterableToArray(run?.pendingAwardChoices).some(
-    (choice) => choice?.outcome === 'awarded'
-  );
-  if (!picked) return [];
-  const created = iterableToArray(run?.createdResults);
-  const copied =
-    items.length > 0 && items.every((item, index) => sameReceipt(item, created[index]));
-  return copied ? created.slice(items.length) : created;
+/** The picks `run` settled: a current run's own list, which starts empty and holds picks alone. */
+function settledPicks(run) {
+  const choices = iterableToArray(run?.pendingAwardChoices);
+  const picked = choices.some((choice) => choice?.outcome === 'awarded');
+  return picked ? iterableToArray(run?.createdResults) : [];
 }
 
 /** The attempt's item receipts `items` and `run`'s settled picks, carrying its credits. */
 export const withRunCredits = (items, run) =>
-  Object.defineProperty([...items, ...settledPicks(items, run)], 'currencyCredits', {
+  Object.defineProperty([...items, ...settledPicks(run)], 'currencyCredits', {
     value: gatheringRunCredits(run),
   });
