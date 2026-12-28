@@ -4,9 +4,9 @@
  * that awards the same items as 100% drop rows) or switched off with `modeSwitchOff`. Pure and
  * non-mutating; the world migration and import share `applyGatheringModeElection`.
  */
-import { taskModifierOf } from '../systems/gatheringRichStateInternals.js';
 import { withGatheringSystemMode } from '../systems/gatheringResolutionMode.js';
 import { normalizeGatheringResultGroups } from '../systems/gatheringResultGroups.js';
+import { taskModifierOf } from '../systems/gatheringRichStateInternals.js';
 import { keepsEveryHit, normalizeGatheringRules, selectDrops } from '../systems/gatheringRules.js';
 import { switchOffMarkerOf } from '../systems/gatheringSwitchOffMarker.js';
 import { isGatheringSystemMode, authoredTaskMode } from '../systems/gatheringTaskModes.js';
