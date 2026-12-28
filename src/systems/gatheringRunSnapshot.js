@@ -140,11 +140,6 @@ function snapshotEnvironment({ snapshot, run, environment }) {
       {},
     events: iterableToArray(snapshot.events),
     rules: startRules(snapshot, environment),
-    useLegacyTaskItemSelectionMode: snapshot.useLegacyTaskItemSelectionMode === true,
-    eventSelectionMode:
-      stringOrNull(snapshot.eventSelectionMode) || stringOrNull(environment?.eventSelectionMode),
-    eventLimit: snapshot.eventLimit,
-    eventPolicy: stringOrNull(snapshot.eventPolicy) || stringOrNull(environment?.eventPolicy),
   });
 }
 

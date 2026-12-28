@@ -3,9 +3,8 @@ import {
   setSetting as defaultSetSetting,
   SETTING_KEYS,
 } from '../config/settings.js';
-import { placeEventRules } from '../migration/migrateGatheringSystemRules.js';
 import { dropFormulaErrors } from '../utils/dropRowAmount.js';
-import { cloneJson, normalizeIdList, stringOrEmpty } from '../utils/scalars.js';
+import { cloneJson, isPlainObject, normalizeIdList, stringOrEmpty } from '../utils/scalars.js';
 
 import { createRealmMembership } from './environmentRealmMembership.js';
 import {
@@ -39,6 +38,15 @@ const CODES = GATHERING_ENVIRONMENT_ISSUE_CODES;
 const VALID_SELECTION_MODES = new Set(['targeted', 'blind']);
 const VALID_COMPOSITION_MODES = new Set(['automatic', 'manual']);
 const VALID_RISK_LEVELS = new Set(['safe', 'hazardous', 'unsafe', 'extreme']);
+// The event rules a place could hold of its own before `1.41.0`, `hazard*` spellings included.
+const RETIRED_RULE_KEYS = Object.freeze([
+  'eventSelectionMode',
+  'eventLimit',
+  'eventPolicy',
+  'hazardSelectionMode',
+  'hazardLimit',
+  'hazardPolicy',
+]);
 
 export const GATHERING_FAILURE_KEYWORDS = Object.freeze([
   'f',
@@ -142,6 +150,7 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
 
   /** Writes `environments` whole; a reader that wants its change to land uses a turn method. */
   async save(environments = null) {
+    this._warnRetiredRuleKeys(environments);
     return this._turn((list) => ({ list: environments ?? list }));
   }
 
@@ -189,6 +198,7 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
   }
 
   async create(data = {}) {
+    this._warnRetiredRuleKeys([data]);
     return this._turn((list) => {
       const environment = this._normalizeEnvironment(data, { freshEnvironmentId: !data?.id });
       const issues = this._validateEnvironment(environment, data);
@@ -204,6 +214,7 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
    * same turn, so an authoring save never writes back a count another write has moved.
    */
   async update(environmentId, patch = {}, { nodeCounts = null } = {}) {
+    this._warnRetiredRuleKeys([patch]);
     return this._turn((list) => {
       const index = list.findIndex((env) => env.id === environmentId);
       if (index === -1) return null;
@@ -265,12 +276,14 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
     return this._turn((list) => {
       const next = change(list);
       refuseAwaitingChange(next);
+      this._warnRetiredRuleKeys(next);
       return next ? { list: next } : null;
     });
   }
 
   /** Replace one system's environments with `environments`, keeping every other system's. */
   async replaceForSystem(systemId, environments = []) {
+    this._warnRetiredRuleKeys(environments);
     return this._turn((list) => {
       const others = list.filter((env) => env?.craftingSystemId !== systemId);
       // Neither imported nor pre-existing records: skip the redundant global write.
@@ -280,6 +293,7 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
   }
 
   async duplicate(environmentId, overrides = {}) {
+    this._warnRetiredRuleKeys([overrides]);
     return this._turn((list) => {
       const source = list.find((env) => env.id === environmentId);
       if (!source) return null;
@@ -333,6 +347,19 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
     if (!removed) return false;
     await this._removeRunsForSystem(systemId);
     return true;
+  }
+
+  /** One console warning for a write whose `records` carry event rules of their own, which a
+   * place no longer holds: its crafting system's gathering rules apply, and the keys are dropped. */
+  _warnRetiredRuleKeys(records) {
+    const list = Array.isArray(records) ? records : [];
+    const keys = RETIRED_RULE_KEYS.filter((key) =>
+      list.some((record) => isPlainObject(record) && Object.hasOwn(record, key))
+    );
+    if (keys.length === 0) return;
+    this.warn(
+      `Fabricate | Dropped gathering environment keys a place no longer holds (${keys.join(', ')}): its crafting system's gathering rules apply.`
+    );
   }
 
   _normalizeEnvironmentList(raw) {
@@ -394,7 +421,6 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
       eventDropRateAdjustmentsEnabled: normalizeEventDropRateAdjustmentsEnabled(
         data?.eventDropRateAdjustmentsEnabled ?? data?.hazardDropRateAdjustmentsEnabled
       ),
-      ...placeEventRules(data),
       ...(blindSelection && { blindSelection }),
       ...(forcedTaskIds.length > 0 && { forcedTaskIds }),
       ...(forcedEventIds.length > 0 && { forcedEventIds }),

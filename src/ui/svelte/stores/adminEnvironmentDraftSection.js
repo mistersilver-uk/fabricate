@@ -33,8 +33,6 @@ const ENVIRONMENT_DRAFT_FIELDS = new Set([
   'biomes',
   'dangerTags',
   'dangerLevel',
-  'eventSelectionMode',
-  'eventPolicy',
   'enabledTaskIds',
   'disabledTaskIds',
   'enabledEventIds',

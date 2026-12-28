@@ -6,9 +6,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { placeEventRules } from '../src/migration/migrateGatheringSystemRules.js';
 import { GatheringBlindRunStore } from '../src/systems/GatheringBlindRunStore.js';
 import { GatheringEngine } from '../src/systems/GatheringEngine.js';
-import { GatheringEnvironmentStore } from '../src/systems/GatheringEnvironmentStore.js';
 import { complicationsPatch } from '../src/ui/svelte/apps/manager/gathering-settings/gatheringModeToggles.js';
 
 import { COMPONENTS } from './fixtures/gatheringModeWorldCases.js';
@@ -99,11 +99,10 @@ test('a legacy system with no stored rules never selects by rarity', async () =>
   assert.deepEqual(awards(result), ['Scrap']);
 });
 
-test('the legacy environment event selection refuses both rarest modes, on either key', () => {
-  const store = new GatheringEnvironmentStore({ randomID: () => 'env' });
+test('the event selection the 1.41.0 upgrade reads off a place refuses both rarest modes', () => {
   for (const mode of ['rarestDrop', 'limitedRarestDrops', 'highestRankedDrop']) {
     for (const key of ['eventSelectionMode', 'hazardSelectionMode']) {
-      const kept = store._normalizeEnvironment({ id: 'env', [key]: mode }).eventSelectionMode;
+      const kept = placeEventRules({ id: 'env', [key]: mode }).eventSelectionMode;
       assert.equal(kept, mode === 'highestRankedDrop' ? mode : 'allDrops', `${key}=${mode}`);
     }
   }

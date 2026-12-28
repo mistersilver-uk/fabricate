@@ -809,16 +809,11 @@ test('_normalizeEnvironment accepts legacy hazard-schema keys and values on read
   assert.deepEqual(normalized.disabledEventIds, ['h2']);
   assert.deepEqual(normalized.forcedEventIds, ['h3']);
   assert.deepEqual(normalized.eventOrder, ['h1', 'h3']);
-  assert.equal(normalized.eventSelectionMode, 'highestRankedDrop');
-  assert.equal(normalized.eventPolicy, 'failureWithEvent', 'legacy policy value coerced');
+  for (const key of ['eventSelectionMode', 'eventPolicy', 'hazardSelectionMode', 'hazardPolicy']) {
+    assert.equal(Object.hasOwn(normalized, key), false, `${key} is not a place's own`);
+  }
   assert.deepEqual(normalized.eventDropRateAdjustments, { h1: 20 });
   assert.deepEqual(normalized.eventDropRateAdjustmentsEnabled, { h1: false });
-});
-
-test('_normalizeEnvironment defaults an unknown event policy to successWithEvent', () => {
-  const { store } = makeMemoryStore();
-  const normalized = store._normalizeEnvironment({ craftingSystemId: 'system-a', hazardPolicy: 'nonsense' });
-  assert.equal(normalized.eventPolicy, 'successWithEvent');
 });
 
 test('_normalizeEnvironment accepts legacy region-schema id lists on read (pre-1.1.0 import)', () => {
