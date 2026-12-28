@@ -1,5 +1,4 @@
 // ratchet-exempt(file-size): an attempt records its realms on its run through the one realm reading eligibility uses, and its completion hook says whether it was blind, from facts the engine already holds.
-import { DEFAULT_GATHERING_EVENT_IMG } from '../gatheringImageDefaults.js';
 import { buildGatheringChatContent } from '../ui/presenters/GatheringChatCard.js';
 import { GatheringListingBuilder } from '../ui/presenters/GatheringListingBuilder.js';
 import {
@@ -49,24 +48,24 @@ import { awardsResultsFor } from './gatheringAwardGate.js';
 import { rollProgressiveCheck, rollRoutedCheck, withBiomeTerm } from './gatheringBiomeCheckRoll.js';
 import { BLIND_RESERVATION_UNITS, newNodeWriteKey } from './GatheringBlindRunStore.js';
 import { blindIgnoringReveals, blindView } from './gatheringBlindView.js';
+import { gatheringChatModel } from './gatheringChatModel.js';
 import { gatheringCheckTarget, gatheringTargetBasis } from './gatheringCheckTarget.js';
 import { componentsById } from './gatheringComponentsById.js';
 import { unmetConditions } from './gatheringConditionGate.js';
 import {
   clearConsumedRun,
   consumedRunData,
-  consumedSpendLabel,
   listingConsumedReason,
   startConsumed,
   consumingStart,
   withStartConsumed,
 } from './gatheringConsumedRequirements.js';
 import {
-  gatheringCurrencyStartRefusals,
+  carryAwardPlan,
+  gatheringAwardStartRefusals,
   gatheringRewardEffects,
   parkBlindCurrency,
   taskCardNames,
-  withCurrencyPlan,
 } from './gatheringCurrencyAward.js';
 import {
   answeredD100Roll,
@@ -82,7 +81,7 @@ import {
   hasEnabledDropRows,
   prepareD100Triggers,
 } from './gatheringD100Triggers.js';
-import { economyWriteKeys, planNodeTake } from './gatheringEconomyCommit.js';
+import { economyWriteKeys, keptStart, planNodeTake } from './gatheringEconomyCommit.js';
 import { createGatheringEffectRunner, versionedEffect } from './gatheringEffectRunner.js';
 import {
   actorMatchesId,
@@ -130,10 +129,10 @@ import {
 import { createGatheredResults, hasAwardedResults } from './gatheringResultCalls.js';
 import { routedGroupsFor, routedRefusalDiagnostic } from './gatheringRoutedGroups.js';
 import { complicationsEnabled } from './gatheringRules.js';
-import { gatheringRunCredits } from './gatheringRunCredits.js';
 import { resolveRunSnapshotContext, takeRunSnapshot } from './gatheringRunSnapshot.js';
 import { rollSimpleCheck, simpleCheckOutcome } from './gatheringSimpleCheck.js';
 import { startConfigurationRefusal } from './gatheringStartRefusal.js';
+import { withTaskRunFields } from './gatheringTaskRowRunFields.js';
 import {
   chosenTaskTools,
   hasBlockedToolReferences,
@@ -169,12 +168,7 @@ import {
 import { GatheringWorldTimeProcessor } from './GatheringWorldTimeProcessor.js';
 import { resolveCheckTriggerMatches } from './ResolutionModeService.js';
 import { getCommittedExecutionOutcome, planTransition } from './runExecutionJournal.js';
-import {
-  itemReceipt,
-  linkResultGroups,
-  receiptQuantity,
-  unconfirmedHistoryError,
-} from './runHistoryEvidence.js';
+import { itemReceipt, linkResultGroups, unconfirmedHistoryError } from './runHistoryEvidence.js';
 import { getRunLifecycleContract } from './runLifecycleState.js';
 import { hasActiveCheck } from './salvageCheckUsability.js';
 import { resolvedComponentsFor } from './scopedEntityReads.js';
@@ -215,7 +209,6 @@ const DEFAULT_BLOCKED_REASON_KEYS = Object.freeze({
 const BLIND_TASK_LABEL_KEY = 'FABRICATE.Gathering.BlindTaskLabel';
 const UNKNOWN_TOOL_LABEL_KEY = 'FABRICATE.App.Gathering.Detail.UnknownTool';
 const UNAVAILABLE_TOOL_LABEL_KEY = 'FABRICATE.App.Gathering.Detail.UnavailableTool';
-const DEFAULT_TOOL_IMG = 'icons/svg/item-bag.svg';
 const VERSIONED_START_CONTEXT = Symbol('versionedGatheringStartContext');
 
 /**
@@ -271,9 +264,9 @@ export class GatheringEngine {
         globalThis.game?.user?.isGM &&
         globalThis.game?.users?.activeGM?.id === globalThis.game?.user?.id
       ),
-    // Primary-GM gate for resuming matured timed runs. It fails open, since resumption is a run's
-    // only completion path; main.js wires the real check. `isPrimaryGM` above gates
-    // maintenance and has the opposite safe default.
+    // Primary-GM gate for resuming matured timed runs. The module wires it to `isPrimaryGM`
+    // (composeServices.js), so a matured run completes only while a GM is online; this default,
+    // which lets every caller resume, serves an engine built without that wiring.
     resumeTimedRuns = () => true,
     getActors = () => [...(globalThis.game?.actors?.contents ?? globalThis.game?.actors ?? [])],
     // Scene graph and scoped-behaviour writer seams for interactable node respawn;
@@ -960,8 +953,8 @@ export class GatheringEngine {
     const errors = [];
     // Primary-GM gate (like `CraftingRunManager`): `updateWorldTime` is synced, so
     // this runs on every client, and `completeRun` returning null for the loser is a race, not a
-    // lock; ungated, two clients would double-apply every maturation effect. Uses the fail-open
-    // `resumeTimedRuns`, not the `isPrimaryGM` maintenance gate.
+    // lock; ungated, two clients would double-apply every maturation effect. Uses
+    // `resumeTimedRuns`, which the module wires to the primary GM, not the maintenance gate.
     const readyRuns = this.resumeTimedRuns()
       ? iterableToArray(await this.runManager?.getMaturedWaitingRuns?.(worldTime))
       : [];
@@ -1374,7 +1367,7 @@ export class GatheringEngine {
 
   _validateMaturedTask({ system, task, ...attempt }) {
     const { errors } = this._validateStartTask(task, system);
-    errors.push(...gatheringCurrencyStartRefusals(this, { ...attempt, system, task }));
+    errors.push(...gatheringAwardStartRefusals(this, { ...attempt, system, task }));
     return errors.length === 0 ? null : { kind: 'task-misconfigured-config', details: { errors } };
   }
 
@@ -1991,8 +1984,7 @@ export class GatheringEngine {
     const card = { system, actor, localize: this.localize, resolve: resolveCheckFormulaDisplay };
     const names = taskCardNames(this, system);
     const model = projectClearTask({ ...facts, successChance, card: { ...card, ...names } });
-    const consumes = consumedSpendLabel(this, { system, task });
-    return consumes ? { ...model, consumes } : model;
+    return withTaskRunFields(this, model, { system, task, actor, environment });
   }
 
   /** The session's interactable ref for THIS listing row only, so a scoped row gates on its own pool. */
@@ -2785,6 +2777,7 @@ export class GatheringEngine {
     interactive = false,
     resolvedCheckResult = null,
     versionedContext = null,
+    waitingRun = null,
   }) {
     if (runtimeTaskMode(sourceTask) !== 'd100' && resolvedCheckResult?.data?.d100) {
       return misconfiguredOutcome({
@@ -2793,7 +2786,7 @@ export class GatheringEngine {
       });
     }
     const task = { ...sourceTask, resultGroups: linkResultGroups(sourceTask.resultGroups) };
-    const checked = { actor, system, task, interactive, resolvedCheckResult };
+    const checked = { actor, system, task, interactive, resolvedCheckResult, waitingRun };
     let outcome;
     switch (runtimeResolutionBranch(task)) {
       case 'straight': {
@@ -3552,6 +3545,7 @@ export class GatheringEngine {
     task,
     interactive = false,
     resolvedCheckResult = null,
+    waitingRun = null,
   }) {
     const checkResult =
       resolvedCheckResult ??
@@ -3578,17 +3572,11 @@ export class GatheringEngine {
       return { status: 'failed', resultGroups: [], checkResult: normalizedCheck };
     }
 
+    const args = { actor, viewer, system, environment, task, waitingRun };
     const raw =
       typeof this.resultResolver?.resolveProgressive === 'function'
-        ? await this.resultResolver.resolveProgressive({
-            actor,
-            viewer,
-            system,
-            environment,
-            task,
-            checkResult: normalizedCheck,
-          })
-        : resolveProgressiveAward({ system, task, checkResult: normalizedCheck });
+        ? await this.resultResolver.resolveProgressive({ ...args, checkResult: normalizedCheck })
+        : resolveProgressiveAward({ ...args, checkResult: normalizedCheck });
     const outcome = normalizeTerminalOutcome({
       checkResult: normalizedCheck,
       ...raw,
@@ -3694,7 +3682,7 @@ export class GatheringEngine {
         diagnostics: planned.diagnostics ?? planned.diagnostic,
       });
     }
-    return withCurrencyPlan(normalizeRunItems(planned, { actor }), planned.currencyPlan);
+    return carryAwardPlan(normalizeRunItems(planned, { actor }), planned);
   }
 
   async _planTerminalTools({
@@ -3883,6 +3871,7 @@ export class GatheringEngine {
       complications,
       identityHidden,
       opaqueBlind,
+      startedBlind: isBlindWaitingTaskId(waitingRun?.taskId),
     });
 
     // Publish completion hooks after side effects commit (no-op without a publisher). A timed
@@ -3923,122 +3912,18 @@ export class GatheringEngine {
   }
 
   /**
-   * Post the gathering result card (components, events, broken tools, stamina, remaining nodes).
-   * Gated by `features.chatOutput` (default true); silent when off or the system is unresolved,
-   * and never throws into the attempt.
-   *
-   * @param {string}  params.status         - 'succeeded' | 'failed'.
-   * @param {Array}   params.createdResults - Gathered item refs `{actorUuid,itemUuid,quantity}`.
-   * @param {Array}   [params.complications] - Fired complications, already redacted by
-   *   `_commitTerminalSideEffects`.
-   * @param {boolean} [params.opaqueBlind] - An opaque blind run, whose currency is withheld: an
-   *   empty haul then draws no "nothing found" line, which would tell whether coin was paid.
+   * Post the gathering result card, modelled by `gatheringChatModel`. Gated by
+   * `features.chatOutput` (default true); silent when off or the system is unresolved, and never
+   * throws into the attempt. `complications` are already redacted by `_commitTerminalSideEffects`;
+   * `opaqueBlind`, `identityHidden` and `startedBlind` keep the run's own facts off the card.
    */
-  async _postGatheringChatMessage({
-    actor,
-    system,
-    task,
-    status,
-    createdResults,
-    usedTools,
-    checkResult,
-    run,
-    complications = [],
-    identityHidden = false,
-    opaqueBlind = false,
-  }) {
+  async _postGatheringChatMessage(attempt) {
+    const { actor, system } = attempt;
     if (!system || system.features?.chatOutput !== true) return;
-
     try {
-      const componentsById = this._componentsById(system);
-      const itemsByUuid = new Map();
-      for (const item of iterableToArray(checkResult?.items)) {
-        const uuid = stringOrNull(item?.itemUuid);
-        if (uuid) itemsByUuid.set(uuid, item);
-      }
-
-      const components = iterableToArray(createdResults).map((entry) => {
-        const itemUuid = stringOrNull(entry?.itemUuid);
-        // The award's own id first: a component-sourced award has no uuid before it exists.
-        const componentId =
-          stringOrNull(entry?.componentId) || stringOrNull(itemsByUuid.get(itemUuid)?.componentId);
-        const component = componentId ? componentsById.get(componentId) : null;
-        const resolvedDoc = component ? null : resolveItemDoc(itemUuid);
-        return {
-          name:
-            stringOrEmpty(component?.name) ||
-            stringOrEmpty(resolvedDoc?.name) ||
-            stringOrEmpty(entry?.name) ||
-            itemUuid ||
-            '',
-          img:
-            stringOrNull(component?.img) ||
-            stringOrNull(resolvedDoc?.img) ||
-            stringOrNull(entry?.img) ||
-            'icons/svg/item-bag.svg',
-          quantity: receiptQuantity(entry?.quantity),
-        };
-      });
-
-      const events = iterableToArray(checkResult?.events).map((event) => ({
-        name: stringOrEmpty(event?.name),
-        img: stringOrNull(event?.img) || DEFAULT_GATHERING_EVENT_IMG,
-      }));
-
-      const brokenTools = iterableToArray(usedTools)
-        .filter((entry) => entry?.broken === true)
-        .map((entry) => {
-          const component = componentsById.get(stringOrNull(entry?.componentId));
-          const resolvedDoc = component
-            ? null
-            : resolveItemDoc(stringOrNull(entry?.itemRef?.itemUuid));
-          return {
-            name:
-              stringOrEmpty(component?.name) ||
-              stringOrEmpty(resolvedDoc?.name) ||
-              this.localize(UNKNOWN_TOOL_LABEL_KEY),
-            img: stringOrNull(component?.img) || stringOrNull(resolvedDoc?.img) || DEFAULT_TOOL_IMG,
-          };
-        });
-
-      // `position`, the firing's place in the stage list, tells two firings of one apart.
-      const complicationRows = iterableToArray(complications).map((entry) => ({
-        name: stringOrEmpty(entry?.name),
-        description: stringOrEmpty(entry?.description),
-        severity: stringOrEmpty(entry?.severity),
-        componentName: stringOrEmpty(componentsById.get(stringOrNull(entry?.componentId))?.name),
-        position: entry?.position ?? null,
-      }));
-
-      const content = buildGatheringChatContent(
-        {
-          status,
-          actorName: stringOrEmpty(actor?.name),
-          taskName: identityHidden
-            ? this.localize(BLIND_TASK_LABEL_KEY)
-            : stringOrEmpty(task?.name),
-          components,
-          currency: gatheringRunCredits(run),
-          withheld: opaqueBlind,
-          events,
-          brokenTools,
-          complications: complicationRows,
-          staminaSpent: failureSettlement.netStaminaSpent(run?.economyEvidence?.stamina),
-          // A chat message is permanent, so a node count this client only guessed (a depletion
-          // relayed to the GM) is omitted. The in-memory run holds unredacted evidence, so a
-          // hidden-identity blind card must not publish the drawn task's node count either.
-          nodesRemaining:
-            identityHidden || run?.economyEvidence?.node?.authoritative === false
-              ? null
-              : (run?.economyEvidence?.node?.remaining ?? null),
-        },
-        this.localize
-      );
-
-      await ChatMessage.create({
-        speaker: ChatMessage.getSpeaker({ actor }),
-        content,
-      });
+      const deps = { componentsById: this._componentsById(system), localize: this.localize };
+      const content = buildGatheringChatContent(gatheringChatModel(attempt, deps), this.localize);
+      await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content });
     } catch (error) {
       console.error('Fabricate | Failed to post gathering chat message:', error);
     }
@@ -4078,8 +3963,9 @@ export class GatheringEngine {
       viewer,
     });
     const state = { run: null };
+    const kept = keptStart(run, { environment: resolved.environment, viewer });
     const definitions = [
-      versionedEffect('reservation', 'releaseGatheringReservation', null, async () => {
+      versionedEffect('reservation', 'releaseGatheringReservation', kept, async () => {
         const released = await this._releaseBlindReservation(run);
         return {
           released: Boolean(released),
@@ -4709,10 +4595,11 @@ function sanitizeDiagnostics(diagnostics) {
 
 function redactBlindTerminalRun(run, environment) {
   const redacted = opaqueRun(run, { environment });
-  if (!redacted || typeof redacted !== 'object') return redacted;
-  delete redacted.checkResult;
-  delete redacted.usedTools;
-  delete redacted.createdResults;
+  if (redacted && typeof redacted === 'object') {
+    delete redacted.checkResult;
+    delete redacted.usedTools;
+    delete redacted.createdResults;
+  }
   return redacted;
 }
 
@@ -4815,15 +4702,4 @@ function normalizeOutcomeText(value) {
 
 function defaultLocalize(key) {
   return key;
-}
-
-/** Best-effort synchronous item lookup by UUID, only to recover a display name/image for an
- * unmatched result or tool; null outside Foundry or on error. */
-function resolveItemDoc(uuid) {
-  if (!uuid || typeof globalThis.fromUuidSync !== 'function') return null;
-  try {
-    return globalThis.fromUuidSync(uuid) ?? null;
-  } catch {
-    return null;
-  }
 }

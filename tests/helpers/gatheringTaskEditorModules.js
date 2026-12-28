@@ -72,6 +72,7 @@ export const GATHERING_TASK_EDITOR_COMPILED_MODULES = Object.freeze([
     'DropRows',
     'OverviewTab',
     'BiomesCard',
+    'BiomeRow',
     'CheckModifiersCard',
     'AwardSteps',
     'ResultsTab',
@@ -86,6 +87,8 @@ export const GATHERING_TASK_EDITOR_COMPILED_MODULES = Object.freeze([
 /** Plain modules the parts import. */
 export const GATHERING_TASK_EDITOR_RAW_MODULES = Object.freeze([
   'src/ui/svelte/apps/manager/gathering-task/taskEditorLookups.js',
+  // The Biomes card's reading of a task's biome check terms under its system's mode.
+  'src/ui/svelte/apps/manager/gathering-task/gatheringTaskBiomeTerms.js',
   'src/systems/gatheringRules.js',
   'src/utils/exportVersion.js',
   'src/systems/gatheringResolutionMode.js',
@@ -105,6 +108,8 @@ export const GATHERING_TASK_EDITOR_RAW_MODULES = Object.freeze([
   'src/ui/svelte/apps/manager/gathering-task/gatheringTaskTabs.js',
   // The d100 Failure tab's routes, count and tie edits, and the ties as the save path keeps them.
   'src/ui/svelte/apps/manager/gathering-task/gatheringFailureTab.js',
+  // The result cards' help line, with how a result becomes a choice.
+  'src/ui/svelte/apps/manager/gathering-task/gatheringChoiceHint.js',
   'src/ui/svelte/apps/manager/gathering-task/gatheringFailureReadiness.js',
   'src/utils/gatheringFailureEvents.js',
   // The Drops tab's rule notes, read from the Rules tab's own rule definitions.
@@ -145,6 +150,8 @@ export const GATHERING_TASK_EDITOR_RAW_MODULES = Object.freeze([
   // A Progressive task's Award steps read their thresholds and award sentence as the rail does.
   'src/ui/svelte/apps/manager/gathering-task/gatheringProgressiveTryModel.js',
   'src/ui/svelte/apps/manager/gathering-task/gatheringResultWords.js',
+  // The one rule whether a set may hold a choice group, which the result kinds offer reads.
+  'src/systems/gatheringResultGroups.js',
   'src/ui/svelte/apps/manager/gathering-task/gatheringTaskTryModel.js',
   'src/ui/svelte/apps/manager/checks/checkTriggerSummary.js',
   'src/systems/gatheringProgressiveStages.js',

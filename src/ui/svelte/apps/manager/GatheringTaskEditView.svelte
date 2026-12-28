@@ -7,6 +7,7 @@
   a tab switch. One readiness reading feeds the Validation tab, its marks and the Results notices.
 -->
 <script>
+  import { gatheringSetShape } from '../../../../systems/gatheringResultGroups.js';
   import { isGatheringRunMode } from '../../../../systems/gatheringTaskModes.js';
   import { permitsFailureResults } from '../../../../utils/failureResultPolicy.js';
   import EmptyState from '../../components/EmptyState.svelte';
@@ -95,6 +96,7 @@
   // What a Simple task's sets award: the Failure set only with the check on and results on failure.
   // A result set's rows offer a currency, as a recipe's do, while the system takes part in currency;
   // a held currency row then says that it stops every attempt, which a recipe's row does not.
+  // A bare row's `or…` turns it into a choice where the one rule lets the mode's sets hold one.
   const resultKinds = $derived({
     ...recipeResultKinds({
       componentOptions: managedItemOptions,
@@ -102,6 +104,7 @@
       currencyEnabled: studio?.currencyEnabled === true,
     }),
     rowTarget: (entry) => resultRowTarget(entry?.id),
+    choices: gatheringSetShape(taskResolutionMode).choices,
     labels: {
       readonlyHint: text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Results.CurrencyOffHint',
@@ -286,6 +289,7 @@
           {resolvePreviewCharacter}
           {conditionSettings}
           {biomeOptions}
+          biomeAggregation={rewardRules?.biomeModifierAggregation}
           {characterModifierLibrary}
           {checkModifierOptions}
           {gatheringModifierPolicy}

@@ -85,6 +85,7 @@ import { SOURCES, walkTemplate } from './helpers/primitiveAdoptionContract.js';
 import { scopedComponentCss } from './helpers/scoped-component-css.js';
 import { importedModules } from './helpers/svelteStructureContract.js';
 import { buildLabContent } from './view-lab/world/labContent.js';
+import { LAB_GATHERING_AWARD_STATES } from './view-lab/world/labGatheringAwardChoice.js';
 import { LAB_HISTORY_DATA_STATES } from './view-lab/world/labHistoryEvidence.js';
 import { LAB_JOURNAL_CASE_STATE_RUN_IDS } from './view-lab/world/labRunStates.js';
 import * as lab from './view-lab/world/labWorld.js';
@@ -822,6 +823,10 @@ const FLUSH_COLUMN_LAYOUT_CASES = {
   'world-essence-catalogue-resting': '.manager-scoped-list-rows',
 };
 const FLUSH_COLUMN_LAYOUT_CASE_IDS = Object.keys(FLUSH_COLUMN_LAYOUT_CASES);
+// And the Journal's broken tool cards, whose "Broken" keeps its word whole inside the card.
+const WHOLE_WORDS_LAYOUT_CASE_IDS = ['used-up', 'long-tool'].flatMap((state) =>
+  [1280, 1024].map((width) => `fabricate-journal-gathering-facts-${state}-${width}`)
+);
 // And the requirement, drop rule and outcome tier rows: row geometry, no grid, each its own window.
 const ROW_GEOMETRY_LAYOUT_CASE_IDS = [
   'manager-recipe-edit-results-rolled',
@@ -1359,10 +1364,10 @@ const POPOVER_CONTROLS = [
 ];
 const LOCKED_MULTI_STEP = '[data-feature-key="multiStepRecipes"]';
 const BASE_NON_VERB_CONTROLS = Object.freeze({
-  // The locked tile dims its glyph and name only, so the switch keeps its own disabled face.
   'manager-system-edit-alchemy-locked': [
     { selector: `${LOCKED_MULTI_STEP} .manager-feature-tile-head`, styles: 'opacity: 1' },
-    { selector: `${LOCKED_MULTI_STEP} .fabricate-toggle`, styles: 'opacity: 0.45' },
+    { selector: `${LOCKED_MULTI_STEP} .fabricate-toggle`, styles: 'opacity: 1' },
+    { selector: `${LOCKED_MULTI_STEP} .manager-status-toggle-track`, styles: 'opacity: 0.45' },
   ],
   'manager-recipes-normal': [
     navGroupBox('.manager-nav-group:has(#manager-crafting-submenu)'),
@@ -1482,6 +1487,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
   ],
   'manager-recipe-edit-results-group-rolled-upto-repeats': REPEATS_CONTROLS,
   'manager-recipe-edit-results-group-rolled-upto-repeats-narrow': REPEATS_CONTROLS,
+  'manager-recipe-edit-results-group-rolled-upto-repeats-640': REPEATS_CONTROLS,
   'manager-environment-edit-automatic-force-add': menuCorners(
     '.fabricate-action-menu-panel',
     '.fabricate-action-menu-panel [data-menu-item="force-include"]'
@@ -2653,6 +2659,7 @@ const LAYOUT_CASE_REGISTRATIONS = [
   ...BAND_LAYOUT_CASE_IDS,
   ...HEADING_FLOOR_LAYOUT_CASE_IDS,
   ...FLUSH_COLUMN_LAYOUT_CASE_IDS,
+  ...WHOLE_WORDS_LAYOUT_CASE_IDS,
   'fabricate-journal-lifecycle-narrow',
   'fabricate-journal-lifecycle-wide',
 ];
@@ -2723,6 +2730,11 @@ test('exactly the declared layout cases carry complete layout expectations', () 
         typeof oneLineRows === 'string' || typeof wrappedRows?.rows === 'string',
         `${viewCase.id} states its rows as one line or as wrapped lines`
       );
+      continue;
+    }
+    if (WHOLE_WORDS_LAYOUT_CASE_IDS.includes(viewCase.id)) {
+      assert.equal(viewCase.expectLayout.gridSelector, undefined, 'whole words need no grid');
+      assert.equal(viewCase.expectLayout.wholeWords.within, '[data-list-row]');
       continue;
     }
     if (HEADING_FLOOR_LAYOUT_CASE_IDS.includes(viewCase.id)) {
@@ -3220,6 +3232,7 @@ test('layout expectation selectors name UI that still exists', () => {
       rows.alignedRight,
       rows.alignedLeft,
       rows.unclipped,
+      rows.wholeWords?.selector,
       minInlineSize?.selector,
       ...controls.map((control) => control.selector),
     ]) {
@@ -4705,9 +4718,10 @@ test('every crafting case claims exactly the resolution-mode body it renders', (
 
   // The check above is only worth anything if it looked at the cases. It did not, in its first
   // draft, and passed clean.
+  // 216 with the 20 stage-order frames, whose shared note lives in `apps/crafting/detail`.
   assert.equal(
     examined.length,
-    196,
+    216,
     `expected every crafting-path case to be examined, saw ${examined.length}`
   );
   assert.ok(
@@ -5581,10 +5595,9 @@ const casesOfRunState = (state) =>
 test('the run-state fixture parses into an entry for every state its run table names', () => {
   const regions = parseRunStateRegions(labRunStatesFile.source);
   assert.ok(regions, `${LAB_RUN_STATES_PATH} no longer parses into its run-state tables`);
-  // The spread history-data states are defined in their own module, which a patch names instead.
-  const named = Object.keys(LAB_JOURNAL_CASE_STATE_RUN_IDS).filter(
-    (state) => !LAB_HISTORY_DATA_STATES.includes(state)
-  );
+  // Spread states live in their own modules, which a patch names instead.
+  const spread = [...LAB_HISTORY_DATA_STATES, ...Object.keys(LAB_GATHERING_AWARD_STATES)];
+  const named = Object.keys(LAB_JOURNAL_CASE_STATE_RUN_IDS).filter((id) => !spread.includes(id));
   assert.deepEqual([...new Set(regions.map((region) => region.key))].sort(), named.sort());
 });
 
@@ -6135,6 +6148,7 @@ const SHARED_CASE_MODULES = Object.freeze([
   'caseFactories.js',
   'journalAwardChoiceCases.js',
   'journalBlindRunCases.js',
+  'journalGatheringFactsCases.js',
   'journalHistoryCases.js',
   'journalLifecycleCases.js',
   'playerAdditionalDicePromptCases.js',

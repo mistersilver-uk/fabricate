@@ -192,13 +192,15 @@ export {
 } from '../utils/scalars.js';
 
 /** What a run's start commit recorded, or null for no run: a versioned run's applied economy
- * receipt; a legacy waiting run recorded none, so its `stamina` stays undefined. */
+ * receipt's stamina and node; a legacy waiting run recorded none, so both stay undefined. */
 export function runStartCommit(run) {
   if (!run) return null;
   const start = iterableToArray(run.executionJournal?.effects).find(
     (effect) => effect?.kind === 'commitGatheringEconomy' && effect.phase === 'applied'
   );
-  return start ? { stamina: plainObjectOrNull(start.receipt)?.stamina ?? null } : {};
+  if (!start) return {};
+  const receipt = plainObjectOrNull(start.receipt);
+  return { stamina: receipt?.stamina ?? null, node: receipt?.node ?? null };
 }
 
 /** A selected d100 drop as the result row the award seam rolls: a dice row keeps its formula. */

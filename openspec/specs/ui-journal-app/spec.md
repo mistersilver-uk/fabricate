@@ -47,7 +47,8 @@ An iterative workpiece's rail reads its per-step progress, the focus step filled
 The player-facing badge vocabulary is `Ready`, `In progress` and `Paused`: `waiting` and `inProgress` present as ONE badge, `In progress`, with one word, one tone and one glyph, because an unpaused active craft is in progress whether it is counting world time down or sitting between stages.
 `derivedStatus` keeps both values, because the projection still distinguishes where the clock is; what merges is what the player is shown.
 The distinction a player can act on is carried BESIDE the badge by the attention vocabulary and BENEATH it by the progress rail, never by the badge itself.
-Finished rows MUST show the outcome as a visible word on a `Chip` at the right of the row, in place of an aggregate result quantity or a below-title status chip: "Made" for a succeeded run, and "Failed", "Cancelled", "Outcome unknown", the recovery title or "In progress" for the others.
+Finished rows MUST show the outcome as a visible word on a `Chip` at the right of the row, in place of an aggregate result quantity or a below-title status chip: a succeeded run's one word for its kind, and "Failed", "Cancelled", "Outcome unknown", the recovery title or "In progress" for the others.
+A succeeded run's chip reads "Made" for crafting, "Gathered" for gathering and "Recovered" for salvage.
 An iterative record's row adds its session count after its finish time.
 Succeeded, failed and cancelled remain distinct; absent or unrecognized terminal status shows localized Outcome unknown, and settlement or recovery evidence takes precedence over a terminal success face.
 - The layout has a browse zone and a selected-detail zone.
@@ -85,6 +86,7 @@ Browsing past or future stages never changes the executable stage and exposes no
 Historical authored requirements, actual spending, actual rolls and actual awards remain distinct evidence.
 Journal result items MUST use the dense ListRow image/name/quantity form for current previews, browsed past and future stages, historical receipts, outcome tiers and rarity scales.
 Only entitled projected names and images are displayed; unknown quantities remain Not recorded, and preview headings never imply inventory awards.
+A choice group in a preview has no quantity of its own: an outcome tier or the gathering scale draws it as one row under the layer glyph with crafting's caption and its members' names, and a stage's direct output lists the caption over one row per member, named without amounts, as it lists a choice among its inputs, or that member alone when the group holds only one.
 - Dismissal hides only a terminal record for the current user, persisted by actor UUID, run type and run ID.
 It does not delete actor history, and another user retains independent visibility.
 The same user's clients refresh on the first setting creation as well as later setting updates.
@@ -321,6 +323,24 @@ Unknown per-row award attribution MUST NOT erase known check evidence: retain th
 A failed d100 run awards no drop row, so the awards it records are its task's Failure set: they are listed once under "From the Failure set", never as unattributed awards.
 A d100 run failed by its failure rule MUST say so in its failure detail: a natural 1 as "The d100 showed a natural 1, which fails the attempt.", and a threshold as "The d100 showed {face}, below {below}, which fails the attempt.", each from the recorded `failedBy`.
 A run withheld from the viewer, an opaque blind run included, shows neither sentence, because its record keeps no `failedBy`.
+A finished gathering record lists, in this order, what it brought back, its award steps where a Routed record's outcome card sits, what it spent, the items its start used up, the tools it used or broke, and the events that fired.
+What it spent reads as net stamina and nodes, such as "2 stamina · 1 node", and names a node only when one stayed spent, so a node given back is left out.
+A record written before runs kept the node their start took names no node.
+A run Fabricate closed for a missing reference reads what its start spent from its closing plan and what it used up from its economy evidence, under "Used up" rather than as spent when cancelled.
+Its closing note says Fabricate closed it because a change to its task, place, crafting system or character left it unable to finish, and that nothing its start used up was returned.
+A failed gathering record names its cause in one sentence: the check, the Routed outcome it landed on, a Progressive total that reached no award step, a broken tool, an event, or a trigger.
+A failed gathering record whose cause is recorded closes with "Failed runs are kept so you can see what was attempted and when.", since its banner already says why.
+No record names a trigger's condition or name, and a player's events carry no forced mark.
+A Progressive record marks each award step Reached, Partial, Skipped or Not reached, in the order the run spent them, from the run's own award report and never from the live task.
+A step the total covered but the award rule did not grant reads Skipped.
+A record whose report predates its steps lists the step ids the report names, the player's order first and then the awarded, halted, met and skipped steps, named from its start snapshot where one is kept.
+A failed check has no award report, so its record lists no steps, and its cause sentence says why.
+Each step's name is read live by its component, as a crafting record's is, and a deleted component reads the Journal's unknown-material name rather than a blank.
+When an event or a broken tool voided a Progressive award, the record keeps its Award steps heading and reads "No step was awarded." under it, and its banner says why.
+A Routed record states the target its roll needed and its margin.
+A broken tool's card wraps its name, so its name and "Broken" both read whole; every other item card keeps its one cut line.
+A redacted, identity-hidden or blind-started record shows none of these facts to a player.
+A GM sees them wherever the GM already sees the run's task.
 An active d100 gathering preview MUST state each row's effective-roll threshold as the gathering engine states it, through the engine's own threshold function or the engine breakdown's `threshold`, and MUST NOT do arithmetic of its own on the row's chance.
 Routed gathering success shows Final check, Brought back and How the check landed; routed failure shows its verdict and actual outcome log without repeating the log's roll in the verdict.
 The full OutcomeLadder remains an active preview; its native selection bands and highest-matching/lowest-relative-fallback rule MUST be stated truthfully rather than adopting prototype low-roll semantics.
@@ -365,11 +385,14 @@ The note Native Reconciliation accepts through the API is stored on the actor an
 
 #### A pending award choice is settled in the Journal
 
-A run holding an unsettled award choice (`data-models/spec.md` _CraftingRunStepState_) uses an award pending composition, ranked below Recovery precedence and above ordinary history: the requirement chooser's award face, one owed choice per slot, above the run's history.
+A run holding an unsettled award choice (`data-models/spec.md` _CraftingRunStepState_, or a finished gathering run's own record) uses an award pending composition, ranked below Recovery precedence and above ordinary history: the requirement chooser's award face, one owed choice per slot, above the run's history.
 Until the choice is settled the run is counted by the badge and listed under Active with the `reward` attention, "Choose your reward", whatever its status.
 The face's confirm is the one primary allowed on that run, and the run is not dismissible.
 A later stage cannot begin until the choice is settled, and the pick is one `chooseAward` command, settled once.
 The owner of the crafting actor or a GM may settle it, and anyone else sees read-only tiles with no confirm.
+A gathering run that owes a choice shows the same face, its own record being its one stage, and is settled through gathering's own settle.
+An opaque blind run's owed choice sits on the owner's own run with its options named there, while the rest of that run stays as hidden as before.
+Once settled, a gathering run's record lists what the pick created and credited beside what the attempt awarded, except an opaque run, whose record states no award.
 An All-of Alternative is one tile under the All-of glyph, named by its rows' joined names, its pip the number of rewards it awards.
 Its title and accessible name join each row's name with its amount, and once claimed the notice lists each row with its amount.
 An unclaimable All-of Alternative's tile is disabled, and its reading names the row that blocks it.

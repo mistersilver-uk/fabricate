@@ -1,5 +1,6 @@
 /** The terminal half of a gathering attempt, as one ordered pipeline over injected collaborators. */
 
+import { withChoiceEvidence } from './gatheringChoiceGroupAward.js';
 import { settleD100FailureAward } from './gatheringD100FailureAward.js';
 import { plainObjectOrNull } from './gatheringEngineInternals.js';
 
@@ -17,7 +18,9 @@ export function noRefusal() {
  * `resolveTriggerEffects`, when given, evaluates the triggers' world effects once, after the
  * outcome and before the side-effect plan; they ride the context as `triggerEffects`, and
  * `forceTriggerEvents` then answers the outcome with the events they force. A failed d100 outcome
- * then carries its task's Failure set (`settleD100FailureAward`), on every path, before the plan.
+ * then carries its task's Failure set (`settleD100FailureAward`), on every path, before the plan,
+ * and the plan's choice draws join the terminal record (`withChoiceEvidence`), written before any
+ * effect runs.
  * A `writeTerminalHistory` answering `{ run: null, response: <falsy> }` is a contract violation:
  * the pipeline would commit against a null run.
  */
@@ -68,7 +71,7 @@ export function createGatheringAttemptResolution({
     }
 
     const settled = { ...attempt, outcome, checkResult, triggerEffects, plan };
-    const { runData, payload } = await composeHistory(settled);
+    const { runData, payload } = withChoiceEvidence(await composeHistory(settled), settled);
     const written = await writeTerminalHistory({ ...settled, runData, payload });
     if (written.response) return written.response;
 

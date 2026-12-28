@@ -1,19 +1,35 @@
-// ratchet-exempt(file-size): a run keeps the realms its attempt began in, which costs one more name in the list of stored run fields.
 import { randomId } from '../utils/randomId.js';
 import { cloneJson, stringOrNull } from '../utils/scalars.js';
-import { durationToSeconds } from '../utils/timeRequirementSeconds.js';
 
-import { reconcileAgainstDocument, runContainerBaseline } from './runContainerCoherence.js';
+import { persistAwardChoiceSettlement } from './awardChoiceSettle.js';
+import { trimRunHistory } from './choiceGroupAward.js';
+import { assertGatheringRunMutation, reconstructApplyingJournals } from './gatheringRunJournal.js';
 import {
-  observeExecutionJournal,
+  compareNewestFirst,
+  HISTORY_LIMIT,
+  isActiveGatheringStatus,
+  normalizeGatheringRun,
+  normalizeGatheringRunContainer,
+  normalizeGatheringTimeGate,
+  pickRunPayload,
+  pickTerminalIdentity,
+  terminalRunPayload,
+} from './gatheringRunRecord.js';
+import {
+  removeGatheringRunsWhere,
+  runsOfEnvironment,
+  runsOfSystem,
+  runsOfTask,
+} from './gatheringRunRemoval.js';
+import { reconcileAgainstDocument, runContainerBaseline } from './runContainerCoherence.js';
+import { findRunLocation } from './runContainerStore.js';
+import {
   persistExecutionJournalTransition,
   planExecutionJournal,
   planTransition,
   transitionExecutionJournal,
 } from './runExecutionJournal.js';
 import {
-  historyEvidenceFields,
-  itemReceipt,
   preserveSettledHistory,
   retainUncertainReceipt,
   writeAcknowledgedRunContainer,
@@ -27,15 +43,10 @@ import {
   persistCompletionMode,
   persistPausedRun,
   persistResumedRun,
-  preserveRunLifecycleFields,
-  RunLifecycleError,
 } from './runLifecycleState.js';
 
 const FLAG_NAMESPACE = 'fabricate';
 const FLAG_KEY = 'gatheringRuns';
-const HISTORY_LIMIT = 50;
-
-const ACTIVE_STATUSES = new Set(['inProgress', 'waitingTime']);
 
 export class GatheringRunManagerError extends Error {
   constructor(message, code) {
@@ -67,6 +78,7 @@ export class GatheringRunManager {
     // observed, so `_persist` removes only what THIS writer dropped (never another client's
     // concurrently-added run) and refuses a stale version-1 write. See runContainerCoherence.
     this._baseline = new Map();
+    this._clock = () => this._now();
   }
 
   /** Drops one actor's entry, by document or uuid-first key, or every entry when nullish. */
@@ -100,7 +112,7 @@ export class GatheringRunManager {
   getRun(actor, runId) {
     if (!runId) return null;
     const container = this._getContainer(actor);
-    return findRun(container, runId)?.run || null;
+    return findRunLocation(container, runId)?.run || null;
   }
 
   findActiveRunForTask(actor, taskId) {
@@ -127,7 +139,10 @@ export class GatheringRunManager {
     const lifecycleFields = buildNewRunLifecycleFields(runData);
     this._assertNoActiveTaskRun(actor, runData.taskId);
 
-    if (runData.status === 'waitingTime' && !this._normalizeTimeGate(runData.timeGate)) {
+    if (
+      runData.status === 'waitingTime' &&
+      !normalizeGatheringTimeGate(runData.timeGate, this._clock)
+    ) {
       throw new GatheringRunManagerError(
         'Waiting gathering runs require a positive time gate',
         'INVALID_TIME_GATE'
@@ -142,7 +157,7 @@ export class GatheringRunManager {
       ...pickRunPayload(runData),
       ...lifecycleFields,
       id: this.randomID(),
-      status: ACTIVE_STATUSES.has(runData.status) ? runData.status : 'inProgress',
+      status: isActiveGatheringStatus(runData.status) ? runData.status : 'inProgress',
       startedAtWorldTime: now,
       updatedAtWorldTime: now,
     };
@@ -150,7 +165,7 @@ export class GatheringRunManager {
       assertRunLifecycleMutation(record, { currentOnly: true });
       record.executionJournal = planExecutionJournal({ ...options, beginFirstEffect: true });
     }
-    const run = this._normalizeRun(record, { actor, terminal: false });
+    const run = normalizeGatheringRun(record, { actor, terminal: false, now: this._clock });
 
     container.active[run.id] = run;
     await this._persist(actor, container);
@@ -158,8 +173,9 @@ export class GatheringRunManager {
   }
 
   async createWaitingRun(actor, runData = {}, timeRequirementOrGate = null, options = {}) {
-    const gate = this._normalizeTimeGate(
-      timeRequirementOrGate ?? runData.timeGate ?? runData.timeRequirement
+    const gate = normalizeGatheringTimeGate(
+      timeRequirementOrGate ?? runData.timeGate ?? runData.timeRequirement,
+      this._clock
     );
     if (!gate) {
       throw new GatheringRunManagerError(
@@ -193,7 +209,7 @@ export class GatheringRunManager {
 
     const container = cloneContainer(this._getContainer(actor));
     const now = this._now();
-    const terminalPayload = this._terminalPayload(status, payload);
+    const terminalPayload = terminalRunPayload(status, payload);
     const terminalRecord = {
       actorUuid: actor.uuid,
       userId: stringOrNull(runData.userId) || this.getUserId(),
@@ -213,9 +229,9 @@ export class GatheringRunManager {
         plan: options.executionPlan,
       });
     }
-    const run = this._normalizeRun(terminalRecord, { actor, terminal: true });
+    const run = normalizeGatheringRun(terminalRecord, { actor, terminal: true, now: this._clock });
 
-    container.history = [run, ...container.history].slice(0, HISTORY_LIMIT);
+    container.history = trimRunHistory([run, ...container.history], HISTORY_LIMIT);
     await this._persist(actor, container);
     return run;
   }
@@ -254,23 +270,23 @@ export class GatheringRunManager {
     const container = cloneContainer(this._getContainer(actor));
     const activeRun = container.active[String(run.id)];
     if (!activeRun) return null;
-    this._assertRunMutation(activeRun, {
+    assertGatheringRunMutation(activeRun, {
       expectedRevision: options.expectedRevision,
       executionOperationId: options.executionOperationId,
       allowPaused: status === 'cancelled',
     });
 
     const now = this._now();
-    const completed = this._normalizeRun(
+    const completed = normalizeGatheringRun(
       {
         ...activeRun,
         ...pickTerminalIdentity(options.terminalRunData),
-        ...this._terminalPayload(status, payload, { preserveMissingTimeGate: true }),
+        ...terminalRunPayload(status, payload, { preserveMissingTimeGate: true }),
         status,
         updatedAtWorldTime: now,
         completedAtWorldTime: now,
       },
-      { actor, terminal: true }
+      { actor, terminal: true, now: this._clock }
     );
     if (options.executionPlan) {
       completed.executionJournal = transitionExecutionJournal(
@@ -281,7 +297,7 @@ export class GatheringRunManager {
     incrementRunRevision(completed);
 
     delete container.active[completed.id];
-    container.history = [completed, ...container.history].slice(0, HISTORY_LIMIT);
+    container.history = trimRunHistory([completed, ...container.history], HISTORY_LIMIT);
     await this._persist(actor, container);
     return completed;
   }
@@ -296,7 +312,7 @@ export class GatheringRunManager {
     const container = cloneContainer(this._getContainer(actor));
     const activeRun = container.active[String(runId)];
     if (!activeRun) return null;
-    this._assertRunMutation(activeRun, {
+    assertGatheringRunMutation(activeRun, {
       expectedRevision: options.expectedRevision,
       executionOperationId: options.executionOperationId,
     });
@@ -309,7 +325,7 @@ export class GatheringRunManager {
   async settleHistory(actor, runId, payload) {
     this.invalidateCache(actorKey(actor));
     const container = cloneContainer(this._getContainer(actor));
-    const location = findRun(container, runId);
+    const location = findRunLocation(container, runId);
     if (!location?.terminal || getRunLifecycleContract(location.run) !== 'legacy') {
       throw new GatheringRunManagerError(
         'Native terminal history is required',
@@ -318,7 +334,10 @@ export class GatheringRunManager {
     }
     if (['complete', 'uncertain'].includes(location.run.historySettlement?.awards))
       return cloneJson(location.run);
-    const settled = this._normalizeRun({ ...location.run, ...payload }, { actor, terminal: true });
+    const settled = normalizeGatheringRun(
+      { ...location.run, ...payload },
+      { actor, terminal: true, now: this._clock }
+    );
     container.history = container.history.map((run) => (run.id === settled.id ? settled : run));
     await this._persist(actor, container);
     return cloneJson(settled);
@@ -360,17 +379,24 @@ export class GatheringRunManager {
     return persistResumedRun(this._locateRunPersistence(actor, runId), { expectedRevision });
   }
 
+  /** `journal` names the run key the transition lands on, the award choice's included. */
   async updateExecutionJournal(
     actor,
     runId,
     transition,
-    { expectedRevision, executionOperationId = null } = {}
+    { expectedRevision, executionOperationId = null, journal } = {}
   ) {
     return persistExecutionJournalTransition(
       this._locateRunPersistence(actor, runId, { activeOnly: false }),
       transition,
-      { expectedRevision, executionOperationId }
+      { expectedRevision, executionOperationId, journal }
     );
+  }
+
+  /** Settle a terminal run's pending award choice, which its award-choice operation planned. */
+  async settleAwardChoice(actor, runId, settlement, options) {
+    const location = this._locateRunPersistence(actor, runId, { activeOnly: false });
+    return persistAwardChoiceSettlement(location, settlement, options);
   }
 
   /**
@@ -387,32 +413,11 @@ export class GatheringRunManager {
     }
 
     const scope = orphaned === true ? 'orphaned' : 'operation';
-    const runs = [];
-    let inspected = 0;
-    for (const actor of normalizeActorList(this.getActors())) {
-      this.invalidateCache(actorKey(actor));
-      const container = cloneContainer(this._getContainer(actor));
-      let dirty = false;
-      const records = [...Object.values(container.active), ...container.history];
-      for (const run of records) {
-        if (!isApplyingVersionedJournal(run, normalizedOperationId)) continue;
-        inspected += 1;
-        run.executionJournal = transitionExecutionJournal(run.executionJournal, {
-          type: 'reconstructAfterReload',
-        });
-        incrementRunRevision(run);
-        run.updatedAtWorldTime = this._now();
-        dirty = true;
-        runs.push({
-          actorUuid: stringOrNull(run.actorUuid) || stringOrNull(actor.uuid),
-          runId: run.id,
-          status: run.status,
-          runRevision: run.runRevision,
-          journalStatus: run.executionJournal.status,
-        });
-      }
-      if (dirty) await this._persist(actor, container);
-    }
+    const { inspected, runs } = await reconstructApplyingJournals(normalizedOperationId, {
+      ...this._actorSweep(),
+      invalidate: (actor) => this.invalidateCache(actorKey(actor)),
+      now: this._clock,
+    });
 
     return {
       success: true,
@@ -427,14 +432,15 @@ export class GatheringRunManager {
   _locateRunPersistence(actor, runId, { activeOnly = true } = {}) {
     this.invalidateCache(actorKey(actor));
     const container = cloneContainer(this._getContainer(actor));
-    const location = findRun(container, runId, { activeOnly });
+    const location = findRunLocation(container, runId);
+    if (activeOnly && location?.terminal) return null;
     if (!location) return null;
     const run = location.run;
     return {
       run,
       now: () => this._now(),
       getTimeGate: () => run.timeGate || null,
-      assertMutation: (options) => this._assertRunMutation(run, options),
+      assertMutation: (options) => assertGatheringRunMutation(run, options),
       persist: async () => {
         run.updatedAtWorldTime = this._now();
         await this._persist(actor, container);
@@ -445,21 +451,27 @@ export class GatheringRunManager {
 
   async removeRunsForSystem(systemId) {
     if (!systemId) return;
-    await this._removeRunsWhere((run) => run?.craftingSystemId === String(systemId));
+    await removeGatheringRunsWhere(runsOfSystem(systemId), this._actorSweep());
   }
 
   async removeRunsForEnvironment(environmentId) {
     if (!environmentId) return;
-    await this._removeRunsWhere((run) => run?.environmentId === String(environmentId));
+    await removeGatheringRunsWhere(runsOfEnvironment(environmentId), this._actorSweep());
   }
 
   async removeRunsForTask(taskId, { environmentId = null } = {}) {
     if (!taskId) return;
-    await this._removeRunsWhere((run) => {
-      const taskMatches = run?.taskId === String(taskId);
-      const environmentMatches = !environmentId || run?.environmentId === String(environmentId);
-      return taskMatches && environmentMatches;
-    });
+    await removeGatheringRunsWhere(runsOfTask(taskId, environmentId), this._actorSweep());
+  }
+
+  /** Every actor once, each container as a copy to change, and the write of a changed one. */
+  _actorSweep() {
+    return {
+      actors: () => normalizeActorList(this.getActors()),
+      readContainer: (actor) => cloneContainer(this._getContainer(actor)),
+      persist: (actor, container) => this._persist(actor, container),
+      now: this._clock,
+    };
   }
 
   _getContainer(actor) {
@@ -506,133 +518,8 @@ export class GatheringRunManager {
     }
   }
 
-  _normalizeContainer(raw = {}, actor = null) {
-    const active = {};
-    const latestActiveByTask = new Map();
-    const activeEntries =
-      raw?.active && typeof raw.active === 'object' && !Array.isArray(raw.active)
-        ? Object.entries(raw.active)
-        : [];
-
-    for (const [runId, record] of activeEntries) {
-      const run = this._normalizeRun(
-        { ...record, id: record?.id || runId },
-        { actor, terminal: false }
-      );
-      if (!run) continue;
-      const previous = latestActiveByTask.get(run.taskId);
-      if (!previous || compareRunFreshness(run, previous) >= 0) {
-        latestActiveByTask.set(run.taskId, run);
-      }
-    }
-
-    for (const run of latestActiveByTask.values()) {
-      active[run.id] = run;
-    }
-
-    const history = (Array.isArray(raw?.history) ? raw.history : [])
-      .map((record) => this._normalizeRun(record, { actor, terminal: true }))
-      .filter(Boolean)
-      .sort(compareNewestFirst)
-      .slice(0, HISTORY_LIMIT);
-
-    return { active, history };
-  }
-
-  _normalizeRun(record = {}, { actor = null, terminal = false } = {}) {
-    if (!record || typeof record !== 'object') return null;
-    if (!terminal && isTerminalRunStatus(record.status)) return null;
-
-    const identity = normalizeRunIdentity(record, actor);
-    if (!identity) return null;
-
-    if (getRunLifecycleContract(record) === 'unsupported') {
-      return { ...cloneJson(record), ...identity.refs };
-    }
-
-    const status = normalizeStatus(record.status, terminal);
-    if (terminal && !isTerminalRunStatus(status)) return null;
-    if (!terminal && !ACTIVE_STATUSES.has(status)) return null;
-
-    const run = {
-      ...identity.base,
-      status,
-      startedAtWorldTime: numberOrDefault(record.startedAtWorldTime, 0),
-      updatedAtWorldTime: numberOrDefault(record.updatedAtWorldTime, record.startedAtWorldTime, 0),
-      ...preserveRunLifecycleFields(record),
-    };
-
-    if (
-      getRunLifecycleContract(record) === 'current' &&
-      record.executionJournal &&
-      typeof record.executionJournal === 'object'
-    ) {
-      run.executionJournal = observeExecutionJournal(record.executionJournal);
-    }
-
-    if (terminal) {
-      run.completedAtWorldTime = numberOrDefault(
-        record.completedAtWorldTime,
-        run.updatedAtWorldTime
-      );
-    }
-
-    const timeGate = this._normalizeTimeGate(record.timeGate);
-    if (timeGate) run.timeGate = timeGate;
-    if (!terminal && status === 'waitingTime' && !timeGate) return null;
-
-    copyGatheringRunEvidence(run, record);
-    Object.assign(run, historyEvidenceFields(record));
-    if (getRunLifecycleContract(record) === 'current') delete run.historySettlement;
-    run.usedTools = normalizeRunItems(record.usedTools);
-    run.createdResults =
-      terminal && status === 'cancelled' ? [] : normalizeRunItems(record.createdResults);
-
-    return run;
-  }
-
-  _normalizeTimeGate(data = null) {
-    if (!data || typeof data !== 'object') return null;
-    const initiatedAt = numberOrDefault(data.initiatedAt, this._now());
-    const declaredSeconds = numberOrDefault(data.requiredSeconds, null);
-    const durationSeconds = declaredSeconds ?? durationToSeconds(data);
-    const availableAt = numberOrDefault(data.availableAt, initiatedAt + durationSeconds);
-    const requiredSeconds = durationSeconds > 0 ? durationSeconds : availableAt - initiatedAt;
-
-    if (!Number.isFinite(requiredSeconds) || requiredSeconds <= 0) return null;
-    if (!Number.isFinite(initiatedAt) || !Number.isFinite(availableAt)) return null;
-
-    return {
-      requiredSeconds,
-      availableAt,
-      initiatedAt,
-    };
-  }
-
-  async _removeRunsWhere(predicate) {
-    for (const actor of normalizeActorList(this.getActors())) {
-      const container = cloneContainer(this._getContainer(actor));
-      let dirty = false;
-
-      for (const [runId, run] of Object.entries(container.active)) {
-        if (getRunLifecycleContract(run) === 'unsupported') continue;
-        if (!predicate(run)) continue;
-        delete container.active[runId];
-        dirty = true;
-      }
-
-      const nextHistory = container.history.filter(
-        (run) => getRunLifecycleContract(run) === 'unsupported' || !predicate(run)
-      );
-      if (nextHistory.length !== container.history.length) {
-        container.history = nextHistory;
-        dirty = true;
-      }
-
-      if (dirty) {
-        await this._persist(actor, container);
-      }
-    }
+  _normalizeContainer(raw, actor) {
+    return normalizeGatheringRunContainer(raw, { actor, now: this._clock });
   }
 
   _assertActor(actor) {
@@ -664,64 +551,10 @@ export class GatheringRunManager {
     );
   }
 
-  _terminalPayload(status, payload = {}, { preserveMissingTimeGate = false } = {}) {
-    const terminalPayload = historyEvidenceFields(payload);
-    if (!preserveMissingTimeGate || payload.timeGate !== undefined) {
-      terminalPayload.timeGate = payload.timeGate;
-    }
-    if (payload.checkResult !== undefined) terminalPayload.checkResult = payload.checkResult;
-    if (payload.economyEvidence !== undefined)
-      terminalPayload.economyEvidence = payload.economyEvidence;
-    if (payload.conditionSnapshot !== undefined)
-      terminalPayload.conditionSnapshot = payload.conditionSnapshot;
-    if (payload.characterModifierSnapshot !== undefined)
-      terminalPayload.characterModifierSnapshot = payload.characterModifierSnapshot;
-    if (payload.riskLevel !== undefined) terminalPayload.riskLevel = payload.riskLevel;
-    if (payload.encounterOutcome !== undefined)
-      terminalPayload.encounterOutcome = payload.encounterOutcome;
-    if (payload.chatMessageIds !== undefined)
-      terminalPayload.chatMessageIds = payload.chatMessageIds;
-    if (payload.revealEvents !== undefined) terminalPayload.revealEvents = payload.revealEvents;
-    if (payload.usedTools !== undefined) terminalPayload.usedTools = payload.usedTools;
-    terminalPayload.createdResults = status === 'cancelled' ? [] : payload.createdResults;
-    return terminalPayload;
-  }
-
   _now() {
     const value = Number(this.nowWorldTime());
     return Number.isFinite(value) ? value : 0;
   }
-
-  _assertRunMutation(
-    run,
-    { allowExecutionJournal = false, executionOperationId = null, ...options } = {}
-  ) {
-    assertRunLifecycleMutation(run, options);
-    if (!run?.executionJournal) return;
-    const journal = observeExecutionJournal(run.executionJournal);
-    if (journal.status !== 'planned') return;
-    if (executionOperationId && journal.operationId === String(executionOperationId)) return;
-    if (executionOperationId) {
-      throw new RunLifecycleError(
-        'The execution operation does not own this run',
-        'EXECUTION_OPERATION_MISMATCH'
-      );
-    }
-    throw new RunLifecycleError(
-      allowExecutionJournal
-        ? 'An execution operation id is required'
-        : 'The run already has an execution in progress',
-      allowExecutionJournal ? 'EXECUTION_OPERATION_REQUIRED' : 'EXECUTION_IN_PROGRESS'
-    );
-  }
-}
-
-function isApplyingVersionedJournal(run, operationId) {
-  if (getRunLifecycleContract(run) !== 'current') return false;
-  const journal = run?.executionJournal;
-  if (!journal || journal.status !== 'planned') return false;
-  if (operationId && journal.operationId !== operationId) return false;
-  return journal.effects.some((effect) => effect.phase === 'applying');
 }
 
 function readGatheringRunsFlag(actor) {
@@ -730,90 +563,6 @@ function readGatheringRunsFlag(actor) {
   } catch {
     return null;
   }
-}
-
-function pickRunPayload(data = {}) {
-  const payload = {};
-  for (const field of [
-    'craftingSystemId',
-    'environmentId',
-    'taskId',
-    'timeGate',
-    'checkResult',
-    'economyEvidence',
-    'conditionSnapshot',
-    'characterModifierSnapshot',
-    'riskLevel',
-    'realmIds',
-    'componentSourceActorUuids',
-    'encounterOutcome',
-    'chatMessageIds',
-    'revealEvents',
-    'usedTools',
-    'createdResults',
-    'lifecycleVersion',
-    'runRevision',
-    'completionMode',
-    'pauseState',
-    'pausedDurationSeconds',
-    'executionJournal',
-    'resolutionSnapshot',
-    'historySettlement',
-  ]) {
-    if (data[field] !== undefined) payload[field] = data[field];
-  }
-  return payload;
-}
-
-function pickTerminalIdentity(data = {}) {
-  const payload = {};
-  for (const field of ['craftingSystemId', 'environmentId', 'taskId']) {
-    const value = stringOrNull(data?.[field]);
-    if (value) payload[field] = value;
-  }
-  return payload;
-}
-
-function normalizeRunItems(items) {
-  if (!Array.isArray(items)) return [];
-  return (
-    items
-      .filter((item) => item && typeof item === 'object')
-      .map((item) => {
-        const entry = itemReceipt(item);
-        // Preserve the display name/image (when present) so the journal can list
-        // gathered items; absent for legacy/lean records.
-        const componentId = stringOrNull(item.componentId);
-        const name = stringOrNull(item.name);
-        const img = stringOrNull(item.img);
-        if (componentId) entry.componentId = componentId;
-        if (name) entry.name = name;
-        if (img) entry.img = img;
-        return entry;
-      })
-      // Mirrors the engine's normalizeRunItems: a planned award has no uuid until its
-      // document exists, so `componentId` is an equally valid identity. A uuid-only
-      // filter silently emptied the journal for component-sourced awards.
-      .filter((item) => item.actorUuid && (item.itemUuid || item.componentId))
-  );
-}
-
-function normalizeStatus(status, terminal) {
-  if (terminal) {
-    return isTerminalRunStatus(status) ? status : null;
-  }
-  return ACTIVE_STATUSES.has(status) ? status : 'inProgress';
-}
-
-function compareNewestFirst(a, b) {
-  return compareRunFreshness(b, a);
-}
-
-function compareRunFreshness(a, b) {
-  const aTime = Number(a.completedAtWorldTime ?? a.updatedAtWorldTime ?? a.startedAtWorldTime ?? 0);
-  const bTime = Number(b.completedAtWorldTime ?? b.updatedAtWorldTime ?? b.startedAtWorldTime ?? 0);
-  if (aTime !== bTime) return aTime - bTime;
-  return String(a.id).localeCompare(String(b.id));
 }
 
 function normalizeActorList(raw) {
@@ -828,61 +577,12 @@ function actorKey(actor) {
   return stringOrNull(actor?.uuid) || stringOrNull(actor?.id);
 }
 
-function numberOrDefault(...values) {
-  for (const value of values) {
-    if (value == null || value === '') continue;
-    const number = Number(value);
-    if (Number.isFinite(number)) return number;
-  }
-  return null;
-}
-
 function cloneContainer(container) {
   return cloneJson(container) || { active: {}, history: [] };
 }
 
-function normalizeRunIdentity(record, actor) {
-  const refs = {
-    id: stringOrNull(record.id),
-    craftingSystemId: stringOrNull(record.craftingSystemId),
-    environmentId: stringOrNull(record.environmentId),
-    taskId: stringOrNull(record.taskId),
-  };
-  if (Object.values(refs).some((value) => !value)) return null;
-  return {
-    refs,
-    base: {
-      id: refs.id,
-      actorUuid: stringOrNull(record.actorUuid) || stringOrNull(actor?.uuid),
-      userId: stringOrNull(record.userId),
-      craftingSystemId: refs.craftingSystemId,
-      environmentId: refs.environmentId,
-      taskId: refs.taskId,
-    },
-  };
-}
-
-function copyGatheringRunEvidence(run, record) {
-  for (const field of [
-    'checkResult',
-    'economyEvidence',
-    'conditionSnapshot',
-    'characterModifierSnapshot',
-    'encounterOutcome',
-  ]) {
-    if (record[field] && typeof record[field] === 'object') {
-      run[field] = cloneJson(record[field]);
-    }
-  }
-  if (record.riskLevel) run.riskLevel = stringOrNull(record.riskLevel);
-  for (const field of ['chatMessageIds', 'realmIds', 'componentSourceActorUuids']) {
-    if (Array.isArray(record[field])) run[field] = record[field].map(stringOrNull).filter(Boolean);
-  }
-  if (Array.isArray(record.revealEvents)) run.revealEvents = cloneJson(record.revealEvents);
-}
-
 function isReadyGatheringRun(run, worldTime) {
-  if (!ACTIVE_STATUSES.has(run?.status)) return false;
+  if (!isActiveGatheringStatus(run?.status)) return false;
   if (getRunLifecycleContract(run) === 'unsupported') return false;
   if (run.pauseState) return false;
   if (run.executionJournal && run.executionJournal.status !== 'committed') return false;
@@ -897,15 +597,6 @@ function isAutomaticGatheringRun(run, worldTime) {
   return contract === 'legacy' || run.completionMode === 'worldTime';
 }
 
-function findRun(container, runId, { activeOnly = false } = {}) {
-  const id = stringOrNull(runId);
-  if (!id) return null;
-  if (container.active?.[id]) return { run: container.active[id], terminal: false };
-  if (activeOnly) return null;
-  const run = (container.history || []).find((entry) => entry?.id === id);
-  return run ? { run, terminal: true } : null;
-}
-
 function defaultNowWorldTime() {
   return Number(globalThis.game?.time?.worldTime || 0);
 }
@@ -918,4 +609,4 @@ function defaultGetActors() {
   return globalThis.game?.actors || [];
 }
 
-export const GATHERING_RUN_HISTORY_LIMIT = HISTORY_LIMIT;
+export { HISTORY_LIMIT as GATHERING_RUN_HISTORY_LIMIT } from './gatheringRunRecord.js';

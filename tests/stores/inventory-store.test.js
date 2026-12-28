@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the reset test states that a reset is now written at once
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
@@ -801,7 +802,11 @@ describe('inventoryStore', () => {
       );
       assert.equal(store.salvageOrderIsCustom, false);
       assert.equal(store.salvageOrderAnnouncement, "Order reset to your GM's.");
-      assert.deepEqual(log, [], 'and the write is debounced like every other order write');
+      assert.deepEqual(
+        log,
+        [['setProgressiveResultOrder', 'salvage:sys:c1', []]],
+        'a reset is one gesture, so it is written at once rather than debounced'
+      );
 
       assert.deepEqual(await store.flushSalvageOrder(), { ok: true });
       assert.deepEqual(

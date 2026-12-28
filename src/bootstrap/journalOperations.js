@@ -8,7 +8,10 @@ import { publicAdditionalDiceOffer } from '../systems/additionalDiceReach.js';
 import { publicAdvantageOffer } from '../systems/checkAdvantage.js';
 import { evaluatePreparedCraftingCheck, postCheckRollHandoff } from '../systems/checkRoll.js';
 import { withCraftingRunPublication } from '../systems/CraftingHookPublisher.js';
+import { withCraftingOrderSeam, sentRunOrder } from '../systems/craftingRunOrder.js';
 import { EVENT_SCENE_SOCKET } from '../systems/eventSceneCoordinator.js';
+import { withGatheringAwardChoice } from '../systems/gatheringAwardChoiceSettle.js';
+import { publicBiomeTerms } from '../systems/gatheringBiomeCheckTerm.js';
 import {
   createGatheringEffectRecovery,
   withGatheringEffectRecovery,
@@ -77,6 +80,7 @@ export function promptJournalStageCheck(descriptor, prompt = promptCheckRoll, { 
     advantageOffer: publicAdvantageOffer(descriptor?.advantageOffer),
     offerSituationalBonus: descriptor?.offerSituationalBonus !== false,
     modifierChoice: descriptor?.modifierChoice ?? null,
+    ...(descriptor?.biomeTerms && { biomeTerms: publicBiomeTerms(descriptor.biomeTerms) }),
     ...(descriptor?.product === 'count' && {
       product: 'count',
       pool: descriptor.pool,
@@ -322,6 +326,7 @@ function buildRunStartOperations(fabricate) {
         recipeId: payload.recipeId,
         selectionPlan: payload.selectionPlan,
         completionMode: payload.completionMode,
+        resultOrder: sentRunOrder({ payload }),
         executionGrant,
         requestId,
       });
@@ -452,6 +457,7 @@ function buildStageOperations(fabricate) {
         expectedRevision,
         selectionPlan: payload.selectionPlan,
         trigger: payload.trigger === 'worldTime' ? 'worldTime' : 'manual',
+        resultOrder: sentRunOrder({ run, sender, payload }),
         executionGrant,
         requestId,
       });
@@ -477,6 +483,7 @@ function buildStageOperations(fabricate) {
         runId: run.id,
         expectedRevision,
         selectionPlan: payload.selectionPlan,
+        resultOrder: sentRunOrder({ run, sender, payload }),
         executionGrant,
         requestId,
       });
@@ -642,12 +649,15 @@ export function createJournalCommandsForFabricate(
       gathering: withPromptActivity(
         withUnrollableCheckRefusal(
           withGatheringSources(
-            createGatheringJournalRunOperations({
-              getEngine: () => getGatheringEngine(),
-              runManager: fabricate.gatheringRunManager,
-              getService: () => service,
-              getUser: (userId) => game.users?.get(userId) ?? null,
-            })
+            withGatheringAwardChoice(
+              createGatheringJournalRunOperations({
+                getEngine: () => getGatheringEngine(),
+                runManager: fabricate.gatheringRunManager,
+                getService: () => service,
+                getUser: (userId) => game.users?.get(userId) ?? null,
+              }),
+              () => getGatheringEngine()
+            )
           )
         ),
         () =>
@@ -671,14 +681,23 @@ export function createJournalCommandsForFabricate(
     setDismissals: (value) => setSetting(SETTING_KEYS.JOURNAL_RUN_DISMISSALS, value),
     onDismissalsChanged: (payload) => Hooks.callAll('fabricate.journalDismissalsChanged', payload),
   });
-  installCraftingJournalRunAuthority({ engine: fabricate.craftingEngine, service });
+  // Every crafting command this client sends carries its stage order (`craftingRunOrder.js`).
+  const sending = withCraftingOrderSeam(service, {
+    readOrder: (entry) => fabricate._readPlayerResultOrder?.(entry) ?? null,
+    readRun: ({ actorUuid, runId }) => {
+      const actor = globalThis.fromUuidSync?.(actorUuid);
+      return (actor && fabricate.craftingRunManager?.getRun?.(actor, runId)) ?? null;
+    },
+    currentUser: () => game.user,
+  });
+  installCraftingJournalRunAuthority({ engine: fabricate.craftingEngine, service: sending });
   // A run write names its command by the journal it lands on; an id with no live command is ignored.
   setJournalWriteProgressSink((run) => {
     for (const journal of [run?.executionJournal, run?.awardChoiceJournal]) {
       if (journal?.requestId) service.notifyProgress?.({ requestId: journal.requestId });
     }
   });
-  return service;
+  return sending;
 }
 
 /**

@@ -232,7 +232,7 @@ See [Result Amounts]({% link crafting/recipes/index.md %}#result-amounts-fixed-o
 
 ### What players get
 
-The character who gathered receives every result of the set the attempt awards.
+The character who gathered receives every result of the set the attempt awards, except a [choice](#results-the-player-chooses), which awards only the alternatives that are picked or rolled.
 A rolled amount is rolled once, when the attempt is awarded.
 Players see what a task can award on its card in the [Gathering window]({% link player-app/gathering.md %}), and the chat card and the Journal list what an attempt brought back.
 A task with no set to award, or a failing Routed outcome with none assigned, awards nothing.
@@ -255,6 +255,73 @@ A hidden (blind) task never names the coin, to the player or in chat.
 If currency is turned off for the system, or its unit is removed from the world, a task that still pays it can't be attempted.
 The row stays in its set, read-only while currency is off, and the **Validation** tab warns about it.
 Switch **Currency** back on under **Optional features** in **System Overview**, add the coin back under **World** > **Currency**, or remove the row.
+
+### Results the player chooses {#results-the-player-chooses}
+
+A result can be a choice between several alternatives, so one attempt awards one of them, or up to a set number.
+Crafting writes the same choice, so [Rewards the Player Chooses]({% link crafting/recipes/index.md %}#rewards-the-player-chooses) explains the group's settings, the **Selection** roll and the **Validation** checks, and this page only says where gathering differs.
+
+**Where a choice can be.**
+A choice can be in a Simple task's **Success** set, in its **Failure** set while the system's check is on, in any set of a Routed by check task, and in a d100 task's **Failure** set.
+A d100 drop rule and a Progressive step cannot hold one, and offer no **or…**.
+Each alternative is a component or, while the system takes part in currency, a coin.
+An alternative cannot teach a recipe, and cannot be an **All of** reward.
+A choice counts as one result in a set's count and badges.
+
+**Make one.**
+
+1. Open the tab that holds the set: **Results**, or **Failure** for a d100 task.
+The tab's help line ends "Use a result’s “or…” to turn it into a choice, picked by the player or drawn by a roll."
+2. Choose **or…** on a result row.
+The row becomes a choice with a second, empty alternative, and **Alternative** adds more.
+3. In the choice's header, set how many it awards with **Any one of** or **Up to N of**, and set **Who chooses** to **Player chooses** or **Rolled**.
+4. Save the task.
+
+An incomplete choice, one whose rolled ranges overlap, or one with an alternative that cannot be awarded, is listed on the **Validation** tab and blocks **Save task**.
+On a d100 task, the column beside the results words a choice as "choice of 2 · player picks", "choice of 2 · rolled", "up to 2 of 3 · player picks" or "up to 2 of 3 · rolled".
+Try a roll draws and picks nothing from a choice, so it only names it.
+In the task library, a task whose set holds one shows a **Choice** chip in the inspector.
+Duplicating, exporting and importing a task keeps its choices whole.
+
+**When a roll decides.**
+A rolled choice is drawn when the attempt is awarded, and what it draws is awarded with the rest of the set, so the player has nothing to pick.
+A timed attempt draws when it matures, never when it starts.
+The chat card and the Journal list what was drawn as ordinary results.
+
+**When the player picks.**
+A choice the player makes awards nothing at the attempt and waits on the run.
+Until it is made, the run is owed a pick.
+A timed attempt owes its pick from the moment it matures.
+A choice in a **Failure** set, or in a set a failing Routed outcome awards, waits only when the attempt fails and the system lets a failed attempt award results.
+An attempt that a broken tool fails, under **Tool breakage** set to **Attempt fails on break**, awards and owes nothing.
+
+**What players see.**
+
+- On the task, a choice reads as one entry, "You choose one of…" or "You choose up to 2 of…", with its alternatives' names beside it and no amounts.
+A rolled choice reads "One of these, by roll" or "Up to 2 of these, by roll".
+The **How players see it** panel in the task editor reads it the same way.
+- In a hidden (blind) place, the task says nothing about a choice, or its alternatives, before the attempt, and a task with nothing else to show reads as any other does.
+The player still picks, in the Journal, where the alternatives are named for the character's owner or a GM.
+- In the Gathering window, a notice under the task's header reads "A reward awaits your choice" and "Pick it there to claim it." with **Open in Journal**, while a finished run of that task owes a pick.
+It clears when every pick is made, and a hidden place's run, which names no task, shows none.
+- In chat, the card lists last "A reward is waiting to be chosen in the Journal", and it stays once the pick is made, so the attempt never reads as having found nothing.
+A card that hides its facts does not show the line.
+- In the Journal, the run is listed under **Active**, whatever its status, with "Choose your reward" for the character's owner or a GM and "Reward pending" for anyone else.
+It cannot be hidden until the pick is made.
+The character's owner or a GM picks there, and the reward goes to the character who gathered, whoever picks.
+See [Choose a reward]({% link player-app/journal.md %}#choose-a-reward) for the pick itself.
+Once it is made, the run's record lists what the pick gave beside what the attempt awarded.
+A hidden place's run record names no award, and that includes the pick.
+
+**A coin as an alternative.**
+A coin that is picked or drawn is credited as a currency result is, to the character who gathered, and never to a companion or party member who paid for the attempt.
+
+**If the choice is never made.**
+Deleting an environment or a crafting system removes the character's runs there, waiting or finished, and awards nothing for a pick they still owed.
+When only the environment is deleted, a finished run that still owed a pick stays in the Journal, with its pick settled as forfeited.
+Deleting a task removes no runs, so a pick it still owes can still be made.
+An alternative that can no longer be awarded, such as a component or coin that no longer exists, cannot be picked, and the Journal lists it as disabled with the reason.
+When nothing in a choice can be awarded, **Close without a reward** settles the choice with nothing awarded.
 
 ## Routed Result Selection
 
@@ -430,6 +497,56 @@ Setting the current weather and time of day is covered in [Environments]({% link
 
 If a change you save would remove the task from environments that use it today, Fabricate warns first and names those environments.
 Choose **Save Anyway** to go ahead or **Keep Editing** to go back.
+
+## Let biomes help or hinder the check
+
+A task that rolls a check can let the biomes of the place it is attempted in change that check.
+This applies to a Simple task whose check is on, to a Routed by check task and to a Progressive task.
+A d100 roll task never reads it, because its biome modifiers are chance modifiers on each drop rule.
+Under **d100 roll** the **Biomes** card says that per-biome chance modifiers live on each drop rule.
+
+The **Biomes** card is then titled "Biomes and biome modifiers", and each biome you list has a **Roll** field.
+Leave **Roll** blank for a biome that should only decide where the task is found.
+
+- **Roll** is a number or a dice expression, such as `1d4` or `1d4 + @abilities.con.mod`.
+It may read values from the character who gathers.
+A positive **Roll** helps the check and a negative one hinders it.
+In a place with that biome the **Roll** is rolled once, when the check rolls, and the total joins the check.
+Under a roll-over check it is added to the roll, under a roll-under check it moves the target, and a count check reads it on its pool or threshold.
+- **DC** shifts the task's DC in a place with that biome, from −30 to +30.
+A positive shift makes the attempt harder and a negative one makes it easier.
+Beside the stepper the row shows the DC it reaches, such as "→ DC 13".
+Only a Routed by check task whose outcome tiers are offsets from the task's own DC, and whose check rolls a total that has to beat it, draws the stepper, because only that check reads a shift.
+Its tier bands are measured from the shifted DC in each place.
+
+Leaving a **Roll** blank or a **DC** at 0 stores nothing for that biome.
+A biome with neither is dropped from the card's terms, and removing a biome removes its **Roll** and **DC** with it.
+A **DC** the check does not read is kept, and once one is stored a muted line under the rows says why it is not used.
+The line reads "DC shifts are kept but not used: only a Routed check with relative tiers reads them." in Simple and Progressive.
+It reads "DC shifts are kept but not used with fixed roll bands." when the Routed check has fixed bands.
+It reads "DC shifts are kept but not used, as this system's check reads no task's DC." when the system's check uses one DC for every attempt.
+It reads "DC shifts are kept but not used: only a check that rolls a total over a DC reads them." for a check that rolls no total over a DC.
+Under a Simple task whose check is switched off, a single line counts the biomes whose **Roll** or **DC** is kept but not used while the check is off.
+The values come back into use when the check is switched on.
+
+When a place has several of the task's biomes, their rolls combine under the system's **Biome modifiers** rule.
+The card names the rule in a caption, and [Gathering settings]({% link gathering/settings.md %}#gathering-rules) explains each choice.
+Every **Roll** is rolled first, and the totals combine afterwards.
+The DC shifts combine under the same rule.
+With **Strongest of each**, the largest bonus and the largest penalty both count, so +7, +3 and −10 become −3.
+With **Cumulative**, they all add up.
+With **Dominant biome**, the one with the largest effect wins, so +7, +3 and −10 become −10.
+For a DC shift, remember that a positive value is a penalty.
+
+A **Roll** that Foundry cannot read as a dice expression shows a warning on the **Validation** tab, and **View** focuses that **Roll**.
+The warning does not stop **Save task**.
+A player's attempt in a place with that biome is refused instead, before anything is spent.
+An attempt is also refused before anything is spent when a **Roll** reads a value the attempting character does not have.
+A **Roll** that rolls no finite total refuses the check when it rolls, and this includes a timed attempt that has already started.
+Try a roll draws no place, so it never applies a biome's **Roll** or **DC**.
+
+Players never see a **Roll** or its number.
+See [Gathering]({% link player-app/gathering.md %}#biomes-that-help-or-hinder-the-check) for what they read.
 
 ## Set stamina and nodes
 

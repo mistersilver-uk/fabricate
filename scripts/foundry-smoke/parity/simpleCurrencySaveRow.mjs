@@ -88,7 +88,10 @@ export function storedCurrencyRows({ systemId, taskId }) {
 /** In-page: the id of the actor's newest finished run of `taskId` not in `seen`, or false. */
 export function newRunId({ actorId, taskId, seen }) {
   const actor = game.actors.get(actorId);
-  const history = game.fabricate.getGatheringRunManager().getRunHistory(actor) ?? [];
+  const runs = game.fabricate.getGatheringRunManager();
+  // This client's cache may predate the run another client's attempt wrote.
+  runs.invalidateCache?.(actor);
+  const history = runs.getRunHistory(actor) ?? [];
   const run = history.find((entry) => entry?.taskId === taskId && !seen.includes(entry.id));
   return run?.id ?? false;
 }

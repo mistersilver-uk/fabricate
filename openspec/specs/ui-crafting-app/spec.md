@@ -406,6 +406,7 @@ A refused choice cancels the whole batch with zero mutation, and a resource that
 - **A ROLLED result amount states its roll beside the produced line** on the crafting and salvage card, in the same `{formula} = {total}` shape and the same treatment the card's rolled-check-total row uses, so the run that says what was produced also says what produced it.
   An EMPTY AWARD — a total of zero or less, which creates no item — is stated as its own row naming what produced nothing, never omitted, because a player who watched the dice fall is owed the outcome.
   The card reads the roll the award recorded and never re-rolls it.
+  The recorded formula has its `@` references read for the crafting character at roll time and its dice as written (`1d4 + @abilities.str.mod` reads `1d4 + 3`), so the card states the roll as it was made after the character changes; a formula that does not then read as a valid formula is recorded as written, and an amount recorded earlier reads as it was recorded.
   The evaluated rolls are carried in the message's `rolls`, which is what sounds the dice and animates Dice So Nice; the custom card content survives that, and neither card is ever whispered, so carrying them hides it from nobody.
   The gathering card states no roll — it has its own builder and its own row shape — and the run journal is where a gathered amount's roll is read.
 - **A card lists the currency credits and knowledge grants its craft awarded**, as rows of the results section after the created Items, each drawing its kind's glyph in place of an image.
@@ -732,6 +733,8 @@ The gathering task inspector's award steps reuse the same list, row and forecast
   Such a stage must not advance the cumulative total for later stages.
 - The displayed threshold and the awarded result MUST agree with the award loop for every award mode and every budget.
 - Stages are shown in the **player's** order (see `resolution-modes` §Player Reorder), reconciled against the authored list.
+- The crafting tab's stage list is not locked while a craft waits: a second craft of the same recipe can start beside it, and the list is that craft's order.
+  The tab forecasts the next start or the player's own Continue, which sends the order as it stands; the Journal forecasts the order the run holds.
 - When the permission is true the rows are reorderable by the **grip** (pointer drag, and up/down arrow keys while focused) and by the per-row **rocker**, disabled at the ends, whose accessible names name the stage, with the new position announced through the list's `aria-live="polite"` region.
   Drag is mouse-only; the rocker is the touch path and meets the 24 by 24 hit-area floor (`design-system` §pointer targets).
 - The announcement names the stage that MOVED, read before the move is applied, and is the shared reorder sentence ("Moved {name} to position {position} of {total}.") — a single localized string carrying name, position and total, never assembled from fragments.
@@ -745,7 +748,14 @@ The gathering task inspector's award steps reuse the same list, row and forecast
   The write stays pending rather than committing when the reload seeds it, so the flush-before-salvage rule below still sees it and a rejection can still abort the run.
 - If a write **fails**, the rows revert to the last persisted order and the revert is announced through the **same** `aria-live` region.
   A notification alone is insufficient: the writes are optimistic, so the row has already moved and already announced, and a keyboard user reordering by chevron may never see a toast — leaving the player believing an order that was never stored.
-  A reset to the GM's order is announced through the same region.
+- Where reordering is permitted, every player list (crafting's recipe body, salvage's progressive body and gathering's award steps) offers **"Use GM's order"** below it, as the ghost action of a neutral callout that names the affordance (`ProgressiveOrderNote`).
+  An order the player can rearrange is one they can get lost in, and the authored order is the only one they cannot reconstruct from what is on screen.
+  The control reads as **unavailable** (`Button`'s `unavailable`: focusable, never `disabled`, its reason in its description) while the list already shows the GM's order, and while a craft, salvage or Attempt is starting; it is drawn, not hidden, in the GM's order, so the note's shape does not change under a drag.
+  It is absent where the order is fixed, which the fixed note says instead, and where the list draws no stages.
+  It acts only when the rendered order differs from the authored one, since a stored order can name the authored sequence exactly; while the two match it reads "Already in your GM's order." and a press does nothing.
+- Pressing it persists **no preference** (an empty order), never the currently-authored ids, so a later GM re-order is followed, whereas pinning today's ids would silently outlive the GM changing them.
+  The write is committed at once rather than debounced, focus stays on the control, and the reset is announced ("Order reset to your GM's.") through the list's own live region; a refused write reverts and is announced as a move's is.
+- A crafting run takes the order the client sends with its next start or continue (`resolution-modes` §Which user's order is read), so a reset during a multi-step craft orders the stages of the recipe steps still to resolve; a salvage or gathering run keeps the order it started with.
 - When the permission is `false` the rows keep their ordinal and difficulty but **drop the grip and the rocker** (the grip is the affordance signal), attach **no** drag handlers, and show one muted caller-rendered line explaining why.
   Nothing is announced in this state: the list's live region stays mounted and emits nothing of its own.
   Identical rows minus working affordances are not acceptable: a player must not be able to grab a row and have nothing happen.
@@ -827,10 +837,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   Exclusion would contradict the reconciliation guarantee that a result is never dropped, so the vocabulary is not built rather than built and disabled.
 - The panel MUST state the mode and the flow **rule** as two separate statements: naming the mode ("progressive, ordered") does not tell a player that the roll **stops** at the first result it cannot reach, and stopping is the entire reason the order is worth arranging.
   Neither is a duplicate of the other, and collapsing them loses the mechanic rather than a repetition.
-- Where reordering is permitted, the surface MUST offer a **reset** to the GM's authored order.
-  An order the player can rearrange is one they can get lost in, and the authored order is the only one they cannot reconstruct from what is on screen.
-  Reset persists **no preference** (an empty order), never the currently-authored ids: an empty order follows a later GM re-author, whereas pinning today's ids would silently outlive the GM changing them.
-  It is offered only when the rendered order actually **differs** from the authored one — a stored order can name the authored sequence exactly, so a reset offered on the mere presence of stored state does nothing when pressed.
+- Where reordering is permitted, the surface offers "Use GM's order" under the list, as every player stage list does (§Progressive Stage List).
 
 ##### Browse Status
 
@@ -1391,7 +1398,7 @@ The player's route to salvage.
   Each participation salvages against **its own** contributing documents, so the depleted / "None remaining" / disabled-action basis is the selected participation's **own** owned quantity, not the card's cross-system union (a system-B salvage on a divergent-roles card cannot consume documents system B does not back).
   The panel **names the acting system** when the card spans more than one.
   The progressive stage-order preference is keyed per **`(systemId, componentId)`** (`salvage:<systemId>:<componentId>`): component ids are not globally unique (copy-import preserves them), so a component-id-only key collided across systems the moment the collapse surfaced two participations of one card, and the store's write key must match the engine's capture key exactly or the captured order silently reads empty.
-  That matching obligation is salvage's alone, because crafting reads its order live at resolve time (`resolution-modes` §Which user's order is read); **when** the key is captured is governed for both surfaces by §Progressive Stage List.
+  That matching obligation is salvage's alone, because a crafting order is keyed by the recipe id alone and the client sends it with its next start or continue (`resolution-modes` §Which user's order is read); **when** the key is captured is governed for both surfaces by §Progressive Stage List.
 - An **`Info | Salvage`** control appears when the item is salvageable — **including when it is broken**, since brokenness does not gate salvageability.
   When the item is not salvageable, **no tab bar renders at all**: a hidden tab reads as "this isn't salvageable", which is wrong and unfixable by the player.
 - The body dispatches on the pair **`(mode, checkUsable)`** against **`system.salvageCraftingCheck`** — salvage's own check block, NOT `system.craftingCheck`, which is the recipe block.

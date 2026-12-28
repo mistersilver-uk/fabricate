@@ -16,3 +16,5 @@ player-crafting-row-focus
 player-crafting-progressive-hidden
 player-crafting-run-discovery
 player-journal-yield-hidden
+player-journal-yield-group-direct
+player-journal-yield-group-tiers

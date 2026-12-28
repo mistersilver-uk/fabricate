@@ -1,6 +1,7 @@
 <!-- Authored outcome bands preview possible yields, never confirmed historical awards. -->
 <!--
   `reachedId` marks the first tier whose `ids` (else its `id`) contain it with a `reachedLabel` pill;
+  a tier with `bare: true` and no yields draws its heading alone, with no empty sentence;
   a tier with `reached: true` is marked too, so a caller marks one tier per end kind by row, and its
   `reachedName` names that pill for a screen reader. A tier's key carries its end kind.
   A band is optional, a bare mono figure. `successLabel`/`failureLabel` name each tier's status
@@ -108,39 +109,41 @@
             >
           {/if}
         </header>
-        <div class="fab-outcome-yields" class:is-rows={Boolean(yieldRow)}>
-          {#each tier.yields ?? [] as item, itemIndex (item.id || `${item.name}-${itemIndex}`)}
-            {@const mark = markOf(item)}
-            {#if yieldRow}
-              {@render yieldRow(item)}
-            {:else}
-              <span
-                {...item.props}
-                class="fab-outcome-yield"
-                class:is-group={Boolean(item.detail)}
-                data-outcome-yield
-              >
-                {#if onYield && item.openLabel}
-                  <DetailsButton
-                    stretch
-                    label={item.openLabel}
-                    onclick={(event) => onYield(item, event)}
-                    data-details-key={item.openKey || undefined}
-                  >
+        {#if !tier.bare || (tier.yields?.length ?? 0) > 0}
+          <div class="fab-outcome-yields" class:is-rows={Boolean(yieldRow)}>
+            {#each tier.yields ?? [] as item, itemIndex (item.id || `${item.name}-${itemIndex}`)}
+              {@const mark = markOf(item)}
+              {#if yieldRow}
+                {@render yieldRow(item)}
+              {:else}
+                <span
+                  {...item.props}
+                  class="fab-outcome-yield"
+                  class:is-group={Boolean(item.detail)}
+                  data-outcome-yield
+                >
+                  {#if onYield && item.openLabel}
+                    <DetailsButton
+                      stretch
+                      label={item.openLabel}
+                      onclick={(event) => onYield(item, event)}
+                      data-details-key={item.openKey || undefined}
+                    >
+                      {@render yieldFace(item, mark)}
+                    </DetailsButton>
+                  {:else}
                     {@render yieldFace(item, mark)}
-                  </DetailsButton>
-                {:else}
-                  {@render yieldFace(item, mark)}
-                {/if}
-                {#if item.detail}<span class="fab-outcome-yield-detail">{item.detail}</span>{/if}
-              </span>
-            {/if}
-          {:else}
-            <span class="fab-outcome-empty" data-outcome-empty
-              >{tier.emptyText || emptyTierText}</span
-            >
-          {/each}
-        </div>
+                  {/if}
+                  {#if item.detail}<span class="fab-outcome-yield-detail">{item.detail}</span>{/if}
+                </span>
+              {/if}
+            {:else}
+              <span class="fab-outcome-empty" data-outcome-empty
+                >{tier.emptyText || emptyTierText}</span
+              >
+            {/each}
+          </div>
+        {/if}
       </article>
     {/each}
   </div>

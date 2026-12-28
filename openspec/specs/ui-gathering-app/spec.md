@@ -154,8 +154,9 @@ If the environment is `targeted`:
 - potential result previews may be shown for targeted visible tasks and GM-visible tasks, but must not reveal hidden blind-task results to non-GM users
 - the row's bottom strip holds what the attempt rolls: a d100 task's "Success chance" bar, or for a Simple task the "Gathering check" caption with "Pass / fail" where the percentage sits when the attempt rolls a check and "No roll" when it does not, with no bar, at the same height; a Simple task claims no chance anywhere; a Routed task's strip carries the same caption with what its outcomes are graded against, "DC N" for a relative check, "N successes" for a count check, "Roll bands" for fixed bands or a character-value target, whether or not this character's value can be read, and wherever a DC or count target cannot be read for this character, and a Progressive task's carries "Thresholds", neither with a bar or a chance
 - the strip's words are part of the row's accessible name
-- a selected Simple task's inspector reads, in order: the header, a blocked notice, the description, the node and duration lines, the "Gathering check" in the chance bar's slot, Requirements, then its outcomes inside "What you might find"; it draws no second card and claims no chance
-- a selected Routed task's inspector reads in the same order, its outcomes being one tier per outcome of the system's active Routed list, and a selected Progressive task's reads the "Gathering check", Requirements, then its award steps; neither claims a chance
+- a selected Simple task's inspector reads, in order: the header, a blocked notice, the description, the node and duration lines, the "Gathering check" in the chance bar's slot, its biome lines, Requirements, then its outcomes inside "What you might find"; it draws no second card and claims no chance
+- a selected Routed task's inspector reads in the same order, its outcomes being one tier per outcome of the system's active Routed list, and a selected Progressive task's reads the "Gathering check", its biome lines, Requirements, then its award steps; neither claims a chance
+- a transparent task whose check reads a biome check term in this place draws a "Biomes" strip with one line per placed biome, "Forest · bonus", "Swamp · penalty", or "varies" where its sign cannot be told in advance (§ Biome Check Terms), each under the biome's own icon as the place's chips draw it; a line never shows the expression or a number, the check card's formula leaves the term out, and the Journal's roll prompt draws the same lines beside a formula without the term
 - a transparent Routed row carries its check card's facts and one tier per outcome, each with its band, whether it fails, and what it yields, built by the one tier builder the Journal's preview reads through the engine's router: a tier the router refuses, shared by several sets or a success no set lists, is marked refused and yields nothing, and a failing tier yields nothing while the failure policy forbids results on failure; the inspector draws them in that order through the `OutcomeLadder` Simple draws, each tier with its band, a tier that yields nothing reading "Awards nothing." and a refused one "Needs setup.", and the task stays attemptable; its check card states a relative check's DC with no comparison, since the bands are measured from it, a count check's successes needed, a character value's target as Simple's card names it, and no DC for fixed bands
 - a transparent Progressive row carries its check card's formula and skill and no target, the thresholds being its award steps'
 - when the attempt rolls a check, the "Gathering check" is the crafting check card under that title, with no "Required" badge since every Simple check is required, and follows crafting's display rules: a fixed check names its DC and how the roll compares with it in the roll prompt's words, such as "DC 11 · beat", a check against a character value names its target, and a count check the successes needed, with the formula resolved for the selected character, or as authored where it cannot be
@@ -165,7 +166,11 @@ If the environment is `targeted`:
 - when the attempt does not roll, the one sentence "This task needs no roll." takes that slot
 - a rolling task's outcomes are an `OutcomeLadder` with "On a pass" over its Success set and "On a fail" over its Failure set, which shows only when the failure policy permits it and the task has one, and otherwise reads "Awards nothing."
 - a task that does not roll draws one tier, "Every attempt", over its Success set, and an amount rolled from dice shows as its expression in either state
-- a blocked Simple or Routed task keeps its check and outcomes beneath its reason, and a blocked Progressive task its check; a discovered blind Simple or Routed task shows its check and outcomes, and a discovered blind Progressive task its check, as a targeted one does, though never its award steps, which one caption says the place keeps hidden; an opaque task shows none of them
+- a choice in a set is one row under crafting's shared captions, "You choose one of…", "You choose up to {count} of…", "One of these, by roll" or "Up to {count} of these, by roll", with its alternatives' names beside it and no amounts, which are shown at the pick; how it draws, a member's selection range and whether a member may repeat are never sent, and the GM's "How players see it", the Routed tiers rail and the failed-attempt card read the same row
+- a blind place lists no choice on a task the character has found, nor names its members, before an attempt; there every tier or set with nothing to show draws its heading alone, never "Awards nothing.", so one that held only a choice reads as any other and no wording hints at a choice
+- while any finished run of the task in this place owes the character a pick that this client has not settled, an info notice under the header reads "A reward awaits your choice" and "Pick it there to claim it.", its Open in Journal action opening the newest such run; the notice clears once every pick is made, and an opaque run, which names no task, draws none
+- the notice shows to anyone viewing the character, a GM who does not own it included, as crafting's run summary does in `CraftingView.svelte`; who may settle the pick is the Journal's to say
+- a blocked Simple or Routed task keeps its check, biome lines and outcomes beneath its reason, and a blocked Progressive task its check and biome lines; a discovered blind Simple or Routed task shows its check, biome lines and outcomes, and a discovered blind Progressive task its check and biome lines, as a targeted one does, though never its award steps, which one caption says the place keeps hidden; an opaque task shows none of them
 
 If the environment is `blind`:
 
@@ -211,7 +216,7 @@ A selected clear Progressive task's inspector lists its award steps under "Award
 Where a discovered Progressive task's place is blind, so its steps are not sent, one caption takes their place, "This place keeps its award steps hidden.", so the "Thresholds" on its row are explained; it is a caption, not a notice.
 
 - The list is crafting's: `SortableList`, numbered and always open, each row a `ProgressiveStageRow` stacked with `inlineNumbers`, so a long component name wraps and is never cut, with the component's picture, its whole name, crafting's gauge and "DC N", and the plain text "Reached at ≥N", the least check total that reaches the step under the system's award mode.
-- The hint under the heading says the check total is spent down the steps in order, and, only where the task allows re-ordering, that the order is the player's to change.
+- The hint under the heading says the check total is spent down the steps in order.
 - A step whose component has no DC of at least 1 shows neither number and carries a "No DC" chip.
   The listing reads the same rule the start gate refuses by, so such a task is listed blocked, Attempt off, with a reason naming the step in the player's words; a GM's refused Attempt still names the step's rule.
   Nothing of this is projected in a blind place.
@@ -222,7 +227,9 @@ Where a discovered Progressive task's place is blind, so its steps are not sent,
 - The rows are in the viewer's own order, kept under `gathering:<systemId>:<taskId>` in the player's stored orders, and every "Reached at" is worked out again for that order after each move.
 - Where the task allows re-ordering (`allowPlayerResultReorder`, absent reads true), each row has the list's grip and its two chevrons, a move is announced in the list's live region with focus kept on the control that moved it, and the write is debounced, still made if the inspector closes inside the debounce, and reverted and announced if it is refused, as crafting's.
 - Where it forbids re-ordering, the rows draw no grip and no chevrons, in authored order whatever the player stored, under "Order set by your GM."
-- There is no control to restore the authored order.
+- Where the task allows re-ordering, a note under the list says the order is the player's to arrange and offers "Use GM's order", which restores the authored order as crafting's list does (`ui-crafting-app` § Progressive Stage List).
+  The button sits below the note's sentence while the column is narrow, and beside it, as crafting's and salvage's do, once the column is wide enough that a full-width button would stretch across it.
+  It reads as unavailable while the steps are in the GM's order and while an Attempt is starting, and is absent where the order is fixed and in a blind place, where no steps are listed.
 - Attempt reads the place, the task, the actor, the sources and the order the list draws at the press, turns Attempt off, lands a pending order write, then sends that order with the start, never the stored setting and never an empty list.
   As salvage does, any refused order write starts nothing, its revert already announced, and so does a player who has moved to another place, task or actor by the time the write lands.
   A second press while the write is pending starts nothing more.
@@ -326,7 +333,12 @@ If the completion result is:
 - `failed`: show failure feedback and any special-outcome text or macro result summary
 - `cancelled`: show that the run became invalid due to missing references or destructive change
 
+A run Fabricate closed for a missing reference reads that Fabricate closed it, never that the player cancelled it.
+
 A completion's chat card states the net stamina the attempt cost, after any failure refund, including 0.
+A completion that left a reward to pick lists it last among the awards, "A reward is waiting to be chosen in the Journal", as crafting's card does, and so never reads as having found nothing.
+That line records the moment the card was posted and stays once the pick is made, as crafting's does.
+A card that hides its facts, an opaque blind run's, one whose task stays hidden or one whose run started blind, draws no such line, and does not say the attempt found nothing while the pick is owed.
 No player surface states what a failure would cost before an attempt, and none states that a node unit came back.
 
 ### History

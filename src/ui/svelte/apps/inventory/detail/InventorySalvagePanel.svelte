@@ -50,6 +50,7 @@
     onReorderSettled = () => {},
     canResetOrder = false,
     onResetOrder = () => {},
+    orderBusy = false,
   } = $props();
 
   const mode = $derived(salvage?.mode ?? 'simple');
@@ -214,6 +215,7 @@
       {fixedNoteFallback}
       {canResetOrder}
       {onResetOrder}
+      {orderBusy}
     />
   {:else if mode === 'routed'}
     <SalvageRoutedBody {salvage} {result} />

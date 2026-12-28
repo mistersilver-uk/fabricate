@@ -10,6 +10,7 @@ import {
 } from '../../../../../models/toolAlternatives.js';
 import { resolveToolDisplayName } from '../../../../../models/toolDisplay.js';
 import { resolveCheckFormulaDisplay } from '../../../../../systems/checkRoll.js';
+import { readsBiomeDcShift } from '../../../../../systems/gatheringCheckTarget.js';
 import { d100TaskOdds } from '../../../../../systems/gatheringD100Odds.js';
 import { d100TaskSuccessChance } from '../../../../../systems/gatheringDropChance.js';
 import { normalizeNodeConfig } from '../../../../../systems/gatheringNodeConfig.js';
@@ -205,7 +206,8 @@ function simpleNote(row, system, text) {
       );
 }
 
-/** Routed's note: how its outcome tiers read the roll, by the check's band type. */
+/** Routed's note: how its outcome tiers read the roll, by the check's band type, naming the
+ *  biomes' DC shifts where the check reads them. */
 function routedNote(system, text) {
   if (system?.gatheringCraftingCheck?.routed?.type === 'fixed') {
     return fill(
@@ -219,6 +221,12 @@ function routedNote(system, text) {
           'Gathering tasks'
         ),
       }
+    );
+  }
+  if (readsBiomeDcShift(system?.gatheringCraftingCheck?.routed)) {
+    return text(
+      'FABRICATE.Admin.Manager.Environment.Tasks.Preview.RoutedRelativeBiomes',
+      "Outcome tiers are offsets from the DC this check reads: this task's, moved in each place by its biomes' DC shifts, or the system's when the check uses one DC for every attempt."
     );
   }
   return text(

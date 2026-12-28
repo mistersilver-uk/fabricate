@@ -228,6 +228,7 @@ The **GM-authored** policy deciding whether a player may reorder the stages of a
 
 The **per-user runtime preference** naming the order a player wants a progressive recipe's stages spent in.
 Stored as **result ids** (not indices, so it survives GM edits) under scoped keys (`recipe:`, `salvage:`, `gathering:`; see Notes) in the user-scope `PROGRESSIVE_RESULT_ORDER` setting, per user within a world.
+A reset ("Use GM's order") stores **no preference**, an empty list, never the authored ids, so a GM's later re-order is followed.
 
 [Notes](docs/domain/records.md#player-result-order)
 

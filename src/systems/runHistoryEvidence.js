@@ -612,7 +612,15 @@ export function awardReceipts(items) {
   return list(items.historyReceipts).map(itemReceipt);
 }
 
-/** Native settlement is monotonic; a stale pending copy cannot erase settled evidence. */
+/** The award choices `run` has settled, by choice id, on its steps or on the run itself. */
+const settledChoiceIds = (run) =>
+  (Array.isArray(run?.steps) ? run.steps : [run])
+    .flatMap((step) => list(step?.pendingAwardChoices))
+    .filter((choice) => choice?.settledAt != null)
+    .map((choice) => choice.choiceId);
+
+/** Native settlement is monotonic; a stale pending copy cannot erase settled evidence, and one that
+ *  still owes a choice the saved run has settled cannot offer it again. */
 export function preserveSettledHistory(current, next) {
   const byId = new Map(list(current).map((run) => [run.id, run]));
   return list(next).map((run) => {
@@ -623,7 +631,9 @@ export function preserveSettledHistory(current, next) {
         ['complete', 'uncertain'].includes(saved.historySettlement?.[key]) &&
         !['complete', 'uncertain'].includes(run.historySettlement?.[key])
     );
-    return protectedState ? saved : run;
+    const settled = new Set(settledChoiceIds(run));
+    const reopened = settledChoiceIds(saved).some((choiceId) => !settled.has(choiceId));
+    return protectedState || reopened ? saved : run;
   });
 }
 

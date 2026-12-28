@@ -156,9 +156,9 @@ const ringProperty = ([property]) =>
   property === 'all' || property === 'box-shadow' || property.startsWith('outline');
 
 describe('the module sheet and every component style against the published ListRow', () => {
-  it('reaches a published row through 55 of the 65 selectors that name its root', () => {
+  it('reaches a published row through 55 of the 66 selectors that name its root', () => {
     const shipped = census();
-    assert.equal(shipped.length, 65, 'the census of every selector naming the root');
+    assert.equal(shipped.length, 66, 'the census of every selector naming the root');
     assert.deepEqual(writtenOf(reachingOf(shipped)), inSheet(LIST_ROW_FAMILY));
     assert.deepEqual(
       staleAncestors(LIST_ROW, shipped, publishedManagerClasses()),

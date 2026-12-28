@@ -71,6 +71,14 @@ test('the terminal commit of a started run plans no stamina and spends none agai
     stamina: null,
     node: null,
     startStamina: { spent: 3, base: 3, charged: 3 },
+    // The node its start took, which the terminal journal replacing the start's would lose.
+    startNode: {
+      taskId: TASK_ID,
+      scope: 'environment',
+      consumed: 1,
+      remaining: 1,
+      authoritative: true,
+    },
   });
   assert.equal(stamina().current, 7);
   assert.equal(stamina().poolWriteSeq, 1);

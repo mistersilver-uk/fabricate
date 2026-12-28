@@ -1351,7 +1351,7 @@
     margin-inline-start: auto;
   }
 
-  .fabricate-choice-group :is(.manager-recipe-result-group-members > .is-result, .manager-recipe-result-group-members [data-recipe-all-of-part] > .is-result) > .manager-recipe-option-controls > :is(.manager-recipe-option-divider, .manager-recipe-range-cell) {
+  .fabricate-choice-group :is(.manager-recipe-result-group-members > .is-result, .manager-recipe-result-group-members [data-recipe-all-of-part] > .is-result) > .manager-recipe-option-controls > .manager-recipe-range-cell {
     order: 5;
   }
 
@@ -1442,12 +1442,13 @@
   color: var(--fab-text-subtle);
 }
 
-/* Vertical divider before a rolled member's range cell. */
+/* Vertical divider leading a rolled member's range cell, inside it so the two wrap together; its end margin and the cell's gap make the controls' own gap, so an unwrapped row reads as before. */
 .fabricate-picker-row .manager-recipe-option-divider,
 .fabricate-choice-group .manager-recipe-option-divider {
   flex: 0 0 auto;
   width: 1px;
   height: 22px;
+  margin-inline-end: var(--fab-space-1);
   background: var(--fab-border);
 }
 

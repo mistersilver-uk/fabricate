@@ -2,12 +2,16 @@
  * GA65: a real failed attempt under a stored failure cost policy. Wildwood stores Simple, a check
  * no roll can pass, half the stamina on a failure and no node spent; Scrape Ridge Moss costs 4
  * stamina and takes a node at the start. The GM gathers once for the actor: the run fails, the
- * pool ends 2 lower, the evidence nets 2 and the node count is as before; the frame is the chat log.
+ * pool ends 2 lower, the evidence nets 2 and the node count is as before, and the Journal says the
+ * run spent 2 stamina and no node and failed its check, and its chat card names the check as its
+ * reason, says nothing was brought back and lists nothing consumed; the frame is the chat log.
  * Before any write the row takes detached copies of all it can change, and its `after` puts every one
  * back and deletes the chat card the attempt posted, even when a write throws part way.
  */
 
+import { chatFactsOf } from './chatFactsProbe.mjs';
 import { restoring, seeded, SPEC } from './gatheringNav.mjs';
+import { causeNamesNoTrigger, journalFactsOf } from './journalFactsProbe.mjs';
 import { expectFacts } from './rowState.mjs';
 
 const TASK = 'parity-gather-moss';
@@ -177,8 +181,13 @@ const failedAttemptRow = {
       const net =
         (Number(facts.stamina.charged) || 0) - (Number(facts.stamina.refundedAmount) || 0);
       const halfCost = Math.ceil(COST / 2);
+      const journal = await c.gm.evaluate(journalFactsOf, {
+        actorId: c.ids.actorId,
+        runId: facts.runId,
+      });
+      const card = await c.gm.evaluate(chatFactsOf, { messageIds: prior.messageIds });
       const note = expectFacts(
-        facts,
+        { ...facts, journal, card },
         {
           'the attempt is accepted and fails': facts.accepted && facts.status === 'failed',
           'the evidence charges the full cost and nets half of it, rounded up':
@@ -186,6 +195,14 @@ const failedAttemptRow = {
           'the pool, seeded full, ends lower by the net cost only':
             facts.after.pool === POOL - halfCost,
           'the node count is as it was': facts.after.node === facts.before.node,
+          'the Journal says it spent the net stamina and no node, the node having come back':
+            journal.facts?.stamina === halfCost && journal.facts?.node === null,
+          'the Journal names the check as its cause, and nothing more':
+            journal.facts?.cause === 'check' && causeNamesNoTrigger(journal.facts),
+          'its chat card names the check as its reason and says nothing was brought back':
+            card.found && card.failed && card.reason === 'check' && card.nothingBack,
+          'and lists nothing consumed, as the task uses nothing up': card.consumed.length === 0,
+          'and its text holds no "undefined" or unfilled slot': card.unfilled === false,
         },
         'a failed attempt under half stamina and no node spent'
       );

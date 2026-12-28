@@ -6,10 +6,12 @@
    - no task selected but tasks exist  -> "Select a gathering task" hint
    - no tasks at all in the environment -> "No available tasks" hint
    - a task selected -> the identity header (tile, name, and the pane's one primary,
-     Attempt), the description, the success-chance bar or a Simple task's check card, a
+     Attempt), the description, the success-chance bar or a Simple task's check card, a line per
+     biome that helps or hinders its check, a
      Progressive task's award steps in the viewer's order, which Attempt sends, then the
      shared task requirements section (the same one shown inline when a row is expanded in the
-     center column).
+     center column). While a finished run of the task here owes the character a pick, a notice
+     under the header opens that run in the Journal.
 
   It also carries a lazily-loaded "What you might find" section for the selected task.
 -->
@@ -23,7 +25,9 @@
   import { describeBlockedReasons, misconfigurationRules } from './gatheringBlockedReasons.js';
   import { descriptionOrDefault } from '../../util/gatheringFormat.js';
   import Chip from '../../components/Chip.svelte';
+  import InfoStrip from '../../components/InfoStrip.svelte';
   import Notice from '../../components/Notice.svelte';
+  import { biomeTermFacts, biomeTermsLabel } from '../../util/biomeTermFacts.js';
   import GatheringTaskRequirements from './GatheringTaskRequirements.svelte';
   import GatheringTaskDrops from './GatheringTaskDrops.svelte';
   import ChanceBar from './ChanceBar.svelte';
@@ -52,6 +56,16 @@
   );
   const img = $derived(String(task?.img ?? ''));
   const attemptable = $derived(task?.attemptable === true);
+  // The newest finished run of this task here that owes the character a pick and this client has
+  // not settled; the notice shows while there is one.
+  const pendingRunId = $derived(
+    (Array.isArray(task?.awardPending?.runIds) ? task.awardPending.runIds : [])
+      .map(String)
+      .find((runId) => services?.journal?.awardChoiceSettled?.(runId) !== true) ?? ''
+  );
+  const awardPending = $derived(pendingRunId !== '');
+  const openPendingRun = () =>
+    services?.navigateToJournalRun?.(pendingRunId, rememberedActorId, 'gathering');
 
   // A blocked task (not merely an in-flight `busy` attempt) gets a ban icon and a
   // visible reason, in the center-row callout vocabulary.
@@ -202,6 +216,8 @@
       cancelled = true;
     };
   });
+  // Each placed biome's fact line, never its expression; an opaque row carries none.
+  const biomeFacts = $derived(biomeTermFacts(task?.biomeTerms));
 </script>
 
 {#if task == null}
@@ -252,6 +268,19 @@
           detail={rules.join(' ')}
         />
       </div>
+    {/if}
+
+    {#if awardPending}
+      <Notice
+        tone="info"
+        title={localize('FABRICATE.App.Crafting.Run.AwardPending')}
+        detail={localize('FABRICATE.App.Crafting.Run.AwardPendingDetail')}
+        action={{
+          label: localize('FABRICATE.App.Crafting.Run.OpenJournal'),
+          onClick: openPendingRun,
+        }}
+        data-gathering-award-pending=""
+      />
     {/if}
 
     <p class="gathering-task-detail-description" class:is-fallback={!hasDescription}>
@@ -352,10 +381,13 @@
     {:else if task?.check}
       <GatheringTaskCheckCard check={task.check} />
     {/if}
+    {#if biomeFacts.length > 0}
+      <InfoStrip label={biomeTermsLabel()} facts={biomeFacts} data-gathering-biome-terms="" />
+    {/if}
 
     <GatheringTaskRequirements {task} />
 
-    <GatheringTaskSteps order={stepOrder} {task} />
+    <GatheringTaskSteps order={stepOrder} {task} {busy} />
 
     <GatheringTaskDrops
       {breakdown}
@@ -364,6 +396,7 @@
       outcomes={task?.outcomes ?? null}
       rolls={task?.check?.rolls === true}
       failureYields={task?.failureYields ?? []}
+      choicesVeiled={task?.choicesVeiled === true}
     />
   </section>
 {/if}

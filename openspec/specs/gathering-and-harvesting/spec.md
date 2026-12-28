@@ -455,7 +455,7 @@ GatheringEnvironmentAvailability = {
 7. When inclusion-gated and no current realm resolves, the environment is blocked with `NO_CURRENT_REALM`; an inclusion-gated environment whose current realms resolve but do not match, or any environment matched by an exclusion, is blocked with `LOCATION_BLOCKED`.
 Exclusion-only and ungated environments are not blocked by missing current-realm context.
 8. Location availability is re-evaluated freshly in the **start-attempt guard** (not only in listing), so a stale listing — e.g. an override cleared between list and start — cannot start a location-gated attempt.
-9. Availability evaluation must not leak hidden blind task identity, hidden results, hidden events, GM-only notes, or secret undiscovered realm names.
+9. Availability evaluation must not leak hidden blind task identity, hidden results, hidden events (those that have not fired, as a fired event is an outcome of the attempt and stays named), GM-only notes, or secret undiscovered realm names.
 10. All of the above is short-circuited when `gatheringRealmSettings.enabled` is `false` (the default): the engine location choke point (`_locationBlockedReasons`) early-returns the ungated shape before any location-rule check, so every environment is available and the listing `location` field reports `{ gated: false, available: true, source: "unresolved", currentRealms: [], guidance: null }`.
 The same gate disables the start-attempt location guard.
 
@@ -841,7 +841,7 @@ The placed DC shifts combine under the same aggregation into one shift.
 Only a relative Routed check whose summed total meets a fixed DC from above, under `dcScope` `task`, reads it, and the bands it lists include it.
 Simple, a fixed Routed check, Progressive, a roll-under check, an attribute target and a count check ignore it, and `dcScope` `system` keeps it stored but unread.
 
-A player sees, for each placed biome that moves the check, its name and whether it helps, hinders or varies, and never the expression.
+A player sees, for each placed biome that moves the check, its name and whether it helps, hinders or varies, and never the expression; a player reads them as "bonus", "penalty" and "varies".
 An expression whose range covers both signs, or that reads a character value the viewer's character cannot supply, varies.
 A positive DC shift hinders.
 The roll prompt shows the same lines unless the check is secret, and an opaque row shows none.
@@ -1135,9 +1135,10 @@ Each invocation owns immutable receipts captured at the write, including repeate
 
 A gathering result set may award a currency: `kind: 'currency'`, a `unit`, an optional `label` and `reason`, and a fixed or rolled amount.
 A Simple task's sets, a Routed task's sets and a d100 task's Failure set may hold one; a d100 drop row and a Progressive stage award components alone.
-A knowledge result or a choice group is refused in any set, and Save, the start gate and the data boundary refuse alike.
+A knowledge result is refused in any set, and Save, the start gate and the data boundary refuse alike.
+A choice group stands where [Gathering Choice Groups](#gathering-choice-groups) says, and its currency members are credited as a currency result is.
 
-- The amount is resolved once, when the terminal is planned, through the rolled-amount resolver an Item's amount uses, and the credit records the roll.
+- The amount is resolved once, when the terminal is planned, through the rolled-amount resolver an Item's amount uses, and the credit records the roll, with its `@` references resolved for the gatherer at roll time.
 - The credit goes to the gatherer, never to a Component Source that paid the costs, through the world currency strategy's writer and crafting's reward plan.
 - The credit is an execution-journal effect of its own, `rewards` of kind `awardRewards`, directly after the `results` effect.
 Its planned field holds each credit due, `{ resultId, unit, amount, rolled }`, stored with the terminal history before any effect runs, and the credit pays that stored plan; its receipt holds `currencyCredits`.
@@ -1169,6 +1170,41 @@ A currency row the system or world can no longer credit, currency switched off o
 The task's Validation then warns on that row, names its set and says no attempt can start until it is fixed, and its View lands on the row; the task still saves.
 The Gathering Resolution Mode confirmation counts such a task as needing changes, and system validation lists it beside the tasks that cannot start.
 A fixed amount that is not whole blocks Save, and a Progressive step that is a currency is refused by name.
+
+## Gathering Choice Groups
+
+A gathering result set may hold a choice group, crafting's result-side group: alternatives the player picks between, or that a selection roll draws, under one of the two award strategies, any one or up to N.
+A Simple task's sets, a Routed task's sets and a d100 task's Failure set may hold one; a Progressive stage and a d100 drop row may not.
+`gatheringSetShape(mode)` is the one rule, and Save, the task listing and the start gate read it alike.
+An alternative awards a component or a currency; a knowledge alternative and an all-of alternative are refused in every gathering set.
+In the task editor a bare row of a set that may hold a group carries crafting's `or…`, which turns it into a group in place; the sets' lead says so in one sentence, and a Progressive step and a d100 drop row offer no `or…`.
+The group is drawn by crafting's `ChoiceGroup`, with its strategy, who chooses, the selection roll and the ranges, and offers no all-of alternative; Validation lists what the one rule refuses in it, and Save is blocked as for any other result error.
+The rail words a group as a choice of its count of alternatives, the player picking or rolled; the task library's inspector chips a set that holds one **Choice**; a set's result count and badges count a group as one result.
+Duplicate, export and import keep a group whole, its alternatives' references rewritten as any result's are.
+
+- The terminal plan draws each group once, before any effect runs, and the draw is written with the terminal history in the same write.
+A rolled group's draws become rows of their set, each with its own `resultRowId`: crafting's `carrier:member` for a member's first draw and `:2`, `:3` for each repeat a draw with replacement makes.
+Their amounts are rolled once there, and the `results` effect awards exactly those rows; it refuses a group it was not handed drawn, so a replay never draws again.
+- The run records crafting's `groupAwards` and `pendingAwardChoices` at the top level of the gathering run, each only when it holds an entry, so a run without a group is stored as before.
+- A drawn currency member joins the stored currency plan and is credited by the `rewards` effect; a member the roll did not draw is never planned.
+- A group the player picks awards nothing at the attempt and stays pending on the run.
+A timed run's choice is created when it matures, never at its start.
+A waiting run with no execution journal whose task has since gained a choice closes at maturity as any other misconfigured run does, and keeps what its start cost.
+- A voided success, a tool broken under `failureOnBreak`, draws nothing, and a Failure set's group is drawn only while the failure-result policy lets a failed attempt award results.
+- An attempt with no execution journal, an unversioned start or a legacy run, refuses a task whose awardable sets hold a group, before anything is spent and again at a timed run's maturity.
+- On an opaque blind run the player's own pending choice is written to the run once the attempt is over, naming its alternatives, and a settle adds what was picked and awarded; no other result detail is in its history.
+A rolled group's draws and their rolls are not written there, as no other award of that run is.
+
+The Journal's `chooseAward` settles a gathering run's pending choice as it settles a crafting step's.
+
+- The gathering run is the one record that holds its choices, at index 0 where crafting names a step.
+- The owner of the gatherer or a GM may send it, and the award goes to the run's gatherer whoever sends it.
+An Item is created or stacked through the gathering result creator and its stack guard; a currency is credited through the run's system's currency seams.
+- The pick rules, the `awardChoiceJournal` lane, the replay of a request by its `requestId` and the refusal of a second request for a settled choice are crafting's.
+The attempt's own `executionJournal` is left as it was.
+- A choice is not settled while the run's other awards need recovery.
+- A settle cut short is reconstructed after a reload as crafting's is.
+- A write from a stale copy cannot reopen a choice another client has settled.
 
 ## Gathering Resolution Mode
 
@@ -1296,7 +1332,7 @@ A Failure set its task never awards, under a Simple check that does not roll, `r
 A start is also refused with `CHECK_UNAVAILABLE` before anything is spent or a run is made, on every start path, when the check it rolls cannot be worked out for the acting character: its formula, read as the player's check card reads it with the attempt's modifiers, a placed biome expression (§ Biome Check Terms), or, outside Progressive, its target.
 An undiscovered blind place is refused with a `TASK_MISCONFIGURED` that carries no data, so the cause never reaches it.
 A Progressive setting no roll can satisfy, a summed roll-under check or a count whose die or explode is invalid, is refused at the start with the code and message a misconfigured task gets, `TASK_MISCONFIGURED`, before anything is spent or a run is made; outside a blind place the listing shows the same refusal as `PROGRESSIVE_CHECK_REFUSED`, Attempt off.
-A timed run whose check becomes unreadable after its start matures as it did before, and a target refused at its roll still answers `CHECK_TARGET_INVALID`.
+A timed run whose check becomes unreadable after its start matures as it did before, a placed biome expression that no longer rolls refuses the check at its roll (§ Biome Check Terms), and a target refused at its roll still answers `CHECK_TARGET_INVALID`.
 An unreadable formula still reads as on, because the switch reads only whether a formula is authored.
 A formula is unreadable when its maximized roll throws or has no finite total, both with every character reference at 0 and with each distinct reference at its own non-zero value, so dividing by a character value, or by the difference of two, is not refused.
 A count check rolls its pool, so a formula it still stores is never read.
@@ -1699,6 +1735,7 @@ EconomyPlan = {
   stamina: { systemId: string, cost: number, base: number, seq: number } | null,
   node: { scope: "environment" | "interactable", environmentId, taskId, interactableRef, units: 1, seq: number } | null,
   startStamina?: { spent: number, base: number, charged: number } | null, // a clear terminal: the stamina its start charged
+  startNode?: { taskId, scope, consumed: number, remaining: number, authoritative: boolean } | null, // a clear terminal: the node its start took
 }
 ```
 
@@ -1730,6 +1767,12 @@ Run responses keep only each pool plan's amount, which may be negative, and an o
 Chat shows the net stamina an attempt cost, `charged − refundedAmount + extraCharged`, or `spent` on older evidence, including 0.
 9. The economy receipt's stamina evidence keeps `spent`, the task's cost, and adds `charged`, what left the pool; the refund's receipt is `{ refundedAmount }`, what came back, plus `extraCharged` when the settlement took more.
 A clear run's terminal plan records its start's stamina evidence as `startStamina`, since the terminal journal replaces the start's, so a recovered terminal receipt equals the live one.
+A finished run records the node its start took the same way, as `startNode` in the plan and the receipt, null when the start took none.
+A run seen blind or started blind records neither, so its receipt stays `{ applied: true }`; a run that started blind stays blind whoever finishes it and however its place has changed since.
+A run Fabricate cancels for a missing reference commits no economy, so its closing plan's reservation release records its start's stamina and node as `startStamina` and `startNode`, under the same rule.
+Invalid-run cleanup of a run whose start consumed items does the same; a cleanup of a run whose start consumed nothing leaves no history entry to record it on.
+A Progressive award report lists its steps in the order the total spent them, as `resolutionMeta.steps`, each with its result id and component id.
+A blind or blind-started attempt's report lists none.
 10. Correctness rests on the world-wide claim, which runs one command at a time, and on the key landing with its value; it never rests on the active-GM election or on a client's write queue.
 `activeGM` is each client's own view, and two tabs of one GM both count.
 Two tabs can both regenerate or respawn a pool, which can lose an update but never doubles a keyed effect.
@@ -2027,7 +2070,7 @@ Foundry performs no server-side read authorization, so no store exists that a pl
 What they must not be able to do is **forge** it.
 
 1. The secret state of an in-flight blind run — the resolved task, its start-time snapshot, and its resource-node reservation — is held in world-scoped state keyed by run id, which only a GM may write.
-2. The actor-scoped run record carries an environment-scoped blind marker in place of the resolved task id, the time gate, and the non-secret economy evidence only.
+2. The actor-scoped run record carries an environment-scoped blind marker in place of the resolved task id, the time gate, and the non-secret economy evidence only; once the attempt is over it also carries the player's own award choice, where the task held one.
 It carries no task identity, no start-time runtime snapshot, and the **environment's** risk rather than the task's `riskOverride`.
 3. Because the marker is environment-scoped, an actor holds at most one active blind run per blind environment, and a second attempt there is blocked with the generic `DUPLICATE_ACTIVE_RUN` reason.
 4. The task is resolved **at start**, not at maturity, and is recorded with the start snapshot every stored run takes (see Versioned Gathering Run Lifecycle).
@@ -2652,6 +2695,7 @@ The raw engine instance is not public.
 The current GM admin `Environments` editor is gated by the selected system's `features.gathering`, lists cloned environment records from the store, exposes a cloned selected draft, edits name, description, enabled state, selection mode, and scene UUID, tracks selected-draft dirty state, provides visible save/cancel actions, and falls back to a valid active tab when the environment tab is no longer visible.
 Creating an environment persists a disabled draft shell; task content is composed from the system task library — the environments editor authors the environment's library-task composition (`enabledTaskIds` in manual mode, `forcedTaskIds` in automatic mode) rather than any inline task list, and inline Environment Tasks no longer exist (task authoring lives in the system Task Library editor).
 Duplicate, delete, and reorder use environment-store methods, and delete requires confirmation before the store cleans referenced gathering runs.
+A finished run that still owes an award choice is kept once by that clean-up, as § Destructive Change and Clean-up Rules says.
 The editor's per-environment overrides (drop-rate adjustments, event ordering, blind-selection weights) are wired from the root into the tab, and the tab delegates those mutations to the admin store; base task fields, result groups, tool references, visibility gates, progressive/check config, time requirements, and failure outcomes are authored on the library task in the Task Library editor, not inline on the environment.
 Managed item options are prepared by the admin store/root and passed into the environments tab; the tab does not perform Foundry lookups.
 Progressive difficulty is displayed from selected managed component difficulty and is not persisted inline on result rows because canonical store validation uses managed component difficulty.
@@ -2811,6 +2855,17 @@ The comparison alone decides whether the hook fires: a change that leaves the us
 5. GM-only diagnostics may be whispered or otherwise restricted to GMs.
 6. Chat message creation occurs only after the relevant state transition is accepted or persisted enough to avoid announcing events that later fail to commit.
 7. Chat output is customizable by localization and may be customizable by macro/provider where approved.
+8. A gathering result card adds the run's own facts, read from the run as its record reads them:
+   - a failed card names its reason in player words, by its cause (the check, its Routed outcome, a total outside every outcome, no award step, a broken tool, an event, a trigger or the d100 rule), and never names a trigger or says an event was forced;
+   - a Routed card names the outcome its roll landed on;
+   - a successful Progressive card says how many award steps it awarded of all its steps, counting the steps reached and the one partly reached; a failed card names no steps, since the run keeps none when it fails;
+   - a card lists what the attempt's start used up under one "Consumed" section, whatever the verdict, while a broken tool stays under "Tools Broken" and an unbroken tool is never listed;
+   - a failed card that brought nothing back says so.
+9. None of the lines in 8 appear on the card of a run in an opaque blind place, a run whose task identity is hidden, or a run that started blind, whose check was secret.
+   The verdict, the generic task label, the events that fired, the complications and the broken tools stay as they are.
+10. Every gathering result card, whether 9 hides its facts or not:
+    - names each item on it, used up, brought back or broken, by the name and picture the run recorded, then its item's, then its component's, as the Journal reads them;
+    - draws neither a failed card's "nothing brought back" nor a success's "nothing found" while the run still owes the player a pick.
 
 ## Misconfiguration Errors
 
@@ -2885,10 +2940,13 @@ GatheringRun = {
 
 - `gatheringRuns.active` contains only non-terminal runs (`inProgress` or `waitingTime`).
 - `gatheringRuns.history` is ordered most-recent-first.
-- `gatheringRuns.history` is capped at **50** entries per actor.
-- When the 51st terminal entry is written, the oldest entry is discarded immediately.
+- `gatheringRuns.history` is capped at **50** entries per actor, on every read and write.
+- When a terminal entry beyond the 50th is written, the oldest entry that owes no award choice is discarded immediately.
+- A run that still owes an award choice is never evicted by the cap, which counts only the other runs, so history holds one entry past 50 for each such run.
+A clean-up that would drop it settles the choice `forfeited` and keeps the run until the next clean-up.
 - For non-GM blind immediate and timed attempts, persisted terminal history must avoid real task identity, result details, tool details, provider diagnostics, and check internals.
 GM-started blind attempts may retain real task/result details for inspection.
+The one exception is the player's own award choice: once the attempt is over it names its alternatives, and once settled, what was picked and what that awarded; nothing else the run gave is written.
 
 ### Active Run Constraints
 
@@ -2899,6 +2957,8 @@ GM-started blind attempts may retain real task/result details for inspection.
 ## Destructive Change and Clean-up Rules
 
 This spec follows the principles of `destructive-changes-and-migrations/spec.md`.
+Deleting a crafting system, an environment or a task removes the actor runs that reference it, active and finished.
+A finished run that still owes an award choice is the exception: it is kept once, its choice settled `forfeited`, and the next clean-up drops it.
 
 ### Delete Environment
 

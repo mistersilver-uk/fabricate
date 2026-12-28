@@ -186,6 +186,26 @@ describe('gathering task inspector model', () => {
     assert.deepEqual(unmatched('simple', []), [false, false], 'only Routed routes to sets');
   });
 
+  it('marks a set that holds a choice group, which its row chips as Choice', () => {
+    const group = { id: 'c1', alternatives: [{ id: 'a1', componentId: 'hide' }, { id: 'a2' }] };
+    const holding = {
+      ...task,
+      resultGroups: [task.resultGroups[0], { ...task.resultGroups[1], results: [group] }],
+    };
+    for (const mode of ['simple', 'routed']) {
+      const rows = taskInspectorList(holding, studioIn(mode, { routedTiers: TIERS })).rows;
+      assert.deepEqual(
+        rows.map((row) => [row.id, row.choice]),
+        [
+          ['g1', false],
+          ['g2', true],
+        ],
+        mode
+      );
+      assert.equal(rows[1].value, rendered(`${BROWSE}.ResultOne`, { count: 1 }), 'a group is one');
+    }
+  });
+
   it('says per mode that its list is empty', () => {
     const bare = { id: 't0', dropRows: [], resultGroups: [] };
     for (const [mode, key] of [

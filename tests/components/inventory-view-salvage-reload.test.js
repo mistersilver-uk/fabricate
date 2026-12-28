@@ -88,6 +88,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/SortableList.svelte',
     'src/ui/svelte/apps/crafting/detail/ProgressiveStageRow.svelte',
     'src/ui/svelte/apps/crafting/detail/ProgressiveStageBand.svelte',
+    'src/ui/svelte/apps/crafting/detail/ProgressiveOrderNote.svelte',
     // The shared complication summary row and the leaf it renders.
     'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',
     'src/ui/svelte/components/RowDisclosure.svelte',
@@ -509,17 +510,21 @@ describe('InventoryView — salvage reload keeps the tab and reads the remaining
     const services = makeServices({ rows: [progressiveSalvageRow(), otherRow()] });
     const target = await mountWithProgressiveSalvage(services);
 
-    const reset = target.querySelector('[data-inventory-salvage-reorder-reset]');
+    const reset = target.querySelector('[data-progressive-order-reset]');
     assert.ok(Boolean(reset), 'the reorderable stage list offers Reset');
-    assert.equal(reset.disabled, true, 'disabled — not hidden — while the order is still the GM’s');
+    assert.equal(
+      reset.getAttribute('aria-disabled'),
+      'true',
+      'unavailable — not hidden — while the order is still the GM’s'
+    );
 
     target.querySelector(MOVE_DOWN).click();
     await settle();
 
     assert.equal(services.inventory.salvageOrderIsCustom, true, 'the store sees a custom order');
     assert.equal(
-      target.querySelector('[data-inventory-salvage-reorder-reset]').disabled,
-      false,
+      target.querySelector('[data-progressive-order-reset]').getAttribute('aria-disabled'),
+      null,
       'and the control the player needs to undo it is now pressable'
     );
   });
@@ -562,12 +567,12 @@ describe('InventoryView — salvage reload keeps the tab and reads the remaining
 
     target.querySelector(MOVE_DOWN).click();
     await settle();
-    target.querySelector('[data-inventory-salvage-reorder-reset]').click();
+    target.querySelector('[data-progressive-order-reset]').click();
     await settle();
 
     assert.equal(
       regionAfterList(target).textContent.trim(),
-      localized('FABRICATE.App.Inventory.Salvage.StageOrderResetAnnouncement'),
+      localized('FABRICATE.App.Crafting.Detail.StageOrderResetAnnouncement'),
       'the rows change under a keyboard user with no other signal'
     );
   });

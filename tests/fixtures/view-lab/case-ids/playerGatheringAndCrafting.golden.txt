@@ -36,6 +36,14 @@ player-gathering-economy-strip
 player-gathering-task-ready
 player-gathering-after-success
 player-gathering-chat-card-event
+player-gathering-chat-card-failed-reason
+player-gathering-chat-card-routed
+player-gathering-chat-card-steps
+player-gathering-chat-card-nothing-brought-back
+player-gathering-chat-card-nothing-found
+player-gathering-chat-card-blind
+player-gathering-chat-card-award-pending
+player-gathering-chat-card-award-pending-hidden
 player-gathering-drop-open
 player-gathering-station-tool-available
 player-gathering-station-tool-unnamed

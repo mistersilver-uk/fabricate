@@ -15,6 +15,11 @@ import { test } from 'node:test';
 
 import { authoredComplication } from './helpers/complicationFixtures.js';
 import {
+  withoutGatheringFactProjectionKeys,
+  withoutGatheringFactRecordKeys,
+  withoutStepsKey,
+} from './helpers/gatheringFactKeys.js';
+import {
   compendiumSourceItem,
   gatheringFixture,
   runRealGatheringAttempt,
@@ -22,6 +27,8 @@ import {
 
 const GOLDEN_URL = new URL('fixtures/gatheringProgressiveAwardGolden.json', import.meta.url);
 const RECORD_ENV = 'UPDATE_GATHERING_PROGRESSIVE_GOLDEN';
+// The new fact keys, removed by name before each digest, and counted as they go (ruling 16).
+const REMOVED = {};
 
 const uuidOf = (id) => `Compendium.fixture.materials.Item.${id}`;
 /** One complication per stage clause, so every bucket a stage lands in fires its own. */
@@ -86,7 +93,7 @@ function setCosts(system, costs) {
 const digest = (value) =>
   value === undefined ? null : createHash('sha256').update(JSON.stringify(value)).digest('hex');
 
-async function attempt(spec, value, success = true) {
+async function attempt(spec, value, success = true, removed = REMOVED) {
   const fixture = world({ ...spec, costs: spec.startCosts ?? spec.costs });
   const result = await runRealGatheringAttempt({
     ...fixture,
@@ -107,14 +114,14 @@ async function attempt(spec, value, success = true) {
   return {
     status: record?.status ?? null,
     awarded: result.actor.items.map((item) => [item.name, item.system.quantity]),
-    meta: record?.checkResult?.resolutionMeta ?? null,
+    meta: withoutStepsKey(record?.checkResult?.resolutionMeta, removed),
     fired: (result.response?.complications ?? []).map((entry) => [
       entry.resultId,
       entry.buckets?.[0] ?? null,
       entry.complicationId,
     ]),
-    record: digest(record),
-    history: digest(result.project()),
+    record: digest(withoutGatheringFactRecordKeys(record, removed)),
+    history: digest(withoutGatheringFactProjectionKeys(result.project(), removed)),
     blocked: (result.response?.blockedReasons ?? []).map(
       (reason) => reason.data?.code ?? reason.code
     ),
@@ -156,4 +163,12 @@ test('a progressive system with no awardStages awards and fires as it did before
     assert.deepEqual(value, expected[name], name);
   }
   assert.deepEqual(Object.keys(actual), Object.keys(expected));
+});
+
+test('the keys the golden removes are present before it removes them', async () => {
+  const removed = {};
+  await attempt({ awardMode: 'equal' }, 8, true, removed);
+  // The award report's steps on the record and in its journal, and the Journal's facts.
+  assert.ok(removed.steps >= 1, 'resolutionMeta.steps was on the record');
+  assert.equal(removed.gatheringFacts, 1, 'gatheringFacts was on the projection');
 });

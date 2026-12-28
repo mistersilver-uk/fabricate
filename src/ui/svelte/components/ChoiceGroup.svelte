@@ -15,12 +15,12 @@
 
   `offer` is the consume side's `{ kinds, readonlyKinds, catalogue }` (a recipe's ingredients, or
   a companion's requirements), which `src/ui/presenters/ingredientOffer.js` builds from a system's
-  records, or a result set's on the result side, whose `labels` its bare rows read as their own
-  and whose `rowTarget(entry)` names a bare row's Validation target, on its remove; the group
-  reads no record and no host itself.
+  records, or a result set's on the result side, whose `labels` its bare rows read as their own,
+  whose `rowTarget(entry)` names a bare row's Validation target, on its remove, and whose `choices`
+  lets a set that is no `reward` set convert; the group reads no record and no host itself.
 
   `side="result"` draws the result-side form: `group` is one result entry. A flat result is a bare
-  row, whose `or…` converts it on a `reward` set; a choice group is the box under
+  row, whose `or…` converts it on a `reward` or `choices` set; a choice group is the box under
   `ChoiceGroupAwardHeader`, its rolled members carrying `PickerRowRangeCell`, and a member removed
   down to one unwraps it (`resultGroupEdits.js`). A player-chooses member may offer `and`; an All-of
   member is `allOfBox`'s, its range in its header, else, mapped or unboxed, a removable chip.
@@ -122,7 +122,7 @@
   const blankOf = (kind) => ({ kind, id: '', tags: [], tagMatch: 'any', quantity: 1 });
   const withEntries = (entries) => ({ ...group, [listKey]: entries });
 
-  const { kinds, readonlyKinds, catalogue, labels, rowTarget } = $derived(offer);
+  const { kinds, readonlyKinds, catalogue, labels, rowTarget, choices } = $derived(offer);
   const partKinds = $derived(allOfPartKinds(kinds));
   const allOfBoxed = $derived(Boolean(allOfBox) && !mapped);
 
@@ -347,7 +347,7 @@
       class={reward ? 'is-result is-reward' : 'is-result'}
       data-recipe-result-member={member ? '' : undefined}
       data-recipe-result-item={member ? undefined : ''}
-      allowAny={reward && !member}
+      allowAny={(reward || choices === true) && !member}
       allowAllOf={member && allowAllOf && !mapped && !rolled}
       {menuHeading}
       menuHint={localizeOr(

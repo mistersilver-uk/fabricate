@@ -592,6 +592,14 @@
   color: var(--fab-text-muted);
 }
 
+/* `wholeDetail`: an untruncated detail no narrower than its longest word, which wraps only between
+   words; held to half the row, so a word wider than that still breaks inside the card. */
+.fabricate-list-row.is-whole-detail:not(.is-truncated) .fabricate-list-row-detail {
+  min-width: auto;
+  max-width: 50%;
+  overflow-wrap: break-word;
+}
+
 /* ListRow's selectable form, on selectors the dense row never carries: one native button whose `::after` covers the row, `trailing` beside it and `aside` beneath it. At the dense density the form insets space-1/space-2 with a space-1 line gap. */
 .fabricate-list-row.is-form {
   position: relative;

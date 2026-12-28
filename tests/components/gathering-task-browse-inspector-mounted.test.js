@@ -264,6 +264,33 @@ describe('gathering task browse inspector, mounted', () => {
     assert.equal(chip(rows[1]).textContent.trim(), rendered(`${BROWSE}.NoTier`));
   });
 
+  it('chips a set that holds a choice group Choice, beside its other marks', async () => {
+    const group = { id: 'c1', alternatives: [{ id: 'a1', componentId: 'hide' }, { id: 'a2' }] };
+    const task = {
+      ...baseTask,
+      resultGroups: [
+        { id: 'g1', name: 'Success', checkOutcomeIds: ['great'], results: [group] },
+        { id: 'g2', name: 'Bonus', results: [group] },
+        { id: 'g3', name: 'Plain', checkOutcomeIds: ['great'], results: [{ id: 'r1' }] },
+      ],
+    };
+    const { inspector } = await mountInspector(task, {
+      mode: 'routed',
+      routedTiers: [{ id: 'great', name: 'Success' }],
+    });
+    const rows = [...inspector.querySelectorAll('[data-gathering-task-list-row]')];
+    const marks = (row) => ({
+      choice: row.querySelector('[data-gathering-task-choice]')?.textContent.trim() ?? null,
+      unmatched: row.querySelector('[data-gathering-task-unmatched]') !== null,
+    });
+    const choice = rendered(`${BROWSE}.Choice`);
+    assert.deepEqual(rows.map(marks), [
+      { choice, unmatched: false },
+      { choice, unmatched: true },
+      { choice: null, unmatched: false },
+    ]);
+  });
+
   it('says when its list is empty, through the inline empty state', async () => {
     const { inspector } = await mountInspector(
       { ...baseTask, resultGroups: [] },

@@ -83,7 +83,7 @@ describe('createPlayerResultOrder', () => {
     assert.deepEqual(
       storeMemberKinds(order),
       expectedMemberKinds({
-        getters: ['announcement', 'isCustom', 'key', 'orderedStages', 'orders'],
+        getters: ['announcement', 'isCustom', 'key', 'orderedStages', 'orders', 'pending'],
         methods: ['flush', 'reorder', 'reset', 'seed'],
       })
     );

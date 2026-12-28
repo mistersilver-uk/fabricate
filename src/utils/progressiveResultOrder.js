@@ -78,3 +78,42 @@ export function playerStageOrder(subject, storedOrder) {
   const ordered = applyPlayerResultOrder(stages, storedOrder);
   return { stages: ordered, orderIsPlayers: orderDiffersFromAuthored(ordered, stages) };
 }
+
+/**
+ * The order a run resolves in, kept on the recipe it resolves against: an own enumerable symbol,
+ * so every step view spread from that recipe carries it. `null` is the authored order. A recipe
+ * without it is resolved in the stored order of whichever user's client resolves it.
+ */
+export const RUN_RESULT_ORDER = Symbol('fabricate.runResultOrder');
+
+/** Every string result id a recipe and its steps author: the ids a run's order may name. */
+function recipeResultIds(recipe) {
+  const holders = [recipe, ...(Array.isArray(recipe?.steps) ? recipe.steps : [])];
+  const ids = new Set();
+  for (const holder of holders) {
+    for (const group of Array.isArray(holder?.resultGroups) ? holder.resultGroups : []) {
+      for (const result of Array.isArray(group?.results) ? group.results : []) {
+        if (typeof result?.id === 'string' && result.id !== '') ids.add(result.id);
+      }
+    }
+  }
+  return ids;
+}
+
+/**
+ * What a run does with an order a client sent for `recipe`. `undefined` keeps the order the run
+ * holds: no list was sent, or a non-empty one named no id the recipe has. `[]` resets it to the
+ * authored order. Otherwise the recipe's ids the list names, each once, in the order sent, so the
+ * kept list is never longer than the recipe's own.
+ */
+export function checkedRunOrder(recipe, order) {
+  if (!Array.isArray(order)) return;
+  if (order.length === 0) return [];
+  const known = recipeResultIds(recipe);
+  const kept = new Set();
+  for (const id of order) {
+    if (kept.size === known.size) break;
+    if (known.has(id)) kept.add(id);
+  }
+  return kept.size > 0 ? [...kept] : undefined;
+}

@@ -50,6 +50,8 @@ import { resolveRecipeImage } from '../svelte/util/craftingImageDefaults.js';
 import { essenceIconOrNull } from '../svelte/util/essenceIcons.js';
 
 import { routedBandLabels, routedYieldTiers } from './gatheringRoutedTiers.js';
+import { withRunAwardChoices } from './gatheringRunAwardChoice.js';
+import { closedByFabricate, historyFactFields } from './gatheringRunFacts.js';
 import { gatheringHistoryYield, gatheringLiveYield } from './gatheringRunYield.js';
 import { materialStock } from './iterative/iterativeMaterialStock.js';
 import { iterativeRunFields } from './iterative/iterativeRunPresentation.js';
@@ -1982,11 +1984,9 @@ export class RunJournalBuilder {
   }
 
   // ---------------------------------------------------------------------------
-  // Gathering / salvage passthrough (Slice A: null-step re-map; full detail is
-  // deferred). Re-maps native fields onto the common RunModel shape without
-  // surfacing step internals, and never returns raw documents (cloned primitives
-  // only). Gathering uses `*WorldTime` field names; salvage uses the crafting
-  // `startedAt/updatedAt/finishedAt` names.
+  // Gathering / salvage passthrough: native fields re-mapped onto the common RunModel shape with no
+  // steps and no raw documents (cloned primitives only), a gathering run's owed award choice with
+  // them. Gathering uses `*WorldTime` field names; salvage the crafting `startedAt/...` names.
   // ---------------------------------------------------------------------------
 
   _passthroughRunModel({
@@ -2025,7 +2025,8 @@ export class RunJournalBuilder {
       runType === 'gathering' ? this._gatheringRunHasPlayerCheck(gatheringContext, run) : false;
 
     const derivedStatus = this._derivePassthroughStatus({ status, timeGate, worldTime, run });
-    return {
+    const choiceScope = { run, runType, actor, authority, historyEntitled };
+    return withRunAwardChoices(this, choiceScope, {
       id: stringOrNull(run.id),
       ...this._runLifecycleProjection({
         run,
@@ -2072,12 +2073,12 @@ export class RunJournalBuilder {
       structureLabel: '',
       resolutionModeLabel: '',
       ...(historyEntitled && historyEvidenceFields(run)),
-      consumedIngredients:
-        historyEntitled && runType === 'salvage'
-          ? iterableToArray(run.consumedComponents).map((entry) =>
-              this._mapResult(entry, run.craftingSystemId, false)
-            )
-          : [],
+      ...historyFactFields(this, run, runType, {
+        entitled: historyEntitled,
+        withheld,
+        context: gatheringContext,
+        viewer,
+      }),
       lastCheckResult:
         historyEntitled && runType === 'salvage' ? this._checkResultModel(run.checkResult) : null,
       gatheringYield:
@@ -2099,7 +2100,7 @@ export class RunJournalBuilder {
         !['pending', 'uncertain'].includes(run.historySettlement?.awards),
       ...this._passthroughResults(createdResults, stringOrNull(run.craftingSystemId)),
       manualAdvance: false,
-    };
+    });
   }
 
   /**
@@ -2598,8 +2599,7 @@ function runIdentityFields({ run, runType, actorUuid, activityKind, lifecycleCon
     completionMode: run?.completionMode === 'worldTime' ? 'worldTime' : 'manual',
     pauseState: normalizePauseState(run?.pauseState),
     pausedDurationSeconds: Math.max(0, Number(run?.pausedDurationSeconds) || 0),
-    // Closed by invalid-run cleanup, not by anyone's cancel; absent otherwise.
-    ...(run?.executionJournal?.intent?.status === 'cleared' && { cleared: true }),
+    ...(closedByFabricate(run?.executionJournal?.intent) && { cleared: true }),
   };
 }
 

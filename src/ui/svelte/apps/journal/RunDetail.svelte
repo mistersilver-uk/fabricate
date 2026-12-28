@@ -19,12 +19,7 @@
   import { leadingIterativeNotice } from '../../../presenters/iterative/iterativeRestNotice.js';
   import { stageHeadingName } from './stageHeading.js';
   import { journalHeaderMeta } from './journalHeaderMeta.js';
-  import {
-    numberOrNaN,
-    previewName,
-    quantityText,
-    runGuidanceKey,
-  } from './runDetailPresentation.js';
+  import { numberOrNaN, producedPreviewRows, runGuidanceKey } from './runDetailPresentation.js';
   import { offerRetainedClaimRelease } from './runRecovery.js';
   import PlayerDetailHeader from '../PlayerDetailHeader.svelte';
   import ActionsPanel from './ActionsPanel.svelte';
@@ -229,11 +224,7 @@
     const text = (key) => localize(`FABRICATE.App.Journal.History.${key}`);
     const past = viewedIndex < currentIndex;
     const produced = !past
-      ? (craftingYield?.entries ?? []).map((item) => ({
-          ...item,
-          name: previewName(item, localize),
-          quantityText: quantityText(item.qty, localize),
-        }))
+      ? producedPreviewRows(craftingYield?.entries, localize)
       : viewedEvidence.produced;
     const io = [
       {

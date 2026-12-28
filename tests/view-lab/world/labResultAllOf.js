@@ -2,8 +2,11 @@
  * `reward-group-all-of`: Bend Horseshoe's outputs also draw one reward by a d6 roll, a smith's kit
  * of two iron ingots and the guild bounty on 1-3, else one ingot, under a Smithing that takes part
  * in currency. The player's outputs, the editor's All-of member and the recipe library's
- * Produces row each draw the kit as one entry.
+ * Produces row each draw the kit as one entry. `reward-group-direct` and `reward-group-tiers`: the
+ * Journal's Wax a Hemp Cord and Whet a Keen Edge also leave a pick of one of two of their own
+ * materials, so the Journal's direct and tiered yield previews each draw a group.
  */
+import { journalPrototypeRecipeId } from './labJournalPrototype.js';
 import { recipeAndSystem } from './labRecipeLookup.js';
 
 function seedRewardGroupAllOf(content) {
@@ -32,6 +35,23 @@ function seedRewardGroupAllOf(content) {
   });
 }
 
+/** The Journal prototype recipe `key`'s first result set gains a pick of one of its `PICKS`. */
+const journalPick = (key) => (content) => {
+  const recipe = content.recipes.find((entry) => entry.id === journalPrototypeRecipeId(key));
+  const [first] = recipe?.resultGroups ?? [];
+  first?.results.push({
+    id: `jp-${key}-pick`,
+    alternatives: PICKS[key].map((id, index) => ({
+      id: `pick-${id}`,
+      componentId: `jp-${id}`,
+      quantity: index + 1,
+    })),
+  });
+};
+const PICKS = Object.freeze({ cord: ['hemp_cord', 'beeswax'], edge: ['whetstone', 'linseed_oil'] });
+
 export const ALL_OF_RESULT_ROW_STATES = Object.freeze({
   'reward-group-all-of': seedRewardGroupAllOf,
+  'reward-group-direct': journalPick('cord'),
+  'reward-group-tiers': journalPick('edge'),
 });

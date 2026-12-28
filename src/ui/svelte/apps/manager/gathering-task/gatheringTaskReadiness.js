@@ -26,6 +26,7 @@ import {
   holdsFailureSet,
 } from './gatheringFailureReadiness.js';
 import { routedTierProblems } from './gatheringRoutedResultsModel.js';
+import { biomeTermCopy, biomeTermRows } from './gatheringTaskBiomeTerms.js';
 import { currencyCopy, currencyRows } from './gatheringTaskCurrencyRows.js';
 import { readTaskDuration } from './gatheringTaskDurationModel.js';
 import { FAILURE_TAB, TASK_TABS, taskTabFor } from './gatheringTaskTabs.js';
@@ -281,7 +282,7 @@ export function gatheringTaskReadiness({
     ...resultErrorRows(task, resultErrors),
   ];
   if (switchedOff) rows.push({ id: 'switchedOff', group: 'overview', status: 'warn' });
-  rows.push(...checkTierRow(task, mode, checkConfig));
+  rows.push(...checkTierRow(task, mode, checkConfig), ...biomeTermRows(task, mode, checkConfig));
   // Only a stored duration is read: the store's duration error blocks Save, and a value the
   // engine reads other than it is stored warns.
   if (durationErrors.length > 0) {
@@ -570,6 +571,7 @@ function copyFor(text, mode) {
     ],
     ...consumedCopy(text),
     ...currencyCopy(text),
+    ...biomeTermCopy(text),
     rewardRule: [
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Validation.RewardRulePass',

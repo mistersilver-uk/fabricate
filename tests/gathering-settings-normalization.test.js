@@ -210,6 +210,46 @@ test('admin gathering task load and save preserve task mode and canonical result
   assert.equal(task.resultGroups[0].results[0].propertyMacroUuid, 'Macro.properties');
 });
 
+test('admin gathering task save refuses a Simple choice holding an all-of alternative by the one rule', async () => {
+  const { gatheringResultShapeErrors, gatheringSetShape } = await import('../src/systems/gatheringResultGroups.js');
+  const ore = { id: 'ore', componentId: 'ore', quantity: 1 };
+  let gatheringConfig = {
+    systems: {
+      sys1: {
+        resolutionMode: 'simple',
+        tasks: [{ id: 't', name: 'Mine', resolutionMode: 'straight', dropRows: [], resultGroups: [] }]
+      }
+    }
+  };
+  const errors = [];
+  const services = createServices(makeSystem({ features: { gathering: true } }), [], [], {
+    getSetting: key => (key === 'gatheringConfig' ? gatheringConfig : GATHERING_SYSTEM_MODE_VERSION),
+    setSetting: async (key, value) => {
+      if (key === 'gatheringConfig') gatheringConfig = structuredClone(value);
+    },
+    notify: { info: () => {}, warn: () => {}, error: message => {
+        errors.push(String(message));
+      } }
+  });
+  const store = createAdminStore(services);
+  await store.selectSystem('sys1');
+  const choice = {
+    id: 'cg',
+    chooser: 'playerChooses',
+    alternatives: [ore, { id: 'both', allOf: [ore, { ...ore, id: 'gem', componentId: 'gem' }] }]
+  };
+  const [rule] = gatheringResultShapeErrors(choice, gatheringSetShape('simple'));
+
+  const saved = await store.updateGatheringLibraryTask('sys1', 't', {
+    resultGroups: [{ id: 'g', name: 'Haul', results: [choice] }]
+  });
+
+  assert.equal(saved, false);
+  assert.equal(gatheringConfig.systems.sys1.tasks[0].resultGroups.length, 0, 'nothing is written');
+  assert.equal(errors.length, 1);
+  assert.equal(errors[0].includes(rule), true, 'the refusal is the shape rule the engine reads');
+});
+
 test('admin gathering task validation reads only the selected result source', async () => {
   const system = makeSystem({
     features: { gathering: true },
@@ -532,4 +572,43 @@ test('admin production reporting counts a component a recipe offers only as an a
   const gem = entries.find(entry => entry.id === 'gem');
   assert.deepEqual(gem?.producedBy?.map(entry => entry.id), ['r-either']);
   assert.equal(gem?.recipeCount, 1, 'an alternative alone is a reference the delete guard sees');
+});
+
+test('admin production reporting counts a component a gathering task offers only as an alternative', async () => {
+  const choice = {
+    id: 'cg',
+    chooser: 'playerChooses',
+    alternatives: [
+      { id: 'a', componentId: 'ingot', quantity: 1 },
+      { id: 'b', componentId: 'gem', quantity: 1 }
+    ]
+  };
+  const tasks = [
+    {
+      id: 'task-either',
+      name: 'Either',
+      resolutionMode: 'straight',
+      dropRows: [{ id: 'drop', componentId: 'drop-only', quantity: 1 }],
+      resultGroups: [{ id: 'g', name: 'Haul', results: [choice] }]
+    }
+  ];
+  // A Simple set reads the choice's alternatives; a d100 system still reads its drop rows alone.
+  for (const [mode, gem, drop] of [
+    ['simple', ['task-either'], []],
+    ['d100', [], ['task-either']]
+  ]) {
+    const gatheringConfig = { systems: { sys1: { resolutionMode: mode, tasks } } };
+    const scope = makeWorldScopeStoreFake(['ingot', 'gem', 'drop-only'].map(id => ({ id, name: id })));
+    const services = createServices(makeSystem({ features: { gathering: true } }), [], [], {
+      getSetting: key => (key === 'gatheringConfig' ? gatheringConfig : GATHERING_SYSTEM_MODE_VERSION),
+      getComponentScopeStore: () => scope.store
+    });
+    const store = createAdminStore(services);
+
+    await store.selectSystem('sys1');
+    const entries = get(store.viewState).worldScope.component.entries;
+    const producers = id => (entries.find(entry => entry.id === id)?.producedBy ?? []).map(entry => entry.id);
+    assert.deepEqual(producers('gem'), gem, mode);
+    assert.deepEqual(producers('drop-only'), drop, mode);
+  }
 });

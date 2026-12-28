@@ -35,6 +35,8 @@ import { CASES as managerChecksGatheringCases } from './view-lab-cases/managerCh
 import { CASES as managerComponentsCases } from './view-lab-cases/managerComponents.js';
 import { CASES as managerEssencesCases } from './view-lab-cases/managerEssences.js';
 import { CASES as managerGatheringCases } from './view-lab-cases/managerGathering.js';
+import { CASES as managerGatheringBiomeTermsCases } from './view-lab-cases/managerGatheringBiomeTerms.js';
+import { CASES as managerGatheringChoicesCases } from './view-lab-cases/managerGatheringChoices.js';
 import { CASES as managerGatheringConsumedCases } from './view-lab-cases/managerGatheringConsumed.js';
 import { CASES as managerGatheringDropModifiersCases } from './view-lab-cases/managerGatheringDropModifiers.js';
 import { CASES as managerGatheringModeCases } from './view-lab-cases/managerGatheringMode.js';
@@ -62,7 +64,9 @@ import { CASES as managerWorldPartiesAndDowntimeCases } from './view-lab-cases/m
 import { CASES as managerWorldTravelCases } from './view-lab-cases/managerWorldTravel.js';
 import { CASES as playerAllOfRailCases } from './view-lab-cases/playerAllOfRail.js';
 import { CASES as playerGatheringAndCraftingCases } from './view-lab-cases/playerGatheringAndCrafting.js';
+import { CASES as playerGatheringBiomeTermsCases } from './view-lab-cases/playerGatheringBiomeTerms.js';
 import { CASES as playerGatheringChipsCases } from './view-lab-cases/playerGatheringChips.js';
+import { CASES as playerGatheringChoiceCases } from './view-lab-cases/playerGatheringChoice.js';
 import { CASES as playerGatheringModesCases } from './view-lab-cases/playerGatheringModes.js';
 import { CASES as playerGatheringProgressiveStepsCases } from './view-lab-cases/playerGatheringProgressiveSteps.js';
 import { CASES as playerGatheringRoutedProgressiveCases } from './view-lab-cases/playerGatheringRoutedProgressive.js';
@@ -73,6 +77,7 @@ import { CASES as playerItemDetailsCases } from './view-lab-cases/playerItemDeta
 import { CASES as playerJournalCases } from './view-lab-cases/playerJournal.js';
 import { CASES as playerJournalIterativeCases } from './view-lab-cases/playerJournalIterative.js';
 import { CASES as playerJournalIterativeSupplyCases } from './view-lab-cases/playerJournalIterativeSupply.js';
+import { CASES as playerStageOrderResetCases } from './view-lab-cases/playerStageOrderReset.js';
 import { CASES as publishedActionMenuUnavailableCases } from './view-lab-cases/publishedActionMenuUnavailable.js';
 import { CASES as publishedDisclosureTitleCases } from './view-lab-cases/publishedDisclosureTitle.js';
 import { CASES as publishedKickerHeadingCases } from './view-lab-cases/publishedKickerHeading.js';
@@ -196,7 +201,9 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('playerGatheringSources', playerGatheringSourcesCases),
   caseFile('managerGatheringNodes', managerGatheringNodesCases),
   caseFile('managerGatheringRouted', managerGatheringRoutedCases),
+  caseFile('managerGatheringChoices', managerGatheringChoicesCases),
   caseFile('managerGatheringSwitchedOff', managerGatheringSwitchedOffCases),
+  caseFile('managerGatheringBiomeTerms', managerGatheringBiomeTermsCases),
   caseFile('managerGatheringDropModifiers', managerGatheringDropModifiersCases),
   caseFile('publishedOptionCards', publishedOptionCardsCases),
   caseFile('publishedActionMenuUnavailable', publishedActionMenuUnavailableCases),
@@ -216,7 +223,10 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('gatheringD100FailedCard', gatheringD100FailedCardCases),
   caseFile('gatheringProgressiveRail', gatheringProgressiveRailCases),
   caseFile('playerGatheringSimpleDetail', playerGatheringSimpleDetailCases),
+  caseFile('playerGatheringChoice', playerGatheringChoiceCases),
+  caseFile('playerGatheringBiomeTerms', playerGatheringBiomeTermsCases),
   caseFile('playerGatheringProgressiveSteps', playerGatheringProgressiveStepsCases),
+  caseFile('playerStageOrderReset', playerStageOrderResetCases),
   caseFile('playerGatheringRoutedProgressive', playerGatheringRoutedProgressiveCases),
   caseFile('playerAllOfRail', playerAllOfRailCases),
   caseFile('playerJournal', playerJournalCases),

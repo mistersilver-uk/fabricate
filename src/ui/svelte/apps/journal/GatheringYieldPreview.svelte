@@ -122,11 +122,14 @@
       cleared: (entry) =>
         localize('FABRICATE.App.Journal.Yields.Awarded', { chance: entry.chance }),
       missed: (entry) => localize('FABRICATE.App.Journal.Yields.Missed', { chance: entry.chance }),
-      // An authored dice amount shows its expression; no roll has been made for it yet.
-      quantity: (entry) =>
-        entry.amountLabel
-          ? localize('FABRICATE.App.Journal.Quantity', { n: entry.amountLabel })
-          : quantityText(entry.qty, localize),
+      // An authored dice amount shows its expression; no roll has been made for it yet. A choice
+      // group names its members there instead.
+      quantity: (entry) => {
+        if (entry.kind === 'group') return entry.detail;
+        if (entry.amountLabel)
+          return localize('FABRICATE.App.Journal.Quantity', { n: entry.amountLabel });
+        return quantityText(entry.qty, localize);
+      },
       chance: (entry) => (entry.chance == null ? '' : `${entry.chance}%`),
       cut: (roll) => String(roll),
     }}

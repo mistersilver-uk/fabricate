@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the mount roster gains the shared stage-order note, and Reset is pinned unavailable while a salvage starts
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -108,6 +109,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/SortableList.svelte',
     'src/ui/svelte/apps/crafting/detail/ProgressiveStageRow.svelte',
     'src/ui/svelte/apps/crafting/detail/ProgressiveStageBand.svelte',
+    'src/ui/svelte/apps/crafting/detail/ProgressiveOrderNote.svelte',
     // The shared complication summary row and the leaf it renders.
     'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',
     'src/ui/svelte/components/RowDisclosure.svelte',
@@ -2226,7 +2228,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     assert.equal(rows.length, 2, 'both stages are reorderable');
     // Reorder is the whole of this feature, so the permitted state says so too.
     assert.ok(
-      target.querySelector('[data-inventory-salvage-reorder-note]'),
+      target.querySelector('[data-progressive-order-note]'),
       'the reorderable state explains the affordance'
     );
     const liveRegion = regionAfterList(target);
@@ -2459,10 +2461,10 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     const { services, calls } = shapeServices({ salvageOrderIsCustom: true });
     const target = await openSalvage(services);
 
-    const note = target.querySelector('[data-inventory-salvage-reorder-note]');
-    const reset = note.querySelector('[data-inventory-salvage-reorder-reset]');
+    const note = target.querySelector('[data-progressive-order-note]');
+    const reset = note.querySelector('[data-progressive-order-reset]');
     assert.ok(reset, 'Reset lives IN the note that grants the affordance');
-    assert.equal(reset.disabled, false);
+    assert.equal(reset.getAttribute('aria-disabled'), null, "offered: the order is the player's");
 
     reset.click();
     await settle();
@@ -2479,12 +2481,23 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     const { services, calls } = shapeServices({ salvageOrderIsCustom: false });
     const target = await openSalvage(services);
 
-    const reset = target.querySelector('[data-inventory-salvage-reorder-reset]');
+    const reset = target.querySelector('[data-progressive-order-reset]');
     assert.ok(reset, 'it is still rendered');
-    assert.equal(reset.disabled, true);
+    assert.equal(reset.getAttribute('aria-disabled'), 'true', 'unavailable, never disabled');
     reset.click();
     await settle();
     assert.equal(calls.resetOrder.length, 0, 'and does nothing when pressed');
+  });
+
+  it('reads Reset as unavailable while a salvage is starting, with its reason', async () => {
+    const busy = { salvageOrderIsCustom: true, salvagingKey: 'c1' };
+    const { services, calls } = shapeServices(busy);
+    const reset = (await openSalvage(services)).querySelector('[data-progressive-order-reset]');
+    assert.equal(reset.getAttribute('aria-disabled'), 'true', 'the start already took its order');
+    assert.ok(mentions(reset.textContent, 'FABRICATE.App.Crafting.Detail.StageOrderBusy'), 'why');
+    reset.click();
+    await settle();
+    assert.equal(calls.resetOrder.length, 0, 'and a press resets nothing');
   });
 
   it('shows no Reset at all when the GM pinned the order', async () => {
@@ -2499,7 +2512,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     );
     const target = await openSalvage(services);
     assert.ok(
-      target.querySelector('[data-inventory-salvage-reorder-reset]') === null,
+      target.querySelector('[data-progressive-order-reset]') === null,
       'there is no player order to reset — the note itself does not apply'
     );
   });

@@ -155,8 +155,8 @@ function rowEffect(term, { readExpression, readsShift }) {
 }
 
 /**
- * What a player may read of the task's placed rows: each biome's id, its name from `names` and
- * whether it `helps`, `hinders` or `varies`, never its expression. `readExpression` reads a
+ * What a player may read of the task's placed rows: each biome's id, its name and icon from `names`
+ * and whether it `helps`, `hinders` or `varies`, never its expression. `readExpression` reads a
  * character's values into an expression, null when it cannot; without one such an expression
  * varies. `readsShift` says whether the task's check reads a DC shift, which helps when negative.
  */
@@ -167,13 +167,23 @@ export function biomeTermLines(
   const terms = placedTerms(task);
   if (terms.length === 0) return [];
   const tags = typeof names === 'function' ? (names(terms.map((term) => term.biomeId)) ?? []) : [];
-  const labelOf = new Map(tags.filter(Boolean).map((tag) => [tag.id, tag.label]));
+  const tagOf = new Map(tags.filter(Boolean).map((tag) => [tag.id, tag]));
   return terms
     .map((term) => ({ term, effect: rowEffect(term, { readExpression, readsShift }) }))
     .filter(({ effect }) => effect !== null)
-    .map(({ term, effect }) => ({
-      biomeId: term.biomeId,
-      name: labelOf.get(term.biomeId) || term.biomeId,
-      effect,
-    }));
+    .map(({ term, effect }) => {
+      const tag = tagOf.get(term.biomeId);
+      const icon = typeof tag?.icon === 'string' && tag.icon.trim() ? { icon: tag.icon } : {};
+      return { biomeId: term.biomeId, name: tag?.label || term.biomeId, ...icon, effect };
+    });
+}
+
+/** Only the fields a check prompt may show, so nothing else a descriptor holds reaches a player. */
+export function publicBiomeTerms(terms) {
+  return (Array.isArray(terms) ? terms : []).map(({ biomeId, name, icon, effect }) => ({
+    biomeId,
+    name,
+    ...(icon && { icon }),
+    effect,
+  }));
 }

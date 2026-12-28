@@ -8,7 +8,7 @@ import { permitsFailureResults } from '../utils/failureResultPolicy.js';
 import { resolveCheckFormulaDisplay } from './checkRoll.js';
 import { gatheringAmountRefusals } from './gatheringAmountRefusal.js';
 import { blindIgnoringReveals } from './gatheringBlindView.js';
-import { gatheringCurrencyStartRefusals } from './gatheringCurrencyAward.js';
+import { gatheringAwardStartRefusals } from './gatheringCurrencyAward.js';
 import { progressiveStaticRefusal } from './gatheringProgressiveRefusal.js';
 import { runtimeResolutionBranch } from './gatheringResolutionMode.js';
 import { unspendableSteps } from './gatheringUnspendableSteps.js';
@@ -41,8 +41,9 @@ function unspendableStepErrors(system, task) {
 }
 
 /** The refused start, or null: a misconfigured task, an amount this character cannot roll, a
- *  currency the world cannot credit them, a Progressive check refused before any roll, or a check the
- *  card cannot work out for this character. */
+ *  currency the world cannot credit them, a reward choice no run journal can settle, a
+ *  Progressive check refused before any roll, or a check the card cannot work out for this
+ *  character. */
 export function startConfigurationRefusal(engine, start) {
   const { viewer, actor, system, environment, task } = start;
   const blind = blindIgnoringReveals({ environment, viewer });
@@ -58,7 +59,7 @@ export function startConfigurationRefusal(engine, start) {
   const failureAwards = permitsFailureResults(system?.gatheringCraftingCheck?.failureResultPolicy);
   const amounts = gatheringAmountRefusals(task, actor, undefined, { failureAwards });
   if (amounts.length > 0) return misconfigured(amounts);
-  const credits = gatheringCurrencyStartRefusals(engine, start);
+  const credits = gatheringAwardStartRefusals(engine, start);
   if (credits.length > 0) return misconfigured(credits);
   const errors = orNull(() => progressiveErrors({ actor, system, task }));
   if (errors) return misconfigured(errors);

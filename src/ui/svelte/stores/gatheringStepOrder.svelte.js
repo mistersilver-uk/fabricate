@@ -56,8 +56,13 @@ export function createGatheringStepOrder({ task, services }) {
     get reorderable() {
       return reorderable();
     },
+    /** Whether the drawn order differs from the GM's, so "Use GM's order" has work to do. */
+    get isCustom() {
+      return order.isCustom;
+    },
     seed: order.seed,
     reorder: order.reorder,
+    reset: order.reset,
     flush: order.flush,
     startOrder,
   };

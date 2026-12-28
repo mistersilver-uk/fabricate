@@ -197,6 +197,16 @@ export function stageResults(row) {
   }));
 }
 
+/** `meta` as the engine reports it, with every step in the order spent: the kept order's steps
+ * first, then the rest as authored. */
+export function withSpentSteps(meta, row) {
+  if (!meta) return meta;
+  const results = stageResults(row);
+  const kept = (meta.resultOrder ?? []).map((id) => results.find((result) => result.id === id));
+  const spent = [...kept, ...results.filter((result) => !kept.includes(result))];
+  return { ...meta, steps: spent.map(({ id, componentId }) => ({ id, componentId })) };
+}
+
 /** What the rail's try-out roll reads on a row: its `sandbox`, else the row's own. */
 export function sandboxReading(row) {
   return { meta: row.sandbox?.meta ?? row.meta, states: row.sandbox?.states ?? row.states };

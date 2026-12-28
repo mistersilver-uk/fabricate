@@ -272,7 +272,8 @@ test('submitAlchemyAttempt: a ready matched brew executes in the same call', asy
   assert.equal(commands.length, 1, 'the started run is executed');
   assert.equal(commands[0].command.action, 'execute');
   assert.equal(commands[0].command.expectedRevision, 2);
-  assert.deepEqual(commands[0].options, { interactive: true });
+  // A brew sends no stage order (#3906).
+  assert.deepEqual(commands[0].options, { interactive: true, sendOrder: false });
   assert.equal(result.disposition, 'succeeded');
 });
 

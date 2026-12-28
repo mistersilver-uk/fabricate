@@ -17,8 +17,9 @@ import { resolveSalvageCheck } from './salvageCheckUsability.js';
  * No `quantityFormula` (or whitespace) awards `quantity` and rolls nothing; otherwise the formula
  * is rolled once per result per award against the crafting character, floored and clamped at
  * zero, and a zero is an empty award: no item is created and the award still states it. `rolled`
- * is `{ formula, total }` only because run records persist it, and `total` is the roll's own
- * total, not the clamped amount; the live `roll` is for the chat message and never persisted.
+ * is `{ formula, total }` only because run records persist it: `formula` with its `@` references
+ * resolved, and `total` the roll's own total, not the clamped amount; the live `roll` is for the
+ * chat message and never persisted.
  * An absent `Roll`, or a total that is not finite (a path resolving to a string, a division by a
  * zero-valued path), throws: the award is refused rather than given a wrong number. A row carrying
  * the `resolvedAmount` this answered earlier is not rolled again.
@@ -34,14 +35,30 @@ export async function resolveRolledAmount(
   if (typeof Roll !== 'function') {
     throw new TypeError('Fabricate | A rolled result amount needs a Roll implementation');
   }
-  const roll = await new Roll(formula, actor?.getRollData?.() ?? {}).evaluate({
-    allowInteractive: false,
-  });
+  const rollData = actor?.getRollData?.() ?? {};
+  const roll = await new Roll(formula, rollData).evaluate({ allowInteractive: false });
   const total = Number(roll?.total);
   if (!Number.isFinite(total)) {
     throw new RangeError(`Fabricate | The rolled amount "${formula}" totalled ${roll?.total}`);
   }
-  return { amount: Math.max(0, Math.floor(total)), rolled: { formula, total }, roll };
+  const rolled = { formula: recordedFormula(formula, rollData, Roll), total };
+  return { amount: Math.max(0, Math.floor(total)), rolled, roll };
+}
+
+/**
+ * The formula a rolled amount records: its `@` references read for the character at roll time and
+ * its dice as written (`1d4 + @abilities.str.mod` records `1d4 + 3`), so the record reads as it was
+ * rolled after the character changes; as written where that does not read as a valid formula, as
+ * `resolveCheckFormulaDisplay` judges a check's.
+ */
+function recordedFormula(formula, rollData, Roll) {
+  if (typeof Roll.replaceFormulaData !== 'function') return formula;
+  const resolved = Roll.replaceFormulaData(formula, rollData, { missing: 'NaN', warn: false });
+  const valid =
+    typeof resolved === 'string' &&
+    !/NaN|@/.test(resolved) &&
+    (typeof Roll.validate !== 'function' || Roll.validate(resolved) === true);
+  return valid ? resolved : formula;
 }
 
 /** The stable `code` of a salvage amount refusal: a formula that cannot be rolled under the system's

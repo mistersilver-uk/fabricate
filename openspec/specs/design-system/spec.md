@@ -2866,7 +2866,7 @@ It sits in the group HEADER because it governs the whole bundle, and a copy on e
 
 The chooser decides which controls the rows carry, and the surface MUST show only the ones the current value can fire.
 Under `rolled` the group states its SELECTION EXPRESSION in the header and each alternative carries a RANGE cell naming the values that select it.
-The range cell stands at the row's end, in the convert control's slot after the amount and a divider and before the remove: a die glyph, then the lowest and the highest roll.
+The range cell stands at the row's end, in the convert control's slot after the amount and before the remove: a divider that wraps with it, a die glyph, then the lowest and the highest roll.
 Under player-chooses both are hidden, because a range with no roll behind it is authoring that can never fire.
 The rows are otherwise the same row in both states: only the range cell appears and disappears.
 

@@ -100,6 +100,7 @@ async function assertGridLayout(page, expectation, label) {
   }
 
   await assertRowGeometry(page, expectation, label);
+  if (expectation.wholeWords) await assertWholeWords(page, expectation.wholeWords, label);
   if (!gridSelector) return;
 
   const grid = await requiredLocator(page, gridSelector, 'grid', label);
@@ -228,6 +229,45 @@ async function assertRowGeometry(page, expectation, label) {
       );
     }
   }
+}
+
+/**
+ * `wholeWords` `{ selector, within }`: each match keeps every word on one line, so no word breaks
+ * inside itself, and its box stays inside its closest `within` ancestor.
+ */
+async function assertWholeWords(page, { selector, within }, label) {
+  const measured = await measureAll(page, selector, { label, measure: wordBreaks, arg: within });
+  for (const [index, { broken, escapes }] of measured.entries()) {
+    const where = `${label}: ${selector} #${index + 1}`;
+    if (broken) throw refusal(CODES.WORD_BROKEN, `${where} breaks "${broken}" over lines`);
+    if (escapes > 0.5) {
+      throw refusal(CODES.BOX_ESCAPES, `${where} reaches ${escapes}px past its ${within}`);
+    }
+  }
+}
+
+// Runs in the page, so it is self-contained.
+function wordBreaks(elements, within) {
+  return elements.map((element) => {
+    let broken = null;
+    const walker = element.ownerDocument.createTreeWalker(element, 4);
+    for (let node = walker.nextNode(); node && !broken; node = walker.nextNode()) {
+      for (const match of node.data.matchAll(/\S+/g)) {
+        const range = element.ownerDocument.createRange();
+        range.setStart(node, match.index);
+        range.setEnd(node, match.index + match[0].length);
+        const tops = new Set([...range.getClientRects()].map((box) => Math.round(box.top)));
+        if (tops.size > 1) {
+          broken = match[0];
+          break;
+        }
+      }
+    }
+    const box = element.getBoundingClientRect();
+    const host = element.closest(within)?.getBoundingClientRect() ?? box;
+    const escapes = Math.max(host.left - box.left, box.right - host.right, 0);
+    return { broken, escapes };
+  });
 }
 
 function hiddenOverflow(elements) {

@@ -5,10 +5,12 @@
  * the live corpus; roll data still comes from the live actor when the check rolls.
  */
 import { Recipe } from '../models/Recipe.js';
+import { checkedRunOrder, RUN_RESULT_ORDER } from '../utils/progressiveResultOrder.js';
 import { arrayOrEmpty, cloneJson, isPlainObject } from '../utils/scalars.js';
 
 import { iterativeTermsEntry } from './iterative/iterativeTerms.js';
 import { dropUnlinkedCheckMacros, markRunRecord, trustedSystemId } from './resultMacroTrust.js';
+import { getRunLifecycleContract } from './runLifecycleState.js';
 
 /** An own enumerable key, so every step view spread from a terms recipe carries it too. */
 const ACCEPTED_CRAFTING_CHECK = Symbol('fabricate.acceptedCraftingCheck');
@@ -29,14 +31,24 @@ export function snapshotRunTerms(recipe, system) {
  * A terms recipe's `craftingSystemId` is player-writable and selects every live system gate its
  * award reads, so it is pinned to the live recipe's system, and kept from the terms only when the
  * live recipe is gone.
+ *
+ * A versioned run's terms recipe also carries the stage order it resolves in
+ * (`RUN_RESULT_ORDER`): the order a manual continue `sentOrder` brings, once checked, else the order
+ * the run holds, else the authored order. The order is kept but not read while the live recipe
+ * forbids re-ordering. A legacy run's recipe carries none, so it reads the resolving user's order.
  */
-export function resolveRunRecipe(run, recipeManager) {
+export function resolveRunRecipe(run, recipeManager, sentOrder) {
   const terms = run?.termsSnapshot;
   if (!terms?.recipe) return recipeManager?.getRecipe?.(run?.recipeId) ?? null;
   const recipe = Recipe.fromJSON(cloneJson(terms.recipe));
   recipe[ACCEPTED_CRAFTING_CHECK] = cloneJson(terms.craftingCheck ?? null);
-  recipe.craftingSystemId =
-    recipeManager?.getRecipe?.(recipe.id)?.craftingSystemId ?? recipe.craftingSystemId;
+  const live = recipeManager?.getRecipe?.(recipe.id);
+  recipe.craftingSystemId = live?.craftingSystemId ?? recipe.craftingSystemId;
+  if (getRunLifecycleContract(run) === 'current') {
+    const order = checkedRunOrder(recipe, sentOrder) ?? run.resultOrder ?? null;
+    recipe[RUN_RESULT_ORDER] = order?.length > 0 ? [...order] : null;
+    if (live?.allowPlayerResultReorder === false) recipe.allowPlayerResultReorder = false;
+  }
   return markRunRecord(recipe);
 }
 

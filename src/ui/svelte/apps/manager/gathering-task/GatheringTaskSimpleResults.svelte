@@ -5,11 +5,13 @@
   Failure set held while those results are off is kept and drawn, but awards nothing. Several success sets
   keep the list. With the check off it draws the success set, and a held Failure set is a notice
   that it awards nothing, with its removal. Whole sets are written through `onUpdateResultGroups`.
+  The lead adds that `or…` turns a bare row into a choice, which each set's card draws.
 -->
 <script>
   import RecipeResultGroupCard from '../recipe/RecipeResultGroupCard.svelte';
   import RecipeResultsSection from '../recipe/RecipeResultsSection.svelte';
   import GatheringTaskCard from './GatheringTaskCard.svelte';
+  import { withChoiceHint } from './gatheringChoiceHint.js';
   import GatheringTaskHeldFailureNotice from './GatheringTaskHeldFailureNotice.svelte';
 
   let {
@@ -38,6 +40,14 @@
   // intro says that rather than what a pass awards.
   const SEVERAL_SETS_KEY = 'FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintSeveral';
   const severalSets = $derived(successGroups.length > 1);
+  const checkHint = $derived.by(() => {
+    if (severalSets) return text(SEVERAL_SETS_KEY);
+    if (simpleAward === 'failure')
+      return text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintFailure');
+    return keepsFailure
+      ? text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintFailureKept')
+      : text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintNoFailure');
+  });
   // Several success sets keep the list. Its sets take the success places in order; a set it adds
   // follows the last of them, and the Failure set keeps its place.
   function updateSuccessGroups(nextGroups) {
@@ -56,13 +66,7 @@
   <GatheringTaskCard
     class="manager-task-results-card"
     title={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleTitle')}
-    hint={severalSets
-      ? text(SEVERAL_SETS_KEY)
-      : simpleAward === 'failure'
-        ? text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintFailure')
-        : keepsFailure
-          ? text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintFailureKept')
-          : text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintNoFailure')}
+    hint={withChoiceHint(text, checkHint)}
     data-gathering-task-results="simple"
     data-gathering-simple-award={simpleAward}
     data-set-card-scope
@@ -102,12 +106,15 @@
   <GatheringTaskCard
     class="manager-task-results-card"
     title={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.Title', 'Results')}
-    hint={severalSets
-      ? text(SEVERAL_SETS_KEY)
-      : text(
-          'FABRICATE.Admin.Manager.Environment.Tasks.Results.StraightHint',
-          'Direct gathering awards every item in this one result set without a check.'
-        )}
+    hint={withChoiceHint(
+      text,
+      severalSets
+        ? text(SEVERAL_SETS_KEY)
+        : text(
+            'FABRICATE.Admin.Manager.Environment.Tasks.Results.StraightHint',
+            'Direct gathering awards every item in this one result set without a check.'
+          )
+    )}
     data-gathering-task-results="straight"
   >
     <RecipeResultsSection

@@ -42,6 +42,7 @@
     resolvePreviewCharacter = () => null,
     conditionSettings = null,
     biomeOptions = [],
+    biomeAggregation = 'strongestOfEach',
     characterModifierLibrary = [],
     checkModifierOptions = [],
     gatheringModifierPolicy = 'addAll',
@@ -232,7 +233,9 @@
   {text}
   {task}
   {biomeOptions}
-  d100={taskResolutionMode === 'd100'}
+  mode={taskResolutionMode}
+  {checkConfig}
+  aggregation={biomeAggregation}
   {onUpdateTask}
 />
 

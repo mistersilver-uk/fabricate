@@ -801,7 +801,7 @@ const HISTORY_DATA_WITNESS = {
       Array.from({ length: 3 }, () => quantityLabel(0)),
       'a confirmed empty award states zero rather than omitting a quantity'
     );
-    assert.ok(guidanceOf(target).includes(historyLabel('ClosedFailedEmpty')));
+    assert.ok(guidanceOf(target).includes(historyLabel('ClosedFailedRecorded')));
     assert.ok(!guidanceOf(target).includes(historyLabel('ClosedMissing')));
     assert.ok(!section(target, 'produced'), 'a confirmed zero lists no award');
     assert.equal(

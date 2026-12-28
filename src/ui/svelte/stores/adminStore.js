@@ -3051,8 +3051,8 @@ export function createAdminStore(services) {
       const rows = task?.dropRows ?? task?.itemDrops;
       return Array.isArray(rows) ? rows : [];
     }
-    return (branch && Array.isArray(task?.resultGroups) ? task.resultGroups : []).flatMap(
-      (group) => (Array.isArray(group?.results) ? group.results : [])
+    return (branch && Array.isArray(task?.resultGroups) ? task.resultGroups : []).flatMap((group) =>
+      (Array.isArray(group?.results) ? group.results : []).flatMap(resultLeaves)
     );
   }
 

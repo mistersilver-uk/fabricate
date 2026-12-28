@@ -3,9 +3,12 @@
  * routed task's Save and Validation tab read. A result id may not repeat within one task, as it may
  * not within a recipe scope, because the editor and the award path address a result by its id.
  */
-import { Result } from '../../../models/Result.js';
+import { isChoiceGroup, Result } from '../../../models/Result.js';
 import { failureSets, successSets } from '../../../systems/gatheringEngineInternals.js';
-import { gatheringResultShapeErrors } from '../../../systems/gatheringResultGroups.js';
+import {
+  gatheringResultShapeErrors,
+  gatheringSetShape,
+} from '../../../systems/gatheringResultGroups.js';
 import { routedTierGroupErrors } from '../../../systems/gatheringRoutedTierErrors.js';
 import { resolvedComponentsFor } from '../../../systems/scopedEntityReads.js';
 import { isSpendableCost } from '../../../utils/progressiveAward.js';
@@ -17,8 +20,13 @@ import { groupLabelOf } from './gatheringResultSetLabel.js';
 const fractionalCredit = (result) =>
   result?.kind === 'currency' && !result.quantityFormula && !Number.isSafeInteger(result.quantity);
 
-/** The error strings for a task's result groups, `requireResult` demanding one in every group. */
-export function validateGatheringResultGroups(groups, label, { requireResult = false } = {}) {
+/** The error strings for a task's result groups, `requireResult` demanding one in every group and
+ *  `shape` what a set may hold (`gatheringSetShape`), a component alone when absent. */
+export function validateGatheringResultGroups(
+  groups,
+  label,
+  { requireResult = false, shape = {} } = {}
+) {
   const list = Array.isArray(groups) ? groups : [];
   const errors = [];
   const seenIds = new Set();
@@ -36,7 +44,8 @@ export function validateGatheringResultGroups(groups, label, { requireResult = f
       const resultLabel = `${label} result group "${groupLabel}" result ${resultIndex + 1}`;
       const quantity = result?.quantity;
       const quantityValid =
-        typeof quantity === 'number' && Number.isFinite(quantity) && quantity > 0;
+        isChoiceGroup(result) ||
+        (typeof quantity === 'number' && Number.isFinite(quantity) && quantity > 0);
       if (!quantityValid) {
         errors.push(`${resultLabel} quantity must be a positive finite number`);
       } else if (fractionalCredit(result)) {
@@ -49,9 +58,9 @@ export function validateGatheringResultGroups(groups, label, { requireResult = f
       }
       seenIds.add(result?.id);
       const candidate = Result.fromJSON({ ...result, quantity: quantityValid ? quantity : 1 });
-      // A component or a currency, as the start gate allows; never knowledge or a choice group.
+      // What the start gate allows in this set, read from the one rule; never knowledge.
       for (const error of [
-        ...gatheringResultShapeErrors(result),
+        ...gatheringResultShapeErrors(result, shape),
         ...candidate.validate({ Roll: diceEngine() }).errors,
       ]) {
         errors.push(`${resultLabel}: ${error}`);
@@ -77,6 +86,11 @@ function validateProgressiveSteps(groups, system, label) {
   const components = resolvedComponentsFor(system);
   return steps.flatMap((step, index) => {
     const id = String(step?.componentId ?? step?.systemItemId ?? '').trim();
+    if (isChoiceGroup(step)) {
+      return gatheringResultShapeErrors(step, gatheringSetShape('progressive')).map(
+        (error) => `${label} award step ${index + 1}: ${error}`
+      );
+    }
     if (step?.kind === 'currency') {
       return [
         `${label} award step ${index + 1} is a currency, which a Progressive step cannot award`,
@@ -99,22 +113,23 @@ export function taskResultSetErrors(branch, resultGroups, system, label) {
     const failure = failureSets({ resultGroups });
     return [
       ...(failure.length > 1 ? [`${label} allows at most one Failure set`] : []),
-      ...validateGatheringResultGroups(failure, label),
+      ...validateGatheringResultGroups(failure, label, { shape: gatheringSetShape(branch) }),
     ];
   }
   if (branch === 'straight' || branch === 'simple') {
+    const shape = gatheringSetShape(branch);
     const failure = failureSets({ resultGroups });
     return [
       ...(groups.length === 1 ? [] : [`${label} Direct mode requires exactly one result group`]),
       ...(failure.length > 1 ? [`${label} allows at most one Failure set`] : []),
-      ...validateGatheringResultGroups(groups, label, { requireResult: true }),
-      ...(branch === 'simple' ? validateGatheringResultGroups(failure, label) : []),
+      ...validateGatheringResultGroups(groups, label, { requireResult: true, shape }),
+      ...(branch === 'simple' ? validateGatheringResultGroups(failure, label, { shape }) : []),
     ];
   }
   if (branch === 'routed') {
     return [
       ...routedTierGroupErrors(groups, system, label),
-      ...validateGatheringResultGroups(groups, label),
+      ...validateGatheringResultGroups(groups, label, { shape: gatheringSetShape(branch) }),
     ];
   }
   return branch === 'progressive' ? validateProgressiveSteps(groups, system, label) : [];

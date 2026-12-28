@@ -106,6 +106,8 @@ A player drags a stage, or uses the keyboard or the move up and move down button
 A player's order is remembered for that recipe, for that player, in this world only.
 It applies every time they craft the recipe until they change it.
 Other players are unaffected.
+**Use GM's order**, under the list, puts the stages back in your order.
+The player then has no order of their own, so if you re-order the stages later, they follow you.
 
 To fix the order yourself, turn off **Allow player result re-ordering** on the recipe's **Results** tab.
 Players then see your order marked **Order set by your GM**.

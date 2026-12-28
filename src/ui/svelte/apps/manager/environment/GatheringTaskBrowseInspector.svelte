@@ -122,10 +122,18 @@
   }
 </script>
 
-{#snippet unmatchedChip()}
-  <Chip tone="warning" icon="fas fa-triangle-exclamation" data-gathering-task-unmatched=""
-    >{localizeOr('FABRICATE.Admin.Manager.Environment.Tasks.Browse.NoTier', 'Unassigned')}</Chip
-  >
+<!-- A set's chips: Unassigned where no outcome awards it, Choice where it holds a choice group. -->
+{#snippet setChips(row)}
+  {#if row.unmatched}
+    <Chip tone="warning" icon="fas fa-triangle-exclamation" data-gathering-task-unmatched=""
+      >{localizeOr('FABRICATE.Admin.Manager.Environment.Tasks.Browse.NoTier', 'Unassigned')}</Chip
+    >
+  {/if}
+  {#if row.choice}
+    <Chip data-gathering-task-choice=""
+      >{localizeOr('FABRICATE.Admin.Manager.Environment.Tasks.Browse.Choice', 'Choice')}</Chip
+    >
+  {/if}
 {/snippet}
 
 {#if task}
@@ -206,6 +214,7 @@
       >
         <div id={`${headingId}-list`}><Kicker as="h3">{list.title}</Kicker></div>
         {#each list.rows as row (row.id)}
+          {#snippet chips()}{@render setChips(row)}{/snippet}
           <ListRow
             name={row.name}
             art={row.art}
@@ -213,7 +222,7 @@
             detail={row.value}
             detailAlign="end"
             data-gathering-task-list-row={row.id}
-            trailing={row.unmatched ? unmatchedChip : undefined}
+            trailing={row.unmatched || row.choice ? chips : undefined}
           />
         {:else}
           <EmptyState inline hint={list.empty} data-gathering-task-list-empty="" />

@@ -79,6 +79,46 @@ const CHAT_CARD = '.fabricate-craft-chat';
 /** The lab's own docked log, asserted visibly rather than as UI the product emits. */
 const LAB_CHAT = (visibility) =>
   `[data-view-lab-chat-log] > .chat-message[data-view-lab-chat-visibility="${visibility}"]`;
+/** The gathering card's states: id suffix, label tail, and what the frame must show. */
+const GATHERING_CHAT_CASES = [
+  [
+    'failed-reason',
+    'a failed check that used up its bait, with its reason',
+    '.fabricate-gather-chat [data-gather-chat-reason] ~ .fabricate-gather-chat__section--consumed',
+  ],
+  ['routed', 'a Routed outcome', '.fabricate-gather-chat .fabricate-gather-chat__result--success'],
+  [
+    'steps',
+    'a Progressive attempt and its steps',
+    '.fabricate-gather-chat [data-gather-chat-steps]',
+  ],
+  [
+    'nothing-brought-back',
+    'an event that voided the award, with nothing brought back',
+    '.fabricate-gather-chat [data-gather-chat-reason] ~ .fabricate-gather-chat__section--empty',
+  ],
+  [
+    'nothing-found',
+    'a success that found nothing, on its empty line',
+    '.fabricate-gather-chat--empty .fabricate-gather-chat__empty',
+  ],
+  [
+    'blind',
+    'a hidden place, which adds none of the run facts',
+    '.fabricate-gather-chat:not(:has([data-gather-chat-reason], .fabricate-gather-chat__section--consumed))',
+  ],
+  [
+    'award-pending',
+    'a success that left a reward to pick',
+    '.fabricate-gather-chat--success [data-reward-kind="awardChoice"]',
+  ],
+  [
+    'award-pending-hidden',
+    'a hidden place that left a reward to pick, which says nothing of it',
+    '.fabricate-gather-chat--success:not(:has([data-reward-kind="awardChoice"]))',
+  ],
+];
+
 const PROMPT_SOURCES = [
   CRAFTING_SIMPLE,
   /^src\/ui\/svelte\/apps\/crafting\/RollPrompt(?:Target|Footer)?\.svelte$/,
@@ -838,6 +878,30 @@ export const CASES = Object.freeze([
     kinds: ['player', 'gathering'],
     sourceMatches: [/^src\/ui\/presenters\/GatheringChatCard\.js$/],
   }),
+  // Each posts one of the Journal's seam records through the engine's own card, whatever the roll.
+  ...GATHERING_CHAT_CASES.map(([state, label, expected]) =>
+    playerCase({
+      id: `player-gathering-chat-card-${state}`,
+      label: `Player app — gathering result card, ${label}`,
+      smokeLabels: [],
+      reaches: 'beyond',
+      query: { tab: 'gathering', rollPromptState: `gathering-chat-${state}`, chatLog: '1' },
+      steps: [
+        { selector: '.gathering-env-card[data-environment-id="sm-env-mine"]' },
+        {
+          selector: '.gathering-task-row[data-task-id="sm-task-prospect"] .gathering-task-summary',
+        },
+        { selector: '.gathering-task-detail-attempt' },
+      ],
+      expectSelector: expected,
+      expectVisible: `${LAB_CHAT('public')} .fabricate-gather-chat`,
+      kinds: ['player', 'gathering'],
+      sourceMatches: [
+        /^src\/ui\/presenters\/GatheringChatCard\.js$/,
+        /^src\/systems\/gatheringChatModel\.js$/,
+      ],
+    })
+  ),
   playerCase({
     id: 'player-gathering-drop-open',
     label: 'Player app — Gathering drop modifiers open',

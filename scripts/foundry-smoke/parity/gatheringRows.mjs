@@ -10,6 +10,8 @@
 
 import { AWAITING_ROWS } from './awaitingRows.mjs';
 import { BIOME_CHECK_TERM_ROWS } from './biomeCheckTermRow.mjs';
+import { BIOME_TERM_EDITOR_ROWS } from './biomeTermEditorRow.mjs';
+import { CHAT_FACTS_ROWS } from './chatFactsRow.mjs';
 import {
   CHECK_SCREEN_ROWS,
   D100_ODDS_ROWS,
@@ -21,8 +23,12 @@ import {
   SIMPLE_CHECK_ROWS,
 } from './checkScreenRows.mjs';
 import { CHECKS_TRIGGER_ROWS } from './checksTriggerRows.mjs';
+import { CHOICE_AWARD_ROWS } from './choiceAwardRows.mjs';
+import { CHOICE_EDITOR_ROWS } from './choiceEditorRow.mjs';
+import { CHOICE_PLAYER_ROWS } from './choicePlayerRow.mjs';
 import { COMPANION_ROWS } from './companionPaysRow.mjs';
 import { CONSUMED_ROWS } from './consumedRow.mjs';
+import { CRAFTING_ORDER_ROWS } from './craftingOrderRow.mjs';
 import { CURRENCY_AWARD_ROWS } from './currencyAwardRow.mjs';
 import { D100_DICE_AMOUNT_ROWS } from './d100DiceAmountRow.mjs';
 import { D100_DROP_RULES_ROWS } from './d100DropRulesRow.mjs';
@@ -60,6 +66,7 @@ import { expectState } from './rowState.mjs';
 import { SANDBOX_RAIL_ROWS } from './sandboxRailRows.mjs';
 import { SIMPLE_CURRENCY_SAVE_ROWS } from './simpleCurrencySaveRow.mjs';
 import { SIMPLE_FAILURE_SAVE_ROWS } from './simpleFailureSaveRow.mjs';
+import { STAGE_ORDER_RESET_ROWS } from './stageOrderResetRow.mjs';
 import { SWITCHED_OFF_ROWS } from './switchedOffRows.mjs';
 import { TASK_BROWSER_ROWS } from './taskBrowserRows.mjs';
 import { TASK_DC_ROWS } from './taskDcRow.mjs';
@@ -281,7 +288,14 @@ export const GATHERING_ROWS = Object.freeze([
   ...PROGRESSIVE_EVENTS_ROWS,
   ...PROGRESSIVE_ORDER_ROWS,
   ...PROGRESSIVE_REORDER_SWITCH_ROWS,
+  ...CRAFTING_ORDER_ROWS,
   ...BIOME_CHECK_TERM_ROWS,
+  ...CHAT_FACTS_ROWS,
+  ...BIOME_TERM_EDITOR_ROWS,
+  ...CHOICE_AWARD_ROWS,
+  ...STAGE_ORDER_RESET_ROWS,
+  ...CHOICE_PLAYER_ROWS,
+  ...CHOICE_EDITOR_ROWS,
   // A Progressive system of its own, which stores its mode: it walks last, after every reload.
   ...PROGRESSIVE_ROWS,
 ]);
