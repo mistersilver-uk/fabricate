@@ -17,7 +17,13 @@ import { choiceFacts, heldByName, storeChoiceWorld } from './choiceAwardRows.mjs
 import { heldItems, restoreHeldItems } from './d100FailureAwardRow.mjs';
 import { captureFailureCosts, restoreFailureCosts } from './failureCostRow.mjs';
 import { restoring, seeded, SPEC } from './gatheringNav.mjs';
-import { closeApplication, MANAGER, openPlayerApp, PLAYER_APP } from './nav.mjs';
+import {
+  closeApplication,
+  MANAGER,
+  openPlayerApp,
+  PLAYER_APP,
+  selectWorkpiece,
+} from './nav.mjs';
 import { ROW } from './playerModeFactRows.mjs';
 import { captureStored, restoreStored } from './routedTierIdsRow.mjs';
 import { expectFacts, expectState } from './rowState.mjs';
@@ -182,7 +188,7 @@ const choicePlayerRow = {
       );
       // The frame is the settled run's detail in the Journal.
       await openPlayerApp(c.player, actorId, 'journal');
-      await c.player.locator(`${PLAYER_APP} [data-history-run-id="${runId}"]`).first().click();
+      await selectWorkpiece(c.player, runId);
       await expectState(c.player, DETAIL, 'the settled run');
       return { page: c.player, root: DETAIL, size: null, note };
     });
