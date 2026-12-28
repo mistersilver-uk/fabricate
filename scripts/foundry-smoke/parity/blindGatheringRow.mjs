@@ -21,10 +21,11 @@ const BLIND = Object.freeze({
 const CARD = `${PLAYER_APP} .gathering-env-card[data-environment-id="${BLIND.id}"]`;
 
 /**
- * In-page: give `systemId` the two `events` and the `dangerLevelOnly` rule, and create the blind
- * place over `taskIds`; answers what `removeBlindPlace` needs to put the world back.
+ * In-page: give `systemId` the two `events` and the `dangerLevelOnly` rule, and with `reveals` a
+ * reveal policy, so the place lists what the gatherer has found there, then create the blind place
+ * over `taskIds`; answers what `removeBlindPlace` needs to put the world back.
  */
-export async function createBlindPlace({ systemId, place }) {
+export async function createBlindPlace({ systemId, place, reveals = false }) {
   const config = foundry.utils.deepClone(game.settings.get('fabricate', 'gatheringConfig') || {});
   const slice = config.systems[systemId];
   const previous = { rules: slice.rules ?? null, events: slice.events ?? null };
@@ -35,7 +36,12 @@ export async function createBlindPlace({ systemId, place }) {
     craftingSystemId: systemId,
     weight: 20,
   }));
-  slice.rules = { ...slice.rules, eventVisibility: 'dangerLevelOnly' };
+  slice.rules = {
+    ...slice.rules,
+    eventVisibility: 'dangerLevelOnly',
+    // A place that lists what the gatherer has found there.
+    ...(reveals && { revealPolicy: 'onAttempt' }),
+  };
   slice.events = [...(slice.events ?? []), ...events];
   await game.settings.set('fabricate', 'gatheringConfig', config);
   await game.fabricate.getGatheringEnvironmentStore().create({

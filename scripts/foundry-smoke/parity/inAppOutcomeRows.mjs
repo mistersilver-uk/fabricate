@@ -4,15 +4,20 @@
  *
  * - GA130: Wildwood stores Routed, a relative check whose roll always lands its Thick Tuft tier;
  *   the outcome draws the verdict, the Journal link, the check's Needed and Margin rows, and the
- *   ladder marks that one tier "Your roll".
+ *   ladder marks that one tier "Your roll". The verdict comes only once the run's awards are
+ *   applied: the engine writes the run planned first, and a verdict drawn then fails the row.
  * - GA131: Wildwood stores Progressive, two steps of DC 20 and a roll of 20 (GA116's world); the
  *   inspector's steps carry the Journal's state chips, one Reached and one Not reached.
- * - GA132: Dig Bitterroot takes an hour under d100; the outcome waits with its Ready at, and after
- *   the GM advances the hour it turns to the run's verdict without a reload.
- * - GA133: the opaque blind place Bramble Hollow over the moss; the outcome takes the inspector's
- *   place, marked hidden, with the Journal link and no task, item or cost in its text or markup.
+ * - GA132: Dig Bitterroot takes an hour under d100; the outcome waits with its Ready at head, the
+ *   GM then edits the task's description, and after the GM advances the hour the outcome turns to
+ *   the run's verdict without a reload: the data change lets the wait go on.
+ * - GA133: the blind place Bramble Hollow over the moss, which the gatherer has already found
+ *   there, so the place lists it and selects it; the blind attempt's outcome is the place's, marked
+ *   hidden, over the selected moss, with the Journal link, no task, item or cost in its text or
+ *   markup, and no tier of the moss marked.
  * - GA134: GA65's world, a Simple check no roll can pass and the moss costing 4 stamina; the outcome
- *   reads failed, says why, states what it spent and lists no created item.
+ *   reads failed, says why, states what it spent and lists no created item, and again only once
+ *   the run's awards are applied.
  *
  * Each row captures the systems, the gathering config, the places, the actor's run and state
  * flags, its Items, the selected actor and the chat log, and puts each back in its own step,
@@ -81,6 +86,48 @@ export function outcomeFacts({ secrets = [] } = {}) {
     named: secrets.filter((secret) => text.includes(secret) || markup.includes(secret)),
     unfilled: /\bundefined\b|\{[A-Za-z]+\}/.test(text),
   };
+}
+
+/**
+ * In-page (player): from now on, note the first verdict the outcome draws and whether the gatherer's
+ * newest run was still planned, its awards not yet applied, at that moment.
+ */
+export function watchVerdict({ actorId }) {
+  const app = document.querySelector('#fabricate-app');
+  // Kept on the page's root, which outlives the app's own re-renders.
+  const root = document.documentElement;
+  delete root.dataset.fabricateVerdictNote;
+  const observer = new MutationObserver(() => {
+    const phase = app?.querySelector('[data-gathering-outcome]')?.dataset.gatheringOutcome;
+    if (!phase || ['busy', 'waiting', 'lost'].includes(phase)) return;
+    const runs = game.actors.get(actorId)?.getFlag('fabricate', 'gatheringRuns');
+    const planned = runs?.history?.[0]?.executionJournal?.status === 'planned';
+    root.dataset.fabricateVerdictNote = JSON.stringify({ phase, planned });
+    observer.disconnect();
+  });
+  observer.observe(app ?? document.body, { subtree: true, childList: true, attributes: true });
+}
+
+/** In-page (player): what `watchVerdict` noted. */
+export function verdictNote() {
+  const note = document.documentElement.dataset.fabricateVerdictNote;
+  return note ? JSON.parse(note) : null;
+}
+
+/** In-page (GM): edit `taskId`'s description, a gathering data change the player's view hears. */
+export async function touchTask({ systemId, taskId }) {
+  const config = foundry.utils.deepClone(game.settings.get('fabricate', 'gatheringConfig'));
+  const slice = config.systems[systemId];
+  slice.tasks = slice.tasks.map((task) =>
+    task.id === taskId ? { ...task, description: `${task.description ?? ''} (edited)` } : task
+  );
+  await game.settings.set('fabricate', 'gatheringConfig', config);
+}
+
+/** In-page (GM): the gatherer has found `taskId` at `environmentId`, as a past attempt reveals it. */
+export async function revealAt({ actorId, environmentId, taskId }) {
+  const actor = game.actors.get(actorId);
+  await game.fabricate.revealGatheringTask({ actor, environmentId, taskId, scope: 'actor' });
 }
 
 /** In-page (GM): give `taskId` an hour to run, under the seeded d100 mode. */
@@ -208,13 +255,17 @@ const routedRow = outcomeRow('GA130', {
   },
   async read(c) {
     await openOn(c, SPEC.environmentId, MOSS);
+    await c.player.evaluate(watchVerdict, { actorId: c.ids.actorId });
     await attemptInApp(c, INSPECTOR_ATTEMPT);
     const facts = await c.player.evaluate(outcomeFacts, {});
+    const verdict = await c.player.evaluate(verdictNote);
     return expectFacts(
-      facts,
+      { ...facts, verdict },
       {
         'the outcome reads succeeded and offers the Journal':
           facts.phase === 'succeeded' && facts.journal,
+        'it drew no verdict while the run was planned, its awards not yet applied':
+          verdict?.phase === 'succeeded' && verdict.planned === false,
         'it states the check the Journal records, Needed and Margin among its rows':
           facts.evidence.length >= 2,
         'the ladder marks one tier "Your roll", the Thick Tuft':
@@ -251,10 +302,17 @@ const timedRow = outcomeRow('GA132', {
   async write(c, { systemId }) {
     await c.gm.evaluate(timeTask, { systemId, taskId: ROOT_TASK });
   },
-  async read(c) {
+  async read(c, { systemId }) {
     await openOn(c, SPEC.environmentId, ROOT_TASK);
     await attemptInApp(c, INSPECTOR_ATTEMPT);
     const waiting = await c.player.evaluate(outcomeFacts, {});
+    await c.gm.evaluate(touchTask, { systemId, taskId: ROOT_TASK });
+    await expectState(
+      c.player,
+      `${PLAYER_APP} [data-gathering-task-detail][data-detail-task-id="${ROOT_TASK}"]`,
+      'the inspector after the edit'
+    );
+    const edited = await c.player.evaluate(outcomeFacts, {});
     await c.gm.evaluate((seconds) => game.time.advance(seconds), ONE_HOUR + 60);
     await expectState(
       c.player,
@@ -263,10 +321,11 @@ const timedRow = outcomeRow('GA132', {
     );
     const done = await c.player.evaluate(outcomeFacts, {});
     return expectFacts(
-      { waiting, done },
+      { waiting, edited, done },
       {
-        'the timed start waits, with Ready at and the Journal':
+        'the timed start waits, its head saying when it is ready, with the Journal':
           waiting.phase === 'waiting' && waiting.readyAt && waiting.journal,
+        'the GM’s edit leaves it waiting': edited.phase === 'waiting',
         'after the hour it reads the run’s verdict, with no reload':
           ['succeeded', 'failed'].includes(done.phase) && !done.readyAt,
       },
@@ -277,22 +336,32 @@ const timedRow = outcomeRow('GA132', {
 
 const blindRow = outcomeRow('GA133', {
   async write(c, { systemId, made }) {
-    made.blind = await c.gm.evaluate(createBlindPlace, { systemId, place: BLIND });
+    made.blind = await c.gm.evaluate(createBlindPlace, { systemId, place: BLIND, reveals: true });
+    await c.gm.evaluate(revealAt, {
+      actorId: c.ids.actorId,
+      environmentId: BLIND.id,
+      taskId: MOSS,
+    });
   },
   async read(c, { systemId }) {
     const secrets = await c.gm.evaluate(taskSecrets, { systemId, taskId: MOSS });
     await openOn(c, BLIND.id);
+    const listed = `${PLAYER_APP} [data-gathering-task-detail][data-detail-task-id="${MOSS}"]`;
+    await expectState(c.player, listed, 'the found moss, selected');
     await attemptInApp(c, `${PLAYER_APP} [data-gathering-blind-attempt]`);
     const facts = await c.player.evaluate(outcomeFacts, { secrets: [...secrets, 'stamina'] });
+    const selected = await c.player.locator(listed).count();
     return expectFacts(
-      facts,
+      { ...facts, selected },
       {
-        'the outcome is marked hidden and offers the Journal': facts.hidden && facts.journal,
+        'the outcome stays, over the found moss': facts.phase !== null && selected === 1,
+        'it is marked hidden and offers the Journal': facts.hidden && facts.journal,
+        'it marks none of the moss’s tiers': facts.reached.length === 0,
         'it names no task, item or cost in its text or markup': facts.named.length === 0,
         'it draws no roll, Spent, award or cause':
           !facts.roll && !facts.spent && !facts.awarded && !facts.message,
       },
-      'an opaque blind outcome in the player app'
+      'a blind outcome over a found task in the player app'
     );
   },
 });
@@ -303,12 +372,16 @@ const failedRow = outcomeRow('GA134', {
   },
   async read(c) {
     await openOn(c, SPEC.environmentId, MOSS);
+    await c.player.evaluate(watchVerdict, { actorId: c.ids.actorId });
     await attemptInApp(c, INSPECTOR_ATTEMPT);
     const facts = await c.player.evaluate(outcomeFacts, {});
+    const verdict = await c.player.evaluate(verdictNote);
     return expectFacts(
-      facts,
+      { ...facts, verdict },
       {
         'the outcome reads failed and says why': facts.phase === 'failed' && facts.message,
+        'it drew no verdict while the run was planned':
+          verdict?.phase === 'failed' && verdict.planned === false,
         'it states its roll and what it spent': facts.roll && facts.spent,
         'it lists no created item': facts.awarded === false,
         'no line holds "undefined" or an unfilled slot': facts.unfilled === false,
