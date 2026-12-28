@@ -41,8 +41,9 @@ function unspendableStepErrors(system, task) {
 }
 
 /** The refused start, or null: a misconfigured task, an amount this character cannot roll, a
- *  currency the world cannot credit them or a reward choice no run journal can settle, a Progressive check refused before any roll, or a check the
- *  card cannot work out for this character. */
+ *  currency the world cannot credit them, a reward choice no run journal can settle, a
+ *  Progressive check refused before any roll, or a check the card cannot work out for this
+ *  character. */
 export function startConfigurationRefusal(engine, start) {
   const { viewer, actor, system, environment, task } = start;
   const blind = blindIgnoringReveals({ environment, viewer });
