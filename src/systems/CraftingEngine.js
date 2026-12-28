@@ -26,7 +26,11 @@ import { findMatchingComponent, resolveItemEssences } from '../utils/essenceReso
 import { activityPermitsFailureResults } from '../utils/failureResultPolicy.js';
 import { MacroExecutor } from '../utils/MacroExecutor.js';
 import { resolveProgressiveAward } from '../utils/progressiveAward.js';
-import { applyPlayerResultOrder } from '../utils/progressiveResultOrder.js';
+import {
+  applyPlayerResultOrder,
+  checkedRunOrder,
+  RUN_RESULT_ORDER,
+} from '../utils/progressiveResultOrder.js';
 import { diceEngine } from '../utils/rollFormulaRollability.js';
 import { itemResolvesToComponent } from '../utils/sourceUuid.js';
 
@@ -367,8 +371,8 @@ export class CraftingEngine {
     salvageRunManager = null,
     actorInventoryCoinSpender = null,
     actorPropertyCoinSpender = null,
-    // `getPlayerResultOrder` is read once at run start and captured onto the run record,
-    // not routed through `resolutionModeService`, which many callers omit.
+    // `getPlayerResultOrder` is the salvage order a run captures at its start; a crafting run's
+    // order is sent by the acting client and held on the run (`runTerms.js`).
     {
       getPlayerResultOrder = () => null,
       getCraftingSystem = () => null,
@@ -732,6 +736,7 @@ export class CraftingEngine {
     recipeId,
     selectionPlan = {},
     completionMode = 'manual',
+    resultOrder,
     executionGrant,
     requestId,
   }) {
@@ -758,6 +763,7 @@ export class CraftingEngine {
       lifecycleVersion: 1,
       completionMode,
       termsSnapshot: snapshotRunTerms(recipe, this._getRecipeSystem(recipe)),
+      resultOrder: checkedRunOrder(recipe, resultOrder),
     });
     const planned = await this._planFirstVersionedStage({
       actor,
@@ -922,6 +928,7 @@ export class CraftingEngine {
     runId,
     expectedRevision,
     selectionPlan = null,
+    resultOrder,
     executionGrant,
     requestId,
   }) {
@@ -946,7 +953,7 @@ export class CraftingEngine {
         'STALE_RUN_REVISION'
       );
     }
-    const recipe = resolveRunRecipe(run, this.recipeManager);
+    const recipe = resolveRunRecipe(run, this.recipeManager, resultOrder);
     if (!recipe) return versionedFailure('The crafting recipe is unavailable.');
     const stepIndex = Number(run.currentStepIndex);
     const step = this._executionSteps(recipe)[stepIndex];
@@ -985,6 +992,7 @@ export class CraftingEngine {
       trusted,
       requestId,
       iterativeStart: true,
+      resultOrder: recipe[RUN_RESULT_ORDER],
     });
     if (committed.reason) return committed;
     if (!committed.success) return versionedFailure(committed.message, committed.blocker);
@@ -1047,6 +1055,7 @@ export class CraftingEngine {
     runId,
     expectedRevision,
     selectionPlan = null,
+    resultOrder,
     executionGrant,
     requestId,
     trigger = 'manual',
@@ -1083,7 +1092,7 @@ export class CraftingEngine {
       journal.effects.every((effect) => effect.phase !== 'applying');
     const run = resuming ? persisted : runManager.getActiveRun(actor, runId);
     if (!run) return versionedFailure('There is no in-progress craft to execute.');
-    const recipe = resolveRunRecipe(run, this.recipeManager);
+    const recipe = resolveRunRecipe(run, this.recipeManager, !resuming && resultOrder);
     if (!recipe) return versionedFailure('The crafting recipe is unavailable.');
     const stepIndex = resuming ? Number(journal.intent?.stepIndex) : Number(run.currentStepIndex);
     const step = this._executionSteps(recipe)[stepIndex];
@@ -1182,6 +1191,7 @@ export class CraftingEngine {
         expectedRevision,
         requestId,
         executionGrant,
+        resultOrder: recipe[RUN_RESULT_ORDER],
         selectionPlan:
           resuming || started
             ? null
@@ -1602,6 +1612,7 @@ export class CraftingEngine {
     trusted,
     requestId,
     iterativeStart = false,
+    resultOrder,
   }) {
     const prepared = await this._prepareFreshVersionedStage(
       { run, actor, componentSourceActors, recipe, step, selectedSet, selectionPlan },
@@ -1626,6 +1637,7 @@ export class CraftingEngine {
       actor,
       runId: run.id,
       expectedRevision: run.runRevision,
+      resultOrder,
       // The journal keys idempotency on the request. The authority always supplies one and
       // mints the operation id FROM it, so the grant is the correct fallback, never a new id.
       requestId: String(requestId ?? '').trim() || trusted.operationId,
@@ -2477,36 +2489,22 @@ export class CraftingEngine {
 
   _versionedFailureAwardAllowed(prepared, checkResult, alchemySimpleFailure) {
     if (alchemySimpleFailure) return true;
-    if (
-      !activityPermitsFailureResults(this._getRecipeSystem(prepared.executionRecipe), 'crafting')
-    ) {
-      return false;
-    }
-    const resolutionService =
-      this.resolutionModeService || game.fabricate?.getResolutionModeService?.();
-    if (typeof resolutionService?.resolveResultGroups !== 'function') return false;
-    const resolved = resolutionService.resolveResultGroups({
-      recipe: prepared.executionRecipe,
-      step: prepared.step,
-      ingredientSet: prepared.selectedSet,
-      checkResult,
-      selectedResultGroupId: null,
-    });
+    const system = this._getRecipeSystem(prepared.executionRecipe);
+    if (!activityPermitsFailureResults(system, 'crafting')) return false;
+    const resolved = this._versionedResolution(prepared, checkResult);
     return this._isFailureAwardDisposition(resolved?.meta?.disposition);
   }
 
   /** The groups a versioned stage's award routes to; both award effects plan from them. */
   _versionedAwardGroups(prepared, checkResult) {
-    const resolutionService =
-      this.resolutionModeService || game.fabricate?.getResolutionModeService?.();
-    const resolved = resolutionService?.resolveResultGroups?.({
-      recipe: prepared.executionRecipe,
-      step: prepared.step,
-      ingredientSet: prepared.selectedSet,
-      checkResult,
-      selectedResultGroupId: null,
-    });
+    const resolved = this._versionedResolution(prepared, checkResult);
     return resolved?.groups || prepared.executionRecipe.resultGroups || [];
+  }
+
+  /** A versioned stage's routing, in the order its run's recipe holds; undefined without a service. */
+  _versionedResolution({ executionRecipe: recipe, step, selectedSet: ingredientSet }, checkResult) {
+    const service = this.resolutionModeService || game.fabricate?.getResolutionModeService?.();
+    return service?.resolveResultGroups?.({ recipe, step, ingredientSet, checkResult });
   }
 
   _freshVersionedRun(actor, runId) {

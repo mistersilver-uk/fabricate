@@ -1896,8 +1896,8 @@ describe('the real facade routes each public member to its collaborator', () => 
     assert.equal(executed[0][0].runId, 'run-1');
     assert.deepEqual(
       executed[0][1],
-      { interactive: true },
-      'the options reach the command service'
+      { interactive: true, sendOrder: false },
+      'the options reach the command service, and the execute leg sends no stage order'
     );
   });
 });

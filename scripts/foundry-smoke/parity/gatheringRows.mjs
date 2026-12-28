@@ -25,6 +25,7 @@ import { CHECKS_TRIGGER_ROWS } from './checksTriggerRows.mjs';
 import { CHOICE_AWARD_ROWS } from './choiceAwardRows.mjs';
 import { COMPANION_ROWS } from './companionPaysRow.mjs';
 import { CONSUMED_ROWS } from './consumedRow.mjs';
+import { CRAFTING_ORDER_ROWS } from './craftingOrderRow.mjs';
 import { CURRENCY_AWARD_ROWS } from './currencyAwardRow.mjs';
 import { D100_DICE_AMOUNT_ROWS } from './d100DiceAmountRow.mjs';
 import { D100_DROP_RULES_ROWS } from './d100DropRulesRow.mjs';
@@ -283,6 +284,7 @@ export const GATHERING_ROWS = Object.freeze([
   ...PROGRESSIVE_EVENTS_ROWS,
   ...PROGRESSIVE_ORDER_ROWS,
   ...PROGRESSIVE_REORDER_SWITCH_ROWS,
+  ...CRAFTING_ORDER_ROWS,
   ...BIOME_CHECK_TERM_ROWS,
   ...BIOME_TERM_EDITOR_ROWS,
   ...CHOICE_AWARD_ROWS,

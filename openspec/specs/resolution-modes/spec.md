@@ -911,7 +911,7 @@ There is no `(componentId, complicationId)` firing key anywhere in the runtime, 
 
 The only surviving dedupe is WITHIN one entry: a component that authors the same complication id twice fires it once for that entry.
 
-Fire order is the ordered stage list's own order: the player's reordered list for crafting, the order captured onto the run at start for salvage, and the order captured on the run at start for gathering, else the authored order.
+Fire order is the ordered stage list's own order: the order the run holds for crafting, the order captured onto the run at start for salvage, and the order captured on the run at start for gathering, else the authored order.
 Firings are emitted in that entry order, and a component's several firings are therefore interleaved with other components' at the positions their entries occupy.
 
 Evaluation and firing are ONE unit, and both readings below are normative on a player surface.
@@ -931,7 +931,7 @@ The decision belongs to the output that assembles the final row set, never to th
 A firing that carries no position — one recorded before positions existed — degrades to an unmarked row rather than to a stated non-number.
 
 The GM-only card deliberately does NOT carry the position.
-The number's referent is the acting client's ordered list, which that card does not draw and the GM has no view of, so on that surface it would be an unverifiable number pointing at an invisible list; and it would add a fourth client-supplied claim to a relay payload specified as addressing-only (`recipes-and-steps/spec.md`).
+The number's referent is the run's ordered list, which that card does not draw, so on that surface it would be a number pointing at a list the reader cannot see; and it would add a fourth client-supplied claim to a relay payload specified as addressing-only (`recipes-and-steps/spec.md`).
 Its rows are instead distinguished by the acting client's claimed bucket, by the GM-side effect roll, and by the macro outcome, each reported per firing.
 The residual case is recorded rather than fixed: two firings of one `gmOnly` complication on one component that share a bucket, author no effect roll and name no macro still render as two identical GM rows, and the `resultId` the payload already carries is the field a future fix would render.
 
@@ -993,9 +993,17 @@ Reconciling a stored order against the authored list MUST satisfy all of the fol
 
 #### Which user's order is read
 
-- **Crafting reads the order live, at resolve time, and it is the EXECUTING user's** — not the actor owner's.
-A GM invoking `craft` through the API resolves down the *GM's* order.
-This is deliberate: the recipe path resolves on the acting client.
+- **A versioned crafting run resolves in the order the run holds**, as of its last start or manual continue, so a re-order made while a stage waits is not seen until the next one.
+The acting client sends its stored order with a start, a manual execute and a stage begin, at the one command seam every crafting command passes through; the one-call craft's execute leg sends none, because its start has just sent it.
+The active GM's client checks the order against the recipe and keeps it on the run, written in the same run write as the stage's plan.
+An omitted order keeps the order the run holds, a list replaces it, and an empty list ("Use GM's order") resets the run to the authored order.
+A list that names no result the recipe has is treated as omitted; otherwise only the recipe's result ids are kept, each once, so the kept list is never longer than the recipe's own.
+A continue pressed by a GM on a run another user started sends no order and the GM's side ignores one it carries, so the run keeps that user's order; any owner of the actor who is not a GM may replace it.
+A stage resolved by world time sends no order, and the GM's side ignores one sent with it.
+An alchemy brew sends no order: its start names no recipe, and alchemy has no progressive award.
+The permission is the stricter of the run's accepted terms and the live recipe, read at resolve time: while either forbids re-ordering the held order is kept but ignored.
+A versioned run with accepted terms that holds no order, one made before runs held it included, resolves and previews in the authored order on every client.
+- **A legacy crafting run, and a craft that keeps no run, reads the order of the EXECUTING user live, at resolve time** — not the actor owner's.
 - **Salvage reads the order captured on its run record at start**, never from settings.
 - This asymmetry is deliberate and load-bearing, not drift.
 A world-time-resumed salvage is driven by the synced `updateWorldTime` hook, which fires on every client with no ownership filter, so whichever client wins the race executes the resume.

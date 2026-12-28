@@ -3879,6 +3879,9 @@ CraftingRun = {
   id: string,
   actorUuid: string,
   userId: string, // initiating user
+  // The progressive stage order a versioned run resolves in: result ids of its recipe, each once.
+  // Absent or null is the authored order, for a run with accepted terms. It replicates with the run flag (`resolution-modes`).
+  resultOrder?: string[] | null,
 
   craftingSystemId: string,
   recipeId: string,

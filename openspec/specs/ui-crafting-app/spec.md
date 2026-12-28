@@ -732,6 +732,8 @@ The gathering task inspector's award steps reuse the same list, row and forecast
   Such a stage must not advance the cumulative total for later stages.
 - The displayed threshold and the awarded result MUST agree with the award loop for every award mode and every budget.
 - Stages are shown in the **player's** order (see `resolution-modes` §Player Reorder), reconciled against the authored list.
+- The crafting tab's stage list is not locked while a craft waits: a second craft of the same recipe can start beside it, and the list is that craft's order.
+  The tab forecasts the next start or the player's own Continue, which sends the order as it stands; the Journal forecasts the order the run holds.
 - When the permission is true the rows are reorderable by the **grip** (pointer drag, and up/down arrow keys while focused) and by the per-row **rocker**, disabled at the ends, whose accessible names name the stage, with the new position announced through the list's `aria-live="polite"` region.
   Drag is mouse-only; the rocker is the touch path and meets the 24 by 24 hit-area floor (`design-system` §pointer targets).
 - The announcement names the stage that MOVED, read before the move is applied, and is the shared reorder sentence ("Moved {name} to position {position} of {total}.") — a single localized string carrying name, position and total, never assembled from fragments.
@@ -1391,7 +1393,7 @@ The player's route to salvage.
   Each participation salvages against **its own** contributing documents, so the depleted / "None remaining" / disabled-action basis is the selected participation's **own** owned quantity, not the card's cross-system union (a system-B salvage on a divergent-roles card cannot consume documents system B does not back).
   The panel **names the acting system** when the card spans more than one.
   The progressive stage-order preference is keyed per **`(systemId, componentId)`** (`salvage:<systemId>:<componentId>`): component ids are not globally unique (copy-import preserves them), so a component-id-only key collided across systems the moment the collapse surfaced two participations of one card, and the store's write key must match the engine's capture key exactly or the captured order silently reads empty.
-  That matching obligation is salvage's alone, because crafting reads its order live at resolve time (`resolution-modes` §Which user's order is read); **when** the key is captured is governed for both surfaces by §Progressive Stage List.
+  That matching obligation is salvage's alone, because a crafting order is keyed by the recipe id alone and the client sends it with its next start or continue (`resolution-modes` §Which user's order is read); **when** the key is captured is governed for both surfaces by §Progressive Stage List.
 - An **`Info | Salvage`** control appears when the item is salvageable — **including when it is broken**, since brokenness does not gate salvageability.
   When the item is not salvageable, **no tab bar renders at all**: a hidden tab reads as "this isn't salvageable", which is wrong and unfixable by the player.
 - The body dispatches on the pair **`(mode, checkUsable)`** against **`system.salvageCraftingCheck`** — salvage's own check block, NOT `system.craftingCheck`, which is the recipe block.

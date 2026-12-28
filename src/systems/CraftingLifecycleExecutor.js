@@ -56,6 +56,7 @@ export class CraftingLifecycleExecutor {
     requestId,
     executionGrant,
     selectionPlan = null,
+    resultOrder,
     operation,
     lane = STAGE_LANE,
   }) {
@@ -82,6 +83,7 @@ export class CraftingLifecycleExecutor {
     let current = run;
     let receipts = {};
     let carried = false;
+    let heldOrder;
     if (existingJournal?.status === 'planned') {
       assertResumableOperation(existingJournal, executable, trusted.operationId, requestId);
       if (existingJournal.effects.some((effect) => effect.phase === 'applying')) {
@@ -117,11 +119,16 @@ export class CraftingLifecycleExecutor {
       };
       // A hydrate step sits between the plan and the first effect and may throw, so the plan then
       // persists alone and a failed hydrate leaves a plain resumable plan.
+      // A continue's stage order rides the plan write, so it never bumps the revision on its own,
+      // and a resumed plan keeps the order it was planned with. A plan refused before anything
+      // applied gives back the order held before it.
+      if (resultOrder !== undefined) heldOrder = current.resultOrder ?? null;
       current = await this._transition(
         lane,
         actor,
         current,
-        planTransition({ executionPlan: plan, beginFirstEffect: !executable.hydrate })
+        planTransition({ executionPlan: plan, beginFirstEffect: !executable.hydrate }),
+        { resultOrder }
       );
       carried = !executable.hydrate && plan.effects.length > 0;
     }
@@ -136,6 +143,7 @@ export class CraftingLifecycleExecutor {
       receipts,
       carried,
       current,
+      heldOrder,
     });
   }
 
@@ -144,7 +152,7 @@ export class CraftingLifecycleExecutor {
    * plan write already marked the first effect `applying`. `current` tracks the persisted run.
    */
   async _runEffects(context) {
-    const { lane, actor, runId, executable, trusted, receipts } = context;
+    const { lane, actor, runId, executable, trusted, receipts, heldOrder } = context;
     let { current, carried } = context;
     let rereadBeforeWrite = false;
     const sequence = createJournalEffectSequence({
@@ -183,7 +191,7 @@ export class CraftingLifecycleExecutor {
       try {
         receipt = await effect.apply({ actor, run: current, trusted, receipts: { ...receipts } });
       } catch (error) {
-        throw await this._effectFailure(lane, actor, current, effect.effectId, error);
+        throw await this._effectFailure(lane, actor, current, effect.effectId, error, heldOrder);
       }
       receipts[effect.effectId] = receipt ?? null;
       rereadBeforeWrite = true;
@@ -264,10 +272,11 @@ export class CraftingLifecycleExecutor {
     }
   }
 
-  _transition(lane, actor, run, transition) {
+  _transition(lane, actor, run, transition, { resultOrder } = {}) {
     return this.runManager.updateExecutionJournal(actor, run.id, transition, {
       expectedRevision: run.runRevision,
       journal: lane.journal,
+      ...(resultOrder !== undefined && { resultOrder }),
     });
   }
 
@@ -276,12 +285,12 @@ export class CraftingLifecycleExecutor {
    * instead of demanding recovery, so a run no effect touched stays ordinary and retryable rather
    * than becoming permanently unclearable.
    */
-  async _effectFailure(lane, actor, run, effectId, error) {
+  async _effectFailure(lane, actor, run, effectId, error, heldOrder) {
     const applied = observeExecutionJournal(run[lane.journal]).effects.some(
       (entry) => entry.phase === 'applied'
     );
     if (!applied && isDefiniteRefusal(error)) {
-      await this._abandonPlan(lane, actor, run);
+      await this._abandonPlan(lane, actor, run, heldOrder);
       return error;
     }
     await this._markRecoveryRequired(lane, actor, run);
@@ -292,10 +301,10 @@ export class CraftingLifecycleExecutor {
     );
   }
 
-  async _abandonPlan(lane, actor, run) {
+  async _abandonPlan(lane, actor, run, resultOrder) {
     try {
       const current = this._currentRunAnyStatus(actor, run.id);
-      await this._transition(lane, actor, current, { type: 'abandonPlan' });
+      await this._transition(lane, actor, current, { type: 'abandonPlan' }, { resultOrder });
     } catch {
       // The plan is evidence of an operation that changed nothing; failing to discard it leaves
       // a stale plan, which the next attempt reports rather than silently replaying.

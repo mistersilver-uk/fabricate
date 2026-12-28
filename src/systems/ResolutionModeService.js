@@ -2,7 +2,7 @@ import { evaluateCheckBreakageCondition } from '../toolBreakageRuntime.js';
 import { findById, getDefinitionIndex } from '../utils/definitionIndex.js';
 import { activityPermitsFailureResults } from '../utils/failureResultPolicy.js';
 import { resolveProgressiveAward } from '../utils/progressiveAward.js';
-import { applyPlayerResultOrder } from '../utils/progressiveResultOrder.js';
+import { applyPlayerResultOrder, RUN_RESULT_ORDER } from '../utils/progressiveResultOrder.js';
 import { buildRecipeActivationIssue } from '../utils/recipeActivationMessages.js';
 import {
   matchResultGroupsByName,
@@ -587,13 +587,17 @@ export class ResolutionModeService {
   }
 
   /**
-   * The one definition of progressive order: the executing user's stored order, unless the
-   * recipe sets `allowPlayerResultReorder: false`. One flat id list covers every step, which
-   * assumes result ids are unique across steps. Returns the input `===` when
-   * nothing moved, which threshold recomputation relies on.
+   * The one definition of progressive order: the order a run's recipe holds (`RUN_RESULT_ORDER`),
+   * else the executing user's stored order, unless the recipe sets
+   * `allowPlayerResultReorder: false`. One flat id list covers every step, which assumes result
+   * ids are unique across steps. Returns the input `===` when nothing moved, which threshold
+   * recomputation relies on.
    */
   _orderProgressiveResults(recipe, authored) {
     if (recipe?.allowPlayerResultReorder === false) return authored;
+    if (recipe && Object.hasOwn(recipe, RUN_RESULT_ORDER)) {
+      return applyPlayerResultOrder(authored, recipe[RUN_RESULT_ORDER]);
+    }
     return applyPlayerResultOrder(
       authored,
       this.getPlayerResultOrder({ scope: 'recipe', id: recipe?.id })
