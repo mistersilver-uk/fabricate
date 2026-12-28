@@ -1,0 +1,153 @@
+{
+  "active": {
+    "waiting": {
+      "id": "waiting",
+      "actorUuid": "Actor.gatherer",
+      "userId": "user-1",
+      "craftingSystemId": "system-1",
+      "environmentId": "env-1",
+      "taskId": "task-wait",
+      "status": "waitingTime",
+      "startedAtWorldTime": 100,
+      "updatedAtWorldTime": 100,
+      "timeGate": {
+        "requiredSeconds": 7200,
+        "availableAt": 7300,
+        "initiatedAt": 100
+      },
+      "checkResult": {
+        "total": 12
+      },
+      "economyEvidence": {
+        "stamina": 2
+      },
+      "riskLevel": "unsafe",
+      "chatMessageIds": ["m1"],
+      "realmIds": ["realm-a"],
+      "componentSourceActorUuids": ["Actor.a"],
+      "revealEvents": [
+        {
+          "taskId": "x"
+        }
+      ],
+      "usedTools": [
+        {
+          "actorUuid": "Actor.gatherer",
+          "itemUuid": "Item.t",
+          "name": "Axe",
+          "img": null,
+          "quantity": null
+        }
+      ],
+      "createdResults": [
+        {
+          "actorUuid": "Actor.gatherer",
+          "itemUuid": null,
+          "name": null,
+          "img": "a.webp",
+          "quantity": null,
+          "componentId": "c-1"
+        }
+      ]
+    },
+    "gated": {
+      "id": "gated",
+      "actorUuid": "Actor.gatherer",
+      "userId": null,
+      "craftingSystemId": "system-1",
+      "environmentId": "env-1",
+      "taskId": "task-gate",
+      "status": "waitingTime",
+      "startedAtWorldTime": 0,
+      "updatedAtWorldTime": 0,
+      "timeGate": {
+        "requiredSeconds": 300,
+        "availableAt": 500,
+        "initiatedAt": 200
+      },
+      "usedTools": [],
+      "createdResults": []
+    },
+    "odd": {
+      "id": "odd",
+      "actorUuid": "Actor.gatherer",
+      "userId": null,
+      "craftingSystemId": "system-1",
+      "environmentId": "env-1",
+      "taskId": "task-odd",
+      "status": "inProgress",
+      "startedAtWorldTime": 0,
+      "updatedAtWorldTime": 0,
+      "usedTools": [],
+      "createdResults": []
+    },
+    "run-1": {
+      "id": "run-1",
+      "actorUuid": "Actor.gatherer",
+      "userId": "user-1",
+      "craftingSystemId": "s",
+      "environmentId": "e",
+      "taskId": "fresh",
+      "status": "inProgress",
+      "startedAtWorldTime": 1000,
+      "updatedAtWorldTime": 1000,
+      "usedTools": [],
+      "createdResults": []
+    }
+  },
+  "history": [
+    {
+      "id": "b-tie",
+      "actorUuid": "Actor.gatherer",
+      "userId": null,
+      "craftingSystemId": "system-1",
+      "environmentId": "env-1",
+      "taskId": "task-t",
+      "status": "succeeded",
+      "startedAtWorldTime": 0,
+      "updatedAtWorldTime": 0,
+      "completedAtWorldTime": 400,
+      "usedTools": [],
+      "createdResults": []
+    },
+    {
+      "id": "a-tie",
+      "actorUuid": "Actor.gatherer",
+      "userId": null,
+      "craftingSystemId": "system-1",
+      "environmentId": "env-1",
+      "taskId": "task-t",
+      "status": "failed",
+      "startedAtWorldTime": 0,
+      "updatedAtWorldTime": 0,
+      "completedAtWorldTime": 400,
+      "usedTools": [],
+      "createdResults": []
+    },
+    {
+      "id": "cancelled",
+      "actorUuid": "Actor.gatherer",
+      "userId": null,
+      "craftingSystemId": "system-1",
+      "environmentId": "env-1",
+      "taskId": "task-c",
+      "status": "cancelled",
+      "startedAtWorldTime": 0,
+      "updatedAtWorldTime": 300,
+      "completedAtWorldTime": 300,
+      "usedTools": [],
+      "createdResults": []
+    },
+    {
+      "id": "future",
+      "craftingSystemId": "system-1",
+      "environmentId": "env-1",
+      "taskId": "task-f",
+      "status": "succeeded",
+      "lifecycleVersion": 99,
+      "futureField": {
+        "kept": true
+      }
+    }
+  ]
+}
