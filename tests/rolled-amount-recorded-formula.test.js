@@ -119,3 +119,23 @@ test('a dice engine with no replaceFormulaData records the formula as written', 
   );
   assert.equal(rolled.formula, '1d4 + @abilities.str.mod');
 });
+
+// The unread-path guard stands alone: with no `Roll.validate` to judge the text, a path the
+// character lacks still records the formula as written, and one it has records resolved.
+test('with no Roll.validate a missing path still records the formula as written', async () => {
+  class Unvalidated extends Roll {
+    static validate = undefined;
+  }
+  const missing = await resolveRolledAmount(
+    { quantity: 1, quantityFormula: '1d4 + @abilities.dex.mod' },
+    character(3),
+    { Roll: Unvalidated }
+  );
+  const present = await resolveRolledAmount(
+    { quantity: 1, quantityFormula: '1d4 + @abilities.str.mod' },
+    character(3),
+    { Roll: Unvalidated }
+  );
+  assert.equal(missing.rolled.formula, '1d4 + @abilities.dex.mod');
+  assert.equal(present.rolled.formula, '1d4 + 3');
+});
