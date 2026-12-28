@@ -80,8 +80,8 @@ describe("a d100 draft's chances before a roll", () => {
     }
   });
 
-  it('reads a bare number as no modifier, as the task library keeps none', () => {
-    assert.equal(percent(10), 40);
+  it('reads a bare number as its modifier, as an embedded task does', () => {
+    assert.equal(percent(10), 50);
   });
 });
 

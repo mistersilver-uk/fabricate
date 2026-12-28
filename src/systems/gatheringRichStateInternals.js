@@ -3,7 +3,7 @@
  * `GatheringNodeService` and the Journal's d100 preview, defined once so they cannot drift.
  */
 
-import { arrayOrEmpty, cloneJson, laxNumberOrNull } from '../utils/scalars.js';
+import { arrayOrEmpty, cloneJson, numberOrNull } from '../utils/scalars.js';
 
 /** Foundry flag namespace + key the actor-scoped gathering state persists under. */
 export const FLAG_NAMESPACE = 'fabricate';
@@ -30,7 +30,9 @@ export function nonNegativeInteger(value, fallback = 0) {
 /** A task's or event's flat modifier: its `value` or `formula` when numeric, else `fallback`. */
 export function numericModifier(provider = null, fallback = 0) {
   if (provider && typeof provider === 'object') {
+    // A missing (null) value falls through to the formula; `Number(null)` is 0, so it must be skipped.
     for (const value of [provider.value, provider.formula]) {
+      if (value == null) continue;
       const number = Number(value);
       if (Number.isFinite(number)) return number;
     }
@@ -41,12 +43,17 @@ export function numericModifier(provider = null, fallback = 0) {
   return Number.isFinite(fallbackNumber) ? fallbackNumber : 0;
 }
 
-/** A stored modifier provider in its whole shape, or null: only an object is one. */
+/** A stored modifier provider in its whole shape, or null. An object is kept whole; a bare number
+ * is kept as its `value`, so a library task reads it the way an embedded one does. */
 export function normalizeModifierProvider(provider = null) {
-  if (!provider || typeof provider !== 'object') return null;
+  if (provider && typeof provider !== 'object') {
+    const bare = numberOrNull(provider);
+    return bare === null ? null : { provider: '', value: bare, formula: '', macroUuid: '' };
+  }
+  if (!provider) return null;
   return {
     provider: stringOrFallback(provider.provider, ''),
-    value: laxNumberOrNull(provider.value),
+    value: numberOrNull(provider.value),
     formula: stringOrFallback(provider.formula, ''),
     macroUuid: stringOrFallback(provider.macroUuid, ''),
   };
