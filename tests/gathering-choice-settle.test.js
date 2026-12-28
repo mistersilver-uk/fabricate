@@ -31,6 +31,7 @@ import {
   SALT,
 } from './helpers/gatheringChoiceWorld.js';
 import { replicatedAuthorityFixture } from './helpers/replicatedJournalAuthority.js';
+import { withRoll } from './helpers/seededRoll.js';
 
 afterEach(restoreCurrencyWorld);
 
@@ -90,6 +91,36 @@ function commandWorld(economy) {
 }
 
 const MORE_ORE = Object.freeze({ id: 'm-ore', componentId: 'comp-ore', quantity: 2 });
+
+/** A Roll whose every total is `total`. */
+const fixedRoll = (total) =>
+  class extends globalThis.Roll {
+    async evaluate() {
+      await super.evaluate();
+      Object.defineProperty(this, 'total', { value: total, configurable: true });
+      return this;
+    }
+  };
+
+/** Hold the next Item creation, `before` or after its Items exist: `reached` settles there, and
+ *  the creation goes on once `release` is called. */
+function holdCreation(economy, before) {
+  const creator = economy.world.engine.resultCreator;
+  const { create } = creator;
+  const reached = Promise.withResolvers();
+  const held = Promise.withResolvers();
+  const pause = () => {
+    reached.resolve();
+    return held.promise;
+  };
+  creator.create = async (payload) => {
+    if (before) await pause();
+    const receipts = await create(payload);
+    if (!before) await pause();
+    return receipts;
+  };
+  return { reached: reached.promise, release: held.resolve };
+}
 
 describe("settling a gathering run's award choice", () => {
   it('awards the picked Item through the gathering creator, records the pick, and keeps the attempt journal', async () => {
@@ -171,9 +202,57 @@ describe("settling a gathering run's award choice", () => {
       economy.choose(run.id, ['m-gem'], { requestId: 'first' }),
       economy.choose(run.id, ['m-salt'], { requestId: 'second' }),
     ]);
-    const awarded = answers.filter((answer) => answer.value?.disposition === 'awarded');
-    assert.equal(awarded.length, 1, JSON.stringify(answers));
-    assert.equal(heldItems(economy.world.actor).length, 2, 'the Ore and one pick');
+    const values = answers.map((answer) => answer.value);
+    const awarded = values.findIndex((value) => value?.disposition === 'awarded');
+    const loser = values[1 - awarded];
+    assert.deepEqual([loser?.success, loser?.code], [false, 'STALE_RUN_REVISION'], 'a refusal');
+    const [owed] = economy.run(run.id).pendingAwardChoices;
+    assert.deepEqual(owed.picks, [['m-gem'], ['m-salt']][awarded], "the winner's pick alone");
+    assert.deepEqual(heldItems(economy.world.actor), [
+      ['Ore', 1],
+      [
+        ['Gem', 2],
+        ['Salt', 3],
+      ][awarded],
+    ]);
+  });
+
+  for (const [when, before] of [
+    ['before its award', true],
+    ['after its award and before its commit', false],
+  ]) {
+    it(`refuses a second request that arrives while the first is held ${when}`, async () => {
+      const economy = choiceWorld();
+      const { run } = await gather(economy);
+      const { reached, release } = holdCreation(economy, before);
+      const first = economy.choose(run.id, ['m-gem'], { requestId: 'first' });
+      await reached;
+      const second = await economy.choose(run.id, ['m-salt'], { requestId: 'second' });
+      release();
+      assert.equal(second.success, false);
+      assert.match(JSON.stringify(second), /still in progress/);
+      assert.equal((await first).disposition, 'awarded');
+      assert.deepEqual(economy.run(run.id).pendingAwardChoices[0].picks, ['m-gem']);
+      assert.deepEqual(heldItems(economy.world.actor), [
+        ['Ore', 1],
+        ['Gem', 2],
+      ]);
+    });
+  }
+
+  it('awards a picked member at the amount its settle rolled, an Item or a currency', async () => {
+    const members = [GEM, COIN].map((member) => ({ ...member, quantityFormula: '1d6' }));
+    for (const [pick, read] of [
+      ['m-gem', ({ world }) => heldItems(world.actor).at(-1)[1]],
+      ['m-coin', ({ world }, before) => goldOf(world.actor) - before],
+    ]) {
+      const economy = choiceWorld({ results: [choice(members)] });
+      const { run } = await gather(economy);
+      const before = goldOf(economy.world.actor);
+      const settled = await withRoll(fixedRoll(6), () => economy.choose(run.id, [pick]));
+      assert.equal(settled.disposition, 'awarded', JSON.stringify(settled));
+      assert.equal(read(economy, before), 6, `${pick}: the roll, not the stored amount`);
+    }
   });
 
   it('refuses more picks than the choice allows', async () => {
