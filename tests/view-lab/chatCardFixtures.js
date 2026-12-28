@@ -1,7 +1,9 @@
 /**
- * The two chat-card states, each forced by authoring rather than by seed: a gathering
- * event every attempt draws, and a complication whose macro Fabricate refuses to run.
+ * The chat-card states, each forced by authoring rather than by seed: a gathering
+ * event every attempt draws, a complication whose macro Fabricate refuses to run, and the
+ * gathering result card posted from a persisted record (`gatheringChatFixtures.js`).
  */
+import { GATHERING_CHAT_STATES, seedGatheringChat } from './gatheringChatFixtures.js';
 import { LAB_MACRO_UUIDS } from './world/labMacros.js';
 
 /** The `rollPromptState` values this module seeds. */
@@ -15,12 +17,14 @@ export const CHAT_CARD_STATES = Object.freeze({
     complicationId: 'hb-comp-dust-spoiled',
     macroUuid: LAB_MACRO_UUIDS.chatMomentum,
   },
+  ...GATHERING_CHAT_STATES,
 });
 
 export async function seedChatCardState(world, state) {
   const spec = CHAT_CARD_STATES[state];
   if (spec?.eventId) await seedFiringEvent(world, spec);
   if (spec?.complicationId) await seedFaultingComplication(world, spec);
+  if (spec?.record) await seedGatheringChat(world, state);
 }
 
 async function seedFiringEvent(world, { systemId, eventId }) {

@@ -321,6 +321,9 @@ function closed(context, task) {
   };
 }
 
+/** The record builders, each `(context, task)`, which the chat-card states post through the engine. */
+export const GATHERING_FACT_RUNS = Object.freeze({ steps, eventFailed, usedUp, routed });
+
 /**
  * Run sets per state, keyed by `journalCaseState`. The chips state lists a finished run of each
  * kind, so the Finished list reads Made, Gathered and Recovered.
