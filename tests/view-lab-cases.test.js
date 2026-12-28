@@ -1363,10 +1363,10 @@ const POPOVER_CONTROLS = [
 ];
 const LOCKED_MULTI_STEP = '[data-feature-key="multiStepRecipes"]';
 const BASE_NON_VERB_CONTROLS = Object.freeze({
-  // The locked tile dims its glyph and name only, so the switch keeps its own disabled face.
   'manager-system-edit-alchemy-locked': [
     { selector: `${LOCKED_MULTI_STEP} .manager-feature-tile-head`, styles: 'opacity: 1' },
-    { selector: `${LOCKED_MULTI_STEP} .fabricate-toggle`, styles: 'opacity: 0.45' },
+    { selector: `${LOCKED_MULTI_STEP} .fabricate-toggle`, styles: 'opacity: 1' },
+    { selector: `${LOCKED_MULTI_STEP} .manager-status-toggle-track`, styles: 'opacity: 0.45' },
   ],
   'manager-recipes-normal': [
     navGroupBox('.manager-nav-group:has(#manager-crafting-submenu)'),
