@@ -269,6 +269,7 @@ export const RECIPE_RAW = [
   'src/systems/runHistoryEvidence.js',
   'src/systems/runLifecycleState.js',
   'src/systems/runTerms.js',
+  'src/utils/progressiveResultOrder.js',
   'src/systems/resultMacroTrust.js',
   'src/systems/scopedDefinitionStore.js',
   'src/systems/scopedDefinitions.js',
