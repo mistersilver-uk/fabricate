@@ -6,6 +6,7 @@
  */
 import { withGatheringSystemMode } from '../systems/gatheringResolutionMode.js';
 import { normalizeGatheringResultGroups } from '../systems/gatheringResultGroups.js';
+import { taskModifierOf } from '../systems/gatheringRichStateInternals.js';
 import { keepsEveryHit, normalizeGatheringRules, selectDrops } from '../systems/gatheringRules.js';
 import { switchOffMarkerOf } from '../systems/gatheringSwitchOffMarker.js';
 import { isGatheringSystemMode, authoredTaskMode } from '../systems/gatheringTaskModes.js';
@@ -67,12 +68,9 @@ function awardsEveryRow(slice, task, rowCount) {
   return selectDrops(hits, rewardSelectionMode, rewardLimit).length === rowCount;
 }
 
-/** The modifier a d100 roll adds: a provider object's finite `value`, else nothing. */
+/** The modifier a d100 roll adds, read as a library task reads it (#3870). */
 function effectiveGatheringModifier(task) {
-  const provider = task.gatheringModifier ?? task.modifier;
-  if (!isPlainObject(provider)) return 0;
-  const value = Number(provider.value);
-  return Number.isFinite(value) ? value : 0;
+  return taskModifierOf(task);
 }
 
 /** Per task id, every row key a stored adjustment could apply to. Both keys are trimmed as the
