@@ -158,34 +158,53 @@ describe('the start snapshot GA31 stores for a released run', () => {
       environment,
       task: projectRuntimeTask(normalized, keep, { resolutionMode: 'd100', checkEnabled: true }),
     });
-    // It wrote no routing marker: its Routed sets routed by name.
-    const released = withoutRouting(
-      takeRunSnapshot({ system, environment, task: releasedProjectRuntimeTask(normalized, keep) })
-    );
+    // It wrote no routing marker: its Routed sets routed by name. Beside them it recorded that the
+    // task's own reward selection was used, and the place's own event values: the defaults.
+    const releasedAs = (task) => {
+      const {
+        task: _task,
+        check,
+        events,
+        rules,
+        conditions,
+      } = withoutRouting(takeRunSnapshot({ system, environment, task }));
+      return {
+        task,
+        check,
+        events,
+        rules,
+        useLegacyTaskItemSelectionMode: true,
+        eventSelectionMode: 'allDrops',
+        eventLimit: 1,
+        eventPolicy: 'successWithEvent',
+        conditions,
+      };
+    };
     const stored = releasedRunSnapshot(current, 'd100');
-    assert.deepEqual(stored, releasedRunSnapshot(released, 'd100'));
-    assert.deepEqual([...RELEASED_SNAPSHOT_KEYS], Object.keys(stored));
-    // A release recorded the place's own event values, the defaults it stored, beside them.
-    assert.deepEqual(
-      [stored.useLegacyTaskItemSelectionMode, stored.eventSelectionMode, stored.eventPolicy],
-      [true, 'allDrops', 'successWithEvent']
+    assert.equal(
+      JSON.stringify(stored),
+      JSON.stringify(releasedAs(releasedProjectRuntimeTask(normalized, keep))),
+      'key for key, in order'
     );
-    assert.equal('checkEnabled' in releasedRunSnapshot(current, 'd100').task, false);
+    assert.deepEqual([...RELEASED_SNAPSHOT_KEYS], Object.keys(stored));
+    assert.equal('checkEnabled' in stored.task, false);
     // A task authored for another mode keeps that mode, as v1.16.0 stored it.
     const routed = { ...normalized, resolutionMode: 'routed' };
-    assert.deepEqual(
-      releasedRunSnapshot(
-        takeRunSnapshot({
-          system,
-          environment,
-          task: projectRuntimeTask(routed, keep, { resolutionMode: 'routed', checkEnabled: true }),
-        }),
-        'routed'
+    assert.equal(
+      JSON.stringify(
+        releasedRunSnapshot(
+          takeRunSnapshot({
+            system,
+            environment,
+            task: projectRuntimeTask(routed, keep, {
+              resolutionMode: 'routed',
+              checkEnabled: true,
+            }),
+          }),
+          'routed'
+        )
       ),
-      releasedRunSnapshot(
-        takeRunSnapshot({ system, environment, task: releasedProjectRuntimeTask(routed, keep) }),
-        'routed'
-      )
+      JSON.stringify(releasedAs(releasedProjectRuntimeTask(routed, keep)))
     );
   });
 });
