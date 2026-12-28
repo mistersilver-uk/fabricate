@@ -279,10 +279,8 @@ A GM whose Attempt is refused with `recovery-required` is offered the retained-c
 If `task.timeRequirement` is absent:
 
 - an attempt with a player check (an untimed d100 task, a Simple task whose attempt rolls a check, or a routed or progressive task) first opens the roll prompt, and the terminal result shows only once the player answers it
-- a dismissed prompt shows no notice and still refreshes task and run state, because the attempt's run waits ready in the Journal
-- show the terminal `startAttempt` result in the same interaction flow
-- present success with created result summary when details are visible
-- present failure without implying any gathered result items were created
+- a dismissed prompt shows no notice and no outcome, and still refreshes task and run state, because the attempt's run waits ready in the Journal
+- show the attempt's outcome in the same interaction flow, as _The attempt's outcome_ below says
 - refresh task and run state
 
 #### Choosing modifiers
@@ -294,17 +292,28 @@ A blind run's prompt offers no choice and shows no chips, and its roll takes the
 If `task.timeRequirement` is present:
 
 - create the run
-- show it immediately in the app's active-runs area with `waitingTime` status
-- show the expected completion time derived from the world-time target
-- notify the user that gathering has started rather than completed
-- do not show terminal feedback until the timed-completion slice resolves the run
+- the outcome shows the started state, "In progress", and when the run is ready, from the world-time target the Journal lists, with Open in Journal; the Journal is where the run continues
+- do not show terminal feedback until the timed-completion slice resolves the run; an outcome still drawn then turns to the run's verdict
+
+#### The attempt's outcome
+
+After an attempt, the task inspector shows its outcome under the task header until the player selects another task, attempts again or changes character.
+The outcome reads the run the reply names from the Journal's own listing, by its run id, and never from the reply.
+It is busy at once, and a reply that names no run, a dismissed prompt and a refused start draw no outcome; a refusal keeps its notice, and a GM's misconfiguration refusal its reasons, as above.
+It reads again on each write to the gatherer's runs until the run is listed: a settled reply waits for the finished run, and a timed start's running run counts as arrived.
+The wait is bounded, and one that runs out shows Open in Journal alone; a new attempt, another task or character, or a configuration change stops it, and a read that lands after any of them draws nothing.
+
+- The outcome's head states the verdict, "Gathered", "Nothing was found this time." or "Attempt failed", and a failure never implies items were created; a run flagged for recovery never reads "Gathered".
+- The outcome states why a failure failed, the roll (a d100 attempt's one roll), what was brought back, what the attempt spent and used up, and any event or broken tool.
+- A Routed outcome marks the reached tier on the ladder "Your roll", and a Progressive outcome marks each step Reached, Partial, Skipped or Not reached.
+- In an opaque place the outcome takes the inspector's place and shows only the verdict, the generic task label and Open in Journal; a run whose facts the Journal withholds from the viewer, its record withheld or its attempt started blind, shows the same.
+- If a blind attempt discovers a task the place lists, the app selects that task and shows the whole outcome.
 
 ### Active Runs
 
-The Gathering App must include a dedicated active-runs section.
-These runs also appear in the unified player Journal (see `ui-journal-app/spec.md` _Journal App (Player)_), which monitors gathering, crafting, and salvage runs together; the Gathering App remains the place to START a gather.
+The Gathering App has no active-runs section of its own: the unified player Journal (see `ui-journal-app/spec.md` _Journal App (Player)_) lists gathering, crafting, and salvage runs together, and the Gathering App remains the place to START a gather.
 
-Each active run entry shows:
+Each active gathering run the Journal lists shows:
 
 - environment name
 - task name for `targeted` environments, or a localized generic label for `blind` environments
@@ -323,7 +332,7 @@ For `blind` environments, duplicate-run blockers, notifications, and terminal fe
 
 When a timed gathering run completes after world-time advancement:
 
-- remove it from the active-runs section
+- remove it from the Journal's active runs
 - prepend it to gathering history
 - surface the terminal result to the user when possible through notification, refreshed app state, or both
 
