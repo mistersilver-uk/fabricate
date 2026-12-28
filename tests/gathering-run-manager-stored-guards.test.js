@@ -1,7 +1,8 @@
 /**
  * Pins guards of GatheringRunManager's stored shape that no other test reached (#3875): the history
  * limit when a stored container is read back, every field a start picks surviving the start and the
- * completion, and the reload reconstruction's guards.
+ * completion, an award choice's fields and settle journal among them, and the reload
+ * reconstruction's guards.
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -88,6 +89,10 @@ const PICKED = Object.freeze({
   usedTools: [ITEM],
   createdResults: [ITEM],
   resolutionSnapshot: { kind: 'check', mode: 'simple' },
+  groupAwards: [
+    { choiceId: 'roll', chooser: 'rolled', awardStrategy: 'anyOne', count: 0, selections: [] },
+  ],
+  pendingAwardChoices: [{ choiceId: 'pick', awardStrategy: 'anyOne', count: 1, alternatives: [] }],
 });
 
 /** Whether a stored field holds a value: a list holds at least one entry. */
@@ -137,8 +142,10 @@ test('a start stores the journal it is given, and a legacy start its history set
     ...ref('journal'),
     lifecycleVersion: 1,
     executionJournal: journal,
+    awardChoiceJournal: journal,
   });
   assert.equal(copied.executionJournal?.operationId, 'op-1');
+  assert.equal(copied.awardChoiceJournal?.operationId, 'op-1');
   const legacy = await manager([other]).createRun(other, {
     ...ref('legacy'),
     historySettlement: { awards: 'pending' },

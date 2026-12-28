@@ -1,4 +1,5 @@
 /** Currency rows no attempt can credit: read by task Validation, mode change and system checks. */
+import { resultLeaves } from '../utils/choiceGroupShape.js';
 import { iterableToArray } from '../utils/scalars.js';
 
 import { findCurrencyUnit } from './currencyProfile.js';
@@ -6,10 +7,10 @@ import { gatheringAwardableSets } from './gatheringAwardableSets.js';
 
 export const isCurrencyResult = (result) => result?.kind === 'currency';
 
-/** Every currency result `groups` hold, in award order. */
+/** Every currency result `groups` hold or a choice group in them can award, in award order. */
 export const currencyResultsOf = (groups) =>
   iterableToArray(groups)
-    .flatMap((group) => iterableToArray(group?.results))
+    .flatMap((group) => iterableToArray(group?.results).flatMap(resultLeaves))
     .filter(isCurrencyResult);
 
 /**

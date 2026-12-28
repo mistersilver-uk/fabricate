@@ -62,11 +62,11 @@ import {
   withStartConsumed,
 } from './gatheringConsumedRequirements.js';
 import {
-  gatheringCurrencyStartRefusals,
+  carryAwardPlan,
+  gatheringAwardStartRefusals,
   gatheringRewardEffects,
   parkBlindCurrency,
   taskCardNames,
-  withCurrencyPlan,
 } from './gatheringCurrencyAward.js';
 import {
   answeredD100Roll,
@@ -1374,7 +1374,7 @@ export class GatheringEngine {
 
   _validateMaturedTask({ system, task, ...attempt }) {
     const { errors } = this._validateStartTask(task, system);
-    errors.push(...gatheringCurrencyStartRefusals(this, { ...attempt, system, task }));
+    errors.push(...gatheringAwardStartRefusals(this, { ...attempt, system, task }));
     return errors.length === 0 ? null : { kind: 'task-misconfigured-config', details: { errors } };
   }
 
@@ -3694,7 +3694,7 @@ export class GatheringEngine {
         diagnostics: planned.diagnostics ?? planned.diagnostic,
       });
     }
-    return withCurrencyPlan(normalizeRunItems(planned, { actor }), planned.currencyPlan);
+    return carryAwardPlan(normalizeRunItems(planned, { actor }), planned);
   }
 
   async _planTerminalTools({

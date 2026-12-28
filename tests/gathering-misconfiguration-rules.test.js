@@ -9,6 +9,7 @@ import { resolve } from 'node:path';
 import { before, describe, it } from 'node:test';
 
 import { gatheringAmountRefusals } from '../src/systems/gatheringAmountRefusal.js';
+import { unversionedChoiceRefusals } from '../src/systems/gatheringChoiceGroupAward.js';
 import { validateTaskConfiguration } from '../src/systems/GatheringEngine.js';
 import {
   ENGINE_RULES,
@@ -117,7 +118,14 @@ describe('misconfigurationRules', () => {
     },
     ResultNone: straight([]),
     ResultQuantity: straight([result({ quantity: -1 })]),
-    ResultChoice: straight([result({ alternatives: [] })]),
+    ResultChoice: {
+      resolutionMode: 'progressive',
+      resultGroups: [{ id: 'g', name: 'Ore', results: [result({ alternatives: [] })] }],
+    },
+    ResultChoiceAllOf: straight([
+      result({ alternatives: [result({ id: 'a' }), { id: 'b', allOf: [result({ id: 'c' })] }] }),
+    ]),
+    ResultChoiceInvalid: straight([result({ alternatives: [result({ id: 'a' })] })]),
     ResultKind: straight([result({ kind: 'essence' })]),
     ResultAmount: straight([result({ quantityFormula: 'unrollable' })]),
     ResultAmountNeverPositive: straight([result({ quantityFormula: '0' })]),
@@ -187,6 +195,15 @@ describe('misconfigurationRules', () => {
           keys.some((key) => key.split(' ', 1)[0] === `${PREFIX}${rule}`),
           `${rule}: its own rule is told, among ${keys.join(' | ')}`
         );
+      }
+      // The start gate's own sentence, for a choice a start with no run journal cannot settle.
+      const chosen = straight([
+        result({ alternatives: [result({ id: 'a' }), result({ id: 'b' })] }),
+      ]);
+      for (const error of unversionedChoiceRefusals({ task: chosen }, true)) {
+        const entry = ENGINE_RULES.find(([pattern]) => pattern.test(plain(error)));
+        assert.equal(entry?.[1], `${PREFIX}ResultChoiceUnversioned`, `"${error}" has its rule`);
+        hit.add(entry[1]);
       }
       // The start gate's own sentence, for an amount this character's roll data cannot total.
       const unrollable = { resolutionMode: 'd100', dropRows: [{ quantityFormula: 'unrollable' }] };

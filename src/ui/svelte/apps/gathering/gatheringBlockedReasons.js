@@ -302,6 +302,15 @@ export const ENGINE_RULES = Object.freeze([
     /^Gathering result cannot be a choice group$/,
     'FABRICATE.App.Gathering.Detail.Rule.ResultChoice',
   ],
+  [
+    /^A gathering choice cannot hold an all-of alternative$/,
+    'FABRICATE.App.Gathering.Detail.Rule.ResultChoiceAllOf',
+  ],
+  [/^Gathering choice: /, 'FABRICATE.App.Gathering.Detail.Rule.ResultChoiceInvalid'],
+  [
+    /^A reward choice needs a versioned gathering run$/,
+    'FABRICATE.App.Gathering.Detail.Rule.ResultChoiceUnversioned',
+  ],
   [/^Gathering result must award a component$/, 'FABRICATE.App.Gathering.Detail.Rule.ResultKind'],
   [
     /^Gathering result quantity formula cannot be rolled$/,

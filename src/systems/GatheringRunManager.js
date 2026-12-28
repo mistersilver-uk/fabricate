@@ -1,6 +1,8 @@
 import { randomId } from '../utils/randomId.js';
 import { cloneJson, stringOrNull } from '../utils/scalars.js';
 
+import { persistAwardChoiceSettlement } from './awardChoiceSettle.js';
+import { trimRunHistory } from './choiceGroupAward.js';
 import { assertGatheringRunMutation, reconstructApplyingJournals } from './gatheringRunJournal.js';
 import {
   compareNewestFirst,
@@ -229,7 +231,7 @@ export class GatheringRunManager {
     }
     const run = normalizeGatheringRun(terminalRecord, { actor, terminal: true, now: this._clock });
 
-    container.history = [run, ...container.history].slice(0, HISTORY_LIMIT);
+    container.history = trimRunHistory([run, ...container.history], HISTORY_LIMIT);
     await this._persist(actor, container);
     return run;
   }
@@ -295,7 +297,7 @@ export class GatheringRunManager {
     incrementRunRevision(completed);
 
     delete container.active[completed.id];
-    container.history = [completed, ...container.history].slice(0, HISTORY_LIMIT);
+    container.history = trimRunHistory([completed, ...container.history], HISTORY_LIMIT);
     await this._persist(actor, container);
     return completed;
   }
@@ -377,17 +379,24 @@ export class GatheringRunManager {
     return persistResumedRun(this._locateRunPersistence(actor, runId), { expectedRevision });
   }
 
+  /** `journal` names the run key the transition lands on, the award choice's included. */
   async updateExecutionJournal(
     actor,
     runId,
     transition,
-    { expectedRevision, executionOperationId = null } = {}
+    { expectedRevision, executionOperationId = null, journal } = {}
   ) {
     return persistExecutionJournalTransition(
       this._locateRunPersistence(actor, runId, { activeOnly: false }),
       transition,
-      { expectedRevision, executionOperationId }
+      { expectedRevision, executionOperationId, journal }
     );
+  }
+
+  /** Settle a terminal run's pending award choice, which its award-choice operation planned. */
+  async settleAwardChoice(actor, runId, settlement, options) {
+    const location = this._locateRunPersistence(actor, runId, { activeOnly: false });
+    return persistAwardChoiceSettlement(location, settlement, options);
   }
 
   /**
@@ -461,6 +470,7 @@ export class GatheringRunManager {
       actors: () => normalizeActorList(this.getActors()),
       readContainer: (actor) => cloneContainer(this._getContainer(actor)),
       persist: (actor, container) => this._persist(actor, container),
+      now: this._clock,
     };
   }
 
