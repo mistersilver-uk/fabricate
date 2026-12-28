@@ -3,8 +3,8 @@
  * world as `1.40.0` left it: Wildwood's slice holds no rules, and its places their own event
  * outcome, two new places `failureWithEvent` and Mossback Glade the default. The GM client is
  * reloaded, so the module runs the upgrade on boot. After it Wildwood's rules store
- * `failureWithEvent`, no place keeps a value of its own, a toast tells the GM, and the console
- * detail names Mossback Glade alone. The weather is then changed, as the bug in #3867 did when it
+ * `failureWithEvent`, no place keeps a value of its own, a warning toast leads with the notice's
+ * words, and the console detail names Mossback Glade alone, with its change in words. The weather is then changed, as the bug in #3867 did when it
  * switched the places' own values off, and each place still resolves `failureWithEvent`.
  *
  * The frame is the toast. The row then hides it, closes the manager, puts back the systems, the
@@ -101,6 +101,20 @@ export async function changeWeather({ weather }) {
   return game.fabricate.gathering.getConditions()?.weather?.current ?? null;
 }
 
+/** In-page: the toast's lead and the glade's change, as the loaded language words them. */
+export function rulesNoticeWords() {
+  const rules = 'FABRICATE.Admin.Manager.Environment.Rules';
+  const notice = 'FABRICATE.Migration.GatheringSystemRules';
+  return {
+    lead: game.i18n.localize(`${notice}.Lead`),
+    change: game.i18n.format(`${notice}.Change`, {
+      rule: game.i18n.localize(`${rules}.EventOutcome`),
+      to: game.i18n.localize(`${rules}.GatheringFails`),
+      from: game.i18n.localize(`${rules}.GatheringSucceeds`),
+    }),
+  };
+}
+
 const systemRulesRow = {
   id: 'GA148',
   app: 'gm',
@@ -128,6 +142,7 @@ const systemRulesRow = {
       const mark = c.gmConsole().length;
       await c.reloadGm();
       const toasts = await c.gm.evaluate(toastFacts);
+      const words = await c.gm.evaluate(rulesNoticeWords);
       const details = c
         .gmConsole()
         .slice(mark)
@@ -137,7 +152,7 @@ const systemRulesRow = {
       const rained = await c.gm.evaluate(placeRulesFacts, where);
       const failing = (facts) => facts.resolved.every((policy) => policy === 'failureWithEvent');
       const note = expectFacts(
-        { before, toasts, details, upgraded, weather, rained },
+        { before, toasts, words, details, upgraded, weather, rained },
         {
           'the world was stored at 1.40.0 with no rules and each place its own':
             before.version === PREVIOUS_VERSION &&
@@ -148,9 +163,11 @@ const systemRulesRow = {
             upgraded.stored === 'failureWithEvent',
           'no place keeps a rule of its own': upgraded.holdingOwn.length === 0,
           'every place resolves it': failing(upgraded),
-          'a toast tells the GM': toasts.some((toast) => toast.severity === 'warning'),
-          'the console names the glade, the one place that changed':
-            details.some((line) => line.includes(GLADE)) &&
+          'a warning toast leads with the notice’s words': toasts.some(
+            (toast) => toast.severity === 'warning' && toast.text.includes(words.lead)
+          ),
+          'the console names the glade, the one place that changed, and its change in words':
+            details.some((line) => line.includes(GLADE) && line.includes(words.change)) &&
             details.every((line) => PLACES.every(({ name }) => !line.includes(name))),
           'the weather changed': weather === 'rain',
           'after it every place still resolves the system’s outcome': failing(rained),
