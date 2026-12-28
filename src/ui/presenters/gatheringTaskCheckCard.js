@@ -161,25 +161,32 @@ export function checkUnavailableReasons(args) {
 }
 
 /** One result as an outcome tier's yield, named from the system's components and the world's
- *  currency units. */
+ *  currency units; a choice group as one yield naming its members the same way. */
 const resultYield =
   ({ components, localize, currencyUnits }) =>
   (result, index) =>
-    tierYield(result, index, {
-      localize,
-      units: () => currencyUnits?.() ?? [],
-      mapped: () => {
-        const component = components().get(stringOrNull(result?.componentId));
-        const itemUuid = stringOrNull(result?.itemUuid);
-        return {
-          componentId: stringOrNull(result?.componentId),
-          ...(itemUuid && { itemUuid }),
-          name: stringOrNull(component?.name),
-          img: stringOrNull(component?.img),
-          amountLabel: stringOrNull(result?.quantityFormula),
-        };
-      },
-    });
+    tierYield(result, index, yieldReadOf(result, { components, localize, currencyUnits }));
+
+/** `tierYield`'s read of `result` from the system's components and the world's currency units. */
+function yieldReadOf(result, read) {
+  const { components, localize, currencyUnits } = read;
+  return {
+    localize,
+    units: () => currencyUnits?.() ?? [],
+    mapped: () => {
+      const component = components().get(stringOrNull(result?.componentId));
+      const itemUuid = stringOrNull(result?.itemUuid);
+      return {
+        componentId: stringOrNull(result?.componentId),
+        ...(itemUuid && { itemUuid }),
+        name: stringOrNull(component?.name),
+        img: stringOrNull(component?.img),
+        amountLabel: stringOrNull(result?.quantityFormula),
+      };
+    },
+    memberRead: (member) => yieldReadOf(member, read),
+  };
+}
 
 /** Each result of `groups` as an outcome tier's yield. */
 function setYields(groups, read) {

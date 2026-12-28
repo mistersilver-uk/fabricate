@@ -55,7 +55,6 @@ import { unmetConditions } from './gatheringConditionGate.js';
 import {
   clearConsumedRun,
   consumedRunData,
-  consumedSpendLabel,
   listingConsumedReason,
   startConsumed,
   consumingStart,
@@ -133,6 +132,7 @@ import { complicationsEnabled } from './gatheringRules.js';
 import { resolveRunSnapshotContext, takeRunSnapshot } from './gatheringRunSnapshot.js';
 import { rollSimpleCheck, simpleCheckOutcome } from './gatheringSimpleCheck.js';
 import { startConfigurationRefusal } from './gatheringStartRefusal.js';
+import { withTaskRunFields } from './gatheringTaskRowRunFields.js';
 import {
   chosenTaskTools,
   hasBlockedToolReferences,
@@ -1984,8 +1984,7 @@ export class GatheringEngine {
     const card = { system, actor, localize: this.localize, resolve: resolveCheckFormulaDisplay };
     const names = taskCardNames(this, system);
     const model = projectClearTask({ ...facts, successChance, card: { ...card, ...names } });
-    const consumes = consumedSpendLabel(this, { system, task });
-    return consumes ? { ...model, consumes } : model;
+    return withTaskRunFields(this, model, { system, task, actor, environment });
   }
 
   /** The session's interactable ref for THIS listing row only, so a scoped row gates on its own pool. */

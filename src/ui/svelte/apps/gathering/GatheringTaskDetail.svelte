@@ -10,7 +10,8 @@
      biome that helps or hinders its check, a
      Progressive task's award steps in the viewer's order, which Attempt sends, then the
      shared task requirements section (the same one shown inline when a row is expanded in the
-     center column).
+     center column). While a finished run of the task here owes the character a pick, a notice
+     under the header opens that run in the Journal.
 
   It also carries a lazily-loaded "What you might find" section for the selected task.
 -->
@@ -55,6 +56,16 @@
   );
   const img = $derived(String(task?.img ?? ''));
   const attemptable = $derived(task?.attemptable === true);
+  // The newest finished run of this task here that owes the character a pick and this client has
+  // not settled; the notice shows while there is one.
+  const pendingRunId = $derived(
+    (Array.isArray(task?.awardPending?.runIds) ? task.awardPending.runIds : [])
+      .map(String)
+      .find((runId) => services?.journal?.awardChoiceSettled?.(runId) !== true) ?? ''
+  );
+  const awardPending = $derived(pendingRunId !== '');
+  const openPendingRun = () =>
+    services?.navigateToJournalRun?.(pendingRunId, rememberedActorId, 'gathering');
 
   // A blocked task (not merely an in-flight `busy` attempt) gets a ban icon and a
   // visible reason, in the center-row callout vocabulary.
@@ -259,6 +270,19 @@
       </div>
     {/if}
 
+    {#if awardPending}
+      <Notice
+        tone="info"
+        title={localize('FABRICATE.App.Crafting.Run.AwardPending')}
+        detail={localize('FABRICATE.App.Crafting.Run.AwardPendingDetail')}
+        action={{
+          label: localize('FABRICATE.App.Crafting.Run.OpenJournal'),
+          onClick: openPendingRun,
+        }}
+        data-gathering-award-pending=""
+      />
+    {/if}
+
     <p class="gathering-task-detail-description" class:is-fallback={!hasDescription}>
       {descriptionText}
     </p>
@@ -372,6 +396,7 @@
       outcomes={task?.outcomes ?? null}
       rolls={task?.check?.rolls === true}
       failureYields={task?.failureYields ?? []}
+      choicesVeiled={task?.choicesVeiled === true}
     />
   </section>
 {/if}

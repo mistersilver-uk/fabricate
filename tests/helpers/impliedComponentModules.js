@@ -54,6 +54,30 @@ const JOURNAL_YIELD_MODULES = [
   'src/ui/presenters/journalYieldRows.js',
   'src/ui/presenters/gatheringRunYield.js',
   ...GATHERING_RUN_FACT_MODULES,
+  // A finished gathering run's owed pick, offered as a crafting run's.
+  'src/ui/presenters/gatheringRunAwardChoice.js',
+];
+// A yield row's choice group, captioned and glyphed as the result rows caption one.
+const YIELD_GROUP_MODULES = [
+  ...RESULT_ALL_OF_MODULES,
+  LEAF_MODULE,
+  'src/ui/presenters/resultOutputRows.js',
+  'src/ui/presenters/resultKindGlyphs.js',
+  'src/systems/currencyProfile.js',
+  'src/config/currencyPresets.js',
+  'src/systems/scopedEntityReads.js',
+  'src/systems/componentScope.js',
+  'src/systems/essenceScope.js',
+  'src/systems/toolScope.js',
+  'src/systems/SettingsBackedStore.js',
+  'src/systems/scopedDefinitionStore.js',
+  'src/systems/scopedDefinitions.js',
+  'src/systems/worldScopeEntityGrouping.js',
+  'src/utils/definitionIndex.js',
+  'src/utils/sourceReferenceUnion.js',
+  'src/utils/objectPath.js',
+  'src/utils/randomId.js',
+  'src/utils/scalars.js',
 ];
 // Gathering's target rule and what it reads: the task's placed biome check term and its rule.
 const GATHERING_CHECK_TARGET_MODULES = [
@@ -468,6 +492,7 @@ export const IMPLIED_MODULES = Object.freeze(
     ...RESULT_ALL_OF_READERS.map((path) => [path, RESULT_ALL_OF_MODULES]),
     ['src/ui/presenters/CraftingListingBuilder.js', ITEM_DETAILS_MODULES],
     ['src/ui/presenters/RunJournalBuilder.js', JOURNAL_YIELD_MODULES],
+    ['src/ui/presenters/journalYieldRows.js', YIELD_GROUP_MODULES],
     ['src/ui/presenters/InventoryListingBuilder.js', RESULT_IDENTITY_MODULES],
     ['src/ui/presenters/awardChoiceRows.js', ALL_OF_NAME_MODULES],
     ...CONTEXT_LOCALIZED_COMPONENTS.map((path) => [path, CONTEXT_LOCALIZER_MODULES]),

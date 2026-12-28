@@ -1,8 +1,9 @@
 /**
  * The run facts drawn on the newest gathering result card posted since a row captured the chat
  * log: its reason's cause code, its Routed outcome, the steps it says were awarded, what it lists
- * as consumed and as broken tools, whether it says nothing was brought back, and whether its text
- * holds an unfilled slot. Rows GA65, GA96, GA106 and GA129 read it after their attempt.
+ * as consumed and as broken tools, whether it says nothing was brought back or that a reward is
+ * still to be picked, and whether its text holds an unfilled slot. Rows GA65, GA96, GA106, GA129
+ * and GA146 read it after their attempt.
  */
 
 /** In-page, self-contained: the facts of the newest gathering card not in `messageIds`. */
@@ -34,6 +35,7 @@ export function chatFactsOf({ messageIds = [] }) {
     consumed: labels('fabricate-gather-chat__section--consumed'),
     brokenTools: labels('fabricate-gather-chat__section--tools').length,
     nothingBack: failed && Boolean(root.querySelector('.fabricate-gather-chat__section--empty')),
+    awardPending: Boolean(root.querySelector('[data-reward-kind="awardChoice"]')),
     // A slot Foundry's format was not given reads "undefined"; one a lookup left reads "{name}".
     unfilled: /\bundefined\b|\{\w+\}/.test(root.textContent),
   };

@@ -85,6 +85,7 @@ import { SOURCES, walkTemplate } from './helpers/primitiveAdoptionContract.js';
 import { scopedComponentCss } from './helpers/scoped-component-css.js';
 import { importedModules } from './helpers/svelteStructureContract.js';
 import { buildLabContent } from './view-lab/world/labContent.js';
+import { LAB_GATHERING_AWARD_STATES } from './view-lab/world/labGatheringAwardChoice.js';
 import { LAB_HISTORY_DATA_STATES } from './view-lab/world/labHistoryEvidence.js';
 import { LAB_JOURNAL_CASE_STATE_RUN_IDS } from './view-lab/world/labRunStates.js';
 import * as lab from './view-lab/world/labWorld.js';
@@ -5594,10 +5595,9 @@ const casesOfRunState = (state) =>
 test('the run-state fixture parses into an entry for every state its run table names', () => {
   const regions = parseRunStateRegions(labRunStatesFile.source);
   assert.ok(regions, `${LAB_RUN_STATES_PATH} no longer parses into its run-state tables`);
-  // The spread history-data states are defined in their own module, which a patch names instead.
-  const named = Object.keys(LAB_JOURNAL_CASE_STATE_RUN_IDS).filter(
-    (state) => !LAB_HISTORY_DATA_STATES.includes(state)
-  );
+  // Spread states live in their own modules, which a patch names instead.
+  const spread = [...LAB_HISTORY_DATA_STATES, ...Object.keys(LAB_GATHERING_AWARD_STATES)];
+  const named = Object.keys(LAB_JOURNAL_CASE_STATE_RUN_IDS).filter((id) => !spread.includes(id));
   assert.deepEqual([...new Set(regions.map((region) => region.key))].sort(), named.sort());
 });
 

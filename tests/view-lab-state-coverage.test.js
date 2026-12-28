@@ -209,6 +209,8 @@ const EXCLUDED_MAPS = Object.freeze({
     'run-history data for the journal history views, not an iterative surface',
   LAB_GATHERING_FACT_STATES:
     "finished gathering records for the journal's run facts, not an iterative surface",
+  LAB_GATHERING_AWARD_STATES:
+    'finished gathering runs owing a pick, for the journal award face, not an iterative surface',
 });
 
 test('every lab state map is audited above or excluded with a reason', async () => {

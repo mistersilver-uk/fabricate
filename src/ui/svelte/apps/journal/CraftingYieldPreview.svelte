@@ -65,7 +65,7 @@
             <ListRow
               name={previewName(entry, localize)}
               art={entry.art ?? ''}
-              quantity={quantityText(entry.qty, localize)}
+              quantity={entry.kind === 'group' ? entry.detail : quantityText(entry.qty, localize)}
             />
           {:else}<p>{localize('FABRICATE.App.Journal.History.NotRecorded')}</p>{/each}
         </section>

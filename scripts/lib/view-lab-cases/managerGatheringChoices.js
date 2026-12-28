@@ -1,7 +1,7 @@
 /**
  * A gathering result set holding a choice group, in the task editor at 1280, 1000 and 640: Tend
  * the Slow Bloom's Simple Success set with the player choosing any one, the player choosing up to
- * two, and a rolled draw of 1d3 with replacement; the first set of Forage for Herbs under Routed;
+ * two, with "How players see it" scrolled into view, and a rolled draw of 1d3 with replacement; the first set of Forage for Herbs under Routed;
  * and Scrape Ridge Moss's d100 Failure set with its rail's reading. Then, at 1280 and 640, a
  * Progressive task's award steps, which offer no `or…`; the Validation tab refusing an all-of
  * alternative by the one rule; and the task library's inspector, whose set row carries "Choice".
@@ -28,6 +28,9 @@ const STATES = Object.freeze({
   'simple-results-choice-upto-player': {
     seed: 'choice-simple-upto-player',
     claim: `[data-gathering-task-results="simple"] [data-recipe-set-role="success"] ${BOX}`,
+    // Simple's Results tab goes full width; its "How players see it" is Overview's rail.
+    railTab: 'overview',
+    rail: `[data-gathering-task-player-preview] [data-gathering-task-preview-card]`,
   },
   'simple-results-choice-draw-rolled-replacement': {
     seed: 'choice-simple-draw-rolled',
@@ -105,6 +108,7 @@ const groupCases = Object.entries(STATES).flatMap(([state, entry]) =>
             label: `${state.replaceAll('-', ' ')}, its rail`,
             width,
             ...entry,
+            tab: entry.railTab ?? entry.tab,
             claim: entry.rail,
           }),
         ]

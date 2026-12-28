@@ -20,6 +20,7 @@ import {
   hoursPerDayFromCalendar,
   minutesPerHourFromCalendar,
 } from '../systems/foundryCalendar.js';
+import { gatheringAwardChoiceClaimability } from '../systems/gatheringAwardChoiceSettle.js';
 import { runtimeTaskMode } from '../systems/gatheringResolutionMode.js';
 import { authorityUnavailableRefusal } from '../systems/journalRunCommands.js';
 import { resolvedComponentsFor, resolvedToolsFor } from '../systems/scopedEntityReads.js';
@@ -111,8 +112,10 @@ function createRunJournalBuilder(facade, recipeManager, presentTools = null) {
       facade.getDismissedJournalRunKeys({ actorUuid, viewerId }),
     getJournalActionAvailability: () => facade.getJournalRunAuthorityAvailability(),
     // The settle's own claimability, so a tile is disabled exactly when a pick would refuse.
-    getAwardChoiceClaimability: ({ run, actor }) =>
-      facade.craftingEngine?.awardChoiceClaimability?.(run, actor) ?? (() => null),
+    getAwardChoiceClaimability: ({ run, actor, runType }) =>
+      (runType === 'gathering'
+        ? gatheringAwardChoiceClaimability(getGatheringEngine(), run, actor)
+        : facade.craftingEngine?.awardChoiceClaimability?.(run, actor)) ?? (() => null),
     gatheringToolsMissing: ({ actor, run }) =>
       gatheringRunToolsMissing({
         engine: getGatheringEngine(),

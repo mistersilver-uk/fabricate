@@ -10,6 +10,7 @@ import { historyEvidenceFields } from '../../../src/systems/runHistoryEvidence.j
 
 import { AWARD_CHOICE_OFFERS } from './labAwardChoiceOffers.js';
 import { CRACKED_ALEMBIC_STAGE_IDS, ICON_BASE, LAB_SYSTEM_IDS } from './labContent.js';
+import { LAB_GATHERING_AWARD_STATES, gatheringAwardRunSets } from './labGatheringAwardChoice.js';
 import { LAB_HISTORY_DATA_STATES, historyDataRunSets } from './labHistoryEvidence.js';
 import { iterativeFixtureCommand, seedIterativeWorkpieces } from './labIterativeRuns.js';
 import {
@@ -119,6 +120,8 @@ export const LAB_JOURNAL_CASE_STATE_RUN_IDS = Object.freeze({
   'award-choice-all-of-blocked': 'lab-v1-award-choice-all-of-blocked',
   // An archived run that failed on its second step, still owing step one's pick.
   'award-choice-ended-early': 'lab-v1-award-choice-early',
+  // A finished gathering run owing a pick, and the same run once picked.
+  ...LAB_GATHERING_AWARD_STATES,
   wide: 'lab-v1-wide',
   narrow: 'lab-v1-wide',
   // The iterative workbench's states, each built by `labIterativeRuns.js`.
@@ -802,83 +805,16 @@ function journalCaseFactories(context) {
     'award-choice-ended-early': () => finished(awardChoiceEndedEarlyCase(context, multi())),
     loading: readyAlias('lab-v1-ready-single'),
     'error-retry': readyAlias('lab-v1-ready-single'),
-    'iterative-list': () => seedIterativeWorkpieces(context, 'iterative-list'),
-    'iterative-history': () => seedIterativeWorkpieces(context, 'iterative-history'),
-    'iterative-record': () => seedIterativeWorkpieces(context, 'iterative-record'),
-    'iterative-no-workpiece': () => seedIterativeWorkpieces(context, 'iterative-no-workpiece'),
-    'iterative-resume': () => seedIterativeWorkpieces(context, 'iterative-resume'),
-    'iterative-idle': () => seedIterativeWorkpieces(context, 'iterative-idle'),
-    'iterative-fresh': () => seedIterativeWorkpieces(context, 'iterative-fresh'),
-    'iterative-cards': () => seedIterativeWorkpieces(context, 'iterative-cards'),
-    'iterative-no-action': () => seedIterativeWorkpieces(context, 'iterative-no-action'),
-    'iterative-result': () => seedIterativeWorkpieces(context, 'iterative-result'),
-    'iterative-result-nocheck': () => seedIterativeWorkpieces(context, 'iterative-result-nocheck'),
-    'iterative-busy': () => seedIterativeWorkpieces(context, 'iterative-busy'),
-    'iterative-unanswered': () => seedIterativeWorkpieces(context, 'iterative-unanswered'),
-    'iterative-throw': () => seedIterativeWorkpieces(context, 'iterative-throw'),
-    'iterative-stale': () => seedIterativeWorkpieces(context, 'iterative-stale'),
-    'iterative-error': () => seedIterativeWorkpieces(context, 'iterative-error'),
-    'iterative-refusal-cost-unaffordable': () =>
-      seedIterativeWorkpieces(context, 'iterative-refusal-cost-unaffordable'),
-    'iterative-refusal-action-unavailable': () =>
-      seedIterativeWorkpieces(context, 'iterative-refusal-action-unavailable'),
-    'iterative-refusal-unknown-counter': () =>
-      seedIterativeWorkpieces(context, 'iterative-refusal-unknown-counter'),
-    'iterative-refusal-material-short': () =>
-      seedIterativeWorkpieces(context, 'iterative-refusal-material-short'),
-    'iterative-step-done': () => seedIterativeWorkpieces(context, 'iterative-step-done'),
-    'iterative-starting': () => seedIterativeWorkpieces(context, 'iterative-starting'),
-    'iterative-start-inputs': () => seedIterativeWorkpieces(context, 'iterative-start-inputs'),
-    'iterative-run-card': () => seedIterativeWorkpieces(context, 'iterative-run-card'),
-    'iterative-begin-stale': () => seedIterativeWorkpieces(context, 'iterative-begin-stale'),
-    'iterative-step-started': () => seedIterativeWorkpieces(context, 'iterative-step-started'),
-    'iterative-routes': () => seedIterativeWorkpieces(context, 'iterative-routes'),
-    'iterative-finished': () => seedIterativeWorkpieces(context, 'iterative-finished'),
-    'iterative-failed': () => seedIterativeWorkpieces(context, 'iterative-failed'),
-    'iterative-failed-nothing': () => seedIterativeWorkpieces(context, 'iterative-failed-nothing'),
-    'iterative-cancel': () => seedIterativeWorkpieces(context, 'iterative-cancel'),
-    'iterative-cancel-single-refund': () =>
-      seedIterativeWorkpieces(context, 'iterative-cancel-single-refund'),
-    'iterative-single': () => seedIterativeWorkpieces(context, 'iterative-single'),
-    'iterative-past-step': () => seedIterativeWorkpieces(context, 'iterative-past-step'),
-    'iterative-future-step': () => seedIterativeWorkpieces(context, 'iterative-future-step'),
-    'iterative-waiting': () => seedIterativeWorkpieces(context, 'iterative-waiting'),
-    'iterative-authority': () => seedIterativeWorkpieces(context, 'iterative-authority'),
-    'iterative-unsupported': () => seedIterativeWorkpieces(context, 'iterative-unsupported'),
-    'iterative-gm': () => seedIterativeWorkpieces(context, 'iterative-gm'),
-    'iterative-redacted': () => seedIterativeWorkpieces(context, 'iterative-redacted'),
-    'iterative-sessions': () => seedIterativeWorkpieces(context, 'iterative-sessions'),
-    'iterative-narrow': () => seedIterativeWorkpieces(context, 'iterative-narrow'),
-    'iterative-resting': () => seedIterativeWorkpieces(context, 'iterative-resting'),
-    'iterative-rest-due': () => seedIterativeWorkpieces(context, 'iterative-rest-due'),
-    'iterative-rested': () => seedIterativeWorkpieces(context, 'iterative-rested'),
-    'iterative-rest-ahead': () => seedIterativeWorkpieces(context, 'iterative-rest-ahead'),
-    'iterative-statuses': () => seedIterativeWorkpieces(context, 'iterative-statuses'),
-    'iterative-statuses-none': () => seedIterativeWorkpieces(context, 'iterative-statuses-none'),
-    'iterative-statuses-not-in': () =>
-      seedIterativeWorkpieces(context, 'iterative-statuses-not-in'),
-    'iterative-statuses-then': () => seedIterativeWorkpieces(context, 'iterative-statuses-then'),
-    'iterative-refusal-session-supply-empty': () =>
-      seedIterativeWorkpieces(context, 'iterative-refusal-session-supply-empty'),
-    'iterative-refusal-session-supply-unavailable': () =>
-      seedIterativeWorkpieces(context, 'iterative-refusal-session-supply-unavailable'),
-    'iterative-check-off': () => seedIterativeWorkpieces(context, 'iterative-check-off'),
-    'iterative-check-off-landed': () =>
-      seedIterativeWorkpieces(context, 'iterative-check-off-landed'),
-    'iterative-prerequisite-card': () =>
-      seedIterativeWorkpieces(context, 'iterative-prerequisite-card'),
-    'iterative-refusal-prerequisite-unmet': () =>
-      seedIterativeWorkpieces(context, 'iterative-refusal-prerequisite-unmet'),
-    'iterative-start-rules': () => seedIterativeWorkpieces(context, 'iterative-start-rules'),
-    'iterative-step-started-rules': () =>
-      seedIterativeWorkpieces(context, 'iterative-step-started-rules'),
-    'iterative-adjusted': () => seedIterativeWorkpieces(context, 'iterative-adjusted'),
-    'iterative-requirements-unmet': () =>
-      seedIterativeWorkpieces(context, 'iterative-requirements-unmet'),
+    // Every iterative state is built by `labIterativeRuns.js` under its own name.
     ...Object.fromEntries(
       Object.keys(LAB_JOURNAL_CASE_STATE_RUN_IDS)
-        .filter((state) => state.startsWith('iterative-circumstance-'))
+        .filter((state) => state.startsWith('iterative-'))
         .map((state) => [state, () => seedIterativeWorkpieces(context, state)])
+    ),
+    ...Object.fromEntries(
+      Object.entries(gatheringAwardRunSets({ ...context, now: NOW, hour: HOUR })).map(
+        ([state, build]) => [state, () => emptyRunContainers(build())]
+      )
     ),
     // Persisted history-data witnesses live in their own module; each state seeds one selected
     // record, plus the preceding record a recovery genuinely reads.

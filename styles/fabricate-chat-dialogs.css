@@ -271,11 +271,13 @@
 }
 
 /* A credit or grant spans the grid and wraps as a complication does, and stacks its sentence, its roll and its reason in the one label, the reason as de-emphasised context as a complication's source is. */
+.fabricate-gather-chat__item--reward,
 .fabricate-craft-chat__item--reward {
   grid-column: 1 / -1;
   align-items: flex-start;
 }
 
+.fabricate-gather-chat__item--reward .fabricate-gather-chat__label,
 .fabricate-craft-chat__item--reward .fabricate-craft-chat__label {
   display: flex;
   flex-direction: column;
@@ -290,6 +292,7 @@
 }
 
 /* A reward's glyph sits centred in the 22px box an item image fills. */
+.fabricate-gather-chat__item--reward .fabricate-gather-chat__icon,
 .fabricate-craft-chat__item--reward .fabricate-craft-chat__icon {
   display: inline-flex;
   align-items: center;

@@ -3,7 +3,8 @@
  * (`tests/view-lab/world/labDisclosure.js`). Each `pcd-` case presses one openable row on the
  * Crafting tab and claims the dialog it opens, keyed by the row's details key, then the part of the
  * dialog that case exists for. The veiled rows, the discovery notice and the Journal's masked yield
- * are claimed on their own windows.
+ * are claimed on their own windows, and so is a choice group in the Journal's yield preview, as a
+ * stage's direct output and in its tiers.
  */
 
 import {
@@ -71,6 +72,27 @@ function detailsCase({
 
 const RUNEBLADE = ['rw-r-blade', 'Runeblade', 'routedByCheck'];
 const HORSESHOE = ['sm-r-horseshoe', 'Bend Horseshoe'];
+
+/** Case `id`: a choice group in the Journal's yield preview of run `lab-v1-<state>`, `claim` in `region`. */
+function yieldGroupCase({ id, shape, state, rows, region, claim }) {
+  const detail = `[data-journal-detail] ${region}`;
+  return playerCase({
+    id,
+    label: `Player Journal — a choice group in a stage's ${shape} yield preview`,
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'journal', journalCaseState: state, resultRowState: rows },
+    steps: [{ selector: `[data-run-id="lab-v1-${state}"]` }, { selector: detail, scroll: true }],
+    expectTab: 'journal',
+    expectSelector: `${detail} ${claim}`,
+    kinds: ['player', 'journal'],
+    sourceMatches: [
+      JOURNAL_SOURCES,
+      /^src\/ui\/svelte\/apps\/journal\/(?:CraftingYieldPreview\.svelte|runDetailPresentation\.js)$/,
+      /^src\/ui\/presenters\/(?:RunJournalBuilder|journalYieldRows|resultOutputRows)\.js$/,
+    ],
+  });
+}
 
 export const CASES = Object.freeze([
   detailsCase({
@@ -270,5 +292,22 @@ export const CASES = Object.freeze([
       JOURNAL_SOURCES,
       /^src\/ui\/presenters\/(?:RunJournalBuilder|journalYieldRows|resultIdentity)\.js$/,
     ],
+  }),
+  yieldGroupCase({
+    id: 'player-journal-yield-group-direct',
+    shape: 'direct',
+    state: 'ready-single',
+    rows: 'reward-group-direct',
+    region: '[data-stage-io="produced"]',
+    // The card lists the group's caption over one row per member, as it does a choice of inputs.
+    claim: '[data-stage-io-group="jp-cord-pick"] .fabricate-list-row',
+  }),
+  yieldGroupCase({
+    id: 'player-journal-yield-group-tiers',
+    shape: 'tiers',
+    state: 'check-route',
+    rows: 'reward-group-tiers',
+    region: '[data-journal-crafting-yield="tiers"]',
+    claim: '.fab-outcome-yield:has(i.fa-layer-group)',
   }),
 ]);

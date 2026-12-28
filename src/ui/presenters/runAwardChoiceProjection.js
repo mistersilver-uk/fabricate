@@ -1,9 +1,10 @@
 /**
- * The Journal's reading of a crafting run's award choices: the picks it still owes,
+ * The Journal's reading of a crafting or gathering run's award choices: the picks it still owes,
  * each alternative as this viewer may name it and whether it can be claimed now, and whether this
  * viewer may send `chooseAward`.
  */
 import {
+  awardChoiceRecords,
   choiceCeiling,
   groupEvidenceFields,
   groupStrategy,
@@ -27,9 +28,10 @@ export function inFlightAwardJournal(run) {
   return IN_FLIGHT.includes(journal?.status) ? journal : null;
 }
 
-/** Every choice the run still owes, with the stage that owes it, in stage order. */
+/** Every choice the run still owes, with the stage that owes it, in stage order; a gathering run's
+ *  own record is its one stage. */
 export function owedAwardChoices(run) {
-  return list(run?.steps).flatMap((step, stepIndex) =>
+  return awardChoiceRecords(run).flatMap((step, stepIndex) =>
     list(step?.pendingAwardChoices)
       .filter(isUnsettledChoice)
       .map((choice) => ({ stepIndex, choice }))

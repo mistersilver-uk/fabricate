@@ -25,6 +25,7 @@ import {
 import { CHECKS_TRIGGER_ROWS } from './checksTriggerRows.mjs';
 import { CHOICE_AWARD_ROWS } from './choiceAwardRows.mjs';
 import { CHOICE_EDITOR_ROWS } from './choiceEditorRow.mjs';
+import { CHOICE_PLAYER_ROWS } from './choicePlayerRow.mjs';
 import { COMPANION_ROWS } from './companionPaysRow.mjs';
 import { CONSUMED_ROWS } from './consumedRow.mjs';
 import { CRAFTING_ORDER_ROWS } from './craftingOrderRow.mjs';
@@ -293,6 +294,7 @@ export const GATHERING_ROWS = Object.freeze([
   ...BIOME_TERM_EDITOR_ROWS,
   ...CHOICE_AWARD_ROWS,
   ...STAGE_ORDER_RESET_ROWS,
+  ...CHOICE_PLAYER_ROWS,
   ...CHOICE_EDITOR_ROWS,
   // A Progressive system of its own, which stores its mode: it walks last, after every reload.
   ...PROGRESSIVE_ROWS,

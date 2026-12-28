@@ -168,6 +168,26 @@ const TASK_CARDS = Object.freeze({
   progressive: progressiveTaskCheck,
 });
 
+/** `yields` without its choice groups. */
+const withoutChoices = (yields) =>
+  Array.isArray(yields) ? yields.filter((entry) => entry?.kind !== 'group') : yields;
+
+/**
+ * A card's `outcomes` with no choice group in any tier: a blind place tells a player nothing of a
+ * choice before the attempt, not even that there is one.
+ */
+function hideChoices(preview) {
+  const outcomes = preview?.outcomes;
+  if (!outcomes) return preview;
+  const hidden = Object.fromEntries(
+    Object.entries(outcomes).map(([key, value]) => [key, withoutChoices(value)])
+  );
+  if (Array.isArray(outcomes.tiers)) {
+    hidden.tiers = outcomes.tiers.map((tier) => ({ ...tier, yields: withoutChoices(tier.yields) }));
+  }
+  return { ...preview, outcomes: hidden };
+}
+
 /**
  * The row for a clear task: a targeted task, a discovered task or any task a GM sees.
  *
@@ -202,10 +222,13 @@ export function projectClearTask({
   card = {},
 }) {
   const mode = runtimeTaskMode(task);
-  const preview = Object.hasOwn(TASK_CARDS, mode) ? TASK_CARDS[mode]({ ...card, task }) : null;
-  const failureYields = mode === 'd100' ? d100FailureYields({ ...card, task }) : [];
-  // A check the actor's own row cannot work out refuses the attempt; an opaque row never reads it.
   const blind = environment.selectionMode === 'blind';
+  const veilChoices = blind && !view.gm;
+  const built = Object.hasOwn(TASK_CARDS, mode) ? TASK_CARDS[mode]({ ...card, task }) : null;
+  const preview = veilChoices ? hideChoices(built) : built;
+  const allFailureYields = mode === 'd100' ? d100FailureYields({ ...card, task }) : [];
+  const failureYields = veilChoices ? withoutChoices(allFailureYields) : allFailureYields;
+  // A check the actor's own row cannot work out refuses the attempt; an opaque row never reads it.
   const reasons = [
     ...blockedReasons,
     ...(mode === 'progressive' && !blind ? progressiveRefusalReasons(card, task, view.gm) : []),
@@ -242,6 +265,8 @@ export function projectClearTask({
     duration: time ? { seconds: durationToSeconds(time) } : null,
     ...preview,
     ...(failureYields.length > 0 && { failureYields }),
+    // A blind place's player is told no set's emptiness either, which a hidden choice would fake.
+    ...(veilChoices && { choicesVeiled: true }),
     ...(steps && { progressive: steps }),
     ...(biomeTerms.length > 0 && { biomeTerms }),
     successChance,

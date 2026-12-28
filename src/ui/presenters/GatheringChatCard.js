@@ -90,11 +90,29 @@ function renderItem({ name, img, quantity }, fallbackImg) {
 function renderCredit({ amount, unit, unitName, rolled }, localize) {
   const parts = [`${amount} ${unitName || unit}`, rolledAmountText(rolled, amount, localize)];
   return [
-    '<li class="fabricate-gather-chat__item" data-reward-kind="currency">',
+    '<li class="fabricate-gather-chat__item fabricate-gather-chat__item--reward" data-reward-kind="currency">',
     `<i class="fabricate-gather-chat__icon ${RESULT_KIND_GLYPHS.currency}" aria-hidden="true"></i>`,
     `<span class="fabricate-gather-chat__label">${esc(parts.filter(Boolean).join(' · '))}</span>`,
     '</li>',
   ].join('');
+}
+
+/** A reward the player still has to pick in the Journal, drawn as a credit is, with the gift glyph
+ *  and the crafting card's words. */
+function renderAwardChoice(localize) {
+  return [
+    '<li class="fabricate-gather-chat__item fabricate-gather-chat__item--reward" data-reward-kind="awardChoice">',
+    '<i class="fabricate-gather-chat__icon fa-solid fa-gift" aria-hidden="true"></i>',
+    `<span class="fabricate-gather-chat__label">${esc(localize('FABRICATE.Chat.AwardChoicePending'))}</span>`,
+    '</li>',
+  ].join('');
+}
+
+/** One awarded entry: a credit, a pending choice, else an image-backed item. */
+function renderAward(entry, fallbackImg, localize) {
+  if (entry?.kind === 'currency') return renderCredit(entry, localize);
+  if (entry?.kind === 'awardChoice') return renderAwardChoice(localize);
+  return renderItem(entry, fallbackImg);
 }
 
 /**
@@ -110,9 +128,7 @@ function renderSection({ heading, entries, fallbackImg, modifierClass, localize 
     `<section class="${sectionClass}">`,
     `<div class="fabricate-gather-chat__heading">${esc(heading)}</div>`,
     '<ul class="fabricate-gather-chat__grid">',
-    ...entries.map((entry) =>
-      entry?.kind === 'currency' ? renderCredit(entry, localize) : renderItem(entry, fallbackImg)
-    ),
+    ...entries.map((entry) => renderAward(entry, fallbackImg, localize)),
     '</ul>',
     '</section>',
   ].join('');
@@ -261,6 +277,7 @@ export function buildGatheringChatContent(model = {}, localize = (key) => key) {
     ...(Array.isArray(model.currency)
       ? model.currency.map((c) => ({ ...c, kind: 'currency' }))
       : []),
+    ...(model.awardPending === true ? [{ kind: 'awardChoice' }] : []),
   ];
   const awardedNothing =
     succeeded && awarded.length === 0 && model.withheld !== true && model.awardPending !== true;
