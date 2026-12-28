@@ -234,6 +234,50 @@ describe('the other manual entry points', () => {
   });
 });
 
+describe('a resumed stage', () => {
+  it('resolves in the order it was planned with, not one a resumed call sends', async () => {
+    const world = await waitingRun({ player: PLAYERS });
+    const gm = world.clients.gm;
+    const engine = gm.craftingEngine;
+    const manager = gm.craftingRunManager;
+    engine.installVersionedRunAuthority({
+      consumeExecutionGrant: async (_grant, context) => ({
+        operationId: `operation-${context.requestId}`,
+        resolvedCheckResult: { success: true, value: 2, data: {} },
+      }),
+    });
+    // The plan lands and the craft stops before its first effect: a resumable planned journal.
+    const update = manager.updateExecutionJournal.bind(manager);
+    manager.updateExecutionJournal = async (actor, runId, transition, options) => {
+      const plan = [transition].flat()[0];
+      if (plan?.type !== 'plan') return update(actor, runId, transition, options);
+      await update(actor, runId, plan, options);
+      throw new Error('interrupted after the plan');
+    };
+    const stage = (resultOrder) => {
+      manager.invalidateCache(world.actor.id);
+      const run = manager.getRun(world.actor, world.read().id);
+      return engine.executeVersionedStage({
+        viewer: PLAYER,
+        actor: world.actor,
+        componentSourceActors: [world.actor],
+        runId: run.id,
+        expectedRevision: run.runRevision,
+        requestId: 'request-resumed',
+        executionGrant: 'grant',
+        resultOrder,
+      });
+    };
+    await stage(['r-a', 'r-c']).catch(() => null);
+    assert.equal(world.read().executionJournal?.status, 'planned');
+    assert.deepEqual(world.read().resultOrder, ['r-a', 'r-c'], 'held with the plan');
+    manager.updateExecutionJournal = update;
+    await stage(['r-b', 'r-a']);
+    assert.deepEqual(world.lastAward(), ['r-a', 'r-c']);
+    assert.deepEqual(world.read().resultOrder, ['r-a', 'r-c']);
+  });
+});
+
 describe('every other read of a run', () => {
   it("previews a run's stages in the order it holds, on any client", async () => {
     const world = await waitingRun({ player: PLAYERS, gm: ['r-b', 'r-a'] });
