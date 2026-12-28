@@ -4,6 +4,7 @@
   gathering check, then the Failure set and the events tied to failing.
   The Failure set is the reserved slot, shown while results on failure are on or the task holds
   one, and written through `onUpdateSlot`; with neither, its card says why a failure awards nothing.
+  While shown, its lead adds that `or…` turns a bare row into a choice, which the card draws.
   The ties are written whole as `failureEvents` through `onUpdateTask`, and offered only where a
   rule or a trigger can fail the attempt (`routes.ties`), as an event's own failure reads none.
 -->
@@ -135,7 +136,9 @@
     'FABRICATE.Admin.Manager.Environment.Tasks.Results.D100FailureTitle',
     'On a failed attempt'
   )}
-  hint={slotHint}
+  hint={showsSlot
+    ? `${slotHint} ${text('FABRICATE.Admin.Manager.Environment.Tasks.Results.ChoiceHint', 'Turn a result into a choice with or… to offer alternatives, picked by the player or drawn by a roll.')}`
+    : slotHint}
   data-gathering-task-results="d100-failure"
   data-set-card-scope
 >

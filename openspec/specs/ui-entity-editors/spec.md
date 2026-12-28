@@ -494,7 +494,8 @@ An adder that names nothing cannot leak a disabled essence, so the kind menu gat
 
 A recipe's flat reward row carries the `or…` control, headed **"Add an alternative"**, immediately before its remove; choosing a kind converts the row IN PLACE into a choice group whose first alternative is the row's own pick and whose second is an empty row of that kind, and focus moves to that row's name field.
 The group keeps the row's id, and it opens on **Any one of** with the player choosing, writing no setting of its own.
-A gathering task's result, a salvage result and a progressive stage carry no convert control, and the results tab's standing roll-budget strip on a progressive system adds that no stage offers a choice of reward.
+A gathering task's bare result in a Simple or Routed set or a d100 task's Failure set carries the same `or…`, offered through the card's `choices` flag rather than `reward`, and offers no all-of alternative.
+A gathering Progressive step, a d100 drop row, a salvage result and a progressive stage carry no convert control, and the results tab's standing roll-budget strip on a progressive system adds that no stage offers a choice of reward.
 
 The group's header is one `role="group"` described by its help line, and its first line reads left to right as one sentence:
 

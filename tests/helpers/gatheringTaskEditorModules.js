@@ -148,6 +148,8 @@ export const GATHERING_TASK_EDITOR_RAW_MODULES = Object.freeze([
   // A Progressive task's Award steps read their thresholds and award sentence as the rail does.
   'src/ui/svelte/apps/manager/gathering-task/gatheringProgressiveTryModel.js',
   'src/ui/svelte/apps/manager/gathering-task/gatheringResultWords.js',
+  // The one rule whether a set may hold a choice group, which the result kinds offer reads.
+  'src/systems/gatheringResultGroups.js',
   'src/ui/svelte/apps/manager/gathering-task/gatheringTaskTryModel.js',
   'src/ui/svelte/apps/manager/checks/checkTriggerSummary.js',
   'src/systems/gatheringProgressiveStages.js',

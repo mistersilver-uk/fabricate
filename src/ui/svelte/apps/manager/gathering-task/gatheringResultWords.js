@@ -1,6 +1,7 @@
 /**
  * A result set's results in words, each with its amount: a component by its name, a currency
- * result by its unit, and a rolled amount by its formula. One helper, so a failed roll's note and
+ * result by its unit, a rolled amount by its formula, and a choice group by how many alternatives
+ * it offers and who chooses. One helper, so a failed roll's note and
  * the Failure rail word the same set alike. Pure; every string comes through the injected
  * `text(key, fallback, data)`.
  */
@@ -8,6 +9,7 @@ import {
   currencyUnitDisplayName,
   findCurrencyUnit,
 } from '../../../../../systems/currencyProfile.js';
+import { isChoiceGroup } from '../../../../../utils/choiceGroupShape.js';
 
 const asArray = (value) => (Array.isArray(value) ? value : []);
 
@@ -19,8 +21,25 @@ function amountOf(entry) {
   return Number.isFinite(quantity) ? quantity : 1;
 }
 
+/** A choice group in words: its alternatives counted, and whether the player picks or a roll. */
+function choiceWords(group, text) {
+  const count = group.alternatives.length;
+  return group.chooser === 'rolled'
+    ? text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Try.ResultChoiceRolled',
+        'choice of {count} · rolled',
+        { count }
+      )
+    : text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Try.ResultChoicePlayer',
+        'choice of {count} · player picks',
+        { count }
+      );
+}
+
 /** One result in words, or '' for a result that names nothing. */
 export function resultWords(entry, { components = [], currencyUnits = [], text }) {
+  if (isChoiceGroup(entry)) return choiceWords(entry, text);
   const amount = amountOf(entry);
   if (entry?.kind === 'currency') {
     const unit = currencyUnitDisplayName(findCurrencyUnit(currencyUnits, entry.unit));

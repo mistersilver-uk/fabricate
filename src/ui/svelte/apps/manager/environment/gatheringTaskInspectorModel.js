@@ -3,6 +3,7 @@
  * mode's own list and the environments that include or exclude it.
  */
 import { routedGroupsFor } from '../../../../../systems/gatheringRoutedGroups.js';
+import { isChoiceGroup } from '../../../../../utils/choiceGroupShape.js';
 import { iterableToArray } from '../../../../../utils/scalars.js';
 import { taskEnvironmentEntries } from '../../../../model/gatheringTaskEnvironments.js';
 import { localizeOr } from '../../../util/localizeOr.js';
@@ -125,7 +126,8 @@ const resultCount = (group) => {
       });
 };
 
-/** A Routed set no tier is assigned to, by the engine's router; `tiers` is null elsewhere. */
+/** A Routed set no tier is assigned to, by the engine's router, `tiers` null elsewhere; `choice`
+ *  marks a set holding a choice group. */
 const setRows = (task, tiers, failureSet) =>
   [...awardedSets(task), ...(failureSet ? [failureSet] : [])].map((group, index) => ({
     id: String(group?.id ?? index),
@@ -138,6 +140,7 @@ const setRows = (task, tiers, failureSet) =>
         n: index + 1,
       }),
     value: resultCount(group),
+    choice: iterableToArray(group?.results).some(isChoiceGroup),
     unmatched:
       tiers !== null &&
       tiers.every(
