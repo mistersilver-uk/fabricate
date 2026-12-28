@@ -55,9 +55,11 @@ const PROMPT_SUBMIT = `${PLAYER_APP} [data-roll-prompt] button[type="submit"]`;
  * In-page (GM): store `systemId` in `mode` with a check that always passes, and `taskId`'s one set
  * holding `fixed` of the second component beside a group over the first two, rolled through
  * `formula` or else the player's, with `gold` as its first member. d100 stores it as a Failure set
- * read on a natural 1. Answers the two components' names.
+ * read on a natural 1. The group is `groupId` and its members `memberIds`. Answers the two
+ * components' names.
  */
-export async function storeChoiceWorld({ systemId, taskId, mode, formula, fixed, gold, hours }) {
+export async function storeChoiceWorld({ systemId, taskId, groupId, memberIds, ...world }) {
+  const { mode, formula, fixed, gold, hours } = world;
   const systems = foundry.utils.deepClone(game.settings.get('fabricate', 'craftingSystems'));
   const system = systems.find((entry) => entry.id === systemId);
   const [first, second] = system.components;
@@ -77,7 +79,7 @@ export async function storeChoiceWorld({ systemId, taskId, mode, formula, fixed,
   };
   if (gold) system.requirements = { ...system.requirements, currency: { enabled: true } };
   const member = (component, index) => ({
-    id: MEMBERS[index],
+    id: memberIds[index],
     componentId: component.id,
     quantity: index + 1,
     ...(formula && { selectionRange: { from: index + 1, to: index + 1 } }),
@@ -85,7 +87,7 @@ export async function storeChoiceWorld({ systemId, taskId, mode, formula, fixed,
   const members = [first, second].map(member);
   if (gold) members[0] = { ...members[0], kind: 'currency', unit: 'gp', quantity: gold };
   const group = {
-    id: GROUP,
+    id: groupId,
     alternatives: members,
     ...(formula && { chooser: 'rolled', selectionFormula: formula }),
   };
@@ -191,7 +193,13 @@ const choiceRow = (id, world, act, keep = async () => async () => {}) => ({
     await c.gm.evaluate(closeApplication, { id: MANAGER.slice(1) });
     const stored = await c.gm.evaluate(captureStored);
     const restoreMore = await keep(c, where);
-    const names = await c.gm.evaluate(storeChoiceWorld, { ...where, hours: 0, ...world });
+    const names = await c.gm.evaluate(storeChoiceWorld, {
+      ...where,
+      groupId: GROUP,
+      memberIds: MEMBERS,
+      hours: 0,
+      ...world,
+    });
     const held = await Promise.all(
       names.map((name) => c.gm.evaluate(heldItems, { actorId, name }))
     );
