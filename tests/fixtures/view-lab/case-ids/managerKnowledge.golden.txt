@@ -33,3 +33,5 @@ manager-header-narrow
 manager-import-report-routed-tiers-1280
 manager-import-report-routed-tiers-1000
 manager-import-report-routed-tiers-640
+manager-import-report-system-rules-1280
+manager-import-report-system-rules-640
