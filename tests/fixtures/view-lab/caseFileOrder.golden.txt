@@ -49,6 +49,7 @@ scripts/lib/view-lab-cases/gatheringProgressiveRail.js
 scripts/lib/view-lab-cases/playerGatheringSimpleDetail.js
 scripts/lib/view-lab-cases/playerGatheringBiomeTerms.js
 scripts/lib/view-lab-cases/playerGatheringProgressiveSteps.js
+scripts/lib/view-lab-cases/playerStageOrderReset.js
 scripts/lib/view-lab-cases/playerGatheringRoutedProgressive.js
 scripts/lib/view-lab-cases/playerAllOfRail.js
 scripts/lib/view-lab-cases/playerJournal.js
