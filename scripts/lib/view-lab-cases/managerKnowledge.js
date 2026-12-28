@@ -136,6 +136,72 @@ const ROUTED_TIER_IMPORT_SOURCES = Object.freeze([
   /^src\/migration\/migrateGatheringRoutedTierIds\.js$/,
 ]);
 
+/** A d100 system exported before `1.41.0`: one of three places and one of three tasks stored
+ * their own rules against the rest, so the import names each as now following its system's. */
+const SYSTEM_RULES_PAYLOAD = JSON.stringify({
+  schemaVersion: 2,
+  fabricateVersion: '1.40.0',
+  runtimeStateIncluded: false,
+  system: {
+    id: 'lab-imported-mire',
+    name: 'Imported Mire',
+    summary: 'A d100 system exported while its places kept their own event rules.',
+    enabled: true,
+    components: [{ id: 'imp-peat', name: 'Peat Brick', essences: {}, tags: [] }],
+    essences: [],
+    componentCategories: [],
+    itemTags: [],
+  },
+  recipes: [],
+  gatheringEnvironments: [
+    { id: 'imp-glade', name: 'Mossback Glade', eventPolicy: 'successWithEvent' },
+    { id: 'imp-fen', name: 'Sunken Fen', eventPolicy: 'failureWithEvent' },
+    { id: 'imp-moor', name: 'Grey Moor', eventPolicy: 'failureWithEvent' },
+  ],
+  gatheringConfig: {
+    system: {
+      resolutionMode: 'd100',
+      tasks: ['Cut Peat', 'Dredge the Old Channel Beneath the Drowned Abbey', 'Rake Bog'].map(
+        (name, index) => ({
+          id: `imp-task-${index}`,
+          name,
+          itemSelectionMode: index === 0 ? 'highestRankedDrop' : 'allDrops',
+          dropRows: [
+            { id: `imp-row-${index}`, componentId: 'imp-peat', quantity: 1, dropRate: 50 },
+          ],
+        })
+      ),
+    },
+    shared: {},
+  },
+});
+
+/** The import report for that bundle, `width` wide; each id is written whole. */
+function systemRulesImportCase(id, width, height) {
+  return managerCase({
+    id,
+    label: `Manager — Import report: places and tasks that now follow their system's rules, ${width} wide`,
+    // Beyond the smoke: no smoke scenario imports a bundle made before 1.41.0.
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { dialog: 'open' },
+    steps: [
+      { selector: '[data-manager-import-system]' },
+      { selector: 'input[name="importFile"]', upload: SYSTEM_RULES_PAYLOAD },
+      { selector: '.application.dialog button[data-action="ok"]' },
+    ],
+    expectView: 'systems',
+    expectSelector: '[data-import-report-references] [data-import-report-group]',
+    position: { width, height },
+    kinds: ['manager', 'systems'],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/manager\/(?:ImportReportModal|ReferenceTable)\.svelte$/,
+      /^src\/ui\/presenters\/importReportContent\.js$/,
+      /^src\/migration\/migrateGatheringSystemRules\.js$/,
+    ],
+  });
+}
+
 /** The import report for that bundle, `width` wide. */
 function routedTierImportCase(width, height) {
   return managerCase({
@@ -721,4 +787,6 @@ export const CASES = Object.freeze([
   routedTierImportCase(1280, 900),
   routedTierImportCase(1000, 760),
   routedTierImportCase(640, 820),
+  systemRulesImportCase('manager-import-report-system-rules-1280', 1280, 900),
+  systemRulesImportCase('manager-import-report-system-rules-640', 640, 820),
 ]);
