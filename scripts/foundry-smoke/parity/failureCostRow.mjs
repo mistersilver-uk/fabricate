@@ -3,11 +3,13 @@
  * no roll can pass, half the stamina on a failure and no node spent; Scrape Ridge Moss costs 4
  * stamina and takes a node at the start. The GM gathers once for the actor: the run fails, the
  * pool ends 2 lower, the evidence nets 2 and the node count is as before, and the Journal says the
- * run spent 2 stamina and no node and failed its check; the frame is the chat log.
+ * run spent 2 stamina and no node and failed its check, and its chat card names the check as its
+ * reason, says nothing was brought back and lists nothing consumed; the frame is the chat log.
  * Before any write the row takes detached copies of all it can change, and its `after` puts every one
  * back and deletes the chat card the attempt posted, even when a write throws part way.
  */
 
+import { chatFactsOf } from './chatFactsProbe.mjs';
 import { restoring, seeded, SPEC } from './gatheringNav.mjs';
 import { causeNamesNoTrigger, journalFactsOf } from './journalFactsProbe.mjs';
 import { expectFacts } from './rowState.mjs';
@@ -183,8 +185,9 @@ const failedAttemptRow = {
         actorId: c.ids.actorId,
         runId: facts.runId,
       });
+      const card = await c.gm.evaluate(chatFactsOf, { messageIds: prior.messageIds });
       const note = expectFacts(
-        { ...facts, journal },
+        { ...facts, journal, card },
         {
           'the attempt is accepted and fails': facts.accepted && facts.status === 'failed',
           'the evidence charges the full cost and nets half of it, rounded up':
@@ -196,6 +199,9 @@ const failedAttemptRow = {
             journal.facts?.stamina === halfCost && journal.facts?.node === null,
           'the Journal names the check as its cause, and nothing more':
             journal.facts?.cause === 'check' && causeNamesNoTrigger(journal.facts),
+          'its chat card names the check as its reason and says nothing was brought back':
+            card.found && card.failed && card.reason === 'check' && card.nothingBack,
+          'and lists nothing consumed, as the task uses nothing up': card.consumed.length === 0,
         },
         'a failed attempt under half stamina and no node spent'
       );
