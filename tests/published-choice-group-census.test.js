@@ -47,7 +47,7 @@ const MEMBER_CONTAINER_RULES = Object.freeze([
   CONTROLS,
   `${CONTROLS} > *`,
   `${CONTROLS} > .manager-recipe-option-remove`,
-  `${CONTROLS} > :is(.manager-recipe-option-divider, .manager-recipe-range-cell)`,
+  `${CONTROLS} > .manager-recipe-range-cell`,
   `${CONTROLS} > .manager-recipe-option-invalid`,
 ]);
 

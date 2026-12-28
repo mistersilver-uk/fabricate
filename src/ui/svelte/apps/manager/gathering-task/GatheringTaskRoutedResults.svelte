@@ -15,6 +15,7 @@
   import RecipeResultsSection from '../recipe/RecipeResultsSection.svelte';
   import { addResultGroup } from '../recipe/recipeRoutingEdits.js';
   import GatheringTaskCard from './GatheringTaskCard.svelte';
+  import { withChoiceHint } from './gatheringChoiceHint.js';
   import GatheringTaskHeldFailureNotice from './GatheringTaskHeldFailureNotice.svelte';
   import {
     gatheringSetName,
@@ -115,10 +116,13 @@
     'FABRICATE.Admin.Manager.Environment.Tasks.Results.RoutedTitle',
     'Results by outcome'
   )}
-  hint={`${text(
-    'FABRICATE.Admin.Manager.Environment.Tasks.Results.RoutedHint',
-    'Assign each check outcome to the result set it awards. A success outcome with no set is refused; a failing one awards nothing.'
-  )} ${text('FABRICATE.Admin.Manager.Environment.Tasks.Results.ChoiceHint', 'Turn a result into a choice with or… to offer alternatives, picked by the player or drawn by a roll.')}`}
+  hint={withChoiceHint(
+    text,
+    text(
+      'FABRICATE.Admin.Manager.Environment.Tasks.Results.RoutedHint',
+      'Assign each check outcome to the result set it awards. A success outcome with no set is refused; a failing one awards nothing.'
+    )
+  )}
   data-gathering-task-results="routed"
   data-set-card-scope
 >

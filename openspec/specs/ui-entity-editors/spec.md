@@ -494,7 +494,7 @@ An adder that names nothing cannot leak a disabled essence, so the kind menu gat
 
 A recipe's flat reward row carries the `or…` control, headed **"Add an alternative"**, immediately before its remove; choosing a kind converts the row IN PLACE into a choice group whose first alternative is the row's own pick and whose second is an empty row of that kind, and focus moves to that row's name field.
 The group keeps the row's id, and it opens on **Any one of** with the player choosing, writing no setting of its own.
-A gathering task's bare result in a Simple or Routed set or a d100 task's Failure set carries the same `or…`, offered through the card's `choices` flag rather than `reward`, and offers no all-of alternative.
+A gathering task's bare result in a Simple or Routed set or a d100 task's Failure set carries the same `or…`, offered where the set's result kinds carry `choices`, rather than `reward`, and offers no all-of alternative.
 A gathering Progressive step, a d100 drop row, a salvage result and a progressive stage carry no convert control, and the results tab's standing roll-budget strip on a progressive system adds that no stage offers a choice of reward.
 
 The group's header is one `role="group"` described by its help line, and its first line reads left to right as one sentence:
@@ -510,7 +510,7 @@ Removing alternatives down to one unwraps the group into that alternative, witho
 Focus moves to that row's `or…` control, never to the document.
 Removing any other result row, or an alternative from a group that stays a group, moves focus to the first control of the row taking its place, else of the row before it, else to the set's adder.
 
-Under a roll each alternative carries a RANGE CELL in its convert control's slot, after the row's divider: a d20 glyph titled **"Selection roll range"**, then two inline number fields named **"Lowest roll selecting {name}"** and **"Highest roll selecting {name}"**, `{name}` being the alternative's subject or, unnamed, its kind's word.
+Under a roll each alternative carries a RANGE CELL in its convert control's slot, led by the row's divider, which wraps with the cell when the row breaks: a d20 glyph titled **"Selection roll range"**, then two inline number fields named **"Lowest roll selecting {name}"** and **"Highest roll selecting {name}"**, `{name}` being the alternative's subject or, unnamed, its kind's word.
 It is never drawn beside the subject.
 A range overlapping another's, one whose lowest roll is above its highest, or one with an end that is not a whole number marks both fields invalid with its reason on a line of its own across the row.
 The reason is stated once a field is committed, on its `change` or `blur`, rather than on every keystroke; at a narrow width the cell follows the toggle and the amount on the row's second line.

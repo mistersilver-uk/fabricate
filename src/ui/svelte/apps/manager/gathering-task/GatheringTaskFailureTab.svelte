@@ -14,6 +14,7 @@
   import RecipeResultGroupCard from '../recipe/RecipeResultGroupCard.svelte';
   import GatheringTaskCard from './GatheringTaskCard.svelte';
   import GatheringTaskFailureEvents from './GatheringTaskFailureEvents.svelte';
+  import { withChoiceHint } from './gatheringChoiceHint.js';
   import { failureEventsOf } from './gatheringFailureTab.js';
 
   let {
@@ -136,9 +137,7 @@
     'FABRICATE.Admin.Manager.Environment.Tasks.Results.D100FailureTitle',
     'On a failed attempt'
   )}
-  hint={showsSlot
-    ? `${slotHint} ${text('FABRICATE.Admin.Manager.Environment.Tasks.Results.ChoiceHint', 'Turn a result into a choice with or… to offer alternatives, picked by the player or drawn by a roll.')}`
-    : slotHint}
+  hint={showsSlot ? withChoiceHint(text, slotHint) : slotHint}
   data-gathering-task-results="d100-failure"
   data-set-card-scope
 >

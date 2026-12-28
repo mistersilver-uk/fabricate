@@ -1,9 +1,9 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  A rolled choice group alternative's range cell: after the row's divider, a d20 glyph and the
-  lowest and the highest selection roll that award it, as two inline number fields in the row's
-  convert slot, with the cell's problem on a line of its own after the row's controls. It renders a
-  fragment into a `PickerRow`'s `trailing`.
+  A rolled choice group alternative's range cell: led by the row's divider, which wraps with it, a
+  d20 glyph and the lowest and the highest selection roll that award it, as two inline number fields
+  in the row's convert slot, with the cell's problem on a line of its own after the row's controls.
+  It renders a fragment into a `PickerRow`'s `trailing`.
 
   Props:
   | prop | values | default | contract |
@@ -66,12 +66,12 @@
   }
 </script>
 
-<span class="manager-recipe-option-divider" aria-hidden="true"></span>
 <span
   class={['manager-recipe-range-cell', className].filter(Boolean).join(' ')}
   data-recipe-range-cell
   {...rest}
 >
+  <span class="manager-recipe-option-divider" aria-hidden="true"></span>
   <i
     class="fas fa-dice-d20 manager-recipe-range-glyph"
     aria-hidden="true"

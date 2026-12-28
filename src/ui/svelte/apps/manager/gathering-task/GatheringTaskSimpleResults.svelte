@@ -11,6 +11,7 @@
   import RecipeResultGroupCard from '../recipe/RecipeResultGroupCard.svelte';
   import RecipeResultsSection from '../recipe/RecipeResultsSection.svelte';
   import GatheringTaskCard from './GatheringTaskCard.svelte';
+  import { withChoiceHint } from './gatheringChoiceHint.js';
   import GatheringTaskHeldFailureNotice from './GatheringTaskHeldFailureNotice.svelte';
 
   let {
@@ -39,13 +40,6 @@
   // intro says that rather than what a pass awards.
   const SEVERAL_SETS_KEY = 'FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintSeveral';
   const severalSets = $derived(successGroups.length > 1);
-  // Under what a pass awards, how a result becomes a choice: every Simple set may hold one.
-  const choiceHint = $derived(
-    text(
-      'FABRICATE.Admin.Manager.Environment.Tasks.Results.ChoiceHint',
-      'Turn a result into a choice with or… to offer alternatives, picked by the player or drawn by a roll.'
-    )
-  );
   const checkHint = $derived.by(() => {
     if (severalSets) return text(SEVERAL_SETS_KEY);
     if (simpleAward === 'failure')
@@ -72,7 +66,7 @@
   <GatheringTaskCard
     class="manager-task-results-card"
     title={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleTitle')}
-    hint={`${checkHint} ${choiceHint}`}
+    hint={withChoiceHint(text, checkHint)}
     data-gathering-task-results="simple"
     data-gathering-simple-award={simpleAward}
     data-set-card-scope
@@ -112,14 +106,15 @@
   <GatheringTaskCard
     class="manager-task-results-card"
     title={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.Title', 'Results')}
-    hint={`${
+    hint={withChoiceHint(
+      text,
       severalSets
         ? text(SEVERAL_SETS_KEY)
         : text(
             'FABRICATE.Admin.Manager.Environment.Tasks.Results.StraightHint',
             'Direct gathering awards every item in this one result set without a check.'
           )
-    } ${choiceHint}`}
+    )}
     data-gathering-task-results="straight"
   >
     <RecipeResultsSection

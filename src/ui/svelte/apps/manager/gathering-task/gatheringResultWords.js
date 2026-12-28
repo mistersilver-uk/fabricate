@@ -21,20 +21,35 @@ function amountOf(entry) {
   return Number.isFinite(quantity) ? quantity : 1;
 }
 
-/** A choice group in words: its alternatives counted, and whether the player picks or a roll. */
+// The dot keeps both its neighbours, so the clause after it never wraps away from the count.
+const CHOICE_WORDS = Object.freeze({
+  'anyOne:player': [
+    'FABRICATE.Admin.Manager.Environment.Tasks.Try.ResultChoicePlayer',
+    'choice of {count}\u{A0}·\u{A0}player picks',
+  ],
+  'anyOne:rolled': [
+    'FABRICATE.Admin.Manager.Environment.Tasks.Try.ResultChoiceRolled',
+    'choice of {count}\u{A0}·\u{A0}rolled',
+  ],
+  'upTo:player': [
+    'FABRICATE.Admin.Manager.Environment.Tasks.Try.ResultChoiceUpToPlayer',
+    'up to {draw} of {count}\u{A0}·\u{A0}player picks',
+  ],
+  'upTo:rolled': [
+    'FABRICATE.Admin.Manager.Environment.Tasks.Try.ResultChoiceUpToRolled',
+    'up to {draw} of {count}\u{A0}·\u{A0}rolled',
+  ],
+});
+
+/** A choice group in words: its alternatives counted, how many it awards when that is up to N,
+ *  read as the draw, and whether the player picks or a roll. */
 function choiceWords(group, text) {
+  const strategy = group.awardStrategy === 'upTo' ? 'upTo' : 'anyOne';
+  const chooser = group.chooser === 'rolled' ? 'rolled' : 'player';
+  const [key, fallback] = CHOICE_WORDS[`${strategy}:${chooser}`];
+  const draw = String(group.awardCountFormula || group.awardCount || '').trim();
   const count = group.alternatives.length;
-  return group.chooser === 'rolled'
-    ? text(
-        'FABRICATE.Admin.Manager.Environment.Tasks.Try.ResultChoiceRolled',
-        'choice of {count} · rolled',
-        { count }
-      )
-    : text(
-        'FABRICATE.Admin.Manager.Environment.Tasks.Try.ResultChoicePlayer',
-        'choice of {count} · player picks',
-        { count }
-      );
+  return text(key, fallback, { count, draw });
 }
 
 /** One result in words, or '' for a result that names nothing. */
