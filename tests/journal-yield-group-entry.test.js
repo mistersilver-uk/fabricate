@@ -8,6 +8,7 @@ import test from 'node:test';
 
 import { yieldEntry } from '../src/ui/presenters/journalYieldRows.js';
 import { GROUP_GLYPH } from '../src/ui/presenters/resultOutputRows.js';
+import { producedPreviewRows } from '../src/ui/svelte/apps/journal/runDetailPresentation.js';
 
 const NAMES = { herb: 'Herb', ash: 'Ash' };
 const GROUP = Object.freeze({
@@ -38,4 +39,16 @@ test('a choice group is one entry at its chance, naming its members with no amou
   assert.deepEqual(entry.members, [{ name: 'Herb' }, { name: 'Ash' }], 'each named, no amount');
   assert.equal('qty' in entry, false, 'a group has no amount of its own');
   assert.equal(typeof entry.name === 'string' && entry.name !== '', true, 'its caption');
+});
+
+test("a stage's direct output lists a group of one as its member, with no amount", () => {
+  // Break: name the row by its caption, which says to choose and names nothing.
+  const entry = yieldEntry(
+    { ...GROUP, alternatives: GROUP.alternatives.slice(0, 1) },
+    0,
+    1,
+    readOf({})
+  );
+  const [row] = producedPreviewRows([entry], (key) => key);
+  assert.deepEqual([row.name, row.quantityText, row.groupCaption], ['Herb', null, undefined]);
 });
