@@ -10,11 +10,11 @@ const RULES = 'FABRICATE.Admin.Manager.Environment.Rules';
 
 /** The notice keys' English copy, verbatim from `lang/en.json`. */
 const COPY = Object.freeze({
-  Lead: 'Gathering rules now belong to each crafting system, and places and tasks no longer keep their own event and reward rules. Some places or tasks now follow their system’s rules instead of their own; check Gathering settings › Rules.',
+  Lead: 'Places and tasks no longer keep their own event and reward rules; each crafting system’s Gathering settings › Rules now decide. Some of yours changed.',
   SystemDetail: '{system} now stores its gathering rules: {rules}.',
   PlaceDetail: 'The place {place} ({system}) now follows its system’s rules: {changes}.',
   TaskDetail: 'The task {task} ({system}) now follows its system’s rules: {changes}.',
-  Change: '{rule} was {from}, now {to}',
+  Change: '{rule}: {to} (was {from})',
   IgnoredPlaceDetail:
     'The place {place} ({system}) stored its own {values}, which its system’s rules already overrode, so nothing changes.',
   IgnoredTaskDetail:
