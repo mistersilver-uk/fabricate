@@ -127,6 +127,12 @@ export function economyWorld({
       ...(check && { resolutionMode: mode }),
       ...(events.length > 0 && { events }),
       ...(conditions && { conditions }),
+      ...((eventPolicy || toolBreaks) && {
+        rules: {
+          ...(eventPolicy && { eventPolicy }),
+          ...(toolBreaks && { toolBreakagePolicy: 'failureOnBreak' }),
+        },
+      }),
     },
   });
   const [environment] = world.environments;
@@ -134,10 +140,8 @@ export function economyWorld({
     place.selectionMode = selectionMode;
     if (closedPlaces.includes(place.id)) place.enabled = false;
   }
-  if (eventPolicy) Object.assign(environment, { eventPolicy });
   if (events.length > 0) environment.forcedEventIds = events.map(({ id }) => id);
   if (toolBreaks) {
-    environment.toolBreakagePolicy = 'failureOnBreak';
     // The tool roll has its own suites; here the tool the attempt used simply broke.
     world.engine._planTerminalTools = async () => [{ id: 'tool-pick', broken: true }];
   }
