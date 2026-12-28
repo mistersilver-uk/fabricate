@@ -751,10 +751,10 @@ The gathering task inspector's award steps reuse the same list, row and forecast
   An order the player can rearrange is one they can get lost in, and the authored order is the only one they cannot reconstruct from what is on screen.
   The control reads as **unavailable** (`Button`'s `unavailable`: focusable, never `disabled`, its reason in its description) while the list already shows the GM's order, and while a craft, salvage or Attempt is starting; it is drawn, not hidden, in the GM's order, so the note's shape does not change under a drag.
   It is absent where the order is fixed, which the fixed note says instead, and where the list draws no stages.
-  It is offered only when the rendered order actually **differs** from the authored one: a stored order can name the authored sequence exactly, so a reset offered on the mere presence of stored state does nothing when pressed.
+  It acts only when the rendered order differs from the authored one, since a stored order can name the authored sequence exactly; while the two match it reads "Already in your GM's order." and a press does nothing.
 - Pressing it persists **no preference** (an empty order), never the currently-authored ids, so a later GM re-order is followed, whereas pinning today's ids would silently outlive the GM changing them.
   The write is committed at once rather than debounced, focus stays on the control, and the reset is announced ("Order reset to your GM's.") through the list's own live region; a refused write reverts and is announced as a move's is.
-- A crafting run reads the order from its next resolve, so a reset during a multi-step craft orders only the steps still to come; a salvage or gathering run keeps the order it started with.
+- A crafting run takes the order the client sends with its next start or continue (`resolution-modes` §Which user's order is read), so a reset during a multi-step craft orders the stages of the recipe steps still to resolve; a salvage or gathering run keeps the order it started with.
 - When the permission is `false` the rows keep their ordinal and difficulty but **drop the grip and the rocker** (the grip is the affordance signal), attach **no** drag handlers, and show one muted caller-rendered line explaining why.
   Nothing is announced in this state: the list's live region stays mounted and emits nothing of its own.
   Identical rows minus working affordances are not acceptable: a player must not be able to grab a row and have nothing happen.

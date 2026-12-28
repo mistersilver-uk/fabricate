@@ -3,7 +3,8 @@
  * unavailable in the GM's order and offered after a move; a press restores the GM's order, writes no
  * preference at once, is announced and keeps focus on the button; a GM's later re-order is followed;
  * an Attempt after it sends the GM's order; it is unavailable while an Attempt is starting, and
- * absent where the GM fixed the order or a blind place lists no steps.
+ * absent where the GM fixed the order or a blind place lists no steps. Its button sits below the
+ * sentence in a narrow column and beside it in a wide one.
  */
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -152,5 +153,34 @@ describe("GatheringTaskDetail award steps, Use GM's order", () => {
       'the hidden caption'
     );
     assert.ok(hidden.querySelector(':scope [data-progressive-order-note]') === null, 'and no note');
+  });
+
+  it('puts the button below the sentence in a narrow column and beside it in a wide one', async () => {
+    const placement = (root) => {
+      const note = root.querySelector(':scope [data-progressive-order-note]');
+      return ['is-actions-below', 'is-actions-inline'].filter((name) =>
+        note.classList.contains(name)
+      );
+    };
+    const { root: narrow } = await mountDetail({});
+    assert.deepEqual(placement(narrow), ['is-actions-below'], 'jsdom lays out no width: narrow');
+    harness.remount();
+    // The stacked layout's full-width column: the section reports a wide client width.
+    const proto = globalThis.HTMLElement.prototype;
+    const own = Object.getOwnPropertyDescriptor(proto, 'clientWidth');
+    Object.defineProperty(proto, 'clientWidth', {
+      configurable: true,
+      get() {
+        return this.hasAttribute('data-gathering-award-steps') ? 900 : 0;
+      },
+    });
+    try {
+      const { root: wide } = await mountDetail({});
+      await settle();
+      assert.deepEqual(placement(wide), ['is-actions-inline']);
+    } finally {
+      if (own) Object.defineProperty(proto, 'clientWidth', own);
+      else delete proto.clientWidth;
+    }
   });
 });

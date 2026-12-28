@@ -23,7 +23,7 @@
   | `text` | string | `''` | The callout's sentence, already localized, naming what the player may arrange. |
   | `fixedNoteKey` / `fixedNoteFallback` | lang key / string | `StageOrderFixed` / `'Order set by your GM.'` | Why the rows are fixed. |
   | `onReset` | `() => void` | `null` | Called on a press of the offered button, never while it is unavailable. |
-| `actionsPlacement` | `'inline'` / `'below'` | `'inline'` | `Callout`'s own placement; `'below'` for a narrow column, such as gathering's rail. |
+  | `actionsPlacement` | `'inline'` / `'below'` | `'inline'` | `Callout`'s own placement; `'below'` for a narrow column, such as gathering's rail. |
 -->
 <script>
   import Button from '../../../components/Button.svelte';

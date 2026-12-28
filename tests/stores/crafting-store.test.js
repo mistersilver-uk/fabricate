@@ -120,17 +120,16 @@ const CRAFTING_STORE_SHAPE = {
     'page', 'pageCount', 'pageItems', 'pageSize', 'progressiveOrders', 'railSlots', 'search',
     'selectedCraftability', 'selectedEssenceAllocation', 'selectedIngredientOptions',
     'selectedIngredientSetId', 'selectedRecipe', 'selectedRecipeId', 'selectedSet',
-    'selectedSummary', 'shoppingAggregate', 'shoppingEntries', 'slotAnnouncement', 'systemFilter',
+    'selectedSummary', 'shoppingAggregate', 'shoppingEntries', 'slotAnnouncement', 'stageOrderCustom', 'systemFilter',
     'visibleRecipes', 'worldTimeTick',
   ],
   methods: [
     'addToShoppingList', 'chooseIngredientOption', 'chooseIngredientSet', 'clearShoppingList',
     'craft', 'decrementShoppingList', 'flushProgressiveOrder', 'load', 'openSlot', 'pickForMe',
-    'removeFromShoppingList', 'reorderProgressiveStage', 'select', 'setCategoryFilter',
+    'removeFromShoppingList', 'reorderProgressiveStage', 'resetStageOrder', 'select', 'setCategoryFilter',
     'setCraftableOnly', 'setEssenceAllocation', 'setFavouritesOnly', 'setPage', 'setPageSize',
     'setSearch', 'setSystemFilter', 'tickWorldTime', 'toggleFavourite',
   ],
-  stores: ['stageOrder'],
 };
 
 describe('craftingStore', () => {

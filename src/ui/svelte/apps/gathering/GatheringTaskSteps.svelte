@@ -8,7 +8,8 @@
   `ProgressiveStageBand` in the forecast tense, which rides on the step and so moves with it. A
   task that forbids re-ordering draws no grip and no chevrons, and says the GM set the order; one
   a player may re-order says so under the list, with "Use GM's order", crafting's and salvage's
-  shared `ProgressiveOrderNote`, its button below the sentence for the narrow rail, unavailable
+  shared `ProgressiveOrderNote`, its button below the sentence while the rail is narrow and beside
+  it once the column is wide (the stacked layout), as the other two lists draw it, unavailable
   while an Attempt is starting (`busy`) or the steps are already in the GM's order. A discovered
   Progressive task in a blind place sends no steps, so in their place,
   under Requirements, one caption says the place keeps them hidden, and a player who reads
@@ -39,6 +40,10 @@
     task?.blind === true && task?.check?.ladder === 'steps' && task?.progressive == null
   );
   const reorderable = $derived(order?.reorderable === true);
+  // Below the sentence only while the column is narrow, so the button never spans a wide panel.
+  const WIDE_COLUMN_PX = 480;
+  let width = $state(0);
+  const notePlacement = $derived(width >= WIDE_COLUMN_PX ? 'inline' : 'below');
 </script>
 
 {#snippet stateChip(step)}
@@ -50,7 +55,7 @@
 {/snippet}
 
 {#if steps.length > 0}
-  <section class="gathering-task-steps" data-gathering-award-steps>
+  <section class="gathering-task-steps" data-gathering-award-steps bind:clientWidth={width}>
     <Kicker as="p">{localize('FABRICATE.App.Gathering.Detail.AwardSteps')}</Kicker>
     <p class="gathering-task-steps-hint">
       {localize('FABRICATE.App.Gathering.Detail.AwardStepsHint')}
@@ -82,7 +87,7 @@
       canReorder={reorderable}
       isCustom={order.isCustom}
       {busy}
-      actionsPlacement="below"
+      actionsPlacement={notePlacement}
       text={localize('FABRICATE.App.Gathering.Detail.AwardStepsYours')}
       onReset={() =>
         void order.reset(localize('FABRICATE.App.Crafting.Detail.StageOrderResetAnnouncement'))}

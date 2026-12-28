@@ -16,3 +16,5 @@ player-stage-order-salvage-gms-1024
 player-stage-order-salvage-custom-1280
 player-stage-order-salvage-custom-1064
 player-stage-order-salvage-custom-1024
+player-stage-order-gathering-fixed-1280
+player-stage-order-salvage-top-1280

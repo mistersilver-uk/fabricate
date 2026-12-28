@@ -1143,7 +1143,7 @@
           "StageOrderYours": "Your GM lets you arrange these stages — drag one by its grip, or use its arrows, to change what your roll reaches first.",
           "StageOrderUseGms": "Use GM's order",
           "StageOrderAlreadyGms": "Already in your GM's order.",
-          "StageOrderBusy": "Not while it is starting.",
+          "StageOrderBusy": "Not while a craft, salvage or attempt is starting.",
           "StageOrderResetAnnouncement": "Order reset to your GM's.",
           "StageOrderSaveFailed": "Could not save your order. Restored the last saved order.",
           "OptionCraftable": "Craftable",

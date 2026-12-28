@@ -9,12 +9,14 @@
  *   the GM now puts first.
  * - Crafting: a forge of its own stores Progressive with one recipe spending a total of 20 down two
  *   stages of difficulty 20. The player moves the first stage down and presses Craft at once,
- *   inside the write's debounce; the craft waits for that write, so it is the stage the player
- *   moved first that the actor receives, and the player's setting holds that order.
+ *   inside the write's debounce, before the order is stored; the craft waits for that write, so it
+ *   is the stage the player moved first that the actor receives, its run holds that order, and
+ *   the player's setting holds it too.
  *
  * Every in-page function is self-contained: Playwright sends it by its source alone, so it reads
  * nothing from this module. The row captures the systems, the gathering config, the items the
- * attempts add and the player's stored orders, deletes the forge, and puts the rest back.
+ * attempts add and the player's stored orders, deletes the forge, which it records as soon as it
+ * is seeded, and puts the rest back.
  */
 
 import { heldItems, restoreHeldItems } from './d100FailureAwardRow.mjs';
@@ -151,6 +153,18 @@ export async function seedOrderForge({ actorId, recipeName }) {
   };
 }
 
+/** In-page (GM): the stage order the actor's newest run of `recipeId` holds, `null` for none. */
+export function craftRunOrder({ actorId, recipeId }) {
+  const runs = game.fabricate.getCraftingRunManager();
+  const actor = game.actors.get(actorId);
+  runs.invalidateCache?.(actor.id);
+  const all = [...runs.getActiveRuns(actor), ...runs.getRunHistory(actor)];
+  const run = all
+    .filter((entry) => entry.recipeId === recipeId)
+    .toSorted((a, b) => Number(b.startedAt ?? 0) - Number(a.startedAt ?? 0))[0];
+  return run?.resultOrder ?? null;
+}
+
 /** In-page (GM): how many of each of `names` the actor holds. */
 export function heldCounts({ actorId, names }) {
   const actor = game.actors.get(actorId);
@@ -246,6 +260,7 @@ async function gatheringReset(c, where) {
   const afterReset = {
     unavailable: await reset.getAttribute('aria-disabled'),
     focused: await reset.evaluate((node) => document.activeElement === node),
+    storedNone: await c.player.evaluate(storedOrderIs, { setting: ORDER_SETTING, key, ids: [] }),
   };
   await c.gm.evaluate(reverseSteps, where);
   await c.player.waitForFunction(
@@ -260,10 +275,12 @@ async function gatheringReset(c, where) {
   return { first, second, offered, afterReset, followed, run, kept };
 }
 
-/** The crafting half: move the first stage down and press Craft at once. */
-async function craftAtOnce(c) {
+/** The crafting half: move the first stage down and press Craft at once. `seeded(forge)` records
+ * the forge before anything else can fail, so the row deletes it whatever happens next. */
+async function craftAtOnce(c, seeded) {
   const { actorId } = c.ids;
   const forge = await c.gm.evaluate(seedOrderForge, { actorId, recipeName: FORGE_RECIPE });
+  seeded(forge);
   const [first, second] = forge.stages;
   const key = `recipe:${forge.recipeId}`;
   const orders = await c.player.evaluate(storedOrders, { setting: ORDER_SETTING });
@@ -289,7 +306,13 @@ async function craftAtOnce(c) {
     { timeout: 10_000 }
   );
   // At once, inside the write's 400 ms debounce: the craft must wait for the write.
-  await c.player.locator(`${PLAYER_APP} [data-crafting-craft]`).first().click();
+  const craft = c.player.locator(`${PLAYER_APP} [data-crafting-craft]`).first();
+  const unstoredAtPress = await c.player.evaluate(storedOrderIs, {
+    setting: ORDER_SETTING,
+    key,
+    ids: null,
+  });
+  await craft.click();
   const prompt = c.player.locator(PROMPT_SUBMIT).first();
   await prompt.waitFor({ state: 'visible', timeout: 5000 }).then(
     () => prompt.click(),
@@ -298,12 +321,13 @@ async function craftAtOnce(c) {
   const awards = forge.names.slice(1);
   await c.gm.waitForFunction(holdsAny, { actorId, names: awards }, { timeout: 30_000 });
   const counts = await c.gm.evaluate(heldCounts, { actorId, names: awards });
+  const runOrder = await c.gm.evaluate(craftRunOrder, { actorId, recipeId: forge.recipeId });
   const kept = await c.player.evaluate(storedOrderIs, {
     setting: ORDER_SETTING,
     key,
     ids: [second, first],
   });
-  return { forge, counts, kept };
+  return { forge, unstoredAtPress, counts, runOrder, kept };
 }
 
 const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
@@ -340,15 +364,16 @@ const stageOrderResetRow = {
     };
     return restoring(c, after, async () => {
       const gathering = await gatheringReset(c, where);
-      const crafting = await craftAtOnce(c);
-      forge = crafting.forge;
+      const crafting = await craftAtOnce(c, (seededForge) => {
+        forge = seededForge;
+      });
       const { first, second, offered, afterReset, followed, run, kept } = gathering;
       const [ingot, blade] = forge.names.slice(1);
       const note = expectFacts(
         { gathering, crafting },
         {
           "after a move the player was offered Use GM's order": offered === null,
-          "pressing it drew the GM's order and stored no preference": kept,
+          "pressing it drew the GM's order and stored no preference": afterReset.storedNone,
           'and the button then read as unavailable, keeping focus':
             afterReset.unavailable === 'true' && afterReset.focused,
           "after the GM reversed the steps the player's screen followed": same(
@@ -357,8 +382,14 @@ const stageOrderResetRow = {
           ),
           'and Gather was granted the step the GM now puts first':
             run.status === 'succeeded' && same(run.granted, [second]),
+          "after the Gather the player's setting still stored no preference": kept,
+          'Craft was pressed before the moved order was stored': crafting.unstoredAtPress,
           'Craft pressed at once after a move used the new order: the second stage came first':
             crafting.counts[blade] === 1 && crafting.counts[ingot] === 0,
+          'and the craft run holds that order': same(crafting.runOrder, [
+            forge.stages[1],
+            forge.stages[0],
+          ]),
           "and the player's setting holds that order": crafting.kept,
         },
         "Use GM's order and a craft pressed inside the order's debounce"

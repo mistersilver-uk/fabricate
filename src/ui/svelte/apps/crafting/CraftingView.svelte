@@ -233,7 +233,7 @@
     void store?.flushProgressiveOrder();
   }
   function onResetStageOrder() {
-    void store?.stageOrder?.reset(
+    void store?.resetStageOrder?.(
       localize('FABRICATE.App.Crafting.Detail.StageOrderResetAnnouncement')
     );
   }
@@ -344,7 +344,7 @@
             {stageAnnouncement}
             {onReorderStage}
             {onReorderStageSettled}
-            stageOrderCustom={store?.stageOrder?.isCustom ?? false}
+            stageOrderCustom={store?.stageOrderCustom ?? false}
             {onResetStageOrder}
             steps={selectedRecipe?.steps ?? []}
             {rail}

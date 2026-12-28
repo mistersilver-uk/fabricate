@@ -98,15 +98,15 @@ describe("a craft and the player's stage order", () => {
   it('writes no preference at once on a reset, with no debounce to wait out', async () => {
     const world = orderWorld({ stored: { [KEY]: ['s3', 's1', 's2'] } });
     const store = await storeOver(world);
-    assert.equal(store.stageOrder.isCustom, true, 'the stored order is the player’s');
-    void store.stageOrder.reset('announced');
+    assert.equal(store.stageOrderCustom, true, 'the stored order is the player’s');
+    void store.resetStageOrder('announced');
     assert.deepEqual(world.writes, [[KEY, []]], 'written in the same turn as the press');
     flushSync();
     assert.deepEqual(
       store.orderedProgressiveStages.map((stage) => stage.id),
       ['s1', 's2', 's3']
     );
-    assert.equal(store.stageOrder.isCustom, false);
+    assert.equal(store.stageOrderCustom, false);
     assert.equal(store.orderAnnouncement, 'announced', 'the list speaks the reset');
     world.land();
   });
@@ -114,7 +114,7 @@ describe("a craft and the player's stage order", () => {
   it('crafts on the reset order when Craft is pressed while its write is still landing', async () => {
     const world = orderWorld({ stored: { [KEY]: ['s3', 's1', 's2'] } });
     const store = await storeOver(world);
-    void store.stageOrder.reset('announced');
+    void store.resetStageOrder('announced');
     const crafting = store.craft(RECIPE);
     await tick();
     assert.deepEqual(world.crafted, [], 'the craft waits for the write');

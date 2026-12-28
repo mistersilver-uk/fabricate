@@ -676,8 +676,8 @@ export function createCraftingStore({ services } = {}) {
 
   /**
    * Craft a recipe, guarded by `craftInFlight`. It first lands the pending stage-order write, since
-   * the engine reads the stored order: a refused write, already reverted and announced, crafts
-   * nothing. A REFUSAL (`success: false`, no resolved disposition) is notified and leaves the
+   * the client sends the stored order with the craft's start: a refused write, already reverted
+   * and announced, crafts nothing. A REFUSAL (`success: false`, no resolved disposition) is notified and leaves the
    * listing; a success or a resolved failed check records the roll and refreshes it. A throw (the
    * currency macro path) is notified as a generic failure, and `finally` always clears the guard.
    *
@@ -823,6 +823,10 @@ export function createCraftingStore({ services } = {}) {
     get orderedProgressiveStages() {
       return order.orderedStages;
     },
+    /** Whether the drawn stage order differs from the GM's, which offers "Use GM's order". */
+    get stageOrderCustom() {
+      return order.isCustom;
+    },
     /** The raw stored order map, keyed `recipe:<id>`. */
     get progressiveOrders() {
       return order.orders;
@@ -886,8 +890,8 @@ export function createCraftingStore({ services } = {}) {
     toggleFavourite,
     reorderProgressiveStage: order.reorder,
     flushProgressiveOrder: order.flush,
-    // The stage order whole, for "Use GM's order": its `isCustom` and its committing `reset`.
-    stageOrder: order,
+    // "Use GM's order": the committing reset, which speaks `announcement` in the list's region.
+    resetStageOrder: (announcement) => order.reset(announcement),
     setPage: pageWindow.setPage,
     setPageSize: pageWindow.setPageSize,
     chooseIngredientSet,

@@ -224,7 +224,7 @@ Where a discovered Progressive task's place is blind, so its steps are not sent,
 - Where the task allows re-ordering (`allowPlayerResultReorder`, absent reads true), each row has the list's grip and its two chevrons, a move is announced in the list's live region with focus kept on the control that moved it, and the write is debounced, still made if the inspector closes inside the debounce, and reverted and announced if it is refused, as crafting's.
 - Where it forbids re-ordering, the rows draw no grip and no chevrons, in authored order whatever the player stored, under "Order set by your GM."
 - Where the task allows re-ordering, a note under the list says the order is the player's to arrange and offers "Use GM's order", which restores the authored order as crafting's list does (`ui-crafting-app` § Progressive Stage List).
-  The button sits below the note's sentence, since the rail is narrow.
+  The button sits below the note's sentence while the column is narrow, and beside it, as crafting's and salvage's do, once the column is wide enough that a full-width button would stretch across it.
   It reads as unavailable while the steps are in the GM's order and while an Attempt is starting, and is absent where the order is fixed and in a blind place, where no steps are listed.
 - Attempt reads the place, the task, the actor, the sources and the order the list draws at the press, turns Attempt off, lands a pending order write, then sends that order with the start, never the stored setting and never an empty list.
   As salvage does, any refused order write starts nothing, its revert already announced, and so does a player who has moved to another place, task or actor by the time the write lands.
