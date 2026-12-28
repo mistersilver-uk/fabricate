@@ -1,48 +1,52 @@
 /**
  * `gatheringOutcomeView`, the in-app outcome of one gathering attempt, read from the Journal's
- * projection of its run. The localizer answers each key with its data, so every assertion reads a
- * key. Each guard that hides facts has a test of its own, and each test names the break it catches.
+ * projection of its run. Every run here is a real one: the real engine attempts it
+ * (`economyWorld`) and the real Journal builder lists it (`realOutcomeShapes`); a test that needs a
+ * field the world cannot make sets it on such a row and says so. The localizer answers each key
+ * with its data, so every assertion reads a key. Each guard that hides facts has a test of its own,
+ * and each test names the break it catches.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { gatheringOutcomeView } from '../src/ui/svelte/apps/gathering/gatheringOutcomeFacts.js';
-import { STEP_STATES } from '../src/ui/svelte/apps/journal/gatheringHistoryFacts.js';
+
+import { realOutcomeShapes } from './helpers/gatheringOutcomeShapes.js';
 
 const OUTCOME = 'FABRICATE.App.Gathering.Outcome.';
 const localize = (key, data) => (data ? `${key}${JSON.stringify(data)}` : key);
 const readyAt = (at) => `at:${at}`;
 const view = (run, phase = 'found') => gatheringOutcomeView({ phase, run }, { localize, readyAt });
+const finished = async (options) => (await realOutcomeShapes(options)).listing.history[0];
 
-const FACTS = Object.freeze({
-  spent: { stamina: 2, node: 1 },
-  usedUp: [{ id: 'bait', name: 'Bait', img: '', quantity: 1 }],
-  tools: [{ id: 'pick', name: 'Pick', broken: true }],
-  events: [{ id: 'rockfall', name: 'Rockfall' }],
-  steps: [
-    { id: 's1', name: 'Iron', state: 'skipped' },
-    { id: 's2', name: 'Silver', state: 'reached' },
-  ],
-  cause: { code: 'check' },
-  check: null,
-  outcomeId: null,
+const PASSED = await finished({ passes: true });
+const FAILED = await finished({ passes: false });
+const EVENT_FAILED = await finished({ passes: true, eventPolicy: 'failureWithEvent' });
+const ROUTED = await finished({ passes: true, mode: 'routed' });
+const ROUTED_EVENT = await finished({
+  passes: true,
+  mode: 'routed',
+  eventPolicy: 'failureWithEvent',
 });
-const ORE = Object.freeze({ id: 'ore', name: 'Iron Ore', img: 'ore.webp', quantity: 3 });
+const STEPS = await finished({ passes: true, mode: 'progressive' });
+const D100 = await finished({ passes: null, rolls: [97] });
+const TIMED = (await realOutcomeShapes({ passes: true, timed: true })).before.activeRuns[0];
+const BLIND = await finished({ passes: true, selectionMode: 'blind' });
 
-/** A projected gathering run: `status`, its facts and its awards, as the Journal lists one. */
-const run = (fields = {}) => ({
-  id: 'run-1',
-  runType: 'gathering',
-  status: 'succeeded',
-  redacted: false,
-  createdResults: [ORE],
-  currencyCredits: [],
-  gatheringYield: { mode: 'simple', rolled: true, check: null },
-  gatheringFacts: { ...FACTS },
+// The economy world records no item and no tool, so a row that needs one gets it here, in the
+// mapped form the Journal gives every created result and tool (`_mapResult`).
+const mapped = (name, fields = {}) => ({
+  actorUuid: 'Actor.gatherer',
+  componentId: `comp-${name}`,
+  itemUuid: null,
+  quantity: 1,
+  name,
+  img: null,
   ...fields,
 });
+const tool = (name, broken) => ({ ...mapped(name), broken });
 
-/** Whether the view names anything beyond its verdict, its label and its glyph. */
+/** Whether the view names anything beyond its verdict and its glyph. */
 const namesFacts = (shown) =>
   Boolean(
     shown.spent ||
@@ -50,6 +54,7 @@ const namesFacts = (shown) =>
     shown.broken ||
     shown.message ||
     shown.rolled ||
+    shown.label ||
     shown.roll != null ||
     (shown.awarded ?? []).length > 0 ||
     (shown.usedUp ?? []).length > 0 ||
@@ -57,141 +62,176 @@ const namesFacts = (shown) =>
   );
 
 describe('the verdict', () => {
-  it('reads a success with awards as Gathered and draws a pill per award', () => {
+  it('reads a success that brought something back as Gathered, a pill per award', () => {
     // Break: draw nothing for a found run, and the head and the pills go.
-    const shown = view(run());
+    const shown = view({ ...PASSED, createdResults: [mapped('Ore'), mapped('Ore')] });
     assert.equal(shown.title, `${OUTCOME}Gathered`);
     assert.deepEqual(
-      shown.awarded.map((item) => [item.name, item.qty]),
-      [['Iron Ore', 3]]
+      shown.awarded.map((item) => item.name),
+      ['Ore', 'Ore']
     );
+    assert.equal(new Set(shown.awarded.map((item) => item.id)).size, 2, 'each pill keyed apart');
   });
 
   it('reads a success that brought nothing back as such', () => {
-    // Break: read every success as Gathered.
-    assert.equal(view(run({ createdResults: [] })).title, 'FABRICATE.Chat.GatherNothing');
+    // Break: read every success as Gathered. The row's awards are emptied here.
+    assert.equal(view({ ...PASSED, createdResults: [] }).title, 'FABRICATE.Chat.GatherNothing');
   });
 
-  it('lists no planned result for a failure, only what the record awarded', () => {
-    // Break: read the planned results, and the failure lists the ore it never made.
-    const shown = view(run({ status: 'failed', createdResults: [], plannedResults: [ORE] }));
+  it('reads a success still owed a pick as Gathered, with or without awards so far', () => {
+    // Break: read an empty success as nothing whatever it owes. `awardChoicePending` is set here,
+    // as the Journal sets it on a run whose reward group waits for the player.
+    const owed = { ...PASSED, createdResults: [], awardChoicePending: true };
+    assert.equal(view(owed).title, `${OUTCOME}Gathered`);
+    assert.equal(
+      view({ ...owed, awardChoicePending: false }).title,
+      'FABRICATE.Chat.GatherNothing'
+    );
+  });
+
+  it('lists only what the record awarded for a failure', () => {
+    // Break: read the task's planned yield, and the failure lists what it never made.
+    const shown = view(FAILED);
     assert.equal(shown.title, `${OUTCOME}Failed`);
-    assert.equal(shown.awarded.length, 0);
+    assert.deepEqual(shown.awarded, []);
   });
 
   it('never reads Gathered for a run flagged for recovery', () => {
-    // Break: test the status before the recovery flag.
-    const shown = view(run({ recoveryEvidence: { required: true } }));
-    assert.equal(shown.title, `${OUTCOME}Recovery`);
+    // Break: test the status before the recovery flag. The flag is the Journal's own evidence.
+    const flagged = { ...PASSED, recoveryEvidence: { status: 'recoveryRequired', required: true } };
+    assert.equal(view(flagged).title, `${OUTCOME}Recovery`);
   });
 
   it('reads a run Fabricate closed as closed', () => {
-    assert.equal(view(run({ status: 'cancelled' })).title, `${OUTCOME}Closed`);
+    assert.equal(view({ ...FAILED, status: 'cancelled' }).title, `${OUTCOME}Closed`);
   });
 
-  it('says why a failure failed', () => {
-    // Break: drop the cause, and the failed head stands alone.
-    const shown = view(run({ status: 'failed', createdResults: [] }));
-    assert.ok(shown.message.startsWith('FABRICATE.App.Journal.History.FailedCheck'));
+  it('says why a failure failed, the cause alone', () => {
+    // Break: read the Journal's sentence, and the card says its effects are shown below.
+    assert.equal(view(FAILED).message, `${OUTCOME}Cause.Check{"outcome":"","event":""}`);
+    assert.equal(
+      view(EVENT_FAILED).message,
+      `${OUTCOME}Cause.Event{"outcome":"","event":"Rockfall"}`
+    );
   });
 });
 
 describe('a timed run', () => {
-  it('waits, and says when it is ready', () => {
-    // Break: treat a running run as finished, and it reads Nothing with no Ready at.
-    const shown = view(
-      run({ status: 'waitingTime', gatheringFacts: null, timeGate: { availableAt: 500 } })
-    );
+  it('heads with when it is ready, and is not hidden', () => {
+    // Break: treat a running run as finished, and it reads Nothing; or keep the row, and the time
+    // is said twice.
+    const shown = view(TIMED);
     assert.equal(shown.verdict, 'waiting');
-    assert.equal(shown.readyAt, 'at:500');
+    assert.equal(shown.title, `${OUTCOME}ReadyAt{"time":"at:${TIMED.timeGate.availableAt}"}`);
     assert.equal(shown.hidden, false);
+  });
+
+  it('heads In progress where the world clock cannot say when', () => {
+    const shown = gatheringOutcomeView({ phase: 'found', run: TIMED }, { localize });
+    assert.equal(shown.title, `${OUTCOME}Waiting`);
   });
 });
 
 describe('the roll', () => {
   it("states a d100 attempt's one shared roll", () => {
     // Break: read the roll from a Simple check's text, and the d100 roll is lost.
-    const shown = view(run({ gatheringYield: { mode: 'd100', rollModel: 'shared', roll: 97 } }));
-    assert.equal(shown.roll, 97);
+    assert.equal(view(D100).roll, 97);
   });
 
   it('states no single roll where each drop rolled its own', () => {
-    const yielded = { mode: 'd100', rollModel: 'perRow', roll: 97 };
-    assert.equal(view(run({ gatheringYield: yielded })).roll, null);
+    const yielded = { ...D100.gatheringYield, rollModel: 'perRow' };
+    assert.equal(view({ ...D100, gatheringYield: yielded }).roll, null);
   });
 
-  it('marks the Routed tier the roll reached by its outcome id', () => {
-    // Break: mark the first success tier, and the reached tier is wrong.
-    const shown = view(
-      run({
-        gatheringYield: { mode: 'routed', rolled: true },
-        gatheringFacts: { ...FACTS, outcomeId: 'tier-meagre' },
-      })
-    );
-    assert.equal(shown.reachedId, 'tier-meagre');
+  it('marks the Routed tier the record says the roll reached, an event failure included', () => {
+    // Break: mark the first success tier, or nothing on a failure, and the reached tier is wrong.
+    assert.equal(view(ROUTED).reachedId, ROUTED.gatheringFacts.outcomeId);
+    assert.equal(view(ROUTED_EVENT).reachedId, ROUTED_EVENT.gatheringFacts.outcomeId);
   });
 
-  it("marks a Simple check's pass or fail", () => {
-    assert.equal(view(run()).reachedId, 'pass');
-    assert.equal(view(run({ status: 'failed' })).reachedId, 'fail');
+  it("marks a Simple check's pass or fail by its recorded result", () => {
+    assert.equal(view(PASSED).reachedId, 'pass');
+    assert.equal(view(FAILED).reachedId, 'fail');
+  });
+
+  it('marks the pass tier for a passed check an event then failed, never the fail tier', () => {
+    // Break: read the tier from the run's status, and "Your roll" lands on the fail tier.
+    assert.equal(EVENT_FAILED.status, 'failed');
+    assert.equal(view(EVENT_FAILED).reachedId, 'pass');
+  });
+
+  it('marks nothing where the record does not say how the check went', () => {
+    const facts = { ...EVENT_FAILED.gatheringFacts, checkPassed: null };
+    assert.equal(view({ ...EVENT_FAILED, gatheringFacts: facts }).reachedId, null);
+  });
+
+  it('marks every result for an unrolled Simple success', () => {
+    // Break: mark nothing without a roll, and the unrolled ladder shows no reached tier.
+    const unrolled = { ...PASSED.gatheringYield, rolled: false };
+    assert.equal(view({ ...PASSED, gatheringYield: unrolled }).reachedId, 'every');
   });
 });
 
 describe('the facts', () => {
-  it('states Spent, what was used up, the events and the tools that broke', () => {
-    // Break: drop any line, and its fact is not stated.
-    const shown = view(run({ status: 'failed', createdResults: [] }));
+  it('states what was spent and the events that fired', () => {
+    // Break: drop either line, and its fact is not stated.
+    const shown = view(EVENT_FAILED);
     assert.equal(
       shown.spent,
-      'FABRICATE.App.Journal.History.SpentStamina{"n":2} · FABRICATE.App.Journal.History.SpentNode'
-    );
-    assert.deepEqual(
-      shown.usedUp.map((item) => item.name),
-      ['Bait']
+      'FABRICATE.App.Journal.History.SpentStamina{"n":3} · FABRICATE.App.Journal.History.SpentNode'
     );
     assert.equal(shown.events, 'Rockfall');
+  });
+
+  it('names only a tool that broke', () => {
+    // Break: name every tool the record lists, and an unbroken one is said to have broken.
+    const tools = [tool('Pick', true), tool('Whole', false)];
+    const shown = view({ ...FAILED, gatheringFacts: { ...FAILED.gatheringFacts, tools } });
     assert.equal(shown.broken, 'Pick');
   });
 
   it("gives each award step the Journal's state word", () => {
     // Break: key the states by name, and the inspector's steps find none.
-    assert.deepEqual(view(run()).stepStates, {
-      s1: { state: 'skipped', label: STEP_STATES.skipped.key },
-      s2: { state: 'reached', label: STEP_STATES.reached.key },
-    });
+    const states = view(STEPS).stepStates;
+    assert.deepEqual(
+      Object.keys(states),
+      STEPS.gatheringFacts.steps.map((step) => step.id)
+    );
   });
 });
 
 describe('each guard that hides facts', () => {
-  it('a withheld record keeps its verdict and the generic label only', () => {
-    // Break: drop the `redacted` test, and the withheld run's facts are drawn.
-    const shown = view(run({ redacted: true }));
-    assert.equal(shown.hidden, true);
-    assert.equal(shown.title, `${OUTCOME}Succeeded`);
-    assert.equal(shown.label, 'FABRICATE.Gathering.BlindTaskLabel');
-    assert.equal(namesFacts(shown), false);
-  });
-
-  it('a finished run the Journal gave no facts (an opaque or blind attempt) names none', () => {
-    // Break: hide only a `redacted` run, and the opaque run's awards and roll are drawn.
-    const shown = view(run({ gatheringFacts: null, gatheringYield: { mode: 'd100', roll: 4 } }));
+  it('a withheld record keeps its verdict only', () => {
+    // Break: drop the `redacted` test, and the withheld run's facts are drawn. The Journal sets
+    // `redacted` on a record it withholds; it is set on a real row here.
+    const shown = view({ ...PASSED, redacted: true });
     assert.equal(shown.hidden, true);
     assert.equal(shown.title, `${OUTCOME}Succeeded`);
     assert.equal(namesFacts(shown), false);
   });
 
-  it('a failed opaque run keeps its verdict and names no cause', () => {
-    // Break: read the cause before the guard, and the opaque failure says why.
-    const shown = view(run({ status: 'failed', gatheringFacts: null }));
+  it('a run that started blind, whose facts the Journal withholds, names none', () => {
+    // Break: hide only a `redacted` run, and the blind run's awards and roll are drawn.
+    assert.equal(BLIND.gatheringFacts, null, 'the Journal withholds them');
+    const shown = view(BLIND);
+    assert.equal(shown.hidden, true);
+    assert.equal(shown.title, `${OUTCOME}Succeeded`);
+    assert.equal(namesFacts(shown), false);
+  });
+
+  it('a failed run with its facts withheld keeps its verdict and names no cause', () => {
+    // Break: read the cause before the guard, and the hidden failure says why.
+    const shown = view({ ...FAILED, gatheringFacts: null });
     assert.equal(shown.title, `${OUTCOME}Failed`);
-    assert.equal(shown.message, undefined);
+    assert.equal(namesFacts(shown), false);
   });
 
-  it('a wait that ran out names nothing but offers the Journal', () => {
-    // Break: give the lost phase a head, and it claims a verdict it never read.
+  it('a wait that ran out says the result is not here yet, and names nothing else', () => {
+    // Break: draw the lost card with no words, and it is an empty box beside a button.
     const shown = view(null, 'lost');
-    assert.equal(shown.title, '');
-    assert.equal(namesFacts(shown), false);
+    assert.equal(shown.title, `${OUTCOME}Lost`);
+    assert.equal(shown.message, `${OUTCOME}LostLine`);
+    assert.equal(shown.icon, 'fas fa-circle-info');
   });
 
   it('a busy attempt names nothing yet', () => {

@@ -43,17 +43,19 @@ const CAUSE_KEYS = Object.freeze({
   tool: 'FABRICATE.App.Journal.History.FailedTool',
   event: 'FABRICATE.App.Journal.History.FailedEvent',
   trigger: 'FABRICATE.App.Journal.History.FailedTrigger',
+  eventUnnamed: 'FABRICATE.App.Journal.History.FailedEventUnnamed',
 });
 
-/** Why a failed gathering run failed, or '' where another reader says it. */
-export function gatheringCauseText(cause, localize) {
-  const key = CAUSE_KEYS[cause?.code];
+/** Why a failed gathering run failed, or '' where another reader says it; `keys` swaps the
+ *  sentences, `eventUnnamed` and `check` included, for another surface's. */
+export function gatheringCauseText(cause, localize, keys = CAUSE_KEYS) {
+  const key = keys[cause?.code];
   if (!key || (cause.code === 'trigger' && cause.face != null)) return '';
   if (cause.code === 'routedOutcome' && !cause.outcome) {
-    return localize('FABRICATE.App.Journal.History.FailedCheck');
+    return localize(keys.check);
   }
   if (cause.code === 'event' && list(cause.events).length === 0) {
-    return localize('FABRICATE.App.Journal.History.FailedEventUnnamed');
+    return localize(keys.eventUnnamed);
   }
   return localize(key, {
     outcome: cause.outcome ?? '',

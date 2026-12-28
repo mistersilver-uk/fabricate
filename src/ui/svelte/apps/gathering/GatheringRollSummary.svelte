@@ -4,10 +4,11 @@
   salvage's `SalvageRollSummary` is: the verdict as its head, then the cause sentence, the roll,
   the check's evidence rows and what came back as award pills. Below them is what the attempt
   spent and used up, the events that fired and the tools that broke, each on one line. A timed
-  start says when its run is ready. Every fact comes from the Journal's record of the run, through
-  `gatheringOutcomeView`. A withheld record keeps its verdict, the generic task label and Open in
-  Journal. A wait that ran out draws Open in Journal alone. There is no Back button: another
-  selection, attempt or character clears it.
+  start's head says when its run is ready. Every fact comes from the Journal's record of the run,
+  through `gatheringOutcomeView`. A withheld record keeps its verdict and Open in Journal. A wait
+  that ran out says the result is not here yet, beside Open in Journal. Only the head and the
+  message are a polite live region; focus stays where it was and nothing scrolls. There is no Back
+  button: another selection, attempt or character clears it.
 
   Props:
   | prop | values | default | contract |
@@ -43,20 +44,26 @@
     {tone}
     data-gathering-outcome={phase}
     data-gathering-outcome-hidden={view.hidden ? '' : undefined}
-    role="status"
-    aria-live="polite"
-    aria-busy={view.verdict === 'busy' ? 'true' : undefined}
   >
     <div class="gathering-outcome is-{view.verdict}">
-      {#if view.title}
-        <p class="gathering-outcome-head">
+      <!-- The polite region is the head and the message alone; focus stays on Attempt. -->
+      <div
+        class="gathering-outcome-live"
+        role="status"
+        aria-live="polite"
+        aria-busy={view.verdict === 'busy' ? 'true' : undefined}
+        data-gathering-outcome-live
+      >
+        <p
+          class="gathering-outcome-head"
+          data-gathering-outcome-ready-at={view.readyAt || undefined}
+        >
           <i class={view.icon} aria-hidden="true"></i><span>{view.title}</span>
         </p>
-      {/if}
-      {#if view.label}<p class="gathering-outcome-text">{view.label}</p>{/if}
-      {#if view.message}<p class="gathering-outcome-text" data-gathering-outcome-message>
-          {view.message}
-        </p>{/if}
+        {#if view.message}<p class="gathering-outcome-text" data-gathering-outcome-message>
+            {view.message}
+          </p>{/if}
+      </div>
       {#if view.roll != null}{@render fact(
           'data-gathering-outcome-roll',
           'fa-dice-d20',
@@ -98,14 +105,8 @@
       {#if view.broken}{@render fact(
           'data-gathering-outcome-tools',
           'fa-hammer',
-          localize('FABRICATE.App.Gathering.Outcome.Broke'),
+          localize('FABRICATE.App.Gathering.Outcome.Broken'),
           view.broken
-        )}{/if}
-      {#if view.readyAt}{@render fact(
-          'data-gathering-outcome-ready-at',
-          'fa-calendar',
-          localize('FABRICATE.App.Journal.Summary.ReadyAt'),
-          view.readyAt
         )}{/if}
       {#if onOpenJournal && view.verdict !== 'busy'}
         <div class="gathering-outcome-actions">
@@ -155,6 +156,12 @@
     margin: 0;
     font-size: 12px;
     color: var(--fab-text-muted);
+  }
+
+  .gathering-outcome-live {
+    display: flex;
+    flex-direction: column;
+    gap: var(--fab-space-chip);
   }
 
   .gathering-outcome-used {
