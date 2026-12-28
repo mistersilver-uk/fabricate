@@ -63,6 +63,7 @@ import { expectState } from './rowState.mjs';
 import { SANDBOX_RAIL_ROWS } from './sandboxRailRows.mjs';
 import { SIMPLE_CURRENCY_SAVE_ROWS } from './simpleCurrencySaveRow.mjs';
 import { SIMPLE_FAILURE_SAVE_ROWS } from './simpleFailureSaveRow.mjs';
+import { STAGE_ORDER_RESET_ROWS } from './stageOrderResetRow.mjs';
 import { SWITCHED_OFF_ROWS } from './switchedOffRows.mjs';
 import { TASK_BROWSER_ROWS } from './taskBrowserRows.mjs';
 import { TASK_DC_ROWS } from './taskDcRow.mjs';
@@ -288,6 +289,7 @@ export const GATHERING_ROWS = Object.freeze([
   ...BIOME_CHECK_TERM_ROWS,
   ...BIOME_TERM_EDITOR_ROWS,
   ...CHOICE_AWARD_ROWS,
+  ...STAGE_ORDER_RESET_ROWS,
   // A Progressive system of its own, which stores its mode: it walks last, after every reload.
   ...PROGRESSIVE_ROWS,
 ]);

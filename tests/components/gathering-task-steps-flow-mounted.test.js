@@ -155,12 +155,17 @@ describe('GatheringTaskDetail award steps, driven', () => {
       localized('FABRICATE.App.Gathering.Detail.StepNoDc')
     );
     const hint = () => root.querySelector(':scope .gathering-task-steps-hint').textContent.trim();
-    assert.equal(hint(), localized('FABRICATE.App.Gathering.Detail.AwardStepsHintReorder'));
+    const note = () => root.querySelector(':scope [data-progressive-order-note]');
+    assert.equal(hint(), localized('FABRICATE.App.Gathering.Detail.AwardStepsHint'));
+    assert.ok(
+      note().textContent.includes(localized('FABRICATE.App.Gathering.Detail.AwardStepsYours'))
+    );
     await harness.setProps({
       task: task({ progressive: progressive({ steps, allowReorder: false }) }),
     });
     await settle();
     assert.equal(hint(), localized('FABRICATE.App.Gathering.Detail.AwardStepsHint'));
+    assert.equal(note(), null, 'no reorder note where the GM fixed the order');
   });
 
   it('never sends an empty order, for a re-orderable task with no steps', async () => {

@@ -1004,6 +1004,7 @@ An alchemy brew sends no order: its start names no recipe, and alchemy has no pr
 The permission is the stricter of the run's accepted terms and the live recipe, read at resolve time: while either forbids re-ordering the held order is kept but ignored.
 A versioned run with accepted terms that holds no order, one made before runs held it included, resolves and previews in the authored order on every client.
 - **A legacy crafting run, and a craft that keeps no run, reads the order of the EXECUTING user live, at resolve time** — not the actor owner's.
+- A Craft pressed in the crafting window first lands the player's pending order write, a move inside its debounce or a reset still being written, so the start or continue sends the order the player just set; a refused write, already reverted and announced, crafts nothing, as salvage and gathering start nothing.
 - **Salvage reads the order captured on its run record at start**, never from settings.
 - This asymmetry is deliberate and load-bearing, not drift.
 A world-time-resumed salvage is driven by the synced `updateWorldTime` hook, which fires on every client with no ownership filter, so whichever client wins the race executes the resume.

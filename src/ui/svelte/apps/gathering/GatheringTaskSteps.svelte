@@ -6,9 +6,12 @@
   whose component has no DC says so in a chip; the listing refuses that task. A step whose
   component can fire a complication opens to crafting's "This can go wrong" band,
   `ProgressiveStageBand` in the forecast tense, which rides on the step and so moves with it. A
-  task that forbids re-ordering draws no grip and no chevrons, and says the GM set the order; the
-  hint says the order is the player's to choose only where it is. There is no reset, as crafting
-  has none. A discovered Progressive task in a blind place sends no steps, so in their place,
+  task that forbids re-ordering draws no grip and no chevrons, and says the GM set the order; one
+  a player may re-order says so under the list, with "Use GM's order", crafting's and salvage's
+  shared `ProgressiveOrderNote`, its button below the sentence while the rail is narrow and beside
+  it once the column is wide (the stacked layout), as the other two lists draw it, unavailable
+  while an Attempt is starting (`busy`) or the steps are already in the GM's order. A discovered
+  Progressive task in a blind place sends no steps, so in their place,
   under Requirements, one caption says the place keeps them hidden, and a player who reads
   "Thresholds" on its row knows why none are listed.
 
@@ -21,6 +24,7 @@
   import Kicker from '../../components/Kicker.svelte';
   import SortableList from '../../components/SortableList.svelte';
   import { localize } from '../../util/foundryBridge.js';
+  import ProgressiveOrderNote from '../crafting/detail/ProgressiveOrderNote.svelte';
   import ProgressiveStageBand from '../crafting/detail/ProgressiveStageBand.svelte';
   import ProgressiveStageRow, {
     stageLabel,
@@ -28,7 +32,7 @@
     stageRowData,
   } from '../crafting/detail/ProgressiveStageRow.svelte';
 
-  let { order, task = null } = $props();
+  let { order, task = null, busy = false } = $props();
 
   const taskId = $derived(String(task?.id ?? ''));
   const steps = $derived(order?.steps ?? []);
@@ -36,6 +40,10 @@
     task?.blind === true && task?.check?.ladder === 'steps' && task?.progressive == null
   );
   const reorderable = $derived(order?.reorderable === true);
+  // Below the sentence only while the column is narrow, so the button never spans a wide panel.
+  const WIDE_COLUMN_PX = 480;
+  let width = $state(0);
+  const notePlacement = $derived(width >= WIDE_COLUMN_PX ? 'inline' : 'below');
 </script>
 
 {#snippet stateChip(step)}
@@ -47,14 +55,10 @@
 {/snippet}
 
 {#if steps.length > 0}
-  <section class="gathering-task-steps" data-gathering-award-steps>
+  <section class="gathering-task-steps" data-gathering-award-steps bind:clientWidth={width}>
     <Kicker as="p">{localize('FABRICATE.App.Gathering.Detail.AwardSteps')}</Kicker>
     <p class="gathering-task-steps-hint">
-      {localize(
-        reorderable
-          ? 'FABRICATE.App.Gathering.Detail.AwardStepsHintReorder'
-          : 'FABRICATE.App.Gathering.Detail.AwardStepsHint'
-      )}
+      {localize('FABRICATE.App.Gathering.Detail.AwardStepsHint')}
     </p>
     <!-- Keyed on the task, so a list never speaks the previous task's pending sentence. -->
     {#key taskId}
@@ -79,11 +83,15 @@
         {#snippet body(step)}<ProgressiveStageBand stage={step} tense="forecast" />{/snippet}
       </SortableList>
     {/key}
-    {#if !reorderable}
-      <p class="gathering-task-steps-hint" data-progressive-stage-fixed-note>
-        {localize('FABRICATE.App.Crafting.Detail.StageOrderFixed')}
-      </p>
-    {/if}
+    <ProgressiveOrderNote
+      canReorder={reorderable}
+      isCustom={order.isCustom}
+      {busy}
+      actionsPlacement={notePlacement}
+      text={localize('FABRICATE.App.Gathering.Detail.AwardStepsYours')}
+      onReset={() =>
+        void order.reset(localize('FABRICATE.App.Crafting.Detail.StageOrderResetAnnouncement'))}
+    />
   </section>
 {:else if hidden}
   <Caption

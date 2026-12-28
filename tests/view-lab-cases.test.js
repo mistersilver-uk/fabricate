@@ -4705,9 +4705,10 @@ test('every crafting case claims exactly the resolution-mode body it renders', (
 
   // The check above is only worth anything if it looked at the cases. It did not, in its first
   // draft, and passed clean.
+  // 216 with the 20 stage-order frames, whose shared note lives in `apps/crafting/detail`.
   assert.equal(
     examined.length,
-    196,
+    216,
     `expected every crafting-path case to be examined, saw ${examined.length}`
   );
   assert.ok(

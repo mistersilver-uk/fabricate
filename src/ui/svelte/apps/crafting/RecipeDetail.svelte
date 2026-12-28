@@ -38,6 +38,8 @@
     stageAnnouncement = '',
     onReorderStage = null,
     onReorderStageSettled = null,
+    stageOrderCustom = false,
+    onResetStageOrder = null,
     // Per-step requirement projection. Like the progressive props above,
     // this single prop set is passed to all four bodies; only SimpleRecipeBody reads
     // it. It must be declared and forwarded here — a prop that skips this dispatcher
@@ -163,6 +165,9 @@
           {stageAnnouncement}
           {onReorderStage}
           {onReorderStageSettled}
+          {stageOrderCustom}
+          stageOrderBusy={busy}
+          {onResetStageOrder}
           {steps}
           {rail}
           {activeStepId}

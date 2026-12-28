@@ -646,21 +646,6 @@ export function createCraftingStore({ services } = {}) {
   }
 
   /**
-   * Craft a recipe. Guards against re-entrancy via `craftInFlight`. A REFUSAL
-   * (`success: false` with no resolved disposition) is surfaced through
-   * `services.notify` and leaves the listing untouched; a success OR a resolved
-   * failed check records the roll outcome and quietly refreshes the listing.
-   *
-   * The `services.craftRecipe` call is wrapped: the underlying crafting engine can
-   * throw (e.g. on the currency-payment macro path), so a thrown error is caught
-   * and surfaced as a localized generic failure notification rather than an
-   * unhandled rejection. `craftInFlight` is always cleared in `finally` so a throw
-   * never leaves the craft action stuck.
-   *
-   * @param {object|null} recipe The recipe model (or null to use the selection).
-   * @returns {Promise<object|null>} The craft result.
-   */
-  /**
    * The scoped essence funding to send with a craft, or null when the player has not
    * funded this scope at all (which keeps today's behaviour byte-for-byte: the engine
    * allocates its own suggestion).
@@ -689,12 +674,20 @@ export function createCraftingStore({ services } = {}) {
     };
   }
 
+  /**
+   * Craft `recipe`, or the selection, guarded by `craftInFlight`, and answer the result or null.
+   * It first lands the pending stage-order write, since the client sends the stored order with the
+   * craft's start: a refused write, already reverted and announced, crafts nothing. A REFUSAL
+   * (`success: false`, no resolved disposition) is notified and leaves the listing; a success or a
+   * resolved failed check records the roll and refreshes it. A throw is notified generically.
+   */
   async function craft(recipe) {
     if (craftInFlight) return null;
     const recipeId = recipe?.id ?? selectedRecipeId;
     if (!recipeId) return null;
     craftInFlight = true;
     try {
+      if (order.pending && (await order.flush()).ok === false) return null;
       const result = await services?.craftRecipe?.({
         actorId: currentActorId(),
         recipeId,
@@ -827,6 +820,10 @@ export function createCraftingStore({ services } = {}) {
     get orderedProgressiveStages() {
       return order.orderedStages;
     },
+    /** Whether the drawn stage order differs from the GM's, which offers "Use GM's order". */
+    get stageOrderCustom() {
+      return order.isCustom;
+    },
     /** The raw stored order map, keyed `recipe:<id>`. */
     get progressiveOrders() {
       return order.orders;
@@ -890,6 +887,8 @@ export function createCraftingStore({ services } = {}) {
     toggleFavourite,
     reorderProgressiveStage: order.reorder,
     flushProgressiveOrder: order.flush,
+    // "Use GM's order": the committing reset, which speaks `announcement` in the list's region.
+    resetStageOrder: (announcement) => order.reset(announcement),
     setPage: pageWindow.setPage,
     setPageSize: pageWindow.setPageSize,
     chooseIngredientSet,
