@@ -124,7 +124,8 @@
   }
 </script>
 
-<!-- A gathering tool card that broke wraps its name rather than cut it short (`wrapName`). -->
+<!-- A gathering tool card that broke wraps its name rather than cut it short (`wrapName`), and
+     keeps its "Broken" whole. -->
 {#snippet items(label, entries, kind)}
   {#if entries.length}
     <section class="journal-history-items" data-history-items={kind}>
@@ -136,6 +137,7 @@
             quantity={item.quantityText}
             detail={item.evidence ?? ''}
             truncateName={!item.wrapName}
+            wholeDetail={item.wrapName === true}
           />{/each}
       </div>
     </section>

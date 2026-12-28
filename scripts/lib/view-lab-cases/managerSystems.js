@@ -300,7 +300,8 @@ export const CASES = Object.freeze([
     expectView: 'system-edit',
     expectSelector: '[data-feature-key="multiStepRecipes"].is-feature-disabled',
     expectCenterHit: '[data-feature-key="multiStepRecipes"] .fabricate-toggle',
-    // The tile dims its glyph and name only, so the switch keeps its own disabled face.
+    // The tile dims its glyph and name only, and the switch keeps its own unavailable face: its
+    // track dims, and the button does not, as its opacity would dim the keyboard ring.
     expectLayout: {
       controls: [
         {
@@ -309,6 +310,10 @@ export const CASES = Object.freeze([
         },
         {
           selector: '[data-feature-key="multiStepRecipes"] .fabricate-toggle',
+          styles: 'opacity: 1',
+        },
+        {
+          selector: '[data-feature-key="multiStepRecipes"] .manager-status-toggle-track',
           styles: 'opacity: 0.45',
         },
       ],

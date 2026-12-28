@@ -28,6 +28,9 @@ const GATHERING_FACT_EVIDENCE = Object.freeze({
     ':has([data-history-items="used-up"] [data-list-row] ~ [data-list-row])' +
     ':has([data-history-items="tools"] [data-list-row] ~ [data-list-row])' +
     ':has([data-history-spent])',
+  // The same with a third, long-named tool that broke: its name wraps and "Broken" stays whole.
+  'long-tool':
+    ':has([data-history-items="tools"] [data-list-row] ~ [data-list-row] ~ [data-list-row])',
   // A Routed success states its target and margin; the node that came back is left out.
   routed: ':has([data-check-evidence-rows]):has([data-history-spent])',
   // Fabricate closed the run: what its start already spent, and no award steps.
@@ -39,10 +42,12 @@ const GATHERING_FACT_EVIDENCE = Object.freeze({
   chips: ':has([data-history-steps])',
 });
 
+const BROKEN_TOOL_STATES = new Set(['used-up', 'long-tool']);
+
 const CHIP_LIST =
   ':has(.journal-history-list > [role="listitem"]:nth-child(3) .manager-chip[data-history-outcome="succeeded"])';
 
-/** Twelve full-window witnesses: six persisted gathering records at the wide and narrow widths. */
+/** Fourteen full-window witnesses: seven persisted gathering records at the wide and narrow widths. */
 export function journalGatheringFactsCases() {
   return [1280, 1024].flatMap((width) =>
     Object.entries(GATHERING_FACT_EVIDENCE).map(([state, evidence]) =>
@@ -65,6 +70,16 @@ export function journalGatheringFactsCases() {
           state === 'chips'
             ? `.journal-view-grid${CHIP_LIST} [data-journal-detail]${evidence}`
             : `[data-journal-detail]${evidence}`,
+        // A broken tool's "Broken" reads whole beside its wrapped name, inside its card.
+        ...(BROKEN_TOOL_STATES.has(state) && {
+          expectLayout: {
+            containerSelector: '[data-journal-detail]',
+            wholeWords: {
+              selector: '[data-history-items="tools"] .fabricate-list-row-detail',
+              within: '[data-list-row]',
+            },
+          },
+        }),
         kinds: ['player', 'journal', 'gathering', ...(width === 1024 ? ['responsive'] : [])],
         sourceMatches: [
           JOURNAL_SOURCES,

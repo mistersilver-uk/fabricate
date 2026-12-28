@@ -17,6 +17,7 @@ export const LAB_GATHERING_FACT_STATES = Object.freeze([
   'history-data-gathering-steps',
   'history-data-gathering-event',
   'history-data-gathering-used-up',
+  'history-data-gathering-long-tool',
   'history-data-gathering-routed',
   'history-data-gathering-closed',
   'history-data-gathering-chips',
@@ -47,6 +48,8 @@ const ore = (context, id, componentId, name, img, quantity) => ({
   img: art(img),
   quantity,
 });
+const LONG_TOOL_NAME = "Deepdelver's Reinforced Thunderstriking Prospecting Pickaxe";
+
 const STEP_ORE = [
   ['step-iron', 'sm-iron-ore'],
   ['step-copper', 'sm-copper-ore'],
@@ -168,38 +171,36 @@ function eventFailed(context, task) {
   });
 }
 
-/** A failed Simple check that used up its bait, broke its pick and gave half its stamina back. */
-function usedUp(context, task) {
+/**
+ * A failed Simple check that used up its bait, broke its hammer and gave half its stamina back. The
+ * bait is recorded as the engine records a used-up item, by its own name and picture and with no
+ * component; the tools as the engine records a tool, by the held item alone, named by that item.
+ */
+function usedUp(context, task, state = 'history-data-gathering-used-up') {
   const bait = [
-    ore(
-      context,
-      'facts-lamp-oil',
-      'sm-coal',
-      'Lamp Oil',
-      'consumables/potions/bottle-round-corked-yellow.webp',
-      1
-    ),
-    ore(
-      context,
-      'facts-candle',
-      'sm-coal',
-      'Tallow Candle',
-      'sundries/lights/candle-unlit-red.webp',
-      2
-    ),
-  ];
-  const tool = (id, name, img, broken) => ({
-    componentId: id,
-    itemRef: {
-      actorUuid: context.actorUuid,
-      itemUuid: `${context.actorUuid}.Item.${id}`,
-      quantity: 1,
-    },
+    ['facts-lamp-oil', 'Lamp Oil', 'consumables/potions/bottle-round-corked-yellow.webp', 1],
+    ['facts-candle', 'Tallow Candle', 'sundries/lights/candle-unlit-red.webp', 2],
+  ].map(([id, name, img, quantity]) => ({
+    actorUuid: context.actorUuid,
+    itemUuid: `${context.actorUuid}.Item.${id}`,
     name,
     img: art(img),
+    quantity,
+  }));
+  const tool = (id, broken, name = undefined) => ({
+    ...(name && { name }),
+    componentId: null,
+    toolId: id,
+    itemRef: {
+      actorUuid: context.actorUuid,
+      // The lab's held tool, whose uuid is its registered item's, as the gatherer holds it.
+      itemUuid: `Item.${id}`,
+      quantity: 1,
+    },
     broken,
   });
-  return seamRun(context, 'history-data-gathering-used-up', {
+  const withLongTool = state === 'history-data-gathering-long-tool';
+  return seamRun(context, state, {
     task,
     status: 'failed',
     mode: 'simple',
@@ -214,8 +215,10 @@ function usedUp(context, task) {
       economy(4),
       applied('refund', 'refundGatheringStamina', { refundedAmount: 2 }),
       applied('tools', 'applyGatheringTools', [
-        tool('facts-pick', 'Miner’s Pick', 'tools/hand/pickaxe-steel-white.webp', true),
-        tool('facts-lantern', 'Hooded Lantern', 'magic/light/light-lantern-lit-white.webp', false),
+        tool('sm-tool-hammer', true),
+        tool('sm-tool-anvil', false),
+        // A broken tool recorded under a long name of its own, which wraps beside a whole "Broken".
+        ...(withLongTool ? [tool('lab-tool-long', true, LONG_TOOL_NAME)] : []),
       ]),
     ],
     economyEvidence: {
@@ -224,6 +227,9 @@ function usedUp(context, task) {
     },
   });
 }
+
+/** The used-up record with a third, long-named tool that broke. */
+const longTool = (context, task) => usedUp(context, task, 'history-data-gathering-long-tool');
 
 /** A Routed success that states its target and margin; the node it took came back. */
 function routed(context, task) {
@@ -321,6 +327,9 @@ function closed(context, task) {
   };
 }
 
+/** The record builders, each `(context, task)`, which the chat-card states post through the engine. */
+export const GATHERING_FACT_RUNS = Object.freeze({ steps, eventFailed, usedUp, routed });
+
 /**
  * Run sets per state, keyed by `journalCaseState`. The chips state lists a finished run of each
  * kind, so the Finished list reads Made, Gathered and Recovered.
@@ -331,6 +340,7 @@ export function gatheringFactRunSets(context, { task, craft, salvage }) {
     'history-data-gathering-steps': gathering(steps),
     'history-data-gathering-event': gathering(eventFailed),
     'history-data-gathering-used-up': gathering(usedUp),
+    'history-data-gathering-long-tool': gathering(longTool),
     'history-data-gathering-routed': gathering(routed),
     'history-data-gathering-closed': gathering(closed),
     'history-data-gathering-chips': () => ({

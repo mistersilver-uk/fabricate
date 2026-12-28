@@ -1138,7 +1138,7 @@ A Simple task's sets, a Routed task's sets and a d100 task's Failure set may hol
 A knowledge result is refused in any set, and Save, the start gate and the data boundary refuse alike.
 A choice group stands where [Gathering Choice Groups](#gathering-choice-groups) says, and its currency members are credited as a currency result is.
 
-- The amount is resolved once, when the terminal is planned, through the rolled-amount resolver an Item's amount uses, and the credit records the roll.
+- The amount is resolved once, when the terminal is planned, through the rolled-amount resolver an Item's amount uses, and the credit records the roll, with its `@` references resolved for the gatherer at roll time.
 - The credit goes to the gatherer, never to a Component Source that paid the costs, through the world currency strategy's writer and crafting's reward plan.
 - The credit is an execution-journal effect of its own, `rewards` of kind `awardRewards`, directly after the `results` effect.
 Its planned field holds each credit due, `{ resultId, unit, amount, rolled }`, stored with the terminal history before any effect runs, and the credit pays that stored plan; its receipt holds `currencyCredits`.
@@ -2852,6 +2852,17 @@ The comparison alone decides whether the hook fires: a change that leaves the us
 5. GM-only diagnostics may be whispered or otherwise restricted to GMs.
 6. Chat message creation occurs only after the relevant state transition is accepted or persisted enough to avoid announcing events that later fail to commit.
 7. Chat output is customizable by localization and may be customizable by macro/provider where approved.
+8. A gathering result card adds the run's own facts, read from the run as its record reads them:
+   - a failed card names its reason in player words, by its cause (the check, its Routed outcome, a total outside every outcome, no award step, a broken tool, an event, a trigger or the d100 rule), and never names a trigger or says an event was forced;
+   - a Routed card names the outcome its roll landed on;
+   - a successful Progressive card says how many award steps it awarded of all its steps, counting the steps reached and the one partly reached; a failed card names no steps, since the run keeps none when it fails;
+   - a card lists what the attempt's start used up under one "Consumed" section, whatever the verdict, while a broken tool stays under "Tools Broken" and an unbroken tool is never listed;
+   - a failed card that brought nothing back says so.
+9. None of the lines in 8 appear on the card of a run in an opaque blind place, a run whose task identity is hidden, or a run that started blind, whose check was secret.
+   The verdict, the generic task label, the events that fired, the complications and the broken tools stay as they are.
+10. Every gathering result card, whether 9 hides its facts or not:
+    - names each item on it, used up, brought back or broken, by the name and picture the run recorded, then its item's, then its component's, as the Journal reads them;
+    - draws neither a failed card's "nothing brought back" nor a success's "nothing found" while the run still owes the player a pick.
 
 ## Misconfiguration Errors
 

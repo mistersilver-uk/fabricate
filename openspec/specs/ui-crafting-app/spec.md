@@ -406,6 +406,7 @@ A refused choice cancels the whole batch with zero mutation, and a resource that
 - **A ROLLED result amount states its roll beside the produced line** on the crafting and salvage card, in the same `{formula} = {total}` shape and the same treatment the card's rolled-check-total row uses, so the run that says what was produced also says what produced it.
   An EMPTY AWARD — a total of zero or less, which creates no item — is stated as its own row naming what produced nothing, never omitted, because a player who watched the dice fall is owed the outcome.
   The card reads the roll the award recorded and never re-rolls it.
+  The recorded formula has its `@` references read for the crafting character at roll time and its dice as written (`1d4 + @abilities.str.mod` reads `1d4 + 3`), so the card states the roll as it was made after the character changes; a formula that does not then read as a valid formula is recorded as written, and an amount recorded earlier reads as it was recorded.
   The evaluated rolls are carried in the message's `rolls`, which is what sounds the dice and animates Dice So Nice; the custom card content survives that, and neither card is ever whispered, so carrying them hides it from nobody.
   The gathering card states no roll — it has its own builder and its own row shape — and the run journal is where a gathered amount's roll is read.
 - **A card lists the currency credits and knowledge grants its craft awarded**, as rows of the results section after the created Items, each drawing its kind's glyph in place of an image.

@@ -11,7 +11,7 @@
  *   the ids an older report names, in its own order. A failed check has no report and no steps.
  *   Each reads Reached, Partial, Skipped or Not reached; its name is read live by component.
  * - Cause: a code naming why a failed run failed, never text and never the trigger.
- * - Check: a Routed record's executed check, for its Needed and Margin rows.
+ * - Check: a Routed record's executed check, for its Needed and Margin rows; its outcome's name.
  *
  * The caller decides whether the viewer may see any of it; a player's events lose their forced
  * marks here.
@@ -206,8 +206,10 @@ export function gatheringRunFacts(run, { viewer = null, mapItem, snapshotTask = 
             state: stepState(step?.id, meta),
           }))
         : [],
-    // A Routed record states the target its roll needed and its margin, as crafting's does.
+    // A Routed record states the target its roll needed and its margin, as crafting's does, and
+    // the chat card names the outcome it landed on.
     check: mode === 'routed' && resolved ? executedCheckDisplay(result) : null,
+    outcome: mode === 'routed' && resolved ? stringOrNull(result?.outcome) : null,
   };
 }
 

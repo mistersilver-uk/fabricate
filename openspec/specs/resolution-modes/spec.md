@@ -74,6 +74,7 @@ Moving a multi-INGREDIENT-SET recipe into `alchemy` is a best-effort
 
 A result carrying `alternatives` is a choice group (`data-models/spec.md` § Result, requirements 8 to 15), and every non-progressive mode awards it in whichever result set the mode routed to, the reserved failure-role set included.
 A group's N resolves once, when the group is awarded, through the same roll seam a rolled amount does, floored at zero and capped at 64.
+Every roll through that seam records its formula with its `@` references resolved for the crafting character at roll time and its dice as written, or as written where the resolved text does not read as a valid formula; an amount recorded before this reads as it was recorded.
 A rolled group rolls its `selectionFormula` once for each alternative it draws, against the crafting character, never reusing the check the craft already made, and reads each roll off its alternatives' ranges as an ordered ladder.
 Without repeats each later roll reads only the alternatives not yet awarded; with repeats N is exact.
 A group whose chooser is the player awards nothing when the stage resolves: it persists a pending award choice that the player settles once, and the unversioned award paths refuse a recipe carrying one before anything is consumed.

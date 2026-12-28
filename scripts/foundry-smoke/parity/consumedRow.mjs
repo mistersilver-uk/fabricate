@@ -3,7 +3,8 @@
  * pass. The GM gathers once holding two: the run fails and, read after a reload, one herb is left
  * and the history entry names the one consumed. With none left the start is refused as Missing
  * materials (`CONSUMED_BLOCKED`) and the stamina pool and node count are as before. Made timed, a start takes the last
- * herb and a cancel gives nothing back. The Journal lists the one herb each run used up, and the
+ * herb and a cancel gives nothing back. The failed run's chat card lists the one herb under
+ * Consumed and names the check as its reason. The Journal lists the one herb each run used up, and the
  * stamina the cancelled run's start spent. A last timed start loses its place before it ends: the
  * place leaves the stored places, as an import without it leaves them, because the module's own
  * delete removes the place's runs with it and a deleted task alone leaves the run its start
@@ -12,6 +13,7 @@
  * puts back the settings, whole, the actor and the chat it changed, after it is recorded.
  */
 
+import { chatFactsOf } from './chatFactsProbe.mjs';
 import {
   captureFailureCosts,
   failOnce,
@@ -191,6 +193,7 @@ const consumedAttemptRow = {
       await stock(2);
       const attempt = { ...where, environmentId: SPEC.environmentId, nodes: NODES };
       const failed = await c.gm.evaluate(failOnce, attempt);
+      const failedCard = await c.gm.evaluate(chatFactsOf, { messageIds: prior.messageIds });
       // What a fresh client reads from the stored actor, not the page's memory.
       await c.reloadGm();
       const afterFailure = await c.gm.evaluate(herbFacts, { ...where, runId: failed.runId });
@@ -220,6 +223,7 @@ const consumedAttemptRow = {
       const note = expectFacts(
         {
           failed,
+          failedCard,
           afterFailure,
           failedJournal,
           refused,
@@ -246,6 +250,9 @@ const consumedAttemptRow = {
             afterCancel.herbs === 0 &&
             afterCancel.status === 'cancelled' &&
             afterCancel.consumed === 1,
+          "the failed run's chat card lists the herb under Consumed, once, beside its reason":
+            failedCard.found && failedCard.consumed.length === 1 && failedCard.reason === 'check',
+          'and its text holds no "undefined" or unfilled slot': failedCard.unfilled === false,
           'the Journal lists the herb the failed run used up, once':
             failedJournal.facts?.usedUp === 1,
           'and the herb the cancelled run used up, once, with the stamina its start spent':

@@ -135,7 +135,11 @@ export function rolledAmountText(rolled, quantity, localize = (key) => key) {
   const total = Number(rolled?.total);
   if (formula === '' || !Number.isFinite(total)) return '';
   const key = Number(quantity) > 0 ? ROLLED_AMOUNT_KEYS.produced : ROLLED_AMOUNT_KEYS.empty;
-  return String(localize(key)).replace('{formula}', formula).replace('{total}', String(total));
+  // The values go with the key, as Foundry's format fills them; the fill after is for a lookup that
+  // leaves them.
+  return String(localize(key, { formula, total }))
+    .replace('{formula}', formula)
+    .replace('{total}', String(total));
 }
 
 /** The sentence a knowledge grant reads, by its recorded outcome. */
@@ -293,18 +297,34 @@ export function renderCountSummary(check, localize = (key) => key) {
   );
 }
 
+/**
+ * A result pill in `block`'s card (`craft` or `gather`): the success or failure tone and its icon,
+ * then `text`, escaped. The gathering card states its Routed outcome in it.
+ */
+export function renderResultPill({ block = 'craft', succeeded, text, icon = null }) {
+  const glyph = icon ?? (succeeded ? 'fa-circle-check' : 'fa-circle-xmark');
+  const classes = RESULT_PILL_CLASSES[block][succeeded ? 'success' : 'failure'];
+  return `<div class="${classes}"><i class="fa-solid ${glyph}" aria-hidden="true"></i>${esc(text)}</div>`;
+}
+
+// Each class written whole, so a selector naming one finds it in source.
+const RESULT_PILL_CLASSES = Object.freeze({
+  craft: {
+    success: 'fabricate-craft-chat__result fabricate-craft-chat__result--success',
+    failure: 'fabricate-craft-chat__result fabricate-craft-chat__result--failure',
+  },
+  gather: {
+    success: 'fabricate-gather-chat__result fabricate-gather-chat__result--success',
+    failure: 'fabricate-gather-chat__result fabricate-gather-chat__result--failure',
+  },
+});
+
 /** The Success or Failure pill, or Botch for a public failed count that netted below zero. */
 function renderCheckPill(model, keys, loc) {
   const succeeded = model.status === 'succeeded';
   const botched = !succeeded && isPublicCheckDisplay(model.check) && countBotched(model.check);
-  let icon = succeeded ? 'fa-circle-check' : 'fa-circle-xmark';
-  if (botched) icon = 'fa-skull';
-  let text = loc(succeeded ? keys.checkSuccess : keys.checkFailure);
-  if (botched) text = loc(COUNT_BOTCH_KEY);
-  return (
-    `<div class="fabricate-craft-chat__result fabricate-craft-chat__result--${succeeded ? 'success' : 'failure'}">` +
-    `<i class="fa-solid ${icon}" aria-hidden="true"></i>${esc(text)}</div>`
-  );
+  const text = loc(botched ? COUNT_BOTCH_KEY : keys[succeeded ? 'checkSuccess' : 'checkFailure']);
+  return renderResultPill({ succeeded, text, icon: botched ? 'fa-skull' : null });
 }
 
 /**
@@ -485,13 +505,16 @@ function repeatedComplicationSignatures(entries) {
  * permanent world document, so the safe failure is silence.
  *
  * @param {object} entry
- * @param {(key: string) => string} localize Key-only lookup.
+ * @param {(key: string, data?: object) => string} localize Lookup, given the position to fill.
  * @returns {string}
  */
 function complicationPositionText(entry, localize) {
   const position = entry?.position;
   if (!Number.isInteger(position) || position < 1) return '';
-  return String(localize(COMPLICATION_POSITION_KEY)).replace('{position}', String(position));
+  return String(localize(COMPLICATION_POSITION_KEY, { position })).replace(
+    '{position}',
+    String(position)
+  );
 }
 
 /**

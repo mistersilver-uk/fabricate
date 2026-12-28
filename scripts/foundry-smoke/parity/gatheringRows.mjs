@@ -11,6 +11,7 @@
 import { AWAITING_ROWS } from './awaitingRows.mjs';
 import { BIOME_CHECK_TERM_ROWS } from './biomeCheckTermRow.mjs';
 import { BIOME_TERM_EDITOR_ROWS } from './biomeTermEditorRow.mjs';
+import { CHAT_FACTS_ROWS } from './chatFactsRow.mjs';
 import {
   CHECK_SCREEN_ROWS,
   D100_ODDS_ROWS,
@@ -287,6 +288,7 @@ export const GATHERING_ROWS = Object.freeze([
   ...PROGRESSIVE_REORDER_SWITCH_ROWS,
   ...CRAFTING_ORDER_ROWS,
   ...BIOME_CHECK_TERM_ROWS,
+  ...CHAT_FACTS_ROWS,
   ...BIOME_TERM_EDITOR_ROWS,
   ...CHOICE_AWARD_ROWS,
   ...STAGE_ORDER_RESET_ROWS,

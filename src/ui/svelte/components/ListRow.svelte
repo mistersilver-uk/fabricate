@@ -2,7 +2,8 @@
      supplies entitled display strings. With no form prop the dense output is unchanged; `onOpen`
      makes the content one native button, `openProps` alone an inert div, and `trailing` and
      `aside` sit beside it. `inset="row"` gives the dense selectable form the dense row's inset,
-     and `detailAlign="end"` holds the detail at the trailing edge. `bodyBasis="fill"`
+     and `detailAlign="end"` holds the detail at the trailing edge. `wholeDetail` (unpublished) keeps
+     an untruncated detail's longest word whole, within half the row. `bodyBasis="fill"`
      gives a form's body `flex: 1 1 0`, so text under the name wraps inside it and the trailing
      figures keep the first flex line. `class` and a rest spread land on the root;
      `data-list-row` wins. One root holds every form; `aside` has one render tag, `leading`, `badges`
@@ -70,6 +71,7 @@
     markSize = 22,
     inset = 'form',
     detailAlign = 'start',
+    wholeDetail = false,
     bodyBasis = 'auto',
     selected = undefined,
     current = undefined,
@@ -114,6 +116,7 @@
       'is-card': isCard,
       'is-row-inset': inset === 'row' && form && !isDefault && !isCard,
       'is-detail-end': detailAlign === 'end',
+      'is-whole-detail': wholeDetail === true,
       'is-body-fill': bodyBasis === 'fill' && form,
       'is-danger': tone === 'danger',
       'is-accent': tone === 'accent',
