@@ -196,6 +196,12 @@ It is keyed on the version because a set that lists no tier is a legitimate answ
 Its report rides the transient `_gatheringRoutedTierReport`, which `prepareForImport` turns into reported references owned by the task: `gatheringRoutedSetUnmatched` for each set named after no tier and `gatheringRoutedTierShared` for each tier several sets are named after, each needing attention and each saying to open the task's Results.
 `importFromPackData` maps a raw pack as a file is mapped, when it records a release below `1.39.0` or none; a prepared pack, which `prepareForImport` marks with `worldScopeRefusals`, is not mapped twice.
 Tier ids travel with their check, so nothing is remapped on import, a copy included.
+A payload whose `fabricateVersion` is below `1.41.0`, or records none, MUST then have its one system's gathering rules settled by the SAME per-system function the world pass applies (`settleSystemRules`, `destructive-changes-and-migrations/spec.md` § Gathering System Rules), after the `1.40.0` Progressive events mark, in both schema branches: a slice that stores no rules takes the values most of the bundle's places and d100 tasks resolved under, and every place and task loses its own.
+It is keyed on the version because a bundle made by `1.41.0` or later carries no own rules to settle.
+Its report rides the transient `_gatheringSystemRulesReport`, attached only when a place or task now behaves differently, which `prepareForImport` turns into `changed` `gatheringRuleSettled` references, one for each changed rule of a place and one for each changed task, owned by that place or task.
+The import report lists them under Changed on import, without counting them as needing attention, each row saying which of its crafting system's rules it now uses, what it was, and that the rule changes for the whole system in Gathering settings › Rules.
+A system whose slice already stored rules changes nothing and reports nothing.
+`importFromPackData` settles a raw pack as a file is settled; a prepared pack is not settled twice.
 The imported gathering slice is written through the client's `gatheringConfig` write queue.
 
 `CompendiumImporter.importFromPackData`, which file and pack imports both reach, MUST refuse an export it cannot read before any write or progress toast, right after its GM gate.
@@ -520,6 +526,7 @@ Every SUBJECT pick MUST round-trip, including an AUTHORED EMPTY array, which is 
 A bundle carrying the legacy `craftingCheck.checkModifiers`, the legacy `CraftingSystem.checkModifiers`, a gathering-slice `characterModifiers` library, or the legacy `byRecipe` token is upcast by the export-payload transforms (`applySystemCheckModifierCatalogue`, then `applyUnifiedModifierLibrary`) and is NOT required to round-trip in its legacy form.
 The two run in that order because it is observable: the merge reads only the system-level key, so running it first would merge an empty catalogue out of a bundle carrying only the per-check catalogue and then retire it.
 The gathering slice therefore carries NO `characterModifiers` on export, and a re-keyed entry's references inside the slice are rewritten with it.
+A place's own `eventSelectionMode`, `eventLimit`, `eventPolicy` or `hazard*` rule keys, and a task's own `itemSelectionMode`, are settled into the system's rules by the `1.41.0` upcast above and are NOT required to round-trip; a later bundle that still carries them loses them to the environment store and the task normalizers on import.
 A legacy recipe-level `craftingModifier.policy` in a source bundle is inert and is not required to round-trip: `Recipe._normalizeCraftingModifier` drops it on read (see `data-models/spec.md` requirement 13a), and no resolver consults it.
 A `disclosure` on a result, an ingredient option or an All-of part, and a recipe's `toolDisclosures`, MUST round-trip through `export → import → export` in both keep and copy mode, and an ABSENT one MUST stay absent.
 Copy mode rewrites a `toolDisclosures` key only through the Tool rebind above, and a `disclosure` needs no remap because it names no id.

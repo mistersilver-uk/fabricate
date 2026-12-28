@@ -113,7 +113,7 @@ A configured place where gathering occurs for one crafting system.
 
 #### Gathering Rules
 
-A crafting system's rules for reward and event selection, event outcome and visibility, and whether Progressive rolls events and fires complications.
+A crafting system's rules, the only ones its places and tasks follow, for reward and event selection, event outcome and visibility, and whether Progressive rolls events and fires complications.
 Rarest selection keeps the hits with the lowest real chance this attempt, ties going to the lower authored rank.
 
 [Notes](docs/domain/records.md#gathering-rules)
@@ -2284,7 +2284,7 @@ The gathering implementation checkpoints are in [the domain history](docs/domain
 - Active timed run and recent terminal history listing for the selected actor, including UI-safe rows when browsing is empty or blocked
 - Active, terminal, cancelled, and misconfiguration-cleared gathering run management
 - Routed/progressive gathering result resolution via the shared **Check** engine against the system-level `gatheringCraftingCheck` singleton; routed maps the final (post-step) tier id onto the one result group whose checkOutcomeIds lists it, a per-task `dcOverride` shifts the routed/simple DC unless that check's `dcScope` is `system`, and the per-task `check` formula is no longer consulted at runtime (1.5.0 `migrateGatheringChecksToSystem` seeded the system check from the first per-task `check.formula`)
-- D100 resolution applies selected-system Gathering Rules over legacy task/environment selection fields once rules are authored
+- D100 resolution applies the selected system's Gathering Rules, the only rules its places and tasks follow
 - Current-realm resolution per selected actor's enabled party and system (`manualOverride` precedence; live `travelActor` sensing fall-through; `unresolved` fallback), feeding location-availability evaluation in both listing and the start-attempt guard (`LOCATION_BLOCKED` / `NO_CURRENT_REALM`)
 - Redaction-safe realm disclosure and travel guidance: secret undiscovered realm ids/names never leak to non-GM viewers through labels, `title`, `aria-label`, filter options, or `data-*`
 - Actor realm discovery (`discoveredGatheringRealms`; legacy `discoveredGatheringRegions` flag read as a fallback) and GM reveal/hide mutators; discovery follows the character across party changes

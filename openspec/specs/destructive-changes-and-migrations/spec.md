@@ -1238,7 +1238,7 @@ The pass (`src/migration/migrateGatheringSystemModes.js`) gives every system tha
 4. **A NO-ROLL TASK IN A `d100` SYSTEM CONVERTS WHEN ITS AWARDS STAY THE SAME.** A `straight` task in a system that elects `d100` becomes one enabled 100% drop row per result, in result order, when every result fits a drop row, the system's reward rule keeps every row that hits, and the task has no negative gathering modifier.
    A drop row holds a component or item result with a whole quantity of at least one and no quantity formula, property macro, disclosure or recipe; a stray `unit` is ignored, as the award ignores it.
    The reward rule is the slice's own rules when it stores a `rules` object, otherwise the task's legacy `itemSelectionMode`.
-   The awards stay the same only until the `1.41.0` gathering rules upgrade: in a system that stored no `rules` object, a converted task then votes on the reward selection as any d100 task does, so one its siblings outvote is named to the GM and awards its best row alone.
+   The awards stay the same only until `1.41.0` (§ Gathering System Rules): in a system that stored no `rules` object, a converted task then votes on the reward selection as any d100 task does, so one its siblings outvote is named to the GM and awards its best row alone.
    Each row id is `<task id>-drop-<result id>`, the result's position standing in for a missing or repeated id, suffixed until it is clear of the task's kept rows and of every stored drop-rate adjustment key, so a disabled adjustment never reaches a converted row.
    Drop rows the task already had, including ones stored under the legacy `itemDrops` key, are kept after the new rows, turned off; an entry that is not an object is left out with a console warning naming the system, since it would read as an enabled empty row.
    The result groups are kept, unused, and a kept or switched-off task keeps its stored rows untouched.
@@ -1370,6 +1370,50 @@ Its version is the one constant `GATHERING_PROGRESSIVE_EVENTS_VERSION`, which th
 - **WHEN** a world at `1.39.0` holds a Progressive system whose rules store no `progressiveEvents`, and a timed Progressive run started there
 - **THEN** its rules store `progressiveEvents: false`, the GM is told, and the run matures with no ordinary event
 - **AND** turning events on in its Rules removes the key, and the next attempt rolls its events
+
+### Gathering System Rules (`1.41.0`, `downgradeTo: '1.40.0'`, pure, idempotent)
+
+Before this release a place could hold its own event selection, event limit and event outcome, and a d100 task its own reward selection, and they applied only while the place's crafting system stored no `rules` object.
+A weather or time-of-day change, or any gathering edit in the Manager, wrote default rules for every system and silently switched them off (#3867).
+From this release a crafting system's gathering rules are the only rules its places and tasks resolve under (`gathering-and-harvesting/spec.md` § Gathering Rules).
+The pass (`src/migration/migrateGatheringSystemRules.js`) settles each system once, from what its places and tasks resolved under, so they keep behaving as they did where most of them agreed.
+Its version is the one constant `GATHERING_SYSTEM_RULES_VERSION`, which the registry entry and the import gate both read.
+
+1. **WHICH SYSTEMS ARE SETTLED.** A system whose slice stores no `rules` object, or one holding the Progressive events switch alone, is settled.
+   A system whose slice stores any other `rules` object keeps it byte for byte, since those rules already overrode every place's and task's own.
+   A system with places but no slice gets no slice, and reads the default rules.
+2. **HOW THE RULES ARE CHOSEN.** Each place votes with the event selection and event outcome `1.40.0` resolved for it: its own value as its store read it, the `hazard*` spellings and the old `successWithHazard` and `failureWithHazard` names included, and an unknown value read as the default.
+   Each task votes with its own reward selection, `allDrops` or else `highestRankedDrop`, when the slice stores `d100`, when the slice stores no mode and the task's own mode is d100, or when the task was switched off from d100, since such a task comes back with the mode.
+   Each rule takes the value most votes hold; a tie, or no vote, takes the default.
+   Rules the defaults already give are not written, so a system whose votes all fall on the defaults reads as before with no `rules` object; written rules keep a stored Progressive events switch exactly as stored.
+3. **EVERY PLACE AND TASK IS STRIPPED.** Every place, one whose system no longer exists included, loses `eventSelectionMode`, `eventLimit`, `eventPolicy`, `hazardSelectionMode`, `hazardLimit` and `hazardPolicy`, and every library task loses `itemSelectionMode`.
+4. **THE GM IS TOLD ONLY WHAT CHANGED.** The transient `_gatheringSystemRulesReport` names each system the pass settled with the rules it took, and each place and task of a settled system whose rules now differ from those it resolved under, with each rule's old and new value.
+   The active GM then sees one permanent warning toast, and the console lists each of them.
+   A world where nothing behaves differently sees no toast.
+   In a system that stored rules nothing changes, because `1.40.0` wrote the defaults on every save, so a stored default is no sign of a GM's choice; there the console alone names an own value that was not the default and differed from the system's rule, as one the rules already overrode.
+5. **A HALF-FINISHED PASS IS SAFE TO REPEAT.** The rules are written in the gathering config leg, before the environments leg.
+   When the config leg is saved and a later leg or the version bump fails, the deferred pass still carries the report and the GM is told on that pass, since places already follow the stored rules and the next pass cannot name them again.
+   The next pass finds the rules stored, keeps them, and strips what is left.
+   When the config leg itself fails nothing was saved, the GM is told only of the deferral, and the next pass runs in full.
+   A pass that cannot finish throws a `FatalMigrationError`, so the runner rolls back and the version stays below `1.41.0`.
+6. **RUNS IN PROGRESS END AS THEY STARTED.** A start snapshot records the rules the run resolved under.
+   One taken before this release that recorded no `rules` keeps the event selection, limit and outcome it recorded of the place's own, and one that recorded that the task's own reward selection was used keeps that selection.
+   A run with no snapshot task resolves against its live place, so it follows its system's rules.
+7. **IMPORT SHARES IT.** `migrateExportPayload` settles a bundle's one system the same way, after the Progressive events mark, in both schema branches, when the bundle's `fabricateVersion` is below `1.41.0` or records none; `game.fabricate.importFromPack` settles a raw pack as a file is settled, and leaves a pack `prepareForImport` prepared as it is.
+   The import report lists each changed place and task under "Changed on import", out of the attention count (`import-export/spec.md`).
+8. **WRITERS THAT STILL SEND THE OLD KEYS.** The environment store drops the six place keys from every record it normalizes, and a write through its API that carries any of them logs one console warning naming them.
+   Both task normalizers drop `itemSelectionMode`.
+9. **THE DOWNGRADE LOSES DATA.** `downgradeLosesData: true`.
+   The released `1.40.0` reads each system's stored rules, or the defaults where none were stored, so every place and task behaves as upgraded, but the places' and tasks' own values are gone.
+   Upgrading again runs no pass, since the stored version is already `1.41.0`: a place imported on `1.40.0` with its own event rules then follows its system's rules, so its Rules need checking after upgrading again.
+   The registry label states this under the `REUPGRADE_DROPS_PLACE_EVENT_RULES` caveat, and the listing under `CHANGED_PLACES_AND_TASKS_LISTED`.
+   The `1.38.0` election (§ Gathering Resolution Mode Election) still reads a task's own `itemSelectionMode` for a slice that stores no rules, which after this pass happens only for a slice with no mode, that is after a downgrade and a re-upgrade; a stripped task reads as the default there.
+
+#### Scenario: places that kept their own event outcome
+
+- **WHEN** a world at `1.40.0` holds a d100 system with no `rules` object, two of its places storing `eventPolicy: "failureWithEvent"` and one storing the default
+- **THEN** the system's rules store `eventPolicy: "failureWithEvent"`, no place keeps a value of its own, and the GM is told, the console naming the one place that changed
+- **AND** a later weather change leaves every place resolving `failureWithEvent`
 
 ### Subject Modifier Mark Seed (`1.33.0`, `downgradeTo: '1.32.0'`, pure, clone-first, idempotent)
 

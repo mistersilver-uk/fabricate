@@ -146,7 +146,8 @@ Spec reference: openspec/specs/overview/spec.md, openspec/specs/gathering-and-ha
 
 ## Gathering Rules
 
-These rules are authoritative once authored; existing worlds without a `rules` object may still read legacy per-task item selection, per-environment event selection, and per-environment event policy fields for compatibility.
+They are the only rules a system's places and tasks resolve under, and a system that stores no `rules` object resolves under the defaults.
+A place holds no event selection, event limit or event policy of its own, and a task no reward selection: the `1.41.0` upgrade settled each system that stored none from what most of its places and d100 tasks used, and stripped them.
 
 Canonical mapping: `gatheringConfig.systems[systemId].rules`.
 Normalized by `normalizeGatheringRules` in `src/systems/gatheringRules.js`, the one normalizer the admin store and `GatheringRichStateService` share.
@@ -178,7 +179,7 @@ Spec reference: openspec/specs/gathering-and-harvesting/spec.md, openspec/specs/
 
 ## Environment Task
 
-D100 reward and event row selection is owned by Gathering Rules rather than each Environment Task once system rules are authored.
+D100 reward and event row selection is owned by the system's Gathering Rules; an Environment Task holds no reward selection of its own.
 Result-group authoring currently edits group order/name and component-result `componentId`/`quantity`.
 Tool authoring references existing system-owned library Tools by id (`toolIds`).
 Visibility-gate authoring is formula-only (`formula` + `threshold`, no provider/macro).

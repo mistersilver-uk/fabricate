@@ -236,6 +236,23 @@ A failed attempt awards the task's **Failure** set while **Award gathering resul
 An attempt that a broken tool failed awards nothing either way.
 See [Set what a failed d100 attempt awards]({% link gathering/tasks.md %}#set-what-a-failed-d100-attempt-awards).
 
+### Places and tasks that had their own rules
+
+The **Rules** tab is the only place these rules are set.
+Environments made by older versions could keep their own **Events** and **Event outcome**, and d100 tasks their own choice between every successful drop and the highest ranked one.
+Those applied only until a system's rules were first saved, and changing the weather or making any gathering edit saved them, so they could stop applying without warning.
+
+The first time a GM loads an upgraded world, each system that never saved its rules takes them from its environments and d100 tasks.
+Each rule takes the value most of them used, and a tie takes the default.
+Environments and tasks then lose their own values.
+An environment or task that used a different value now follows its system's rules, and the GM sees one message, with each of them listed in the browser console.
+A system whose rules were already saved behaves as before, because its rules already applied, so it shows no message.
+A world where nothing changed shows nothing.
+
+An export from an older version imports the same way, and the import report lists each environment and task that changed under **Changed on import**.
+A gathering already under way when you upgrade finishes under the rules it started with.
+If you go back to an older version and import an export there, upgrading again does not take its environments' own rules into account, so check **Rules** afterwards.
+
 ## Blind Mode
 
 A blind environment hides its tasks from players and shows them one generic gather action instead.

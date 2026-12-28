@@ -136,8 +136,6 @@ GatheringEnvironment = {
   dangerLevel?: string,
   dangerTags?: string[], // legacy compatibility-read fallback for dangerLevel
   risk?: string, // legacy compatibility-read fallback for dangerLevel / player-facing risk evidence
-  eventSelectionMode?: "highestRankedDrop" | "allDrops", // legacy compatibility-read only
-  eventPolicy?: "successWithEvent" | "failureWithEvent", // legacy compatibility-read only
   enabledTaskIds?: string[],
   disabledTaskIds?: string[],
   enabledEventIds?: string[],
@@ -230,8 +228,9 @@ Missing task ids and `true` values mean enabled; `false` preserves configured pe
 Missing event ids and `true` values mean enabled; `false` preserves the configured event delta but prevents it from applying to composed runtime event rates.
 13. Environment metadata exposed to non-GM users must not leak hidden task identity, hidden result details, provider diagnostics, or GM-only notes.
 14. Legacy environments without rich metadata remain valid and load with neutral defaults.
-15. `eventSelectionMode` and `eventPolicy` are legacy compatibility fields.
-New Manager authoring and d100 runtime behavior use system Gathering Rules once they are authored.
+15. An environment holds no event selection, event limit or event policy of its own: its crafting system's Gathering Rules decide them.
+The environment store drops `eventSelectionMode`, `eventLimit`, `eventPolicy` and their `hazard*` spellings from every record it normalizes.
+A create, update, duplicate, save, mutate or system replace that carries any of them logs one console warning naming the keys, and the write goes ahead without them.
 16. `blindSelection` (optional) stores the per-task `weights` map used when a blind environment resolves its generic gather.
 Selection is always a weighted random draw over the gated candidate pool: `weights[taskId]` defaults to `1`, and a non-positive weight excludes the task.
 There are no other strategies and no per-environment configuration of the selection algorithm.
@@ -538,7 +537,7 @@ An export stamps the resolved value for a system whose mode is Progressive or th
 A system with no authored rules keeps complications on.
 An older Fabricate ignores `progressiveComplications` and reads `rarestDrop` and `limitedRarestDrops` as its default mode; its next save of gathering settings writes those defaults and drops the switch.
 It also ignores `progressiveEvents` and drops it on that save, so upgrading again rolls Progressive events in that system (`destructive-changes-and-migrations/spec.md` § Gathering Progressive Events).
-A `rules` object holding `progressiveEvents` alone authors no rules: each place keeps its own legacy selection mode, limit and event policy, as with no `rules` object, and the switch still applies.
+A system whose `rules` object holds `progressiveEvents` alone resolves under the default rules, as one storing no `rules` object does, and the switch still applies.
 The manager and the runtime read rules through one normalizer, which reads the legacy `hazardSelectionMode`, `hazardLimit`, `hazardPolicy` and `hazardVisibility` keys where their `event*` key is absent, and maps the legacy `successWithHazard` and `failureWithHazard` policies onto their event names.
 2a. `dropModifierMode` is the single global application mode for ALL drop-chance modifiers — character modifiers AND condition modifiers (weather, time of day, biome).
 It governs drop chances only: a biome check term (§Biome Check Terms) ignores it.
@@ -563,13 +562,14 @@ A non-finite rate counts as the commonest.
 Ties go to the lower authored rank.
 `rarestDrop` keeps one hit, and `limitedRarestDrops` keeps the `rewardLimit` or `eventLimit` rarest hits, returned in authored rank order.
 `limitedDrops` and `limitedRarestDrops` share the one stored limit, and a limit at or above the number of hits keeps them all.
-The legacy `task.itemSelectionMode` and `environment.eventSelectionMode` never take a rarest value.
 3. Unknown selection modes normalize to their defaults.
 4. Unknown event policies normalize to `successWithEvent`.
 5. Unknown tool breakage policies normalize to `failureOnBreak`.
 6. Limits normalize to positive integers.
-7. These rules are authoritative for d100 reward selection, event selection, event outcome, and tool breakage outcome once authored.
-8. Existing worlds without a system `rules` object may read legacy task/environment selection fields for backwards-compatible d100 behavior.
+7. These rules decide d100 reward selection, event selection, event outcome, and tool breakage outcome.
+8. A crafting system's Gathering Rules are the only rules its places and tasks resolve under.
+A system that stores no `rules` object resolves under the default rules.
+A place holds no event rules of its own and a task holds no reward selection of its own; both were retired at `1.41.0` (`destructive-changes-and-migrations/spec.md` § Gathering System Rules).
 9. `blindCandidateGate` controls the blind candidate pool: `attemptableOnly` (default) excludes tasks the character cannot currently attempt (unmet tool, consumed item, resource, visibility, weather or time-of-day gates) so the generic gather never resolves to a doomed task; `allMatching` keeps every matching task in the pool.
 Unknown values normalize to `attemptableOnly`.
 10. `revealPolicy`/`revealScope` control revealing a blind task after an attempt terminates for every environment in the system.
@@ -709,7 +709,6 @@ GatheringTaskDefinition = {
     }>,
     enabled: boolean,
   }>,
-  itemSelectionMode: "highestRankedDrop" | "allDrops", // legacy compatibility-read only
   staminaCost?: number,
   gatheringModifier?: ModifierProvider,
   dcOverride: number | null,        // default null; per-task override of the system-level gatheringCraftingCheck default DC at gather time; kept but unread under dcScope "system"
@@ -743,8 +742,8 @@ In additive mode matching modifiers are summed into the final drop chance; in mu
 Biome modifiers are aggregated by the system biome aggregation (`strongestOfEach`/`cumulative`/`dominant`): in additive mode their signed values aggregate into one additive delta (preserving prior additive-only behavior for every aggregation); in multiplicative mode their signed percents aggregate over the SAME aggregation into one combined signed percent that becomes a single biome factor (`1 ± percent/100`, floored at 0).
 The same aggregation combines a task's biome check terms, the rolled totals into one check benefit and the DC shifts into one shift (§Biome Check Terms).
 Gathering modifiers affect the d100 roll instead.
-8. `itemSelectionMode` is a legacy compatibility field.
-New Manager authoring and d100 runtime behavior use system Gathering Rules once they are authored.
+8. A task holds no reward selection of its own: the system's `rewardSelectionMode` decides which dropped rows it awards.
+Both task normalizers, the store's and the runtime library's, drop a stored `itemSelectionMode`.
 9. Row order decides which rows `highestRankedDrop` and `limitedDrops` keep.
 In `rarestDrop` and `limitedRarestDrops` it only breaks ties between equal effective chances.
 10. Drop rows may reference per-system character modifiers.
@@ -1074,7 +1073,7 @@ Paused runs do not advance through world-time processing.
 - Stamina spending, node depletion and reservations, start-time runtime/economy snapshots, independent hazards, blind storage and Tool timing remain at their established lifecycle points.
 The lifecycle does not change the shared d100 item-drop resolver or independent event rolls.
 Versioned start effects, including blind-store, reservation and economy writes, MUST carry execution-journal evidence rather than being hidden inside an unrecorded aggregate effect.
-- Every stored run, waiting or ready, targeted or blind, takes a start snapshot holding the task with its Task Resolution Mode, the system's whole gathering check (formula, DC, mode rules, failure-result policy and modifier selection), and the environment's rules, events, event-selection settings and conditions.
+- Every stored run, waiting or ready, targeted or blind, takes a start snapshot holding the task with its Task Resolution Mode, the system's whole gathering check (formula, DC, mode rules, failure-result policy and modifier selection), and the environment's rules, events and conditions.
 It also holds the order a player sent for a Progressive task, as `resultOrder`, when the task allows re-ordering.
 The run's check prompt, its validation at completion and its outcome all read that snapshot, so no edit made after start changes a run in progress.
 The actor's own data, the system's components and modifier catalogue values, item documents, Tools and node pools stay live.
@@ -1396,13 +1395,13 @@ The face and `failedBy.rule` are public; which trigger fired is not, and a targe
 3. For every enabled composed event in the environment whose runtime condition gates are satisfied, resolve event character modifier references and matching condition modifiers, calculate `finalEventRate = round(clamp((foldedBase + additiveTotal) * multiplicativeFactor, 0, 100))` where `foldedBase = clamp(dropRate + environmentDropRateAdjustment, 0, 100)` is folded at compose time, using the same two-clamp additive-then-multiplicative-then-round aggregation (over both character and condition modifiers) as item rows, roll `d100`, add the event modifier, and drop the event when `effectiveRoll >= 101 - finalEventRate`.
 Each event rolls its OWN `d100`, independent of every other event and of the attempt's item-row roll.
 Events are environment hazards rather than part of the gathering check, and one shared roll would fire every matched event together on a high roll and none at all on a low one.
-4. System Gathering Rules select rewards after item rows roll once rules are authored.
+4. System Gathering Rules select rewards after item rows roll.
 5. Reward `highestRankedDrop` awards the first dropped item row in authored row order.
 6. Reward `allDrops` awards every dropped item row.
 7. Reward `limitedDrops` awards the first `rewardLimit` dropped item rows in authored row order.
 7a. `rarestDrop` for rewards awards the dropped item row with the lowest effective chance, the lower authored row order winning a tie.
 7b. `limitedRarestDrops` for rewards awards the `rewardLimit` dropped item rows with the lowest effective chance, in authored row order.
-8. System Gathering Rules select events after events roll once rules are authored.
+8. System Gathering Rules select events after events roll.
 9. Event `highestRankedDrop` keeps the first dropped event in composed event order after applying `eventOrder`; condition-blocked events are skipped before event rolling and selection.
 10. Event `allDrops` keeps every dropped event.
 11. Event `limitedDrops` keeps the first `eventLimit` dropped events in composed event order after applying `eventOrder`; condition-blocked events are skipped before event rolling and selection.
@@ -1411,7 +1410,7 @@ Events are environment hazards rather than part of the gathering check, and one 
 Condition-blocked events are skipped before event rolling and selection in every mode.
 12. Event policy `successWithEvent` reports a successful gathering outcome with event evidence when events drop.
 13. Event policy `failureWithEvent` reports a failed gathering outcome with event evidence when events drop; it awards no selected reward row, and awards the task's Failure set as any failed d100 attempt does (requirement 2a).
-14. Legacy `task.itemSelectionMode`, `environment.eventSelectionMode`, and `environment.eventPolicy` fields may be read only when a system has no authored `rules` object; authored system rules override them.
+14. No task or environment value of its own changes reward selection, event selection or event policy; a system that stores no `rules` object selects under the default rules.
 15. If no events are enabled or matched, the environment is mechanically safe even when danger tags are present.
 16. Attempt history and player-facing output must redact d100 rows, events, provider diagnostics, and task identity when the environment is blind and the viewer is not allowed to inspect the underlying task.
 17. D100 resolution must write roll, roll-side modifier, threshold-side modifier, selected item rows, selected events, condition snapshot, character modifier evidence, and event policy evidence where safe to reveal.
