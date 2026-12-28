@@ -155,7 +155,7 @@ function startRules(snapshot, environment) {
   const stored = plainObjectOrNull(snapshot.rules);
   const rules = {
     ...(stored || plainObjectOrNull(environment?.rules)),
-    ...(stored ? {} : ownEventRules(snapshot)),
+    ...(stored === null && ownEventRules(snapshot)),
     ...ownRewardRule(snapshot),
   };
   return rules.progressiveEvents === true ? rules : { ...rules, progressiveEvents: false };
