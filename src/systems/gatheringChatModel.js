@@ -133,6 +133,8 @@ export function gatheringChatModel(attempt, { componentsById, localize }) {
   const { actor, task, status, run, checkResult, complications = [] } = attempt;
   const identityHidden = attempt.identityHidden === true;
   const node = run?.economyEvidence?.node;
+  const pickOwed = holdsUnsettledAwardChoice(run);
+  const kept = keepsChatFacts(attempt);
   const unknownItem = localize(UNKNOWN_ITEM_LABEL_KEY);
   return {
     status,
@@ -140,9 +142,9 @@ export function gatheringChatModel(attempt, { componentsById, localize }) {
     taskName: identityHidden ? localize(BLIND_TASK_LABEL_KEY) : stringOrEmpty(task?.name),
     components: gatheredItems(attempt.createdResults, checkResult, componentsById, unknownItem),
     currency: gatheringRunCredits(run),
-    withheld: attempt.opaqueBlind === true,
-    // A reward still to be picked: the card says nothing came back only once it is settled.
-    awardPending: holdsUnsettledAwardChoice(run),
+    // A card that keeps a reward still to be picked from the player never says nothing came back.
+    withheld: attempt.opaqueBlind === true || (kept && pickOwed),
+    awardPending: pickOwed && !kept,
     events: iterableToArray(checkResult?.events).map((event) => ({
       name: stringOrEmpty(event?.name),
       img: stringOrNull(event?.img) || DEFAULT_GATHERING_EVENT_IMG,

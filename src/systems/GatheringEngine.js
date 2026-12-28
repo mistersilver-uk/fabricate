@@ -132,7 +132,7 @@ import { complicationsEnabled } from './gatheringRules.js';
 import { resolveRunSnapshotContext, takeRunSnapshot } from './gatheringRunSnapshot.js';
 import { rollSimpleCheck, simpleCheckOutcome } from './gatheringSimpleCheck.js';
 import { startConfigurationRefusal } from './gatheringStartRefusal.js';
-import { holdsUnsettledAwardChoice, withTaskRunFields } from './gatheringTaskRowRunFields.js';
+import { withTaskRunFields } from './gatheringTaskRowRunFields.js';
 import {
   chosenTaskTools,
   hasBlockedToolReferences,

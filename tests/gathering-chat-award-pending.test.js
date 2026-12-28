@@ -8,6 +8,7 @@ import test from 'node:test';
 import { GatheringEngine } from '../src/systems/GatheringEngine.js';
 
 const LINE = 'data-reward-kind="awardChoice"';
+const EMPTY = 'fabricate-gather-chat--empty';
 const owed = [{ choiceId: 'cg', count: 1, alternatives: [{ id: 'm1' }] }];
 
 /** The content of the one card the engine posts for `run`, under `guards`. */
@@ -50,12 +51,19 @@ test('a run still owing a pick posts the pending line, and a settled one does no
   assert.equal((await posted({})).includes(LINE), false);
 });
 
-test("an opaque blind run's card draws no pending line", async () => {
-  const content = await posted({ pendingAwardChoices: owed }, { opaqueBlind: true });
-  assert.equal(content.includes(LINE), false);
-});
-
-test('a run whose task stays hidden draws no pending line', async () => {
-  const content = await posted({ pendingAwardChoices: owed }, { identityHidden: true });
-  assert.equal(content.includes(LINE), false);
+test('a card that keeps its facts draws no pending line, and never says nothing came back', async () => {
+  // Break: draw the line whatever the guard, or drop `kept && pickOwed` from `withheld`.
+  const guards = [
+    { opaqueBlind: true },
+    { identityHidden: true },
+    { startedBlind: true },
+    { checkResult: { blind: true } },
+  ];
+  for (const guard of guards) {
+    const content = await posted({ pendingAwardChoices: owed }, guard);
+    assert.equal(content.includes(LINE), false, JSON.stringify(guard));
+    assert.equal(content.includes(EMPTY), false, JSON.stringify(guard));
+  }
+  const nothing = await posted({}, { identityHidden: true });
+  assert.equal(nothing.includes(EMPTY), true, 'an attempt that left nothing says so');
 });

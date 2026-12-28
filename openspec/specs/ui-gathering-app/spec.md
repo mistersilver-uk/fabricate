@@ -338,7 +338,7 @@ A run Fabricate closed for a missing reference reads that Fabricate closed it, n
 A completion's chat card states the net stamina the attempt cost, after any failure refund, including 0.
 A completion that left a reward to pick lists it last among the awards, "A reward is waiting to be chosen in the Journal", as crafting's card does, and so never reads as having found nothing.
 That line records the moment the card was posted and stays once the pick is made, as crafting's does.
-A card that hides its facts, an opaque blind run's or one whose task stays hidden, draws no such line.
+A card that hides its facts, an opaque blind run's, one whose task stays hidden or one whose run started blind, draws no such line, and does not say the attempt found nothing while the pick is owed.
 No player surface states what a failure would cost before an attempt, and none states that a node unit came back.
 
 ### History
