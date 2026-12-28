@@ -844,8 +844,8 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   Severity is one vocabulary across every complication call site, and a tile recoloured by tense would make one control say two things — a `severe` complication that has not fired and a `minor` one that has would be indistinguishable at a glance, which is the opposite of what a severity ramp is for.
   The band's own fill and top rule change with the tense; the tile does not.
 - **The badge's copy is tensed, and a resolved stage does not still forecast.**
-  Before a resolution the badge reads in the future tense ("this can go wrong"); after one, a complication that did NOT fire reads a past-tense negative.
-  A row that still says "this can go wrong" beneath a spent roll asserts something that is no longer true, and the player has no way to tell it from a row that is genuinely still pending.
+  Before a resolution the badge is the forecast chip, "Risky", one word as every chip is; after one, a complication that did NOT fire reads a past-tense negative.
+  A row still marked "Risky" beneath a spent roll asserts something that is no longer true, and the player has no way to tell it from a row that is genuinely still pending.
   The design prototype does say it — its `fired` flag is derived from a stage being short, so a recovered stage keeps its forecast copy — and this rule deliberately overrides it.
 - **The player row renders the authored DESCRIPTION, and it WRAPS.**
   The GM read-only complication lists clip their generated trigger sentence to one line so the row height cannot move under a long authored condition, and that is right for a GM reading a list of things they wrote.

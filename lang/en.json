@@ -809,7 +809,7 @@
         "FaultDescription": "The module providing \"{providerId}\" failed to render its content. Check the console for details, or reopen this window to try again."
       },
       "Complications": {
-        "Forecast": "This can go wrong",
+        "Forecast": "Risky",
         "Fired": "This happened",
         "NotFired": "This didn't happen",
         "More": "+{count} more",

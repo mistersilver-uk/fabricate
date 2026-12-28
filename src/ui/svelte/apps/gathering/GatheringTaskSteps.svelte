@@ -4,7 +4,7 @@
   with `ProgressiveStageRow` stacked in each row, its numbers read as crafting's inline row reads
   them, in the viewer's order, each step's "Reached at" total worked out again after a move. A step
   whose component has no DC says so in a chip; the listing refuses that task. A step whose
-  component can fire a complication opens to crafting's "This can go wrong" band,
+  component can fire a complication opens to crafting's "Risky" band,
   `ProgressiveStageBand` in the forecast tense, which rides on the step and so moves with it. A
   task that forbids re-ordering draws no grip and no chevrons, and says the GM set the order; one
   a player may re-order says so under the list, with "Use GM's order", crafting's and salvage's

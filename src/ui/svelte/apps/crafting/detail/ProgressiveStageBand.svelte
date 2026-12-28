@@ -43,7 +43,7 @@
   });
 
   const TENSE_BADGES = Object.freeze({
-    forecast: ['FABRICATE.App.Complications.Forecast', 'This can go wrong', 'neutral'],
+    forecast: ['FABRICATE.App.Complications.Forecast', 'Risky', 'neutral'],
     fired: ['FABRICATE.App.Complications.Fired', 'This happened', 'warning'],
     resolved: ['FABRICATE.App.Complications.NotFired', "This didn't happen", 'muted'],
   });

@@ -1,6 +1,6 @@
 /**
  * Driving a Progressive gathering task's award steps in the player's task inspector: each step's
- * "This can go wrong" forecast moves with it, the keyboard keeps focus on the moved step and the
+ * "Risky" forecast moves with it, the keyboard keeps focus on the moved step and the
  * live region names the move, the totals follow the award mode, an unmount inside the debounce
  * still writes, any refused write cancels the start, and a step with no DC says so.
  */

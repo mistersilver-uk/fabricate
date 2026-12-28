@@ -117,7 +117,7 @@ It receives the component, the acting character, and details of the complication
 A complication you told the player about shows up in three places.
 
 - **Before a roll.**
-  In a progressive crafting or salvage stage list, a stage whose component could cause a complication shows a **This can go wrong** strip with its name, severity and description.
+  In a progressive crafting or salvage stage list, a stage whose component could cause a complication shows a strip marked **Risky** with its name, severity and description.
   A complication that none of its conditions can ever trigger is left out, so the strip never overstates the risk.
 - **In bulk salvage.**
   A **What could go wrong** card forecasts how many complications could fire for each queued component, before the player commits.

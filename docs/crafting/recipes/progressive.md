@@ -94,7 +94,7 @@ Each stage also shows **Reached at**, the lowest roll that gets that far.
 It accounts for the earlier stages and the award mode, so it is not simply a running total of difficulties.
 A stage whose component has no valid difficulty shows no **Reached at**.
 
-A stage shows a **This can go wrong** strip when its component carries a complication you chose to tell players about.
+A stage shows a strip marked **Risky** when its component carries a complication you chose to tell players about.
 See [Complications]({% link components/complications.md %}).
 
 ## Player Result Re-ordering

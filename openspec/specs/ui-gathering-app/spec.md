@@ -220,7 +220,7 @@ Where a discovered Progressive task's place is blind, so its steps are not sent,
 - A step whose component has no DC of at least 1 shows neither number and carries a "No DC" chip.
   The listing reads the same rule the start gate refuses by, so such a task is listed blocked, Attempt off, with a reason naming the step in the player's words; a GM's refused Attempt still names the step's rule.
   Nothing of this is projected in a blind place.
-- Each step opens to crafting's "This can go wrong" band (`ProgressiveStageBand`, forecast tense), per `ui-crafting-app` § Progressive Stage List, listing what its component could fire.
+- Each step opens to crafting's "Risky" band (`ProgressiveStageBand`, forecast tense), per `ui-crafting-app` § Progressive Stage List, listing what its component could fire.
   The forecast is the listing's (`attachStageComplications`): only `visible` complications the component authors for the gathering activity, only those gathering's own Progressive check could fire, and none where the place's rules switch component complications off (`progressiveComplications: false`).
   A `gmOnly` complication never reaches a client through the listing, for a player or a GM.
   A component staged on several steps is forecast on each, per `resolution-modes`, and the band rides on its step, so it moves with the step.

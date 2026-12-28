@@ -1,7 +1,7 @@
 /**
  * A Progressive task's award steps in the player's Gathering tab, under the `progressive-steps`
  * seeds of the `gatheringSystemMode` lab flag: Scrape Ridge Moss's three steps re-orderable at rest,
- * Bitterbark's "This can go wrong" forecast under it, at 1280px, 1064px (the narrowest width that
+ * Bitterbark's "Risky" forecast under it, at 1280px, 1064px (the narrowest width that
  * keeps three columns) and 1024px (the window's least width); after one move down, the forecast
  * moving with its step; fixed by the GM; under long component names; with the system's component
  * complications off; and blocked by a step with no DC. A discovered Progressive task in Shadow
