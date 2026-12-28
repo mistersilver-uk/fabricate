@@ -188,3 +188,20 @@ test('a bundle whose system stored rules imports with no row, its own defaults a
     );
   }
 });
+
+test('a bundle whose only change is a task still carries its row', () => {
+  const raw = { ...bundle('1.40.0'), gatheringEnvironments: [] };
+  const migrated = migrateExportPayload(raw);
+  assert.deepEqual(migrated._gatheringSystemRulesReport.places, []);
+  assert.deepEqual(
+    migrated._gatheringSystemRulesReport.tasks.map(({ taskId }) => taskId),
+    ['dig']
+  );
+  const rows = prepareForImport(raw, 'keep').worldScopeReferences.filter(
+    ({ kind }) => kind === 'gatheringRuleSettled'
+  );
+  assert.deepEqual(
+    rows.map(({ ownerType, ownerId }) => [ownerType, ownerId]),
+    [['task', 'dig']]
+  );
+});
