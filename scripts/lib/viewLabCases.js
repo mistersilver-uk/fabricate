@@ -74,6 +74,8 @@ import { CASES as playerGatheringBiomeTermsCases } from './view-lab-cases/player
 import { CASES as playerGatheringChipsCases } from './view-lab-cases/playerGatheringChips.js';
 import { CASES as playerGatheringChoiceCases } from './view-lab-cases/playerGatheringChoice.js';
 import { CASES as playerGatheringModesCases } from './view-lab-cases/playerGatheringModes.js';
+import { CASES as playerGatheringOutcomeCases } from './view-lab-cases/playerGatheringOutcome.js';
+import { CASES as playerGatheringOutcomeMoreCases } from './view-lab-cases/playerGatheringOutcomeMore.js';
 import { CASES as playerGatheringProgressiveStepsCases } from './view-lab-cases/playerGatheringProgressiveSteps.js';
 import { CASES as playerGatheringRoutedProgressiveCases } from './view-lab-cases/playerGatheringRoutedProgressive.js';
 import { CASES as playerGatheringSimpleDetailCases } from './view-lab-cases/playerGatheringSimpleDetail.js';
@@ -236,6 +238,8 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('playerGatheringProgressiveSteps', playerGatheringProgressiveStepsCases),
   caseFile('playerStageOrderReset', playerStageOrderResetCases),
   caseFile('playerGatheringRoutedProgressive', playerGatheringRoutedProgressiveCases),
+  caseFile('playerGatheringOutcome', playerGatheringOutcomeCases),
+  caseFile('playerGatheringOutcomeMore', playerGatheringOutcomeMoreCases),
   caseFile('playerAllOfRail', playerAllOfRailCases),
   caseFile('playerJournal', playerJournalCases),
   caseFile('playerJournalIterative', playerJournalIterativeCases),

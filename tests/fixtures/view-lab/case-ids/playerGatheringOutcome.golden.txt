@@ -1,0 +1,12 @@
+player-gathering-outcome-failed-cost-1280
+player-gathering-outcome-failed-cost-1064
+player-gathering-outcome-failed-cost-1024
+player-gathering-outcome-blind-opaque-1280
+player-gathering-outcome-blind-opaque-1064
+player-gathering-outcome-blind-opaque-1024
+player-gathering-outcome-d100-1064
+player-gathering-outcome-d100-1024
+player-gathering-outcome-timed-started-1064
+player-gathering-outcome-timed-started-1024
+player-gathering-outcome-routed-1280
+player-gathering-outcome-routed-1024
