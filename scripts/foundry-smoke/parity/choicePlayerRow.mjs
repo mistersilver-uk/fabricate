@@ -1,15 +1,18 @@
 /**
  * GA146: a gathering choice picked by the player on real Foundry. Scrape Ridge Moss in Mossback
  * Glade is stored Simple, untimed, with a check that always passes and one Success set holding a
- * group of the system's first two components, one and two of them, the player choosing. The player
- * attempts the task from its inspector, which then shows the pending-reward notice; its action
- * opens the Journal on that run, where the player picks the second component and confirms. The run
- * settles that pick once, the player holds two more of it and none more of the first, and the
- * task's notice is gone. The frame is the Journal's detail of the settled run. Before any write
+ * group of the system's first two components, one and two of them, the player choosing, with chat
+ * output on. The player attempts the task from its inspector: its chat card says a reward is still
+ * to be chosen, and the inspector shows the pending-reward notice. The notice's action opens the
+ * Journal on that run, where the player picks the second component and confirms. The run settles
+ * that pick once, the player holds two more of it and none more of the first, and the task's
+ * notice is gone. The frame is the Journal's detail of the settled run. Before any write
  * the row captures the systems, the gathering config, the version, the chat log, the actor's
  * gathering state and runs and the Items of both components, and puts them back however it ends.
  */
 
+import { chatFactsOf } from './chatFactsProbe.mjs';
+import { cardArrived, enableChatOutput } from './chatFactsRow.mjs';
 import { choiceFacts, heldByName, storeChoiceWorld } from './choiceAwardRows.mjs';
 import { heldItems, restoreHeldItems } from './d100FailureAwardRow.mjs';
 import { captureFailureCosts, restoreFailureCosts } from './failureCostRow.mjs';
@@ -146,21 +149,26 @@ const choicePlayerRow = {
         memberIds: MEMBERS,
         hours: 0,
       });
+      await c.gm.evaluate(enableChatOutput, where);
       const [first, second] = names;
       const before = await c.gm.evaluate(heldByName, { actorId, names });
       const seen = await c.gm.evaluate(runIds, { actorId });
       const runId = await attemptAsPlayer(c, actorId, seen);
       const owed = await c.gm.evaluate(choiceFacts, { actorId, runId });
+      const { messageIds } = stored;
+      await c.gm.waitForFunction(cardArrived, { messageIds }, { timeout: 15_000 });
+      const card = await c.gm.evaluate(chatFactsOf, { messageIds });
       const gathered = await c.gm.evaluate(heldByName, { actorId, names });
       await pickInJournal(c, { actorId, runId });
       const run = await c.gm.evaluate(choiceFacts, { actorId, runId });
       const held = await c.gm.evaluate(heldByName, { actorId, names });
       const notices = await noticeAfter(c, actorId);
       const note = expectFacts(
-        { runId, owed, gathered, run, before, held, notices },
+        { runId, owed, card, gathered, run, before, held, notices },
         {
           "the player's attempt succeeds and owes the pick":
             owed.status === 'succeeded' && JSON.stringify(owed.owed) === JSON.stringify([MEMBERS]),
+          'its chat card says a reward is still to be chosen': card.awardPending === true,
           'nothing of the choice is awarded before the pick':
             total(gathered, first) === total(before, first) &&
             total(gathered, second) === total(before, second),

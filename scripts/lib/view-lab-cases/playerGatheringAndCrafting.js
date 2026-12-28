@@ -107,6 +107,16 @@ const GATHERING_CHAT_CASES = [
     'a hidden place, which adds none of the run facts',
     '.fabricate-gather-chat:not(:has([data-gather-chat-reason], .fabricate-gather-chat__section--consumed))',
   ],
+  [
+    'award-pending',
+    'a success that left a reward to pick',
+    '.fabricate-gather-chat--success [data-reward-kind="awardChoice"]',
+  ],
+  [
+    'award-pending-hidden',
+    'a hidden place that left a reward to pick, which says nothing of it',
+    '.fabricate-gather-chat--success:not(:has([data-reward-kind="awardChoice"]))',
+  ],
 ];
 
 const PROMPT_SOURCES = [

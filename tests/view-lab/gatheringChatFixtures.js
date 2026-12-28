@@ -18,6 +18,21 @@ export const GATHERING_CHAT_STATES = Object.freeze({
   'gathering-chat-blind': { record: 'usedUp', hidden: { opaqueBlind: true, identityHidden: true } },
   // A Simple success that found nothing, which states it on today's empty line.
   'gathering-chat-nothing-found': { record: 'routed', foundNothing: true },
+  // A success whose set held a choice alone, so nothing has come back until the player picks.
+  'gathering-chat-award-pending': { record: 'routed', foundNothing: true, owed: true },
+  'gathering-chat-award-pending-hidden': {
+    record: 'routed',
+    foundNothing: true,
+    owed: true,
+    hidden: { opaqueBlind: true, identityHidden: true },
+  },
+});
+
+/** One reward the player has still to pick in the Journal. */
+const OWED_PICK = Object.freeze({
+  choiceId: 'lab-chat-choice',
+  count: 1,
+  alternatives: [{ id: 'lab-chat-choice-first' }, { id: 'lab-chat-choice-second' }],
 });
 
 /** The Routed record read as a Simple success that brought nothing back. */
@@ -46,6 +61,7 @@ function postedAttempt(spec, attempt) {
   const stored = spec.foundNothing ? foundNothing(recorded) : recorded;
   const run = {
     ...stored,
+    ...(spec.owed && { pendingAwardChoices: [OWED_PICK] }),
     economyEvidence: {
       ...stored.economyEvidence,
       stamina: memoryStamina(stored),
