@@ -8,6 +8,7 @@ import { isFixedSumOver } from '../../../../systems/checkTarget.js';
 import { describeCountPolicy } from '../../../../systems/countEvaluation.js';
 import { fill } from '../../../../utils/fillPlaceholders.js';
 import { additionalDiceCopy } from '../../../presenters/additionalDicePrompt.js';
+import { biomeTermFacts, biomeTermsLabel } from '../../util/biomeTermFacts.js';
 import { countFaceClauses } from '../manager/checks/countInsetModel.js';
 
 import { openRollPromptModal } from './rollPromptHost.js';
@@ -654,6 +655,9 @@ export async function promptCheckRoll(options = {}) {
   );
   // An already-localized sentence its caller wants stated above the check, such as why it reopened.
   if (options.notice) data.notice = String(options.notice);
+  // A gathering check's biome lines, which name each biome and never its expression.
+  const biomeFacts = biomeTermFacts(options.biomeTerms);
+  if (biomeFacts.length > 0) Object.assign(data, { biomeFacts, biomesLabel: biomeTermsLabel() });
   return waitForPrompt(data, allowAdvantage, plan, open);
 }
 

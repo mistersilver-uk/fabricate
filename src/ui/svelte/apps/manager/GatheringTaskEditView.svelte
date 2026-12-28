@@ -286,6 +286,7 @@
           {resolvePreviewCharacter}
           {conditionSettings}
           {biomeOptions}
+          biomeAggregation={rewardRules?.biomeModifierAggregation}
           {characterModifierLibrary}
           {checkModifierOptions}
           {gatheringModifierPolicy}

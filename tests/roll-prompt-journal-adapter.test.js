@@ -10,6 +10,20 @@ import { installKeyedI18n, rendered } from './helpers/localizedCopy.js';
 import { stubPromptSurface } from './helpers/rollPromptDialogStub.js';
 
 describe('Journal roll prompt adapter', () => {
+  it("says what each biome does to the check, never the biome's expression", async () => {
+    const marsh = { biomeId: 'marsh', name: 'Marsh', icon: 'fas fa-water', effect: 'helps' };
+    const cave = { biomeId: 'cave', name: 'Cave', effect: 'varies' };
+    let received;
+    const read = async (options) => {
+      received = options;
+    };
+    const biomeTerms = [{ ...marsh, expression: 'SECRET' }, cave];
+    await promptJournalStageCheck({ subject: 'Moss', biomeTerms }, read);
+    assert.deepEqual(received.biomeTerms, [marsh, cave]);
+    await promptJournalStageCheck({ subject: 'Moss' }, read);
+    assert.equal(Object.hasOwn(received, 'biomeTerms'), false, 'no biome acts on this check');
+  });
+
   it('states a changed check in the reopened prompt, and as a warning toast beside it', async () => {
     const seams = journalCheckSeams();
     const toasts = [];

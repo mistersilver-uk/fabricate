@@ -1,5 +1,5 @@
 /** The roll prompt's closure, shared by every suite that mounts it through the real host. */
-import { FOUNDRY_BRIDGE_RAW_MODULES } from './foundryBridgeModules.js';
+import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from './foundryBridgeModules.js';
 import { CHECK_TARGET_RAW_MODULES } from './svelte-component-harness.js';
 
 export const ROLL_PROMPT_PATH = 'src/ui/svelte/apps/crafting/RollPrompt.svelte';
@@ -33,6 +33,9 @@ export const ROLL_PROMPT_RAW_MODULES = Object.freeze([
   'src/ui/svelte/apps/manager/checks/checkAdjustmentLabel.js',
   'src/utils/checkAdjustmentFormat.js',
   'src/utils/scalars.js',
+  // A gathering check's biome fact lines.
+  'src/ui/svelte/util/biomeTermFacts.js',
+  ...LOCALIZE_OR_RAW_MODULES,
 ]);
 
 export const ROLL_PROMPT_COMPILED_MODULES = Object.freeze([
@@ -52,6 +55,7 @@ export const ROLL_PROMPT_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/Stepper.svelte',
   'src/ui/svelte/components/Kicker.svelte',
   'src/ui/svelte/components/Well.svelte',
+  'src/ui/svelte/components/InfoStrip.svelte',
   'src/ui/svelte/apps/crafting/RollPromptAdditionalDice.svelte',
   'src/ui/svelte/apps/crafting/RollPromptFooter.svelte',
   ROLL_PROMPT_PATH,

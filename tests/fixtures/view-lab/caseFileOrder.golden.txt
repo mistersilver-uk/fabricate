@@ -27,6 +27,7 @@ scripts/lib/view-lab-cases/playerGatheringSources.js
 scripts/lib/view-lab-cases/managerGatheringNodes.js
 scripts/lib/view-lab-cases/managerGatheringRouted.js
 scripts/lib/view-lab-cases/managerGatheringSwitchedOff.js
+scripts/lib/view-lab-cases/managerGatheringBiomeTerms.js
 scripts/lib/view-lab-cases/managerGatheringDropModifiers.js
 scripts/lib/view-lab-cases/publishedOptionCards.js
 scripts/lib/view-lab-cases/publishedActionMenuUnavailable.js
@@ -46,6 +47,7 @@ scripts/lib/view-lab-cases/gatheringD100FailureTab.js
 scripts/lib/view-lab-cases/gatheringD100FailedCard.js
 scripts/lib/view-lab-cases/gatheringProgressiveRail.js
 scripts/lib/view-lab-cases/playerGatheringSimpleDetail.js
+scripts/lib/view-lab-cases/playerGatheringBiomeTerms.js
 scripts/lib/view-lab-cases/playerGatheringProgressiveSteps.js
 scripts/lib/view-lab-cases/playerGatheringRoutedProgressive.js
 scripts/lib/view-lab-cases/playerAllOfRail.js
