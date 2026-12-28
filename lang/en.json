@@ -3757,7 +3757,7 @@
           "SwitchedOff": "{reason} Open it to see what it needs, then switch it back on.",
           "RoutedSetUnmatched": "The result set {set} has no check outcome assigned, so players never receive it. Open the task’s Results and assign an outcome to it.",
           "RoutedTierShared": "The outcome {tier} is assigned to several result sets ({sets}), so a roll that lands on it is refused. Open the task’s Results and assign it to one set only.",
-          "RuleSettled": "Its own {rule} was {from}; it now follows its crafting system’s, {to}. Check Gathering settings › Rules."
+          "RuleSettled": "Now uses its crafting system’s {rule}: {to} (was {from}). Change it for the whole system in Gathering settings › Rules."
         },
         "Close": "Close",
         "Kind": {
@@ -3781,7 +3781,7 @@
           "gatheringTaskSwitchedOff": "Gathering tasks switched off",
           "gatheringRoutedSetUnmatched": "Unassigned sets",
           "gatheringRoutedTierShared": "Shared outcomes",
-          "gatheringRuleSettled": "Gathering rules now set by the crafting system",
+          "gatheringRuleSettled": "Rules replaced",
           "unknown": "Other references"
         },
         "Issue": {
@@ -3805,7 +3805,7 @@
           "gatheringTaskSwitchedOff": "Gathering task switched off",
           "gatheringRoutedSetUnmatched": "Unassigned set",
           "gatheringRoutedTierShared": "Shared outcome",
-          "gatheringRuleSettled": "Own gathering rule retired",
+          "gatheringRuleSettled": "Rule replaced",
           "unknown": "Other reference"
         },
         "OwnerType": {
