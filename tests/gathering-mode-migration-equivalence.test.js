@@ -34,6 +34,21 @@ function upgrade(world) {
   world.report = report;
 }
 
+/** `golden` with each published task's own reward selection removed: the released build projected
+ * it, always the default here, and the `1.41.0` upgrade retired it for the system's rules. */
+function withoutOwnRewardSelection(golden) {
+  for (const entry of golden.published) {
+    if (!entry.task) continue;
+    assert.equal(
+      entry.task.itemSelectionMode,
+      'highestRankedDrop',
+      'the golden awards its best row'
+    );
+    delete entry.task.itemSelectionMode;
+  }
+  return golden;
+}
+
 // Each task the election changes, by id: converted to d100, switched off, or resolved as Simple.
 const CONVERTED = new Set(['mixed-straight']);
 const SWITCHED_OFF = new Set(['tied-progressive']);
@@ -81,7 +96,7 @@ for (const [index, worldCase] of WORLD_CASES.entries()) {
         assert.equal(after.resolution.mode, mode, label);
         assert.deepEqual(spend(after), spend(before), label);
       } else {
-        assert.deepEqual(withoutCheckStamp(after), before, label);
+        assert.deepEqual(withoutCheckStamp(after), withoutOwnRewardSelection(before), label);
       }
     }
   });
@@ -99,7 +114,8 @@ test('a timed run started before the upgrade finishes in its start mode', async 
         upgradeAt: 'mature',
         released: true,
       });
-      assert.deepEqual(withoutTierIds(after), before, `${worldCase.label}: ${attempt.taskId}`);
+      const label = `${worldCase.label}: ${attempt.taskId}`;
+      assert.deepEqual(withoutTierIds(after), withoutOwnRewardSelection(before), label);
     }
   }
   assert.ok(timedRuns >= 4, 'timed d100, routed, converted and Simple runs are covered');

@@ -17,8 +17,6 @@ import {
   normalizeNullableSuccesses,
 } from './normalize/checkEvaluation.js';
 
-const LEGACY_DROP_SELECTION_MODES = new Set(['highestRankedDrop', 'allDrops']);
-
 /** A runtime task's stamp when its caller gives none: no mode, so it cannot be gathered. */
 const NO_MODE_STAMP = Object.freeze({ resolutionMode: null, checkEnabled: false });
 
@@ -100,7 +98,6 @@ export function normalizeStoreTask(task, randomID, helpers, keepMode = true) {
     biomes,
     weather: helpers.conditionIdList(task.weather),
     timeOfDay: helpers.conditionIdList(task.timeOfDay),
-    itemSelectionMode: task.itemSelectionMode === 'allDrops' ? 'allDrops' : 'highestRankedDrop',
     ...(keepMode && { resolutionMode: authoredTaskMode(task) }),
     resultGroups: normalizeGatheringResultGroups(task.resultGroups, {
       createId: () => randomID(),
@@ -127,9 +124,9 @@ export function normalizeStoreTask(task, randomID, helpers, keepMode = true) {
 }
 
 /**
- * The runtime's library read: ids derived from names, legacy `modifier` alias and drop selection
- * modes, `nodes` always a key, no `defaultEnvironmentId`, and `keepMode` as the store's. `helpers`
- * carries the service-private normalizers (`text`, `conditionIdList`, `itemDrop`,
+ * The runtime's library read: ids derived from names, the legacy `modifier` alias, `nodes` always
+ * a key, no `defaultEnvironmentId`, and `keepMode` as the store's. A task's own reward selection,
+ * retired at `1.41.0`, is dropped, as the store's read drops it. `helpers` carries the service-private normalizers (`text`, `conditionIdList`, `itemDrop`,
  * `modifierReferences`, `modifierProvider`, `plainObjectOrNull`, `arrayOrEmpty`, `tagList`).
  */
 export function normalizeLibraryTask(task, helpers, keepMode = true) {
@@ -144,9 +141,6 @@ export function normalizeLibraryTask(task, helpers, keepMode = true) {
     biomes,
     weather: helpers.conditionIdList(task.weather),
     timeOfDay: helpers.conditionIdList(task.timeOfDay),
-    itemSelectionMode: LEGACY_DROP_SELECTION_MODES.has(task.itemSelectionMode)
-      ? task.itemSelectionMode
-      : 'highestRankedDrop',
     ...(keepMode && { resolutionMode: authoredTaskMode(task) }),
     resultGroups: normalizeGatheringResultGroups(task.resultGroups, { fallbackPrefix: id }),
     dropRows: helpers.arrayOrEmpty(task.dropRows ?? task.itemDrops).map(helpers.itemDrop),
@@ -180,7 +174,6 @@ export function projectRuntimeTask(normalized, mapDropRow, stamp = NO_MODE_STAMP
     enabled: normalized.enabled,
     resolutionMode: stamp.resolutionMode,
     checkEnabled: stamp.checkEnabled,
-    itemSelectionMode: normalized.itemSelectionMode,
     dropRows: normalized.dropRows.map(mapDropRow),
     staminaCost: normalized.staminaCost,
     staminaCostModifiers: Array.isArray(normalized.staminaCostModifiers)

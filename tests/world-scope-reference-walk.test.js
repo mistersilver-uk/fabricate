@@ -618,7 +618,6 @@ const NON_SITE_KEY_NAMES = new Set([
   'id',
   'img',
   'ingredientQuantity',
-  'itemSelectionMode',
   'itemTags',
   'itemUuid',
   'label',

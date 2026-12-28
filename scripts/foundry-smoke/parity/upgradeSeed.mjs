@@ -280,20 +280,30 @@ export const RELEASED_SNAPSHOT_KEYS = Object.freeze([
  * `snapshot`, a start snapshot the current build stored, as v1.16.0 stored it for a task authored
  * `mode`. A release stored no system rules in this world, so it recorded that the task's own
  * reward selection was used and the place's own event values, which `1.41.0` no longer writes:
- * the defaults the place stored, which its `rules` read as too.
+ * the defaults the place stored, which its `rules` read as too. Its task held its own reward
+ * selection, after its mode: the default, as no parity task stores one.
  */
 export function releasedRunSnapshot(snapshot, mode) {
-  const { checkEnabled: _stamped, ...task } = snapshot.task;
+  const { checkEnabled: _stamped, itemSelectionMode: _own, ...task } = snapshot.task;
   const rules = snapshot.rules ?? {};
   const released = {
     ...snapshot,
-    task: { ...task, resolutionMode: mode },
+    task: withOwnRewardSelection({ ...task, resolutionMode: mode }),
     useLegacyTaskItemSelectionMode: true,
     eventSelectionMode: rules.eventSelectionMode ?? 'allDrops',
     eventLimit: rules.eventLimit ?? 1,
     eventPolicy: rules.eventPolicy ?? 'successWithEvent',
   };
   return Object.fromEntries(RELEASED_SNAPSHOT_KEYS.map((key) => [key, released[key]]));
+}
+
+/** `task` with the reward selection a released build stored after its `resolutionMode`. */
+function withOwnRewardSelection(task) {
+  return Object.fromEntries(
+    Object.entries(task).flatMap((entry) =>
+      entry[0] === 'resolutionMode' ? [entry, ['itemSelectionMode', 'highestRankedDrop']] : [entry]
+    )
+  );
 }
 
 /** In-page: `runId`'s stored start snapshot for `actorId`, or null for a run that stores none. */
