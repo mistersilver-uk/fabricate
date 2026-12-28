@@ -159,6 +159,8 @@ const chatFactsRow = {
             progressive.card.reason === null &&
             progressive.card.outcome === null &&
             progressive.card.nothingBack === false,
+          'and neither card holds "undefined" or an unfilled slot':
+            progressive.card.unfilled === false && blind.card.unfilled === false,
           'the blind attempt failed and posted a failed card':
             blind.status === 'failed' && blind.card.found && blind.card.failed,
           'which draws none of the run’s own facts': drawsNoRunFacts(blind.card),

@@ -152,8 +152,8 @@ function renderStat(icon, label, value) {
   ].join('');
 }
 
-/** `text` with each `{name}` placeholder filled from `values`, as the card's key-only lookup
- *  cannot format; a placeholder with no value stays as written. */
+/** `text` with each `{name}` placeholder still in it filled from `values`, for a lookup that
+ *  leaves them; a placeholder with no value stays as written. */
 function fill(text, values) {
   return String(text).replaceAll(/\{(\w+)\}/g, (match, name) => values[name] ?? match);
 }
@@ -175,12 +175,14 @@ function reasonKey(cause) {
 function renderReason(cause, loc) {
   const key = cause ? reasonKey(cause) : null;
   if (!key) return '';
-  const text = fill(loc(key), {
+  const values = {
     outcome: cause.outcome ?? '',
     event: formatList(cause.events ?? []),
     face: cause.face ?? '',
     below: cause.below ?? '',
-  });
+  };
+  // The engine's lookup formats, and drops any slot it is not given, so the values go with the key.
+  const text = fill(loc(key, values), values);
   // The cause's code names the rule, never its trigger, so a reader can tell causes apart unworded.
   return (
     `<div class="fabricate-gather-chat__notice" data-gather-chat-reason="${esc(cause.code)}">` +
@@ -193,7 +195,8 @@ function renderReason(cause, loc) {
 function renderSteps(steps, loc) {
   if (!steps) return '';
   const key = steps.total === 1 ? CHAT_KEYS.stepAwarded : CHAT_KEYS.stepsAwarded;
-  const text = fill(loc(key), { n: steps.awarded, m: steps.total });
+  const values = { n: steps.awarded, m: steps.total };
+  const text = fill(loc(key, values), values);
   return `<div class="fabricate-gather-chat__steps" data-gather-chat-steps>${esc(text)}</div>`;
 }
 
@@ -249,11 +252,12 @@ function renderFacts(model, awarded, loc) {
  * @param {Array<{name:string,description:string,severity:string,componentName:string}>}
  *   [model.complications] - Fired component complications, already redacted to the
  *   player-visible set by the caller.
- * @param {(key:string)=>string} [localize] - Localization lookup; defaults to identity.
+ * @param {(key:string, data?:object)=>string} [localize] - Localization lookup, given the values
+ *   of a key's slots as Foundry's format takes them; defaults to identity.
  * @returns {string} HTML string suitable for ChatMessage content.
  */
 export function buildGatheringChatContent(model = {}, localize = (key) => key) {
-  const loc = (key) => localize(key) ?? key;
+  const loc = (key, data = {}) => localize(key, data) ?? key;
   const succeeded = model.status === 'succeeded';
   const awarded = [
     ...(Array.isArray(model.components) ? model.components : []),

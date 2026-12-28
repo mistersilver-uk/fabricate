@@ -42,3 +42,12 @@ test('a real gathering card still reads its reason', () => {
   assert.equal(result.reason, 'check');
   assert.equal(result.failed, true);
 });
+
+test('a card whose text holds "undefined" or an unfilled slot is reported, a whole one is not', () => {
+  const card = (text) =>
+    '<div class="fabricate-gather-chat fabricate-gather-chat--success">' +
+    `<div class="fabricate-gather-chat__steps" data-gather-chat-steps>${text}</div></div>`;
+  assert.equal(probe([card('Awarded undefined of undefined steps')]).unfilled, true);
+  assert.equal(probe([card('Awarded {n} of {m} steps')]).unfilled, true);
+  assert.equal(probe([card('Awarded 1 of 2 steps')]).unfilled, false);
+});

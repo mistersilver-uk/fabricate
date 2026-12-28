@@ -202,6 +202,7 @@ const failedAttemptRow = {
           'its chat card names the check as its reason and says nothing was brought back':
             card.found && card.failed && card.reason === 'check' && card.nothingBack,
           'and lists nothing consumed, as the task uses nothing up': card.consumed.length === 0,
+          'and its text holds no "undefined" or unfilled slot': card.unfilled === false,
         },
         'a failed attempt under half stamina and no node spent'
       );

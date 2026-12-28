@@ -252,6 +252,7 @@ const consumedAttemptRow = {
             afterCancel.consumed === 1,
           "the failed run's chat card lists the herb under Consumed, once, beside its reason":
             failedCard.found && failedCard.consumed.length === 1 && failedCard.reason === 'check',
+          'and its text holds no "undefined" or unfilled slot': failedCard.unfilled === false,
           'the Journal lists the herb the failed run used up, once':
             failedJournal.facts?.usedUp === 1,
           'and the herb the cancelled run used up, once, with the stamina its start spent':

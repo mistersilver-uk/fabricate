@@ -135,7 +135,11 @@ export function rolledAmountText(rolled, quantity, localize = (key) => key) {
   const total = Number(rolled?.total);
   if (formula === '' || !Number.isFinite(total)) return '';
   const key = Number(quantity) > 0 ? ROLLED_AMOUNT_KEYS.produced : ROLLED_AMOUNT_KEYS.empty;
-  return String(localize(key)).replace('{formula}', formula).replace('{total}', String(total));
+  // The values go with the key, as Foundry's format fills them; the fill after is for a lookup that
+  // leaves them.
+  return String(localize(key, { formula, total }))
+    .replace('{formula}', formula)
+    .replace('{total}', String(total));
 }
 
 /** The sentence a knowledge grant reads, by its recorded outcome. */
@@ -501,13 +505,16 @@ function repeatedComplicationSignatures(entries) {
  * permanent world document, so the safe failure is silence.
  *
  * @param {object} entry
- * @param {(key: string) => string} localize Key-only lookup.
+ * @param {(key: string, data?: object) => string} localize Lookup, given the position to fill.
  * @returns {string}
  */
 function complicationPositionText(entry, localize) {
   const position = entry?.position;
   if (!Number.isInteger(position) || position < 1) return '';
-  return String(localize(COMPLICATION_POSITION_KEY)).replace('{position}', String(position));
+  return String(localize(COMPLICATION_POSITION_KEY, { position })).replace(
+    '{position}',
+    String(position)
+  );
 }
 
 /**

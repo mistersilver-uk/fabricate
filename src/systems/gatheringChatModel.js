@@ -125,7 +125,9 @@ function chatFacts(attempt, componentsById, unknownLabel) {
  * @param {object} attempt - The settled attempt, as `_postGatheringChatMessage` receives it.
  * @param {object} deps
  * @param {Map<string, object>} deps.componentsById - The system's components by id.
- * @param {(key: string) => string} deps.localize - Key-only localization.
+ * @param {(key: string, data?: object) => string} deps.localize - The engine's localization, which
+ *   formats: a key with slots must be given their values, or Foundry fills each with `undefined`.
+ *   The model asks only for keys without slots.
  */
 export function gatheringChatModel(attempt, { componentsById, localize }) {
   const { actor, task, status, run, checkResult, complications = [] } = attempt;

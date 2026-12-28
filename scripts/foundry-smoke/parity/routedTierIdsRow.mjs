@@ -215,6 +215,7 @@ const routedTierIdsRow = {
             journal.facts?.cause === null,
           'the chat card names the renamed tier in its result pill, and no reason':
             card.found && !card.failed && card.outcome === 'Abundant' && card.reason === null,
+          'and its text holds no "undefined" or unfilled slot': card.unfilled === false,
         },
         'a world routed by name, upgraded, then its tier renamed'
       );
