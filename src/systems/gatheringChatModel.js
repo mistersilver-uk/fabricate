@@ -10,6 +10,7 @@
 import { DEFAULT_GATHERING_EVENT_IMG } from '../gatheringImageDefaults.js';
 import { gatheringRunFacts } from '../ui/presenters/gatheringRunFacts.js';
 
+import { holdsUnsettledAwardChoice } from './choiceGroupAward.js';
 import { iterableToArray, stringOrEmpty, stringOrNull } from './gatheringEngineInternals.js';
 import { netStaminaSpent } from './gatheringFailureSettlement.js';
 import { gatheringRunCredits } from './gatheringRunCredits.js';
@@ -17,6 +18,7 @@ import { receiptQuantity } from './runHistoryEvidence.js';
 
 const BLIND_TASK_LABEL_KEY = 'FABRICATE.Gathering.BlindTaskLabel';
 const UNKNOWN_TOOL_LABEL_KEY = 'FABRICATE.App.Gathering.Detail.UnknownTool';
+const UNKNOWN_ITEM_LABEL_KEY = 'FABRICATE.Labels.UnknownComponent';
 const ITEM_FALLBACK_IMG = 'icons/svg/item-bag.svg';
 
 /** Best-effort synchronous item lookup by UUID, only to recover a display name or image for an
@@ -30,30 +32,27 @@ function resolveItemDoc(uuid) {
   }
 }
 
-/** An item record as a card entry: its component's name and art, else its item's, else its own. */
-function cardItem(entry, componentId, componentsById) {
-  const itemUuid = stringOrNull(entry?.itemUuid);
+/**
+ * An item record as a card entry, each of its name and picture read as the Journal's `_mapResult`
+ * reads them: as the run recorded it, else from its item, else from its live component, else the
+ * unknown label and the bag.
+ */
+function cardItem(entry, componentId, componentsById, unknownLabel) {
+  const recordedName = stringOrEmpty(entry?.name);
+  const recordedImg = stringOrNull(entry?.img);
+  const doc = recordedName && recordedImg ? null : resolveItemDoc(stringOrNull(entry?.itemUuid));
   const component = componentId ? componentsById.get(componentId) : null;
-  const resolvedDoc = component ? null : resolveItemDoc(itemUuid);
   return {
     name:
-      stringOrEmpty(component?.name) ||
-      stringOrEmpty(resolvedDoc?.name) ||
-      stringOrEmpty(entry?.name) ||
-      itemUuid ||
-      '',
-    img:
-      stringOrNull(component?.img) ||
-      stringOrNull(resolvedDoc?.img) ||
-      stringOrNull(entry?.img) ||
-      ITEM_FALLBACK_IMG,
+      recordedName || stringOrEmpty(doc?.name) || stringOrEmpty(component?.name) || unknownLabel,
+    img: recordedImg || stringOrNull(doc?.img) || stringOrNull(component?.img) || ITEM_FALLBACK_IMG,
     quantity: receiptQuantity(entry?.quantity),
   };
 }
 
-/** The gathered items, each named by its award's own component first: a component-sourced award
- * has no uuid before it exists. */
-function gatheredItems(createdResults, checkResult, componentsById) {
+/** The gathered items, each with its award's own component, or its check item's: a
+ * component-sourced award has no uuid before it exists. */
+function gatheredItems(createdResults, checkResult, componentsById, unknownLabel) {
   const itemsByUuid = new Map();
   for (const item of iterableToArray(checkResult?.items)) {
     const uuid = stringOrNull(item?.itemUuid);
@@ -63,24 +62,24 @@ function gatheredItems(createdResults, checkResult, componentsById) {
     const componentId =
       stringOrNull(entry?.componentId) ||
       stringOrNull(itemsByUuid.get(stringOrNull(entry?.itemUuid))?.componentId);
-    return cardItem(entry, componentId, componentsById);
+    return cardItem(entry, componentId, componentsById, unknownLabel);
   });
 }
 
-/** The tools that broke, named by component, else by item, else as an unknown tool. */
+/** The tools that broke, named as any card item is, else as an unknown tool. A tool record keeps
+ * its item under `itemRef`. */
 function brokenTools(usedTools, componentsById, localize) {
   return iterableToArray(usedTools)
     .filter((entry) => entry?.broken === true)
     .map((entry) => {
-      const component = componentsById.get(stringOrNull(entry?.componentId));
-      const resolvedDoc = component ? null : resolveItemDoc(stringOrNull(entry?.itemRef?.itemUuid));
-      return {
-        name:
-          stringOrEmpty(component?.name) ||
-          stringOrEmpty(resolvedDoc?.name) ||
-          localize(UNKNOWN_TOOL_LABEL_KEY),
-        img: stringOrNull(component?.img) || stringOrNull(resolvedDoc?.img) || ITEM_FALLBACK_IMG,
-      };
+      const item = { ...entry, itemUuid: entry?.itemRef?.itemUuid ?? entry?.itemUuid };
+      const { name, img } = cardItem(
+        item,
+        stringOrNull(entry?.componentId),
+        componentsById,
+        localize(UNKNOWN_TOOL_LABEL_KEY)
+      );
+      return { name, img };
     });
 }
 
@@ -100,10 +99,11 @@ export function keepsChatFacts({ opaqueBlind, identityHidden, startedBlind, chec
  * code and data, the Routed outcome's name, the award steps awarded (Reached and Partial) of all
  * the steps, and what the start used up. Forced event marks never reach it.
  */
-function chatFacts(attempt, componentsById) {
+function chatFacts(attempt, componentsById, unknownLabel) {
   if (keepsChatFacts(attempt)) return null;
   const { run, checkResult, usedTools } = attempt;
-  const mapItem = (entry) => cardItem(entry, stringOrNull(entry?.componentId), componentsById);
+  const mapItem = (entry) =>
+    cardItem(entry, stringOrNull(entry?.componentId), componentsById, unknownLabel);
   const facts = gatheringRunFacts(
     { ...run, checkResult: checkResult ?? run?.checkResult, usedTools },
     { mapItem }
@@ -131,13 +131,16 @@ export function gatheringChatModel(attempt, { componentsById, localize }) {
   const { actor, task, status, run, checkResult, complications = [] } = attempt;
   const identityHidden = attempt.identityHidden === true;
   const node = run?.economyEvidence?.node;
+  const unknownItem = localize(UNKNOWN_ITEM_LABEL_KEY);
   return {
     status,
     actorName: stringOrEmpty(actor?.name),
     taskName: identityHidden ? localize(BLIND_TASK_LABEL_KEY) : stringOrEmpty(task?.name),
-    components: gatheredItems(attempt.createdResults, checkResult, componentsById),
+    components: gatheredItems(attempt.createdResults, checkResult, componentsById, unknownItem),
     currency: gatheringRunCredits(run),
     withheld: attempt.opaqueBlind === true,
+    // A reward still to be picked: the card says nothing came back only once it is settled.
+    awardPending: holdsUnsettledAwardChoice(run),
     events: iterableToArray(checkResult?.events).map((event) => ({
       name: stringOrEmpty(event?.name),
       img: stringOrNull(event?.img) || DEFAULT_GATHERING_EVENT_IMG,
@@ -157,6 +160,6 @@ export function gatheringChatModel(attempt, { componentsById, localize }) {
     // blind card must not publish the drawn task's node count either.
     nodesRemaining:
       identityHidden || node?.authoritative === false ? null : (node?.remaining ?? null),
-    facts: chatFacts(attempt, componentsById),
+    facts: chatFacts(attempt, componentsById, unknownItem),
   };
 }

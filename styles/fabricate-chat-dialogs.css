@@ -198,9 +198,11 @@
   opacity: 0.95;
 }
 
-/* Crafting failure reason — a short notice above the forfeited-items section; the gathering card's reason and steps lines. */
+/* Crafting failure reason — a short notice above the forfeited-items section; the gathering card's
+   reason line, and its steps line, which never takes the failure tint. */
 .fabricate-craft-chat__notice,
-.fabricate-gather-chat__notice {
+.fabricate-gather-chat__notice,
+.fabricate-gather-chat__steps {
   font-size: 0.85em;
   opacity: 0.8;
 }

@@ -2851,6 +2851,7 @@
       "GatherNodes": "Nodes Remaining",
       "GatherNothingBack": "Nothing was brought back.",
       "GatherStepsAwarded": "Awarded {n} of {m} steps",
+      "GatherStepAwarded": "Awarded {n} of 1 step",
       "GatherReason": {
         "Check": "The gathering check failed.",
         "RoutedOutcome": "The check landed on {outcome}, which fails the attempt.",

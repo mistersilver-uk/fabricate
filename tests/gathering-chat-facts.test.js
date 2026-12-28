@@ -301,3 +301,105 @@ test('a timed run that started blind posts no run facts from the GM’s client',
   assert.equal(posted[0].content.includes(FACT_MARKERS.reason), true, 'a targeted start: facts');
   assert.deepEqual(drawn(posted[1].content), NONE_DRAWN, 'a blind start: none');
 });
+
+// Review round (N1, D2, D3, U3, C3, T2): names, a pending choice, one step, the failed card's
+// order, a run that keeps its check result only on itself, and the empty success line.
+
+/** The card's used-up, gathered and broken-tool names for `components`, from records that name
+ *  their item as the run recorded it. */
+function namedCard(components, record = { name: 'Recorded Oil', img: 'icons/recorded.png' }) {
+  const run = failedSimpleRun();
+  run.economyEvidence.consumed.items = [{ ...record, componentId: 'comp-oil', quantity: 1 }];
+  const attempt = attemptOf(run, {
+    status: 'succeeded',
+    createdResults: [{ ...record, componentId: 'comp-oil', quantity: 1 }],
+    usedTools: [{ ...record, componentId: 'comp-oil', broken: true }],
+  });
+  const html = buildGatheringChatContent(
+    gatheringChatModel(attempt, { componentsById: components, localize }),
+    localize
+  );
+  return {
+    usedUp: sectionOf(html, FACT_MARKERS.consumed),
+    gathered: html.slice(0, html.indexOf(FACT_MARKERS.consumed)),
+    tools: sectionOf(html, 'fabricate-gather-chat__section--tools'),
+  };
+}
+
+test('every card item reads the name the run recorded, after its component is renamed or deleted', () => {
+  const renamed = new Map([['comp-oil', { id: 'comp-oil', name: 'Renamed Oil', img: 'r.png' }]]);
+  for (const [label, components] of [
+    ['renamed', renamed],
+    ['deleted', new Map()],
+  ]) {
+    const shown = namedCard(components);
+    for (const [where, markup] of Object.entries(shown)) {
+      assert.ok(markup.includes('Recorded Oil'), `${label}: ${where} keeps the recorded name`);
+      assert.ok(markup.includes('icons/recorded.png'), `${label}: ${where} keeps its picture`);
+      assert.equal(markup.includes('Renamed Oil'), false, `${label}: ${where} never the live name`);
+    }
+  }
+});
+
+test('an item the run did not name reads its live component, else the unknown label', () => {
+  const live = namedCard(COMPONENTS, {});
+  const gone = namedCard(new Map(), {});
+  for (const where of ['usedUp', 'gathered', 'tools']) {
+    assert.ok(live[where].includes('Lamp Oil'), `${where}: the component's name`);
+  }
+  assert.ok(gone.usedUp.includes('FABRICATE.Labels.UnknownComponent|'), 'an unknown item');
+  assert.ok(gone.gathered.includes('FABRICATE.Labels.UnknownComponent|'), 'an unknown find');
+  assert.ok(gone.tools.includes('FABRICATE.App.Gathering.Detail.UnknownTool|'), 'an unknown tool');
+});
+
+test('a run still owing a pick draws neither empty line, failed or succeeded', () => {
+  const owing = (run) => ({ ...run, pendingAwardChoices: [{ id: 'choice-1', settledAt: null }] });
+  const failed = card(attemptOf(owing(failedSimpleRun())));
+  const succeeded = card(attemptOf(owing(routedRun())));
+  assert.equal(gatheringChatModel(attemptOf(owing(routedRun())), deps).awardPending, true);
+  assert.equal(failed.includes(FACT_MARKERS.nothingBack), false, 'no "nothing brought back"');
+  assert.equal(succeeded.includes('FABRICATE.Chat.GatherNothing|'), false, 'no "nothing found"');
+  const settled = { ...routedRun(), pendingAwardChoices: [{ id: 'choice-1', settledAt: 5 }] };
+  assert.equal(gatheringChatModel(attemptOf(settled), deps).awardPending, false, 'once settled');
+});
+
+test('a success with nothing found keeps today’s empty line', () => {
+  const html = card(attemptOf(routedRun()));
+  assert.ok(html.includes('FABRICATE.Chat.GatherNothing|'), 'nothing was found this time');
+  assert.ok(html.includes('fabricate-gather-chat--empty'), 'on the empty card');
+});
+
+test('one award step reads its own key', () => {
+  const html = buildGatheringChatContent(
+    { status: 'succeeded', facts: { cause: null, steps: { awarded: 1, total: 1 }, usedUp: [] } },
+    localize
+  );
+  const steps = html.match(/data-gather-chat-steps>([^<]*)</)?.[1] ?? '';
+  assert.ok(steps.startsWith('FABRICATE.Chat.GatherStepAwarded|'), steps);
+});
+
+test('a failed card states its reason before its steps, in the steps line’s own class', () => {
+  const failed = (awarded) =>
+    buildGatheringChatContent(
+      {
+        status: 'failed',
+        facts: { cause: { code: 'event', events: ['Rockfall'] }, steps: { awarded, total: 4 } },
+      },
+      localize
+    );
+  const reached = failed(1);
+  const reason = reached.indexOf(FACT_MARKERS.reason);
+  const steps = reached.indexOf(FACT_MARKERS.steps);
+  assert.ok(reason !== -1 && steps > reason, 'the reason, then the steps');
+  assert.ok(reached.includes('class="fabricate-gather-chat__steps"'), 'its own class');
+  assert.equal(
+    /class="fabricate-gather-chat__notice"[^>]*data-gather-chat-steps/.test(reached),
+    false
+  );
+  assert.equal(failed(0).includes(FACT_MARKERS.steps), false, 'no step reached: no steps line');
+});
+
+test('a run that holds its check result only on itself reads its cause from there', () => {
+  const html = card(attemptOf(failedSimpleRun(), { checkResult: undefined }));
+  assert.ok(html.includes('FABRICATE.Chat.GatherReason.Check|'), 'the run’s own check failed');
+});

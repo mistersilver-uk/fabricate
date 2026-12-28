@@ -49,6 +49,7 @@ const CHAT_KEYS = Object.freeze({
   consumed: 'FABRICATE.Chat.Consumed',
   nothingBack: 'FABRICATE.Chat.GatherNothingBack',
   stepsAwarded: 'FABRICATE.Chat.GatherStepsAwarded',
+  stepAwarded: 'FABRICATE.Chat.GatherStepAwarded',
 });
 
 /** Each failure cause's sentence. A trigger on a d100 face and a missing name read their own. */
@@ -187,11 +188,14 @@ function renderReason(cause, loc) {
   );
 }
 
-/** "Awarded {n} of {m} steps", counting Reached and Partial, or ''. */
-function renderSteps(steps, loc) {
-  if (!steps) return '';
-  const text = fill(loc(CHAT_KEYS.stepsAwarded), { n: steps.awarded, m: steps.total });
-  return `<div class="fabricate-gather-chat__notice" data-gather-chat-steps>${esc(text)}</div>`;
+/** "Awarded {n} of {m} steps", counting Reached and Partial, or '' with none to count. A failed
+ *  run that reached no step says nothing here: its reason already does. Its own class keeps it
+ *  out of the failure notice's tint. */
+function renderSteps(steps, succeeded, loc) {
+  if (!steps || (!succeeded && steps.awarded === 0)) return '';
+  const key = steps.total === 1 ? CHAT_KEYS.stepAwarded : CHAT_KEYS.stepsAwarded;
+  const text = fill(loc(key), { n: steps.awarded, m: steps.total });
+  return `<div class="fabricate-gather-chat__steps" data-gather-chat-steps>${esc(text)}</div>`;
 }
 
 /**
@@ -204,13 +208,15 @@ function renderFacts(model, awarded, loc) {
     return { outcome: '', head: [], nothingBack: '', consumed: '' };
   }
   const succeeded = model.status === 'succeeded';
+  const steps = renderSteps(facts.steps, succeeded, loc);
   return {
+    // The pill's tone follows the verdict, not the outcome: an outcome is named either way.
     outcome: facts.outcome
       ? renderResultPill({ block: 'gather', succeeded, text: facts.outcome })
       : '',
-    head: [renderSteps(facts.steps, loc), succeeded ? '' : renderReason(facts.cause, loc)],
+    head: succeeded ? [steps] : [renderReason(facts.cause, loc), steps],
     nothingBack:
-      !succeeded && awarded.length === 0
+      !succeeded && awarded.length === 0 && model.awardPending !== true
         ? renderEmptyResults(loc(CHAT_KEYS.components), loc(CHAT_KEYS.nothingBack))
         : '',
     consumed: renderSection({
@@ -233,6 +239,8 @@ function renderFacts(model, awarded, loc) {
  * @param {Array<{unit:string,amount:number}>} [model.currency] - The run's currency credits.
  * @param {boolean} [model.withheld] - The run's awards may be withheld, as an opaque blind run's
  *   currency is, so an empty haul draws no "nothing found" line.
+ * @param {boolean} [model.awardPending] - The run left a reward for the player to pick in the
+ *   Journal, listed last among its awards.
  * @param {Array<{name:string,img:string}>}                 [model.events]
  * @param {Array<{name:string,img:string}>}                 [model.brokenTools]
  * @param {number|null} [model.staminaSpent]
@@ -255,7 +263,8 @@ export function buildGatheringChatContent(model = {}, localize = (key) => key) {
       ? model.currency.map((c) => ({ ...c, kind: 'currency' }))
       : []),
   ];
-  const awardedNothing = succeeded && awarded.length === 0 && model.withheld !== true;
+  const awardedNothing =
+    succeeded && awarded.length === 0 && model.withheld !== true && model.awardPending !== true;
   // A distinct modifier so a success that awarded nothing can be styled apart from a
   // full success without changing the title — the check DID succeed.
   const emptyOrSuccess = awardedNothing
