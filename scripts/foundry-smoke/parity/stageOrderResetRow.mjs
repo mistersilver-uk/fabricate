@@ -81,9 +81,11 @@ export async function seedOrderForge({ actorId, recipeName }) {
     ? 'loot'
     : types.find((entry) => entry !== 'base') || types[0];
   const names = ['GA127 Ore', 'GA127 Ingot', 'GA127 Blade'];
-  const items = await Item.createDocuments(
+  // Documents made in one call can come back in any order, so they are put back in this one.
+  const made = await Item.createDocuments(
     names.map((name) => ({ name, type, img: 'icons/svg/anvil.svg' }))
   );
+  const items = names.map((name) => made.find((item) => item.name === name));
   const system = await csm.createSystem({
     name: 'GA127 Order Forge',
     description: 'A forge whose stages a player may arrange.',
