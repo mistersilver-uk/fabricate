@@ -82,7 +82,7 @@ describe('gathering default-image fallback sites use the shared constants', () =
     'src/ui/svelte/apps/manager/GatheringEventsBrowserView.svelte',
     'src/ui/svelte/apps/gathering/GatheringEventRow.svelte',
     'src/ui/svelte/apps/gathering/GatheringEventDetail.svelte',
-    'src/systems/GatheringEngine.js',
+    'src/systems/gatheringChatModel.js',
     'src/ui/presenters/GatheringChatCard.js'
   ];
 

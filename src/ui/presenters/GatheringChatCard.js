@@ -6,19 +6,24 @@
  * `ChatMessage.create`. Keeping it pure makes the card markup trivially
  * unit-testable without stubbing `game`/`ChatMessage`, mirroring the engine's
  * "resolve to plain models, then render" split. All image/name resolution
- * happens in the caller (GatheringEngine); this module only formats.
+ * happens in the caller (`systems/gatheringChatModel.js`); this module only formats.
  *
- * The fired-complications block is the ONE thing this module takes from
+ * The fired-complications block and the result pill come from
  * {@link module:src/ui/presenters/CraftingChatCard}. A complication row is the
  * same row on all four cards, so a local copy here would be a fourth spelling of one
- * `<li>` — the duplication the crafting card's exported atoms exist to prevent. The
- * shared renderer is parameterised by BEM block, so it emits this card's own
- * `fabricate-gather-chat` classes and needs no new CSS.
+ * `<li>` — the duplication the crafting card's exported atoms exist to prevent. Both
+ * shared renderers are parameterised by BEM block, so they emit this card's own
+ * `fabricate-gather-chat` classes, which share the crafting card's rules.
+ *
+ * The run's own facts (the reason, the Routed outcome, the steps awarded, what was used up and
+ * "nothing brought back") are drawn only from `model.facts`, which the model leaves null wherever
+ * the place keeps them from the player.
  */
 
 import { DEFAULT_GATHERING_EVENT_IMG } from '../../gatheringImageDefaults.js';
+import { formatList } from '../svelte/util/foundryLocalize.js';
 
-import { renderComplications, rolledAmountText } from './CraftingChatCard.js';
+import { renderComplications, renderResultPill, rolledAmountText } from './CraftingChatCard.js';
 import { esc } from './htmlEscape.js';
 import { RESULT_KIND_GLYPHS } from './resultKindGlyphs.js';
 
@@ -39,6 +44,24 @@ const CHAT_KEYS = Object.freeze({
   // Deliberately NOT `Gather`-prefixed: a complication is the same object on every card
   // and reads one shared heading key, on the `FABRICATE.Chat.Roll` precedent.
   complications: 'FABRICATE.Chat.Complications',
+  // Crafting's own words for its reason line and the items it used up.
+  reason: 'FABRICATE.Chat.FailureReason',
+  consumed: 'FABRICATE.Chat.Consumed',
+  nothingBack: 'FABRICATE.Chat.GatherNothingBack',
+  stepsAwarded: 'FABRICATE.Chat.GatherStepsAwarded',
+});
+
+/** Each failure cause's sentence. A trigger on a d100 face and a missing name read their own. */
+const REASON_KEYS = Object.freeze({
+  check: 'FABRICATE.Chat.GatherReason.Check',
+  routedOutcome: 'FABRICATE.Chat.GatherReason.RoutedOutcome',
+  routedOutside: 'FABRICATE.Chat.GatherReason.RoutedOutside',
+  noStep: 'FABRICATE.Chat.GatherReason.NoStep',
+  tool: 'FABRICATE.Chat.GatherReason.Tool',
+  event: 'FABRICATE.Chat.GatherReason.Event',
+  trigger: 'FABRICATE.Chat.GatherReason.Trigger',
+  d100Natural1: 'FABRICATE.Chat.GatherReason.D100Natural1',
+  d100Below: 'FABRICATE.Chat.GatherReason.D100Below',
 });
 
 // FontAwesome glyphs (Foundry bundles FA6) for the footer stat pills.
@@ -128,6 +151,77 @@ function renderStat(icon, label, value) {
   ].join('');
 }
 
+/** `text` with each `{name}` placeholder filled from `values`, as the card's key-only lookup
+ *  cannot format; a placeholder with no value stays as written. */
+function fill(text, values) {
+  return String(text).replaceAll(/\{(\w+)\}/g, (match, name) => values[name] ?? match);
+}
+
+/** Which key a cause reads: a d100 trigger names its face, and a cause missing its name reads the
+ *  plain sentence. A `generic` cause names nothing, so the card draws no reason. */
+function reasonKey(cause) {
+  if (cause.code === 'trigger' && cause.face != null) {
+    return 'FABRICATE.Chat.GatherReason.D100Trigger';
+  }
+  if (cause.code === 'routedOutcome' && !cause.outcome) return REASON_KEYS.check;
+  if (cause.code === 'event' && !(cause.events?.length > 0)) {
+    return 'FABRICATE.Chat.GatherReason.EventUnnamed';
+  }
+  return REASON_KEYS[cause.code] ?? null;
+}
+
+/** The reason a failed run failed, as crafting's notice states it, or ''. */
+function renderReason(cause, loc) {
+  const key = cause ? reasonKey(cause) : null;
+  if (!key) return '';
+  const text = fill(loc(key), {
+    outcome: cause.outcome ?? '',
+    event: formatList(cause.events ?? []),
+    face: cause.face ?? '',
+    below: cause.below ?? '',
+  });
+  // The cause's code names the rule, never its trigger, so a reader can tell causes apart unworded.
+  return (
+    `<div class="fabricate-gather-chat__notice" data-gather-chat-reason="${esc(cause.code)}">` +
+    `${esc(loc(CHAT_KEYS.reason))}: ${esc(text)}</div>`
+  );
+}
+
+/** "Awarded {n} of {m} steps", counting Reached and Partial, or ''. */
+function renderSteps(steps, loc) {
+  if (!steps) return '';
+  const text = fill(loc(CHAT_KEYS.stepsAwarded), { n: steps.awarded, m: steps.total });
+  return `<div class="fabricate-gather-chat__notice" data-gather-chat-steps>${esc(text)}</div>`;
+}
+
+/**
+ * The run's own facts as the card's lines, each '' when it has nothing to say, and all of them ''
+ * when `facts` is null, as it is wherever the place keeps them from the player.
+ */
+function renderFacts(model, awarded, loc) {
+  const facts = model.facts;
+  if (!facts || typeof facts !== 'object') {
+    return { outcome: '', head: [], nothingBack: '', consumed: '' };
+  }
+  const succeeded = model.status === 'succeeded';
+  return {
+    outcome: facts.outcome
+      ? renderResultPill({ block: 'gather', succeeded, text: facts.outcome })
+      : '',
+    head: [renderSteps(facts.steps, loc), succeeded ? '' : renderReason(facts.cause, loc)],
+    nothingBack:
+      !succeeded && awarded.length === 0
+        ? renderEmptyResults(loc(CHAT_KEYS.components), loc(CHAT_KEYS.nothingBack))
+        : '',
+    consumed: renderSection({
+      heading: loc(CHAT_KEYS.consumed),
+      entries: facts.usedUp,
+      fallbackImg: COMPONENT_FALLBACK_IMG,
+      modifierClass: 'fabricate-gather-chat__section--consumed',
+    }),
+  };
+}
+
 /**
  * Build the HTML content for a gathering result chat card.
  *
@@ -143,6 +237,9 @@ function renderStat(icon, label, value) {
  * @param {Array<{name:string,img:string}>}                 [model.brokenTools]
  * @param {number|null} [model.staminaSpent]
  * @param {number|null} [model.nodesRemaining]
+ * @param {object|null} [model.facts] - The run's own facts, null where the place keeps them from
+ *   the player: its failure `cause`, its Routed `outcome` name, its `steps` awarded of all, and
+ *   the items its start `usedUp`.
  * @param {Array<{name:string,description:string,severity:string,componentName:string}>}
  *   [model.complications] - Fired component complications, already redacted to the
  *   player-visible set by the caller.
@@ -172,15 +269,19 @@ export function buildGatheringChatContent(model = {}, localize = (key) => key) {
     subtitleParts.push(`${esc(loc(CHAT_KEYS.task))}: ${esc(model.taskName)}`);
   }
 
+  const facts = renderFacts(model, awarded, loc);
   const sections = [
-    awardedNothing
-      ? renderEmptyResults(loc(CHAT_KEYS.components), loc(CHAT_KEYS.nothing))
-      : renderSection({
-          heading: loc(CHAT_KEYS.components),
-          entries: awarded,
-          fallbackImg: COMPONENT_FALLBACK_IMG,
-          localize: loc,
-        }),
+    ...facts.head,
+    facts.nothingBack ||
+      (awardedNothing
+        ? renderEmptyResults(loc(CHAT_KEYS.components), loc(CHAT_KEYS.nothing))
+        : renderSection({
+            heading: loc(CHAT_KEYS.components),
+            entries: awarded,
+            fallbackImg: COMPONENT_FALLBACK_IMG,
+            localize: loc,
+          })),
+    facts.consumed,
     renderSection({
       heading: loc(CHAT_KEYS.events),
       entries: model.events,
@@ -220,6 +321,7 @@ export function buildGatheringChatContent(model = {}, localize = (key) => key) {
     `<div class="fabricate-gather-chat__title">${esc(title)}</div>`,
     `<div class="fabricate-gather-chat__subtitle">${subtitleParts.join(' · ')}</div>`,
     '</header>',
+    facts.outcome,
     ...sections,
     complications,
     footer,

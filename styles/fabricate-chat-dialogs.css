@@ -40,11 +40,12 @@
   border-left-color: var(--fab-warning);
 }
 
+/* The chat's own ink, softened as the subtitle is: the app's muted token is a light ink that all but vanishes on Foundry's parchment. */
 .fabricate-gather-chat__empty {
   margin: 0;
-  color: var(--fab-text-muted);
   font-size: 0.9em;
   font-style: italic;
+  opacity: 0.72;
 }
 
 .fabricate-gather-chat__header,
@@ -92,8 +93,9 @@
   font-weight: 500;
 }
 
-/* A crafting check's Success or Failure pill and its dice line. The tone is mixed into the chat's own ink, so the pill reads on parchment and on a dark chat theme alike. Its geometry is the design system's tag-run chip (the "densities — seven scales, one chip" unit in `openspec/specs/design-system/library.html`): a 6px by 12px pad at line-height 1, 600 weight and a 9px glyph, which sets the 26px pill. */
-.fabricate-craft-chat__result {
+/* A crafting check's Success or Failure pill and its dice line, and the gathering card's Routed outcome in the same pill. The tone is mixed into the chat's own ink, so the pill reads on parchment and on a dark chat theme alike. Its geometry is the design system's tag-run chip (the "densities — seven scales, one chip" unit in `openspec/specs/design-system/library.html`): a 6px by 12px pad at line-height 1, 600 weight and a 9px glyph, which sets the 26px pill. */
+.fabricate-craft-chat__result,
+.fabricate-gather-chat__result {
   --fabricate-craft-chat-tone: var(--fab-success);
 
   display: inline-flex;
@@ -110,11 +112,13 @@
   line-height: 1;
 }
 
-.fabricate-craft-chat__result > i {
+.fabricate-craft-chat__result > i,
+.fabricate-gather-chat__result > i {
   font-size: 9px;
 }
 
-.fabricate-craft-chat__result--failure {
+.fabricate-craft-chat__result--failure,
+.fabricate-gather-chat__result--failure {
   --fabricate-craft-chat-tone: var(--fab-danger);
 }
 
@@ -194,14 +198,16 @@
   opacity: 0.95;
 }
 
-/* Crafting failure reason — a short notice above the forfeited-items section. */
-.fabricate-craft-chat__notice {
+/* Crafting failure reason — a short notice above the forfeited-items section; the gathering card's reason and steps lines. */
+.fabricate-craft-chat__notice,
+.fabricate-gather-chat__notice {
   font-size: 0.85em;
   opacity: 0.8;
 }
 
 /* The danger tone mixed into the chat's own ink, as the result pill is, so it reads on parchment. */
-.fabricate-craft-chat--failure .fabricate-craft-chat__notice {
+.fabricate-craft-chat--failure .fabricate-craft-chat__notice,
+.fabricate-gather-chat--failure .fabricate-gather-chat__notice {
   color: color-mix(in srgb, var(--fab-danger) 45%, currentcolor);
   opacity: 0.95;
 }
