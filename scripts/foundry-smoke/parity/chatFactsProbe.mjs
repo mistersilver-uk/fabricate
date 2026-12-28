@@ -16,6 +16,8 @@ export function chatFactsOf({ messageIds = [] }) {
   if (!message) return { found: false, cards: 0 };
   const doc = new DOMParser().parseFromString(String(message.content), 'text/html');
   const root = doc.querySelector('.fabricate-gather-chat');
+  // A message that names the class only in its text holds no card to read.
+  if (!root) return { found: false, cards: cards.length };
   const labels = (section) =>
     [...root.querySelectorAll(`.${section} .fabricate-gather-chat__label`)].map((label) =>
       label.textContent.trim()

@@ -10,12 +10,15 @@
  *   Its card keeps the verdict and draws none of the run's own facts, where a clear place's failed
  *   card names its reason and says nothing was brought back (GA65).
  *
- * The frame is the GM's chat log on the blind card. The row captures every system, the gathering config, the places, the actor's flags and items
- * the attempts add to, and the chat log, and puts them back with the manager closed.
+ * The frame is the GM's chat log on the blind card. The row captures every system, the gathering
+ * config, the places (the blind one included), the actor's run and state flags, the selected
+ * actor, the Items the attempts award and the chat log. It puts each back in its own step with
+ * the manager closed, collects what failed, and throws it once the stored settings and a fresh GM
+ * client are back.
  */
 
 import { newestRun, runIds } from './biomeCheckTermRow.mjs';
-import { createBlindPlace } from './blindGatheringRow.mjs';
+import { createBlindPlace, removeBlindPlace } from './blindGatheringRow.mjs';
 import { chatFactsOf, drawsNoRunFacts } from './chatFactsProbe.mjs';
 import { heldItems, restoreHeldItems } from './d100FailureAwardRow.mjs';
 import {
@@ -73,10 +76,10 @@ async function progressiveCard(c, where, messageIds) {
 }
 
 /** The player starts the blind place over the moss under a check no roll passes, and rolls. */
-async function blindCard(c, where, messageIds) {
+async function blindCard(c, where, messageIds, placed) {
   const actorId = c.ids.actorId;
   await c.gm.evaluate(storeFailureCosts, { ...where, cost: 1, pool: 10, nodes: 3 });
-  await c.gm.evaluate(createBlindPlace, { systemId: where.systemId, place: BLIND });
+  placed.made = await c.gm.evaluate(createBlindPlace, { systemId: where.systemId, place: BLIND });
   const seen = await c.gm.evaluate(runIds, { actorId });
   await c.player.evaluate(closeApplication, { id: PLAYER_APP.slice(1) });
   await openPlayerApp(c.player, actorId, 'gathering');
@@ -107,24 +110,44 @@ const chatFactsRow = {
     const held = await Promise.all(
       names.map((name) => c.gm.evaluate(heldItems, { actorId, name }))
     );
+    // The blind place, once made, so the cleanup takes it away by what its making answered.
+    const placed = { made: null };
     const after = async () => {
-      try {
-        await c.player.evaluate(closeApplication, { id: PLAYER_APP.slice(1) });
-        for (const [index, name] of names.entries()) {
-          await c.gm.evaluate(restoreHeldItems, { actorId, name, held: held[index] });
+      const failed = [];
+      const step = async (name, run) => {
+        try {
+          await run();
+        } catch (error) {
+          failed.push(`${name}: ${error?.message ?? error}`);
         }
-        const failed = await c.gm.evaluate(restoreFailureCosts, { systemId, actorId, prior });
-        if (failed.length > 0) throw new Error(`GA129 could not restore ${failed.join('; ')}`);
-      } finally {
-        await c.gm.evaluate(closeApplication, { id: MANAGER.slice(1) });
-        await c.gm.evaluate(restoreStored, { stored });
-        await c.reloadGm();
+      };
+      // An open manager keeps the system it read, and would save it over the one put back.
+      await step('manager', () => c.gm.evaluate(closeApplication, { id: MANAGER.slice(1) }));
+      await step('player app', () =>
+        c.player.evaluate(closeApplication, { id: PLAYER_APP.slice(1) })
+      );
+      for (const [index, name] of names.entries()) {
+        await step(name, () =>
+          c.gm.evaluate(restoreHeldItems, { actorId, name, held: held[index] })
+        );
       }
+      if (placed.made) {
+        await step('blind place', () => c.gm.evaluate(removeBlindPlace, placed.made));
+      }
+      // The places, the run and state flags, the selected actor and the cards, each its own step.
+      await step('costs', async () => {
+        const unrestored = await c.gm.evaluate(restoreFailureCosts, { systemId, actorId, prior });
+        failed.push(...unrestored);
+      });
+      await step('stored', () => c.gm.evaluate(restoreStored, { stored }));
+      // A fresh client reads what was put back, not the page's memory of the row's writes.
+      await step('reload', () => c.reloadGm());
+      if (failed.length > 0) throw new Error(`GA129 could not restore ${failed.join('; ')}`);
     };
     return restoring(c, after, async () => {
       const progressive = await progressiveCard(c, where, stored.messageIds);
       const shown = await c.gm.evaluate(() => game.messages.contents.map((message) => message.id));
-      const blind = await blindCard(c, where, shown);
+      const blind = await blindCard(c, where, shown, placed);
       const note = expectFacts(
         { progressive, blind },
         {
