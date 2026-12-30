@@ -73,24 +73,23 @@ export function categoryInFilter(view, value, category) {
 }
 
 /**
- * The component bulk panel's category rows `{id, name, level, hint}`: the tree's assignable ones in
- * order, or, with a `null` view, the vocabulary's `{name}` entries sorted by label.
+ * The component bulk panel's category rows `{id, name, path, level, hint}`: the tree's assignable
+ * ones in order, or, with a `null` view, the vocabulary's `{name}` entries sorted by label.
  */
 export function bulkCategoryItems(view, staged, options, text) {
   if (view) {
-    return categoryPickerList(view, staged, [], text).map(({ value, label, level, hint }) => ({
-      id: value,
-      name: label,
-      level,
-      hint,
+    return categoryPickerList(view, staged, [], text).map((option) => ({
+      id: option.value,
+      name: option.label,
+      path: option.valueLabel ?? option.label,
+      level: option.level,
+      hint: option.hint,
     }));
   }
   const labelFor = ownLabel(text);
   return (Array.isArray(options) ? options : [])
-    .map((option) => ({
-      id: String(option?.name ?? ''),
-      name: labelFor(String(option?.name ?? '')),
-    }))
-    .filter((item) => item.id)
+    .map((option) => String(option?.name ?? ''))
+    .filter(Boolean)
+    .map((id) => ({ id, name: labelFor(id), path: labelFor(id) }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }

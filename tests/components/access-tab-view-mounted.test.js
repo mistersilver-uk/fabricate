@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
+import { categoryTreeView } from '../../src/systems/categoryTree.js';
 import {
   SEARCHABLE_POPOVER_RAW_MODULES,
   PAGINATION_COMPILED_MODULES,
@@ -19,8 +20,6 @@ import {
 } from '../helpers/select-control.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
-
-import { categoryTreeView } from '../../src/systems/categoryTree.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 

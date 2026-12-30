@@ -529,9 +529,6 @@
         type="button"
         class="fab-bulk-inset-row"
         class:is-staged={chosen}
-        style:padding-inline-start={item.level === 1
-          ? 'calc(var(--fab-space-chip) * 4)'
-          : undefined}
         data-keyboard-focus="true"
         data-component-bulk-category-option={item.id}
         data-component-bulk-option-state={chosen ? 'on' : 'off'}
@@ -540,16 +537,17 @@
           ? format(
               `${KEY}.CategoryOptionStagedAria`,
               '{category}: staged as the category here. Activate to leave the category unchanged.',
-              { category: item.name }
+              { category: item.path }
             )
           : format(
               `${KEY}.CategoryOptionAria`,
               '{category}: set as the category here on every selected component',
-              { category: item.name }
+              { category: item.path }
             )}
         disabled={inert}
         onclick={() => chooseCategory(item.id)}
       >
+        {#if item.level}<span style:width="var(--fab-space-2)"></span>{/if}
         <i class={chosen ? 'fas fa-circle-check' : 'far fa-circle'} aria-hidden="true"></i>
         <span class="fab-bulk-inset-name">{item.name}{item.hint ? ` · ${item.hint}` : ''}</span>
         <span class="fab-bulk-inset-meta"

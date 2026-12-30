@@ -13,7 +13,6 @@ import {
   STATUS_TONE_RAW_MODULES,
   createMountedComponentHarness,
 } from '../helpers/svelte-component-harness.js';
-import { categoryTreeView } from '../../src/systems/categoryTree.js';
 import { createRecipeBrowserState } from '../../src/ui/model/recipeBrowserModel.js';
 import { buildInterleavedCategoryOrder } from '../helpers/interleavedCategoryLibrary.js';
 import { itResolvesTheRecipesOwnImage } from '../helpers/recipeOwnImageCases.js';
@@ -30,6 +29,7 @@ import {
 // The row and inspector states are chips, so the tone is the chip's own class.
 import { chipToneOf } from '../helpers/chipTone.js';
 import { getCaseById } from '../../scripts/lib/viewLabCases.js';
+import { categoryTreeView } from '../../src/systems/categoryTree.js';
 import { evaluateIterativeReadiness } from '../../src/systems/iterative/iterativeReadiness.js';
 import { RESOLUTION_MODES } from '../../src/systems/resolutionModeAvailability.js';
 import {

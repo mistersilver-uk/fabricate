@@ -1,11 +1,9 @@
-// ratchet-exempt(file-size): the tree-aware category filter act mounts this suite's own browser harness
 /** The GM component library's group headers. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
 
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
-import { categoryTreeView } from '../../src/systems/categoryTree.js';
 import { createComponentBrowserState } from '../../src/ui/model/componentBrowserModel.js';
 import { projectWorldScopeEntity as projectComponentScope } from '../../src/ui/svelte/stores/worldScopeProjection.js';
 import { describeBrowserBulkSelection } from '../helpers/browserBulkSelectionCases.js';
@@ -152,23 +150,6 @@ describe('ComponentsBrowserView group headers', () => {
       ['2'],
       'a total that counted the unfiltered roster would report the whole library here'
     );
-  });
-
-  it('filters by a parent category and lists the rows of its child categories', async () => {
-    const rows = [
-      makeComponent({ id: 'p', name: 'Parent', category: 'Metal' }),
-      makeComponent({ id: 'c', name: 'Child', category: 'Ore' }),
-      makeComponent({ id: 'o', name: 'Other', category: 'Herb' })
-    ];
-    const vocabulary = ['Metal', 'Ore', 'Herb'];
-    const root = await browser.mount({
-      itemCards: rows,
-      categoryVocabulary: vocabulary,
-      componentCategoryView: categoryTreeView(vocabulary, { parents: { ore: 'metal' } })
-    });
-    chooseSelectOption(root, '[data-component-category-filter]', 'Metal');
-    const shown = [...root.querySelectorAll('.manager-component-row')].map((row) => row.dataset.componentId);
-    assert.deepEqual(shown.toSorted((a, b) => a.localeCompare(b)), ['c', 'p']);
   });
 });
 

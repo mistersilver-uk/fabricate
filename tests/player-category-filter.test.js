@@ -35,6 +35,27 @@ describe('playerCategoryOptions', () => {
       want: ['Armour', 'Bows', 'Charms', 'Daggers', 'Zithers', 'General'],
     },
     {
+      what: "one system's order holds where another files only a later category",
+      rows: [
+        ['a', 'Tinctures', '', 0],
+        ['a', 'Smithing', '', 1],
+        ['a', 'Herbs', '', 2],
+        ['b', 'Beta', '', 0],
+        ['b', 'Herbs', '', 1],
+      ],
+      want: ['Beta', 'Tinctures', 'Smithing', 'Herbs'],
+    },
+    {
+      what: 'two systems whose orders contradict each other still list every category',
+      rows: [
+        ['a', 'Zed', '', 0],
+        ['a', 'Alpha', '', 1],
+        ['b', 'Alpha', '', 0],
+        ['b', 'Zed', '', 1],
+      ],
+      want: ['Alpha', 'Zed'],
+    },
+    {
       what: "the GM's tree order, a parent with no recipe placed by its children",
       rows: [
         ['a', 'Tinctures', '', 3],
@@ -59,7 +80,7 @@ describe('playerCategoryOptions', () => {
         ['b', 'Shields', 'SMITHING', 1],
         ['b', 'blades', 'smithing', 2],
       ],
-      want: ['Smithing', '  Blades', '  Shields'],
+      want: ['Smithing', '  Shields', '  Blades'],
     },
     {
       what: 'a category that is a parent in one system never nests in another',

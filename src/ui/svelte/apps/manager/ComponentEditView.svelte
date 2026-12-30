@@ -416,7 +416,7 @@
         ? { value: INHERIT_OPTION, label: categoryInheritLabel, worldCategory }
         : null,
       componentCategoryView,
-      categoryDraft,
+      categoryLocked ? '' : categoryDraft,
       categoryOptions,
       text
     )

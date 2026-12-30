@@ -60,6 +60,7 @@
     labelSubstringFilter,
     optionTreeLevels,
     withTreeParents,
+    withValueLabel,
   } from '../util/pickerOptionModel.js';
 
   const UNCHANGED_OPTION_ID = '__unchanged__';
@@ -170,17 +171,6 @@
         })
       : null
   );
-
-  /** `filter` that also keeps a row whose `valueLabel` holds the query, in list order. */
-  const withValueLabel = (filter) => (rows, query) => {
-    if (!query) return rows;
-    const kept = new Set(filter(rows, query));
-    const named = (row) =>
-      String(row.valueLabel || '')
-        .toLowerCase()
-        .includes(query);
-    return rows.filter((row) => kept.has(row) || named(row));
-  };
 
   const treeFilter = $derived(
     withTreeParents(withValueLabel(matchHint ? labelOrHintSubstringFilter : labelSubstringFilter))

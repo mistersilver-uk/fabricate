@@ -1,8 +1,6 @@
-// ratchet-exempt(file-size): the tree-aware category act and the helper modules join this suite's own mount lists
 /** The recipe browser's BULK EDIT panel. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
-import { categoryTreeView } from '../../src/systems/categoryTree.js';
 import { describe, it, before, after, afterEach } from 'node:test';
 
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
@@ -33,7 +31,9 @@ import {
   BOOKS,
   FULL_IMPACT,
   bookTrigger,
+  CATEGORY_RAW_MODULES,
   chooseSegment,
+  describeCategoryPicker,
   focusHolder,
   MEMBERSHIP,
   pickBook,
@@ -49,14 +49,12 @@ import {
   TIERS,
 } from './recipe-bulk-edit-panel-support.js';
 
-
 const repoRoot = resolve(import.meta.dirname, '../..');
 
 const panel = withKeyedI18n(createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-recipe-bulk-panel-',
   rawModules: [
-    // The book axis is a `SearchablePopover`.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
     // `BulkDeleteCard`'s shared focus/announce ordering rule.
@@ -64,17 +62,11 @@ const panel = withKeyedI18n(createMountedComponentHarness({
     'src/utils/recipeCategories.js',
     // The one implementation behind both category shims; imports nothing.
     'src/utils/categoryNormalization.js',
-    // The pure staging model and its shared selection leaf. Both are STATIC imports of the
-    // component under test, and the shared harness's closure validator throws loudly on an
-    // omission — the hand-rolled suites are the ones that hang instead.
     'src/ui/model/recipeBulkEditModel.js',
     'src/utils/bulkSelectionModel.js',
     // The tier labels the single-recipe editor shares, which name a DC, a Target or an adjustment.
     'src/ui/svelte/apps/manager/recipe/recipeOverviewSelectOptions.js',
-    'src/utils/categoryIcons.js',
-    'src/systems/categoryTree.js',
-    'src/ui/svelte/apps/manager/categoryViewOptions.js',
-    'src/ui/model/categoryTreeOptions.js',
+    ...CATEGORY_RAW_MODULES,
     'src/utils/checkAdjustmentFormat.js',
     // …and a count tier by its successes needed, the default's from the pool.
     'src/systems/normalize/checkEvaluation.js',
@@ -94,8 +86,7 @@ const panel = withKeyedI18n(createMountedComponentHarness({
     'src/ui/svelte/components/Notice.svelte',
     'src/ui/svelte/apps/manager/BulkEditSection.svelte',
     'src/ui/svelte/apps/manager/BulkEditSelect.svelte',
-    // The shared set-delete card and the armed control inside it. Both are
-    // STATIC imports of the panel, so the closure validator throws on an omission.
+    // The shared set-delete card and the armed control inside it.
     'src/ui/svelte/apps/manager/BulkDeleteCard.svelte',
     'src/ui/svelte/components/ArmedDangerButton.svelte',
     'src/ui/svelte/apps/manager/recipes/RecipeBulkEditPanel.svelte'
@@ -167,25 +158,7 @@ afterEach(() => {
   panel.remount();
 });
 
-describe('RecipeBulkEditPanel category picker', () => {
-  it('offers assignable categories in tree order and stages a child by its stored name', async () => {
-    const { root, state } = await mountPanel({
-      recipeCategoryView: categoryTreeView(['Forging', 'Blades', 'Hidden', 'Seam'], {
-        parents: { blades: 'forging', seam: 'hidden' },
-        disabled: ['hidden']
-      })
-    });
-    const hook = '[data-recipe-bulk-category]';
-    const offered = [...openSelectPanel(root, hook).querySelectorAll('[data-popover-option]')];
-    assert.deepEqual(
-      offered.map((option) => option.getAttribute('data-popover-option')),
-      [UNCHANGED_OPTION_ID, 'general', 'Forging', 'Blades']
-    );
-    offered.at(-1).click();
-    flushSync();
-    assert.equal(state.draft.category, 'Blades');
-  });
-});
+describeCategoryPicker(mountPanel);
 
 describe('RecipeBulkEditPanel book picker', () => {
   it('offers the whole AUTHORED vocabulary, not the books the selection is already in', async () => {

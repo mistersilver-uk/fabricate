@@ -94,12 +94,6 @@ function foldCounts(counts) {
   return folded;
 }
 
-function withGeneralPlaced(options, generalLast) {
-  if (!generalLast) return options;
-  const general = options.filter((option) => option.value === GENERAL);
-  return [...options.filter((option) => option.value !== GENERAL), ...general];
-}
-
 /**
  * A category filter's options: every category with its `count`, a parent's including its
  * children's, then any counted category the view does not list; `generalLast` pins `general`.
@@ -112,7 +106,7 @@ export function categoryFilterOptions(
   const totals = foldCounts(counts);
   const countOf = (key) => totals.get(key)?.count ?? 0;
   const draw = { labelFor };
-  const options = view ? [] : [{ ...optionOf(GENERAL, {}, draw), count: countOf(GENERAL) }];
+  const options = [];
   const unlisted = [...totals]
     .filter(([key]) => !(view?.byKey.has(key) ?? key === GENERAL))
     .map(([, entry]) => entry)
@@ -123,28 +117,32 @@ export function categoryFilterOptions(
       options.push({ ...optionOf(name, {}, draw), count });
     }
   };
-  for (const root of view?.roots ?? []) {
-    if (!root.placed && !root.locked) pushUnlisted((name) => name.localeCompare(root.name) < 0);
+  const pushRoot = (root) => {
     const total = root.children.reduce((sum, child) => sum + countOf(child.key), countOf(root.key));
     options.push({ ...optionOf(root.name, {}, draw), count: total });
     for (const child of root.children) {
       const place = { level: 1, parentName: root.name };
       options.push({ ...optionOf(child.name, place, draw), count: countOf(child.key) });
     }
+  };
+  const general = view?.roots[0] ?? { key: GENERAL, name: GENERAL, children: [] };
+  for (const root of groupOrder(view ?? { roots: [general] }, generalLast)) {
+    if (!root.placed) pushUnlisted((name) => name.localeCompare(root.name) < 0);
+    pushRoot(root);
   }
   pushUnlisted();
-  return withGeneralPlaced(options, generalLast);
+  if (generalLast) pushRoot(general);
+  return options;
 }
 
 const byName = (a, b) => a.name.localeCompare(b.name) || (a.key < b.key ? -1 : 1);
 
-/** Every key in group order; without `generalLast`, `general` sorts among the unplaced roots. */
+/** The top-level nodes in group order; without `generalLast`, `general` sorts among the unplaced roots. */
 function groupOrder(view, generalLast) {
   const [general, ...roots] = view.roots;
   const placed = roots.filter((node) => node.placed);
   const unplaced = roots.filter((node) => !node.placed);
-  const ordered = generalLast ? roots : [...placed, ...[general, ...unplaced].toSorted(byName)];
-  return ordered;
+  return generalLast ? roots : [...placed, ...[general, ...unplaced].toSorted(byName)];
 }
 
 /**
@@ -155,10 +153,15 @@ export function categoryGroupComparator(view, { generalLast = false } = {}) {
   const roots = view ? groupOrder(view, generalLast) : [];
   const keys = roots.flatMap((node) => [node.key, ...node.children.map(({ key }) => key)]);
   const index = new Map(keys.map((key, at) => [key, at]));
-  const rankOf = (name) => {
+  const positionOf = (name) => {
     const key = keyOfName(name);
     if (generalLast && key === GENERAL) return index.size + 1;
     return index.get(key) ?? unlistedPosition(roots, index, String(name));
+  };
+  const ranks = new Map();
+  const rankOf = (name) => {
+    if (!ranks.has(name)) ranks.set(name, positionOf(name));
+    return ranks.get(name);
   };
   return (left, right) => rankOf(left) - rankOf(right) || String(left).localeCompare(String(right));
 }

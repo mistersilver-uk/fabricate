@@ -54,6 +54,17 @@ describe('GM libraries over a category tree view', () => {
       assert.equal(groupOrder(flat).at(-1) === 'general', generalLast);
     });
 
+    it(`${label}: an unauthored tree lists the filter in the order of today's flat list`, () => {
+      const list = generalLast ? componentCategoryFilterList : recipeCategoryFilterList;
+      const counts = CATEGORIES.map((name) => ({ name, count: 1 }));
+      const names = CATEGORIES.toSorted((a, b) => a.localeCompare(b));
+      const today = generalLast
+        ? [...names.filter((name) => name !== 'general'), 'general']
+        : names;
+      const values = list(FLAT, counts, text).map(({ value }) => value.toLowerCase());
+      assert.deepEqual(values, ['all', ...today.map((name) => name.toLowerCase())]);
+    });
+
     it(`${label}: a parent filter shows the children's rows, matched by folded name`, () => {
       const scoped = build(rows, { ...options, category: 'forging', categoryView: VIEW });
       assert.deepEqual(

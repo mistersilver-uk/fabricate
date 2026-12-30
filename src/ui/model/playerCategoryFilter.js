@@ -39,25 +39,39 @@ function agreedParents(systems) {
   return seen;
 }
 
-/** One level in order: each system's own order kept, ties between systems broken by label. */
+/**
+ * One level in order: each system's own order kept, the smallest label where they leave a choice.
+ * A key is taken once it heads every system's queue holding it, or, where two systems' orders
+ * contradict each other and no key does, the smallest head is.
+ */
 function mergeLevel(systems, keys, labels) {
   const byLabel = (a, b) => labels.get(a).localeCompare(labels.get(b));
-  const queues = systems.map((placed) =>
-    [...placed]
-      .filter(([key]) => keys.has(key))
-      .toSorted(([a, at], [b, bt]) => at.rank - bt.rank || byLabel(a, b))
-      .map(([key]) => key)
-  );
+  const smallest = (list) => list.reduce((a, b) => (byLabel(b, a) < 0 ? b : a));
+  const queues = systems.map((placed) => {
+    const held = keys.filter((key) => placed.has(key));
+    return held.toSorted((a, b) => placed.get(a).rank - placed.get(b).rank || byLabel(a, b));
+  });
+  // How many queues hold each key behind another; taking a queue's head frees the next.
+  const behind = new Map(keys.map((key) => [key, 0]));
+  for (const key of queues.flatMap((queue) => queue.slice(1))) behind.set(key, behind.get(key) + 1);
+  const at = queues.map(() => 0);
   const merged = [];
   const done = new Set();
-  for (;;) {
-    for (const queue of queues) while (done.has(queue[0])) queue.shift();
-    const heads = queues.filter((queue) => queue.length > 0).map((queue) => queue[0]);
-    if (heads.length === 0) return merged;
-    const next = heads.reduce((a, b) => (byLabel(b, a) < 0 ? b : a));
+  while (merged.length < keys.length) {
+    const heads = queues.flatMap((queue, index) => queue.slice(at[index], at[index] + 1));
+    const free = heads.filter((key) => behind.get(key) === 0);
+    const next = smallest(free.length > 0 ? free : heads);
     done.add(next);
     merged.push(next);
+    for (const [index, queue] of queues.entries()) {
+      while (done.has(queue[at[index]])) {
+        at[index] += 1;
+        const head = queue[at[index]];
+        if (head !== undefined) behind.set(head, behind.get(head) - 1);
+      }
+    }
   }
+  return merged;
 }
 
 /**
@@ -68,19 +82,20 @@ export function playerCategoryOptions(summaries) {
   const labels = new Map();
   const systems = placementsBySystem(Array.isArray(summaries) ? summaries : [], labels);
   const parents = agreedParents(systems);
-  const level = (parentKey) =>
-    new Set(
-      [...parents].filter(([key, at]) => at === parentKey && key !== GENERAL).map(([k]) => k)
-    );
+  const levels = new Map();
+  for (const [key, parentKey] of parents) {
+    if (key !== GENERAL) levels.set(parentKey, [...(levels.get(parentKey) ?? []), key]);
+  }
+  const level = (parentKey) => mergeLevel(systems, levels.get(parentKey) ?? [], labels);
   const entry = (key, parentKey = '') => ({
     id: key,
     name: labels.get(key),
     level: parentKey ? 1 : 0,
     parentName: parentKey ? labels.get(parentKey) : '',
   });
-  const options = mergeLevel(systems, level(''), labels).flatMap((key) => [
+  const options = level('').flatMap((key) => [
     entry(key),
-    ...mergeLevel(systems, level(key), labels).map((child) => entry(child, key)),
+    ...level(key).map((child) => entry(child, key)),
   ]);
   return parents.has(GENERAL) ? [...options, entry(GENERAL)] : options;
 }

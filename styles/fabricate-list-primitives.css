@@ -1493,7 +1493,7 @@
 .fabricate-tree-table .fabricate-tree-table-sub {
   flex: 0 1 auto;
   min-width: 0;
-  max-width: 45%;
+  max-width: 45cqi;
   overflow: hidden;
   color: var(--fab-text-muted);
   font-size: 11.5px;

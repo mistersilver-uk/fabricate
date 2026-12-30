@@ -693,7 +693,7 @@ export function registerRecipesCases() {
       );
       closeSelectPanel(target, hook);
     }
-    assert.deepEqual(selectOptionValues(target, CATEGORY), ['all', 'general', 'elixirs', 'potions']);
+    assert.deepEqual(selectOptionValues(target, CATEGORY), ['all', 'elixirs', 'general', 'potions']);
     closeSelectPanel(target, CATEGORY);
 
     const rows = () =>

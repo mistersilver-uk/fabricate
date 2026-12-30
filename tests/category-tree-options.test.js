@@ -82,17 +82,17 @@ describe('categoryFilterOptions', () => {
     const options = categoryFilterOptions(VIEW, counts, { labelFor });
     const rows = options.map(({ value, level, count }) => [value, level, count]);
     assert.deepEqual(rows, [
-      ['general', 0, 5],
       ['Forging', 0, 7],
       ['Armoursmithing', 1, 1],
       ['Weaponsmithing', 1, 2],
       ['Sundries', 0, 3],
       ['Rope', 1, 3],
       ['Alchemy', 0, 0],
+      ['general', 0, 5],
       ['Ghost', 0, 1],
       ['Zinc', 0, 0],
     ]);
-    assert.equal(options[5].valueLabel, `Sundries${SEP}Rope`);
+    assert.equal(options[4].valueLabel, `Sundries${SEP}Rope`);
   });
 
   it('pins general last on request, and reads a null view as a flat list', () => {
