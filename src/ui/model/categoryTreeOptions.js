@@ -48,14 +48,18 @@ function optionOf(name, { level = 0, parentName = '', hint = '' }, { labelFor, i
 function treePickerRows(view, presentKey, text) {
   const rows = [];
   const shown = (node) => node.assignable || node.key === presentKey;
-  const hintOf = (node) => (node.assignable ? '' : (text.off ?? ''));
+  const hintOf = (node, parent) => {
+    if (node.assignable) return '';
+    if (!node.enabled || !parent) return text.off ?? '';
+    return (text.offParent ?? '').replace('{parent}', () => parent.name);
+  };
   for (const root of view.roots) {
     const rootShown = shown(root);
     if (rootShown) rows.push([root.name, { hint: hintOf(root) }]);
     for (const child of root.children) {
       if (!shown(child)) continue;
       const level = rootShown ? 1 : 0;
-      rows.push([child.name, { level, parentName: root.name, hint: hintOf(child) }]);
+      rows.push([child.name, { level, parentName: root.name, hint: hintOf(child, root) }]);
     }
   }
   return rows;
@@ -64,7 +68,8 @@ function treePickerRows(view, presentKey, text) {
 /**
  * A category picker's options: `general` and every assignable category in tree order, with
  * `level` and a child's `valueLabel`. A present value not assignable stays in its tree place
- * with `text.off`, or last with `text.notInList` when unlisted. A `null` view lists `categories`.
+ * with `text.off`, or `text.offParent` naming its `{parent}` when only that is off, or last with
+ * `text.notInList` when unlisted. A `null` view lists `categories`.
  */
 export function categoryPickerOptions(view, present, options = {}) {
   const { labelFor = identity, iconFor, text = {}, categories = [] } = options;

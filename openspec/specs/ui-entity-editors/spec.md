@@ -73,7 +73,7 @@ A category picker offers, after any inherit or leave-unchanged offer, `General` 
 The recipe Overview, the component category card, both bulk edit panels and the import mapping modal are category pickers.
 A category is assignable when it and its parent are switched on.
 A closed picker shows a child as `Parent › Child`, and the stored value is always the category's own name.
-A record whose category is not assignable, or names none in the list, keeps showing that value, marked as switched off or not in this system's list.
+A record whose category is not assignable, or names none in the list, keeps showing that value, marked as switched off, as not offered while its named parent is off, or as not in this system's list.
 When the world category a component inherits is switched off in the system, the inherit offer says so.
 A picker given no tree reads its vocabulary as a flat list.
 Import name matching pre-fills only an assignable category.

@@ -23,7 +23,7 @@ const VIEW = categoryTreeView(
   }
 );
 const labelFor = (name) => (name === 'general' ? 'GENERAL-LABEL' : name);
-const TEXT = { off: 'OFF-HINT', notInList: 'UNLISTED-HINT' };
+const TEXT = { off: 'OFF-HINT', offParent: '{parent}-OFF', notInList: 'UNLISTED-HINT' };
 const pick = (present, view = VIEW, extra = {}) =>
   categoryPickerOptions(view, present, { labelFor, text: TEXT, ...extra });
 const brief = (options) => options.map(({ value, level, hint }) => [value, level, hint ?? '']);
@@ -52,7 +52,7 @@ describe('categoryPickerOptions', () => {
       ['Weaponsmithing', 1, ''],
     ]);
     const hidden = pick('Rope');
-    assert.deepEqual(brief(hidden).slice(3, 4), [['Rope', 0, 'OFF-HINT']]);
+    assert.deepEqual(brief(hidden).slice(3, 4), [['Rope', 0, 'Sundries-OFF']]);
     assert.equal(hidden[3].valueLabel, `Sundries${SEP}Rope`);
     assert.deepEqual(brief(pick('Ghost')).at(-1), ['Ghost', 0, 'UNLISTED-HINT']);
   });

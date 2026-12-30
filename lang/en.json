@@ -5972,6 +5972,7 @@
         },
         "Category": {
           "PickerOff": "Switched off",
+          "PickerOffParent": "Not offered while {parent} is off",
           "PickerNotInList": "Not in this system's list"
         },
         "TagsCategories": {

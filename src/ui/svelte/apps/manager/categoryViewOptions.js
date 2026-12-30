@@ -24,6 +24,10 @@ export function categoryPickerList(view, present, categories, text) {
     labelFor: ownLabel(text),
     text: {
       off: text('FABRICATE.Admin.Manager.Category.PickerOff', 'Switched off'),
+      offParent: text(
+        'FABRICATE.Admin.Manager.Category.PickerOffParent',
+        'Not offered while {parent} is off'
+      ),
       notInList: text(
         'FABRICATE.Admin.Manager.Category.PickerNotInList',
         "Not in this system's list"
