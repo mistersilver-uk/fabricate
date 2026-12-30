@@ -186,6 +186,8 @@ The engine seam behind the Inventory tab's bulk panel, stated beside §Salvage E
 - The outcome vocabulary is `succeeded | failed | waiting | misconfigured | refused | skipped | notPermitted | cancelled | error`, where `notPermitted` is the facade's own outcome and the rest are the service's.
   A `refused` row is a definite consumption refusal that changed nothing, never a rolled failure.
   The bulk report and the aggregate chat card label it `Not consumed`, and the report counts it as neither recovered nor empty-handed.
+  A `failed` row that still awarded a failure result is labelled apart from one that recovered nothing, on the report and the chat card alike, and the report counts it as recovered.
+  A row that rolled nothing carries no roll value, so neither surface shows it a roll of 0.
   One item's failure never aborts the run: a thrown call becomes an `error` row and the run continues.
 - Targets are classified **before** the engine is called, with a first-match `skipReason` of `bulkLimit`, `unknownSystem`, `featureDisabled`, `unknownComponent`, `salvageDisabled`, `duplicate`.
   That pre-flight is advisory only and the engine stays authoritative, so a target that passes it can still fail for a reason only the engine can see (not enough units, an unavailable tool, a time gate).
@@ -1433,6 +1435,7 @@ The player's route to salvage.
 - **A rolled failure shows its evidence, like a failed craft.**
   A single (non-bulk) salvage whose check actually ran and failed renders a danger-ramp result box carrying the check's Target and Margin evidence rows, withheld for a blind or secret roll by the same shared rule the success summary and the crafting result box obey, plus any items a `perRecord` failure-award policy still produced.
   The engine's own undifferentiated fallback message is replaced by "Nothing is recovered; the failure policy applies." when the failure awarded nothing, and shown not at all when it awarded something — the awarded list speaks for itself, mirroring the crafting result box's own failure-sentence rule; a system-authored custom check message is shown verbatim in either case.
+  The inventory reloads after it as after a success, because a failure can consume the component and award a result, and the result box stays pinned to the salvaged row when its last copy was consumed.
   A **pre-roll refusal** (not enough of the component, a missing required tool, a misconfigured salvage) never reached a check and stays **toast-only**, with no result box at all.
 - The success ribbon stays **pinned to the salvaged row** until dismissed or another item is selected — **including when its last copy was consumed and the row leaves the listing**.
   Otherwise the selection falls through to another item and the ribbon renders against the wrong component; with single-copy components this is the common case.

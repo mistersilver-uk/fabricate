@@ -316,33 +316,31 @@ export function createSalvageExecution({
       return result;
     }
     if (result?.success === true) {
-      await holdSalvagedRow(result, row, systemId, componentId);
+      await holdSalvagedRow(row, successSnapshot(result, systemId, componentId));
       return result;
     }
     // A rolled failure carries the executed `check` projection
     // (`publishSalvageFailure`); a refusal before any roll — missing
     // materials, missing tools, misconfigured, a definite consumption refusal — never
     // sets that key, and stays toast-only exactly as before.
-    salvageResult = result?.check ? failureSnapshot(result, systemId, componentId) : null;
     if (result?.message) services?.notify?.(result.message);
+    if (result?.check) {
+      // A rolled failure can still consume the component and award a failure result.
+      await holdSalvagedRow(row, failureSnapshot(result, systemId, componentId));
+    } else {
+      salvageResult = null;
+    }
     return result ?? { success: false };
   }
 
-  /** The success path: hold the salvaged row under its ribbon across the reload, then reconcile. */
-  async function holdSalvagedRow(result, row, systemId, componentId) {
-    // Keep the salvaged component selected so its ribbon stays put even when the
-    // last copy is consumed and the row leaves the listing.
-    //
-    // Hold it selected BEFORE the reload, not only after. `reload(true)` awaits, and
-    // the reactive flush it schedules runs at that await boundary — BEFORE the code
-    // after the await. Without a held row in place, that flush momentarily resolves
-    // the selection to a different component (the listing's first visible row), whose
-    // changed key bounces the inspector off the Salvage tab. The
-    // pre-roll snapshot pins the same key across the whole reload; its stale count is
-    // corrected immediately below.
+  /** A rolled outcome: hold the salvaged row under its result across the reload, then reconcile. */
+  async function holdSalvagedRow(row, snapshot) {
+    // Held before the reload, not only after: the flush at that await would otherwise resolve the
+    // selection to the listing's first row and bounce the inspector off the Salvage tab. The held
+    // row's stale count is corrected below.
     heldItem = row;
     holdSelection?.(row?.key ?? null);
-    salvageResult = successSnapshot(result, systemId, componentId);
+    salvageResult = snapshot;
     await reload?.(true);
     // Reconcile the held snapshot with post-salvage reality.
     // The live listing now reflects the consumed stock: when the last copy was
@@ -360,7 +358,7 @@ export function createSalvageExecution({
     // a partial multi-participation depletion that leaves the card present under a
     // different primary key is unreachable. A bounded edge, not an oversight.
     const liveRow = (rows?.() ?? []).find((entry) => entry?.key === row?.key) ?? null;
-    heldItem = reconcileHeldRow(row, liveRow, systemId, componentId);
+    heldItem = reconcileHeldRow(row, liveRow, snapshot.systemId, snapshot.componentId);
   }
 
   return {

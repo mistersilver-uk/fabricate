@@ -188,9 +188,10 @@ export function classifySalvageOutcome(result) {
   return 'failed';
 }
 
-/** The first finite number in `values`, or `null` when there is none. */
+/** The first finite number in `values`, or `null` when there is none; an absent value is not 0. */
 function firstFinite(...values) {
   for (const value of values) {
+    if (value === null || value === undefined) continue;
     const numeric = Number(value);
     if (Number.isFinite(numeric)) return numeric;
   }
@@ -655,6 +656,7 @@ export class BulkSalvageService {
           tierStep: item.tierStep,
           check: item.check ?? null,
           message: item.message,
+          recovered: (item.results ?? []).length > 0,
         })),
         results: sumChatEntriesByName(subjects.flatMap((item) => item.results)),
         consumed: sumChatEntriesByName(subjects.flatMap((item) => item.consumed)),

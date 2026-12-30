@@ -115,9 +115,10 @@ export function cardSubject({
   rollValue = null,
   tierStep = null,
   message = '',
+  recovered = outcome === 'succeeded',
   check,
 } = {}) {
-  return { name, img, outcome, rollValue, tierStep, message, ...(check && { check }) };
+  return { name, img, outcome, rollValue, tierStep, message, recovered, ...(check && { check }) };
 }
 
 /**

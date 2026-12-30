@@ -8,7 +8,8 @@
   Row copy is derived from what was awarded, not from the success flag alone: a routed
   salvage returns `success: true` for a success tier with no `outcomeRouting` entry, and
   such a tier awards nothing. So a succeeded item that awarded zero items takes its own
-  copy ("Succeeded — nothing to recover") on the same success tone.
+  copy ("Succeeded — nothing to recover") on the same success tone, and a failed item that
+  still awarded its failure result takes its own copy and counts as recovered.
 
   ## Why `info` and `warning` are not folded into `danger`
 
@@ -40,7 +41,7 @@
 
   let { report = null } = $props();
 
-  // outcome -> tone + glyph + copy. Ten visuals over five tones, so tones are
+  // outcome -> tone + glyph + copy. Eleven visuals over five tones, so tones are
   // shared; every sharing pair differs on icon AND word. `labelKey` is a whole
   // literal rather than a suffix on a shared prefix so the lang guards can see it:
   // the narrow one only requires a STRING (and so only catches a namespace-shadowing
@@ -60,6 +61,12 @@
       tone: 'danger',
       icon: 'fas fa-circle-xmark',
       labelKey: 'FABRICATE.App.Inventory.Bulk.OutcomeFailed',
+    },
+    // A failed check that still awarded its failure result.
+    failedRecovered: {
+      tone: 'warning',
+      icon: 'fas fa-circle-half-stroke',
+      labelKey: 'FABRICATE.App.Inventory.Bulk.OutcomeFailedRecovered',
     },
     waiting: {
       tone: 'info',
@@ -147,6 +154,7 @@
     if (!isDestroy && outcome === 'succeeded' && awardedOf(item).length === 0) {
       return 'succeededEmpty';
     }
+    if (!isDestroy && outcome === 'failed' && awardedOf(item).length > 0) return 'failedRecovered';
     return OUTCOME_VISUALS[outcome] ? outcome : 'error';
   }
 
@@ -154,7 +162,9 @@
   // the row copy does: a `succeeded` row that awarded nothing must not be counted as
   // "recovered" in a summary sitting directly above an "Added to your pack" list that
   // does not contain it. It counts as resolved-but-empty-handed instead.
-  const recoveredCount = $derived(items.filter((item) => visualKeyOf(item) === 'succeeded').length);
+  const recoveredCount = $derived(
+    items.filter((item) => ['succeeded', 'failedRecovered'].includes(visualKeyOf(item))).length
+  );
   const emptyHandedCount = $derived(
     items.filter((item) => ['failed', 'error', 'succeededEmpty'].includes(visualKeyOf(item))).length
   );
@@ -163,7 +173,9 @@
   const unresolvedCount = $derived(Math.max(0, items.length - recoveredCount - emptyHandedCount));
 
   const status = $derived.by(() => {
-    if (items.length > 0 && recoveredCount === items.length) return 'succeeded';
+    if (items.length > 0 && items.every((item) => visualKeyOf(item) === 'succeeded')) {
+      return 'succeeded';
+    }
     // Only an all-empty-handed batch is a failure. A batch that is entirely `waiting`
     // recovered nothing YET, and painting it danger would tell the player they lost
     // items a timer is still holding.
