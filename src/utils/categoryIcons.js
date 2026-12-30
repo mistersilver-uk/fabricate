@@ -54,19 +54,3 @@ export function categoryIconFor(icons, name, fallback = DEFAULT_CATEGORY_ICON) {
   const map = icons && typeof icons === 'object' ? icons : {};
   return normalizeCategoryIcon(map[key]) || fallback;
 }
-
-/**
- * Return a copy of a category-icon map with one category's icon set (or cleared when the icon
- * normalizes away).
- */
-export function withCategoryIcon(icons, name, icon) {
-  const key = String(name || '')
-    .trim()
-    .toLowerCase();
-  const next = { ...(icons && typeof icons === 'object' && icons) };
-  if (!key) return next;
-  const normalizedIcon = normalizeCategoryIcon(icon);
-  if (normalizedIcon) next[key] = normalizedIcon;
-  else delete next[key];
-  return next;
-}

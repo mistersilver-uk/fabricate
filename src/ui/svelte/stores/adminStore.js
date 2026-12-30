@@ -40,22 +40,8 @@ import {
   buildLearnedRecipeActorIndex,
   describeRecipeDeleteImpact,
 } from '../../../utils/recipeDeleteImpact.js';
-import {
-  isGeneralRecipeCategory,
-  normalizeCustomRecipeCategories,
-} from '../../../utils/recipeCategories.js';
-import {
-  isGeneralComponentCategory,
-  normalizeCustomComponentCategories,
-} from '../../../utils/componentCategories.js';
-import { withCategoryIcon } from '../../../utils/categoryIcons.js';
 import { plainTextDescription } from '../../../utils/plainTextDescription.js';
-import {
-  planRecipeCategoryReassignments,
-  planComponentCategoryReassignments,
-  planTagRemovals,
-  planRecipeTagRemovals,
-} from '../../model/vocabularyCascade.js';
+import { planTagRemovals, planRecipeTagRemovals } from '../../model/vocabularyCascade.js';
 import { normalizeVocabularyKey } from '../../model/vocabularyUsage.js';
 import { isRollExpression, resolveModifierBounds } from '../../../systems/checkModifierResolver.js';
 import { validateDropRows } from '../../../systems/GatheringEnvironmentStore.js';
@@ -107,6 +93,7 @@ import {
   buildItemCards as _buildItemCards,
   republishHydratedItemCards as _republishHydratedItemCards,
 } from './adminComponentRowProjection.js';
+import { createCategoryTreeActions } from './adminCategoryTreeActions.js';
 import { createCraftingSettingsActions } from './adminCraftingSettingsActions.js';
 import {
   applyGatheringConditionUpdate as _applyGatheringConditionUpdate,
@@ -1325,6 +1312,8 @@ export function createAdminStore(services) {
     onMicrotask: _onMicrotask,
     isDestroyed: () => destroyed,
   });
+  const categoryTree = (kind) =>
+    createCategoryTreeActions({ services, selectedSystemId, refresh, kind });
   const craftingSettings = createCraftingSettingsActions({
     services,
     selectedSystemId,
@@ -3841,119 +3830,6 @@ export function createAdminStore(services) {
     await refresh();
   }
 
-  // --- Category management ---
-
-  async function addCategory(value, icon) {
-    if (!value || !value.trim()) return;
-    if (isGeneralRecipeCategory(value)) return;
-    const systemManager = services.getCraftingSystemManager();
-    const sysId = get(selectedSystemId);
-    if (!sysId) return;
-    const system = systemManager.getSystem(sysId);
-    if (!system) return;
-    const name = value.trim();
-    const categories = normalizeCustomRecipeCategories([...(system.categories || []), name]);
-    const categoryIcons = withCategoryIcon(system.categoryIcons, name, icon);
-    await systemManager.updateSystem(sysId, { categories, categoryIcons });
-    await refresh();
-  }
-
-  // Deleting a referenced recipe category is a destructive record rewrite:
-  // every recipe carrying it is reassigned to `general` before the category
-  // (and its icon) is dropped from the vocabulary. Nothing is left dangling.
-  async function removeCategory(category) {
-    if (isGeneralRecipeCategory(category)) return;
-    const systemManager = services.getCraftingSystemManager();
-    const recipeManager = services.getRecipeManager();
-    const sysId = get(selectedSystemId);
-    if (!sysId) return;
-    const system = systemManager.getSystem(sysId);
-    if (!system) return;
-    const recipes = recipeManager?.getRecipes?.({ craftingSystemId: sysId }) || [];
-    for (const { id, category: reassigned } of planRecipeCategoryReassignments(recipes, category)) {
-      await recipeManager.updateRecipe(
-        id,
-        { category: reassigned },
-        { allowIncomplete: true, notify: false }
-      );
-    }
-    // Every spelling that collapses to the deleted row's key, because the cascade above reassigned
-    // the records under all of them and a survivor would render as an orphaned `Unused` row.
-    const deletedKey = normalizeVocabularyKey(category);
-    const categories = normalizeCustomRecipeCategories(
-      (system.categories || []).filter((c) => normalizeVocabularyKey(c) !== deletedKey)
-    );
-    const categoryIcons = withCategoryIcon(system.categoryIcons, category, '');
-    await systemManager.updateSystem(sysId, { categories, categoryIcons });
-    await refresh();
-  }
-
-  async function setCategoryIcon(name, icon) {
-    const systemManager = services.getCraftingSystemManager();
-    const sysId = get(selectedSystemId);
-    if (!sysId) return;
-    const system = systemManager.getSystem(sysId);
-    if (!system) return;
-    const categoryIcons = withCategoryIcon(system.categoryIcons, name, icon);
-    await systemManager.updateSystem(sysId, { categoryIcons });
-    await refresh();
-  }
-
-  // Component category management.
-
-  async function addComponentCategory(value, icon) {
-    if (!value || !value.trim()) return;
-    if (isGeneralComponentCategory(value)) return;
-    const systemManager = services.getCraftingSystemManager();
-    const sysId = get(selectedSystemId);
-    if (!sysId) return;
-    const system = systemManager.getSystem(sysId);
-    if (!system) return;
-    const name = value.trim();
-    const componentCategories = normalizeCustomComponentCategories([
-      ...(system.componentCategories || []),
-      name,
-    ]);
-    const componentCategoryIcons = withCategoryIcon(system.componentCategoryIcons, name, icon);
-    await systemManager.updateSystem(sysId, { componentCategories, componentCategoryIcons });
-    await refresh();
-  }
-
-  // Cascade sibling of removeCategory: reassign every component carrying
-  // the deleted component category to `general`, then drop the category and its icon.
-  async function removeComponentCategory(category) {
-    if (isGeneralComponentCategory(category)) return;
-    const systemManager = services.getCraftingSystemManager();
-    const sysId = get(selectedSystemId);
-    if (!sysId) return;
-    const system = systemManager.getSystem(sysId);
-    if (!system) return;
-    for (const { id, category: reassigned } of planComponentCategoryReassignments(
-      _getManagedItems(system),
-      category
-    )) {
-      await systemManager.updateItem(sysId, id, { category: reassigned });
-    }
-    const deletedKey = normalizeVocabularyKey(category);
-    const componentCategories = normalizeCustomComponentCategories(
-      (system.componentCategories || []).filter((c) => normalizeVocabularyKey(c) !== deletedKey)
-    );
-    const componentCategoryIcons = withCategoryIcon(system.componentCategoryIcons, category, '');
-    await systemManager.updateSystem(sysId, { componentCategories, componentCategoryIcons });
-    await refresh();
-  }
-
-  async function setComponentCategoryIcon(name, icon) {
-    const systemManager = services.getCraftingSystemManager();
-    const sysId = get(selectedSystemId);
-    if (!sysId) return;
-    const system = systemManager.getSystem(sysId);
-    if (!system) return;
-    const componentCategoryIcons = withCategoryIcon(system.componentCategoryIcons, name, icon);
-    await systemManager.updateSystem(sysId, { componentCategoryIcons });
-    await refresh();
-  }
-
   // --- Tag management ---
 
   async function addTag(value) {
@@ -6389,12 +6265,8 @@ export function createAdminStore(services) {
     setToolBreakageAuthority,
     toggleFeature,
     toggleRequirement,
-    addCategory,
-    removeCategory,
-    setCategoryIcon,
-    addComponentCategory,
-    removeComponentCategory,
-    setComponentCategoryIcon,
+    recipeCategoryTree: categoryTree('recipe'),
+    componentCategoryTree: categoryTree('component'),
     addTag,
     removeTag,
     updateEssence,

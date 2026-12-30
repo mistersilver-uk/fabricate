@@ -5,12 +5,10 @@ import {
   normalizeCategoryIcon,
   normalizeCategoryIconMap,
   categoryIconFor,
-  withCategoryIcon,
   DEFAULT_CATEGORY_ICON,
 } from '../src/utils/categoryIcons.js';
 import {
-  planRecipeCategoryReassignments,
-  planComponentCategoryReassignments,
+  planCategoryRewrites,
   planTagRemovals,
   planRecipeTagRemovals,
 } from '../src/ui/model/vocabularyCascade.js';
@@ -41,46 +39,19 @@ describe('categoryIcons', () => {
     assert.equal(categoryIconFor({ potions: 'fas fa-flask' }, 'Potions'), 'fas fa-flask');
     assert.equal(categoryIconFor({}, 'Potions'), DEFAULT_CATEGORY_ICON);
   });
-
-  it('sets and clears one category icon without mutating the source map', () => {
-    const base = { potions: 'fas fa-flask' };
-    const set = withCategoryIcon(base, 'Elixirs', 'fas fa-vial');
-    assert.deepEqual(set, { potions: 'fas fa-flask', elixirs: 'fas fa-vial' });
-    assert.deepEqual(base, { potions: 'fas fa-flask' }, 'source map is untouched');
-    const cleared = withCategoryIcon(set, 'potions', '');
-    assert.deepEqual(cleared, { elixirs: 'fas fa-vial' });
-  });
 });
 
 describe('vocabularyCascade', () => {
-  it('reassigns only the recipes carrying the deleted recipe category to general', () => {
-    const recipes = [
+  it('refiles every record carrying any spelling of a category, skipping one already there', () => {
+    const records = [
       { id: 'r1', category: 'Potions' },
       { id: 'r2', category: 'potions' },
       { id: 'r3', category: 'Armor' },
       { id: 'r4' },
     ];
-    assert.deepEqual(planRecipeCategoryReassignments(recipes, 'Potions'), [
-      { id: 'r1', category: 'general' },
-      { id: 'r2', category: 'general' },
-    ]);
-  });
-
-  it('never reassigns for the reserved general bucket', () => {
-    assert.deepEqual(
-      planRecipeCategoryReassignments([{ id: 'r1', category: 'general' }], 'general'),
-      []
-    );
-  });
-
-  it('reassigns components carrying the deleted component category to general', () => {
-    const components = [
-      { id: 'c1', category: 'Reagent' },
-      { id: 'c2', category: 'Metal' },
-    ];
-    assert.deepEqual(planComponentCategoryReassignments(components, 'Reagent'), [
-      { id: 'c1', category: 'general' },
-    ]);
+    const to = 'potions';
+    assert.deepEqual(planCategoryRewrites(records, 'POTIONS', to), [{ id: 'r1', category: to }]);
+    assert.deepEqual(planCategoryRewrites(records, '', to), []);
   });
 
   it('strips a deleted tag from every component carrying it', () => {

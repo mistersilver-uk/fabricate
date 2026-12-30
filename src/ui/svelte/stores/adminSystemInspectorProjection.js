@@ -22,6 +22,7 @@
  * Deliberately a LEAF under `stores/`: no `.svelte` imports from `src/ui/svelte/stores/`,
  * so this module cannot reach a mounted-component test's dependency closure.
  */
+import { normalizeCategoryTree } from '../../../systems/categoryTree.js';
 import { activityFailureResultPolicy } from '../../../utils/failureResultPolicy.js';
 import { buildLearnedRecipeActorIndex } from '../../../utils/recipeDeleteImpact.js';
 import {
@@ -428,19 +429,14 @@ export function buildSelectedSystemViewData(
       refundOnPlayerCancel: selectedSystem.features?.refundOnPlayerCancel !== false,
     },
 
+    // An allowlist: a vocabulary, icon map or tree left out here never reaches Tags & Categories.
+    // `componentCategories` is the system vocabulary, not the per-component `category` field.
     categories: selectedSystem.categories || [],
-    // The system-level component category vocabulary. This hand-built
-    // projection is an allowlist: without this line the Tags & Categories screen's
-    // component-categories section is permanently EMPTY, however correctly the
-    // normalizer and the write path behave. Distinct from `_buildManagedItemOptions`,
-    // which projects the per-component `category` field.
     componentCategories: selectedSystem.componentCategories || [],
-    // Per-category icon maps, parallel to the string vocabularies
-    // above. Like `componentCategories`, these are invisible to the Tags &
-    // Categories screen unless surfaced through this hand-built allowlist, however
-    // correctly the normalizer and write path behave.
     categoryIcons: selectedSystem.categoryIcons || {},
     componentCategoryIcons: selectedSystem.componentCategoryIcons || {},
+    categoryTree: normalizeCategoryTree(selectedSystem.categoryTree),
+    componentCategoryTree: normalizeCategoryTree(selectedSystem.componentCategoryTree),
     itemTags: selectedSystem.itemTags || selectedSystem.tags || [],
     essenceDefinitions,
     managedItemOptions,
