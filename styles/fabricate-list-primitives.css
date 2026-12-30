@@ -1400,6 +1400,11 @@
   .fabricate-tree-table .fabricate-tree-table-name > .fabricate-tree-table-label {
     min-width: 56px;
   }
+
+  /* The grip and the indent leave a child less room, so its name ellipsizes in what is left rather than running out of the cell. */
+  .fabricate-tree-table.is-reorderable .fabricate-tree-table-row.is-child .fabricate-tree-table-label {
+    min-width: 40px;
+  }
 }
 
 /* A column's `hideBelow` rung, as the data table's: while the scroll box is narrower than it the column's header and cells are not drawn, and the grid's tracks are the template written for that width, so a hidden column gives up its track. Only a table with a rung makes its scroll box a size container. */
