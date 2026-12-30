@@ -1,6 +1,6 @@
 /**
  * The published `TreeTable`'s moves in Chromium, mounted through the real seam under the module
- * sheet: the 14px grip leading every row, the glyphs in one column and the guide still hanging
+ * sheet: the 14px grip leading every row, each level's glyphs in one column and the guide still hanging
  * from the parent's chevron, the grip the topmost element under the pointer, and real
  * pointer drags from a grip onto a row and onto the top-level zone, each reported once and
  * applied by the page as a companion would.
@@ -16,10 +16,11 @@ const VIEWPORT = Object.freeze({ width: 900, height: 700 });
 const ROW = (id) => `[role="treegrid"] > [data-tree-table-row="${id}"]`;
 const GRIP = (id) => `${ROW(id)} [data-tree-table-grip]`;
 
-/** The grip's width, how far it is pulled into the space before it, and the cell's gap, in px. */
+/** The grip's width, the space before it and between it and the chevron, and a child's indent, in px. */
 const GRIP_WIDTH = 14;
-const GRIP_PULL = 4;
-const GAP = 8;
+const GRIP_INSET = 2;
+const GRIP_GAP = 2;
+const INDENT = 11;
 
 before(() => server.start());
 after(() => server.stop());
@@ -97,22 +98,22 @@ describe('the published TreeTable moves in Chromium', () => {
         return {
           gripWidth: grip('patrol').width,
           lockedTrack: grip('work').width,
-          gripPull: grip('work').left - (rect(tree).left + inset),
+          gripInset: grip('work').left - (rect(tree).left + inset),
           chevronAfterGrip: chevron.left - grip('work').right,
           gripsAlign: grip('patrol').left - grip('work').left,
           guideAxis: guide.left - (chevron.left + chevron.width / 2),
-          glyphsAlign: glyph('patrol').left - glyph('work').left,
+          childIndent: glyph('patrol').left - glyph('work').left,
           leafAlign: glyph('travel').left - glyph('work').left,
         };
       })
     );
     assert.equal(box.gripWidth, GRIP_WIDTH);
     assert.equal(box.lockedTrack, GRIP_WIDTH, 'a locked row keeps the empty track');
-    assert.equal(box.gripPull, -GRIP_PULL, 'pulled into the space before it');
-    assert.equal(box.chevronAfterGrip, GAP, 'the gap after the grip');
+    assert.equal(box.gripInset, GRIP_INSET, 'set in from the tree cell’s inset');
+    assert.equal(box.chevronAfterGrip, GRIP_GAP, 'close to the chevron after it');
     assert.equal(box.gripsAlign, 0, 'a child’s grip stands under its parent’s');
     assert.ok(Math.abs(box.guideAxis) <= 1, `the guide hangs from the chevron: ${box.guideAxis}`);
-    assert.equal(box.glyphsAlign, 0, 'a child’s glyph stands under its parent’s');
+    assert.equal(box.childIndent, INDENT, 'a child’s glyph is set in from its parent’s');
     assert.equal(box.leafAlign, 0);
   });
 

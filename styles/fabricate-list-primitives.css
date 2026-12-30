@@ -1307,9 +1307,10 @@
   overflow: auto;
 }
 
-/* `--fab-tree-table-lead` is the chevron's track: a leaf's gutter, a child's indent and its guide's axis derive from it. A reorderable table's grip leads every row before its chevron or indent, and `--fab-tree-table-grip-track`, the grip less the inset it is pulled into plus the gap after it, moves the guide's axis with the chevron. */
+/* `--fab-tree-table-lead` is the chevron's track: a leaf's gutter and a guide's axis derive from it. `--fab-tree-table-indent`, half the glyph tile, sets a child's glyph and name in from its parent's. A reorderable table's grip leads every row before its chevron or indent, and `--fab-tree-table-grip-track`, all the grip adds before the chevron, moves the guide's axis with it. */
 .fabricate-tree-table .fabricate-tree-table-grid {
   --fab-tree-table-lead: 22px;
+  --fab-tree-table-indent: 11px;
   --fab-tree-table-grip: 14px;
   --fab-tree-table-grip-track: 0px;
 
@@ -1465,9 +1466,13 @@
   flex: none;
 }
 
-/* A leaf's gutter holds the chevron's track, so a child's glyph stands under its parent's. */
+/* A leaf's gutter holds the chevron's track, so top-level glyphs stand in one column; a child's adds the indent. */
 .fabricate-tree-table .fabricate-tree-table-gutter {
   width: var(--fab-tree-table-lead);
+}
+
+.fabricate-tree-table .fabricate-tree-table-row.is-child .fabricate-tree-table-gutter {
+  width: calc(var(--fab-tree-table-lead) + var(--fab-tree-table-indent));
 }
 
 .fabricate-tree-table .fabricate-tree-table-label {
@@ -1506,7 +1511,7 @@
   top: 0;
   bottom: 0;
   left: calc(var(--fab-tree-table-grip-track) + var(--fab-tree-table-lead) / 2);
-  width: 12px;
+  width: calc(12px + var(--fab-tree-table-indent));
   border-left: 1px solid var(--fab-border-strong);
   pointer-events: none;
 }
@@ -1535,6 +1540,11 @@
   border-top: 1px solid var(--fab-border-strong);
 }
 
+/* The first child's guide starts half a row up, so its own row's middle is two thirds of the way down. */
+.fabricate-tree-table .fabricate-tree-table-guide.is-first:not(.is-last)::after {
+  top: calc(100% * 2 / 3 - 1px);
+}
+
 .fabricate-tree-table.is-selectable .fabricate-tree-table-row {
   cursor: pointer;
 }
@@ -1554,9 +1564,9 @@
   outline-offset: -2px;
 }
 
-/* The grip leads a reorderable row, pulled into the space before it; a locked row keeps the empty track so every glyph stands in one column. */
+/* The grip leads a reorderable row, set in from the row's edge and close to the chevron it precedes; a locked row keeps the empty track so each level's glyphs stand in one column. */
 .fabricate-tree-table.is-reorderable .fabricate-tree-table-grid {
-  --fab-tree-table-grip-track: calc(var(--fab-tree-table-grip) - var(--fab-space-1) + var(--fab-space-2));
+  --fab-tree-table-grip-track: calc(var(--fab-space-2xs) + var(--fab-tree-table-grip) - var(--fab-space-chip) + var(--fab-space-2));
 }
 
 .fabricate-tree-table .fabricate-tree-table-grip {
@@ -1565,7 +1575,8 @@
   align-self: stretch;
   justify-content: center;
   width: var(--fab-tree-table-grip);
-  margin-left: calc(var(--fab-space-1) * -1);
+  margin-right: calc(var(--fab-space-chip) * -1);
+  margin-left: var(--fab-space-2xs);
   color: var(--fab-text-subtle);
   font-size: 11px;
   cursor: grab;
