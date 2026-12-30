@@ -148,6 +148,34 @@ describe('the TreeTable’s tree column, rendered', () => {
   });
 });
 
+describe('a reorderable TreeTable’s child names, rendered', () => {
+  for (const checkable of [true, false]) {
+    it(`ellipsizes them inside a 152px tree cell, ${checkable ? 'with' : 'without'} a check column`, async () => {
+      const html = await drawNarrowPage({
+        tmpPrefix: 'fabricate-tree-table-narrow-grip-',
+        props: { reorderable: true, checkable },
+        widths: [192],
+      });
+      const page = await browser.newPage({ viewport: { width: 400, height: 600 } });
+      try {
+        await page.setContent(html, { waitUntil: 'load' });
+        const { past, width } = await page.evaluate(() => {
+          const label = document.querySelector(
+            '[data-tree-table-row="escort"] .fabricate-tree-table-label'
+          );
+          const box = label.getBoundingClientRect();
+          const name = label.parentElement.getBoundingClientRect();
+          return { past: box.right - name.right, width: box.width };
+        });
+        assert.ok(past <= 0.5, `the name runs ${past}px out of its cell`);
+        assert.ok(width >= 39.5, `the name is ${width}px`);
+      } finally {
+        await page.close();
+      }
+    });
+  }
+});
+
 /** The chip beside the parent's name at `width`: drawn whole, or not drawn. */
 const chipAt = (width) =>
   tab.evaluate((at) => {

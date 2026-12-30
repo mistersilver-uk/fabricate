@@ -1,8 +1,8 @@
 /**
  * The published `TreeTable`, measured in Chromium on the markup the seam draws, under the module
  * sheet and its closure's own styles: rows at the 38px rung with the check, tree and figure tracks
- * on one grid, a child indented past its parent's chevron with its guide running from the
- * chevron's axis to its parent's glyph, and the last child's guide closing at the row's middle;
+ * on one grid, a child's name half a glyph tile in from its parent's with its guide running down from
+ * the parent's chevron to just short of the child's glyph, and the last child's guide closing at the row's middle;
  * one tab stop that Tab reaches and leaves, its keyboard ring drawn inside the row; a narrow table
  * that keeps its tracks and ellipsizes a long name rather than widening the page; a muted row's
  * dimmed glyph; and a fixed-height pane whose rows scroll under a heading line and column header
@@ -42,6 +42,8 @@ const ROW = 38;
 const CHECK = 36;
 const CHEVRON = 22;
 const FIGURE = 84;
+/** How far a child's glyph and name stand in from its parent's: half the 22px glyph tile. */
+const INDENT = 11;
 
 const LONG = 'A very long custom category name that cannot fit in a narrow table at all';
 const COLUMNS = Object.freeze([
@@ -149,6 +151,10 @@ const rowBoxes = (at, id) =>
         cells,
         chevron: box(row.querySelector('[data-tree-table-chevron]')),
         guide: box(row.querySelector('.fabricate-tree-table-guide')),
+        glyph: box(row.querySelector('.fab-medallion')),
+        elbow: Number.parseFloat(
+          getComputedStyle(row.querySelector('.fabricate-tree-table-guide') ?? row, '::after').top
+        ),
         label: box(row.querySelector('.fabricate-tree-table-label')),
         labelScroll: row.querySelector('.fabricate-tree-table-label')?.scrollWidth ?? 0,
       };
@@ -168,15 +174,16 @@ describe('the TreeTable, rendered', () => {
     assert.equal(parent.cells[1].left, child.cells[1].left, 'the tree track starts alike');
   });
 
-  it('indents a child past its parent’s chevron to its parent’s glyph, its guide running down from the chevron’s axis', async () => {
+  it('sets a child’s name in half a glyph from its parent’s, its guide running from the chevron’s axis to its glyph', async () => {
     const parent = await rowBoxes('wide', 'work');
     const first = await rowBoxes('wide', 'commission');
     assert.equal(Math.round(parent.chevron.width), CHEVRON);
-    assert.equal(
-      first.label.left,
-      parent.label.left,
-      'the child’s glyph and name stand under its parent’s'
-    );
+    assert.equal(first.label.left - parent.label.left, INDENT, 'the child’s name is set in');
+    assert.equal(first.glyph.left - parent.glyph.left, INDENT, 'and its glyph with it');
+    const short = first.glyph.left - first.guide.right;
+    assert.ok(short > 0 && short <= 8, `the guide ends just short of the glyph: ${short}`);
+    const leaf = await rowBoxes('wide', 'travel');
+    assert.equal(leaf.label.left, parent.label.left, 'a top-level leaf is not set in');
     const axis = parent.chevron.left + parent.chevron.width / 2;
     assert.ok(Math.abs(first.guide.left - axis) <= 1, 'the guide starts under the chevron');
     assert.ok(
@@ -191,7 +198,15 @@ describe('the TreeTable, rendered', () => {
     assert.equal(parent.cells[0].left, parent.row.left, 'the tree is the first cell');
     const axis = parent.chevron.left + parent.chevron.width / 2;
     assert.ok(Math.abs(first.guide.left - axis) <= 1, 'the guide starts under the chevron');
-    assert.equal(first.label.left, parent.label.left, 'the child’s name stands under its parent’s');
+    assert.equal(first.label.left - parent.label.left, INDENT, 'the child’s name is set in');
+  });
+
+  it('meets the middle of each child’s glyph with its elbow, the first child’s included', async () => {
+    for (const id of ['commission', 'escort']) {
+      const { guide, glyph, elbow } = await rowBoxes('wide', id);
+      const off = guide.top + elbow - (glyph.top + glyph.height / 2);
+      assert.ok(Math.abs(off) <= 1.5, `${id}’s elbow is ${off}px off its glyph’s middle`);
+    }
   });
 
   it('closes the last child’s guide at its row’s middle, and runs a middle child’s full height', async () => {
