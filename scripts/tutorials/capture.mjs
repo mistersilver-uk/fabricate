@@ -53,6 +53,7 @@ async function main() {
       baseUrl: server.baseUrl,
       output,
       captions: episode.captions,
+      notices: episode.notices,
     });
     await episode.run(take);
     const manifest = {

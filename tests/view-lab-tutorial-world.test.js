@@ -84,6 +84,30 @@ test('the sword salvages in one state and has nothing set up in the other', asyn
   });
 });
 
+test('a rolled sword gives back something worse when the roll is botched', async () => {
+  await withState('rolled', ({ systems }) => {
+    const system = systems.getSystem(TUTORIAL_SMITHING.SYSTEM);
+    assert.equal(system.salvageResolutionMode, 'routed');
+    const { salvage } = system.components.find((entry) => entry.id === TUTORIAL_SMITHING.SWORD);
+    const { fixedOutcomes } = system.salvageCraftingCheck.routed;
+    const yieldOf = (success) => {
+      const { name } = fixedOutcomes.find((outcome) => outcome.success === success);
+      const group = salvage.resultGroups.find((entry) => entry.id === salvage.outcomeRouting[name]);
+      return group.results.map((result) => result.componentId);
+    };
+    assert.deepEqual(yieldOf(true), [TUTORIAL_SMITHING.STEEL, TUTORIAL_SMITHING.LEATHER]);
+    assert.deepEqual(yieldOf(false), [TUTORIAL_SMITHING.SCRAP]);
+  });
+});
+
+test('items awarded after others are used up keep ids of their own', async () => {
+  const [actor] = buildTutorialActors(buildTutorialContent('rolled'), 'rolled');
+  const [first] = await actor.createEmbeddedDocuments('Item', [{ name: 'First' }]);
+  await actor.items.find((item) => item.id !== first.id).delete();
+  const [second] = await actor.createEmbeddedDocuments('Item', [{ name: 'Second' }]);
+  assert.notEqual(second.id, first.id);
+});
+
 test('an unknown state is refused by name', () => {
   assert.throws(() => buildTutorialContent('nope'), /no tutorial state "nope"/);
 });

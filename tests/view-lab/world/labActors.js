@@ -373,11 +373,16 @@ export function buildCastActors(content, { definitions, inventories }) {
        */
       async createEmbeddedDocuments(type, specs = [], options = {}) {
         if (type !== 'Item') return [];
-        const created = specs.map((spec, offset) => {
+        // Counted past any id in use: a pack that shrank and grew again would otherwise mint one twice.
+        let next = items.length;
+        const mintId = () => {
+          while (items.some((item) => item.id === `item-${definition.id}-${next}`)) next += 1;
+          return `item-${definition.id}-${next++}`;
+        };
+        const created = specs.map((spec) => {
           // Foundry mints a fresh id and IGNORES a payload's `_id` unless the caller asks to keep
           // it, which is what `keepId` is for.
-          const id =
-            (options?.keepId === true && spec._id) || `item-${definition.id}-${items.length + offset}`;
+          const id = (options?.keepId === true && spec._id) || mintId();
           const item = {
             uuid: `${actor.uuid}.Item.${id}`,
             id,

@@ -163,7 +163,7 @@ class Composer:
         self.draw_caption(frame, self.previous_caption, 1 - self.caption_age / half)
         self.draw_caption(frame, self.caption, (self.caption_age - half) / half)
         at = self.to_screen(self.cursor)
-        if self.ripple is not None:
+        if self.ripple is not None and self.in_panel(at):
             self.draw_ripple(frame, at)
         if self.ghost:
             frame.paste(self.ghost, (int(at[0]) + 26, int(at[1]) + 16), self.ghost)

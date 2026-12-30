@@ -17,6 +17,9 @@ export const TUTORIAL_SMITHING = Object.freeze({
   SWORD: 'tut-longsword',
   STEEL: 'tut-steel',
   LEATHER: 'tut-leather',
+  DAGGER: 'tut-dagger',
+  SHIELD: 'tut-shield',
+  SCRAP: 'tut-scrap',
 });
 
 const COMPONENTS = [
@@ -98,31 +101,94 @@ const MATERIALS = [
     { description: 'Offcuts of an old grip, good for binding.' }
   ),
 ];
-const SALVAGE = {
+/** What a botched salvage leaves in place of good steel. */
+const SCRAP = component(
+  TUTORIAL_SMITHING.SCRAP,
+  'Bent Scrap',
+  'commodities/metal/fragments-steel-barbed.webp',
+  { description: 'It was a sword until somebody hurried.' }
+);
+
+const yields = (...results) =>
+  results.map(([componentId, quantity]) => ({ componentId, quantity }));
+const CLEAN = yields([TUTORIAL_SMITHING.STEEL, 1], [TUTORIAL_SMITHING.LEATHER, 2]);
+const BOTCHED = yields([TUTORIAL_SMITHING.SCRAP, 1]);
+
+/** Salvage that awards one result set, and a second on a failed roll where `botched` is given. */
+const salvage = (results, { name = '', botched = null } = {}) => ({
   enabled: true,
   ingredientQuantity: 1,
   toolIds: [],
   resultGroups: [
-    {
-      id: 'tut-salvage',
-      name: '',
-      results: [
-        { componentId: TUTORIAL_SMITHING.STEEL, quantity: 1 },
-        { componentId: TUTORIAL_SMITHING.LEATHER, quantity: 2 },
-      ],
-    },
+    { id: 'tut-clean', name, results },
+    ...(botched ? [{ id: 'tut-botched', name: 'Botched', results: botched }] : []),
   ],
+  outcomeRouting: botched ? { 'Clean break': 'tut-clean', Botched: 'tut-botched' } : {},
+});
+
+const DAGGER = component(TUTORIAL_SMITHING.DAGGER, 'Dagger', 'weapons/daggers/dagger-black.webp', {
+  description: 'Chipped, but the steel is sound.',
+  salvage: salvage(yields([TUTORIAL_SMITHING.STEEL, 1])),
+});
+const SHIELD = component(
+  TUTORIAL_SMITHING.SHIELD,
+  'Old Shield',
+  'equipment/shield/heater-steel-worn.webp',
+  {
+    description: 'It has stopped its last arrow.',
+    salvage: salvage(yields([TUTORIAL_SMITHING.STEEL, 2], [TUTORIAL_SMITHING.LEATHER, 1])),
+  }
+);
+
+/** The premade roll: written on the system, and used once salvage is routed by it. */
+const SALVAGE_CHECK = {
+  enabled: true,
+  consumption: { consumeComponentOnFail: true, breakToolsOnFail: false },
+  failureResultPolicy: 'always',
+  routed: {
+    type: 'fixed',
+    rollFormula: '1d20',
+    // The prompt states this, so it matches where the clean band starts.
+    dc: 12,
+    fixedOutcomes: [
+      {
+        id: 'tut-out-botched',
+        name: 'Botched',
+        success: false,
+        breakTools: false,
+        start: 1,
+        end: 11,
+      },
+      {
+        id: 'tut-out-clean',
+        name: 'Clean break',
+        success: true,
+        breakTools: false,
+        start: 12,
+        end: 20,
+      },
+    ],
+  },
 };
 
-const smithing = (sword) =>
+const smithing = (components, config = {}) =>
   simpleSystem({
     id: TUTORIAL_SMITHING.SYSTEM,
     name: 'Smithing',
     description: 'Steel worked, reworked and never wasted.',
     img: `${ICON_BASE}/tools/smithing/anvil.webp`,
     features: { salvage: true },
-    components: [sword, ...MATERIALS],
+    components,
+    ...config,
   });
+
+/** One smithing scene, whose world Items are the components its system holds. */
+const smithingState = (components, pack, config = {}) => ({
+  systems: [smithing(components, config)],
+  recipes: [],
+  components,
+  pack,
+});
 
 /**
  * What each scene opens on: its systems and recipes, the world Items that exist beside them, and
@@ -138,20 +204,33 @@ const STATES = {
   },
   // No system at all, with the Items the GM drags in to build one.
   fresh: { systems: [], recipes: [], components: COMPONENTS, pack: { [TUTORIAL_ITEMS.HERB]: 5 } },
-  // A sword that already salvages, for the player.
-  salvageable: {
-    systems: [smithing({ ...SWORD, salvage: SALVAGE })],
-    recipes: [],
-    components: [SWORD, ...MATERIALS],
-    pack: { [TUTORIAL_SMITHING.SWORD]: 2 },
-  },
-  // The same sword before the GM sets its salvage up.
-  unsalvaged: {
-    systems: [smithing(SWORD)],
-    recipes: [],
-    components: [SWORD, ...MATERIALS],
-    pack: { [TUTORIAL_SMITHING.SWORD]: 2 },
-  },
+  // Old gear that already salvages, for the player.
+  salvageable: smithingState(
+    [{ ...SWORD, salvage: salvage(CLEAN) }, DAGGER, SHIELD, ...MATERIALS],
+    {
+      [TUTORIAL_SMITHING.SWORD]: 2,
+      [TUTORIAL_SMITHING.DAGGER]: 1,
+      [TUTORIAL_SMITHING.SHIELD]: 1,
+    }
+  ),
+  // The sword before the GM sets its salvage up.
+  unsalvaged: smithingState([SWORD, ...MATERIALS], { [TUTORIAL_SMITHING.SWORD]: 2 }),
+  // The sword salvaging with no roll, beside a premade check the GM has yet to use.
+  premade: smithingState(
+    [{ ...SWORD, salvage: salvage(CLEAN, { name: 'Clean' }) }, SCRAP, ...MATERIALS],
+    { [TUTORIAL_SMITHING.SWORD]: 2 },
+    { salvageCraftingCheck: SALVAGE_CHECK }
+  ),
+  // The same sword once its salvage is rolled for, for the player.
+  rolled: smithingState(
+    [
+      { ...SWORD, salvage: salvage(CLEAN, { name: 'Clean', botched: BOTCHED }) },
+      SCRAP,
+      ...MATERIALS,
+    ],
+    { [TUTORIAL_SMITHING.SWORD]: 2 },
+    { salvageCraftingCheck: SALVAGE_CHECK, salvageResolutionMode: 'routed' }
+  ),
 };
 
 const CHARACTER = Object.freeze({

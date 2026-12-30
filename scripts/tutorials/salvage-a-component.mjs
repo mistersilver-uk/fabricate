@@ -1,14 +1,33 @@
-/** Tutorial 2: a player breaks a sword down, then the GM sets up what that sword yields. */
+/**
+ * Tutorial 2: a player breaks old gear down, singly and in bulk, the GM sets up what it yields, and
+ * then a premade check makes every salvage a roll.
+ */
 const PLAYER = 'fabricate-app';
 const MANAGER = 'fabricate-crafting-system-manager';
 const SALVAGE = '[data-salvage-section]';
+const ACTION = '[data-inventory-salvage-action]';
+const ROLL = '[data-roll-prompt] button[type="submit"]';
+/** Around the roll prompt, and clear of the counts a failed salvage leaves unrefreshed. */
+const PROMPT_FRAME = [350, 162, 690];
+const RESULT = (state) => `[data-inventory-salvage-summary="${state}"]`;
+// The roll stream that botches the first sword and breaks the second cleanly.
+const SEED = 9;
 
 const gm = (step, text) => ({ kicker: `GM setup · step ${step} of 4`, text });
+const check = (step, text) => ({ kicker: `Add a roll · step ${step} of 4`, text });
 const player = (text) => ({ kicker: 'What players see', text });
 const option = (name) => `[role="option"]:has-text("${name}")`;
+const card = (name) => `.inventory-card:has-text("${name}") .inventory-card-button`;
+const editRules = (name) =>
+  `.manager-component-row:has-text("${name}") button:has-text("Edit rules")`;
+const COMPONENT_RULES = '.manager-nav-button:has-text("Component Rules")';
 
 export default {
   id: 'salvage-a-component',
+  notices: [
+    /notification: Fabricate \| Salvage disabled for 1 /,
+    /notification: Salvage check failed/,
+  ],
   cards: {
     title: {
       kicker: 'Fabricate tutorials · 2',
@@ -16,6 +35,16 @@ export default {
       sub: 'Break old gear back into materials.',
     },
     gm: { kicker: 'GM setup', text: 'Now set it up yourself', sub: 'Four short steps.' },
+    check: {
+      kicker: 'Optional',
+      text: 'Let the dice decide',
+      sub: 'Add risk, variance and a little suspense.',
+    },
+    roll: {
+      kicker: 'Back to the players',
+      text: 'Roll to find out',
+      sub: 'Same swords, new stakes.',
+    },
     end: {
       kicker: 'Fabricate for Foundry VTT',
       text: 'Let nothing go to waste',
@@ -23,18 +52,31 @@ export default {
     },
   },
   captions: {
-    pack: player('Wren has two longswords, and needs only one.'),
+    pack: player('Wren is carrying a pile of old gear.'),
     tab: player('The Salvage tab shows what a sword breaks into.'),
     salvage: player('One click breaks it down.'),
     done: player('One sword gone. Steel and leather gained.'),
-    materials: player('The materials are ready to craft with.'),
+    pick: player('Got more? Shift-click to select several.'),
+    bulk: player('Then salvage them all together.'),
+    haul: player('Three items broken down in one go.'),
     open: gm(1, 'In Component Rules, edit the item’s rules.'),
     set: gm(2, 'Under Salvage, add a result set.'),
     results: gm(2, 'Add everything the item breaks into.'),
     amount: gm(2, 'Set how much of each comes back.'),
     enable: gm(3, 'Switch salvage on for this item.'),
     save: gm(4, 'Save, and it is ready to break down.'),
-    checks: { kicker: 'Optional', text: 'Want some risk? Add a roll in Checks › Salvage.' },
+    mode: check(1, 'In Crafting settings, route salvage by check.'),
+    premade: check(2, 'This system’s check is ready made: roll a d20.'),
+    bands: check(2, '12 or more is a clean break. Less is botched.'),
+    worse: check(3, 'Add a second, worse result set to the item.'),
+    route: check(4, 'Switch salvage on, and match results to outcomes.'),
+    saved: check(4, 'Save, and every salvage is a roll.'),
+    odds: player('Now each outcome gives back something different.'),
+    roll: player('Will it come apart cleanly?'),
+    botched: player('Botched! All that’s left is bent scrap.'),
+    again: player('One sword left. Try again?'),
+    clean: player('An 18! Good steel and leather.'),
+    haulRolled: player('You never know until you roll.'),
   },
 
   async run(take) {
@@ -42,28 +84,42 @@ export default {
     await take.open({ app: PLAYER, state: 'salvageable', tab: 'inventory' });
     take.say('pack');
     take.hold(1500);
-    await take.click('.inventory-card:has-text("Longsword") .inventory-card-button', { ms: 2200 });
+    await take.click(card('Longsword'), { ms: 1600 });
     take.say('tab');
     await take.click('[data-inventory-detail-tab="salvage"]', { ms: 500 });
     take.frame([560, 95, 720]);
-    take.hold(3300);
+    take.hold(3000);
     take.say('salvage');
-    await take.move('[data-inventory-salvage-action]');
-    take.hold(900);
-    await take.click('[data-inventory-salvage-action]', { ms: 700 });
-    await take.expect('[data-inventory-salvage-summary="success"]', 'the salvage did not complete');
+    await take.move(ACTION);
+    take.hold(700);
+    await take.click(ACTION, { ms: 500 });
+    await take.expect(RESULT('success'), 'the salvage did not complete');
     take.say('done');
-    take.hold(3500);
-    take.say('materials');
+    take.hold(1600);
+    take.frame();
+    take.hold(2000);
+
+    take.say('pick');
+    take.hold(700);
+    await take.click(card('Dagger'), { ms: 600, modifier: 'Shift' });
+    await take.click(card('Old Shield'), { ms: 1300, modifier: 'Shift' });
+    take.say('bulk');
+    take.frame([560, 315, 720]);
+    await take.move('[data-inventory-bulk-salvage]');
+    take.hold(1300);
+    await take.click('[data-inventory-bulk-salvage]', { ms: 500 });
+    await take.expect('[data-inventory-bulk-done]', 'the batch did not complete');
+    take.say('haul');
+    take.frame();
+    take.hold(1600);
     take.frame([72, 90, 820]);
-    await take.move('.inventory-card:has-text("Steel Ingot") .inventory-card-button');
-    take.hold(3200);
+    take.hold(2400);
 
     take.card('gm', 2600);
     await take.open({ app: MANAGER, state: 'unsalvaged' });
     take.say('open');
     take.hold(1200);
-    await take.click('.manager-nav-button:has-text("Component Rules")', { ms: 700 });
+    await take.click(COMPONENT_RULES, { ms: 700 });
     take.frame([210, 175, 800]);
     take.hold(700);
     await take.click('.manager-component-row:has-text("Longsword") button:has-text("Edit rules")', {
@@ -93,14 +149,85 @@ export default {
     take.frame();
     await take.click('button:has-text("Save rules")', { ms: 900 });
     take.frame([210, 175, 800]);
-    take.hold(2600);
-    take.say('checks');
+    take.hold(2300);
+
+    take.card('check', 3200);
+    await take.open({ app: MANAGER, state: 'premade' });
+    take.say('mode');
+    take.hold(700);
+    await take.click('#manager-nav-crafting', { ms: 400 });
+    await take.click('#manager-crafting-nav-settings', { ms: 500 });
+    await take.reveal('[data-crafting-salvage-section]', { margin: 20 });
+    take.frame([200, 175, 800]);
+    await take.click('[data-crafting-salvage-resolution-mode-option="routed"]', { ms: 900 });
+    await take.click('button:has-text("Change mode")', { ms: 1300 });
+    take.say('premade');
     take.frame();
-    await take.click('#manager-nav-checks', { ms: 700 });
-    await take.click('#manager-checks-submenu button:has-text("Salvage")', { ms: 500 });
+    await take.click('#manager-nav-checks', { ms: 400 });
+    await take.reveal('#manager-nav-checks', { margin: 180, steps: 6 });
+    await take.click('#manager-checks-submenu button:has-text("Salvage")', { ms: 400 });
     take.frame([210, 175, 800]);
-    await take.move('button:has-text("Turn this check on")');
+    take.hold(2600);
+    take.say('bands');
+    await take.click('[data-checks-section-button="outcomes"]', { ms: 400 });
+    await take.reveal('[data-outcome-bands]', { margin: 20 });
     take.hold(3000);
+    take.say('worse');
+    take.frame();
+    await take.reveal(COMPONENT_RULES, { margin: 180, steps: 6 });
+    await take.click(COMPONENT_RULES, { ms: 500 });
+    await take.click(editRules('Longsword'), { ms: 400 });
+    await take.reveal('[data-add-salvage-group]', { margin: 330 });
+    take.frame([210, 240, 800]);
+    await take.click('[data-add-salvage-group]', { ms: 300 });
+    await take.reveal('[data-salvage-group-name] >> nth=1', { margin: 230 });
+    await take.type('[data-salvage-group-name] >> nth=1', 'Botched', { ms: 300 });
+    await take.click('[data-add-salvage-result] >> nth=1', { ms: 500 });
+    await take.click(option('Bent Scrap'), { ms: 1300 });
+    take.say('route');
+    await take.reveal(SALVAGE, { margin: 12 });
+    await take.click('[data-recipe-field="salvageEnabled"]', { ms: 700 });
+    await take.reveal('[data-salvage-routing]', { margin: 250 });
+    await take.click('[data-salvage-route="Botched"]', { ms: 400 });
+    await take.click(option('Botched'), { ms: 500 });
+    await take.click('[data-salvage-route="Clean break"]', { ms: 400 });
+    await take.click(option('Clean'), { ms: 1500 });
+    take.say('saved');
+    take.frame();
+    await take.click('button:has-text("Save rules")', { ms: 2200 });
+
+    take.card('roll', 2600);
+    await take.open({ app: PLAYER, state: 'rolled', tab: 'inventory', demoSeed: SEED });
+    take.say('odds');
+    take.hold(500);
+    await take.click('[data-inventory-detail-tab="salvage"]', { ms: 400 });
+    take.frame([560, 95, 720]);
+    take.hold(3300);
+    take.say('roll');
+    await take.click(ACTION, { ms: 200 });
+    take.frame(PROMPT_FRAME);
+    take.hold(1100);
+    await take.move(ROLL);
+    take.hold(900);
+    // Framed under the header: a failed salvage leaves the counts above it unrefreshed.
+    take.frame([560, 200, 720]);
+    await take.click(ROLL, { ms: 300 });
+    await take.expect(RESULT('failure'), 'the first roll was not botched');
+    take.say('botched');
+    take.hold(3300);
+    take.say('again');
+    take.frame(PROMPT_FRAME);
+    await take.click(ACTION, { ms: 700 });
+    await take.move(ROLL);
+    take.hold(900);
+    take.frame([560, 200, 720]);
+    await take.click(ROLL, { ms: 300 });
+    await take.expect(RESULT('success'), 'the second roll was not clean');
+    take.say('clean');
+    take.hold(2900);
+    take.say('haulRolled');
+    take.frame([72, 90, 820]);
+    take.hold(3300);
     take.card('end', 6000);
   },
 };

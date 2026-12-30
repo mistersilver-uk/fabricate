@@ -26,11 +26,13 @@ export class Director {
   origin = null;
   cursor = [...CURSOR_REST];
 
-  constructor({ browser, baseUrl, output, captions }) {
+  /** `notices` are the Fabricate notifications the episode means to raise; any other fails it. */
+  constructor({ browser, baseUrl, output, captions, notices = [] }) {
     this.browser = browser;
     this.baseUrl = baseUrl;
     this.output = output;
     this.captions = captions;
+    this.tolerated = [...TOLERATED_WARNINGS, ...notices];
   }
 
   async open(query) {
@@ -93,7 +95,7 @@ export class Director {
   async shoot() {
     await this.page.evaluate(() => globalThis.__FABRICATE_VIEW__.settle());
     const problems = this.problems.filter((problem) =>
-      TOLERATED_WARNINGS.every((pattern) => !pattern.test(problem))
+      this.tolerated.every((pattern) => !pattern.test(problem))
     );
     if (problems.length > 0) throw new Error(`console errors:\n  ${problems.join('\n  ')}`);
     const frame = this.page.locator(FRAME);
@@ -169,6 +171,14 @@ export class Director {
     if (at[0] < 0 || at[1] < 0 || at[0] > WINDOW.width || at[1] > WINDOW.height) {
       throw new Error(`"${selector}" is outside the window; reveal it first`);
     }
+    const reachable = await this.target(selector).evaluate(
+      (element, [x, y]) => {
+        const hit = globalThis.document.elementFromPoint(x, y);
+        return element.contains(hit) || hit?.contains(element) === true;
+      },
+      [this.origin.x + at[0], this.origin.y + at[1]]
+    );
+    if (!reachable) throw new Error(`"${selector}" is covered or scrolled away; reveal it first`);
     return at;
   }
 
@@ -177,11 +187,13 @@ export class Director {
     this.timeline.push({ type: 'move', to: this.cursor });
   }
 
-  /** Move to a target and click it, then photograph what it did. */
-  async click(selector, { ms = 500 } = {}) {
+  /** Move to a target and click it, holding `modifier` if given, then photograph what it did. */
+  async click(selector, { ms = 500, modifier = null } = {}) {
     await this.move(selector);
     this.timeline.push({ type: 'click' });
+    if (modifier) await this.page.keyboard.down(modifier);
     await this.page.mouse.click(this.origin.x + this.cursor[0], this.origin.y + this.cursor[1]);
+    if (modifier) await this.page.keyboard.up(modifier);
     // Some saves and imports settle after the lab's own wait.
     await this.page.waitForTimeout(150);
     await this.reshoot();
