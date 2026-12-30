@@ -62,7 +62,6 @@ const ROOT_IMPORT_SPECIFIERS = Object.freeze([
   // The recipe editor offers a knowledge result only where the selected system's learned
   // knowledge is observable, read through the service's own import-free leaf.
   '../../../../systems/learnedKnowledgeObservability.js',
-  '../../../../utils/categoryIcons.js',
   '../../../../utils/componentCategories.js',
   '../../../../utils/craftingCheckExpression.js',
   '../../../../utils/failureResultPolicy.js',
@@ -124,6 +123,8 @@ const ROOT_IMPORT_SPECIFIERS = Object.freeze([
   './ToolsBrowserView.svelte',
   // `bulkSelection.svelte.js` is the shared bulk-selection composable.
   './bulkSelection.svelte.js',
+  // A tree's rename and delete carry into the library state that names the category.
+  './categories/categoryViewFollow.js',
   './checks/ChecksView.svelte',
   // `./checks/checkPreview.js` and `./component/salvageDcPresets.js` below supply the salvage and
   // task overrides' Preview-as roster and roll-data lookup, and the salvage preset tiers.

@@ -6,6 +6,7 @@ scripts/lib/view-lab-cases/worldToolPreviews.js
 scripts/lib/view-lab-cases/managerRecipes.js
 scripts/lib/view-lab-cases/managerRecipeEditor.js
 scripts/lib/view-lab-cases/managerComponents.js
+scripts/lib/view-lab-cases/managerCategoryTree.js
 scripts/lib/view-lab-cases/managerChecks.js
 scripts/lib/view-lab-cases/managerChecksGathering.js
 scripts/lib/view-lab-cases/managerEssences.js

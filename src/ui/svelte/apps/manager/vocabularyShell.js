@@ -32,7 +32,6 @@ export function defineVocabularyPanel(divergentFields) {
     ...facts,
     emptyIcon: facts.icon,
     decorativeIcon: '',
-    showIcon: false,
     ...divergentFields,
   });
 }
@@ -112,10 +111,7 @@ export function vocabularyPanelProps(panel, copy, wiring) {
     inputId: panel.inputId,
     rowAttr: panel.rowAttr,
     emptyIcon: panel.emptyIcon,
-    showIcon: panel.showIcon,
     decorativeIcon: panel.decorativeIcon,
-    // The world scope has no reserved entry; the system scope overrides this through `wiring`.
-    lockedRow: null,
     ...copy,
     ...wiring,
   };

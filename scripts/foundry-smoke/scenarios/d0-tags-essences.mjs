@@ -21,14 +21,11 @@ export default {
       .first()
       .waitFor({ state: 'visible', timeout: 5000 });
     await page.waitForTimeout(500);
-    // A PRESENCE GUARD ON THE FIRST PANEL rather than on the retired inspector card: the route
-    // can render its shell with no panels in it, and that is the failure worth naming here.
-    if (
-      (await page
-        .locator('.fabricate-manager [data-vocabulary-panel="recipeCategories"]')
-        .count()) === 0
-    ) {
-      throw new Error('Manager tags screen did not render the recipe-category vocabulary panel.');
+    // A PRESENCE GUARD ON BOTH TREES: the route can render its shell with no manager in it.
+    for (const tree of ['recipe', 'component']) {
+      if ((await page.locator(`.fabricate-manager [data-category-tree="${tree}"]`).count()) === 0) {
+        throw new Error(`Manager tags screen did not render the ${tree} category tree.`);
+      }
     }
     await captureStableManagerView(ctx, {
       layout: 'tags-categories normal',
@@ -38,7 +35,7 @@ export default {
     // Tags & Categories → Item tags panel, scrolled to its seeded rows.
     try {
       // No tab to open: the tag vocabulary is the full-width panel beneath the
-      // 2-up category grid, and it is addressed by its own panel hook.
+      // two category trees, and it is addressed by its own panel hook.
       const itemTagsPanel = page
         .locator('.fabricate-manager [data-vocabulary-panel="componentTags"]')
         .first();

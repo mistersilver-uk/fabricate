@@ -12,12 +12,11 @@
     resolveRecipeCheckTierOptions,
     resolveRecipeFixedOutcomeTierOptions,
   } from '../../../../utils/routedOutcomeKeywords.js';
+  import { categoryTreeView } from '../../../../systems/categoryTree.js';
   import {
     getComponentCategoryLabel,
     normalizeComponentCategory,
   } from '../../../../utils/componentCategories.js';
-  import { categoryTreeView } from '../../../../systems/categoryTree.js';
-  import { categoryIconFor } from '../../../../utils/categoryIcons.js';
   // ── Complications: the trigger picker's option labels ─────────────────── A check
   // trigger carries no authored name — `_normalizeUnifiedTrigger` drops `label` deliberately.
   import { parseDiceGroups } from '../../../../utils/craftingCheckExpression.js';
@@ -42,6 +41,11 @@
   } from '../../../model/recipeBulkEditModel.js';
   import { createEssenceBrowserState } from '../../../model/essenceBrowserModel.js';
   import { createManagerBrowserViewStates } from '../../../model/managerBrowserViewState.js';
+  import {
+    followedDraft,
+    followedLibraryState,
+    followingCategoryActions,
+  } from './categories/categoryViewFollow.js';
   import {
     createEssenceBulkDraft,
     toBulkEssenceEdit,
@@ -377,12 +381,6 @@
   let toolValidationFocusNonce = $state(0);
 
   const selectedSystem = $derived($viewState.selectedSystem);
-  const recipeCategoryView = $derived(
-    categoryTreeView(selectedSystem?.categories, selectedSystem?.categoryTree)
-  );
-  const componentCategoryView = $derived(
-    categoryTreeView(selectedSystem?.componentCategories, selectedSystem?.componentCategoryTree)
-  );
   const selectedSystemId = $derived(selectedSystem?.id || '');
   const systemsLoading = $derived($viewState.systemsLoading === true);
   // The system import report and the folder-aware component drop.
@@ -675,26 +673,17 @@
       recipeTagPlaceholderCounts: $viewState.recipeTagPlaceholderCounts,
     })
   );
-  const categoryRows = $derived(
-    buildCategoryRows(
-      selectedSystem?.categories || [],
-      tagCategoryUsage.categoryUsage,
-      selectedSystem?.categoryIcons || {}
-    )
+  const recipeCategoryView = $derived(
+    categoryTreeView(selectedSystem?.categories, selectedSystem?.categoryTree)
   );
-  const componentCategoryRows = $derived(
-    buildComponentCategoryRows(
-      selectedSystem?.componentCategories || [],
-      tagCategoryUsage.componentCategoryUsage,
-      selectedSystem?.componentCategoryIcons || {}
-    )
+  const componentCategoryView = $derived(
+    categoryTreeView(selectedSystem?.componentCategories, selectedSystem?.componentCategoryTree)
   );
   const tagRows = $derived(buildTagRows(selectedSystem?.itemTags || [], tagCategoryUsage.tagUsage));
-  // Every category counter on the Tags & Categories screen reports the WHOLE vocabulary — the GM's
-  // own entries plus the reserved General bucket — because General is a real.
+  // Each category counter reports the whole vocabulary, General included.
   const tagCategoryCounts = $derived({
-    recipeCategories: categoryRows.length,
-    componentCategories: componentCategoryRows.length,
+    recipeCategories: recipeCategoryView.byKey.size,
+    componentCategories: componentCategoryView.byKey.size,
     itemTags: tagRows.length,
   });
   // The one authored modifier library.
@@ -3205,34 +3194,24 @@
     }
   }
 
-  function addCategory(value, icon) {
-    if (!selectedSystemId) return;
-    return store.addCategory?.(value, icon);
+  // A rename or delete carries into the library state and staged bulk draft naming the category.
+  function followRecipeCategory(change) {
+    Object.assign(recipeBrowserState, followedLibraryState(recipeBrowserState, change));
+    recipeBulkDraft = followedDraft(recipeBulkDraft, change);
   }
-
-  function removeCategory(category) {
-    if (!selectedSystemId) return;
-    return store.removeCategory?.(category);
+  function followComponentCategory(change) {
+    Object.assign(componentBrowserState, followedLibraryState(componentBrowserState, change));
+    componentBulkDraft = followedDraft(componentBulkDraft, change);
   }
+  const recipeCategoryActions = $derived(
+    followingCategoryActions(store.recipeCategoryTree, followRecipeCategory)
+  );
+  const componentCategoryActions = $derived(
+    followingCategoryActions(store.componentCategoryTree, followComponentCategory)
+  );
 
-  function setCategoryIcon(name, icon) {
-    if (!selectedSystemId) return;
-    return store.setCategoryIcon?.(name, icon);
-  }
-
-  function addComponentCategory(value, icon) {
-    if (!selectedSystemId) return;
-    return store.addComponentCategory?.(value, icon);
-  }
-
-  function removeComponentCategory(category) {
-    if (!selectedSystemId) return;
-    return store.removeComponentCategory?.(category);
-  }
-
-  function setComponentCategoryIcon(name, icon) {
-    if (!selectedSystemId) return;
-    return store.setComponentCategoryIcon?.(name, icon);
+  async function addComponentCategory(name, icon) {
+    return (await store.componentCategoryTree?.add({ name, icon }))?.ok === true;
   }
 
   function addTag(value) {
@@ -3647,69 +3626,6 @@
   }
 
   // `componentSourceState` lived here to tone the inline components inspector's source chip.
-
-  function buildCategoryRows(categories, usage, icons) {
-    const generalName = text('FABRICATE.Admin.Manager.Recipe.General', 'General');
-    const customRows = dedupeVocabularyEntries(categories, { reservesGeneral: true }).map(
-      (entry) => {
-        const recipeUsageCount = usage.get(entry.key) || 0;
-        return {
-          id: entry.key,
-          kind: 'category',
-          name: entry.name,
-          title: entry.spellings.length > 1 ? entry.spellings.join(', ') : '',
-          icon: categoryIconFor(icons, entry.name),
-          recipeUsageCount,
-          totalUsage: recipeUsageCount,
-          locked: false,
-        };
-      }
-    );
-    return [
-      {
-        id: 'general',
-        kind: 'category',
-        name: generalName,
-        icon: categoryIconFor(icons, 'general'),
-        recipeUsageCount: usage.get('general') || 0,
-        totalUsage: usage.get('general') || 0,
-        locked: true,
-      },
-      ...customRows,
-    ];
-  }
-
-  // Component-category rows.
-  function buildComponentCategoryRows(categories, usage, icons) {
-    const generalName = text('FABRICATE.Common.General', 'General');
-    const customRows = dedupeVocabularyEntries(categories, { reservesGeneral: true }).map(
-      (entry) => {
-        const componentUsageCount = usage.get(entry.key) || 0;
-        return {
-          id: entry.key,
-          kind: 'component-category',
-          name: entry.name,
-          title: entry.spellings.length > 1 ? entry.spellings.join(', ') : '',
-          icon: categoryIconFor(icons, entry.name),
-          componentUsageCount,
-          totalUsage: componentUsageCount,
-          locked: false,
-        };
-      }
-    );
-    return [
-      {
-        id: 'general',
-        kind: 'component-category',
-        name: generalName,
-        icon: categoryIconFor(icons, 'general'),
-        componentUsageCount: usage.get('general') || 0,
-        totalUsage: usage.get('general') || 0,
-        locked: true,
-      },
-      ...customRows,
-    ];
-  }
 
   // The tag vocabulary reserves no bucket, so a tag named `general` is an entry like any other.
   function buildTagRows(tags, usage) {
@@ -4505,19 +4421,23 @@
       />
     {:else if currentView === 'tags' && selectedSystem}
       <TagsCategoriesView
-        {categoryRows}
-        {componentCategoryRows}
+        recipeCategories={{
+          view: recipeCategoryView,
+          counts: tagCategoryUsage.categoryUsage,
+          icons: selectedSystem?.categoryIcons || {},
+          actions: recipeCategoryActions,
+        }}
+        componentCategories={{
+          view: componentCategoryView,
+          counts: tagCategoryUsage.componentCategoryUsage,
+          icons: selectedSystem?.componentCategoryIcons || {},
+          actions: componentCategoryActions,
+        }}
         {tagRows}
-        onAddCategory={addCategory}
-        onRemoveCategory={removeCategory}
-        onAddComponentCategory={addComponentCategory}
-        onRemoveComponentCategory={removeComponentCategory}
         onAddTag={addTag}
         onRemoveTag={removeTag}
-        onSetCategoryIcon={setCategoryIcon}
-        onSetComponentCategoryIcon={setComponentCategoryIcon}
-        bind:recipeCategoryBrowserState={managerBrowserState.recipeCategoryVocabulary}
-        bind:componentCategoryBrowserState={managerBrowserState.componentCategoryVocabulary}
+        bind:recipeCategoryBrowserState={managerBrowserState.recipeCategoryTree}
+        bind:componentCategoryBrowserState={managerBrowserState.componentCategoryTree}
         bind:componentTagBrowserState={managerBrowserState.componentTagVocabulary}
       />
     {:else if currentView === 'component-edit' && selectedSystem}

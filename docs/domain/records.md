@@ -25,9 +25,12 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-s
 ## Recipe Category
 
 Every recipe normalizes to at least the reserved `general` bucket, so there is no true "uncategorized" state; a custom token is free text surfaced verbatim while only `general` is localized.
-Projected onto the player `RecipeListingModel` as `category` (raw filter-match token) and `categoryLabel` (display string), where it drives a per-row badge and a single-level filter dropdown with a deliberate badge-vs-filter asymmetry: the badge is suppressed for `general` (no redundant "General" chip) but `general` stays a selectable filter option, pinned LAST as the catch-all.
+Projected onto the player `RecipeListingModel` as `category` (raw filter-match token) and `categoryLabel` (display string), where it drives a per-row badge and a filter dropdown that nests a child under its parent, with a deliberate badge-vs-filter asymmetry: the badge is suppressed for `general` (no redundant "General" chip) but `general` stays a selectable filter option, pinned LAST as the catch-all.
 
-Canonical mapping: `Recipe.category`, `normalizeRecipeCategory`/`getRecipeCategoryLabel` in `src/utils/recipeCategories.js`, `CraftingListingBuilder` `category`/`categoryLabel` projection
+The system's recipe categories form a two-level tree stored as `categoryTree`; a record carries its own category name, a parent filter also matches its children, and a category is assignable only when it and its parent are switched on.
+Projected as `categoryParent` and `categoryRank` beside `category`.
+
+Canonical mapping: `Recipe.category`, `CraftingSystem.categoryTree`, `src/systems/categoryTree.js`, `normalizeRecipeCategory`/`getRecipeCategoryLabel` in `src/utils/recipeCategories.js`, `CraftingListingBuilder` `category`/`categoryLabel` projection
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/ui-crafting-app/spec.md, openspec/specs/ui-system-studio/spec.md
 
@@ -45,7 +48,9 @@ A SIBLING of, and independent from, Recipe Category: the two vocabularies are ne
 Every component normalizes to at least the reserved `general` bucket, so there is no "uncategorized" state; a custom token is free text surfaced verbatim while only `general` is localized.
 Distinct from Item Tags, which are many-valued and do a different job — tags are edited in the component editor and, for a multi-row selection, in the browser's bulk edit panel, and are not rendered as browser row chips.
 
-Canonical mapping: `Component.category`, `CraftingSystem.componentCategories`, `normalizeComponentCategory`/`getComponentCategoryLabel` in `src/utils/componentCategories.js`
+Its categories form their own two-level tree, stored as `componentCategoryTree`, by the same rules as the recipe tree.
+
+Canonical mapping: `Component.category`, `CraftingSystem.componentCategories`, `CraftingSystem.componentCategoryTree`, `normalizeComponentCategory`/`getComponentCategoryLabel` in `src/utils/componentCategories.js`
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/ui-entity-editors/spec.md, openspec/specs/ui-system-studio/spec.md
 

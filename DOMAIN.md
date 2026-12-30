@@ -58,7 +58,7 @@ A specification for transforming ingredients into results inside one crafting sy
 
 #### Recipe Category
 
-A flat, GM-authored grouping label on a recipe (no nesting).
+A GM-authored grouping label on a recipe, arranged in a two-level tree of parents and children.
 
 [Notes](docs/domain/records.md#recipe-category)
 
@@ -70,7 +70,7 @@ The reserved recipe category present in every crafting system.
 
 #### Component Category
 
-A flat, GM-authored grouping label on a component (no nesting), and the single-valued axis the GM component browser groups and filters by.
+A GM-authored grouping label on a component, arranged in its own two-level tree, and the single-valued axis the GM component browser groups and filters by.
 
 [Notes](docs/domain/records.md#component-category)
 
@@ -1817,7 +1817,9 @@ Crafting System
 |  |- gathering
 |  `- salvage (GM toggle, default-ON when absent; an explicit false IS honoured — additionally gated per-component by salvage.enabled)
 |- categories (RECIPE categories; custom only; General implied)
+|- categoryTree (parents, disabled, order; keyed by folded name)
 |- componentCategories (COMPONENT categories; custom only; General implied — a sibling of, and independent from, categories)
+|- componentCategoryTree (the same, for component categories)
 |- components
 |  |- category (single-valued grouping axis; defaults to general; drawn from componentCategories)
 |  |- tags

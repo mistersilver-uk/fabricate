@@ -173,6 +173,18 @@ function recorders(calls, names) {
   return Object.fromEntries(names.map((name) => [name, record(name)]));
 }
 
+/** A category tree's actions, recording `[tree.method, ...args]`; `options[tree]` overrides answers. */
+function categoryTreeRecorder(calls, tree, options) {
+  const answers = { refusalFor: '', impactOf: { moving: 0, keepWorld: 0 }, destinationsOf: [], ...options[tree] };
+  const record = (method, fallback) => (...args) => {
+    calls.push([`${tree}.${method}`, ...args]);
+    return method in answers ? answers[method] : Promise.resolve(fallback);
+  };
+  const writes = ['add', 'rename', 'place', 'setEnabled', 'setIcon', 'remove'];
+  const methods = writes.map((method) => [method, record(method, { ok: true })]);
+  return Object.fromEntries([...methods, ...['refusalFor', 'impactOf', 'destinationsOf'].map((m) => [m, record(m, null)])]);
+}
+
 function createStore(calls = [], options = {}) {
   const selectedFeatures = options.selectedFeatures || {
     essences: true,
@@ -1444,20 +1456,8 @@ function createStore(calls = [], options = {}) {
       calls.push(['deleteEssence', id]);
       return true;
     },
-    addCategory: (value, icon) => {
-      calls.push(['addCategory', value, icon]);
-      if (options.addCategoryReject) return Promise.reject(new Error('add category failed'));
-      return options.addCategoryResult ?? true;
-    },
-    removeCategory: (value) => calls.push(['removeCategory', value]),
-    setCategoryIcon: (name, icon) => calls.push(['setCategoryIcon', name, icon]),
-    // The component category vocabulary.
-    addComponentCategory: (value, icon) => {
-      calls.push(['addComponentCategory', value, icon]);
-      return options.addComponentCategoryResult ?? true;
-    },
-    removeComponentCategory: (value) => calls.push(['removeComponentCategory', value]),
-    setComponentCategoryIcon: (name, icon) => calls.push(['setComponentCategoryIcon', name, icon]),
+    recipeCategoryTree: categoryTreeRecorder(calls, 'recipeCategoryTree', options),
+    componentCategoryTree: categoryTreeRecorder(calls, 'componentCategoryTree', options),
     addTag: (value) => {
       calls.push(['addTag', value]);
       if (options.addTagReject) return Promise.reject(new Error('add tag failed'));

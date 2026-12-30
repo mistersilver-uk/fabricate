@@ -25,7 +25,7 @@ new Recipe({
   id, // string -- auto-generated if omitted
   name, // string
   description, // string
-  category, // string
+  category, // string -- a category's own name, never a parent path
   craftingSystemId, // string -- links to a crafting system
   enabled, // boolean (default true)
   locked, // boolean (default false)

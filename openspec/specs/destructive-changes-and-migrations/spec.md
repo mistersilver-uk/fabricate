@@ -95,16 +95,32 @@ It has both a single-recipe and a SET form, and the two perform the same cascade
 
 Deleting a vocabulary entry that records still reference is a confirmed destructive record rewrite, not a silent orphaning.
 
-1. Require explicit GM confirmation via the Tags & Categories screen's inline confirm strip; an unreferenced entry may be removed without a cascade.
-2. Deleting a referenced recipe category reassigns every recipe carrying it to `general` before the category (and its icon) is dropped from the vocabulary.
-3. Deleting a referenced component category reassigns every component carrying it to `general` before the category (and its icon) is dropped.
+1. A category delete is confirmed in the category inspector's armed row, which states how many records move, the category they move to, and which children move to the top level.
+   A referenced tag delete requires explicit GM confirmation via the Tags & Categories screen's inline confirm strip, and an unreferenced tag may be removed without a cascade.
+2. Deleting a recipe category reassigns every recipe carrying any spelling of it to the destination the GM chooses, `general` by default, which must be assignable once the deletion is done, before the category, its icon and its tree entries are dropped.
+3. Deleting a component category reassigns every component carrying any spelling of it to the chosen assignable destination in the same way, before the category, its icon and its tree entries are dropped.
 4. Deleting a referenced item tag strips the tag from the `tags` of every component carrying it, and from every recipe tag-placeholder ingredient (`match.type === 'tags'`) that names it, before the tag is dropped from the vocabulary.
    A placeholder emptied by the strip is persisted as an incomplete ingredient rather than left naming the deleted tag.
-5. Nothing is left dangling: no recipe or component retains a `category` or tag value that no longer exists in the system vocabulary.
-6. Reassigning every carrying component to `general`, and stripping a deleted tag from every carrying component, each persist as part of the single crafting-systems write that drops the vocabulary entry — never one write per carrying component.
+5. Within a system's own records nothing is left dangling: no recipe or in-system component row retains a `category` or tag value that no longer exists in the system vocabulary.
+   Neither a category delete nor a rename writes a world component default or a membership record, so a component inheriting an authored world category keeps resolving that value, which may name no category in the system's list, and the GM is told how many do before confirming.
+6. Every component rewrite of a category delete or rename, and the strip of a deleted tag from every carrying component, persist in the single crafting-systems write that changes the vocabulary; every recipe rewrite of a category delete or rename persists in one `recipes` write made before it.
+   The system is read again after the `recipes` write and the vocabulary change re-applied to it, so a change made between the two writes survives.
+   If any recipe cannot be saved, or the re-applied change is refused, the vocabulary is not changed and the recipes already saved are filed under their old category again.
+   If the second write fails, repeating the action converges without a further recipe write.
+   One vocabulary's category writes run one at a time, each from the system the one before it left.
 7. **The unit of deletion is the NORMALIZED key and not the authored spelling**.
    A system's category vocabularies store case-preserving values, so `Reagent` and `reagent` can both be stored; the screen collapses them to one row, and deleting that row drops EVERY stored spelling folding to its trimmed lower-cased key in the same write.
    Dropping only the clicked spelling would still reassign the records under both, because every planner in `src/ui/model/vocabularyCascade.js` matches on that same folded key, and would leave the survivor behind as an entry nothing references — which is clause 5's dangling case arriving from the vocabulary side instead of the record side.
+
+### Rename a Category
+
+Renaming a recipe or component category is a record rewrite with the same write order as a delete (`Delete a Referenced Category or Tag` clause 6).
+
+1. A rename is refused for an empty name, for a name folding to `general`, and for a name another category of the same vocabulary folds to.
+   A change of case alone is accepted.
+2. Every in-system record carrying any spelling of the category is rewritten to the new name, whether a component row overrides or inherits its category.
+3. The category's icon, its `disabled` and `order` entries, its own `parents` entry and every `parents` entry naming it move to the new key.
+4. No world component default or membership record is written, so a component inheriting an authored world category keeps resolving that value.
 
 ### Delete Essence Definition
 

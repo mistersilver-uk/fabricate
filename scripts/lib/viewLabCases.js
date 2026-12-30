@@ -30,6 +30,7 @@ import { CASES as gatheringD100FailureAwardCases } from './view-lab-cases/gather
 import { CASES as gatheringD100FailureFramesCases } from './view-lab-cases/gatheringD100FailureFrames.js';
 import { CASES as gatheringD100FailureTabCases } from './view-lab-cases/gatheringD100FailureTab.js';
 import { CASES as gatheringProgressiveRailCases } from './view-lab-cases/gatheringProgressiveRail.js';
+import { CASES as managerCategoryTreeCases } from './view-lab-cases/managerCategoryTree.js';
 import { CASES as managerChecksCases } from './view-lab-cases/managerChecks.js';
 import { CASES as managerChecksGatheringCases } from './view-lab-cases/managerChecksGathering.js';
 import { CASES as managerComponentsCases } from './view-lab-cases/managerComponents.js';
@@ -181,6 +182,7 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('managerRecipes', managerRecipesCases),
   caseFile('managerRecipeEditor', managerRecipeEditorCases),
   caseFile('managerComponents', managerComponentsCases),
+  caseFile('managerCategoryTree', managerCategoryTreeCases),
   caseFile('managerChecks', managerChecksCases),
   caseFile('managerChecksGathering', managerChecksGatheringCases),
   caseFile('managerEssences', managerEssencesCases),
