@@ -55,7 +55,7 @@ function treePickerRows(view, presentKey, text) {
   };
   for (const root of view.roots) {
     const rootShown = shown(root);
-    if (rootShown) rows.push([root.name, { hint: hintOf(root) }]);
+    if (rootShown) rows.push([root.name, { hint: hintOf(root, null) }]);
     for (const child of root.children) {
       if (!shown(child)) continue;
       const level = rootShown ? 1 : 0;
