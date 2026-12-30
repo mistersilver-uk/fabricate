@@ -353,6 +353,7 @@ The guard belongs at the derivation, not at the write-out: blanking a computed v
 A teaser is shown to the player deliberately, so its name, image and category are the part they are meant to see; the shipped listing model records that decision for `category` already.
 `categoryLabel`, the display form of `category`, is likewise not redacted and needs no separate judgement: it is a total function of `category` and the active language, so it can disclose nothing `category` does not.
 Redacting it while leaving `category` visible would render a blank chip for a bucket the player can still filter by.
+`categoryParent` and `categoryRank` are not redacted: a parent can be one no visible recipe is filed under, and it is grouping metadata of the same kind as a category, which the player filter needs to nest and order.
 `tags` is likewise not redacted, and that is a NEW decision rather than an inherited one — no player-facing surface has carried recipe tags before, so it does not follow from the `category` precedent.
 It is taken because a tag is GM grouping metadata of exactly the same kind as a category, because `teaserState.hiddenFields` cannot name it (the authored vocabulary is ingredients, results, description, tools and essences), and because withholding it would break the filtering a summary exists to serve.
 - **Authoring state does not cross.**

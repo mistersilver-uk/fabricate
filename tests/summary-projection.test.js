@@ -425,6 +425,7 @@ describe('summary purity — zero exact-evaluation calls', () => {
             '../../systems/stepRecipeView.js',
             '../../utils/componentCategories.js',
             '../../utils/recipeCategories.js',
+            '../model/recipeCategoryPlacement.js',
             '../svelte/util/craftingImageDefaults.js',
             './craftingBrowseStatus.js',
           ],

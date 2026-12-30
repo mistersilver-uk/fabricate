@@ -118,6 +118,7 @@ import { projectRecipeAvailability } from '../../systems/inventorySnapshot.js';
 import { buildStepRecipeView } from '../../systems/stepRecipeView.js';
 import { normalizeComponentCategory } from '../../utils/componentCategories.js';
 import { getRecipeCategoryLabel, normalizeRecipeCategory } from '../../utils/recipeCategories.js';
+import { createCategoryPlacement } from '../model/recipeCategoryPlacement.js';
 import { resolveRecipeImage } from '../svelte/util/craftingImageDefaults.js';
 
 import { deriveBrowseStatus } from './craftingBrowseStatus.js';
@@ -184,6 +185,8 @@ export const RECIPE_SUMMARY_FIELDS = Object.freeze({
     'browseStatus',
     'category',
     'categoryLabel',
+    'categoryParent',
+    'categoryRank',
     'id',
     'img',
     'inProgress',
@@ -438,6 +441,9 @@ function materialsWithTools({ availability, toolReadySets, snapshot, system }) {
  *   the single enumerated exception to the no-localized-text rule (see the module header).
  *   Optional: omitted, the shared helper answers its own `'General'` default, so no caller
  *   is forced to acquire i18n to build a summary.
+ * @param {Function} [input.categoryPlacement] A {@link createCategoryPlacement} reader, source of
+ *   `categoryParent` and `categoryRank`; a listing passes one per pass so each system's tree is
+ *   read once. Like `category`, both are grouping metadata and never redacted.
  * @returns {object} A summary carrying exactly {@link summaryFieldsFor}'s keys.
  */
 export function projectRecipeSummary({
@@ -453,6 +459,7 @@ export function projectRecipeSummary({
   favourite = false,
   inProgress = false,
   localize = null,
+  categoryPlacement = createCategoryPlacement(),
 } = {}) {
   const isGM = audience === SUMMARY_AUDIENCE.GM;
   const redaction = redactionOf(audience, access);
@@ -489,6 +496,7 @@ export function projectRecipeSummary({
     // and the GM manager already call. A second `category === 'general' ? … : …` here would
     // be a fork of a one-line rule that has to agree with two other surfaces.
     categoryLabel: getRecipeCategoryLabel(recipe?.category, localize),
+    ...categoryPlacement(system, normalizeRecipeCategory(recipe?.category)),
     id: idOrNull(recipe?.id),
     // The recipe's OWN image, through the shared resolver that treats Foundry's generic
     // item-bag as the "no image" sentinel. Never the containing book's artwork: book

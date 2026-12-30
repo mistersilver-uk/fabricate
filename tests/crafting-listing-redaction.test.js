@@ -225,6 +225,31 @@ describe('crafting redaction — an undiscovered recipe stays undiscovered', () 
     assert.equal(row.systemName, 'Emberforge');
   });
 
+  it('carries the category tree placement on a teaser row and its detail alike', () => {
+    const system = forgeSystem({
+      categories: ['Metalwork', 'Ironwork'],
+      categoryTree: { parents: { ironwork: 'metalwork' }, disabled: ['metalwork'], order: {} },
+    });
+    const entries = [{ recipe: forgeRecipe(), access: teaserAccess(DEFAULT_HIDDEN) }];
+    const view = playerView(forgeBuilder({ entries, system }));
+    for (const model of [view.rowFor('r-warding-nails'), view.detailFor('r-warding-nails')]) {
+      assert.deepEqual([model.categoryParent, model.categoryRank], ['Metalwork', 1]);
+    }
+  });
+
+  it('reads each system’s category tree once per listing, not once per recipe', () => {
+    let reads = 0;
+    const system = forgeSystem({ categories: ['Ironwork'] });
+    Object.defineProperty(system, 'categoryTree', { get: () => (reads += 1) && {} });
+    const recipes = ['r-1', 'r-2', 'r-3'].map((id) => forgeRecipe({ id }));
+    const entries = recipes.map((recipe) => ({ recipe, access: { visible: true, reason: 'ok' } }));
+    forgeBuilder({ entries, system }).builder.buildListing({
+      craftingActor: ACTOR,
+      viewer: PLAYER,
+    });
+    assert.equal(reads, 1);
+  });
+
   it('withholds the description, the ingredients, the results and the check', () => {
     const detail = playerView(fullyHidden()).detailFor('r-warding-nails');
     assert.equal(detail.flavor, '', 'the authored spoiler description must not cross');
