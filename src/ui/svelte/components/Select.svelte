@@ -2,7 +2,7 @@
   THE APP'S ONE SELECT, which the design system's specimen states in one line: "Every select in the
   app renders this list". It is a THIN COMPOSITION over `SearchablePopover` with the query field
   suppressed unless `showSearch` asks for it; what it owns is the SELECT'S OWN vocabulary — a
-  `{value, label, hint, badge, group, icon, level}` option shape, three published size rungs, the tick column and the `<Field as="div">` labelled form.
+  `{value, label, valueLabel, hint, badge, group, icon, level}` option shape, three published size rungs, the tick column and the `<Field as="div">` labelled form.
   Why it is app-drawn at all is `openspec/specs/design-system/spec.md`'s, under "The Foundry contract
   binds every primitive".
 
@@ -11,7 +11,7 @@
   | --- | --- | --- | --- |
   | `value` | string \| number \| null | `null` | The chosen option's `value`; `null` shows `placeholder`. BOTH SIDES OF THE SELECTION TEST MUST BE STRINGIFIED, because the primitive writes a STRICT `option.id === value` and `'25' === 25` leaves no row marked. `valueForId` maps back, so `onChange` hands the caller the value it passed in. |
   | `onChange(value)` | function | no-op | REQUIRED. Called with the option's own `value`, typed as the caller passed it. |
-  | `options` | `[{ value, label, hint?, badge?, disabled?, disabledReason?, group?, icon?, level? }]` | `[]` | `icon` is a Font Awesome glyph before the label; `level` 1 indents a row under the nearest level-0 row above it, which its `aria-describedby` names and a query keeps listed above it; any higher number draws at 1, any other value and a nested row with no row above it at 0. `hint` is a second line, `badge` a trailing pill, and `group` is both the bucket id and the heading TEXT — so it is LOCALIZED COPY, and nothing may key off `data-popover-group` for a grouped `<Select>`. `disabled` is a recorded divergence from the specimen, which lists `disabledReason` without it. An empty-string `value` takes `UNCHANGED_OPTION_ID` as its hook, because the primitive omits `data-popover-option` for an empty `dataId`. |
+  | `options` | `[{ value, label, valueLabel?, hint?, badge?, disabled?, disabledReason?, group?, icon?, level? }]` | `[]` | `valueLabel`, such as `Parent › Child`, is the trigger's text while the option is chosen, and a query matches it as well as the listed `label`. `icon` is a Font Awesome glyph before the label; `level` 1 indents a row under the nearest level-0 row above it, which its `aria-describedby` names and a query keeps listed above it; any higher number draws at 1, any other value and a nested row with no row above it at 0. `hint` is a second line, `badge` a trailing pill, and `group` is both the bucket id and the heading TEXT — so it is LOCALIZED COPY, and nothing may key off `data-popover-group` for a grouped `<Select>`. `disabled` is a recorded divergence from the specimen, which lists `disabledReason` without it. An empty-string `value` takes `UNCHANGED_OPTION_ID` as its hook, because the primitive omits `data-popover-option` for an empty `dataId`. |
   | `size` | `'form'` \| `'inline'` \| `'toolbar'` | `'form'` | 38px/radius 9/12.5px/`--fab-surface-soft`, 30px/radius 7/11.5px/`--fab-bg-2`, 34px/radius 9/11.5px at 600/`--fab-bg-1`. It names a height, a corner, a type size AND a fill, because the fill is its own axis. The trigger's width is its slot's, not a rung's: see `fill`. |
   | `fill` | boolean | `false` | Only the literal `true` stretches the picker root and its trigger to the width of the slot they sit in, so a choice never changes the trigger's width; the value ellipsises and the chevron keeps the trailing edge. Other per-site skin is still a descendant rule of the caller's own wrapper class. |
   | `showTick` / `placeholder` | boolean / string | `true` / `''` | The selected column, a property of the LIST rather than of an option and with callers on both polarities; and the trigger's text while `value` is null. |
@@ -141,6 +141,7 @@
         id: String(option.value),
         dataId: option.value === '' ? UNCHANGED_OPTION_ID : String(option.value),
         label: option.label,
+        valueLabel: option.valueLabel,
         hint: option.hint,
         badge: option.badge,
         group: groupOf(option),
@@ -170,8 +171,19 @@
       : null
   );
 
+  /** `filter` that also keeps a row whose `valueLabel` holds the query, in list order. */
+  const withValueLabel = (filter) => (rows, query) => {
+    if (!query) return rows;
+    const kept = new Set(filter(rows, query));
+    const named = (row) =>
+      String(row.valueLabel || '')
+        .toLowerCase()
+        .includes(query);
+    return rows.filter((row) => kept.has(row) || named(row));
+  };
+
   const treeFilter = $derived(
-    withTreeParents(matchHint ? labelOrHintSubstringFilter : labelSubstringFilter)
+    withTreeParents(withValueLabel(matchHint ? labelOrHintSubstringFilter : labelSubstringFilter))
   );
 
   const optionGroups = $derived.by(() => {
@@ -185,7 +197,9 @@
   });
 
   const selectedOption = $derived(options.find((option) => option.value === value));
-  const triggerText = $derived(selectedOption ? selectedOption.label : placeholder);
+  const triggerText = $derived(
+    selectedOption ? selectedOption.valueLabel || selectedOption.label : placeholder
+  );
   const showingPlaceholder = $derived(!selectedOption && Boolean(placeholder));
 
   function valueForId(chosenId) {

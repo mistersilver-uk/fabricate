@@ -505,6 +505,23 @@ describe('TreeTable', () => {
       assert.deepEqual(selects.calls, [['travel']]);
     });
 
+    it('draws a checkLocked box checked and unavailable, checked by no press or Space', async () => {
+      const { calls, record } = recorder();
+      const rows = ROWS.map((row) => (row.id === 'travel' ? { ...row, checkLocked: true } : row));
+      const target = await mount({ rows, checkable: true, checkedIds: [], onCheck: record });
+      const states = (id) => [boxOf(rowOf(target, id)).checked, boxOf(rowOf(target, id)).disabled];
+      assert.deepEqual(states('travel'), [true, true], 'checked though checkedIds omits it');
+      assert.deepEqual(states('guild'), [false, false], 'a row without it is as before');
+      boxOf(rowOf(target, 'travel')).click();
+      flushSync();
+      rowOf(target, 'travel').focus();
+      press(rowOf(target, 'travel'), ' ');
+      assert.deepEqual(calls, []);
+      rowOf(target, 'guild').focus();
+      press(rowOf(target, 'guild'), ' ');
+      assert.deepEqual(calls, [['guild', true]]);
+    });
+
     it('leaves a key aimed at a control inside the row to that control', async () => {
       const { calls, record } = recorder();
       const target = await mount({ checkable: true, onCheck: record });

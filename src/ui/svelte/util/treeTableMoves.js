@@ -20,9 +20,9 @@ export const isMovable = (node, reorderable) =>
 
 /**
  * The move of row `id` to `slot` among `parentId`'s other children, `''` the top level. Refused
- * for a locked or unknown row, a parent that is not a top-level row or is the row, a row with
- * children leaving the top level, another level without `reparent`, a slot before a locked
- * sibling under `pinLocked`, and a slot where the row already is. `index` counts the level's
+ * for a locked or unknown row, a parent that is not a top-level row, is a `leaf` row or is the
+ * row, a row with children leaving the top level, another level without `reparent`, a slot
+ * before a locked sibling under `pinLocked`, and a slot where the row already is. `index` counts the level's
  * other rows before the slot, only its unlocked ones under `pinLocked`; `position` of `total`
  * counts every row of the level, the moved one included.
  */
@@ -30,7 +30,8 @@ export function planMove(nodes, id, parentId, slot, { reparent = false, pinLocke
   const mover = nodes.find((node) => node.id === id);
   if (!mover || isLocked(mover)) return null;
   if (parentId && (parentId === id || mover.childIds.length > 0)) return null;
-  if (parentId && nodes.find((node) => node.id === parentId)?.level !== 1) return null;
+  const parent = parentId ? nodes.find((node) => node.id === parentId) : null;
+  if (parentId && (parent?.level !== 1 || parent.row.leaf === true)) return null;
   if (parentId !== mover.parentId && !reparent) return null;
   const level = siblingsOf(nodes, parentId);
   const others = level.filter((node) => node.id !== id);

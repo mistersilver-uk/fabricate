@@ -1065,8 +1065,9 @@
       "width": 300,
       "height": 370
     },
-    "note": "The act opens the trigger and types a query four of the seven options hold, so the panel draws the count, the guild with its glyph and its two nested crafts, the plain Tidewatch kept above its nested Shipsmiths, and the create row for the query. A boxed slot, because the panel is portaled to the window.",
+    "note": "The act opens the trigger and types a query four of the seven options hold, so the panel draws the count, the chosen craft's path on the trigger from its valueLabel, the guild with its glyph and its two nested crafts, the plain Tidewatch kept above its nested Shipsmiths, and the create row for the query. A boxed slot, because the panel is portaled to the window.",
     "undrawn": {
+      "Faction": "the trigger's and the panel's name, as the trigger draws the chosen path",
       "Search factions": "the query field's name; the drawing shows the field holding a query",
       "Name": "the query field's placeholder; the drawing shows the field holding a query",
       "No faction matches": "the filtered emptiness; the typed query matches four options",
@@ -1096,7 +1097,12 @@
       "createTemplate": "New faction “{name}”",
       "options": [
         { "value": "smithing", "label": "Smithing Guild", "icon": "fas fa-hammer" },
-        { "value": "bladesmiths", "label": "Bladesmiths", "level": 1 },
+        {
+          "value": "bladesmiths",
+          "label": "Bladesmiths",
+          "valueLabel": "Smithing Guild › Bladesmiths",
+          "level": 1
+        },
         { "value": "locksmiths", "label": "Locksmiths", "level": 1 },
         { "value": "court", "label": "Ember Court", "icon": "fas fa-crown" },
         { "value": "heralds", "label": "Heralds", "level": 1 },

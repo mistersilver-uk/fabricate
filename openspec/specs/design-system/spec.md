@@ -322,6 +322,7 @@ Each row MUST carry `aria-level`, 1 or 2, with `aria-posinset` and `aria-setsize
 A row is level 2 only when its `parentId` names a row that has no parent of its own; any other row, an orphan or a grandchild included, draws at level 1, so the tree never reaches a third level.
 A checked row's state is its box's: the check column's native checkbox carries it, named by the column's `checkLabel` and the row's label, because `role="row"` takes no `aria-checked`.
 A locked row MUST say it is locked in text, `lockedLabel`, beside its lock glyph and in its tooltip, never by the glyph alone.
+A `checkLocked` row's box MUST draw checked and disabled whatever `checkedIds` holds, so assistive technology reads it as unavailable, and neither a press on it nor Space on its row reports `onCheck`.
 A parent states its number of children in a row chip, from `childCountTemplate`, and a child draws a guide line down from its parent's chevron that the last child closes, unless `guides` is false.
 The rows keep one tab stop, on the selected row while it shows, else the first: Up and Down move between rows, Home and End reach the first and the last, Right opens a closed parent or moves to the first child of an open one, Left closes an open parent or moves from a child to its parent, Space checks and Enter selects.
 A key aimed at a control inside a row is that control's, and an arrow on a row never scrolls the page.
@@ -344,6 +345,7 @@ A drag selects its row and drops it beside a row, into a top-level row, or on th
 While a top-level row that may not end the top level is dragged, the header zone MUST still draw, refused in subtle ink with its dashed border and no info fill, taking no drop and saying so in `topRefusedLabel`; the header zone's own words are `topDropHeadLabel` and the tail's `topDropLabel`.
 With `reparent`, a drop over a child row's check column or grip track takes the dragged row out to the top level after that child's parent, marked under the parent's last child.
 A row with children drops only at level 1.
+A `leaf` row is never a parent: no drop and no Alt with Right files a row under it, a drop over its middle landing beside it instead, and it takes no children; it moves as any other row.
 With `pinLocked`, a drop never lands before a locked sibling, and `index` counts only the unlocked siblings before it.
 A locked row draws no grip and takes no move, and the table holds every Alt and arrow from the page while it is `reorderable`.
 A non-blank `filtered` search MUST draw a flat list of the matching rows and every child of a matching parent, in tree order, with no chevron, guide or grip, each child's `sub` naming its parent so the row's name reads it.
@@ -364,6 +366,12 @@ Its importer is the published-component seam's runtime adapter, through which a 
 - **WHEN** a row is given `locked: true`
 - **THEN** it draws the lock glyph and the `lockedLabel` text, which its accessible content reads
 - **AND** in a `reorderable` table it draws no grip and Alt with an arrow reports no move
+
+#### Scenario: A built-in row that is always chosen and has no children
+
+- **WHEN** a row is given `locked`, `checkLocked` and `leaf` in a `reorderable` `reparent` table
+- **THEN** its box draws checked and disabled, and its press and Space report no `onCheck`
+- **AND** Alt with Right on the top-level row below it reports no move, and a drag over its middle draws no `into` mark
 
 #### Scenario: A row is moved by keyboard
 
@@ -3045,6 +3053,7 @@ The form without `showSearch` keeps every word of the contract above it: the tri
 
 An option may carry an `icon`, a glyph drawn before its label and hidden from its name, and a `level` of 0 or 1 that draws the list as a two-level tree.
 A level-1 option is indented under the nearest level-0 option above it, and its accessible description names that parent by its label, so a screen reader hears where a child sits without the indent; a numeric `level` of `1` or more draws at `1`, any other value draws at 0, and a level-1 option with no parent above it draws at 0, so the tree is capped at two levels.
+An option may carry a `valueLabel`, final display text such as its parent's label and its own: while the option is chosen the trigger draws it, and reads it as the value, in place of `label`, which the open list still draws, and a query matches it as well as `label`, so typing a parent's name finds its children.
 An option may carry a `group`, final display text: options that share one are drawn under one heading of that text, in the order the groups first appear, and an option whose `group` is not text or is blank sits under none.
 A query that keeps a level-1 option and drops its parent still lists the parent above it, so a child never draws under another parent, and the polite count counts only the options the query matches.
 Such a context parent is drawn muted and skipped by the cursor, while a pointer can still choose it.
@@ -3125,6 +3134,11 @@ The rail scope card's clearance is measured by `tests/components/manager-rail-ds
 
 - **WHEN** a select draws a level-1 option under a level-0 option
 - **THEN** the nested option is indented and its accessible description is the level-0 option's label
+
+#### Scenario: A chosen nested option reads by its path
+
+- **WHEN** a select's chosen option carries a `valueLabel`
+- **THEN** the trigger draws the `valueLabel`, the open list draws the option's `label`, and a query naming its parent lists it
 
 #### Scenario: A filled select keeps its width as its value changes
 
