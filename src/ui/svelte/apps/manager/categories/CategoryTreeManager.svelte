@@ -317,29 +317,15 @@
     min-width: 0;
   }
 
-  /* Beside the tree the inspector runs to the tree's foot, its own body scrolling. */
+  /* As tall as its own fields, so none hides below a scroll, and at least to the tree's foot. */
   .category-tree-aside {
-    position: relative;
+    display: grid;
     min-width: 0;
-    min-height: 360px;
-  }
-
-  .category-tree-aside > :global(*) {
-    position: absolute;
-    inset: 0;
   }
 
   @container (width < 700px) {
     .category-tree-layout {
       grid-template-columns: minmax(0, 1fr);
-    }
-
-    .category-tree-aside {
-      min-height: 0;
-    }
-
-    .category-tree-aside > :global(*) {
-      position: static;
     }
   }
 </style>

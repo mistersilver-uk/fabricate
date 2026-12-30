@@ -116,10 +116,10 @@
 
 {#snippet lockedInput(id, value)}
   <Field as="div" size="34" readOnly>
-    <span class="category-tree-locked">
+    <div class="category-tree-locked">
       <input {id} readonly {value} aria-describedby={`${uid}-explain`} />
       <i class="fas fa-lock" aria-hidden="true"></i>
-    </span>
+    </div>
   </Field>
 {/snippet}
 
