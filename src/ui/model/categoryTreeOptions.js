@@ -2,10 +2,11 @@
  * Category pickers, filters and group order over a `categoryTreeView`. A `null` view reads as a
  * flat list, and an option's `value` is always the category's stored name.
  */
+// Either shim binds the one shared implementation; the helper serves both vocabularies.
 import {
-  GENERAL_CATEGORY_NAME as GENERAL,
-  normalizeCategoryName,
-} from '../../utils/categoryNormalization.js';
+  GENERAL_RECIPE_CATEGORY as GENERAL,
+  normalizeRecipeCategory as normalizeCategoryName,
+} from '../../utils/recipeCategories.js';
 import { normalizeTag } from '../../utils/scalars.js';
 
 /** The separator of a standing-alone path, `Parent › Child`. */

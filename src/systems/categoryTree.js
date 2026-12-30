@@ -5,11 +5,12 @@
  * `{vocabulary, tree, icons}` and answer `{ok: true, next, …}` or `{ok: false, code, details}`.
  */
 import { normalizeCategoryIcon } from '../utils/categoryIcons.js';
+// The tree serves both vocabularies; either shim binds the one shared implementation.
 import {
-  GENERAL_CATEGORY_NAME as GENERAL,
-  normalizeCategoryName,
-  normalizeCustomCategoryNames,
-} from '../utils/categoryNormalization.js';
+  GENERAL_RECIPE_CATEGORY as GENERAL,
+  normalizeCustomRecipeCategories as normalizeCustomCategoryNames,
+  normalizeRecipeCategory as normalizeCategoryName,
+} from '../utils/recipeCategories.js';
 import { isPlainObject, normalizeTag, trimString } from '../utils/scalars.js';
 
 const CONFLICT = Symbol('conflict');
