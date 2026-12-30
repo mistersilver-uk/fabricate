@@ -78,7 +78,7 @@ describe('categoryFilterOptions', () => {
     ['general', 5],
   ]);
 
-  it('lists every category, a parent counting its children, then counted unlisted names', () => {
+  it('lists every category, a parent counting its children, and unlisted names A to Z among the unplaced', () => {
     const options = categoryFilterOptions(VIEW, counts, { labelFor });
     const rows = options.map(({ value, level, count }) => [value, level, count]);
     assert.deepEqual(rows, [
@@ -89,8 +89,8 @@ describe('categoryFilterOptions', () => {
       ['Sundries', 0, 3],
       ['Rope', 1, 3],
       ['Alchemy', 0, 0],
-      ['Zinc', 0, 0],
       ['Ghost', 0, 1],
+      ['Zinc', 0, 0],
     ]);
     assert.equal(options[5].valueLabel, `Sundries${SEP}Rope`);
   });
@@ -127,7 +127,7 @@ describe('categoryGroupComparator and categoryGroupLabel', () => {
     'Sundries',
   ];
 
-  it('orders in tree order, unlisted after listed, general last or alphabetical', () => {
+  it('orders in tree order, unlisted A to Z among the unplaced, general last or alphabetical', () => {
     const last = names.toSorted(categoryGroupComparator(VIEW, { generalLast: true }));
     assert.deepEqual(last, [
       'Forging',
@@ -135,8 +135,8 @@ describe('categoryGroupComparator and categoryGroupLabel', () => {
       'Sundries',
       'Rope',
       'Alchemy',
-      'Zinc',
       'Ghost',
+      'Zinc',
       'general',
     ]);
     const inPlace = names.toSorted(categoryGroupComparator(VIEW));
@@ -147,8 +147,8 @@ describe('categoryGroupComparator and categoryGroupLabel', () => {
       'Rope',
       'Alchemy',
       'general',
-      'Zinc',
       'Ghost',
+      'Zinc',
     ]);
   });
 

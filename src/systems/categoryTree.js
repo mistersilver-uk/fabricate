@@ -159,6 +159,15 @@ export function categoryParentName(view, name) {
   return node?.parentKey ? (view.byKey.get(node.parentKey)?.name ?? '') : '';
 }
 
+/**
+ * Where an unlisted `name` reads among `roots`, whose positions `index` holds: alphabetically with
+ * the unplaced ones, so a tree nobody has arranged stays A to Z whether or not it lists the name.
+ */
+export function unlistedPosition(roots, index, name) {
+  const next = roots.find((node) => !node.placed && name.localeCompare(node.name) < 0);
+  return next ? index.get(next.key) - 0.5 : index.size;
+}
+
 const ranks = new WeakMap();
 
 function rankIndex(view) {
@@ -169,12 +178,13 @@ function rankIndex(view) {
   return ranks.get(view);
 }
 
-/** The depth-first position of a category, unlisted ones after every listed one, `general` last. */
+/** A category's depth-first position, an unlisted one by `unlistedPosition`, `general` last. */
 export function categoryRank(view, name) {
   const index = view?.byKey ? rankIndex(view) : new Map();
   const key = keyOfName(name);
   if (key === GENERAL) return index.size + 1;
-  return index.get(key) ?? index.size;
+  const roots = (view?.roots ?? []).filter((node) => !node.locked);
+  return index.get(key) ?? unlistedPosition(roots, index, String(name));
 }
 
 /** The normalized state a write starts from, with its view. */

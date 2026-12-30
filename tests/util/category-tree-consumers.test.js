@@ -26,7 +26,16 @@ const FLAT = categoryTreeView(VOCABULARY, emptyCategoryTree());
 const text = (_key, fallback) => fallback;
 const rowsOf = (categories) =>
   categories.map((category, index) => ({ id: `r${index}`, name: `Row ${index}`, category }));
-const CATEGORIES = ['Forging', 'weaponsmithing', 'Rope', 'general', 'Sundries', 'Armoursmithing'];
+// `Ghost` is filed but not listed, as a category inherited from the world can be.
+const CATEGORIES = [
+  'Forging',
+  'weaponsmithing',
+  'Rope',
+  'general',
+  'Ghost',
+  'Sundries',
+  'Armoursmithing',
+];
 const groupOrder = (model) => model.groups.map((group) => group.category);
 const BUILDERS = [
   ['recipes', buildRecipeBrowserModel, false],

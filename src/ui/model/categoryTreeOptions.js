@@ -3,6 +3,7 @@
  * flat list, and an option's `value` is always a stored name: the record's own spelling for its
  * present category, else the vocabulary's first.
  */
+import { unlistedPosition } from '../../systems/categoryTree.js';
 // Either shim binds the one shared implementation; the helper serves both vocabularies.
 import {
   GENERAL_RECIPE_CATEGORY as GENERAL,
@@ -111,8 +112,19 @@ export function categoryFilterOptions(
   const totals = foldCounts(counts);
   const countOf = (key) => totals.get(key)?.count ?? 0;
   const draw = { labelFor };
-  const options = [];
+  const options = view ? [] : [{ ...optionOf(GENERAL, {}, draw), count: countOf(GENERAL) }];
+  const unlisted = [...totals]
+    .filter(([key]) => !(view?.byKey.has(key) ?? key === GENERAL))
+    .map(([, entry]) => entry)
+    .toSorted((a, b) => a.name.localeCompare(b.name));
+  const pushUnlisted = (reads = () => true) => {
+    while (unlisted.length > 0 && reads(unlisted[0].name)) {
+      const { name, count } = unlisted.shift();
+      options.push({ ...optionOf(name, {}, draw), count });
+    }
+  };
   for (const root of view?.roots ?? []) {
+    if (!root.placed && !root.locked) pushUnlisted((name) => name.localeCompare(root.name) < 0);
     const total = root.children.reduce((sum, child) => sum + countOf(child.key), countOf(root.key));
     options.push({ ...optionOf(root.name, {}, draw), count: total });
     for (const child of root.children) {
@@ -120,13 +132,8 @@ export function categoryFilterOptions(
       options.push({ ...optionOf(child.name, place, draw), count: countOf(child.key) });
     }
   }
-  const unlisted = [...totals]
-    .filter(([key]) => !(view?.byKey.has(key) ?? key === GENERAL))
-    .map(([, entry]) => entry)
-    .toSorted((a, b) => a.name.localeCompare(b.name));
-  const rest = unlisted.map((entry) => ({ ...optionOf(entry.name, {}, draw), count: entry.count }));
-  if (!view) rest.unshift({ ...optionOf(GENERAL, {}, draw), count: countOf(GENERAL) });
-  return withGeneralPlaced([...options, ...rest], generalLast);
+  pushUnlisted();
+  return withGeneralPlaced(options, generalLast);
 }
 
 const byName = (a, b) => a.name.localeCompare(b.name) || (a.key < b.key ? -1 : 1);
@@ -137,19 +144,21 @@ function groupOrder(view, generalLast) {
   const placed = roots.filter((node) => node.placed);
   const unplaced = roots.filter((node) => !node.placed);
   const ordered = generalLast ? roots : [...placed, ...[general, ...unplaced].toSorted(byName)];
-  return ordered.flatMap((node) => [node.key, ...node.children.map(({ key }) => key)]);
+  return ordered;
 }
 
 /**
- * A comparator of two stored category names in tree order, unlisted names after every listed
- * one; `generalLast` pins `general` after them, else it keeps its alphabetical place.
+ * A comparator of two stored category names in tree order, an unlisted name alphabetically among
+ * the unplaced ones; `generalLast` pins `general` last, else it too keeps its alphabetical place.
  */
 export function categoryGroupComparator(view, { generalLast = false } = {}) {
-  const index = new Map((view ? groupOrder(view, generalLast) : []).map((key, at) => [key, at]));
+  const roots = view ? groupOrder(view, generalLast) : [];
+  const keys = roots.flatMap((node) => [node.key, ...node.children.map(({ key }) => key)]);
+  const index = new Map(keys.map((key, at) => [key, at]));
   const rankOf = (name) => {
     const key = keyOfName(name);
     if (generalLast && key === GENERAL) return index.size + 1;
-    return index.get(key) ?? index.size;
+    return index.get(key) ?? unlistedPosition(roots, index, String(name));
   };
   return (left, right) => rankOf(left) - rankOf(right) || String(left).localeCompare(String(right));
 }
