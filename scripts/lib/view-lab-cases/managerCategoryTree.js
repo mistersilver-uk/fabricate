@@ -2,7 +2,7 @@
  * System scope: the category tree managers on the tags and categories route, and the GM and
  * player category lists that nest by the same tree.
  */
-import { ANCHORED_POPOVER_SOURCES, BROWSER_LIST_STATE_MATCH } from './caseConstants.js';
+import { ANCHORED_POPOVER_SOURCES } from './caseConstants.js';
 import { chooseSelectOption, managerCase } from './caseFactories.js';
 
 const TREE_SOURCES = [
@@ -89,6 +89,6 @@ export const CASES = Object.freeze([
     steps: ['Crafting', ...chooseSelectOption('[data-recipe-category-filter]', 'Forging')],
     expectView: 'recipes',
     kinds: ['manager', 'recipes'],
-    sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/Recipe/, BROWSER_LIST_STATE_MATCH],
+    sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/Recipe/],
   }),
 ]);

@@ -13,6 +13,9 @@ import {
 } from './caseConstants.js';
 import { choosePageSize, managerCase, previewAsActor } from './caseFactories.js';
 
+/** Category and tag deletion's cascade planning, which these frames' delete controls drive. */
+const VOCABULARY_CASCADE_MATCH = /^src\/ui\/model\/vocabularyCascade\.js$/;
+
 const TAGS_ROUTE_CONTAINED = Object.freeze([
   ...['recipe', 'component'].map((tree) => ({
     container: `[data-category-tree="${tree}"]`,
@@ -1386,6 +1389,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/(VocabularyShell|VocabularyShellPanel|VocabularyPanel|InlineVocabularyAdd)\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/(vocabularyShell|systemVocabularyStudio)\.js$/,
       VOCABULARY_USAGE_MATCH,
+      VOCABULARY_CASCADE_MATCH,
     ],
   }),
   managerCase({
@@ -1436,6 +1440,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/TagsCategories/,
       /^src\/ui\/svelte\/apps\/manager\/(VocabularyShell|VocabularyShellPanel|VocabularyPanel|InlineVocabularyAdd)\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/(vocabularyShell|systemVocabularyStudio)\.js$/,
+      VOCABULARY_CASCADE_MATCH,
     ],
   }),
   parityCase({
