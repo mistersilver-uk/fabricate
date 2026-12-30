@@ -54,7 +54,7 @@ export const CASES = Object.freeze([
   }),
   treeCase('manager-category-tree-delete-parent', 'delete armed on a parent', {
     steps: [ROW('forging'), { selector: `${RECIPE} [data-category-delete] [data-armed="false"]` }],
-    expectSelector: `${RECIPE} [data-category-delete] [data-category-destination]`,
+    expectSelector: `${RECIPE} [data-category-delete]:has-text("Armoursmithing")`,
     expectContained: [CONTAINED('recipe', '[data-category-delete]')],
   }),
   treeCase('manager-category-tree-search', 'search matching children, listed flat', {

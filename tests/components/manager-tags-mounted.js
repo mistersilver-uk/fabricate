@@ -109,22 +109,18 @@ export function registerTagsCases() {
     const renamed = { ok: true, key: 'brews', fromSpellings: ['potions'] };
     await openTagsScreen([], { recipeCategoryTree: { rename: Promise.resolve(renamed) } });
     const filter = () => target.querySelector('[data-recipe-category-filter]');
-    craftingParent().click();
-    await tick();
-    flushSync();
+    await act(craftingParent());
     chooseSelectOption(target, '[data-recipe-category-filter]', 'potions');
-    target.querySelector('#manager-nav-tags').click();
-    await tick();
-    flushSync();
+    await act(target.querySelector('#manager-nav-tags'));
     target.querySelector('[data-category-tree="recipe"] [data-tree-table-row="potions"]').click();
     flushSync();
     const name = target.querySelector('[data-category-tree="recipe"] [data-category-name] input');
     setInputValue(name, 'Brews');
     name.dispatchEvent(new Event('change', { bubbles: true }));
-    await act();
-    craftingParent().click();
+    await tick();
     await tick();
     flushSync();
+    await act(craftingParent());
     assert.ok(!filter().textContent.includes('potions'), 'the filter left the old name');
   });
 

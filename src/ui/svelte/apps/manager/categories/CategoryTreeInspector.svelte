@@ -247,7 +247,7 @@
   <Select
     size="inline"
     showSearch
-    label={text('FABRICATE.Admin.Manager.Category.Tree.Destination')}
+    ariaLabel={text('FABRICATE.Admin.Manager.Category.Tree.Destination')}
     options={destinations}
     value={destination}
     triggerProps={{ 'data-category-destination': '' }}
