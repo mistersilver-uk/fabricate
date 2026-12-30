@@ -24,13 +24,16 @@
   import InspectorCard from '../../../components/InspectorCard.svelte';
   import Kicker from '../../../components/Kicker.svelte';
   import Select from '../../../components/Select.svelte';
-  import { localizeOr } from '../../../util/localizeOr.js';
   import { DEFAULT_CATEGORY_ICON } from '../../../../../utils/categoryIcons.js';
-  import { nameRefusal, parentChoices, refusalText } from './categoryTreeManagerModel.js';
+  import {
+    nameRefusal,
+    parentChoices,
+    refusalText,
+    treeText as text,
+  } from './categoryTreeManagerModel.js';
 
   let { view, words, draft, refusalFor, onDraft, onCancel, onAdd } = $props();
 
-  const text = (key, data) => localizeOr(key, undefined, data);
   const uid = $props.id();
   let input = $state(null);
   let busy = $state(false);

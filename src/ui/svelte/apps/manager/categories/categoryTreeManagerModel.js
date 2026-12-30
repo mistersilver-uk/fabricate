@@ -5,8 +5,12 @@
  */
 import { categoryIconFor } from '../../../../../utils/categoryIcons.js';
 import { CATEGORY_PATH_SEPARATOR } from '../../../../model/categoryTreeOptions.js';
+import { localizeOr } from '../../../util/localizeOr.js';
 
 const GENERAL = 'general';
+
+/** The `text(key, data)` the tree's components hand this model. */
+export const treeText = (key, data) => localizeOr(key, undefined, data);
 
 /** Each vocabulary's own words, by `vocabularyKind`. */
 const KIND_KEYS = Object.freeze({

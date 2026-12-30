@@ -7,7 +7,6 @@ import { chooseSelectOption, managerCase } from './caseFactories.js';
 
 const TREE_SOURCES = [
   /^src\/ui\/svelte\/apps\/manager\/(TagsCategories|categories\/)/,
-  /^src\/ui\/svelte\/components\/TreeTable\.svelte$/,
   /^src\/systems\/categoryTree\.js$/,
 ];
 const RECIPE = '[data-category-tree="recipe"]';

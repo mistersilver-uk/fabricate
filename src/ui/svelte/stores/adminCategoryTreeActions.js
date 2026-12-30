@@ -110,6 +110,22 @@ function refusalFor(reader, action, key, name) {
   return result.ok ? '' : result.code;
 }
 
+/**
+ * Refile the recipes carrying `from` under `to` in one `recipes` write. Answers the `unsaved`
+ * ids, and `undo`, which files the saved ones under `from`'s stored name again.
+ */
+async function refileRecipes(reader, sysId, from, to) {
+  const recipes = reader.recipesOf(sysId);
+  const ids = planCategoryRewrites(recipes, from, to).map(({ id }) => String(id));
+  if (ids.length === 0) return { unsaved: [], undo: async () => {} };
+  const stored = recipes.find((recipe) => String(recipe.id) === ids[0]).category;
+  const refile = (some, category) =>
+    reader.manager().applyBulkEditToRecipes(sysId, some, { category });
+  const unsaved = (await refile(ids, to))?.rejectedRecipeIds ?? [];
+  const saved = ids.filter((id) => !unsaved.includes(id));
+  return { unsaved, undo: async () => saved.length > 0 && refile(saved, stored) };
+}
+
 export function createCategoryTreeActions({ services, selectedSystemId, refresh, kind }) {
   const reader = treeReader({ services, selectedSystemId, kind });
   const { manager, systemOf, stateOf } = reader;
@@ -146,21 +162,6 @@ export function createCategoryTreeActions({ services, selectedSystemId, refresh,
   const write = (run) => attempt(run, writeSystem);
 
   /**
-   * Refile the recipes carrying `from` under `to` in one `recipes` write. Answers the `unsaved`
-   * ids, and `undo`, which files the saved ones under `from`'s stored name again.
-   */
-  async function refileRecipes(sysId, from, to) {
-    const recipes = reader.recipesOf(sysId);
-    const ids = planCategoryRewrites(recipes, from, to).map(({ id }) => String(id));
-    if (ids.length === 0) return { unsaved: [], undo: async () => {} };
-    const stored = recipes.find((recipe) => String(recipe.id) === ids[0]).category;
-    const refile = (some, category) => manager().applyBulkEditToRecipes(sysId, some, { category });
-    const unsaved = (await refile(ids, to))?.rejectedRecipeIds ?? [];
-    const saved = ids.filter((id) => !unsaved.includes(id));
-    return { unsaved, undo: async () => saved.length > 0 && refile(saved, stored) };
-  }
-
-  /**
    * Rename or delete `key`: recipes first, in one `recipes` write, then a fresh read and re-run so
    * a change made between the two survives, then one `updateSystem` carrying the rewritten rows.
    * A refusal after the `recipes` write undoes it, so no recipe names an unlisted category.
@@ -168,7 +169,8 @@ export function createCategoryTreeActions({ services, selectedSystemId, refresh,
   function cascade(key, run, targetOf) {
     const from = normalizeTag(key);
     return attempt(run, async (sysId, first) => {
-      const refiling = kind === 'recipe' && (await refileRecipes(sysId, from, targetOf(first)));
+      const refiling =
+        kind === 'recipe' && (await refileRecipes(reader, sysId, from, targetOf(first)));
       const fresh = systemOf(sysId);
       const result = refiling?.unsaved?.length
         ? refuse('category-records-unsaved', { recipeIds: refiling.unsaved })

@@ -29,7 +29,6 @@
   import SearchField from '../../../components/SearchField.svelte';
   import TreeTable from '../../../components/TreeTable.svelte';
   import { ANNOUNCE_AFTER_FOCUS_MS } from '../../../util/announceAfterFocus.js';
-  import { localizeOr } from '../../../util/localizeOr.js';
   import { createCategoryTreeBrowserState } from '../../../../model/managerBrowserViewState.js';
   import { normalizeTag } from '../../../../../utils/scalars.js';
   import CategoryTreeInspector from './CategoryTreeInspector.svelte';
@@ -46,6 +45,7 @@
     neighbourOf,
     resultLine,
     switchedOnKeys,
+    treeText as text,
   } from './categoryTreeManagerModel.js';
 
   let {
@@ -61,7 +61,6 @@
   let ownBrowserState = $state(createCategoryTreeBrowserState());
   const ui = $derived(browserState ?? ownBrowserState);
 
-  const text = (key, data) => localizeOr(key, undefined, data);
   const uid = $props.id();
   let root = $state(null);
   let width = $state(0);

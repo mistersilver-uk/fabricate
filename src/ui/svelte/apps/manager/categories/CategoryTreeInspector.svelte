@@ -33,12 +33,12 @@
   import Kicker from '../../../components/Kicker.svelte';
   import Select from '../../../components/Select.svelte';
   import SelectionCheckbox from '../../../components/SelectionCheckbox.svelte';
-  import { localizeOr } from '../../../util/localizeOr.js';
   import {
     deleteConsequence,
     nameRefusal,
     parentChoices,
     refusalText,
+    treeText as text,
   } from './categoryTreeManagerModel.js';
 
   let {
@@ -58,7 +58,6 @@
     onDelete = () => {},
   } = $props();
 
-  const text = (key, data) => localizeOr(key, undefined, data);
   const uid = $props.id();
   let error = $state('');
   let editing = $state(false);
@@ -275,7 +274,7 @@
 
   .category-tree-locked > i {
     position: absolute;
-    inset-inline-end: var(--fab-space-3);
+    inset-inline-end: 12px;
     top: 50%;
     transform: translateY(-50%);
     color: var(--fab-text-subtle);
