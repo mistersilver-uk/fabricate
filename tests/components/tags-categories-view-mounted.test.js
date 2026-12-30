@@ -38,6 +38,7 @@ const harness = createMountedComponentHarness({
     'src/utils/recipeCategories.js',
     'src/utils/scalars.js',
     `${MANAGER}/categories/categoryTreeManagerModel.js`,
+    'src/ui/model/categoryTreeOptions.js',
     `${MANAGER}/vocabularyShell.js`,
     `${MANAGER}/systemVocabularyStudio.js`,
   ],
