@@ -31,7 +31,8 @@ export function normalizeCategoryIconMap(icons, allowedNames) {
     if (key) allowed.add(key);
   }
 
-  const result = {};
+  // `fromEntries` keeps a category named `__proto__` an ordinary key.
+  const kept = [];
   if (icons && typeof icons === 'object') {
     for (const [rawKey, rawValue] of Object.entries(icons)) {
       const key = String(rawKey || '')
@@ -39,10 +40,10 @@ export function normalizeCategoryIconMap(icons, allowedNames) {
         .toLowerCase();
       if (!key || !allowed.has(key)) continue;
       const normalizedIcon = normalizeCategoryIcon(rawValue);
-      if (normalizedIcon) result[key] = normalizedIcon;
+      if (normalizedIcon) kept.push([key, normalizedIcon]);
     }
   }
-  return result;
+  return Object.fromEntries(kept);
 }
 
 /** The icon to render for a category, falling back to a default when none is set. */

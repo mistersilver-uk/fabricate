@@ -1,6 +1,7 @@
 /**
  * Category pickers, filters and group order over a `categoryTreeView`. A `null` view reads as a
- * flat list, and an option's `value` is always the category's stored name.
+ * flat list, and an option's `value` is always a stored name: the record's own spelling for its
+ * present category, else the vocabulary's first.
  */
 // Either shim binds the one shared implementation; the helper serves both vocabularies.
 import {
@@ -75,7 +76,10 @@ export function categoryPickerOptions(view, present, options = {}) {
     ? view.byKey.has(presentKey)
     : rows.some(([name]) => keyOfName(name) === presentKey);
   if (present && !listed) rows.push([present, { hint: text.notInList ?? '' }]);
-  return rows.map(([name, place]) => optionOf(name, place, draw));
+  return rows.map(([name, place]) => {
+    const option = optionOf(name, place, draw);
+    return present && keyOfName(name) === presentKey ? { ...option, value: present } : option;
+  });
 }
 
 /** Counts by folded key, the first spelling naming each. */

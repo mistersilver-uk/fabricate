@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { categoryTreeView } from '../src/systems/categoryTree.js';
+import { categoryTreeView, emptyCategoryTree } from '../src/systems/categoryTree.js';
 import {
   CATEGORY_PATH_SEPARATOR as SEP,
   categoryFilterOptions,
@@ -12,6 +12,7 @@ import {
   categoryGroupLabel,
   categoryPickerOptions,
 } from '../src/ui/model/categoryTreeOptions.js';
+import { normalizeCategoryIconMap } from '../src/utils/categoryIcons.js';
 
 const VIEW = categoryTreeView(
   ['Forging', 'Weaponsmithing', 'Armoursmithing', 'Sundries', 'Rope', 'Alchemy', 'Zinc'],
@@ -47,7 +48,7 @@ describe('categoryPickerOptions', () => {
     const off = brief(pick('armoursmithing'));
     assert.deepEqual(off.slice(1, 4), [
       ['Forging', 0, ''],
-      ['Armoursmithing', 1, 'OFF-HINT'],
+      ['armoursmithing', 1, 'OFF-HINT'],
       ['Weaponsmithing', 1, ''],
     ]);
     const hidden = pick('Rope');
@@ -166,4 +167,16 @@ describe('categoryGroupComparator and categoryGroupLabel', () => {
     assert.equal(categoryGroupLabel(VIEW, 'general', labelFor), 'GENERAL-LABEL');
     assert.equal(categoryGroupLabel(null, 'Rope'), 'Rope');
   });
+});
+
+it("a record's own spelling is the value of its present option", () => {
+  const view = categoryTreeView(['Reagent', 'reagent'], emptyCategoryTree());
+  const values = categoryPickerOptions(view, 'reagent').map((option) => option.value);
+  assert.deepEqual(values, ['general', 'reagent']);
+});
+
+it('a category named __proto__ keeps its icon through normalization', () => {
+  const icons = JSON.parse('{"__proto__":"fas fa-flask"}');
+  const kept = normalizeCategoryIconMap(icons, ['__proto__']);
+  assert.deepEqual(Object.entries(kept), [['__proto__', 'fas fa-flask']]);
 });
