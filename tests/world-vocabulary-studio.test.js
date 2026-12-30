@@ -153,8 +153,6 @@ test('worldPanelProps carries every per-kind string the panel component needs', 
   assert.equal(props.inputId, panel.inputId);
   assert.equal(props.sortLabelId, panel.sortLabelId);
   assert.equal(props.rows, rows, 'the rows are handed on UNSORTED; the panel component sorts');
-  assert.equal(props.lockedRow, null, 'the world scope has no reserved row to lock');
-  assert.equal(props.showIcon, false, 'and no per-row persisted icon');
 
   // EVERY STRING RESOLVES THROUGH THIS MODULE'S OWN KEY BUILDER, which is what the lang contract
   // reads; a prop that fell back to a hard-coded English literal would pass a smoke test and ship

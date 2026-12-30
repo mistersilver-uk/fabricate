@@ -82,8 +82,9 @@ describe('the lifted manager browser view-state is wired end to end', () => {
       `${MANAGER_DIR}/ComponentsBrowserView.svelte`,
       `${MANAGER_DIR}/EssenceBrowserView.svelte`,
       `${MANAGER_DIR}/RecipesBrowserView.svelte`,
+      `${MANAGER_DIR}/categories/CategoryTreeManager.svelte`,
     ];
-    assert.equal(READERS.length, 14, 'the reader roster changed without this count changing');
+    assert.equal(READERS.length, 15, 'the reader roster changed without this count changing');
     for (const path of READERS) {
       const source = sourceOf(path);
       assert.ok(
@@ -140,6 +141,11 @@ const SESSION_SCOPED_STATE = [
     'VocabularyPanel',
     'pendingRemovalId',
     'an ARMED destructive confirmation naming one row; an arm that outlives its surface is a delete nobody re-confirmed',
+  ],
+  [
+    'categories/CategoryTreeManager',
+    'armedKey',
+    'the armed delete row of one category; a delete that outlives its surface was never re-confirmed',
   ],
   [
     'KnowledgeView',

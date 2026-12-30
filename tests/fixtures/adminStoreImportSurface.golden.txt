@@ -37,22 +37,8 @@ import {
   buildLearnedRecipeActorIndex,
   describeRecipeDeleteImpact,
 } from '../../../utils/recipeDeleteImpact.js';
-import {
-  isGeneralRecipeCategory,
-  normalizeCustomRecipeCategories,
-} from '../../../utils/recipeCategories.js';
-import {
-  isGeneralComponentCategory,
-  normalizeCustomComponentCategories,
-} from '../../../utils/componentCategories.js';
-import { withCategoryIcon } from '../../../utils/categoryIcons.js';
 import { plainTextDescription } from '../../../utils/plainTextDescription.js';
-import {
-  planRecipeCategoryReassignments,
-  planComponentCategoryReassignments,
-  planTagRemovals,
-  planRecipeTagRemovals,
-} from '../../model/vocabularyCascade.js';
+import { planTagRemovals, planRecipeTagRemovals } from '../../model/vocabularyCascade.js';
 import { normalizeVocabularyKey } from '../../model/vocabularyUsage.js';
 import { isRollExpression, resolveModifierBounds } from '../../../systems/checkModifierResolver.js';
 import { validateDropRows } from '../../../systems/GatheringEnvironmentStore.js';
@@ -98,6 +84,7 @@ import {
   buildItemCards as _buildItemCards,
   republishHydratedItemCards as _republishHydratedItemCards,
 } from './adminComponentRowProjection.js';
+import { createCategoryTreeActions } from './adminCategoryTreeActions.js';
 import { createCraftingSettingsActions } from './adminCraftingSettingsActions.js';
 import {
   applyGatheringConditionUpdate as _applyGatheringConditionUpdate,

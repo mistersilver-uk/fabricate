@@ -5008,6 +5008,7 @@ const ANCHORED_POPOVER_FRAMES = [
   'manager-recipe-item-limits-suggestions',
   'manager-recipes-bulk-edit-check-tier',
   'manager-recipes-bulk-edit-picker',
+  'manager-recipes-category-filter-open',
   'manager-recipes-inspector-route-list',
   'manager-selected-condition-select-long-option',
   'manager-system-edit-lists',

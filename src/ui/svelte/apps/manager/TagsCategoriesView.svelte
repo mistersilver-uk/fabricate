@@ -1,39 +1,34 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The system Tags & Categories screen, drawn on the shared vocabulary shell: the three
-  vocabularies of one crafting system — recipe categories, component categories and component
-  tags — rendered simultaneously rather than one tab at a time. The
-  layout, each panel's card and every cascade repair belong to `VocabularyShell` and
-  `VocabularyShellPanel`, which the world screen renders too; all the copy and the hint machines
-  belong to `systemVocabularyStudio.js`. What is left here is the wiring.
+  The system Tags & Categories screen: the recipe and component category trees, full width and
+  stacked, recipes first, then the component tags on the shared vocabulary shell, all three
+  rendered at once rather than one tab at a time.
 
-  The three panels are literal call sites because the browser-view-state contract pins the three
-  `bind:` props by name.
+  Props:
+  | prop | values | default | contract |
+  | --- | --- | --- | --- |
+  | `recipeCategories` / `componentCategories` | `{view, counts, icons, actions}` | — | one tree manager's inputs |
+  | `tagRows` | array | `[]` | the tag panel's rows, General-free |
+  | `*BrowserState` | bindable objects | `null` | root-owned, so each survives the route trip |
 
-  The system scope's two differences are data in the panel descriptors: the locked General row and
-  the per-row persisted icon.
+  Callbacks:
+  - `onAddTag(value)` / `onRemoveTag(name)` — the tag panel's writes.
 -->
 <script>
   import { localize } from '../../util/foundryBridge.js';
-  import { partitionVocabularyPanels } from './vocabularyShell.js';
+  import { localizeOr } from '../../util/localizeOr.js';
+  import CategoryTreeManager from './categories/CategoryTreeManager.svelte';
+  import { categoryTreeWords } from './categories/categoryTreeManagerModel.js';
   import VocabularyShell from './VocabularyShell.svelte';
   import VocabularyShellPanel from './VocabularyShellPanel.svelte';
   import { SYSTEM_VOCABULARY_PANELS, systemPanelProps } from './systemVocabularyStudio.js';
 
   let {
-    categoryRows = [],
-    componentCategoryRows = [],
+    recipeCategories,
+    componentCategories,
     tagRows = [],
-    onAddCategory = () => {},
-    onRemoveCategory = () => {},
-    onAddComponentCategory = () => {},
-    onRemoveComponentCategory = () => {},
     onAddTag = () => {},
     onRemoveTag = () => {},
-    onSetCategoryIcon = () => {},
-    onSetComponentCategoryIcon = () => {},
-    // The three vocabulary panels' lifted search and sort slots, owned by the
-    // root: the whole view unmounts on a route change, so a slot held here would die with it.
     recipeCategoryBrowserState = $bindable(null),
     componentCategoryBrowserState = $bindable(null),
     componentTagBrowserState = $bindable(null),
@@ -43,62 +38,47 @@
     const translated = localize(key);
     return translated && translated !== key ? translated : fallback;
   }
+  const words = (kind) => categoryTreeWords(kind, (key) => localizeOr(key));
 
-  // Each vocabulary's placement is the descriptor's answer, not this file's, so the two screens
-  // cannot drift into drawing the same vocabulary in two different places.
-  const placements = partitionVocabularyPanels(SYSTEM_VOCABULARY_PANELS);
-  const [recipeCategories, componentCategories] = placements.grid;
-  const [componentTags] = placements.full;
-
-  /** The row set, add, remove and icon writer for one vocabulary, by panel kind. */
-  const WIRING = {
-    recipeCategories: () => ({
-      rows: categoryRows,
-      onAdd: (panel, value, icon) => onAddCategory(value, icon),
-      onRemove: (panel, row) => onRemoveCategory(row.name),
-      onSetIcon: (panel, name, icon) => onSetCategoryIcon(name, icon),
-    }),
-    componentCategories: () => ({
-      rows: componentCategoryRows,
-      onAdd: (panel, value, icon) => onAddComponentCategory(value, icon),
-      onRemove: (panel, row) => onRemoveComponentCategory(row.name),
-      onSetIcon: (panel, name, icon) => onSetComponentCategoryIcon(name, icon),
-    }),
-    componentTags: () => ({
+  const [componentTags] = SYSTEM_VOCABULARY_PANELS;
+  const tagProps = $derived(
+    systemPanelProps(componentTags, {
       rows: tagRows,
+      text,
       onAdd: (panel, value) => onAddTag(value),
       onRemove: (panel, row) => onRemoveTag(row.name),
-      onSetIcon: () => {},
-    }),
-  };
-
-  function propsFor(panel) {
-    return systemPanelProps(panel, { text, ...WIRING[panel.kind]() });
-  }
+    })
+  );
 </script>
 
 <main
   class="manager-main manager-tags-categories"
   aria-label={text('FABRICATE.Admin.Manager.TagsCategories.Title', 'Tags & Categories')}
 >
-  <!-- `statusMessage` is left at its empty default: the failure line exists on this route too, so
-       both screens are one shell, and the system write paths report through Foundry's own error. -->
+  <!-- `statusMessage` is left at its empty default: the system write paths report through
+       Foundry's own notice and each tree speaks through its own status. -->
   <VocabularyShell>
-    {#snippet grid()}
-      <VocabularyShellPanel
-        {...propsFor(recipeCategories)}
+    {#snippet full()}
+      <CategoryTreeManager
+        vocabularyKind="recipe"
+        {...recipeCategories}
+        words={words('recipe')}
         bind:browserState={recipeCategoryBrowserState}
       />
-      <VocabularyShellPanel
-        {...propsFor(componentCategories)}
+      <CategoryTreeManager
+        vocabularyKind="component"
+        {...componentCategories}
+        words={words('component')}
         bind:browserState={componentCategoryBrowserState}
       />
-    {/snippet}
-    {#snippet full()}
-      <VocabularyShellPanel
-        {...propsFor(componentTags)}
-        bind:browserState={componentTagBrowserState}
-      />
+      <VocabularyShellPanel {...tagProps} bind:browserState={componentTagBrowserState} />
     {/snippet}
   </VocabularyShell>
 </main>
+
+<style>
+  /* The shell's 2-up grid holds nothing on this route, so it takes no gap either. */
+  :global(.manager-tags-categories .manager-vocabulary-shell-grid:empty) {
+    display: none;
+  }
+</style>

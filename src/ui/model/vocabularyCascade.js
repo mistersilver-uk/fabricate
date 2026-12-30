@@ -1,8 +1,6 @@
-/** Cascade planning for vocabulary deletion. */
+/** Cascade planning for vocabulary renames and deletions. */
 
-import { GENERAL_COMPONENT_CATEGORY } from '../../utils/componentCategories.js';
 import { isAllOfOption } from '../../utils/ingredientOptionLeaves.js';
-import { GENERAL_RECIPE_CATEGORY } from '../../utils/recipeCategories.js';
 
 function vocabularyKey(value) {
   return String(value || '')
@@ -10,31 +8,17 @@ function vocabularyKey(value) {
     .toLowerCase();
 }
 
-function reassignmentsFor(records, categoryName, generalBucket) {
-  const target = vocabularyKey(categoryName);
-  if (!target || target === generalBucket) return [];
-
-  const reassignments = [];
-  for (const record of records || []) {
-    if (!record?.id) continue;
-    if (vocabularyKey(record.category) === target) {
-      reassignments.push({ id: record.id, category: generalBucket });
-    }
-  }
-  return reassignments;
-}
-
-/** Recipes whose `category` matches the deleted recipe category, each patched back to `general`. */
-export function planRecipeCategoryReassignments(recipes, categoryName) {
-  return reassignmentsFor(recipes, categoryName, GENERAL_RECIPE_CATEGORY);
-}
-
 /**
- * Components whose `category` matches the deleted component category, each patched back to
- * `general`.
+ * Records whose `category` folds to `key`, under any spelling, each patched to the stored name
+ * `to`; a record already carrying `to` exactly is left out, so a repeated cascade writes nothing.
  */
-export function planComponentCategoryReassignments(components, categoryName) {
-  return reassignmentsFor(components, categoryName, GENERAL_COMPONENT_CATEGORY);
+export function planCategoryRewrites(records, key, to) {
+  const target = vocabularyKey(key);
+  if (!target) return [];
+  return (records || [])
+    .filter((record) => record?.id && record.category !== to)
+    .filter((record) => vocabularyKey(record.category) === target)
+    .map((record) => ({ id: record.id, category: to }));
 }
 
 /** Components carrying the deleted tag, each patched with the tag removed from its `tags` array. */

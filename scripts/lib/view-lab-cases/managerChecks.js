@@ -16,6 +16,17 @@ import { choosePageSize, managerCase, previewAsActor } from './caseFactories.js'
 /** Category and tag deletion's cascade planning, which these frames' delete controls drive. */
 const VOCABULARY_CASCADE_MATCH = /^src\/ui\/model\/vocabularyCascade\.js$/;
 
+const TAGS_ROUTE_CONTAINED = Object.freeze([
+  ...['recipe', 'component'].map((tree) => ({
+    container: `[data-category-tree="${tree}"]`,
+    target: `[data-category-tree="${tree}"] [role="treegrid"] > [data-tree-table-row]:last-of-type`,
+  })),
+  {
+    container: '[data-vocabulary-panel="componentTags"]',
+    target: '[data-tag-id] .fabricate-icon-button',
+  },
+]);
+
 const AUTHOR_TRANSFORMED_MODIFIER = Object.freeze([
   { selector: '#manager-world-nav-rules', press: 'Enter' },
   { selector: '#manager-rules-nav-modifiers', press: 'Enter' },
@@ -1369,21 +1380,9 @@ export const CASES = Object.freeze([
     expectView: 'tags',
     // Like-for-like with `world-vocabulary`: one shell, two frames, the same frame.
     position: { width: 1280, height: 1000 },
-    // Each panel's trailing delete control, measured inside ITS OWN panel.
-    expectContained: [
-      {
-        container: '[data-vocabulary-panel="recipeCategories"]',
-        target: '[data-category-id] .fabricate-icon-button',
-      },
-      {
-        container: '[data-vocabulary-panel="componentCategories"]',
-        target: '[data-component-category-id] .fabricate-icon-button',
-      },
-      {
-        container: '[data-vocabulary-panel="componentTags"]',
-        target: '[data-tag-id] .fabricate-icon-button',
-      },
-    ],
+    // General is the first row, so it is the selection: the last row of each tree and the tag
+    // panel's delete control are measured inside their own containers.
+    expectContained: TAGS_ROUTE_CONTAINED,
     kinds: ['manager', 'tags'],
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/TagsCategories/,
@@ -1424,34 +1423,18 @@ export const CASES = Object.freeze([
     smokeLabels: ['manager-tags-categories-stacked'],
     reaches: 'exact',
     query: {},
-    // ONE COLUMN, with a confirm strip ARMED on a referenced row: the state where a 354px card
-    // has to hold the two confirm buttons without wrapping them out of it.
+    // The delete ARMED on a component category that records use: the state
+    // where the inspector's sentence, destination Select and two buttons must all fit the card.
     steps: [
       { selector: '#manager-nav-tags' },
-      {
-        // `:not(.is-danger)` is load-bearing: an unreferenced row's delete wears `is-danger` and
-        // fires in one click with no confirm, which would mutate the fixture mid-capture.
-        selector:
-          '[data-vocabulary-panel="componentCategories"] [data-component-category-id] .fabricate-icon-button:not(.is-danger)',
-      },
+      { selector: '[data-category-tree="component"] [data-tree-table-row="refined"]' },
+      { selector: '[data-category-tree="component"] [data-category-delete] [data-armed="false"]' },
     ],
     expectView: 'tags',
-    expectSelector: '[data-vocabulary-confirm]',
+    expectSelector:
+      '[data-category-tree="component"] [data-category-delete] [data-category-destination]',
     position: { width: 1000, height: 700 },
-    expectContained: [
-      {
-        container: '[data-vocabulary-panel="recipeCategories"]',
-        target: '[data-category-id] .fabricate-icon-button',
-      },
-      {
-        container: '[data-vocabulary-panel="componentCategories"]',
-        target: '[data-component-category-id] .fabricate-icon-button',
-      },
-      {
-        container: '[data-vocabulary-panel="componentTags"]',
-        target: '[data-tag-id] .fabricate-icon-button',
-      },
-    ],
+    expectContained: TAGS_ROUTE_CONTAINED,
     kinds: ['manager', 'tags', 'responsive'],
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/TagsCategories/,

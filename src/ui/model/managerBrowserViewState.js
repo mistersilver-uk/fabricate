@@ -77,6 +77,11 @@ export function createVocabularyBrowserState() {
   return { searchTerm: '', sortKey: 'name', sortDirection: 'asc' };
 }
 
+/** One category tree manager's search, selected category and closed parents. */
+export function createCategoryTreeBrowserState() {
+  return { query: '', selectedKey: '', collapsed: [] };
+}
+
 /** The shared scoped-entity list frame (`EntityListInspectorFrame`). */
 export function createScopedListBrowserState() {
   return browseState({
@@ -129,8 +134,8 @@ export function createManagerBrowserViewStates() {
     tools: createToolsBrowserState(),
     travelRealms: createTravelRealmsBrowserState(),
     realmEnvironments: createRealmEnvironmentsBrowserState(),
-    recipeCategoryVocabulary: createVocabularyBrowserState(),
-    componentCategoryVocabulary: createVocabularyBrowserState(),
+    recipeCategoryTree: createCategoryTreeBrowserState(),
+    componentCategoryTree: createCategoryTreeBrowserState(),
     componentTagVocabulary: createVocabularyBrowserState(),
     worldEssenceCatalogue: createScopedListBrowserState(),
     // The world component catalogue's list state, on the same factory as its essence

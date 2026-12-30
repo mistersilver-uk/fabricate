@@ -2022,25 +2022,12 @@
   color: var(--fab-accent);
 }
 
-.fabricate-manager .manager-vocabulary-icon.is-locked-icon {
-  border: 1px dashed var(--fab-border-strong);
-  background: var(--fab-overlay-light-035);
-  color: var(--fab-text-muted);
-}
-
 .fabricate-manager .manager-vocabulary-icon-field {
   flex: 0 1 auto;
   min-width: 0;
 }
 
-/* Both vocabulary icon controls — the per-row tile and the add form's field — are the same shared `IconPicker` under one trigger class, so this tile geometry is declared once rather than per site. */
-.fabricate-manager .manager-vocabulary-icon-picker {
-  position: relative;
-  display: inline-flex;
-  flex: 0 0 auto;
-  min-width: 0;
-}
-
+/* The add form's icon field: the shared `IconPicker` at the vocabulary tile's size. */
 .fabricate-manager .essence-icon-picker-trigger.manager-vocabulary-icon-trigger {
   display: inline-flex;
   align-items: center;
@@ -2163,14 +2150,9 @@
   flex: 0 0 34px;
 }
 
-/* Three classes: both are `Chip`s, and both restate the fill and foreground the primitive already sets. */
+/* Three classes: a `Chip` restating the fill and foreground the primitive already sets. */
 .fabricate-manager .manager-chip.manager-vocabulary-chip-unused {
   background: transparent;
-  color: var(--fab-text-muted);
-}
-
-.fabricate-manager .manager-chip.manager-vocabulary-chip-locked {
-  background: var(--fab-overlay-light-035);
   color: var(--fab-text-muted);
 }
 

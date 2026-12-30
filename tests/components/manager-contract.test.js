@@ -1413,15 +1413,15 @@ describe('CraftingSystemManager source contract', () => {
   });
 
   defineStructureContract('owns the vocabulary wiring on that page', TAGS_CATEGORIES, {
-    declaresProp: ['onRemoveCategory', 'onRemoveComponentCategory', 'onSetComponentCategoryIcon'],
-    renders: ['VocabularyShell', 'VocabularyShellPanel'],
+    declaresProp: ['recipeCategories', 'componentCategories', 'onRemoveTag'],
+    renders: ['VocabularyShell', 'VocabularyShellPanel', 'CategoryTreeManager'],
     readsNoGlobal: ['game', 'ui', 'Hooks', 'CONFIG'],
   });
 
-  // The view states no vocabulary string of its own, so the key for the reserved-bucket refusal
-  // is claimed on the presentation model that spells it.
+  // The view states no tag string of its own, so the key for the lowercase preview is claimed on
+  // the presentation model that spells it.
   defineStructureContract('states the system vocabulary copy in its own model', SYSTEM_VOCABULARY, {
-    spellsExactly: ['FABRICATE.Admin.Manager.TagsCategories.GeneralReservedFeedback'],
+    spellsExactly: ['FABRICATE.Admin.Manager.TagsCategories.TagLowercasePreview'],
   });
 
   // What the browser renders — the rows, the disabled marker, the capability pills, the usage

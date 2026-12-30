@@ -19,7 +19,12 @@ const STORE_MEMBERS = [
   'viewState',
   'worldScope',
   'iterative',
+  'recipeCategoryTree',
+  'componentCategoryTree',
 ];
+
+/** The store members that are plain section objects rather than Svelte stores. */
+const SECTION_OBJECTS = ['worldScope', 'iterative', 'recipeCategoryTree', 'componentCategoryTree'];
 
 const ACTION_MEMBERS = [
   'selectSystem',
@@ -65,12 +70,6 @@ const ACTION_MEMBERS = [
   'setToolBreakageAuthority',
   'toggleFeature',
   'toggleRequirement',
-  'addCategory',
-  'removeCategory',
-  'setCategoryIcon',
-  'addComponentCategory',
-  'removeComponentCategory',
-  'setComponentCategoryIcon',
   'addTag',
   'removeTag',
   'updateEssence',
@@ -280,11 +279,11 @@ const RENAMED_ACTIONS = {
 };
 
 describe('adminStore public shape', () => {
-  it('exposes exactly 252 members, split into 8 stores and 244 actions', async () => {
+  it('exposes exactly 248 members, split into 10 stores and 238 actions', async () => {
     const harness = await createSectionHarness();
     try {
-      assert.equal(STORE_MEMBERS.length + ACTION_MEMBERS.length, 252);
-      assert.equal(Object.keys(harness.store).length, 252);
+      assert.equal(STORE_MEMBERS.length + ACTION_MEMBERS.length, 248);
+      assert.equal(Object.keys(harness.store).length, 248);
       assert.deepEqual(
         storeMemberKinds(harness.store),
         expectedMemberKinds({ stores: STORE_MEMBERS, methods: ACTION_MEMBERS })
@@ -313,11 +312,10 @@ describe('adminStore public shape', () => {
     const harness = await createSectionHarness();
     try {
       for (const key of STORE_MEMBERS) {
-        if (key === 'worldScope' || key === 'iterative') continue;
-        assert.equal(typeof harness.store[key].subscribe, 'function', key);
+        const section = SECTION_OBJECTS.includes(key);
+        const member = section ? harness.store[key] : harness.store[key].subscribe;
+        assert.equal(typeof member, section ? 'object' : 'function', key);
       }
-      assert.equal(typeof harness.store.worldScope, 'object');
-      assert.equal(typeof harness.store.iterative, 'object');
     } finally {
       harness.dispose();
     }

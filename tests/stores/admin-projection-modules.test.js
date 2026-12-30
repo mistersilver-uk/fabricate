@@ -38,8 +38,10 @@ const SELECTED_SYSTEM_FIELDS = [
   'availableScriptMacros',
   'categories',
   'categoryIcons',
+  'categoryTree',
   'componentCategories',
   'componentCategoryIcons',
+  'componentCategoryTree',
   'componentTagOptions',
   'craftingCheck',
   'description',
@@ -47,16 +49,13 @@ const SELECTED_SYSTEM_FIELDS = [
   'essenceDefinitions',
   'features',
   'gatheringCraftingCheck',
-  // Travel & Realms PARTICIPATION, and nothing else: the realm library, the reveal
-  // mode and the modifier visibility are world scope, so a `realms` array here would be a second
-  // and always-empty source of truth for whoever reached for it.
+  // Travel & Realms participation only: the realm library, reveal mode and modifier visibility
+  // are world scope, so a `realms` array here would be a second, always-empty source of truth.
   'gatheringRealmSettings',
   'id',
   'itemTags',
   'managedItemOptions',
-  // NO `modifiers` and NO `characterPrerequisites`: both libraries are world scope, so
-  // projecting either here would be a second and always-empty source of truth, exactly as the realm
-  // and currency notes above describe.
+  // No `modifiers` or `characterPrerequisites`: both libraries are world scope, as realms are.
   'name',
   'recipeItemDefinitions',
   'recipeVisibility',
