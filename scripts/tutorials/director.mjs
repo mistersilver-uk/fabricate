@@ -26,6 +26,9 @@ export const REGIONS = Object.freeze({
   recipe: [505, 95, 665],
   recipeAndRun: [505, 95, 1095],
   run: [900, 100, 700],
+  /** The alchemy bench beside the character's components, and beside their known recipes. */
+  bench: [380, 212, 1210],
+  benchAndKnown: [80, 140, 1210],
   /** The roll prompt, which opens in the middle of the window. */
   prompt: [455, 238, 690],
   /** The GM's page right of the navigation: beside an inspector, full width, and its left part. */
@@ -86,10 +89,30 @@ export class Director {
     );
     const failure = await this.page.evaluate(() => globalThis.document.body.dataset.viewLabError);
     if (failure) throw new Error(failure);
+    await this.refuseCondensedLayout();
     this.origin = await this.page.locator(FRAME).boundingBox();
     this.cursor = [...CURSOR_REST];
     await this.shoot();
     this.timeline.push({ type: 'scene', shot: this.shot, cursor: this.cursor });
+  }
+
+  /** Fail when the window is narrow enough for one of the manager's condensed layouts. */
+  async refuseCondensedLayout() {
+    const widest = await this.page.evaluate(() => {
+      const widths = [0];
+      const read = (rules) => {
+        for (const rule of rules) {
+          const condensed = /^fabricate-manager \(max-width: (\d+)px\)$/.exec(rule.conditionText);
+          if (condensed) widths.push(Number(condensed[1]));
+          if (rule.cssRules) read(rule.cssRules);
+        }
+      };
+      for (const sheet of globalThis.document.styleSheets) read(sheet.cssRules);
+      return Math.max(...widths);
+    });
+    if (WINDOW.width <= widest) {
+      throw new Error(`the window is ${WINDOW.width} wide, condensed at ${widest} or less`);
+    }
   }
 
   /** A full-screen card between scenes, by its key in the episode's `cards`. */

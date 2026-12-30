@@ -1,9 +1,7 @@
 /** The tutorial videos' world loads through the real managers in every state a scene opens on. */
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { WINDOW } from '../scripts/tutorials/director.mjs';
 import { CraftingSystemManager } from '../src/systems/CraftingSystemManager.js';
 import { RecipeManager } from '../src/systems/RecipeManager.js';
 
@@ -11,6 +9,7 @@ import {
   buildTutorialActors,
   buildTutorialContent,
   buildTutorialSettings,
+  TUTORIAL_ALCHEMY,
   TUTORIAL_ITEMS,
   TUTORIAL_RECIPE_ID,
   TUTORIAL_SMITHING,
@@ -81,6 +80,25 @@ test('the brewing check starts switched off, and a failed roll gives only the vi
   });
 });
 
+test('the secret recipes can be brewed, and only one of the scenes rolls for them', async () => {
+  const alchemyIn = ({ systems }) => systems.getSystem(TUTORIAL_ALCHEMY.SYSTEM);
+  for (const state of ['secrets', 'uncheckedSecrets', 'rolledSecrets']) {
+    await withState(state, (world) => {
+      const system = alchemyIn(world);
+      assert.equal(system.resolutionMode, 'alchemy');
+      assert.equal(system.alchemy.learnOnCraft, true);
+      assert.equal(system.craftingCheck.enabled === true, state === 'rolledSecrets');
+      for (const id of [TUTORIAL_ALCHEMY.FIRE_RECIPE, TUTORIAL_ALCHEMY.SLEEP_RECIPE]) {
+        assert.equal(world.recipes.getRecipe(id)?.enabled, true);
+      }
+    });
+  }
+  await withState('unwritten', (world) => {
+    assert.equal(alchemyIn(world).resolutionMode, 'simple');
+    assert.ok(!world.recipes.getRecipe(TUTORIAL_ALCHEMY.FIRE_RECIPE));
+  });
+});
+
 test('the sword salvages in one state and has nothing set up in the other', async () => {
   const swordIn = ({ systems }) =>
     systems
@@ -130,17 +148,4 @@ test('items awarded after others are used up keep ids of their own', async () =>
 
 test('an unknown state is refused by name', () => {
   assert.throws(() => buildTutorialContent('nope'), /no tutorial state "nope"/);
-});
-
-test('the videos are filmed in a window wider than every condensed manager layout', () => {
-  const root = new URL('../src/ui/svelte/', import.meta.url);
-  const condensed = /@container fabricate-manager \(max-width: (\d+)px\)/g;
-  const widths = [];
-  for (const name of readdirSync(root, { recursive: true })) {
-    if (!name.endsWith('.svelte')) continue;
-    const source = readFileSync(new URL(name.replaceAll('\\', '/'), root), 'utf8');
-    for (const [, width] of source.matchAll(condensed)) widths.push(Number(width));
-  }
-  assert.ok(widths.length > 0);
-  assert.ok(WINDOW.width > Math.max(...widths));
 });

@@ -26,6 +26,17 @@ export const TUTORIAL_SMITHING = Object.freeze({
   SCRAP: 'tut-scrap',
 });
 
+export const TUTORIAL_ALCHEMY = Object.freeze({
+  SYSTEM: 'tutorial-hedge-witchery',
+  ROOT: 'tut-ember-root',
+  HONEY: 'tut-honey',
+  TOADSTOOL: 'tut-toadstool',
+  FIRE: 'tut-fire-breath',
+  SLEEP: 'tut-sleeping-draught',
+  FIRE_RECIPE: 'tutorial-r-fire-breath',
+  SLEEP_RECIPE: 'tutorial-r-sleeping-draught',
+});
+
 const COMPONENTS = [
   component(TUTORIAL_ITEMS.HERB, 'Moonpetal Herb', 'commodities/flowers/cornflower-blue.webp', {
     description: 'A night-blooming flower that closes wounds as readily as its own petals.',
@@ -208,6 +219,81 @@ const smithing = (components, config = {}) =>
     ...config,
   });
 
+const REAGENTS = [
+  component(
+    TUTORIAL_ALCHEMY.ROOT,
+    'Ember Root',
+    'consumables/vegetable/root-carrot-glowing-orange.webp',
+    {
+      description: 'Hot enough to blister a careless thumb.',
+    }
+  ),
+  component(TUTORIAL_ALCHEMY.HONEY, 'Wild Honey', 'consumables/food/honey-beehive-brown.webp', {
+    description: 'Sweet, sticky, and defended to the last bee.',
+  }),
+  component(
+    TUTORIAL_ALCHEMY.TOADSTOOL,
+    'Spotted Toadstool',
+    'consumables/mushrooms/mushroom-spotted-red.webp',
+    { description: 'Everyone agrees not to eat it.' }
+  ),
+];
+const FIRE_IMAGE = 'consumables/potions/potion-flask-corked-orange.webp';
+const SLEEP_IMAGE = 'consumables/potions/bottle-round-corked-blue.webp';
+const BREWS = [
+  component(TUTORIAL_ALCHEMY.FIRE, 'Fire Breath Potion', FIRE_IMAGE, {
+    description: 'Drink, exhale, apologise.',
+  }),
+  component(TUTORIAL_ALCHEMY.SLEEP, 'Sleeping Draught', SLEEP_IMAGE, {
+    description: 'Eight hours in one swallow.',
+  }),
+];
+
+const secret = (id, name, image, ingredients, componentId) =>
+  recipe(id, name, TUTORIAL_ALCHEMY.SYSTEM, image, {
+    description: 'A secret until somebody brews it.',
+    ingredientSets: [simpleSet('s1', ingredients)],
+    resultGroups: [{ id: 'rg', name: 'Brew', results: [{ componentId, quantity: 1 }] }],
+  });
+const SECRETS = [
+  secret(
+    TUTORIAL_ALCHEMY.FIRE_RECIPE,
+    'Fire Breath Potion',
+    FIRE_IMAGE,
+    { [TUTORIAL_ALCHEMY.ROOT]: 1, [TUTORIAL_ALCHEMY.HONEY]: 1 },
+    TUTORIAL_ALCHEMY.FIRE
+  ),
+  secret(
+    TUTORIAL_ALCHEMY.SLEEP_RECIPE,
+    'Sleeping Draught',
+    SLEEP_IMAGE,
+    { [TUTORIAL_ALCHEMY.TOADSTOOL]: 2, [TUTORIAL_ALCHEMY.HONEY]: 1 },
+    TUTORIAL_ALCHEMY.SLEEP
+  ),
+];
+
+/** One alchemy scene, whose character carries enough for a few experiments. */
+const alchemyState = (recipes, config = {}) => ({
+  systems: [
+    simpleSystem({
+      id: TUTORIAL_ALCHEMY.SYSTEM,
+      name: 'Hedge Witchery',
+      description: 'Nobody writes the recipes down. That is half the fun.',
+      img: `${ICON_BASE}/consumables/potions/bottle-conical-bubbling-blue.webp`,
+      components: [...REAGENTS, ...BREWS],
+      ...config,
+    }),
+  ],
+  recipes,
+  components: [...REAGENTS, ...BREWS],
+  pack: {
+    [TUTORIAL_ALCHEMY.ROOT]: 4,
+    [TUTORIAL_ALCHEMY.HONEY]: 3,
+    [TUTORIAL_ALCHEMY.TOADSTOOL]: 3,
+  },
+});
+const ALCHEMY = { resolutionMode: 'alchemy', features: { alchemy: true } };
+
 /** One smithing scene, whose world Items are the components its system holds. */
 const smithingState = (components, pack, config = {}) => ({
   systems: [smithing(components, config)],
@@ -243,6 +329,22 @@ const STATES = {
     [herbalism({ craftingCheck: { ...BREWING_CHECK, enabled: true } })],
     [brew([POTION_SET, VIAL_SET])]
   ),
+  // Secret recipes that brew with no roll, for the player.
+  secrets: alchemyState(SECRETS, { ...ALCHEMY, alchemy: { checkMode: 'none' } }),
+  // The reagents in a system the GM has yet to switch to Alchemy.
+  unwritten: alchemyState([]),
+  // The secret recipes beside a premade check the GM has yet to switch on.
+  uncheckedSecrets: alchemyState(SECRETS, {
+    ...ALCHEMY,
+    alchemy: { checkMode: 'none' },
+    craftingCheck: BREWING_CHECK,
+  }),
+  // The same recipes once they are rolled for, for the player.
+  rolledSecrets: alchemyState(SECRETS, {
+    ...ALCHEMY,
+    alchemy: { checkMode: 'simple' },
+    craftingCheck: { ...BREWING_CHECK, enabled: true },
+  }),
   // Old gear that already salvages, for the player.
   salvageable: smithingState(
     [{ ...SWORD, salvage: salvage(CLEAN) }, DAGGER, SHIELD, ...MATERIALS],
