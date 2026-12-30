@@ -4,6 +4,7 @@
  */
 
 import { labAllOfRecipes, labCoinBandRecipes } from './labAllOfRecipes.js';
+import { smithingCategoryFixture } from './labCategoryTrees.js';
 import { seedJournalPrototype } from './labJournalPrototype.js';
 
 /** Foundry serves `public/` at the web root; the lab mounts the harvested cache here. */
@@ -2868,7 +2869,7 @@ export function buildLabContent({ journalCaseState = null } = {}) {
         multiStepRecipes: true,
       },
       essenceDefinitions: ESSENCES,
-      categories: ['Refining', 'Weaponsmithing', 'Armoursmithing', 'Sundries'],
+      ...smithingCategoryFixture(componentCategoryVocabulary(SMITHING_COMPONENTS)),
       itemTags: [
         'ore',
         'ingot',
@@ -2884,7 +2885,6 @@ export function buildLabContent({ journalCaseState = null } = {}) {
         'runic',
       ],
       components: SMITHING_COMPONENTS,
-      componentCategories: componentCategoryVocabulary(SMITHING_COMPONENTS),
       // Two books, because the bulk panel's staged book list has to photograph one book at `add`
       // and another at `remove` simultaneously, which a single-book system makes unreachable.
       recipeItemDefinitions: [

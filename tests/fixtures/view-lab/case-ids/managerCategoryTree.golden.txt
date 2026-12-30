@@ -1,0 +1,7 @@
+manager-category-tree-parent
+manager-category-tree-new
+manager-category-tree-delete-armed
+manager-category-tree-narrow
+manager-category-tree-component
+manager-recipes-category-filter-open
+manager-recipes-category-filtered-by-parent
