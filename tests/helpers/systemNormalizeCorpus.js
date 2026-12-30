@@ -801,6 +801,8 @@ export function systemScenarios() {
         teaserConfig: { enabled: true, discoveryMode: 'both', fragments: [{ id: 'frag-1', progressValue: 150 }, { id: '  ' }] },
         componentCategories: ['Metals'],
         categories: ['Weapons'],
+        categoryTree: { parents: { Weapons: 'Gone' }, disabled: ['WEAPONS'], order: { weapons: 2, general: 0 } },
+        componentCategoryTree: { disabled: 'metals', order: { ' Metals ': 1 } },
         salvageResolutionMode: 'routed',
         salvageCraftingCheck: { simple: { rollFormula: '1d20' } },
       },

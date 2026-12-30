@@ -222,3 +222,28 @@ defineStructureContract(
     contains: ['const result = await store.updateComponent?.(itemId, merged, { baseline });'],
   }
 );
+
+test('each category tree normalizes against its own vocabulary basis, never the other’s', () => {
+  const tree = { parents: { ingot: 'metal', rope: 'sundries' }, disabled: ['metal', 'rope'] };
+  const system = makeManager()._normalizeSystem({
+    id: 'sys1',
+    categories: ['Sundries', 'Rope'],
+    componentCategories: ['Metal', 'Ingot'],
+    categoryTree: tree,
+    componentCategoryTree: tree,
+  });
+  assert.deepEqual(system.categoryTree, {
+    parents: { rope: 'sundries' },
+    disabled: ['rope'],
+    order: {},
+  });
+  assert.deepEqual(system.componentCategoryTree, {
+    parents: { ingot: 'metal' },
+    disabled: ['metal'],
+    order: {},
+  });
+  // An emptied vocabulary is an unknown basis, so its tree is kept rather than pruned.
+  const emptied = makeManager()._normalizeSystem({ id: 'sys2', categoryTree: tree });
+  assert.deepEqual(emptied.categoryTree, { ...tree, order: {} });
+  assert.deepEqual(emptied.componentCategoryTree, { parents: {}, disabled: [], order: {} });
+});

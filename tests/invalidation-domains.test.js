@@ -92,6 +92,8 @@ const APPROVED_SYSTEM_FIELD_DOMAINS = {
   componentCategories: ['labelling'],
   categoryIcons: ['labelling'],
   componentCategoryIcons: ['labelling'],
+  categoryTree: ['labelling'],
+  componentCategoryTree: ['labelling'],
   visibilityMode: ['access-and-knowledge'],
   recipeVisibility: ['access-and-knowledge'],
   requirements: ['resolution-config'],

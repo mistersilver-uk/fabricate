@@ -2786,6 +2786,16 @@
       "componentCategories": [],
       "categoryIcons": {},
       "componentCategoryIcons": {},
+      "categoryTree": {
+        "parents": {},
+        "disabled": [],
+        "order": {}
+      },
+      "componentCategoryTree": {
+        "parents": {},
+        "disabled": [],
+        "order": {}
+      },
       "categories": [],
       "tags": [],
       "essences": [],
@@ -3571,6 +3581,22 @@
       ],
       "categoryIcons": {},
       "componentCategoryIcons": {},
+      "categoryTree": {
+        "parents": {},
+        "disabled": [
+          "weapons"
+        ],
+        "order": {
+          "weapons": 2
+        }
+      },
+      "componentCategoryTree": {
+        "parents": {},
+        "disabled": [],
+        "order": {
+          "metals": 1
+        }
+      },
       "categories": [
         "Weapons"
       ],
@@ -4548,6 +4574,16 @@
       "componentCategories": [],
       "categoryIcons": {},
       "componentCategoryIcons": {},
+      "categoryTree": {
+        "parents": {},
+        "disabled": [],
+        "order": {}
+      },
+      "componentCategoryTree": {
+        "parents": {},
+        "disabled": [],
+        "order": {}
+      },
       "categories": [],
       "tags": [
         "alchemical"
@@ -5244,6 +5280,16 @@
       "componentCategories": [],
       "categoryIcons": {},
       "componentCategoryIcons": {},
+      "categoryTree": {
+        "parents": {},
+        "disabled": [],
+        "order": {}
+      },
+      "componentCategoryTree": {
+        "parents": {},
+        "disabled": [],
+        "order": {}
+      },
       "categories": [],
       "tags": [],
       "essences": [],
@@ -5981,6 +6027,16 @@
       "componentCategories": [],
       "categoryIcons": {},
       "componentCategoryIcons": {},
+      "categoryTree": {
+        "parents": {},
+        "disabled": [],
+        "order": {}
+      },
+      "componentCategoryTree": {
+        "parents": {},
+        "disabled": [],
+        "order": {}
+      },
       "categories": [],
       "tags": [],
       "essences": [],

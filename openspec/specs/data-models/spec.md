@@ -67,6 +67,8 @@ CraftingSystem = {
   categoryIcons?: Record<string, string>, // default {}; optional per-recipe-category Font Awesome icon, keyed by lowercased category name (may include "general")
   // SHADOWED by a world scope setting and still authoritative — requirement 36.
   componentCategoryIcons?: Record<string, string>, // default {}; the same, for component categories
+  categoryTree?: { parents: Record<string, string>, disabled: string[], order: Record<string, number> }, // default empty; the recipe category tree, keyed by folded name (requirement 6e)
+  componentCategoryTree?: { parents: Record<string, string>, disabled: string[], order: Record<string, number> }, // default empty; the same, for component categories
   // SHADOWED by a world scope setting and still authoritative — requirement 36.
   itemTags: string[],
 
@@ -574,18 +576,18 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
 ### Requirements
 
 1. Every crafting system has a reserved effective recipe category named `general` (`General` in UI copy).
-   It is always enabled and cannot be removed.
+   It is always switched on and assignable, and cannot be removed.
 2. `CraftingSystem.categories` stores only additional user-defined recipe categories.
    The reserved `general` category must not be persisted in that array.
 3. `Recipe.category` defaults to `general`.
-4. Recipe categories are always enabled.
+4. The recipe category feature is always on; a single category may be switched off (requirement 6e).
    Legacy persisted `features.recipeCategories`, `features.categories`, and `enableCategories` values are compatibility inputs only; normalization must emit enabled category aliases.
 5. Item tags are always enabled.
    Legacy persisted `features.itemTags` and `enableTags` values are compatibility inputs only; normalization must emit enabled item-tag aliases.
 6. `categories`, `componentCategories`, and `itemTags` should be normalized to unique, trimmed strings.
    6a.
    Every crafting system has a reserved effective component category named `general` (`General` in UI copy).
-   It is always enabled, cannot be removed, and must not be persisted in `CraftingSystem.componentCategories`.
+   It is always switched on and assignable, cannot be removed, and must not be persisted in `CraftingSystem.componentCategories`.
    6b.
    `CraftingSystem.componentCategories` stores only additional user-defined component categories.
    It is a sibling of, and independent from, `CraftingSystem.categories` (recipe categories): the two vocabularies must not be merged, aliased, or cross-populated.
@@ -595,8 +597,20 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
    The reserved `general` bucket may carry a default icon under the `general` key but is still never persisted in the string arrays.
    Each icon map is normalized to the categories that currently exist (plus `general`), so an icon for a category that no longer exists is dropped; the settings write replaces the whole map.
    6d.
-   Deleting a referenced recipe or component category reassigns the affected records' `category` to `general` rather than leaving the value lingering.
+   Deleting a category reassigns every in-system record carrying any spelling of it to a destination the GM chooses, `general` by default, which must be assignable once the deletion is done; its icon and tree entries are dropped, its children move to the top level, and a parent that was switched off leaves each of them switched off.
+   Renaming a category rewrites every in-system record carrying any of its spellings, and moves its icon, `disabled` and `order` entries, its own `parents` entry and every `parents` entry naming it to the new key.
+   Neither writes a world component default or a membership record: a component inheriting an authored world category keeps resolving that value, which may name no category in the system's list.
    Deleting a referenced item tag strips it from the `tags` of every component carrying it.
+   6e.
+   Each category vocabulary carries an optional tree, `categoryTree` for `categories` and `componentCategoryTree` for `componentCategories`, shaped `{ parents: {[childKey]: parentKey}, disabled: [key], order: {[key]: number} }`, keyed by the folded name (trimmed, lower case) so every spelling of a name shares one node, defaulting to empty and replaced whole on write.
+   Normalization reads each tree against its own vocabulary basis and never the other's.
+   An entry `child → parent` is dropped when the parent is `general`, equals the child, is not a non-empty string, or itself has an entry in the stored `parents`; every entry is judged against the stored input, so a cycle flattens every member and the tree never holds a third level.
+   `general` entries and `order` entries that are not finite numbers are dropped, and keys naming no category are pruned only against a known-complete basis.
+   Keyed records are read only through own properties, so `constructor` and `__proto__` are ordinary names, and normalization is idempotent and independent of key order.
+   A category is assignable when it and its parent are switched on.
+   `general` is always top level and assignable, and cannot be renamed, moved, deleted, switched off or given children.
+   A level lists `general` first, then placed categories by `order`, then unplaced ones alphabetically.
+   Switching a category off rewrites no record: it keeps its category and label, and the category stops being offered for assignment.
 7. `resolutionMode` must be one of `"simple"`, `"routedByIngredients"`, `"routedByCheck"`, `"progressive"`, `"alchemy"`, or `"iterative"`.
    `"iterative"` is accepted on read and write, and every mode write path accepts it (`resolution-modes` § Iterative Mode Availability).
 8. If `resolutionMode === "alchemy"`:
@@ -2780,8 +2794,8 @@ SystemMembershipRecord = {
     **NO CONSUMER MAY DEFAULT THE BASIS TO AN EMPTY SET.**
     That is the same defect as an omitted argument, and it re-arms exactly the failure the basis exists to prevent.
     The rule binds every destructive pass, including the ones that BYPASS the crafting-system normalizer — a mutation-time path that rebuilds an in-system-only basis of its own is the shape this has already been got wrong in once.
-    The same rule governs each CATEGORY VOCABULARY: an icon map is pruned against its own vocabulary only when that vocabulary is a known-complete basis, because a normalizer that is a whitelist rebuild makes an ungated prune permanent on the next save.
-    Each icon map is gated by ITS OWN vocabulary — `componentCategoryIcons` against `componentCategories`, `categoryIcons` against `categories` — and never by the other's, on `## CraftingSystem` requirement 6b's prohibition against merging or aliasing the two.
+    The same rule governs each CATEGORY VOCABULARY: an icon map or category tree is pruned against its own vocabulary only when that vocabulary is a known-complete basis, because a normalizer that is a whitelist rebuild makes an ungated prune permanent on the next save.
+    Each icon map and tree is gated by ITS OWN vocabulary — `componentCategoryIcons` and `componentCategoryTree` against `componentCategories`, `categoryIcons` and `categoryTree` against `categories` — and never by the other's, on `## CraftingSystem` requirement 6b's prohibition against merging or aliasing the two.
 
     **A BASIS MUST BE DERIVED FROM THE SAME RECORD THE PRUNE WILL RUN OVER**, and this clause is stated because the failure it names is invisible to a coverage census.
     A census counts CALL SITES, so a defect that keeps the derivation call and degrades only its ARGUMENT — deriving the basis from a stale copy of the record, from a sibling entity type's array, or from a legacy alias the pass does not prune — passes every site-counting check while handing a real prune a basis that does not describe its own subject.
@@ -3204,6 +3218,7 @@ vocabulary is a set of VALUES those records take.
    Wiring the world half into that basis is what the refusal prevents: a union basis is KNOWN
    wherever either half is known, so it would arm the sharpest of the prune sites in a state that
    prunes nothing today.
+   The world vocabulary carries no category tree: both trees are in-system keys with no world destination, and a world category takes its parent and switch from a system's tree by folded name wherever that system reads it.
 7. **Deleting a world entry clears it from the world component DEFAULTS that carry it, the defaults
    write is FIRST and AWAITED, and the vocabulary write is issued ONLY after the first has resolved
    successfully.**
@@ -5707,6 +5722,8 @@ A summary built with no access result is unredacted and reads as available, whic
 | `systemName` | shared | The owning `CraftingSystem.name`, off the system the caller supplies. The caller resolves that system through the per-system runtime read index; the projection never looks one up |
 | `category` | shared | `Recipe.category`, normalized to the reserved `general` bucket when absent |
 | `categoryLabel` | shared | The display form of `category`, through the ONE shared recipe-category label helper: a GM-authored category is surfaced verbatim and only the reserved `general` bucket is localized. This is the single exception to "a summary carries tokens, the surface localizes", and it is admitted because it breaks neither thing that rule protects. The localization seam is OPTIONAL — omitted, the helper answers its own default — so no caller is forced to acquire i18n. And no sort keys on it: every non-`general` label IS its token, and the one surface that orders category labels pins `general` outside the comparator, so the ordering is language-independent. It is served here rather than re-derived per surface because `category` and `categoryLabel` are one field with two facets, and deriving the second facet in each consumer is exactly the divergence this contract exists to prevent |
+| `categoryParent` | shared | The stored name of `category`'s parent in the system's recipe category tree, or `''` for a top-level or unlisted category |
+| `categoryRank` | shared | `category`'s depth-first position in the system's recipe category tree, an unlisted category after every listed one and `general` last |
 | `tags` | shared | `Recipe.tags`, trimmed and deduped in authored order |
 | `browseStatus` | shared | The single browse-status precedence rule below |
 | `availability` | shared | The single cheap-availability rule below, or `null` |
