@@ -1,7 +1,9 @@
-import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
+import { describe, it, before, after, afterEach } from 'node:test';
+
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
+import { categoryTreeView } from '../../src/systems/categoryTree.js';
 import { assertWell } from '../helpers/containerLevels.js';
 import {
   FOUNDRY_BRIDGE_RAW_MODULES,
@@ -56,6 +58,13 @@ const harness = createMountedComponentHarness({
   'src/ui/svelte/util/foundryIconCatalogue.js',
   'src/ui/svelte/util/foundryIconCatalogue.json',
     'src/ui/model/matchFolderVocabulary.js',
+    'src/utils/categoryIcons.js',
+    'src/utils/recipeCategories.js',
+    'src/utils/categoryNormalization.js',
+    'src/utils/scalars.js',
+    'src/systems/categoryTree.js',
+    'src/ui/svelte/apps/manager/categoryViewOptions.js',
+    'src/ui/model/categoryTreeOptions.js',
   ],
   compiledModules: [
     'src/ui/svelte/components/Well.svelte',
@@ -200,6 +209,29 @@ describe('ImportFolderMappingModal (mounted)', () => {
     const root = await harness.mount({ open: true, folders: FOLDERS, ...VOCAB });
     chooseSelectOption(root, categoryTrigger(1), VOCAB.componentCategories[1]);
     assert.equal(categoryTriggerText(root, 1), VOCAB.componentCategories[1]);
+  });
+
+  it('pre-fills only an assignable category and commits a picked child by its stored name', async () => {
+    let committed = null;
+    const root = await harness.mount({
+      open: true,
+      folders: FOLDERS,
+      componentCategories: ['Reagent', 'Metal', 'Widgets'],
+      componentCategoryView: categoryTreeView(['Reagent', 'Metal', 'Widgets'], {
+        parents: { widgets: 'metal' },
+        disabled: ['reagent']
+      }),
+      onCommit: (decisions) => {
+        committed = decisions;
+      }
+    });
+    assert.equal(categoryTriggerText(root, 0), generalLabel, 'a switched-off name is not pre-filled');
+    assert.notEqual(categoryTriggerText(root, 1), generalLabel, 'an assignable child is');
+    chooseSelectOption(root, categoryTrigger(0), 'Widgets');
+    rows()[1].querySelector('[data-import-mapping-skip]').click();
+    flushSync();
+    commitButton().click();
+    assert.equal(committed[0].category, 'Widgets');
   });
 
   it('renders the singular item form for a one-item folder', async () => {

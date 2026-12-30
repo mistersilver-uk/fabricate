@@ -1,5 +1,18 @@
 /** Fixtures and focus helpers for the recipe bulk-edit panel's mounted suite. */
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
+import { categoryTreeView } from '../../src/systems/categoryTree.js';
+import { openSelectPanel } from '../helpers/select-control.js';
+
+/** The category picker's plain modules, which a mounted harness copies. */
+export const CATEGORY_RAW_MODULES = [
+  'src/utils/categoryIcons.js',
+  'src/systems/categoryTree.js',
+  'src/ui/svelte/apps/manager/categoryViewOptions.js',
+  'src/ui/model/categoryTreeOptions.js',
+];
 
 /** The books in the shape the PROJECTION actually emits. */
 export const BOOKS = [
@@ -115,3 +128,26 @@ export const FULL_IMPACT = {
   learnersAffected: 4,
   learnerIds: ['a1', 'a2', 'a3', 'a4'],
 };
+
+/** The category picker's case, over the suite's own `mountPanel`. */
+export function describeCategoryPicker(mountPanel) {
+  describe('RecipeBulkEditPanel category picker', () => {
+    it('offers assignable categories in tree order and stages a child by its stored name', async () => {
+      const { root, state } = await mountPanel({
+        recipeCategoryView: categoryTreeView(['Forging', 'Blades', 'Hidden', 'Seam'], {
+          parents: { blades: 'forging', seam: 'hidden' },
+          disabled: ['hidden'],
+        }),
+      });
+      const panel = openSelectPanel(root, '[data-recipe-bulk-category]');
+      const offered = [...panel.querySelectorAll('[data-popover-option]')];
+      assert.deepEqual(
+        offered.map((option) => option.dataset.popoverOption),
+        ['__unchanged__', 'general', 'Forging', 'Blades']
+      );
+      offered.at(-1).click();
+      flushSync();
+      assert.equal(state.draft.category, 'Blades');
+    });
+  });
+}

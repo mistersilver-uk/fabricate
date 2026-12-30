@@ -198,13 +198,17 @@ export function stagedBulkAxes(draft) {
 }
 
 /**
- * How many of the selected components' effective category is `category` — the `n/N` an inset row
+ * How many of the selected components' effective category is `category`, in any case — the `n/N` an inset row
  * states beside the value it would write (the prototype's `carried`).
  */
 export function countSelectedWithCategory(selectedCards, category) {
-  const wanted = String(category ?? '');
+  const fold = (value) =>
+    String(value ?? '')
+      .trim()
+      .toLowerCase();
+  const wanted = fold(category);
   return (Array.isArray(selectedCards) ? selectedCards : []).filter(
-    (card) => String(card?.category ?? '') === wanted
+    (card) => fold(card?.category) === wanted
   ).length;
 }
 

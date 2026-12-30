@@ -13,6 +13,7 @@
   import Chip from '../../components/Chip.svelte';
   import { localize } from '../../util/foundryBridge.js';
   import { matchFolderNameToVocabulary } from '../../../model/matchFolderVocabulary.js';
+  import { categoryPickerList } from './categoryViewOptions.js';
   import InlineVocabularyAdd from './InlineVocabularyAdd.svelte';
   import Button from '../../components/Button.svelte';
   import Modal from '../../components/Modal.svelte';
@@ -26,6 +27,7 @@
     folders = [],
     // System vocabularies (live; updated by the store after an inline create).
     componentCategories = [],
+    componentCategoryView = null,
     itemTags = [],
     // Inline category creation, reusing the vocabulary store op. Returns truthy on success
     // (or `false` to surface add-failed feedback in InlineVocabularyAdd). Tags are
@@ -78,6 +80,7 @@
       const match = matchFolderNameToVocabulary(group.folderName, {
         componentCategories,
         itemTags,
+        categoryView: componentCategoryView,
       });
       return {
         category: match.category || '',
@@ -104,7 +107,7 @@
   // (no explicit category assignment) — imported components already default to general.
   const categorySelectOptions = $derived([
     { value: '', label: text('FABRICATE.Common.General', 'General') },
-    ...(componentCategories || []).map((category) => ({ value: category, label: category })),
+    ...categoryPickerList(componentCategoryView, '', componentCategories, text).slice(1),
   ]);
 
   // The general bucket is the sentinel row: its value is `''`, and `Select` stamps

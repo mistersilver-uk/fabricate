@@ -8,6 +8,7 @@ import { tick } from 'svelte';
 
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
 import { Recipe } from '../../src/models/Recipe.js';
+import { categoryTreeView } from '../../src/systems/categoryTree.js';
 import { buildRoutingModel } from '../../src/ui/svelte/apps/manager/recipe/recipeRoutingModel.js';
 import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
 import { assertOneCard } from '../helpers/inspectorCardShell.js';
@@ -8240,12 +8241,41 @@ describe('RecipeEditView — surfaces rehomed from the deleted context rail (mou
       identityProps({
         recipe: { ...RECIPE, category: 'general' },
         categories: ['Potions'],
-        onSetCategory: (category) => chosen.push(category),
+        onSetCategory: (category) => {
+          chosen.push(category);
+        },
       })
     );
     chooseSelectOption(target, CATEGORY_TRIGGER, 'Potions');
     await flushRender();
     assert.deepEqual(chosen, ['Potions'], 'onSetCategory receives the selected category');
+    editHarness.remount();
+  });
+
+  it('offers a child category under its parent and forwards its stored name', async () => {
+    const chosen = [];
+    const vocabulary = ['Potions', 'Elixirs', 'Hidden'];
+    const target = await editHarness.mount(
+      identityProps({
+        recipe: { ...RECIPE, category: 'general' },
+        categories: vocabulary,
+        recipeCategoryView: categoryTreeView(vocabulary, {
+          parents: { elixirs: 'potions' },
+          disabled: ['hidden'],
+        }),
+        onSetCategory: (category) => {
+          chosen.push(category);
+        },
+      })
+    );
+    assert.deepEqual(selectOptionValues(target, CATEGORY_TRIGGER), [
+      'general',
+      'Potions',
+      'Elixirs',
+    ]);
+    chooseSelectOption(target, CATEGORY_TRIGGER, 'Elixirs');
+    await flushRender();
+    assert.deepEqual(chosen, ['Elixirs']);
     editHarness.remount();
   });
 

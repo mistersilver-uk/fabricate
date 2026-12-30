@@ -30,6 +30,19 @@ export function labelOrHintSubstringFilter(options, query) {
   );
 }
 
+/** `filter` that also keeps a row whose `valueLabel` contains the query, in list order. */
+export function withValueLabel(filter) {
+  return (options, query) => {
+    if (!query) return options;
+    const kept = new Set(filter(options, query));
+    const named = (option) =>
+      String(option.valueLabel || '')
+        .toLowerCase()
+        .includes(query);
+    return options.filter((option) => kept.has(option) || named(option));
+  };
+}
+
 /** `labelSubstringFilter` that also keeps a row whose `meta` contains the query. */
 export function labelOrMetaSubstringFilter(options, query) {
   if (!query) return options;

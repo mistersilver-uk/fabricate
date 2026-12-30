@@ -6,6 +6,7 @@
 import { deriveToolSourceFromComponents } from '../../migration/migrateToolsToFirstClass.js';
 import { normalizeCategoryIconMap } from '../../utils/categoryIcons.js';
 import { isExportVersion } from '../../utils/exportVersion.js';
+import { normalizeCategoryTree } from '../categoryTree.js';
 import { normalizeCharacterPrerequisiteList } from '../characterPrerequisites.js';
 import { normalizeGatheringRealmSettings } from '../gatheringRealms.js';
 import { normalizeModifierLibrary } from '../modifierLibrary.js';
@@ -185,6 +186,12 @@ function systemLibraryFields(system, parts) {
     componentCategoryIcons: normalizeCategoryIconMap(
       system.componentCategoryIcons,
       _iconAllowance(system.componentCategoryIcons, scopeBasis.componentCategories)
+    ),
+    // Each category tree, pruned against its own vocabulary basis like the icon maps.
+    categoryTree: normalizeCategoryTree(system.categoryTree, scopeBasis.recipeCategories),
+    componentCategoryTree: normalizeCategoryTree(
+      system.componentCategoryTree,
+      scopeBasis.componentCategories
     ),
     // Transitional aliases for existing UI code paths
     categories: scopeBasis.recipeCategories ?? [],

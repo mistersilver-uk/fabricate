@@ -128,8 +128,8 @@ export const sortRecipes = (rows, options) => sortEntities(rows, options, RECIPE
 export const paginateRecipes = (rows, options) => paginateEntities(rows, options, RECIPE_ADAPTER);
 export const describeActiveFilters = (filters) =>
   describeActiveEntityFilters(filters, RECIPE_ADAPTER);
-export const groupRecipesByCategory = (rows, totals) =>
-  groupEntitiesByCategory(rows, totals, RECIPE_ADAPTER);
+export const groupRecipesByCategory = (rows, totals, categoryView = null) =>
+  groupEntitiesByCategory(rows, totals, RECIPE_ADAPTER, categoryView);
 
 /** Pill kinds whose number is a Target, or which name a character value: never a DC. */
 const TARGET_CHECK_KINDS = new Set(['target', 'attribute', 'dynamicTarget']);

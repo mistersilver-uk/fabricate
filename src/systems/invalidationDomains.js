@@ -123,6 +123,8 @@ export const SYSTEM_FIELD_DOMAINS = Object.freeze({
   componentCategories: Object.freeze([LABELLING]),
   categoryIcons: Object.freeze([LABELLING]),
   componentCategoryIcons: Object.freeze([LABELLING]),
+  categoryTree: Object.freeze([LABELLING]),
+  componentCategoryTree: Object.freeze([LABELLING]),
   visibilityMode: Object.freeze([ACCESS_AND_KNOWLEDGE]),
   recipeVisibility: Object.freeze([ACCESS_AND_KNOWLEDGE]),
   requirements: Object.freeze([RESOLUTION_CONFIG]),

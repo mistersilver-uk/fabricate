@@ -471,7 +471,7 @@ describe('the system Component Rules editor over the world layer', () => {
 
   describe('the category control is ONE select whose first option is the inherit option', () => {
     it('offers the inherit option FIRST and selects it while the section inherits', async () => {
-      const { target } = await openEditor(componentRecord('ingot', 'Iron Ingot', 'Refined'));
+      const { target } = await openEditor(componentRecord('ingot', 'Iron Ingot', 'Refined'), { categoryOptions: ['Raw'] });
       const trigger = target.querySelector(CATEGORY_TRIGGER);
       assert.ok(Boolean(trigger), 'the editor renders its category control');
       assert.equal(
@@ -479,10 +479,10 @@ describe('the system Component Rules editor over the world layer', () => {
         localized(`${COMP}.Category.Label`),
         'and it still announces the name the native control did'
       );
-      assert.equal(
-        selectOptionValues(target, CATEGORY_TRIGGER)[0],
-        '__inherit',
-        'the inherit option is folded into the control rather than living beside it'
+      assert.deepEqual(
+        selectOptionValues(target, CATEGORY_TRIGGER),
+        ['__inherit', 'general', 'Raw'],
+        'the inherit option comes first, and the unlisted world value is not offered again'
       );
       const [inheritLabel] = selectOptionLabels(target, CATEGORY_TRIGGER);
       closeSelectPanel(target, CATEGORY_TRIGGER);

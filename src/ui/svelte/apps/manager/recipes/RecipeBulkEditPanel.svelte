@@ -68,7 +68,7 @@
   import BulkEditSection from '../BulkEditSection.svelte';
   import BulkEditSelect from '../BulkEditSelect.svelte';
   import { localize } from '../../../util/foundryBridge.js';
-  import { getRecipeCategoryLabel } from '../../../../../utils/recipeCategories.js';
+  import { categoryPickerList } from '../categoryViewOptions.js';
   import {
     RECIPE_BULK_LOCK_VALUES,
     RECIPE_BULK_STATUS_VALUES,
@@ -93,6 +93,7 @@
   let {
     count = 0,
     categoryOptions = [],
+    recipeCategoryView = null,
     checkTierAxis = { available: false, reason: 'noTiers' },
     checkTierOptions = [],
     // The active crafting check's evaluation, which names each tier's DC, Target or adjustment.
@@ -283,10 +284,7 @@
    */
   const categorySelectOptions = $derived([
     { value: '', label: leaveUnchangedLabel },
-    ...categoryOptions.map((category) => ({
-      value: category,
-      label: getRecipeCategoryLabel(category, localize),
-    })),
+    ...categoryPickerList(recipeCategoryView, draft?.category || '', categoryOptions, text),
   ]);
 
   const checkTierInstructionsGroup = $derived(

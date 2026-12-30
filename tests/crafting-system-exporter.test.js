@@ -508,3 +508,18 @@ test('prepareForImport: passes gathering bundle through in keep mode', () => {
   assert.equal(prepared.gatheringEnvironments.length, 1);
   assert.ok(prepared.gatheringConfig.system);
 });
+
+test('export then import round-trips both category trees', async () => {
+  const { normalizeSystem } = await import('../src/systems/normalize/system.js');
+  const categoryTree = { parents: { rope: 'sundries' }, disabled: ['sundries'], order: { sundries: 0 } };
+  const componentCategoryTree = { parents: { ingot: 'metal' }, disabled: [], order: { metal: 1 } };
+  const system = makeSystem({
+    categories: ['Sundries', 'Rope'],
+    componentCategories: ['Metal', 'Ingot'],
+    categoryTree,
+    componentCategoryTree
+  });
+  const payload = JSON.parse(JSON.stringify(buildExportPayload(system, [], '1.0.0')));
+  const imported = normalizeSystem(prepareForImport(payload, 'keep').system);
+  assert.deepEqual([imported.categoryTree, imported.componentCategoryTree], [categoryTree, componentCategoryTree]);
+});

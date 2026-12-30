@@ -88,6 +88,7 @@ const COMPONENT_ADAPTER = Object.freeze({
   defaultPageSize: COMPONENT_DEFAULT_PAGE_SIZE,
   categoryOf: componentCategoryOf,
   compareCategories,
+  generalLast: true,
   categorySortKey: 'category',
   sortValues: Object.freeze({
     essences: (component) => essenceNames(component).length,
@@ -120,8 +121,8 @@ export const paginateComponents = (rows, options) =>
   paginateEntities(rows, options, COMPONENT_ADAPTER);
 export const describeActiveComponentFilters = (filters) =>
   describeActiveEntityFilters(filters, COMPONENT_ADAPTER);
-export const groupComponentsByCategory = (rows, totals) =>
-  groupEntitiesByCategory(rows, totals, COMPONENT_ADAPTER);
+export const groupComponentsByCategory = (rows, totals, categoryView = null) =>
+  groupEntitiesByCategory(rows, totals, COMPONENT_ADAPTER, categoryView);
 
 /**
  * The category filter's options: every category present on a row, plus any authored-but-unused

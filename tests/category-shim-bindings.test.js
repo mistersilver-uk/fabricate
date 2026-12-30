@@ -73,9 +73,7 @@ const RETIRED_NAMES = Object.freeze(
 );
 
 /** Retired names that are still declared somewhere, recorded rather than merged. */
-const PINNED_EXCEPTIONS = Object.freeze({
-  GENERAL_RECIPE_CATEGORY: ['src/ui/svelte/stores/craftingStore.svelte.js'],
-});
+const PINNED_EXCEPTIONS = Object.freeze({});
 
 const REPOSITORY_ROOT = path.join(import.meta.dirname, '..');
 

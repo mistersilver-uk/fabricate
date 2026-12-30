@@ -5818,7 +5818,8 @@
             "Title": "Category",
             "Label": "Component category",
             "Sub": "World default, or a category from {system}.",
-            "InheritOption": "Inherit from world · {category}"
+            "InheritOption": "Inherit from world · {category}",
+            "InheritOff": "Switched off in this system"
           },
           "UnlinkAction": "Unlink component",
           "ProgressiveDifficultyMicro": "DC",
@@ -5968,6 +5969,11 @@
             "NoCounters": "This system has no counters yet.",
             "OpenCounters": "Open counters"
           }
+        },
+        "Category": {
+          "PickerOff": "Switched off",
+          "PickerOffParent": "Not offered while {parent} is off",
+          "PickerNotInList": "Not in this system's list"
         },
         "TagsCategories": {
           "Kicker": "System vocabulary",

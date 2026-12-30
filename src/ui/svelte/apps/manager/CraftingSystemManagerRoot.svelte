@@ -12,11 +12,11 @@
     resolveRecipeCheckTierOptions,
     resolveRecipeFixedOutcomeTierOptions,
   } from '../../../../utils/routedOutcomeKeywords.js';
-  import { getEffectiveRecipeCategories } from '../../../../utils/recipeCategories.js';
   import {
     getComponentCategoryLabel,
     normalizeComponentCategory,
   } from '../../../../utils/componentCategories.js';
+  import { categoryTreeView } from '../../../../systems/categoryTree.js';
   import { categoryIconFor } from '../../../../utils/categoryIcons.js';
   // ── Complications: the trigger picker's option labels ─────────────────── A check
   // trigger carries no authored name — `_normalizeUnifiedTrigger` drops `label` deliberately.
@@ -28,10 +28,7 @@
   import { salvagePresetTiers } from './component/salvageDcPresets.js';
   import { buildVocabularyUsage, dedupeVocabularyEntries } from '../../../model/vocabularyUsage.js';
   import { createRecipeBrowserState } from '../../../model/recipeBrowserModel.js';
-  import {
-    componentCategoryOptions,
-    createComponentBrowserState,
-  } from '../../../model/componentBrowserModel.js';
+  import { createComponentBrowserState } from '../../../model/componentBrowserModel.js';
   import {
     createComponentBulkDraft,
     toBulkComponentEdit,
@@ -380,6 +377,12 @@
   let toolValidationFocusNonce = $state(0);
 
   const selectedSystem = $derived($viewState.selectedSystem);
+  const recipeCategoryView = $derived(
+    categoryTreeView(selectedSystem?.categories, selectedSystem?.categoryTree)
+  );
+  const componentCategoryView = $derived(
+    categoryTreeView(selectedSystem?.componentCategories, selectedSystem?.componentCategoryTree)
+  );
   const selectedSystemId = $derived(selectedSystem?.id || '');
   const systemsLoading = $derived($viewState.systemsLoading === true);
   // The system import report and the folder-aware component drop.
@@ -985,8 +988,7 @@
       salvageResolutionMode === 'progressive' ||
       gatheringProgressive
   );
-  // Behaviour-preserving by construction: the same three axes ANDed with the same two view terms
-  // this derivation always had.
+  // The three difficulty axes ANDed with the two view terms.
   const componentDifficultyShown = $derived(
     currentView === 'component-edit' && componentDifficultyAxisProgressive && !!componentForEdit
   );
@@ -1007,9 +1009,6 @@
     announce: (message) =>
       announceBulkSelectionEmptied('components', message ?? selectionClearedAnnouncement()),
   });
-  const componentBulkCategoryOptions = $derived(
-    componentCategoryOptions(itemCards, selectedSystem?.componentCategories || [])
-  );
   // What deleting the current selection would do.
   const componentBulkDeleteImpact = $derived(
     store.describeComponentDelete?.(componentBulk.ids) ?? {
@@ -1052,11 +1051,6 @@
       craftingCheckMode: checks.craftingCheckMode,
       tierOptions: recipeCheckTierOptions,
     })
-  );
-  // The system's AUTHORED vocabulary, which is what the single-recipe editor's own select offers —
-  // not the browser filter's in-use tally.
-  const recipeBulkCategoryOptions = $derived(
-    getEffectiveRecipeCategories(selectedSystem?.categories || [])
   );
   // What deleting the current selection would do.
   const recipeBulkDeleteImpact = $derived.by(() => {
@@ -4538,6 +4532,7 @@
           showEssences={componentEditShowEssences}
           showSalvage={componentSalvageEnabled}
           categoryOptions={selectedSystem?.componentCategories || []}
+          {componentCategoryView}
           {salvageResolutionMode}
           {salvageOutcomeNames}
           {salvageCheckEnabled}
@@ -4597,6 +4592,7 @@
         selectedSystemResolutionMode={selectedSystem?.resolutionMode || 'simple'}
         difficultyAxisProgressive={componentDifficultyAxisProgressive}
         categoryVocabulary={selectedSystem?.componentCategories || []}
+        {componentCategoryView}
         bind:browserState={componentBrowserState}
         dropEnabled={!!selectedSystemId && !!services?.onDropItem}
         onSearchChange={(term) => store.setItemSearch?.(term)}
@@ -4637,6 +4633,7 @@
         craftingModifierInertCause={recipeCraftingModifierInertCause}
         onOpenChecks={() => setView('checks')}
         categories={selectedSystem?.categories || []}
+        {recipeCategoryView}
         onSetCategory={handleSetRecipeCategory}
         routingProvider={recipeRoutingProvider}
         routedOutcomeTierOptions={recipeRoutedOutcomeTierOptions}
@@ -4674,6 +4671,7 @@
       <AccessTabView
         recipes={$viewState.recipes || []}
         recipeCategories={$viewState.recipeCategories || []}
+        {recipeCategoryView}
         recipeSearchTerm={$viewState.recipeSearchTerm || ''}
         selectedRecipeId={selectedRecipeIdForAccess}
         onSearchChange={(term) => store.setRecipeSearch?.(term)}
@@ -4724,6 +4722,7 @@
       <RecipesBrowserView
         recipes={$viewState.recipes || []}
         recipeCategories={$viewState.recipeCategories || []}
+        {recipeCategoryView}
         recipeSearchTerm={$viewState.recipeSearchTerm || ''}
         selectedRecipeId={selectedRecipe?.id || ''}
         {selectedSystemId}
@@ -5045,7 +5044,7 @@
             <ComponentBulkEditPanel
               count={componentBulk.count}
               systemName={selectedSystem?.name || ''}
-              categoryOptions={componentBulkCategoryOptions}
+              {componentCategoryView}
               tags={selectedSystem?.itemTags || []}
               showEssences={selectedSystem?.features?.essences === true}
               essenceDefinitions={selectedSystem?.essenceDefinitions || []}
@@ -5190,7 +5189,7 @@
           {#if recipeBulk.count > 0}
             <RecipeBulkEditPanel
               count={recipeBulk.count}
-              categoryOptions={recipeBulkCategoryOptions}
+              {recipeCategoryView}
               checkTierAxis={recipeBulkCheckTierAxis}
               checkTierOptions={recipeCheckTierOptions}
               checkEvaluation={recipeCheckTierEvaluation}
@@ -5283,6 +5282,7 @@
     open={importFlow.importMappingOpen}
     folders={importFlow.importMappingFolders}
     componentCategories={selectedSystem?.componentCategories || []}
+    {componentCategoryView}
     itemTags={selectedSystem?.itemTags || []}
     onAddCategory={addComponentCategory}
     onCommit={importFlow.commitImportFolderMapping}

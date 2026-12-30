@@ -19,7 +19,6 @@
   import {
     GENERAL_RECIPE_CATEGORY,
     getEffectiveRecipeCategories,
-    getRecipeCategoryLabel,
     normalizeRecipeCategory,
   } from '../../../../../utils/recipeCategories.js';
   import { formatTimeRequirementCompact } from '../../../util/localizedRecipeDuration.js';
@@ -69,6 +68,7 @@
     isMultiStep = false,
     // Category is authored here rather than in the rail; `categories` is the system's own list.
     categories = [],
+    recipeCategoryView = null,
     onSetCategory = () => {},
     checkTierOptions = [],
     // The active crafting check's evaluation, which names each tier's DC, Target or adjustment.
@@ -169,15 +169,10 @@
   // Category options: the system's custom list (or the neutral "general" fallback), keeping a
   // stale custom value selectable so the field never silently blanks.
   const effectiveCategories = $derived(getEffectiveRecipeCategories(categories));
-  const hasCustomCategories = $derived(effectiveCategories.length > 1);
-  const currentCategory = $derived(normalizeRecipeCategory(recipe?.category));
-  const categoryOptions = $derived(
-    !hasCustomCategories
-      ? [GENERAL_RECIPE_CATEGORY]
-      : effectiveCategories.includes(currentCategory)
-        ? effectiveCategories
-        : [...effectiveCategories, currentCategory]
+  const hasCustomCategories = $derived(
+    recipeCategoryView ? recipeCategoryView.byKey.size > 1 : effectiveCategories.length > 1
   );
+  const currentCategory = $derived(normalizeRecipeCategory(recipe?.category));
   const selectedCategory = $derived(
     hasCustomCategories ? currentCategory : GENERAL_RECIPE_CATEGORY
   );
@@ -190,7 +185,12 @@
 
   // The four option vocabularies, mapped beside this file rather than in it.
   const categorySelectOptions = $derived(
-    buildCategoryOptions(categoryOptions, (category) => getRecipeCategoryLabel(category, localize))
+    buildCategoryOptions(
+      hasCustomCategories ? recipeCategoryView : null,
+      selectedCategory,
+      hasCustomCategories ? effectiveCategories : [],
+      text
+    )
   );
 </script>
 

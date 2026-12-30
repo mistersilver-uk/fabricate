@@ -51,6 +51,8 @@ const VOCABULARY_PROPS = Object.freeze(['actions', 'systems', 'vocabulary']);
 /** The root's `<script>` module specifiers, pinned from `origin/main` at `7304be93`. */
 const ROOT_IMPORT_SPECIFIERS = Object.freeze([
   '../../../../config/currencyProviders.js',
+  // Both category trees are read once, as views every library and editor takes.
+  '../../../../systems/categoryTree.js',
   // The world Tool entry's `Preview as` region resolves its
   // Tool's world-default prerequisites against ONE actor, and the roster it offers is the shared,
   // GM-configurable player-character predicate rather than a second `type === 'character'` test.
@@ -64,7 +66,6 @@ const ROOT_IMPORT_SPECIFIERS = Object.freeze([
   '../../../../utils/componentCategories.js',
   '../../../../utils/craftingCheckExpression.js',
   '../../../../utils/failureResultPolicy.js',
-  '../../../../utils/recipeCategories.js',
   '../../../../utils/routedOutcomeKeywords.js',
   '../../../managerExtensions.js',
   '../../../model/componentBrowserModel.js',

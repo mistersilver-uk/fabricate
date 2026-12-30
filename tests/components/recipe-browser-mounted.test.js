@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 
+import { CATEGORY_PATH_SEPARATOR } from '../../src/ui/model/categoryTreeOptions.js';
+import { matchesCategory, playerCategoryOptions } from '../../src/ui/model/playerCategoryFilter.js';
 import { injectedCss } from '../helpers/chipPaint.js';
 import {
   createMountedComponentHarness,
@@ -15,8 +17,10 @@ import { chipToneOf } from '../helpers/chipTone.js';
 import { NON_PHRASING_CONTENT } from '../helpers/listRowContract.js';
 import {
   chooseSelectOption,
+  closeSelectPanel,
   openSelectPanel,
   selectOptionValues,
+  selectTriggerText,
 } from '../helpers/select-control.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -473,6 +477,42 @@ describe('RecipeBrowser mounted behavior', () => {
 
     chooseSelectOption(target, trigger, 'weapons');
     assert.deepEqual(chosen, ['weapons'], 'category change forwards the selected id');
+  });
+
+  it('nests a child under its parent, and choosing the parent lists the child’s recipe', async () => {
+    const filed = (id, category, categoryParent, categoryRank) =>
+      recipe({ id, category, categoryLabel: category, categoryParent, categoryRank });
+    const summaries = [filed('r-blade', 'Blades', 'Smithing', 1), filed('r-salve', 'Salves', '', 2)];
+    const choose = (key) =>
+      harness.setProps({
+        categoryFilter: key,
+        recipes: summaries.filter((summary) => !key || matchesCategory(summary, key)),
+      });
+    const trigger = '[data-crafting-category-filter]';
+    const target = await harness.mount({
+      recipes: summaries,
+      totalCount: summaries.length,
+      categories: playerCategoryOptions(summaries),
+      onCategoryChange: choose,
+    });
+
+    const panel = openSelectPanel(target, trigger);
+    const child = panel.querySelector('[data-popover-option="blades"]');
+    assert.ok(child.hasAttribute('aria-describedby'), 'the child is listed under its parent');
+    closeSelectPanel(target, trigger);
+
+    chooseSelectOption(target, trigger, 'smithing');
+    await Promise.resolve();
+    const rows = [...target.querySelectorAll('[data-recipe-id]')];
+    assert.deepEqual(rows.map((row) => row.dataset.recipeId), ['r-blade']);
+
+    chooseSelectOption(target, trigger, 'blades');
+    await Promise.resolve();
+    assert.equal(
+      selectTriggerText(target, trigger),
+      `Smithing${CATEGORY_PATH_SEPARATOR}Blades`,
+      'a chosen child reads as its path'
+    );
   });
 
   it('hides the category dropdown when no categories are supplied', async () => {

@@ -141,6 +141,11 @@ export const RECIPE_RAW = [
   // The Overview tab resolves the recipe's category label for its Category select, and maps its
   // four converted cells' option lists beside itself.
   'src/ui/svelte/apps/manager/recipe/recipeOverviewSelectOptions.js',
+  'src/utils/categoryIcons.js',
+  'src/utils/scalars.js',
+  'src/systems/categoryTree.js',
+  'src/ui/svelte/apps/manager/categoryViewOptions.js',
+  'src/ui/model/categoryTreeOptions.js',
   // …which names a character-value tier by its adjustment through the shared formatter.
   'src/utils/checkAdjustmentFormat.js',
   // …and a count tier by its successes needed, the default's from the pool.

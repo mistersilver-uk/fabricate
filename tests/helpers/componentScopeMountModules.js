@@ -339,6 +339,10 @@ export function createComponentsBrowserViewHarness({ repoRoot, tmpPrefix }) {
         'src/ui/model/componentBrowserModel.js',
         // ... which runs on the shared adapter-driven pipeline.
         'src/ui/model/entityBrowserModel.js',
+        'src/utils/categoryIcons.js',
+        'src/systems/categoryTree.js',
+        'src/ui/svelte/apps/manager/categoryViewOptions.js',
+        'src/ui/model/categoryTreeOptions.js',
         // entityBrowserModel imports the shared category totals; omitting it hangs the suite
         // (`# cancelled`) rather than failing it.
         'src/ui/model/browserGroupCounts.js',

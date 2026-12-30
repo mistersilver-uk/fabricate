@@ -514,3 +514,42 @@ describe('the Select’s hint matching', () => {
     assert.deepEqual(labels(), ['Ember Court'], 'the label still matches');
   });
 });
+
+describe('the Select’s valueLabel', () => {
+  /** Each nested option named by its path from the level-0 option above it. */
+  const parentOf = (index) => FACTIONS.slice(0, index).findLast((option) => !option.level);
+  const PATHS = FACTIONS.map((option, index) =>
+    option.level ? { ...option, valueLabel: `${parentOf(index).label} › ${option.label}` } : option
+  );
+  const shown = () => trigger().querySelector('.fabricate-select-value').textContent;
+
+  for (const [why, options, path] of [
+    ['writes the chosen option’s valueLabel on the trigger', PATHS, PATHS[1].valueLabel],
+    ['writes the label on the trigger for an option without one', FACTIONS, FACTIONS[1].label],
+  ]) {
+    it(`${why}, and lists the label`, async () => {
+      await mountSelect({ ...SEARCH, options, value: 'smiths' });
+      assert.equal(shown(), path);
+      await open();
+      assert.deepEqual(
+        labels(),
+        FACTIONS.map((option) => option.label)
+      );
+    });
+  }
+
+  it('matches a query against valueLabel too, so a parent’s name finds its children', async () => {
+    for (const [options, matched] of [
+      [PATHS, FACTIONS.slice(0, 3)],
+      [FACTIONS, FACTIONS.slice(0, 1)],
+    ]) {
+      await mountSelect({ ...SEARCH, options });
+      await open();
+      await type('ironwrights');
+      assert.deepEqual(
+        labels(),
+        matched.map((option) => option.label)
+      );
+    }
+  });
+});

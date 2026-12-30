@@ -29,6 +29,7 @@ import {
 // The row and inspector states are chips, so the tone is the chip's own class.
 import { chipToneOf } from '../helpers/chipTone.js';
 import { getCaseById } from '../../scripts/lib/viewLabCases.js';
+import { categoryTreeView } from '../../src/systems/categoryTree.js';
 import { evaluateIterativeReadiness } from '../../src/systems/iterative/iterativeReadiness.js';
 import { RESOLUTION_MODES } from '../../src/systems/resolutionModeAvailability.js';
 import {
@@ -178,6 +179,10 @@ const RECIPE_RAW_MODULES = [
   ...CHECK_TARGET_RAW_MODULES,
   // ... which runs on the shared adapter-driven pipeline.
   'src/ui/model/entityBrowserModel.js',
+  'src/utils/categoryIcons.js',
+  'src/systems/categoryTree.js',
+  'src/ui/svelte/apps/manager/categoryViewOptions.js',
+  'src/ui/model/categoryTreeOptions.js',
   // entityBrowserModel imports the shared category totals.
   'src/ui/model/browserGroupCounts.js',
   // ... and the shared page-window model too. Same consequence.
@@ -581,6 +586,24 @@ describe('RecipesBrowserView filtering and sorting', () => {
     flushSync();
     assert.deepEqual(rowIds(root), ['r3']);
     assert.ok(root.querySelector('[data-recipe-filter-chip="lock"]'));
+  });
+
+  it('filters by a parent category and shows its child category rows', async () => {
+    const rows = [
+      makeRecipe({ id: 'p', name: 'Parent', category: 'Forging' }),
+      makeRecipe({ id: 'c', name: 'Child', category: 'Weaponsmithing' }),
+      makeRecipe({ id: 'o', name: 'Other', category: 'Rope' })
+    ];
+    const root = await browser.mount({
+      recipes: rows,
+      showRecipeCategories: true,
+      recipeCategories: rows.map((row) => ({ name: row.category, count: 1 })),
+      recipeCategoryView: categoryTreeView(['Forging', 'Weaponsmithing', 'Rope'], {
+        parents: { weaponsmithing: 'forging' }
+      })
+    });
+    chooseSelectOption(root, '[data-recipe-category-filter]', 'Forging');
+    assert.deepEqual(rowIds(root).toSorted((a, b) => a.localeCompare(b)), ['c', 'p']);
   });
 
   it('flips the sort direction without changing the sort key', async () => {

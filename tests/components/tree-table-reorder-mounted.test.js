@@ -445,6 +445,25 @@ describe('TreeTable reorder', () => {
       assert.ok(!over.classList.contains('is-drop-into'), 'the mark clears on the drop');
     });
 
+    it('files nothing under a leaf row, by drop or by Alt and Right, and as before without it', async () => {
+      for (const leaf of [false, true]) {
+        const { calls, record } = recorder();
+        const rows = ROWS.map((row) => (row.id === 'travel' ? { ...row, leaf } : row));
+        const target = await mount({ rows, reorderable: true, reparent: true, onReorder: record });
+        const shortcuts = rowOf(target, 'misc').getAttribute('aria-keyshortcuts');
+        assert.equal(shortcuts.includes('Alt+ArrowRight'), !leaf, `shortcuts, leaf ${leaf}`);
+        press(rowOf(target, 'misc'), 'ArrowRight');
+        fire(gripOf(rowOf(target, 'misc')), 'dragstart');
+        const over = rowOf(target, 'travel');
+        fire(over, 'dragover');
+        assert.equal(over.classList.contains('is-drop-into'), !leaf, `marked into, leaf ${leaf}`);
+        fire(over, 'drop');
+        const into = leaf ? [] : [['misc', 'travel', 0]];
+        assert.deepEqual(calls, [...into, ...into], `leaf ${leaf}`);
+        harness.remount();
+      }
+    });
+
     it('refuses a drop it does not allow, leaving the pointer’s default', async () => {
       const { calls, record } = recorder();
       const target = await mount({ reorderable: true, onReorder: record });

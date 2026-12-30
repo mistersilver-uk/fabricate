@@ -1836,7 +1836,7 @@
     "spec": "<TreeTable>",
     "draws": ".spec-head + .stage.col > div:nth-of-type(1)",
     "path": "src/ui/svelte/components/TreeTable.svelte",
-    "note": "The category tree: an open, selected, built-in parent, a switched-off child, a custom child closing the guide, a closed parent and a leaf; the search field and New category are the caller's search and actions slots, which a JSON row cannot fill.",
+    "note": "The category tree: an open, selected, built-in parent, a switched-off child, a custom child closing the guide, a closed parent and a built-in leaf whose box is checked and unavailable; the search field and New category are the caller's search and actions slots, which a JSON row cannot fill.",
     "partial": "without the search and actions slots",
     "undrawn": {
       "Categories": "the treegrid's accessible name",
@@ -1923,6 +1923,8 @@
           "label": "Travel",
           "icon": "fas fa-tag",
           "locked": true,
+          "checkLocked": true,
+          "leaf": true,
           "uses": 2
         }
       ],

@@ -93,6 +93,27 @@ describe('TreeTable move rules', () => {
     assert.equal(keyMove(NODES, 'work', 'ArrowRight', REPARENT), null, 'nothing above');
   });
 
+  it('files no row under a leaf, by plan or drop, and moves the leaf itself as before', () => {
+    for (const leaf of [false, true]) {
+      const nodes = treeNodesOf(ROWS.map((row) => (row.id === 'travel' ? { ...row, leaf } : row)));
+      const travel = nodes.find((node) => node.id === 'travel');
+      const filed = reported(planMove(nodes, 'smith', 'travel', 0, REPARENT));
+      assert.deepEqual(filed, leaf ? null : ['smith', 'travel', 0], `leaf ${leaf}`);
+      const drop = dropOn(nodes, 'misc', travel, 0.5, false, REPARENT);
+      assert.deepEqual(
+        [reported(drop.move), drop.mark],
+        leaf ? [['misc', '', 3], 'after'] : [['misc', 'travel', 0], 'into'],
+        `a leaf's middle lands beside it, leaf ${leaf}`
+      );
+      assert.deepEqual(reported(keyMove(nodes, 'travel', 'ArrowDown')), ['travel', '', 3]);
+      assert.deepEqual(reported(keyMove(nodes, 'misc', 'ArrowRight', REPARENT)), [
+        'misc',
+        'crafts',
+        1,
+      ]);
+    }
+  });
+
   it('keeps a row with children at the top level', () => {
     assert.equal(keyMove(NODES, 'crafts', 'ArrowRight', REPARENT), null);
     assert.equal(planMove(NODES, 'crafts', 'learn', 1, REPARENT), null);

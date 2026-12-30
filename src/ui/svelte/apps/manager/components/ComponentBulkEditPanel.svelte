@@ -51,7 +51,7 @@
   import Well from '../../../components/Well.svelte';
   import { localize } from '../../../util/foundryBridge.js';
   import { announceAfterFocusMove } from '../../../util/announceAfterFocus.js';
-  import { getComponentCategoryLabel } from '../../../../../utils/componentCategories.js';
+  import { bulkCategoryItems } from '../categoryViewOptions.js';
   // The `essenceDefinitions` PROP stays unfiltered — the warning count reads authored values
   // against it — and only the inset narrows.
   import { visibleEssenceOptions } from '../../../../model/essenceValidation.js';
@@ -77,6 +77,7 @@
     count = 0,
     systemName = '',
     categoryOptions = [],
+    componentCategoryView = null,
     tags = [],
     showEssences = false,
     essenceDefinitions = [],
@@ -173,13 +174,7 @@
 
   // CATEGORY HERE: the system's categories, reference-sorted. No `Inherit from world` — see above.
   const categoryItems = $derived(
-    (Array.isArray(categoryOptions) ? categoryOptions : [])
-      .map((option) => ({
-        id: String(option?.name ?? ''),
-        name: getComponentCategoryLabel(String(option?.name ?? ''), localize),
-      }))
-      .filter((item) => item.id)
-      .sort(byName)
+    bulkCategoryItems(componentCategoryView, stagedCategory, categoryOptions, text)
   );
   const categoryPageView = $derived(
     pageBulkInsetRows(categoryItems, { query: categoryView.query, pageIndex: categoryView.page })
@@ -542,18 +537,19 @@
           ? format(
               `${KEY}.CategoryOptionStagedAria`,
               '{category}: staged as the category here. Activate to leave the category unchanged.',
-              { category: item.name }
+              { category: item.path }
             )
           : format(
               `${KEY}.CategoryOptionAria`,
               '{category}: set as the category here on every selected component',
-              { category: item.name }
+              { category: item.path }
             )}
         disabled={inert}
         onclick={() => chooseCategory(item.id)}
       >
+        {#if item.level}<span style:width="var(--fab-space-2)"></span>{/if}
         <i class={chosen ? 'fas fa-circle-check' : 'far fa-circle'} aria-hidden="true"></i>
-        <span class="fab-bulk-inset-name">{item.name}</span>
+        <span class="fab-bulk-inset-name">{item.name}{item.hint ? ` · ${item.hint}` : ''}</span>
         <span class="fab-bulk-inset-meta"
           >{carried(countSelectedWithCategory(selectedCards, item.id))}</span
         >

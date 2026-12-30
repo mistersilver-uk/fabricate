@@ -79,11 +79,10 @@
     craftingModifierMaxPicks = null,
     craftingModifierInertCause = '',
     onOpenChecks = () => {},
-    // Category lives on the Overview tab.
-    categories = [],
+    categories = [], // the Overview tab's own; `recipeCategoryView` is a tree view or `null`
+    recipeCategoryView = null,
     onSetCategory = () => {},
-    // Result routing: the mode, the tiers the policy offers, and `routedCheckFacts`' every tier the
-    // system defines, the check's evaluation and its fixed gaps.
+    // Result routing: the mode, the policy's tiers, every tier the system defines, and the check.
     routingProvider = null,
     routedOutcomeTierOptions = [],
     routedCheck = {},
@@ -394,6 +393,7 @@
             onChooseImage={chooseImage}
             {isMultiStep}
             {categories}
+            {recipeCategoryView}
             {onSetCategory}
             {checkTierOptions}
             {checkEvaluation}

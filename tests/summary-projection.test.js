@@ -410,9 +410,8 @@ describe('summary purity — zero exact-evaluation calls', () => {
     assert.equal(counters.get('evaluateCraftability'), 0);
   });
 
-  // The structural half of the invariant: only pure projection leaves, no manager, engine,
-  // builder or visibility service. The exact set holds static, re-exported, side-effect and
-  // `import()` specifiers alike, so adding one here is a deliberate act.
+  // Only pure projection leaves, no manager, engine, builder or visibility service; the exact
+  // set holds every specifier form, so adding one here is a deliberate act.
   defineStructureContract(
     'holds no collaborator it could call either function on',
     'src/ui/presenters/summaryProjection.js',
@@ -425,6 +424,7 @@ describe('summary purity — zero exact-evaluation calls', () => {
             '../../systems/stepRecipeView.js',
             '../../utils/componentCategories.js',
             '../../utils/recipeCategories.js',
+            '../model/recipeCategoryPlacement.js',
             '../svelte/util/craftingImageDefaults.js',
             './craftingBrowseStatus.js',
           ],

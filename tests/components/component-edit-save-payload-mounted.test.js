@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
 
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
+import { categoryTreeView } from '../../src/systems/categoryTree.js';
 import { componentEditViewHarness } from '../helpers/componentEditViewModules.js';
+import { chooseSelectOption, selectOptionValues } from '../helpers/select-control.js';
 
 const harness = componentEditViewHarness('fabricate-component-save-payload-');
 
@@ -136,6 +138,26 @@ describe('ComponentEditView — the save payload follows the section flags', () 
     const updates = await saveAndRead(target, saves);
     assert.equal(updates.category, 'metal');
     assert.deepEqual(updates.complications, [], 'an empty complications list is still written');
+  });
+
+  it('picks a child category from the tree picker and saves its stored name', async () => {
+    const vocabulary = ['Metal', 'Ore', 'Hidden'];
+    const { props: mountProps, saves } = props({
+      categoryOptions: vocabulary,
+      componentCategoryView: categoryTreeView(vocabulary, {
+        parents: { ore: 'metal' },
+        disabled: ['hidden'],
+      }),
+    });
+    const target = await harness.mount(mountProps);
+    assert.deepEqual(selectOptionValues(target, '[data-component-edit-category]'), [
+      'general',
+      'metal',
+      'Ore',
+    ]);
+    chooseSelectOption(target, '[data-component-edit-category]', 'Ore');
+    const updates = await saveAndRead(target, saves);
+    assert.equal(updates.category, 'Ore');
   });
 
   it('with the salvage section off, a save carries no salvage key', async () => {

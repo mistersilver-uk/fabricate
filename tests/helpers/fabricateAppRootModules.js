@@ -83,6 +83,11 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/models/toolAlternatives.js',
     'src/ui/presenters/summaryProjection.js',
     'src/ui/presenters/summaryToolPresence.js',
+    // The summary's tree placement and the recipe browser's category path.
+    'src/ui/model/recipeCategoryPlacement.js',
+    'src/systems/categoryTree.js',
+    'src/utils/categoryIcons.js',
+    'src/ui/model/categoryTreeOptions.js',
     'src/systems/toolCheckBonus.js',
     'src/ui/extensionRegistry.js',
     'src/ui/playerExtensions.js',

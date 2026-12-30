@@ -67,6 +67,17 @@ Its options are that fixed check's success outcome tiers ranked ascending by `st
 Selecting a tier makes a craft that rolls below it fail outright (see `resolution-modes/spec.md`); the control is hidden for relative-type checks and for non-`routedByCheck` systems.
 Note: alchemy `checkMode: tiered` dispatches through the same routed-check runner but the engine forces `minOutcomeId: null` on that path, so a `minSuccessOutcomeId` carried on an alchemy tiered brew is inert at runtime — matching this control's hiding for alchemy (a value the GM cannot edit or clear here is also one the runtime ignores; see `resolution-modes/spec.md`).
 
+### Category pickers
+
+A category picker offers, after any inherit or leave-unchanged offer, `General` and then every assignable category of its own vocabulary in tree order, a child indented under its parent.
+The recipe Overview, the component category card, both bulk edit panels and the import mapping modal are category pickers.
+A category is assignable when it and its parent are switched on.
+A closed picker shows a child as `Parent › Child`, and the stored value is always the category's own name.
+A record whose category is not assignable, or names none in the list, keeps showing that value, marked as switched off, as not offered while its named parent is off, or as not in this system's list.
+When the world category a component inherits is switched off in the system, the inherit offer says so.
+A picker given no tree reads its vocabulary as a flat list.
+Import name matching pre-fills only an assignable category.
+
 ### Visibility Form
 
 Per-recipe visibility is authored on the **Access screen** (`recipe.access = { characterIds, playerIds }`), gated by the system's `visibilityMode: 'restricted'`.
@@ -687,6 +698,11 @@ The GM component surfaces: the component browser and the component editor.
 
 1. The GM component browser groups and filters by `Component.category`.
    Tags are edited in the component editor and, for a multi-row selection, in the browser's bulk edit panel; they must not be rendered as row chips, and rows show a single-line description, mirroring the Recipe Studio.
+   The component browser's category filter, group order, category sort and bulk edit follow the category tree rules of `ui-system-studio/spec.md`.
+   Choosing a parent shows the components filed under it and under its children, matched by folded name, and a filter naming a category that no longer exists scopes to that name alone and can be cleared.
+   The category sort and the groups share one comparator, which pins `General` last.
+   The recipe library, its category filter and the Access filter follow the same rules, with `General` keeping its alphabetical place among unplaced groups in the recipe library.
+   A child's group header reads `Parent › Child`, and a record's own chip keeps its own name.
 2. The GM component editor is a single scrolling column with no right rail.
    Back sits beside Save in the header.
    Source actions (replace by drop, unlink, open item sheet, copy UUID) are reachable from the identity strip; the component's progressive difficulty is authored in the body.

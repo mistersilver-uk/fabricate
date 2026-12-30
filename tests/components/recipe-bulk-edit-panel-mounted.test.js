@@ -31,7 +31,9 @@ import {
   BOOKS,
   FULL_IMPACT,
   bookTrigger,
+  CATEGORY_RAW_MODULES,
   chooseSegment,
+  describeCategoryPicker,
   focusHolder,
   MEMBERSHIP,
   pickBook,
@@ -53,7 +55,6 @@ const panel = withKeyedI18n(createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-recipe-bulk-panel-',
   rawModules: [
-    // The book axis is a `SearchablePopover`.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
     // `BulkDeleteCard`'s shared focus/announce ordering rule.
@@ -61,13 +62,11 @@ const panel = withKeyedI18n(createMountedComponentHarness({
     'src/utils/recipeCategories.js',
     // The one implementation behind both category shims; imports nothing.
     'src/utils/categoryNormalization.js',
-    // The pure staging model and its shared selection leaf. Both are STATIC imports of the
-    // component under test, and the shared harness's closure validator throws loudly on an
-    // omission — the hand-rolled suites are the ones that hang instead.
     'src/ui/model/recipeBulkEditModel.js',
     'src/utils/bulkSelectionModel.js',
     // The tier labels the single-recipe editor shares, which name a DC, a Target or an adjustment.
     'src/ui/svelte/apps/manager/recipe/recipeOverviewSelectOptions.js',
+    ...CATEGORY_RAW_MODULES,
     'src/utils/checkAdjustmentFormat.js',
     // …and a count tier by its successes needed, the default's from the pool.
     'src/systems/normalize/checkEvaluation.js',
@@ -87,8 +86,7 @@ const panel = withKeyedI18n(createMountedComponentHarness({
     'src/ui/svelte/components/Notice.svelte',
     'src/ui/svelte/apps/manager/BulkEditSection.svelte',
     'src/ui/svelte/apps/manager/BulkEditSelect.svelte',
-    // The shared set-delete card and the armed control inside it. Both are
-    // STATIC imports of the panel, so the closure validator throws on an omission.
+    // The shared set-delete card and the armed control inside it.
     'src/ui/svelte/apps/manager/BulkDeleteCard.svelte',
     'src/ui/svelte/components/ArmedDangerButton.svelte',
     'src/ui/svelte/apps/manager/recipes/RecipeBulkEditPanel.svelte'
@@ -159,6 +157,8 @@ after(() => {
 afterEach(() => {
   panel.remount();
 });
+
+describeCategoryPicker(mountPanel);
 
 describe('RecipeBulkEditPanel book picker', () => {
   it('offers the whole AUTHORED vocabulary, not the books the selection is already in', async () => {

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
+import { categoryTreeView } from '../../src/systems/categoryTree.js';
 import {
   SEARCHABLE_POPOVER_RAW_MODULES,
   PAGINATION_COMPILED_MODULES,
@@ -34,6 +35,11 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/craftingImageDefaults.js',
     // The one implementation behind both category shims; imports nothing.
     'src/utils/categoryNormalization.js',
+    'src/systems/categoryTree.js',
+    'src/ui/model/categoryTreeOptions.js',
+    'src/ui/svelte/apps/manager/categoryViewOptions.js',
+    'src/utils/categoryIcons.js',
+    'src/utils/scalars.js',
     'src/utils/recipeCategories.js'
   ],
   compiledModules: [
@@ -97,6 +103,23 @@ describe('AccessTabView (mounted)', () => {
     assert.equal(root.querySelectorAll('[data-access-row]').length, 2);
     assert.equal(grantChipText(root, 'alloy'), access('GrantChip', { chars: 2, players: 0 }));
     assert.equal(grantChipText(root, 'soul'), access('GrantChip', { chars: 0, players: 1 }));
+  });
+
+  it('filters by a parent category and lists the rows of its children', async () => {
+    const root = await harness.mount({
+      recipes: [
+        makeRecipe({ id: 'parent', category: 'Forging' }),
+        makeRecipe({ id: 'child', category: 'Weaponsmithing' }),
+        makeRecipe({ id: 'other', category: 'Rope' })
+      ],
+      recipeCategories: [{ name: 'Forging', count: 1 }],
+      recipeCategoryView: categoryTreeView(['Forging', 'Weaponsmithing', 'Rope'], {
+        parents: { weaponsmithing: 'forging' }
+      })
+    });
+    chooseSelectOption(root, '[data-access-category-filter]', 'Forging');
+    const ids = [...root.querySelectorAll('[data-access-row]')].map((row) => row.dataset.accessRow);
+    assert.deepEqual(ids.toSorted((a, b) => a.localeCompare(b)), ['child', 'parent']);
   });
 
   it('renders the danger "No access" chip when no one is granted', async () => {

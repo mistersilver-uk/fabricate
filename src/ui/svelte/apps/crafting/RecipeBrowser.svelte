@@ -6,6 +6,7 @@
   testable. The search and the pager are the shared primitives, each painting itself.
 -->
 <script>
+  import { CATEGORY_PATH_SEPARATOR } from '../../../model/categoryTreeOptions.js';
   import { localize } from '../../util/foundryBridge.js';
   import SearchField from '../../components/SearchField.svelte';
   import Pagination from '../../components/Pagination.svelte';
@@ -85,7 +86,15 @@
 
   const categoryOptions = $derived([
     { value: '', label: localize('FABRICATE.App.Crafting.Browser.AllCategories') },
-    ...categories.map((category) => ({ value: category.id, label: category.name })),
+    // A child is indented in the open list and reads `Parent › Child` while chosen.
+    ...categories.map((category) => ({
+      value: category.id,
+      label: category.name,
+      level: category.level,
+      valueLabel: category.parentName
+        ? `${category.parentName}${CATEGORY_PATH_SEPARATOR}${category.name}`
+        : undefined,
+    })),
   ]);
   const systemOptions = $derived([
     { value: '', label: localize('FABRICATE.App.Crafting.Browser.AllSystems') },

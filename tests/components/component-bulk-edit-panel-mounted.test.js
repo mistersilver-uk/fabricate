@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
 
+import { categoryTreeView } from '../../src/systems/categoryTree.js';
 import { createComponentBulkDraft } from '../../src/ui/model/componentBulkEditModel.js';
 import {
   BULK,
@@ -227,6 +228,23 @@ describe('ComponentBulkEditPanel category inset', () => {
     click(root.querySelector('[data-component-bulk-clear-category]'));
     assert.equal(state.draft.category, '', 'the head’s Clear un-stages the axis');
     assert.ok(!root.querySelector('[data-component-bulk-clear-category]'), 'and Clear is gone with it');
+  });
+
+  it('lists assignable categories in tree order and stages a child by its stored name', async () => {
+    const vocabulary = ['Metal', 'Ore', 'Hidden', 'Seam'];
+    const { root, state } = await mountPanel({
+      componentCategoryView: categoryTreeView(vocabulary, {
+        parents: { ore: 'metal', seam: 'hidden' },
+        disabled: ['hidden']
+      })
+    });
+    const listed = [...root.querySelectorAll('[data-component-bulk-category-option]')].map((row) =>
+      row.getAttribute('data-component-bulk-category-option')
+    );
+    assert.deepEqual(listed, ['general', 'Metal', 'Ore']);
+
+    click(categoryRow(root, 'Ore'));
+    assert.equal(state.draft.category, 'Ore');
   });
 
   it('states `n/N` — how many of the SELECTED already carry the row’s category — and sorts by label', async () => {

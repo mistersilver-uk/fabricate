@@ -798,8 +798,7 @@ export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/requirementSlots.js',
   // The pool's surplus per essence, which the pool and the consumption plan both state.
   'src/ui/svelte/apps/crafting/detail/essenceOvershoot.js',
-  // RecipeDetailHeader surfaces the recipe's authored craft duration pre-craft via this
-  // formatter.
+  // RecipeDetailHeader's pre-craft duration formatter.
   'src/ui/svelte/util/recipeDuration.js',
   'src/ui/svelte/util/localizedRecipeDuration.js',
   'src/systems/characterLibraries.js',
@@ -840,12 +839,10 @@ export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   // `(mode, checkUsable)` derivation rather than re-deriving the pair.
   'src/systems/salvageCheckUsability.js',
   'src/utils/checkModifierPicks.js',
-  // The builder shares its step->recipe view projection and its active-run step read with
-  // CraftingEngine through this leaf, so it must be copied alongside the builder.
+  // The step->recipe view and active-run step read the builder shares with CraftingEngine.
   'src/systems/stepRecipeView.js',
   'src/models/toolAlternatives.js',
-  // The builder projects each browsable recipe through the canonical summary projection, which
-  // reads held quantities from the per-pass inventory snapshot.
+  // The canonical summary projection, reading held quantities from the pass snapshot.
   'src/ui/presenters/summaryProjection.js',
   'src/ui/presenters/summaryToolPresence.js',
   'src/utils/componentCategories.js',
@@ -862,11 +859,14 @@ export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   'src/utils/sourceUuid.js',
   'src/utils/definitionIndex.js',
   'src/utils/sourceReferenceUnion.js',
-  // CraftingListingBuilder's category helpers: without this transitive copy the mounted crafting
-  // tests hang (# cancelled).
+  // The listing's category helpers, tree placement and the browser's filter; omitted, suites hang.
   'src/utils/recipeCategories.js',
-  // The builder derives each progressive stage's cumulative "reached at >=N" threshold through
-  // this helper.
+  'src/ui/model/recipeCategoryPlacement.js',
+  'src/systems/categoryTree.js',
+  'src/utils/categoryIcons.js',
+  'src/ui/model/categoryTreeOptions.js',
+  'src/ui/model/playerCategoryFilter.js',
+  // Each progressive stage's cumulative "reached at >=N" threshold.
   'src/utils/progressiveStageThresholds.js',
   // The player's stored stage order is reconciled against the authored list here.
   'src/utils/progressiveResultOrder.js',

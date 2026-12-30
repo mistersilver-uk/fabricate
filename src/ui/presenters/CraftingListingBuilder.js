@@ -61,6 +61,7 @@ import {
   untrimmedStringOrEmpty as stringOrEmpty,
   untrimmedStringOrNull as stringOrNull,
 } from '../../utils/scalars.js';
+import { createCategoryPlacement } from '../model/recipeCategoryPlacement.js';
 import { resolveRecipeImage } from '../svelte/util/craftingImageDefaults.js';
 
 import { countSuccessesNeeded, describeCheckTarget } from './checkDescriptor.js';
@@ -79,10 +80,8 @@ import { SUMMARY_AUDIENCE, projectRecipeSummary } from './summaryProjection.js';
 import { createToolReadySetsProbe } from './summaryToolPresence.js';
 
 /**
- * Resolution-mode → localization key map. Kept in lockstep with the GM manager's
- * private map in `adminStore.js`; the builder owns its own copy so the systems
- * layer never imports the Svelte store. `modeLabel` is always produced through
- * this map — a raw mode token is never surfaced to the UI.
+ * Resolution-mode → localization key map, in lockstep with `adminStore.js`'s private copy so
+ * this layer never imports the store; `modeLabel` always comes through it, never a raw token.
  * @type {Record<string, string>}
  */
 const RESOLUTION_MODE_LABEL_KEYS = {
@@ -241,6 +240,7 @@ export class CraftingListingBuilder {
       runManager: this.craftingRunManager,
       resolveDefinitions: resolveCharacterPrerequisiteLibrary,
     });
+    const categoryPlacement = createCategoryPlacement();
     for (const entry of visibleEntries) {
       const recipe = entry?.recipe;
       if (!recipe) continue;
@@ -256,6 +256,7 @@ export class CraftingListingBuilder {
           readRollData,
           toolReadySetsOf,
           iterativeRowFlags,
+          categoryPlacement,
         })
       );
     }
@@ -436,6 +437,7 @@ export class CraftingListingBuilder {
     readRollData,
     toolReadySetsOf,
     iterativeRowFlags = () => ({}),
+    categoryPlacement,
   }) {
     const redacted = !isGM && stringOrEmpty(access?.reason) === 'teaser';
     const system = this.craftingSystemManager?.getSystem?.(recipe.craftingSystemId) ?? null;
@@ -456,6 +458,7 @@ export class CraftingListingBuilder {
       favourite: false,
       ...(!redacted && iterativeRowFlags(recipe, system)),
       localize: this.localize,
+      categoryPlacement,
     });
   }
 
@@ -536,14 +539,11 @@ export class CraftingListingBuilder {
       img: stringOrNull(resolveRecipeImage(recipe)),
       systemId: stringOrNull(recipe.craftingSystemId),
       systemName: stringOrEmpty(system?.name),
-      // GM-authored grouping metadata. `category` is the raw normalized token
-      // (the filter-match key; the reserved `general` for the default bucket);
-      // `categoryLabel` is its display string — `general` localizes to
-      // FABRICATE.Common.General while a custom token is surfaced verbatim.
-      // Both ride on `base` so the redacted teaser model inherits them via
-      // `...base` (category is grouping metadata, not a redacted spoiler field).
+      // Grouping metadata on `base`, so a teaser inherits it unredacted: the normalized token,
+      // its label (`general` localized, a custom name verbatim) and its place in the tree.
       category: normalizeRecipeCategory(recipe.category),
       categoryLabel: getRecipeCategoryLabel(recipe.category, this.localize),
+      ...createCategoryPlacement()(system, normalizeRecipeCategory(recipe.category)),
       modeToken: mode,
       modeLabel,
       redaction: { redacted, hiddenFields },

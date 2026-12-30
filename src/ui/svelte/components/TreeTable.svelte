@@ -6,7 +6,7 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `rows` | `{ id, parentId?, label, icon?, iconOpen?, locked?, muted?, sub?, [column key] }[]` | `[]` | Flat, in drawn order; `util/treeTableRows.js` builds the tree. `iconOpen` replaces `icon` while a parent is open. |
+  | `rows` | `{ id, parentId?, label, icon?, iconOpen?, locked?, checkLocked?, leaf?, muted?, sub?, [column key] }[]` | `[]` | Flat, in drawn order; `util/treeTableRows.js` builds the tree. `iconOpen` replaces `icon` while a parent is open. `checkLocked: true` draws the row's box checked and disabled, and neither its press nor Space checks it. `leaf: true` is never a parent: no drop or Alt+Right files a row under it, and it takes no children. |
   | `columns` | `{ key, label, cell?, cellLabel?, width?, align?, rowHeader? }[]` | `[]` | `DataTable`'s shape, `cell` `text`, `chip` (one chip or a run, as `DataTable`'s) or `figure` (a `progress` or `identity` cell draws nothing, and `minWidth` is ignored); `hideBelow` hides a column and its track as `DataTable`'s does, never the tree column, whose track is never under 152px; the `rowHeader` column, else the first, draws the tree cell from `label`. A figure's `cellLabel`, a `{count}` string or `{ one, other }`, is how it reads: `{count}` is the drawn figure and the words around it are hidden, so `'{count} activities'` reads "2 activities". An `actions` cell draws nothing. |
   | `ariaLabel` | string | — | Required: the treegrid's name. |
   | `expandedIds` | id[] | every parent | The open parents; a toggle holds until `expandedIds` is passed again. Left out, every parent opens but the ones the viewer closed, across `rows` updates. |
@@ -217,7 +217,7 @@
   });
 
   function check(node) {
-    if (checkable) onCheck(node.id, !checked.has(node.id));
+    if (checkable && node.row.checkLocked !== true) onCheck(node.id, !checked.has(node.id));
   }
 
   function select(node) {
@@ -456,7 +456,8 @@
                 data-tree-table-control=""
               >
                 <SelectionCheckbox
-                  checked={checked.has(node.id)}
+                  checked={checked.has(node.id) || node.row.checkLocked === true}
+                  disabled={node.row.checkLocked === true}
                   tabindex="-1"
                   data-keyboard-focus="true"
                   aria-labelledby={`${stem}-check ${ids.label(node.id)}`}

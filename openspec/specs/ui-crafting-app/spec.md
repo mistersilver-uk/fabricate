@@ -657,9 +657,11 @@ The rail's geometry — a 72px column of labelled 44px icon wells, with the Jour
   `FABRICATE.Common.General` and is never shown as a bare token, while a custom
   category token is surfaced verbatim as its own label (GM free-text; no prettify
   or title-casing).
-- `category`/`categoryLabel` ride on the shared `base` projection, so they are
+- Each also carries `categoryParent`, the stored name of the category's parent in its system's recipe category tree or `''`, and `categoryRank`, the category's depth-first position in that tree (`data-models/spec.md` § RecipeSummary).
+- `category`, `categoryLabel`, `categoryParent` and `categoryRank` ride on the shared `base` projection, so they are
   present on Discovery-Mode teaser models too (category is GM-authored grouping
   metadata, not a redacted spoiler field).
+- The listing reads each system's category tree once per listing pass, never once per recipe.
 - The listing exposes `counts.available` / `counts.total` for header summaries.
 
 ##### Multi-Step Recipe Presentation
@@ -968,12 +970,18 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - The badge is suppressed for `general` recipes so the default bucket is not tagged
   with a redundant "General" chip; its text is the localized/verbatim `categoryLabel`,
   never the raw token.
-- A single-level category filter dropdown sits above the crafting-system filter.
-- The category dropdown is client-local browse state with an "All categories"
-  default; its options are the distinct categories present in the player's visible
-  recipes, sorted non-`general` A→Z with "General" pinned last.
-- Category grouping headers and nested/expandable category folders are explicitly
-  deferred follow-ups; this first cut ships the badge and filter only.
+- A category filter dropdown sits above the crafting-system filter.
+- The category dropdown is client-local browse state with an "All categories" default.
+- Its options are keyed by folded name, so case variants are one option: every category a visible recipe is filed under, and every parent of one.
+- The filter spans systems, so a category nests under a parent only where every visible system filing it or naming it as a parent agrees on that parent; otherwise it is top level.
+- Options follow the GM's order: each visible system's tree order is kept, systems interleave alphabetically by label where their orders leave a choice, and "General" is pinned last; a world with no tree authored therefore lists categories A→Z as before.
+- A child is indented under its parent in the open list and reads `Parent › Child` on the closed trigger.
+- A parent no visible recipe is filed under takes its position from its children.
+- Choosing a parent shows the recipes filed under it and under its children, matched by folded name.
+- A chosen category the listing no longer offers reads as no filter, and applies again once the listing offers it.
+- A switched-off category with a visible recipe is still offered, labelled as before.
+- A recipe row's category badge names the recipe's own category, never its path.
+- Category grouping headers and expandable category folders are explicitly deferred follow-ups.
 - Row status badges from `recipe-visibility/spec.md` evaluation, drawn from the `browseStatus`
   vocabulary:
   - Available
