@@ -6017,9 +6017,9 @@
             "Delete": "Delete {name}",
             "DeleteConfirm": "Delete",
             "Keep": "Keep",
-            "DeleteMoves": "{count} records move to the category you choose.",
-            "DeleteChildren": "{names} move to the top level.",
-            "DeleteKeepWorld": "{count} components keep their world category.",
+            "DeleteMoves": "Records moving to the category you choose: {count}.",
+            "DeleteChildren": "Moving to the top level: {names}.",
+            "DeleteKeepWorld": "Components keeping their world category: {count}.",
             "DeleteUnused": "Nothing is filed here.",
             "Destination": "Move records to",
             "Said": {

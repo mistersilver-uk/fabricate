@@ -1321,6 +1321,17 @@
       ]
     },
     {
+      "path": "src/ui/svelte/components/TreeTable.svelte",
+      "library": "<TreeTable>",
+      "status": "shipped",
+      "evidence": "broad",
+      "scope": "shared",
+      "why": [
+        "The tree table: a `role=\"treegrid\"` named by its required `ariaLabel`, parent and child rows two levels deep compared down `DataTable`'s columns, with a roving row, a check column, child counts and locked rows told in words.",
+        "TWO callers: the published seam's adapter `publishedComponents.svelte.js` and the category managers' `CategoryTreeManager.svelte`."
+      ]
+    },
+    {
       "path": "src/ui/svelte/components/ViewToggle.svelte",
       "library": "<ViewToggle>",
       "status": "shipped",
@@ -1566,16 +1577,6 @@
       "why": [
         "The tier track: an ordered list named by its required `ariaLabel`, drawn as a `row` of badges through `Chip`, as a `column` ladder, or as a `bar` of one `FillBar` per tier filled to `progress`, with the current tier marked by `aria-current`.",
         "ONE caller, the published seam's adapter `publishedComponents.svelte.js`."
-      ]
-    },
-    {
-      "path": "src/ui/svelte/components/TreeTable.svelte",
-      "library": "<TreeTable>",
-      "evidence": "broad",
-      "callers": ["src/ui/publishedComponents.svelte.js"],
-      "why": [
-        "The tree table: a `role=\"treegrid\"` named by its required `ariaLabel`, parent and child rows two levels deep compared down `DataTable`'s columns, with a roving row, a check column, child counts and locked rows told in words.",
-        "ONE caller, the published seam's adapter `publishedComponents.svelte.js`; no core screen holds parent and child rows yet."
       ]
     },
     {
