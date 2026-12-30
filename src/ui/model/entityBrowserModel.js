@@ -25,12 +25,18 @@ const keyOfName = (name) => normalizeTag(normalizeRecipeCategory(name));
  */
 export function treeAdapter(adapter, view) {
   if (!view) return adapter;
+  // One scope per filter value, not one per row.
+  const scopes = new Map();
+  const scopeOf = (value) => {
+    if (!scopes.has(value)) scopes.set(value, categoryScope(view, value));
+    return scopes.get(value);
+  };
   const filters = adapter.filters.map((filter) =>
     filter.id === 'category'
       ? {
           ...filter,
           matches: (row, value) =>
-            value === 'all' || categoryScope(view, value).has(keyOfName(adapter.categoryOf(row))),
+            value === 'all' || scopeOf(value).has(keyOfName(adapter.categoryOf(row))),
         }
       : filter
   );
