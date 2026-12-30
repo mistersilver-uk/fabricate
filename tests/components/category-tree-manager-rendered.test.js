@@ -82,6 +82,34 @@ describe('the category tree manager in Chromium', () => {
   });
 
   for (const width of [1100, 520]) {
+    it(`puts every control under the pointer at ${width}px, a box press selecting nothing`, async () => {
+      const missed = await inFixture(width, async (page) => {
+        await page.click(`${ROW('forging')} [data-tree-table-control] input`, { force: true });
+        const selected = await page.locator('[data-category-inspector="forging"]').count();
+        await page.click(ROW('refining'));
+        await page.click('[data-category-delete] [data-armed="false"]');
+        const misses = [];
+        for (const control of [
+          `${ROW('forging')} [data-tree-table-chevron]`,
+          GRIP('refining'),
+          '[data-category-icon] .essence-icon-picker-trigger',
+          '[data-category-destination]',
+          '[data-category-delete] button >> nth=-1',
+          '[data-category-delete] button >> nth=-2',
+        ]) {
+          const locator = page.locator(control);
+          await locator.scrollIntoViewIfNeeded();
+          const hit = await locator.evaluate((node) => {
+            const { x, y, width: w, height: h } = node.getBoundingClientRect();
+            return node.contains(document.elementFromPoint(x + w / 2, y + h / 2));
+          });
+          if (!hit) misses.push(control);
+        }
+        return [...(selected ? ['the box selected its row'] : []), ...misses];
+      });
+      assert.deepEqual(missed, []);
+    });
+
     it(`keeps the inspector off the tree and inside the page at ${width}px`, async () => {
       const box = await inFixture(width, (page) =>
         page.evaluate(() => {

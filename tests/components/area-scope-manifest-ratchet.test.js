@@ -76,6 +76,8 @@ const UNCOVERED_SHARED = Object.freeze([
   // Registered once `TreeTable` became its second caller; it draws `Chip`s and only its own scoped
   // rules lay them out, so it has no area paint to measure.
   'src/ui/svelte/components/DataTableChips.svelte',
+  // Only its own scoped rules paint `fabricate-tree-table`, so it has no area paint to measure.
+  'src/ui/svelte/components/TreeTable.svelte',
   // Promoted from the Journal, and the column the gathering snapshot stacks them in; only their
   // own scoped rules paint `fact-row` and `fact-list`, so neither has an area paint to measure.
   'src/ui/svelte/components/FactRow.svelte',

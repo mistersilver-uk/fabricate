@@ -5,7 +5,7 @@
 import { mount } from 'svelte';
 
 import en from '../../../lang/en.json';
-import { categoryTreeView } from '../../../src/systems/categoryTree.js';
+import { categoryTreeView, deleteDestinations } from '../../../src/systems/categoryTree.js';
 import CategoryTreeManager from '../../../src/ui/svelte/apps/manager/categories/CategoryTreeManager.svelte';
 import { categoryTreeWords } from '../../../src/ui/svelte/apps/manager/categories/categoryTreeManagerModel.js';
 import { localizeOr } from '../../../src/ui/svelte/util/localizeOr.js';
@@ -34,7 +34,6 @@ const actions = Object.fromEntries(
   ['add', 'rename', 'place', 'setEnabled', 'setIcon', 'remove'].map((name) => [name, record(name)])
 );
 actions.refusalFor = () => '';
-actions.impactOf = () => ({ moving: 0, keepWorld: 0 });
 
 const vocabulary = ['Forging', 'Weaponsmithing', 'Armoursmithing', 'Refining', 'Sundries', 'Rope'];
 const tree = {
@@ -42,6 +41,9 @@ const tree = {
   disabled: [],
   order: {},
 };
+
+actions.impactOf = () => ({ moving: 3, keepWorld: 0 });
+actions.destinationsOf = (key) => deleteDestinations({ vocabulary, tree }, key);
 
 mount(CategoryTreeManager, {
   target: column,

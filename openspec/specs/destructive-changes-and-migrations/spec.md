@@ -105,7 +105,9 @@ Deleting a vocabulary entry that records still reference is a confirmed destruct
    Neither a category delete nor a rename writes a world component default or a membership record, so a component inheriting an authored world category keeps resolving that value, which may name no category in the system's list, and the GM is told how many do before confirming.
 6. Every component rewrite of a category delete or rename, and the strip of a deleted tag from every carrying component, persist in the single crafting-systems write that changes the vocabulary; every recipe rewrite of a category delete or rename persists in one `recipes` write made before it.
    The system is read again after the `recipes` write and the vocabulary change re-applied to it, so a change made between the two writes survives.
-   If any recipe cannot be saved the vocabulary is not changed, and if the second write fails, repeating the action converges without a further recipe write.
+   If any recipe cannot be saved, or the re-applied change is refused, the vocabulary is not changed and the recipes already saved are filed under their old category again.
+   If the second write fails, repeating the action converges without a further recipe write.
+   One vocabulary's category writes run one at a time, each from the system the one before it left.
 7. **The unit of deletion is the NORMALIZED key and not the authored spelling**.
    A system's category vocabularies store case-preserving values, so `Reagent` and `reagent` can both be stored; the screen collapses them to one row, and deleting that row drops EVERY stored spelling folding to its trimmed lower-cased key in the same write.
    Dropping only the clicked spelling would still reassign the records under both, because every planner in `src/ui/model/vocabularyCascade.js` matches on that same folded key, and would leave the survivor behind as an entry nothing references — which is clause 5's dangling case arriving from the vocabulary side instead of the record side.

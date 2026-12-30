@@ -35,7 +35,7 @@ export default {
     // Tags & Categories → Item tags panel, scrolled to its seeded rows.
     try {
       // No tab to open: the tag vocabulary is the full-width panel beneath the
-      // 2-up category grid, and it is addressed by its own panel hook.
+      // two category trees, and it is addressed by its own panel hook.
       const itemTagsPanel = page
         .locator('.fabricate-manager [data-vocabulary-panel="componentTags"]')
         .first();

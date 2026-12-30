@@ -3,8 +3,8 @@
  * the head's count, the inspector's facts for one category and the lines its writes speak. Copy
  * arrives through an injected `text(key, data)`, and every key is a complete literal.
  */
-import { deleteDestinations } from '../../../../../systems/categoryTree.js';
 import { categoryIconFor } from '../../../../../utils/categoryIcons.js';
+import { CATEGORY_PATH_SEPARATOR } from '../../../../model/categoryTreeOptions.js';
 
 const GENERAL = 'general';
 
@@ -54,7 +54,8 @@ const REFUSAL_KEYS = Object.freeze({
 const DONE_KEYS = Object.freeze({
   add: 'FABRICATE.Admin.Manager.Category.Tree.Said.Added',
   rename: 'FABRICATE.Admin.Manager.Category.Tree.Said.Renamed',
-  place: 'FABRICATE.Admin.Manager.Category.Tree.Said.Moved',
+  nest: 'FABRICATE.Admin.Manager.Category.Tree.Said.MovedInto',
+  lift: 'FABRICATE.Admin.Manager.Category.Tree.Said.MovedTop',
   on: 'FABRICATE.Admin.Manager.Category.Tree.Said.On',
   off: 'FABRICATE.Admin.Manager.Category.Tree.Said.Off',
   icon: 'FABRICATE.Admin.Manager.Category.Tree.Said.Icon',
@@ -82,12 +83,12 @@ export const labelOf = (node, words) => (node.key === GENERAL ? words.general : 
 const flatNodes = (view) => view.roots.flatMap((node) => [node, ...node.children]);
 const parentOf = (view, node) => (node.parentKey ? view.byKey.get(node.parentKey) : null);
 
-/** Why a category cannot be chosen, `''` when it can. */
+/** Why a category cannot be chosen, short enough for its row; `''` when it can. */
 function offLine(view, node, text) {
   if (!node.enabled) return text('FABRICATE.Admin.Manager.Category.Tree.Off');
   const parent = parentOf(view, node);
   if (parent && !parent.enabled) {
-    return text('FABRICATE.Admin.Manager.Category.Tree.OffParent', { parent: parent.name });
+    return text('FABRICATE.Admin.Manager.Category.Tree.OffWith', { parent: parent.name });
   }
   return '';
 }
@@ -175,7 +176,7 @@ export function categoryFacts(view, key, { counts, icons, words, text }) {
         ? text('FABRICATE.Admin.Manager.Category.Tree.ParentHeld')
         : text('FABRICATE.Admin.Manager.Category.Tree.ParentDrag'),
     switchCaption: switchCaption(view, node, text),
-    used: countOf(node) || text('FABRICATE.Admin.Manager.Category.Tree.Unused'),
+    used: countOf(node) || (inside ? 0 : text('FABRICATE.Admin.Manager.Category.Tree.Unused')),
     usedInside: inside
       ? text('FABRICATE.Admin.Manager.Category.Tree.InChildren', { count: inside })
       : '',
@@ -211,10 +212,14 @@ export function levelOthers(view, key, parentKey) {
 }
 
 /** The delete row's sentence: what moves, which children go to the top level, what keeps the world. */
-export function deleteConsequence(facts, impact, text) {
+export function deleteConsequence(facts, impact, words, text) {
+  const { one, other } = words.cellLabel;
+  const records = (count) => (count === 1 ? one : other).replace('{count}', () => String(count));
   const lines = [];
   if (impact.moving)
-    lines.push(text('FABRICATE.Admin.Manager.Category.Tree.DeleteMoves', { count: impact.moving }));
+    lines.push(
+      text('FABRICATE.Admin.Manager.Category.Tree.DeleteMoves', { records: records(impact.moving) })
+    );
   if (facts.children.length > 0)
     lines.push(
       text('FABRICATE.Admin.Manager.Category.Tree.DeleteChildren', {
@@ -223,41 +228,32 @@ export function deleteConsequence(facts, impact, text) {
     );
   if (impact.keepWorld)
     lines.push(
-      text('FABRICATE.Admin.Manager.Category.Tree.DeleteKeepWorld', { count: impact.keepWorld })
+      text('FABRICATE.Admin.Manager.Category.Tree.DeleteKeepWorld', {
+        records: records(impact.keepWorld),
+        name: facts.name,
+      })
     );
   if (lines.length === 0) lines.push(text('FABRICATE.Admin.Manager.Category.Tree.DeleteUnused'));
   return lines.join(' ');
 }
 
-/** The write state a view was read from, which the delete's destination rules take. */
-function stateOfView(view) {
-  const nodes = flatNodes(view).filter((node) => !node.locked);
-  const levels = [view.roots, ...view.roots.map((root) => root.children)];
-  const placed = levels.flatMap((level) => level.filter((node) => node.placed));
-  return {
-    vocabulary: nodes.flatMap((node) => node.spellings),
-    tree: {
-      parents: Object.fromEntries(
-        nodes.filter((n) => n.parentKey).map((n) => [n.key, n.parentKey])
-      ),
-      disabled: nodes.filter((node) => !node.enabled).map((node) => node.key),
-      order: Object.fromEntries(placed.map((node, at) => [node.key, at])),
-    },
-  };
-}
-
-/** Where a delete of `key` may send its records, General first, as `Select` options. */
-export function destinationChoices(view, key, words) {
-  return deleteDestinations(stateOfView(view), key).map((node) => ({
+/** The store's `destinationsOf` nodes as `Select` options, a child's closed face its whole path. */
+export function destinationChoices(view, nodes, words) {
+  return nodes.map((node) => ({
     value: node.name,
     label: labelOf(node, words),
     level: node.parentKey ? 1 : 0,
+    ...(node.parentKey && {
+      valueLabel: `${parentOf(view, node).name}${CATEGORY_PATH_SEPARATOR}${node.name}`,
+    }),
   }));
 }
 
 /** The line one write speaks, naming the vocabulary: its done line, else its refusal. */
-export function resultLine(result, act, name, { words, text }) {
-  const line = result?.ok ? text(DONE_KEYS[act], { name }) : refusalText(result?.code, name, text);
+export function resultLine(result, act, name, { words, text }, parent = '') {
+  const line = result?.ok
+    ? text(DONE_KEYS[act], { name, parent })
+    : refusalText(result?.code, name, text);
   return text('FABRICATE.Admin.Manager.Category.Tree.Said.Line', { vocabulary: words.title, line });
 }
 

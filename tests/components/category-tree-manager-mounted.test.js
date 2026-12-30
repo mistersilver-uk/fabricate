@@ -7,7 +7,7 @@ import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
-import { categoryTreeView } from '../../src/systems/categoryTree.js';
+import { categoryTreeView, deleteDestinations } from '../../src/systems/categoryTree.js';
 import {
   followedDraft,
   followedLibraryState,
@@ -37,6 +37,7 @@ const harness = createMountedComponentHarness({
     'src/utils/recipeCategories.js',
     'src/utils/categoryNormalization.js',
     `${DIR}/categoryTreeManagerModel.js`,
+    'src/ui/model/categoryTreeOptions.js',
     'src/systems/categoryTree.js',
     'src/ui/model/managerBrowserViewState.js',
     'src/ui/svelte/util/announceAfterFocus.js',
@@ -99,9 +100,12 @@ function recordingActions(answers = {}) {
   const actions = Object.fromEntries(
     ['add', 'rename', 'place', 'setEnabled', 'setIcon', 'remove'].map((m) => [m, write(m)])
   );
-  actions.refusalFor = (action, key, name) =>
-    TAKEN.has(String(name).trim().toLowerCase()) ? 'category-name-taken' : '';
+  actions.refusalFor = (action, key, name) => {
+    if (!String(name).trim()) return 'category-name-empty';
+    return TAKEN.has(String(name).trim().toLowerCase()) ? 'category-name-taken' : '';
+  };
   actions.impactOf = () => answers.impact ?? { moving: 0, keepWorld: 0 };
+  actions.destinationsOf = (key) => deleteDestinations({ vocabulary: VOCABULARY, tree: TREE }, key);
   return { calls, actions };
 }
 
@@ -188,7 +192,7 @@ describe('CategoryTreeManager (mounted)', () => {
     assert.deepEqual(writes(calls), [['setEnabled', 'forging', false]]);
     await settle();
     assert.equal(status(root), said(`${T}.Said.Off`, { name: 'Forging' }));
-    const off = rendered(`${T}.OffParent`, { parent: 'Sundries' });
+    const off = rendered(`${T}.OffWith`, { parent: 'Sundries' });
     assert.ok(rowOf(root, 'rope').textContent.includes(off), 'the row says why it is not offered');
     const caption = root.querySelector('[data-category-switch]').textContent;
     assert.ok(caption.includes(rendered(`${T}.SwitchParentOff`, { parent: 'Sundries' })));
@@ -223,6 +227,9 @@ describe('CategoryTreeManager (mounted)', () => {
     assert.ok(root.querySelector('[data-category-tree-new]').disabled, 'New waits while open');
     const name = root.querySelector('[data-category-new-name]');
     assert.ok(document.activeElement === name, 'the name is focused');
+    key(name, 'Enter');
+    const error = root.querySelector('[data-category-new-error]').textContent;
+    assert.ok(error.includes(rendered(`${T}.Refused.NameEmpty`)), 'an empty name says why');
     type(name, 'Bowyery');
     key(name, 'Enter');
     await settle();
@@ -237,7 +244,7 @@ describe('CategoryTreeManager (mounted)', () => {
     assert.ok(document.activeElement === nameInput(root), 'the new name field holds focus once');
   });
 
-  it('checks a rename as typed: refused stays, Enter then blur is one call, Escape then blur none', async () => {
+  it('checks a rename as typed: refused stays, one rename is sent at a time, Escape then blur none', async () => {
     const answers = { rename: { ok: true, key: 'alembics' } };
     const { root, calls, browserState } = await mount({
       answers,
@@ -249,11 +256,13 @@ describe('CategoryTreeManager (mounted)', () => {
     key(nameInput(root), 'Enter');
     type(nameInput(root), 'Alembics');
     key(nameInput(root), 'Enter');
-    type(nameInput(root), 'Alembics', 'change');
+    type(nameInput(root), 'Stills', 'change');
+    key(nameInput(root), 'Enter');
     await settle();
     assert.deepEqual(writes(calls), [['rename', 'alchemy', 'Alembics']]);
     assert.equal(browserState.selectedKey, 'alembics', 'the selection follows the new name');
     await harness.setProps({ view: viewOf(['Alembics', ...VOCABULARY.slice(1)]) });
+    assert.ok(document.activeElement === nameInput(root), 'Enter keeps focus on the name');
     type(nameInput(root), 'Stills');
     key(nameInput(root), 'Escape');
     type(nameInput(root), nameInput(root).value, 'change');
@@ -268,7 +277,7 @@ describe('CategoryTreeManager (mounted)', () => {
     });
     press(root.querySelector(':scope [data-category-delete] button'));
     const row = root.querySelector('[data-category-delete]').textContent;
-    assert.ok(row.includes(rendered(`${T}.DeleteMoves`, { count: '2' })));
+    assert.ok(row.includes(rendered(`${T}.DeleteMoves`, { records: '2 recipes' })));
     assert.ok(
       row.includes(rendered(`${T}.DeleteChildren`, { names: 'Armoursmithing, Weaponsmithing' }))
     );
@@ -306,7 +315,7 @@ describe('CategoryTreeManager (mounted)', () => {
     choose(root, '[data-category-parent] .fabricate-select-trigger', 'forging');
     await settle();
     assert.deepEqual(writes(calls), [['place', 'alchemy', 'forging', 2]]);
-    assert.equal(status(root), said(`${T}.Said.Moved`, { name: 'Alchemy' }));
+    assert.equal(status(root), said(`${T}.Said.MovedInto`, { name: 'Alchemy', parent: 'Forging' }));
   });
 });
 

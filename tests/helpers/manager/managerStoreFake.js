@@ -175,14 +175,14 @@ function recorders(calls, names) {
 
 /** A category tree's actions, recording `[tree.method, ...args]`; `options[tree]` overrides answers. */
 function categoryTreeRecorder(calls, tree, options) {
-  const answers = { refusalFor: '', impactOf: { moving: 0, keepWorld: 0 }, ...options[tree] };
+  const answers = { refusalFor: '', impactOf: { moving: 0, keepWorld: 0 }, destinationsOf: [], ...options[tree] };
   const record = (method, fallback) => (...args) => {
     calls.push([`${tree}.${method}`, ...args]);
     return method in answers ? answers[method] : Promise.resolve(fallback);
   };
   const writes = ['add', 'rename', 'place', 'setEnabled', 'setIcon', 'remove'];
   const methods = writes.map((method) => [method, record(method, { ok: true })]);
-  return Object.fromEntries([...methods, ...['refusalFor', 'impactOf'].map((m) => [m, record(m, null)])]);
+  return Object.fromEntries([...methods, ...['refusalFor', 'impactOf', 'destinationsOf'].map((m) => [m, record(m, null)])]);
 }
 
 function createStore(calls = [], options = {}) {

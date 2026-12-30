@@ -220,7 +220,7 @@ It is deliberately NOT part of `## GM World Scoped Entity Routes`, and the separ
    Both scopes reach the primitive through the shared vocabulary panel component, so those two fields and the two renderings that ADVERTISE the gate — the row's usage chip and the delete control's destructive tone — travel on that component's rest spread rather than through a second call site.
    Of the panel component's six callers the three system panels pass neither field and render byte-identically; the three world panels pass both.
    All three read one per-row predicate; a primitive whose behaviour reads the row while its affordance reads a different field states one thing and does another, which is the failure `design-system/spec.md` already rules on for the single-select inset bar.
-9. **The screen renders the three vocabularies simultaneously, never as tabs**: the two category vocabularies in a two-column grid and the component-tag vocabulary full width beneath them, matching the reference.
+9. **The screen renders the three vocabularies simultaneously, never as tabs**: on the world route the two category vocabularies in a two-column grid and the component-tag vocabulary full width beneath them, matching the reference.
    The world route renders all three vocabularies in the shared shell; the system route renders only its tag vocabulary in it, beneath its two category tree managers.
    The composition is a THREE-WAY split on the world route, and it is the same shell both scopes render.
    The shared vocabulary shell supplies the layout — the category grid, the full-width placement beneath it and the always-mounted status line.

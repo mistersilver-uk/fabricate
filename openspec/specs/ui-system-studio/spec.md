@@ -91,7 +91,7 @@ Routed keeps its multi-group list and Add result set; progressive is unchanged.
   A tree manager for recipe categories, then one for component categories, sits above the tag panel, which the shared vocabulary shell draws full width.
   Each tree manager is one card holding a searchable tree of the vocabulary's categories beside an inspector for the selected category.
   `General` is the first row, locked: it cannot be renamed, moved, deleted, switched off or given children, and its inspector explains why.
-  A row's box switches the category on or off; a category that is off, or whose parent is off, reads "Not offered while X is off" and is never called hidden.
+  A row's box switches the category on or off; a category whose parent is off reads "Off with X" in its row and "Not offered while X is off" in the inspector, and is never called hidden.
   A row's count is the records filed directly under it by their resolved category, and the inspector also states the records filed under its children.
   A search lists matching categories flat, each naming its parent, with no drag grip, and a search with no match offers to clear it.
   Rows reorder and nest one level deep by drag or keyboard; the inspector's parent picker offers `No parent` and every other top-level category, and a category with children can only stay top level.
@@ -102,7 +102,7 @@ Routed keeps its multi-group list and Add result set; progressive is unchanged.
   A finished write is announced in the manager's status line, and every refusal has its own localized reason.
   A rename or delete carries into both libraries' category filter and collapsed groups, staged bulk drafts and the tree's own selection.
   The tag panel keeps its whole existing contract: its search and shown-count chip, its live-validated add form with the lowercase preview, `#`-prefixed rows, `N references` / `Unused` badges, the inline delete-confirm strip and the sort key and direction riding its lifted browser state.
-  A panel's `kind` — `recipeCategories`, `componentCategories` or `componentTags` — is the SCREEN's vocabulary id for one panel on both routes.
+  A panel's `kind` — `componentTags` on both routes, and `recipeCategories` or `componentCategories` on the world route — is the SCREEN's vocabulary id for one panel.
   It is neither the system's persisted field name (`categories`, `componentCategories`, `itemTags`) nor a row's own `kind` (`category`, `component-category`, `tag`), which is the same screen-name-versus-domain-noun ruling `ui-world-scope/spec.md` `## GM World Scoped Entity Routes` requirement 5 makes.
 - Category order is the system's tree order, each top-level category followed by its children, components pinning `general` last and recipes keeping it in its alphabetical place among unplaced categories.
   Each browser shares one comparator between its groups and its category sort, and a child's group header reads `Parent › Child`.
@@ -111,7 +111,7 @@ Routed keeps its multi-group list and Add result set; progressive is unchanged.
 - The screen states no total across the three vocabularies: its inspector rail is retired, and the left rail's own `Tags & Categories` badge sums each tree manager's category count, `General` included, and the tag count, as `ui-world-scope/spec.md` `## GM World Vocabulary Route` requirement 5 says it does.
   A tag's reference count includes the recipe tag-placeholder ingredients that name it, not only the components carrying it.
   **Known defect, recorded rather than implied correct:** every reference count on this screen is taken over the recipe and component cohorts as the two library searches currently filter them, not over the system's roster.
-  A recipe or component that an active library search excludes therefore contributes nothing, so a vocabulary entry can read `Unused` while the system still references it — and an `Unused` row deletes in **one click**, because the confirm strip's copy reassigns references and is skipped for a zero-reference row.
+  A recipe or component that an active library search excludes therefore contributes nothing, so a vocabulary entry can read `Unused` while the system still references it — and an `Unused` tag row deletes in **one click**, because the confirm strip's copy reassigns references and is skipped for a zero-reference row.
   The intended contract is that `Unused` means unused _in this system_; the existing cohort is kept deliberately rather than changing a rendered number under a performance heading.
   Leaving the recipe or component library clears that library's search term (see **GM Recipe Library**), so a search can no longer be carried into this screen and left applied there.
   The clear republishes both cohorts this screen counts before the destination route renders, so the wrong counts are not shown even for one frame.

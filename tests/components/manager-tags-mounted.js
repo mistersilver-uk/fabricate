@@ -11,6 +11,7 @@ import { get } from 'svelte/store';
 import { createKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 import { act, createManagerQueries, setInputValue } from '../helpers/manager/managerQueries.js';
 import { createManagerMounts } from '../helpers/manager/managerMount.js';
+import { chooseSelectOption } from '../helpers/select-control.js';
 import {
   managerComponents,
   settleBetweenTests,
@@ -25,7 +26,7 @@ let target;
 
 // The locators read `target` through a getter rather than a captured element.
 const queries = createManagerQueries(() => target);
-const { navButton } = queries;
+const { craftingParent, navButton } = queries;
 
 // Keyed copy filling slots, for the next mount; the suite's `afterEach` restores the identity.
 const useKeyedCopy = () => useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
@@ -102,6 +103,29 @@ export function registerTagsCases() {
     flushSync();
     assert.deepEqual(calls.at(-1), ['recipeCategoryTree.setEnabled', 'potions', false]);
     assert.ok(!calls.some(([name]) => String(name).startsWith('componentCategoryTree.')));
+  });
+
+  it('carries a recipe category rename into the recipe library filter', async () => {
+    const renamed = { ok: true, key: 'brews', fromSpellings: ['potions'] };
+    await openTagsScreen([], { recipeCategoryTree: { rename: Promise.resolve(renamed) } });
+    const filter = () => target.querySelector('[data-recipe-category-filter]');
+    craftingParent().click();
+    await tick();
+    flushSync();
+    chooseSelectOption(target, '[data-recipe-category-filter]', 'potions');
+    target.querySelector('#manager-nav-tags').click();
+    await tick();
+    flushSync();
+    target.querySelector('[data-category-tree="recipe"] [data-tree-table-row="potions"]').click();
+    flushSync();
+    const name = target.querySelector('[data-category-tree="recipe"] [data-category-name] input');
+    setInputValue(name, 'Brews');
+    name.dispatchEvent(new Event('change', { bubbles: true }));
+    await act();
+    craftingParent().click();
+    await tick();
+    flushSync();
+    assert.ok(!filter().textContent.includes('potions'), 'the filter left the old name');
   });
 
   it('keeps the tag panel: lowercase preview, a confirmed referenced delete and a one-click unused one', async () => {

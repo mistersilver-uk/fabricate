@@ -1,6 +1,11 @@
 manager-category-tree-parent
 manager-category-tree-new
 manager-category-tree-delete-armed
+manager-category-tree-delete-parent
+manager-category-tree-search
+manager-category-tree-search-empty
+manager-category-tree-rename-taken
+manager-category-tree-hidden-child
 manager-category-tree-narrow
 manager-category-tree-component
 manager-recipes-category-filter-open

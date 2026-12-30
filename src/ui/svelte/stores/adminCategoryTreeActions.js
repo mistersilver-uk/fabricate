@@ -1,7 +1,8 @@
 /**
  * The writes of one category tree, `kind` `'recipe'` or `'component'`, for the selected system.
  * Each method answers the `categoryTree.js` result, or `{ok: false, code, details}` with the
- * store's own codes `category-records-unsaved` and `category-write-failed`.
+ * store's own codes `category-records-unsaved` and `category-write-failed`. Writes run one at a
+ * time, each reading the system the one before it left.
  */
 import { get } from 'svelte/store';
 
@@ -9,6 +10,7 @@ import {
   addCategory,
   categoryTreeView,
   deleteCategory,
+  deleteDestinations,
   placeCategory,
   renameCategory,
   setCategoryEnabled,
@@ -112,9 +114,18 @@ export function createCategoryTreeActions({ services, selectedSystemId, refresh,
   const reader = treeReader({ services, selectedSystemId, kind });
   const { manager, systemOf, stateOf } = reader;
 
-  /** Run the domain write on the selected system; on success `persist` writes it, then a refresh. */
-  async function attempt(run, persist) {
+  let last = Promise.resolve();
+
+  /** `attemptOn` the system selected now, once every earlier write has settled. */
+  function attempt(run, persist) {
     const sysId = reader.selectedId();
+    const turn = last.then(() => attemptOn(sysId, run, persist));
+    last = turn.catch(() => {});
+    return turn;
+  }
+
+  /** Run the domain write on `sysId`; on success `persist` writes it, then a refresh. */
+  async function attemptOn(sysId, run, persist) {
     const system = systemOf(sysId);
     if (!system) return refuse('category-unknown', { systemId: sysId ?? '' });
     const result = run(stateOf(system));
@@ -134,26 +145,38 @@ export function createCategoryTreeActions({ services, selectedSystemId, refresh,
   };
   const write = (run) => attempt(run, writeSystem);
 
-  /** Refile the recipes carrying `from` under `to` in one `recipes` write; answers the unsaved ids. */
+  /**
+   * Refile the recipes carrying `from` under `to` in one `recipes` write. Answers the `unsaved`
+   * ids, and `undo`, which files the saved ones under `from`'s stored name again.
+   */
   async function refileRecipes(sysId, from, to) {
-    const ids = planCategoryRewrites(reader.recipesOf(sysId), from, to).map(({ id }) => String(id));
-    if (ids.length === 0) return [];
-    const outcome = await manager().applyBulkEditToRecipes(sysId, ids, { category: to });
-    return outcome?.rejectedRecipeIds ?? [];
+    const recipes = reader.recipesOf(sysId);
+    const ids = planCategoryRewrites(recipes, from, to).map(({ id }) => String(id));
+    if (ids.length === 0) return { unsaved: [], undo: async () => {} };
+    const stored = recipes.find((recipe) => String(recipe.id) === ids[0]).category;
+    const refile = (some, category) => manager().applyBulkEditToRecipes(sysId, some, { category });
+    const unsaved = (await refile(ids, to))?.rejectedRecipeIds ?? [];
+    const saved = ids.filter((id) => !unsaved.includes(id));
+    return { unsaved, undo: async () => saved.length > 0 && refile(saved, stored) };
   }
 
   /**
    * Rename or delete `key`: recipes first, in one `recipes` write, then a fresh read and re-run so
    * a change made between the two survives, then one `updateSystem` carrying the rewritten rows.
+   * A refusal after the `recipes` write undoes it, so no recipe names an unlisted category.
    */
   function cascade(key, run, targetOf) {
     const from = normalizeTag(key);
     return attempt(run, async (sysId, first) => {
-      const unsaved = kind === 'recipe' ? await refileRecipes(sysId, from, targetOf(first)) : [];
-      if (unsaved.length > 0) return refuse('category-records-unsaved', { recipeIds: unsaved });
+      const refiling = kind === 'recipe' && (await refileRecipes(sysId, from, targetOf(first)));
       const fresh = systemOf(sysId);
-      const result = run(stateOf(fresh));
-      if (!result.ok) return result;
+      const result = refiling?.unsaved?.length
+        ? refuse('category-records-unsaved', { recipeIds: refiling.unsaved })
+        : run(stateOf(fresh));
+      if (!result.ok) {
+        await refiling?.undo?.();
+        return result;
+      }
       const components =
         kind === 'component' && refiled(componentRows(fresh), from, targetOf(result));
       return writeSystem(sysId, result, components?.count ? { components: components.rows } : {});
@@ -189,5 +212,7 @@ export function createCategoryTreeActions({ services, selectedSystemId, refresh,
       ),
     refusalFor: (action, key, name) => refusalFor(reader, action, key, name),
     impactOf: (key) => impactOf(reader, key),
+    /** The categories a delete of `key` may send its records to, General first. */
+    destinationsOf: (key) => deleteDestinations(stateOf(reader.selected()), key),
   };
 }

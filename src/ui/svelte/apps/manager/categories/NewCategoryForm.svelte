@@ -26,7 +26,7 @@
   import Select from '../../../components/Select.svelte';
   import { localizeOr } from '../../../util/localizeOr.js';
   import { DEFAULT_CATEGORY_ICON } from '../../../../../utils/categoryIcons.js';
-  import { nameRefusal, parentChoices } from './categoryTreeManagerModel.js';
+  import { nameRefusal, parentChoices, refusalText } from './categoryTreeManagerModel.js';
 
   let { view, words, draft, refusalFor, onDraft, onCancel, onAdd } = $props();
 
@@ -34,15 +34,17 @@
   const uid = $props.id();
   let input = $state(null);
   let busy = $state(false);
+  let tried = $state(false);
 
   const code = $derived.by(() => {
     void view;
     return refusalFor(draft.name, draft.parentKey);
   });
-  const error = $derived(nameRefusal(code, draft.name, text));
+  const error = $derived((tried && code ? refusalText : nameRefusal)(code, draft.name, text));
   const ready = $derived(!code && !busy);
 
   async function add() {
+    tried = true;
     if (!ready) return;
     busy = true;
     const added = await onAdd();
@@ -62,7 +64,7 @@
 </script>
 
 <InspectorCard fill data-category-inspector="new">
-  {#snippet title()}{text('FABRICATE.Admin.Manager.Category.Tree.NewTitle')}{/snippet}
+  {#snippet title()}{words.newLabel}{/snippet}
   {#snippet note()}{text('FABRICATE.Admin.Manager.Category.Tree.NewNote')}{/snippet}
   {#snippet footer()}
     <Button data-category-new-cancel onclick={onCancel}

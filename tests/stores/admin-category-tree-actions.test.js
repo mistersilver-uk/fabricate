@@ -62,6 +62,7 @@ function harness({
   return { actions, system, calls, recipes };
 }
 
+const filed = (recipes) => recipes.map(({ category }) => category.toLowerCase());
 const kinds = (calls) => calls.map(([kind]) => kind);
 const potionRecipes = () => [
   { id: 'r1', category: 'Potions' },
@@ -90,12 +91,34 @@ describe('category tree cascades', () => {
       assert.equal(system.categoryIcons.elixirs, icon, 'a change made between the writes survives');
     });
 
-    it(`${act} stops before the system write when a recipe is rejected`, async () => {
-      const { actions, calls } = harness({ recipes: potionRecipes(), rejected: ['r2'] });
+    it(`${act} undoes the saved recipes and leaves the system when a recipe is rejected`, async () => {
+      const { actions, calls, recipes } = harness({ recipes: potionRecipes(), rejected: ['r2'] });
       const result = await run(actions);
       assert.equal(result.code, 'category-records-unsaved');
       assert.deepEqual(result.details.recipeIds, ['r2']);
-      assert.deepEqual(kinds(calls), ['recipes', 'refresh']);
+      assert.deepEqual(kinds(calls), ['recipes', 'recipes', 'refresh']);
+      assert.deepEqual(filed(recipes), ['potions', 'potions', 'elixirs']);
+    });
+
+    it(`${act} undoes the recipes when the category is gone on the second read`, async () => {
+      const between = (system) => {
+        system.categories = ['Elixirs'];
+      };
+      const { actions, calls, recipes } = harness({ recipes: potionRecipes(), between });
+      assert.equal((await run(actions)).code, 'category-unknown');
+      assert.deepEqual(kinds(calls), ['recipes', 'recipes', 'refresh']);
+      assert.deepEqual(filed(recipes), ['potions', 'potions', 'elixirs']);
+    });
+
+    it(`${act} overlapped by another rename leaves every recipe in a listed category`, async () => {
+      const { actions, system, recipes } = harness({ recipes: potionRecipes() });
+      const [first, second] = await Promise.all([
+        run(actions),
+        actions.rename('potions', 'Draughts'),
+      ]);
+      assert.deepEqual([first.ok, second.code], [true, 'category-unknown']);
+      const listed = system.categories.map((name) => name.toLowerCase());
+      assert.ok(filed(recipes).every((category) => listed.includes(category)));
     });
 
     it(`${act} answers a failed system write and converges on retry`, async () => {

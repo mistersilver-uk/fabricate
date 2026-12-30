@@ -977,8 +977,7 @@
       salvageResolutionMode === 'progressive' ||
       gatheringProgressive
   );
-  // Behaviour-preserving by construction: the same three axes ANDed with the same two view terms
-  // this derivation always had.
+  // The three difficulty axes ANDed with the two view terms.
   const componentDifficultyShown = $derived(
     currentView === 'component-edit' && componentDifficultyAxisProgressive && !!componentForEdit
   );

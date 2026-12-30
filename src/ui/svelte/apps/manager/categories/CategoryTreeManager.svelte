@@ -18,6 +18,8 @@
   - A selection the tree no longer holds falls back to the first row; a search that hides the
     selected row keeps it in the inspector.
   - After a delete the neighbour is selected and focused, unless another row was chosen meanwhile.
+  - One rename or delete runs at a time. `TreeTable` speaks a finished drag or key move, so this
+    speaks only its refusal.
 -->
 <script>
   import { tick } from 'svelte';
@@ -66,6 +68,8 @@
   let draft = $state(null);
   let focusKey = $state('');
   let armedKey = $state('');
+  let cascading = $state(false);
+  let newOpener = '';
   let impact = $state({ moving: 0, keepWorld: 0 });
   let spoken = $state('');
   let timer = null;
@@ -91,9 +95,9 @@
     timer = setTimeout(() => (spoken = line), ANNOUNCE_AFTER_FOCUS_MS);
   }
 
-  async function speak(write, act, name) {
+  async function speak(write, act, name, parent) {
     const result = await write;
-    say(resultLine(result, act, name, shared));
+    say(resultLine(result, act, name, shared, parent));
     return result;
   }
 
@@ -109,20 +113,25 @@
 
   const run = {
     refusalFor: (action, key, name) => actions.refusalFor(action, key, name),
-    async rename(key, name) {
+    async rename(key, name, refocus) {
+      const chosen = ui.selectedKey;
+      cascading = true;
       const result = await speak(actions.rename(key, name), 'rename', name.trim());
+      cascading = false;
       if (!result?.ok) return result;
       const to = result.key ?? normalizeTag(name);
-      if (ui.selectedKey === key) ui.selectedKey = to;
+      if (ui.selectedKey === chosen) {
+        ui.selectedKey = to;
+        if (refocus && to !== key && !draft) focusKey = to;
+      }
       ui.collapsed = withKey(ui.collapsed, key, to);
       return result;
     },
-    reparent: (key, parentKey) =>
-      speak(
-        actions.place(key, parentKey, levelOthers(view, key, parentKey).length),
-        'place',
-        nameOf(key)
-      ),
+    reparent(key, parentKey) {
+      ui.collapsed = withKey(ui.collapsed, parentKey, '');
+      const write = actions.place(key, parentKey, levelOthers(view, key, parentKey).length);
+      return speak(write, parentKey ? 'nest' : 'lift', nameOf(key), nameOf(parentKey));
+    },
     setEnabled: (key, on) => speak(actions.setEnabled(key, on), on ? 'on' : 'off', nameOf(key)),
     setIcon: (key, icon) => speak(actions.setIcon(key, icon), 'icon', nameOf(key)),
   };
@@ -134,13 +143,15 @@
     ui.selectedKey = key;
   }
 
-  function move(key, parentKey, index) {
+  async function move(key, parentKey, index) {
     ui.selectedKey = key;
     const before = levelOthers(view, key, parentKey)[index] ?? '';
-    speak(actions.place(key, parentKey, index, before), 'place', nameOf(key));
+    const result = await actions.place(key, parentKey, index, before);
+    if (!result?.ok) say(resultLine(result, 'nest', nameOf(key), shared));
   }
 
-  function startNew(parentKey) {
+  function startNew(parentKey, opener = '[data-category-tree-new]') {
+    newOpener = opener;
     armedKey = '';
     ui.collapsed = withKey(ui.collapsed, parentKey, '');
     draft = { name: '', parentKey, icon: '' };
@@ -148,7 +159,7 @@
 
   function cancelNew() {
     draft = null;
-    focus('[data-category-tree-new]');
+    focus(newOpener);
   }
 
   async function addNew() {
@@ -168,11 +179,14 @@
   }
 
   async function remove(destination) {
+    if (cascading) return;
+    cascading = true;
     const key = armedKey;
     const chosen = ui.selectedKey;
     const next = neighbourOf(view, key);
     armedKey = '';
     const result = await speak(actions.remove(key, destination), 'remove', nameOf(key));
+    cascading = false;
     if (!result?.ok || ui.selectedKey !== chosen) return;
     ui.selectedKey = next;
     ui.collapsed = withKey(ui.collapsed, key, '');
@@ -252,7 +266,7 @@
       </div>
       <aside
         class="category-tree-aside"
-        aria-label={words.aside}
+        aria-label={draft ? words.newLabel : words.aside}
         tabindex="-1"
         data-keyboard-focus="true"
       >
@@ -273,11 +287,14 @@
             {words}
             {run}
             armed={armedKey === facts.key}
+            {cascading}
             {impact}
-            destinations={armedKey ? destinationChoices(view, armedKey, words) : []}
+            destinations={armedKey
+              ? destinationChoices(view, actions.destinationsOf(armedKey), words)
+              : []}
             focusName={focusKey !== '' && focusKey === facts.key}
             onFocused={() => (focusKey = '')}
-            onNewChild={startNew}
+            onNewChild={(key) => startNew(key, '[data-category-new-child]')}
             onArm={arm}
             onDisarm={() => (armedKey = '')}
             onDelete={remove}
@@ -291,7 +308,7 @@
 
 <style>
   .category-tree {
-    container-type: inline-size;
+    container: fabricate-category-tree / inline-size;
     min-width: 0;
   }
 
@@ -323,7 +340,7 @@
     min-width: 0;
   }
 
-  @container (width < 700px) {
+  @container fabricate-category-tree (width < 700px) {
     .category-tree-layout {
       grid-template-columns: minmax(0, 1fr);
     }

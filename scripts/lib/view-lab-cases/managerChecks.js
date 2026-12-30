@@ -1423,7 +1423,7 @@ export const CASES = Object.freeze([
     smokeLabels: ['manager-tags-categories-stacked'],
     reaches: 'exact',
     query: {},
-    // ONE COLUMN, with the delete ARMED on a component category that records use: the state
+    // The delete ARMED on a component category that records use: the state
     // where the inspector's sentence, destination Select and two buttons must all fit the card.
     steps: [
       { selector: '#manager-nav-tags' },
