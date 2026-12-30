@@ -69,7 +69,7 @@ class Composer:
         self.frames = 0
         self.window = (manifest["window"]["width"], manifest["window"]["height"])
         self.whole = (0.0, 0.0, float(self.window[0]))
-        self.backdrop = backdrop.convert("RGB").resize(SIZE)
+        self.backdrop = self.smooth(backdrop.convert("RGB").resize(SIZE))
         self.stage = self.build_stage()
         self.mask = Image.new("L", PANEL[2:], 0)
         ImageDraw.Draw(self.mask).rounded_rectangle((0, 0, PANEL[2] - 1, PANEL[3] - 1), RADIUS, 255)
@@ -83,6 +83,13 @@ class Composer:
         self.ripple = None
         self.blend = None
         self.still_key = self.still = None
+
+    @staticmethod
+    def smooth(backdrop):
+        """The sting's last frame without its compression ghost of the logo, dithered against bands."""
+        soft = np.asarray(backdrop.filter(ImageFilter.GaussianBlur(45)), dtype=np.float32)
+        grain = np.random.default_rng(1).normal(0, 1.2, soft.shape[:2])[..., None]
+        return Image.fromarray(np.clip(soft + grain, 0, 255).astype(np.uint8))
 
     def load(self, name):
         return Image.open(self.source / name).convert("RGBA")

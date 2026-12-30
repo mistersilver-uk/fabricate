@@ -12,9 +12,12 @@ export const TUTORIAL_SYSTEM_ID = 'tutorial-herbalism';
 export const TUTORIAL_RECIPE_ID = 'tutorial-r-healing';
 /** The world Items the GM drags in, which are also the components of the finished system. */
 export const TUTORIAL_ITEMS = Object.freeze({ HERB: 'tut-moonpetal', POTION: 'tut-healing' });
-
-/** `crafted` holds the finished system the player crafts from; `fresh` has no system at all. */
-export const TUTORIAL_STATES = Object.freeze(['crafted', 'fresh']);
+export const TUTORIAL_SMITHING = Object.freeze({
+  SYSTEM: 'tutorial-smithing',
+  SWORD: 'tut-longsword',
+  STEEL: 'tut-steel',
+  LEATHER: 'tut-leather',
+});
 
 const COMPONENTS = [
   component(TUTORIAL_ITEMS.HERB, 'Moonpetal Herb', 'commodities/flowers/cornflower-blue.webp', {
@@ -48,11 +51,8 @@ const RECIPES = [
   ),
 ];
 
-const SYSTEM = {
-  id: TUTORIAL_SYSTEM_ID,
-  name: 'Herbalism',
-  description: 'Remedies brewed from what grows by the roadside.',
-  img: `${ICON_BASE}/consumables/plants/fern-leaf-bundle-green.webp`,
+/** A Simple system with every optional feature off, but for what a lesson turns on. */
+const simpleSystem = ({ features = {}, ...config }) => ({
   enabled: true,
   visibilityMode: 'global',
   resolutionMode: 'simple',
@@ -63,46 +63,124 @@ const SYSTEM = {
     itemTags: false,
     gathering: false,
     salvage: false,
+    ...features,
   },
   essenceDefinitions: [],
   categories: [],
   itemTags: [],
-  components: COMPONENTS,
   componentCategories: [],
   recipeItemDefinitions: [],
   tools: [],
   gatheringRealmSettings: { enabled: false },
-};
+  ...config,
+});
 
-const CAST = Object.freeze({
-  definitions: [
+const HERBALISM = simpleSystem({
+  id: TUTORIAL_SYSTEM_ID,
+  name: 'Herbalism',
+  description: 'Remedies brewed from what grows by the roadside.',
+  img: `${ICON_BASE}/consumables/plants/fern-leaf-bundle-green.webp`,
+  components: COMPONENTS,
+});
+
+/** The sword the salvage lesson breaks down, before the GM has said what it yields. */
+const SWORD = component(TUTORIAL_SMITHING.SWORD, 'Longsword', 'weapons/swords/sword-guard.webp', {
+  description: 'A plain soldier’s blade, one of many that outlived the war.',
+});
+const MATERIALS = [
+  component(TUTORIAL_SMITHING.STEEL, 'Steel Ingot', 'commodities/metal/ingot-steel.webp', {
+    description: 'Good steel, ready to be something else.',
+  }),
+  component(
+    TUTORIAL_SMITHING.LEATHER,
+    'Leather Scraps',
+    'commodities/leather/leather-scrap-brown.webp',
+    { description: 'Offcuts of an old grip, good for binding.' }
+  ),
+];
+const SALVAGE = {
+  enabled: true,
+  ingredientQuantity: 1,
+  toolIds: [],
+  resultGroups: [
     {
-      id: 'tutorial-actor-wren',
-      name: 'Wren Hollowell',
-      img: `${ICON_BASE}/environment/people/cleric-orange.webp`,
+      id: 'tut-salvage',
+      name: '',
+      results: [
+        { componentId: TUTORIAL_SMITHING.STEEL, quantity: 1 },
+        { componentId: TUTORIAL_SMITHING.LEATHER, quantity: 2 },
+      ],
     },
   ],
-  inventories: { 'tutorial-actor-wren': { [TUTORIAL_ITEMS.HERB]: 5 } },
+};
+
+const smithing = (sword) =>
+  simpleSystem({
+    id: TUTORIAL_SMITHING.SYSTEM,
+    name: 'Smithing',
+    description: 'Steel worked, reworked and never wasted.',
+    img: `${ICON_BASE}/tools/smithing/anvil.webp`,
+    features: { salvage: true },
+    components: [sword, ...MATERIALS],
+  });
+
+/**
+ * What each scene opens on: its systems and recipes, the world Items that exist beside them, and
+ * what the character carries.
+ */
+const STATES = {
+  // The finished herbalism system, for the player's craft.
+  crafted: {
+    systems: [HERBALISM],
+    recipes: RECIPES,
+    components: COMPONENTS,
+    pack: { [TUTORIAL_ITEMS.HERB]: 5 },
+  },
+  // No system at all, with the Items the GM drags in to build one.
+  fresh: { systems: [], recipes: [], components: COMPONENTS, pack: { [TUTORIAL_ITEMS.HERB]: 5 } },
+  // A sword that already salvages, for the player.
+  salvageable: {
+    systems: [smithing({ ...SWORD, salvage: SALVAGE })],
+    recipes: [],
+    components: [SWORD, ...MATERIALS],
+    pack: { [TUTORIAL_SMITHING.SWORD]: 2 },
+  },
+  // The same sword before the GM sets its salvage up.
+  unsalvaged: {
+    systems: [smithing(SWORD)],
+    recipes: [],
+    components: [SWORD, ...MATERIALS],
+    pack: { [TUTORIAL_SMITHING.SWORD]: 2 },
+  },
+};
+
+const CHARACTER = Object.freeze({
+  id: 'tutorial-actor-wren',
+  name: 'Wren Hollowell',
+  img: `${ICON_BASE}/environment/people/cleric-orange.webp`,
 });
 
 /** The persisted content of one state, shaped as `buildLabContent()` returns the lab's. */
 export function buildTutorialContent(state) {
-  if (!TUTORIAL_STATES.includes(state)) throw new Error(`no tutorial state "${state}"`);
-  const authored = state === 'crafted';
+  if (!Object.hasOwn(STATES, state)) throw new Error(`no tutorial state "${state}"`);
+  const { systems, recipes, components } = structuredClone(STATES[state]);
   return {
-    systems: authored ? [structuredClone(SYSTEM)] : [],
-    recipes: authored ? structuredClone(RECIPES) : [],
+    systems,
+    recipes,
     environments: [],
     gatheringConfig: { tasks: [], events: [], systems: {} },
-    // Always present, so the world Items exist to drag in before any system does.
-    components: COMPONENTS,
+    components,
     tools: [],
     recipeItems: [],
   };
 }
 
-/** The tutorial cast, holding stacks of the state's own content. */
-export const buildTutorialActors = (content) => buildCastActors(content, CAST);
+/** The tutorial's one character, carrying what the state gives them. */
+export const buildTutorialActors = (content, state) =>
+  buildCastActors(content, {
+    definitions: [CHARACTER],
+    inventories: { [CHARACTER.id]: STATES[state].pack },
+  });
 
 /** One state's persisted settings, keyed as `game.settings` holds them. */
 export function buildTutorialSettings(content, actors) {
@@ -126,13 +204,13 @@ export function buildTutorialSettings(content, actors) {
 
 /**
  * @param {object} options Options.
- * @param {string} options.state The state to open on, one of {@link TUTORIAL_STATES}.
+ * @param {string} options.state The state to open on, a key of {@link STATES}.
  * @param {number} [options.seed] The roll stream.
  * @returns {Promise<object>} The world, with `fabricate`, `shim` and `content` attached.
  */
 export async function buildTutorialWorld({ state, seed = 1 }) {
   const content = buildTutorialContent(state);
-  const actors = buildTutorialActors(content);
+  const actors = buildTutorialActors(content, state);
   const localize = await createLocalizer();
   const world = {
     seed,

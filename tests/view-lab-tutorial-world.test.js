@@ -11,6 +11,7 @@ import {
   buildTutorialSettings,
   TUTORIAL_ITEMS,
   TUTORIAL_RECIPE_ID,
+  TUTORIAL_SMITHING,
   TUTORIAL_SYSTEM_ID,
 } from './view-lab/demo/tutorialWorld.js';
 import { installFoundryShim } from './view-lab/foundry/installFoundryShim.js';
@@ -19,7 +20,7 @@ import { buildDocumentIndex } from './view-lab/world/labActors.js';
 /** Boot the managers over one state and hand them to `check`. */
 async function withState(state, check) {
   const content = buildTutorialContent(state);
-  const actors = buildTutorialActors(content);
+  const actors = buildTutorialActors(content, state);
   const documents = buildDocumentIndex(content, actors);
   const shim = installFoundryShim({
     seed: 1,
@@ -57,6 +58,29 @@ test('the fresh state has no system, and both Items to drag in', async () => {
   await withState('fresh', ({ systems, documents }) => {
     assert.equal(systems.getSystems().length, 0);
     for (const id of Object.values(TUTORIAL_ITEMS)) assert.ok(documents.has(`Item.${id}`));
+  });
+});
+
+test('the sword salvages in one state and has nothing set up in the other', async () => {
+  const swordIn = ({ systems }) =>
+    systems
+      .getSystem(TUTORIAL_SMITHING.SYSTEM)
+      .components.find((entry) => entry.id === TUTORIAL_SMITHING.SWORD);
+  await withState('salvageable', (world) => {
+    const { salvage } = swordIn(world);
+    assert.equal(salvage.enabled, true);
+    assert.deepEqual(
+      salvage.resultGroups[0].results.map((result) => [result.componentId, result.quantity]),
+      [
+        [TUTORIAL_SMITHING.STEEL, 1],
+        [TUTORIAL_SMITHING.LEATHER, 2],
+      ]
+    );
+  });
+  await withState('unsalvaged', (world) => {
+    const { salvage } = swordIn(world);
+    assert.notEqual(salvage?.enabled, true);
+    assert.equal(salvage?.resultGroups?.length ?? 0, 0);
   });
 });
 
