@@ -123,27 +123,30 @@
   </Field>
 {/snippet}
 
-<InspectorCard fill data-category-inspector={facts.key}>
+{#snippet deleteRow()}
+  <span class="category-tree-delete" data-category-delete={facts.key}>
+    <ArmedDangerButton
+      token={`delete-category:${facts.key}`}
+      {armed}
+      idleLabel={text('FABRICATE.Admin.Manager.Category.Tree.Delete', { name: facts.name })}
+      armedLabel={text('FABRICATE.Admin.Manager.Category.Tree.DeleteConfirm')}
+      keepLabel={text('FABRICATE.Admin.Manager.Category.Tree.Keep')}
+      consequence={deleteConsequence(facts, impact, text)}
+      field={impact.moving ? destinationField : undefined}
+      {onArm}
+      {onDisarm}
+      onConfirm={() => onDelete(destination)}
+    />
+  </span>
+{/snippet}
+
+<InspectorCard
+  fill
+  footer={facts.locked ? undefined : deleteRow}
+  data-category-inspector={facts.key}
+>
   {#snippet title()}{facts.name}{/snippet}
   {#snippet note()}{facts.path}{/snippet}
-  {#snippet footer()}
-    {#if !facts.locked}
-      <span class="category-tree-delete" data-category-delete={facts.key}>
-        <ArmedDangerButton
-          token={`delete-category:${facts.key}`}
-          {armed}
-          idleLabel={text('FABRICATE.Admin.Manager.Category.Tree.Delete', { name: facts.name })}
-          armedLabel={text('FABRICATE.Admin.Manager.Category.Tree.DeleteConfirm')}
-          keepLabel={text('FABRICATE.Admin.Manager.Category.Tree.Keep')}
-          consequence={deleteConsequence(facts, impact, text)}
-          field={impact.moving ? destinationField : undefined}
-          {onArm}
-          {onDisarm}
-          onConfirm={() => onDelete(destination)}
-        />
-      </span>
-    {/if}
-  {/snippet}
   <div class="category-tree-body">
     {#if facts.locked}
       <Callout
