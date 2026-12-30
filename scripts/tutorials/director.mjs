@@ -10,12 +10,32 @@ import { TOLERATED_WARNINGS } from '../lib/viewLabCases.js';
 
 const MOUNT_PATH = '/tests/view-lab/index.html';
 const TIMEOUT_MS = 120_000;
-/** 16:9 like the video, in CSS pixels; the scale keeps a 2x camera push sharp at 1080p. */
-export const WINDOW = Object.freeze({ width: 1280, height: 720 });
-export const SHOT_SCALE = 2.5;
+/**
+ * Every episode's window, in CSS pixels: 16:9 like the video, and wider than the UI's condensed
+ * layouts, which wrap picker rows. Zoom with `frame`, never with a smaller window. The scale keeps
+ * a 2x camera push sharp at 1080p.
+ */
+export const WINDOW = Object.freeze({ width: 1600, height: 900 });
+export const SHOT_SCALE = 2;
+/** The parts of the window episodes zoom to, as `frame` rectangles. */
+export const REGIONS = Object.freeze({
+  /** The player's inventory cards, and the open item's or the bulk selection's panel beside them. */
+  pack: [80, 95, 800],
+  packDetail: [870, 95, 730],
+  /** The player's open recipe, alone and with the crafting run beside it. */
+  recipe: [505, 95, 665],
+  recipeAndRun: [505, 95, 1095],
+  run: [900, 100, 700],
+  /** The roll prompt, which opens in the middle of the window. */
+  prompt: [455, 238, 690],
+  /** The GM's page right of the navigation: beside an inspector, full width, and its left part. */
+  page: [225, 180, 1080],
+  widePage: [225, 135, 1360],
+  pageLeft: [225, 180, 900],
+});
 const FRAME = '[data-view-lab-frame]';
 /** Out of the window, so the first shot of a scene has nothing hovered. */
-const CURSOR_REST = Object.freeze([1180, 690]);
+const CURSOR_REST = Object.freeze([1480, 870]);
 
 export class Director {
   timeline = [];
@@ -38,7 +58,7 @@ export class Director {
   async open(query) {
     await this.page?.context().close();
     const context = await this.browser.newContext({
-      viewport: { width: 1400, height: 800 },
+      viewport: { width: WINDOW.width + 120, height: WINDOW.height + 80 },
       deviceScaleFactor: SHOT_SCALE,
       colorScheme: 'light',
       locale: 'en-US',
@@ -51,9 +71,9 @@ export class Director {
     const search = new URLSearchParams({
       world: 'tutorial',
       dialog: 'open',
+      ...query,
       w: String(WINDOW.width),
       h: String(WINDOW.height),
-      ...query,
     });
     await this.page.goto(`${this.baseUrl}${MOUNT_PATH}?${search}`, { timeout: TIMEOUT_MS });
     await this.page.waitForFunction(
@@ -122,7 +142,10 @@ export class Director {
     return this.page.locator(selector).first();
   }
 
-  /** Scroll a target into view over several shots, so the page glides instead of jumping. */
+  /**
+   * Scroll a target into view over several shots, so the page glides instead of jumping. A page that
+   * fits the window has nothing to scroll; a target still hidden fails when it is clicked.
+   */
   async reveal(selector, { margin = 90, steps = 12 } = {}) {
     const span = await this.target(selector).evaluate((element, room) => {
       let box = element.parentElement;
@@ -143,7 +166,7 @@ export class Director {
         end: Math.min(box.scrollTop + offset, box.scrollHeight - box.clientHeight),
       };
     }, margin);
-    if (!span) throw new Error(`no scroll container holds "${selector}"`);
+    if (!span) return;
     for (let step = 1; step <= steps; step += 1) {
       const t = step / steps;
       const eased = t * t * (3 - 2 * t);

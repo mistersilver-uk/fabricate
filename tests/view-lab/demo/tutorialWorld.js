@@ -11,7 +11,11 @@ import { bootLabRuntime, LAB_WORLD_TIME } from '../world/labWorld.js';
 export const TUTORIAL_SYSTEM_ID = 'tutorial-herbalism';
 export const TUTORIAL_RECIPE_ID = 'tutorial-r-healing';
 /** The world Items the GM drags in, which are also the components of the finished system. */
-export const TUTORIAL_ITEMS = Object.freeze({ HERB: 'tut-moonpetal', POTION: 'tut-healing' });
+export const TUTORIAL_ITEMS = Object.freeze({
+  HERB: 'tut-moonpetal',
+  VIAL: 'tut-vial',
+  POTION: 'tut-healing',
+});
 export const TUTORIAL_SMITHING = Object.freeze({
   SYSTEM: 'tutorial-smithing',
   SWORD: 'tut-longsword',
@@ -27,6 +31,12 @@ const COMPONENTS = [
     description: 'A night-blooming flower that closes wounds as readily as its own petals.',
   }),
   component(
+    TUTORIAL_ITEMS.VIAL,
+    'Glass Vial',
+    'consumables/potions/bottle-round-empty-glass.webp',
+    { description: 'Clean, stoppered and ready for something better than air.' }
+  ),
+  component(
     TUTORIAL_ITEMS.POTION,
     'Healing Potion',
     'consumables/potions/potion-bottle-corked-labeled-red.webp',
@@ -34,25 +44,31 @@ const COMPONENTS = [
   ),
 ];
 
-const RECIPES = [
+const POTION_SET = {
+  id: 'rg',
+  name: 'Potion',
+  results: [{ componentId: TUTORIAL_ITEMS.POTION, quantity: 1 }],
+};
+/** What a failed brew gives back: the vial, though not the herbs. */
+const VIAL_SET = {
+  id: 'rg-failed',
+  name: '',
+  role: 'failure',
+  results: [{ componentId: TUTORIAL_ITEMS.VIAL, quantity: 1 }],
+};
+
+const brew = (resultGroups) =>
   recipe(
     TUTORIAL_RECIPE_ID,
     'Brew Healing Potion',
     TUTORIAL_SYSTEM_ID,
     'consumables/potions/potion-bottle-corked-labeled-red.webp',
     {
-      description: 'Steep two moonpetals until the water turns red.',
-      ingredientSets: [simpleSet('s1', { [TUTORIAL_ITEMS.HERB]: 2 })],
-      resultGroups: [
-        {
-          id: 'rg',
-          name: 'Potion',
-          results: [{ componentId: TUTORIAL_ITEMS.POTION, quantity: 1 }],
-        },
-      ],
+      description: 'Steep two moonpetals until the water turns red, then bottle it.',
+      ingredientSets: [simpleSet('s1', { [TUTORIAL_ITEMS.HERB]: 2, [TUTORIAL_ITEMS.VIAL]: 1 })],
+      resultGroups,
     }
-  ),
-];
+  );
 
 /** A Simple system with every optional feature off, but for what a lesson turns on. */
 const simpleSystem = ({ features = {}, ...config }) => ({
@@ -78,13 +94,23 @@ const simpleSystem = ({ features = {}, ...config }) => ({
   ...config,
 });
 
-const HERBALISM = simpleSystem({
-  id: TUTORIAL_SYSTEM_ID,
-  name: 'Herbalism',
-  description: 'Remedies brewed from what grows by the roadside.',
-  img: `${ICON_BASE}/consumables/plants/fern-leaf-bundle-green.webp`,
-  components: COMPONENTS,
-});
+/** The premade brewing roll, which the GM switches on. */
+const BREWING_CHECK = {
+  enabled: false,
+  consumption: { consumeIngredientsOnFail: true, breakToolsOnFail: false },
+  failureResultPolicy: 'perRecord',
+  simple: { rollFormula: '1d20', thresholds: { success: 12 }, dc: 12 },
+};
+
+const herbalism = (config = {}) =>
+  simpleSystem({
+    id: TUTORIAL_SYSTEM_ID,
+    name: 'Herbalism',
+    description: 'Remedies brewed from what grows by the roadside.',
+    img: `${ICON_BASE}/consumables/plants/fern-leaf-bundle-green.webp`,
+    components: COMPONENTS,
+    ...config,
+  });
 
 /** The sword the salvage lesson breaks down, before the GM has said what it yields. */
 const SWORD = component(TUTORIAL_SMITHING.SWORD, 'Longsword', 'weapons/swords/sword-guard.webp', {
@@ -190,20 +216,33 @@ const smithingState = (components, pack, config = {}) => ({
   pack,
 });
 
+/** One herbalism scene, whose character carries enough for two brews. */
+const herbalismState = (systems, recipes) => ({
+  systems,
+  recipes,
+  components: COMPONENTS,
+  pack: { [TUTORIAL_ITEMS.HERB]: 5, [TUTORIAL_ITEMS.VIAL]: 2 },
+});
+
 /**
  * What each scene opens on: its systems and recipes, the world Items that exist beside them, and
  * what the character carries.
  */
 const STATES = {
   // The finished herbalism system, for the player's craft.
-  crafted: {
-    systems: [HERBALISM],
-    recipes: RECIPES,
-    components: COMPONENTS,
-    pack: { [TUTORIAL_ITEMS.HERB]: 5 },
-  },
+  crafted: herbalismState([herbalism()], [brew([POTION_SET])]),
   // No system at all, with the Items the GM drags in to build one.
-  fresh: { systems: [], recipes: [], components: COMPONENTS, pack: { [TUTORIAL_ITEMS.HERB]: 5 } },
+  fresh: herbalismState([], []),
+  // The finished system beside a premade check the GM has yet to switch on.
+  uncheckedBrew: herbalismState(
+    [herbalism({ craftingCheck: BREWING_CHECK })],
+    [brew([POTION_SET])]
+  ),
+  // The same brew once it is rolled for, and a failure gives the vial back.
+  rolledBrew: herbalismState(
+    [herbalism({ craftingCheck: { ...BREWING_CHECK, enabled: true } })],
+    [brew([POTION_SET, VIAL_SET])]
+  ),
   // Old gear that already salvages, for the player.
   salvageable: smithingState(
     [{ ...SWORD, salvage: salvage(CLEAN) }, DAGGER, SHIELD, ...MATERIALS],

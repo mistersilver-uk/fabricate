@@ -1,7 +1,9 @@
 /** The tutorial videos' world loads through the real managers in every state a scene opens on. */
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
+import { WINDOW } from '../scripts/tutorials/director.mjs';
 import { CraftingSystemManager } from '../src/systems/CraftingSystemManager.js';
 import { RecipeManager } from '../src/systems/RecipeManager.js';
 
@@ -54,10 +56,28 @@ test('the crafted state holds one enabled recipe the character can afford', asyn
   });
 });
 
-test('the fresh state has no system, and both Items to drag in', async () => {
+test('the fresh state has no system, and every Item to drag in', async () => {
   await withState('fresh', ({ systems, documents }) => {
     assert.equal(systems.getSystems().length, 0);
     for (const id of Object.values(TUTORIAL_ITEMS)) assert.ok(documents.has(`Item.${id}`));
+  });
+});
+
+test('the brewing check starts switched off, and a failed roll gives only the vial back', async () => {
+  const checkIn = ({ systems }) => systems.getSystem(TUTORIAL_SYSTEM_ID).craftingCheck;
+  const failureSetIn = ({ recipes }) =>
+    recipes.getRecipe(TUTORIAL_RECIPE_ID).resultGroups.find((group) => group.role === 'failure');
+  await withState('uncheckedBrew', (world) => {
+    assert.equal(checkIn(world).enabled, false);
+    assert.ok(checkIn(world).simple.rollFormula, 'the check is ready made');
+    assert.ok(!failureSetIn(world));
+  });
+  await withState('rolledBrew', (world) => {
+    assert.equal(checkIn(world).enabled, true);
+    assert.deepEqual(
+      failureSetIn(world).results.map((result) => result.componentId),
+      [TUTORIAL_ITEMS.VIAL]
+    );
   });
 });
 
@@ -110,4 +130,17 @@ test('items awarded after others are used up keep ids of their own', async () =>
 
 test('an unknown state is refused by name', () => {
   assert.throws(() => buildTutorialContent('nope'), /no tutorial state "nope"/);
+});
+
+test('the videos are filmed in a window wider than every condensed manager layout', () => {
+  const root = new URL('../src/ui/svelte/', import.meta.url);
+  const condensed = /@container fabricate-manager \(max-width: (\d+)px\)/g;
+  const widths = [];
+  for (const name of readdirSync(root, { recursive: true })) {
+    if (!name.endsWith('.svelte')) continue;
+    const source = readFileSync(new URL(name.replaceAll('\\', '/'), root), 'utf8');
+    for (const [, width] of source.matchAll(condensed)) widths.push(Number(width));
+  }
+  assert.ok(widths.length > 0);
+  assert.ok(WINDOW.width > Math.max(...widths));
 });

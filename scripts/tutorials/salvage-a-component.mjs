@@ -2,13 +2,16 @@
  * Tutorial 2: a player breaks old gear down, singly and in bulk, the GM sets up what it yields, and
  * then a premade check makes every salvage a roll.
  */
+import { REGIONS } from './director.mjs';
+
 const PLAYER = 'fabricate-app';
 const MANAGER = 'fabricate-crafting-system-manager';
 const SALVAGE = '[data-salvage-section]';
+/** The component's salvage section, and a rolled salvage's result above its outcomes. */
+const SALVAGE_FRAME = [225, 312, 1045];
+const ROLLED_FRAME = [870, 245, 730];
 const ACTION = '[data-inventory-salvage-action]';
 const ROLL = '[data-roll-prompt] button[type="submit"]';
-/** Around the roll prompt, and clear of the counts a failed salvage leaves unrefreshed. */
-const PROMPT_FRAME = [350, 162, 690];
 const RESULT = (state) => `[data-inventory-salvage-summary="${state}"]`;
 // The roll stream that botches the first sword and breaks the second cleanly.
 const SEED = 9;
@@ -87,7 +90,7 @@ export default {
     await take.click(card('Longsword'), { ms: 1600 });
     take.say('tab');
     await take.click('[data-inventory-detail-tab="salvage"]', { ms: 500 });
-    take.frame([560, 95, 720]);
+    take.frame(REGIONS.packDetail);
     take.hold(3000);
     take.say('salvage');
     await take.move(ACTION);
@@ -104,15 +107,17 @@ export default {
     await take.click(card('Dagger'), { ms: 600, modifier: 'Shift' });
     await take.click(card('Old Shield'), { ms: 1300, modifier: 'Shift' });
     take.say('bulk');
-    take.frame([560, 315, 720]);
+    take.frame(REGIONS.packDetail);
+    take.hold(1900);
+    take.frame();
     await take.move('[data-inventory-bulk-salvage]');
-    take.hold(1300);
+    take.hold(700);
     await take.click('[data-inventory-bulk-salvage]', { ms: 500 });
     await take.expect('[data-inventory-bulk-done]', 'the batch did not complete');
     take.say('haul');
     take.frame();
     take.hold(1600);
-    take.frame([72, 90, 820]);
+    take.frame(REGIONS.pack);
     take.hold(2400);
 
     take.card('gm', 2600);
@@ -120,14 +125,14 @@ export default {
     take.say('open');
     take.hold(1200);
     await take.click(COMPONENT_RULES, { ms: 700 });
-    take.frame([210, 175, 800]);
+    take.frame(REGIONS.page);
     take.hold(700);
     await take.click('.manager-component-row:has-text("Longsword") button:has-text("Edit rules")', {
       ms: 1300,
     });
     take.say('set');
     await take.reveal(SALVAGE, { margin: 20 });
-    take.frame([210, 240, 800]);
+    take.frame(SALVAGE_FRAME);
     take.hold(900);
     await take.click('[data-add-salvage-group]', { ms: 500 });
     await take.reveal(SALVAGE, { margin: 12 });
@@ -148,7 +153,7 @@ export default {
     take.say('save');
     take.frame();
     await take.click('button:has-text("Save rules")', { ms: 900 });
-    take.frame([210, 175, 800]);
+    take.frame(REGIONS.page);
     take.hold(2300);
 
     take.card('check', 3200);
@@ -158,7 +163,7 @@ export default {
     await take.click('#manager-nav-crafting', { ms: 400 });
     await take.click('#manager-crafting-nav-settings', { ms: 500 });
     await take.reveal('[data-crafting-salvage-section]', { margin: 20 });
-    take.frame([200, 175, 800]);
+    take.frame([225, 310, 900]);
     await take.click('[data-crafting-salvage-resolution-mode-option="routed"]', { ms: 900 });
     await take.click('button:has-text("Change mode")', { ms: 1300 });
     take.say('premade');
@@ -166,11 +171,12 @@ export default {
     await take.click('#manager-nav-checks', { ms: 400 });
     await take.reveal('#manager-nav-checks', { margin: 180, steps: 6 });
     await take.click('#manager-checks-submenu button:has-text("Salvage")', { ms: 400 });
-    take.frame([210, 175, 800]);
+    take.frame(REGIONS.page);
     take.hold(2600);
     take.say('bands');
     await take.click('[data-checks-section-button="outcomes"]', { ms: 400 });
     await take.reveal('[data-outcome-bands]', { margin: 20 });
+    take.frame([225, 293, 1080]);
     take.hold(3000);
     take.say('worse');
     take.frame();
@@ -178,7 +184,7 @@ export default {
     await take.click(COMPONENT_RULES, { ms: 500 });
     await take.click(editRules('Longsword'), { ms: 400 });
     await take.reveal('[data-add-salvage-group]', { margin: 330 });
-    take.frame([210, 240, 800]);
+    take.frame(SALVAGE_FRAME);
     await take.click('[data-add-salvage-group]', { ms: 300 });
     await take.reveal('[data-salvage-group-name] >> nth=1', { margin: 230 });
     await take.type('[data-salvage-group-name] >> nth=1', 'Botched', { ms: 300 });
@@ -201,32 +207,31 @@ export default {
     take.say('odds');
     take.hold(500);
     await take.click('[data-inventory-detail-tab="salvage"]', { ms: 400 });
-    take.frame([560, 95, 720]);
+    take.frame(REGIONS.packDetail);
     take.hold(3300);
     take.say('roll');
     await take.click(ACTION, { ms: 200 });
-    take.frame(PROMPT_FRAME);
+    take.frame(REGIONS.prompt);
     take.hold(1100);
     await take.move(ROLL);
     take.hold(900);
-    // Framed under the header: a failed salvage leaves the counts above it unrefreshed.
-    take.frame([560, 200, 720]);
+    take.frame(ROLLED_FRAME);
     await take.click(ROLL, { ms: 300 });
     await take.expect(RESULT('failure'), 'the first roll was not botched');
     take.say('botched');
     take.hold(3300);
     take.say('again');
-    take.frame(PROMPT_FRAME);
+    take.frame(REGIONS.prompt);
     await take.click(ACTION, { ms: 700 });
     await take.move(ROLL);
     take.hold(900);
-    take.frame([560, 200, 720]);
+    take.frame(ROLLED_FRAME);
     await take.click(ROLL, { ms: 300 });
     await take.expect(RESULT('success'), 'the second roll was not clean');
     take.say('clean');
     take.hold(2900);
     take.say('haulRolled');
-    take.frame([72, 90, 820]);
+    take.frame(REGIONS.pack);
     take.hold(3300);
     take.card('end', 6000);
   },
