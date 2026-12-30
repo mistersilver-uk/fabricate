@@ -25,9 +25,9 @@
     componentCategoryOptions,
     componentEssenceRun,
     createComponentBrowserState,
-    groupComponentsByCategory,
   } from '../../../model/componentBrowserModel.js';
   import { getComponentCategoryLabel } from '../../../../utils/componentCategories.js';
+  import { categoryGroupLabel, componentCategoryFilterList } from './categoryViewOptions.js';
   import {
     componentCohortCountText,
     componentMembershipFilters,
@@ -52,6 +52,7 @@
     // no reader here and is kept as a NEGATIVE CONTROL for the re-gate mounted test.
     difficultyAxisProgressive = false,
     categoryVocabulary = [],
+    componentCategoryView = null,
     dropEnabled = false,
     onSearchChange = () => {},
     onSelectComponent = () => {},
@@ -168,6 +169,7 @@
   const model = $derived(
     buildComponentBrowserModel(itemCards || [], {
       category: ui.categoryFilter,
+      categoryView: componentCategoryView,
       essence: ui.essenceFilter,
       // Not applied as a filter here (the store searches before projecting).
       search: itemSearchTerm,
@@ -223,9 +225,7 @@
   // Grouped over the cohort WINDOW, not the model's page, so the headers describe the rows drawn.
   // `categoryTotals` stays the model's: a header states its bucket's size in the whole FILTERED
   // cohort.
-  const groups = $derived(
-    ui.groupByCategory ? groupComponentsByCategory(memberWindow, model.categoryTotals) : []
-  );
+  const groups = $derived(ui.groupByCategory ? model.groupRows(memberWindow) : []);
 
   // Bulk selection. `pageIds` is the set of rendered member row ids: ghost rows carry no
   // selection box, because the prune below drops every id the system has no component for.
@@ -280,16 +280,9 @@
     }))
   );
   // The two filter lists.
-  const categorySelectOptions = $derived([
-    {
-      value: 'all',
-      label: text('FABRICATE.Admin.Manager.Component.CategoryAll', 'All categories'),
-    },
-    ...categoryOptions.map((category) => ({
-      value: category.name,
-      label: `${categoryLabel(category.name)} (${category.count})`,
-    })),
-  ]);
+  const categorySelectOptions = $derived(
+    componentCategoryFilterList(componentCategoryView, categoryOptions, text)
+  );
   // The one `toolbar` panel floor in the manager's select conversion. A ticked row spends 52px on
   // the tick and the padding, leaving 108px of the band's 160px floor for a label: `Carries any
   // essence` measures 100.8px at 12px in Signika, the product face, and 109.4px in the Arial the
@@ -719,7 +712,7 @@
                 `collapsible={false}` is the primitive's own answer. -->
               <CollapsibleGroupHeader
                 collapsible={false}
-                name={categoryLabel(group.category)}
+                name={categoryGroupLabel(componentCategoryView, group.category, categoryLabel)}
                 countText={groupCountText(group)}
               />
               <ul class="manager-component-group-body" role="list">

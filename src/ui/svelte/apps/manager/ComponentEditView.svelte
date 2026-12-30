@@ -22,7 +22,6 @@
   import {
     GENERAL_COMPONENT_CATEGORY,
     getComponentCategoryLabel,
-    getEffectiveComponentCategories,
     normalizeComponentCategory,
   } from '../../../../utils/componentCategories.js';
   import {
@@ -55,6 +54,7 @@
     showEssences = false,
     showSalvage = false,
     categoryOptions = [],
+    componentCategoryView = null,
     salvageResolutionMode = 'simple',
     salvageOutcomeNames = [],
     // Whether the SYSTEM's salvage check is enabled — with `salvageResolutionMode`, the second axis
@@ -298,10 +298,6 @@
     return result;
   }
 
-  // `general` first, then the authored vocabulary: the reserved bucket is never persisted in
-  // `categoryOptions`.
-  const effectiveCategoryOptions = $derived(getEffectiveComponentCategories(categoryOptions));
-
   // The two tabs the reference draws. The tab is LOCAL state and deliberately not lifted: it is a
   // reading position rather than a draft.
   let activeTab = $state('rules');
@@ -416,10 +412,13 @@
   // The one control's option list, mapped beside this file.
   const categorySelectOptions = $derived(
     buildComponentCategoryOptions(
-      categoryInheritOffered ? INHERIT_OPTION : '',
-      categoryInheritLabel,
-      effectiveCategoryOptions,
-      categoryLabel
+      categoryInheritOffered
+        ? { value: INHERIT_OPTION, label: categoryInheritLabel, worldCategory }
+        : null,
+      componentCategoryView,
+      categoryDraft,
+      categoryOptions,
+      text
     )
   );
 

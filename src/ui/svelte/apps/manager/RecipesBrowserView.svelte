@@ -28,6 +28,7 @@
   import { resolveRecipeImage } from '../../util/craftingImageDefaults.js';
   import { statusChipTone } from '../../util/statusChipTone.js';
   import { getRecipeCategoryLabel } from '../../../../utils/recipeCategories.js';
+  import { categoryGroupLabel, recipeCategoryFilterList } from './categoryViewOptions.js';
   import { createBulkSelection } from './bulkSelection.svelte.js';
   import { createBrowserListState } from './browserListState.svelte.js';
   import {
@@ -53,6 +54,7 @@
   let {
     recipes = [],
     recipeCategories = [],
+    recipeCategoryView = null,
     recipeSearchTerm = '',
     selectedRecipeId = '',
     selectedSystemId = '',
@@ -134,6 +136,7 @@
       status: ui.statusFilter,
       lock: ui.lockFilter,
       category: ui.categoryFilter,
+      categoryView: recipeCategoryView,
       search: recipeSearchTerm,
       sortKey: ui.sortKey,
       sortDirection: ui.sortDirection,
@@ -236,13 +239,9 @@
   }
 
   // The toolbar's two lists, each label carried verbatim from the `<option>` text it replaced.
-  const categorySelectOptions = $derived([
-    { value: 'all', label: text('FABRICATE.Admin.Manager.Recipe.CategoryAll', 'All categories') },
-    ...(recipeCategories || []).map((category) => ({
-      value: category.name,
-      label: `${categoryLabel(category.name)} (${category.count})`,
-    })),
-  ]);
+  const categorySelectOptions = $derived(
+    recipeCategoryFilterList(recipeCategoryView, recipeCategories || [], text, categoryLabel)
+  );
   const sortSelectOptions = $derived(
     RECIPE_SORT_KEYS.map((key) => ({ value: key, label: sortLabel(key) }))
   );
@@ -588,7 +587,7 @@
           <div class="manager-recipe-group">
             {#if grouped}
               <CollapsibleGroupHeader
-                name={categoryLabel(group.category)}
+                name={categoryGroupLabel(recipeCategoryView, group.category, categoryLabel)}
                 countText={groupCountText(group)}
                 expanded={isExpanded(group.category)}
                 controls={groupRegionId(group.category)}

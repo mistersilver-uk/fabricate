@@ -9,10 +9,7 @@ import { normalizeCheckEvaluation } from '../../../../../systems/normalize/check
 import { formatCheckAdjustment } from '../../../../../utils/checkAdjustmentFormat.js';
 import { fill } from '../../../../../utils/fillPlaceholders.js';
 
-/** @returns {Array<{value: string, label: string}>} One row per system category. */
-export function buildCategoryOptions(categories, labelFor) {
-  return categories.map((category) => ({ value: category, label: labelFor(category) }));
-}
+export { categoryPickerList as buildCategoryOptions } from '../categoryViewOptions.js';
 
 /**
  * What a recipe's check tier names under the active check's `evaluation`: a DC for

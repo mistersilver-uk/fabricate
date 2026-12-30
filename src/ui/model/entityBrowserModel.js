@@ -4,12 +4,41 @@
  * readers, ordered filter axes, and how it derives and orders categories.
  */
 
+import { categoryScope } from '../../systems/categoryTree.js';
+import { normalizeRecipeCategory } from '../../utils/recipeCategories.js';
+import { normalizeTag } from '../../utils/scalars.js';
+
 import { categoryTotalOf, countByCategory } from './browserGroupCounts.js';
 import { paginateRows } from './browserPagination.js';
+import { categoryGroupComparator } from './categoryTreeOptions.js';
 
 const compareByName = (a, b) => String(a?.name || '').localeCompare(String(b?.name || ''));
 
 const compareNames = (left, right) => left.localeCompare(right);
+
+const keyOfName = (name) => normalizeTag(normalizeRecipeCategory(name));
+
+/**
+ * The adapter read through a `categoryTreeView`: groups and the category sort follow tree order
+ * (`generalLast` pins `general`), and the category filter admits a category and its children by
+ * folded name. A `null` view returns the adapter unchanged, the flat list.
+ */
+export function treeAdapter(adapter, view) {
+  if (!view) return adapter;
+  const filters = adapter.filters.map((filter) =>
+    filter.id === 'category'
+      ? {
+          ...filter,
+          matches: (row, value) =>
+            value === 'all' || categoryScope(view, value).has(keyOfName(adapter.categoryOf(row))),
+        }
+      : filter
+  );
+  const compareCategories = categoryGroupComparator(view, {
+    generalLast: adapter.generalLast === true,
+  });
+  return { ...adapter, filters, compareCategories };
+}
 
 function categoryComparator(adapter) {
   return adapter.compareCategories || compareNames;
@@ -57,7 +86,8 @@ function filterValue(options, filter) {
 }
 
 /** Keep the rows every one of the adapter's filter axes admits. */
-export function filterEntities(rows, options = {}, adapter) {
+export function filterEntities(rows, options = {}, flatAdapter) {
+  const adapter = treeAdapter(flatAdapter, options.categoryView);
   const axes = adapter.filters.map((filter) => [filter, filterValue(options, filter)]);
   return (Array.isArray(rows) ? rows : []).filter((row) =>
     axes.every(([filter, value]) => filter.matches(row, value))
@@ -65,7 +95,8 @@ export function filterEntities(rows, options = {}, adapter) {
 }
 
 /** Sort the rows by key + direction with an explicit comparator. */
-export function sortEntities(rows, options = {}, adapter) {
+export function sortEntities(rows, options = {}, flatAdapter) {
+  const adapter = treeAdapter(flatAdapter, options.categoryView);
   const key = adapter.sortKeys.includes(options.key) ? options.key : 'name';
   const direction = options.direction === 'desc' ? -1 : 1;
   const compareRows = rowComparator(adapter, key, direction);
@@ -84,7 +115,8 @@ export function paginateEntities(rows, options = {}, adapter) {
 }
 
 /** Group the rows into category buckets, preserving the incoming row order inside each bucket. */
-export function groupEntitiesByCategory(rows, categoryTotals, adapter) {
+export function groupEntitiesByCategory(rows, categoryTotals, flatAdapter, view = null) {
+  const adapter = treeAdapter(flatAdapter, view);
   const buckets = new Map();
 
   for (const row of Array.isArray(rows) ? rows : []) {
@@ -116,7 +148,7 @@ export function describeActiveEntityFilters(options = {}, adapter) {
 
 function assembleGroups(page, categoryTotals, options, adapter) {
   if (options.categoryMajor && adapter.categoryOf) {
-    return groupEntitiesByCategory(page, categoryTotals, adapter);
+    return groupEntitiesByCategory(page, categoryTotals, adapter, options.categoryView);
   }
   // `single` is the only route by which a grouping-off view that renders groups draws any row.
   return adapter.ungroupedGroups === 'single'
@@ -142,6 +174,9 @@ export function buildEntityBrowserModel(rows, options = {}, adapter) {
     sorted,
     page,
     groups: assembleGroups(page, categoryTotals, options, adapter),
+    // Groups any rows by the same order and totals, for a view that groups its own window.
+    groupRows: (subset) =>
+      groupEntitiesByCategory(subset, categoryTotals, adapter, options.categoryView),
     categoryTotals,
     pageIndex: paged.pageIndex,
     pageCount: paged.pageCount,

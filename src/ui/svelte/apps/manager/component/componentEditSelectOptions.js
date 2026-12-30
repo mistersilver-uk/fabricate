@@ -6,15 +6,26 @@
  * ceiling. Localized copy arrives through an injected `text`, so this stays a pure leaf.
  */
 
+import { normalizeRecipeCategory } from '../../../../../utils/recipeCategories.js';
+import { normalizeTag } from '../../../../../utils/scalars.js';
+import { categoryPickerList } from '../categoryViewOptions.js';
 import { formatCheckAdjustment } from '../checks/checkAdjustmentLabel.js';
 
 import { buildSalvageDcOptions } from './salvageDcPresets.js';
 
-/** The inherit row, where `inheritValue` is non-empty, then one row per effective category. */
-export function buildComponentCategoryOptions(inheritValue, inheritLabel, categories, labelFor) {
+/**
+ * The inherit row, when `inherit` is given, then the category picker's rows. When the
+ * inherited world category is switched off in this system's tree, the row says so.
+ */
+export function buildComponentCategoryOptions(inherit, view, present, categories, text) {
+  const node = view?.byKey.get(normalizeTag(normalizeRecipeCategory(inherit?.worldCategory)));
+  const hint =
+    node && !node.assignable
+      ? text('FABRICATE.Admin.Manager.Component.Category.InheritOff', 'Switched off in this system')
+      : '';
   return [
-    ...(inheritValue ? [{ value: inheritValue, label: inheritLabel }] : []),
-    ...categories.map((category) => ({ value: category, label: labelFor(category) })),
+    ...(inherit ? [{ value: inherit.value, label: inherit.label, ...(hint && { hint }) }] : []),
+    ...categoryPickerList(view, present, categories, text),
   ];
 }
 

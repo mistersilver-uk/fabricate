@@ -24,6 +24,7 @@
   import Pagination from '../../components/Pagination.svelte';
   import { resolveRecipeImage } from '../../util/craftingImageDefaults.js';
   import { getRecipeCategoryLabel } from '../../../../utils/recipeCategories.js';
+  import { categoryInFilter, recipeCategoryFilterList } from './categoryViewOptions.js';
   import SearchField from '../../components/SearchField.svelte';
   import FilterBar from '../../components/FilterBar.svelte';
   import Select from '../../components/Select.svelte';
@@ -32,6 +33,7 @@
   let {
     recipes = [],
     recipeCategories = [],
+    recipeCategoryView = null,
     recipeSearchTerm = '',
     selectedRecipeId = '',
     onSearchChange = () => {},
@@ -50,7 +52,9 @@
 
   const filteredRecipes = $derived(
     (recipes || []).filter((recipe) => {
-      const matchesCategory = categoryFilter === 'all' || recipe.category === categoryFilter;
+      const matchesCategory =
+        categoryFilter === 'all' ||
+        categoryInFilter(recipeCategoryView, categoryFilter, recipe.category);
       const granted = grantCount(recipe) > 0;
       const matchesAccess =
         accessFilter === 'all' ||
@@ -100,13 +104,9 @@
 
   // Both vocabularies carry their `<option>` text verbatim, the category rows included: the
   // `name (count)` join is the form a GM reads in the control.
-  const categorySelectOptions = $derived([
-    { value: 'all', label: text('FABRICATE.Admin.Manager.Recipe.CategoryAll', 'All categories') },
-    ...(recipeCategories || []).map((category) => ({
-      value: category.name,
-      label: `${category.name} (${category.count})`,
-    })),
-  ]);
+  const categorySelectOptions = $derived(
+    recipeCategoryFilterList(recipeCategoryView, recipeCategories || [], text, (name) => name)
+  );
 
   const accessSelectOptions = $derived([
     { value: 'all', label: text('FABRICATE.Admin.Manager.Access.FilterAll', 'All recipes') },
