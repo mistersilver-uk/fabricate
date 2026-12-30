@@ -1,0 +1,226 @@
+/**
+ * Drives one tutorial scene in the View Lab and records it as a timeline: numbered full-window
+ * shots, and between them the cursor moves, clicks, drags, camera framings and captions that
+ * `compose.py` animates. Shots are stills, so motion is drawn once, smoothly, in the compositor.
+ */
+import { join } from 'node:path';
+
+import { collectPageFailures } from '../lib/primitiveLabBrowser.js';
+import { TOLERATED_WARNINGS } from '../lib/viewLabCases.js';
+
+const MOUNT_PATH = '/tests/view-lab/index.html';
+const TIMEOUT_MS = 120_000;
+/** 16:9 like the video, in CSS pixels; the scale keeps a 2x camera push sharp at 1080p. */
+export const WINDOW = Object.freeze({ width: 1280, height: 720 });
+export const SHOT_SCALE = 2.5;
+const FRAME = '[data-view-lab-frame]';
+/** Out of the window, so the first shot of a scene has nothing hovered. */
+const CURSOR_REST = Object.freeze([1180, 690]);
+
+export class Director {
+  timeline = [];
+  shots = 0;
+  shot = null;
+  page = null;
+  problems = [];
+  origin = null;
+  cursor = [...CURSOR_REST];
+
+  constructor({ browser, baseUrl, output, captions }) {
+    this.browser = browser;
+    this.baseUrl = baseUrl;
+    this.output = output;
+    this.captions = captions;
+  }
+
+  async open(query) {
+    await this.page?.context().close();
+    const context = await this.browser.newContext({
+      viewport: { width: 1400, height: 800 },
+      deviceScaleFactor: SHOT_SCALE,
+      colorScheme: 'light',
+      locale: 'en-US',
+      timezoneId: 'UTC',
+      reducedMotion: 'reduce',
+    });
+    context.setDefaultTimeout(10_000);
+    this.page = await context.newPage();
+    this.problems = collectPageFailures(this.page);
+    const search = new URLSearchParams({
+      world: 'tutorial',
+      dialog: 'open',
+      w: String(WINDOW.width),
+      h: String(WINDOW.height),
+      ...query,
+    });
+    await this.page.goto(`${this.baseUrl}${MOUNT_PATH}?${search}`, { timeout: TIMEOUT_MS });
+    await this.page.waitForFunction(
+      () => {
+        const { viewLabReady, viewLabError } = globalThis.document.body.dataset;
+        return viewLabReady !== undefined || viewLabError !== undefined;
+      },
+      null,
+      { timeout: TIMEOUT_MS }
+    );
+    const failure = await this.page.evaluate(() => globalThis.document.body.dataset.viewLabError);
+    if (failure) throw new Error(failure);
+    this.origin = await this.page.locator(FRAME).boundingBox();
+    this.cursor = [...CURSOR_REST];
+    await this.shoot();
+    this.timeline.push({ type: 'scene', shot: this.shot, cursor: this.cursor });
+  }
+
+  /** A full-screen card between scenes, by its key in the episode's `cards`. */
+  card(key, ms) {
+    this.timeline.push({ type: 'card', card: key, ms });
+  }
+
+  /** Show a caption from here on. */
+  say(key) {
+    if (!this.captions[key]) throw new Error(`no caption "${key}"`);
+    this.timeline.push({ type: 'caption', caption: key });
+  }
+
+  /** Frame a window rectangle `[x, y, width]` at 16:9, or the whole window for none. */
+  frame(rect = null) {
+    this.timeline.push({ type: 'camera', rect });
+  }
+
+  hold(ms) {
+    this.timeline.push({ type: 'hold', ms });
+  }
+
+  async shoot() {
+    await this.page.evaluate(() => globalThis.__FABRICATE_VIEW__.settle());
+    const problems = this.problems.filter((problem) =>
+      TOLERATED_WARNINGS.every((pattern) => !pattern.test(problem))
+    );
+    if (problems.length > 0) throw new Error(`console errors:\n  ${problems.join('\n  ')}`);
+    const frame = this.page.locator(FRAME);
+    // A cold image cache would otherwise photograph a blank tile.
+    await frame.evaluate((root) =>
+      Promise.all([...root.querySelectorAll('img')].map((img) => img.decode().catch(() => {})))
+    );
+    this.shots += 1;
+    this.shot = `${String(this.shots).padStart(4, '0')}.png`;
+    await frame.screenshot({
+      path: join(this.output, this.shot),
+      animations: 'disabled',
+      caret: 'hide',
+    });
+  }
+
+  /** Photograph the window again and cut or fade to it. */
+  async reshoot(fadeMs = 120) {
+    await this.shoot();
+    this.timeline.push({ type: 'shot', shot: this.shot, fadeMs });
+  }
+
+  target(selector) {
+    return this.page.locator(selector).first();
+  }
+
+  /** Scroll a target into view over several shots, so the page glides instead of jumping. */
+  async reveal(selector, { margin = 90, steps = 12 } = {}) {
+    const span = await this.target(selector).evaluate((element, room) => {
+      let box = element.parentElement;
+      while (
+        box &&
+        !(
+          box.scrollHeight > box.clientHeight + 1 &&
+          /auto|scroll/.test(globalThis.getComputedStyle(box).overflowY)
+        )
+      ) {
+        box = box.parentElement;
+      }
+      if (!box) return null;
+      box.dataset.tutorialGlide = '';
+      const offset = element.getBoundingClientRect().top - box.getBoundingClientRect().top - room;
+      return {
+        start: box.scrollTop,
+        end: Math.min(box.scrollTop + offset, box.scrollHeight - box.clientHeight),
+      };
+    }, margin);
+    if (!span) throw new Error(`no scroll container holds "${selector}"`);
+    for (let step = 1; step <= steps; step += 1) {
+      const t = step / steps;
+      const eased = t * t * (3 - 2 * t);
+      await this.page.evaluate(
+        (top) => {
+          globalThis.document.querySelector('[data-tutorial-glide]').scrollTop = top;
+        },
+        span.start + (span.end - span.start) * eased
+      );
+      await this.reshoot(0);
+      this.hold(50);
+    }
+    await this.page.evaluate(() => {
+      delete globalThis.document.querySelector('[data-tutorial-glide]').dataset.tutorialGlide;
+    });
+  }
+
+  async point(selector) {
+    const box = await this.target(selector).boundingBox();
+    if (!box) throw new Error(`the scene cannot reach "${selector}"`);
+    const at = [
+      box.x - this.origin.x + Math.min(box.width / 2, 120),
+      box.y - this.origin.y + box.height / 2,
+    ];
+    if (at[0] < 0 || at[1] < 0 || at[0] > WINDOW.width || at[1] > WINDOW.height) {
+      throw new Error(`"${selector}" is outside the window; reveal it first`);
+    }
+    return at;
+  }
+
+  async move(selector) {
+    this.cursor = await this.point(selector);
+    this.timeline.push({ type: 'move', to: this.cursor });
+  }
+
+  /** Move to a target and click it, then photograph what it did. */
+  async click(selector, { ms = 500 } = {}) {
+    await this.move(selector);
+    this.timeline.push({ type: 'click' });
+    await this.page.mouse.click(this.origin.x + this.cursor[0], this.origin.y + this.cursor[1]);
+    // Some saves and imports settle after the lab's own wait.
+    await this.page.waitForTimeout(150);
+    await this.reshoot();
+    this.hold(ms);
+  }
+
+  /** Click a field and type over it, a shot per keystroke. */
+  async type(selector, text, { clear = false, ms = 500, keyMs = 65 } = {}) {
+    await this.click(selector, { ms: 120 });
+    if (clear) await this.page.keyboard.press('Control+A');
+    for (const key of text) {
+      await this.page.keyboard.type(key);
+      await this.reshoot(0);
+      this.hold(keyMs);
+    }
+    this.hold(ms);
+  }
+
+  /** Drop a world Item, drawn as arriving from Foundry's sidebar beyond the window's right edge. */
+  async drop(selector, { uuid, icon, label }, { ms = 700 } = {}) {
+    const to = await this.point(selector);
+    this.cursor = to;
+    this.timeline.push({ type: 'drag', to, icon, label });
+    await this.target(selector).evaluate((element, id) => {
+      const dataTransfer = new globalThis.DataTransfer();
+      dataTransfer.setData('text/plain', JSON.stringify({ type: 'Item', uuid: id }));
+      const fire = (name) =>
+        element.dispatchEvent(
+          new globalThis.DragEvent(name, { bubbles: true, cancelable: true, dataTransfer })
+        );
+      fire('dragover');
+      fire('drop');
+    }, uuid);
+    await this.page.waitForTimeout(400);
+    await this.reshoot();
+    this.hold(ms);
+  }
+
+  async expect(selector, why) {
+    if ((await this.page.locator(selector).count()) === 0) throw new Error(why);
+  }
+}

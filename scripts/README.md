@@ -1231,3 +1231,22 @@ Generation needs the harvested chrome, which never leaves your machine, so CI bu
 
 A Foundry chrome rotation or a Playwright resolution change rewrites the whole set with no visual change to review.
 The map's provenance header makes that identifiable, and such a rewrite lands as its own commit, separate from any content change.
+
+## Tutorial videos (`scripts/tutorials/`)
+
+Each tutorial is one episode module, such as `craft-first-item.mjs`, holding its captions, its cards and the journey it drives.
+Capture needs the harvested chrome (`npm run viewlab:chrome:harvest`) and no Docker, and composing needs a few Python packages, local tools and not repository dependencies:
+
+```sh
+pip install -r scripts/tutorials/requirements.txt
+node scripts/tutorials/capture.mjs craft-first-item
+python scripts/tutorials/compose.py tmp/tutorials/craft-first-item tmp/out/craft-first-item.mp4
+```
+
+`capture.mjs` drives the View Lab's tutorial world (`world=tutorial`, in `tests/view-lab/demo/tutorialWorld.js`) and writes window stills, the lettering and a timeline.
+That world is separate from the hero GIF's, so a tutorial never changes the GIF.
+`compose.py` animates the stills at 1080p and 30 fps, adding the cursor, clicks, camera moves and captions, then adds the logo sting and the music.
+Captions sit in a band above the app window, so they never cover it.
+The sting and the series' music are in `scripts/tutorials/media/`, and `--sting` and `--music` try others.
+`--sting-cut full` plays the whole sting instead of the short cut, and `--preview` encodes fast for checking.
+Finished videos are never committed.

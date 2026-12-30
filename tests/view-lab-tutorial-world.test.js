@@ -1,0 +1,65 @@
+/** The tutorial videos' world loads through the real managers in every state a scene opens on. */
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { CraftingSystemManager } from '../src/systems/CraftingSystemManager.js';
+import { RecipeManager } from '../src/systems/RecipeManager.js';
+
+import {
+  buildTutorialActors,
+  buildTutorialContent,
+  buildTutorialSettings,
+  TUTORIAL_ITEMS,
+  TUTORIAL_RECIPE_ID,
+  TUTORIAL_SYSTEM_ID,
+} from './view-lab/demo/tutorialWorld.js';
+import { installFoundryShim } from './view-lab/foundry/installFoundryShim.js';
+import { buildDocumentIndex } from './view-lab/world/labActors.js';
+
+/** Boot the managers over one state and hand them to `check`. */
+async function withState(state, check) {
+  const content = buildTutorialContent(state);
+  const actors = buildTutorialActors(content);
+  const documents = buildDocumentIndex(content, actors);
+  const shim = installFoundryShim({
+    seed: 1,
+    actorList: actors,
+    scenes: [],
+    settings: buildTutorialSettings(content, actors),
+    i18n: { localize: (key) => key, format: (key) => key },
+    worldTime: 0,
+    documents,
+  });
+  try {
+    const systems = new CraftingSystemManager();
+    await systems.initialize();
+    const recipes = new RecipeManager({ getCraftingSystemManager: () => systems });
+    await recipes.initialize();
+    await check({ systems, recipes, documents, actors });
+  } finally {
+    shim.restore();
+  }
+}
+
+test('the crafted state holds one enabled recipe the character can afford', async () => {
+  await withState('crafted', ({ systems, recipes, actors }) => {
+    assert.equal(systems.getSystem(TUTORIAL_SYSTEM_ID)?.resolutionMode, 'simple');
+    const recipe = recipes.getRecipe(TUTORIAL_RECIPE_ID);
+    assert.equal(recipe?.enabled, true);
+    const [option] = recipe.ingredientSets[0].ingredientGroups[0].options;
+    assert.equal(option.componentId, TUTORIAL_ITEMS.HERB);
+    const held = actors[0].items.find((item) => item.uuid === `Item.${TUTORIAL_ITEMS.HERB}`);
+    assert.ok(held.system.quantity >= option.quantity);
+  });
+});
+
+test('the fresh state has no system, and both Items to drag in', async () => {
+  await withState('fresh', ({ systems, documents }) => {
+    assert.equal(systems.getSystems().length, 0);
+    for (const id of Object.values(TUTORIAL_ITEMS)) assert.ok(documents.has(`Item.${id}`));
+  });
+});
+
+test('an unknown state is refused by name', () => {
+  assert.throws(() => buildTutorialContent('nope'), /no tutorial state "nope"/);
+});
