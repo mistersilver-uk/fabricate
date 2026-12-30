@@ -221,7 +221,8 @@ It is deliberately NOT part of `## GM World Scoped Entity Routes`, and the separ
    Of the panel component's six callers the three system panels pass neither field and render byte-identically; the three world panels pass both.
    All three read one per-row predicate; a primitive whose behaviour reads the row while its affordance reads a different field states one thing and does another, which is the failure `design-system/spec.md` already rules on for the single-select inset bar.
 9. **The screen renders the three vocabularies simultaneously, never as tabs**: the two category vocabularies in a two-column grid and the component-tag vocabulary full width beneath them, matching the reference.
-   The composition is a THREE-WAY split, and it is the same shell both scopes render.
+   The world route renders all three vocabularies in the shared shell; the system route renders only its tag vocabulary in it, beneath its two category tree managers.
+   The composition is a THREE-WAY split on the world route, and it is the same shell both scopes render.
    The shared vocabulary shell supplies the layout — the category grid, the full-width placement beneath it and the always-mounted status line.
    The tag vocabulary's own surface is a PANEL like the other two and is named as one; it is wider than its siblings and is not a band, a strip or a second kind of thing.
    The system route renders the status line and never fills it, because its write paths report through the platform's own notice: one shell with an empty line is that difference kept as DATA, and a later lane that deletes the line on the route that does not use it has forked the shell.

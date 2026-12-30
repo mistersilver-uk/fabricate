@@ -1,22 +1,19 @@
 <!--
   One vocabulary tab of the Tags & Categories screen: a description, a live-validated add form, a
-  search and entry-count row, and the row grid with per-category icons and an inline delete-confirm
-  strip. A row's icon is the shared searchable `IconPicker` trigger, and choosing an
-  option commits immediately.
+  search and entry-count row, and the row grid with an inline delete-confirm strip.
 
   One component serves all three tabs: they are structurally identical over independent
   vocabularies, so a separate block per tab would duplicate about 50 lines each.
 
-  Everything vocabulary-SPECIFIC is a prop — the reserved row (`lockedRow`), the live hint machine
-  (`describeInput`), icons (`showIcon`) and the row hook name (`rowAttr`), so three tabs do not
-  collide on one selector. Two knobs are per-row rather than per-panel, because they
+  Everything vocabulary-SPECIFIC is a prop — the live hint machine (`describeInput`), the decorative
+  tile (`decorativeIcon`) and the row hook name (`rowAttr`), so three tabs do not collide on one
+  selector. Two knobs are per-row rather than per-panel, because they
   vary row by row on one surface: `row.confirmTokens` and `row.silentlyDeletable`. Both default to
   today's rendering, so the two shipped call sites are byte-identical.
 -->
 <script>
   import Chip from '../../components/Chip.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
-  import IconPicker from '../../components/IconPicker.svelte';
   import { localize } from '../../util/foundryBridge.js';
   import InlineVocabularyAdd from './InlineVocabularyAdd.svelte';
   import Button from '../../components/Button.svelte';
@@ -33,7 +30,6 @@
     addLabel = '',
     rowAttr = 'data-category-id',
     rows = [],
-    lockedRow = null,
     emptyTitle = '',
     emptyHint = '',
     emptyIcon = 'fas fa-cubes-stacked',
@@ -50,19 +46,11 @@
     addFailedFeedback = '',
     onAdd = () => {},
     onRemove = () => {},
-    // Per-category icon: opt-in for the two category tabs.
-    showIcon = false,
-    // A fixed, non-editable accent tile for a vocabulary with no persisted per-row icon: the same
-    // leading tile as the category tabs, decorative only.
+    // A fixed, non-editable accent tile, decorative only.
     decorativeIcon = '',
-    iconLabel = '',
-    defaultIcon = 'fas fa-folder',
-    changeIconLabel = '',
-    lockedHint = '',
     removeConfirmHint = '',
     confirmRemoveLabel = '',
     cancelRemoveLabel = '',
-    onSetIcon = () => {},
     // The search is lifted, and each caller binds its own slot, because the three
     // vocabularies are mutually exclusive branches of one tabbed surface and "herb" names a tag
     // and nothing next door. `pendingRemovalId` below is deliberately NOT lifted: an armed
@@ -86,11 +74,8 @@
   const hasQuery = $derived(Boolean(normalizedSearchTerm));
   const customRowCount = $derived((rows || []).length);
   // The whole vocabulary, independent of the search query: it reports the library size, not the
-  // filter, and counts General even where it is deliberately not listed, which is what keeps this
-  // chip, the tab badge and the inspector's tile on one number.
-  const entryCount = $derived(customRowCount + (lockedRow ? 1 : 0));
-  // A reserved vocabulary with no custom entries rests at exactly one, so "1 entries" is the
-  // first thing a GM reads here. The singular follows the `UsageCountSingular` precedent above.
+  // filter. The singular follows the `UsageCountSingular` precedent above.
+  const entryCount = $derived(customRowCount);
   const entriesLabel = $derived(
     entryCount === 1
       ? text('FABRICATE.Admin.Manager.TagsCategories.EntriesCountSingular', '1 entry')
@@ -99,22 +84,10 @@
           entryCount
         )
   );
-  // The reserved row distinguishes custom entries from the fallback bucket, so it earns a slot
-  // only once there is something to distinguish it FROM; below one custom entry the empty-state
-  // card names and explains General instead. Keyed on the unfiltered custom count, so
-  // a search miss cannot make General blink out.
-  const showLockedRow = $derived(Boolean(lockedRow) && customRowCount > 0);
   // A query with no surviving rows is a search miss; a genuinely empty vocabulary
   // (no custom rows and no query) is the onboarding state. They render differently.
   const showNoResults = $derived(hasQuery && filteredRows.length === 0);
   const showEmpty = $derived(!hasQuery && customRowCount === 0);
-  const lockedFallbackHint = $derived(
-    lockedHint ||
-      text(
-        'FABRICATE.Admin.Manager.TagsCategories.BuiltInFallback',
-        'Built-in fallback — cannot be renamed or removed.'
-      )
-  );
 
   function matchesSearch(row) {
     if (!normalizedSearchTerm) return true;
@@ -199,10 +172,6 @@
     {normalize}
     {successFeedback}
     {addFailedFeedback}
-    {showIcon}
-    {iconLabel}
-    {changeIconLabel}
-    {defaultIcon}
     {onAdd}
   />
 
@@ -220,41 +189,10 @@
   </div>
 
   <div class="manager-vocabulary-list">
-    {#if showLockedRow}
-      <div class="manager-vocabulary-card is-locked" {...{ [rowAttr]: lockedRow.id }}>
-        <div class="manager-vocabulary-row">
-          <span class="manager-vocabulary-icon is-locked-icon" aria-hidden="true"
-            ><i class="fas fa-lock"></i></span
-          >
-          <!-- The reserved row carries its name ALONE, so it sits at the same height as every
-            custom row; ellipsised inline, the explanatory sentence truncated to one word beside
-            untruncated neighbours. It survives as the row's tooltip. -->
-          <div class="manager-vocabulary-main is-inline" title={lockedFallbackHint}>
-            <strong>{lockedRow.name}</strong>
-          </div>
-          {#if (lockedRow.totalUsage || 0) > 0}
-            <Chip tone="warning" icon="fas fa-link">{refText(lockedRow)}</Chip>
-          {/if}
-          <Chip icon="fas fa-lock" class="manager-vocabulary-chip-locked"
-            >{text('FABRICATE.Admin.Manager.TagsCategories.Locked', 'Locked')}</Chip
-          >
-        </div>
-      </div>
-    {/if}
     {#each filteredRows as row (row.id)}
       <div class="manager-vocabulary-card" {...{ [rowAttr]: row.id }}>
         <div class="manager-vocabulary-row">
-          {#if showIcon}
-            <span class="manager-vocabulary-icon-picker" data-vocabulary-icon-picker={row.id}>
-              <IconPicker
-                value={row.icon || defaultIcon}
-                iconOnly={true}
-                triggerClass="manager-vocabulary-icon-trigger"
-                ariaLabel={changeIconLabel}
-                onChange={(icon) => onSetIcon(row.name, icon)}
-              />
-            </span>
-          {:else if decorativeIcon}
+          {#if decorativeIcon}
             <span class="manager-vocabulary-icon is-decorative" aria-hidden="true">
               <i class={decorativeIcon}></i>
             </span>
@@ -303,10 +241,6 @@
         contextClass="manager-vocabulary-empty-panel"
       />
     {:else if showEmpty}
-      <!-- The ONLY place a reserved vocabulary's General bucket appears while no custom entry
-        exists, so it carries the whole explanation and answers the entry chip's count of 1. The
-        full dashed panel, not the compact one, which existed only because General used to render
-        as a row directly above it. -->
       <EmptyState
         icon={emptyIcon}
         title={emptyTitle}
