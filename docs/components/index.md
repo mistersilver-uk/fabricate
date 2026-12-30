@@ -46,6 +46,7 @@ A folder with no Items says so and imports nothing.
 When the folder has subfolders, or the pack is organised in folders, **Categorize imported folders** opens first.
 Give each folder a category and tags, or **Skip** it, then choose the import button.
 **Match folder names to existing categories and tags** fills the choices from your Tags & Categories vocabulary.
+It fills in only a category that can be chosen, so a switched-off category, or a child of one, is left for you to pick.
 The category you pick is this system's own value for those components, and it is kept even when the world already has a different category for one of them.
 
 ### Import from the Compendium Directory
@@ -128,8 +129,12 @@ The **Edit shared identity** link opens the component's catalogue entry, which a
 ### Category
 
 Pick a **Category** to group the component in this system's list.
+The list offers **General** and every category that is switched on, with a child indented under its parent, and a closed picker shows a child as **Parent › Child**.
+The component keeps the child's own name.
+A component whose category is switched off, or is not in this system's list, keeps showing it, marked **Switched off**, **Not offered while** its parent **is off**, or **Not in this system's list**.
 When the catalogue entry has a world category, the first option is **Inherit from world**.
 Choose it to follow the world value, or choose any other category to override it for this system alone.
+When this system has switched the world category off, the offer says so.
 Add the categories themselves in [Tags & Categories]({% link tags-categories.md %}).
 
 ### Tags
@@ -183,12 +188,14 @@ The catalogue entry stays, so the component can be added again.
 
 ## Finding and editing many components
 
-**Component Rules** lists the system's components, grouped by category with **General** last.
+**Component Rules** lists the system's components, grouped by category with **General** last, each parent followed by its children.
+A child's group heading reads **Parent › Child**.
 Search by name or tag, filter by **Category** or essence, and sort by name, category, essences, tags or salvage.
+Choosing a parent in the **Category** filter also shows the components in its children.
 Turn off **Group by category** for one flat list.
 
 Tick rows, or use **Select all**, and the inspector becomes a bulk panel.
-It can set one category on every selected component, add or remove tags, and set essence values, and when the system resolves progressively it can also set one difficulty.
+It can set one category on every selected component, from the categories that can be chosen, add or remove tags, and set essence values, and when the system resolves progressively it can also set one difficulty.
 It cannot change salvage.
 Nothing is written until you choose the button at the foot, which names what it will do.
 

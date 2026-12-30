@@ -309,6 +309,17 @@ A compendium pack header only imports from an Items compendium.
 
 See [Adding Components]({% link components/index.md %}#adding-components).
 
+### A Category Is Not Offered on a Recipe or Component
+
+**Symptom:** A category you added does not appear in a recipe or component editor, in bulk edit, or in the import folder mapping.
+
+**Cause and fix:** Fabricate offers a category only when it and its parent are switched on.
+Open **Tags & Categories**, select the category, and check its box.
+A row that reads **Off with** a parent is held off by that parent, so switch the parent on.
+A recipe or component that already has the category keeps it and shows it as **Switched off** or **Not offered while** the parent **is off**.
+
+See [Switch a category off]({% link tags-categories.md %}#switch-a-category-off).
+
 ### Every Item I Import Updates the Same Component
 
 **Symptom:** You import several different items, such as spell scrolls of the same level, and each one updates the component the first one created.
