@@ -131,7 +131,7 @@ The **Edit shared identity** link opens the component's catalogue entry, which a
 Pick a **Category** to group the component in this system's list.
 The list offers **General** and every category that is switched on, with a child indented under its parent, and a closed picker shows a child as **Parent › Child**.
 The component keeps the child's own name.
-A component whose category is switched off, or is not in this system's list, keeps showing it, marked **Switched off** or **Not in this system's list**.
+A component whose category is switched off, or is not in this system's list, keeps showing it, marked **Switched off**, **Not offered while** its parent **is off**, or **Not in this system's list**.
 When the catalogue entry has a world category, the first option is **Inherit from world**.
 Choose it to follow the world value, or choose any other category to override it for this system alone.
 When this system has switched the world category off, the offer says so.

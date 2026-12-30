@@ -28,7 +28,7 @@ Hover the row to see every spelling it stands for.
 A recipe category groups recipes.
 Each recipe has exactly one, chosen in the recipe editor.
 Categories nest one level deep: a category can sit under a parent, and a child cannot have children of its own.
-A system you have not arranged looks the same as before, a flat list in alphabetical order.
+A system you have not arranged reads as a flat list in alphabetical order.
 
 The reserved **General** category is every recipe's default and is always the first row at the top level.
 It cannot be renamed, moved, switched off, deleted or given children, but you can change its icon.
@@ -48,7 +48,9 @@ When the player can see recipes from several crafting systems, a category sits u
 Each row shows a switch box, a drag grip, the icon, the name and the number of records filed directly under it.
 Select a row to open its panel, which shows its name, parent, switch, icon and the number of records filed under its children.
 
-- **Add.** Choose **New recipe category** to add one at the top level, or **New child of** the selected category to add one under it.
+- **Add.** Choose **New recipe category**, or **New child of** in the panel of a top-level category.
+The form starts under the selected category, or under a selected child's parent, and at the top level when **General** is selected.
+Change **Parent** in the form to put it elsewhere.
 Type a name, choose an icon if you like, and choose **Add category**.
 The new category is selected so you can rename, move or delete it later.
 - **Nest or move.** Drag a row onto its new parent, or open the **Parent** menu in the panel and choose a top-level category.
@@ -58,6 +60,8 @@ A category that has children stays at the top level, and the panel says so.
 - **Rename.** Edit the **Name** field and press Enter or leave the field to save, or press Esc to undo.
 A name that is empty, already taken (ignoring case) or **General** is refused and the field says why.
 Renaming rewrites every recipe or component that used the old name, and carries the category's icon, order, children and switch with it.
+If any recipe cannot be saved, nothing is renamed.
+A component that inherits its category from the world keeps the world's name, which this system's list may no longer hold.
 A change of case alone is accepted.
 - **Icon.** Choose an icon in the panel's **Icon** field.
 Children have their own icons and do not take their parent's.
@@ -121,8 +125,8 @@ It counts only the components that carry exactly that spelling.
 
 Deleting an entry never leaves a recipe, component or ingredient in this crafting system pointing at something that no longer exists.
 
-To delete a category, select it and choose **Delete** in its panel, then confirm with **Delete**, or choose **Keep** to back out.
-When records use the category, the confirmation says how many will move and asks where under **Move records to**.
+To delete a category, select it and choose **Delete** and its name in its panel, then confirm with **Delete**, or choose **Keep** to back out.
+When records use the category, the confirmation says how many will move, and a menu beside it chooses where.
 **General** is the default, and the list offers only categories that can be chosen once the delete is done.
 When the category has children, the confirmation names them and says they move to the top level.
 They keep their own records, and they stay switched off if the deleted parent was off.
@@ -142,7 +146,7 @@ When an entry stands for several spellings that differ only in case, deleting it
 ## World Tags & Categories
 
 **World** > **Tags & Categories** holds the same three vocabularies once for the whole world, not once per crafting system.
-It looks the same, with the same add fields, search and sort, but its **References** counts cover every crafting system.
+Its three vocabularies are plain lists, each with an add field, search and sort like the component tag list above, and its **References** counts cover every crafting system.
 It has no icons and no tree, so world categories are not nested or switched off.
 The add field refuses a name already in that list, ignoring case and spaces, and the two category lists also refuse **General**.
 
