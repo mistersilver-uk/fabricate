@@ -16,6 +16,11 @@ export const PANEL_RAW_MODULES = [
   'src/utils/componentCategories.js',
   // The one implementation behind both category shims; imports nothing.
   'src/utils/categoryNormalization.js',
+  'src/systems/categoryTree.js',
+  'src/ui/model/categoryTreeOptions.js',
+  'src/ui/svelte/apps/manager/categoryViewOptions.js',
+  'src/utils/categoryIcons.js',
+  'src/utils/recipeCategories.js',
   // The pure selection + staging model, and the inset pager and `n/N` counts beside it.
   'src/ui/model/componentBulkEditModel.js',
   // Its shared leaf: a static import of that module.

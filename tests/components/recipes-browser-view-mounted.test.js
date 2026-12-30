@@ -178,6 +178,10 @@ const RECIPE_RAW_MODULES = [
   ...CHECK_TARGET_RAW_MODULES,
   // ... which runs on the shared adapter-driven pipeline.
   'src/ui/model/entityBrowserModel.js',
+  'src/utils/categoryIcons.js',
+  'src/systems/categoryTree.js',
+  'src/ui/svelte/apps/manager/categoryViewOptions.js',
+  'src/ui/model/categoryTreeOptions.js',
   // entityBrowserModel imports the shared category totals.
   'src/ui/model/browserGroupCounts.js',
   // ... and the shared page-window model too. Same consequence.

@@ -55,6 +55,9 @@ const harness = createMountedComponentHarness({
     'src/ui/model/essenceBrowserModel.js',
     // ... which runs on the shared adapter-driven pipeline.
     'src/ui/model/entityBrowserModel.js',
+    'src/utils/categoryIcons.js',
+    'src/systems/categoryTree.js',
+    'src/ui/model/categoryTreeOptions.js',
     'src/ui/model/essenceBulkEditModel.js',
     'src/utils/bulkSelectionModel.js',
     'src/ui/model/browserGroupCounts.js',

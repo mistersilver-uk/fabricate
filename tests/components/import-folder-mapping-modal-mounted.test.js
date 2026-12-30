@@ -56,6 +56,13 @@ const harness = createMountedComponentHarness({
   'src/ui/svelte/util/foundryIconCatalogue.js',
   'src/ui/svelte/util/foundryIconCatalogue.json',
     'src/ui/model/matchFolderVocabulary.js',
+    'src/utils/categoryIcons.js',
+    'src/utils/recipeCategories.js',
+    'src/utils/categoryNormalization.js',
+    'src/utils/scalars.js',
+    'src/systems/categoryTree.js',
+    'src/ui/svelte/apps/manager/categoryViewOptions.js',
+    'src/ui/model/categoryTreeOptions.js',
   ],
   compiledModules: [
     'src/ui/svelte/components/Well.svelte',

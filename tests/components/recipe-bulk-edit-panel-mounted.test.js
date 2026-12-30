@@ -68,6 +68,10 @@ const panel = withKeyedI18n(createMountedComponentHarness({
     'src/utils/bulkSelectionModel.js',
     // The tier labels the single-recipe editor shares, which name a DC, a Target or an adjustment.
     'src/ui/svelte/apps/manager/recipe/recipeOverviewSelectOptions.js',
+    'src/utils/categoryIcons.js',
+    'src/systems/categoryTree.js',
+    'src/ui/svelte/apps/manager/categoryViewOptions.js',
+    'src/ui/model/categoryTreeOptions.js',
     'src/utils/checkAdjustmentFormat.js',
     // …and a count tier by its successes needed, the default's from the pool.
     'src/systems/normalize/checkEvaluation.js',

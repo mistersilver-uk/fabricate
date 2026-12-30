@@ -136,6 +136,12 @@ export const COMPONENT_EDIT_VIEW_RAW_MODULES = Object.freeze([
   'src/systems/countEvaluation.js',
   // The three converted selects' option vocabularies, mapped beside the view.
   'src/ui/svelte/apps/manager/component/componentEditSelectOptions.js',
+  'src/utils/categoryIcons.js',
+  'src/utils/recipeCategories.js',
+  'src/utils/categoryNormalization.js',
+  'src/systems/categoryTree.js',
+  'src/ui/svelte/apps/manager/categoryViewOptions.js',
+  'src/ui/model/categoryTreeOptions.js',
   // The salvage mode pill's label source — it carries 'Routed by
   // check' for the persisted 'routed' token. Import-free leaf.
   'src/ui/svelte/apps/manager/resolutionModeOptions.js',

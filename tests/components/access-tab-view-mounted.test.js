@@ -34,6 +34,11 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/craftingImageDefaults.js',
     // The one implementation behind both category shims; imports nothing.
     'src/utils/categoryNormalization.js',
+    'src/systems/categoryTree.js',
+    'src/ui/model/categoryTreeOptions.js',
+    'src/ui/svelte/apps/manager/categoryViewOptions.js',
+    'src/utils/categoryIcons.js',
+    'src/utils/scalars.js',
     'src/utils/recipeCategories.js'
   ],
   compiledModules: [
