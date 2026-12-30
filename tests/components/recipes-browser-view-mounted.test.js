@@ -13,6 +13,7 @@ import {
   STATUS_TONE_RAW_MODULES,
   createMountedComponentHarness,
 } from '../helpers/svelte-component-harness.js';
+import { categoryTreeView } from '../../src/systems/categoryTree.js';
 import { createRecipeBrowserState } from '../../src/ui/model/recipeBrowserModel.js';
 import { buildInterleavedCategoryOrder } from '../helpers/interleavedCategoryLibrary.js';
 import { itResolvesTheRecipesOwnImage } from '../helpers/recipeOwnImageCases.js';
@@ -585,6 +586,24 @@ describe('RecipesBrowserView filtering and sorting', () => {
     flushSync();
     assert.deepEqual(rowIds(root), ['r3']);
     assert.ok(root.querySelector('[data-recipe-filter-chip="lock"]'));
+  });
+
+  it('filters by a parent category and shows its child category rows', async () => {
+    const rows = [
+      makeRecipe({ id: 'p', name: 'Parent', category: 'Forging' }),
+      makeRecipe({ id: 'c', name: 'Child', category: 'Weaponsmithing' }),
+      makeRecipe({ id: 'o', name: 'Other', category: 'Rope' })
+    ];
+    const root = await browser.mount({
+      recipes: rows,
+      showRecipeCategories: true,
+      recipeCategories: rows.map((row) => ({ name: row.category, count: 1 })),
+      recipeCategoryView: categoryTreeView(['Forging', 'Weaponsmithing', 'Rope'], {
+        parents: { weaponsmithing: 'forging' }
+      })
+    });
+    chooseSelectOption(root, '[data-recipe-category-filter]', 'Forging');
+    assert.deepEqual(rowIds(root).toSorted((a, b) => a.localeCompare(b)), ['c', 'p']);
   });
 
   it('flips the sort direction without changing the sort key', async () => {

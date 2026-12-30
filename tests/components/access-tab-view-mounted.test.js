@@ -20,6 +20,8 @@ import {
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 
+import { categoryTreeView } from '../../src/systems/categoryTree.js';
+
 const repoRoot = resolve(import.meta.dirname, '../..');
 
 const harness = createMountedComponentHarness({
@@ -102,6 +104,23 @@ describe('AccessTabView (mounted)', () => {
     assert.equal(root.querySelectorAll('[data-access-row]').length, 2);
     assert.equal(grantChipText(root, 'alloy'), access('GrantChip', { chars: 2, players: 0 }));
     assert.equal(grantChipText(root, 'soul'), access('GrantChip', { chars: 0, players: 1 }));
+  });
+
+  it('filters by a parent category and lists the rows of its children', async () => {
+    const root = await harness.mount({
+      recipes: [
+        makeRecipe({ id: 'parent', category: 'Forging' }),
+        makeRecipe({ id: 'child', category: 'Weaponsmithing' }),
+        makeRecipe({ id: 'other', category: 'Rope' })
+      ],
+      recipeCategories: [{ name: 'Forging', count: 1 }],
+      recipeCategoryView: categoryTreeView(['Forging', 'Weaponsmithing', 'Rope'], {
+        parents: { weaponsmithing: 'forging' }
+      })
+    });
+    chooseSelectOption(root, '[data-access-category-filter]', 'Forging');
+    const ids = [...root.querySelectorAll('[data-access-row]')].map((row) => row.dataset.accessRow);
+    assert.deepEqual(ids.toSorted((a, b) => a.localeCompare(b)), ['child', 'parent']);
   });
 
   it('renders the danger "No access" chip when no one is granted', async () => {

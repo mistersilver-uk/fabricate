@@ -1,6 +1,8 @@
+// ratchet-exempt(file-size): the tree-aware category act and the helper modules join this suite's own mount lists
 /** The recipe browser's BULK EDIT panel. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
+import { categoryTreeView } from '../../src/systems/categoryTree.js';
 import { describe, it, before, after, afterEach } from 'node:test';
 
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
@@ -46,6 +48,7 @@ import {
   stagedState,
   TIERS,
 } from './recipe-bulk-edit-panel-support.js';
+
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -162,6 +165,26 @@ after(() => {
 });
 afterEach(() => {
   panel.remount();
+});
+
+describe('RecipeBulkEditPanel category picker', () => {
+  it('offers assignable categories in tree order and stages a child by its stored name', async () => {
+    const { root, state } = await mountPanel({
+      recipeCategoryView: categoryTreeView(['Forging', 'Blades', 'Hidden', 'Seam'], {
+        parents: { blades: 'forging', seam: 'hidden' },
+        disabled: ['hidden']
+      })
+    });
+    const hook = '[data-recipe-bulk-category]';
+    const offered = [...openSelectPanel(root, hook).querySelectorAll('[data-popover-option]')];
+    assert.deepEqual(
+      offered.map((option) => option.getAttribute('data-popover-option')),
+      [UNCHANGED_OPTION_ID, 'general', 'Forging', 'Blades']
+    );
+    offered.at(-1).click();
+    flushSync();
+    assert.equal(state.draft.category, 'Blades');
+  });
 });
 
 describe('RecipeBulkEditPanel book picker', () => {

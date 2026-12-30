@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { describe, it, before, after, beforeEach } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { categoryTreeView } from '../../src/systems/categoryTree.js';
 
 import { tick } from 'svelte';
 
@@ -8246,6 +8247,31 @@ describe('RecipeEditView — surfaces rehomed from the deleted context rail (mou
     chooseSelectOption(target, CATEGORY_TRIGGER, 'Potions');
     await flushRender();
     assert.deepEqual(chosen, ['Potions'], 'onSetCategory receives the selected category');
+    editHarness.remount();
+  });
+
+  it('offers a child category under its parent and forwards its stored name', async () => {
+    const chosen = [];
+    const vocabulary = ['Potions', 'Elixirs', 'Hidden'];
+    const target = await editHarness.mount(
+      identityProps({
+        recipe: { ...RECIPE, category: 'general' },
+        categories: vocabulary,
+        recipeCategoryView: categoryTreeView(vocabulary, {
+          parents: { elixirs: 'potions' },
+          disabled: ['hidden'],
+        }),
+        onSetCategory: (category) => chosen.push(category),
+      })
+    );
+    assert.deepEqual(selectOptionValues(target, CATEGORY_TRIGGER), [
+      'general',
+      'Potions',
+      'Elixirs',
+    ]);
+    chooseSelectOption(target, CATEGORY_TRIGGER, 'Elixirs');
+    await flushRender();
+    assert.deepEqual(chosen, ['Elixirs']);
     editHarness.remount();
   });
 
