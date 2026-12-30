@@ -279,6 +279,7 @@ describe('createSalvageExecution', () => {
       'a refusal carries no `check`, so there is nothing to show'
     );
     assert.deepEqual(log.at(-1), ['notify', 'no tools']);
+    assert.ok(!log.some(([kind]) => kind === 'reload'), 'nothing changed, so nothing reloads');
   });
 
   it('surfaces a definite consumption refusal as one toast and no panel state', async () => {

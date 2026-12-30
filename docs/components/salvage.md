@@ -234,7 +234,7 @@ Dismissing it cancels the whole batch, and nothing is consumed or broken.
 
 When the batch finishes, a report lists what happened to each item, what was added to the pack and what was not recovered.
 It also posts a single chat card for the whole batch, naming each item whose system has **Chat output** on.
-An item listed as **Failed — some recovered** was used up by a failed check, but still gave back its failure result.
+An item listed as **Failed — some recovered** failed its check, but still gave back its failure result.
 An item the report lists as **Not consumed** stays in the pack and can be salvaged again.
 Each salvaged item adds an entry to the character's salvage history in the [Journal]({% link player-app/journal.md %}).
 
