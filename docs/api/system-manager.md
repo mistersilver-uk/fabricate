@@ -644,6 +644,15 @@ It is a sibling of the recipe `categories` array and is deliberately independent
 The reserved `'general'` bucket is implied and is never stored in `componentCategories`.
 A `category` naming no entry in the vocabulary is still stored and shown verbatim.
 
+Each vocabulary can be arranged as a two-level tree.
+The recipe `categories` are arranged by `categoryTree` and `componentCategories` by `componentCategoryTree`, both on the system, each shaped `{ parents, disabled, order }`.
+`parents` maps a child's folded name (trimmed, lower case) to its parent's folded name, `disabled` lists the folded names switched off, and `order` maps a folded name to its position within its level.
+A tree defaults to empty, which reads as a flat alphabetical list, and an update replaces it whole.
+A tree is read against its own vocabulary, so entries naming no category are dropped, and an entry is dropped when its parent is `'general'`, is the child itself or is itself a child, so a tree never holds a third level.
+A record keeps its own category name, never a path.
+A category can be chosen in the editors when it and its parent are switched on, but a record that already names a switched-off category keeps it.
+Renaming or deleting a category through the Tags & Categories screen rewrites the records that name it, so do the same through the API before you change `categories` or `componentCategories` by hand.
+
 ```javascript
 // Categorise a component. Existing fields are preserved by the shallow merge.
 Hooks.once('fabricate.ready', async () => {

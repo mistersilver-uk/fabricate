@@ -25,6 +25,7 @@ Add the crafting system's components first, because ingredients and results are 
    The recipe editor opens on a new recipe that is disabled.
 2. On the **Overview** tab, give the recipe a name, flavour text and an image.
    Choose a **Category** if the system defines recipe categories under [Tags & Categories]({% link tags-categories.md %}#recipe-categories).
+   The list offers **General** and every category that is switched on, a child indented under its parent and shown as **Parent › Child** once chosen.
 3. On the **Ingredients** tab, say what the crafter must supply.
    See [Ingredient Matching](#ingredient-matching).
 4. On the **Results** tab, say what a craft produces.
