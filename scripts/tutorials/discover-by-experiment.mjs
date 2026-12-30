@@ -211,7 +211,7 @@ export default {
     await take.click(ROLL, { ms: 300 });
     await take.expect(reagent('tut-fire-breath'), 'the second brew made nothing');
     take.say('brewed');
-    take.frame();
+    take.frame(REGIONS.bench);
     take.hold(3600);
     take.card('end', 8000);
   },

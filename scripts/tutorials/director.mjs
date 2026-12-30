@@ -27,8 +27,8 @@ export const REGIONS = Object.freeze({
   recipeAndRun: [505, 95, 1095],
   run: [900, 100, 700],
   /** The alchemy bench beside the character's components, and beside their known recipes. */
-  bench: [380, 212, 1210],
-  benchAndKnown: [80, 140, 1210],
+  bench: [380, 200, 1210],
+  benchAndKnown: [80, 158, 1210],
   /** The roll prompt, which opens in the middle of the window. */
   prompt: [455, 238, 690],
   /** The GM's page right of the navigation: beside an inspector, full width, and its left part. */
