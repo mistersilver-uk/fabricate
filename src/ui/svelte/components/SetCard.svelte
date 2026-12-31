@@ -8,10 +8,9 @@
   | `kicker` / `name` / `namePlaceholder` | localized strings | `''` | The micro-label over the name, the set's name, and the field's placeholder while it has none. |
   | `nameLabel` / `nameProps` | localized string / attribute object | `Common.SetCard.NameLabel` / `{}` | The name field's accessible name, "{kicker} name" by default; and hooks spread first on the field, or on the static name in the reserved form. |
   | `renameOn` | `'change'` \| `'input'` | `'change'` | The event that emits `onRename`; under `'change'` an input event alone emits nothing. |
-  | `variant` | `'default'` \| `'reserved'` \| `'bare'` | `'default'` | `reserved` draws a lock, a static name inked by `tone`, `sources` and a reserved-role chip, with no field and no kebab; `bare` draws only `children` and `adder`. |
+  | `variant` | `'default'` \| `'reserved'` \| `'bare'` | `'default'` | `reserved` draws a lock, a static name inked by `tone` and `sources`, with no field and no kebab; `bare` draws only `children` and `adder`. |
   | `tone` | `''` \| `'warning'` \| `'success'` \| `'danger'` | `''` | `is-<tone>`: a warning or danger edge, and the static name's ink. |
   | `surface` | `'default'` \| `'inset'` | `'default'` | `is-inset` draws the card a step lower, for a set inside a raised card. |
-  | `reservedLabel` | localized string | `Common.SetCard.ReservedRole` | The reserved-role chip's text. |
   | `actions` / `actionsLabel` | `[{ id, label, icon?, danger?, data? }]` / localized string | `[]` / `Common.SetCard.Actions` | The kebab's items, in `ActionMenu`'s shape, and the kebab's name; no kebab while `actions` is empty. |
   | `disabled` / `element` / `class` | boolean / bindable node / class string | `false` / `null` / `''` | Inerts the field and the kebab; the root node; an extra root class. |
 
@@ -37,7 +36,6 @@
 <script>
   import { tick } from 'svelte';
   import ActionMenu from './ActionMenu.svelte';
-  import Chip from './Chip.svelte';
   import Kicker from './Kicker.svelte';
   import { localizeOr } from '../util/localizeOr.js';
 
@@ -52,7 +50,6 @@
     variant = 'default',
     tone = '',
     surface = 'default',
-    reservedLabel = '',
     actions = [],
     actionsLabel = '',
     onAction = () => {},
@@ -80,9 +77,6 @@
   );
   const fieldName = $derived(
     nameLabel || localizeOr('FABRICATE.Common.SetCard.NameLabel', '{kicker} name', { kicker })
-  );
-  const reservedText = $derived(
-    reservedLabel || localizeOr('FABRICATE.Common.SetCard.ReservedRole', 'reserved role')
   );
 
   function rename(event) {
@@ -170,13 +164,6 @@
       {/if}
     </div>
     {#if sources}<div class="fabricate-set-card-sources">{@render sources()}</div>{/if}
-    {#if reserved}
-      <div class="fabricate-set-card-role">
-        <Chip tone={tone === 'danger' ? 'danger' : ''} density="row" data-set-card-reserved=""
-          >{reservedText}</Chip
-        >
-      </div>
-    {/if}
   {/if}
   {#if children}<div class="fabricate-set-card-body">{@render children()}</div>{/if}
   {#if adder}<div class="fabricate-set-card-adder">{@render adder()}</div>{/if}

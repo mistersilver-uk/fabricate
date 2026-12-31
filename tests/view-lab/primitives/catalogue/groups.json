@@ -60,7 +60,7 @@
     "draws": ".k-card",
     "path": "src/ui/svelte/components/SetCard.svelte",
     "fixture": "SetCardStates",
-    "partial": "head and badge only",
+    "partial": "head only",
     "undrawn": {
       "Result set name": "the name field's accessible name; the reserved form draws no field"
     },

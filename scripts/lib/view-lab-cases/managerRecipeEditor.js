@@ -2281,7 +2281,7 @@ export const CASES = Object.freeze([
     reaches: 'beyond',
     ...ROUTED_RESULTS('lab-alchemy', 'al-r-elixir', null),
     expectView: 'recipe-edit',
-    expectSelector: `${FAILURE_SET}.is-danger [data-set-card-reserved]`,
+    expectSelector: `${FAILURE_SET}.is-danger .fabricate-set-card-name.is-static`,
     expectNoHorizontalOverflow: '[data-recipe-result-alchemy-simple]',
     position: { width: 1024, height: 640 },
     kinds: ['manager', 'recipes', 'responsive'],

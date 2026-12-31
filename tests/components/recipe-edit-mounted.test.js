@@ -2104,7 +2104,7 @@ describe('RecipeEditView (mounted)', () => {
       'no free-text result-set name input in the alchemy Simple view'
     );
 
-    // Each slot is SetCard's reserved form: a lock, the role badge and the words that produce it.
+    // Each slot is SetCard's reserved form: a lock, its name and the words that produce it.
     const [success, failure] = cards;
     assert.ok(
       success.classList.contains('is-reserved') && success.classList.contains('is-success')
@@ -2113,10 +2113,6 @@ describe('RecipeEditView (mounted)', () => {
     assert.equal(failure.getAttribute('data-recipe-set-role'), 'failure');
     for (const card of cards) {
       assert.ok(Boolean(card.querySelector('.fabricate-set-card-name.is-static i.fa-lock')));
-      assert.equal(
-        card.querySelector('[data-set-card-reserved]').textContent.trim(),
-        commonText('SetCard.ReservedRole')
-      );
     }
     // The line's label already says "Produced by", so the role's words, the line and its summary
     // each state it once.

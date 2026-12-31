@@ -916,7 +916,7 @@ Gathering: `progressive` and `routed` render all five; `d100` renders Triggers a
   Ingredient-set vs result-set rendering is derived from `alchemy.checkMode`, not the single `complex` flag; the ingredient set is ALWAYS single.
   - **None** → single ingredient set + single result set.
   - **Simple** → a reserved "On success" result set, and a reserved "On a failed check" failure result set present only while the recipe carries a `role: 'failure'` group; `Recipe.validate` tolerates its absence.
-    Each is drawn in `SetCard`'s reserved form — a lock glyph, its static name, a "reserved role" badge, and a Produced-by line stating the passed or failed check in words, with no assignment — and the failure set takes the danger accent.
+    Each is drawn in `SetCard`'s reserved form — a lock glyph, its static name, and a Produced-by line stating the passed or failed check in words, with no assignment — and the failure set takes the danger accent.
     An "Award results on a failed check" toggle adds that group empty and removes it, the editor never synthesizes the set, and an edit to the success set never creates it.
     Under a failure-result policy of `never` the toggle cannot add the group, states why and links to the Checks studio, and a group already present stays drawn with that reason and can still be removed.
     The toggle sits below the sets, and an empty failure set draws no "Nothing produced" warning, only a note that a failed check then produces nothing.
