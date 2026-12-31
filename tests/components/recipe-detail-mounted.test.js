@@ -679,15 +679,12 @@ describe('RecipeDetail mounted behavior', () => {
     assert.deepEqual(rolledTiers(target), ['t-flawed'], 'exactly the row Fine merged into');
     harness.remount();
     const failed = await mountTiers(COLLAPSED, live(false));
-    assert.deepEqual(rolledTiers(failed), ['t-ruined'], 'a failed craft marks the failing tier it reached');
+    assert.deepEqual(rolledTiers(failed), ['t-ruined'], 'a failed craft marks its tier');
   });
 
   it('marks no row before a roll, for a roll that reached none, or for an unknown outcome', async () => {
     const before = await mountTiers(COLLAPSED);
     assert.deepEqual(rolledTiers(before), [], 'nothing is marked before a roll');
-    harness.remount();
-    const failed = await mountTiers(COLLAPSED, rolled('t-ruined', false));
-    assert.deepEqual(rolledTiers(failed), ['t-ruined'], 'a failing tier is marked like any other');
     harness.remount();
     const unrouted = await mountTiers(COLLAPSED, { success: false });
     assert.deepEqual(rolledTiers(unrouted), [], 'a failed roll that reached no tier marks none');

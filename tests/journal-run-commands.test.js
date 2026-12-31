@@ -2744,27 +2744,20 @@ describe('journal run command protocol', () => {
     assert.ok(!Object.hasOwn(await evidenceReply({ secret: true }), 'check'), 'a secret reply carries no evidence');
   });
 
-  // The crafting detail marks the tier a shown roll routed through.
   it('hands a shown crafting roll its routed outcome id, and a hidden one none', async () => {
-    const outcome = (reply) => reply.checkResult?.data?.outcomeId;
-    assert.equal(outcome(await evidenceReply({ outcomeId: 'tier-fine' })), 'tier-fine');
-    assert.equal(
-      outcome(await evidenceReply({ success: false, outcomeId: 'tier-ruined' })),
-      'tier-ruined',
-      'a shown failing roll names its tier too'
-    );
-    for (const [label, options] of [
-      ['secret, failed', { secret: true, success: false }],
-      ['blind, failed', { rollMode: 'blindroll', success: false }],
-      ['secret', { secret: true }],
-      ['blind', { rollMode: 'blindroll' }],
-      ['blind, with its private roll handed back', { rollMode: 'blindroll', handoff: true }],
-      ['unentitled', { entitled: false }],
-      ['unrolled', { required: false }],
-    ]) {
-      const reply = await evidenceReply({ ...options, outcomeId: 'tier-fine' });
-      assert.equal(reply.success, true, `${label}: the command still succeeds`);
-      assert.ok(!Object.hasOwn(reply, 'checkResult'), `${label}: no outcome id`);
+    for (const success of [true, false]) {
+      const shown = await evidenceReply({ success, outcomeId: 'tier-fine' });
+      assert.equal(shown.checkResult?.data?.outcomeId, 'tier-fine', `shown, success ${success}`);
+      for (const [label, options] of [
+        ['secret', { secret: true }],
+        ['blind', { rollMode: 'blindroll' }],
+        ['blind, with its private roll handed back', { rollMode: 'blindroll', handoff: true }],
+        ['unentitled', { entitled: false }],
+        ['unrolled', { required: false }],
+      ]) {
+        const reply = await evidenceReply({ ...options, success, outcomeId: 'tier-fine' });
+        assert.deepEqual([reply.success, Object.hasOwn(reply, 'checkResult')], [true, false], `${label} ${success}`);
+      }
     }
   });
 
