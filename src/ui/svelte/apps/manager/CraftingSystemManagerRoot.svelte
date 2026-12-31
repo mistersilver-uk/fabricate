@@ -578,13 +578,9 @@
 
   // Salvage feature gate + the inputs the per-component salvage editor needs.
   const componentSalvageEnabled = $derived(selectedSystem?.features?.salvage === true);
-
   const componentSalvageModeLabel = $derived(
     salvageModeLabel(selectedSystem?.salvageResolutionMode, text)
   );
-
-  // The DC the player is shown for the selected component's salvage, or `null` where they see none.
-  const inspectorSalvageDc = $derived(componentSalvageDc(selectedSystem, selectedComponent));
 
   // The world projection's entry for the SELECTED row, and that entry's row for THIS system.
   const componentInspectorWorldEntry = $derived(
@@ -4988,9 +4984,7 @@
               onDelete={(ids) => deleteSelectedComponents(ids)}
             />
           {:else if selectedComponent}
-            <!--
-              The world facts the in-system card cannot answer.
-            -->
+            <!-- The world facts the in-system card cannot answer. -->
             <ComponentBrowserInspector
               {selectedComponent}
               showTags={showComponentTags}
@@ -5000,7 +4994,7 @@
               salvageFeatureEnabled={componentSalvageEnabled}
               salvageModeLabel={componentSalvageModeLabel}
               salvageRouted={selectedSystem?.salvageResolutionMode === 'routed'}
-              salvageDc={inspectorSalvageDc}
+              salvageDc={componentSalvageDc(selectedSystem, selectedComponent)}
               onEditSystemRules={() => editComponent(selectedComponent?.id)}
               onOpenWorldEntry={(entityId) =>
                 openWorldScopedEntry('world-component-entry', entityId)}

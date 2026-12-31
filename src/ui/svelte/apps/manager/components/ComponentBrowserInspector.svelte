@@ -31,9 +31,9 @@
     componentCategorySourceText,
     componentInspectorSubline,
     componentSalvageInLabel,
-    componentSalvageSummary,
     componentTagSplitText,
   } from '../scoped/componentScoped.js';
+  import { componentSalvageSummary } from '../scoped/componentSalvageSummary.js';
 
   let {
     selectedComponent = null,

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { componentSalvageSummary } from '../src/ui/svelte/apps/manager/scoped/componentScoped.js';
+import { componentSalvageSummary } from '../src/ui/svelte/apps/manager/scoped/componentSalvageSummary.js';
 
 import { createKeyedI18n } from './helpers/localizedCopy.js';
 
