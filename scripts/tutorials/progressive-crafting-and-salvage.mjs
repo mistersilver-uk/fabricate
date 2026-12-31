@@ -27,7 +27,7 @@ const HARVEST = [870, 245, 730];
 /** A 14 on the first attempt, then enough for the sapphire and the chain. */
 const CRAFT_SEED = 5;
 /** High enough for everything on the wyvern. */
-const SALVAGE_SEED = 7;
+const SALVAGE_SEED = 4;
 
 const make = (step, text) => ({ kicker: `Set up crafting · step ${step} of 5`, text });
 const cut = (step, text) => ({ kicker: `Set up salvage · step ${step} of 4`, text });
@@ -106,7 +106,7 @@ export default {
   },
 
   async run(take) {
-    const roll = async (into, ms, after) => {
+    const roll = async (into, ms, after = null) => {
       take.frame(REGIONS.prompt);
       await take.move(ROLL);
       take.hold(500);

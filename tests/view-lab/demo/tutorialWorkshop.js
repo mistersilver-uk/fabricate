@@ -11,9 +11,9 @@ export const WORKSHOP_NOTES = Object.freeze({
   PARTS: 'Start with the piece you need most.',
   RING: 'The gem does the magic. The gold just holds it.',
   ALE: 'Boil it, leave it alone, bottle it.',
-  LEGEND: 'Not finished tonight. Maybe not this week.',
-  STOKE: 'Gets the steel hot again.',
-  HAMMER: 'Hot steel moves. Cold steel cracks.',
+  LEGEND: 'Black iron, four good blows and no second chances.',
+  STOKE: 'Gets the iron hot again.',
+  HAMMER: 'Hot iron moves. Cold iron cracks.',
 });
 
 const WYVERN = 'tut-wyvern';
@@ -37,7 +37,9 @@ const WORT = 'tut-wort';
 const YOUNG_ALE = 'tut-young-ale';
 const ALE = 'tut-ale';
 const STEEL = 'tut-steel';
-const LEGEND = 'tut-legend';
+const EBONBLADE = 'tut-ebonblade';
+const MASTERWORK = 'tut-ebonblade-masterwork';
+const SHATTERED = 'tut-ebonblade-shattered';
 const FLOUR = 'tut-flour';
 const BUTTER = 'tut-butter';
 const BOAR = 'tut-boar';
@@ -310,15 +312,27 @@ const brewAle = (system) =>
 const FORGE = [
   described(
     STEEL,
-    'Steel Ingot',
-    'commodities/metal/ingot-steel.webp',
-    'Good steel, ready to be something else.'
+    'Black Iron Ingot',
+    'commodities/metal/ingot-worn-iron.webp',
+    'Fell out of the sky. Still cold.'
   ),
   described(
-    LEGEND,
-    'Dawnbreaker',
-    'weapons/swords/sword-gold-holy.webp',
-    'Took a week. Will outlive everyone.'
+    MASTERWORK,
+    'Masterwork Ebonblade',
+    'weapons/swords/sword-guard-flanged-purple.webp',
+    'It hums when something is about to die.'
+  ),
+  described(
+    EBONBLADE,
+    'Ebonblade',
+    'weapons/swords/sword-guard-worn.webp',
+    'Dark, heavy and only slightly cursed.'
+  ),
+  described(
+    SHATTERED,
+    'Shattered Blade',
+    'commodities/metal/fragments-sword-steel.webp',
+    'All the edges, none of the sword.'
   ),
 ];
 const hammerCheck = ([miss, hit]) => ({
@@ -353,12 +367,16 @@ const action = (id, label, icon, extra) => ({
   effects: [],
   ...extra,
 });
-/** Three evenings banked, and another each day. Heat pays for hammering, and hammering is the job. */
+/**
+ * Three sessions banked, and another each day. A blow costs Heat and one of the few the iron can
+ * take, so the player spends sessions on both and the rolls add up to a Shape.
+ */
 const LEGEND_LIBRARY = {
   version: ITERATIVE_LIBRARY_VERSION,
   counters: [
     { id: 'heat', label: 'Heat', limit: 'none' },
     { id: 'shape', label: 'Shape', limit: 'none' },
+    { id: 'blows', label: 'Blows left', limit: 'none' },
   ],
   actions: [
     action('stoke', 'Stoke the forge', 'fas fa-fire', {
@@ -367,7 +385,10 @@ const LEGEND_LIBRARY = {
     }),
     action('hammer', 'Hammer the blade', 'fas fa-hammer', {
       description: WORKSHOP_NOTES.HAMMER,
-      costs: [{ id: 'cool', counterId: 'heat', amount: '1', needsEnough: true }],
+      costs: [
+        { id: 'cool', counterId: 'heat', amount: '1', needsEnough: true },
+        { id: 'strike', counterId: 'blows', amount: '1', needsEnough: true },
+      ],
       check: 'roll',
       effects: [gain('draw', 'shape', '1', { success: true })],
     }),
@@ -381,22 +402,35 @@ const LEGEND_LIBRARY = {
     bankLimit: 3,
   },
 };
-const forgeLegend = (system) =>
-  recipe('tutorial-r-legend', 'Forge Dawnbreaker', system, 'weapons/swords/sword-gold-holy.webp', {
+const EBON_ICON = 'weapons/swords/sword-guard-flanged-purple.webp';
+const counterRule = (counterId, op, value) => ({ source: 'counter', counterId, op, value });
+/** One ending: what it is called, what it makes, and the line that picks it. */
+const ending = (id, name, componentId, end, rules = []) => ({
+  ...makes(id, componentId),
+  name,
+  producedWhen: [{ end, rules }],
+});
+const craftEbonblade = (system) =>
+  recipe('tutorial-r-ebonblade', 'Craft an Ebonblade', system, EBON_ICON, {
     description: WORKSHOP_NOTES.LEGEND,
     ingredientSets: [simpleSet('s1', { [STEEL]: 3 })],
-    resultGroups: [{ ...makes('rg', LEGEND), producedWhen: [{ end: 'success', rules: [] }] }],
+    resultGroups: [
+      ending('rg-best', 'Masterwork', MASTERWORK, 'success', [counterRule('shape', '>=', 3)]),
+      ending('rg-plain', 'Ebonblade', EBONBLADE, 'success', [counterRule('shape', '>=', 2)]),
+      ending('rg-worst', 'Shattered', SHATTERED, 'failure'),
+    ],
     iterative: {
       counters: [
         { counterId: 'heat', start: 0, visible: true },
         { counterId: 'shape', start: 0, visible: true, target: 3 },
+        { counterId: 'blows', start: 4, visible: true },
       ],
       step: {
         actions: { mode: 'all', actionIds: [] },
         hiddenCounterIds: [],
         lockedCounterIds: [],
-        success: [{ source: 'counter', counterId: 'shape', op: '>=', value: 3 }],
-        failure: [],
+        success: [counterRule('blows', '<=', 0), counterRule('shape', '>=', 2)],
+        failure: [counterRule('blows', '<=', 0)],
       },
     },
   });
@@ -574,14 +608,14 @@ export function workshopStates({ simpleSystem }) {
     brewery: state(brewery(true), [brewAle('tutorial-brewing')], grain),
     // The same cellar before the GM turns on recipes with steps.
     unbrewed: state(brewery(false), [], grain),
-    // A sword worked an evening at a time.
+    // A sword worked a session at a time, as good as its Shape when the blows run out.
     legend: state(
       forge({
         resolutionMode: 'iterative',
         iterative: LEGEND_LIBRARY,
         craftingCheck: hammerCheck(['Glancing blow', 'Good strike']),
       }),
-      [forgeLegend('tutorial-smithing')],
+      [craftEbonblade('tutorial-smithing')],
       { [STEEL]: 3 }
     ),
     // The forge before the GM has said how work is done there.

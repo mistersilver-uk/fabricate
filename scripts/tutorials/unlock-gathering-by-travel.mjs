@@ -36,7 +36,7 @@ export default {
     },
     end: {
       kicker: 'Fabricate for Foundry VTT',
-      text: 'Gathering that follows the party',
+      text: 'Bring your world to life',
       sub: 'Full guide: mistersilver-uk.github.io/fabricate',
     },
   },
