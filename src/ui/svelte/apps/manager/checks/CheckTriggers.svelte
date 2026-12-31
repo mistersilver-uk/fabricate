@@ -331,10 +331,11 @@
         'FABRICATE.Admin.Manager.Checks.Breakage.BreakToolsCardTitle',
         'Break the required tools'
       )}
-      sub={localizeOr(
-        'FABRICATE.Admin.Manager.Checks.Breakage.BreakToolsCardDesc',
-        'When this trigger fires, the tools break regardless of the failure policy.'
-      )}
+      sub={copy.breakTools ??
+        localizeOr(
+          'FABRICATE.Admin.Manager.Checks.Breakage.BreakToolsCardDesc',
+          'When this trigger fires, the required tools break. On a failed check, they break only if the system lets a failed check break tools.'
+        )}
       toggleLabel={localizeOr(
         'FABRICATE.Admin.Manager.Checks.Crafting.OutcomeBreak',
         'Break tools'
