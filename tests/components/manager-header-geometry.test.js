@@ -408,6 +408,9 @@ async function measureAdvert(width, copy) {
     return await page.evaluate(() => {
       const box = (selector) => document.querySelector(selector).getBoundingClientRect();
       const shown = (element) => element.getBoundingClientRect().width > 0;
+      const part = (name) => document.querySelector(`.manager-premium-icons-ad-${name}`);
+      const isCut = (name) => part(name).scrollWidth > part(name).clientWidth + 1;
+      const [title, badge] = ['title', 'badge'].map((name) => part(name).getBoundingClientRect());
       const add = document.querySelector('[data-component-add-from-catalogue]');
       const group = box('.manager-header-actions');
       const header = document.querySelector('.manager-header');
@@ -415,15 +418,13 @@ async function measureAdvert(width, copy) {
         header.getBoundingClientRect().right -
         Number.parseFloat(getComputedStyle(header).paddingRight);
       return {
-        cut: ['title', 'subline'].filter((part) => {
-          const line = document.querySelector(`.manager-premium-icons-ad-${part}`);
-          return line.scrollWidth > line.clientWidth + 1;
-        }),
+        cut: ['title', 'subline'].filter(isCut),
         face: {
           advert: shown(document.querySelector('[data-premium-icons-ad]')),
           icons: [...document.querySelectorAll('.manager-premium-icons-ad-icon')].filter(shown)
             .length,
-          subline: shown(document.querySelector('.manager-premium-icons-ad-subline')),
+          subline: shown(part('subline')),
+          stacked: badge.width > 0 && badge.top >= title.bottom,
         },
         heading: Math.round(box('.manager-heading').width),
         // One row: the group is no taller than its tallest child.
@@ -460,18 +461,16 @@ const ADVERT_WIDTHS = Object.freeze([
 ]);
 
 const FACES = Object.freeze({
-  full: { advert: true, icons: 6, subline: true },
-  compact: { advert: true, icons: 3, subline: false },
-  hidden: { advert: false, icons: 0, subline: false },
+  full: { advert: true, icons: 6, subline: true, stacked: false },
+  compact: { advert: true, icons: 3, subline: false, stacked: true },
+  hidden: { advert: false, icons: 0, subline: false, stacked: false },
 });
 
 test('the markup the advert geometry is measured on is the component’s own', () => {
+  const { shipped } = premiumAdMarkup;
+  assert.ok(shipped.includes('data-premium-icons-ad'), 'the advert rendered nothing');
   assert.ok(
-    premiumAdMarkup.shipped.includes('data-premium-icons-ad'),
-    'the advert rendered nothing'
-  );
-  assert.ok(
-    premiumAdMarkup.shipped.includes(premiumAdCss.hashClass),
+    shipped.includes(premiumAdCss.hashClass),
     'the rendered advert and the measured CSS disagree on the scope hash'
   );
 });
@@ -488,7 +487,8 @@ for (const { width, face, copy } of ADVERT_CASES) {
     assert.ok(measured.heading >= 320, `the heading kept ${measured.heading}px at ${width}px`);
     assert.equal(measured.groupHeight, measured.tallest, `the action group wrapped at ${width}px`);
     assert.equal(measured.addHeight, 38, `Add from catalogue wrapped its label at ${width}px`);
-    assert.ok(measured.addRight <= measured.headerRight, 'Add from catalogue ran off the header');
+    const overrun = measured.addRight - measured.headerRight;
+    assert.ok(overrun <= 0, `Add from catalogue ran ${overrun}px off the header`);
   });
 }
 

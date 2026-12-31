@@ -2530,6 +2530,29 @@ function registerPremiumIconsAdCases() {
     assert.ok(!headerActions(), 'the catalogue group stayed open for nothing');
   });
 
+  it('stays dismissed on both routes when the Manager is reopened', async () => {
+    const stored = new Map();
+    const services = {
+      getSetting: (key) => stored.get(key),
+      setSetting: async (key, value) => {
+        stored.set(key, value);
+      },
+    };
+    await mountComponentRulesAdvert(services);
+    advert().querySelector('[data-premium-icons-ad-dismiss]').click();
+    await settleHeader();
+    unmount(mounted);
+    mounted = null;
+    target.remove();
+
+    await mountComponentRulesAdvert(services);
+    assert.equal(managerView(), 'components');
+    assert.ok(!advert(), 'Component Rules forgot the stored dismissal');
+    await openWorldComponentCatalogue();
+    assert.equal(managerView(), 'world-components');
+    assert.ok(!advert(), 'the catalogue forgot the stored dismissal');
+  });
+
   it('keeps the advert hidden, with a warning and no unhandled rejection, when the write is refused', async () => {
     const seam = makeSettingsSeam({ isGM: false, userName: 'Assistant' });
     const rejections = [];

@@ -204,8 +204,9 @@
       max-width: 100%;
     }
 
+    /* In px like the title it holds: a smaller Foundry font size must not cut the title. */
     .manager-premium-icons-ad-copy {
-      max-width: 8.5rem;
+      max-width: 136px;
     }
   }
 
