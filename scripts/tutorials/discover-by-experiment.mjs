@@ -124,9 +124,7 @@ export default {
     await take.click('#manager-nav-crafting', { ms: 400 });
     await take.click('#manager-crafting-nav-settings', { ms: 700 });
     take.frame(REGIONS.pageLeft);
-    await take.click('[data-crafting-resolution-mode-option="alchemy"]', { ms: 900 });
-    take.frame(REGIONS.widePage);
-    await take.click('button:has-text("Switch to Alchemy")', { ms: 1200 });
+    await take.click('[data-crafting-resolution-mode-option="alchemy"]', { ms: 1600 });
     take.say('global');
     take.frame([225, 390, 900]);
     await take.move('[data-crafting-visibility-mode-option="global"]');

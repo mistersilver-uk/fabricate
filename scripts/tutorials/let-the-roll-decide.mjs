@@ -109,9 +109,7 @@ export default {
     await take.click('#manager-nav-crafting', { ms: 400 });
     await take.click('#manager-crafting-nav-settings', { ms: 600 });
     take.frame(REGIONS.pageLeft);
-    await take.click('[data-crafting-resolution-mode-option="routedByCheck"]', { ms: 900 });
-    take.frame(REGIONS.widePage);
-    await take.click('button:has-text("Switch to Routed by check")', { ms: 1300 });
+    await take.click('[data-crafting-resolution-mode-option="routedByCheck"]', { ms: 1600 });
     take.say('premade');
     take.frame();
     await take.click('#manager-nav-checks', { ms: 500 });

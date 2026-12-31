@@ -4,11 +4,14 @@
         [--music M.mp3] [--sting S.mp4] [--preview]
 
 Needs the packages in `requirements.txt`, local tools and not repository dependencies.
+The music is "The Last Dragon" from Fantasy Pack Vol 2 by DmitryTrots, licensed from AudioJungle.
+The licence bars redistributing it, so it is not committed: put your own copy at `MUSIC`.
 """
 
 import argparse
 import glob
 import json
+import math
 import subprocess
 from functools import lru_cache
 from pathlib import Path
@@ -40,6 +43,12 @@ STING_CUTS = {
 STING_DISSOLVE = 0.3
 # When the music starts, before the sting ends.
 MUSIC_LEAD = 0.9
+MUSIC = MEDIA / "the-last-dragon.mp3"
+# The track's own seconds. Its opening section returns 101.096 s later, so a jump from the loop's end
+# to its start stays on the beat, and its last notes fade from `MUSIC_ENDS`.
+MUSIC_LOOP = (31.90358, 133.0)
+MUSIC_ENDS = 156.0
+MUSIC_DISSOLVE = 0.3
 
 
 def run(*args):
@@ -303,16 +312,37 @@ def cut_sting(args, target):
     return length
 
 
+def music_bed(length, source, loops=True):
+    """A filter chain giving `[bed]`, `length` seconds of the track, looped only if it must be."""
+    start, end = MUSIC_LOOP
+    jumps = max(0, math.ceil((length - MUSIC_ENDS) / (end - start))) if loops else 0
+    if not jumps:
+        return f"[{source}:a]atrim=0:{length},asetpts=PTS-STARTPTS[bed];"
+    names = [f"m{index}" for index in range(jumps + 1)]
+    chain = f"[{source}:a]asplit={len(names)}" + "".join(f"[{name}in]" for name in names) + ";"
+    for index, name in enumerate(names):
+        opens = start if index else 0
+        closes = f":{end + MUSIC_DISSOLVE}" if index < jumps else ""
+        chain += f"[{name}in]atrim={opens}{closes},asetpts=PTS-STARTPTS[{name}];"
+    joined = names[0]
+    for index, name in enumerate(names[1:], 1):
+        chain += f"[{joined}][{name}]acrossfade=d={MUSIC_DISSOLVE}:c1=qsin:c2=qsin[j{index}];"
+        joined = f"j{index}"
+    return chain + f"[{joined}]atrim=0:{length},asetpts=PTS-STARTPTS[bed];"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--sting", type=Path, default=MEDIA / "logo-sting.mp4")
-    parser.add_argument("--music", type=Path, default=MEDIA / "pint-and-parchment.mp3")
+    parser.add_argument("--music", type=Path, default=MUSIC)
     parser.add_argument("--sting-cut", choices=STING_CUTS, default="short")
     parser.add_argument("--music-lufs", type=float, default=-19.0)
     parser.add_argument("--preview", action="store_true", help="encode fast, for checking")
     args = parser.parse_args()
+    if not args.music.is_file():
+        parser.error(f"no music at {args.music}: it is licensed, so it is not in the repository")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     work = args.output.with_suffix("")
     sting, body, mixed = (work.with_name(f"{work.name}.{part}") for part in
@@ -335,16 +365,18 @@ def main():
     total = intro + composer.frames / FPS
     start = intro - MUSIC_LEAD
     gain = args.music_lufs - float(loudness(args.music)["input_i"])
+    # The loop points are this track's own; any other track repeats whole.
+    loops = args.music.name == MUSIC.name
+    repeat = [] if loops else ["-stream_loop", "-1"]
     chain = (
         f"[0:v][1:v]concat=n=2:v=1[v];"
-        f"[2:a]atrim=0:{total - start},asetpts=PTS-STARTPTS,volume={gain}dB,"
+        f"{music_bed(total - start, 2, loops)}[bed]volume={gain}dB,"
         f"afade=t=in:d=1.2,afade=t=out:st={total - start - 4}:d=4,"
         f"aresample=48000,adelay={int(start * 1000)}:all=1[m];"
         f"[0:a]aresample=48000,volume=-3dB,apad=whole_dur={total}[s];"
         f"[s][m]amix=inputs=2:normalize=0:duration=first[a]"
     )
-    # Looped, so a track shorter than the video still covers it.
-    run("-y", "-i", sting, "-i", body, "-stream_loop", "-1", "-i", args.music,
+    run("-y", "-i", sting, "-i", body, *repeat, "-i", args.music,
         "-filter_complex", chain, "-map", "[v]", "-map", "[a]", *encoder(args),
         "-c:a", "pcm_s16le", "-t", total, mixed)
     # YouTube plays at -14 LUFS and turns louder uploads down.
