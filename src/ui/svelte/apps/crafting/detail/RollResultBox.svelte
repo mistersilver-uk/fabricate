@@ -4,7 +4,7 @@
   recipe (store.lastRollResult[recipeId]). It is defensive about the result shape:
   it surfaces a success/failure tone, the rolled total and outcome label when
   present, a summed or counted check's outcome sentence, an optional message, the executed check's
-  evidence rows, and every award: the items made, then the coins and recipes its reply paid. A pool reduced to zero states no total. Renders nothing
+  evidence rows, and every award: the items made (each at the quantity this craft gave, not its stack total), then the coins and recipes its reply paid. A pool reduced to zero states no total. Renders nothing
   when there is no recorded result.
 -->
 <script>
@@ -19,12 +19,22 @@
 
   let { result = null } = $props();
 
-  /** One created Item document as an award row: its name, its art and its stack quantity. */
+  // What this craft awarded each created Item, by uuid. The Item's stack total also holds what
+  // earlier crafts left, so it is only the fallback for a reply that states no award.
+  const awardedByUuid = $derived(
+    new Map(
+      (Array.isArray(result?.createdResultAwards) ? result.createdResultAwards : []).map(
+        (award) => [award?.itemUuid, award?.quantity]
+      )
+    )
+  );
+
+  /** One created Item document as an award row: its name, its art and the quantity this craft gave. */
   function awardRow(document) {
     return {
       name: String(document?.name ?? ''),
       img: typeof document?.img === 'string' ? document.img : null,
-      qty: readStackQuantity(document),
+      qty: awardedByUuid.get(document?.uuid) ?? readStackQuantity(document),
     };
   }
 
