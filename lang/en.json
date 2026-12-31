@@ -976,6 +976,7 @@
           "OutcomeFailure": "Salvage failed",
           "NothingRecovered": "Nothing is recovered; the failure policy applies.",
           "SummaryWithRoll": "with a roll of",
+          "SummaryYouRolled": "You rolled",
           "SummaryWithCount": "with",
           "SummaryNetSuccesses": "net successes",
           "SummaryNetSuccessOne": "net success",
@@ -1309,7 +1310,8 @@
           "RecipeLearned": "Recipe learned",
           "RecipeAlreadyKnown": "Already known",
           "ResultProduced": "The result set is produced.",
-          "NothingProduced": "Nothing is produced; the failure policy applies."
+          "NothingProduced": "Nothing is produced; the failure policy applies.",
+          "RecipeGone": "This recipe is no longer available."
         },
         "ItemDetails": {
           "KindIngredient": "Ingredient",
@@ -5878,6 +5880,8 @@
           "InspectorSalvageOff": "Salvage is disabled for this component.",
           "InspectorSalvageResults": "{count} ordered results",
           "InspectorSalvageResultsOne": "{count} ordered result",
+          "InspectorSalvageSets": "{count} result sets",
+          "InspectorSalvageSetsOne": "{count} result set",
           "InspectorSalvageWithDc": "{mode} · these rules’ DC is {dc} · {results}.",
           "InspectorSalvageNoDc": "{mode} · {results}.",
           "EditSystemRules": "Edit system rules",

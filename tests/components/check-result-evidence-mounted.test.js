@@ -589,6 +589,26 @@ describe('SalvageRollSummary evidence rows', () => {
     assert.equal(messageOf(root), `${SALVAGED} ${localized(`${SALVAGE_KEY}.SummaryWithRoll`)} 9`);
   });
 
+  it('states what a failed salvage rolled, on its own line', async () => {
+    const root = await harness.mount({
+      result: { state: 'failure', message: SALVAGE_CHECK_FAILED_FALLBACK, rollValue: 6 },
+    });
+    const line = root.querySelector('[data-inventory-salvage-failure-roll]');
+    assert.equal(
+      line.textContent.replaceAll(/\s+/g, ' ').trim(),
+      `${localized(`${SALVAGE_KEY}.SummaryYouRolled`)} 6`
+    );
+    assert.ok(
+      !messageOf(root).includes(localized(`${SALVAGE_KEY}.SummaryWithRoll`)),
+      'not appended to the message'
+    );
+    harness.remount();
+    const unrolled = await harness.mount({
+      result: { state: 'failure', message: SALVAGE_CHECK_FAILED_FALLBACK },
+    });
+    assert.ok(!unrolled.querySelector('[data-inventory-salvage-failure-roll]'), 'no roll, no line');
+  });
+
   // A failed single salvage shows the same Target/Margin evidence rows as a
   // failed craft, under a failure box rather than the cleared ribbon.
   it('states a failed roll-under salvage evidence rows, like a failed craft', async () => {

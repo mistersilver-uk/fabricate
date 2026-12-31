@@ -31,9 +31,9 @@
     componentCategorySourceText,
     componentInspectorSubline,
     componentSalvageInLabel,
-    componentSalvageSummary,
     componentTagSplitText,
   } from '../scoped/componentScoped.js';
+  import { componentSalvageSummary } from '../scoped/componentSalvageSummary.js';
 
   let {
     selectedComponent = null,
@@ -51,6 +51,10 @@
     // The SYSTEM's salvage feature switch and its resolution-mode label, for the boxed note.
     salvageFeatureEnabled = false,
     salvageModeLabel = '',
+    // A routed system's note counts result sets. `salvageDc` is the DC the player is shown, or
+    // `null` where they see none, and the note states it only as a number.
+    salvageRouted = false,
+    salvageDc = null,
     onEditSystemRules = () => {},
     onOpenWorldEntry = () => {},
     onCopySourceUuid = () => {},
@@ -116,8 +120,10 @@
         featureEnabled: salvageFeatureEnabled === true,
         componentEnabled: Boolean(selectedComponent?.salvageSummary),
         modeLabel: salvageModeLabel,
-        dc: selectedComponent?.difficulty ?? null,
+        dc: salvageDc,
         resultCount: Number(selectedComponent?.salvageSummary?.resultCount) || 0,
+        routed: salvageRouted,
+        setCount: Number(selectedComponent?.salvageSummary?.resultSetCount) || 0,
       },
       format
     )

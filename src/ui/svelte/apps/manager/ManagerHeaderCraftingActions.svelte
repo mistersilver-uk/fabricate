@@ -208,4 +208,6 @@
   />
 {:else if currentView === 'iterative-counters' || currentView === 'iterative-actions' || currentView === 'iterative-action-edit'}
   <IterativeHeaderActions route={iterativeRoute} {currentView} {text} />
+{:else if currentView === 'access' || currentView === 'crafting-settings' || currentView === 'books-scrolls'}
+  <!-- These pages carry their own controls; the systems browser's Import, Export and Create stay off them. -->
 {/if}
