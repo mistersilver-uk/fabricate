@@ -77,6 +77,36 @@ function createResolutionModeActions({ services, selectedSystemId, refresh, conf
   };
 }
 
+/** Whether any component has salvage a mode change could disable or trim. */
+function hasSalvageSetUp({ components }) {
+  return (components ?? []).some(
+    ({ salvage }) => salvage?.enabled === true || salvage?.resultGroups?.length > 0
+  );
+}
+
+function confirmSalvageModeChange(services, system, nextMode) {
+  const localizeFn = services.localize;
+  return services.confirmDialog({
+    title:
+      localizeFn?.('FABRICATE.Admin.SystemSettings.SalvageResolutionModeChangeTitle') ||
+      'Change Salvage Resolution Mode?',
+    content: `<p>${
+      localizeFn?.('FABRICATE.Admin.SystemSettings.SalvageResolutionModeChangeContent', {
+        name: system.name,
+        mode: nextMode,
+      }) ||
+      `Changing the salvage resolution mode for ${system.name}: components incompatible with the new salvage mode will have salvage disabled.`
+    }</p>`,
+    yes: {
+      label:
+        localizeFn?.('FABRICATE.Admin.SystemSettings.SalvageResolutionModeChangeConfirm') ||
+        'Change mode',
+      callback: () => true,
+    },
+    no: { callback: () => false },
+  });
+}
+
 export function createCraftingSettingsActions({
   services,
   selectedSystemId,
@@ -97,7 +127,8 @@ export function createCraftingSettingsActions({
 
   // Salvage resolution mode is non-destructive: `updateSystem` runs only the inline salvage-cleanup
   // block, which reversibly disables salvage on incompatible components and deletes no recipes or
-  // runs, so the confirm is salvage-accurate rather than the recipe-deletion warning.
+  // runs, so the confirm is salvage-accurate rather than the recipe-deletion warning. With no
+  // component set up to salvage there is nothing to disable or trim, and nothing to confirm.
   async function setSalvageResolutionMode(salvageResolutionMode) {
     const systemManager = services.getCraftingSystemManager();
     const sysId = get(selectedSystemId);
@@ -110,26 +141,8 @@ export function createCraftingSettingsActions({
     const currentMode = system.salvageResolutionMode || 'simple';
     if (nextMode === currentMode) return true;
 
-    const localizeFn = services.localize;
-    const confirmed = await services.confirmDialog({
-      title:
-        localizeFn?.('FABRICATE.Admin.SystemSettings.SalvageResolutionModeChangeTitle') ||
-        'Change Salvage Resolution Mode?',
-      content: `<p>${
-        localizeFn?.('FABRICATE.Admin.SystemSettings.SalvageResolutionModeChangeContent', {
-          name: system.name,
-          mode: nextMode,
-        }) ||
-        `Changing the salvage resolution mode for ${system.name}: components incompatible with the new salvage mode will have salvage disabled.`
-      }</p>`,
-      yes: {
-        label:
-          localizeFn?.('FABRICATE.Admin.SystemSettings.SalvageResolutionModeChangeConfirm') ||
-          'Change mode',
-        callback: () => true,
-      },
-      no: { callback: () => false },
-    });
+    const confirmed =
+      !hasSalvageSetUp(system) || (await confirmSalvageModeChange(services, system, nextMode));
     if (!confirmed) return false;
 
     await systemManager.updateSystem(sysId, { salvageResolutionMode: nextMode });
