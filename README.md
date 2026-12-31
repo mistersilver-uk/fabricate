@@ -50,6 +50,9 @@ You only need to follow the steps below to install it:
 
 See [quickstart](https://mistersilver-uk.github.io/fabricate/help/quickstart.html) for a step-by-step guide.
 
+Prefer to watch?
+The [video tutorials](https://www.youtube.com/playlist?list=PLSyeLwCsSEjo) are short, and each one covers a single feature.
+
 ## Documentation
 
 Check out the full [docs site](https://mistersilver-uk.github.io/fabricate).

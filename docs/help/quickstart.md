@@ -17,6 +17,10 @@ You will install Fabricate, create a crafting system, add two items as component
 Before you start, put two items in your world's Items directory, one to use up and one to make, such as Moonpetal Herb and Healing Potion.
 You also need a player character that a player owns.
 
+Prefer to watch?
+The first of the [Fabricate video tutorials](https://www.youtube.com/playlist?list=PLSyeLwCsSEjo) makes a healing potion from start to finish, and the rest each cover one feature.
+{: .note }
+
 ## Install Fabricate
 
 1. In Foundry VTT, go to **Add-on Modules** and choose **Install Module**.
