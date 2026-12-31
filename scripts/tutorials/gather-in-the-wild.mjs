@@ -62,7 +62,7 @@ export default {
     wasps: player('Not everything in the woods is a mushroom.'),
     attempt: player('One roll settles what turns up.'),
     landed: player('The Journal shows the roll, and what it found.'),
-    pack: player('Mushrooms for dinner. The toadstool can wait.'),
+    pack: player('Mushrooms for dinner, and one that nobody should eat.'),
     feature: gm(1, 'In System Overview, switch Gathering on.'),
     task: gm(2, 'Create a task: something to do out there.'),
     name: gm(2, 'Name it, and tell players what to expect.'),

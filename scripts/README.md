@@ -1247,6 +1247,6 @@ python scripts/tutorials/compose.py tmp/tutorials/craft-first-item tmp/out/craft
 That world is separate from the hero GIF's, so a tutorial never changes the GIF.
 `compose.py` animates the stills at 1080p and 30 fps, adding the cursor, clicks, camera moves and captions, then adds the logo sting and the music.
 Captions sit in a band above the app window, so they never cover it.
-The sting is in `scripts/tutorials/media/`. The music is licensed and never committed, so put your own copy at `scripts/tutorials/media/the-last-dragon.mp3`; `--sting` and `--music` try others.
+The sting is in `scripts/tutorials/media/`. The music is licensed and never committed, so put your own copy beside it, named `the-last-dragon.mp3`; `--sting` and `--music` try others.
 `--sting-cut full` plays the whole sting instead of the short cut, and `--preview` encodes fast for checking.
 Finished videos are never committed.
