@@ -229,7 +229,6 @@ export function awardedQuantityFields(source) {
 /** A versioned stage's reply fields for everything it awarded, from the stage state. */
 export const stageAwardReply = (state) => ({
   createdResultUuids: state.resultRecords.map((record) => record.itemUuid).filter(Boolean),
-  ...awardedQuantityFields({ createdResultAwards: state.resultRecords }),
   ...(state.discoveries?.length > 0 && { discoveries: state.discoveries }),
   ...rewardReplyFields(state),
 });

@@ -8,6 +8,7 @@ import test from 'node:test';
 
 import { CraftingEngine } from '../src/systems/CraftingEngine.js';
 import { SalvageRunManager } from '../src/systems/SalvageRunManager.js';
+import { awardedQuantities } from '../src/systems/resultKindAward.js';
 import { createItemReceiptCollector } from '../src/systems/runHistoryEvidence.js';
 import {
   awardedQuantityOf,
@@ -62,6 +63,19 @@ test('award receipts require matching acknowledgments and capture each stored de
   item.update = async () => undefined;
   await assert.rejects(createOrStackComponentItem({ actor, itemData: {}, matchingItems: [item], awardedQuantity: 2, receiptCollector: collector }), { code: 'HISTORY_EFFECT_UNCERTAIN' });
   assert.deepEqual(collector.snapshot().map((receipt) => receipt.quantity), [2, 3]);
+});
+
+test('a craft that adds 1 to a stack of 3 reports 1, under the stacked document uuid', async () => {
+  const actor = { uuid: 'Actor.owner' };
+  const item = { uuid: `${actor.uuid}.Item.salve`, parent: actor, name: 'Salve',
+    system: { quantity: 3 }, _source: { system: { quantity: 3 } },
+    async update(payload) { this._source.system.quantity = payload['system.quantity']; return this; },
+  };
+  const collector = createItemReceiptCollector();
+  await createOrStackComponentItem({ actor, itemData: {}, matchingItems: [item], awardedQuantity: 1,
+    receiptCollector: collector });
+  assert.equal(item._source.system.quantity, 4, 'the stack now holds 4');
+  assert.deepEqual(awardedQuantities(collector.snapshot()), [{ itemUuid: item.uuid, quantity: 1 }]);
 });
 
 test('native salvage retains a confirmed consumption prefix and refuses the same run after reload', async () => {

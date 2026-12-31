@@ -38,6 +38,7 @@
   // scroll leaves the listing when it is spent, and the selection moves on without the player.
   // Cleared when the player dismisses the summary or picks another recipe.
   let craftedRecipe = $state(null);
+  let craftingActorId = null;
 
   const selectedRecipe = $derived(store?.selectedRecipe ?? null);
   const listing = $derived(store?.listing ?? null);
@@ -176,7 +177,8 @@
   const showRunSummary = $derived(
     Boolean(runResult) && dismissedRunFor !== runRecipe?.id && runRecipe?.modeToken !== 'iterative'
   );
-  // A recipe the listing no longer holds cannot be crafted again.
+  // A recipe the listing no longer holds, or that is not the selection "Craft another" would craft,
+  // cannot be crafted from the summary.
   const runRecipeGone = $derived(
     Boolean(runRecipe?.id) && !summaries.some((item) => item?.id === runRecipe.id)
   );
@@ -281,6 +283,9 @@
   // required component source to that actor too so its inventory is included.
   $effect(() => {
     const actorId = actorBar?.selectedActorId ?? null;
+    // A run summary belongs to the actor that crafted it.
+    if (actorId !== craftingActorId) craftedRecipe = null;
+    craftingActorId = actorId;
     services?.setSelectedCraftingActorId?.(actorId ?? '');
     sourcesStore?.load();
     sourcesStore?.setCraftingActor(actorId);
@@ -380,7 +385,7 @@
               recipe={runRecipe}
               rollResult={runResult}
               {awardPending}
-              gone={runRecipeGone}
+              gone={runRecipeGone || runRecipe?.id !== selectedRecipe?.id}
               canCraft={craftability?.canCraft === true}
               busy={craftInFlight}
               onCraftNext={onCraft}
