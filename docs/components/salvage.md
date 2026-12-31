@@ -42,7 +42,8 @@ The card is unavailable while Salvage is off.
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
 Changing the mode deletes no recipe and no run.
-Fabricate asks you to confirm, and then switches salvage off on every component whose setup does not fit the new mode, until you set it up again.
+If any component has salvage set up, Fabricate asks you to confirm.
+It then switches salvage off on every component whose setup does not fit the new mode, until you set it up again.
 Switching into Simple also cuts any component with several result sets back to its first.
 Fabricate warns you and names each component it changed.
 Going to **Routed by check** switches off a component that has a success outcome with no result set routed to it.

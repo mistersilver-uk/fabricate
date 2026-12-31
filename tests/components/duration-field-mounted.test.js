@@ -154,7 +154,7 @@ describe('the inline duration field', () => {
     const abbrev = (unit) => rendered(`${RECIPE}.DurationUnitAbbrev.${unit}`);
     assert.equal(
       $('[data-recipe-duration-label]').textContent.trim(),
-      `2 ${abbrev('days')} 4 ${abbrev('hours')}`
+      `2 ${rendered(`${RECIPE}.DurationDaysCompact`)} 4 ${abbrev('hours')}`
     );
   });
 

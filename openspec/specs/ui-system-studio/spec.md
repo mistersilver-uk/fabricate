@@ -76,6 +76,7 @@ Persistence happens only on an explicit GM selection through `setSalvageResoluti
 Changing salvage resolution mode is non-destructive for recipes and runs (it deletes none), but switching into `simple` mode drops surplus result groups on incompatible components via the normalizer's success-first retain-one clamp (see `data-models/spec.md` Component Requirement 5) and reversibly disables salvage on components that still cannot satisfy the new mode.
 A switch into `simple` that drops a component's surplus success groups SHALL emit a `ui.notifications.warn` naming the affected component(s).
 The confirmation/warn copy is salvage-accurate — it discloses the group deletion and is not the recipe-deletion warning.
+The change SHALL be written at once, with no confirmation, when no component of the system has salvage enabled or holds a salvage result group, since there is nothing to disable or drop.
 
 In `simple` salvage mode the component salvage editor is capped at one success result group: the Add result set affordance is removed and a required visible hint ("Simple mode uses a single result set") is shown, matching the recipe editor's `data-recipe-result-simple` single-group treatment.
 The cap counts success groups (`role !== 'failure'`) and does not filter, blank, or destroy a legacy reserved failure group's stored data.
