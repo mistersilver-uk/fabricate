@@ -87,6 +87,7 @@ describe('the reopened gateways grew seams, not screens', () => {
             './ComponentEditView.svelte',
             './ComponentsBrowserView.svelte',
             // The salvage preset tiers' one seam, a pure leaf and not a screen.
+            './component/routedSalvageDc.js',
             './component/salvageDcPresets.js',
             './components/ComponentBrowserInspector.svelte',
             './components/ComponentBulkEditPanel.svelte',

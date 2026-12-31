@@ -5879,6 +5879,8 @@
           "InspectorSalvageOff": "Salvage is disabled for this component.",
           "InspectorSalvageResults": "{count} ordered results",
           "InspectorSalvageResultsOne": "{count} ordered result",
+          "InspectorSalvageSets": "{count} result sets",
+          "InspectorSalvageSetsOne": "{count} result set",
           "InspectorSalvageWithDc": "{mode} · these rules’ DC is {dc} · {results}.",
           "InspectorSalvageNoDc": "{mode} · {results}.",
           "EditSystemRules": "Edit system rules",

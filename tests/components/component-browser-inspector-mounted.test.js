@@ -322,4 +322,40 @@ describe('ComponentBrowserInspector — the reference anatomy', () => {
       'so the caption is the sentence around the system node'
     );
   });
+
+  describe('the salvage note of a routed system', () => {
+    const noteOf = (root) => root.querySelector('[data-component-salvage-note]').textContent.trim();
+    const routed = (salvageDc) =>
+      mountCoal({
+        selectedComponent: selectedCoal({
+          salvageSummary: { resultCount: 0, resultGroupCount: 3 },
+        }),
+        salvageModeLabel: 'Routed by check',
+        salvageRouted: true,
+        salvageDc,
+      });
+
+    it('counts the result sets and states the routed DC, not the component difficulty', async () => {
+      const note = noteOf(await routed(12));
+      assert.ok(note.includes(rendered(`${COMP}.InspectorSalvageSets`, { count: 3 })), note);
+      assert.ok(note.includes('12'), 'the routed check anchors on its own DC');
+      assert.ok(!note.includes('17'), 'the component difficulty is not the routed DC');
+      assert.ok(!note.includes('ordered'), 'a routed note has no ordered results');
+    });
+
+    it('states no DC for a fixed-range check', async () => {
+      const note = noteOf(await routed(null));
+      assert.ok(note.includes(rendered(`${COMP}.InspectorSalvageSets`, { count: 3 })), note);
+      assert.ok(!note.includes('DC'), note);
+    });
+
+    it('words a single result set in the singular', async () => {
+      const root = await mountCoal({
+        selectedComponent: selectedCoal({ salvageSummary: { resultGroupCount: 1 } }),
+        salvageRouted: true,
+        salvageDc: null,
+      });
+      assert.ok(noteOf(root).includes(rendered(`${COMP}.InspectorSalvageSetsOne`, { count: 1 })));
+    });
+  });
 });

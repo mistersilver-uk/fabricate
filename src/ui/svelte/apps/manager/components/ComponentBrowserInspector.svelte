@@ -51,6 +51,10 @@
     // The SYSTEM's salvage feature switch and its resolution-mode label, for the boxed note.
     salvageFeatureEnabled = false,
     salvageModeLabel = '',
+    // A routed system's note counts result sets and states `salvageDc` only where it is a number:
+    // a fixed-range check has none. Left `undefined`, the component's own difficulty is the DC.
+    salvageRouted = false,
+    salvageDc = undefined,
     onEditSystemRules = () => {},
     onOpenWorldEntry = () => {},
     onCopySourceUuid = () => {},
@@ -116,8 +120,10 @@
         featureEnabled: salvageFeatureEnabled === true,
         componentEnabled: Boolean(selectedComponent?.salvageSummary),
         modeLabel: salvageModeLabel,
-        dc: selectedComponent?.difficulty ?? null,
+        dc: salvageDc === undefined ? (selectedComponent?.difficulty ?? null) : salvageDc,
         resultCount: Number(selectedComponent?.salvageSummary?.resultCount) || 0,
+        routed: salvageRouted,
+        setCount: Number(selectedComponent?.salvageSummary?.resultGroupCount) || 0,
       },
       format
     )
