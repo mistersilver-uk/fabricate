@@ -11,6 +11,7 @@ import { component, ICON_BASE, recipe, simpleSet } from '../world/labContent.js'
 import { seedFabricateFlag } from '../world/labFlags.js';
 import { bootLabRuntime, LAB_WORLD_TIME } from '../world/labWorld.js';
 
+import { choiceStates } from './tutorialChoices.js';
 import { depthStates } from './tutorialDepth.js';
 import {
   TUTORIAL_SYSTEM_ID,
@@ -637,6 +638,7 @@ const STATES = {
     COOKERY: TUTORIAL_COOKERY,
   }),
   ...workshopStates({ simpleSystem }),
+  ...choiceStates({ simpleSystem }),
 };
 
 /** The persisted content of one state, shaped as `buildLabContent()` returns the lab's. */
