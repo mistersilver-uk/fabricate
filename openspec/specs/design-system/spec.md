@@ -2546,7 +2546,7 @@ The kind vocabulary is closed, eight kinds in the row's kind order:
 - `currency` — both sides.
 - `tool` — a held tool, drawn only where a caller offers it.
 - `knowledge` — recipe knowledge, RESULT only.
-- `standing` — a faction standing, both sides: consumed, it names a faction and an optional `level` drawn from the faction's ordered `levels` (`[{ id, label }]`) in a 140px level cell at the 30px inline rung, and counts nothing; awarded, it names a faction and a signed amount.
+- `standing` — a faction standing, both sides: consumed, it names a faction and an optional `level` drawn from the faction's ordered `levels` (`[{ id, label }]`) in a 140px level cell at the inline rung's face, 34px tall like the row's kind select and name field, and counts nothing; awarded, it names a faction and a signed amount.
   The row draws the awarding side when the caller's `amount.format` is `'signed'`.
 - `activity` — a completed activity, INGREDIENT only: it names an activity and counts nothing.
 

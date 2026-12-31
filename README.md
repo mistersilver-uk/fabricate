@@ -61,6 +61,9 @@ Check out the full [docs site](https://mistersilver-uk.github.io/fabricate).
 Building your own crafting systems and needing assets to bring them to life?
 Check out my growing collection of [Crafting Icons](https://www.patreon.com/collection/2154139) over on my Patreon.
 
+The icons shown in Components are from Relic.
+You can buy them separately or get the complete pack with [Fabricate Premium](https://mistersilver-uk.github.io/fabricate/premium/).
+
 _Art by [Joseph J Ramirez](https://josephjramirez.carbonmade.com/) and [Anika Roznowicz](https://anikakinka.wpcomstaging.com/)._
 
 ## Development

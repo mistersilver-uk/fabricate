@@ -369,6 +369,7 @@ The subject controls are the line's "What players see" button and, on a componen
 They are drawn only on a row that names a component or a Tool, in a mode that reads disclosures, and take no place in a surface that offers none.
 
 Every row stands on one 34px minimum line, the subject cell's height, whatever its kind; a row that draws no subject cell, a tag row among them, keeps that line.
+The kind select, and a standing's level select, fill that line, so they are as tall as the name field beside them.
 
 The fixed-or-rolled toggle is drawn on component and currency result rows alone, and a knowledge result row draws no amount, because a recipe is taught once; a progressive result row draws neither the toggle nor an amount, and carries its stage's read-only DC and its Edit link where the remove would be, because a stage's delete is its ordered list's own.
 A currency row, on either side, draws its unit's abbreviation, where the unit has one, to the right of its amount, never beneath the name.

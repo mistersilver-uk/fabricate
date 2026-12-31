@@ -73,6 +73,8 @@
   const copy = $derived({
     presetsLead: localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.Triggers.PresetsLead'),
     empty: localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.Triggers.Empty'),
+    // Gathering has no failure policy for tools, so its card names none.
+    breakTools: localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.Triggers.BreakTools'),
     breakUnavailable: localizeOr(
       'FABRICATE.Admin.Manager.Checks.Gathering.Triggers.BreakUnavailable'
     ),

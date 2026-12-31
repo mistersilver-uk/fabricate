@@ -636,6 +636,7 @@ Each trigger pairs an expressive dice-matching condition with three effects: an 
   The `outcomeTier` pin is carried on the segment's radio INPUT (`disabled`), not merely as a dimmed class, so the pinned segments are genuinely non-interactive.
   Outcome forcing applies under BOTH authorities.
 - The per-trigger break-tools pill (and the routed per-tier `outcome.breakTools` column) renders ONLY under `checkDriven` authority (`showBreakTools={checkDriven}`); under `toolSpecific` it is hidden and a check never breaks tools.
+  Its card says a failed check also needs the system's failure policy to break tools; gathering's says the tools break whether the check passed or failed, because gathering has no such policy.
 - There is no free-text trigger label, no per-block enable toggle, and no natural-1 auto-seed; an empty trigger list is inert and the GM adds triggers explicitly.
   Condition types are `rollTotal`, `progressiveValue` (progressive editors only), `diceGroup` aggregate, and `outcomeTier` (routed editors only); dice groups are labelled from the formula, with duplicate `NdS` groups disambiguated (`#1` / `#2`).
   Every numeric condition offers "is not", and a stored gathering `margin` or `appliedModifier` condition is summarised in words.
