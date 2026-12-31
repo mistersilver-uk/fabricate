@@ -1070,9 +1070,9 @@ export class CraftingListingBuilder {
 
   /**
    * Outcome tiers for `routedByCheck` mode only (null for every other mode). Each tier's award
-   * resolves through `ResolutionModeService.resolveResultGroups`, so success-only routing, the
-   * single-result-group exemption and checkOutcomeIds→name→unrouted precedence match a real
-   * attempt; a `success === false` tier never routes and awards nothing.
+   * resolves through `ResolutionModeService.resolveResultGroups`, so the single-result-group
+   * exemption and checkOutcomeIds→name→unrouted precedence match a real attempt; a
+   * `success === false` tier awards only what resolves as a permitted `failure`.
    * Tiers that produce the exact same result signature (same components + counts, and
    * the same success flag) collapse into one entry whose `names` and `ids` list every
    * contributing tier in first-appearance order: one OUTCOMES row per distinct result.
@@ -1090,14 +1090,13 @@ export class CraftingListingBuilder {
     const byKey = new Map();
     for (const tier of tiers) {
       const success = tier?.success === true;
-      let resolvedGroups = null;
-      if (success) {
-        resolvedGroups = this.resolutionModeService?.resolveResultGroups?.({
-          recipe,
-          step,
-          checkResult: { outcome: tier?.name ?? null },
-        })?.groups;
-      }
+      const resolved = this.resolutionModeService?.resolveResultGroups?.({
+        recipe,
+        step,
+        checkResult: { outcome: tier?.name ?? null },
+      });
+      const awards = success || resolved?.meta?.disposition === 'failure';
+      const resolvedGroups = awards ? resolved?.groups : null;
       const key = `${success ? 's' : 'f'}|${this._resultSignature(resolvedGroups)}`;
       const existing = byKey.get(key);
       const id = stringOrNull(tier?.id);
@@ -1111,7 +1110,7 @@ export class CraftingListingBuilder {
         ids: id === null ? [] : [id],
         names: [stringOrEmpty(tier?.name)],
         success,
-        awardedResults: success
+        awardedResults: awards
           ? this._resultItemsFromGroups(resolvedGroups, { system, recipe, readers })
           : [],
       };

@@ -197,6 +197,29 @@ export const rewardHistory = (items) => ({
   ...historyEvidenceFields({ ...items?.rewardAwards }),
 });
 
+/** The reply fields for what a craft paid beside its Items, each absent when there was none. */
+export function rewardReplyFields(source) {
+  const { currencyCredits, knowledgeGrants } = source ?? {};
+  return Object.fromEntries(
+    Object.entries(historyEvidenceFields({ currencyCredits, knowledgeGrants })).filter(
+      ([, paid]) => paid.length > 0
+    )
+  );
+}
+
+/** A versioned stage's reply fields for everything it awarded, from the stage state. */
+export const stageAwardReply = (state) => ({
+  createdResultUuids: state.resultRecords.map((record) => record.itemUuid).filter(Boolean),
+  ...(state.discoveries?.length > 0 && { discoveries: state.discoveries }),
+  ...rewardReplyFields(state),
+});
+
+/** A legacy craft reply with what its award paid lifted beside `results`. */
+export const withCraftRewards = (reply) =>
+  reply?.results?.rewardAwards
+    ? { ...reply, ...rewardReplyFields(reply.results.rewardAwards) }
+    : reply;
+
 /** The step record's award fields: the Item receipts, then any credits and grants. */
 export function awardHistory(items) {
   return { createdResults: awardReceipts(items), ...rewardHistory(items) };
