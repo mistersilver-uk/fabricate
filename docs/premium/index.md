@@ -74,7 +74,7 @@ Guild Artisans get the complete pack of 215 designs, from magical essences and c
 No.
 You can keep building and using your own crafting systems with free Fabricate.
 
-**Where do I find Premium once I’ve installed it?**
+**Where do I find Premium once I’ve installed and activated it?**
 Open **World → Downtime** in Fabricate.
 The preview is replaced by your working tools.
 Players get a Downtime tab in their Fabricate window.
