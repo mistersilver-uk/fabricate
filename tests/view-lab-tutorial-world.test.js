@@ -6,15 +6,17 @@ import { CraftingSystemManager } from '../src/systems/CraftingSystemManager.js';
 import { RecipeManager } from '../src/systems/RecipeManager.js';
 
 import {
-  buildTutorialActors,
-  buildTutorialContent,
-  buildTutorialSettings,
   TUTORIAL_ALCHEMY,
   TUTORIAL_COOKERY,
   TUTORIAL_ITEMS,
   TUTORIAL_RECIPE_ID,
   TUTORIAL_SMITHING,
   TUTORIAL_SYSTEM_ID,
+} from './view-lab/demo/tutorialNames.js';
+import {
+  buildTutorialActors,
+  buildTutorialContent,
+  buildTutorialSettings,
 } from './view-lab/demo/tutorialWorld.js';
 import { installFoundryShim } from './view-lab/foundry/installFoundryShim.js';
 import { buildDocumentIndex } from './view-lab/world/labActors.js';

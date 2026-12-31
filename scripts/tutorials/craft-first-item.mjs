@@ -2,7 +2,7 @@
  * Tutorial 1: a player crafts a Healing Potion, the GM builds that recipe from nothing, then the GM
  * switches on a premade check whose failure still gives the vial back.
  */
-import { TUTORIAL_NOTES } from '../../tests/view-lab/demo/tutorialWorld.js';
+import { TUTORIAL_NOTES } from '../../tests/view-lab/demo/tutorialNames.js';
 
 import { REGIONS } from './director.mjs';
 

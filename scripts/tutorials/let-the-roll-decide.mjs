@@ -2,7 +2,7 @@
  * Tutorial 4: one forging recipe whose roll picks the result, first as a player crafts it, then as
  * the GM routes a premade check's outcomes to result sets, then twice more with worse and better luck.
  */
-import { TUTORIAL_NOTES, TUTORIAL_TIP as TIP } from '../../tests/view-lab/demo/tutorialWorld.js';
+import { TUTORIAL_NOTES, TUTORIAL_TIP as TIP } from '../../tests/view-lab/demo/tutorialNames.js';
 
 import { REGIONS } from './director.mjs';
 
