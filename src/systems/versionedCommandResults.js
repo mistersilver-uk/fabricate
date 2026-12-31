@@ -1,9 +1,27 @@
 import { holdsUnsettledAwardChoice } from './choiceGroupAward.js';
 import { discoveryFields } from './discoveredResults.js';
-import { rewardReplyFields } from './resultKindAward.js';
+import { awardedQuantities, rewardReplyFields } from './resultKindAward.js';
 import { HISTORY_EFFECT_CODES } from './runHistoryEvidence.js';
 
 /** The answers a versioned crafting command returns: a transition, an authority outage, a refusal. */
+
+/**
+ * What each created Item was awarded this time, read from the run's committed `award-results`
+ * receipt rather than the persisted outcome, whose bytes a component-only run keeps unchanged.
+ */
+function awardedFromJournal(run, outcome) {
+  const uuids = new Set(
+    Array.isArray(outcome?.createdResultUuids) ? outcome.createdResultUuids : []
+  );
+  const effects = Array.isArray(run?.executionJournal?.effects) ? run.executionJournal.effects : [];
+  const receipt = effects.find((effect) => effect.effectId === 'award-results')?.receipt;
+  const awards = awardedQuantities(
+    (Array.isArray(receipt?.results) ? receipt.results : []).filter((record) =>
+      uuids.has(record?.itemUuid)
+    )
+  );
+  return awards.length > 0 ? { createdResultAwards: awards } : {};
+}
 
 export function versionedTransitionResult(run, outcome = {}) {
   return {
@@ -19,6 +37,7 @@ export function versionedTransitionResult(run, outcome = {}) {
       : [],
     ...discoveryFields(outcome?.discoveries),
     ...rewardReplyFields(outcome),
+    ...awardedFromJournal(run, outcome),
     ...(Object.hasOwn(outcome || {}, 'consumed') && { consumed: outcome.consumed === true }),
     // The tier a successful routed roll went through, in the run record's shape.
     ...(outcome?.outcomeId && { checkResult: { data: { outcomeId: outcome.outcomeId } } }),

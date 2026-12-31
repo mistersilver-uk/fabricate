@@ -15,7 +15,6 @@
     recipe = null,
     selectedSetId = null,
     craftability = null,
-    rollResult = null,
     onChoose = null,
     onChooseOption = null,
     // The requirement rail's interaction state, spread straight onto
@@ -46,7 +45,7 @@
 </script>
 
 <div data-recipe-mode="routedByIngredients">
-  <RecipeBodyShell {recipe} {selectedSetId} {rollResult} {onChoose}>
+  <RecipeBodyShell {recipe} {selectedSetId} {onChoose}>
     {#snippet selectorIntro()}
       <p class="crafting-routing-hint" data-recipe-section="routing-hint">
         {localize(

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { serializedOperationResult } from '../src/systems/journalRunReply.js';
-import { withCraftRewards } from '../src/systems/resultKindAward.js';
+import { awardedQuantities, withCraftRewards } from '../src/systems/resultKindAward.js';
 
 import { rewardableCrafter as rewardable } from './helpers/companionRewardWorld.js';
 import { createPersistedCraftingHistory } from './helpers/journal-fixtures.js';
@@ -115,6 +115,28 @@ test('the reply carries what the stage paid, through both whitelists, and a secr
 
   const { outcome: plain } = await runWithRewards({ extra: () => [] });
   assert.ok(!('currencyCredits' in plain) && !('knowledgeGrants' in plain), 'absent when none');
+});
+
+test('the reply states what each created Item was awarded this time, through both whitelists', async () => {
+  const { record, outcome } = await runWithRewards({ extra: () => [] });
+  const [receipt] = record.steps[0].createdResults;
+  const awards = [{ itemUuid: receipt.itemUuid, quantity: receipt.quantity }];
+  assert.deepEqual(outcome.createdResultAwards, awards);
+  assert.deepEqual(serializedOperationResult(outcome).createdResultAwards, awards);
+  assert.ok(!('createdResultAwards' in serializedOperationResult(outcome, { secret: true })));
+  assert.deepEqual(
+    awardedQuantities([
+      { itemUuid: 'a', quantity: 1 },
+      { itemUuid: 'a', quantity: 2 },
+      { itemUuid: 'b', quantity: 0 },
+      { itemUuid: '', quantity: 4 },
+    ]),
+    [
+      { itemUuid: 'a', quantity: 3 },
+      { itemUuid: 'b', quantity: 0 },
+    ],
+    'repeat awards onto one Item sum, and a record without an Item states nothing'
+  );
 });
 
 test('a legacy reply lifts what its award paid from its Items', () => {

@@ -58,7 +58,8 @@ Your GM always sees the real item.
 
 ## When you discover a result
 
-The run summary lists everything your last craft gave you, including any currency and recipes.
+The run summary lists everything your last craft gave you, including any currency and recipes, with the amount that craft gave rather than the total you now hold.
+If the craft used up a one-use scroll, the summary stays on screen with the recipe's name until you dismiss it or pick another recipe, and **Craft another** is unavailable.
 When a craft makes a secret result for your character, the run summary shows a notice, "You discovered" and the item's name.
 It also says what you knew it as, and **View details** opens the item's window.
 From then on the row shows the real item for that character, with a **Discovered** chip in its window.
