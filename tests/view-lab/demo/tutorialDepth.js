@@ -455,7 +455,7 @@ export function depthStates({ simpleSystem, cookeryState, COOKBOOK, CHILLI_SCROL
     // One carcass, and a roll that says how much of it is worth keeping.
     owlbear: state(hunting, [harvestOwlbear(hunting.id)], { [OWLBEAR]: 1 }),
     // One sword worked by stoking and hammering, not made in a click.
-    named: state(
+    namedSword: state(
       smithy([steel, NAMED], { resolutionMode: 'iterative', iterative: FORGE_LIBRARY }),
       [forgeNamedSword(SMITHING)],
       { [STEEL]: 4 }

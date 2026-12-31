@@ -148,7 +148,7 @@ export default {
     take.frame(REGIONS.benchAndKnown);
     take.hold(3300);
 
-    await take.open({ app: PLAYER, state: 'named', tab: 'crafting' });
+    await take.open({ app: PLAYER, state: 'namedSword', tab: 'crafting' });
     take.say('long');
     await take.click(ROW, { ms: 900 });
     await take.click(CRAFT, { ms: 500 });
