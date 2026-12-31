@@ -175,6 +175,10 @@ describe('CheckTriggers (mounted): unified outcome + break editor', () => {
       breakage('BreakToolsCardTitle'),
       'and it is a titled card, not a two-word pill'
     );
+    assert.ok(
+      card.textContent.includes(breakage('BreakToolsCardDesc')),
+      'and it says a failed check needs the failure policy too'
+    );
     assert.ok(Boolean(card.querySelector('i.fa-hammer')), 'wearing the prototype’s wrench glyph');
     assert.ok(
       Boolean(shown.querySelector('[data-trigger-break]')),
