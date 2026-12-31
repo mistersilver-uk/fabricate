@@ -10,6 +10,7 @@ import { postCheckRollHandoff, resolveCheckFormulaDisplay } from '../systems/che
 import { withCraftDiscoveries } from '../systems/discoveredResults.js';
 import { executePublicCraft } from '../systems/journalRunCommands.js';
 import { executePublicBrew } from '../systems/publicAlchemyBrew.js';
+import { withCraftRewards } from '../systems/resultKindAward.js';
 import { resolveRunRecipe } from '../systems/runTerms.js';
 import { resolvedComponentsFor } from '../systems/scopedEntityReads.js';
 import { withStationPresence } from '../systems/stationPresence.js';
@@ -213,7 +214,7 @@ export const craftingFacade = {
       interactive,
       presentTools,
     });
-    return withCraftDiscoveries(reply);
+    return withCraftRewards(withCraftDiscoveries(reply));
   },
 
   /**

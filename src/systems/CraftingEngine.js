@@ -145,6 +145,7 @@ import {
   rewardRefusals,
   settleRewardPlan,
   stageAwardHistory,
+  stageAwardReply,
   versionedAwardEffects,
 } from './resultKindAward.js';
 import { resultMacroRuns, trustedSystem } from './resultMacroTrust.js';
@@ -2220,8 +2221,7 @@ export class CraftingEngine {
       outcome: () => ({
         success: succeeded,
         disposition: succeeded ? 'succeeded' : 'failed',
-        createdResultUuids: state.resultRecords.map((record) => record.itemUuid).filter(Boolean),
-        ...(state.discoveries?.length > 0 && { discoveries: state.discoveries }),
+        ...stageAwardReply(state),
         ...(succeeded && checkResult.data?.outcomeId && { outcomeId: checkResult.data.outcomeId }),
       }),
     };

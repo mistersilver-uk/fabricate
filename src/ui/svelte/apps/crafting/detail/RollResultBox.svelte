@@ -4,7 +4,7 @@
   recipe (store.lastRollResult[recipeId]). It is defensive about the result shape:
   it surfaces a success/failure tone, the rolled total and outcome label when
   present, a summed or counted check's outcome sentence, an optional message, the executed check's
-  evidence rows, and any awarded items. A pool reduced to zero states no total. Renders nothing
+  evidence rows, and every award: the items made, then the coins and recipes its reply paid. A pool reduced to zero states no total. Renders nothing
   when there is no recorded result.
 -->
 <script>
@@ -13,6 +13,7 @@
   import { countBotched, statesCountEvidence } from '../../../../presenters/countEvidenceRows.js';
   import CheckEvidenceRows from './CheckEvidenceRows.svelte';
   import AwardPill from './AwardPill.svelte';
+  import { craftRewardRows } from '../../../../presenters/craftRewardRows.js';
   import { localize } from '../../../util/foundryBridge.js';
   import { readStackQuantity } from '../../../../../systems/itemStackQuantity.js';
 
@@ -36,13 +37,16 @@
   const total = $derived(zeroPool ? null : (result?.total ?? result?.checkResult?.total ?? null));
   const message = $derived(typeof result?.message === 'string' ? result.message : '');
   // The engine's `results` are the created Item documents, each read as one award row.
-  const items = $derived(Array.isArray(result?.results) ? result.results.map(awardRow) : []);
+  const awards = $derived([
+    ...(Array.isArray(result?.results) ? result.results.map(awardRow) : []),
+    ...craftRewardRows(result, localize),
+  ]);
   // What the outcome means for the award, beside the check's evidence; a failure that still
-  // awarded items says nothing rather than claim nothing was produced.
+  // awarded anything says nothing rather than claim nothing was produced.
   const summary = $derived.by(() => {
     if (!statesEvidence(result?.check) && !statesCountEvidence(result?.check)) return '';
     if (success) return localize('FABRICATE.App.Crafting.Run.ResultProduced');
-    if (items.length > 0) return '';
+    if (awards.length > 0) return '';
     return countBotched(result.check)
       ? localize('FABRICATE.Check.CountEvidence.Botched')
       : localize('FABRICATE.App.Crafting.Run.NothingProduced');
@@ -76,9 +80,9 @@
       <p class="crafting-roll-message">{message}</p>
     {/if}
     <CheckEvidenceRows check={result.check ?? null} />
-    {#if items.length > 0}
+    {#if awards.length > 0}
       <ul class="crafting-roll-awards">
-        {#each items as item, index (item.name + index)}
+        {#each awards as item, index (item.name + index)}
           <AwardPill {item} variant="roll" />
         {/each}
       </ul>

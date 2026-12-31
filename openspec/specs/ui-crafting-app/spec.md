@@ -937,14 +937,15 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - `outcomeTiers` is populated ONLY for `routedByCheck` mode and is `null` for
   every other mode.
 - Each tier carries its `awardedResults`, resolved through the resolution-mode
-  service so success-only routing, the single-result-group exemption, and the
+  service so the single-result-group exemption and the
   `checkOutcomeIds → name-match → unrouted` precedence are honoured identically to
   a real attempt.
 - The tier table resolves against the recipe's **product step**, the same step the
   headline PRODUCES row reads, so a `routedByCheck` recipe with more than one execution
   step lists what its terminal step awards rather than what its first step awards.
-- A failure tier (`success === false`) never routes and awards nothing (empty
-  `awardedResults`).
+- A failure tier (`success === false`) lists the result set assigned to it when the crafting
+  check's `failureResultPolicy` permits results on failure, as the attempt would award it,
+  and otherwise awards nothing (empty `awardedResults`).
 - A collapsed tier carries `ids`, every merged tier's id in first-appearance order, beside
   `id`, the first of them.
 - The detail draws the tiers through the shared `OutcomeLadder`: each award a wrapping chip at least 24px tall, led by its 14px picture, else its 9px glyph (an item's `×qty`, a reward's own amount, a choice group's members as its detail, wrapping at whitespace), no band, and `No award` for a tier that awards nothing.
@@ -1174,6 +1175,18 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
 
 - **WHEN** a player opens a result of a recipe that rolls no check
 - **THEN** the context row reads "Crafting this recipe"
+
+#### Awards in the run summary
+
+- The result box lists every award the last craft made: one chip per created Item with its quantity, then one per currency credit and one per recipe grant.
+- A credit reads its label, else its unit, with its amount and unit; a credit of zero draws no chip.
+- A grant reads its recipe's name with "Recipe learned" or "Already known".
+- Credits and grants come from the craft reply's `currencyCredits` and `knowledgeGrants`, which both result whitelists carry and a secret check's reply omits.
+
+##### Scenario: A craft pays coins beside its item
+
+- **WHEN** a craft awards an item and 5 gp labelled "Patron's tip"
+- **THEN** the result box shows the item and "Patron's tip 5 gp"
 
 #### Discovery in the run summary
 

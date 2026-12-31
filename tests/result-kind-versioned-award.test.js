@@ -6,6 +6,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { serializedOperationResult } from '../src/systems/journalRunReply.js';
+import { withCraftRewards } from '../src/systems/resultKindAward.js';
+
 import { rewardableCrafter as rewardable } from './helpers/companionRewardWorld.js';
 import { createPersistedCraftingHistory } from './helpers/journal-fixtures.js';
 import { hasJournalStep } from './helpers/journal-transitions.js';
@@ -96,6 +99,31 @@ test('award-rewards follows award-results and credits and grants once', async ()
     currencyCredits: step.currencyCredits,
     knowledgeGrants: step.knowledgeGrants,
   });
+});
+
+test('the reply carries what the stage paid, through both whitelists, and a secret one does not', async () => {
+  const { record, outcome } = await runWithRewards();
+  const { currencyCredits, knowledgeGrants } = record.steps[0];
+  assert.deepEqual(outcome.currencyCredits, currencyCredits);
+  assert.deepEqual(outcome.knowledgeGrants, knowledgeGrants);
+  const reply = serializedOperationResult(outcome);
+  assert.deepEqual(
+    [reply.currencyCredits, reply.knowledgeGrants],
+    [currencyCredits, knowledgeGrants]
+  );
+  assert.ok(!('currencyCredits' in serializedOperationResult(outcome, { secret: true })));
+
+  const { outcome: plain } = await runWithRewards({ extra: () => [] });
+  assert.ok(!('currencyCredits' in plain) && !('knowledgeGrants' in plain), 'absent when none');
+});
+
+test('a legacy reply lifts what its award paid from its Items', () => {
+  const credit = { resultId: 'coin', unit: 'gp', amount: 2 };
+  const results = [];
+  Object.defineProperty(results, 'rewardAwards', { value: { currencyCredits: [credit] } });
+  assert.deepEqual(withCraftRewards({ success: true, results }).currencyCredits, [credit]);
+  const bare = { success: false, results: null };
+  assert.equal(withCraftRewards(bare), bare);
 });
 
 test('a resume after award-results applied hydrates the plan and awards once', async () => {

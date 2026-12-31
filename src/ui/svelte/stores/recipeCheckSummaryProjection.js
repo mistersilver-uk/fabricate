@@ -44,6 +44,8 @@ function _recipeCheckConfig(system) {
  *  - `perAction` — an `iterative` system, whatever its routed check holds: each
  *    Crafting Action rolls the system's check or doesn't, and a recipe carries none.
  *    Reported neutrally.
+ *  - `byRoll` — a routed check with fixed outcomes: the roll alone picks the outcome, so the
+ *    check has no DC. Reported neutrally.
  *  - `none` — every other non-iterative mode with no usable check. The system cannot
  *    roll for this recipe, which is a state the GM should be able to SCAN a library
  *    for, so it carries a warning rather than an em dash that says nothing.
@@ -87,6 +89,9 @@ export function recipeCheckContext(system) {
     return constantOf(mode === 'routedByIngredients' ? 'ingredients' : 'none');
   }
   if (mode === 'progressive') return constantOf('progressive');
+  if (config === system?.craftingCheck?.routed && config.type === 'fixed') {
+    return constantOf('byRoll');
+  }
   // A character value resolves per actor, so its pill names the source and sorts with the
   // number-less rows; a roll-under fixed number is a `target`, never a DC.
   const unit = checkTierUnit(config.evaluation);
@@ -136,7 +141,7 @@ function countCheckContext(config) {
  *
  * @param {{constant: object|null, tierDcById: Map<string, number>, defaultDc: number}} context
  * @param {object} recipe the Recipe model.
- * @returns {{kind: 'none' | 'ingredients' | 'progressive' | 'dynamic' | 'dynamicTarget' |
+ * @returns {{kind: 'none' | 'ingredients' | 'byRoll' | 'progressive' | 'dynamic' | 'dynamicTarget' |
  *   'dynamicSuccesses' | 'attribute' | 'dc' | 'target' | 'successes', dc: number | null}}
  */
 export function recipeCheckSummary(context, recipe) {

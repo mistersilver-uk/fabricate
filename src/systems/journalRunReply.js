@@ -4,6 +4,7 @@
  */
 import { holdsUnsettledAwardChoice } from './choiceGroupAward.js';
 import { discoveryFields } from './discoveredResults.js';
+import { rewardReplyFields } from './resultKindAward.js';
 
 export function terminalRun(run) {
   return ['succeeded', 'complete', 'completed', 'cancelled', 'failed', 'archived'].includes(
@@ -80,6 +81,8 @@ export function serializedOperationResult(result, { secret = false, runId = '' }
       source.createdResultUuids ?? results.map((item) => item?.uuid).filter(validText),
     // The hidden results this award recorded, for the crafting outcome's discovery notice.
     ...discoveryFields(source.discoveries),
+    // The coins and recipes it paid, which are no Items and so have no uuid above.
+    ...rewardReplyFields(source),
     // A refusal's ids-and-numbers `detail`, and an Iterative Attempt's outcome, pass verbatim.
     ...(Object.hasOwn(source, 'detail') && { detail: source.detail }),
     ...(Object.hasOwn(source, 'iterative') && { iterative: source.iterative }),

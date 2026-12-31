@@ -1307,6 +1307,8 @@
           "AwardPending": "A reward awaits your choice",
           "AwardPendingDetail": "Pick it there to claim it.",
           "OpenJournal": "Open in Journal",
+          "RecipeLearned": "Recipe learned",
+          "RecipeAlreadyKnown": "Already known",
           "ResultProduced": "The result set is produced.",
           "NothingProduced": "Nothing is produced; the failure policy applies."
         },
@@ -4388,6 +4390,8 @@
           "CheckProgressive": "Progressive",
           "CheckByIngredients": "By ingredients",
           "CheckByIngredientsTooltip": "This system routes results by the ingredient set used, with no crafting check.",
+          "CheckByRoll": "By roll",
+          "CheckByRollTooltip": "The roll alone picks the outcome, so this check has no DC.",
           "CheckOff": "Check off",
           "CheckOffTooltip": "This system’s crafting check is switched off, so every matched attempt resolves as a success.",
           "CheckPerAction": "Per action",

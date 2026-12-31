@@ -166,8 +166,8 @@ function successesPill(count, format) {
 }
 
 // The check states, `[label key, fallback, icon, tone]`. A pill that carries or stands for a
-// difficulty is `info`; the working states with none (`progressive`, `ingredients`, `checkOff`,
-// `perAction`) are `neutral`. `none` is the one WARNING: a system that cannot roll for this recipe is a
+// difficulty is `info`; the working states with none (`progressive`, `ingredients`, `byRoll`,
+// `checkOff`, `perAction`) are `neutral`. `none` is the one WARNING: a system that cannot roll for this recipe is a
 // thing the GM must be able to scan a library for. `ingredients` is its neutral sibling — a
 // routedByIngredients system resolves off the ingredient set that was used, so no check is a
 // working configuration, not a gap.
@@ -213,6 +213,8 @@ const CHECK_PILLS = {
     'fas fa-code-branch',
     'neutral',
   ],
+  // Fixed outcomes: the roll alone picks one, so there is no DC to name.
+  byRoll: ['FABRICATE.Admin.Manager.Recipe.CheckByRoll', 'By roll', 'fas fa-dice-d20', 'neutral'],
   // A check the GM SWITCHED OFF, distinct from one the system cannot roll. Same neutral
   // treatment as `progressive` and `ingredients`: a working configuration, not a fault.
   checkOff: ['FABRICATE.Admin.Manager.Recipe.CheckOff', 'Check off', 'fas fa-power-off', 'neutral'],
@@ -232,6 +234,10 @@ const CHECK_PILLS = {
 };
 
 const CHECK_TOOLTIPS = {
+  byRoll: [
+    'FABRICATE.Admin.Manager.Recipe.CheckByRollTooltip',
+    'The roll alone picks the outcome, so this check has no DC.',
+  ],
   perAction: [
     'FABRICATE.Admin.Manager.Recipe.CheckPerActionTooltip',
     'Each Crafting Action rolls this system’s crafting check, or doesn’t.',
@@ -284,6 +290,7 @@ const CHECK_FACTS = {
   dynamicSuccesses: ['FABRICATE.Admin.Manager.Recipe.CheckDynamicShort', 'Dynamic'],
   progressive: ['FABRICATE.Admin.Manager.Recipe.CheckProgressive', 'Progressive'],
   ingredients: ['FABRICATE.Admin.Manager.Recipe.CheckByIngredients', 'By ingredients'],
+  byRoll: ['FABRICATE.Admin.Manager.Recipe.CheckByRoll', 'By roll'],
   checkOff: ['FABRICATE.Admin.Manager.Recipe.CheckOff', 'Check off'],
   perAction: ['FABRICATE.Admin.Manager.Recipe.CheckPerAction', 'Per action'],
   none: ['FABRICATE.Admin.Manager.Recipe.CheckNone', 'No check'],
@@ -302,6 +309,9 @@ export function recipeCheckSubtitleSuffix(summary, text) {
   const dcWord = () => text('FABRICATE.Admin.Manager.Recipe.CheckDcShort', 'DC');
   if (summary?.kind === 'dc' && Number.isFinite(Number(summary.dc))) {
     return ` · ${dcWord()} ${summary.dc}`;
+  }
+  if (summary?.kind === 'byRoll') {
+    return ` · ${text('FABRICATE.Admin.Manager.Recipe.CheckByRoll', 'By roll')}`;
   }
   if (summary?.kind === 'none') return ` · ${dcWord()} —`;
   if (summary?.kind === 'target' && Number.isFinite(Number(summary.dc))) {

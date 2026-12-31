@@ -126,6 +126,42 @@ describe('RollResultBox award chips', () => {
     assert.ok(!root.querySelector('[data-roll-summary]'), 'no summary sentence beside an award');
   });
 
+  it('draws what the craft paid after its items, and no credit of nothing', async () => {
+    const credit = {
+      resultId: 'tip',
+      unit: 'gp',
+      amount: 5,
+      label: 'Patron’s tip',
+      unitName: 'gp',
+    };
+    const root = await harness.mount({
+      result: {
+        ...successResult([createdItem('Longsword', 1)]),
+        currencyCredits: [credit, { ...credit, amount: 0, label: 'Nothing' }],
+        knowledgeGrants: [
+          { resultId: 'lore', recipeId: 'r', recipeName: 'Salve', outcome: 'granted' },
+        ],
+      },
+    });
+    const drawn = chipsOf(root).map((chip) => [chip.dataset.awardKind, chip.title]);
+    assert.deepEqual(drawn, [
+      ['component', 'Longsword'],
+      ['currency', 'Patron’s tip'],
+      ['knowledge', 'Salve'],
+    ]);
+    const amount = chipsOf(root)[1].querySelector('.crafting-roll-award-qty').textContent;
+    assert.equal(amount, '5 gp');
+  });
+
+  it('says nothing was produced only when a failed craft also paid nothing', async () => {
+    const failed = { success: false, results: null, check: executedCheck() };
+    const summary = (root) => root.querySelector('[data-roll-summary]') !== null;
+    assert.equal(summary(await harness.mount({ result: failed })), true);
+    await harness.remount();
+    const currencyCredits = [{ resultId: 'tip', unit: 'gp', amount: 1 }];
+    assert.equal(summary(await harness.mount({ result: { ...failed, currencyCredits } })), false);
+  });
+
   it('reads the quantity from the configured stack-quantity path', async (t) => {
     const quantity = await harness.loadRawModule('src/systems/itemStackQuantity.js');
     quantity.configureItemStackQuantityPath('system.stock');

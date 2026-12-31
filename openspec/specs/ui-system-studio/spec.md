@@ -1168,6 +1168,8 @@ A check is **usable** only when an authored `rollFormula` exists, which is not t
 
 - **`By ingredients`** (neutral) — a `routedByIngredients` system with no usable check.
   Results route off the ingredient set that was used, so the recipe resolves with no roll; this is a working configuration.
+- **`By roll`** (neutral) — a routed check with fixed outcomes.
+  The roll alone picks the outcome, so the check has no DC; the inspector fact and the editor subline read the same, and the row sorts with the dynamic rows.
 - **`No check`** (warning) — every other non-iterative mode with no usable check.
   The system cannot roll for this recipe, and a GM must be able to **scan** a library for that, which is why it is a warning that names the condition rather than an em dash.
 - **`Per action`** (neutral) — an `iterative` system, whatever its routed check holds, because each Crafting Action rolls the system's crafting check or doesn't and a recipe carries none.
