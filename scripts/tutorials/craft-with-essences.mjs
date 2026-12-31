@@ -2,6 +2,8 @@
  * Tutorial 8: a recipe that asks for Fire rather than one ingredient, as a player pays it with
  * whatever burns, then as the GM creates the essence, gives it to components and requires it.
  */
+import { FIREBOMB_NOTE } from '../../tests/view-lab/demo/tutorialDepth.js';
+
 import { REGIONS } from './director.mjs';
 
 const PLAYER = 'fabricate-app';
@@ -14,7 +16,7 @@ const editRules = (name) =>
 const ADD_INGREDIENT = '[data-recipe-add="ingredient"]';
 const RULES = '#manager-nav-component-rules';
 /** The essence pool in the player's recipe. */
-const POOL = [505, 240, 665];
+const POOL = [505, 200, 780];
 /** A component's essence amounts, in its rules. */
 const AMOUNTS = [225, 260, 900];
 
@@ -128,7 +130,7 @@ export default {
     await take.click('[data-world-essence-save]', { ms: 1200 });
     take.say('add');
     await take.reveal('[data-scoped-membership-add]', { margin: 300 });
-    take.frame(REGIONS.pageLeft);
+    take.frame([225, 394, 900]);
     await take.click('[data-scoped-membership-add]', { ms: 2000 });
     take.say('rules');
     take.frame();
@@ -147,8 +149,9 @@ export default {
     await take.type('#manager-recipe-edit-name', 'Mix Firebomb', {
       clear: true,
       keyMs: 45,
-      ms: 400,
+      ms: 250,
     });
+    await take.type('#manager-recipe-edit-description', FIREBOMB_NOTE, { keyMs: 35, ms: 700 });
     await take.click('#recipe-tab-ingredients', { ms: 400 });
     await ask(take, 'component', 'Flask', 'Glass Flask', 900);
     take.say('ask');

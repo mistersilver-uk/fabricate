@@ -2,6 +2,8 @@
  * Tutorial 7: a character forages in a wood, the GM builds that wood from a task, an event and an
  * environment that share a biome, then a luckier roll finds the rare drop.
  */
+import { FORAGE_NOTE, WASPS_NOTE, WOODS_NOTE } from '../../tests/view-lab/demo/tutorialDepth.js';
+
 import { REGIONS } from './director.mjs';
 
 const PLAYER = 'fabricate-app';
@@ -11,10 +13,9 @@ const ATTEMPT = '[data-gathering-attempt]';
 const ROLL = 'button[data-action="roll"]';
 const CHANCE = '[aria-label="Drop chance percent"]';
 /** The open task, with what it might turn up. */
-const TASK = [1165, 95, 435];
 const PLACE = [505, 95, 1095];
 /** Where the roll landed, in the Journal's open run. */
-const LANDED = [425, 95, 900];
+const LANDED = [425, 95, 1175];
 /** The roll streams: a fair haul first, then one that turns up everything. */
 const FAIR_SEED = 1;
 const LUCKY_SEED = 4;
@@ -64,7 +65,7 @@ export default {
     pack: player('Mushrooms for dinner. The toadstool can wait.'),
     feature: gm(1, 'In System Overview, switch Gathering on.'),
     task: gm(2, 'Create a task: something to do out there.'),
-    name: gm(2, 'Name it.'),
+    name: gm(2, 'Name it, and tell players what to expect.'),
     biome: gm(2, 'Give it a biome, the kind of land it happens in.'),
     drops: gm(3, 'Under Drops, add what players can find.'),
     odds: gm(3, 'Set the chance of each one.'),
@@ -127,8 +128,12 @@ export default {
     take.frame(REGIONS.pageLeft);
     await take.type('[data-gathering-task-field="name"]', 'Forage for Mushrooms', {
       clear: true,
-      keyMs: 45,
-      ms: 600,
+      keyMs: 40,
+      ms: 250,
+    });
+    await take.type('[data-gathering-task-field="description"]', FORAGE_NOTE, {
+      keyMs: 35,
+      ms: 900,
     });
     take.say('biome');
     await take.click('[data-gathering-task-biome-add]', { ms: 500 });
@@ -153,7 +158,11 @@ export default {
     await take.type('[data-gathering-event-field="name"]', 'Angry Wasps', {
       clear: true,
       keyMs: 45,
-      ms: 500,
+      ms: 250,
+    });
+    await take.type('[data-gathering-event-field="description"]', WASPS_NOTE, {
+      keyMs: 35,
+      ms: 600,
     });
     take.say('eventName');
     await take.reveal('[data-gathering-event-field="dropRate"]', { margin: 300 });
@@ -168,9 +177,10 @@ export default {
     take.frame(REGIONS.pageLeft);
     await take.type('[data-environment-field="name"]', 'Whispering Woods', {
       clear: true,
-      keyMs: 45,
-      ms: 600,
+      keyMs: 40,
+      ms: 250,
     });
+    await take.type('[data-environment-field="description"]', WOODS_NOTE, { keyMs: 35, ms: 900 });
     take.say('danger');
     await take.click('[data-environment-field="dangerLevel"]', { ms: 700 });
     await take.click(biome('hazardous'), { ms: 1600 });
@@ -178,8 +188,9 @@ export default {
     await take.click('[aria-label="Add biome"]', { ms: 500 });
     await take.click(biome('forest'), { ms: 700 });
     take.frame();
-    take.hold(1700);
+    await take.click('[data-environment-tab-button="tasks"]', { ms: 2300 });
     take.say('open');
+    await take.click('[data-environment-tab-button="overview"]', { ms: 400 });
     await take.click('button[data-environment-field="enabled"]', { ms: 700 });
     await take.click('role=button[name="Save"]', { ms: 1500 });
     take.say('finish');

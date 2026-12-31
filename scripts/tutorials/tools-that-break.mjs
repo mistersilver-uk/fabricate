@@ -52,7 +52,7 @@ export default {
     rules: gm(3, 'In Tool Rules, add it to this crafting system.'),
     recipe: gm(4, 'On the recipe, open Tools and add the hammer.'),
     saved: gm(4, 'Save, and the recipe needs a hammer to craft.'),
-    others: { kicker: 'All set', text: 'Tools can also break by chance, or on a dice roll.' },
+    others: { kicker: 'All set', text: 'Wren had better be careful with this one.' },
   },
 
   async run(take) {

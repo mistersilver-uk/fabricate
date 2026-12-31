@@ -2,7 +2,8 @@
  * Tutorial 4: one forging recipe whose roll picks the result, first as a player crafts it, then as
  * the GM routes a premade check's outcomes to result sets, then twice more with worse and better luck.
  */
-import { TUTORIAL_TIP as TIP } from '../../tests/view-lab/demo/tutorialWorld.js';
+import { TUTORIAL_NOTES, TUTORIAL_TIP as TIP } from '../../tests/view-lab/demo/tutorialWorld.js';
+
 import { REGIONS } from './director.mjs';
 
 const PLAYER = 'fabricate-app';
@@ -68,7 +69,7 @@ export default {
     premade: gm(2, 'Open the Crafting check. This one rolls a d20.'),
     bands: gm(2, 'Under 8 is botched. 16 or more is a masterwork.'),
     draft: gm(3, 'Create a recipe and name it.'),
-    kinds: gm(4, 'Anything on this list can be an ingredient.'),
+    kinds: gm(4, 'Steel and leather are components.'),
     ingredients: gm(4, 'Add three steel and some leather.'),
     fee: gm(4, 'Then the coin: 1 gold for the forge.'),
     set: gm(5, 'Results go in sets, one for each outcome that pays out.'),
@@ -134,7 +135,8 @@ export default {
     await take.click('#manager-crafting-nav-recipes', { ms: 600 });
     await take.click('button:has-text("New recipe")', { ms: 700 });
     take.frame(REGIONS.pageLeft);
-    await take.type('#manager-recipe-edit-name', 'Forge Longsword', { clear: true, ms: 800 });
+    await take.type('#manager-recipe-edit-name', 'Forge Longsword', { clear: true, ms: 300 });
+    await take.type('#manager-recipe-edit-description', TUTORIAL_NOTES.SWORD, { ms: 800 });
     take.say('kinds');
     await take.click('#recipe-tab-ingredients', { ms: 600 });
     await take.click(ADD_INGREDIENT, { ms: 2900 });

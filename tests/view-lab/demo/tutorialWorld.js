@@ -32,6 +32,12 @@ export const TUTORIAL_SMITHING = Object.freeze({
   FORGE_RECIPE: 'tutorial-r-longsword',
 });
 
+/** Recipe descriptions the GM types on camera, and the player then reads. */
+export const TUTORIAL_NOTES = Object.freeze({
+  POTION: 'Steep two moonpetals until the water turns red, then bottle it.',
+  SWORD: 'Heat, hammer, hope.',
+});
+
 /** What the GM calls the masterwork's coins, and why the player gets them. */
 export const TUTORIAL_TIP = Object.freeze({
   label: 'Patron’s tip',
@@ -101,7 +107,7 @@ const brew = (resultGroups) =>
     TUTORIAL_SYSTEM_ID,
     'consumables/potions/potion-bottle-corked-labeled-red.webp',
     {
-      description: 'Steep two moonpetals until the water turns red, then bottle it.',
+      description: TUTORIAL_NOTES.POTION,
       ingredientSets: [simpleSet('s1', { [TUTORIAL_ITEMS.HERB]: 2, [TUTORIAL_ITEMS.VIAL]: 1 })],
       resultGroups,
     }
@@ -333,7 +339,7 @@ const FORGE_LONGSWORD = recipe(
   TUTORIAL_SMITHING.SYSTEM,
   'weapons/swords/sword-guard.webp',
   {
-    description: 'Heat, hammer, hope.',
+    description: TUTORIAL_NOTES.SWORD,
     ingredientSets: [
       { ...FORGE_MATERIALS, ingredientGroups: [...FORGE_MATERIALS.ingredientGroups, FORGE_FEE] },
     ],
@@ -463,7 +469,7 @@ const LARDER = [
   component(
     TUTORIAL_COOKERY.PEPPER,
     'Dragon Pepper',
-    'consumables/vegetable/pepper-scorpion-chili-red.webp',
+    'consumables/fruit/pepper-scorpion-chili-red.webp',
     { description: 'Named by the one survivor.' }
   ),
   component(TUTORIAL_COOKERY.STEW, 'Hearty Stew', DISHES.stew, {

@@ -5,6 +5,12 @@
 import { ITERATIVE_LIBRARY_VERSION } from '../../../src/systems/normalize/iterativeLibrary.js';
 import { component, ICON_BASE, recipe, simpleSet } from '../world/labContent.js';
 
+/** What the GM types on camera, and the player then reads. */
+export const FORAGE_NOTE = 'Take a basket. Don’t lick anything.';
+export const WASPS_NOTE = 'That was not a mushroom.';
+export const FIREBOMB_NOTE = 'Anything hot, in a flask, at arm’s length.';
+export const WOODS_NOTE = 'It’s mostly the wind. Mostly.';
+
 const STEEL = 'tut-steel';
 const HORSESHOES = 'tut-horseshoes';
 const BROKEN = 'tut-broken-hammer';
@@ -196,7 +202,7 @@ const FORAGE = [
 const WASPS = {
   id: 'tut-event-wasps',
   name: 'Angry Wasps',
-  description: 'That was not a mushroom.',
+  description: WASPS_NOTE,
   img: `${ICON_BASE}/creatures/invertebrates/wasp-swarm-attack.webp`,
   enabled: true,
   dropRate: 25,
@@ -213,16 +219,16 @@ const drop = (componentId, dropRate, quantity = 1) => ({
 const FORAGE_TASK = {
   id: 'tut-task-forage',
   name: 'Forage for Mushrooms',
-  description: 'Take a basket. Don’t lick anything.',
+  description: FORAGE_NOTE,
   img: `${ICON_BASE}/consumables/mushrooms/crimini-button-brown.webp`,
   enabled: true,
   biomes: ['forest'],
-  dropRows: [drop(MUSHROOM, 80, 2), drop(TOADSTOOL, 45), drop(MOONCAP, 10)],
+  dropRows: [drop(MUSHROOM, 80), drop(TOADSTOOL, 45), drop(MOONCAP, 10)],
 };
 const WOODS = {
   id: 'tut-env-woods',
   name: 'Whispering Woods',
-  description: 'Mostly the wind. Mostly.',
+  description: WOODS_NOTE,
   enabled: true,
   selectionMode: 'targeted',
   compositionMode: 'automatic',
@@ -295,7 +301,7 @@ const mixFirebomb = (system) => {
     system,
     'consumables/potions/bottle-bulb-corked-glowing-red.webp',
     {
-      description: 'Anything hot, in a flask, at arm’s length.',
+      description: FIREBOMB_NOTE,
       ingredientSets: [
         {
           ...flask,
@@ -427,7 +433,7 @@ export function depthStates({ simpleSystem, cookeryState, COOKBOOK, CHILLI_SCROL
       components: kindling(lit),
       essenceDefinitions: lit ? [FIRE] : [],
     });
-  const carried = { [COAL]: 3, [EMBER_ROOT]: 2, [BRIMSTONE]: 2, [FLASK]: 2 };
+  const carried = { [COAL]: 5, [EMBER_ROOT]: 4, [BRIMSTONE]: 2, [FLASK]: 2 };
   const BRAM = {
     id: 'tutorial-actor-bram',
     name: 'Bram Oakhand',
@@ -450,10 +456,10 @@ export function depthStates({ simpleSystem, cookeryState, COOKBOOK, CHILLI_SCROL
     metals: state(
       smithy(METALS, { resolutionMode: 'routedByIngredients' }),
       [forgeDagger(SMITHING)],
-      { [STEEL]: 3, [SILVER]: 1 }
+      { [STEEL]: 3, [SILVER]: 2 }
     ),
     // One carcass, and a roll that says how much of it is worth keeping.
-    owlbear: state(hunting, [harvestOwlbear(hunting.id)], { [OWLBEAR]: 1 }),
+    owlbear: state(hunting, [harvestOwlbear(hunting.id)], { [OWLBEAR]: 2 }),
     // One sword worked by stoking and hammering, not made in a click.
     namedSword: state(
       smithy([steel, NAMED], { resolutionMode: 'iterative', iterative: FORGE_LIBRARY }),

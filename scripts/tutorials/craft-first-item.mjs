@@ -2,6 +2,8 @@
  * Tutorial 1: a player crafts a Healing Potion, the GM builds that recipe from nothing, then the GM
  * switches on a premade check whose failure still gives the vial back.
  */
+import { TUTORIAL_NOTES } from '../../tests/view-lab/demo/tutorialWorld.js';
+
 import { REGIONS } from './director.mjs';
 
 const PLAYER = 'fabricate-app';
@@ -53,10 +55,10 @@ export default {
     name: gm(1, 'Give it a name and save.'),
     items: gm(2, 'Drag in the ingredients and the result from your Items sidebar.'),
     draft: gm(3, 'Create a recipe and name it.'),
-    kinds: gm(4, 'Fabricate calls those items components, so pick Component.'),
-    ingredient: gm(4, 'Add the ingredients, and how many it takes.'),
-    awards: gm(5, 'The potion is a component too, so pick that again.'),
-    result: gm(5, 'Add what the recipe makes.'),
+    kinds: gm(4, 'Herbs are components.'),
+    ingredient: gm(4, 'Add two herbs and a vial.'),
+    awards: gm(5, 'A Healing Potion is a component too.'),
+    result: gm(5, 'Add it as the result.'),
     enable: gm(6, 'Save it, then switch it on.'),
     visible: gm(7, 'Let every player see it: choose Global.'),
     finish: { kicker: 'All set', text: 'Your players can craft it now.' },
@@ -141,7 +143,11 @@ export default {
     await take.click('#manager-nav-crafting', { ms: 900 });
     await take.click('button:has-text("New recipe")', { ms: 900 });
     take.frame(REGIONS.pageLeft);
-    await take.type('#manager-recipe-edit-name', 'Brew Healing Potion', { clear: true, ms: 900 });
+    await take.type('#manager-recipe-edit-name', 'Brew Healing Potion', { clear: true, ms: 300 });
+    await take.type('#manager-recipe-edit-description', TUTORIAL_NOTES.POTION, {
+      keyMs: 35,
+      ms: 900,
+    });
 
     take.say('kinds');
     await take.click('#recipe-tab-ingredients', { ms: 700 });

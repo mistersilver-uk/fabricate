@@ -13,7 +13,7 @@ const RESET = '[data-knowledge-reset="system"]';
 const character = (name) => `[data-knowledge-actor="tutorial-actor-${name}"]`;
 /** The characters, and the open character's copies and recipes beside them. */
 const ROSTER = [235, 180, 1000];
-const RECORD = [600, 180, 1000];
+const RECORD = [455, 170, 1145];
 
 const gm = (text) => ({ kicker: 'GM setup', text });
 const undo = (step, text) => ({ kicker: `Fix a mistake · step ${step} of 3`, text });

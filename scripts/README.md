@@ -1243,10 +1243,10 @@ node scripts/tutorials/capture.mjs craft-first-item
 python scripts/tutorials/compose.py tmp/tutorials/craft-first-item tmp/out/craft-first-item.mp4
 ```
 
-`capture.mjs` drives the View Lab's tutorial world (`world=tutorial`, in `tests/view-lab/demo/tutorialWorld.js`) and writes window stills, the lettering and a timeline.
+`capture.mjs` drives the View Lab's tutorial world (`world=tutorial`, in `tests/view-lab/demo/tutorialWorld.js` and `tutorialDepth.js`) and writes window stills, the lettering and a timeline.
 That world is separate from the hero GIF's, so a tutorial never changes the GIF.
 `compose.py` animates the stills at 1080p and 30 fps, adding the cursor, clicks, camera moves and captions, then adds the logo sting and the music.
 Captions sit in a band above the app window, so they never cover it.
-The sting and the series' music are in `scripts/tutorials/media/`, and `--sting` and `--music` try others.
+The sting is in `scripts/tutorials/media/`. The music is licensed and never committed, so put your own copy at `scripts/tutorials/media/the-last-dragon.mp3`; `--sting` and `--music` try others.
 `--sting-cut full` plays the whole sting instead of the short cut, and `--preview` encodes fast for checking.
 Finished videos are never committed.
