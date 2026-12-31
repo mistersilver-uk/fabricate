@@ -3,6 +3,7 @@
  * opens on. Every image is a Foundry core icon; nothing here feeds a View Lab case or the hero GIF.
  */
 import { DND5E_CURRENCY_PRESETS } from '../../../src/config/currencyPresets.js';
+import { stampItemDataRoleIdentity } from '../../../src/config/flags.js';
 import { settingsKey } from '../foundry/installFoundryShim.js';
 import { createLocalizer, toI18nStub } from '../labI18n.js';
 import { buildCastActors, buildDocumentIndex, giveRecipeItem } from '../world/labActors.js';
@@ -21,6 +22,7 @@ import {
   TUTORIAL_ALCHEMY,
   TUTORIAL_COOKERY,
 } from './tutorialNames.js';
+import { workshopStates } from './tutorialWorkshop.js';
 
 const COMPONENTS = [
   component(TUTORIAL_ITEMS.HERB, 'Moonpetal Herb', 'commodities/flowers/cornflower-blue.webp', {
@@ -501,8 +503,18 @@ const CHILLI_SCROLL = recipeItem(
   { item: { limitUses: true, maxUses: 1, whenSpent: 'destroyed' } }
 );
 
+const CHARACTER = Object.freeze({
+  id: 'tutorial-actor-wren',
+  name: 'Wren Hollowell',
+  img: `${ICON_BASE}/environment/people/cleric-orange.webp`,
+});
+
 /** One cookery scene: its visibility mode, registered recipe items, and the copies Wren holds. */
-const cookeryState = (visibilityMode, registered, { held = [], learned = [] } = {}) => ({
+const cookeryState = (
+  visibilityMode,
+  registered,
+  { held = [], learned = [], granted = [] } = {}
+) => ({
   systems: [
     simpleSystem({
       id: TUTORIAL_COOKERY.SYSTEM,
@@ -514,7 +526,10 @@ const cookeryState = (visibilityMode, registered, { held = [], learned = [] } = 
       recipeItemDefinitions: registered,
     }),
   ],
-  recipes: [...COOKBOOK_RECIPES, CHILLI_RECIPE],
+  recipes: [...COOKBOOK_RECIPES, CHILLI_RECIPE].map((entry) => ({
+    ...entry,
+    access: { characterIds: granted.includes(entry.id) ? [CHARACTER.id] : [], playerIds: [] },
+  })),
   components: LARDER,
   recipeItems: [COOKBOOK, CHILLI_SCROLL],
   held,
@@ -621,13 +636,8 @@ const STATES = {
     CHILLI_SCROLL,
     COOKERY: TUTORIAL_COOKERY,
   }),
+  ...workshopStates({ simpleSystem }),
 };
-
-const CHARACTER = Object.freeze({
-  id: 'tutorial-actor-wren',
-  name: 'Wren Hollowell',
-  img: `${ICON_BASE}/environment/people/cleric-orange.webp`,
-});
 
 /** The persisted content of one state, shaped as `buildLabContent()` returns the lab's. */
 export function buildTutorialContent(state) {
@@ -710,6 +720,17 @@ function asItems(documents) {
   return documents;
 }
 
+/** Stamp each Tool on its Item, as registering it does, so a crafted copy is that Tool too. */
+function stampTools({ systems }, documents) {
+  for (const { id: systemId, tools } of systems) {
+    for (const { id, originItemUuid } of tools) {
+      const document = documents.get(originItemUuid);
+      if (document) stampItemDataRoleIdentity(document, systemId, 'toolId', id);
+    }
+  }
+  return documents;
+}
+
 /** One state's persisted settings, keyed as `game.settings` holds them. */
 export function buildTutorialSettings(content, actors) {
   const settings = new Map();
@@ -751,7 +772,7 @@ export async function buildTutorialWorld({ state, seed = 1 }) {
     seed,
     content,
     settings: buildTutorialSettings(content, actors),
-    documents: asItems(buildDocumentIndex(content, actors)),
+    documents: stampTools(content, asItems(buildDocumentIndex(content, actors))),
     actorList: actors,
     macros: [],
     scenes: [],

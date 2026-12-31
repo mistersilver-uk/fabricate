@@ -16,7 +16,7 @@ const editRules = (name) =>
 const ADD_INGREDIENT = '[data-recipe-add="ingredient"]';
 const RULES = '#manager-nav-component-rules';
 /** The essence pool in the player's recipe. */
-const POOL = [505, 200, 780];
+const POOL = [480, 395, 880];
 /** A component's essence amounts, in its rules. */
 const AMOUNTS = [225, 260, 900];
 
@@ -58,7 +58,7 @@ export default {
     },
     end: {
       kicker: 'Fabricate for Foundry VTT',
-      text: 'Look at what your loot is made of',
+      text: 'Flexible crafting with essences',
       sub: 'Full guide: mistersilver-uk.github.io/fabricate',
     },
   },
@@ -117,8 +117,9 @@ export default {
     await take.click('#manager-world-nav-essence-catalogue', { ms: 900 });
     await take.click('button:has-text("New essence")', { ms: 700 });
     take.say('name');
-    take.frame(REGIONS.pageLeft);
+    take.frame(REGIONS.page);
     await take.type('[data-scoped-entry-name]', 'Fire', { clear: true, ms: 400 });
+    take.frame(REGIONS.pageLow);
     await take.click('[aria-label^="Change icon"]', { ms: 300 });
     await take.type('[aria-label="Search essence icons"]', 'fire', { ms: 400 });
     await take.click('[role="option"]:text-is("Fire"), [role="option"]:has-text("Fire")', {
@@ -130,7 +131,7 @@ export default {
     await take.click('[data-world-essence-save]', { ms: 1200 });
     take.say('add');
     await take.reveal('[data-scoped-membership-add]', { margin: 300 });
-    take.frame([225, 394, 900]);
+    take.frame(REGIONS.pageLow);
     await take.click('[data-scoped-membership-add]', { ms: 2000 });
     take.say('rules');
     take.frame();
@@ -145,7 +146,7 @@ export default {
     await take.click('#manager-nav-crafting', { ms: 300 });
     await take.click('#manager-crafting-nav-recipes', { ms: 400 });
     await take.click('button:has-text("New recipe")', { ms: 500 });
-    take.frame(REGIONS.pageLeft);
+    take.frame(REGIONS.widePage);
     await take.type('#manager-recipe-edit-name', 'Mix Firebomb', {
       clear: true,
       keyMs: 45,
@@ -157,12 +158,10 @@ export default {
     take.say('ask');
     await ask(take, 'essence', 'Fire', 'Fire', 900);
     take.say('three');
-    take.frame(REGIONS.widePage);
     const more = `${PANEL} [data-stepper-increment] >> nth=1`;
     await take.click(more, { ms: 300 });
     await take.click(more, { ms: 1900 });
     take.say('result');
-    take.frame(REGIONS.pageLeft);
     await take.click('#recipe-tab-results', { ms: 500 });
     await take.click('[data-recipe-add="result-item"]', { ms: 700 });
     await take.click('[data-menu-item="result-component"]', { ms: 300 });

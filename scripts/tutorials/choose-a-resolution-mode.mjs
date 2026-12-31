@@ -16,6 +16,8 @@ const reagent = (id) => `[data-alchemy-inventory-row="${id}"]`;
 const mode = (id) => `[data-crafting-resolution-mode-option="${id}"]`;
 /** The six modes, which fill the page's width. */
 const MODES = [225, 195, 1360];
+/** What each roll makes, low in the player's recipe. */
+const ROLLED = [490, 470, 690];
 /** The Journal's open run, right of its list. */
 const RUN = [425, 95, 1175];
 /** The roll stream that gets two parts of the owlbear, and solid work at the forge. */
@@ -39,7 +41,7 @@ export default {
     },
     end: {
       kicker: 'Fabricate for Foundry VTT',
-      text: 'Start simple, get fancy later',
+      text: 'Pick the mode that suits your game',
       sub: 'Full guide: mistersilver-uk.github.io/fabricate',
     },
   },
@@ -106,16 +108,15 @@ export default {
     await take.open({ app: PLAYER, state: 'forge', tab: 'crafting', demoSeed: SEED });
     take.say('check');
     await take.click(ROW, { ms: 400 });
-    take.frame(REGIONS.recipeAndRun);
+    take.frame(ROLLED);
     await take.move(TIERS);
     take.hold(2800);
-    await take.click(CRAFT, { ms: 200 });
-    take.frame(REGIONS.prompt);
+    take.frame(REGIONS.recipeAndRun);
+    await take.click(CRAFT, { ms: 200, into: REGIONS.prompt });
     take.hold(700);
     await take.move(ROLL);
     take.hold(400);
-    take.frame(REGIONS.recipeAndRun);
-    await take.click(ROLL, { ms: 300 });
+    await take.click(ROLL, { ms: 300, into: REGIONS.recipeAndRun });
     await take.expect(DONE, 'the forge roll was botched');
     take.say('checkUse');
     take.hold(3300);
@@ -125,13 +126,11 @@ export default {
     await take.click(ROW, { ms: 400 });
     take.frame(REGIONS.recipeAndRun);
     take.hold(3000);
-    await take.click(CRAFT, { ms: 200 });
-    take.frame(REGIONS.prompt);
+    await take.click(CRAFT, { ms: 200, into: REGIONS.prompt });
     take.hold(700);
     await take.move(ROLL);
     take.hold(400);
-    take.frame(REGIONS.recipeAndRun);
-    await take.click(ROLL, { ms: 300 });
+    await take.click(ROLL, { ms: 300, into: REGIONS.recipeAndRun });
     await take.expect(':text("Owlbear Claws") >> nth=1', 'the roll did not reach the claws');
     take.say('parts');
     take.hold(3800);
@@ -142,10 +141,9 @@ export default {
     take.hold(1200);
     await take.click(reagent('tut-ember-root'), { ms: 700 });
     await take.click(reagent('tut-spirits'), { ms: 1300 });
-    await take.click('[data-alchemy-brew]', { ms: 200 });
+    await take.click('[data-alchemy-brew]', { ms: 200, into: REGIONS.benchAndKnown });
     await take.expect('[data-alchemy-recipe]', 'the mix discovered nothing');
     take.say('alchemyUse');
-    take.frame(REGIONS.benchAndKnown);
     take.hold(3300);
 
     await take.open({ app: PLAYER, state: 'namedSword', tab: 'crafting' });
@@ -153,7 +151,8 @@ export default {
     await take.click(ROW, { ms: 900 });
     await take.click(CRAFT, { ms: 500 });
     take.frame(RUN);
-    take.hold(2200);
+    take.hold(1800);
+    await take.reveal('button[aria-label="Stoke the forge"]');
     take.say('heat');
     await take.click('button[aria-label="Hammer"]', { ms: 2400 });
     take.say('stoke');

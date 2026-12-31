@@ -25,8 +25,8 @@ export default {
   cards: {
     title: {
       kicker: 'Fabricate tutorials · 5',
-      text: 'Books and scrolls',
-      sub: 'Recipes your players can find, borrow and lose.',
+      text: 'Recipes in books and scrolls',
+      sub: 'Things your players can find, learn from and lose.',
     },
     gm: {
       kicker: 'GM setup',
@@ -45,7 +45,7 @@ export default {
     },
     end: {
       kicker: 'Fabricate for Foundry VTT',
-      text: 'Go and hide some recipes',
+      text: 'Teach recipes with books and scrolls',
       sub: 'Full guide: mistersilver-uk.github.io/fabricate',
     },
   },
@@ -126,7 +126,7 @@ export default {
     );
     take.say('contents');
     await take.click(CONTENTS, { ms: 900 });
-    take.frame(REGIONS.pageLeft);
+    take.frame(REGIONS.widePage);
     await take.click(EDIT_RECIPES, { ms: 900 });
     for (const name of ['Hearty Stew', 'Campfire Skewer', 'Mushroom Soup']) {
       await take.click(recipeOption(name), { ms: 450 });
@@ -162,7 +162,7 @@ export default {
     );
     take.say('write');
     await take.click(CONTENTS, { ms: 700 });
-    take.frame(REGIONS.pageLeft);
+    take.frame(REGIONS.widePage);
     await take.click(EDIT_RECIPES, { ms: 600 });
     await take.click(recipeOption('Dragon Chilli'), { ms: 600 });
     await take.click('button:has-text("Apply")', { ms: 1200 });

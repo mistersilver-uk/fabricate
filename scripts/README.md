@@ -1243,11 +1243,24 @@ node scripts/tutorials/capture.mjs craft-first-item
 python scripts/tutorials/compose.py tmp/tutorials/craft-first-item tmp/out/craft-first-item.mp4
 ```
 
-`capture.mjs` drives the View Lab's tutorial world (`world=tutorial`, in `tests/view-lab/demo/tutorialWorld.js` and `tutorialDepth.js`) and writes window stills, the lettering and a timeline.
+`capture.mjs` drives the View Lab's tutorial world (`world=tutorial`, in `tests/view-lab/demo/tutorialWorld.js`, `tutorialDepth.js` and `tutorialWorkshop.js`) and writes window stills, the lettering and a timeline.
 That world is separate from the hero GIF's, so a tutorial never changes the GIF.
 `compose.py` animates the stills at 1080p and 30 fps, adding the cursor, clicks, camera moves and captions, then adds the logo sting and the music.
 Captions sit in a band above the app window, so they never cover it.
 The sting is in `scripts/tutorials/media/`.
 The music is licensed and never committed, so put your own copy beside it, named `the-last-dragon.mp3`; `--sting` and `--music` try others.
+The capture stops when anything the episode clicks, or any menu that opens, is outside the framed part of the window, so nothing a caption mentions happens out of sight.
+After a change of wording alone, `capture.mjs <episode> --lettering` redraws the captions and cards over the stills already there.
+A title names the feature in general terms, and the subtitle names the example.
 `--sting-cut full` plays the whole sting instead of the short cut, and `--preview` encodes fast for checking.
 Finished videos are never committed.
+
+The View Lab has no map, so the canvas episodes (those with a `world`) are filmed in the smoke harness's throwaway Foundry.
+Draw their maps, start it with `npm run build` and `npm run test:foundry:up`, and give its address:
+
+```sh
+python scripts/tutorials/maps.py tmp/maps
+node scripts/tutorials/capture.mjs craft-and-gather-on-the-map --foundry http://localhost:30000 --maps tmp/maps
+```
+
+Capturing one replaces that world's scenes, actors, items, journals and Fabricate settings, so never point it at a world you want to keep.

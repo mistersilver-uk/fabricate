@@ -107,7 +107,7 @@ export default {
     take.hold(1700);
     await take.click('button:has-text("Create system")', { ms: 900 });
     take.say('name');
-    take.frame(REGIONS.pageLeft);
+    take.frame(REGIONS.widePage);
     await take.type('#manager-system-name', 'Herbalism', { clear: true });
     take.frame();
     await take.click('[data-system-details-save]', { ms: 1300 });
@@ -142,7 +142,7 @@ export default {
     take.frame();
     await take.click('#manager-nav-crafting', { ms: 900 });
     await take.click('button:has-text("New recipe")', { ms: 900 });
-    take.frame(REGIONS.pageLeft);
+    take.frame(REGIONS.widePage);
     await take.type('#manager-recipe-edit-name', 'Brew Healing Potion', { clear: true, ms: 300 });
     await take.type('#manager-recipe-edit-description', TUTORIAL_NOTES.POTION, {
       keyMs: 35,
@@ -155,7 +155,7 @@ export default {
     take.say('ingredient');
     await take.click('[data-menu-item="ingredient-component"]', { ms: 300 });
     await take.type(`${PANEL} [data-recipe-option-search]`, 'Moon', { ms: 500 });
-    take.frame(REGIONS.pageLeft);
+    take.frame(REGIONS.widePage);
     await take.click('[role="option"]:has-text("Moonpetal")', { ms: 800 });
     take.frame(REGIONS.widePage);
     await take.click(`${PANEL} [data-stepper-increment]`, { ms: 900 });
@@ -165,7 +165,7 @@ export default {
     await take.click('[role="option"]:has-text("Glass Vial")', { ms: 1500 });
 
     take.say('awards');
-    take.frame(REGIONS.pageLeft);
+    take.frame(REGIONS.widePage);
     await take.click('#recipe-tab-results', { ms: 700 });
     await take.click('[data-recipe-add="result-item"]', { ms: 2900 });
     take.say('result');
@@ -211,7 +211,6 @@ export default {
     take.frame(REGIONS.widePage);
     await take.click(FAILURE, { ms: 1300 });
     take.say('vial');
-    take.frame([225, 370, 830]);
     await take.reveal(ADD_FAILURE_RESULT, { margin: 230 });
     await take.click(ADD_FAILURE_RESULT, { ms: 1100 });
     await take.click('[data-menu-item="result-component"]', { ms: 300 });
@@ -232,16 +231,15 @@ export default {
     take.frame(REGIONS.recipe);
     take.hold(2600);
     take.say('stakes');
+    take.frame(REGIONS.recipeAndRun);
     await take.move('[data-details-key^="ingredient:"]');
     take.hold(3000);
     take.say('suspense');
-    await take.click('[data-crafting-craft]', { ms: 200 });
-    take.frame(REGIONS.prompt);
+    await take.click('[data-crafting-craft]', { ms: 200, into: REGIONS.prompt });
     take.hold(1300);
     await take.move(ROLL);
     take.hold(1000);
-    take.frame(REGIONS.run);
-    await take.click(ROLL, { ms: 300 });
+    await take.click(ROLL, { ms: 300, into: REGIONS.run });
     await take.expect(':text("Craft complete")', 'the brew was not a success');
     take.say('brewed');
     take.hold(3300);

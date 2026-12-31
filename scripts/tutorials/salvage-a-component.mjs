@@ -54,7 +54,7 @@ export default {
     },
     end: {
       kicker: 'Fabricate for Foundry VTT',
-      text: 'Put that old gear to use',
+      text: 'Turn old gear into materials',
       sub: 'Full guide: mistersilver-uk.github.io/fabricate',
     },
   },
@@ -196,9 +196,11 @@ export default {
     await take.click('[data-add-salvage-result] >> nth=1', { ms: 500 });
     await take.click(option('Bent Scrap'), { ms: 1300 });
     take.say('route');
-    await take.reveal(SALVAGE, { margin: 12 });
+    take.frame(REGIONS.page);
+    await take.reveal('[data-recipe-field="salvageEnabled"]', { margin: 60 });
     await take.click('[data-recipe-field="salvageEnabled"]', { ms: 1700 });
     take.say('match');
+    take.frame(SALVAGE_FRAME);
     await take.reveal('[data-salvage-routing]', { margin: 250 });
     await take.click('[data-salvage-route="Botched"]', { ms: 400 });
     await take.click(option('Botched'), { ms: 500 });
@@ -216,23 +218,20 @@ export default {
     take.frame(REGIONS.packDetail);
     take.hold(3300);
     take.say('roll');
-    await take.click(ACTION, { ms: 200 });
-    take.frame(REGIONS.prompt);
+    await take.click(ACTION, { ms: 200, into: REGIONS.prompt });
     take.hold(1100);
     await take.move(ROLL);
     take.hold(900);
-    take.frame(ROLLED_FRAME);
-    await take.click(ROLL, { ms: 300 });
+    await take.click(ROLL, { ms: 300, into: ROLLED_FRAME });
     await take.expect(RESULT('failure'), 'the first roll was not botched');
     take.say('botched');
     take.hold(3300);
     take.say('again');
-    take.frame(REGIONS.prompt);
-    await take.click(ACTION, { ms: 700 });
+    take.frame(REGIONS.packDetail);
+    await take.click(ACTION, { ms: 700, into: REGIONS.prompt });
     await take.move(ROLL);
     take.hold(900);
-    take.frame(ROLLED_FRAME);
-    await take.click(ROLL, { ms: 300 });
+    await take.click(ROLL, { ms: 300, into: ROLLED_FRAME });
     await take.expect(RESULT('success'), 'the second roll was not clean');
     take.say('clean');
     take.hold(2900);

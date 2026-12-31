@@ -2,14 +2,16 @@
 /**
  * Capture one tutorial: its window shots, its caption and card lettering, and `manifest.json`.
  *
- *   node scripts/tutorials/capture.mjs <episode> [output-dir]
+ *   node scripts/tutorials/capture.mjs <episode> [output-dir] [--lettering]
  *
  * The output defaults to `tmp/tutorials/<episode>/` (gitignored), a directory this tool owns.
- * `compose.py` turns it into the video.
+ * `compose.py` turns it into the video. `--lettering` keeps the capture that is there and redraws
+ * only its captions and cards, for a change of wording.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
 
 import { chromium } from 'playwright';
 
@@ -19,9 +21,12 @@ import { startLabServer } from '../lib/primitiveLabSmoke.js';
 
 import { Director, SHOT_SCALE, WINDOW } from './director.mjs';
 import { renderLettering } from './lettering.mjs';
+import { MapDirector } from './mapDirector.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../..');
+/** Foundry's map needs the graphics card. */
+const CANVAS_ARGS = ['--use-angle=d3d11', '--ignore-gpu-blocklist'];
 const OURS = /^(\d{4}|caption-[\w-]+|card-[\w-]+|cursor)\.png$|^manifest\.json$/;
 
 /** Empty the output directory of this tool's own files, refusing one that holds anything else. */
@@ -33,28 +38,68 @@ function prepare(output) {
   for (const name of names) rmSync(join(output, name));
 }
 
+/** Redraw the wording of a finished capture, whose timeline must not need anything it lacks. */
+async function reletter({ episode, output, font }) {
+  const { timeline } = JSON.parse(readFileSync(join(output, 'manifest.json'), 'utf8'));
+  for (const { type, caption, card } of timeline) {
+    const known = type === 'caption' ? episode.captions[caption] : episode.cards[card];
+    if ((type === 'caption' || type === 'card') && !known) {
+      throw new Error(`the capture uses ${type} "${caption ?? card}", now gone; film it again`);
+    }
+  }
+  const browser = await chromium.launch({ headless: true, args: LAUNCH_ARGS });
+  try {
+    await renderLettering(browser, { episode, output, font });
+    console.log(`relettered ${output}`);
+  } finally {
+    await browser.close();
+  }
+}
+
 async function main() {
-  const [id, target] = process.argv.slice(2);
+  const { values: options, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      lettering: { type: 'boolean' },
+      foundry: { type: 'string' },
+      maps: { type: 'string' },
+    },
+  });
+  const [id, target] = positionals;
   const file = join(HERE, `${id}.mjs`);
   if (!id || !existsSync(file)) throw new Error(`no tutorial "${id ?? ''}" in scripts/tutorials`);
   const { default: episode } = await import(pathToFileURL(file).href);
   const cache = resolveChromeCache(ROOT);
   if (!cache) throw new Error(missingChromeMessage(ROOT));
   const output = resolve(target ?? join(ROOT, 'tmp', 'tutorials', id));
+  const font = (name) => readFileSync(join(ROOT, 'assets/fonts', name), 'base64');
+  if (options.lettering) {
+    await reletter({ episode, output, font });
+    return;
+  }
+  if (episode.world && !(options.foundry && options.maps)) {
+    throw new Error(`"${id}" is filmed in Foundry: pass --foundry <url> and --maps <directory>`);
+  }
   prepare(output);
 
-  const server = await startLabServer(ROOT);
-  const browser = await chromium.launch({ headless: true, args: LAUNCH_ARGS });
+  const server = episode.world
+    ? { baseUrl: options.foundry, close: async () => {} }
+    : await startLabServer(ROOT);
+  const browser = await chromium.launch({
+    headless: true,
+    args: episode.world ? CANVAS_ARGS : LAUNCH_ARGS,
+  });
   try {
-    const font = (name) => readFileSync(join(ROOT, 'assets/fonts', name), 'base64');
     await renderLettering(browser, { episode, output, font });
-    const take = new Director({
+    const Stage = episode.world ? MapDirector : Director;
+    const take = new Stage({
       browser,
       baseUrl: server.baseUrl,
       output,
       captions: episode.captions,
       notices: episode.notices,
     });
+    if (episode.world) await take.boot(episode.world, resolve(options.maps));
     await episode.run(take);
     const manifest = {
       id,

@@ -17,10 +17,6 @@ const ADD_RESULT = '[data-recipe-add="result-item"]';
 const ASSIGN = '[data-route-sources-assign]';
 /** The lower half of the player's open recipe, where its outcomes are. */
 const OUTCOMES = [505, 482, 665];
-/** The second result set, below the first. */
-const SECOND_SET = [225, 393, 900];
-/** The second set's coins, with the name and the reason the player reads beside them. */
-const REWARD = [225, 380, 900];
 const REWARD_REASON = '[data-recipe-reward-reason]';
 /** The roll streams: solid work first, and a botch followed by a masterwork. */
 const SOLID_SEED = 1;
@@ -41,8 +37,8 @@ export default {
   cards: {
     title: {
       kicker: 'Fabricate tutorials · 4',
-      text: 'Let the roll decide',
-      sub: 'One recipe, three ways it can go.',
+      text: 'Let a roll decide the result',
+      sub: 'Forging a sword, with three ways it can go.',
     },
     gm: {
       kicker: 'GM setup',
@@ -56,7 +52,7 @@ export default {
     },
     end: {
       kicker: 'Fabricate for Foundry VTT',
-      text: 'Give them something to roll for',
+      text: 'Dice rolls that change the result',
       sub: 'Full guide: mistersilver-uk.github.io/fabricate',
     },
   },
@@ -101,13 +97,11 @@ export default {
     take.hold(3800);
     take.say('roll');
     take.frame(REGIONS.recipe);
-    await take.click(CRAFT, { ms: 200 });
-    take.frame(REGIONS.prompt);
+    await take.click(CRAFT, { ms: 200, into: REGIONS.prompt });
     take.hold(900);
     await take.move(ROLL);
     take.hold(700);
-    take.frame(REGIONS.recipeAndRun);
-    await take.click(ROLL, { ms: 300 });
+    await take.click(ROLL, { ms: 300, into: REGIONS.recipeAndRun });
     await take.expect(':text("Craft complete")', 'the first roll was not solid work');
     take.say('solid');
     take.hold(3300);
@@ -118,7 +112,7 @@ export default {
     take.hold(700);
     await take.click('#manager-nav-crafting', { ms: 400 });
     await take.click('#manager-crafting-nav-settings', { ms: 600 });
-    take.frame(REGIONS.pageLeft);
+    take.frame(REGIONS.widePage);
     await take.click('[data-crafting-resolution-mode-option="routedByCheck"]', { ms: 1600 });
     take.say('premade');
     take.frame();
@@ -134,7 +128,7 @@ export default {
     take.frame();
     await take.click('#manager-crafting-nav-recipes', { ms: 600 });
     await take.click('button:has-text("New recipe")', { ms: 700 });
-    take.frame(REGIONS.pageLeft);
+    take.frame(REGIONS.widePage);
     await take.type('#manager-recipe-edit-name', 'Forge Longsword', { clear: true, ms: 300 });
     await take.type('#manager-recipe-edit-description', TUTORIAL_NOTES.SWORD, { ms: 800 });
     take.say('kinds');
@@ -155,7 +149,7 @@ export default {
     await pick(take, 'Gold', 'Gold', 1900);
 
     take.say('set');
-    take.frame(REGIONS.pageLeft);
+    take.frame(REGIONS.widePage);
     await take.click('#recipe-tab-results', { ms: 600 });
     await take.click('[data-recipe-add="result-set"]', { ms: 1500 });
     take.say('assign');
@@ -167,7 +161,6 @@ export default {
     await take.click('[data-menu-item="result-component"]', { ms: 300 });
     await pick(take, 'Long', 'Longsword', 1300);
     take.say('better');
-    take.frame(SECOND_SET);
     await take.click('[data-recipe-add="result-set"]', { ms: 500 });
     await take.reveal(`${ADD_RESULT} >> nth=1`, { margin: 200 });
     await take.click(`${ASSIGN} >> nth=1`, { ms: 500 });
@@ -180,11 +173,9 @@ export default {
     await take.click(`${ADD_RESULT} >> nth=1`, { ms: 500 });
     await take.click('[data-menu-item="result-currency"]', { ms: 300 });
     await pick(take, 'Gold', 'Gold', 500);
-    take.frame(REGIONS.widePage);
     await take.type('[data-stepper-input] >> nth=2', '5', { clear: true, ms: 900 });
     take.say('why');
     await take.reveal(REWARD_REASON, { margin: 420 });
-    take.frame(REWARD);
     await take.type('[data-recipe-reward-label]', TIP.label, { ms: 500 });
     await take.type(REWARD_REASON, TIP.reason, { ms: 2200 });
     take.say('enable');
@@ -203,24 +194,20 @@ export default {
     await take.click('.crafting-recipe-row', { ms: 400 });
     take.frame(REGIONS.recipe);
     take.hold(1500);
-    await take.click(CRAFT, { ms: 200 });
-    take.frame(REGIONS.prompt);
+    await take.click(CRAFT, { ms: 200, into: REGIONS.prompt });
     take.hold(700);
     await take.move(ROLL);
     take.hold(900);
-    take.frame(REGIONS.recipeAndRun);
-    await take.click(ROLL, { ms: 300 });
+    await take.click(ROLL, { ms: 300, into: REGIONS.recipeAndRun });
     await take.expect(':text("Craft failed")', 'the second roll was not a botch');
     take.say('botched');
     take.hold(3500);
     take.say('retry');
-    await take.click(CRAFT, { ms: 200 });
-    take.frame(REGIONS.prompt);
+    await take.click(CRAFT, { ms: 200, into: REGIONS.prompt });
     take.hold(700);
     await take.move(ROLL);
     take.hold(1100);
-    take.frame(REGIONS.recipeAndRun);
-    await take.click(ROLL, { ms: 300 });
+    await take.click(ROLL, { ms: 300, into: REGIONS.recipeAndRun });
     await take.expect(':text("Craft complete")', 'the third roll was not a success');
     take.say('master');
     take.hold(900);

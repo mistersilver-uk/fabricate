@@ -24,18 +24,20 @@ export const REGIONS = Object.freeze({
   packDetail: [870, 95, 730],
   /** The player's open recipe, alone and with the crafting run beside it. */
   recipe: [505, 95, 665],
-  recipeAndRun: [505, 95, 1095],
+  recipeAndRun: [480, 110, 1120],
   run: [900, 100, 700],
   /** The alchemy bench beside the character's components, and beside their known recipes. */
   bench: [380, 200, 1210],
   benchAndKnown: [80, 158, 1210],
   /** The roll prompt, which opens in the middle of the window. */
-  prompt: [455, 238, 690],
-  /** The GM's page right of the navigation: beside an inspector, full width, and its left part. */
+  prompt: [445, 230, 710],
+  /** The GM's page right of the navigation: beside an inspector, its lower part, and full width. */
   page: [225, 180, 1080],
+  pageLow: [225, 292, 1080],
   widePage: [225, 135, 1360],
-  pageLeft: [225, 180, 900],
 });
+/** What a click can open over the page, which has to be in frame as well. */
+const OPENED = '[role="listbox"], [role="menu"], [data-roll-prompt]';
 const FRAME = '[data-view-lab-frame]';
 /** Out of the window, so the first shot of a scene has nothing hovered. */
 const CURSOR_REST = Object.freeze([1480, 870]);
@@ -48,6 +50,7 @@ export class Director {
   problems = [];
   origin = null;
   cursor = [...CURSOR_REST];
+  rect = null;
 
   /** `notices` are the Fabricate notifications the episode means to raise; any other fails it. */
   constructor({ browser, baseUrl, output, captions, notices = [] }) {
@@ -92,6 +95,7 @@ export class Director {
     await this.refuseCondensedLayout();
     this.origin = await this.page.locator(FRAME).boundingBox();
     this.cursor = [...CURSOR_REST];
+    this.rect = null;
     await this.shoot();
     this.timeline.push({ type: 'scene', shot: this.shot, cursor: this.cursor });
   }
@@ -128,7 +132,37 @@ export class Director {
 
   /** Frame a window rectangle `[x, y, width]` at 16:9, or the whole window for none. */
   frame(rect = null) {
+    this.rect = rect;
     this.timeline.push({ type: 'camera', rect });
+  }
+
+  /** The part of the window viewers see, as `compose.py` clamps it. */
+  view() {
+    const [x, y, width] = this.rect ?? [0, 0, WINDOW.width];
+    const height = (width * 9) / 16;
+    return {
+      left: Math.min(x, WINDOW.width - width),
+      top: Math.min(y, WINDOW.height - height),
+      width,
+      height,
+    };
+  }
+
+  /** Fail when any of an element is out of frame, since viewers would miss what happens to it. */
+  refuseOffscreen(box, what) {
+    const view = this.view();
+    const left = box.x - this.origin.x;
+    const top = box.y - this.origin.y;
+    const over = {
+      left: view.left - left,
+      top: view.top - top,
+      right: left + box.width - view.left - view.width,
+      bottom: top + box.height - view.top - view.height,
+    };
+    const cut = Object.entries(over).filter(([, by]) => by > 1);
+    if (cut.length === 0) return;
+    const sides = cut.map(([side, by]) => `${side} by ${Math.ceil(by)}`).join(', ');
+    throw new Error(`${what} is out of frame (${sides}); frame or reveal it first`);
   }
 
   hold(ms) {
@@ -136,23 +170,33 @@ export class Director {
   }
 
   async shoot() {
-    await this.page.evaluate(() => globalThis.__FABRICATE_VIEW__.settle());
+    await this.settle();
     const problems = this.problems.filter((problem) =>
       this.tolerated.every((pattern) => !pattern.test(problem))
     );
     if (problems.length > 0) throw new Error(`console errors:\n  ${problems.join('\n  ')}`);
-    const frame = this.page.locator(FRAME);
-    // A cold image cache would otherwise photograph a blank tile.
-    await frame.evaluate((root) =>
-      Promise.all([...root.querySelectorAll('img')].map((img) => img.decode().catch(() => {})))
-    );
     this.shots += 1;
     this.shot = `${String(this.shots).padStart(4, '0')}.png`;
-    await frame.screenshot({
+    await this.photograph({
       path: join(this.output, this.shot),
       animations: 'disabled',
       caret: 'hide',
     });
+  }
+
+  /** Wait until the window has finished drawing. */
+  async settle() {
+    await this.page.evaluate(() => globalThis.__FABRICATE_VIEW__.settle());
+    // A cold image cache would otherwise photograph a blank tile.
+    await this.page
+      .locator(FRAME)
+      .evaluate((root) =>
+        Promise.all([...root.querySelectorAll('img')].map((img) => img.decode().catch(() => {})))
+      );
+  }
+
+  async photograph(options) {
+    await this.page.locator(FRAME).screenshot(options);
   }
 
   /** Photograph the window again and cut or fade to it. */
@@ -225,6 +269,7 @@ export class Director {
       [this.origin.x + at[0], this.origin.y + at[1]]
     );
     if (!reachable) throw new Error(`"${selector}" is covered or scrolled away; reveal it first`);
+    this.refuseOffscreen(box, `"${selector}"`);
     return at;
   }
 
@@ -233,8 +278,12 @@ export class Director {
     this.timeline.push({ type: 'move', to: this.cursor });
   }
 
-  /** Move to a target and click it, holding `modifier` if given, then photograph what it did. */
-  async click(selector, { ms = 500, modifier = null } = {}) {
+  /**
+   * Move to a target and click it, holding `modifier` if given, then photograph what it did. `into`
+   * frames where the effect lands as it happens; `null` is the whole window. `after` runs before the
+   * photograph, for an effect that takes its time.
+   */
+  async click(selector, { ms = 500, modifier = null, into, after = null } = {}) {
     await this.move(selector);
     this.timeline.push({ type: 'click' });
     if (modifier) await this.page.keyboard.down(modifier);
@@ -242,6 +291,43 @@ export class Director {
     if (modifier) await this.page.keyboard.up(modifier);
     // Some saves and imports settle after the lab's own wait.
     await this.page.waitForTimeout(150);
+    await after?.();
+    if (into !== undefined) this.frame(into);
+    await this.reshoot();
+    for (const menu of await this.page.locator(OPENED).all()) {
+      const box = (await menu.isVisible()) ? await menu.boundingBox() : null;
+      if (box) this.refuseOffscreen(box, `what "${selector}" opened`);
+    }
+    this.hold(ms);
+  }
+
+  /** Move the world clock on by some days, as Foundry would tell every open window. */
+  async passDays(days) {
+    await this.page.evaluate((seconds) => {
+      const { Hooks, game } = globalThis;
+      game.time.worldTime += seconds;
+      for (const { event, handler } of Hooks.registrations.values()) {
+        if (event === 'updateWorldTime') handler(game.time.worldTime, seconds);
+      }
+    }, days * 86_400);
+    await this.page.waitForTimeout(400);
+    await this.reshoot(500);
+  }
+
+  /** Click a button that downloads a file, and keep the file so a later scene can open it. */
+  async save(selector, file, options) {
+    const [download] = await Promise.all([
+      this.page.waitForEvent('download'),
+      this.click(selector, options),
+    ]);
+    await download.saveAs(file);
+  }
+
+  /** Choose a file in the file field a dialog shows, as the system's own picker would. */
+  async choose(selector, file, { ms = 700 } = {}) {
+    await this.move(selector);
+    this.timeline.push({ type: 'click' });
+    await this.target(selector).setInputFiles(file);
     await this.reshoot();
     this.hold(ms);
   }

@@ -262,9 +262,10 @@ class Composer:
         ghost.paste(icon, (8, 8), icon)
         pen.text((92, 44), event["label"], (255, 244, 226, 255), anchor="lm",
                  font=ImageFont.load_default(28))
-        # Foundry's sidebar is docked at the right, outside the app window.
-        x, y, w = self.camera_to
-        self.glide((x + w * 1.02, y + w * 0.25), 420)
+        if not event.get("here"):
+            # Foundry's sidebar is docked at the right, outside the app window.
+            x, y, w = self.camera_to
+            self.glide((x + w * 1.02, y + w * 0.25), 420)
         self.ghost = ghost
         self.glide(tuple(event["to"]), DRAG_MS)
         self.play(120)

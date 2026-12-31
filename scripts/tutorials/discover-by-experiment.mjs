@@ -56,7 +56,7 @@ export default {
     },
     end: {
       kicker: 'Fabricate for Foundry VTT',
-      text: 'Go and keep a few secrets',
+      text: 'Recipes your players discover',
       sub: 'Full guide: mistersilver-uk.github.io/fabricate',
     },
   },
@@ -127,7 +127,7 @@ export default {
     take.hold(900);
     await take.click('#manager-nav-crafting', { ms: 400 });
     await take.click('#manager-crafting-nav-settings', { ms: 700 });
-    take.frame(REGIONS.pageLeft);
+    take.frame(REGIONS.widePage);
     await take.click('[data-crafting-resolution-mode-option="alchemy"]', { ms: 1600 });
     take.say('global');
     take.frame([225, 390, 900]);
@@ -138,7 +138,7 @@ export default {
     take.frame();
     await take.click('#manager-crafting-nav-recipes', { ms: 600 });
     await take.click('button:has-text("New recipe")', { ms: 700 });
-    take.frame(REGIONS.pageLeft);
+    take.frame(REGIONS.widePage);
     await take.type('#manager-recipe-edit-name', 'Fire Breath Potion', { clear: true, ms: 800 });
     take.say('kinds');
     await take.click('#recipe-tab-ingredients', { ms: 600 });
@@ -193,14 +193,12 @@ export default {
     take.frame(REGIONS.bench);
     await take.click(ROOT, { ms: 600 });
     await take.click(SPIRITS, { ms: 900 });
-    await take.click(BREW, { ms: 200 });
+    await take.click(BREW, { ms: 200, into: REGIONS.prompt });
     take.say('clue');
-    take.frame(REGIONS.prompt);
     take.hold(2600);
     await take.move(ROLL);
     take.hold(500);
-    take.frame(REGIONS.benchAndKnown);
-    await take.click(ROLL, { ms: 300 });
+    await take.click(ROLL, { ms: 300, into: REGIONS.benchAndKnown });
     await take.expect('[data-alchemy-banner-status="check-failed"]', 'the first roll passed');
     await take.expect(KNOWN, 'the failed brew taught nothing');
     take.say('failed');
@@ -208,13 +206,11 @@ export default {
     take.say('retry');
     await take.click(KNOWN, { ms: 900 });
     take.frame();
-    await take.click(BREW, { ms: 200 });
-    take.frame(REGIONS.prompt);
+    await take.click(BREW, { ms: 200, into: REGIONS.prompt });
     take.hold(700);
     await take.move(ROLL);
     take.hold(700);
-    take.frame(REGIONS.benchAndKnown);
-    await take.click(ROLL, { ms: 300 });
+    await take.click(ROLL, { ms: 300, into: REGIONS.benchAndKnown });
     await take.expect(reagent('tut-fire-breath'), 'the second brew made nothing');
     take.say('brewed');
     take.frame(REGIONS.bench);

@@ -38,7 +38,8 @@ export function makeGetFlag(document) {
 export function makeSetFlag(document) {
   return async (scope, key, value) => {
     document.flags = document.flags ?? {};
-    applyUpdate(document.flags, { [scope]: { [key]: value } });
+    // A dotted key is a path, as in Foundry: a literal one would hide the write from later reads.
+    applyUpdate(document.flags, { [scope]: expandObject({ [key]: value }) });
     return document;
   };
 }

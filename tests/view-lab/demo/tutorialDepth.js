@@ -9,6 +9,7 @@ import { component, ICON_BASE, recipe, simpleSet } from '../world/labContent.js'
 export const FORAGE_NOTE = 'Take a basket. Don’t lick anything.';
 export const WASPS_NOTE = 'That was not a mushroom.';
 export const FIREBOMB_NOTE = 'Anything hot, in a flask, at arm’s length.';
+export const MEND_NOTE = 'New rivets, some steel and an apology.';
 export const WOODS_NOTE = 'It’s mostly the wind. Mostly.';
 
 const STEEL = 'tut-steel';
@@ -342,6 +343,45 @@ const hammer = {
   breakage: { mode: 'limitedUses', maxUses: 2 },
   onBreak: { mode: 'replaceWith', replacementComponentId: BROKEN },
 };
+/** The hammer as a component too, because a recipe can only make components. */
+const HAMMER_PART = component(HAMMER, hammer.name, 'tools/hand/hammer-simple-wood.webp', {
+  description: hammer.description,
+});
+const mendHammer = (system) =>
+  recipe('tutorial-r-mend', 'Mend the Hammer', system, 'tools/hand/hammer-and-nail.webp', {
+    description: MEND_NOTE,
+    ingredientSets: [simpleSet('s1', { [BROKEN]: 1, [STEEL]: 1 })],
+    resultGroups: makes(HAMMER),
+  });
+/** A simple roll; `breaks` adds the natural 1 that takes the hammer with it. */
+const forgeCheck = (breaks) => ({
+  enabled: true,
+  consumption: { consumeIngredientsOnFail: true, breakToolsOnFail: breaks },
+  failureResultPolicy: 'never',
+  simple: {
+    rollFormula: '1d20',
+    thresholds: { success: 10 },
+    dc: 10,
+    checkBreakage: {
+      triggers: breaks
+        ? [
+            {
+              id: 'tut-snap',
+              condition: {
+                type: 'diceGroup',
+                groupId: 0,
+                aggregate: 'anyDie',
+                operator: '==',
+                value: 1,
+              },
+              outcome: 'failure',
+              breakTools: true,
+            },
+          ]
+        : [],
+    },
+  },
+});
 const forgeHorseshoes = (system, toolIds) =>
   recipe(
     'tutorial-r-horseshoes',
@@ -508,6 +548,47 @@ export function depthStates({ simpleSystem, cookeryState, COOKBOOK, CHILLI_SCROL
       { [STEEL]: 4, [HAMMER]: 1 },
       { tools: [hammer] }
     ),
+    // The same hammer, with a recipe that mends what is left of it.
+    mendable: state(
+      smithy([...SMITHY, HAMMER_PART], { tools: [hammer] }),
+      [forgeHorseshoes(SMITHING, [HAMMER]), mendHammer(SMITHING)],
+      { [STEEL]: 5, [HAMMER]: 1 },
+      { tools: [hammer] }
+    ),
+    // The hammer and its remains, before the GM writes the recipe between them.
+    unmended: state(
+      smithy(SMITHY, { tools: [hammer] }),
+      [forgeHorseshoes(SMITHING, [HAMMER])],
+      { [STEEL]: 4 },
+      { tools: [hammer] }
+    ),
+    // A forge that rolls, before the roll can break anything.
+    unrisked: state(
+      smithy(SMITHY, { tools: [hammer], craftingCheck: forgeCheck(false) }),
+      [forgeHorseshoes(SMITHING, [HAMMER])],
+      { [STEEL]: 4 },
+      { tools: [hammer] }
+    ),
+    // The same forge once a natural 1 breaks the hammer.
+    risky: state(
+      smithy(SMITHY, {
+        tools: [hammer],
+        toolBreakage: { authority: 'checkDriven' },
+        craftingCheck: forgeCheck(true),
+      }),
+      [forgeHorseshoes(SMITHING, [HAMMER])],
+      { [STEEL]: 4, [HAMMER]: 1 },
+      { tools: [hammer] }
+    ),
+    // Finished recipes and two characters, before the GM decides who sees what.
+    unshared: { ...cookeryState('global', [COOKBOOK]), companions: [{ definition: BRAM }] },
+    // One recipe granted to Wren, and the rest to nobody.
+    granted: cookeryState('restricted', [], { granted: [COOKERY.CHILLI_RECIPE] }),
+    // The soup, learned from the cookbook before it went back.
+    souped: cookeryState('knowledge', [COOKBOOK], { learned: [COOKERY.SOUP_RECIPE] }),
+    // The cookbook where holding it is what counts: in hand, then handed back.
+    holding: cookeryState('item', [COOKBOOK], { held: [COOKBOOK] }),
+    handedBack: cookeryState('item', [COOKBOOK]),
     // The recipe before it needs the hammer, which is still only an Item.
     toolless: state(
       smithy(SMITHY),

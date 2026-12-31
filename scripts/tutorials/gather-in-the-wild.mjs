@@ -37,7 +37,7 @@ export default {
   cards: {
     title: {
       kicker: 'Fabricate tutorials · 7',
-      text: 'Gather in the wild',
+      text: 'Gather materials in the wild',
       sub: 'Somewhere to go, and something to find there.',
     },
     gm: {
@@ -52,7 +52,7 @@ export default {
     },
     end: {
       kicker: 'Fabricate for Foundry VTT',
-      text: 'Send them somewhere interesting',
+      text: 'Gathering tasks, places and events',
       sub: 'Full guide: mistersilver-uk.github.io/fabricate',
     },
   },
@@ -94,13 +94,11 @@ export default {
     await take.click('[data-gathering-detail-tab="events"]', { ms: 2800 });
     take.say('attempt');
     await take.click('[data-gathering-detail-tab="tasks"]', { ms: 500 });
-    await take.click(ATTEMPT, { ms: 200 });
-    take.frame(REGIONS.prompt);
+    await take.click(ATTEMPT, { ms: 200, into: REGIONS.prompt });
     take.hold(900);
     await take.move(ROLL);
     take.hold(500);
-    take.frame();
-    await take.click(ROLL, { ms: 700 });
+    await take.click(ROLL, { ms: 700, into: null });
     take.say('landed');
     await take.click('[data-player-nav-tab="journal"]', { ms: 300 });
     await take.expect(':text("Missed the roll")', 'the first walk found everything');
@@ -125,7 +123,7 @@ export default {
     await take.click('[data-gathering-task-create]', { ms: 600 });
     await take.click('[data-gathering-task-action="edit"]', { ms: 500 });
     take.say('name');
-    take.frame(REGIONS.pageLeft);
+    take.frame(REGIONS.page);
     await take.type('[data-gathering-task-field="name"]', 'Forage for Mushrooms', {
       clear: true,
       keyMs: 40,
@@ -141,10 +139,11 @@ export default {
     await take.press('Escape', { ms: 1500 });
     take.say('drops');
     await take.click('[data-gathering-task-tab="results"]', { ms: 700 });
-    take.frame([225, 330, 1010]);
+    take.frame(REGIONS.pageLow);
     await addDrop(take, 0, 'Brown', 'Brown Mushroom', '80', 600);
     take.say('odds');
     await addDrop(take, 1, 'Spot', 'Spotted Toadstool', '45', 500);
+    await take.reveal('[data-gathering-add-drop]', { margin: 330 });
     await addDrop(take, 2, 'Moon', 'Mooncap', '10', 1500);
     take.say('taskSaved');
     take.frame();
@@ -174,7 +173,7 @@ export default {
     take.say('environment');
     await take.click('#manager-gathering-nav-environments', { ms: 500 });
     await take.click('button:has-text("Create environment")', { ms: 700 });
-    take.frame(REGIONS.pageLeft);
+    take.frame(REGIONS.page);
     await take.type('[data-environment-field="name"]', 'Whispering Woods', {
       clear: true,
       keyMs: 40,
@@ -182,6 +181,7 @@ export default {
     });
     await take.type('[data-environment-field="description"]', WOODS_NOTE, { keyMs: 35, ms: 900 });
     take.say('danger');
+    take.frame(REGIONS.pageLow);
     await take.click('[data-environment-field="dangerLevel"]', { ms: 700 });
     await take.click(biome('hazardous'), { ms: 1600 });
     take.say('match');
@@ -200,13 +200,11 @@ export default {
     await take.open({ app: PLAYER, state: 'woods', tab: 'gathering', demoSeed: LUCKY_SEED });
     take.say('retry');
     take.hold(900);
-    await take.click(ATTEMPT, { ms: 200 });
-    take.frame(REGIONS.prompt);
+    await take.click(ATTEMPT, { ms: 200, into: REGIONS.prompt });
     take.hold(900);
     await take.move(ROLL);
     take.hold(500);
-    take.frame();
-    await take.click(ROLL, { ms: 500 });
+    await take.click(ROLL, { ms: 500, into: null });
     await take.click('[data-player-nav-tab="journal"]', { ms: 300 });
     await take.expect(':text("Mooncap")', 'the second walk found no Mooncap');
     take.say('rare');

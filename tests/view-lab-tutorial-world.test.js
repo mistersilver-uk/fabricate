@@ -2,9 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { CraftingSystemManager } from '../src/systems/CraftingSystemManager.js';
-import { RecipeManager } from '../src/systems/RecipeManager.js';
-
+import { withTutorialState as withState } from './helpers/tutorialWorldState.js';
 import {
   TUTORIAL_ALCHEMY,
   TUTORIAL_COOKERY,
@@ -13,38 +11,7 @@ import {
   TUTORIAL_SMITHING,
   TUTORIAL_SYSTEM_ID,
 } from './view-lab/demo/tutorialNames.js';
-import {
-  buildTutorialActors,
-  buildTutorialContent,
-  buildTutorialSettings,
-} from './view-lab/demo/tutorialWorld.js';
-import { installFoundryShim } from './view-lab/foundry/installFoundryShim.js';
-import { buildDocumentIndex } from './view-lab/world/labActors.js';
-
-/** Boot the managers over one state and hand them to `check`. */
-async function withState(state, check) {
-  const content = buildTutorialContent(state);
-  const actors = buildTutorialActors(content, state);
-  const documents = buildDocumentIndex(content, actors);
-  const shim = installFoundryShim({
-    seed: 1,
-    actorList: actors,
-    scenes: [],
-    settings: buildTutorialSettings(content, actors),
-    i18n: { localize: (key) => key, format: (key) => key },
-    worldTime: 0,
-    documents,
-  });
-  try {
-    const systems = new CraftingSystemManager();
-    await systems.initialize();
-    const recipes = new RecipeManager({ getCraftingSystemManager: () => systems });
-    await recipes.initialize();
-    await check({ systems, recipes, documents, actors });
-  } finally {
-    shim.restore();
-  }
-}
+import { buildTutorialActors, buildTutorialContent } from './view-lab/demo/tutorialWorld.js';
 
 test('the crafted state holds one enabled recipe the character can afford', async () => {
   await withState('crafted', ({ systems, recipes, actors }) => {
@@ -285,4 +252,54 @@ test('the borrowed hammer breaks on its second job and turns into a component', 
       system.components.some((entry) => entry.id === tools[0].onBreak.replacementComponentId)
     );
   });
+});
+
+test('the mending recipe turns the broken hammer back into the one that broke', async () => {
+  await withState('mendable', ({ systems, recipes }) => {
+    const [{ id, tools }] = buildTutorialContent('mendable').systems;
+    const [hammer] = tools;
+    const mend = recipes.getRecipes({}).find((entry) => entry.name === 'Mend the Hammer');
+    assert.equal(mend.resultGroups[0].results[0].componentId, hammer.id);
+    assert.ok(systems.getSystem(id).components.some((entry) => entry.id === hammer.id));
+  });
+  assert.equal(buildTutorialContent('unmended').recipes.length, 1, 'the GM writes it on camera');
+});
+
+test('a natural 1 breaks the hammer only once the GM has said so', async () => {
+  const read = async (state) => {
+    let found;
+    await withState(state, ({ systems }) => {
+      const { craftingCheck, toolBreakage } = systems.getSystem(TUTORIAL_SMITHING.SYSTEM);
+      const { triggers } = craftingCheck.simple.checkBreakage;
+      const breaks = triggers.map((trigger) => [trigger.condition.value, trigger.breakTools]);
+      found = [
+        toolBreakage?.authority === 'checkDriven',
+        craftingCheck.consumption.breakToolsOnFail,
+        breaks,
+      ];
+    });
+    return found;
+  };
+  assert.deepEqual(await read('risky'), [true, true, [[1, true]]]);
+  assert.deepEqual(await read('unrisked'), [false, false, []]);
+});
+
+test('each scene of the knowledge video opens in its own mode, with its own grants', async () => {
+  const modes = {
+    unshared: 'global',
+    granted: 'restricted',
+    holding: 'item',
+    handedBack: 'item',
+    souped: 'knowledge',
+  };
+  for (const [state, mode] of Object.entries(modes)) {
+    await withState(state, ({ systems, recipes }) => {
+      assert.equal(systems.getSystem(TUTORIAL_COOKERY.SYSTEM).visibilityMode, mode);
+      const granted = recipes
+        .getRecipes({})
+        .filter((entry) => entry.access.characterIds.length > 0);
+      const names = granted.map((entry) => entry.id);
+      assert.deepEqual(names, state === 'granted' ? [TUTORIAL_COOKERY.CHILLI_RECIPE] : []);
+    });
+  }
 });
