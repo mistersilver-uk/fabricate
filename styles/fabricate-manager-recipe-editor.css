@@ -743,10 +743,17 @@
   width: max(150px, calc(var(--fab-kind-chars, 0) * 6.7px + 40px));
 }
 
-/* The trigger fills that slot, and keeps the secondary ink the family's own `--fab-text` would otherwise take from it: the kind word is the row's quietest label, not its subject. It stands on the row's 34px line, level with the name field beside it. */
-.fabricate-picker-row .manager-recipe-option-kind .fabricate-select-trigger {
+/* The row's selects fill their slots and stand on its 34px line, at the height and corner of the name field beside them. */
+.fabricate-picker-row :is(.manager-recipe-option-kind, .manager-recipe-option-level) .fabricate-select-trigger {
   width: 100%;
   height: 34px;
+
+  /* ratchet-exempt(design-system): the library's PickerRow specimen draws the row's 34px selects at radius 7, as its name field */
+  border-radius: 7px;
+}
+
+/* The kind word is the row's quietest label, not its subject, so it keeps the secondary ink the family's own `--fab-text` would otherwise take from it. */
+.fabricate-picker-row .manager-recipe-option-kind .fabricate-select-trigger {
   color: var(--fab-text-secondary);
 }
 
@@ -754,11 +761,6 @@
 .fabricate-picker-row .manager-recipe-option-level {
   flex: 0 0 auto;
   width: 140px;
-}
-
-.fabricate-picker-row .manager-recipe-option-level .fabricate-select-trigger {
-  width: 100%;
-  height: 34px;
 }
 
 /* THE NAME FIELD, the row's ONLY flexible item: every other control states its own size, so it absorbs the row's slack, and below its 180px the row wraps rather than shrink the name. */
