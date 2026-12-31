@@ -2222,7 +2222,8 @@ export class CraftingEngine {
         success: succeeded,
         disposition: succeeded ? 'succeeded' : 'failed',
         ...stageAwardReply(state),
-        ...(succeeded && checkResult.data?.outcomeId && { outcomeId: checkResult.data.outcomeId }),
+        // The tier the roll reached, whether it succeeded or failed; a check that routed to none has no id.
+        ...(checkResult.data?.outcomeId && { outcomeId: checkResult.data.outcomeId }),
       }),
     };
   }

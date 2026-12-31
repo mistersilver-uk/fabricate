@@ -17,7 +17,7 @@
 
   All of that arithmetic is decided builder-side; this component only reads it.
 
-  Once the roll resolves, the tier it MATCHED is marked "Your roll" — read from the run
+  Once the roll resolves, the tier it MATCHED (a failing tier too) is marked "Your roll" — read from the run
   record's `checkResult.data.outcomeId`, the engine's own record of which tier it routed
   through, so the marker cannot disagree with the award. Before a roll — and on a
   runless salvage, which records nothing — no tier is marked. The tiers are the shared
@@ -38,14 +38,14 @@
   const dc = $derived(Number.isFinite(salvage?.dc) ? salvage.dc : null);
   // A relative roll-under or character-value check's base target, in place of a DC.
   const target = $derived(salvage?.target ?? null);
-  const rolledOutcomeId = $derived(
-    result?.state === 'success' ? (result?.outcomeId ?? null) : null
-  );
+  // A rolled result, a failing one included, marks the tier it reached.
+  const rolled = $derived(result?.state === 'success' || result?.state === 'failure');
+  const rolledOutcomeId = $derived(rolled ? (result?.outcomeId ?? null) : null);
   // A count's net below its Botch row's floor lands on that row, not on the tier it routes to.
   const botchRolled = $derived.by(() => {
     const below = outcomes.find((outcome) => outcome.id === 'count-botch')?.below;
     return (
-      result?.state === 'success' &&
+      rolled &&
       Number.isFinite(below) &&
       Number.isFinite(result?.rollValue) &&
       result.rollValue < below
