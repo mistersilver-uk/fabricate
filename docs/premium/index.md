@@ -4,8 +4,8 @@ title: Fabricate Premium
 nav_order: 16
 permalink: /premium/
 # Set these to print the matching link under the Relic icons; each link stays hidden while its URL is empty.
-relic_sample_url:
-relic_shop_url:
+relic_sample_url: https://www.patreon.com/mistersilver/posts/relic-icons-free-169533628
+relic_shop_url: https://www.patreon.com/mistersilver/posts/relic-icon-pack-157754275
 ---
 
 # Fabricate Premium
