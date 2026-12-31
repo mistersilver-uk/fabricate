@@ -335,6 +335,8 @@ export const RECIPE_RAW = [
   'src/ui/svelte/apps/manager/recipe/iterative/preview/previewRunModel.js',
   'src/ui/presenters/checkDisplay.js',
   'src/ui/presenters/checkEvidenceRows.js',
+  'src/ui/presenters/rolledRow.js',
+  'src/ui/presenters/checkDiceLine.js',
   'src/ui/presenters/countEvidenceRows.js',
   'src/ui/presenters/countDiceTiles.js',
   'src/ui/presenters/htmlEscape.js',

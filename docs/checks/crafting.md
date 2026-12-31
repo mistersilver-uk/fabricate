@@ -296,6 +296,8 @@ See [Salvage]({% link components/salvage.md %}) and [Routed Result Selection]({%
 
 ### What players see
 
+The crafter's result box starts with a **Rolled** row, which shows the dice, anything added to them and the total.
+It appears whether the check passed or failed, and the alchemy workbench shows the same rows under its message.
 A roll-under check, or one measured against a character value, shows a **Target** row and, once the roll settles, a **Margin** row on the chat card and the crafter's result box.
 A **Higher is better** check against a **Fixed difficulty** shows **Needed** and **Margin** instead.
 The **Target** row names where the number came from, then any tier adjustment and any bonus that raised it, and a rolled bonus such as `1d4` gets its own **Pre-rolled** row.

@@ -701,6 +701,8 @@ export const CHECK_TARGET_RAW_MODULES = Object.freeze([
 /** The result boxes' executed check evidence rows and their import closure. */
 export const CHECK_EVIDENCE_RAW_MODULES = Object.freeze([
   'src/ui/presenters/checkEvidenceRows.js',
+  'src/ui/presenters/rolledRow.js',
+  'src/ui/presenters/checkDiceLine.js',
   // The result box's credits and grants.
   'src/ui/presenters/craftRewardRows.js',
   'src/ui/presenters/resultKindGlyphs.js',

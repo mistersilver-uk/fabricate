@@ -1310,8 +1310,8 @@
           "OpenJournal": "Open in Journal",
           "RecipeLearned": "Recipe learned",
           "RecipeAlreadyKnown": "Already known",
-          "ResultProduced": "The result set is produced.",
-          "NothingProduced": "Nothing is produced; the failure policy applies.",
+          "ResultProduced": "The check passed.",
+          "NothingProduced": "The check failed, and nothing was made.",
           "RecipeGone": "This recipe is no longer available."
         },
         "ItemDetails": {
@@ -1381,7 +1381,7 @@
         },
         "Notify": {
           "CraftFailed": "Something went wrong while crafting. Nothing was consumed.",
-          "CheckFailed": "Your crafting check failed. The chat card has the full outcome."
+          "CheckFailed": "Your crafting check failed."
         },
         "Sources": {
           "Label": "Component sources",
@@ -2681,8 +2681,8 @@
           "Interrupted": "Your ingredients are used, but the brew did not finish. Finish or cancel it from your Journal.",
           "DiscoveredInterrupted": "Discovered {name}! Your ingredients are used, but the brew did not finish. Finish or cancel it from your Journal.",
           "Unknown": "Something went wrong while brewing. Check your Journal before you brew again.",
-          "CheckFailed": "The brew failed its check. The chat card has the full outcome.",
-          "DiscoveredCheckFailed": "Learned {name} — the brew failed its check. The chat card has the full outcome.",
+          "CheckFailed": "The brew failed its check.",
+          "DiscoveredCheckFailed": "Learned {name} — the brew failed its check.",
           "Fizzled": "The mixture fizzles — no reaction."
         },
         "Workbench": "Workbench",
@@ -3005,6 +3005,7 @@
         "Misconfigured": "{label} check cannot roll: its dice pool is misconfigured."
       },
       "Evidence": {
+        "Rolled": "Rolled",
         "Target": "Target",
         "PreRolled": "Pre-rolled",
         "Margin": "Margin",

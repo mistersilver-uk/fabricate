@@ -949,6 +949,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - A collapsed tier carries `ids`, every merged tier's id in first-appearance order, beside
   `id`, the first of them.
 - The detail draws the tiers through the shared `OutcomeLadder`: each award a wrapping chip at least 24px tall, led by its 14px picture, else its 9px glyph (an item's `×qty`, a reward's own amount, a choice group's members as its detail, wrapping at whitespace), no band, and `No award` for a tier that awards nothing.
+  Every one-line award chip is the same height, whether or not it opens its details.
 - An All-of Alternative among a choice group's members reads as one entry under the All-of glyph, named by its rows' names and amounts joined, its amount the number of rewards it awards.
 - After a roll, the one row whose `ids` contain the craft result's recorded outcome
   id (`checkResult.data.outcomeId`) carries "Your roll", whether that tier succeeds or fails; a roll that reached no tier, such as a plain failed check, marks no row.
@@ -1239,12 +1240,15 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
 - The Run Summary's craft action — "Craft another", or "Continue in Journal" while the run has steps left — is a ghost button, so the recipe's identity header keeps the pane's one primary.
   A craft in flight leaves it busy, like the header primary: it keeps focus, announces `aria-busy`, reads "Crafting…" and ignores a second press, and is never `disabled`.
 - "Craft another" re-invokes the craft seam for the same recipe and ingredient set, in every mode, and is disabled without the materials. "Continue in Journal" opens the unfinished run there.
-- The Run Summary's result box keeps its `Craft complete` or failure head and rolled total, and states the executed check's evidence rows — the same `Needed`, `Target`, `Pre-rolled` and `Margin` rows the chat card states (§Result Chat Cards) — through `CheckEvidenceRows.svelte`, rendered as keyed fact rows.
+- The Run Summary's result box keeps its `Craft complete` or failure head and states what was rolled, then the executed check's evidence rows.
+  A `Rolled` row leads them for a summed check, on a success and on a failure, with a target or without one: the chat card's dice line, `1d20 (14) + 3 = 17`, or the total alone for a record without its formula.
+  The head carries a bare total only where no such row is drawn, and a failure whose roll is stated repeats no message and never sends the player to the chat card.
+  The rows after it are the same `Needed`, `Target`, `Pre-rolled` and `Margin` rows the chat card states (§Result Chat Cards), drawn through `CheckEvidenceRows.svelte`, rendered as keyed fact rows.
   A successful step with more of the run to come is headed `Step complete`, and one only begun, because it waits on the clock or on a choice, `Crafting started`.
   It withholds them only for a blind or secret roll, so a private or self roll still shows its roller the evidence.
   A counting check's sentence rows — `Count` (`{q} qualified − {c} cancelled = {n} net`) and a zero pool's `Pool` and `Result` — set in the body face as prose and wrap by word, while its figure rows keep the keyed row's mono; the salvage summary renders the same rows.
   Its tiles and their legend sit on the same neutral ground as its rows rather than on the box's tint, and the legend keys each mark by the very glyph the tile draws, beside the word that names it.
-  A box whose check states evidence also states the outcome: "The result set is produced." on success, and "Nothing is produced; the failure policy applies." on a failure that awarded nothing; a failure that still awarded items states no sentence.
+  A box whose check states evidence also states the outcome: "The check passed." on success, and "The check failed, and nothing was made." on a failure that awarded nothing; a failure that still awarded items states no sentence.
   The salvage summary never states that sentence.
 - The unified player-facing Journal screen (see `ui-journal-app/spec.md` _Journal App (Player)_) is the cross-activity
   home for monitoring and advancing these runs; a direct cross-link from the Run
