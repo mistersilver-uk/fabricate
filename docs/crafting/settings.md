@@ -115,7 +115,7 @@ The card offers **Simple**, **Progressive** and **Routed by check**, with **Simp
 Salvage has one ingredient, so it cannot route by ingredient set.
 Components that do not fit the new mode have salvage disabled.
 The card is unavailable while Salvage is off, so turn Salvage on in **Features** first.
-Fabricate asks you to confirm before it changes the salvage mode.
+Fabricate asks you to confirm the change when any component has salvage set up.
 See [Salvage]({% link components/salvage.md %}#salvage-resolution-mode) for what each mode does.
 
 ## Read the crafting check in an Iterative system

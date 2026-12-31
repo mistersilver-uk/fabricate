@@ -1511,7 +1511,10 @@ describe('createAdminStore', () => {
 
     // Salvage mode change is non-destructive (updateSystem runs only the inline
     // _disableInvalidSalvageConfigs cleanup), so the confirm is salvage-accurate.
-    async function runSalvageMode(confirmAnswer) {
+    async function runSalvageMode(
+      confirmAnswer,
+      components = [{ id: 'c1', name: 'Sword', salvage: { enabled: true, resultGroups: [] } }]
+    ) {
       let confirmCalled = false;
       let updateArgs = null;
       const services = createMockServices({
@@ -1528,6 +1531,7 @@ describe('createAdminStore', () => {
           await origManager.updateSystem(id, updates);
         },
       });
+      Object.assign(origManager.getSystem('sys1'), { components });
       const store = createAdminStore(services);
       await store.selectSystem('sys1');
       const result = await store.setSalvageResolutionMode('routed');
@@ -1547,6 +1551,24 @@ describe('createAdminStore', () => {
       assert.equal(result, false);
       assert.equal(confirmCalled, true);
       assert.equal(updateArgs(), null);
+    });
+
+    for (const [what, components] of [
+      ['no components', []],
+      ['components that yield nothing', [{ id: 'c1', name: 'Ore', salvage: { enabled: false } }]],
+    ]) {
+      it(`setSalvageResolutionMode persists at once with ${what}`, async () => {
+        const { result, confirmCalled, updateArgs } = await runSalvageMode(false, components);
+        assert.equal(result, true);
+        assert.equal(confirmCalled, false);
+        assert.equal(updateArgs()?.updates?.salvageResolutionMode, 'routed');
+      });
+    }
+
+    it('setSalvageResolutionMode confirms for a yield that is written but switched off', async () => {
+      const salvage = { enabled: false, resultGroups: [{ id: 'g1', results: [] }] };
+      const { confirmCalled } = await runSalvageMode(true, [{ id: 'c1', name: 'Ore', salvage }]);
+      assert.equal(confirmCalled, true);
     });
 
     it('exposes setSalvageResolutionMode on the store API', () => {
