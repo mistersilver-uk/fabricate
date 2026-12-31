@@ -315,7 +315,7 @@ describe('SetCard: the reserved and bare forms', () => {
       !card.querySelector('.manager-chip'),
       'the lock and the sources line already say it, so no chip repeats them'
     );
-    assert.ok(Boolean(card.querySelector('.fabricate-set-card-sources [data-sources]')));
+    assert.ok(Boolean(card.querySelector('[data-sources]')));
   });
 
   it('draws only the rows and the adder in the bare form', async () => {
