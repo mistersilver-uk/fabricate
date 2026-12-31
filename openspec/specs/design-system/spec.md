@@ -3644,6 +3644,7 @@ The opened row draws its modifier groups as wells, because the row sits inside t
 A PLAYER screen orders the app rail, a browse column carrying search and filters, and a detail pane that leads with its identity header, then progress, then requirements.
 The identity header carries at most one primary action: zero is correct, and two never is.
 Its shipped composition is `apps/PlayerDetailHeader.svelte`, which renders the primary itself so that a caller cannot pass a second.
+In a rail too narrow to hold the name and the primary side by side, the row wraps and the primary drops beneath the name; the name keeps a minimum width and is never broken to a letter a line.
 A pane with no identity row of its own — the alchemy Workbench, the inventory bulk panel — still carries at most one primary, beside the flow it commits.
 The player window carries NO premium signal in any state.
 A player never authors a choice group, and MAY pick from a result-side choice group whose chooser is the player, at award time, through the requirement chooser's award face.

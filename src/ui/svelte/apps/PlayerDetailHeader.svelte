@@ -103,6 +103,7 @@
   .player-detail-header {
     display: flex;
     flex: 1 1 auto;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--fab-space-3);
     min-width: 0;
@@ -124,7 +125,9 @@
 
   .player-detail-header-copy {
     display: flex;
-    flex: 1 1 auto;
+    /* The basis is the narrowest the name may read in: below it the primary wraps under the row
+       rather than squeezing the name to a letter a line. */
+    flex: 1 1 9rem;
     flex-direction: column;
     gap: var(--fab-space-1);
     min-width: 0;

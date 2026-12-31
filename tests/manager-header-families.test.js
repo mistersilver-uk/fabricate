@@ -85,6 +85,10 @@ const LADDER = Object.freeze(
       "currentView === 'iterative-counters' || currentView === 'iterative-actions' || currentView === 'iterative-action-edit'",
       'crafting',
     ],
+    [
+      "currentView === 'access' || currentView === 'crafting-settings' || currentView === 'books-scrolls'",
+      'crafting',
+    ],
     ["currentView === 'environments' && displayedGatheringTab === 'tasks'", 'gathering'],
     ["currentView === 'environments' && displayedGatheringTab === 'encounters'", 'gathering'],
     ["currentView === 'world'", 'world'],
@@ -301,7 +305,7 @@ describe('the manager page header routes every view to one action family', () =>
   }
 
   it('NON-VACUITY: the oracle, the route set and the shipped chain are all real', () => {
-    assert.equal(LADDER.length, 28, 'the pre-extraction chain is 26 branches, plus two');
+    assert.equal(LADDER.length, 29, 'the pre-extraction chain is 26 branches, plus three');
     assert.ok(routeTokens().length >= 33, `the scan found only ${routeTokens().length} routes`);
     assert.ok(
       chainStarting(ACTIONS_FILE, LADDER[0].id).length >= 10,

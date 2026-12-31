@@ -14,7 +14,6 @@
     recipe = null,
     selectedSetId = null,
     craftability = null,
-    rollResult = null,
     onChoose = null,
     onChooseOption = null,
     // Per-step requirement projection. Present only for an explicit
@@ -42,7 +41,7 @@
 </script>
 
 <div data-recipe-mode="simple">
-  <RecipeBodyShell {recipe} {selectedSetId} {rollResult} {onChoose}>
+  <RecipeBodyShell {recipe} {selectedSetId} {onChoose}>
     {#snippet results()}
       {#if isMultiStep}
         <StepRequirementsList
