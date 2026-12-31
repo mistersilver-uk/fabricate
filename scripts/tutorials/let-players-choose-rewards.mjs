@@ -16,7 +16,7 @@ const PREVIEW = [505, 325, 665];
 const REWARD = [415, 98, 1175];
 const REWARD_CLOSE = [425, 170, 860];
 const TILE = (name) => `[data-award-choice-id] button[aria-label*="${name}"]`;
-/** A roll that finds the blade. */
+/** A roll that finds the shield. */
 const SEED = 1;
 const ROW = (name) => `.fabricate-picker-row:has-text("${name}")`;
 

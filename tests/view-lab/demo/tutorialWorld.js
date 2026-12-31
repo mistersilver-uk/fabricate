@@ -630,16 +630,19 @@ const STATES = {
     { [TUTORIAL_SMITHING.SWORD]: 2 },
     { salvageCraftingCheck: SALVAGE_CHECK, salvageResolutionMode: 'routed' }
   ),
-  ...depthStates({
-    simpleSystem,
-    cookeryState,
-    COOKBOOK,
-    CHILLI_SCROLL,
-    COOKERY: TUTORIAL_COOKERY,
-  }),
-  ...workshopStates({ simpleSystem }),
-  ...choiceStates({ simpleSystem }),
 };
+
+// Two lessons sharing a name would film one of them in the other's world.
+for (const lessons of [
+  depthStates({ simpleSystem, cookeryState, COOKBOOK, CHILLI_SCROLL, COOKERY: TUTORIAL_COOKERY }),
+  workshopStates({ simpleSystem }),
+  choiceStates({ simpleSystem }),
+]) {
+  for (const [name, state] of Object.entries(lessons)) {
+    if (Object.hasOwn(STATES, name)) throw new Error(`two tutorial states are named "${name}"`);
+    STATES[name] = state;
+  }
+}
 
 /** The persisted content of one state, shaped as `buildLabContent()` returns the lab's. */
 export function buildTutorialContent(state) {

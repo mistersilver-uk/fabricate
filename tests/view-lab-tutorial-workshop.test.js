@@ -80,8 +80,11 @@ test('the torch takes one fuel or a pair, and the chest is picked by the player 
   await withTutorialState('torches', ({ recipes }) => {
     const groups = recipes.getRecipes({})[0].ingredientSets[0].ingredientGroups;
     const [oil, pair] = groups.find((group) => group.options.length > 1).options;
-    assert.ok(oil.componentId);
-    assert.equal(pair.allOf.length, 2);
+    assert.equal(oil.componentId, 'tut-oil');
+    assert.deepEqual(
+      pair.allOf.map((part) => part.componentId),
+      ['tut-pitch', 'tut-rag']
+    );
   });
   for (const [state, chooser] of [
     ['hoard', 'playerChooses'],

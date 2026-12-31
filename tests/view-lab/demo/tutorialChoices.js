@@ -171,7 +171,7 @@ export function choiceStates({ simpleSystem }) {
       [PITCH]: 1,
       [RAG]: 1,
     }),
-    // The same fuel, before the GM writes the recipe.
+    // The same items to build with, before the GM writes the recipe.
     unprepared: state(survival, [], {}),
     // A chest whose treasure waits for the player's pick.
     hoard: state(hoard, [unlockChest(hoard.id, false)], { [CHEST]: 1, [KEY]: 1 }),
