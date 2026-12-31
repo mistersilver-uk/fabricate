@@ -338,11 +338,14 @@ thead th {
 .btn-primary {
   color: $fab-on-accent;
   background-color: $fab-accent;
+  // The theme paints a gradient over the colour; left in place it hides the fill.
+  background-image: none;
 
   &:hover,
   &:active {
     color: $fab-on-accent;
     background-color: $fab-accent-hover;
+    background-image: none;
   }
 }
 
@@ -542,5 +545,55 @@ thead th {
     color: #111;
     background-color: #fff;
     box-shadow: none;
+  }
+}
+
+// -----------------------------------------------------------------------------------------
+// Premium page
+// -----------------------------------------------------------------------------------------
+//
+// The two Downtime screenshots sit side by side where the content column is wide enough and
+// stack below that; each is a link to its full-size file, so the column width never limits
+// what a reader can inspect. The icon rows are plain lists with a visible name under each tile.
+
+.premium-shots__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.premium-shots__row > a {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.premium-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0;
+  margin: 1.5rem 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 6.5rem;
+    margin: 0;
+    text-align: center;
+  }
+
+  img {
+    width: 4rem;
+    height: 4rem;
+    background-color: $fab-bg-0;
+  }
+
+  span {
+    margin-top: 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: $fab-text-secondary;
   }
 }
