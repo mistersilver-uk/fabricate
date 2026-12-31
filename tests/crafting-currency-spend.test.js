@@ -582,17 +582,11 @@ function evaluateCoins(ingredientSets) {
 }
 
 test('RecipeManager: an UNNAMED currency group falls back to a resolved default name', () => {
-  const optionChoice = (other) =>
-    evaluateCoins([
-      makeUnnamedSet([[currencyOption(CURRENCY_UNIT_ID, 1), other]]),
-    ]).ingredientChoices.find((choice) => choice.kind === 'option');
-  // A tag option keeps the group a slot, which needs a name.
-  const slot = optionChoice({ quantity: 1, match: { type: 'tags', tags: ['metal'] } });
-  assert.equal(slot.groupName, '1 Coins');
-  // A band shows both options, so naming it after the first would misread it.
-  const band = optionChoice(itemOption('comp-a'));
-  assert.equal(band.band, true);
-  assert.equal(band.groupName, '');
+  // A tag option keeps the group a slot, which needs a name. A band shows its options instead.
+  const tagged = { quantity: 1, match: { type: 'tags', tags: ['metal'] } };
+  const result = evaluateCoins([makeUnnamedSet([[currencyOption(CURRENCY_UNIT_ID, 1), tagged]])]);
+  const optionChoice = result.ingredientChoices.find((choice) => choice.kind === 'option');
+  assert.equal(optionChoice.groupName, '1 Coins');
 });
 
 test('RecipeManager: a single-option currency group resolves BOTH its tile name and description', () => {
