@@ -26,8 +26,10 @@ The check switch, each action's `difficulty` and each recipe's `actionDifficulty
 So are `circumstances`, each step's `circumstances` and every circumstance rule.
 When `CraftingSystem.resolutionMode` changes:
 
-1. Require explicit GM confirmation.
+1. Require explicit GM confirmation, unless the change has nothing to confirm.
    On Crafting Settings, pressing a mode stages it and shows, as its own card directly after the Recipe resolution mode card, a warning, and nothing is written until the GM presses its Save button, "Switch to {mode}".
+   A change has nothing to confirm when the system has no recipe to migrate or delete, it does not turn Multi-step recipes off, and no active crafting run refuses it.
+   Pressing such a mode writes it at once with no warning, and a refused write leaves the saved mode selected.
    "Keep {current mode}", pressing the saved mode, or Discard in the route-exit prompt discards the selection, and leaving the page with one asks to save, discard or stay.
    The warning reports accurate counts from a dry run: how many recipes will be migrated to the new mode and, only when any cannot be migrated, how many will be deleted and their names.
    When no recipe will be deleted the warning must not mention deletion.

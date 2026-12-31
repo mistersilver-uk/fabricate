@@ -1,14 +1,15 @@
 /**
  * Crafting Settings' route state: the staged resolution mode, its warning and its Save, the run
  * counts that refuse a switch across `iterative`, the page's other writes and its route-exit guard.
- * Pressing a mode writes nothing; only `save()` does. Every input is a thunk read at call time.
+ * `stage()` writes nothing; `save()` does, and `press()` saves at once a switch with nothing to
+ * confirm. Every input is a thunk read at call time.
  */
 import { fromStore } from 'svelte/store';
 
 import { arrayOrEmpty } from '../../../../../utils/scalars.js';
 import { resolutionModeLabel } from '../resolutionModeOptions.js';
 
-import { modeChangeWarning } from './modeChangeWarning.js';
+import { modeChangeNeedsConfirmation, modeChangeWarning } from './modeChangeWarning.js';
 
 /** The page's writes that need no staging, each straight through to the store. */
 const storeWrites = (store) => ({
@@ -25,6 +26,37 @@ const withReads = (methods, reads) =>
       Object.entries(reads).map(([name, get]) => [name, { get, enumerable: true }])
     )
   );
+
+/** A reader of the selected system's active crafting runs, `0` until the store has counted them. */
+function runCountOf(store, systemId) {
+  const memo = $derived.by(() => {
+    const counts = store()?.iterative?.activeRunCounts;
+    return counts ? fromStore(counts) : null;
+  });
+  return () => {
+    const counts = memo?.current ?? {};
+    return Object.hasOwn(counts, systemId()) ? counts[systemId()] : 0;
+  };
+}
+
+/**
+ * A press of a mode card. A switch with nothing to confirm is saved at once, answering what `save`
+ * does and keeping no selection when refused; any other press stages, answering `null`. That is
+ * settled at the press, so a staged switch never loses its warning.
+ */
+const pressOf =
+  ({ store, runCount, saving, stage, save, discard }) =>
+  async (mode, options) => {
+    if (saving()) return null;
+    const preview = store()?.previewResolutionModeChange?.(mode);
+    const direct =
+      Boolean(preview) && !modeChangeNeedsConfirmation({ ...preview, runCount: runCount() });
+    stage(mode, direct);
+    if (!direct) return null;
+    const written = await save(options);
+    if (!written) discard();
+    return written;
+  };
 
 /** The route-exit guard of a staged mode, in the shape the shell's confirm-discard chain reads. */
 const exitGuardOf = ({ store, currentView, text, isDirty, stagedMode, save, discard }) => ({
@@ -65,25 +97,18 @@ export function createCraftingSettingsRoute({
   const isDirty = $derived(
     staged !== null && staged.systemId === systemId && staged.mode !== saved
   );
-  const countsMemo = $derived.by(() => {
-    const memo = store()?.iterative?.activeRunCounts;
-    return memo ? fromStore(memo) : null;
-  });
-  const runCount = $derived.by(() => {
-    const counts = countsMemo?.current ?? {};
-    return Object.hasOwn(counts, systemId) ? counts[systemId] : 0;
-  });
+  const runCount = $derived.by(runCountOf(store, () => systemId));
   const warning = $derived.by(() => {
     viewState();
-    if (!isDirty) return null;
+    if (!isDirty || staged.direct) return null;
     const preview = store()?.previewResolutionModeChange?.(staged.mode);
     return preview ? modeChangeWarning({ ...preview, runCount, text }) : null;
   });
 
   /** Pressing the saved mode clears the selection, and any other mode stages it. */
-  function stage(mode) {
+  function stage(mode, direct = false) {
     if (saving) return;
-    staged = mode === saved ? null : { systemId, mode };
+    staged = mode === saved ? null : { systemId, mode, direct };
   }
 
   /** Clears the selection, answering whether it did: a save in flight refuses. */
@@ -121,6 +146,7 @@ export function createCraftingSettingsRoute({
 
   const methods = {
     stage,
+    press: pressOf({ store, runCount: () => runCount, saving: () => saving, stage, save, discard }),
     discard,
     save,
     exitGuard: exitGuardOf({
