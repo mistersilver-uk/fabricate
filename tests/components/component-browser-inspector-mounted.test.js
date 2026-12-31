@@ -328,7 +328,7 @@ describe('ComponentBrowserInspector — the reference anatomy', () => {
     const routed = (salvageDc) =>
       mountCoal({
         selectedComponent: selectedCoal({
-          salvageSummary: { resultCount: 0, resultGroupCount: 3 },
+          salvageSummary: { resultCount: 0, resultSetCount: 3 },
         }),
         salvageModeLabel: 'Routed by check',
         salvageRouted: true,
@@ -351,11 +351,27 @@ describe('ComponentBrowserInspector — the reference anatomy', () => {
 
     it('words a single result set in the singular', async () => {
       const root = await mountCoal({
-        selectedComponent: selectedCoal({ salvageSummary: { resultGroupCount: 1 } }),
+        selectedComponent: selectedCoal({ salvageSummary: { resultSetCount: 1 } }),
         salvageRouted: true,
         salvageDc: null,
       });
       assert.ok(noteOf(root).includes(rendered(`${COMP}.InspectorSalvageSetsOne`, { count: 1 })));
+    });
+  });
+
+  describe('the salvage note of a simple system', () => {
+    const noteOf = (root) => root.querySelector('[data-component-salvage-note]').textContent.trim();
+
+    it('states the DC the player is shown, not the component difficulty', async () => {
+      const root = await mountCoal({ salvageModeLabel: 'Simple', salvageDc: 12 });
+      const note = noteOf(root);
+      assert.ok(note.includes('12'), note);
+      assert.ok(!note.includes('17'), 'the component difficulty (17) is not the salvage DC');
+    });
+
+    it('states no DC where the player is shown none', async () => {
+      const note = noteOf(await mountCoal({ salvageModeLabel: 'Simple', salvageDc: null }));
+      assert.ok(!note.includes('DC'), note);
     });
   });
 });

@@ -134,7 +134,7 @@ const ROOT_IMPORT_SPECIFIERS = Object.freeze([
   './checks/checksNav.js',
   // The Checks Studio's drafts and rail group are their own unit.
   './checks/checksRouteModel.svelte.js',
-  './component/routedSalvageDc.js',
+  './component/componentSalvageDc.js',
   './component/salvageDcPresets.js',
   './components/ComponentBrowserInspector.svelte',
   './components/ComponentBulkEditPanel.svelte',

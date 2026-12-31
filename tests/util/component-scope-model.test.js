@@ -34,7 +34,6 @@ import {
   componentWorldEssenceNote,
   componentRowStats,
   componentSalvageInLabel,
-  componentSalvageSummary,
   componentWorldCategoryNote,
   componentWorldEssenceMap,
   componentWorldTagNote,
@@ -582,54 +581,6 @@ describe('the inspector’s `Salvage in` heading names the system as its own nod
       name: SYSTEM,
       trail: '',
     });
-  });
-});
-
-describe('the inspector’s salvage note', () => {
-  const base = { featureEnabled: true, componentEnabled: true, modeLabel: 'Routed by check' };
-  const part = (name, data) => phrase(`${COMPONENT}.${name}`, '', data);
-
-  it('counts result sets for a routed system and states no DC where none is passed', () => {
-    const note = componentSalvageSummary(
-      { ...base, routed: true, setCount: 3, resultCount: 0, dc: null },
-      phrase
-    );
-    assert.ok(note.includes(part('InspectorSalvageSets', { count: 3 })), note);
-    assert.ok(!note.includes(part('InspectorSalvageResults', { count: 0 })), note);
-    assert.equal(
-      note,
-      part('InspectorSalvageNoDc', {
-        mode: 'Routed by check',
-        results: part('InspectorSalvageSets', { count: 3 }),
-      })
-    );
-  });
-
-  it('states the DC a routed relative check carries, and the singular set', () => {
-    const note = componentSalvageSummary({ ...base, routed: true, setCount: 1, dc: 12 }, phrase);
-    assert.equal(
-      note,
-      part('InspectorSalvageWithDc', {
-        mode: 'Routed by check',
-        dc: 12,
-        results: part('InspectorSalvageSetsOne', { count: 1 }),
-      })
-    );
-  });
-
-  it('leaves the ordered results of the other modes as they were', () => {
-    const note = componentSalvageSummary(
-      { ...base, modeLabel: 'Progressive', resultCount: 2, dc: 4 },
-      phrase
-    );
-    assert.equal(
-      note,
-      part('InspectorSalvageWithDc', {
-        mode: 'Progressive',
-        dc: 4,
-        results: part('InspectorSalvageResults', { count: 2 }),
-      })
-    );
   });
 });
 

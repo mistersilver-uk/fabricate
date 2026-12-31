@@ -7754,7 +7754,7 @@ describe('createAdminStore', () => {
               enabled: true,
               ingredientQuantity: 3,
               toolIds: ['knife'],
-              resultGroups: [{ id: 'grp-1', results: [{ componentId: 'a' }, { componentId: 'b' }] }],
+              resultGroups: [{ id: 'grp-1', results: [{ componentId: 'a' }, { componentId: 'b' }] }, { id: 'grp-f', role: 'failure', results: [] }],
               timeRequirement: { seconds: 60 },
               currencyRequirement: { amount: 5 },
               outcomeRouting: { success: 'grp-1' },
@@ -7784,8 +7784,7 @@ describe('createAdminStore', () => {
       assert.deepEqual(card.salvageSummary, {
         quantityRequired: 3,
         toolCount: 1,
-        resultGroupCount: 1,
-        resultCount: 2,
+        resultGroupCount: 2, resultSetCount: 1, resultCount: 2,
         hasTimeRequirement: true,
         hasCurrencyRequirement: true,
         outcomeCount: 1,

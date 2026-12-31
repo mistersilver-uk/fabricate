@@ -58,6 +58,10 @@ function _buildSalvageSummary(item, salvageEnabled) {
     quantityRequired: Number(salvage.ingredientQuantity) || 1,
     toolCount: Array.isArray(salvage.toolIds) ? salvage.toolIds.length : 0,
     resultGroupCount: Array.isArray(salvage.resultGroups) ? salvage.resultGroups.length : 0,
+    // Routed salvage's result sets: the reserved failure group is not one.
+    resultSetCount: Array.isArray(salvage.resultGroups)
+      ? salvage.resultGroups.filter((group) => group?.role !== 'failure').length
+      : 0,
     // The first group's results: the ordered stage list a progressive salvage spends, and the one
     // group a simple salvage has. Routed salvage counts `resultGroupCount` instead.
     resultCount: Array.isArray(salvage.resultGroups?.[0]?.results)

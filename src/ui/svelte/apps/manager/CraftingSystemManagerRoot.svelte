@@ -21,7 +21,7 @@
   // trigger carries no authored name — `_normalizeUnifiedTrigger` drops `label` deliberately.
   import { parseDiceGroups } from '../../../../utils/craftingCheckExpression.js';
   import { interpolate } from './checks/checksCopy.js';
-  import { routedSalvageDc } from './component/routedSalvageDc.js';
+  import { componentSalvageDc } from './component/componentSalvageDc.js';
   import { routedCheckFacts } from './recipe/routedCheckFacts.js';
   import { checkTriggerOptions } from './checks/checkTriggerSummary.js';
   import { overridePreviewActorsFor, resolvePreviewCharacter } from './checks/checkPreview.js';
@@ -583,13 +583,8 @@
     salvageModeLabel(selectedSystem?.salvageResolutionMode, text)
   );
 
-  // The selected component's routed-salvage DC: the relative check's anchor, shifted by the
-  // component's own override. A fixed-range or count check has none (`null`); the other modes leave
-  // it `undefined`, so the inspector keeps the component's own difficulty.
-  const componentSalvageDc = $derived.by(() => {
-    if (selectedSystem?.salvageResolutionMode !== 'routed') return undefined;
-    return routedSalvageDc(selectedSystem?.salvageCraftingCheck?.routed, selectedComponent);
-  });
+  // The DC the player is shown for the selected component's salvage, or `null` where they see none.
+  const inspectorSalvageDc = $derived(componentSalvageDc(selectedSystem, selectedComponent));
 
   // The world projection's entry for the SELECTED row, and that entry's row for THIS system.
   const componentInspectorWorldEntry = $derived(
@@ -5005,7 +5000,7 @@
               salvageFeatureEnabled={componentSalvageEnabled}
               salvageModeLabel={componentSalvageModeLabel}
               salvageRouted={selectedSystem?.salvageResolutionMode === 'routed'}
-              salvageDc={componentSalvageDc}
+              salvageDc={inspectorSalvageDc}
               onEditSystemRules={() => editComponent(selectedComponent?.id)}
               onOpenWorldEntry={(entityId) =>
                 openWorldScopedEntry('world-component-entry', entityId)}
