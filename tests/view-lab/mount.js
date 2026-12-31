@@ -241,7 +241,9 @@ function readParams() {
     // the right, `left` over the recipe list when the right column is what the case names.
     chatLog: ['1', 'left'].includes(params.get('chatLog')) ? params.get('chatLog') : null,
     // The hero-demo world in place of the lab's; the lab's world flags do not apply.
-    demoWorld: params.get('world') === 'demo',
+    demoWorld: ['demo', 'tutorial'].includes(params.get('world')),
+    // The tutorial videos' world, by the state the scene opens on, in place of the hero's.
+    tutorialState: params.get('world') === 'tutorial' ? (params.get('state') ?? '') : null,
     // The demo world's roll seed, for re-tuning its scripted journey.
     demoSeed: readDemoSeed(params),
   };
@@ -254,8 +256,12 @@ function readDemoSeed(params) {
   return Number.isInteger(seed) ? seed : undefined;
 }
 
-/** Build the hero-demo world, loaded only when a page asks for it. */
+/** Build the hero-demo world or a tutorial's, loaded only when a page asks for it. */
 async function buildDemoWorld(params) {
+  if (params.tutorialState !== null) {
+    const { buildTutorialWorld } = await import('./demo/tutorialWorld.js');
+    return buildTutorialWorld({ state: params.tutorialState, seed: params.demoSeed });
+  }
   const { buildDemoWorld: build } = await import('./demo/demoWorld.js');
   return build({ managedSystemId: params.system, seed: params.demoSeed });
 }
@@ -429,7 +435,7 @@ async function mountPlayerApp(content, params) {
   };
   // The demo world's journey moves between tabs, which every lab case holds still.
   const mounted = params.demoWorld
-    ? (await import('./demo/demoTabs.svelte.js')).switchableTabs(props)
+    ? (await import('./demo/demoTabs.svelte.js')).switchableTabs(props, app)
     : props;
   const instance = mount(FabricateAppRoot, { target: content, props: mounted });
   if (params.companionRoll) {
