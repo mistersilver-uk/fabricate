@@ -6,14 +6,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { CraftingEngine } from '../src/systems/CraftingEngine.js';
-import { SalvageRunManager } from '../src/systems/SalvageRunManager.js';
-import { awardedQuantities } from '../src/systems/resultKindAward.js';
-import { createItemReceiptCollector } from '../src/systems/runHistoryEvidence.js';
 import {
   awardedQuantityOf,
   createOrStackComponentItem,
 } from '../src/systems/componentStacking.js';
+import { CraftingEngine } from '../src/systems/CraftingEngine.js';
+import { awardedQuantities } from '../src/systems/resultKindAward.js';
+import { createItemReceiptCollector } from '../src/systems/runHistoryEvidence.js';
+import { SalvageRunManager } from '../src/systems/SalvageRunManager.js';
 
 // Foundry-ish globals (dotted get/set only; no cascade needed here)
 
