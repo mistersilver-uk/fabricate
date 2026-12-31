@@ -24,10 +24,9 @@
     rail = {},
   } = $props();
 
-  // The engine's record of the tier a successful roll routed through; a failed roll marks none.
-  const reachedId = $derived(
-    rollResult?.success === true ? (rollResult?.checkResult?.data?.outcomeId ?? null) : null
-  );
+  // The engine's record of the tier the roll routed through, a failing tier included. A reply
+  // that shows no roll (a secret or blind one) carries none, so nothing is marked.
+  const reachedId = $derived(rollResult?.checkResult?.data?.outcomeId ?? null);
 </script>
 
 <div data-recipe-mode="routedByCheck">

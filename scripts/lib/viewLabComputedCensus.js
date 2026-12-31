@@ -61,6 +61,12 @@ export const RULED_KINDS = Object.freeze([
     reason: 'a list row in its 11px panel takes the row rung',
   }),
   Object.freeze({
+    selector: '.fabricate-picker-row .fabricate-select-trigger-inline',
+    heights: [34],
+    corner: 7,
+    reason: "a picker row's selects draw the 34px line at the corner of the name field beside them",
+  }),
+  Object.freeze({
     selector: '.manager-nav-subitem',
     heights: [34, 36, 38],
     corner: 7,

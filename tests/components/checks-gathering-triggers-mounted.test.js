@@ -19,7 +19,7 @@ import {
   CHECK_EDITOR_RAW_MODULES,
 } from '../helpers/checksHarnessModules.js';
 import { expandTrigger } from '../helpers/checkTriggersFixtures.js';
-import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
+import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 import { openSelectPanel } from '../helpers/select-control.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
@@ -111,6 +111,19 @@ function chooseSegment(root, attr, value) {
   radio.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
   flushSync();
 }
+
+describe('Gathering triggers (mounted): the break-tools card', () => {
+  it('says the tools break on a pass or a failure, as gathering has no failure policy', async () => {
+    const { root } = await mountMode('simple', [total('t1')], { breakageAuthority: 'checkDriven' });
+    expandTrigger(root, 't1');
+    const card = root.querySelector('[data-recipe-section="trigger-break-tools"]');
+    assert.ok(
+      card.textContent.includes(
+        localized('FABRICATE.Admin.Manager.Checks.Gathering.Triggers.BreakTools')
+      )
+    );
+  });
+});
 
 describe('Gathering triggers (mounted): the world step', () => {
   for (const mode of ['simple', 'routed', 'progressive', 'd100']) {

@@ -346,6 +346,7 @@ const ALLOWLIST = Object.freeze({
     '.fabricate-source-picker-popover.essence-source-picker-popover .essence-source-picker-option border-radius: 9px': 1,
     '.fabricate-picker-row .manager-recipe-option-lead border-radius: 6px': 1,
     '.fabricate-picker-row .manager-recipe-option-chosen border-radius: 7px': 1,
+    '.fabricate-picker-row :is(.manager-recipe-option-kind, .manager-recipe-option-level) .fabricate-select-trigger border-radius: 7px': 1,
     '.fabricate-picker-row .manager-recipe-option-plate border-radius: 6px': 1,
     '.fabricate-picker-row .manager-recipe-option-search border-radius: 7px': 1,
     '.fabricate-picker-row .manager-recipe-option-remove border-radius: 7px': 1,
@@ -390,6 +391,10 @@ const RULED_SITES = Object.freeze({
   '.essence-source-picker-option': [
     'styles/fabricate.css',
     '.fabricate-source-picker-popover.essence-source-picker-popover .essence-source-picker-option border-radius: 9px',
+  ],
+  '.fabricate-picker-row .fabricate-select-trigger-inline': [
+    'styles/fabricate.css',
+    '.fabricate-picker-row :is(.manager-recipe-option-kind, .manager-recipe-option-level) .fabricate-select-trigger border-radius: 7px',
   ],
   '.manager-nav-subitem': [
     'styles/fabricate.css',

@@ -2,7 +2,7 @@
 <!--
   RollResultBox shows the outcome of the player's most recent craft of the current
   recipe (store.lastRollResult[recipeId]). It is defensive about the result shape:
-  it surfaces a success/failure tone, the rolled total and outcome label when
+  it surfaces a success/failure tone, what was rolled and the outcome label when
   present, a summed or counted check's outcome sentence, an optional message, the executed check's
   evidence rows, and every award: the items made (each at the quantity this craft gave, not its stack total), then the coins and recipes its reply paid. A pool reduced to zero states no total. Renders nothing
   when there is no recorded result.
@@ -11,6 +11,7 @@
   import InspectorCard from '../../../components/InspectorCard.svelte';
   import { statesEvidence } from '../../../../presenters/checkEvidenceRows.js';
   import { countBotched, statesCountEvidence } from '../../../../presenters/countEvidenceRows.js';
+  import { rolledRow } from '../../../../presenters/rolledRow.js';
   import CheckEvidenceRows from './CheckEvidenceRows.svelte';
   import AwardPill from './AwardPill.svelte';
   import { craftRewardRows } from '../../../../presenters/craftRewardRows.js';
@@ -44,8 +45,15 @@
   const zeroPool = $derived(
     result?.check?.count?.zeroPool === true || result?.checkResult?.data?.zeroPool === true
   );
-  const total = $derived(zeroPool ? null : (result?.total ?? result?.checkResult?.total ?? null));
-  const message = $derived(typeof result?.message === 'string' ? result.message : '');
+  // The evidence rows state the roll where they can; the head's bare total stands in elsewhere.
+  const statesRoll = $derived(rolledRow(result?.check) !== null);
+  const total = $derived(
+    zeroPool || statesRoll ? null : (result?.total ?? result?.checkResult?.total ?? null)
+  );
+  // A failure whose roll is stated needs no second sentence saying it failed.
+  const message = $derived(
+    typeof result?.message === 'string' && (success || !statesRoll) ? result.message : ''
+  );
   // The engine's `results` are the created Item documents, each read as one award row.
   const awards = $derived([
     ...(Array.isArray(result?.results) ? result.results.map(awardRow) : []),
@@ -89,7 +97,7 @@
     {#if message}
       <p class="crafting-roll-message">{message}</p>
     {/if}
-    <CheckEvidenceRows check={result.check ?? null} />
+    <CheckEvidenceRows check={result.check ?? null} rolled />
     {#if awards.length > 0}
       <ul class="crafting-roll-awards">
         {#each awards as item, index (item.name + index)}
