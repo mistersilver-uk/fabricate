@@ -1,5 +1,5 @@
-import { salvageDisplayDc } from '../../../../presenters/salvageCheckNeed.js';
 import { resolveSalvageCheck } from '../../../../../systems/salvageCheckUsability.js';
+import { salvageDisplayDc } from '../../../../presenters/salvageCheckNeed.js';
 
 /**
  * The DC the Component Rules inspector's salvage note states: exactly the one the player is shown

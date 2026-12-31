@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { componentSalvageDc } from '../src/ui/svelte/apps/manager/component/componentSalvageDc.js';
 import { salvageDisplayDc } from '../src/ui/presenters/salvageCheckNeed.js';
+import { componentSalvageDc } from '../src/ui/svelte/apps/manager/component/componentSalvageDc.js';
 
 const check = (extra) => ({ rollFormula: '1d20', ...extra });
 const system = (mode, config) => ({
