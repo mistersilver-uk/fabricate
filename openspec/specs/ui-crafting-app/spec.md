@@ -949,11 +949,12 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - A collapsed tier carries `ids`, every merged tier's id in first-appearance order, beside
   `id`, the first of them.
 - The detail draws the tiers through the shared `OutcomeLadder`: each award a wrapping chip at least 24px tall, led by its 14px picture, else its 9px glyph (an item's `×qty`, a reward's own amount, a choice group's members as its detail, wrapping at whitespace), no band, and `No award` for a tier that awards nothing.
+  Every one-line award chip is the same height, whether or not it opens its details.
 - An All-of Alternative among a choice group's members reads as one entry under the All-of glyph, named by its rows' names and amounts joined, its amount the number of rewards it awards.
-- After a successful roll, the one row whose `ids` contain the craft result's recorded outcome
-  id (`checkResult.data.outcomeId`) carries "Your roll"; a failing outcome marks no row.
-- A successful versioned stage records that id on its craft result, in the run record's
-  `lastCheckResult.data` shape; a failed stage records none.
+- After a roll, the one row whose `ids` contain the craft result's recorded outcome
+  id (`checkResult.data.outcomeId`) carries "Your roll", whether that tier succeeds or fails; a roll that reached no tier, such as a plain failed check, marks no row.
+- A versioned stage records that id on its craft result, in the run record's
+  `lastCheckResult.data` shape, for a failed stage as for a successful one.
   The journal-run reply hands it on only beside a shown roll's evidence, so a secret or blind
   roll, or an initiator the evidence entitlement refuses, receives no tier.
 - **A veiled result projects its stand-in only.**
@@ -1178,10 +1179,12 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
 
 #### Awards in the run summary
 
-- The result box lists every award the last craft made: one chip per created Item with its quantity, then one per currency credit and one per recipe grant.
+- The result box lists every award the last craft made: one chip per created Item with the quantity that craft awarded (never the Item's stack total, which also holds earlier crafts' items), then one per currency credit and one per recipe grant.
 - A credit reads its label, else its unit, with its amount and unit; a credit of zero draws no chip.
 - A grant reads its recipe's name with "Recipe learned" or "Already known".
 - Credits and grants come from the craft reply's `currencyCredits` and `knowledgeGrants`, which both result whitelists carry and a secret check's reply omits.
+- Each Item's quantity comes from the reply's `createdResultAwards` (`[{ itemUuid, quantity }]`, summed per Item from the award receipts), which both whitelists carry and a secret check's reply omits; a reply without it falls back to the Item's stack quantity.
+- The result box is drawn once, in the Run Summary; the recipe detail body does not repeat it.
 
 ##### Scenario: A craft pays coins beside its item
 
@@ -1228,6 +1231,8 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
 - It shows the **Run Summary** when the selection has an active or just-completed
   crafting run — in this iteration, a craft outcome recorded for the selection in
   session state and not yet dismissed; otherwise it shows the **Shopping List**.
+- The Run Summary stays up for the recipe just crafted after the craft removes it from the listing (a spent one-use scroll): it keeps that recipe's name and art and its result, and the empty state does not replace it.
+  "Craft another" is disabled, with the reason "This recipe is no longer available.", until the player dismisses the summary or picks another recipe.
 - The Run Summary is **self-contained**: it surfaces the latest outcome and hosts
   the multi-step **advance** action for the same recipe (advancing the active step
   of a progressive run, time-gated), plus a keyboard- and pointer-accessible Back
@@ -1237,11 +1242,14 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
   A craft in flight leaves it busy, like the header primary: it keeps focus, announces `aria-busy`, reads "Crafting…" and ignores a second press, and is never `disabled`.
 - Advancing re-invokes the craft seam for the same recipe and ingredient set (it
   carries no separate run id; the engine advances the active step).
-- The Run Summary's result box keeps its `Craft complete` or failure head and rolled total, and states the executed check's evidence rows — the same `Needed`, `Target`, `Pre-rolled` and `Margin` rows the chat card states (§Result Chat Cards) — through `CheckEvidenceRows.svelte`, rendered as keyed fact rows.
+- The Run Summary's result box keeps its `Craft complete` or failure head and states what was rolled, then the executed check's evidence rows.
+  A `Rolled` row leads them for a summed check, on a success and on a failure, with a target or without one: the chat card's dice line, `1d20 (14) + 3 = 17`, or the total alone for a record without its formula.
+  The head carries a bare total only where no such row is drawn, and a failure whose roll is stated repeats no message and never sends the player to the chat card.
+  The rows after it are the same `Needed`, `Target`, `Pre-rolled` and `Margin` rows the chat card states (§Result Chat Cards), drawn through `CheckEvidenceRows.svelte`, rendered as keyed fact rows.
   It withholds them only for a blind or secret roll, so a private or self roll still shows its roller the evidence.
   A counting check's sentence rows — `Count` (`{q} qualified − {c} cancelled = {n} net`) and a zero pool's `Pool` and `Result` — set in the body face as prose and wrap by word, while its figure rows keep the keyed row's mono; the salvage summary renders the same rows.
   Its tiles and their legend sit on the same neutral ground as its rows rather than on the box's tint, and the legend keys each mark by the very glyph the tile draws, beside the word that names it.
-  A box whose check states evidence also states the outcome: "The result set is produced." on success, and "Nothing is produced; the failure policy applies." on a failure that awarded nothing; a failure that still awarded items states no sentence.
+  A box whose check states evidence also states the outcome: "The check passed." on success, and "The check failed, and nothing was made." on a failure that awarded nothing; a failure that still awarded items states no sentence.
   The salvage summary never states that sentence.
 - The unified player-facing Journal screen (see `ui-journal-app/spec.md` _Journal App (Player)_) is the cross-activity
   home for monitoring and advancing these runs; a direct cross-link from the Run
@@ -1470,10 +1478,11 @@ The player's route to salvage.
   Its post-roll summary states the chat card's `Target`, `Pre-rolled` and `Margin` rows (or `Needed` and `Margin` for a fixed DC read roll-high), withheld only for a blind or secret roll, and keeps the space before `with a roll of`.
 - **A counting salvage.** Its simple body reads `Salvage check · {n} successes needed · d{die}s, success on {sym} {threshold}` for the salvaging character in place of a DC, and its banner says the count must reach the successes needed.
   Its relative-routed body states each tier's band in net successes from those successes needed, through the Journal's own band presenter and the bare mono band of the shared `OutcomeLadder` the body composes, in `--fab-text-secondary` and `--fab-danger-text` for a failing tier, with the Journal's `Botch` row while cancelling is on (see `ui-journal-app` _Journal App_), in place of a `Reached at` threshold; a band whose ends include a negative net separates them with a spaced en dash (`−2 – −1`).
-  A successful roll whose net falls below the Botch row's floor marks that row "Your roll" in place of the least demanding tier it routed to; a failed salvage marks no row, as for any failing tier.
+  A successful roll whose net falls below the Botch row's floor marks that row "Your roll" in place of the least demanding tier it routed to; a failed salvage marks the tier it reached the same way, and the Botch row when its net falls below that floor.
   Every routed tier's figure, a fixed range, a count band or a `Reached at` threshold, renders as that ladder's bare band, and each recovered result as its yield chip.
   Its post-roll summary states the die tiles and count rows the crafting result box states, withheld only for a blind or secret roll (the result box rule, which also shows a private or self roll to its roller), and a pool reduced to zero shows no tile and no roll total.
-- **Post-roll reconciliation.** The routed body marks the matched tier with the ladder's "Your roll" pill (`reachedId`) from `salvageRun.checkResult.data.outcomeId`, and the store threads `awardedComponentIds` from `salvageRun.createdResults` for per-stage recovered state; both are null/empty on a runless (no-check) salvage.
+- **A failed salvage states its roll.** A failed salvage's reply carries the rolled value in its run record (`salvageRun.checkResult.value`), and the failure box states it on its own line, "You rolled {N}" (with the net successes unit for a counting check), beside the evidence rows; a pool reduced to zero or a no-check salvage states none.
+- **Post-roll reconciliation.** The routed body marks the matched tier, success or failure, with the ladder's "Your roll" pill (`reachedId`) from `salvageRun.checkResult.data.outcomeId`, and the store threads `awardedComponentIds` from `salvageRun.createdResults` for per-stage recovered state; both are null/empty on a runless (no-check) salvage.
 - **Complication disclosure.**
   The panel's progressive body renders the per-stage complication strip defined in §Progressive Stage List, in its forecast tense before a roll and with the fired marks after one.
   The projection it reads is attached per stage to `salvage.stages[]` and filtered against salvage's OWN progressive check block, so the ids the forecast filters on are the ids the firing will match against.

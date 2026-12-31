@@ -14,7 +14,6 @@ import {
 import {
   PREMIUM_ICONS_AD_DISMISSED_KEY,
   PREMIUM_ICONS_AD_ROUTES,
-  PREMIUM_PATREON_URL,
   isPremiumIconsAdVisible,
 } from '../src/ui/svelte/apps/manager/premiumIconsAdModel.js';
 
@@ -54,10 +53,6 @@ describe('the Premium crafting-icons advert model', () => {
     assert.equal(isPremiumIconsAdVisible({ ...OPEN, premiumInstalled: true }), false);
     assert.equal(isPremiumIconsAdVisible({ ...OPEN, dismissed: true }), false);
     assert.equal(isPremiumIconsAdVisible(OPEN), true, 'the open case is what the others close');
-  });
-
-  it('links to the Patreon call to action the Downtime route already uses', () => {
-    assert.equal(PREMIUM_PATREON_URL, 'https://www.patreon.com/8134956/join');
   });
 });
 

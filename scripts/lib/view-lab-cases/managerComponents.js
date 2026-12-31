@@ -11,6 +11,7 @@ import {
   COMPONENT_BULK_EDIT_MODEL_MATCH,
   COMPONENT_EDITOR_MATCHES,
   PREMIUM_ICONS_AD_PATTERN,
+  PREMIUM_RELIC_LINK,
   PROGRESSIVE_STAGE_LIST_MATCH,
   REQUIREMENT_SUGGESTION,
   STAGE_COMPLICATION_LIST_MATCH,
@@ -245,8 +246,7 @@ export const CASES = Object.freeze([
     query: {},
     steps: [{ selector: '#manager-nav-component-rules' }],
     expectView: 'components',
-    // The lab world registers no Premium provider, so the Premium advert leads the header,
-    // compact at 1280: the full face waits for the 1320 rung.
+    // No Premium provider is registered, so the advert leads the header, compact until 1320.
     expectSelector: `${COMPONENT_RULES_ACTIONS} > [data-premium-icons-ad]:first-child`,
     expectVisible: '[data-premium-icons-ad]',
     // The list opens on its first drawn row.
@@ -309,9 +309,9 @@ export const CASES = Object.freeze([
     steps: [{ selector: '#manager-nav-component-rules' }],
     expectView: 'components',
     expectSelector: `${COMPONENT_RULES_ACTIONS} > [data-premium-icons-ad]:first-child`,
-    // Drawn rather than withheld; the geometry test proves this face drops its subline.
     expectVisible: '[data-premium-icons-ad]',
     expectClick: '[data-premium-icons-ad-link]',
+    expectAttributes: PREMIUM_RELIC_LINK,
     expectContained: [
       { container: '.manager-header', target: '[data-component-add-from-catalogue]' },
     ],
@@ -343,8 +343,8 @@ export const CASES = Object.freeze([
     steps: [{ selector: '#manager-nav-component-rules' }],
     expectView: 'components',
     expectSelector: `${COMPONENT_RULES_ACTIONS} > [data-premium-icons-ad]:first-child`,
-    // Only the full face draws the subline.
     expectVisible: '[data-premium-icons-ad] .manager-premium-icons-ad-subline',
+    expectAttributes: PREMIUM_RELIC_LINK,
     expectLayout: PREMIUM_AD_HEADING_FLOOR,
     position: { width: 1330, height: 820 },
     kinds: ['manager', 'components', 'responsive'],

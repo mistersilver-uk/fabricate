@@ -98,9 +98,16 @@
       </p>
       {#if displayMessage}
         <p class="salvage-summary-message" data-inventory-salvage-message>
-          {displayMessage}{#if hasRoll}{` ${countWords?.before ?? localize('FABRICATE.App.Inventory.Salvage.SummaryWithRoll')}`}
+          {displayMessage}{#if hasRoll && state !== 'failure'}{` ${countWords?.before ?? localize('FABRICATE.App.Inventory.Salvage.SummaryWithRoll')}`}
             <span class="salvage-summary-roll" data-inventory-salvage-roll>{rollValue}</span
             >{#if countWords}{` ${countWords.after}`}{/if}{/if}
+        </p>
+      {/if}
+      {#if state === 'failure' && hasRoll}
+        <p class="salvage-summary-message" data-inventory-salvage-failure-roll>
+          {localize('FABRICATE.App.Inventory.Salvage.SummaryYouRolled')}
+          <span class="salvage-summary-roll" data-inventory-salvage-roll>{rollValue}</span
+          >{#if countWords}{` ${countWords.after}`}{/if}
         </p>
       {/if}
       <CheckEvidenceRows check={result.check ?? null} />

@@ -53,7 +53,29 @@ export const WORLD_SCOPE_MODEL_PATTERN =
 
 /** The Premium crafting-icons advert in the two component screens' headers. */
 export const PREMIUM_ICONS_AD_PATTERN =
-  /^src\/ui\/svelte\/apps\/manager\/(ManagerPremiumIconsAd\.svelte|premiumIconsAdModel\.js)$/;
+  /^src\/ui\/svelte\/apps\/manager\/(ManagerPremiumIconsAd\.svelte|premiumIconsAdModel\.js|premiumLinks\.js)$/;
+
+/** What each external Premium link carries: its section of the Premium page, in a new tab. */
+const premiumLink = (selector, section) => [
+  {
+    selector,
+    name: 'href',
+    value: `https://mistersilver-uk.github.io/fabricate/premium/#${section}`,
+  },
+  { selector, name: 'target', value: '_blank' },
+  { selector, name: 'rel', value: 'noopener noreferrer' },
+];
+
+/** The advert's link, to the Relic section. */
+export const PREMIUM_RELIC_LINK = Object.freeze(
+  premiumLink('[data-premium-icons-ad-link]', 'relic')
+);
+
+/** The Downtime preview's button and the page header's link, both to the Downtime section. */
+export const PREMIUM_DOWNTIME_LINKS = Object.freeze([
+  ...premiumLink('.downtime-preview:not([hidden]) .downtime-cta', 'downtime'),
+  ...premiumLink('[data-downtime-unlock]', 'downtime'),
+]);
 
 /** The trigger set the three `manager-recipes-bulk-edit*` frames share. */
 export const RECIPE_BULK_EDIT_MATCHES = [

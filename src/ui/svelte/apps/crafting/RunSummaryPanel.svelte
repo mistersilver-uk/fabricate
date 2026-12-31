@@ -23,6 +23,8 @@
     rollResult = null,
     awardPending = false,
     canCraft = true,
+    // The recipe has left the listing (a spent one-use scroll), so it cannot be crafted again.
+    gone = false,
     busy = false,
     onCraftNext = null,
     onDismiss = null,
@@ -40,10 +42,11 @@
   // step), never material-gated, so it stays enabled. The non-progressive "Craft
   // another" repeats the whole craft and needs materials again — disable it when
   // the current selection is no longer craftable.
-  const advanceDisabled = $derived(!progressive && canCraft !== true);
-  const disabledReason = $derived(
-    advanceDisabled ? localize('FABRICATE.App.Crafting.Button.MissingMaterials') : ''
-  );
+  const advanceDisabled = $derived(gone || (!progressive && canCraft !== true));
+  const disabledReason = $derived.by(() => {
+    if (gone) return localize('FABRICATE.App.Crafting.Run.RecipeGone');
+    return advanceDisabled ? localize('FABRICATE.App.Crafting.Button.MissingMaterials') : '';
+  });
 </script>
 
 <section class="crafting-run" data-crafting-run-summary>

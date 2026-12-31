@@ -336,12 +336,58 @@ describe('createSalvageExecution', () => {
       message: 'Salvage check failed',
       check,
       awarded: [],
+      outcomeId: null,
+      rollValue: null,
     });
     assert.deepEqual(
       log.filter(([name]) => name === 'notify'),
       [['notify', 'Salvage check failed']],
       'the toast still fires'
     );
+  });
+
+  it('records the tier a failed roll reached and what it rolled', async () => {
+    const check = Object.freeze({ evidence: { total: 4 } });
+    const { execution } = setup({
+      result: {
+        success: false,
+        message: 'Salvage check failed',
+        check,
+        salvageRun: { checkResult: { value: 4, data: { outcomeId: 'o1' } } },
+      },
+    });
+    await execution.salvage('sys', 'c1');
+    flushSync();
+    assert.equal(execution.salvageResult.outcomeId, 'o1');
+    assert.equal(execution.salvageResult.rollValue, 4);
+  });
+
+  it('reveals neither the tier nor the roll of a secret or blind salvage, failed or not', async () => {
+    const hidden = [
+      ['secret', { rollMode: 'publicroll', secret: true }],
+      ['blind', { rollMode: 'blindroll', secret: false }],
+    ];
+    for (const [label, visibility] of hidden) {
+      for (const success of [false, true]) {
+        const { execution } = setup({
+          result: {
+            success,
+            message: 'x',
+            check: Object.freeze({ evidence: {}, visibility }),
+            value: 4,
+            salvageRun: { checkResult: { value: 4, data: { outcomeId: 'o1' } } },
+          },
+        });
+        await execution.salvage('sys', 'c1');
+        flushSync();
+        const shown = execution.salvageResult;
+        assert.deepEqual(
+          [shown.outcomeId, shown.rollValue],
+          [null, null],
+          `${label}, success ${success}`
+        );
+      }
+    }
   });
 
   it('reloads after a rolled failure and holds the row its last copy left', async () => {

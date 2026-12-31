@@ -27,7 +27,7 @@
   import ManagerPremiumIconsAd from './ManagerPremiumIconsAd.svelte';
   import ScopedEntryHeaderActions from './scoped/ScopedEntryHeaderActions.svelte';
   import { managerHeaderActionClass } from '../../../managerExtensions.js';
-  import { PREMIUM_PATREON_URL } from './premiumIconsAdModel.js';
+  import { PREMIUM_DOWNTIME_URL } from './premiumLinks.js';
 
   let {
     header,
@@ -230,13 +230,12 @@
           tag="a"
           class="manager-downtime-unlock"
           data-downtime-unlock
-          href={PREMIUM_PATREON_URL}
+          href={PREMIUM_DOWNTIME_URL}
           target="_blank"
           rel="noopener noreferrer"
         >
           <i class="fas fa-crown" aria-hidden="true"></i>
-          <span>{text('FABRICATE.Admin.Manager.World.Downtime.Unlock', 'Unlock with Premium')}</span
-          >
+          <span>{text('FABRICATE.Admin.Manager.World.Downtime.Unlock', 'Explore Premium')}</span>
         </Button>
       {:else}
         <!-- The status chip leads the group, where every core editor puts its own chip. -->

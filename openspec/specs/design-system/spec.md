@@ -1425,7 +1425,7 @@ A toggle is `neutral` or `ghost`, because with any other role the pressed face r
 Its `info` role, `is-info-action`, is the info family's soft face for a verb that writes no record.
 Its `accent` role, `is-accent-action`, is the outlined accent face for the forward verb, `--fab-accent-text` on no fill inside a `--fab-accent` edge that clears 3:1 on the four grounds, filled `--fab-accent-soft` under the pointer, and its `urgent` role, `is-urgent-action`, the solid accent tile for the one verb that is due now, the pressed face's colours at rest and under the pointer.
 A view MUST NOT show an `urgent` button and a pressed toggle together, and an `urgent` button MUST carry a glyph, because its urgency is otherwise colour alone; under `forced-colors: active` it is repainted as a plain button, and the keyboard ring of a focused `urgent` or pressed button MUST be a system colour, CanvasText, because the pressed face's opt-out from forcing reaches its outline too.
-Each draws its face only while enabled, so `disabled` draws the disabled face over either, and `accent` has no in-app caller while `urgent`'s is the Downtime preview's subscribe verb; `tests/components/button-accent-urgent-rendered.test.js` measures both in Chromium.
+Each draws its face only while enabled, so `disabled` draws the disabled face over either, and `accent` has no in-app caller while `urgent`'s is the Downtime preview's call to action; `tests/components/button-accent-urgent-rendered.test.js` measures both in Chromium.
 Its `confirm` role, `is-confirm-action`, is the outlined success face for the confirming verb that is not its screen's commit: `--fab-success-text` on no fill inside a `--fab-success-strong` edge, filled `--fab-success-soft` under the pointer, because `--fab-success` falls short as its label and edge in `foundry-native`.
 A `confirm` button's caller passes `icon`, because it is told from `neutral` by an opaque edge and, where the palette allows, a green hue, and Fabricate enforces no glyph.
 It draws its face only while enabled, is repainted as a plain button under `forced-colors: active`, keeps the accent ring 2px clear of its edge, and has no in-app caller.
@@ -2546,7 +2546,7 @@ The kind vocabulary is closed, eight kinds in the row's kind order:
 - `currency` — both sides.
 - `tool` — a held tool, drawn only where a caller offers it.
 - `knowledge` — recipe knowledge, RESULT only.
-- `standing` — a faction standing, both sides: consumed, it names a faction and an optional `level` drawn from the faction's ordered `levels` (`[{ id, label }]`) in a 140px level cell at the 30px inline rung, and counts nothing; awarded, it names a faction and a signed amount.
+- `standing` — a faction standing, both sides: consumed, it names a faction and an optional `level` drawn from the faction's ordered `levels` (`[{ id, label }]`) in a 140px level cell at the inline rung's face, 34px tall like the row's kind select and name field, and counts nothing; awarded, it names a faction and a signed amount.
   The row draws the awarding side when the caller's `amount.format` is `'signed'`.
 - `activity` — a completed activity, INGREDIENT only: it names an activity and counts nothing.
 
@@ -3644,6 +3644,7 @@ The opened row draws its modifier groups as wells, because the row sits inside t
 A PLAYER screen orders the app rail, a browse column carrying search and filters, and a detail pane that leads with its identity header, then progress, then requirements.
 The identity header carries at most one primary action: zero is correct, and two never is.
 Its shipped composition is `apps/PlayerDetailHeader.svelte`, which renders the primary itself so that a caller cannot pass a second.
+In a rail too narrow to hold the name and the primary side by side, the row wraps and the primary drops beneath the name; the name keeps a minimum width and is never broken to a letter a line.
 A pane with no identity row of its own — the alchemy Workbench, the inventory bulk panel — still carries at most one primary, beside the flow it commits.
 The player window carries NO premium signal in any state.
 A player never authors a choice group, and MAY pick from a result-side choice group whose chooser is the player, at award time, through the requirement chooser's award face.

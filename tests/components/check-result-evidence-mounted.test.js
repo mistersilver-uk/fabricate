@@ -1,6 +1,7 @@
 /**
  * The player result boxes state the executed check's Target, Pre-rolled and Margin
- * rows from the result's projection only, and gain nothing for sum/over/fixed or a withheld roll.
+ * rows from the result's projection only, the crafting box led by what was rolled, and state nothing
+ * of a withheld roll.
  */
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
@@ -73,6 +74,12 @@ const OVER_ROWS = [
   ],
   ['margin', localized(`${EVIDENCE_KEY}.Margin`), `+${OVER_FIXED_DATA.margin}`],
 ];
+
+/** The row the result box leads a summed check's evidence with. */
+const rolledRow = (text) => ['rolled', localized(`${EVIDENCE_KEY}.Rolled`), text];
+const UNDER_ROLLED = rolledRow(
+  rendered(`${EVIDENCE_KEY}.DiceLineUnder`, { formula: '3d6 (2 + 4 + 3)', total: '9' })
+);
 
 /** `[id, label, text]` for every rendered evidence row. */
 function rowsOf(root) {
@@ -200,7 +207,7 @@ describe('RollResultBox evidence rows', () => {
 
   it('states the executed rows in order, between the message and the awards', async () => {
     const root = await harness.mount({ result: { ...result(executedCheck()), message: 'Made.' } });
-    assert.deepEqual(rowsOf(root), UNDER_ROWS);
+    assert.deepEqual(rowsOf(root), [UNDER_ROLLED, ...UNDER_ROWS]);
     const box = root.querySelector('[data-recipe-section="roll-result"]');
     assert.ok(box.matches('section.fabricate-card.crafting-roll-box.is-success'), 'a shared card');
     const order = [...box.children].map((child) => child.className.split(' ', 1)[0]);
@@ -237,15 +244,19 @@ describe('RollResultBox evidence rows', () => {
     data.target = 99;
     data.targetTerms[0].value = 40;
     const root = await harness.mount({ result: result(check) });
-    assert.deepEqual(rowsOf(root), UNDER_ROWS, 'the projection is a copy of the executed data');
+    assert.deepEqual(
+      rowsOf(root),
+      [UNDER_ROLLED, ...UNDER_ROWS],
+      'the projection is a copy of the executed data'
+    );
     await harness.setProps({ result: { ...result(check), message: 'Re-rendered.' } });
-    assert.equal(rowsOf(root)[0][2], UNDER_ROWS[0][2]);
+    assert.equal(rowsOf(root)[1][2], UNDER_ROWS[0][2]);
   });
 
   it('shows the roller its own private roll, and withholds a secret or blind one', async () => {
     for (const rollMode of ['gmroll', 'selfroll']) {
       const root = await harness.mount({ result: result(executedCheck(UNDER_DATA, { rollMode })) });
-      assert.equal(rowsOf(root).length, 3, rollMode);
+      assert.equal(rowsOf(root).length, 4, rollMode);
       harness.remount();
     }
     for (const visibility of [
@@ -258,7 +269,7 @@ describe('RollResultBox evidence rows', () => {
     }
   });
 
-  it('gives a sum/over fixed box only the Needed and Margin rows and its sentence', async () => {
+  it('gives a sum/over fixed box only the Rolled, Needed and Margin rows and its sentence', async () => {
     const bare = await harness.mount({ result: result(undefined) });
     const bareOrder = [...bare.querySelector('[data-recipe-section]').children].map(
       (child) => child.className.split(' ', 1)[0]
@@ -266,7 +277,7 @@ describe('RollResultBox evidence rows', () => {
     assert.deepEqual(bareOrder, ['crafting-roll-head', 'crafting-roll-awards']);
     harness.remount();
     const over = await harness.mount({ result: result(executedCheck(OVER_FIXED_DATA)) });
-    assert.deepEqual(rowsOf(over), OVER_ROWS);
+    assert.deepEqual(rowsOf(over), [rolledRow(String(OVER_FIXED_DATA.total)), ...OVER_ROWS]);
     assert.equal(
       over.querySelector('[data-roll-summary]').textContent,
       localized(`${RUN_KEY}.ResultProduced`)
@@ -482,6 +493,35 @@ describe('RollResultBox evidence rows', () => {
     assert.ok(!root.querySelector('[data-recipe-section="roll-result"]'));
     assert.ok(!root.querySelector('[data-check-evidence]'));
   });
+
+  it('states the roll of a failure in place of a message that only says it failed', async () => {
+    const root = await harness.mount({
+      result: {
+        success: false,
+        results: null,
+        total: 9,
+        message: 'Failed.',
+        check: executedCheck(),
+      },
+    });
+    assert.deepEqual(rowsOf(root)[0], UNDER_ROLLED);
+    const text = root.querySelector('[data-recipe-section="roll-result"]').textContent;
+    assert.ok(!text.includes('Failed.'), 'the message adds nothing to a stated roll');
+    assert.ok(!root.querySelector('.crafting-roll-total'), 'nor does the head repeat the total');
+  });
+
+  it('states the roll of a check with no target, and keeps the message of a withheld one', async () => {
+    const untargeted = { ...UNDER_DATA, target: undefined, margin: undefined };
+    const root = await harness.mount({ result: result(executedCheck(untargeted)) });
+    assert.deepEqual(rowsOf(root)[0], UNDER_ROLLED);
+    harness.remount();
+    const secret = executedCheck(UNDER_DATA, { rollMode: 'publicroll', secret: true });
+    const hidden = await harness.mount({
+      result: { success: false, results: null, message: 'Failed.', check: secret },
+    });
+    assert.deepEqual(rowsOf(hidden), []);
+    assert.equal(hidden.querySelector('.crafting-roll-message').textContent, 'Failed.');
+  });
 });
 
 describe('SalvageRollSummary evidence rows', () => {
@@ -587,6 +627,26 @@ describe('SalvageRollSummary evidence rows', () => {
       result: { state: 'success', message: SALVAGED, rollValue: 9 },
     });
     assert.equal(messageOf(root), `${SALVAGED} ${localized(`${SALVAGE_KEY}.SummaryWithRoll`)} 9`);
+  });
+
+  it('states what a failed salvage rolled, on its own line', async () => {
+    const root = await harness.mount({
+      result: { state: 'failure', message: SALVAGE_CHECK_FAILED_FALLBACK, rollValue: 6 },
+    });
+    const line = root.querySelector('[data-inventory-salvage-failure-roll]');
+    assert.equal(
+      line.textContent.replaceAll(/\s+/g, ' ').trim(),
+      `${localized(`${SALVAGE_KEY}.SummaryYouRolled`)} 6`
+    );
+    assert.ok(
+      !messageOf(root).includes(localized(`${SALVAGE_KEY}.SummaryWithRoll`)),
+      'not appended to the message'
+    );
+    harness.remount();
+    const unrolled = await harness.mount({
+      result: { state: 'failure', message: SALVAGE_CHECK_FAILED_FALLBACK },
+    });
+    assert.ok(!unrolled.querySelector('[data-inventory-salvage-failure-roll]'), 'no roll, no line');
   });
 
   // A failed single salvage shows the same Target/Margin evidence rows as a

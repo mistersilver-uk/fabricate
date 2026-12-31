@@ -976,6 +976,7 @@
           "OutcomeFailure": "Salvage failed",
           "NothingRecovered": "Nothing is recovered; the failure policy applies.",
           "SummaryWithRoll": "with a roll of",
+          "SummaryYouRolled": "You rolled",
           "SummaryWithCount": "with",
           "SummaryNetSuccesses": "net successes",
           "SummaryNetSuccessOne": "net success",
@@ -1308,8 +1309,9 @@
           "OpenJournal": "Open in Journal",
           "RecipeLearned": "Recipe learned",
           "RecipeAlreadyKnown": "Already known",
-          "ResultProduced": "The result set is produced.",
-          "NothingProduced": "Nothing is produced; the failure policy applies."
+          "ResultProduced": "The check passed.",
+          "NothingProduced": "The check failed, and nothing was made.",
+          "RecipeGone": "This recipe is no longer available."
         },
         "ItemDetails": {
           "KindIngredient": "Ingredient",
@@ -1378,7 +1380,7 @@
         },
         "Notify": {
           "CraftFailed": "Something went wrong while crafting. Nothing was consumed.",
-          "CheckFailed": "Your crafting check failed. The chat card has the full outcome."
+          "CheckFailed": "Your crafting check failed."
         },
         "Sources": {
           "Label": "Component sources",
@@ -2678,8 +2680,8 @@
           "Interrupted": "Your ingredients are used, but the brew did not finish. Finish or cancel it from your Journal.",
           "DiscoveredInterrupted": "Discovered {name}! Your ingredients are used, but the brew did not finish. Finish or cancel it from your Journal.",
           "Unknown": "Something went wrong while brewing. Check your Journal before you brew again.",
-          "CheckFailed": "The brew failed its check. The chat card has the full outcome.",
-          "DiscoveredCheckFailed": "Learned {name} — the brew failed its check. The chat card has the full outcome.",
+          "CheckFailed": "The brew failed its check.",
+          "DiscoveredCheckFailed": "Learned {name} — the brew failed its check.",
           "Fizzled": "The mixture fizzles — no reaction."
         },
         "Workbench": "Workbench",
@@ -3002,6 +3004,7 @@
         "Misconfigured": "{label} check cannot roll: its dice pool is misconfigured."
       },
       "Evidence": {
+        "Rolled": "Rolled",
         "Target": "Target",
         "PreRolled": "Pre-rolled",
         "Margin": "Margin",
@@ -3953,11 +3956,11 @@
           "GatheringEnvironmentsOther": "{count} environments served"
         },
         "PremiumIconsAd": {
-          "Title": "Crafting icons",
+          "Title": "Relic crafting icons",
           "Badge": "PREMIUM",
-          "Subline": "For components and essences, with Downtime",
-          "GetPremium": "Get Premium",
-          "GetPremiumHint": "Opens Fabricate Premium on Patreon in a new tab",
+          "Subline": "All 215 designs included with Premium",
+          "GetPremium": "See the icons",
+          "GetPremiumHint": "View the Relic collection and purchase options in a new tab",
           "Hide": "Hide Premium suggestion"
         },
         "Crafting": {
@@ -5878,6 +5881,8 @@
           "InspectorSalvageOff": "Salvage is disabled for this component.",
           "InspectorSalvageResults": "{count} ordered results",
           "InspectorSalvageResultsOne": "{count} ordered result",
+          "InspectorSalvageSets": "{count} result sets",
+          "InspectorSalvageSetsOne": "{count} result set",
           "InspectorSalvageWithDc": "{mode} · these rules’ DC is {dc} · {results}.",
           "InspectorSalvageNoDc": "{mode} · {results}.",
           "EditSystemRules": "Edit system rules",
@@ -8272,7 +8277,7 @@
             "Premium": "PREMIUM",
             "PremiumTooltip": "Unlock Downtime Studio with Fabricate Premium",
             "InstalledTooltip": "Downtime Studio is unlocked by Fabricate Premium",
-            "Unlock": "Unlock with Premium",
+            "Unlock": "Explore Premium",
             "ExpandNav": "Expand Downtime",
             "CollapseNav": "Collapse Downtime",
             "NavSections": "Downtime previews",
@@ -8280,8 +8285,8 @@
             "RailNote": "Open any Downtime page to see what Downtime Studio does in Fabricate Premium.",
             "Brand": "FABRICATE PREMIUM",
             "PreviewBadge": "PREVIEW",
-            "Subscribe": "Subscribe on Patreon and download Fabricate Premium",
-            "SubscribeNote": "The version you download is yours forever, and doesn't require a Patreon subscription to keep working. Subsequent updates require an active Patreon subscription.",
+            "Subscribe": "See what’s included",
+            "SubscribeNote": "Downtime Studio is included with Guild Artisan.",
             "PreviewNote": "Explore this preview of the Downtime Studio to see what you can do with Fabricate Premium.",
             "BenefitsKicker": "WHAT PREMIUM GIVES YOU",
             "BenefitsTitle": "Empower your players and bring your world to life, without giving up control.",
@@ -9565,6 +9570,7 @@
               "PresetsLead": "One click for the conditions most gathering systems write.",
               "Empty": "No triggers yet. Every roll resolves on its value alone.",
               "BreakUnavailable": "Triggers do not break tools here. To let them, set Tool breakage source to Check-driven on the Tool Rules screen.",
+              "BreakTools": "When this trigger fires, the tools break, whether the check passed or failed.",
               "WorldLegend": "And in the world",
               "Event": "Force an event",
               "NoEvent": "No forced event",
@@ -9946,7 +9952,7 @@
             "ExpandTrigger": "Show this trigger's settings",
             "CollapseTrigger": "Hide this trigger's settings",
             "BreakToolsCardTitle": "Break the required tools",
-            "BreakToolsCardDesc": "When this trigger fires, the tools break regardless of the failure policy.",
+            "BreakToolsCardDesc": "When this trigger fires, the required tools break. On a failed check, they break only if the system lets a failed check break tools.",
             "PresetsTitle": "Add a common trigger",
             "PresetsLead": "One click for the conditions almost every system writes.",
             "PresetHigh": "Natural {face} on {die} → {effect}",

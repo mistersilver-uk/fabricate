@@ -17,6 +17,7 @@ Display list + detail editor for crafting systems.
 - Salvage resolution mode
 
 Recipe resolution mode and salvage resolution mode remain system fields, but their editor cards moved to the Crafting group's Settings page (`crafting-settings`).
+The Settings, Access and Books & Scrolls pages draw none of the systems browser's header actions (Import, Export, Create); those belong to the systems browser alone.
 They are no longer edited on the System Overview page.
 Changing recipe resolution mode is destructive: Crafting Settings stages it and writes it only on Save, per `destructive-changes-and-migrations/spec.md`.
 
@@ -64,6 +65,7 @@ In an iterative system the Property macros toggle's sub-line names the Result ma
 The Salvage resolution mode card renders after the Recipe Visibility card (which itself sits below the recipe resolution-mode card) on the Crafting group's Settings page, in every state.
 While `features.salvage` is not `true`, its option group is disabled and the card states "Salvage is off for this system.
 Turn it on in Features to choose a mode."
+The card's caution (that components incompatible with a new mode lose salvage) is drawn only while salvage is on, since no mode can be chosen while it is off.
 The card offers `simple` (the default), `progressive`, and `routed` (display name "Routed by check").
 Salvage has exactly one ingredient, so ingredient-set routing is meaningless and `alchemy` does not apply: neither is offered.
 `simple` returns one result group with an optional pass/fail salvage check.
@@ -634,6 +636,7 @@ Each trigger pairs an expressive dice-matching condition with three effects: an 
   The `outcomeTier` pin is carried on the segment's radio INPUT (`disabled`), not merely as a dimmed class, so the pinned segments are genuinely non-interactive.
   Outcome forcing applies under BOTH authorities.
 - The per-trigger break-tools pill (and the routed per-tier `outcome.breakTools` column) renders ONLY under `checkDriven` authority (`showBreakTools={checkDriven}`); under `toolSpecific` it is hidden and a check never breaks tools.
+  Its card says a failed check also needs the system's failure policy to break tools; gathering's says the tools break whether the check passed or failed, because gathering has no such policy.
 - There is no free-text trigger label, no per-block enable toggle, and no natural-1 auto-seed; an empty trigger list is inert and the GM adds triggers explicitly.
   Condition types are `rollTotal`, `progressiveValue` (progressive editors only), `diceGroup` aggregate, and `outcomeTier` (routed editors only); dice groups are labelled from the formula, with duplicate `NdS` groups disambiguated (`#1` / `#2`).
   Every numeric condition offers "is not", and a stored gathering `margin` or `appliedModifier` condition is summarised in words.
@@ -891,6 +894,9 @@ Capabilities:
   the pack index entries.
 - On the Component Rules route, the list region beneath the toolbar, including its empty state, accepts every drop the import zone accepts and hands it to the same import flow.
   The toolbar and pager do not accept a drop, and the list region shows the drop-active state while a drag is over it.
+- On the Component Rules route, the inspector's `Salvage in {system}` note states the component's salvage rules.
+  In a `routed` system it counts the component's result sets ("3 result sets") and states a DC only where the routed check has one: a relative check states its anchor DC, shifted by the component's own override, and a fixed-range check states none.
+  In the other modes it counts the ordered results of the component's first result group, and states the component's difficulty.
 - Folder-aware categorization on bulk import: a folder drop, an in-pack-folder drop, or a
   whole-compendium drop that contains at least one item-bearing folder opens a mapping step before
   the import commits.
