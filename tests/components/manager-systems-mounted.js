@@ -2596,7 +2596,10 @@ export function registerSystemsCases() {
         features: {},
       },
       settings: {
-        press: async (mode) => (staged.push(mode) ? null : undefined),
+        press: async (mode) => {
+          staged.push(mode);
+          return null;
+        },
         save: async () => assert.fail('the view never saves on a press'),
       },
     });
@@ -2607,7 +2610,6 @@ export function registerSystemsCases() {
     );
     progressiveRadio.checked = true;
     progressiveRadio.dispatchEvent(new Event('change', { bubbles: true }));
-    await Promise.resolve();
     await tick();
     flushSync();
 
