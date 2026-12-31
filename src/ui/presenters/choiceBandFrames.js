@@ -139,10 +139,10 @@ export function choiceBandFrames(choice, { artOf = () => ({}), locked = false } 
 export function bandChoiceAnnouncement(choice, frameId) {
   const options = Array.isArray(choice?.options) ? choice.options : [];
   const index = options.findIndex((option, at) => String(option?.optionIndex ?? at) === frameId);
-  return localize('FABRICATE.App.Crafting.Band.Announce', {
-    n: index + 1,
-    group: String(choice?.groupName ?? ''),
-  });
+  const group = String(choice?.groupName ?? '');
+  return group
+    ? localize('FABRICATE.App.Crafting.Band.Announce', { n: index + 1, group })
+    : localize('FABRICATE.App.Crafting.Band.AnnounceUnnamed', { n: index + 1 });
 }
 
 /** The band choices in a craftability's `ingredientChoices`, in authored order. */
@@ -153,6 +153,19 @@ export function bandChoices(craftability) {
   return choices.filter((choice) => choice?.kind === 'option' && choice.band === true);
 }
 
+/** The reason's lang key by what is short, for a band with a name and for one without. */
+const REASON_KEYS = Object.freeze({
+  part: ['FABRICATE.App.Crafting.Band.Reason', 'FABRICATE.App.Crafting.Band.ReasonUnnamed'],
+  currency: [
+    'FABRICATE.App.Crafting.Band.ReasonCurrency',
+    'FABRICATE.App.Crafting.Band.ReasonCurrencyUnnamed',
+  ],
+  uncounted: [
+    'FABRICATE.App.Crafting.Band.ReasonShort',
+    'FABRICATE.App.Crafting.Band.ReasonShortUnnamed',
+  ],
+});
+
 /** The Craft reason a chosen short frame adds, naming the first blocked band's first short part
  * with that part's own spare and need; `''` while every chosen frame is ready. */
 export function choiceBandReason(craftability) {
@@ -162,17 +175,12 @@ export function choiceBandReason(craftability) {
     );
     if (!chosen || chosen.satisfied === true) continue;
     const group = String(choice.groupName ?? '');
+    const reason = (short) => REASON_KEYS[short][group ? 0 : 1];
     const part = firstShortPart(chosen);
-    if (shortCount(part) === 0)
-      return localize('FABRICATE.App.Crafting.Band.ReasonShort', { group });
+    if (shortCount(part) === 0) return localize(reason('uncounted'), { group });
     const { spare, need } = partStock(part);
     const words = { group, need, have: spare, ...unitWords(part) };
-    return localize(
-      part?.isCurrency
-        ? 'FABRICATE.App.Crafting.Band.ReasonCurrency'
-        : 'FABRICATE.App.Crafting.Band.Reason',
-      words
-    );
+    return localize(reason(part?.isCurrency ? 'currency' : 'part'), words);
   }
   return '';
 }

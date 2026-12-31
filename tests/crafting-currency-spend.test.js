@@ -582,10 +582,9 @@ function evaluateCoins(ingredientSets) {
 }
 
 test('RecipeManager: an UNNAMED currency group falls back to a resolved default name', () => {
-  // Exercises `_defaultGroupName`, which an authored group name skips entirely.
-  const result = evaluateCoins([
-    makeUnnamedSet([[currencyOption(CURRENCY_UNIT_ID, 1), itemOption('comp-a')]]),
-  ]);
+  // A tag option keeps the group a slot, which needs a name. A band shows its options instead.
+  const tagged = { quantity: 1, match: { type: 'tags', tags: ['metal'] } };
+  const result = evaluateCoins([makeUnnamedSet([[currencyOption(CURRENCY_UNIT_ID, 1), tagged]])]);
   const optionChoice = result.ingredientChoices.find((choice) => choice.kind === 'option');
   assert.equal(optionChoice.groupName, '1 Coins');
 });
