@@ -3,10 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { CraftingEngine } from '../src/systems/CraftingEngine.js';
-import {
-  ActorInventoryCoinSpender,
-  ActorPropertyCoinSpender,
-} from '../src/systems/CoinSpenders.js';
+import { ActorInventoryCoinSpender, ActorPropertyCoinSpender } from '../src/systems/CoinSpenders.js';
 import { Pf2eInventoryCoinAdapter } from '../src/systems/Pf2eInventoryCoinAdapter.js';
 import {
   CURRENCY_SETUP_INCOMPLETE_MESSAGE,
@@ -57,10 +54,7 @@ test('selection: currency-fallback when no item satisfies and it is affordable',
   const selection = set.resolveIngredientSelection([], matcher, { affordCurrency: () => true });
   assert.equal(selection.success, true);
   assert.equal(selection.plan.length, 0);
-  assert.deepEqual(
-    selection.currencySpends.map((s) => `${s.amount} ${s.unit}`),
-    ['5 gp']
-  );
+  assert.deepEqual(selection.currencySpends.map((s) => `${s.amount} ${s.unit}`), ['5 gp']);
 });
 
 test('selection: currency-only group unaffordable surfaces a missing entry with need/have', () => {
@@ -105,16 +99,13 @@ test('selection: an essence option still beats currency, and a block that cannot
   const matcher = () => false;
 
   // Enough essence held: the block funds the group and currency is never spent.
-  const funded = set.resolveIngredientSelection([makeItem({ id: 'ember', quantity: 4 })], matcher, {
-    affordCurrency: () => true,
-    resolveItemEssences: () => ({ fire: 1 }),
-  });
-  assert.equal(funded.success, true);
-  assert.equal(
-    funded.currencySpends.length,
-    0,
-    'the essence block beats an affordable currency option'
+  const funded = set.resolveIngredientSelection(
+    [makeItem({ id: 'ember', quantity: 4 })],
+    matcher,
+    { affordCurrency: () => true, resolveItemEssences: () => ({ fire: 1 }) }
   );
+  assert.equal(funded.success, true);
+  assert.equal(funded.currencySpends.length, 0, 'the essence block beats an affordable currency option');
   assert.equal(funded.plan.length, 1);
 
   // Not enough essence held: the failed block backtracks into the currency option.
@@ -124,10 +115,7 @@ test('selection: an essence option still beats currency, and a block that cannot
     { affordCurrency: () => true, resolveItemEssences: () => ({ fire: 1 }) }
   );
   assert.equal(backtracked.success, true, 'the currency option rescues the group');
-  assert.deepEqual(
-    backtracked.currencySpends.map((s) => `${s.amount} ${s.unit}`),
-    ['5 gp']
-  );
+  assert.deepEqual(backtracked.currencySpends.map((s) => `${s.amount} ${s.unit}`), ['5 gp']);
   assert.equal(backtracked.plan.length, 0, 'no essence is consumed on the currency branch');
 });
 
@@ -138,10 +126,7 @@ test('selection: first AFFORDABLE currency option wins among multiple currency o
   const affordCurrency = (m) => m.unit === 'gp';
   const selection = set.resolveIngredientSelection([], () => false, { affordCurrency });
   assert.equal(selection.success, true);
-  assert.deepEqual(
-    selection.currencySpends.map((s) => `${s.amount} ${s.unit}`),
-    ['5 gp']
-  );
+  assert.deepEqual(selection.currencySpends.map((s) => `${s.amount} ${s.unit}`), ['5 gp']);
 });
 
 // 2. Engine-craft tests
@@ -190,10 +175,7 @@ test('engine: insufficient currency aborts with an Insufficient-currency message
   assert.equal(result.success, false);
   assert.equal(result.code, 'CRAFT_MISSING_ITEMS', 'refused at craftability');
   assert.ok(result.message.includes('50 gp'), 'the refusal names the unmet cost');
-  assert.ok(
-    !result.message.includes(CURRENCY_SETUP_INCOMPLETE_MESSAGE),
-    'a shortfall, not a setup fault'
-  );
+  assert.ok(!result.message.includes(CURRENCY_SETUP_INCOMPLETE_MESSAGE), 'a shortfall, not a setup fault');
   assert.equal(craftingActor.system.currency.gp, 1, 'no currency spent');
   assert.equal(craftingActor.createdItems.length, 0, 'no result created');
   assert.equal(craftingActor.updateCalls.length, 0, 'no actor.update ran');
@@ -219,19 +201,10 @@ test('engine: the insufficient-currency message names the unit, never its genera
   const craftingActor = makeDnd5eActor({ id: 'craft', currency: { gp: 1 } });
   const engine = makeEngine(system, { actorPropertyCoinSpender: new ActorPropertyCoinSpender() });
 
-  const result = await engine.craft(
-    craftingActor,
-    [makeDnd5eActor({ id: 'src' })],
-    recipe,
-    null,
-    {}
-  );
+  const result = await engine.craft(craftingActor, [makeDnd5eActor({ id: 'src' })], recipe, null, {});
 
   assert.equal(result.success, false);
-  assert.ok(
-    !result.message.includes(CURRENCY_SETUP_INCOMPLETE_MESSAGE),
-    'a shortfall, not a setup fault'
-  );
+  assert.ok(!result.message.includes(CURRENCY_SETUP_INCOMPLETE_MESSAGE), 'a shortfall, not a setup fault');
   assert.match(result.message, /50 Coins/, 'the unit resolves to its abbreviation');
   assert.ok(
     !result.message.includes(CURRENCY_UNIT_ID),
@@ -261,13 +234,7 @@ test('engine: an INCOMPLETE currency requirement does not render as a zero-amoun
   const craftingActor = makeDnd5eActor({ id: 'craft', currency: { gp: 1 } });
   const engine = makeEngine(system, { actorPropertyCoinSpender: new ActorPropertyCoinSpender() });
 
-  const result = await engine.craft(
-    craftingActor,
-    [makeDnd5eActor({ id: 'src' })],
-    recipe,
-    null,
-    {}
-  );
+  const result = await engine.craft(craftingActor, [makeDnd5eActor({ id: 'src' })], recipe, null, {});
 
   assert.equal(result.success, false, 'the craft still fails on the unsatisfiable item group');
   assert.doesNotMatch(
@@ -316,10 +283,7 @@ test('engine: cross-unit aggregation — two units same ladder, each affordable 
   });
   assert.ok(result.message.includes(line), 'names the short part beside the claimed currency');
   assert.ok(result.message.includes('Insufficient currency for G1:'), 'names the short group');
-  assert.ok(
-    !result.message.includes(CURRENCY_SETUP_INCOMPLETE_MESSAGE),
-    'a shortfall, not a setup fault'
-  );
+  assert.ok(!result.message.includes(CURRENCY_SETUP_INCOMPLETE_MESSAGE), 'a shortfall, not a setup fault');
   assert.equal(craftingActor.system.currency.gp, 1, 'zero mutation on aggregate shortfall');
 });
 
@@ -352,11 +316,7 @@ test('engine: pf2e currency spends through the inventory adapter (no actor.updat
 
   const result = await engine.craft(craftingActor, [sourceActor], recipe, null, {});
   assert.equal(result.success, true, result.message);
-  assert.deepEqual(
-    craftingActor.removeCalls,
-    [{ gp: 3 }],
-    'spent via removeCoins, not actor.update'
-  );
+  assert.deepEqual(craftingActor.removeCalls, [{ gp: 3 }], 'spent via removeCoins, not actor.update');
   assert.equal(craftingActor.inventory.coins.gp, 2, 'gp 5 - 3 = 2');
 });
 
@@ -491,10 +451,7 @@ test('RecipeManager.evaluateCraftability: unaffordable currency shows the Insuff
   setupGame(system);
   globalThis.game.fabricate.getActorPropertyCoinSpender = () => new ActorPropertyCoinSpender();
   const manager = new RecipeManager();
-  const recipe = {
-    craftingSystemId: 'sys-cur',
-    ingredientSets: [makeSet([[currencyOption('gp', 5)]])],
-  };
+  const recipe = { craftingSystemId: 'sys-cur', ingredientSets: [makeSet([[currencyOption('gp', 5)]])] };
   const actor = makeDnd5eActor({ id: 'broke', currency: { gp: 1 } });
 
   const result = manager.evaluateCraftability([actor], recipe, { craftingActor: actor });
@@ -508,21 +465,12 @@ test('RecipeManager.evaluateCraftability: an affordable actor flips a currency-o
   setupGame(system);
   globalThis.game.fabricate.getActorPropertyCoinSpender = () => new ActorPropertyCoinSpender();
   const manager = new RecipeManager();
-  const recipe = {
-    craftingSystemId: 'sys-cur',
-    ingredientSets: [makeSet([[currencyOption('gp', 5)]])],
-  };
+  const recipe = { craftingSystemId: 'sys-cur', ingredientSets: [makeSet([[currencyOption('gp', 5)]])] };
   const rich = makeDnd5eActor({ id: 'rich', currency: { gp: 100 } });
 
-  assert.equal(
-    manager.evaluateCraftability([rich], recipe, { craftingActor: rich }).canCraft,
-    true
-  );
+  assert.equal(manager.evaluateCraftability([rich], recipe, { craftingActor: rich }).canCraft, true);
   // A null crafting actor → currency shows missing (no crash).
-  assert.equal(
-    manager.evaluateCraftability([rich], recipe, { craftingActor: null }).canCraft,
-    false
-  );
+  assert.equal(manager.evaluateCraftability([rich], recipe, { craftingActor: null }).canCraft, false);
 });
 
 test('RecipeManager.evaluateCraftability: currency option costLabel resolves the unit to a human label, never the id', () => {
@@ -598,6 +546,7 @@ test('RecipeManager.evaluateCraftability: currency option NAME and group name re
   );
   // And the sibling cost row still agrees with it, which is the whole complaint.
   assert.equal(currencyOption_.costLabel, '1 Coins');
+
 });
 
 // A group with NO authored name, so `_defaultGroupName` actually runs. `makeSet` always authors
@@ -871,11 +820,7 @@ test('engine: a THROWN currency lookup fails closed in both directions', async (
 
   const spend = await engine._spendCraftCurrency(actor, recipe, spends);
   assert.equal(spend.valid, false, 'a thrown deduction is never reported as valid');
-  assert.deepEqual(
-    spend.settledSpends,
-    [],
-    'a thrown deduction settles NOTHING, so it records nothing'
-  );
+  assert.deepEqual(spend.settledSpends, [], 'a thrown deduction settles NOTHING, so it records nothing');
   assert.deepEqual(spend.groups, []);
 
   const refund = await engine._refundCraftCurrency(actor, recipe, spends);
@@ -943,10 +888,7 @@ async function captureConsoleWarn(run) {
 function assertSetupLine(message) {
   const [, line, ...rest] = message.split('\n');
   assert.deepEqual(rest, [], 'one missing-requirement line');
-  assert.ok(
-    line.includes('100 gp') && line.endsWith(` ${CURRENCY_SETUP_INCOMPLETE_MESSAGE}`),
-    line
-  );
+  assert.ok(line.includes('100 gp') && line.endsWith(` ${CURRENCY_SETUP_INCOMPLETE_MESSAGE}`), line);
   assert.ok(!/\d/.test(line.replace('100 gp', '')), 'no have/need count beside the cost');
 }
 
@@ -1034,20 +976,11 @@ test('engine: a GENUINELY poor actor on a sound ladder still reads Insufficient 
   const craftingActor = makeDnd5eActor({ id: 'poor', currency: { gp: 1 } });
   const engine = makeEngine(system, { actorPropertyCoinSpender: new ActorPropertyCoinSpender() });
 
-  const result = await engine.craft(
-    craftingActor,
-    [makeDnd5eActor({ id: 'src' })],
-    recipe,
-    null,
-    {}
-  );
+  const result = await engine.craft(craftingActor, [makeDnd5eActor({ id: 'src' })], recipe, null, {});
 
   assert.equal(result.success, false);
   assert.ok(result.message.includes('100 gp'), 'the line states the cost');
-  assert.ok(
-    !result.message.includes(CURRENCY_SETUP_INCOMPLETE_MESSAGE),
-    'a shortfall, not a setup fault'
-  );
+  assert.ok(!result.message.includes(CURRENCY_SETUP_INCOMPLETE_MESSAGE), 'a shortfall, not a setup fault');
   assert.ok(!HAVE_NEED_RATIO.test(result.message), 'the ratio is dropped for currency ALWAYS');
 });
 
@@ -1061,13 +994,7 @@ test('engine: a missing ITEM still reports its have/need ratio, which the curren
   const craftingActor = makeDnd5eActor({ id: 'craft', currency: { gp: 100 } });
   const engine = makeEngine(system, { actorPropertyCoinSpender: new ActorPropertyCoinSpender() });
 
-  const result = await engine.craft(
-    craftingActor,
-    [makeDnd5eActor({ id: 'src' })],
-    recipe,
-    null,
-    {}
-  );
+  const result = await engine.craft(craftingActor, [makeDnd5eActor({ id: 'src' })], recipe, null, {});
 
   assert.equal(result.success, false);
   assert.deepEqual(result.message.match(HAVE_NEED_RATIO)?.[0].match(/\d+/g), ['0', '2']);
@@ -1081,13 +1008,7 @@ test('engine: an unbroken ladder still crafts, so the reason lookup cannot refus
   const craftingActor = makeDnd5eActor({ id: 'craft', currency: { gp: 5 } });
   const engine = makeEngine(system, { actorPropertyCoinSpender: new ActorPropertyCoinSpender() });
 
-  const result = await engine.craft(
-    craftingActor,
-    [makeDnd5eActor({ id: 'src' })],
-    recipe,
-    null,
-    {}
-  );
+  const result = await engine.craft(craftingActor, [makeDnd5eActor({ id: 'src' })], recipe, null, {});
   assert.equal(result.success, true, result.message);
   assert.equal(craftingActor.system.currency.gp, 3);
 });
@@ -1150,13 +1071,7 @@ test('engine: spends that fit the purse exactly craft and deduct the total', asy
     const craftingActor = makeDnd5eActor({ id: 'craft', currency: { gp: 10 } });
     const engine = makeEngine(system, { actorPropertyCoinSpender: new ActorPropertyCoinSpender() });
 
-    const result = await engine.craft(
-      craftingActor,
-      [makeDnd5eActor({ id: 'src' })],
-      recipe,
-      null,
-      {}
-    );
+    const result = await engine.craft(craftingActor, [makeDnd5eActor({ id: 'src' })], recipe, null, {});
     assert.equal(result.success, true, result.message);
     const left = craftingActor.system.currency;
     assert.equal(left.gp * 100 + left.sp * 10 + left.cp, 0, 'the whole 10 gp is deducted');
@@ -1186,15 +1101,9 @@ test('engine: an explicit set that overruns the purse refuses with nothing spent
   const craftingActor = makeDnd5eActor({ id: 'craft', currency: { gp: 10 } });
   const engine = makeEngine(system, { actorPropertyCoinSpender: new ActorPropertyCoinSpender() });
 
-  const result = await engine.craft(
-    craftingActor,
-    [makeDnd5eActor({ id: 'src' })],
-    recipe,
-    'set-1',
-    {
-      ingredientOptionOverrides: BAND_ON_COIN,
-    }
-  );
+  const result = await engine.craft(craftingActor, [makeDnd5eActor({ id: 'src' })], recipe, 'set-1', {
+    ingredientOptionOverrides: BAND_ON_COIN,
+  });
   assert.equal(result.code, 'CRAFT_MISSING_ITEMS');
   assertUnchanged(craftingActor, 10);
 });
@@ -1202,23 +1111,15 @@ test('engine: an explicit set that overruns the purse refuses with nothing spent
 test('engine: a coin shortfall beside a player allocation refuses as missing items, not as the allocation', async () => {
   const system = makeCurrencySystem();
   setupGame(system);
-  const recipe = makeRecipe({
-    ingredientSets: [sixAndSixRecipe(), makeSet([[currencyOption('gp', 3)]], 'set-2')],
-  });
+  const recipe = makeRecipe({ ingredientSets: [sixAndSixRecipe(), makeSet([[currencyOption('gp', 3)]], 'set-2')] });
   const craftingActor = makeDnd5eActor({ id: 'craft', currency: { gp: 10 } });
   const engine = makeEngine(system, { actorPropertyCoinSpender: new ActorPropertyCoinSpender() });
   // The player allocated essences for this set; the shortfall is coin all the same.
   engine._scopedEssenceAllocation = () => ({ allocation: {} });
 
-  const result = await engine.craft(
-    craftingActor,
-    [makeDnd5eActor({ id: 'src' })],
-    recipe,
-    'set-1',
-    {
-      ingredientOptionOverrides: BAND_ON_COIN,
-    }
-  );
+  const result = await engine.craft(craftingActor, [makeDnd5eActor({ id: 'src' })], recipe, 'set-1', {
+    ingredientOptionOverrides: BAND_ON_COIN,
+  });
   assert.equal(result.code, 'CRAFT_MISSING_ITEMS');
   assertUnchanged(craftingActor, 10);
 });
@@ -1237,11 +1138,7 @@ test('engine: pf2e inventory coin judges a fixed cost and a band frame together'
   const result = await engine.craft(craftingActor, [makePf2eActor({ id: 'src' })], recipe, null, {
     ingredientOptionOverrides: BAND_ON_COIN,
   });
-  assert.equal(
-    result.code,
-    'CRAFT_MISSING_ITEMS',
-    'refused at craftability, as on an actor property'
-  );
+  assert.equal(result.code, 'CRAFT_MISSING_ITEMS', 'refused at craftability, as on an actor property');
   assert.deepEqual(craftingActor.removeCalls, [], 'no coin removed');
   assert.equal(craftingActor.inventory.coins.gp, 10);
 });
@@ -1251,17 +1148,8 @@ test('engine: a timed START on an explicit set that overruns the purse refuses w
   setupGame(system);
   const overrun = sixAndSixRecipe();
   const fallback = makeSet([[currencyOption('gp', 3)]], 'set-2');
-  const steps = [
-    {
-      id: 'step-1',
-      name: 'Seal',
-      ingredientSets: [overrun, fallback],
-      resultGroups: recipeResultGroups(),
-      toolIds: [],
-      timeRequirement: { duration: 3600 },
-      outcomeRouting: null,
-    },
-  ];
+  const steps = [{ id: 'step-1', name: 'Seal', ingredientSets: [overrun, fallback],
+    resultGroups: recipeResultGroups(), toolIds: [], timeRequirement: { duration: 3600 }, outcomeRouting: null }];
   const recipe = makeRecipe({ ingredientSets: [overrun, fallback], steps });
   const craftingActor = makeDnd5eActor({ id: 'craft', currency: { gp: 10 } });
   const calls = [];
@@ -1284,15 +1172,9 @@ test('engine: a timed START on an explicit set that overruns the purse refuses w
     canProceedTimeGate: () => false,
   };
 
-  const result = await engine.craft(
-    craftingActor,
-    [makeDnd5eActor({ id: 'src' })],
-    recipe,
-    'set-1',
-    {
-      ingredientOptionOverrides: BAND_ON_COIN,
-    }
-  );
+  const result = await engine.craft(craftingActor, [makeDnd5eActor({ id: 'src' })], recipe, 'set-1', {
+    ingredientOptionOverrides: BAND_ON_COIN,
+  });
   assert.equal(result.success, false);
   // Refused as missing materials, naming the joint shortfall, not by the coin gate after it.
   const [fixed] = overrun.ingredientGroups[0].options;
@@ -1310,9 +1192,7 @@ test('engine: a timed START on an explicit set that overruns the purse refuses w
 test('engine: a balance that falls between display and craft is refused by the gate', async () => {
   const system = makeCurrencySystem();
   setupGame(system);
-  const recipe = makeRecipe({
-    ingredientSet: makeSet([[currencyOption('gp', 6)], [currencyOption('gp', 4)]]),
-  });
+  const recipe = makeRecipe({ ingredientSet: makeSet([[currencyOption('gp', 6)], [currencyOption('gp', 4)]]) });
   const craftingActor = makeDnd5eActor({ id: 'craft', currency: { gp: 10 } });
   // Reads enough while resolving; the gate's own check finds the purse emptied since.
   const spender = {
@@ -1322,13 +1202,7 @@ test('engine: a balance that falls between display and craft is refused by the g
   };
   const engine = makeEngine(system, { actorPropertyCoinSpender: spender });
 
-  const result = await engine.craft(
-    craftingActor,
-    [makeDnd5eActor({ id: 'src' })],
-    recipe,
-    null,
-    {}
-  );
+  const result = await engine.craft(craftingActor, [makeDnd5eActor({ id: 'src' })], recipe, null, {});
   assert.equal(result.code, 'CRAFT_CURRENCY_UNAFFORDABLE');
   assertUnchanged(craftingActor, 10);
 });
