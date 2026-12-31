@@ -1231,3 +1231,38 @@ Generation needs the harvested chrome, which never leaves your machine, so CI bu
 
 A Foundry chrome rotation or a Playwright resolution change rewrites the whole set with no visual change to review.
 The map's provenance header makes that identifiable, and such a rewrite lands as its own commit, separate from any content change.
+
+## Tutorial videos (`scripts/tutorials/`)
+
+Each tutorial is one episode module, such as `craft-first-item.mjs`, holding its captions, its cards and the journey it drives.
+Capture needs the harvested chrome (`npm run viewlab:chrome:harvest`) and no Docker, and composing needs a few Python packages, local tools and not repository dependencies:
+
+```sh
+pip install -r scripts/tutorials/requirements.txt
+node scripts/tutorials/capture.mjs craft-first-item
+python scripts/tutorials/compose.py tmp/tutorials/craft-first-item tmp/out/craft-first-item.mp4
+```
+
+`capture.mjs` drives the View Lab's tutorial world (`world=tutorial`, in `tests/view-lab/demo/tutorialWorld.js`, `tutorialDepth.js` and `tutorialWorkshop.js`) and writes window stills, the lettering and a timeline.
+That world is separate from the hero GIF's, so a tutorial never changes the GIF.
+`compose.py` animates the stills at 1080p and 30 fps, adding the cursor, clicks, camera moves and captions, then adds the logo sting and the music.
+Captions sit in a band above the app window, so they never cover it.
+The sting is in `scripts/tutorials/media/`.
+The music is licensed and never committed, so put your own copy beside it, named `the-last-dragon.mp3`; `--sting` and `--music` try others.
+The capture stops when anything the episode clicks, or any menu that opens, is outside the framed part of the window, so nothing a caption mentions happens out of sight.
+After a change of wording alone, `capture.mjs <episode> --lettering` redraws the captions and cards over the stills already there.
+A title names the feature in general terms, and the subtitle names the example.
+`--sting-cut full` plays the whole sting instead of the short cut, and `--preview` encodes fast for checking.
+Finished videos are never committed.
+
+The View Lab has no map, so the canvas episodes (those with a `world`) are filmed in the smoke harness's throwaway Foundry.
+Draw their maps, start it with `npm run build` and `npm run test:foundry:up`, and give its address:
+
+```sh
+python scripts/tutorials/maps.py
+node scripts/tutorials/capture.mjs craft-and-gather-on-the-map --foundry http://localhost:30000
+```
+
+Capturing one deletes that world's scenes, actors, items, journals and folders, replaces its Fabricate settings and adds a player.
+It therefore refuses any world but the smoke harness's `fabricate-smoke-ci`.
+The map is drawn on the graphics card through Direct3D 11, so these two episodes film on Windows only.

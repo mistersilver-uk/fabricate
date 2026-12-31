@@ -57,3 +57,6 @@ packs/*/*.log
 design/
 ui-screenshot-artifact/
 node_modules
+
+# Licensed music, which may not be redistributed
+scripts/tutorials/media/*.mp3
