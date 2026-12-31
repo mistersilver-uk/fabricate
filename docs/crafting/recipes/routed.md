@@ -156,8 +156,8 @@ So when a recipe sets a minimum, only that lowest-ranked failure tier's result s
 
 The player's recipe lists every outcome the roll can land in, success and failure tiers labelled as such, with what each one awards.
 A tier that awards nothing reads **No award**, and tiers that award the same results appear together as one row.
-After a successful roll, the tier it reached is marked **Your roll**.
-A failed roll marks no tier.
+After a roll, the tier it reached is marked **Your roll**, whether that tier is a success or a failure.
+A failed roll that reached no tier, such as a plain failed check, marks none.
 A secret roll or a blind GM roll marks none either, because the player is not shown the result.
 
 {% include screenshot.html case="player-crafting-routed-by-check" caption="A recipe routed by check as a player sees it, listing the outcomes the roll can land in." %}

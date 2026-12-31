@@ -893,6 +893,9 @@ Capabilities:
   the pack index entries.
 - On the Component Rules route, the list region beneath the toolbar, including its empty state, accepts every drop the import zone accepts and hands it to the same import flow.
   The toolbar and pager do not accept a drop, and the list region shows the drop-active state while a drag is over it.
+- On the Component Rules route, the inspector's `Salvage in {system}` note states the component's salvage rules.
+  In a `routed` system it counts the component's result sets ("3 result sets") and states a DC only where the routed check has one: a relative check states its anchor DC, shifted by the component's own override, and a fixed-range check states none.
+  In the other modes it counts the ordered results of the component's first result group, and states the component's difficulty.
 - Folder-aware categorization on bulk import: a folder drop, an in-pack-folder drop, or a
   whole-compendium drop that contains at least one item-bearing folder opens a mapping step before
   the import commits.
