@@ -33,6 +33,7 @@
   import { dragDrop } from '../../actions/dragDrop.js';
   import { localize } from '../../util/foundryBridge.js';
   import EssenceChips from './EssenceChips.svelte';
+  import CheckEvidenceRows from '../crafting/detail/CheckEvidenceRows.svelte';
   import Notice from '../../components/Notice.svelte';
 
   let {
@@ -357,6 +358,7 @@
               data-alchemy-banner=""
               data-alchemy-banner-status={bannerStatus}
             />
+            <CheckEvidenceRows check={lastBrew?.check ?? null} rolled />
           </div>
         {/if}
         <Button
@@ -620,6 +622,8 @@
   /* The separation between this banner and the Brew button, which `.alchemy-brew-area` does
      not provide; everything else is the notice's own geometry. */
   .alchemy-banner {
+    display: grid;
+    gap: var(--fab-space-2);
     margin-bottom: var(--fab-space-3);
   }
 </style>

@@ -9,30 +9,31 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `check` | an `executedCheckDisplay` projection, or `null` | `null` | Renders nothing for a secret or blind roll, a check with no target, or no check. |
+  | `check` | an `executedCheckDisplay` projection, or `null` | `null` | Renders nothing for a secret or blind roll, or no check; a check with no target draws only its roll. |
+  | `rolled` | boolean | `false` | Leads a summed check's rows with what was rolled, for a host that states the roll nowhere else. |
 -->
 <script>
   import {
     checkEvidenceRows,
     pathBreakSegments,
+    rollWithheld,
   } from '../../../../presenters/checkEvidenceRows.js';
   import {
     countEvidenceRows,
     statesCountEvidence,
   } from '../../../../presenters/countEvidenceRows.js';
+  import { rolledRow } from '../../../../presenters/rolledRow.js';
   import DiceTiles from '../../../components/DiceTiles.svelte';
   import { localize } from '../../../util/foundryBridge.js';
   import FactRow from '../../../components/FactRow.svelte';
 
-  let { check = null } = $props();
+  let { check = null, rolled = false } = $props();
 
   /** The count rows that read as a sentence rather than a figure. */
   const PROSE_ROWS = new Set(['count', 'pool', 'result']);
 
   // The roller never sees a blind roll's result, and a secret check's evidence is the GM's.
-  const withheld = $derived(
-    check?.visibility?.secret === true || check?.visibility?.rollMode === 'blindroll'
-  );
+  const withheld = $derived(rollWithheld(check));
   const counted = $derived(!withheld && statesCountEvidence(check));
   // A pool reduced to zero rolled no die, so it draws no tile row at all.
   const tiles = $derived(
@@ -43,7 +44,9 @@
   const rows = $derived.by(() => {
     if (withheld) return [];
     const loc = (key) => localize(key);
-    return counted ? countEvidenceRows(check, loc) : checkEvidenceRows(check, loc);
+    if (counted) return countEvidenceRows(check, loc);
+    const roll = rolled ? rolledRow(check, loc) : null;
+    return [...(roll ? [roll] : []), ...checkEvidenceRows(check, loc)];
   });
 </script>
 

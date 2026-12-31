@@ -65,6 +65,10 @@ export function pathBreakSegments(text) {
   return segments;
 }
 
+/** Whether the roller is shown nothing of the roll: a secret check, or a blind roll. */
+export const rollWithheld = (display) =>
+  display?.visibility?.secret === true || display?.visibility?.rollMode === 'blindroll';
+
 /** Whether a projection's surfaces gain evidence rows: a summed check that rolled for a target. */
 export function statesEvidence(display) {
   const evidence = display?.evidence;

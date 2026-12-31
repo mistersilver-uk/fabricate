@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { UNDER_DATA, executedCheck } from '../helpers/checkEvidenceFixtures.js';
 import { injectedCss } from '../helpers/chipPaint.js';
 import {
+  CHECK_EVIDENCE_RAW_MODULES,
   createMountedComponentHarness,
   PLAYER_APP_COMPILED_MODULES,
 } from '../helpers/svelte-component-harness.js';
@@ -27,6 +29,7 @@ const harness = createMountedComponentHarness({
   rawModules: [
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
+    ...CHECK_EVIDENCE_RAW_MODULES,
     'src/ui/svelte/actions/dragDrop.js'
   ],
   compiledModules: [
@@ -34,6 +37,9 @@ const harness = createMountedComponentHarness({
     // the bench and the Produces heading draw, as one spread. A compiled component
     // missing from this list does not fail the suite, it HANGS it (# cancelled).
     ...PLAYER_APP_COMPILED_MODULES,
+    'src/ui/svelte/apps/crafting/detail/CheckEvidenceRows.svelte',
+    'src/ui/svelte/components/DiceTiles.svelte',
+    'src/ui/svelte/components/FactRow.svelte',
     'src/ui/svelte/apps/alchemy/EssenceChips.svelte',
     'src/ui/svelte/apps/alchemy/Workbench.svelte'
   ],
@@ -320,6 +326,24 @@ describe('Workbench (mounted)', () => {
       { status: 'interrupted', tone: 'warning', glyph: 'fa-triangle-exclamation' },
       { status: 'no-match-fizzle', tone: 'danger', glyph: 'fa-circle-xmark' }
     ];
+
+    it('states what a failed brew rolled under its message, and nothing of a secret roll', async () => {
+      const rowIds = async (check) => {
+        const target = await harness.mount({
+          mode: 'ready',
+          targetName: 'Elixir',
+          benchEmpty: false,
+          lastBrew: { status: 'check-failed', discovered: null, message: '', check },
+        });
+        return [...target.querySelectorAll('[data-check-evidence]')].map(
+          (row) => row.dataset.checkEvidence
+        );
+      };
+      assert.deepEqual(await rowIds(executedCheck()), ['rolled', 'target', 'preRolled', 'margin']);
+      harness.remount();
+      const secret = { rollMode: 'publicroll', secret: true };
+      assert.deepEqual(await rowIds(executedCheck(UNDER_DATA, secret)), []);
+    });
 
     for (const { status, tone, glyph } of BANNER_STATES) {
       it(`paints ${status} as the ${tone} notice, with its own glyph`, async () => {
