@@ -45,7 +45,7 @@ Seen the little gold-framed icons in the Components screen?
 They’re part of Relic, illustrated by Anika Roznowicz.
 Guild Artisans get the complete pack of 215 designs, from magical essences and catalysts to the formulae your players find tucked inside an old spellbook.
 
-<ul class="premium-icons">
+<ul class="premium-icons" aria-label="The six designs shown in Components">
   <li><img src="{{ '/img/premium/relic-stone-uncommon.webp' | relative_url }}" width="128" height="128" loading="lazy" alt=""><span>Stone (Uncommon)</span></li>
   <li><img src="{{ '/img/premium/relic-blood-common.webp' | relative_url }}" width="128" height="128" loading="lazy" alt=""><span>Blood (Common)</span></li>
   <li><img src="{{ '/img/premium/relic-entropy-legendary.webp' | relative_url }}" width="128" height="128" loading="lazy" alt=""><span>Entropy (Legendary)</span></li>
@@ -54,7 +54,7 @@ Guild Artisans get the complete pack of 215 designs, from magical essences and c
   <li><img src="{{ '/img/premium/relic-greater-formula.webp' | relative_url }}" width="128" height="128" loading="lazy" alt=""><span>Greater Formula</span></li>
 </ul>
 
-<ul class="premium-icons">
+<ul class="premium-icons" aria-label="One design at three rarities">
   <li><img src="{{ '/img/premium/relic-blood-common-framed.webp' | relative_url }}" width="128" height="128" loading="lazy" alt=""><span>Blood (Common)</span></li>
   <li><img src="{{ '/img/premium/relic-blood-uncommon-framed.webp' | relative_url }}" width="128" height="128" loading="lazy" alt=""><span>Blood (Uncommon)</span></li>
   <li><img src="{{ '/img/premium/relic-blood-legendary-framed.webp' | relative_url }}" width="128" height="128" loading="lazy" alt=""><span>Blood (Legendary)</span></li>

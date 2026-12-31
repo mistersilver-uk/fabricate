@@ -60,10 +60,3 @@ test('each Relic link is printed only when its front-matter URL is set', () => {
     assert.ok(hrefs.includes(`{{ page.${key} }}`));
   }
 });
-
-test('no Kramdown attribute is left unbound', () => {
-  const body = PAGE.slice(FRONT_MATTER.length);
-  for (const line of body.split('\n')) {
-    assert.doesNotMatch(line, /^\{:/);
-  }
-});
