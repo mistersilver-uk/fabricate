@@ -69,9 +69,24 @@ function droppedFailureSetsRow(recipes, mode, text) {
   return row('droppedFailureSets', 'warning', 'fa-layer-group', '', fill(sentence, values));
 }
 
+/** Whether the switch migrates or deletes any recipe. */
+const touchesRecipes = (summary) => summary.migrated + summary.deleted.length > 0;
+
+/**
+ * Whether a switch has anything for the GM to confirm: a recipe it migrates or deletes, the
+ * multi-step feature it turns off, or active runs that refuse it.
+ */
+export function modeChangeNeedsConfirmation({ summary, fromMode, toMode, runCount = 0 }) {
+  return (
+    touchesRecipes(summary) ||
+    summary.multiStepOff ||
+    Boolean(modeChangeRunRefusal({ fromMode, toMode, count: runCount }))
+  );
+}
+
 /** The rows every direction carries after its own: what migrates, drops, and the alchemy clamp. */
 function migrationRows(summary, mode, text, { withMigrate }) {
-  const rows = withMigrate ? [migrateRow(summary, mode, text)] : [];
+  const rows = withMigrate && touchesRecipes(summary) ? [migrateRow(summary, mode, text)] : [];
   if (summary.droppedIngredientSets.length > 0) {
     rows.push(droppedSetsRow(summary.droppedIngredientSets, text));
   }

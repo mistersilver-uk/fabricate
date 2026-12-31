@@ -2586,7 +2586,7 @@ export function registerSystemsCases() {
     );
   });
 
-  it('CraftingSettingsView stages a pressed resolution mode and writes nothing', async () => {
+  it('CraftingSettingsView hands a pressed resolution mode to the route model alone', async () => {
     const staged = [];
     mountCraftingSettingsView({
       selectedSystem: {
@@ -2596,10 +2596,8 @@ export function registerSystemsCases() {
         features: {},
       },
       settings: {
-        stage: (mode) => {
-          staged.push(mode);
-        },
-        save: async () => assert.fail('a press never saves'),
+        press: async (mode) => (staged.push(mode) ? null : undefined),
+        save: async () => assert.fail('the view never saves on a press'),
       },
     });
 
@@ -2613,7 +2611,7 @@ export function registerSystemsCases() {
     await tick();
     flushSync();
 
-    assert.deepEqual(staged, ['progressive'], 'the press stages the mode on the route model');
+    assert.deepEqual(staged, ['progressive'], 'the press reaches the route model');
     assert.equal(
       modeCard.querySelector('input[type="radio"][name="manager-crafting-resolution-mode"]:checked')
         ?.value,
