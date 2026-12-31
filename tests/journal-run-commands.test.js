@@ -2754,6 +2754,8 @@ describe('journal run command protocol', () => {
       'a shown failing roll names its tier too'
     );
     for (const [label, options] of [
+      ['secret, failed', { secret: true, success: false }],
+      ['blind, failed', { rollMode: 'blindroll', success: false }],
       ['secret', { secret: true }],
       ['blind', { rollMode: 'blindroll' }],
       ['blind, with its private roll handed back', { rollMode: 'blindroll', handoff: true }],

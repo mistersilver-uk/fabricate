@@ -2843,7 +2843,11 @@ describe('InventoryView (mounted) — player salvage surface', () => {
       check: null,
       awarded: [],
     };
-    assert.deepEqual(await marked(failure), [], 'a failed salvage that reached no tier marks no row');
+    assert.deepEqual(
+      await marked(failure),
+      [],
+      'a failed salvage that reached no tier marks no row'
+    );
     // One carrying the tier it reached marks it, and a net below the floor marks the Botch row.
     assert.deepEqual(await marked({ ...failure, outcomeId: 'o1', rollValue: -2 }), ['o1']);
     assert.deepEqual(await marked({ ...failure, outcomeId: 'o1', rollValue: -5 }), ['count-botch']);
