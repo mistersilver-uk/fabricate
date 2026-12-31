@@ -109,8 +109,7 @@
   const showUnknown = $derived(mode === 'untried');
   const showMissing = $derived(mode === 'assembling' && missing.length > 0);
 
-  // Brew status → tone + icon: the failed and interrupted states warn, never success-green or a
-  // fizzle's danger; `brewing` (world time) and `started` (Journal) inform.
+  // Brew status → tone + icon: a failed or interrupted brew warns; `brewing` and `started` inform.
   const WARNING = ['warning', 'fa-triangle-exclamation'];
   const BANNER_LOOKS = {
     success: ['success', 'fa-circle-check'],
@@ -143,12 +142,9 @@
 
   const bannerText = $derived.by(() => {
     if (!lastBrew) return '';
-    if (BANNER_COPY[bannerStatus]) {
-      const name = lastBrew.discovered;
-      return name
-        ? localize(DISCOVERED_COPY[bannerStatus], { name })
-        : localize(BANNER_COPY[bannerStatus]);
-    }
+    const name = lastBrew.discovered;
+    const copy = (name ? DISCOVERED_COPY : BANNER_COPY)[bannerStatus];
+    if (copy) return localize(copy, { name });
     if (bannerStatus === 'success' || bannerStatus === 'tiered-tier') {
       if (lastBrew.discovered) {
         return localize('FABRICATE.App.Alchemy.Banner.Discovered', { name: lastBrew.discovered });
@@ -619,8 +615,7 @@
     padding-top: var(--fab-space-5);
   }
 
-  /* The separation between this banner and the Brew button, which `.alchemy-brew-area` does
-     not provide; everything else is the notice's own geometry. */
+  /* The separation from the Brew button, which `.alchemy-brew-area` does not provide. */
   .alchemy-banner {
     display: grid;
     gap: var(--fab-space-2);
