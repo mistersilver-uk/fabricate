@@ -280,10 +280,12 @@
     align-self: center;
   }
 
-  /* An openable yield's button carries the chip's own gap and wrap, so the chip reads as it did. */
+  /* An openable yield's button carries the chip's own gap and wrap, so the chip reads as it did, and
+     not Foundry's 2em button floor, which stood it taller than a chip that opens nothing. */
   .fab-outcome-yield > :global(.fab-details-button) {
     flex-wrap: wrap;
     gap: 0 var(--fab-space-chip);
+    min-height: 0;
   }
 
   .fab-outcome-yield-glyph {
