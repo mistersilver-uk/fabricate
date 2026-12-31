@@ -25,6 +25,7 @@ async function seedInto(worldId) {
       },
     ]);
     Object.assign(globalThis, Object.fromEntries(documents));
+    // ratchet-exempt(lint): the seed runs in Foundry's page, where these classes are globals.
     globalThis.game = {
       world: { id: worldId },
       collections: new Map(TYPES.map((name) => [name, [{ id: 'mine' }]])),

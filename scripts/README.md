@@ -1259,8 +1259,8 @@ The View Lab has no map, so the canvas episodes (those with a `world`) are filme
 Draw their maps, start it with `npm run build` and `npm run test:foundry:up`, and give its address:
 
 ```sh
-python scripts/tutorials/maps.py tmp/maps
-node scripts/tutorials/capture.mjs craft-and-gather-on-the-map --foundry http://localhost:30000 --maps tmp/maps
+python scripts/tutorials/maps.py
+node scripts/tutorials/capture.mjs craft-and-gather-on-the-map --foundry http://localhost:30000
 ```
 
 Capturing one deletes that world's scenes, actors, items, journals and folders, replaces its Fabricate settings and adds a player.

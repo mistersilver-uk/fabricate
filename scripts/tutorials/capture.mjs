@@ -2,13 +2,13 @@
 /**
  * Capture one tutorial: its window shots, its caption and card lettering, and `manifest.json`.
  *
- *   node scripts/tutorials/capture.mjs <episode> [output-dir] [--lettering]
+ *   node scripts/tutorials/capture.mjs <episode> [--lettering] [--foundry <url>]
  *
- * The output defaults to `tmp/tutorials/<episode>/` (gitignored), a directory this tool owns.
+ * The output is `tmp/tutorials/<episode>/` (gitignored), a directory this tool owns.
  * `compose.py` turns it into the video. `--lettering` keeps the capture that is there and redraws
  * only its captions and cards, for a change of wording.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -62,23 +62,24 @@ async function main() {
     options: {
       lettering: { type: 'boolean' },
       foundry: { type: 'string' },
-      maps: { type: 'string' },
     },
   });
-  const [id, target] = positionals;
-  const file = join(HERE, `${id}.mjs`);
-  if (!id || !existsSync(file)) throw new Error(`no tutorial "${id ?? ''}" in scripts/tutorials`);
-  const { default: episode } = await import(pathToFileURL(file).href);
+  const [wanted = ''] = positionals;
+  const script = readdirSync(HERE).find((name) => name === `${wanted}.mjs`);
+  if (!script) throw new Error(`no tutorial "${wanted}" in scripts/tutorials`);
+  const { default: episode } = await import(pathToFileURL(join(HERE, script)).href);
+  if (!episode?.run) throw new Error(`"${wanted}" is not a tutorial`);
+  const { id } = episode;
   const cache = resolveChromeCache(ROOT);
   if (!cache) throw new Error(missingChromeMessage(ROOT));
-  const output = resolve(target ?? join(ROOT, 'tmp', 'tutorials', id));
+  const output = join(ROOT, 'tmp', 'tutorials', id);
   const font = (name) => readFileSync(join(ROOT, 'assets/fonts', name), 'base64');
   if (options.lettering) {
     await reletter({ episode, output, font });
     return;
   }
-  if (episode.world && !(options.foundry && options.maps)) {
-    throw new Error(`"${id}" is filmed in Foundry: pass --foundry <url> and --maps <directory>`);
+  if (episode.world && !options.foundry) {
+    throw new Error(`"${id}" is filmed in Foundry: pass --foundry <url>`);
   }
   prepare(output);
 
@@ -99,7 +100,7 @@ async function main() {
       captions: episode.captions,
       notices: episode.notices,
     });
-    if (episode.world) await take.boot(episode.world, resolve(options.maps));
+    if (episode.world) await take.boot(episode.world, join(ROOT, 'tmp', 'maps'));
     await episode.run(take);
     const manifest = {
       id,

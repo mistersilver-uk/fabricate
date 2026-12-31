@@ -69,6 +69,11 @@ def lerp(a, b, t):
     return tuple(x + (y - x) * t for x, y in zip(a, b))
 
 
+@lru_cache(maxsize=12)
+def opened(path, mode):
+    return Image.open(path).convert(mode)
+
+
 class Composer:
     """Plays the timeline, writing one RGB frame at a time to `sink`."""
 
@@ -83,7 +88,7 @@ class Composer:
         self.stage = self.build_stage()
         self.mask = Image.new("L", PANEL[2:], 0)
         ImageDraw.Draw(self.mask).rounded_rectangle((0, 0, PANEL[2] - 1, PANEL[3] - 1), RADIUS, 255)
-        self.pointer = self.load("cursor.png")
+        self.pointer = self.lettering("cursor.png")
         self.shot = self.caption = self.previous_caption = None
         self.caption_age = 10**6
         self.camera = self.camera_from = self.camera_to = self.whole
@@ -101,9 +106,6 @@ class Composer:
         grain = np.random.default_rng(1).normal(0, 1.2, soft.shape[:2])[..., None]
         return Image.fromarray(np.clip(soft + grain, 0, 255).astype(np.uint8))
 
-    def load(self, name):
-        return Image.open(self.source / name).convert("RGBA")
-
     def build_stage(self):
         x, y, w, h = PANEL
         shade = Image.new("L", SIZE, 0)
@@ -114,13 +116,11 @@ class Composer:
             (x - 2, y - 2, x + w + 1, y + h + 1), RADIUS + 2, outline=(122, 98, 74), width=2)
         return stage
 
-    @lru_cache(maxsize=4)
     def image(self, name):
-        return Image.open(self.source / name).convert("RGB")
+        return opened(self.source / name, "RGB")
 
-    @lru_cache(maxsize=8)
     def lettering(self, name):
-        return self.load(name)
+        return opened(self.source / name, "RGBA")
 
     def crop(self, name, camera):
         scale = self.manifest["shotScale"]

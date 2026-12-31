@@ -1,10 +1,9 @@
 """Draw the two plain maps the canvas tutorials walk over: a village green and a small region.
 
-    python scripts/tutorials/maps.py <output-dir>
+    python scripts/tutorials/maps.py
 """
 import math
 import random
-import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
@@ -121,7 +120,7 @@ def region():
 
 
 if __name__ == "__main__":
-    target = Path(sys.argv[1])
+    target = Path(__file__).resolve().parents[2] / "tmp" / "maps"
     target.mkdir(parents=True, exist_ok=True)
     village().save(target / "map-village.webp", quality=82)
     region().save(target / "map-region.webp", quality=82)
