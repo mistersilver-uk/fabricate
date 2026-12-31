@@ -2,7 +2,8 @@
  * OutcomeLadder's yield chips in a 240px column, measured in Chromium: every chip stays inside its
  * tier; a choice group keeps its whole name while its members wrap at whitespace, beside a short
  * name and under one that fills its line; a long item name wraps whole beside its picture with its
- * full name as its title, a long amount takes the next line; and a one-line chip is 24px tall.
+ * full name as its title, a long amount takes the next line; and a one-line chip is 24px tall,
+ * whether or not it opens its details.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -54,6 +55,13 @@ const TIERS = [
       { id: 'group', name: GROUP_NAME, icon: 'fas fa-list', detail: MEMBERS },
       { id: 'longgroup', name: LONG_GROUP_NAME, icon: 'fas fa-list', detail: MEMBERS },
       { id: 'short', name: 'Iron Nodule', icon: 'fas fa-hammer', quantity: '×2' },
+      {
+        id: 'opens',
+        name: 'Iron Bar',
+        icon: 'fas fa-bars',
+        quantity: '×1',
+        openLabel: 'Open Iron Bar',
+      },
       { id: 'dice', name: DICE_NAME, icon: 'fas fa-leaf', quantity: DICE_AMOUNT },
     ].map((item) => ({ ...item, props: { 'data-yield-id': item.id } })),
   },
@@ -64,6 +72,7 @@ const page = (markup) => `<!doctype html><html><head><meta charset="utf-8">
 <style>@layer modules {${readStylesheet()}}</style>
 <style>${SCOPED.map((name) => scopedComponentCss(resolve(repoRoot, component(name))).css).join('\n')}</style>
 <style>:root{--font-primary:Arial,sans-serif}</style>
+<style>@layer blocks{button{min-height:2em}}</style>
 </head><body class="game"><div class="fabricate fabricate-app">
   <div data-column style="width:${COLUMN}px">${markup}</div>
 </div></body></html>`;
@@ -140,7 +149,7 @@ before(async () => {
   await harness.setup();
   let markup;
   try {
-    markup = (await harness.mount({ tiers: TIERS })).innerHTML;
+    markup = (await harness.mount({ tiers: TIERS, onYield: () => {} })).innerHTML;
   } finally {
     harness.teardown();
   }
@@ -154,7 +163,7 @@ after(async () => {
 
 describe('OutcomeLadder yield chips at 240px, rendered', () => {
   it('keeps every chip inside its tier', () => {
-    assert.deepEqual(Object.keys(chips), ['long', 'group', 'longgroup', 'short', 'dice']);
+    assert.deepEqual(Object.keys(chips), ['long', 'group', 'longgroup', 'short', 'opens', 'dice']);
     for (const [id, { box, yields }] of Object.entries(chips)) {
       assert.ok(
         box.left >= yields.left - 0.5 && box.right <= yields.right + 0.5,
@@ -226,5 +235,9 @@ describe('OutcomeLadder yield chips at 240px, rendered', () => {
 
   it('draws a one-line chip at least 24px tall', () => {
     assert.ok(chips.short.box.height >= 24, `the chip is ${chips.short.box.height}px tall`);
+  });
+
+  it('draws an award that opens its details at the height of one that does not', () => {
+    assert.equal(chips.opens.box.height, chips.short.box.height);
   });
 });

@@ -1,8 +1,8 @@
 /**
  * `PickerRow`'s `leading` slot and kind slot measured in Chromium: the leading controls come first
  * in the row's controls, tab order follows what is seen at 412, 480 and 900px in both directions,
- * and the kind slot grows to the longest label a row offers while a row whose labels fit keeps
- * its width.
+ * the kind slot grows to the longest label a row offers while a row whose labels fit keeps its
+ * width, and a row's selects are as tall as its name field.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -32,6 +32,7 @@ const catalogue = {
   knowledge: [{ id: 'r-sword', label: 'Forge Sword', icon: 'fa-solid fa-book-open' }],
   component: [{ id: 'c-iron', label: 'Iron ingot', icon: 'fas fa-cube' }],
 };
+const LEVELS = [{ id: 'r-initiate', label: 'Initiate' }];
 const WIDTHS = [412, 480, 900];
 const knowledge = { ...unnamed('knowledge'), id: 'r-sword' };
 const iron = { ...unnamed('component'), id: 'c-iron' };
@@ -70,6 +71,13 @@ before(async () => {
       shortResult: await html({ kinds: ['component'] }, iron, { class: 'is-result' }),
       longIngredient: await html({ kinds }, knowledge, {}),
       shortIngredient: await html({ kinds: ['component'] }, iron, {}),
+      levelled: await html(
+        { kinds: ['standing', 'activity'] },
+        { ...standing, quantity: 1 },
+        {
+          catalogue: { ...catalogue, standing: [{ ...catalogue.standing[0], levels: LEVELS }] },
+        }
+      ),
       noSlot: await html({ kinds: ['standing'] }, standing, { amount: { format: 'signed' } }),
     };
     for (const [id, markup] of Object.entries(rows)) {
@@ -158,6 +166,19 @@ describe('PickerRow kind slot', () => {
     assert.equal((await width('shortResult')).slot, 132);
     assert.equal((await width('shortIngredient')).slot, 150);
     assert.equal((await width('longIngredient')).slot, 150);
+  });
+
+  it('stands the kind and level selects level with the name field', async () => {
+    const heights = (id) =>
+      tab.$$eval(
+        `[data-case="${id}"] :is(.manager-recipe-option-name-field, .fabricate-select-trigger)`,
+        (fields) => fields.map((field) => field.getBoundingClientRect().height)
+      );
+    for (const id of ['shortResult', 'shortIngredient', 'levelled']) {
+      const drawn = await heights(id);
+      assert.ok(drawn.length >= 2, `${id} draws a select and a name field`);
+      assert.deepEqual(new Set(drawn), new Set([34]), `${id}: ${drawn}`);
+    }
   });
 
   it('writes the label length on a row that needs it and on no other', async () => {
