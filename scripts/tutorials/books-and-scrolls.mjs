@@ -26,15 +26,23 @@ export default {
     title: {
       kicker: 'Fabricate tutorials · 5',
       text: 'Books and scrolls',
-      sub: 'Turn recipes into loot worth finding.',
+      sub: 'Recipes your players can find, borrow and lose.',
     },
-    gm: { kicker: 'GM setup', text: 'Now write the book', sub: 'Five short steps.' },
+    gm: {
+      kicker: 'GM setup',
+      text: 'Now write the book',
+      sub: 'It starts with any item you like.',
+    },
     scroll: {
       kicker: 'Optional',
       text: 'Make a scroll that burns up',
-      sub: 'One recipe, one use, no second helpings.',
+      sub: 'One recipe, good for one use.',
     },
-    burn: { kicker: 'Back to the players', text: 'Dinner is served', sub: 'Once.' },
+    burn: {
+      kicker: 'Back to the players',
+      text: 'Into the pot',
+      sub: 'The scroll is good for exactly one dinner.',
+    },
     end: {
       kicker: 'Fabricate for Foundry VTT',
       text: 'Go and hide some recipes',
@@ -46,23 +54,23 @@ export default {
     found: player('Then Wren borrows a cookbook.'),
     choice: player('Three recipes inside, but it teaches only one.'),
     learn: player('Choose well. The stew it is.'),
-    learned: player('Learned. The book has no more to teach Wren.'),
-    returned: player('The book goes back to the library. The stew stays.'),
-    cook: player('Wren can cook it from memory, for good.'),
+    learned: player('Learned. This copy has nothing more to teach Wren.'),
+    returned: player('The book goes back to the library. Wren keeps the stew.'),
+    cook: player('Wren can cook it from memory now.'),
     hide: gm(1, 'In Crafting settings, set recipe visibility to Knowledge.'),
-    drop: gm(2, 'Open Books & Scrolls and drag in any item.'),
+    drop: gm(2, 'Open Books & Scrolls and drag in the item to use.'),
     contents: gm(3, 'Choose the recipes it holds.'),
     limit: gm(4, 'Limit how many recipes each copy teaches.'),
     save: gm(5, 'Save it, then hide the book somewhere good.'),
-    item: scroll(1, 'This system uses Item visibility: no scroll, no recipe.'),
+    item: scroll(1, 'Choose Item visibility: no scroll in hand, no recipe.'),
     register: scroll(1, 'Drag in the scroll.'),
     write: scroll(2, 'Give it one recipe.'),
     uses: scroll(3, 'Limit it to one use, then it is destroyed.'),
     saved: scroll(3, 'Save, and it is ready to loot.'),
     held: player('A scorched scroll, good for one use.'),
     open: player('Craft opens its recipe.'),
-    burned: player('The scroll burns up, and its recipe goes with it.'),
-    served: player('But dinner is served: one Dragon Chilli.'),
+    burned: player('The scroll burns up, and takes its recipe with it.'),
+    served: player('Worth it, for one Dragon Chilli.'),
   },
 
   async run(take) {
@@ -139,7 +147,7 @@ export default {
     await take.click('#manager-crafting-nav-settings', { ms: 500 });
     await take.reveal('[data-crafting-visibility-section]');
     take.frame(VISIBILITY);
-    take.hold(2600);
+    await take.click('[data-crafting-visibility-mode-option="item"]', { ms: 2600 });
     take.say('register');
     take.frame();
     await take.click(BOOKS, { ms: 700 });

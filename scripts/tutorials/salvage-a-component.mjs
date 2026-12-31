@@ -37,20 +37,24 @@ export default {
       text: 'Salvage a component',
       sub: 'Break old gear back into materials.',
     },
-    gm: { kicker: 'GM setup', text: 'Now set it up yourself', sub: 'Four short steps.' },
+    gm: {
+      kicker: 'GM setup',
+      text: 'Now set it up yourself',
+      sub: 'Decide what a longsword is made of.',
+    },
     check: {
       kicker: 'Optional',
-      text: 'Let the dice decide',
-      sub: 'Add risk, variance and a little suspense.',
+      text: 'Add a dice roll',
+      sub: 'Some variance, for players who love to roll.',
     },
     roll: {
       kicker: 'Back to the players',
-      text: 'Roll to find out',
-      sub: 'Same swords, new stakes.',
+      text: 'Two swords, two rolls',
+      sub: 'It could be good steel. It could be bent scrap.',
     },
     end: {
       kicker: 'Fabricate for Foundry VTT',
-      text: 'Let nothing go to waste',
+      text: 'Put that old gear to use',
       sub: 'Full guide: mistersilver-uk.github.io/fabricate',
     },
   },
@@ -58,28 +62,29 @@ export default {
     pack: player('Wren is carrying a pile of old gear.'),
     tab: player('The Salvage tab shows what a sword breaks into.'),
     salvage: player('One click breaks it down.'),
-    done: player('One sword gone. Steel and leather gained.'),
-    pick: player('Got more? Shift-click to select several.'),
-    bulk: player('Then salvage them all together.'),
-    haul: player('Three items broken down in one go.'),
+    done: player('The sword is gone, and Wren has steel and leather.'),
+    pick: player('Shift-click to select more than one.'),
+    bulk: player('Then salvage them all in one go.'),
+    haul: player('That’s three old things turned into materials.'),
     open: gm(1, 'In Component Rules, edit the item’s rules.'),
     set: gm(2, 'Under Salvage, add a result set.'),
     results: gm(2, 'Add everything the item breaks into.'),
     amount: gm(2, 'Set how much of each comes back.'),
     enable: gm(3, 'Switch salvage on for this item.'),
     save: gm(4, 'Save, and it is ready to break down.'),
-    mode: check(1, 'In Crafting settings, route salvage by check.'),
-    premade: check(2, 'This system’s check is ready made: roll a d20.'),
+    mode: check(1, 'In Crafting settings, set salvage to Routed by check.'),
+    premade: check(2, 'Open the Salvage check. This one rolls a d20.'),
     bands: check(2, '12 or more is a clean break. Less is botched.'),
-    worse: check(3, 'Add a second, worse result set to the item.'),
-    route: check(4, 'Switch salvage on, and match results to outcomes.'),
-    saved: check(4, 'Save, and every salvage is a roll.'),
-    odds: player('Now each outcome gives back something different.'),
-    roll: player('Will it come apart cleanly?'),
-    botched: player('Botched! All that’s left is bent scrap.'),
-    again: player('One sword left. Try again?'),
-    clean: player('An 18! Good steel and leather.'),
-    haulRolled: player('You never know until you roll.'),
+    worse: check(3, 'Give the sword a second result set, for a bad roll.'),
+    route: check(4, 'Changing mode switched salvage off. Turn it back on.'),
+    match: check(4, 'Then match each result set to an outcome.'),
+    saved: check(4, 'Save. Now every salvage takes a roll.'),
+    odds: player('A clean break gives good materials. A botch gives scrap.'),
+    roll: player('Here goes the first sword.'),
+    botched: player('Botched. All that’s left is bent scrap.'),
+    again: player('One sword left. Deep breath.'),
+    clean: player('An 18, and a clean break: good steel and leather.'),
+    haulRolled: player('Good haul, if nobody asks about the bent scrap.'),
   },
 
   async run(take) {
@@ -147,7 +152,7 @@ export default {
     await take.reveal(SALVAGE, { margin: 12 });
     take.hold(900);
     take.say('amount');
-    await take.click(`${SALVAGE} [data-stepper-increment] >> nth=1`, { ms: 2300 });
+    await take.click(`${SALVAGE} [data-stepper-increment]`, { ms: 2300 });
     take.say('enable');
     await take.click('[data-recipe-field="salvageEnabled"]', { ms: 2400 });
     take.say('save');
@@ -192,7 +197,8 @@ export default {
     await take.click(option('Bent Scrap'), { ms: 1300 });
     take.say('route');
     await take.reveal(SALVAGE, { margin: 12 });
-    await take.click('[data-recipe-field="salvageEnabled"]', { ms: 700 });
+    await take.click('[data-recipe-field="salvageEnabled"]', { ms: 1700 });
+    take.say('match');
     await take.reveal('[data-salvage-routing]', { margin: 250 });
     await take.click('[data-salvage-route="Botched"]', { ms: 400 });
     await take.click(option('Botched'), { ms: 500 });

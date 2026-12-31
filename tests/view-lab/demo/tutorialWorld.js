@@ -7,7 +7,10 @@ import { settingsKey } from '../foundry/installFoundryShim.js';
 import { createLocalizer, toI18nStub } from '../labI18n.js';
 import { buildCastActors, buildDocumentIndex, giveRecipeItem } from '../world/labActors.js';
 import { component, ICON_BASE, recipe, simpleSet } from '../world/labContent.js';
+import { seedFabricateFlag } from '../world/labFlags.js';
 import { bootLabRuntime, LAB_WORLD_TIME } from '../world/labWorld.js';
+
+import { depthStates } from './tutorialDepth.js';
 
 export const TUTORIAL_SYSTEM_ID = 'tutorial-herbalism';
 export const TUTORIAL_RECIPE_ID = 'tutorial-r-healing';
@@ -29,10 +32,16 @@ export const TUTORIAL_SMITHING = Object.freeze({
   FORGE_RECIPE: 'tutorial-r-longsword',
 });
 
+/** What the GM calls the masterwork's coins, and why the player gets them. */
+export const TUTORIAL_TIP = Object.freeze({
+  label: 'Patron’s tip',
+  reason: 'For work worth showing off.',
+});
+
 export const TUTORIAL_ALCHEMY = Object.freeze({
   SYSTEM: 'tutorial-hedge-witchery',
   ROOT: 'tut-ember-root',
-  HONEY: 'tut-honey',
+  SPIRITS: 'tut-spirits',
   TOADSTOOL: 'tut-toadstool',
   FIRE: 'tut-fire-breath',
   SLEEP: 'tut-sleeping-draught',
@@ -44,7 +53,7 @@ export const TUTORIAL_COOKERY = Object.freeze({
   SYSTEM: 'tutorial-camp-cookery',
   MEAT: 'tut-mystery-meat',
   MUSHROOM: 'tut-mushroom',
-  RADISH: 'tut-dragon-radish',
+  PEPPER: 'tut-dragon-pepper',
   STEW: 'tut-stew',
   SKEWER: 'tut-skewer',
   SOUP: 'tut-soup',
@@ -61,12 +70,9 @@ const COMPONENTS = [
   component(TUTORIAL_ITEMS.HERB, 'Moonpetal Herb', 'commodities/flowers/cornflower-blue.webp', {
     description: 'A night-blooming flower that closes wounds as readily as its own petals.',
   }),
-  component(
-    TUTORIAL_ITEMS.VIAL,
-    'Glass Vial',
-    'consumables/potions/bottle-round-empty-glass.webp',
-    { description: 'Clean, stoppered and ready for something better than air.' }
-  ),
+  component(TUTORIAL_ITEMS.VIAL, 'Glass Vial', 'consumables/potions/vial-cork-empty.webp', {
+    description: 'Clean, stoppered and ready for something better than air.',
+  }),
   component(
     TUTORIAL_ITEMS.POTION,
     'Healing Potion',
@@ -190,13 +196,13 @@ const MATERIALS = [
 const SCRAP = component(
   TUTORIAL_SMITHING.SCRAP,
   'Bent Scrap',
-  'commodities/metal/fragments-steel-barbed.webp',
+  'commodities/metal/fragments-sword-steel.webp',
   { description: 'It was a sword until somebody hurried.' }
 );
 
 const yields = (...results) =>
   results.map(([componentId, quantity]) => ({ componentId, quantity }));
-const CLEAN = yields([TUTORIAL_SMITHING.STEEL, 1], [TUTORIAL_SMITHING.LEATHER, 2]);
+const CLEAN = yields([TUTORIAL_SMITHING.STEEL, 2], [TUTORIAL_SMITHING.LEATHER, 1]);
 const BOTCHED = yields([TUTORIAL_SMITHING.SCRAP, 1]);
 
 /** Salvage that awards one result set, and a second on a failed roll where `botched` is given. */
@@ -313,7 +319,7 @@ const FORGING_CHECK = {
 
 const forged = (id, name, tier, results) => ({ id, name, checkOutcomeIds: [tier], results });
 const FORGE_MATERIALS = simpleSet('s1', {
-  [TUTORIAL_SMITHING.STEEL]: 2,
+  [TUTORIAL_SMITHING.STEEL]: 3,
   [TUTORIAL_SMITHING.LEATHER]: 1,
 });
 const FORGE_FEE = {
@@ -337,7 +343,7 @@ const FORGE_LONGSWORD = recipe(
       ]),
       forged('rg-master', 'Masterwork', 'tut-forge-master', [
         { componentId: TUTORIAL_SMITHING.MASTERWORK, quantity: 1 },
-        { id: 'tut-tip', kind: 'currency', unit: 'gp', quantity: 5, label: 'Patron’s tip' },
+        { id: 'tut-tip', kind: 'currency', unit: 'gp', quantity: 5, ...TUTORIAL_TIP },
       ]),
     ],
   }
@@ -345,17 +351,17 @@ const FORGE_LONGSWORD = recipe(
 const FORGE_COMPONENTS = [SWORD, MASTERWORK, ...MATERIALS];
 
 const REAGENTS = [
+  component(TUTORIAL_ALCHEMY.ROOT, 'Ember Root', 'consumables/vegetable/root-brown-orange.webp', {
+    description: 'Hot enough to blister a careless thumb.',
+  }),
   component(
-    TUTORIAL_ALCHEMY.ROOT,
-    'Ember Root',
-    'consumables/vegetable/root-carrot-glowing-orange.webp',
+    TUTORIAL_ALCHEMY.SPIRITS,
+    'Strong Spirits',
+    'consumables/drinks/alcohol-jar-spirits-gray.webp',
     {
-      description: 'Hot enough to blister a careless thumb.',
+      description: 'Strictly for medicinal purposes.',
     }
   ),
-  component(TUTORIAL_ALCHEMY.HONEY, 'Wild Honey', 'consumables/food/honey-beehive-brown.webp', {
-    description: 'Sweet, sticky, and defended to the last bee.',
-  }),
   component(
     TUTORIAL_ALCHEMY.TOADSTOOL,
     'Spotted Toadstool',
@@ -385,14 +391,14 @@ const SECRETS = [
     TUTORIAL_ALCHEMY.FIRE_RECIPE,
     'Fire Breath Potion',
     FIRE_IMAGE,
-    { [TUTORIAL_ALCHEMY.ROOT]: 1, [TUTORIAL_ALCHEMY.HONEY]: 1 },
+    { [TUTORIAL_ALCHEMY.ROOT]: 1, [TUTORIAL_ALCHEMY.SPIRITS]: 1 },
     TUTORIAL_ALCHEMY.FIRE
   ),
   secret(
     TUTORIAL_ALCHEMY.SLEEP_RECIPE,
     'Sleeping Draught',
     SLEEP_IMAGE,
-    { [TUTORIAL_ALCHEMY.TOADSTOOL]: 2, [TUTORIAL_ALCHEMY.HONEY]: 1 },
+    { [TUTORIAL_ALCHEMY.TOADSTOOL]: 2, [TUTORIAL_ALCHEMY.SPIRITS]: 1 },
     TUTORIAL_ALCHEMY.SLEEP
   ),
 ];
@@ -413,7 +419,7 @@ const alchemyState = (recipes, config = {}) => ({
   components: [...REAGENTS, ...BREWS],
   pack: {
     [TUTORIAL_ALCHEMY.ROOT]: 4,
-    [TUTORIAL_ALCHEMY.HONEY]: 3,
+    [TUTORIAL_ALCHEMY.SPIRITS]: 3,
     [TUTORIAL_ALCHEMY.TOADSTOOL]: 3,
   },
 });
@@ -455,9 +461,9 @@ const LARDER = [
     { description: 'Probably the edible kind.' }
   ),
   component(
-    TUTORIAL_COOKERY.RADISH,
-    'Dragon Radish',
-    'consumables/vegetable/radish-scarlet-shunkyo-long-red.webp',
+    TUTORIAL_COOKERY.PEPPER,
+    'Dragon Pepper',
+    'consumables/vegetable/pepper-scorpion-chili-red.webp',
     { description: 'Named by the one survivor.' }
   ),
   component(TUTORIAL_COOKERY.STEW, 'Hearty Stew', DISHES.stew, {
@@ -509,7 +515,7 @@ const CHILLI_RECIPE = dish(
   TUTORIAL_COOKERY.CHILLI_RECIPE,
   'Dragon Chilli',
   DISHES.chilli,
-  { [TUTORIAL_COOKERY.MEAT]: 1, [TUTORIAL_COOKERY.RADISH]: 1 },
+  { [TUTORIAL_COOKERY.MEAT]: 1, [TUTORIAL_COOKERY.PEPPER]: 1 },
   TUTORIAL_COOKERY.CHILLI,
   'Stir at arm’s length.'
 );
@@ -560,7 +566,7 @@ const cookeryState = (visibilityMode, registered, { held = [], learned = [] } = 
   pack: {
     [TUTORIAL_COOKERY.MEAT]: 3,
     [TUTORIAL_COOKERY.MUSHROOM]: 4,
-    [TUTORIAL_COOKERY.RADISH]: 1,
+    [TUTORIAL_COOKERY.PEPPER]: 1,
   },
 });
 
@@ -591,8 +597,8 @@ const STATES = {
   returned: cookeryState('knowledge', [COOKBOOK], { learned: [TUTORIAL_COOKERY.STEW_RECIPE] }),
   // Finished recipes in a system where the GM has yet to hide any.
   unbound: cookeryState('global', []),
-  // Recipes that need an item in hand, with no scroll registered yet.
-  unscrolled: cookeryState('item', []),
+  // Finished recipes, before the GM ties one to a scroll.
+  unscrolled: cookeryState('knowledge', []),
   // A one-use scroll in hand, for the player.
   scroll: cookeryState('item', [CHILLI_SCROLL], { held: [CHILLI_SCROLL] }),
   // The finished system beside a premade check the GM has yet to switch on.
@@ -652,6 +658,13 @@ const STATES = {
     { [TUTORIAL_SMITHING.SWORD]: 2 },
     { salvageCraftingCheck: SALVAGE_CHECK, salvageResolutionMode: 'routed' }
   ),
+  ...depthStates({
+    simpleSystem,
+    cookeryState,
+    COOKBOOK,
+    CHILLI_SCROLL,
+    COOKERY: TUTORIAL_COOKERY,
+  }),
 };
 
 const CHARACTER = Object.freeze({
@@ -663,38 +676,82 @@ const CHARACTER = Object.freeze({
 /** The persisted content of one state, shaped as `buildLabContent()` returns the lab's. */
 export function buildTutorialContent(state) {
   if (!Object.hasOwn(STATES, state)) throw new Error(`no tutorial state "${state}"`);
-  const { systems, recipes, components, recipeItems = [] } = structuredClone(STATES[state]);
+  const {
+    systems,
+    recipes,
+    components,
+    environments = [],
+    gatheringConfig = { tasks: [], events: [], systems: {} },
+    tools = [],
+    items = [],
+    essences = ESSENCES,
+    recipeItems = [],
+  } = structuredClone(STATES[state]);
   return {
     systems,
     recipes,
-    environments: [],
-    gatheringConfig: { tasks: [], events: [], systems: {} },
+    environments,
+    gatheringConfig,
     components,
-    tools: [],
-    recipeItems,
+    tools,
+    essences,
+    // World Items beyond the system's own, such as one the GM is about to make a Tool.
+    recipeItems: [...recipeItems, ...items],
   };
 }
 
-/** The tutorial's one character, carrying what the state gives them. */
+/** The tutorial's characters: Wren, carrying what the state gives them, and any companions. */
 export function buildTutorialActors(content, state) {
-  const { pack, held = [], learned = [] } = STATES[state];
-  const learnedRecipes = Object.fromEntries(
-    learned.map((id) => [id, { sourceItemUuid: null, learnedAt: LAB_WORLD_TIME }])
+  const { pack, held = [], learned = [], learnedFrom = {}, companions = [] } = STATES[state];
+  const cast = [
+    { definition: CHARACTER, pack, held, learned, learnedFrom },
+    ...companions.map((entry) => ({ pack: {}, held: [], learned: [], learnedFrom: {}, ...entry })),
+  ];
+  const remember = (id, sourceItemUuid) => [id, { sourceItemUuid, learnedAt: LAB_WORLD_TIME }];
+  const actorFlags = Object.fromEntries(
+    cast.flatMap(({ definition, ...known }) => {
+      const learnedRecipes = Object.fromEntries([
+        ...known.learned.map((id) => remember(id, null)),
+        ...Object.entries(known.learnedFrom).map(([id, uuid]) => remember(id, uuid)),
+      ]);
+      return Object.keys(learnedRecipes).length > 0
+        ? [[definition.id, { fabricate: { fabricate: { learnedRecipes } } }]]
+        : [];
+    })
   );
-  const actorFlags = { [CHARACTER.id]: { fabricate: { fabricate: { learnedRecipes } } } };
-  const actors = buildCastActors(learned.length > 0 ? { ...content, actorFlags } : content, {
-    definitions: [CHARACTER],
-    inventories: { [CHARACTER.id]: pack },
-  });
-  for (const { id, registeredItemUuid, name, img } of held) {
-    giveRecipeItem(actors[0], {
-      id: `copy-${id}`,
-      uuid: registeredItemUuid,
-      name,
-      icon: img.replace(`${ICON_BASE}/`, ''),
-    });
+  const actors = buildCastActors(
+    { ...content, actorFlags },
+    {
+      definitions: cast.map(({ definition }) => definition),
+      inventories: Object.fromEntries(cast.map((entry) => [entry.definition.id, entry.pack])),
+    }
+  );
+  for (const [index, entry] of cast.entries()) {
+    for (const { id, registeredItemUuid, name, img, usage, taught } of entry.held) {
+      const copy = giveRecipeItem(actors[index], {
+        id: `copy-${id}`,
+        uuid: registeredItemUuid,
+        name,
+        icon: img.replace(`${ICON_BASE}/`, ''),
+        usage,
+      });
+      if (taught)
+        seedFabricateFlag(copy, ['fabricate', 'recipeItemLearning'], { learnedCount: taught });
+    }
+  }
+  // The Knowledge page looks a copy up by id, as Foundry's collection allows and an array does not.
+  for (const { items } of actors) {
+    Object.defineProperty(items, 'get', { value: (id) => items.find((item) => item.id === id) });
   }
   return actors;
+}
+
+/** Name each world Item's document type, which a broken Tool's replacement is checked against. */
+function asItems(documents) {
+  for (const [uuid, document] of documents) {
+    if (uuid.startsWith('Item.')) document.documentName = 'Item';
+  }
+  return documents;
 }
 
 /** One state's persisted settings, keyed as `game.settings` holds them. */
@@ -708,11 +765,12 @@ export function buildTutorialSettings(content, actors) {
   put('gatheringParties', []);
   put('currencyConfig', structuredClone(CURRENCY));
   put('essenceScope', {
-    entities: structuredClone(ESSENCES),
+    entities: structuredClone(content.essences),
     defaults: {},
     membership: {},
   });
   put('lastCraftingActor', actors[0].id);
+  put('lastGatheringActor', actors[0].id);
   put('lastComponentSources', [actors[0].id]);
   put('lastManagedCraftingSystem', content.systems[0]?.id ?? '');
   put('managerRailCollapsed', false);
@@ -737,7 +795,7 @@ export async function buildTutorialWorld({ state, seed = 1 }) {
     seed,
     content,
     settings: buildTutorialSettings(content, actors),
-    documents: buildDocumentIndex(content, actors),
+    documents: asItems(buildDocumentIndex(content, actors)),
     actorList: actors,
     macros: [],
     scenes: [],

@@ -2,6 +2,7 @@
  * Tutorial 4: one forging recipe whose roll picks the result, first as a player crafts it, then as
  * the GM routes a premade check's outcomes to result sets, then twice more with worse and better luck.
  */
+import { TUTORIAL_TIP as TIP } from '../../tests/view-lab/demo/tutorialWorld.js';
 import { REGIONS } from './director.mjs';
 
 const PLAYER = 'fabricate-app';
@@ -17,6 +18,9 @@ const ASSIGN = '[data-route-sources-assign]';
 const OUTCOMES = [505, 482, 665];
 /** The second result set, below the first. */
 const SECOND_SET = [225, 393, 900];
+/** The second set's coins, with the name and the reason the player reads beside them. */
+const REWARD = [225, 380, 900];
+const REWARD_REASON = '[data-recipe-reward-reason]';
 /** The roll streams: solid work first, and a botch followed by a masterwork. */
 const SOLID_SEED = 1;
 const LUCKY_SEED = 9;
@@ -39,42 +43,47 @@ export default {
       text: 'Let the roll decide',
       sub: 'One recipe, three ways it can go.',
     },
-    gm: { kicker: 'GM setup', text: 'Now set it up yourself', sub: 'Six short steps.' },
+    gm: {
+      kicker: 'GM setup',
+      text: 'Now set it up yourself',
+      sub: 'Three outcomes, two swords and a tip.',
+    },
     roll: {
       kicker: 'Back to the players',
-      text: 'Roll to find out',
-      sub: 'Risk, variance and a little suspense.',
+      text: 'Two more swords, two more rolls',
+      sub: 'The forge wants its gold either way.',
     },
     end: {
       kicker: 'Fabricate for Foundry VTT',
-      text: 'How lucky do they feel?',
+      text: 'Give them something to roll for',
       sub: 'Full guide: mistersilver-uk.github.io/fabricate',
     },
   },
   captions: {
     needs: player('This sword takes steel, leather and 1 gold for the forge.'),
     outcomes: player('What comes out of the fire depends on the roll.'),
-    roll: player('So roll!'),
+    roll: player('Time to roll.'),
     solid: player('Solid work: one good longsword.'),
     mode: gm(1, 'In Crafting settings, switch to Routed by check.'),
-    premade: gm(2, 'This system’s check is ready made: roll a d20.'),
-    bands: gm(2, 'Each part of the range is an outcome.'),
+    premade: gm(2, 'Open the Crafting check. This one rolls a d20.'),
+    bands: gm(2, 'Under 8 is botched. 16 or more is a masterwork.'),
     draft: gm(3, 'Create a recipe and name it.'),
-    kinds: gm(4, 'Ask for components, tags, essences or currency.'),
-    ingredients: gm(4, 'Add the materials.'),
+    kinds: gm(4, 'Anything on this list can be an ingredient.'),
+    ingredients: gm(4, 'Add three steel and some leather.'),
     fee: gm(4, 'Then the coin: 1 gold for the forge.'),
-    set: gm(5, 'Add a result set for each outcome that makes something.'),
-    assign: gm(5, 'Assign it to the outcome that earns it.'),
-    awards: gm(5, 'Give components or currency.'),
-    better: gm(5, 'A better roll earns a better sword.'),
-    tip: gm(5, 'And why not a tip from a happy patron?'),
+    set: gm(5, 'Results go in sets, one for each outcome that pays out.'),
+    assign: gm(5, 'Assign this set to Solid work.'),
+    awards: gm(5, 'Then choose what it gives.'),
+    better: gm(5, 'Add a second set, for the masterwork.'),
+    tip: gm(5, 'A masterwork also earns a tip: 5 gold.'),
+    why: gm(5, 'Name the award, and say why they got it.'),
     enable: gm(6, 'Save it, then switch it on.'),
     finish: { kicker: 'All set', text: 'Now every sword is a gamble.' },
-    again: player('Same recipe, same materials. Feeling lucky?'),
-    botched: player('Botched! Steel, leather and gold, all gone.'),
-    retry: player('There’s enough for another try.'),
-    master: player('A masterwork, and 5 gold from a happy patron.'),
-    reward: player('You never know until you roll.'),
+    again: player('Wren pays up and goes again.'),
+    botched: player('Botched. Steel, leather and gold, all gone.'),
+    retry: player('There’s enough left for one more.'),
+    master: player('A masterwork, and a tip from a happy patron.'),
+    reward: player('Worth every bit of that wasted steel.'),
   },
 
   async run(take) {
@@ -133,6 +142,7 @@ export default {
     await take.click('[data-menu-item="ingredient-component"]', { ms: 300 });
     await pick(take, 'Steel', 'Steel Ingot', 500);
     take.frame(REGIONS.widePage);
+    await take.click(`${PANEL} [data-stepper-increment]`, { ms: 250 });
     await take.click(`${PANEL} [data-stepper-increment]`, { ms: 700 });
     await take.click(ADD_INGREDIENT, { ms: 300 });
     await take.click('[data-menu-item="ingredient-component"]', { ms: 300 });
@@ -169,7 +179,12 @@ export default {
     await take.click('[data-menu-item="result-currency"]', { ms: 300 });
     await pick(take, 'Gold', 'Gold', 500);
     take.frame(REGIONS.widePage);
-    await take.type('[data-stepper-input] >> nth=2', '5', { clear: true, ms: 1700 });
+    await take.type('[data-stepper-input] >> nth=2', '5', { clear: true, ms: 900 });
+    take.say('why');
+    await take.reveal(REWARD_REASON, { margin: 420 });
+    take.frame(REWARD);
+    await take.type('[data-recipe-reward-label]', TIP.label, { ms: 500 });
+    await take.type(REWARD_REASON, TIP.reason, { ms: 2200 });
     take.say('enable');
     take.frame();
     await take.click('button:has-text("Save recipe")', { ms: 700 });

@@ -384,6 +384,7 @@ export function buildCastActors(content, { definitions, inventories }) {
           // it, which is what `keepId` is for.
           const id = (options?.keepId === true && spec._id) || mintId();
           const item = {
+            documentName: 'Item',
             uuid: `${actor.uuid}.Item.${id}`,
             id,
             name: spec.name,
@@ -448,6 +449,7 @@ export function giveRecipeItem(actor, copy) {
   item.parent = actor;
   installDeleteSemantics(item, actor);
   actor.items.push(item);
+  return item;
 }
 
 /** The knowledge book {@link seedLearnableBook} hands Brenna: its learn cap covers all three recipes. */

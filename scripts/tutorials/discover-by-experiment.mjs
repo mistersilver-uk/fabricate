@@ -21,7 +21,7 @@ const check = (step, text) => ({ kicker: `Add a roll · step ${step} of 3`, text
 const player = (text) => ({ kicker: 'What players see', text });
 const reagent = (id) => `[data-alchemy-inventory-row="${id}"]`;
 const ROOT = reagent('tut-ember-root');
-const HONEY = reagent('tut-honey');
+const SPIRITS = reagent('tut-spirits');
 const TOADSTOOL = reagent('tut-toadstool');
 const BANNER = '[data-alchemy-banner]';
 
@@ -39,50 +39,54 @@ export default {
       text: 'Discover recipes by experiment',
       sub: 'Mix things together. See what happens.',
     },
-    gm: { kicker: 'GM setup', text: 'Now hide your own', sub: 'Five short steps.' },
+    gm: {
+      kicker: 'GM setup',
+      text: 'Now hide your own',
+      sub: 'One secret recipe, for someone else to find.',
+    },
     check: {
       kicker: 'Optional',
-      text: 'Let the dice decide',
-      sub: 'Add risk, variance and a little suspense.',
+      text: 'Add a dice roll',
+      sub: 'Even the right recipe can go up in smoke.',
     },
     roll: {
       kicker: 'Back to the players',
-      text: 'Roll to find out',
-      sub: 'Same secrets, new stakes.',
+      text: 'Back to the bench',
+      sub: 'The right ingredients are only half the job.',
     },
     end: {
       kicker: 'Fabricate for Foundry VTT',
-      text: 'What will they find?',
+      text: 'Go and keep a few secrets',
       sub: 'Full guide: mistersilver-uk.github.io/fabricate',
     },
   },
   captions: {
     bench: player('In Alchemy, nobody hands you the recipes.'),
-    secrets: player('You only know how many are left to find.'),
-    mix: player('Pick some ingredients and experiment.'),
+    secrets: player('All Wren knows is how many there are to find.'),
+    mix: player('Pick some ingredients and try them.'),
     fizzle: player('It fizzles, and the ingredients are gone.'),
-    again: player('Try something else: ember root and wild honey.'),
-    found: player('Discovered! That makes a Fire Breath Potion.'),
-    known: player('Now it’s a known recipe. Click it to fill the bench.'),
+    again: player('Next try: ember root and strong spirits.'),
+    found: player('That works! Wren discovers the Fire Breath Potion.'),
+    known: player('It’s on the list now. Click it to fill the bench.'),
     left: player('One secret still to find.'),
     mode: gm(1, 'In Crafting settings, switch the system to Alchemy.'),
     global: gm(1, 'Keep visibility on Global: players learn by brewing.'),
     draft: gm(2, 'Create a recipe and name it.'),
-    kinds: gm(3, 'Ask for components, tags, essences or currency.'),
-    ingredients: gm(3, 'Add the secret ingredients.'),
-    awards: gm(4, 'Give components, currency or recipe knowledge.'),
-    result: gm(4, 'Add what they make.'),
+    kinds: gm(3, 'Anything on this list can be an ingredient.'),
+    ingredients: gm(3, 'These two are components. Add them both.'),
+    awards: gm(4, 'A recipe can give any of these.'),
+    result: gm(4, 'This one makes a potion.'),
     enable: gm(5, 'Save it, then switch it on.'),
     finish: { kicker: 'All set', text: 'Your players can start experimenting.' },
-    premade: check(1, 'This system’s check is ready made. Switch it on.'),
+    premade: check(1, 'Open Checks and switch this one on.'),
     odds: check(1, 'A matching brew now needs 12 or more on a d20.'),
     learn: check(2, 'Keep this on, and even a failed brew teaches the recipe.'),
-    saved: check(3, 'Save, and every match is a roll.'),
-    remix: player('The same mix, but now it takes a roll.'),
-    clue: player('Only a real recipe asks for one. That’s a clue!'),
-    failed: player('Failed! But now they know the recipe.'),
+    saved: check(3, 'Save. A match now takes a roll to brew.'),
+    remix: player('Same ingredients, but this time there’s a roll.'),
+    clue: player('Only a real recipe asks for a roll, so Wren is close.'),
+    failed: player('It fails, but Wren has learned the recipe.'),
     retry: player('Fill the bench and roll again.'),
-    brewed: player('Brewed! You never know until you roll.'),
+    brewed: player('There it is: one Fire Breath Potion. Stand back.'),
   },
 
   async run(take) {
@@ -105,7 +109,7 @@ export default {
     take.hold(3000);
     take.say('again');
     await take.click(ROOT, { ms: 700 });
-    await take.click(HONEY, { ms: 1300 });
+    await take.click(SPIRITS, { ms: 1300 });
     await take.click(BREW, { ms: 200 });
     await take.expect(KNOWN, 'the second mix discovered nothing');
     take.say('found');
@@ -144,7 +148,7 @@ export default {
     await pick(take, 'Ember', 'Ember Root', 700);
     await take.click('[data-recipe-add="ingredient"]', { ms: 400 });
     await take.click('[data-menu-item="ingredient-component"]', { ms: 300 });
-    await pick(take, 'Honey', 'Wild Honey', 1500);
+    await pick(take, 'Spirits', 'Strong Spirits', 1500);
     take.say('awards');
     await take.click('#recipe-tab-results', { ms: 600 });
     await take.click('[data-recipe-add="result-item"]', { ms: 2900 });
@@ -188,7 +192,7 @@ export default {
     take.hold(700);
     take.frame(REGIONS.bench);
     await take.click(ROOT, { ms: 600 });
-    await take.click(HONEY, { ms: 900 });
+    await take.click(SPIRITS, { ms: 900 });
     await take.click(BREW, { ms: 200 });
     take.say('clue');
     take.frame(REGIONS.prompt);
