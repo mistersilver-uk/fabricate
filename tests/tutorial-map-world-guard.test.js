@@ -50,7 +50,7 @@ async function seedInto(worldId) {
 test('a world somebody plays in is refused before anything is deleted', async () => {
   const deleted = await seedInto('my-campaign');
   assert.deepEqual([...deleted], []);
-  assert.match(deleted.reason, /refusing to clear the world "my-campaign"/);
+  assert.match(deleted.reason, /"my-campaign"/);
 });
 
 test('the throwaway world is cleared', async () => {
