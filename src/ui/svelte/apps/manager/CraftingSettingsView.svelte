@@ -252,10 +252,12 @@
               'FABRICATE.Admin.SystemSettings.SalvageResolutionMode',
               'Salvage resolution mode'
             )}
-            hint={localizeOr(
-              'FABRICATE.Admin.SystemSettings.SalvageResolutionModeHint',
-              'Salvage has one ingredient, so only progressive and routed-by-check apply. Components incompatible with the new salvage mode will have salvage disabled.'
-            )}
+            hint={salvageOff
+              ? ''
+              : localizeOr(
+                  'FABRICATE.Admin.SystemSettings.SalvageResolutionModeHint',
+                  'Salvage has one ingredient, so only progressive and routed-by-check apply. Components incompatible with the new salvage mode will have salvage disabled.'
+                )}
             options={localizeOptions(salvageResolutionModeOptions)}
             value={systemSalvageResolutionModeValue}
             disabled={salvageOff}

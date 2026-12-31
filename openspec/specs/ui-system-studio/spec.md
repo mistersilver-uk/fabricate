@@ -17,6 +17,7 @@ Display list + detail editor for crafting systems.
 - Salvage resolution mode
 
 Recipe resolution mode and salvage resolution mode remain system fields, but their editor cards moved to the Crafting group's Settings page (`crafting-settings`).
+The Settings, Access and Books & Scrolls pages draw none of the systems browser's header actions (Import, Export, Create); those belong to the systems browser alone.
 They are no longer edited on the System Overview page.
 Changing recipe resolution mode is destructive: Crafting Settings stages it and writes it only on Save, per `destructive-changes-and-migrations/spec.md`.
 
@@ -64,6 +65,7 @@ In an iterative system the Property macros toggle's sub-line names the Result ma
 The Salvage resolution mode card renders after the Recipe Visibility card (which itself sits below the recipe resolution-mode card) on the Crafting group's Settings page, in every state.
 While `features.salvage` is not `true`, its option group is disabled and the card states "Salvage is off for this system.
 Turn it on in Features to choose a mode."
+The card's caution (that components incompatible with a new mode lose salvage) is drawn only while salvage is on, since no mode can be chosen while it is off.
 The card offers `simple` (the default), `progressive`, and `routed` (display name "Routed by check").
 Salvage has exactly one ingredient, so ingredient-set routing is meaningless and `alchemy` does not apply: neither is offered.
 `simple` returns one result group with an optional pass/fail salvage check.
