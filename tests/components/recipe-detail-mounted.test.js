@@ -206,7 +206,7 @@ describe('RecipeDetail mounted behavior', () => {
     idle.click();
     assert.deepEqual(crafted, ['craft']);
 
-    await harness.setProps({ busy: true });
+    await harness.setProps({ busy: true, authorityRefusal: 'A craft holds the claim.' });
     const [primary] = primaryButtons(assertIdentityHeader(target, { primaries: 1 }));
     assert.ok(primary === idle, 'the same button node survives the press');
     assert.ok(target.ownerDocument.activeElement === primary, 'the pressed button keeps focus');
@@ -220,7 +220,7 @@ describe('RecipeDetail mounted behavior', () => {
     assert.deepEqual(crafted, ['craft'], 'a second press is swallowed while busy');
     // The inputs a craft in flight has spent are not a shortfall.
     assert.ok(!target.querySelector('.crafting-detail-pip'), 'no missing-materials pip');
-    assert.ok(!target.querySelector('[data-recipe-blocking]'), 'and no missing-materials notice');
+    assert.ok(!target.querySelector('[data-recipe-blocking]'), 'and no shortfall or claim notice');
   });
 
   it('renders ingredients as rail slot tiles with state-coloured borders and pips', async () => {
