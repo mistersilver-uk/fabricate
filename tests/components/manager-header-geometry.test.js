@@ -358,10 +358,7 @@ const premiumAdCss = scopedComponentCss(resolve(repoRoot, PREMIUM_AD));
 const premiumAdHarness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-premium-ad-geometry-',
-  rawModules: [
-    'src/ui/svelte/apps/manager/premiumIconsAdModel.js',
-    'src/ui/svelte/util/appLocalizer.js',
-  ],
+  rawModules: ['src/ui/svelte/apps/manager/premiumLinks.js', 'src/ui/svelte/util/appLocalizer.js'],
   compiledModules: [
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/IconButton.svelte',
@@ -370,20 +367,22 @@ const premiumAdHarness = createMountedComponentHarness({
   componentPath: PREMIUM_AD,
 });
 
-/** The advert's own markup, rendered by the component rather than copied into a fixture. */
-let premiumAdMarkup = '';
+/** The component's own markup, with the shipped copy and with each string about 40% longer. */
+const premiumAdMarkup = {};
 before(async () => {
   try {
     await premiumAdHarness.setup();
     const host = await premiumAdHarness.mount({ text: (key, fallback) => fallback });
-    premiumAdMarkup = host.innerHTML;
+    premiumAdMarkup.shipped = host.innerHTML;
+    const stretch = (key, text) => `${text} ${text.slice(0, text.length * 0.4)}`;
+    premiumAdMarkup.longer = (await premiumAdHarness.mount({ text: stretch })).innerHTML;
   } finally {
     premiumAdHarness.teardown();
   }
 });
 
 /** Component Rules' header: the longest title a GM can give a system, the advert, the action. */
-const advertHeader = () => `
+const advertHeader = (markup) => `
 <header class="fabricate-page-header manager-header">
   <nav class="manager-breadcrumbs"><span>Crafting Systems</span></nav>
   <div class="manager-heading">
@@ -391,7 +390,7 @@ const advertHeader = () => `
     <p class="manager-subtitle">${LONG_SUBTITLE}</p>
   </div>
   <div class="manager-header-actions" role="group" aria-label="Component actions">
-    ${premiumAdMarkup}
+    ${markup}
     <button type="button" class="fabricate-button is-primary is-size-38" data-component-add-from-catalogue>
       <i class="fas fa-plus"></i><span>Add from catalogue</span>
     </button>
@@ -399,13 +398,13 @@ const advertHeader = () => `
 </header>`;
 
 /** The header at one manager width: what the advert shows, and what it left the rest. */
-async function measureAdvert(width) {
+async function measureAdvert(width, copy) {
   const browser = await borrowBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1600, height: 800 } });
-    await page.setContent(pageAround(advertHeader(), { width, extraCss: premiumAdCss.css }), {
-      waitUntil: 'load',
-    });
+    const header = advertHeader(premiumAdMarkup[copy]);
+    const html = pageAround(header, { width, extraCss: premiumAdCss.css });
+    await page.setContent(html, { waitUntil: 'load' });
     return await page.evaluate(() => {
       const box = (selector) => document.querySelector(selector).getBoundingClientRect();
       const shown = (element) => element.getBoundingClientRect().width > 0;
@@ -416,10 +415,16 @@ async function measureAdvert(width) {
         header.getBoundingClientRect().right -
         Number.parseFloat(getComputedStyle(header).paddingRight);
       return {
-        advert: shown(document.querySelector('[data-premium-icons-ad]')),
-        icons: [...document.querySelectorAll('.manager-premium-icons-ad-icon')].filter(shown)
-          .length,
-        subline: shown(document.querySelector('.manager-premium-icons-ad-subline')),
+        cut: ['title', 'subline'].filter((part) => {
+          const line = document.querySelector(`.manager-premium-icons-ad-${part}`);
+          return line.scrollWidth > line.clientWidth + 1;
+        }),
+        face: {
+          advert: shown(document.querySelector('[data-premium-icons-ad]')),
+          icons: [...document.querySelectorAll('.manager-premium-icons-ad-icon')].filter(shown)
+            .length,
+          subline: shown(document.querySelector('.manager-premium-icons-ad-subline')),
+        },
         heading: Math.round(box('.manager-heading').width),
         // One row: the group is no taller than its tallest child.
         groupHeight: Math.round(group.height),
@@ -461,25 +466,29 @@ const FACES = Object.freeze({
 });
 
 test('the markup the advert geometry is measured on is the component’s own', () => {
-  assert.ok(premiumAdMarkup.includes('data-premium-icons-ad'), 'the advert rendered nothing');
   assert.ok(
-    premiumAdMarkup.includes(premiumAdCss.hashClass),
+    premiumAdMarkup.shipped.includes('data-premium-icons-ad'),
+    'the advert rendered nothing'
+  );
+  assert.ok(
+    premiumAdMarkup.shipped.includes(premiumAdCss.hashClass),
     'the rendered advert and the measured CSS disagree on the scope hash'
   );
 });
 
-for (const { width, face } of ADVERT_WIDTHS) {
-  test(`at ${width}px the Premium advert is ${face} and Add from catalogue keeps its row`, async () => {
-    const measured = await measureAdvert(width);
-    const { advert, icons, subline } = measured;
-    assert.deepEqual({ advert, icons, subline }, FACES[face], `the advert's face at ${width}px`);
+const ADVERT_CASES = ADVERT_WIDTHS.flatMap((at) =>
+  ['shipped', 'longer'].map((copy) => ({ ...at, copy }))
+);
+
+for (const { width, face, copy } of ADVERT_CASES) {
+  test(`at ${width}px the Premium advert with ${copy} copy is ${face} and Add from catalogue keeps its row`, async () => {
+    const measured = await measureAdvert(width, copy);
+    assert.deepEqual(measured.face, FACES[face], `the advert's face at ${width}px`);
+    if (copy === 'shipped') assert.deepEqual(measured.cut, [], 'the shipped copy is cut short');
     assert.ok(measured.heading >= 320, `the heading kept ${measured.heading}px at ${width}px`);
     assert.equal(measured.groupHeight, measured.tallest, `the action group wrapped at ${width}px`);
     assert.equal(measured.addHeight, 38, `Add from catalogue wrapped its label at ${width}px`);
-    assert.ok(
-      measured.addRight <= measured.headerRight,
-      `Add from catalogue ran ${measured.addRight - measured.headerRight}px off the header`
-    );
+    assert.ok(measured.addRight <= measured.headerRight, 'Add from catalogue ran off the header');
   });
 }
 

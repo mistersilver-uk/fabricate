@@ -7,7 +7,7 @@
   import { releasePointerFocus } from './releasePointerFocus.js';
   import WorldDowntimeBoardRows from './WorldDowntimeBoardRows.svelte';
   import WorldClockChip from '../../../components/WorldClockChip.svelte';
-  import { PREMIUM_PATREON_URL as cta } from '../premiumIconsAdModel.js';
+  import { PREMIUM_DOWNTIME_URL as cta } from '../premiumLinks.js';
 
   // `labelledBy` names the element that labels this panel: the visible label of the rail's Downtime
   // sub-item, whose id the host receives from the shell.

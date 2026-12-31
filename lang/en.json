@@ -3954,11 +3954,11 @@
           "GatheringEnvironmentsOther": "{count} environments served"
         },
         "PremiumIconsAd": {
-          "Title": "Crafting icons",
+          "Title": "Relic crafting icons",
           "Badge": "PREMIUM",
-          "Subline": "For components and essences, with Downtime",
-          "GetPremium": "Get Premium",
-          "GetPremiumHint": "Opens Fabricate Premium on Patreon in a new tab",
+          "Subline": "All 215 designs included with Premium",
+          "GetPremium": "See the icons",
+          "GetPremiumHint": "View the Relic collection and purchase options in a new tab",
           "Hide": "Hide Premium suggestion"
         },
         "Crafting": {
@@ -8275,7 +8275,7 @@
             "Premium": "PREMIUM",
             "PremiumTooltip": "Unlock Downtime Studio with Fabricate Premium",
             "InstalledTooltip": "Downtime Studio is unlocked by Fabricate Premium",
-            "Unlock": "Unlock with Premium",
+            "Unlock": "Explore Premium",
             "ExpandNav": "Expand Downtime",
             "CollapseNav": "Collapse Downtime",
             "NavSections": "Downtime previews",
@@ -8283,8 +8283,8 @@
             "RailNote": "Open any Downtime page to see what Downtime Studio does in Fabricate Premium.",
             "Brand": "FABRICATE PREMIUM",
             "PreviewBadge": "PREVIEW",
-            "Subscribe": "Subscribe on Patreon and download Fabricate Premium",
-            "SubscribeNote": "The version you download is yours forever, and doesn't require a Patreon subscription to keep working. Subsequent updates require an active Patreon subscription.",
+            "Subscribe": "See what’s included",
+            "SubscribeNote": "Downtime Studio is included with Guild Artisan.",
             "PreviewNote": "Explore this preview of the Downtime Studio to see what you can do with Fabricate Premium.",
             "BenefitsKicker": "WHAT PREMIUM GIVES YOU",
             "BenefitsTitle": "Empower your players and bring your world to life, without giving up control.",
