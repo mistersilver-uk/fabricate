@@ -47,6 +47,14 @@ describe('the shared trigger list outside gathering', () => {
       });
       const id = rollTotalTrigger.id;
       expandTrigger(root, id);
+      assert.ok(
+        root
+          .querySelector('[data-recipe-section="trigger-break-tools"]')
+          .textContent.includes(
+            localized('FABRICATE.Admin.Manager.Checks.Breakage.BreakToolsCardDesc')
+          ),
+        'the break card says a failed check needs the failure policy too'
+      );
       const panel = openSelectPanel(root, '[data-trigger-condition-type]');
       const offered = [...panel.querySelectorAll('[data-popover-option]')].map(
         (row) => row.dataset.popoverOption

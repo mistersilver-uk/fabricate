@@ -50,6 +50,7 @@ Players open their window with **Craft Item**.
 | Make an attempt depend on a roll | [Checks]({% link checks/index.md %}) and [Expressions]({% link expressions.md %}) |
 | Let characters gather materials from places | [Gathering]({% link gathering/index.md %}), then [Canvas Interactables]({% link canvas-interactables.md %}) to place it on a scene |
 | Set up parties, realms, currency or downtime | [World]({% link world/index.md %}) |
+| Decide whether Fabricate Premium is for you | [Fabricate Premium]({% link premium/index.md %}) |
 | Script Fabricate from a macro or another module | [API Reference]({% link api/index.md %}) |
 | See how Fabricate protects your worlds | [Technical Details]({% link technical/index.md %}) |
 
