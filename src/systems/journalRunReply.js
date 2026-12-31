@@ -4,7 +4,7 @@
  */
 import { holdsUnsettledAwardChoice } from './choiceGroupAward.js';
 import { discoveryFields } from './discoveredResults.js';
-import { rewardReplyFields } from './resultKindAward.js';
+import { awardedQuantityFields, rewardReplyFields } from './resultKindAward.js';
 
 export function terminalRun(run) {
   return ['succeeded', 'complete', 'completed', 'cancelled', 'failed', 'archived'].includes(
@@ -83,6 +83,8 @@ export function serializedOperationResult(result, { secret = false, runId = '' }
     ...discoveryFields(source.discoveries),
     // The coins and recipes it paid, which are no Items and so have no uuid above.
     ...rewardReplyFields(source),
+    // What each created Item was awarded this time, which its stack total cannot say.
+    ...awardedQuantityFields(source),
     // A refusal's ids-and-numbers `detail`, and an Iterative Attempt's outcome, pass verbatim.
     ...(Object.hasOwn(source, 'detail') && { detail: source.detail }),
     ...(Object.hasOwn(source, 'iterative') && { iterative: source.iterative }),

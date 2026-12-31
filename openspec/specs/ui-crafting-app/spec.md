@@ -1178,10 +1178,12 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
 
 #### Awards in the run summary
 
-- The result box lists every award the last craft made: one chip per created Item with its quantity, then one per currency credit and one per recipe grant.
+- The result box lists every award the last craft made: one chip per created Item with the quantity that craft awarded (never the Item's stack total, which also holds earlier crafts' items), then one per currency credit and one per recipe grant.
 - A credit reads its label, else its unit, with its amount and unit; a credit of zero draws no chip.
 - A grant reads its recipe's name with "Recipe learned" or "Already known".
 - Credits and grants come from the craft reply's `currencyCredits` and `knowledgeGrants`, which both result whitelists carry and a secret check's reply omits.
+- Each Item's quantity comes from the reply's `createdResultAwards` (`[{ itemUuid, quantity }]`, summed per Item from the award receipts), which both whitelists carry and a secret check's reply omits; a reply without it falls back to the Item's stack quantity.
+- The result box is drawn once, in the Run Summary; the recipe detail body does not repeat it.
 
 ##### Scenario: A craft pays coins beside its item
 
@@ -1228,6 +1230,8 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
 - It shows the **Run Summary** when the selection has an active or just-completed
   crafting run — in this iteration, a craft outcome recorded for the selection in
   session state and not yet dismissed; otherwise it shows the **Shopping List**.
+- The Run Summary stays up for the recipe just crafted after the craft removes it from the listing (a spent one-use scroll): it keeps that recipe's name and art and its result, and the empty state does not replace it.
+  "Craft another" is disabled, with the reason "This recipe is no longer available.", until the player dismisses the summary or picks another recipe.
 - The Run Summary is **self-contained**: it surfaces the latest outcome and hosts
   the multi-step **advance** action for the same recipe (advancing the active step
   of a progressive run, time-gated), plus a keyboard- and pointer-accessible Back

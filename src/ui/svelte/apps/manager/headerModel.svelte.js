@@ -82,8 +82,8 @@ const SUBTITLE_KEYS = {
 
 /**
  * The routes whose header actions the crafting family owns, in the order the ladder tests them;
- * Sessions and Validation are among them so the systems browser's actions stay off them, and they
- * draw none of their own.
+ * Sessions, Validation, Access, Settings and Books & Scrolls are among them so the systems
+ * browser's actions stay off them, and they draw none of their own.
  */
 const CRAFTING_ACTION_VIEWS = [
   'recipes',
@@ -91,6 +91,9 @@ const CRAFTING_ACTION_VIEWS = [
   'recipe-item-edit',
   'components',
   'knowledge',
+  'access',
+  'crafting-settings',
+  'books-scrolls',
   'component-edit',
   'tags',
   'essences',
