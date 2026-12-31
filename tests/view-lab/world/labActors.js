@@ -442,6 +442,14 @@ export function buildCastActors(content, { definitions, inventories }) {
   });
 }
 
+/** Puts one copy of a recipe item in `actor`'s pack, which deletes itself once it is used up. */
+export function giveRecipeItem(actor, copy) {
+  const item = recipeItemCopy(copy);
+  item.parent = actor;
+  installDeleteSemantics(item, actor);
+  actor.items.push(item);
+}
+
 /** The knowledge book {@link seedLearnableBook} hands Brenna: its learn cap covers all three recipes. */
 const LEARNABLE_BOOK = Object.freeze({
   id: 'hb-herbal',
@@ -469,14 +477,12 @@ export function seedLearnableBook(content, actors) {
   herbalism.recipeItemDefinitions = [...herbalism.recipeItemDefinitions, LEARNABLE_BOOK];
   content.recipeItems = [...content.recipeItems, LEARNABLE_BOOK];
   const brenna = actors.find((actor) => actor.id === 'lab-actor-brenna');
-  const copy = recipeItemCopy({
+  giveRecipeItem(brenna, {
     id: 'copy-herbal',
     uuid: LEARNABLE_BOOK.registeredItemUuid,
     name: LEARNABLE_BOOK.name,
     icon: 'sundries/books/book-embossed-roots-green.webp',
   });
-  copy.parent = brenna;
-  brenna.items.push(copy);
 }
 
 /**

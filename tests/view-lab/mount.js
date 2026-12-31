@@ -435,7 +435,7 @@ async function mountPlayerApp(content, params) {
   };
   // The demo world's journey moves between tabs, which every lab case holds still.
   const mounted = params.demoWorld
-    ? (await import('./demo/demoTabs.svelte.js')).switchableTabs(props)
+    ? (await import('./demo/demoTabs.svelte.js')).switchableTabs(props, app)
     : props;
   const instance = mount(FabricateAppRoot, { target: content, props: mounted });
   if (params.companionRoll) {

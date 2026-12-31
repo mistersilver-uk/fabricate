@@ -5,7 +5,7 @@
 import { DND5E_CURRENCY_PRESETS } from '../../../src/config/currencyPresets.js';
 import { settingsKey } from '../foundry/installFoundryShim.js';
 import { createLocalizer, toI18nStub } from '../labI18n.js';
-import { buildCastActors, buildDocumentIndex } from '../world/labActors.js';
+import { buildCastActors, buildDocumentIndex, giveRecipeItem } from '../world/labActors.js';
 import { component, ICON_BASE, recipe, simpleSet } from '../world/labContent.js';
 import { bootLabRuntime, LAB_WORLD_TIME } from '../world/labWorld.js';
 
@@ -38,6 +38,23 @@ export const TUTORIAL_ALCHEMY = Object.freeze({
   SLEEP: 'tut-sleeping-draught',
   FIRE_RECIPE: 'tutorial-r-fire-breath',
   SLEEP_RECIPE: 'tutorial-r-sleeping-draught',
+});
+
+export const TUTORIAL_COOKERY = Object.freeze({
+  SYSTEM: 'tutorial-camp-cookery',
+  MEAT: 'tut-mystery-meat',
+  MUSHROOM: 'tut-mushroom',
+  RADISH: 'tut-dragon-radish',
+  STEW: 'tut-stew',
+  SKEWER: 'tut-skewer',
+  SOUP: 'tut-soup',
+  CHILLI: 'tut-chilli',
+  STEW_RECIPE: 'tutorial-r-stew',
+  SKEWER_RECIPE: 'tutorial-r-skewer',
+  SOUP_RECIPE: 'tutorial-r-soup',
+  CHILLI_RECIPE: 'tutorial-r-chilli',
+  BOOK: 'tut-cookbook',
+  SCROLL: 'tut-chilli-scroll',
 });
 
 const COMPONENTS = [
@@ -420,6 +437,133 @@ const forgingState = (recipes, config = {}) => ({
   recipes,
 });
 
+const FOOD = 'consumables/food';
+const DISHES = {
+  stew: `${FOOD}/bowl-stew-brown.webp`,
+  skewer: `${FOOD}/cooked-kebab-meat-skewer-orange.webp`,
+  soup: `${FOOD}/soup-broth-bowl-wooden-yellow.webp`,
+  chilli: `${FOOD}/bowl-stew-tofu-potato-red.webp`,
+};
+const LARDER = [
+  component(TUTORIAL_COOKERY.MEAT, 'Mystery Meat', 'consumables/meat/hock-leg-red-brown.webp', {
+    description: 'Nobody has asked. Nobody will.',
+  }),
+  component(
+    TUTORIAL_COOKERY.MUSHROOM,
+    'Brown Mushroom',
+    'consumables/mushrooms/convex-bolete-brown.webp',
+    { description: 'Probably the edible kind.' }
+  ),
+  component(
+    TUTORIAL_COOKERY.RADISH,
+    'Dragon Radish',
+    'consumables/vegetable/radish-scarlet-shunkyo-long-red.webp',
+    { description: 'Named by the one survivor.' }
+  ),
+  component(TUTORIAL_COOKERY.STEW, 'Hearty Stew', DISHES.stew, {
+    description: 'Tastes of home, if home was a ditch.',
+  }),
+  component(TUTORIAL_COOKERY.SKEWER, 'Campfire Skewer', DISHES.skewer, {
+    description: 'Also useful in a fight.',
+  }),
+  component(TUTORIAL_COOKERY.SOUP, 'Mushroom Soup', DISHES.soup, {
+    description: 'Warm, brown and brief.',
+  }),
+  component(TUTORIAL_COOKERY.CHILLI, 'Dragon Chilli', DISHES.chilli, {
+    description: 'Have water ready. Have a cleric ready.',
+  }),
+];
+const dish = (id, name, image, ingredients, componentId, description) =>
+  recipe(id, name, TUTORIAL_COOKERY.SYSTEM, image, {
+    description,
+    ingredientSets: [simpleSet('s1', ingredients)],
+    resultGroups: [{ id: 'rg', name: 'Dish', results: [{ componentId, quantity: 1 }] }],
+  });
+const COOKBOOK_RECIPES = [
+  dish(
+    TUTORIAL_COOKERY.STEW_RECIPE,
+    'Hearty Stew',
+    DISHES.stew,
+    { [TUTORIAL_COOKERY.MEAT]: 1, [TUTORIAL_COOKERY.MUSHROOM]: 2 },
+    TUTORIAL_COOKERY.STEW,
+    'Boil everything until it stops arguing.'
+  ),
+  dish(
+    TUTORIAL_COOKERY.SKEWER_RECIPE,
+    'Campfire Skewer',
+    DISHES.skewer,
+    { [TUTORIAL_COOKERY.MEAT]: 2 },
+    TUTORIAL_COOKERY.SKEWER,
+    'Meat, stick, fire. In that order.'
+  ),
+  dish(
+    TUTORIAL_COOKERY.SOUP_RECIPE,
+    'Mushroom Soup',
+    DISHES.soup,
+    { [TUTORIAL_COOKERY.MUSHROOM]: 3 },
+    TUTORIAL_COOKERY.SOUP,
+    'Stew, for people who own no meat.'
+  ),
+];
+const CHILLI_RECIPE = dish(
+  TUTORIAL_COOKERY.CHILLI_RECIPE,
+  'Dragon Chilli',
+  DISHES.chilli,
+  { [TUTORIAL_COOKERY.MEAT]: 1, [TUTORIAL_COOKERY.RADISH]: 1 },
+  TUTORIAL_COOKERY.CHILLI,
+  'Stir at arm’s length.'
+);
+
+/** One recipe item, registered with what it holds and its limits in each visibility mode. */
+const recipeItem = (id, name, icon, recipeIds, caps = {}) => ({
+  id,
+  name,
+  registeredItemUuid: `Item.${id}`,
+  originItemUuid: `Item.${id}`,
+  img: `${ICON_BASE}/${icon}`,
+  recipeIds,
+  caps: { item: { limitUses: false }, learn: { limitLearning: false }, ...caps },
+});
+const COOKBOOK = recipeItem(
+  TUTORIAL_COOKERY.BOOK,
+  'Overdue Cookbook',
+  'sundries/books/book-embossed-bound-brown.webp',
+  COOKBOOK_RECIPES.map(({ id }) => id),
+  { learn: { limitLearning: true, learnsAllowed: 1, learnScope: 'perInstance' } }
+);
+const CHILLI_SCROLL = recipeItem(
+  TUTORIAL_COOKERY.SCROLL,
+  'Scorched Scroll',
+  'sundries/scrolls/scroll-bound-sealed-red.webp',
+  [TUTORIAL_COOKERY.CHILLI_RECIPE],
+  { item: { limitUses: true, maxUses: 1, whenSpent: 'destroyed' } }
+);
+
+/** One cookery scene: its visibility mode, registered recipe items, and the copies Wren holds. */
+const cookeryState = (visibilityMode, registered, { held = [], learned = [] } = {}) => ({
+  systems: [
+    simpleSystem({
+      id: TUTORIAL_COOKERY.SYSTEM,
+      name: 'Camp Cookery',
+      description: 'Dinner, from whatever did not run away.',
+      img: `${ICON_BASE}/${DISHES.stew}`,
+      components: LARDER,
+      visibilityMode,
+      recipeItemDefinitions: registered,
+    }),
+  ],
+  recipes: [...COOKBOOK_RECIPES, CHILLI_RECIPE],
+  components: LARDER,
+  recipeItems: [COOKBOOK, CHILLI_SCROLL],
+  held,
+  learned,
+  pack: {
+    [TUTORIAL_COOKERY.MEAT]: 3,
+    [TUTORIAL_COOKERY.MUSHROOM]: 4,
+    [TUTORIAL_COOKERY.RADISH]: 1,
+  },
+});
+
 /** One herbalism scene, whose character carries enough for two brews. */
 const herbalismState = (systems, recipes) => ({
   systems,
@@ -437,6 +581,20 @@ const STATES = {
   crafted: herbalismState([herbalism()], [brew([POTION_SET])]),
   // No system at all, with the Items the GM drags in to build one.
   fresh: herbalismState([], []),
+  // A system named and nothing more, whose features and visibility put every kind in the add menus.
+  named: herbalismState([herbalism({ components: [], visibilityMode: 'knowledge' })], []),
+  // A cook with ingredients and no recipe to follow, for the player.
+  unread: cookeryState('knowledge', [COOKBOOK]),
+  // The same cook holding a book that teaches one of its three recipes.
+  cookbook: cookeryState('knowledge', [COOKBOOK], { held: [COOKBOOK] }),
+  // The book has gone back, and the recipe it taught has stayed.
+  returned: cookeryState('knowledge', [COOKBOOK], { learned: [TUTORIAL_COOKERY.STEW_RECIPE] }),
+  // Finished recipes in a system where the GM has yet to hide any.
+  unbound: cookeryState('global', []),
+  // Recipes that need an item in hand, with no scroll registered yet.
+  unscrolled: cookeryState('item', []),
+  // A one-use scroll in hand, for the player.
+  scroll: cookeryState('item', [CHILLI_SCROLL], { held: [CHILLI_SCROLL] }),
   // The finished system beside a premade check the GM has yet to switch on.
   uncheckedBrew: herbalismState(
     [herbalism({ craftingCheck: BREWING_CHECK })],
@@ -505,7 +663,7 @@ const CHARACTER = Object.freeze({
 /** The persisted content of one state, shaped as `buildLabContent()` returns the lab's. */
 export function buildTutorialContent(state) {
   if (!Object.hasOwn(STATES, state)) throw new Error(`no tutorial state "${state}"`);
-  const { systems, recipes, components } = structuredClone(STATES[state]);
+  const { systems, recipes, components, recipeItems = [] } = structuredClone(STATES[state]);
   return {
     systems,
     recipes,
@@ -513,16 +671,31 @@ export function buildTutorialContent(state) {
     gatheringConfig: { tasks: [], events: [], systems: {} },
     components,
     tools: [],
-    recipeItems: [],
+    recipeItems,
   };
 }
 
 /** The tutorial's one character, carrying what the state gives them. */
-export const buildTutorialActors = (content, state) =>
-  buildCastActors(content, {
+export function buildTutorialActors(content, state) {
+  const { pack, held = [], learned = [] } = STATES[state];
+  const learnedRecipes = Object.fromEntries(
+    learned.map((id) => [id, { sourceItemUuid: null, learnedAt: LAB_WORLD_TIME }])
+  );
+  const actorFlags = { [CHARACTER.id]: { fabricate: { fabricate: { learnedRecipes } } } };
+  const actors = buildCastActors(learned.length > 0 ? { ...content, actorFlags } : content, {
     definitions: [CHARACTER],
-    inventories: { [CHARACTER.id]: STATES[state].pack },
+    inventories: { [CHARACTER.id]: pack },
   });
+  for (const { id, registeredItemUuid, name, img } of held) {
+    giveRecipeItem(actors[0], {
+      id: `copy-${id}`,
+      uuid: registeredItemUuid,
+      name,
+      icon: img.replace(`${ICON_BASE}/`, ''),
+    });
+  }
+  return actors;
+}
 
 /** One state's persisted settings, keyed as `game.settings` holds them. */
 export function buildTutorialSettings(content, actors) {

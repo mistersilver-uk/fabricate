@@ -10,6 +10,7 @@ import {
   buildTutorialContent,
   buildTutorialSettings,
   TUTORIAL_ALCHEMY,
+  TUTORIAL_COOKERY,
   TUTORIAL_ITEMS,
   TUTORIAL_RECIPE_ID,
   TUTORIAL_SMITHING,
@@ -174,4 +175,52 @@ test('items awarded after others are used up keep ids of their own', async () =>
 
 test('an unknown state is refused by name', () => {
   assert.throws(() => buildTutorialContent('nope'), /no tutorial state "nope"/);
+});
+
+test('the named state holds no components, and every kind its add menus tease', async () => {
+  await withState('named', ({ systems, recipes }) => {
+    const system = systems.getSystem(TUTORIAL_SYSTEM_ID);
+    assert.equal(system.components.length, 0);
+    assert.equal(recipes.getRecipes({}).length, 0);
+    assert.equal(system.features.essences, true);
+    assert.equal(system.requirements.currency.enabled, true);
+    assert.equal(system.visibilityMode, 'knowledge');
+  });
+});
+
+test('the cookbook teaches one of three recipes, and what it taught outlives it', async () => {
+  const learnedBy = ([actor]) =>
+    Object.keys(actor.getFlag('fabricate', 'fabricate.learnedRecipes') ?? {});
+  const holds = ([actor], id) => actor.items.some((item) => item.uuid === `Item.${id}`);
+  await withState('cookbook', ({ systems, actors }) => {
+    const system = systems.getSystem(TUTORIAL_COOKERY.SYSTEM);
+    const [book] = system.recipeItemDefinitions;
+    assert.equal(system.visibilityMode, 'knowledge');
+    assert.equal(book.recipeIds.length, 3);
+    assert.deepEqual(
+      [book.caps.learn.limitLearning, book.caps.learn.learnsAllowed, book.caps.learn.learnScope],
+      [true, 1, 'perInstance']
+    );
+    assert.ok(holds(actors, TUTORIAL_COOKERY.BOOK));
+    assert.deepEqual(learnedBy(actors), []);
+  });
+  await withState('returned', ({ actors }) => {
+    assert.ok(!holds(actors, TUTORIAL_COOKERY.BOOK));
+    assert.deepEqual(learnedBy(actors), [TUTORIAL_COOKERY.STEW_RECIPE]);
+  });
+});
+
+test('the scroll is good for one craft, and its copy can delete itself', async () => {
+  await withState('scroll', async ({ systems, actors }) => {
+    const system = systems.getSystem(TUTORIAL_COOKERY.SYSTEM);
+    const [scroll] = system.recipeItemDefinitions;
+    assert.equal(system.visibilityMode, 'item');
+    assert.deepEqual(scroll.recipeIds, [TUTORIAL_COOKERY.CHILLI_RECIPE]);
+    assert.deepEqual([scroll.caps.item.maxUses, scroll.caps.item.whenSpent], [1, 'destroyed']);
+    const held = () =>
+      actors[0].items.filter((item) => item.uuid === `Item.${TUTORIAL_COOKERY.SCROLL}`);
+    assert.equal(held().length, 1);
+    await held()[0].delete();
+    assert.equal(held().length, 0);
+  });
 });
