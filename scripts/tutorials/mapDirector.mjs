@@ -11,10 +11,9 @@ import {
 import { collectPageFailures } from '../lib/primitiveLabBrowser.js';
 
 import { Director, SHOT_SCALE, WINDOW } from './director.mjs';
-import { seedMapWorld } from './mapWorlds.mjs';
+import { WORLD_ID, seedMapWorld } from './mapWorlds.mjs';
 
 const ADMIN_KEY = 'fabricate-test-admin';
-const WORLD_ID = 'fabricate-smoke-ci';
 const GM = 'Gamemaster';
 const PLAYER = 'Wren’s player';
 /** What a paused world, a tour or a join notice would lay over the map. */

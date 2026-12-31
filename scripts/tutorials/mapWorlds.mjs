@@ -257,14 +257,21 @@ const region = {
 
 export const MAP_WORLDS = Object.freeze({ village, region });
 
+/** The smoke harness's throwaway world, and the only one these lessons may clear. */
+export const WORLD_ID = 'fabricate-smoke-ci';
+
 /** Replace the throwaway world's content with one lesson's, leaving its GM user alone. */
 export async function seedMapWorld(page, name, mapDirectory) {
   const world = MAP_WORLDS[name];
   // ratchet-exempt(lint): Node 22 has no `Uint8Array.toBase64`.
   const image = readFileSync(`${mapDirectory}/${world.map.file}`).toString('base64');
   return page.evaluate(
-    async ({ world, image, currency }) => {
+    async ({ world, image, currency, worldId }) => {
       const { Actor, Item, JournalEntry, Scene, User, Folder, game, foundry } = globalThis;
+      // Everything below empties the world, so it must never be one that somebody plays in.
+      if (game.world.id !== worldId) {
+        throw new Error(`refusing to clear the world "${game.world.id}": expected "${worldId}"`);
+      }
       for (const Type of [Scene, Actor, Item, JournalEntry, Folder]) {
         const ids = game.collections.get(Type.documentName).map(({ id }) => id);
         if (ids.length > 0) await Type.deleteDocuments(ids);
@@ -353,6 +360,7 @@ export async function seedMapWorld(page, name, mapDirectory) {
     {
       world,
       image,
+      worldId: WORLD_ID,
       currency: {
         spendStrategy: 'actorProperty',
         providerId: '',

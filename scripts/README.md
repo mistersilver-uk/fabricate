@@ -1263,4 +1263,6 @@ python scripts/tutorials/maps.py tmp/maps
 node scripts/tutorials/capture.mjs craft-and-gather-on-the-map --foundry http://localhost:30000 --maps tmp/maps
 ```
 
-Capturing one replaces that world's scenes, actors, items, journals and Fabricate settings, so never point it at a world you want to keep.
+Capturing one deletes that world's scenes, actors, items, journals and folders, replaces its Fabricate settings and adds a player.
+It therefore refuses any world but the smoke harness's `fabricate-smoke-ci`.
+The map is drawn on the graphics card through Direct3D 11, so these two episodes film on Windows only.

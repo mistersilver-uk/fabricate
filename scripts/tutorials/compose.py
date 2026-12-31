@@ -9,6 +9,7 @@ The licence bars redistributing it, so it is not committed: put your own copy at
 """
 
 import argparse
+import atexit
 import glob
 import json
 import math
@@ -255,7 +256,10 @@ class Composer:
         self.blend = None
 
     def on_drag(self, event):
-        icon = Image.open(glob.glob(str(ROOT / event["icon"]))[0]).convert("RGBA").resize((72, 72))
+        found = glob.glob(str(ROOT / event["icon"]))
+        if not found:
+            raise SystemExit(f"no drag icon at {event['icon']}: harvest the Foundry chrome first")
+        icon = Image.open(found[0]).convert("RGBA").resize((72, 72))
         ghost = Image.new("RGBA", (330, 88))
         pen = ImageDraw.Draw(ghost)
         pen.rounded_rectangle((0, 0, 329, 87), 12, (32, 42, 48, 240), (240, 195, 145, 255), 2)
@@ -349,6 +353,8 @@ def main():
     sting, body, mixed = (work.with_name(f"{work.name}.{part}") for part in
                           ("sting.mkv", "body.mkv", "mixed.mkv"))
     backdrop = work.with_name(f"{work.name}.backdrop.png")
+    for part in (sting, body, mixed, backdrop):
+        atexit.register(part.unlink, missing_ok=True)
     manifest = json.loads((args.source / "manifest.json").read_text(encoding="utf-8"))
 
     run("-y", "-ss", "9.3", "-i", args.sting, "-frames:v", "1", backdrop)
@@ -388,8 +394,6 @@ def main():
             f":offset={heard['target_offset']}")
     run("-y", "-i", mixed, "-c:v", "copy", "-af", norm, "-ar", "48000", "-c:a", "aac",
         "-b:a", "320k", "-movflags", "+faststart", args.output)
-    for part in (sting, body, mixed, backdrop):
-        part.unlink()
     print(f"wrote {args.output} ({total:.1f}s)")
 
 
