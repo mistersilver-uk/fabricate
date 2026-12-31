@@ -6,7 +6,7 @@ import { fakeCraftingStore, recipe } from '../helpers/crafting-fixtures.js';
 import {
   createMountedComponentHarness,
   CRAFTING_APP_RAW_MODULES,
-  CRAFTING_APP_COMPILED_MODULES
+  CRAFTING_APP_COMPILED_MODULES,
 } from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -16,7 +16,7 @@ const harness = createMountedComponentHarness({
   tmpPrefix: 'fabricate-crafting-run-pinned-',
   rawModules: CRAFTING_APP_RAW_MODULES,
   compiledModules: CRAFTING_APP_COMPILED_MODULES,
-  componentPath: 'src/ui/svelte/apps/crafting/CraftingView.svelte'
+  componentPath: 'src/ui/svelte/apps/crafting/CraftingView.svelte',
 });
 
 function services(store, extra = {}) {
@@ -36,12 +36,18 @@ describe('CraftingView run summary', () => {
     const target = await harness.mount({ services: services(store) });
     const boxes = target.querySelectorAll('[data-recipe-section="roll-result"]');
     assert.equal(boxes.length, 1, 'one result card on screen');
-    assert.ok(boxes[0].closest('[data-crafting-run-summary]') !== null, 'and it is the run summary\'s');
+    assert.ok(
+      boxes[0].closest('[data-crafting-run-summary]') !== null,
+      "and it is the run summary's"
+    );
   });
 
   it('keeps the run summary up for a recipe the craft removed from the listing', async () => {
     const built = recipe({ name: 'Scroll of Sparks' });
-    const outcome = { success: true, results: [{ name: 'Spark', img: null, system: { quantity: 1 } }] };
+    const outcome = {
+      success: true,
+      results: [{ name: 'Spark', img: null, system: { quantity: 1 } }],
+    };
     const before = fakeCraftingStore({ recipes: [built], craft: async () => outcome });
     const target = await harness.mount({ services: services(before) });
     target.querySelector('[data-crafting-craft]').click();
@@ -54,9 +60,15 @@ describe('CraftingView run summary', () => {
     await harness.setProps({ services: services(after) });
     const summary = target.querySelector('[data-crafting-run-summary]');
     assert.ok(summary !== null, 'the run summary stands');
-    assert.ok(target.querySelector('[data-crafting-state="empty"]') === null, 'no empty state over it');
+    assert.ok(
+      target.querySelector('[data-crafting-state="empty"]') === null,
+      'no empty state over it'
+    );
     assert.ok(summary.textContent.includes('Scroll of Sparks'), 'it names the recipe just crafted');
-    assert.ok(summary.querySelector('[data-recipe-section="roll-result"]') !== null, 'and holds its result');
+    assert.ok(
+      summary.querySelector('[data-recipe-section="roll-result"]') !== null,
+      'and holds its result'
+    );
     assert.equal(
       summary.querySelector('[data-crafting-craft]').getAttribute('data-crafting-craft-disabled'),
       'true',
@@ -88,7 +100,10 @@ describe('CraftingView run summary', () => {
     });
     await harness.setProps({ services: services(after) });
     const summary = target.querySelector('[data-crafting-run-summary]');
-    assert.ok(summary.textContent.includes('Scroll of Sparks'), 'the summary names the crafted recipe');
+    assert.ok(
+      summary.textContent.includes('Scroll of Sparks'),
+      'the summary names the crafted recipe'
+    );
     const again = summary.querySelector('[data-crafting-craft]');
     assert.equal(again.getAttribute('data-crafting-craft-disabled'), 'true', 'and cannot craft');
     again.click();
