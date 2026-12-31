@@ -30,6 +30,11 @@ const LONG_DOWNTIME_LOCALIZATION = Object.freeze({
   'FABRICATE.Admin.Manager.World.Downtime.Tabs.Settings.AccessibleName': 'Open {label}',
   'FABRICATE.Admin.Manager.World.Downtime.Tabs.Settings.Tooltip':
     'Preview campaign calendar, permissions and resolution settings in Fabricate Premium',
+  'FABRICATE.Admin.Manager.World.Downtime.Unlock': 'Explore everything Fabricate Premium offers',
+  'FABRICATE.Admin.Manager.World.Downtime.Subscribe':
+    'See everything that’s included with Guild Artisan',
+  'FABRICATE.Admin.Manager.World.Downtime.SubscribeNote':
+    'Downtime Studio is included with Guild Artisan, along with the complete Relic icon pack.',
 });
 
 /** Overrides the localizer of `world` with the long labels, keeping its own words for every other key. */

@@ -34,7 +34,8 @@ There is no such feature to turn on or off, because there is no such feature.
 The module makes no HTTP requests.
 The only network traffic it causes is Foundry's own socket, which carries messages between the GM and the players already sitting in your world.
 The only other thing it can do is open a link in your browser at the moment you click it.
-Those links are to this documentation site and, in the GM's Crafting System Manager, a dismissable advert for premium crafting icons that links to my Patreon page.
+Those links are to this documentation site, including the ones the GM's Crafting System Manager shows for Fabricate Premium: the dismissable crafting-icons advert and the Downtime preview.
+The one exception is the publishing guidance's link to Foundry's own article on installing modules.
 
 **No telemetry, no analytics, no phone-home:**
 Nothing about your systems, recipes, actors, players or usage is counted, reported or uploaded.

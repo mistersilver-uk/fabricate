@@ -4290,7 +4290,7 @@ test('World Downtime publishes five tabs plus a narrow frame with generic browse
     ]
   );
   // The Core-preview frames and the premium-installed frame prove DIFFERENT things and cannot share
-  // one assertion loop: Core's `Unlock with Premium` CTA and its scrolling preview pane are Core's
+  // one assertion loop: Core's `See what’s included` CTA and its scrolling preview pane are Core's
   // own content, and the spec says neither is rendered over a companion's screens — so requiring
   // the CTA of every downtime case would pin exactly the defect it forbids.
   const withCompanion = allCases.filter((entry) => entry.query?.downtimeProvider === '1');
