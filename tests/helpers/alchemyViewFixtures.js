@@ -1,12 +1,16 @@
 /** The player Alchemy tab's mounted tree and a store standing in for its own. */
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from './foundryBridgeModules.js';
-import { PLAYER_APP_COMPILED_MODULES } from './svelte-component-harness.js';
+import {
+  CHECK_EVIDENCE_RAW_MODULES,
+  PLAYER_APP_COMPILED_MODULES,
+} from './svelte-component-harness.js';
 
 /** `createMountedComponentHarness` options for `AlchemyView`, less `repoRoot` and `tmpPrefix`. */
 export const ALCHEMY_VIEW_HARNESS = Object.freeze({
   rawModules: [
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
+    ...CHECK_EVIDENCE_RAW_MODULES,
     'src/ui/svelte/actions/dragDrop.js',
     'src/ui/svelte/util/rollPromptOrigin.js',
     'src/ui/svelte/util/overlayHost.js',
@@ -14,6 +18,9 @@ export const ALCHEMY_VIEW_HARNESS = Object.freeze({
   compiledModules: [
     // The shared not-yet-ready chrome, the standing statement the workbench composes.
     ...PLAYER_APP_COMPILED_MODULES,
+    'src/ui/svelte/apps/crafting/detail/CheckEvidenceRows.svelte',
+    'src/ui/svelte/components/DiceTiles.svelte',
+    'src/ui/svelte/components/FactRow.svelte',
     'src/ui/svelte/apps/alchemy/EssenceChips.svelte',
     'src/ui/svelte/apps/alchemy/AlchemyDisciplineChooser.svelte',
     'src/ui/svelte/apps/alchemy/ComponentInventoryColumn.svelte',
