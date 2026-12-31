@@ -39,10 +39,10 @@
   }
 
   const success = $derived(result?.success !== false);
-  // A step that is waiting on the clock, or has steps after it, is not the craft complete.
+  // A step only begun, or with steps after it, is not the craft complete.
   const titleKey = $derived.by(() => {
     if (!success) return 'FABRICATE.App.Crafting.Run.Failed';
-    if (result?.waiting === true) return 'FABRICATE.App.Crafting.Run.Started';
+    if (result?.started === true) return 'FABRICATE.App.Crafting.Run.Started';
     return result?.terminal === false
       ? 'FABRICATE.App.Crafting.Run.StepCompleted'
       : 'FABRICATE.App.Crafting.Run.Completed';

@@ -328,7 +328,7 @@ describe('CraftingView mounted behavior', () => {
     assert.match(target.querySelector('.crafting-roll-title').textContent, /Run\.Completed/);
   });
 
-  for (const [head, waiting] of [
+  for (const [head, started] of [
     ['StepCompleted', false],
     ['Started', true]
   ]) {
@@ -338,7 +338,7 @@ describe('CraftingView mounted behavior', () => {
         recipes: [recipe()],
         selectedCraftability: craftability({ canCraft: false }),
         lastRollResult: {
-          'recipe-1': { success: true, terminal: false, waiting, runId: 'run-7', results: [] }
+          'recipe-1': { success: true, terminal: false, started, runId: 'run-7', results: [] }
         }
       });
       const target = await harness.mount({

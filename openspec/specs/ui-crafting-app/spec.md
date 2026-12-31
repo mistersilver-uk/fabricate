@@ -1240,7 +1240,7 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
   A craft in flight leaves it busy, like the header primary: it keeps focus, announces `aria-busy`, reads "Crafting…" and ignores a second press, and is never `disabled`.
 - "Craft another" re-invokes the craft seam for the same recipe and ingredient set, in every mode, and is disabled without the materials. "Continue in Journal" opens the unfinished run there.
 - The Run Summary's result box keeps its `Craft complete` or failure head and rolled total, and states the executed check's evidence rows — the same `Needed`, `Target`, `Pre-rolled` and `Margin` rows the chat card states (§Result Chat Cards) — through `CheckEvidenceRows.svelte`, rendered as keyed fact rows.
-  A successful step with more of the run to come is headed `Step complete`, and one still waiting on the clock `Crafting started`.
+  A successful step with more of the run to come is headed `Step complete`, and one only begun, because it waits on the clock or on a choice, `Crafting started`.
   It withholds them only for a blind or secret roll, so a private or self roll still shows its roller the evidence.
   A counting check's sentence rows — `Count` (`{q} qualified − {c} cancelled = {n} net`) and a zero pool's `Pool` and `Result` — set in the body face as prose and wrap by word, while its figure rows keep the keyed row's mono; the salvage summary renders the same rows.
   Its tiles and their legend sit on the same neutral ground as its rows rather than on the box's tint, and the legend keys each mark by the very glyph the tile draws, beside the word that names it.
