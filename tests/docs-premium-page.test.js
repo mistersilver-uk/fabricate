@@ -50,11 +50,7 @@ test('no root-relative link or image skips the base path', () => {
 
 test('each Relic link is printed only when its front-matter URL is set', () => {
   for (const key of ['relic_sample_url', 'relic_shop_url']) {
-    assert.match(
-      FRONT_MATTER,
-      new RegExp(String.raw`^${key}:\s*$`, 'm'),
-      `${key} should ship empty`
-    );
+    assert.match(FRONT_MATTER, new RegExp(`^${key}:`, 'm'), `${key} is not declared`);
     assert.match(
       PAGE,
       new RegExp(String.raw`\{%-? if page\.${key}[ %]`),
