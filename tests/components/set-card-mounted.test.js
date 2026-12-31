@@ -292,7 +292,7 @@ describe('SetCard: the reserved and bare forms', () => {
   after(() => harness.teardown());
   afterEach(() => harness.remount());
 
-  it('draws the reserved role with a lock, a static name and a badge, and no field or kebab', async () => {
+  it('draws the reserved role with a lock and a static name, and no field, kebab or repeated badge', async () => {
     const target = await harness.mount({
       variant: 'reserved',
       tone: 'danger',
@@ -311,26 +311,11 @@ describe('SetCard: the reserved and bare forms', () => {
     assert.ok(name.classList.contains('fabricate-set-card-name'));
     assert.equal(name.textContent, 'On a failed check');
     assert.ok(Boolean(name.querySelector('i.fa-lock')), 'the lock says which sets are reserved');
-    const badge = card.querySelector('[data-set-card-reserved]');
-    assert.equal(badge.textContent, commonText('SetCard.ReservedRole'));
-    assert.ok(badge.classList.contains('is-danger'), 'the badge takes the danger tone');
     assert.ok(
-      card.querySelector('.fabricate-set-card-sources').nextElementSibling.contains(badge),
-      'the badge follows the sources line'
+      !card.querySelector('.manager-chip'),
+      'the lock and the sources line already say it, so no chip repeats them'
     );
-  });
-
-  it('draws a success-toned reserved badge in the default tone', async () => {
-    const target = await harness.mount({
-      variant: 'reserved',
-      tone: 'success',
-      name: 'On success',
-      nameLabel: 'Result set name',
-      reservedLabel: 'reserved',
-    });
-    const badge = target.querySelector('[data-set-card-reserved]');
-    assert.equal(badge.textContent, 'reserved');
-    assert.ok(!badge.classList.contains('is-danger'));
+    assert.ok(Boolean(card.querySelector('.fabricate-set-card-sources [data-sources]')));
   });
 
   it('draws only the rows and the adder in the bare form', async () => {

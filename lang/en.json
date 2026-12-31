@@ -54,7 +54,6 @@
         "Removed": "Removed {name}"
       },
       "SetCard": {
-        "ReservedRole": "reserved role",
         "Actions": "Actions for {name}",
         "NameLabel": "{kicker} name",
         "Kicker": {
