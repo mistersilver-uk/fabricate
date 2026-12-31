@@ -3,7 +3,8 @@
   Crafting > Settings: the system's recipe resolution mode, recipe visibility, salvage resolution
   mode, its crafting check in an `iterative` system, and its features, in one column. Pressing a
   resolution mode stages it and draws the warning under the resolution card as its own card; nothing
-  is written until the warning's Save. Visibility and the features apply each press at once, and
+  is written until the warning's Save, except that a switch with nothing to confirm is written at
+  once. Visibility and the features apply each press at once, and
   salvage keeps the store's own confirm.
 
   Props:
@@ -102,6 +103,14 @@
     return written;
   }
 
+  async function press(mode) {
+    const written = await settings.press(mode, { openCounters: true });
+    if (written === null) return;
+    await tick();
+    // The group is disabled while saving, which drops the pressed radio's focus.
+    if (body?.isConnected) focusSavedRadio();
+  }
+
   let systemSalvageResolutionModeValue = $state('simple');
   let visibilityModeValue = $state('knowledge');
   let visibilityRequest = 0;
@@ -180,7 +189,7 @@
             data-crafting-resolution-mode
             optionDataAttr="data-crafting-resolution-mode-option"
             optionBody={settings.runCount > 0 ? blockedBody : null}
-            onChange={settings.stage}
+            onChange={press}
           />
         </CraftingSettingsSection>
 

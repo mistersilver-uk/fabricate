@@ -22,7 +22,8 @@ Choose **Simple**, **Routed by ingredients**, **Routed by check**, **Progressive
 The mode applies to the whole system, and no recipe or step can override it.
 See [Resolution Modes]({% link crafting/recipes/index.md %}#resolution-modes) for what each one does.
 
-Changing the mode can delete recipes, so choosing one does not change anything yet.
+If the system has no recipes, choosing a mode switches at once, unless the switch turns Multi-step recipes off or crafting runs block it.
+Otherwise the switch can delete recipes, so choosing a mode does not change anything yet.
 Fabricate shows a warning that counts what the switch keeps, flags, drops and deletes.
 Select **Switch to** followed by the mode to apply it, or **Keep** followed by the current mode to cancel.
 The **Switch to** button turns red when the switch deletes recipes.

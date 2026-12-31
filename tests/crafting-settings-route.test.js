@@ -62,6 +62,7 @@ describe('createCraftingSettingsRoute', () => {
     gate = null,
     counts = {},
     text = keyedText,
+    summary = SUMMARY,
   } = {}) {
     const live = new SvelteMap([
       ['system', { id: 'sys1', name: 'Forge', resolutionMode: mode }],
@@ -82,7 +83,7 @@ describe('createCraftingSettingsRoute', () => {
           fromMode: system.resolutionMode,
           toMode,
           systemName: system.name,
-          summary: SUMMARY,
+          summary,
         };
       },
       setResolutionMode: async (toMode) => {
@@ -288,6 +289,60 @@ describe('createCraftingSettingsRoute', () => {
       calls.find(([name]) => name === 'toggleFeature'),
       ['toggleFeature', 'multiStepRecipes', false]
     );
+  });
+
+  describe('a press of a mode card', () => {
+    const NONE = Object.freeze({ ...SUMMARY, migrated: 0 });
+    const outcome = ({ model, writes }) => [model.isDirty, Boolean(model.warning), writes()];
+
+    it('writes a switch with nothing to confirm at once, showing no warning while it saves', async () => {
+      let release;
+      const gate = new Promise((resolve) => {
+        release = resolve;
+      });
+      const opened = open({ summary: NONE, gate });
+      const pressed = opened.model.press('alchemy', { openCounters: true });
+      flushSync();
+      assert.deepEqual([opened.model.saving, opened.model.warning], [true, null]);
+      release();
+      assert.equal(await pressed, true);
+      assert.deepEqual(outcome(opened), [false, false, [['setResolutionMode', 'alchemy']]]);
+      assert.equal(opened.model.saved, 'alchemy');
+    });
+
+    it('opens Counters on such a switch into Iterative', async () => {
+      const { model, views } = open({ summary: NONE });
+      assert.equal(await model.press('iterative', { openCounters: true }), true);
+      assert.deepEqual(views, ['iterative-counters']);
+    });
+
+    it('keeps the saved mode with no selection when that write is refused', async () => {
+      const { model } = open({ summary: NONE, result: () => false });
+      assert.equal(await model.press('alchemy'), false);
+      assert.deepEqual([model.staged, model.mode], [null, 'routedByCheck']);
+    });
+
+    for (const [why, options, mode] of [
+      ['a recipe to migrate', { summary: SUMMARY }, 'alchemy'],
+      ['a recipe to delete', { summary: { ...NONE, deleted: ['Sword'] } }, 'simple'],
+      ['multi-step recipes to turn off', { summary: { ...NONE, multiStepOff: true } }, 'alchemy'],
+      ['runs that refuse it', { summary: NONE, counts: { sys1: 1 } }, 'iterative'],
+    ]) {
+      it(`stages a switch with ${why}, with its warning and no write`, async () => {
+        const opened = open(options);
+        assert.equal(await opened.model.press(mode), null);
+        flushSync();
+        assert.deepEqual(outcome(opened), [true, true, []]);
+      });
+    }
+
+    it('keeps the warning of a staged switch once the runs that refused it end', async () => {
+      const opened = open({ summary: NONE, counts: { sys1: 1 } });
+      await opened.model.press('iterative');
+      opened.runCounts.set({});
+      flushSync();
+      assert.deepEqual(outcome(opened), [true, true, []]);
+    });
   });
 
   it('reads the selected system’s run count only', () => {

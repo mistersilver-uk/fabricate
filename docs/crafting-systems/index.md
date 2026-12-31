@@ -100,6 +100,7 @@ Multi-step recipes, Salvage and Property macros also appear under **Crafting** >
 
 Choose the mode on **Crafting** > **Settings**.
 Selecting a mode shows a warning that states what the switch keeps, flags, drops and deletes, and nothing changes until you choose **Switch to** followed by the mode.
+A system with no recipes switches at once, unless the switch turns Multi-step recipes off or crafting runs block it.
 See [Resolution Modes]({% link crafting/recipes/index.md %}#resolution-modes) for what each mode does and [Crafting Settings]({% link crafting/settings.md %}#recipe-resolution-mode) for the card.
 
 Fabricate migrates your recipes to fit the new mode and deletes one only when its shape cannot fit.
