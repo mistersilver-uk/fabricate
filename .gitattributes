@@ -8,6 +8,8 @@
 *.jpg   binary
 *.jpeg  binary
 *.gif   binary
+*.mp3   binary
+*.mp4   binary
 *.webp  binary
 *.ico   binary
 *.zip   binary

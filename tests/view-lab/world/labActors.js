@@ -373,12 +373,18 @@ export function buildCastActors(content, { definitions, inventories }) {
        */
       async createEmbeddedDocuments(type, specs = [], options = {}) {
         if (type !== 'Item') return [];
-        const created = specs.map((spec, offset) => {
+        // Counted past any id in use: a pack that shrank and grew again would otherwise mint one twice.
+        let next = items.length;
+        const mintId = () => {
+          while (items.some((item) => item.id === `item-${definition.id}-${next}`)) next += 1;
+          return `item-${definition.id}-${next++}`;
+        };
+        const created = specs.map((spec) => {
           // Foundry mints a fresh id and IGNORES a payload's `_id` unless the caller asks to keep
           // it, which is what `keepId` is for.
-          const id =
-            (options?.keepId === true && spec._id) || `item-${definition.id}-${items.length + offset}`;
+          const id = (options?.keepId === true && spec._id) || mintId();
           const item = {
+            documentName: 'Item',
             uuid: `${actor.uuid}.Item.${id}`,
             id,
             name: spec.name,
@@ -437,6 +443,15 @@ export function buildCastActors(content, { definitions, inventories }) {
   });
 }
 
+/** Puts one copy of a recipe item in `actor`'s pack, which deletes itself once it is used up. */
+export function giveRecipeItem(actor, copy) {
+  const item = recipeItemCopy(copy);
+  item.parent = actor;
+  installDeleteSemantics(item, actor);
+  actor.items.push(item);
+  return item;
+}
+
 /** The knowledge book {@link seedLearnableBook} hands Brenna: its learn cap covers all three recipes. */
 const LEARNABLE_BOOK = Object.freeze({
   id: 'hb-herbal',
@@ -464,14 +479,12 @@ export function seedLearnableBook(content, actors) {
   herbalism.recipeItemDefinitions = [...herbalism.recipeItemDefinitions, LEARNABLE_BOOK];
   content.recipeItems = [...content.recipeItems, LEARNABLE_BOOK];
   const brenna = actors.find((actor) => actor.id === 'lab-actor-brenna');
-  const copy = recipeItemCopy({
+  giveRecipeItem(brenna, {
     id: 'copy-herbal',
     uuid: LEARNABLE_BOOK.registeredItemUuid,
     name: LEARNABLE_BOOK.name,
     icon: 'sundries/books/book-embossed-roots-green.webp',
   });
-  copy.parent = brenna;
-  brenna.items.push(copy);
 }
 
 /**
