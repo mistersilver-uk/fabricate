@@ -68,7 +68,9 @@ export default {
     mode: gm(1, 'In Crafting settings, switch the system to Alchemy.'),
     global: gm(1, 'Keep visibility on Global: players learn by brewing.'),
     draft: gm(2, 'Create a recipe and name it.'),
+    kinds: gm(3, 'Ask for components, tags, essences or currency.'),
     ingredients: gm(3, 'Add the secret ingredients.'),
+    awards: gm(4, 'Give components, currency or recipe knowledge.'),
     result: gm(4, 'Add what they make.'),
     enable: gm(5, 'Save it, then switch it on.'),
     finish: { kicker: 'All set', text: 'Your players can start experimenting.' },
@@ -136,18 +138,20 @@ export default {
     await take.click('button:has-text("New recipe")', { ms: 700 });
     take.frame(REGIONS.pageLeft);
     await take.type('#manager-recipe-edit-name', 'Fire Breath Potion', { clear: true, ms: 800 });
-    take.say('ingredients');
+    take.say('kinds');
     await take.click('#recipe-tab-ingredients', { ms: 600 });
-    await take.click('[data-recipe-add="ingredient"]', { ms: 400 });
+    await take.click('[data-recipe-add="ingredient"]', { ms: 2900 });
+    take.say('ingredients');
     await take.click('[data-menu-item="ingredient-component"]', { ms: 300 });
     await pick(take, 'Ember', 'Ember Root', 700);
     await take.click('[data-recipe-add="ingredient"]', { ms: 400 });
     await take.click('[data-menu-item="ingredient-component"]', { ms: 300 });
     await pick(take, 'Honey', 'Wild Honey', 1500);
-    take.say('result');
+    take.say('awards');
     await take.click('#recipe-tab-results', { ms: 600 });
-    await take.click('[data-recipe-add="result-item"]', { ms: 400 });
-    await take.click('[role="menuitem"]:has-text("Component")', { ms: 300 });
+    await take.click('[data-recipe-add="result-item"]', { ms: 2900 });
+    take.say('result');
+    await take.click('[data-menu-item="result-component"]', { ms: 300 });
     await pick(take, 'Fire', 'Fire Breath', 1600);
     take.say('enable');
     take.frame();

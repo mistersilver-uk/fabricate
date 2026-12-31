@@ -246,6 +246,13 @@ export class Director {
     this.hold(ms);
   }
 
+  /** Press one key, such as Escape to close a list that stays open for more choices. */
+  async press(key, { ms = 500 } = {}) {
+    await this.page.keyboard.press(key);
+    await this.reshoot();
+    this.hold(ms);
+  }
+
   /** Click a field and type over it, a shot per keystroke. */
   async type(selector, text, { clear = false, ms = 500, keyMs = 65 } = {}) {
     await this.click(selector, { ms: 120 });

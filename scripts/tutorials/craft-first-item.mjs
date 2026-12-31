@@ -14,7 +14,7 @@ const ADD_FAILURE_RESULT = '[data-recipe-add="result-item"] >> nth=1';
 /** The roll stream whose first d20 is a 13. */
 const SEED = 1;
 
-const gm = (step, text) => ({ kicker: `GM setup · step ${step} of 7`, text });
+const gm = (step, text) => ({ kicker: `GM setup · step ${step} of 8`, text });
 const check = (step, text) => ({ kicker: `Add a roll · step ${step} of 3`, text });
 const player = (text) => ({ kicker: 'What players see', text });
 
@@ -26,7 +26,7 @@ export default {
       text: 'Craft your first item',
       sub: 'Two herbs and a vial in, one healing potion out.',
     },
-    gm: { kicker: 'GM setup', text: 'Now build it yourself', sub: 'Seven short steps.' },
+    gm: { kicker: 'GM setup', text: 'Now build it yourself', sub: 'Eight short steps.' },
     check: {
       kicker: 'Optional',
       text: 'Let the dice decide',
@@ -51,12 +51,16 @@ export default {
     pack: player('The potion is in Wren’s inventory.'),
     system: gm(1, 'Create a crafting system.'),
     name: gm(1, 'Give it a name and save.'),
-    items: gm(2, 'Drag in the ingredients and the result from your Items sidebar.'),
-    draft: gm(3, 'Create a recipe and name it.'),
-    ingredient: gm(4, 'Add the ingredients, and how many it takes.'),
-    result: gm(5, 'Add what the recipe makes.'),
-    enable: gm(6, 'Save it, then switch it on.'),
-    visible: gm(7, 'Let every player see it: choose Global.'),
+    features: gm(2, 'Want recipes to use essences or currency? Switch them on.'),
+    essences: gm(2, 'Then add the essences you want.'),
+    items: gm(3, 'Drag in the ingredients and the result from your Items sidebar.'),
+    draft: gm(4, 'Create a recipe and name it.'),
+    kinds: gm(5, 'Ask for components, tags, essences or currency.'),
+    ingredient: gm(5, 'Add the ingredients, and how many it takes.'),
+    awards: gm(6, 'Give components, currency or recipe knowledge.'),
+    result: gm(6, 'Add what the recipe makes.'),
+    enable: gm(7, 'Save it, then switch it on.'),
+    visible: gm(8, 'Let every player see it: choose Global.'),
     finish: { kicker: 'All set', text: 'Your players can craft it now.' },
     premade: check(1, 'This system’s check is ready made. Switch it on.'),
     formula: check(1, 'Roll a d20: 12 or more brews the potion.'),
@@ -108,6 +112,20 @@ export default {
     take.frame();
     await take.click('[data-system-details-save]', { ms: 1300 });
 
+    take.say('features');
+    await take.reveal('[data-system-currency-toggle]', { margin: 40 });
+    take.frame(REGIONS.widePage);
+    await take.click('[data-feature-key="essences"] button', { ms: 900 });
+    await take.click('[data-system-currency-toggle]', { ms: 1500 });
+    take.say('essences');
+    take.frame();
+    await take.click('#manager-nav-essence-rules', { ms: 600 });
+    take.frame(REGIONS.page);
+    await take.click('[data-essence-membership-option="all"]', { ms: 700 });
+    await take.click('button:has-text("Add to this system")', { ms: 700 });
+    await take.click('button:has-text("Add to this system")', { ms: 1300 });
+    take.frame();
+
     take.say('items');
     await take.click('#manager-nav-component-rules', { ms: 1100 });
     take.frame(REGIONS.page);
@@ -139,9 +157,10 @@ export default {
     take.frame(REGIONS.pageLeft);
     await take.type('#manager-recipe-edit-name', 'Brew Healing Potion', { clear: true, ms: 900 });
 
-    take.say('ingredient');
+    take.say('kinds');
     await take.click('#recipe-tab-ingredients', { ms: 700 });
-    await take.click('[data-recipe-add="ingredient"]', { ms: 500 });
+    await take.click('[data-recipe-add="ingredient"]', { ms: 2900 });
+    take.say('ingredient');
     await take.click('[data-menu-item="ingredient-component"]', { ms: 300 });
     await take.type(`${PANEL} [data-recipe-option-search]`, 'Moon', { ms: 500 });
     take.frame(REGIONS.pageLeft);
@@ -153,11 +172,12 @@ export default {
     await take.type(`${PANEL} [data-recipe-option-search]`, 'Vial', { ms: 400 });
     await take.click('[role="option"]:has-text("Glass Vial")', { ms: 1500 });
 
-    take.say('result');
+    take.say('awards');
     take.frame(REGIONS.pageLeft);
     await take.click('#recipe-tab-results', { ms: 700 });
-    await take.click('[data-recipe-add="result-item"]', { ms: 500 });
-    await take.click('[role="menuitem"]:has-text("Component")', { ms: 300 });
+    await take.click('[data-recipe-add="result-item"]', { ms: 2900 });
+    take.say('result');
+    await take.click('[data-menu-item="result-component"]', { ms: 300 });
     await take.type(`${PANEL} [data-recipe-option-search]`, 'Heal', { ms: 500 });
     await take.click('[role="option"]:has-text("Healing")', { ms: 1700 });
 
@@ -201,7 +221,8 @@ export default {
     take.say('vial');
     take.frame([225, 370, 830]);
     await take.reveal(ADD_FAILURE_RESULT, { margin: 230 });
-    await take.click(ADD_FAILURE_RESULT, { ms: 500 });
+    await take.click(ADD_FAILURE_RESULT, { ms: 1100 });
+    await take.click('[data-menu-item="result-component"]', { ms: 300 });
     await take.type(`${PANEL} [data-recipe-option-search]`, 'Vial', { ms: 400 });
     await take.click('[role="option"]:has-text("Glass Vial")', { ms: 2400 });
     take.say('saved');

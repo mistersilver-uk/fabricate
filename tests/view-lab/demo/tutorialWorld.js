@@ -2,6 +2,7 @@
  * The tutorial videos' world, booted through the real Fabricate runtime. Each state is one a scene
  * opens on. Every image is a Foundry core icon; nothing here feeds a View Lab case or the hero GIF.
  */
+import { DND5E_CURRENCY_PRESETS } from '../../../src/config/currencyPresets.js';
 import { settingsKey } from '../foundry/installFoundryShim.js';
 import { createLocalizer, toI18nStub } from '../labI18n.js';
 import { buildCastActors, buildDocumentIndex } from '../world/labActors.js';
@@ -24,6 +25,8 @@ export const TUTORIAL_SMITHING = Object.freeze({
   DAGGER: 'tut-dagger',
   SHIELD: 'tut-shield',
   SCRAP: 'tut-scrap',
+  MASTERWORK: 'tut-masterwork',
+  FORGE_RECIPE: 'tutorial-r-longsword',
 });
 
 export const TUTORIAL_ALCHEMY = Object.freeze({
@@ -81,21 +84,49 @@ const brew = (resultGroups) =>
     }
   );
 
-/** A Simple system with every optional feature off, but for what a lesson turns on. */
+/** The coins a D&D 5e world seeds, and the essences its catalogue holds. */
+const CURRENCY = {
+  spendStrategy: 'actorProperty',
+  providerId: '',
+  macros: { canAfford: '', increment: '', decrement: '' },
+  units: structuredClone(DND5E_CURRENCY_PRESETS),
+};
+const ESSENCES = [
+  {
+    id: 'tut-life',
+    name: 'Life',
+    description: 'What makes a thing grow back.',
+    icon: 'fas fa-leaf',
+    colorToken: 'sage',
+  },
+  {
+    id: 'tut-fire',
+    name: 'Fire',
+    description: 'Best kept in a bottle.',
+    icon: 'fas fa-fire',
+    colorToken: 'peach',
+  },
+];
+
+/**
+ * A Simple system with only what a lesson needs, plus essences and currency, so every kind of
+ * requirement and result its mode allows is on offer in the add menus and the rows' kind lists.
+ */
 const simpleSystem = ({ features = {}, ...config }) => ({
   enabled: true,
   visibilityMode: 'global',
   resolutionMode: 'simple',
   salvageResolutionMode: 'simple',
   features: {
-    essences: false,
+    essences: true,
     recipeCategories: false,
     itemTags: false,
     gathering: false,
     salvage: false,
     ...features,
   },
-  essenceDefinitions: [],
+  requirements: { currency: { enabled: true } },
+  essenceDefinitions: ESSENCES,
   categories: [],
   itemTags: [],
   componentCategories: [],
@@ -219,6 +250,83 @@ const smithing = (components, config = {}) =>
     ...config,
   });
 
+const MASTERWORK = component(
+  TUTORIAL_SMITHING.MASTERWORK,
+  'Masterwork Longsword',
+  'weapons/swords/sword-gold-holy.webp',
+  { description: 'The kind of sword that gets given a name.' }
+);
+
+/** The premade forging roll: a botch yields nothing, and each success leads to a result set. */
+const FORGING_CHECK = {
+  enabled: true,
+  consumption: { consumeIngredientsOnFail: true, breakToolsOnFail: false },
+  failureResultPolicy: 'never',
+  routed: {
+    type: 'fixed',
+    rollFormula: '1d20',
+    fixedOutcomes: [
+      {
+        id: 'tut-forge-botched',
+        name: 'Botched',
+        success: false,
+        breakTools: false,
+        start: 1,
+        end: 7,
+      },
+      {
+        id: 'tut-forge-solid',
+        name: 'Solid work',
+        success: true,
+        breakTools: false,
+        start: 8,
+        end: 15,
+      },
+      {
+        id: 'tut-forge-master',
+        name: 'Masterwork',
+        success: true,
+        breakTools: false,
+        start: 16,
+        end: 20,
+      },
+    ],
+  },
+};
+
+const forged = (id, name, tier, results) => ({ id, name, checkOutcomeIds: [tier], results });
+const FORGE_MATERIALS = simpleSet('s1', {
+  [TUTORIAL_SMITHING.STEEL]: 2,
+  [TUTORIAL_SMITHING.LEATHER]: 1,
+});
+const FORGE_FEE = {
+  id: 's1-fee',
+  options: [{ match: { type: 'currency', unit: 'gp', amount: 1 } }],
+};
+/** One sword, three ways it can go, and a coin for the forge. */
+const FORGE_LONGSWORD = recipe(
+  TUTORIAL_SMITHING.FORGE_RECIPE,
+  'Forge Longsword',
+  TUTORIAL_SMITHING.SYSTEM,
+  'weapons/swords/sword-guard.webp',
+  {
+    description: 'Heat, hammer, hope.',
+    ingredientSets: [
+      { ...FORGE_MATERIALS, ingredientGroups: [...FORGE_MATERIALS.ingredientGroups, FORGE_FEE] },
+    ],
+    resultGroups: [
+      forged('rg-solid', 'Longsword', 'tut-forge-solid', [
+        { componentId: TUTORIAL_SMITHING.SWORD, quantity: 1 },
+      ]),
+      forged('rg-master', 'Masterwork', 'tut-forge-master', [
+        { componentId: TUTORIAL_SMITHING.MASTERWORK, quantity: 1 },
+        { id: 'tut-tip', kind: 'currency', unit: 'gp', quantity: 5, label: 'Patron’s tip' },
+      ]),
+    ],
+  }
+);
+const FORGE_COMPONENTS = [SWORD, MASTERWORK, ...MATERIALS];
+
 const REAGENTS = [
   component(
     TUTORIAL_ALCHEMY.ROOT,
@@ -302,6 +410,16 @@ const smithingState = (components, pack, config = {}) => ({
   pack,
 });
 
+/** One forging scene, whose character carries enough for a few swords. */
+const forgingState = (recipes, config = {}) => ({
+  ...smithingState(
+    FORGE_COMPONENTS,
+    { [TUTORIAL_SMITHING.STEEL]: 6, [TUTORIAL_SMITHING.LEATHER]: 3 },
+    { features: {}, craftingCheck: FORGING_CHECK, ...config }
+  ),
+  recipes,
+});
+
 /** One herbalism scene, whose character carries enough for two brews. */
 const herbalismState = (systems, recipes) => ({
   systems,
@@ -345,6 +463,10 @@ const STATES = {
     alchemy: { checkMode: 'simple' },
     craftingCheck: { ...BREWING_CHECK, enabled: true },
   }),
+  // One sword recipe whose roll picks the result, for the player.
+  forge: forgingState([FORGE_LONGSWORD], { resolutionMode: 'routedByCheck' }),
+  // The same materials and premade check, in a system the GM has yet to route by it.
+  unforged: forgingState([]),
   // Old gear that already salvages, for the player.
   salvageable: smithingState(
     [{ ...SWORD, salvage: salvage(CLEAN) }, DAGGER, SHIELD, ...MATERIALS],
@@ -411,6 +533,12 @@ export function buildTutorialSettings(content, actors) {
   put('gatheringEnvironments', content.environments);
   put('gatheringConfig', content.gatheringConfig);
   put('gatheringParties', []);
+  put('currencyConfig', structuredClone(CURRENCY));
+  put('essenceScope', {
+    entities: structuredClone(ESSENCES),
+    defaults: {},
+    membership: {},
+  });
   put('lastCraftingActor', actors[0].id);
   put('lastComponentSources', [actors[0].id]);
   put('lastManagedCraftingSystem', content.systems[0]?.id ?? '');

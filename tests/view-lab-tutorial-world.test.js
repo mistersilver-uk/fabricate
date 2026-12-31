@@ -80,6 +80,32 @@ test('the brewing check starts switched off, and a failed roll gives only the vi
   });
 });
 
+test('every scene with a system offers essence and currency beside components', async () => {
+  for (const state of ['crafted', 'unwritten', 'unforged', 'salvageable']) {
+    await withState(state, (world) => {
+      const [{ id }] = buildTutorialContent(state).systems;
+      const live = world.systems.getSystem(id);
+      assert.equal(live.features.essences, true);
+      assert.ok(live.essenceDefinitions.length > 0);
+      assert.equal(live.requirements.currency.enabled, true);
+    });
+  }
+});
+
+test('each success of the forging roll leads to its own result set, and a botch to none', async () => {
+  await withState('forge', (world) => {
+    const system = world.systems.getSystem(TUTORIAL_SMITHING.SYSTEM);
+    assert.equal(system.resolutionMode, 'routedByCheck');
+    const { resultGroups } = world.recipes.getRecipe(TUTORIAL_SMITHING.FORGE_RECIPE);
+    const routed = resultGroups.flatMap((group) => group.checkOutcomeIds);
+    const successes = system.craftingCheck.routed.fixedOutcomes.filter((tier) => tier.success);
+    assert.deepEqual(new Set(routed), new Set(successes.map((tier) => tier.id)));
+  });
+  await withState('unforged', (world) => {
+    assert.equal(world.systems.getSystem(TUTORIAL_SMITHING.SYSTEM).resolutionMode, 'simple');
+  });
+});
+
 test('the secret recipes can be brewed, and only one of the scenes rolls for them', async () => {
   const alchemyIn = ({ systems }) => systems.getSystem(TUTORIAL_ALCHEMY.SYSTEM);
   for (const state of ['secrets', 'uncheckedSecrets', 'rolledSecrets']) {
