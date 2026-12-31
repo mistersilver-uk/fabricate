@@ -2748,6 +2748,11 @@ describe('journal run command protocol', () => {
   it('hands a shown crafting roll its routed outcome id, and a hidden one none', async () => {
     const outcome = (reply) => reply.checkResult?.data?.outcomeId;
     assert.equal(outcome(await evidenceReply({ outcomeId: 'tier-fine' })), 'tier-fine');
+    assert.equal(
+      outcome(await evidenceReply({ success: false, outcomeId: 'tier-ruined' })),
+      'tier-ruined',
+      'a shown failing roll names its tier too'
+    );
     for (const [label, options] of [
       ['secret', { secret: true }],
       ['blind', { rollMode: 'blindroll' }],

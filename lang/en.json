@@ -976,6 +976,7 @@
           "OutcomeFailure": "Salvage failed",
           "NothingRecovered": "Nothing is recovered; the failure policy applies.",
           "SummaryWithRoll": "with a roll of",
+          "SummaryYouRolled": "You rolled",
           "SummaryWithCount": "with",
           "SummaryNetSuccesses": "net successes",
           "SummaryNetSuccessOne": "net success",

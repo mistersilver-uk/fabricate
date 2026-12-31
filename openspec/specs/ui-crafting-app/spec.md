@@ -950,10 +950,10 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   `id`, the first of them.
 - The detail draws the tiers through the shared `OutcomeLadder`: each award a wrapping chip at least 24px tall, led by its 14px picture, else its 9px glyph (an item's `×qty`, a reward's own amount, a choice group's members as its detail, wrapping at whitespace), no band, and `No award` for a tier that awards nothing.
 - An All-of Alternative among a choice group's members reads as one entry under the All-of glyph, named by its rows' names and amounts joined, its amount the number of rewards it awards.
-- After a successful roll, the one row whose `ids` contain the craft result's recorded outcome
-  id (`checkResult.data.outcomeId`) carries "Your roll"; a failing outcome marks no row.
-- A successful versioned stage records that id on its craft result, in the run record's
-  `lastCheckResult.data` shape; a failed stage records none.
+- After a roll, the one row whose `ids` contain the craft result's recorded outcome
+  id (`checkResult.data.outcomeId`) carries "Your roll", whether that tier succeeds or fails; a roll that reached no tier, such as a plain failed check, marks no row.
+- A versioned stage records that id on its craft result, in the run record's
+  `lastCheckResult.data` shape, for a failed stage as for a successful one.
   The journal-run reply hands it on only beside a shown roll's evidence, so a secret or blind
   roll, or an initiator the evidence entitlement refuses, receives no tier.
 - **A veiled result projects its stand-in only.**
@@ -1470,10 +1470,11 @@ The player's route to salvage.
   Its post-roll summary states the chat card's `Target`, `Pre-rolled` and `Margin` rows (or `Needed` and `Margin` for a fixed DC read roll-high), withheld only for a blind or secret roll, and keeps the space before `with a roll of`.
 - **A counting salvage.** Its simple body reads `Salvage check · {n} successes needed · d{die}s, success on {sym} {threshold}` for the salvaging character in place of a DC, and its banner says the count must reach the successes needed.
   Its relative-routed body states each tier's band in net successes from those successes needed, through the Journal's own band presenter and the bare mono band of the shared `OutcomeLadder` the body composes, in `--fab-text-secondary` and `--fab-danger-text` for a failing tier, with the Journal's `Botch` row while cancelling is on (see `ui-journal-app` _Journal App_), in place of a `Reached at` threshold; a band whose ends include a negative net separates them with a spaced en dash (`−2 – −1`).
-  A successful roll whose net falls below the Botch row's floor marks that row "Your roll" in place of the least demanding tier it routed to; a failed salvage marks no row, as for any failing tier.
+  A successful roll whose net falls below the Botch row's floor marks that row "Your roll" in place of the least demanding tier it routed to; a failed salvage marks the tier it reached the same way, and the Botch row when its net falls below that floor.
   Every routed tier's figure, a fixed range, a count band or a `Reached at` threshold, renders as that ladder's bare band, and each recovered result as its yield chip.
   Its post-roll summary states the die tiles and count rows the crafting result box states, withheld only for a blind or secret roll (the result box rule, which also shows a private or self roll to its roller), and a pool reduced to zero shows no tile and no roll total.
-- **Post-roll reconciliation.** The routed body marks the matched tier with the ladder's "Your roll" pill (`reachedId`) from `salvageRun.checkResult.data.outcomeId`, and the store threads `awardedComponentIds` from `salvageRun.createdResults` for per-stage recovered state; both are null/empty on a runless (no-check) salvage.
+- **A failed salvage states its roll.** A failed salvage's reply carries the rolled value in its run record (`salvageRun.checkResult.value`), and the failure box states it on its own line, "You rolled {N}" (with the net successes unit for a counting check), beside the evidence rows; a pool reduced to zero or a no-check salvage states none.
+- **Post-roll reconciliation.** The routed body marks the matched tier, success or failure, with the ladder's "Your roll" pill (`reachedId`) from `salvageRun.checkResult.data.outcomeId`, and the store threads `awardedComponentIds` from `salvageRun.createdResults` for per-stage recovered state; both are null/empty on a runless (no-check) salvage.
 - **Complication disclosure.**
   The panel's progressive body renders the per-stage complication strip defined in §Progressive Stage List, in its forecast tense before a roll and with the fired marks after one.
   The projection it reads is attached per stage to `salvage.stages[]` and filtered against salvage's OWN progressive check block, so the ids the forecast filters on are the ids the firing will match against.

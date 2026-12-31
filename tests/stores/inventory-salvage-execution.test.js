@@ -336,12 +336,30 @@ describe('createSalvageExecution', () => {
       message: 'Salvage check failed',
       check,
       awarded: [],
+      outcomeId: null,
+      rollValue: null,
     });
     assert.deepEqual(
       log.filter(([name]) => name === 'notify'),
       [['notify', 'Salvage check failed']],
       'the toast still fires'
     );
+  });
+
+  it('records the tier a failed roll reached and what it rolled', async () => {
+    const check = Object.freeze({ evidence: { total: 4 } });
+    const { execution } = setup({
+      result: {
+        success: false,
+        message: 'Salvage check failed',
+        check,
+        salvageRun: { checkResult: { value: 4, data: { outcomeId: 'o1' } } },
+      },
+    });
+    await execution.salvage('sys', 'c1');
+    flushSync();
+    assert.equal(execution.salvageResult.outcomeId, 'o1');
+    assert.equal(execution.salvageResult.rollValue, 4);
   });
 
   it('reloads after a rolled failure and holds the row its last copy left', async () => {

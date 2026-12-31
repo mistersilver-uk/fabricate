@@ -1605,8 +1605,8 @@ test('CraftingEngine executes a matured v1 stage with only its trusted check res
 });
 
 // The crafting detail marks the tier a roll routed through from the craft result.
-test('CraftingEngine records a successful stage outcome id on the craft result, a failed one none', async () => {
-  for (const [success, expected] of [[true, 'tier-fine'], [false, undefined]]) {
+test('CraftingEngine records the reached tier outcome id on the craft result, success or failure', async () => {
+  for (const success of [true, false]) {
     const { engine } = setupEngineFixture();
     const actor = new FakeActor('crafter');
     const source = new FakeActor('source');
@@ -1634,7 +1634,7 @@ test('CraftingEngine records a successful stage outcome id on the craft result, 
       executionGrant: 'execute-grant',
     });
     assert.equal(result.success, success);
-    assert.equal(result.checkResult?.data?.outcomeId, expected, `success ${success}`);
+    assert.equal(result.checkResult?.data?.outcomeId, 'tier-fine', `success ${success}`);
   }
 });
 

@@ -120,6 +120,12 @@ function failureSnapshot(result, systemId, componentId) {
       name: String(entry?.name ?? ''),
       img: typeof entry?.img === 'string' ? entry.img : null,
     })),
+    // The tier the failed roll reached and what it rolled, from the run record the failed reply
+    // carries (a success reads its total from a top-level `value` the failed reply lacks).
+    outcomeId: result?.salvageRun?.checkResult?.data?.outcomeId ?? null,
+    rollValue: Number.isFinite(result?.salvageRun?.checkResult?.value)
+      ? result.salvageRun.checkResult.value
+      : null,
   };
 }
 

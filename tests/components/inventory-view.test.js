@@ -2793,7 +2793,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
   });
 
   // A successful count whose net is below the Botch row's floor marks that row, in
-  // place of the least demanding tier it routed to; a failed salvage marks no row at all.
+  // place of the least demanding tier it routed to; a failed salvage marks the tier it reached the same way.
   it('routed count: a net below the Botch floor marks the Botch row "Your roll"', async () => {
     const ruined = {
       id: 'o1',
@@ -2834,7 +2834,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     });
     assert.deepEqual(await marked(success(-5)), ['count-botch'], 'below the floor');
     assert.deepEqual(await marked(success(-4)), ['o1'], 'a net Ruined meets stays on Ruined');
-    // As the store's `failureSnapshot` builds it: no roll value and no outcome id.
+    // As the store's `failureSnapshot` builds it: a failed roll that reached no tier.
     const failure = {
       systemId: 'sys',
       componentId: 'c1',
@@ -2843,9 +2843,10 @@ describe('InventoryView (mounted) — player salvage surface', () => {
       check: null,
       awarded: [],
     };
-    assert.deepEqual(await marked(failure), [], 'a failed salvage marks no row');
-    // Even one carrying a tier id and a net below the floor: only a success marks a row.
-    assert.deepEqual(await marked({ ...failure, outcomeId: 'o1', rollValue: -5 }), []);
+    assert.deepEqual(await marked(failure), [], 'a failed salvage that reached no tier marks no row');
+    // One carrying the tier it reached marks it, and a net below the floor marks the Botch row.
+    assert.deepEqual(await marked({ ...failure, outcomeId: 'o1', rollValue: -2 }), ['o1']);
+    assert.deepEqual(await marked({ ...failure, outcomeId: 'o1', rollValue: -5 }), ['count-botch']);
   });
 });
 
