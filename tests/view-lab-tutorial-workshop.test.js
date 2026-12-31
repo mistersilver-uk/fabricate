@@ -75,3 +75,27 @@ test('a flag written under a dotted key is read back through its path, as in Fou
   assert.deepEqual(document.flags.fabricate, { fabricate: { sessions: { spent: 2 } } });
   assert.deepEqual(makeGetFlag(document)('fabricate', 'fabricate'), { sessions: { spent: 2 } });
 });
+
+test('the torch takes one fuel or a pair, and the chest is picked by the player or by a roll', async () => {
+  await withTutorialState('torches', ({ recipes }) => {
+    const groups = recipes.getRecipes({})[0].ingredientSets[0].ingredientGroups;
+    const [oil, pair] = groups.find((group) => group.options.length > 1).options;
+    assert.equal(oil.componentId, 'tut-oil');
+    assert.deepEqual(
+      pair.allOf.map((part) => part.componentId),
+      ['tut-pitch', 'tut-rag']
+    );
+  });
+  for (const [state, chooser] of [
+    ['hoard', 'playerChooses'],
+    ['rolledHoard', 'rolled'],
+  ]) {
+    await withTutorialState(state, ({ recipes }) => {
+      const [treasure] = recipes.getRecipes({})[0].resultGroups[0].results;
+      assert.equal(treasure.alternatives.length, 3, state);
+      assert.equal(treasure.chooser ?? 'playerChooses', chooser, state);
+    });
+  }
+  for (const state of ['unprepared', 'unguarded'])
+    assert.deepEqual((await read(state)).recipes, [], state);
+});
