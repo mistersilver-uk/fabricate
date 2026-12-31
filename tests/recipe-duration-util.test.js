@@ -96,6 +96,11 @@ test('weeks is a unit every formatter knows, and core’s unit set leaves it out
   );
 });
 
+test('the compact form pluralises days, which have no short form', () => {
+  assert.equal(pure.formatTimeRequirementCompact({ days: 1 }), '1 day');
+  assert.equal(pure.formatTimeRequirementCompact({ days: 3, hours: 2 }), '3 days 2 hr');
+});
+
 test('with no localizer, every unit reads its English word, weeks included', () => {
   assert.equal(pure.durationUnitLabelSingular('weeks'), 'week');
   assert.equal(pure.durationUnitLabel('weeks', 1), 'week');

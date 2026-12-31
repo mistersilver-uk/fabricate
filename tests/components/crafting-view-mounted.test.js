@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+import { flushSync } from '../../node_modules/svelte/src/index-client.js';
+import { SvelteMap } from '../../node_modules/svelte/src/reactivity/index-client.js';
 import {
   createMountedComponentHarness,
   CRAFTING_APP_RAW_MODULES,
@@ -315,26 +317,47 @@ describe('CraftingView mounted behavior', () => {
     );
   });
 
-  it('keeps the progressive run summary "Craft next step" enabled even when materials are insufficient', async () => {
-    const built = recipe({
-      modeToken: 'progressive',
-      modeLabel: 'Progressive',
-      ingredientSets: [{ id: 'set-a', label: 'Option A', craftability: craftability({ canCraft: false }) }]
-    });
+  it('offers a finished progressive craft again only with the materials for it', async () => {
     const store = fakeCraftingStore({
-      recipes: [built],
+      recipes: [recipe({ modeToken: 'progressive', modeLabel: 'Progressive' })],
       selectedCraftability: craftability({ canCraft: false }),
-      lastRollResult: { 'recipe-1': { success: true, results: [] } }
+      lastRollResult: { 'recipe-1': { success: true, terminal: true, runId: 'run-7', results: [] } }
     });
     const target = await harness.mount({ services: services(store) });
     const button = target.querySelector('[data-crafting-run-summary] [data-crafting-craft]');
-    assert.ok(button, 'run summary craft button present');
-    assert.equal(
-      button.getAttribute('data-crafting-craft-disabled'),
-      'false',
-      'the time-gated progressive advance stays enabled'
-    );
+    assert.match(button.textContent, /Button\.CraftAnother/);
+    assert.equal(button.getAttribute('data-crafting-craft-disabled'), 'true');
+    assert.match(target.querySelector('.crafting-roll-title').textContent, /Run\.Completed/);
   });
+
+  for (const [head, started] of [
+    ['StepCompleted', false],
+    ['Started', true]
+  ]) {
+    it(`heads an unfinished run ${head} and continues it in the Journal`, async () => {
+      const opened = [];
+      const store = fakeCraftingStore({
+        recipes: [recipe()],
+        selectedCraftability: craftability({ canCraft: false }),
+        lastRollResult: {
+          'recipe-1': { success: true, terminal: false, started, runId: 'run-7', results: [] }
+        }
+      });
+      const target = await harness.mount({
+        services: services(store, {
+          navigateToJournalRun: (runId) => {
+            opened.push(runId);
+          }
+        })
+      });
+      const summary = target.querySelector('[data-crafting-run-summary]');
+      const title = summary.querySelector('.crafting-roll-title').textContent.trim();
+      assert.equal(title, `FABRICATE.App.Crafting.Run.${head}`);
+      assert.ok(!summary.querySelector('[data-crafting-craft]'), 'nothing to craft again yet');
+      summary.querySelector('[data-crafting-run-continue]').click();
+      assert.deepEqual(opened, ['run-7']);
+    });
+  }
 
   // ── Requirement rail wiring ───────────────────────────────────────────────
 
@@ -486,6 +509,25 @@ describe('CraftingView mounted behavior', () => {
       );
     });
   }
+
+  // The claim a running craft takes is its own. Once it ends, whatever still refuses is reported.
+  it('withholds the refusal while a craft runs, and reads it afresh when it ends', async () => {
+    const flight = new SvelteMap([['busy', true]]);
+    const store = fakeCraftingStore({ recipes: [recipe()] });
+    Object.defineProperty(store, 'craftInFlight', { get: () => flight.get('busy') });
+    let reason = 'claim-held';
+    const target = await harness.mount({
+      services: services(store, {
+        getJournalRunAuthorityAvailability: () => ({ available: false, reason }),
+      }),
+    });
+    const notice = () => target.querySelector('[data-recipe-authority-blocked]');
+    assert.equal(notice() === null, true, 'its own claim is no warning');
+    reason = 'active-gm-missing';
+    flight.set('busy', false);
+    flushSync();
+    assert.ok(notice()?.textContent.includes('Journal.Actions.AuthorityUnavailable'));
+  });
 
   // A retained claim belongs to no run, so the callout names the claim and never this run.
   it('words a retained claim as the claim, not as a run needing recovery', async () => {
