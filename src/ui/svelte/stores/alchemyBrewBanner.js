@@ -48,7 +48,8 @@ export function classifyBrewReply(
   result,
   { discovered = null, tiered = false, localize, generic }
 ) {
-  const banner = (status, message = '') => ({ status, discovered, message });
+  const check = result?.check ?? null;
+  const banner = (status, message = '') => ({ status, discovered, message, check });
   if (result?.success === true) {
     if (result.status === 'waitingTime') return { lastBrew: banner('brewing'), notice: '' };
     if (result.disposition === 'started' || UNRESOLVED_STATUSES.has(result.status)) {

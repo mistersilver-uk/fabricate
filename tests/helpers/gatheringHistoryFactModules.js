@@ -13,9 +13,14 @@ export const GATHERING_HISTORY_FACT_MODULES = Object.freeze([
   ...['SortableList', 'DiceTiles', 'RowDisclosure', 'Caption'].map(
     (name) => `src/ui/svelte/components/${name}.svelte`
   ),
-  ...['checkEvidenceRows', 'countEvidenceRows', 'countDiceTiles', 'htmlEscape'].map(
-    (name) => `src/ui/presenters/${name}.js`
-  ),
+  ...[
+    'checkEvidenceRows',
+    'rolledRow',
+    'checkDiceLine',
+    'countEvidenceRows',
+    'countDiceTiles',
+    'htmlEscape',
+  ].map((name) => `src/ui/presenters/${name}.js`),
   'src/systems/checkModifierRouter.js',
   'src/ui/presenters/itemDetailsKeys.js',
   'src/ui/svelte/apps/crafting/itemDetailsContext.js',
