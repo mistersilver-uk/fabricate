@@ -146,6 +146,41 @@ describe('the bulk report draws every service outcome', () => {
     );
   });
 
+  it('tells a failure that recovered something from one that recovered nothing', async () => {
+    const failed = { ...row('failed'), name: 'Lost' };
+    const salvaged = {
+      ...row('failed'),
+      key: 'sys:botched',
+      name: 'Botched',
+      results: [{ name: 'Scrap', img: null, quantity: 1 }],
+    };
+    const root = await harness.mount({
+      report: { mode: 'salvage', cancelled: false, counts: null, items: [failed, salvaged] },
+    });
+    assert.notEqual(
+      chipOf(subject(root, 'failedRecovered')).textContent.trim(),
+      chipOf(subject(root, 'failed')).textContent.trim()
+    );
+    const lost = root.querySelector('[data-inventory-bulk-lost]').textContent;
+    assert.ok(lost.includes(failed.name));
+    assert.ok(!lost.includes(salvaged.name), 'it is not listed as recovering nothing');
+    const banner = root.querySelector('[data-inventory-bulk-banner]');
+    assert.match(banner.textContent, /"succeeded":1,"failed":1,"other":0/u);
+  });
+
+  it('never calls a batch complete when every item failed but recovered something', async () => {
+    const root = await harness.mount({
+      report: {
+        mode: 'salvage',
+        cancelled: false,
+        counts: null,
+        items: [{ ...row('failed'), results: [{ name: 'Scrap', img: null, quantity: 1 }] }],
+      },
+    });
+    const banner = root.querySelector('[data-inventory-bulk-banner]');
+    assert.equal(banner.getAttribute('data-inventory-bulk-banner'), 'mixed');
+  });
+
   it('counts a refusal as unresolved, not empty-handed', async () => {
     const root = await mountReport(['refused', 'succeeded']);
     const banner = root.querySelector('[data-inventory-bulk-banner]');

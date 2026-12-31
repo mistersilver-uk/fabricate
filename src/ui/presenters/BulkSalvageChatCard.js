@@ -84,6 +84,7 @@ export const BULK_SALVAGE_CHAT_KEYS = Object.freeze({
   subjects: 'FABRICATE.Chat.BulkSalvageSubjects',
   outcomeSucceeded: 'FABRICATE.Chat.BulkSalvageOutcomeSucceeded',
   outcomeFailed: 'FABRICATE.Chat.BulkSalvageOutcomeFailed',
+  outcomeFailedRecovered: 'FABRICATE.Chat.BulkSalvageOutcomeFailedRecovered',
   outcomeWaiting: 'FABRICATE.Chat.BulkSalvageOutcomeWaiting',
   outcomeMisconfigured: 'FABRICATE.Chat.BulkSalvageOutcomeMisconfigured',
   outcomeRefused: 'FABRICATE.Chat.BulkSalvageOutcomeRefused',
@@ -152,7 +153,11 @@ function substituteCounts(text, counts) {
  * @returns {string}
  */
 function renderSubject(subject, loc) {
-  const copyKey = OUTCOME_COPY_KEYS[subject?.outcome];
+  // A failed check can still award its failure result, which the card lists as recovered.
+  const copyKey =
+    subject?.outcome === 'failed' && subject?.recovered === true
+      ? BULK_SALVAGE_CHAT_KEYS.outcomeFailedRecovered
+      : OUTCOME_COPY_KEYS[subject?.outcome];
   const parts = [esc(subject?.name)];
   if (copyKey) parts.push(esc(loc(copyKey)));
   const step = tierStepText(subject?.tierStep, SALVAGE_CHAT_KEYS, loc);
@@ -196,8 +201,9 @@ function renderSubject(subject, loc) {
  * @param {Record<string, number>} [model.counts] Offered to the summary sentence as
  *   `{name}` placeholders; `total`, `succeeded` and `failed` are always present.
  * @param {Array<{name:string,img:string,outcome:string,rollValue:number|null,
- *   tierStep:object|null,check:object|null,message:string}>} [model.subjects] One row per
- *   salvaged source, in execution order; `check` is its executed display projection.
+ *   tierStep:object|null,check:object|null,message:string,recovered:boolean}>} [model.subjects]
+ *   One row per salvaged source, in execution order; `check` is its executed display projection
+ *   and `recovered` whether it awarded anything.
  * @param {Array<{name:string,img:string,quantity:number}>} [model.results] Everything
  *   recovered across the run, summed per component.
  * @param {Array<{name:string,img:string,quantity:number}>} [model.consumed] Every

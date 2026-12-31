@@ -106,6 +106,16 @@ describe('buildBulkSalvageChatContent: N subjects, each with its own roll', () =
     assert.match(html, /\[BulkSalvageOutcomeWaiting]/);
   });
 
+  it('names a failed subject that still recovered something apart from one that did not', () => {
+    const html = card({
+      status: 'mixed',
+      actorNames: ['Akra'],
+      subjects: [cardSubject({ outcome: 'failed', recovered: true })],
+    });
+    assert.match(html, /\[BulkSalvageOutcomeFailedRecovered]/);
+    assert.ok(!html.includes('[BulkSalvageOutcomeFailed]'));
+  });
+
   it("shows a non-success subject's engine message but never a success's", () => {
     // A success has already said everything it has to say through its outcome copy and its
     // recovered items; repeating the engine's message would be noise.
@@ -347,7 +357,9 @@ describe('the per-system chatOutput gate reaches the card, not just the model', 
     const service = new BulkSalvageService({
       salvage: async (actorUuid, systemId, componentId) => ({
         success: true,
-        results: recordedSalvageResults([{ name: `${componentId} ingot`, img: 'icons/ingot.webp' }]),
+        results: recordedSalvageResults([
+          { name: `${componentId} ingot`, img: 'icons/ingot.webp' },
+        ]),
       }),
       getCraftingSystem: craftingSystemLookup([
         bulkSystem({
@@ -487,7 +499,10 @@ describe('buildBulkSalvageChatContent: each subject states its own executed evid
   });
 
   it('every non-public subject leaves the card byte-identical', () => {
-    const bare = buildBulkSalvageChatContent(model([cardSubject({ rollValue: 15 })]), shippedLocalize);
+    const bare = buildBulkSalvageChatContent(
+      model([cardSubject({ rollValue: 15 })]),
+      shippedLocalize
+    );
     for (const visibility of NOT_PUBLIC) {
       const html = buildBulkSalvageChatContent(
         model([cardSubject({ rollValue: 15, check: executedCheck(UNDER_DATA, visibility) })]),

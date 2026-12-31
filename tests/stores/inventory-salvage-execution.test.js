@@ -117,7 +117,14 @@ describe('createSalvageExecution', () => {
       success: false,
       cancelled: true,
       additionalDiceRefusal: 'spendRefused',
-      additionalDiceNotice: { dice: 1, limit: 1, available: 1, label: 'Momentum', source: 'path', actorName: 'Vessel' },
+      additionalDiceNotice: {
+        dice: 1,
+        limit: 1,
+        available: 1,
+        label: 'Momentum',
+        source: 'path',
+        actorName: 'Vessel',
+      },
     };
     const sources = [{ actorId: 'a1', actorName: 'Akra', quantity: 1 }];
     const { execution, log } = setup({ item: card({ sources }), result: refusal });
@@ -138,7 +145,11 @@ describe('createSalvageExecution', () => {
     assert.equal(execution.salvageResult, null, 'no ribbon for a roll that never ran');
     const quiet = setup({ result: { success: false, cancelled: true } });
     await quiet.execution.salvage('sys', 'c1');
-    assert.deepEqual(quiet.log.filter(([name]) => name === 'notify'), [], 'a dismissal is silent');
+    assert.deepEqual(
+      quiet.log.filter(([name]) => name === 'notify'),
+      [],
+      'a dismissal is silent'
+    );
   });
 
   it('ABORTS on a rejected order flush, consuming nothing and reporting the revert', async () => {
@@ -263,8 +274,15 @@ describe('createSalvageExecution', () => {
     await execution.salvage('sys', 'c1');
     flushSync();
 
-    assert.ok(!execution.salvageResult, 'a refusal carries no `check`, so there is nothing to show');
+    assert.ok(
+      !execution.salvageResult,
+      'a refusal carries no `check`, so there is nothing to show'
+    );
     assert.deepEqual(log.at(-1), ['notify', 'no tools']);
+    assert.ok(
+      log.every(([kind]) => kind !== 'reload'),
+      'nothing changed, so nothing reloads'
+    );
   });
 
   it('surfaces a definite consumption refusal as one toast and no panel state', async () => {
@@ -319,7 +337,26 @@ describe('createSalvageExecution', () => {
       check,
       awarded: [],
     });
-    assert.deepEqual(log.at(-1), ['notify', 'Salvage check failed'], 'the toast still fires');
+    assert.deepEqual(
+      log.filter(([name]) => name === 'notify'),
+      [['notify', 'Salvage check failed']],
+      'the toast still fires'
+    );
+  });
+
+  it('reloads after a rolled failure and holds the row its last copy left', async () => {
+    const { execution, log } = setup({
+      liveRows: [],
+      result: { success: false, message: 'failed', check: { evidence: {} }, results: [] },
+    });
+    await execution.salvage('sys', 'c1');
+    flushSync();
+    assert.deepEqual(log.slice(-2), [
+      ['holdSelection', 'sys:c1'],
+      ['reload', true],
+    ]);
+    assert.equal(execution.heldItem.totalQuantity, 0);
+    assert.equal(execution.salvageResult.state, 'failure');
   });
 
   it('carries a reserved failure award onto the box (perRecord policy)', async () => {
