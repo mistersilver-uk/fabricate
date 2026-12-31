@@ -746,6 +746,12 @@ describe('CraftingSettingsView (mounted)', () => {
   it('routes a salvage press while salvage is on, and disables the group with a note while it is off', async () => {
     const withSalvage = await mountSettings({ system: { features: { salvage: true } } });
     assert.ok(!withSalvage.root.querySelector('[data-crafting-salvage-off]'), 'no note while on');
+    assert.ok(
+      withSalvage.root
+        .querySelector('[data-crafting-salvage-resolution-mode]')
+        .querySelector('.manager-resolution-mode-note'),
+      'the caution reads while salvage is on'
+    );
     withSalvage.root
       .querySelector('[data-crafting-salvage-resolution-mode-option="routed"]')
       .click();
@@ -760,6 +766,10 @@ describe('CraftingSettingsView (mounted)', () => {
     const group = withoutSalvage.root.querySelector('[data-crafting-salvage-resolution-mode]');
     assert.ok(group, 'the salvage card still renders');
     assert.equal(group.disabled, true, 'its group is disabled');
+    assert.ok(
+      !group.querySelector('.manager-resolution-mode-note'),
+      'no caution while salvage is off'
+    );
     assert.equal(
       withoutSalvage.root.querySelector('[data-crafting-salvage-off]').textContent.trim(),
       cs('SalvageOff')
