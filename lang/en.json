@@ -1132,7 +1132,7 @@
           "YourRoll": "Your roll",
           "IngredientRoutingHint": "The ingredient option you choose determines what you craft.",
           "IngredientRoutingHintMultiStep": "The ingredient option you choose determines what this step consumes. Produces shows the recipe's final product, awarded on the last step.",
-          "ProgressiveHint": "This recipe is crafted over multiple steps.",
+          "ProgressiveHint": "Your roll is spent on these in order, from the top.",
           "MultiStepHint": "This recipe is made in {count} steps — craft each in order.",
           "StepLabel": "Step {index}: {name}",
           "StepFallback": "Step {index}",
@@ -1301,8 +1301,9 @@
         "Run": {
           "Title": "Crafting run",
           "Completed": "Craft complete",
+          "Started": "Crafting started",
+          "StepCompleted": "Step complete",
           "Failed": "Craft failed",
-          "Advance": "Craft next step",
           "Dismiss": "Back to shopping list",
           "AwardPending": "A reward awaits your choice",
           "AwardPendingDetail": "Pick it there to claim it.",
@@ -4336,6 +4337,7 @@
             "months": "mo",
             "years": "yr"
           },
+          "DurationDaysCompact": "days",
           "DurationInstant": "Instant",
           "CheckDcShort": "DC",
           "NameLabel": "Recipe name",

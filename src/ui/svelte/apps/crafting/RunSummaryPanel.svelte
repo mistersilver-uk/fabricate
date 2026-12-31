@@ -2,9 +2,8 @@
 <!--
   RunSummaryPanel is the right-column body shown when the selected recipe has a
   just-completed / in-flight craft run. It is a compact, self-contained summary of
-  the latest outcome with a "craft next step" advance action (re-invokes
-  store.craft for the same recipe — used to advance a progressive run or craft
-  another). A visible/keyboard Back affordance returns to the shopping list. While
+  the latest outcome with one action: "Craft another", which re-invokes store.craft for
+  the same recipe, or "Continue in Journal" while the run has steps left. A visible/keyboard Back affordance returns to the shopping list. While
   `awardPending`, the outcome's reward still to pick is named, and `onOpenRun(runId)`
   opens that run in the Journal. The craft reply's `discoveries` each get a notice naming the item.
 -->
@@ -26,26 +25,18 @@
     // The recipe has left the listing (a spent one-use scroll), so it cannot be crafted again.
     gone = false,
     busy = false,
-    onCraftNext = null,
+    onCraftAnother = null,
     onDismiss = null,
     onOpenRun = null,
   } = $props();
 
   const name = $derived(String(recipe?.name ?? ''));
-  const progressive = $derived(recipe?.modeToken === 'progressive');
-  const advanceLabel = $derived(
-    progressive
-      ? localize('FABRICATE.App.Crafting.Run.Advance')
-      : localize('FABRICATE.App.Crafting.Button.CraftAnother')
-  );
-  // A progressive run's "Craft next step" is time-gated (advancing to the next
-  // step), never material-gated, so it stays enabled. The non-progressive "Craft
-  // another" repeats the whole craft and needs materials again — disable it when
-  // the current selection is no longer craftable.
-  const advanceDisabled = $derived(gone || (!progressive && canCraft !== true));
+  // The run has steps left, which the Journal continues; crafting again would start another run.
+  const unfinished = $derived(rollResult?.terminal === false && Boolean(rollResult?.runId));
+  const craftRefused = $derived(gone || canCraft !== true);
   const disabledReason = $derived.by(() => {
     if (gone) return localize('FABRICATE.App.Crafting.Run.RecipeGone');
-    return advanceDisabled ? localize('FABRICATE.App.Crafting.Button.MissingMaterials') : '';
+    return craftRefused ? localize('FABRICATE.App.Crafting.Button.MissingMaterials') : '';
   });
 </script>
 
@@ -81,13 +72,25 @@
   {/if}
 
   <div class="crafting-run-action">
-    <CraftButton
-      label={advanceLabel}
-      disabled={advanceDisabled}
-      {disabledReason}
-      {busy}
-      onCraft={() => onCraftNext?.()}
-    />
+    {#if unfinished}
+      <Button
+        role="ghost"
+        fullWidth
+        data-crafting-run-continue=""
+        onclick={() => onOpenRun?.(rollResult.runId)}
+      >
+        <i class="fas fa-book-open" aria-hidden="true"></i>
+        <span>{localize('FABRICATE.App.Crafting.Button.ContinueInJournal')}</span>
+      </Button>
+    {:else}
+      <CraftButton
+        label={localize('FABRICATE.App.Crafting.Button.CraftAnother')}
+        disabled={craftRefused}
+        {disabledReason}
+        {busy}
+        onCraft={() => onCraftAnother?.()}
+      />
+    {/if}
   </div>
 </section>
 

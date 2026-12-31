@@ -39,6 +39,14 @@
   }
 
   const success = $derived(result?.success !== false);
+  // A step that is waiting on the clock, or has steps after it, is not the craft complete.
+  const titleKey = $derived.by(() => {
+    if (!success) return 'FABRICATE.App.Crafting.Run.Failed';
+    if (result?.waiting === true) return 'FABRICATE.App.Crafting.Run.Started';
+    return result?.terminal === false
+      ? 'FABRICATE.App.Crafting.Run.StepCompleted'
+      : 'FABRICATE.App.Crafting.Run.Completed';
+  });
   const outcome = $derived(result?.outcome ?? result?.checkResult?.outcome ?? null);
   // A pool reduced to zero rolled nothing, so it states no total rather than 0.
   const zeroPool = $derived(
@@ -72,9 +80,7 @@
     <header class="crafting-roll-head">
       <i class={`fas ${success ? 'fa-circle-check' : 'fa-circle-xmark'}`} aria-hidden="true"></i>
       <span class="crafting-roll-title">
-        {success
-          ? localize('FABRICATE.App.Crafting.Run.Completed')
-          : localize('FABRICATE.App.Crafting.Run.Failed')}
+        {localize(titleKey)}
       </span>
       {#if total !== null && total !== undefined}
         <span class="crafting-roll-total" data-roll-total>{total}</span>
