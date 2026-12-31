@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+import { flushSync } from '../../node_modules/svelte/src/index-client.js';
+import { SvelteMap } from '../../node_modules/svelte/src/reactivity/index-client.js';
 import {
   createMountedComponentHarness,
   CRAFTING_APP_RAW_MODULES,
@@ -486,6 +488,25 @@ describe('CraftingView mounted behavior', () => {
       );
     });
   }
+
+  // The claim a running craft takes is its own. Once it ends, whatever still refuses is reported.
+  it('withholds the refusal while a craft runs, and reads it afresh when it ends', async () => {
+    const flight = new SvelteMap([['busy', true]]);
+    const store = fakeCraftingStore({ recipes: [recipe()] });
+    Object.defineProperty(store, 'craftInFlight', { get: () => flight.get('busy') });
+    let reason = 'claim-held';
+    const target = await harness.mount({
+      services: services(store, {
+        getJournalRunAuthorityAvailability: () => ({ available: false, reason }),
+      }),
+    });
+    const notice = () => target.querySelector('[data-recipe-authority-blocked]');
+    assert.equal(notice() === null, true, 'its own claim is no warning');
+    reason = 'active-gm-missing';
+    flight.set('busy', false);
+    flushSync();
+    assert.ok(notice()?.textContent.includes('Journal.Actions.AuthorityUnavailable'));
+  });
 
   // A retained claim belongs to no run, so the callout names the claim and never this run.
   it('words a retained claim as the claim, not as a run needing recovery', async () => {

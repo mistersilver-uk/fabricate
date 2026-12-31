@@ -105,7 +105,7 @@
 
   // Why the header can refuse a recipe the listing calls available: the authority gates every
   // versioned start, and its availability is a CACHE the boot/journal hooks refresh, so it is
-  // re-read whenever the listing reloads rather than subscribed to.
+  // re-read whenever the listing reloads, and when a craft ends, rather than subscribed to.
   //
   // It FAILS CLOSED on a code it cannot word. This used to answer '' and leave the green
   // Ready-to-craft chip standing — for an AVAILABILITY answer that is backwards, and it is
@@ -114,6 +114,7 @@
   // the generic sentence rather than to silence.
   const authorityRefusal = $derived.by(() => {
     void listing;
+    void craftInFlight;
     const availability = services?.getJournalRunAuthorityAvailability?.();
     if (availability?.available !== false) return '';
     return (
