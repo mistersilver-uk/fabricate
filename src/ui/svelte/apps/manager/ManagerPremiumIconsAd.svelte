@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The Premium crafting-icons advert in the page header's action group: six icons, the title and its
-  gold badge, one line of copy, the Patreon link and the dismiss control
+  gold badge, one line of copy, the Relic link and the dismiss control
   (`ui-extension-points/spec.md` §Premium Crafting Icons Advert).
 
   Props:
@@ -22,7 +22,7 @@
 <script>
   import Button from '../../components/Button.svelte';
   import IconButton from '../../components/IconButton.svelte';
-  import { PREMIUM_PATREON_URL } from './premiumIconsAdModel.js';
+  import { PREMIUM_RELIC_URL } from './premiumLinks.js';
 
   let { text = () => '', onDismiss = () => {} } = $props();
 
@@ -38,7 +38,9 @@
   const FOCUSABLE =
     'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-  const title = $derived(text('FABRICATE.Admin.Manager.PremiumIconsAd.Title', 'Crafting icons'));
+  const title = $derived(
+    text('FABRICATE.Admin.Manager.PremiumIconsAd.Title', 'Relic crafting icons')
+  );
   const hideLabel = $derived(
     text('FABRICATE.Admin.Manager.PremiumIconsAd.Hide', 'Hide Premium suggestion')
   );
@@ -78,22 +80,22 @@
     <span class="manager-premium-icons-ad-subline">
       {text(
         'FABRICATE.Admin.Manager.PremiumIconsAd.Subline',
-        'For components and essences, with Downtime'
+        'All 215 designs included with Premium'
       )}
     </span>
   </div>
   <Button
     tag="a"
-    href={PREMIUM_PATREON_URL}
+    href={PREMIUM_RELIC_URL}
     target="_blank"
     rel="noopener noreferrer"
     title={text(
       'FABRICATE.Admin.Manager.PremiumIconsAd.GetPremiumHint',
-      'Opens Fabricate Premium on Patreon in a new tab'
+      'View the Relic collection and purchase options in a new tab'
     )}
     data-premium-icons-ad-link
   >
-    <span>{text('FABRICATE.Admin.Manager.PremiumIconsAd.GetPremium', 'Get Premium')}</span>
+    <span>{text('FABRICATE.Admin.Manager.PremiumIconsAd.GetPremium', 'See the icons')}</span>
     <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
   </Button>
   <IconButton
@@ -185,6 +187,26 @@
     .manager-premium-icons-ad-icon:nth-child(n + 4),
     .manager-premium-icons-ad-subline {
       display: none;
+    }
+
+    /* The badge takes the hidden subline's row, so the title fits and the heading keeps 320px. */
+    .manager-premium-icons-ad {
+      gap: var(--fab-space-2);
+    }
+
+    .manager-premium-icons-ad-heading {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--fab-space-2xs);
+    }
+
+    .manager-premium-icons-ad-title {
+      max-width: 100%;
+    }
+
+    /* In px like the title it holds: a smaller Foundry font size must not cut the title. */
+    .manager-premium-icons-ad-copy {
+      max-width: 136px;
     }
   }
 

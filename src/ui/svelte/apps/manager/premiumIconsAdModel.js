@@ -1,11 +1,8 @@
 /**
  * The GM Manager's Premium crafting-icons advert: the routes it may show on, whether it shows, and
- * the Patreon page it links to (`ui-extension-points/spec.md` §Premium Crafting Icons Advert).
+ * whether the GM dismissed it (`ui-extension-points/spec.md` §Premium Crafting Icons Advert).
  * UI-free, so the header model and the components that draw the advert share one answer.
  */
-
-/** The Patreon call to action every Premium link in the Manager opens. */
-export const PREMIUM_PATREON_URL = 'https://www.patreon.com/8134956/join';
 
 /** `SETTING_KEYS.PREMIUM_ICONS_AD_DISMISSED`, spelled so the UI tree never loads the registry. */
 export const PREMIUM_ICONS_AD_DISMISSED_KEY = 'premiumIconsAdDismissed';
