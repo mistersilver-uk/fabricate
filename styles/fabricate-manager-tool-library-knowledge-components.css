@@ -2072,7 +2072,9 @@
   margin-bottom: var(--fab-space-1);
 }
 
-.fabricate-manager .manager-component-rules-card-head > div {
+.fabricate-manager
+  .manager-component-rules-card-head
+  > div:not(.manager-task-card-heading-control) {
   flex: 1 1 auto;
   min-width: 0;
 }

@@ -273,8 +273,9 @@ const FIXTURE = `
               </div>
             </div>
           </section>
-          <section class="manager-component-panel" data-salvage-section>
-            <div class="manager-task-card-heading">
+          <section class="manager-component-rules-card" data-salvage-section>
+            <div class="manager-component-rules-card-head">
+              <i class="fas fa-recycle manager-component-rules-card-glyph is-accent"></i>
               <div><h3>Salvage</h3></div>
               <div class="manager-component-heading-controls manager-task-card-heading-control">
                 <span class="manager-chip is-info manager-salvage-mode-pill" data-m="salvage-mode-pill"><span>Progressive · ordered</span></span>
@@ -547,6 +548,22 @@ test('component studio font-sizes are pinned under real Foundry core CSS', async
       'auto',
       'the shared bottom-slot min-height must be a declared length, not the initial `auto`'
     );
+  } finally {
+    await browser.close();
+  }
+});
+
+test('the salvage card keeps its mode and switch at the right edge of its heading', async () => {
+  const browser = await chromium.launch();
+  try {
+    const p = await browser.newPage({ viewport: { width: 1200, height: 900 } });
+    await p.setContent(page(), { waitUntil: 'load' });
+    const gap = await p.evaluate(() => {
+      const right = (selector) => document.querySelector(selector).getBoundingClientRect().right;
+      const head = '[data-salvage-section] .manager-component-rules-card-head';
+      return right(head) - right(`${head} [data-m="micro-label"]`);
+    });
+    assert.ok(Math.abs(gap) < 1, `the controls end ${gap}px short of the heading's right edge`);
   } finally {
     await browser.close();
   }
