@@ -10,6 +10,7 @@
  */
 
 import { notifyAdditionalDice } from '../../presenters/additionalDicePrompt.js';
+import { rollWithheld } from '../../presenters/checkEvidenceRows.js';
 
 // The shared "nothing fired" list. Frozen and hoisted so every un-fired
 // state — pre-roll, time-gated, runless, and a resolution that fired nothing — reaches
@@ -35,6 +36,18 @@ function reconcileHeldRow(row, liveRow, systemId, componentId) {
     : row?.systems;
   return { ...row, totalQuantity: 0, systems };
 }
+
+/**
+ * The tier the run record names, and the total it rolled, shown only where the roller is shown the
+ * roll: the record is stored unredacted, so a secret or blind check's reply states neither (the
+ * rule the evidence rows already follow).
+ */
+const shownOutcomeId = (result) =>
+  rollWithheld(result?.check) ? null : (result?.salvageRun?.checkResult?.data?.outcomeId ?? null);
+const shownRollValue = (result) => {
+  const value = result?.salvageRun?.checkResult?.value;
+  return rollWithheld(result?.check) || !Number.isFinite(value) ? null : value;
+};
 
 /**
  * Project one successful salvage onto the ribbon's read-only summary. Pure, so the projection the
@@ -69,7 +82,7 @@ function successSnapshot(result, systemId, componentId) {
     )
       .map((entry) => entry?.componentId)
       .filter(Boolean),
-    outcomeId: result?.salvageRun?.checkResult?.data?.outcomeId ?? null,
+    outcomeId: shownOutcomeId(result),
     // The executed check's display projection, for the summary's evidence rows.
     check: result?.check ?? null,
     // What the resolution fired, per stage occurrence, published verbatim from the run record.
@@ -98,7 +111,7 @@ function successSnapshot(result, systemId, componentId) {
     // engine's top-level `value` (present even runless), NOT from `salvageRun`. A
     // no-check "Guaranteed" salvage rolled nothing and returns null — kept null so
     // the summary omits the roll phrase entirely rather than printing "of 0".
-    rollValue: Number.isFinite(result?.value) ? result.value : null,
+    rollValue: rollWithheld(result?.check) || !Number.isFinite(result?.value) ? null : result.value,
   };
 }
 
@@ -120,6 +133,10 @@ function failureSnapshot(result, systemId, componentId) {
       name: String(entry?.name ?? ''),
       img: typeof entry?.img === 'string' ? entry.img : null,
     })),
+    // The tier the failed roll reached and what it rolled, from the run record the failed reply
+    // carries (a success reads its total from a top-level `value` the failed reply lacks).
+    outcomeId: shownOutcomeId(result),
+    rollValue: shownRollValue(result),
   };
 }
 

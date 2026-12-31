@@ -15,6 +15,7 @@
   import {
     checkEvidenceRows,
     pathBreakSegments,
+    rollWithheld,
   } from '../../../../presenters/checkEvidenceRows.js';
   import {
     countEvidenceRows,
@@ -30,9 +31,7 @@
   const PROSE_ROWS = new Set(['count', 'pool', 'result']);
 
   // The roller never sees a blind roll's result, and a secret check's evidence is the GM's.
-  const withheld = $derived(
-    check?.visibility?.secret === true || check?.visibility?.rollMode === 'blindroll'
-  );
+  const withheld = $derived(rollWithheld(check));
   const counted = $derived(!withheld && statesCountEvidence(check));
   // A pool reduced to zero rolled no die, so it draws no tile row at all.
   const tiles = $derived(
