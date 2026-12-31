@@ -137,8 +137,8 @@ test('the sword salvages in one state and has nothing set up in the other', asyn
     assert.deepEqual(
       salvage.resultGroups[0].results.map((result) => [result.componentId, result.quantity]),
       [
-        [TUTORIAL_SMITHING.STEEL, 1],
-        [TUTORIAL_SMITHING.LEATHER, 2],
+        [TUTORIAL_SMITHING.STEEL, 2],
+        [TUTORIAL_SMITHING.LEATHER, 1],
       ]
     );
   });
@@ -222,5 +222,65 @@ test('the scroll is good for one craft, and its copy can delete itself', async (
     assert.equal(held().length, 1);
     await held()[0].delete();
     assert.equal(held().length, 0);
+  });
+});
+
+test('each scene of the modes video resolves its recipes in its own mode', async () => {
+  const modes = {
+    undecided: 'simple',
+    metals: 'routedByIngredients',
+    owlbear: 'progressive',
+    namedSword: 'iterative',
+  };
+  for (const [state, mode] of Object.entries(modes)) {
+    await withState(state, ({ systems, recipes }) => {
+      const [{ id }] = buildTutorialContent(state).systems;
+      assert.equal(systems.getSystem(id).resolutionMode, mode);
+      assert.equal(recipes.getRecipes({}).length, state === 'undecided' ? 0 : 1);
+    });
+  }
+});
+
+test('the woods share a biome with their task and event, and start with gathering off', () => {
+  const { environments, gatheringConfig } = buildTutorialContent('woods');
+  const [woods] = environments;
+  for (const entry of [...gatheringConfig.tasks, ...gatheringConfig.events]) {
+    assert.deepEqual(entry.biomes, woods.biomes);
+  }
+  assert.equal(buildTutorialContent('woods').systems[0].features.gathering, true);
+  assert.equal(buildTutorialContent('unforaged').systems[0].features.gathering, false);
+});
+
+test('three things carry the Fire the bomb asks for, once the GM has said so', async () => {
+  const burning = async (state) => {
+    let found;
+    await withState(state, ({ systems }) => {
+      const { components } = systems.getSystem('tutorial-firecraft');
+      found = components.filter((entry) => entry.essences?.['tut-fire'] > 0).length;
+    });
+    return found;
+  };
+  assert.deepEqual([await burning('kindled'), await burning('fuelled')], [3, 3]);
+  assert.equal(await burning('unlit'), 0);
+});
+
+test('the regretted book has taught its one recipe, and the forgiven one has not', () => {
+  const taught = (state) => {
+    const [wren] = buildTutorialActors(buildTutorialContent(state), state);
+    const book = wren.items.find((item) => item.uuid === `Item.${TUTORIAL_COOKERY.BOOK}`);
+    assert.equal(wren.items.get(book.id), book);
+    return book.getFlag('fabricate', 'fabricate.recipeItemLearning')?.learnedCount ?? 0;
+  };
+  assert.deepEqual([taught('regret'), taught('forgiven')], [1, 0]);
+});
+
+test('the borrowed hammer breaks on its second job and turns into a component', async () => {
+  await withState('borrowed', ({ systems }) => {
+    const system = systems.getSystem(TUTORIAL_SMITHING.SYSTEM);
+    const [{ tools }] = buildTutorialContent('borrowed').systems;
+    assert.equal(tools[0].breakage.maxUses, 2);
+    assert.ok(
+      system.components.some((entry) => entry.id === tools[0].onBreak.replacementComponentId)
+    );
   });
 });

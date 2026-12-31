@@ -285,7 +285,11 @@ export class Director {
     this.hold(ms);
   }
 
+  async has(selector) {
+    return (await this.page.locator(selector).count()) > 0;
+  }
+
   async expect(selector, why) {
-    if ((await this.page.locator(selector).count()) === 0) throw new Error(why);
+    if (!(await this.has(selector))) throw new Error(why);
   }
 }

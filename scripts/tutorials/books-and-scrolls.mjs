@@ -192,8 +192,9 @@ export default {
     take.hold(2200);
     take.frame();
     await take.click('[data-crafting-craft]', { ms: 300 });
-    // The spent scroll takes its recipe with it, and with the recipe goes the run's own card.
-    await take.expect(':text("No recipes are available")', 'the scroll was not used up');
+    // The spent scroll takes its recipe out of the list, and the run's own card stays.
+    await take.expect(':text("Craft complete")', 'the chilli was not cooked');
+    if (await take.has('.crafting-recipe-row')) throw new Error('the scroll was not used up');
     take.say('burned');
     take.hold(3200);
     take.say('served');
