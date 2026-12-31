@@ -1233,19 +1233,18 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
   session state and not yet dismissed; otherwise it shows the **Shopping List**.
 - The Run Summary stays up for the recipe just crafted after the craft removes it from the listing (a spent one-use scroll): it keeps that recipe's name and art and its result, and the empty state does not replace it.
   "Craft another" is disabled, with the reason "This recipe is no longer available.", until the player dismisses the summary or picks another recipe.
-- The Run Summary is **self-contained**: it surfaces the latest outcome and hosts
-  the multi-step **advance** action for the same recipe (advancing the active step
-  of a progressive run, time-gated), plus a keyboard- and pointer-accessible Back
+- The Run Summary is **self-contained**: it surfaces the latest outcome and hosts one
+  craft action for the same recipe, plus a keyboard- and pointer-accessible Back
   affordance that returns the rail to the Shopping List without losing the recorded
   outcome.
-- The Run Summary's craft action — "Craft another", or "Craft next step" on a progressive run — is a ghost button, so the recipe's identity header keeps the pane's one primary.
+- The Run Summary's craft action — "Craft another", or "Continue in Journal" while the run has steps left — is a ghost button, so the recipe's identity header keeps the pane's one primary.
   A craft in flight leaves it busy, like the header primary: it keeps focus, announces `aria-busy`, reads "Crafting…" and ignores a second press, and is never `disabled`.
-- Advancing re-invokes the craft seam for the same recipe and ingredient set (it
-  carries no separate run id; the engine advances the active step).
+- "Craft another" re-invokes the craft seam for the same recipe and ingredient set, in every mode, and is disabled without the materials. "Continue in Journal" opens the unfinished run there.
 - The Run Summary's result box keeps its `Craft complete` or failure head and states what was rolled, then the executed check's evidence rows.
   A `Rolled` row leads them for a summed check, on a success and on a failure, with a target or without one: the chat card's dice line, `1d20 (14) + 3 = 17`, or the total alone for a record without its formula.
   The head carries a bare total only where no such row is drawn, and a failure whose roll is stated repeats no message and never sends the player to the chat card.
   The rows after it are the same `Needed`, `Target`, `Pre-rolled` and `Margin` rows the chat card states (§Result Chat Cards), drawn through `CheckEvidenceRows.svelte`, rendered as keyed fact rows.
+  A successful step with more of the run to come is headed `Step complete`, and one only begun, because it waits on the clock or on a choice, `Crafting started`.
   It withholds them only for a blind or secret roll, so a private or self roll still shows its roller the evidence.
   A counting check's sentence rows — `Count` (`{q} qualified − {c} cancelled = {n} net`) and a zero pool's `Pool` and `Result` — set in the body face as prose and wrap by word, while its figure rows keep the keyed row's mono; the salvage summary renders the same rows.
   Its tiles and their legend sit on the same neutral ground as its rows rather than on the box's tint, and the legend keys each mark by the very glyph the tile draws, beside the word that names it.

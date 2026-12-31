@@ -1,7 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The run summary's craft action: "Craft another", or "Craft next step" on a progressive run. It
-  is a ghost, because the pane's one primary is the recipe header's. A blocked craft names its
+  The run summary's "Craft another". It is a ghost, because the pane's one primary is the recipe header's. A blocked craft names its
   reason in the title and the accessible name. `busy` reflects store.craftInFlight and is the
   Button's busy state, never `disabled`, so the pressed control keeps focus and ignores a second press.
 -->
