@@ -189,7 +189,7 @@ export function registerDowntimeCases() {
       'the panel is named by its rail sub-item label'
     );
     const cta = target.querySelector('.downtime-cta');
-    assert.equal(cta.href, 'https://www.patreon.com/8134956/join');
+    assert.equal(cta.href, 'https://mistersilver-uk.github.io/fabricate/premium/#downtime');
     assert.equal(cta.target, '_blank');
     assert.equal(cta.rel, 'noopener noreferrer');
     assert.deepEqual(
@@ -310,7 +310,7 @@ export function registerDowntimeCases() {
 
     const unlock = target.querySelector('[data-downtime-unlock]');
     assert.equal(unlock.textContent.trim(), rendered(`${DOWNTIME}.Unlock`));
-    assert.equal(unlock.href, 'https://www.patreon.com/8134956/join');
+    assert.equal(unlock.href, 'https://mistersilver-uk.github.io/fabricate/premium/#downtime');
     assert.equal(unlock.target, '_blank');
     assert.equal(unlock.rel, 'noopener noreferrer');
     assert.equal(
@@ -318,6 +318,25 @@ export function registerDowntimeCases() {
       rendered(`${DOWNTIME}.Actions`),
       'un-suppressing the actions block for this route is what makes that label reachable'
     );
+
+    // Every tab's header link and preview button open the Downtime section, and are named anchors.
+    const DOWNTIME_PAGE = 'https://mistersilver-uk.github.io/fabricate/premium/#downtime';
+    for (const tabId of CORE_TAB_IDS) {
+      target.querySelector(`[data-world-downtime-item="${tabId}"]`).click();
+      await settleRouteExit();
+      const header = target.querySelector('[data-downtime-unlock]');
+      const button = target.querySelector(`[data-downtime-panel="${tabId}"] .downtime-cta`);
+      for (const link of [header, button]) {
+        assert.equal(link.tagName, 'A', tabId);
+        assert.equal(link.getAttribute('href'), DOWNTIME_PAGE, tabId);
+        assert.equal(link.getAttribute('target'), '_blank', tabId);
+        assert.equal(link.getAttribute('rel'), 'noopener noreferrer', tabId);
+        assert.ok(link.textContent.trim().length > 0, `${tabId} link has no name`);
+        assert.ok(link.tabIndex >= 0, `${tabId} link is not focusable`);
+      }
+    }
+    target.querySelector('[data-world-downtime-item="tracking"]').click();
+    await settleRouteExit();
 
     // Trigger one: the rail child.
     target.querySelector('[data-world-downtime-item="factions"]').click();
@@ -1124,7 +1143,7 @@ export function registerDowntimeCases() {
     );
     assert.ok(
       !target.querySelector('[data-downtime-unlock]'),
-      'the Unlock with Premium pill is Core copy about Core, never shown over companion screens'
+      'the Explore Premium pill is Core copy about Core, never shown over companion screens'
     );
 
     const post = target.querySelector('[data-manager-header-action="post"]');
@@ -2073,7 +2092,7 @@ export function registerDowntimeCases() {
     );
     assert.ok(
       Boolean(target.querySelector('[data-downtime-unlock]')),
-      'Core reclaims its own Unlock with Premium action'
+      'Core reclaims its own Explore Premium action'
     );
     assert.equal(
       target.querySelectorAll('[data-world-downtime-lock] .fa-lock').length,

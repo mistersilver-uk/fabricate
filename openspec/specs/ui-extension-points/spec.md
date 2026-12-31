@@ -10,7 +10,7 @@ Sibling UI surfaces and the cross-cutting UI rules are indexed by the Surface Ma
 ## Downtime Preview and Premium Extension
 
 This section is GM Manager scope throughout.
-Every premium signal it requires — the title-bar badge, the rail chip, the padlocks and the Patreon call to action — belongs to the Manager window and to no other; §Player Navigation Extension forbids all of them in the player window.
+Every premium signal it requires — the title-bar badge, the rail chip, the padlocks and the Premium call to action — belongs to the Manager window and to no other; §Player Navigation Extension forbids all of them in the player window.
 
 - The GM Manager's permanent World navigation contains `Parties`, `Currency` and `Downtime` always.
 - `Parties` retains its identifiers, count, availability, route-exit behavior, CRUD, membership, travel-actor validation, realm resolution, `GatheringParty` aggregate, and `fabricate.gatheringParties` persistence unchanged, and is not gated in any way.
@@ -35,7 +35,7 @@ Core renders an `href` action as an external anchor with `target="_blank"` and `
 `primary: true` is the shipped spelling of `tone: 'primary'` and keeps working; a descriptor declaring both is refused rather than silently resolved.
 `primary` and `disabled` are validated as booleans, so no provider field on this seam reaches the renderer unvalidated.
 Every header action carries `fabricate-button is-size-38`.
-- Core's own `Unlock with Premium` header action belongs to Core's preview and is never rendered over a registered provider's screens.
+- Core's own `Explore Premium` header action belongs to Core's preview and is never rendered over a registered provider's screens.
 - A conflicting provider on the same surface, an unsupported version, an empty or duplicated tab set, malformed chrome or action, or an asynchronous mount fails with a deterministic error.
 - `mount({ target, tabId, context })` is synchronous and returns a cleanup function or nothing.
 `tabId` is always one of the provider's own tab ids.
@@ -222,7 +222,8 @@ That absolute check is what the relative ones cannot do: a token removed from al
 The exemption carries no reader-site guard, unlike the `--fab-tag-*` family's, because the readers are in the companion repository that this repository's CI does not check out; the reciprocal assertion, that every companion read resolves against this token surface, is owned by the companion's own gate.
 The set widens only by naming a new member here and in the frozen test set together, and a companion MUST NOT assume that a `--fab-*` token this list does not name is contract.
 - **Once a companion owns the scrolling, any scroll container it creates is its own keyboard responsibility**, because the panel is no longer the nearest scrollable ancestor and its focus stop no longer scrolls anything.
-- The Patreon CTA is `https://www.patreon.com/8134956/join`, opens `_blank`, carries `rel="noopener noreferrer"`, uses Font Awesome-only imagery, and remains usable at narrow widths and with the Manager rail collapsed.
+- Core's Downtime preview button and header link open the published Premium page's Downtime section, `https://mistersilver-uk.github.io/fabricate/premium/#downtime`, with `_blank` and `rel="noopener noreferrer"`.
+  They use Font Awesome-only imagery, and remain usable at narrow widths and with the Manager rail collapsed.
 - A companion declares Fabricate in `relationships.requires`, which governs dependency availability and activation rather than ordinary-module script priority.
 - A companion attempts registration during its own `init`, uses one idempotent `Hooks.once('ready', tryRegister)` fallback only when the API is absent, retains exactly one unregister handle, and treats `tryRegister` as a no-op after success.
 
@@ -238,15 +239,16 @@ The set widens only by naming a new member here and in the frozen test set toget
 - **The GM Manager shows one Premium advert, the crafting-icons advert, in the page header's action group of exactly two screens: the world Component catalogue (`world-components`) and the system Component Rules list (`components`).**
   It is not rendered on the world Component entry, the Component Rules editor, or any other route.
   On Component Rules it leads the group, before `Add from catalogue`; on the world Component catalogue, whose group is otherwise not rendered, it is the group's only content.
-- It shows six Premium crafting icons, a `PREMIUM` badge in the Manager title bar badge's gold treatment, one line of copy, an external `Get Premium` link and a dismiss control.
-  The link is §Downtime Preview and Premium Extension's Patreon call to action — the same URL, `_blank`, `rel="noopener noreferrer"` — and, unlike that call to action, the advert carries raster imagery, because the icons are the product it advertises.
+- It shows six Premium crafting icons, a `PREMIUM` badge in the Manager title bar badge's gold treatment, one line of copy, an external `See the icons` link and a dismiss control.
+  The link opens the Premium page's Relic section, `https://mistersilver-uk.github.io/fabricate/premium/#relic`, with `_blank` and `rel="noopener noreferrer"`.
+  Unlike the Downtime links, the advert carries raster imagery, because the icons are the product it advertises.
 - It renders only while both hold: no provider is registered in either extension registry, which is the predicate the Manager title bar's `PREMIUM` badge reads, and the world setting `fabricate.premiumIconsAdDismissed` is not `true`.
   A provider registered while the Manager is open hides it at once.
 - Dismissing it writes `fabricate.premiumIconsAdDismissed` as `true` for the world, so it is hidden for every GM of that world on both screens; a GM whose Manager is already open stops seeing it the next time that GM opens the Manager.
   It is hidden in the dismissing GM's Manager the moment the GM dismisses it, on both screens, until that Manager closes, whether or not the write succeeds; a refused write is logged and raises nothing, so the advert returns the next time the Manager opens.
   Fabricate offers no control that clears the setting, and the setting silences this advert only.
 - It is the first thing in the header to give way: it compacts, then disappears, as the Manager narrows, and never wraps the action group or crowds the page title.
-  It is full at a Manager width above 1320px, compact — three icons and no line of copy — from 961px to 1320px, and not shown at 960px or less, so the page heading keeps at least 320px.
+  It is full at a Manager width above 1320px, compact — three icons, no line of copy and the badge under the title — from 961px to 1320px, and not shown at 960px or less, so the page heading keeps at least 320px.
 - Its icons are bundled at 68px, about twice the 30px tile they fill, are referenced only by the module stylesheet, and are never offered as Item, component or essence art.
 - The advert is GM Manager only: §Player Navigation Extension's "no premium signal in any state" rule is unchanged.
 

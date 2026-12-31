@@ -36,7 +36,8 @@ Selecting it opens the work on offer there.
 1. Open **World > Downtime**.
 2. Choose the **Tracking**, **Activities**, **Boards & people**, **Factions** or **Settings** tab.
    The padlock marks the tab as Premium, and the tab still opens.
-3. Select **Subscribe on Patreon and download Fabricate Premium** to open Fabricate's Patreon page.
+3. Select **See what’s included** to open the Downtime section of the [Fabricate Premium](https://mistersilver-uk.github.io/fabricate/premium/#downtime) page in your browser.
+   The **Explore Premium** button in the page header opens the same section.
 
 {% include screenshot.html case="manager-world-downtime-tracking" caption="The Tracking tab of the preview." %}
 
@@ -45,5 +46,5 @@ Selecting it opens the work on offer there.
 ## After you install Premium
 
 An installed Premium module replaces the preview with its own downtime workspace.
-The padlocks and **Unlock with Premium** disappear, and your players get a Downtime tab in their own window.
+The padlocks and **Explore Premium** disappear, and your players get a Downtime tab in their own window.
 From then on, the actions and data on this page belong to that module.

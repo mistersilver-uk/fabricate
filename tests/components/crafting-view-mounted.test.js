@@ -317,26 +317,47 @@ describe('CraftingView mounted behavior', () => {
     );
   });
 
-  it('keeps the progressive run summary "Craft next step" enabled even when materials are insufficient', async () => {
-    const built = recipe({
-      modeToken: 'progressive',
-      modeLabel: 'Progressive',
-      ingredientSets: [{ id: 'set-a', label: 'Option A', craftability: craftability({ canCraft: false }) }]
-    });
+  it('offers a finished progressive craft again only with the materials for it', async () => {
     const store = fakeCraftingStore({
-      recipes: [built],
+      recipes: [recipe({ modeToken: 'progressive', modeLabel: 'Progressive' })],
       selectedCraftability: craftability({ canCraft: false }),
-      lastRollResult: { 'recipe-1': { success: true, results: [] } }
+      lastRollResult: { 'recipe-1': { success: true, terminal: true, runId: 'run-7', results: [] } }
     });
     const target = await harness.mount({ services: services(store) });
     const button = target.querySelector('[data-crafting-run-summary] [data-crafting-craft]');
-    assert.ok(button, 'run summary craft button present');
-    assert.equal(
-      button.getAttribute('data-crafting-craft-disabled'),
-      'false',
-      'the time-gated progressive advance stays enabled'
-    );
+    assert.match(button.textContent, /Button\.CraftAnother/);
+    assert.equal(button.getAttribute('data-crafting-craft-disabled'), 'true');
+    assert.match(target.querySelector('.crafting-roll-title').textContent, /Run\.Completed/);
   });
+
+  for (const [head, started] of [
+    ['StepCompleted', false],
+    ['Started', true]
+  ]) {
+    it(`heads an unfinished run ${head} and continues it in the Journal`, async () => {
+      const opened = [];
+      const store = fakeCraftingStore({
+        recipes: [recipe()],
+        selectedCraftability: craftability({ canCraft: false }),
+        lastRollResult: {
+          'recipe-1': { success: true, terminal: false, started, runId: 'run-7', results: [] }
+        }
+      });
+      const target = await harness.mount({
+        services: services(store, {
+          navigateToJournalRun: (runId) => {
+            opened.push(runId);
+          }
+        })
+      });
+      const summary = target.querySelector('[data-crafting-run-summary]');
+      const title = summary.querySelector('.crafting-roll-title').textContent.trim();
+      assert.equal(title, `FABRICATE.App.Crafting.Run.${head}`);
+      assert.ok(!summary.querySelector('[data-crafting-craft]'), 'nothing to craft again yet');
+      summary.querySelector('[data-crafting-run-continue]').click();
+      assert.deepEqual(opened, ['run-7']);
+    });
+  }
 
   // ── Requirement rail wiring ───────────────────────────────────────────────
 

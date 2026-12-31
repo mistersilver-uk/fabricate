@@ -1025,7 +1025,7 @@ const HEADER_CENSUS = Object.freeze({
       "+ 2 h1 class=\"manager-title\" | Component Rules",
       "+ 2 p class=\"manager-subtitle\" title=\"Component rules in Alchemy · Simple salvage · the world category resolves in; tags, essences, salvage and overrides are this system’s own.\" | Component rules in Alchemy · Simple salvage · the world category resolves in; tags, essences, salvage and overrides are this system’s own.",
       "+ 1 div aria-label=\"Component actions\" class=\"manager-header-actions\" role=\"group\"",
-      "+ 2 div aria-label=\"Crafting icons\" class=\"manager-premium-icons-ad svelte-1h1bhxu\" data-premium-icons-ad=\"\" role=\"group\"",
+      "+ 2 div aria-label=\"Relic crafting icons\" class=\"manager-premium-icons-ad svelte-1h1bhxu\" data-premium-icons-ad=\"\" role=\"group\"",
       "+ 3 div aria-hidden=\"true\" class=\"manager-premium-icons-ad-icons svelte-1h1bhxu\"",
       "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-stone svelte-1h1bhxu\"",
       "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-blood svelte-1h1bhxu\"",
@@ -1035,11 +1035,11 @@ const HEADER_CENSUS = Object.freeze({
       "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-formula svelte-1h1bhxu\"",
       "+ 3 div class=\"manager-premium-icons-ad-copy svelte-1h1bhxu\"",
       "+ 4 div class=\"manager-premium-icons-ad-heading svelte-1h1bhxu\"",
-      "+ 5 span class=\"manager-premium-icons-ad-title svelte-1h1bhxu\" | Crafting icons",
+      "+ 5 span class=\"manager-premium-icons-ad-title svelte-1h1bhxu\" | Relic crafting icons",
       "+ 5 span class=\"manager-premium-icons-ad-badge svelte-1h1bhxu\" | PREMIUM",
-      "+ 4 span class=\"manager-premium-icons-ad-subline svelte-1h1bhxu\" | For components and essences, with Downtime",
-      "+ 3 a class=\"fabricate-button\" data-keyboard-focus=\"true\" data-premium-icons-ad-link=\"true\" href=\"https://www.patreon.com/8134956/join\" rel=\"noopener noreferrer\" target=\"_blank\" title=\"Opens Fabricate Premium on Patreon in a new tab\"",
-      "+ 4 span | Get Premium",
+      "+ 4 span class=\"manager-premium-icons-ad-subline svelte-1h1bhxu\" | All 215 designs included with Premium",
+      "+ 3 a class=\"fabricate-button\" data-keyboard-focus=\"true\" data-premium-icons-ad-link=\"true\" href=\"https://mistersilver-uk.github.io/fabricate/premium/#relic\" rel=\"noopener noreferrer\" target=\"_blank\" title=\"View the Relic collection and purchase options in a new tab\"",
+      "+ 4 span | See the icons",
       "+ 4 i aria-hidden=\"true\" class=\"fas fa-arrow-up-right-from-square\"",
       "+ 3 button aria-label=\"Hide Premium suggestion\" class=\"fabricate-icon-button is-size-24 is-ghost\" data-keyboard-focus=\"true\" data-premium-icons-ad-dismiss=\"\" data-tooltip-text=\"Hide Premium suggestion\" type=\"button\"",
       "+ 4 i aria-hidden=\"true\" class=\"fas fa-xmark\"",
@@ -1948,9 +1948,9 @@ const HEADER_CENSUS = Object.freeze({
       "+ 2 h1 class=\"manager-title\" | Downtime tracking",
       "+ 2 p class=\"manager-subtitle\" title=\"One board for every character, group project and job in your campaign.\" | One board for every character, group project and job in your campaign.",
       "+ 1 div aria-label=\"Downtime actions\" class=\"manager-header-actions\" role=\"group\"",
-      "+ 2 a class=\"fabricate-button is-size-38 manager-downtime-unlock\" data-downtime-unlock=\"true\" data-keyboard-focus=\"true\" href=\"https://www.patreon.com/8134956/join\" rel=\"noopener noreferrer\" target=\"_blank\"",
+      "+ 2 a class=\"fabricate-button is-size-38 manager-downtime-unlock\" data-downtime-unlock=\"true\" data-keyboard-focus=\"true\" href=\"https://mistersilver-uk.github.io/fabricate/premium/#downtime\" rel=\"noopener noreferrer\" target=\"_blank\"",
       "+ 3 i aria-hidden=\"true\" class=\"fas fa-crown\"",
-      "+ 3 span | Unlock with Premium",
+      "+ 3 span | Explore Premium",
     ],
     "World > Downtime dressed by a companion drill-down: status chip, link and button": [
       "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
@@ -2015,7 +2015,7 @@ const HEADER_CENSUS = Object.freeze({
       "+ 2 h1 class=\"manager-title\" | Component Rules",
       "+ 2 p class=\"manager-subtitle\" title=\"Component rules in Alchemy · Simple salvage · the world category resolves in; tags, essences, salvage and overrides are this system’s own.\" | Component rules in Alchemy · Simple salvage · the world category resolves in; tags, essences, salvage and overrides are this system’s own.",
       "+ 1 div aria-label=\"Component actions\" class=\"manager-header-actions\" role=\"group\"",
-      "+ 2 div aria-label=\"Crafting icons\" class=\"manager-premium-icons-ad svelte-1h1bhxu\" data-premium-icons-ad=\"\" role=\"group\"",
+      "+ 2 div aria-label=\"Relic crafting icons\" class=\"manager-premium-icons-ad svelte-1h1bhxu\" data-premium-icons-ad=\"\" role=\"group\"",
       "+ 3 div aria-hidden=\"true\" class=\"manager-premium-icons-ad-icons svelte-1h1bhxu\"",
       "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-stone svelte-1h1bhxu\"",
       "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-blood svelte-1h1bhxu\"",
@@ -2025,11 +2025,11 @@ const HEADER_CENSUS = Object.freeze({
       "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-formula svelte-1h1bhxu\"",
       "+ 3 div class=\"manager-premium-icons-ad-copy svelte-1h1bhxu\"",
       "+ 4 div class=\"manager-premium-icons-ad-heading svelte-1h1bhxu\"",
-      "+ 5 span class=\"manager-premium-icons-ad-title svelte-1h1bhxu\" | Crafting icons",
+      "+ 5 span class=\"manager-premium-icons-ad-title svelte-1h1bhxu\" | Relic crafting icons",
       "+ 5 span class=\"manager-premium-icons-ad-badge svelte-1h1bhxu\" | PREMIUM",
-      "+ 4 span class=\"manager-premium-icons-ad-subline svelte-1h1bhxu\" | For components and essences, with Downtime",
-      "+ 3 a class=\"fabricate-button\" data-keyboard-focus=\"true\" data-premium-icons-ad-link=\"true\" href=\"https://www.patreon.com/8134956/join\" rel=\"noopener noreferrer\" target=\"_blank\" title=\"Opens Fabricate Premium on Patreon in a new tab\"",
-      "+ 4 span | Get Premium",
+      "+ 4 span class=\"manager-premium-icons-ad-subline svelte-1h1bhxu\" | All 215 designs included with Premium",
+      "+ 3 a class=\"fabricate-button\" data-keyboard-focus=\"true\" data-premium-icons-ad-link=\"true\" href=\"https://mistersilver-uk.github.io/fabricate/premium/#relic\" rel=\"noopener noreferrer\" target=\"_blank\" title=\"View the Relic collection and purchase options in a new tab\"",
+      "+ 4 span | See the icons",
       "+ 4 i aria-hidden=\"true\" class=\"fas fa-arrow-up-right-from-square\"",
       "+ 3 button aria-label=\"Hide Premium suggestion\" class=\"fabricate-icon-button is-size-24 is-ghost\" data-keyboard-focus=\"true\" data-premium-icons-ad-dismiss=\"\" data-tooltip-text=\"Hide Premium suggestion\" type=\"button\"",
       "+ 4 i aria-hidden=\"true\" class=\"fas fa-xmark\"",
@@ -2059,7 +2059,7 @@ const HEADER_CENSUS = Object.freeze({
       "+ 2 h1 class=\"manager-title\" | Component catalogue",
       "+ 2 p class=\"manager-subtitle\" title=\"One component per source item — identity only. Crafting behaviour lives in each system's own component rules.\" | One component per source item — identity only. Crafting behaviour lives in each system's own component rules.",
       "+ 1 div aria-label=\"Component catalogue actions\" class=\"manager-header-actions\" role=\"group\"",
-      "+ 2 div aria-label=\"Crafting icons\" class=\"manager-premium-icons-ad svelte-1h1bhxu\" data-premium-icons-ad=\"\" role=\"group\"",
+      "+ 2 div aria-label=\"Relic crafting icons\" class=\"manager-premium-icons-ad svelte-1h1bhxu\" data-premium-icons-ad=\"\" role=\"group\"",
       "+ 3 div aria-hidden=\"true\" class=\"manager-premium-icons-ad-icons svelte-1h1bhxu\"",
       "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-stone svelte-1h1bhxu\"",
       "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-blood svelte-1h1bhxu\"",
@@ -2069,11 +2069,11 @@ const HEADER_CENSUS = Object.freeze({
       "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-formula svelte-1h1bhxu\"",
       "+ 3 div class=\"manager-premium-icons-ad-copy svelte-1h1bhxu\"",
       "+ 4 div class=\"manager-premium-icons-ad-heading svelte-1h1bhxu\"",
-      "+ 5 span class=\"manager-premium-icons-ad-title svelte-1h1bhxu\" | Crafting icons",
+      "+ 5 span class=\"manager-premium-icons-ad-title svelte-1h1bhxu\" | Relic crafting icons",
       "+ 5 span class=\"manager-premium-icons-ad-badge svelte-1h1bhxu\" | PREMIUM",
-      "+ 4 span class=\"manager-premium-icons-ad-subline svelte-1h1bhxu\" | For components and essences, with Downtime",
-      "+ 3 a class=\"fabricate-button\" data-keyboard-focus=\"true\" data-premium-icons-ad-link=\"true\" href=\"https://www.patreon.com/8134956/join\" rel=\"noopener noreferrer\" target=\"_blank\" title=\"Opens Fabricate Premium on Patreon in a new tab\"",
-      "+ 4 span | Get Premium",
+      "+ 4 span class=\"manager-premium-icons-ad-subline svelte-1h1bhxu\" | All 215 designs included with Premium",
+      "+ 3 a class=\"fabricate-button\" data-keyboard-focus=\"true\" data-premium-icons-ad-link=\"true\" href=\"https://mistersilver-uk.github.io/fabricate/premium/#relic\" rel=\"noopener noreferrer\" target=\"_blank\" title=\"View the Relic collection and purchase options in a new tab\"",
+      "+ 4 span | See the icons",
       "+ 4 i aria-hidden=\"true\" class=\"fas fa-arrow-up-right-from-square\"",
       "+ 3 button aria-label=\"Hide Premium suggestion\" class=\"fabricate-icon-button is-size-24 is-ghost\" data-keyboard-focus=\"true\" data-premium-icons-ad-dismiss=\"\" data-tooltip-text=\"Hide Premium suggestion\" type=\"button\"",
       "+ 4 i aria-hidden=\"true\" class=\"fas fa-xmark\"",
@@ -2330,6 +2330,7 @@ async function mountComponentRulesAdvert(services = {}, rootProps = {}) {
   await settleHeader();
 }
 const useKeyedCopy = () => useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
+const PREMIUM_RELIC = 'https://mistersilver-uk.github.io/fabricate/premium/#relic';
 const ad = (key) => rendered(`FABRICATE.Admin.Manager.PremiumIconsAd.${key}`);
 
 /** A settings seam that records each write and answers it with `answer()`. */
@@ -2460,17 +2461,18 @@ function registerPremiumIconsAdCases() {
     );
   });
 
-  it('links Get Premium to the Patreon page in a new tab', async () => {
+  it('links the advert to the Relic section of the Premium page in a new tab', async () => {
     await mountComponentRulesAdvert();
     const link = advert().querySelector('[data-premium-icons-ad-link]');
     assert.equal(link.tagName, 'A');
-    assert.equal(link.getAttribute('href'), 'https://www.patreon.com/8134956/join');
+    assert.equal(link.getAttribute('href'), PREMIUM_RELIC);
+    assert.ok(link.tabIndex >= 0, 'the link is out of the keyboard order');
     assert.equal(link.getAttribute('target'), '_blank');
     assert.equal(link.getAttribute('rel'), 'noopener noreferrer');
     assert.equal(link.getAttribute('title'), ad('GetPremiumHint'));
     assert.equal(link.textContent.trim(), ad('GetPremium'));
     assert.equal(link.querySelector('i').getAttribute('aria-hidden'), 'true');
-    assert.ok(!link.hasAttribute('data-action'), 'Get Premium is a link, not an action');
+    assert.ok(!link.hasAttribute('data-action'), 'the advert is a link, not an action');
   });
 
   it('holds the world Component catalogue group alone, without the systems actions', async () => {
@@ -2482,7 +2484,7 @@ function registerPremiumIconsAdCases() {
     assert.ok(Boolean(group), 'the advert did not open the group');
     assert.equal(group.getAttribute('aria-label'), rendered('FABRICATE.Admin.Manager.Scoped.ComponentCatalogueActions'));
     assert.equal(group.children.length, 1, 'the group holds more than the advert');
-    assert.ok(Boolean(advert()), 'the advert did not render');
+    assert.equal(advert().querySelector('[data-premium-icons-ad-link]').getAttribute('href'), PREMIUM_RELIC);
     assert.ok(!target.querySelector('[data-manager-import-system]'), 'Import fell through');
   });
 
@@ -2526,6 +2528,29 @@ function registerPremiumIconsAdCases() {
     assert.equal(managerView(), 'world-components');
     assert.ok(!advert(), 'the advert came back before the write settled');
     assert.ok(!headerActions(), 'the catalogue group stayed open for nothing');
+  });
+
+  it('stays dismissed on both routes when the Manager is reopened', async () => {
+    const stored = new Map();
+    const services = {
+      getSetting: (key) => stored.get(key),
+      setSetting: async (key, value) => {
+        stored.set(key, value);
+      },
+    };
+    await mountComponentRulesAdvert(services);
+    advert().querySelector('[data-premium-icons-ad-dismiss]').click();
+    await settleHeader();
+    unmount(mounted);
+    mounted = null;
+    target.remove();
+
+    await mountComponentRulesAdvert(services);
+    assert.equal(managerView(), 'components');
+    assert.ok(!advert(), 'Component Rules forgot the stored dismissal');
+    await openWorldComponentCatalogue();
+    assert.equal(managerView(), 'world-components');
+    assert.ok(!advert(), 'the catalogue forgot the stored dismissal');
   });
 
   it('keeps the advert hidden, with a warning and no unhandled rejection, when the write is refused', async () => {

@@ -25,7 +25,7 @@ const harness = createMountedComponentHarness({
   rawModules: [
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
-    'src/ui/svelte/apps/manager/premiumIconsAdModel.js',
+    'src/ui/svelte/apps/manager/premiumLinks.js',
     'src/ui/svelte/apps/manager/downtime/worldDowntimePreviewProvider.js',
     'src/ui/svelte/apps/manager/downtime/releasePointerFocus.js',
     'src/ui/managerExtensions.js',

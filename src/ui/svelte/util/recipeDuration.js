@@ -74,14 +74,20 @@ export function durationUnitAbbrev(unit, translate = english) {
   );
 }
 
-// "2 hr 30 min" for the inline steppers; the localized "Instant" label when there is no duration.
+// "3 days 2 hr 30 min" for the inline steppers; the localized "Instant" label when there is no duration.
 export function formatTimeRequirementCompact(time, translate = english) {
   const instant = () => translate('FABRICATE.Admin.Manager.Recipe.DurationInstant', 'Instant');
   if (!time || typeof time !== 'object') return instant();
   const parts = [];
   for (const unit of DURATION_UNITS) {
     const value = Number(time[unit] || 0);
-    if (value > 0) parts.push(`${value} ${durationUnitAbbrev(unit, translate)}`);
+    if (value <= 0) continue;
+    // A day has no short form, so it is the one unit here with a plural.
+    const label =
+      unit === 'days' && value !== 1
+        ? translate('FABRICATE.Admin.Manager.Recipe.DurationDaysCompact', 'days')
+        : durationUnitAbbrev(unit, translate);
+    parts.push(`${value} ${label}`);
   }
   return parts.length > 0 ? parts.join(' ') : instant();
 }

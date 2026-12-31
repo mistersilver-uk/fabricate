@@ -389,7 +389,7 @@
               gone={runRecipeGone || runRecipe?.id !== selectedRecipe?.id}
               canCraft={craftability?.canCraft === true}
               busy={craftInFlight}
-              onCraftNext={onCraft}
+              onCraftAnother={onCraft}
               onDismiss={onDismissRun}
               onOpenRun={openInJournal}
             />

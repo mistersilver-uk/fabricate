@@ -6,6 +6,7 @@
 import {
   ANCHORED_POPOVER_SOURCES,
   GATHERING_ROUTE_MODEL_PATTERN,
+  PREMIUM_DOWNTIME_LINKS,
   WORLD_PARTIES_SEARCH_TERM,
 } from './caseConstants.js';
 import { managerCase } from './caseFactories.js';
@@ -323,21 +324,7 @@ export const CASES = Object.freeze([
       expectView: 'world-downtime',
       expectSelector: `[data-downtime-panel="${tabId}"]`,
       expectAttributes: [
-        {
-          selector: '.downtime-preview:not([hidden]) .downtime-cta',
-          name: 'href',
-          value: 'https://www.patreon.com/8134956/join',
-        },
-        {
-          selector: '.downtime-preview:not([hidden]) .downtime-cta',
-          name: 'target',
-          value: '_blank',
-        },
-        {
-          selector: '.downtime-preview:not([hidden]) .downtime-cta',
-          name: 'rel',
-          value: 'noopener noreferrer',
-        },
+        ...PREMIUM_DOWNTIME_LINKS,
         // The rail child is the navigation, so it is the current one.
         {
           selector: `[data-world-downtime-item="${tabId}"]`,
@@ -359,7 +346,7 @@ export const CASES = Object.freeze([
       sourceMatches: [
         /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader)\.svelte|headerBreadcrumbs\.js)$/,
         /^src\/ui\/svelte\/apps\/manager\/ManagerWorldDowntimeNavGroup\.svelte$/,
-        /^src\/ui\/svelte\/apps\/manager\/managerNavItems\.js$/,
+        /^src\/ui\/svelte\/apps\/manager\/(managerNavItems|premiumLinks)\.js$/,
         /^src\/ui\/svelte\/apps\/manager\/downtime\//,
       ],
     })
@@ -377,23 +364,7 @@ export const CASES = Object.freeze([
     ],
     expectView: 'world-downtime',
     expectSelector: '[data-downtime-panel="tracking"]',
-    expectAttributes: [
-      {
-        selector: '.downtime-preview:not([hidden]) .downtime-cta',
-        name: 'href',
-        value: 'https://www.patreon.com/8134956/join',
-      },
-      {
-        selector: '.downtime-preview:not([hidden]) .downtime-cta',
-        name: 'target',
-        value: '_blank',
-      },
-      {
-        selector: '.downtime-preview:not([hidden]) .downtime-cta',
-        name: 'rel',
-        value: 'noopener noreferrer',
-      },
-    ],
+    expectAttributes: [...PREMIUM_DOWNTIME_LINKS],
     expectContained: [
       { container: '#manager-world-nav-parties', target: '#manager-world-nav-parties > i' },
       { container: '#manager-world-nav-downtime', target: '#manager-world-nav-downtime > i' },
