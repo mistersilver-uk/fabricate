@@ -101,7 +101,8 @@
   // drops the status chip. The recipe's own blocker leads the callout, because it is the one the
   // player can act on, and the refusal states its consequence because the primary stays enabled:
   // availability is a cache, and a stale `false` must not disable the pane's only way forward.
-  const refusal = $derived(working ? '' : String(authorityRefusal ?? '').trim());
+  // While `busy`, the claim refusing a start is this very craft's own.
+  const refusal = $derived(working || busy ? '' : String(authorityRefusal ?? '').trim());
   const refusalLine = $derived(
     refusal ? `${refusal} ${localize('FABRICATE.App.Crafting.Blocking.AuthorityRefused')}` : ''
   );
