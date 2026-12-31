@@ -34,7 +34,12 @@
   // run returns the right column to the shopping list without losing the recorded
   // outcome (and a later craft of the same recipe re-opens the summary).
   let dismissedRunFor = $state(null);
+  // The recipe the player just crafted, kept so its run summary outlives the recipe: a one-use
+  // scroll leaves the listing when it is spent, and the selection moves on without the player.
+  // Cleared when the player dismisses the summary or picks another recipe.
+  let craftedRecipe = $state(null);
 
+  const selectedRecipe = $derived(store?.selectedRecipe ?? null);
   const listing = $derived(store?.listing ?? null);
   const hasActor = $derived(Boolean(listing?.selectedActorId));
   // The cheap summary rows. The rich model for the selected recipe is
@@ -44,7 +49,10 @@
   const isLoading = $derived(Boolean(store?.loading) && !store?.loadedOnce);
   const isError = $derived(Boolean(store?.error));
   const isNoActor = $derived(Boolean(store?.loadedOnce) && !hasActor);
-  const isEmpty = $derived(Boolean(store?.loadedOnce) && hasActor && summaries.length === 0);
+  // A spent scroll can empty the listing; the run summary it just made still stands.
+  const isEmpty = $derived(
+    Boolean(store?.loadedOnce) && hasActor && summaries.length === 0 && !showRunSummary
+  );
 
   // The four branches this view can reach, in priority order, handed to the shared composition
   // as data. The hook name and each value are the ones the smoke locators and the mounted
@@ -87,7 +95,6 @@
   // The hydrated rich model, and the row it was hydrated from. The browser list highlights
   // the ROW, so a hydration that answers nothing leaves the selection visible rather than
   // silently clearing it.
-  const selectedRecipe = $derived(store?.selectedRecipe ?? null);
   const selectedSummary = $derived(store?.selectedSummary ?? null);
   const selectedSetId = $derived(
     store?.selectedIngredientSetId ?? selectedRecipe?.defaultSetId ?? null
@@ -158,19 +165,28 @@
   const rollResult = $derived(
     selectedRecipe?.id ? (store?.lastRollResult?.[selectedRecipe.id] ?? null) : null
   );
-  // An iterative recipe's outcome is the Journal's, so a start never shows a run summary.
+  // The run summary is for the selection, or for the recipe just crafted once the selection has
+  // moved off it. An iterative recipe's outcome is the Journal's, so a start never shows one.
+  const runRecipe = $derived(
+    craftedRecipe && craftedRecipe.id !== selectedRecipe?.id ? craftedRecipe : selectedRecipe
+  );
+  const runResult = $derived(
+    runRecipe?.id ? (store?.lastRollResult?.[runRecipe.id] ?? null) : null
+  );
   const showRunSummary = $derived(
-    Boolean(rollResult) &&
-      dismissedRunFor !== selectedRecipe?.id &&
-      selectedRecipe?.modeToken !== 'iterative'
+    Boolean(runResult) && dismissedRunFor !== runRecipe?.id && runRecipe?.modeToken !== 'iterative'
+  );
+  // A recipe the listing no longer holds cannot be crafted again.
+  const runRecipeGone = $derived(
+    Boolean(runRecipe?.id) && !summaries.some((item) => item?.id === runRecipe.id)
   );
   // A crafting run belongs to the crafting actor, which the Journal switches to when it lists another.
   const openInJournal = (runId) =>
     services?.navigateToJournalRun?.(runId, services?.getSelectedCraftingActorId?.() || null);
   // A reward the outcome left to pick, until this client settles it in the Journal.
   const awardPending = $derived(
-    rollResult?.awardChoicePending === true &&
-      services?.journal?.awardChoiceSettled?.(rollResult.runId) !== true
+    runResult?.awardChoicePending === true &&
+      services?.journal?.awardChoiceSettled?.(runResult.runId) !== true
   );
 
   // Shopping-list entries enriched with display name/img from the listing.
@@ -187,6 +203,7 @@
   );
 
   function onSelect(id) {
+    craftedRecipe = null;
     store?.select(id);
   }
   function onSearch(value) {
@@ -242,6 +259,7 @@
     // A fresh craft re-opens the run summary for this recipe.
     dismissedRunFor = null;
     const started = selectedRecipe;
+    craftedRecipe = started;
     const result = await store?.craft(started);
     // An iterative recipe's outcome lives in the Journal, so a started run opens there at once,
     // on the run the start just created, rather than leaving a Continue button to press.
@@ -251,7 +269,8 @@
     }
   }
   function onDismissRun() {
-    dismissedRunFor = selectedRecipe?.id ?? null;
+    dismissedRunFor = runRecipe?.id ?? null;
+    craftedRecipe = null;
   }
 
   // Refetch on mount and whenever the shared actor selection changes. The shared
@@ -277,6 +296,7 @@
     if (!startingSelection?.recipeId || requestId === appliedRequestId) return;
     if (!store?.loadedOnce || store.loading) return;
     appliedRequestId = requestId;
+    craftedRecipe = null;
     const start = openStartingRecipe(store, { recipeId: startingSelection.recipeId, summaries });
     const isRow = (row) => row.dataset.recipeId === start?.recipeId;
     if (start) revealRow(() => container, '[data-recipe-id]', isRow);
@@ -357,9 +377,10 @@
         <section class="crafting-view-column crafting-view-column-right" data-crafting-right>
           {#if showRunSummary}
             <RunSummaryPanel
-              recipe={selectedRecipe}
-              {rollResult}
+              recipe={runRecipe}
+              rollResult={runResult}
               {awardPending}
+              gone={runRecipeGone}
               canCraft={craftability?.canCraft === true}
               busy={craftInFlight}
               onCraftNext={onCraft}

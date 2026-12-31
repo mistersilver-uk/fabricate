@@ -76,7 +76,7 @@
   {#if workpiece}
     <InfoStrip label={kicker} facts={workpieceFacts} data-iterative-workpiece={workpiece.runId} />
   {:else}
-    <RecipeBodyShell {recipe} {selectedSetId} rollResult={null} {onChoose}>
+    <RecipeBodyShell {recipe} {selectedSetId} {onChoose}>
       {#snippet results()}
         <IoTable {craftability} result={null} {onChooseOption} {...rail} />
         {#if requirements?.unmet?.length > 0}

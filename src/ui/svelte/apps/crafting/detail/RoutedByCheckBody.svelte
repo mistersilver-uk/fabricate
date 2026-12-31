@@ -31,7 +31,7 @@
 </script>
 
 <div data-recipe-mode="routedByCheck">
-  <RecipeBodyShell {recipe} {selectedSetId} {rollResult} {onChoose}>
+  <RecipeBodyShell {recipe} {selectedSetId} {onChoose}>
     {#snippet results()}
       <IoTable {craftability} result={null} {onChooseOption} {...rail} />
       <OutcomeTierTable tiers={recipe?.outcomeTiers ?? []} {reachedId} />

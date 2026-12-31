@@ -207,9 +207,29 @@ export function rewardReplyFields(source) {
   );
 }
 
+/**
+ * What each created Item was awarded THIS craft, `[{ itemUuid, quantity }]`, summed per Item: the
+ * Item's own stack total also holds what earlier crafts left, so it cannot say what this one gave.
+ */
+export function awardedQuantities(records) {
+  const totals = new Map();
+  for (const { itemUuid, quantity } of list(records)) {
+    if (!itemUuid || !Number.isFinite(quantity)) continue;
+    totals.set(itemUuid, (totals.get(itemUuid) ?? 0) + quantity);
+  }
+  return [...totals].map(([itemUuid, quantity]) => ({ itemUuid, quantity }));
+}
+
+/** The reply field carrying {@link awardedQuantities}, absent when nothing was awarded. */
+export function awardedQuantityFields(source) {
+  const awards = awardedQuantities(source?.createdResultAwards);
+  return awards.length > 0 ? { createdResultAwards: awards } : {};
+}
+
 /** A versioned stage's reply fields for everything it awarded, from the stage state. */
 export const stageAwardReply = (state) => ({
   createdResultUuids: state.resultRecords.map((record) => record.itemUuid).filter(Boolean),
+  ...awardedQuantityFields({ createdResultAwards: state.resultRecords }),
   ...(state.discoveries?.length > 0 && { discoveries: state.discoveries }),
   ...rewardReplyFields(state),
 });

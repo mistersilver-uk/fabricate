@@ -32,7 +32,6 @@
     recipe = null,
     selectedSetId = null,
     craftability = null,
-    rollResult = null,
     onChoose = null,
     onChooseOption = null,
     // The ordered stage list, already reconciled against the player's stored
@@ -62,7 +61,7 @@
     <i class="fas fa-list-ol" aria-hidden="true"></i>
     {localize('FABRICATE.App.Crafting.Detail.ProgressiveHint')}
   </p>
-  <RecipeBodyShell {recipe} {selectedSetId} {rollResult} {onChoose}>
+  <RecipeBodyShell {recipe} {selectedSetId} {onChoose}>
     {#snippet results()}
       <!-- The ordered stage list REPLACES the generic IoTable here. A progressive
            recipe's output is not a flat set: one roll is spent DOWN this list, so the

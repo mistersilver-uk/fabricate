@@ -95,6 +95,18 @@ describe('RollResultBox award chips', () => {
     assert.ok(Boolean(chips[0].querySelector('[data-medallion]')), 'the chip draws the item art');
   });
 
+  it('states what this craft awarded, not the stack it now sits in', async () => {
+    // A second craft of a one-item recipe: the Item's stack holds 2, the craft gave 1.
+    const stacked = { ...createdItem('Healing Salve', 2), uuid: 'Actor.a.Item.salve' };
+    const root = await harness.mount({
+      result: {
+        ...successResult([stacked]),
+        createdResultAwards: [{ itemUuid: 'Actor.a.Item.salve', quantity: 1 }],
+      },
+    });
+    assert.equal(quantityOf(chipsOf(root)[0]), 1, 'the craft gave one');
+  });
+
   it('reads an unstacked created item as one unit', async () => {
     const root = await harness.mount({
       result: successResult([{ name: 'Rusted Key', img: null }]),
