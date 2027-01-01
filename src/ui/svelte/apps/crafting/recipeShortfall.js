@@ -6,7 +6,10 @@ import { isNewlyLearned } from '../../../../systems/learnedWorldTime.js';
 import { craftingShortfallLabel } from '../../util/craftingRecipeStatus.js';
 
 // A choice group is named by the group, since any of its options would do.
-const entryName = (state) => String((state.hasChoice ? state.description : state.name) ?? '');
+// A tag or unnamed requirement is described with its quantity ("3x metal"), which the notice states
+// itself.
+const entryName = (state) =>
+  String((state.hasChoice ? state.description : state.name) ?? '').replace(/^\d+x\s+/, '');
 
 /** The live reading's short requirements, or `null` when it cannot name every one of them. */
 function shortEntries(craftability) {

@@ -185,7 +185,7 @@ describe('RecipeDetail header facts and actions (mounted)', () => {
   it('lists several shortfalls, naming a choice group by its group, in the muted kind', async () => {
     const reading = live({
       ingredients: [
-        held('Iron', 0, 2, { hasChoice: true, description: 'Any metal' }),
+        held('Iron', 0, 2, { hasChoice: true, description: '2x Any metal' }),
         held('Coal', 0, 1),
         held('Spring Water', 2, 2),
       ],
