@@ -96,6 +96,26 @@ describe('the shortfall notice over a real reading', () => {
     assert.ok(notice(metals).detail.data.items.startsWith(item(3, 'metal', 'TaggedItems')));
   });
 
+  it('lists the parts still short of a requirement that needs all of them', () => {
+    const live = reading(
+      group([{ allOf: [component('Iron Ingot', 2), tag('runic', 1)] }]),
+      group([component('Coal')])
+    );
+    assert.equal(
+      notice(live).detail.data.items,
+      [item(2, 'Iron Ingot'), item(1, 'runic', 'TaggedItem'), item(1, 'Coal')].join(', ')
+    );
+  });
+
+  it('lists nothing beside a requirement with no name or no count', () => {
+    for (const nameless of [
+      group([{ itemUuid: 'Item.lost', quantity: 2 }]),
+      group([{ match: { type: 'essence', essenceId: 'fire', amount: 4 }, quantity: 1 }]),
+    ]) {
+      assert.equal(notice(reading(nameless, group([component('Coal')]))).detail, null);
+    }
+  });
+
   it('states every shortage when the live reading finds more than the listing did', () => {
     const live = reading(group([component('Coal')]), group([component('Iron Ingot', 2)], 'Ingots'));
     const near = { kind: 'component', count: 1, name: 'Coal', quantity: 1, almost: true };

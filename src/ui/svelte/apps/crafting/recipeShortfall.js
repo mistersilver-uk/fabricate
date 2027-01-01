@@ -8,37 +8,50 @@ import { craftingShortfallLabel } from '../../util/craftingRecipeStatus.js';
 // How the engine describes a requirement that has no name of its own, such as "3x metal".
 const DESCRIBED = /^\d+x\s+/;
 
-/**
- * A short requirement's `{ name, tagged }`. A choice group is named by its authored name, never by
- * one option, since any would do; an unnamed one has no name to give. A tag is named without the
- * quantity its description leads with, which the notice states itself.
- */
-function entryName(state, choices) {
-  if (state.hasChoice) {
-    const choice = choices.find(
-      (entry) => entry.kind === 'option' && entry.groupId === state.groupId
-    );
-    const name = String(choice?.groupName ?? '');
-    return { name: DESCRIBED.test(name) ? '' : name, tagged: false };
-  }
-  const name = String(state.name ?? '');
-  const tagged = !state.componentId && DESCRIBED.test(name);
-  return { name: tagged ? name.replace(DESCRIBED, '') : name, tagged };
+// A group's authored name, or `''` for the default one, which only describes its first option.
+function choiceName(state, choices) {
+  const choice = choices.find(
+    (entry) => entry.kind === 'option' && entry.groupId === state.groupId
+  );
+  const name = String(choice?.groupName ?? '');
+  const [first] = choice?.options ?? [];
+  const described = DESCRIBED.test(name) || (first?.isCurrency && first.name === name);
+  return described ? '' : name;
 }
 
-/** The live reading's short requirements, or `null` when it cannot name every one of them. */
+/**
+ * A short requirement's `{ name, tagged }`. A choice group is named by its authored name, never by
+ * one option, since any would do. A tag is named without the quantity its description leads with,
+ * which the notice states itself. One with no name of its own gives `''`.
+ */
+function entryName(state, choices) {
+  if (state.hasChoice) return { name: choiceName(state, choices), tagged: false };
+  const name = String(state.name ?? '');
+  if (state.isTag) return { name: name.replace(DESCRIBED, ''), tagged: true };
+  return { name: !state.componentId && DESCRIBED.test(name) ? '' : name, tagged: false };
+}
+
+// An All-of counts its parts, so the parts still short stand in for it.
+const shortOf = (states) =>
+  (states ?? []).flatMap((state) => {
+    if (state.satisfied) return [];
+    return state.isAllOf && !state.hasChoice ? shortOf(state.parts) : [state];
+  });
+
+/** The live reading's short requirements, or `null` when it cannot name and count every one. */
 function shortEntries(craftability) {
   if (!craftability) return null;
-  const essences = (craftability.essenceStates ?? []).filter((state) => !state.satisfied);
-  const short = (craftability.ingredientStates ?? []).filter((state) => !state.satisfied);
+  const short = shortOf(craftability.ingredientStates);
+  const uncounted =
+    shortOf(craftability.essenceStates).length > 0 ||
+    short.some((state) => state.isCurrency || state.isEssence);
   const choices = craftability.ingredientChoices ?? [];
   const entries = short.map((state) => ({
     ...entryName(state, choices),
     have: Number(state.have ?? 0),
     need: Number(state.need ?? 0),
   }));
-  const countable = entries.every(({ name }) => name) && short.every((state) => !state.isCurrency);
-  return essences.length === 0 && countable ? entries : null;
+  return uncounted || entries.some(({ name }) => !name) ? null : entries;
 }
 
 const missingTools = (craftability) =>
