@@ -178,6 +178,7 @@
       services?.journal?.awardChoiceSettled?.(runResult.runId) !== true
   );
 
+  const shoppingIds = $derived((store?.shoppingEntries ?? []).map((entry) => entry.recipeId));
   const shoppingEntries = $derived(
     enrichShoppingEntries(store?.shoppingEntries, summaries, localize)
   );
@@ -422,7 +423,7 @@
             filtering={filters.active}
             favouriteIds={store?.favouriteIds ?? []}
             favouritesLocked={store?.canEditFavourites === false}
-            shoppingIds={(store?.shoppingEntries ?? []).map((entry) => entry.recipeId)}
+            {shoppingIds}
             {worldClock}
             {onSelect}
             onSearch={(value) => store?.setSearch(value)}
@@ -479,13 +480,14 @@
               {activeStepId}
               {displayedStepId}
               {authorityRefusal}
-              requirementGap={selectedSummary?.id === selectedRecipe.id
-                ? selectedSummary.requirementGap
-                : null}
+              summary={selectedSummary?.id === selectedRecipe.id ? selectedSummary : null}
+              {worldClock}
               favourite={(store?.favouriteIds ?? []).includes(selectedRecipe.id)}
               favouriteLocked={store?.canEditFavourites === false}
+              inShoppingList={shoppingIds.includes(selectedRecipe.id)}
               onToggleFavourite={(id) => store?.toggleFavourite(id)}
               onAddToShoppingList={(id) => shoppingUndo?.add(id)}
+              onOpenShoppingList={() => shoppingUndo?.showList()}
             />
           {/if}
         </CraftingDetailPane>

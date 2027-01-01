@@ -45,3 +45,13 @@ export function recipeDurationMinutes(input) {
   const { known, duration } = recipeDuration(input);
   return known ? durationToSeconds(duration) / 60 : null;
 }
+
+/**
+ * The detail model's time fields: `duration`, and `instant` for a recipe known to take no time. A
+ * system with time switched off says nothing about time, so its recipes are never instant.
+ */
+export function recipeDurationFields(input) {
+  const { known, duration } = recipeDuration(input);
+  const timed = input.system?.requirements?.time?.enabled !== false;
+  return { duration, instant: known && timed && duration === null };
+}

@@ -8,14 +8,16 @@
   discovery hint — never any ingredient/result detail, action or shortfall.
 
   Props: `recipe`, `authorityRefusal` (the localized refusal, or `''`), `canCraft` (the live
-  craftability: `true`, `false`, or `null` when nothing evaluated it), `craftLabel` (the commit
+  craftability: `true`, `false`, or `null` when nothing evaluated it), `craftability` (the live
+  reading itself, whose per-requirement figures the shortfall notice states), `craftLabel` (the commit
   verb, or `''` when it is unavailable, which renders no primary), `busy`, `onCraft`, and
   `primaryIcon` / `primaryHook` (the primary's glyph and `data-*` hook when it is not the Craft
   verb: a hook names a primary that rolls nothing, so it takes no roll-prompt origin), and
   `choiceReason` (the localized reason a chosen short band frame blocks the craft, or `''`),
-  `requirementGap` (the library row's gap tokens, so both word a status alike), `favourite`,
-  `favouriteLocked` (the viewer may not change this character's favourites), and
-  `onToggleFavourite` / `onAddToShoppingList`, each called with the recipe's id.
+  `summary` (the library row's summary, so both word a status alike and read its learn time),
+  `worldClock` (`{ now, secondsPerDay }`), `favourite`, `favouriteLocked` (the viewer may not
+  change this character's favourites), `inShoppingList`, and `onToggleFavourite` /
+  `onAddToShoppingList` (each called with the recipe's id) and `onOpenShoppingList`.
   An iterative recipe holding a workpiece (`recipe.iterative.workpiece`) is mid-work, so the header
   states no status, scrim or blocker for it.
 -->
@@ -30,10 +32,10 @@
   import Notice from '../../components/Notice.svelte';
   import {
     craftingRecipeStatus,
+    craftingRowStatus,
     craftingRowStatusLabel,
-    craftingShortfallLabel,
-    shortfallOffersShopping,
   } from '../../util/craftingRecipeStatus.js';
+  import { learnedAgo, shortfallNotice } from './recipeShortfall.js';
   import {
     BROWSE_BLOCKING_REASON_KEYS,
     CRAFTING_BROWSE_STATUS,
@@ -44,17 +46,21 @@
     recipe = null,
     authorityRefusal = '',
     canCraft = null,
+    craftability = null,
     craftLabel = '',
     busy = false,
     onCraft = null,
     primaryIcon = '',
     primaryHook = '',
     choiceReason = '',
-    requirementGap = null,
+    summary = null,
+    worldClock = null,
     favourite = false,
     favouriteLocked = false,
+    inShoppingList = false,
     onToggleFavourite = null,
     onAddToShoppingList = null,
+    onOpenShoppingList = null,
   } = $props();
 
   const id = $derived(String(recipe?.id ?? ''));
@@ -102,8 +108,8 @@
   // Pre-craft duration: the recipe's authored time requirement, surfaced read-only so a
   // player can see how long a timed recipe takes before starting the craft.
   // Reuse the manager's compact formatter so both surfaces render durations identically.
-  // A zero/absent duration is an instant craft — the chip is omitted entirely rather than
-  // labelled, so an instant recipe shows no misleading time.
+  // A fully revealed recipe the listing knows takes no time reads Instantaneous; a hidden or
+  // unknown time draws no chip.
   const durationTime = $derived(recipe?.duration ?? null);
   const hasDuration = $derived(
     !!durationTime &&
@@ -111,6 +117,10 @@
       TIME_UNITS.some((unit) => Number(durationTime[unit] || 0) > 0)
   );
   const durationLabel = $derived(hasDuration ? formatTimeRequirementCompact(durationTime) : '');
+  const instant = $derived(!hasDuration && recipe?.instant === true);
+  const learned = $derived(
+    redacted ? null : learnedAgo({ learnedAtWorld: summary?.learnedAtWorld, ...(worldClock ?? {}) })
+  );
   const isMultiStep = $derived(
     recipe?.modeToken === 'simple' && Array.isArray(recipe?.steps) && recipe.steps.length > 1
   );
@@ -127,20 +137,27 @@
   // truth, mirroring the RecipeListRow treatment.
   const uncraftable = $derived(descriptor.tone === 'danger' && !working);
   const statusLabel = $derived(localize(descriptor.labelKey));
-  // The chip words the status as the library row does, from the same baked status and gap.
-  const rowLabel = $derived(craftingRowStatusLabel({ browseStatus: status, requirementGap }));
+  // A shortfall the listing baked carries its gap; one only the live reading found has none.
+  const gap = $derived(status === listedStatus ? (summary?.requirementGap ?? null) : null);
+  // The chip reads as the library row does: its words, tone and glyph from the same status and gap.
+  const rowFacts = $derived({
+    browseStatus: status,
+    requirementGap: gap,
+    redaction: recipe?.redaction,
+  });
+  const rowLabel = $derived(craftingRowStatusLabel(rowFacts));
+  const rowStatus = $derived(craftingRowStatus(rowFacts));
   const chipLabel = $derived(localize(rowLabel.key, rowLabel.data));
-  // A shortfall the listing baked is named from its gap; one only the live reading found names
-  // nothing the row knows, so it keeps the generic reason.
   const shortfall = $derived(
     !redacted && !working && status === CRAFTING_BROWSE_STATUS.MISSING_MATERIALS
   );
-  const gap = $derived(status === listedStatus ? requirementGap : null);
-  const shortfallLabel = $derived(shortfall ? craftingShortfallLabel(gap) : null);
+  const notice = $derived(
+    shortfall ? shortfallNotice({ kind: rowStatus.kind, gap, craftability, localize }) : null
+  );
   // An unmet Character Prerequisite is stated once, by the iterative body beneath.
   const blockingReasons = $derived.by(() => {
     if (working || status === CRAFTING_BROWSE_STATUS.PREREQUISITES_UNMET) return [];
-    if (shortfallLabel) return [localize(shortfallLabel.key, shortfallLabel.data)];
+    if (notice?.title) return [localize(notice.title.key, notice.title.data)];
     if (status !== listedStatus) return [localize(BROWSE_BLOCKING_REASON_KEYS[status])];
     return Array.isArray(recipe?.blockingReasons) ? recipe.blockingReasons : [];
   });
@@ -153,16 +170,38 @@
   const refusalLine = $derived(
     refusal ? `${refusal} ${localize('FABRICATE.App.Crafting.Blocking.AuthorityRefused')}` : ''
   );
+  const shortfallDetail = $derived(
+    notice?.detail ? localize(notice.detail.key, notice.detail.data) : ''
+  );
   const calloutReasons = $derived(
-    [...blockingReasons, working ? '' : choiceReason, refusalLine].filter(Boolean)
+    [...blockingReasons, shortfallDetail, working ? '' : choiceReason, refusalLine].filter(Boolean)
   );
-  const addLabel = $derived(localize('FABRICATE.App.Crafting.Shopping.AddToList'));
+  // Only the status chip can say why the recipe cannot be crafted; where it is withheld the tile
+  // carries the mark instead.
+  const marked = $derived(uncraftable && Boolean(refusal || unconfirmed));
+  // A queued recipe's Add reads "On your list" and opens the list, on the same button.
+  const shop = $derived(
+    inShoppingList
+      ? {
+          label: localize('FABRICATE.App.Crafting.Detail.OnList'),
+          icon: 'fas fa-check',
+          onClick: () => onOpenShoppingList?.(),
+        }
+      : {
+          label: localize('FABRICATE.App.Crafting.Shopping.AddToList'),
+          icon: 'fas fa-cart-plus',
+          onClick: () => onAddToShoppingList?.(id),
+        }
+  );
   // While a shortfall is stated, Add to shopping list moves into its notice, or is not offered.
-  const shortfallAction = $derived(
-    shortfall && onAddToShoppingList && shortfallOffersShopping(gap)
-      ? { label: addLabel, onClick: () => onAddToShoppingList(id) }
-      : null
-  );
+  const shortfallAction = $derived(notice?.offersAdd && onAddToShoppingList ? shop : null);
+  // A shortfall the listing baked reads in its row kind; `Notice` has no muted tone, so the muted
+  // kind reads as information. Any other callout keeps the danger or warning reading.
+  const kinded = $derived(Boolean(notice && gap));
+  const noticeTone = $derived.by(() => {
+    if (kinded) return rowStatus.tone === 'neutral' ? 'info' : rowStatus.tone;
+    return uncraftable ? 'danger' : 'warning';
+  });
   const primaryLabel = $derived(
     busy && craftLabel ? localize('FABRICATE.App.Crafting.Button.Crafting') : craftLabel
   );
@@ -172,7 +211,7 @@
   <PlayerDetailHeader
     {name}
     {...resolveCraftingArt(recipe?.img)}
-    artDimmed={uncraftable}
+    artDimmed={marked}
     {primaryLabel}
     primaryIcon={primaryIcon || (busy ? 'fas fa-spinner fa-spin' : 'fas fa-hammer')}
     primaryBusy={busy}
@@ -183,7 +222,7 @@
       primaryHook ? onCraft?.() : withRollPromptOrigin(event, () => onCraft?.())}
   >
     {#snippet tileOverlay()}
-      {#if uncraftable}
+      {#if marked}
         <span class="crafting-detail-thumb-scrim" aria-hidden="true"></span>
         <span class="crafting-detail-pip">
           <Chip
@@ -200,31 +239,35 @@
     {/snippet}
     {#snippet chips()}
       <!-- Where a recipe is filed is not withheld, as its row shows it. The duration reveals its
-           timing, so a redacted teaser shows none; an instant recipe shows no duration at all. -->
+           timing, so a redacted teaser shows none. -->
       {#if filed}
         <Chip density="list" truncate title={filed} data-recipe-filed="">{filed}</Chip>
       {/if}
-      {#if !redacted && hasDuration}
-        <span
-          class="crafting-detail-duration-chip"
-          data-recipe-duration
-          data-recipe-duration-kind={isMultiStep ? 'total' : 'recipe'}
-          role="img"
+      {#if !redacted && (hasDuration || instant)}
+        <Chip
+          density="list"
+          icon="fas fa-clock"
           title={durationTitle}
-          aria-label={`${durationTitle}: ${durationLabel}`}
+          data-recipe-duration=""
+          data-recipe-duration-kind={hasDuration ? (isMultiStep ? 'total' : 'recipe') : 'instant'}
+          >{hasDuration
+            ? `${durationTitle}: ${durationLabel}`
+            : localize('FABRICATE.App.Crafting.Detail.Instantaneous')}</Chip
         >
-          <i class="fas fa-clock" aria-hidden="true"></i>
-          <span>{durationTitle}: {durationLabel}</span>
-        </span>
       {/if}
-      <!-- An uncraftable recipe also carries its status on the tile's pip, as its row does. -->
+      {#if learned}
+        <Chip density="list" tone="accent" data-recipe-learned="">
+          {localize(learned.key, learned.data)}
+        </Chip>
+      {/if}
       {#if !working && !refusal && !unconfirmed}
         <Chip
           density="list"
           truncate
-          tone={statusChipTone(descriptor.tone)}
-          icon={uncraftable ? '' : descriptor.icon}
+          tone={statusChipTone(rowStatus.tone)}
+          icon={rowStatus.icon}
           data-crafting-status={status}
+          data-status-kind={rowStatus.kind}
           title={chipLabel}>{chipLabel}</Chip
         >
       {/if}
@@ -258,11 +301,12 @@
       {#if !shortfall && onAddToShoppingList}
         <Button
           size="28"
-          icon="fas fa-cart-plus"
+          icon={shop.icon}
           data-recipe-add-to-list=""
-          onclick={() => onAddToShoppingList(id)}
+          data-recipe-on-list={String(inShoppingList)}
+          onclick={shop.onClick}
         >
-          {addLabel}
+          {shop.label}
         </Button>
       {/if}
     </div>
@@ -273,7 +317,7 @@
            cannot express a live status region. Non-blocking keeps the role — and with it the
            polite live region, since `role="status"` carries an implicit `aria-live="polite"`
            and `aria-atomic="true"`. The tone switches between `--fab-warning-*` and
-           `--fab-danger-*` on the `uncraftable` reading.
+           `--fab-danger-*` on the `uncraftable` reading, unless a baked shortfall gives its kind.
 
            There is no `<ul>`: `Notice` takes `title` and `detail` as strings and has no children
            slot, so a bulleted list of N reasons has nowhere to go.
@@ -282,8 +326,8 @@
            and any further one lands in `detail` rather than being dropped, which keeps a
            second reason visible instead of silent. -->
       <Notice
-        tone={uncraftable ? 'danger' : 'warning'}
-        icon="fas fa-triangle-exclamation"
+        tone={noticeTone}
+        icon={kinded ? rowStatus.icon : 'fas fa-triangle-exclamation'}
         title={calloutReasons[0]}
         detail={calloutReasons.slice(1).join(' ')}
         action={shortfallAction}
@@ -322,32 +366,10 @@
     pointer-events: none;
   }
 
-  /* Duration chip: a sibling of the filed chip in the meta row, distinguished by a
-     leading clock icon. Shares the pill shape/border so the metadata reads as one row. */
-  .crafting-detail-duration-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fab-space-1);
-    padding: 1px var(--fab-space-2);
-    border-radius: 999px;
-    font-size: 11px;
-    font-family: var(--fab-font-mono);
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    border: 1px solid var(--fab-border);
-    background: var(--fab-surface-raised);
-    color: var(--fab-text-muted);
-  }
-
-  .crafting-detail-duration-chip i {
-    font-size: 10px;
-    line-height: 1;
-  }
-
   .crafting-detail-flavor {
     margin: 0;
     font-size: 13px;
-    color: var(--fab-text-muted);
+    color: var(--fab-text);
   }
 
   .crafting-detail-actions {

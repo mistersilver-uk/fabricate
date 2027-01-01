@@ -1109,7 +1109,12 @@
           "Essence": "You need more {name}",
           "Tool": "You need {name}",
           "ToolAnyOf": "You need one of these tools",
-          "Tools": "You need more than one tool"
+          "Tools": "You need more than one tool",
+          "Item": "{count} {name}",
+          "HaveOf": "You have {have} of {need}. You have everything else.",
+          "List": "{items}.",
+          "AlsoShort": "You are also short of {items}.",
+          "AskForTool": "You have every component. Ask your GM where to find or borrow the tool."
         },
         "Status": {
           "Available": "Ready to craft",
@@ -1199,6 +1204,13 @@
           "Filed": "{system} · {category}",
           "CategoryPath": "{parent} › {category}",
           "Favourite": "Favourite",
+          "Instantaneous": "Instantaneous",
+          "OnList": "On your list",
+          "LearnedJustNow": "Learned just now",
+          "LearnedHourAgo": "Learned 1 hour ago",
+          "LearnedHoursAgo": "Learned {count} hours ago",
+          "LearnedDayAgo": "Learned 1 day ago",
+          "LearnedDaysAgo": "Learned {count} days ago",
           "Duration": "Duration",
           "TotalDuration": "Total duration",
           "IngredientSetsTitle": "Ingredient options",

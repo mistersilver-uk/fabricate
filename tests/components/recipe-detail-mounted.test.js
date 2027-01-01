@@ -1131,7 +1131,7 @@ describe('RecipeDetail mounted behavior', () => {
     assert.equal(primaryButtons(target).length, 0, 'and no second-choice primary in its place');
   });
 
-  it('adds a thumbnail pip and keeps the worded header badge when uncraftable', async () => {
+  it('states an uncraftable status on its chip alone, with no pip or fade on the tile', async () => {
     const blocked = recipe({
       browseStatus: 'missingMaterials',
       blockingReasons: ['You are missing some required materials.'],
@@ -1144,29 +1144,12 @@ describe('RecipeDetail mounted behavior', () => {
 
     const header = target.querySelector('[data-recipe-header]');
     assert.ok(
-      header.querySelector('.player-detail-header-tile.is-dimmed .crafting-detail-pip'),
-      'error pip overlays the faded thumbnail'
+      !header.querySelector('.player-detail-header-tile.is-dimmed, .crafting-detail-pip'),
+      'the tile keeps its art whole while the chip says why'
     );
-    // The pip is the shared icon-only chip at its published default square, not a local disc.
-    const pip = header.querySelector(':scope .crafting-detail-pip > .manager-chip');
-    assert.deepEqual(
-      ['is-icon-only', 'is-solid', 'is-danger'].filter((name) => !pip.classList.contains(name)),
-      []
-    );
-    assert.ok(!pip.classList.contains('is-list') && !pip.classList.contains('is-row'));
-    assert.equal(pip.getAttribute('role'), 'img');
-    assert.match(pip.getAttribute('aria-label'), /Status\.MissingMaterials/);
-    assert.equal(pip.getAttribute('data-crafting-status'), 'missingMaterials');
-    assert.equal(chipGroundAlpha(pip, THEMES), 1, 'opaque over the artwork it covers');
     assert.ok(
       Boolean(header.querySelector('.player-detail-header-meta [data-crafting-status]')),
-      'the labelled status badge stays beside the pip, as the row keeps it'
-    );
-    // The well is a non-blocking `Notice`.
-    assert.equal(
-      header.querySelector('[data-recipe-blocking]').getAttribute('data-notice-tone'),
-      'danger',
-      'the blocking notice uses the error palette when uncraftable'
+      'the labelled status chip states it'
     );
   });
 
@@ -1187,6 +1170,15 @@ describe('RecipeDetail mounted behavior', () => {
     );
     const tile = header.querySelector('.player-detail-header-tile.is-dimmed');
     assert.ok(Boolean(tile.querySelector('.crafting-detail-pip')), 'the status moves to the pip');
+    // The pip is the shared icon-only chip at its published default square, not a local disc.
+    const pip = tile.querySelector(':scope .crafting-detail-pip > .manager-chip');
+    assert.deepEqual(
+      ['is-icon-only', 'is-solid', 'is-danger'].filter((name) => !pip.classList.contains(name)),
+      []
+    );
+    assert.equal(pip.getAttribute('role'), 'img');
+    assert.match(pip.getAttribute('aria-label'), /Status\.MissingMaterials/);
+    assert.equal(chipGroundAlpha(pip, THEMES), 1, 'opaque over the artwork it covers');
     assert.equal(
       tile.querySelector('[data-crafting-status]').getAttribute('data-crafting-status'),
       'missingMaterials',

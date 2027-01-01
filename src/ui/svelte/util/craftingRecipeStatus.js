@@ -171,7 +171,4 @@ export function craftingShortfallLabel(gap) {
   return null;
 }
 
-/** Whether a shortfall is one the shopping list can plan for: a missing Tool is found or borrowed. */
-export const shortfallOffersShopping = (gap) => !TOOL_GAPS.has(gap?.kind);
-
 export { STATUS_PRESENTATION as CRAFTING_RECIPE_STATUS_PRESENTATION };

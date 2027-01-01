@@ -140,6 +140,7 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/svelte/util/craftingRecipeStatus.js',
     'src/ui/svelte/apps/crafting/shoppingRows.js',
     'src/ui/svelte/apps/crafting/shoppingUndo.js',
+    'src/ui/svelte/apps/crafting/recipeShortfall.js',
     'src/ui/svelte/util/shoppingListAggregator.js',
     'src/systems/essenceAmountLabel.js',
     'src/utils/localizeWithFallback.js',

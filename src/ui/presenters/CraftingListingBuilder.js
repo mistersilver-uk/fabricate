@@ -75,7 +75,7 @@ import { craftingDetailReaders, ownedCounter, withItemDetails } from './crafting
 import { countFormulaDisplay, sumFormulaDisplay } from './craftingFormulaDisplay.js';
 import { heldToolBonus } from './heldToolBonus.js';
 import * as iterativeFace from './iterative/iterativeCraftingFace.js';
-import { durationOrNull, recipeDuration } from './recipeDuration.js';
+import { durationOrNull, recipeDurationFields } from './recipeDuration.js';
 import { learnedWorldOf } from './recipeLearnedWorld.js';
 import { veilStages } from './resultIdentity.js';
 import { resultOutputRows, resultSignature, taughtNameReader } from './resultOutputRows.js';
@@ -642,7 +642,7 @@ export class CraftingListingBuilder {
         ...(ingredientSets.length === 0 ? [fullCraftability?.toolStates] : []),
       ]),
       outcomeTiers: this._buildOutcomeTiers({ recipe, system, mode, readers }),
-      duration: recipeDuration({ recipe, system, mode }).duration,
+      ...recipeDurationFields({ recipe, system, mode }),
       result: this._buildResult({ recipe, system, mode, defaultSet, readers }),
       // Per-step requirement projection (`simple` multi-step only; [] otherwise). Each
       // entry carries the step's label, its per-set craftability (tool union applied)
@@ -730,6 +730,7 @@ export class CraftingListingBuilder {
       // Timing is always spoiler detail for a Discovery-Mode teaser, independent
       // of the configurable result-field redaction list.
       duration: null,
+      instant: false,
       // A teaser surfaces no step data, redacted exactly as `result`/`outcomeTiers`.
       steps: [],
       check: showResults ? this._buildCheck(system, mode, recipe) : null,

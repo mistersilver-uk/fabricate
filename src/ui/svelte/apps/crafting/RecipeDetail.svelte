@@ -63,13 +63,16 @@
     // The localized versioned-run authority refusal, or '' when the authority is available.
     // Read by the HEADER alone, but declared here because this dispatcher is the only route to it.
     authorityRefusal = '',
-    // The header's own reads and actions: the library row's gap tokens, this character's
-    // favourite and whether the viewer may change it, and the two actions, each given the id.
-    requirementGap = null,
+    // The header's own reads and actions: the library row's summary and the world clock, this
+    // character's favourite and shopping list, and the actions, each given the recipe's id.
+    summary = null,
+    worldClock = null,
     favourite = false,
     favouriteLocked = false,
+    inShoppingList = false,
     onToggleFavourite = null,
     onAddToShoppingList = null,
+    onOpenShoppingList = null,
   } = $props();
 
   const redacted = $derived(recipe?.redaction?.redacted === true);
@@ -157,11 +160,15 @@
       primaryIcon={primary.icon}
       primaryHook={primary.hook}
       choiceReason={redacted ? '' : choiceBandReason(craftability)}
-      {requirementGap}
+      craftability={redacted ? null : craftability}
+      {summary}
+      {worldClock}
       {favourite}
       {favouriteLocked}
+      {inShoppingList}
       {onToggleFavourite}
       {onAddToShoppingList}
+      {onOpenShoppingList}
     />
     {#if !redacted}
       <div class="crafting-detail-body" data-crafting-detail-scroll>
