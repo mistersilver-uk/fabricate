@@ -179,7 +179,7 @@
     height: 100%;
     min-height: 0;
     box-sizing: border-box;
-    background: var(--fab-surface);
+    background: var(--fab-bg-0);
     color: var(--fab-text);
   }
 
@@ -210,7 +210,6 @@
   .crafting-view-pane {
     grid-area: 1 / 3 / -1;
     border-left: 1px solid var(--fab-border);
-    background: var(--fab-surface-soft);
     overflow: hidden;
   }
 

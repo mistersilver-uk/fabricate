@@ -43,6 +43,10 @@ const uncraftable = (selected) => ({
   }),
   selected,
 });
+const newlyLearned = () => ({
+  recipe: { ...uncraftable(false).recipe, id: 'r-new', learnedAtWorld: 100 },
+  worldClock: { now: 100, secondsPerDay: 86_400 },
+});
 const route = (id, label, canCraft) => ({
   id,
   label,
@@ -84,6 +88,8 @@ const page = ({ rows, routes }) => `<!doctype html><html><head><meta charset="ut
   <div data-case="selected" style="width:278px">${rows[0]}</div>
   <div data-case="resting" style="width:278px">${rows[1]}</div>
   <div data-case="wide" style="width:900px">${rows[1]}</div>
+  <div data-case="new-wide" style="width:900px">${rows[2]}</div>
+  <div data-case="new-narrow" style="width:360px">${rows[2]}</div>
   <div data-case="routes" style="width:460px">${routes}</div>
 </div></body></html>`;
 
@@ -91,13 +97,15 @@ let browser;
 let tab;
 
 before(async () => {
-  const rows = await markupOf(ROW, [uncraftable(true), uncraftable(false)]);
+  const rows = await markupOf(ROW, [uncraftable(true), uncraftable(false), newlyLearned()]);
   const [routes] = await markupOf(ROUTES, [
     {
       sets: [route('set-a', 'Verdant Warding', true), route('set-b', 'Graveward Binding', false)],
       selectedSetId: 'set-a',
     },
   ]);
+  // The word a player reads, in place of its much longer key.
+  rows[2] = rows[2].replace(/FABRICATE\.App\.Crafting\.Browser\.NewRecipe(?=\s*<)/u, 'New');
   browser = await chromium.launch();
   tab = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await tab.setContent(page({ rows, routes }), { waitUntil: 'load' });
@@ -165,6 +173,33 @@ describe('crafting rows, rendered', () => {
     assert.ok(
       narrow.rowHeight < 50 && wide.rowHeight < 50,
       `a dense row stays short: ${narrow.rowHeight}px and ${wide.rowHeight}px`
+    );
+  });
+
+  it('keeps the New mark beside the name, which gives way to it on a narrow row', async () => {
+    const [wide, narrow] = await tab.evaluate(() =>
+      ['new-wide', 'new-narrow'].map((id) => {
+        const find = (selector) => document.querySelector(`[data-case="${id}"] ${selector}`);
+        const name = find('.fabricate-list-row-name');
+        const mark = find('[data-recipe-new]').getBoundingClientRect();
+        const box = name.getBoundingClientRect();
+        // The drawn text, which a name box wider than its words would overstate.
+        const text = document.createRange();
+        text.selectNodeContents(name);
+        return {
+          gap: mark.left - Math.min(text.getBoundingClientRect().right, box.right),
+          sameLine: mark.top < box.bottom && mark.bottom > box.top,
+          clipped: name.scrollWidth > name.clientWidth,
+        };
+      })
+    );
+    assert.ok(
+      wide.sameLine && !wide.clipped && wide.gap >= 0 && wide.gap <= 12,
+      `on a wide row the mark follows the whole name: ${JSON.stringify(wide)}`
+    );
+    assert.ok(
+      narrow.sameLine && narrow.clipped && narrow.gap >= 0 && narrow.gap <= 12,
+      `on a narrow row the name truncates before the mark: ${JSON.stringify(narrow)}`
     );
   });
 

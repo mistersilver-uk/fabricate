@@ -216,7 +216,7 @@ describe('Crafting layout (mounted)', () => {
     });
 
     it('adds to the list without leaving the page', async () => {
-      const { store, calls } = makeStore();
+      const { store, calls } = makeStore({ shoppingEntries: [] });
       const target = await start(store);
       await click(
         target.querySelector(':scope [data-recipe-id="recipe-1"] .crafting-recipe-row-add')

@@ -1333,6 +1333,7 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
 #### Crafting Layout
 
 - The Crafting tab has three regions: a left column, a main page and a details pane.
+  The main page and the details pane stand on the page ground, and the left column is a rail one step lighter.
   The column holds the pages and, while the recipe library is open, the recipe filters.
   The main page is the recipe library or the shopping list.
   There is no right-hand column.

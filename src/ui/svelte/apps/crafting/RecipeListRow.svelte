@@ -165,6 +165,7 @@
   data-selected={selected ? 'true' : 'false'}
   data-recipe-status={status}
   {name}
+  nameClass="crafting-recipe-row-name"
   density="dense"
   truncateName
   {selected}
@@ -183,6 +184,11 @@
     box-sizing: border-box;
     flex: 0 0 auto;
     width: 100%;
+  }
+
+  /* The name takes no more than its own width, so the New mark sits beside it. */
+  :global(.crafting-recipe-row-name) {
+    max-width: max-content;
   }
 
   /* A plain chip keeps its inset, so the glyph is pulled back to line up under the name. */
