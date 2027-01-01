@@ -599,6 +599,32 @@ describe('CraftingView mounted behavior', () => {
     assert.ok(notice()?.textContent.includes('Journal.Actions.AuthorityUnavailable'));
   });
 
+  it('marks a recently learned recipe New, and drops the chip as world time advances', async () => {
+    const day = 86_400;
+    const recipes = [
+      recipe({ id: 'fresh', learnedAtWorld: 100 }),
+      recipe({ id: 'old-entry', learnedAtWorld: null }),
+      recipe({ id: 'redacted', learnedAtWorld: null, redaction: { redacted: true } }),
+    ];
+    const clock = new SvelteMap([['now', 100 + 14 * day]]);
+    const store = fakeCraftingStore({ recipes });
+    Object.defineProperty(store, 'worldTimeTick', { get: () => clock.get('now') });
+    const target = await harness.mount({
+      services: services(store, {
+        getWorldTime: () => clock.get('now'),
+        getWorldTimeComponents: () => ({ secondsPerDay: day }),
+      }),
+    });
+    const flagged = () =>
+      [...target.querySelectorAll('[data-recipe-id]')]
+        .filter((row) => row.querySelector('[data-recipe-new]'))
+        .map((row) => row.dataset.recipeId);
+    assert.deepEqual(flagged(), ['fresh'], 'only the recipe learned inside the window');
+    clock.set('now', 100 + 14 * day + 1);
+    flushSync();
+    assert.deepEqual(flagged(), [], 'the chip leaves once the window has passed');
+  });
+
   // A retained claim belongs to no run, so the callout names the claim and never this run.
   it('words a retained claim as the claim, not as a run needing recovery', async () => {
     const store = fakeCraftingStore({ selectedIndex: 0, recipes: [recipe()] });

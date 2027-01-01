@@ -474,3 +474,31 @@ test('every answer is FROZEN, so a caller cannot mutate the contract result', as
 
   assert.equal(Object.isFrozen(result), true);
 });
+
+// A grant records world time beside real time
+
+test('a grant records world time, zero included, and leaves it off when unavailable', async () => {
+  const system = craftingSystem({ resolutionMode: 'alchemy', visibilityMode: 'global' });
+  const previous = globalThis.game.time;
+  try {
+    for (const [worldTime, expected] of [
+      [4321, { learnedAtWorld: 4321 }],
+      [0, { learnedAtWorld: 0 }],
+      [undefined, {}],
+      [NaN, {}],
+    ]) {
+      globalThis.game.time = { worldTime };
+      const { seams } = harness({ system });
+      const actor = new GrantActor({ learned: {} });
+      await grantRecipeKnowledge({ actor, recipeId: RECIPE.id, grantedBy: 'downtime' }, seams);
+      const entry = readLearnedRecipeEntries(persistedLearnedMap(actor)).get(RECIPE.id);
+      assert.deepEqual(
+        entry.learnedAtWorld === undefined ? {} : { learnedAtWorld: entry.learnedAtWorld },
+        expected
+      );
+      assert.equal(entry.granted, true);
+    }
+  } finally {
+    globalThis.game.time = previous;
+  }
+});

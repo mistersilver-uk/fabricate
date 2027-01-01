@@ -83,6 +83,7 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/systems/stepRecipeView.js',
     'src/models/toolAlternatives.js',
     'src/ui/presenters/summaryProjection.js',
+    'src/ui/presenters/recipeLearnedWorld.js',
     'src/ui/presenters/summaryToolPresence.js',
     // The summary's tree placement and the recipe browser's category path.
     'src/ui/model/recipeCategoryPlacement.js',
@@ -134,6 +135,7 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/svelte/util/shoppingListAggregator.js',
     'src/systems/essenceAmountLabel.js',
     'src/utils/localizeWithFallback.js',
+    'src/systems/learnedWorldTime.js',
     'src/ui/svelte/util/essenceIcons.js',
     'src/ui/svelte/util/essenceTint.js',
     'src/ui/svelte/util/foundryIconVocabulary.js',

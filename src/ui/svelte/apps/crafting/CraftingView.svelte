@@ -349,6 +349,13 @@
     revealRow(() => container, '[data-recipe-id]', isRow);
   });
 
+  // The clock the rows' "New" chip reads; the tick re-reads it as the GM advances time.
+  const worldClock = $derived.by(() => {
+    void store?.worldTimeTick;
+    const now = Number(services?.getWorldTime?.() ?? 0);
+    return { now, secondsPerDay: services?.getWorldTimeComponents?.(now)?.secondsPerDay };
+  });
+
   // Scene-linked availability can change when the player navigates scenes.
   $effect(() => subscribeSceneChange(() => store?.load(true)));
 
@@ -406,6 +413,7 @@
             categoryFilter={filters.categoryFilter}
             favouriteIds={store?.favouriteIds ?? []}
             favouritesLocked={store?.canEditFavourites === false}
+            {worldClock}
             {onSelect}
             onSearch={(value) => store?.setSearch(value)}
             onAddToShoppingList={(id) => shoppingUndo?.add(id)}

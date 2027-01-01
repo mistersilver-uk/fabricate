@@ -801,6 +801,8 @@ export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/shoppingListAggregator.js',
   'src/systems/essenceAmountLabel.js',
   'src/utils/localizeWithFallback.js',
+  // The rule behind a row's "New" chip.
+  'src/systems/learnedWorldTime.js',
   // The one tone map, spread from its own roster rather than copied.
   ...STATUS_TONE_RAW_MODULES,
   // The authority-refusal wording `craftingStore` falls back to when a craft is refused
@@ -858,6 +860,7 @@ export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   'src/models/toolAlternatives.js',
   // The canonical summary projection, reading held quantities from the pass snapshot.
   'src/ui/presenters/summaryProjection.js',
+  'src/ui/presenters/recipeLearnedWorld.js',
   'src/ui/presenters/summaryToolPresence.js',
   'src/utils/componentCategories.js',
   // The one implementation behind both category shims; imports nothing.

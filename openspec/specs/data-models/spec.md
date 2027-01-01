@@ -4423,6 +4423,7 @@ Requirements:
 Actor.flags.fabricate.learnedRecipes = {
   [recipeId: string]: {
     learnedAt: number,
+    learnedAtWorld?: number, // world time in seconds when learned; absent on an older entry or without a clock
     sourceItemUuid: string,
     granted?: true,      // present only on a granted entry; never written `false`
     grantedBy?: string,  // optional caller-supplied label, trimmed, at most 64 characters
@@ -4446,7 +4447,12 @@ Requirements:
    The field is named `grantedBy` rather than joining the `source*` family because every `source*` field on this entry already means THE BOOK.
    Adding the two fields does not widen what counts as an entry: the entry boundary is still a numeric `learnedAt`, so a node carrying only `granted` yields no entry at all.
    Both fields are UNTRUSTED at display — the flag is public and any module may write it — so a surface tests `granted === true` and `typeof grantedBy === 'string'` strictly rather than for truth (see `ui-system-studio` _Knowledge Surface_).
-5. Stored and read via `getFabricateFlag` / `setFabricateFlag`; the effective persisted path is the doubly nested `flags.fabricate.fabricate.learnedRecipes` (the flag helpers prefix `fabricate.`), so it is never read via a raw single-nested `actor.flags.fabricate.learnedRecipes` path.
+5. Every path that writes an entry also writes `learnedAtWorld`, the world clock's `game.time.worldTime` in seconds, beside `learnedAt`.
+   World time zero is a valid value, and the field is left off when the clock is not a finite number.
+   An entry written before the field existed never gains it, and is never reported as newly learned.
+   The field is not an entry marker: the entry boundary is still a numeric `learnedAt`.
+   A reader tests it as a finite number, because the flag is public and any module may write it.
+6. Stored and read via `getFabricateFlag` / `setFabricateFlag`; the effective persisted path is the doubly nested `flags.fabricate.fabricate.learnedRecipes` (the flag helpers prefix `fabricate.`), so it is never read via a raw single-nested `actor.flags.fabricate.learnedRecipes` path.
    A reader using the raw path finds nothing in a real world and silently reports zero.
 
 ### Alchemy Dead-Ends Flag
@@ -5802,6 +5808,7 @@ A summary built with no access result is unredacted and reads as available, whic
 | `availability` | shared | The single cheap-availability rule below, or `null` |
 | `redaction` | shared | `{ redacted, hiddenFields }` derived from the visibility access result |
 | `requirementGap` | shared | What the row is still missing, `{ kind: none\|component\|components\|essence\|mixed\|tool\|tools, count, componentId, name, quantity, toolId, almost }`, or `null` on a redacted summary, never derived for one, including a partial teaser that hides only the description. It holds tokens and data, never localized text: the surface words each `kind`. It is read from the one materials answer the browse status reads, so the two cannot disagree. `almost` is true only for a `missingMaterials` row whose closest set lacks exactly one component group, in any quantity, with no unmet prerequisite; an essence, a Tool or a tag-only gap never counts |
+| `learnedAtWorld` | shared | The acting character's learned entry's world time in seconds, for a recipe visible only because it was learned, else `null`. A GM viewer, a recipe reached through an owned book, a world-time-less entry and a redacted summary read `null` |
 | `audience` | shared | The contract the row was built under, `gm` or `player` |
 | `inProgress` | shared | Whether the acting character's first active run of the recipe holds an iterative workpiece, as the caller read it from that character's runs once per pass and only for an iterative recipe. A redacted teaser and a surface with no character read `false` |
 | `locked` | GM only | `Recipe.locked`. Authoring state; it says nothing a player can act on and MUST NOT cross to a player client |

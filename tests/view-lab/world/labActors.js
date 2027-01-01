@@ -240,7 +240,8 @@ const RECIPE_ITEM_COPIES = {
 const LEARNED_RECIPES = {
   // The crafting actor learns exactly the two progressive recipes and nothing else.
   'lab-actor-brenna': {
-    'hb-r-stillroom': { sourceItemUuid: null, learnedAt: 1_190_000 },
+    // Learned two days before the lab world's clock, so its row reads New beside the kiln's.
+    'hb-r-stillroom': { sourceItemUuid: null, learnedAt: 1_190_000, learnedAtWorld: 1_036_800 },
     'hb-r-kiln': { sourceItemUuid: null, learnedAt: 1_195_000 },
   },
   'lab-actor-idrin': {

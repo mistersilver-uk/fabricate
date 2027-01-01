@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the learned-time tests reuse this file's fixtures and builders.
 /** The canonical recipe and component summary projections. */
 
 import assert from 'node:assert/strict';
@@ -189,6 +190,17 @@ describe('summary shape — one documented shape per entity', () => {
     assert.equal(at(VISIBLE_ACCESS, true), true);
     assert.equal(at(VISIBLE_ACCESS, undefined), false, 'absent reads as not in progress');
     assert.equal(at(TEASER_ACCESS, true), false, 'a teaser discloses no run of it');
+  });
+
+  it('carries the learn time as a finite number, never on a redacted teaser', () => {
+    const recipe = makeRecipe();
+    const at = (access, learnedAtWorld) =>
+      projectRecipeSummary({ recipe, system: SYSTEM, access, learnedAtWorld }).learnedAtWorld;
+    assert.equal(at(VISIBLE_ACCESS, 120), 120);
+    assert.equal(at(VISIBLE_ACCESS, 0), 0, 'world time zero is a learn time');
+    assert.equal(at(VISIBLE_ACCESS, undefined), null, 'absent reads as null');
+    assert.equal(at(VISIBLE_ACCESS, '120'), null, 'a non-number reads as null');
+    assert.equal(at(TEASER_ACCESS, 120), null, 'a teaser discloses no learn time');
   });
 
   it('emits exactly the manifest keys for a component summary, with no audience axis', () => {

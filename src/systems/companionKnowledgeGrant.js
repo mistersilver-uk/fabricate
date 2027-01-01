@@ -20,6 +20,7 @@ import {
   normalizeGrantedBy,
 } from './companionContract.js';
 import { thrownText } from './companionEffectSupport.js';
+import { learnedEntry } from './learnedWorldTime.js';
 import { readLearnedRecipeEntries } from './recipeKeyedFlagEntries.js';
 
 /** The learned map as `RecipeVisibilityService._getLearnedMap` reads it, via the flag seam. */
@@ -49,7 +50,7 @@ function sourceLearnedEntry(document, recipeId) {
 
 /** The granted entry; `granted` is only ever `true` (absent means not granted). */
 function grantedEntry(grantedBy) {
-  return { learnedAt: Date.now(), sourceItemUuid: null, granted: true, grantedBy };
+  return { ...learnedEntry(null), granted: true, grantedBy };
 }
 
 function documentLabel(document) {

@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): one import and one call add the learn time to each row's summary; the rule and the flag read live in recipeLearnedWorld.js.
 /**
  * CraftingListingBuilder — player-facing recipe listing / view-model construction
  * for the unified-window Crafting tab.
@@ -74,6 +75,7 @@ import { craftingDetailReaders, ownedCounter, withItemDetails } from './crafting
 import { countFormulaDisplay, sumFormulaDisplay } from './craftingFormulaDisplay.js';
 import { heldToolBonus } from './heldToolBonus.js';
 import * as iterativeFace from './iterative/iterativeCraftingFace.js';
+import { learnedWorldOf } from './recipeLearnedWorld.js';
 import { veilStages } from './resultIdentity.js';
 import { resultOutputRows, resultSignature, taughtNameReader } from './resultOutputRows.js';
 import { SUMMARY_AUDIENCE, projectRecipeSummary } from './summaryProjection.js';
@@ -454,6 +456,7 @@ export class CraftingListingBuilder {
       checkRefused: !redacted && craftingCheckRefuses(system, recipe, craftingActor, readRollData),
       ...(redacted ? null : toolReadinessOf(this._stepRecipeView(recipe, this._firstStep(recipe)))),
       favourite: false,
+      learnedAtWorld: learnedWorldOf(craftingActor, recipe.id, isGM, access?.knowledge),
       ...(!redacted && iterativeRowFlags(recipe, system)),
       localize: this.localize,
       categoryPlacement,
