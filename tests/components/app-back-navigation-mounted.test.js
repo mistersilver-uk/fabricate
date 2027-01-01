@@ -6,6 +6,7 @@ import { describe, it, before, after, afterEach } from 'node:test';
 import { tick } from '../../node_modules/svelte/src/index-client.js';
 import { createPlayerExtensionsRegistry } from '../../src/ui/playerExtensions.js';
 import { deriveExtensionSurfaces } from '../../src/ui/playerNavModel.js';
+import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
 import { FABRICATE_APP_ROOT_HARNESS } from '../helpers/fabricateAppRootModules.js';
 import { localized } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
@@ -20,11 +21,17 @@ const harness = createMountedComponentHarness({
 
 const TABS = {
   crafting: 'crafting',
-  gathering: 'ext:downtime:board',
-  journal: 'ext:downtime:ledger',
+  board: 'ext:downtime:board',
+  ledger: 'ext:downtime:ledger',
+  other: 'ext:other:x',
 };
 
-/** A companion with two tabs, so the suite switches tabs without mounting the heavy views. */
+/** What the Board tab's inner scroller does on its next mount; `open` is the gate on its height. */
+const lab = { className: 'lab-scroller', maxTop: 1000, gated: false, open: true, scroller: null };
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+const TAKE_OVER = ['pointerdown', 'mousedown', 'keydown', 'wheel', 'touchstart'];
+
+/** A companion whose Board tab draws a scroller that clamps like a real one, and a control. */
 const PROVIDER = Object.freeze({
   apiVersion: 1,
   id: 'downtime',
@@ -34,46 +41,36 @@ const PROVIDER = Object.freeze({
   ],
   mount({ target, tabId }) {
     if (tabId !== 'board') return () => {};
-    const element = target.ownerDocument.createElement('div');
+    const doc = target.ownerDocument;
+    const element = doc.createElement('div');
     element.className = lab.className;
     let top = 0;
-    let max = lab.growAfterMs > 0 ? 0 : lab.maxTop;
-    // A scroller that clamps like a real one: it cannot scroll past what has been drawn.
     Object.defineProperty(element, 'scrollTop', {
       get: () => top,
       set: (value) => {
-        top = Math.min(value, max);
+        top = Math.min(value, lab.gated && !lab.open ? 0 : lab.maxTop);
       },
     });
-    if (lab.growAfterMs > 0) setTimeout(() => (max = lab.maxTop), lab.growAfterMs);
-    target.append(element);
+    const control = doc.createElement('button');
+    control.className = 'lab-control';
+    target.append(element, control);
     lab.scroller = element;
     return () => {};
   },
 });
-
-/** What the Board tab's inner scroller does on its next mount. */
-const lab = { className: 'lab-scroller', maxTop: 1000, growAfterMs: 0, scroller: null };
-const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-
-/** Visit the Board, scroll its inner list to `top`, leave for the Ledger and press Back. */
-async function leaveAndReturn(top, { beforeBack } = {}) {
-  const { host, root } = await mountOn();
-  await select(host, root, TABS.gathering);
-  lab.scroller.scrollTop = top;
-  await select(host, root, TABS.journal);
-  beforeBack?.();
-  backButton(root).click();
-  await harness.setProps(host.props());
-  await settle();
-  return { host, root };
-}
+const OTHER = Object.freeze({
+  apiVersion: 1,
+  id: 'other',
+  tabs: [{ id: 'x', label: 'Other', icon: 'fas fa-circle' }],
+  mount: () => () => {},
+});
 
 function makeHost(initialTab = TABS.crafting) {
   const registry = createPlayerExtensionsRegistry({ emitHook: () => {} });
   registry.publicApi.registerPlayerNavProvider(PROVIDER);
   let activeTab = initialTab;
   return {
+    registry,
     get activeTab() {
       return activeTab;
     },
@@ -108,9 +105,13 @@ function makeHost(initialTab = TABS.crafting) {
 
 /** The harness localizer renders a key as itself; `localized` proves the key exists in the lang file. */
 const key = (name) => (localized(name), name);
-const backName = (root) => backButton(root).getAttribute('aria-label');
 const backButton = (root) => root.querySelector('[data-actor-bar-back]');
+const backName = (root) => backButton(root).getAttribute('aria-label');
+const panel = (root) => root.querySelector('.fabricate-app-content');
+const shellOf = (root) => root.querySelector('.fabricate-app-shell');
+const status = (root) => root.querySelector('[role="status"].visually-hidden').textContent;
 const view = (root) => root.ownerDocument.defaultView;
+const focusOn = (root, node) => root.ownerDocument.activeElement === node;
 
 async function settle() {
   await tick();
@@ -123,12 +124,33 @@ async function select(host, root, routeKey) {
 }
 
 async function mountOn(tab = TABS.crafting) {
+  Object.assign(lab, { className: 'lab-scroller', maxTop: 1000, gated: false, open: true });
   const host = makeHost(tab);
   const root = await harness.mount(host.props());
   return { host, root };
 }
 
-function altLeft(target, init = {}) {
+/** Crafting, Board (scroller at `top`), Ledger: the history a Back then walks. */
+async function visitBoardThenLedger(top = 0) {
+  const { host, root } = await mountOn();
+  await select(host, root, TABS.board);
+  lab.scroller.scrollTop = top;
+  panel(root).scrollTop = 70;
+  await select(host, root, TABS.ledger);
+  return { host, root };
+}
+
+/** Back from the Ledger to the Board while the scroller's height is held shut. */
+async function backToGatedBoard(top = 300) {
+  const { host, root } = await visitBoardThenLedger(top);
+  Object.assign(lab, { gated: true, open: false });
+  backButton(root).click();
+  await harness.setProps(host.props());
+  await settle();
+  return { host, root };
+}
+
+function keydown(target, init = {}) {
   const event = new (view(target).KeyboardEvent)('keydown', {
     key: 'ArrowLeft',
     altKey: true,
@@ -139,13 +161,10 @@ function altLeft(target, init = {}) {
   target.dispatchEvent(event);
   return event;
 }
+const altLeft = keydown;
 
 function mouseButton(target, button, type = 'mouseup') {
-  const event = new (view(target).MouseEvent)(type, {
-    button,
-    bubbles: true,
-    cancelable: true,
-  });
+  const event = new (view(target).MouseEvent)(type, { button, bubbles: true, cancelable: true });
   target.dispatchEvent(event);
   return event;
 }
@@ -177,17 +196,17 @@ describe('Back in the player shell', () => {
     const { root } = await mountOn();
     assert.equal(backButton(root).disabled, true);
     assert.equal(backName(root), key('FABRICATE.App.Back.Label'));
+    assert.equal(backButton(root).hasAttribute('data-tooltip-text'), true, 'and carries a tooltip');
   });
 
   it('names the screen it returns to and returns to it without recording the return', async () => {
     const { host, root } = await mountOn();
-    await select(host, root, TABS.gathering);
-    const button = backButton(root);
-    assert.equal(button.disabled, false);
+    await select(host, root, TABS.board);
     const name = backName(root);
+    assert.equal(backButton(root).disabled, false);
     assert.equal(name.includes(key('FABRICATE.App.Back.To')), true);
     assert.equal(name.includes(key('FABRICATE.App.Nav.Crafting')), true);
-    button.click();
+    backButton(root).click();
     await harness.setProps(host.props());
     await settle();
     assert.equal(host.activeTab, TABS.crafting);
@@ -201,44 +220,59 @@ describe('Back in the player shell', () => {
   });
 
   it('steps back one tab per press through a longer history', async () => {
-    const { host, root } = await mountOn();
-    await select(host, root, TABS.gathering);
-    await select(host, root, TABS.journal);
-    altLeft(root.querySelector('.fabricate-app-content'));
+    const { host, root } = await visitBoardThenLedger();
+    altLeft(panel(root));
     await harness.setProps(host.props());
-    assert.equal(host.activeTab, TABS.gathering, 'one press, one step');
-    altLeft(root.querySelector('.fabricate-app-content'));
+    assert.equal(host.activeTab, TABS.board, 'one press, one step, so one binding');
+    altLeft(panel(root));
     await harness.setProps(host.props());
     assert.equal(host.activeTab, TABS.crafting);
   });
 
-  it('answers Alt+Left and mouse button 3, consuming both before the window', async () => {
-    const { host, root } = await mountOn();
-    const spy = spyOnWindow(root);
-    await select(host, root, TABS.gathering);
-    const content = root.querySelector('.fabricate-app-content');
-    const key = altLeft(content);
+  it('takes two presses with no await between them as two steps, restoring only the last', async () => {
+    const { host, root } = await visitBoardThenLedger(300);
+    const writes = [];
+    let top = 20;
+    Object.defineProperty(panel(root), 'scrollTop', {
+      get: () => top,
+      set: (value) => {
+        writes.push(value);
+        top = value;
+      },
+    });
+    altLeft(panel(root));
+    altLeft(panel(root));
     await harness.setProps(host.props());
+    await settle();
+    await wait(120);
     assert.equal(host.activeTab, TABS.crafting);
-    assert.equal(key.defaultPrevented, true);
+    assert.equal(backButton(root).disabled, true);
+    assert.equal(writes.length > 0 && writes.every((value) => value === 0), true);
+  });
 
-    await select(host, root, TABS.journal);
-    const mouse = mouseButton(content, 3);
+  it('consumes a full button 3 click once, before it can reach the window', async () => {
+    const { host, root } = await visitBoardThenLedger();
+    const spy = spyOnWindow(root);
+    const events = ['mousedown', 'mouseup', 'auxclick'].map((type) =>
+      mouseButton(panel(root), 3, type)
+    );
     await harness.setProps(host.props());
-    assert.equal(host.activeTab, TABS.crafting);
-    assert.equal(mouse.defaultPrevented, true);
     spy.stop();
-    assert.deepEqual(spy.seen, [], 'neither event left the application element');
+    assert.equal(
+      events.every((event) => event.defaultPrevented),
+      true
+    );
+    assert.equal(host.activeTab, TABS.board, 'one click, one step');
+    assert.deepEqual(spy.seen, [], 'none of it left the application element');
   });
 
   it('consumes Alt+Left with no history, and leaves other buttons and keys alone', async () => {
     const { root } = await mountOn();
     const spy = spyOnWindow(root);
-    const content = root.querySelector('.fabricate-app-content');
-    assert.equal(altLeft(content).defaultPrevented, true);
-    assert.equal(mouseButton(content, 1).defaultPrevented, false);
-    assert.equal(altLeft(content, { altKey: false }).defaultPrevented, false);
-    assert.equal(altLeft(content, { shiftKey: true }).defaultPrevented, false);
+    assert.equal(altLeft(panel(root)).defaultPrevented, true);
+    assert.equal(mouseButton(panel(root), 1).defaultPrevented, false);
+    assert.equal(altLeft(panel(root), { altKey: false }).defaultPrevented, false);
+    assert.equal(altLeft(panel(root), { shiftKey: true }).defaultPrevented, false);
     spy.stop();
     assert.deepEqual(
       spy.seen,
@@ -248,118 +282,177 @@ describe('Back in the player shell', () => {
   });
 
   it('leaves Alt+Left to a focused text control but still takes mouse button 3', async () => {
-    const { host, root } = await mountOn();
-    await select(host, root, TABS.gathering);
+    const { host, root } = await visitBoardThenLedger();
     const field = root.ownerDocument.createElement('input');
     field.type = 'text';
     root.append(field);
     field.focus();
     assert.equal(altLeft(field).defaultPrevented, false);
-    assert.equal(host.activeTab, TABS.gathering);
-    assert.equal(mouseButton(field, 3, 'mousedown').defaultPrevented, true);
-    assert.equal(mouseButton(field, 3, 'auxclick').defaultPrevented, true);
+    assert.equal(host.activeTab, TABS.ledger);
     assert.equal(mouseButton(field, 3).defaultPrevented, true);
     await harness.setProps(host.props());
-    assert.equal(host.activeTab, TABS.crafting, 'and button 3 goes back');
+    assert.equal(host.activeTab, TABS.board, 'and button 3 goes back');
   });
 
   it('consumes both inputs but goes nowhere while a modal is open', async () => {
-    const { host, root } = await mountOn();
-    await select(host, root, TABS.gathering);
+    const { host, root } = await visitBoardThenLedger();
     const modal = root.ownerDocument.createElement('div');
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
     root.append(modal);
-    const content = root.querySelector('.fabricate-app-content');
     const spy = spyOnWindow(root);
-    assert.equal(altLeft(content).defaultPrevented, true);
-    assert.equal(mouseButton(content, 3).defaultPrevented, true);
+    assert.equal(altLeft(panel(root)).defaultPrevented, true);
+    assert.equal(mouseButton(panel(root), 3).defaultPrevented, true);
     spy.stop();
     assert.deepEqual(spy.seen, [], 'neither reached the window');
     await harness.setProps(host.props());
-    assert.equal(host.activeTab, TABS.gathering);
+    assert.equal(host.activeTab, TABS.ledger);
   });
 
-  it('restores the scroll position of the tab it returns to', async () => {
+  it('skips a tab that no longer exists, naming the screen it does return to', async () => {
     const { host, root } = await mountOn();
-    root.querySelector('.fabricate-app-content').scrollTop = 240;
-    await select(host, root, TABS.gathering);
-    root.querySelector('.fabricate-app-content').scrollTop = 0;
+    const unregister = host.registry.publicApi.registerPlayerNavProvider(OTHER);
+    await harness.setProps(host.props());
+    await select(host, root, TABS.other);
+    await select(host, root, TABS.board);
+    unregister();
+    await harness.setProps(host.props());
+    const name = backName(root);
+    assert.equal(name.includes(key('FABRICATE.App.Nav.Crafting')), true);
+    assert.equal(name.includes('Other'), false);
+    backButton(root).click();
+    await harness.setProps(host.props());
+    assert.equal(host.activeTab, TABS.crafting);
+    assert.equal(backButton(root).disabled, true, 'the missing entry is discarded too');
+  });
+
+  it('puts a tab left at the top back at the top after another tab scrolled the panel', async () => {
+    const { host, root } = await mountOn();
+    await select(host, root, TABS.board);
+    panel(root).scrollTop = 200;
     backButton(root).click();
     await harness.setProps(host.props());
     await settle();
-    assert.equal(root.querySelector('.fabricate-app-content').scrollTop, 240);
+    assert.equal(panel(root).scrollTop, 0);
   });
 
-  it('restores a scroller inside the tab, not only the panel', async () => {
-    Object.assign(lab, { className: 'lab-scroller', maxTop: 1000, growAfterMs: 0 });
-    await leaveAndReturn(300);
-    assert.equal(lab.scroller.scrollTop, 300);
-  });
-
-  it('keeps retrying for a list that fills in after the first draw', async () => {
-    Object.assign(lab, { className: 'lab-scroller', maxTop: 1000, growAfterMs: 0 });
+  it('restores the panel, a scroller inside the tab, and a horizontal position', async () => {
     const { host, root } = await mountOn();
-    await select(host, root, TABS.gathering);
+    panel(root).scrollTop = 240;
+    await select(host, root, TABS.board);
     lab.scroller.scrollTop = 300;
-    await select(host, root, TABS.journal);
-    lab.growAfterMs = 150;
+    lab.scroller.scrollLeft = 40;
+    panel(root).scrollTop = 70;
+    await select(host, root, TABS.ledger);
+    panel(root).scrollTop = 0;
     backButton(root).click();
     await harness.setProps(host.props());
     await settle();
+    assert.equal(panel(root).scrollTop, 70);
+    assert.equal(lab.scroller.scrollTop, 300);
+    assert.equal(lab.scroller.scrollLeft, 40);
+  });
+
+  it('keeps retrying for a list that fills in late', async () => {
+    const { root } = await backToGatedBoard();
     assert.equal(lab.scroller.scrollTop, 0, 'not drawn tall enough yet');
-    await wait(400);
+    lab.open = true;
+    await wait(150);
     assert.equal(lab.scroller.scrollTop, 300);
+    assert.equal(root.isConnected, true);
   });
 
-  it('skips a scroller that no longer matches what was saved', async () => {
-    Object.assign(lab, { className: 'lab-scroller', maxTop: 1000, growAfterMs: 0 });
-    await leaveAndReturn(300, { beforeBack: () => (lab.className = 'another-list') });
-    assert.equal(lab.scroller.scrollTop, 0);
+  it('never scrolls a scroller that does not match, and takes it once it does', async () => {
+    await visitBoardThenLedger(300).then(async ({ host, root }) => {
+      lab.className = 'another-list';
+      backButton(root).click();
+      await harness.setProps(host.props());
+      await settle();
+      assert.equal(lab.scroller.scrollTop, 0);
+      lab.scroller.className = 'lab-scroller';
+      await wait(150);
+      assert.equal(lab.scroller.scrollTop, 300, 'a view still loading is matched late');
+    });
   });
 
-  it('stops restoring the moment the player takes over', async () => {
-    Object.assign(lab, { className: 'lab-scroller', maxTop: 1000, growAfterMs: 0 });
-    const { host, root } = await mountOn();
-    await select(host, root, TABS.gathering);
-    lab.scroller.scrollTop = 300;
-    await select(host, root, TABS.journal);
-    lab.growAfterMs = 150;
+  it('stops restoring on every take-over event, even one a child stops', async () => {
+    for (const type of TAKE_OVER) {
+      await backToGatedBoard();
+      lab.scroller.addEventListener(type, (event) => event.stopPropagation());
+      lab.scroller.dispatchEvent(new (view(panel(harness.target)).Event)(type, { bubbles: true }));
+      lab.open = true;
+      await wait(120);
+      assert.equal(lab.scroller.scrollTop, 0, type);
+      harness.remount();
+    }
+  });
+
+  it('writes no more scroll after the window is destroyed, and unbinds the mouse too', async () => {
+    const { host, root } = await visitBoardThenLedger();
+    const content = panel(root);
+    let top = 0;
+    let open = false;
+    // The panel clamps until the gate opens, so the restore is still retrying when it is destroyed.
+    Object.defineProperty(content, 'scrollTop', {
+      get: () => top,
+      set: (value) => {
+        top = open ? value : 0;
+      },
+    });
     backButton(root).click();
     await harness.setProps(host.props());
     await settle();
-    root
-      .querySelector('.fabricate-app-content')
-      .dispatchEvent(new (view(root).Event)('wheel', { bubbles: true }));
-    await wait(400);
-    assert.equal(lab.scroller.scrollTop, 0);
-  });
-
-  it('binds once and unbinds when the window is destroyed', async () => {
-    const { host, root } = await mountOn();
-    await select(host, root, TABS.gathering);
-    await select(host, root, TABS.journal);
-    await harness.setProps(host.props());
-    altLeft(root.querySelector('.fabricate-app-content'));
-    await harness.setProps(host.props());
-    assert.equal(host.activeTab, TABS.gathering, 'one binding takes one step');
-
-    const content = root.querySelector('.fabricate-app-content');
     harness.component.$destroy();
+    open = true;
+    await wait(120);
+    assert.equal(top, 0);
     assert.equal(altLeft(content).defaultPrevented, false, 'nothing listens after teardown');
+    const events = ['mousedown', 'mouseup', 'auxclick'].map((type) =>
+      mouseButton(content, 3, type)
+    );
+    assert.equal(
+      events.some((event) => event.defaultPrevented),
+      false
+    );
   });
 
-  it('takes focus on a press on empty space without stealing it from a control', async () => {
+  it('leaves focus on Back while there is more history, and announces the screen', async () => {
+    const { host, root } = await visitBoardThenLedger();
+    backButton(root).focus();
+    backButton(root).click();
+    await harness.setProps(host.props());
+    await settle();
+    assert.equal(focusOn(root, backButton(root)), true);
+    assert.equal(status(root).includes(key('FABRICATE.App.Back.Showing')), true);
+    assert.equal(status(root).includes('Board'), true);
+  });
+
+  it('moves focus to the shell when Back disables itself', async () => {
+    const { host, root } = await mountOn();
+    await select(host, root, TABS.board);
+    backButton(root).focus();
+    backButton(root).click();
+    await harness.setProps(host.props());
+    await settle();
+    await wait(ANNOUNCE_AFTER_FOCUS_MS + 50);
+    assert.equal(focusOn(root, shellOf(root)), true);
+    assert.equal(status(root).includes(key('FABRICATE.App.Nav.Crafting')), true);
+  });
+
+  it('moves focus to the shell when Alt+Left removes the focused control with its tab', async () => {
+    const { host, root } = await mountOn();
+    await select(host, root, TABS.board);
+    root.querySelector('.lab-control').focus();
+    altLeft(panel(root));
+    await harness.setProps(host.props());
+    await settle();
+    assert.equal(focusOn(root, shellOf(root)), true, 'so the next Alt+Left is still heard');
+    assert.equal(altLeft(panel(root)).defaultPrevented, true);
+  });
+
+  it('draws a focus sink that does not declare keyboard focus', async () => {
     const { root } = await mountOn();
-    const shell = root.querySelector('.fabricate-app-shell');
-    assert.equal(shell.getAttribute('tabindex'), '-1');
-    const down = (target) =>
-      target.dispatchEvent(new (view(root).Event)('pointerdown', { bubbles: true }));
-    const control = backButton(root);
-    control.focus();
-    down(control);
-    assert.equal(root.ownerDocument.activeElement === shell, false);
-    down(root.querySelector('.fabricate-app-main'));
-    assert.equal(root.ownerDocument.activeElement === shell, true);
+    assert.equal(shellOf(root).getAttribute('tabindex'), '-1');
+    assert.equal(shellOf(root).hasAttribute('data-keyboard-focus'), false);
   });
 });

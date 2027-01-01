@@ -94,6 +94,7 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/navTabBadgeStore.js',
     'src/ui/playerNavModel.js',
     // Back's Alt+Left and mouse button 3.
+    'src/ui/svelte/util/announceAfterFocus.js',
     'src/ui/svelte/util/backNavigationInput.js',
     'src/ui/svelte/util/scrollSnapshot.js',
     'src/ui/svelte/actions/dragDrop.js',

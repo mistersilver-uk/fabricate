@@ -50,6 +50,17 @@ describe('navigationHistory', () => {
     assert.equal(history.size, 0);
   });
 
+  it('empties the history when no entry still exists', () => {
+    const history = createNavigationHistory();
+    history.record(entry('crafting'));
+    history.record(entry('journal'));
+    assert.equal(
+      history.back(() => false),
+      null
+    );
+    assert.equal(history.size, 0);
+  });
+
   it('is bounded, dropping the oldest entry first', () => {
     const history = createNavigationHistory({ limit: 3 });
     for (const tab of ['a', 'b', 'c', 'd']) history.record(entry(tab));

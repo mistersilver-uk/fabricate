@@ -1,7 +1,7 @@
 /**
  * Captures every scrolled element under a root and puts each back after the view is drawn again.
- * An element is addressed by its child-index path and a signature; one that no longer matches
- * is skipped, so a different element is never scrolled in its place.
+ * An element is addressed by its child-index path and a signature; one that is missing or does
+ * not match yet is retried until the deadline and never scrolled while it mismatches.
  */
 
 export const SCROLL_RESTORE_WINDOW_MS = 1000;
@@ -32,7 +32,8 @@ export function captureScrollers(root) {
   if (!root) return [];
   const found = [];
   for (const element of [root, ...root.querySelectorAll('*')]) {
-    if (element.scrollTop > 0 || element.scrollLeft > 0) {
+    // The root is always recorded: it is shared by every tab, so one left at the top must say so.
+    if (element === root || element.scrollTop > 0 || element.scrollLeft > 0) {
       found.push({
         path: pathTo(root, element),
         signature: signatureOf(element),
@@ -46,7 +47,7 @@ export function captureScrollers(root) {
 
 function apply(root, scroller) {
   const element = resolve(root, scroller.path);
-  if (!element || signatureOf(element) !== scroller.signature) return 'skipped';
+  if (!element || signatureOf(element) !== scroller.signature) return 'pending';
   element.scrollTop = scroller.top;
   element.scrollLeft = scroller.left;
   const reached =
@@ -62,7 +63,7 @@ function apply(root, scroller) {
  * @param {ReturnType<typeof captureScrollers>} scrollers
  * @param {AbortSignal} signal Stops the retries at once.
  * @param {{ windowMs?: number, intervalMs?: number }} [timing]
- * @returns {Promise<void>} Settles when every scroller is restored, skipped, aborted or timed out.
+ * @returns {Promise<void>} Settles when every scroller is restored, aborted or timed out.
  */
 export async function restoreScrollers(root, scrollers, signal, timing = {}) {
   const { windowMs = SCROLL_RESTORE_WINDOW_MS, intervalMs = SCROLL_RESTORE_INTERVAL_MS } = timing;

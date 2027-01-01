@@ -1,42 +1,44 @@
 import { tick, untrack } from 'svelte';
 
 import { createNavigationHistory } from '../stores/navigationHistory.svelte.js';
+import { announceAfterFocusMove } from '../util/announceAfterFocus.js';
 import { bindBackNavigation } from '../util/backNavigationInput.js';
+import { localize } from '../util/foundryBridge.js';
 import { captureScrollers, restoreScrollers } from '../util/scrollSnapshot.js';
 
-const FOCUSABLE =
-  'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]';
+// Any press, key, wheel or touch in the shell is the player taking over, and ends the retries.
+const TAKE_OVER = ['pointerdown', 'mousedown', 'keydown', 'wheel', 'touchstart'];
 
 /**
- * The player window's Back: records each tab the player leaves, returns to it with its scroll
- * position, and binds Alt+Left and mouse button 3 on the application element. Call it while the
- * shell component initialises; its effects end with the component.
+ * The player window's Back: records each tab the player leaves, returns to it with the scroll
+ * position of every scrolled element, and binds Alt+Left and mouse button 3 on the application
+ * element. Call it while the shell component initialises; its effects end with the component.
  *
- * @param {object} host
- * @param {() => string} host.activeTab
- * @param {() => Array<{ routeKey: string, text: string }>} host.tabs
- * @param {(tab: string) => void} host.selectTab
- * @param {() => HTMLElement|null} host.shell The shell root, inside the application element.
- * @param {() => HTMLElement|null} host.content The scrolling panel.
- * @returns {{ canGoBack: boolean, screen: string, goBack: () => Promise<void>, focusShellFromSpace: (event: Event) => void }}
+ * @param {() => { activeTab: string, tabs: Array<{ routeKey: string, text: string }>,
+ *   selectTab: ((tab: string) => void)|null, shell: HTMLElement|null, content: HTMLElement|null }} host
+ *   Read on every use, so each field is live. `shell` is the shell root inside the application
+ *   element; `content` is the scrolling panel.
+ * @returns {{ canGoBack: boolean, screen: string, status: string, goBack: () => Promise<void> }}
+ *   `status` announces the screen last returned to, for a live region.
  */
-export function createPlayerBackNavigation({ activeTab, tabs, selectTab, shell, content }) {
+export function createPlayerBackNavigation(host) {
   const history = createNavigationHistory();
-  const tabExists = (entry) => tabs().some((tab) => tab.routeKey === entry.tab);
+  const tabExists = (entry) => host().tabs.some((tab) => tab.routeKey === entry.tab);
+  const textOf = (routeKey) => host().tabs.find((tab) => tab.routeKey === routeKey)?.text ?? '';
   const previous = $derived(history.peek(tabExists));
-  const screen = $derived(
-    previous ? (tabs().find((tab) => tab.routeKey === previous.tab)?.text ?? '') : ''
-  );
+  const screen = $derived(previous ? textOf(previous.tab) : '');
+  let shown = $state('');
 
   // Plain locals: they record what was already observed, so the effect is not its own dependency.
   let observedTab;
   let tabObserved = false;
   let tabChangedByBack = null;
   let restoring = null;
+  let presses = 0;
 
   // Before the DOM updates, so the scroll position captured is the one the player is leaving.
   $effect.pre(() => {
-    const tab = activeTab();
+    const tab = host().activeTab;
     if (!tabObserved) {
       tabObserved = true;
       observedTab = tab;
@@ -50,18 +52,13 @@ export function createPlayerBackNavigation({ activeTab, tabs, selectTab, shell, 
     restoring?.abort();
     if (byBack) return;
     untrack(() =>
-      history.record({ tab: left, snapshot: { scrollers: captureScrollers(content()) } })
+      history.record({ tab: left, snapshot: { scrollers: captureScrollers(host().content) } })
     );
   });
 
-  // Any press, key, wheel or touch in the shell is the player taking over, and ends the retries.
-  const TAKE_OVER = ['pointerdown', 'mousedown', 'keydown', 'wheel', 'touchstart'];
-
-  async function restoreScrollPositions(entry) {
-    restoring?.abort();
-    const root = shell();
-    const panel = content();
-    const scrollers = entry.snapshot?.scrollers ?? [];
+  async function restoreScrollPositions(scrollers) {
+    const root = host().shell;
+    const panel = host().content;
     if (!root || !panel || scrollers.length === 0) return;
     const controller = new AbortController();
     restoring = controller;
@@ -75,30 +72,39 @@ export function createPlayerBackNavigation({ activeTab, tabs, selectTab, shell, 
     }
   }
 
+  // Focus that sat on a control the return removed or disabled moves to the shell, so the next
+  // Alt+Left is still heard; focus on a live control stays where it is.
+  function refocusIfLost() {
+    const root = host().shell;
+    const active = root?.ownerDocument.activeElement;
+    const lost = !active || active === root.ownerDocument.body || active.disabled === true;
+    if (lost) root.focus({ preventScroll: true });
+    return lost;
+  }
+
   async function goBack() {
     const entry = history.back(tabExists);
     if (!entry) return;
-    if (entry.tab !== activeTab()) tabChangedByBack = entry.tab;
+    const press = ++presses;
+    if (entry.tab !== host().activeTab) tabChangedByBack = entry.tab;
     restoring?.abort();
-    selectTab(entry.tab);
+    host().selectTab?.(entry.tab);
     await tick();
     tabChangedByBack = null;
-    restoreScrollPositions(entry);
+    if (press !== presses) return;
+    announceAfterFocusMove(refocusIfLost, () => (shown = textOf(entry.tab)));
+    restoreScrollPositions(entry.snapshot?.scrollers ?? []);
   }
 
   $effect(() => {
-    const root = shell();
+    const root = host().shell;
     if (!root) return;
-    return bindBackNavigation(root.closest('.fabricate-app') ?? root, goBack);
+    const unbind = bindBackNavigation(root.closest('.fabricate-app') ?? root, goBack);
+    return () => {
+      unbind();
+      restoring?.abort();
+    };
   });
-
-  // A press on space no control owns moves focus to the shell, so Alt+Left is heard there.
-  function focusShellFromSpace(event) {
-    const root = shell();
-    const owner = event.target?.closest?.(FOCUSABLE);
-    if (owner && owner !== root) return;
-    root?.focus({ preventScroll: true });
-  }
 
   return {
     get canGoBack() {
@@ -107,7 +113,9 @@ export function createPlayerBackNavigation({ activeTab, tabs, selectTab, shell, 
     get screen() {
       return screen;
     },
+    get status() {
+      return shown ? localize('FABRICATE.App.Back.Showing', { screen: shown }) : '';
+    },
     goBack,
-    focusShellFromSpace,
   };
 }

@@ -1,4 +1,4 @@
-<!-- ratchet-exempt(file-size): the shell is one host of many subscriptions, and Back is wired here in three lines through its own composable -->
+<!-- ratchet-exempt(file-size): the shell root is where Back's composable call, status region, focus sink and width container attach; the shell's existing subscriptions keep it past the limit -->
 <!-- Svelte 5 runes mode -->
 <!--
   FabricateAppRoot is the shell for the unified Fabricate window. It renders a
@@ -252,13 +252,13 @@
 
   let shell = $state(null);
   let content = $state(null);
-  const back = createPlayerBackNavigation({
-    activeTab: () => activeTab,
-    tabs: () => tabs,
-    selectTab: (tab) => onSelectTab?.(tab),
-    shell: () => shell,
-    content: () => content,
-  });
+  const back = createPlayerBackNavigation(() => ({
+    activeTab,
+    tabs,
+    selectTab: onSelectTab,
+    shell,
+    content,
+  }));
   let extensionHost = $state(null);
 
   // The ApplicationV2 shell calls this before it unmounts the Svelte root, while a companion
@@ -494,16 +494,9 @@
      present on every tab in every state, so a case whose navigation silently no-oped still
      published a frame and still passed. The manager half has been held to its route from the
      start; this gives the player half the same footing. -->
-<!-- A pointer-only focus sink: every control inside stays keyboard reachable. -->
-<!-- svelte-ignore a11y_no_static_element_interactions -->
-<div
-  class="fabricate-app-shell"
-  data-active-tab={activeTab}
-  tabindex="-1"
-  data-keyboard-focus="true"
-  bind:this={shell}
-  onpointerdown={back.focusShellFromSpace}
->
+<!-- ratchet-exempt(design-system): a focus sink so Alt+Left is heard after a click on empty space; it must not declare keyboard focus, which would silence Escape, Space and movement keys -->
+<div class="fabricate-app-shell" data-active-tab={activeTab} tabindex="-1" bind:this={shell}>
+  <span class="visually-hidden" role="status">{back.status}</span>
   <NavSidebar
     variant="icon"
     label={localize('FABRICATE.App.Nav.Tablist')}
@@ -611,9 +604,6 @@
     color: var(--fab-text);
     background: var(--fab-surface);
     container: fabricate-app-shell / inline-size;
-  }
-
-  .fabricate-app-shell:focus {
     outline: none;
   }
 

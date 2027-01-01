@@ -1806,6 +1806,7 @@ The shipped manager grid is `220px minmax(0, 1fr) 300px` with fixed outer tracks
 A focusable element that is not a form control, contentEditable, or a button with a form MUST carry `data-keyboard-focus="true"`, or the keypress ALSO reaches Foundry's bindings and pans or zooms the canvas.
 The condition is HOLDING FOCUS, not handling keys: an element that handles nothing still takes every keystroke the GM aims at it and hands it to the canvas, so `tabindex="-1"` on a non-form element is itself the trigger, since that attribute exists only to make the element a focus target.
 The carve-out for a button is FORM-SCOPED and stays that way: `hasFocus` answers `!!focused.form`, so a button outside a form is exactly as unrecognised as a bare div, and a roving-tabindex tab strip — which handles the arrows and calls `preventDefault()` without `stopPropagation()` — runs its own handler AND pans the canvas.
+The one exception is a focus sink that must leave Escape, Space and the movement keys to Foundry, such as the player shell root: it carries a `ratchet-exempt(design-system)` marker on the line above it, stating why.
 The attribute is an OPT-IN that declares the element focused: `data-keyboard-focus="false"` does the opposite and hands the keypress to the canvas, so the value matters as much as the attribute.
 A primitive writes that attribute on the SAME SIDE of its `{...rest}` as its own `class`, because `KeyboardManager#hasFocus` reads it off the focused element with no inheritance and a spread landing after it lets a caller's attribute bag unset it unremarked.
 HOW A `data-*` VALUE IS SPELLED is part of the same contract: a bare `data-*` written on a COMPONENT tag is the boolean `true` rather than the empty string it is on an element, and an attribute-bag entry written `{ 'data-x': true }` does the same, so a call site that means the empty string MUST spell `data-x=""`.
@@ -3724,16 +3725,19 @@ The band's content row is pinned to 16px under its padding and rule, so the band
 The player window renders no `AppTitleBar`, because it carries no premium signal; its top bar is `ActorSelectTopBar`, a region beside its rail that MUST paint `--fab-bg-1`.
 On the Journal tab the `.has-journal-clock` topbar that wraps it paints the same level, and the bar's own ground stays transparent there.
 The bar draws Back beside the actor picker on every tab it appears on, as the shared `Button` named "Back to {screen}", or "Back" and disabled with no history.
-Under 760px of window content Back draws its arrow alone and keeps its full accessible name.
+Under 760px of shell width Back draws its arrow alone and keeps its full accessible name; its label ends in an ellipsis past about 18ch, and the button's tooltip carries the whole name.
 Back returns to the previous tab and the scroll position of every scrolled element in its content panel, skips a tab that no longer exists, undoes no data change, and is not itself recorded.
-Each scrolled element is addressed by its place in the panel and a signature, and one that no longer matches is skipped.
-A list that fills in late is retried for a short bounded time, and the retries stop at once when the player scrolls, presses, types or changes tab.
+The content panel is always recorded, even at the top, because every tab shares it.
+Each scrolled element is addressed by its place in the panel and a signature; one that is missing or does not match yet is retried until a short deadline and never scrolled while it mismatches.
+The retries stop at once when the player presses, types, wheels or touches anything in the shell, changes tab, presses Back again, or the window closes.
+After Back, focus stays on a Back button that is still enabled; focus on a control that the return removed or disabled moves to the shell, so the next Alt+Left is still heard.
+One visually hidden `role="status"` region in the shell announces "Showing {screen}" for each Back.
 The history is per window, bounded, and starts empty each time the window opens; it lives in `navigationHistory.svelte.js`.
 Alt+Left and mouse button 3 do the same, bound once on the application element in the bubble phase by `FabricateAppRoot`, never from `_onRender`, and removed on teardown.
 They call `preventDefault()` and `stopPropagation()`, with no history included, because a browser Back raises a native confirm in Foundry's game view.
 Mouse button 3 is always consumed inside the app, its `mousedown` and `auxclick` included, and goes back unless a modal is open.
 While a modal is open Alt+Left is consumed and goes nowhere, and while a text control has focus Alt+Left is left alone.
-The shell root carries `tabindex="-1"` and takes focus on a pointer-down on space no control owns, with no focus ring.
+The shell root carries `tabindex="-1"`, so a press on empty space focuses it natively with no focus ring, and it does not declare `data-keyboard-focus`, which would silence Escape, Space and the movement keys.
 
 The manager sidebar, its Downtime group included, and the player window's rail MUST render through `NavSidebar` (`src/ui/svelte/components/NavSidebar.svelte`): the manager rail as its `labelled` variant, whose rows come from `managerNavItems.js`, and the player rail as its `icon` variant.
 Neither writes nav row, group or tab markup of its own, and the sidebar root carries `fabricate-nav`.

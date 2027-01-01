@@ -1050,7 +1050,8 @@
       },
       "Back": {
         "Label": "Back",
-        "To": "Back to {screen}"
+        "To": "Back to {screen}",
+        "Showing": "Showing {screen}"
       },
       "ActorBar": {
         "Trigger": "Select a character",
