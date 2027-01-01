@@ -126,7 +126,7 @@ describe('crafting rows, rendered', () => {
         children: [...button.children].map(box),
       };
     });
-    assert.ok(tall.height > 28, `the button is ${tall.height}px, so the 38px thumbnail is clipped`);
+    assert.ok(tall.height > 28, `the button is ${tall.height}px, so the thumbnail is clipped`);
     assert.equal(tall.children.length, 2, 'the thumbnail and the body');
     for (const child of tall.children) {
       assert.ok(
@@ -136,7 +136,7 @@ describe('crafting rows, rendered', () => {
     }
   });
 
-  it('gives the status the whole line, drops where the recipe is filed below it, and sets both on one line when wide', async () => {
+  it('keeps the status and the filing on one line, the filing giving way first', async () => {
     const [narrow, wide] = await tab.evaluate(() =>
       ['resting', 'wide'].map((id) => {
         const find = (selector) => document.querySelector(`[data-case="${id}"] ${selector}`);
@@ -146,29 +146,29 @@ describe('crafting rows, rendered', () => {
         const text = find('.crafting-recipe-row-filed-text');
         return {
           statusClipped: label.scrollWidth > label.clientWidth,
-          statusFillsLine: Math.abs(status.width - box('.crafting-recipe-row-meta').width) < 0.5,
-          filedBelow: box('.crafting-recipe-row-filed').top >= status.bottom,
+          sameLine: Math.abs(box('.crafting-recipe-row-filed').top - status.top) < status.height,
           filedClipped: text.scrollWidth > text.clientWidth,
           glyphBeforeText:
             box('.crafting-recipe-row-system').right <= text.getBoundingClientRect().left + 0.5,
+          rowHeight: box('.crafting-recipe-row').height,
         };
       })
     );
     assert.ok(
-      (!narrow.statusClipped || narrow.statusFillsLine) && narrow.filedBelow,
-      `at 278px the status is cut only once it holds the whole line, with the filing below: ${JSON.stringify(narrow)}`
+      narrow.sameLine && narrow.filedClipped && narrow.glyphBeforeText,
+      `at 278px the filing truncates after its glyph, on the status's line: ${JSON.stringify(narrow)}`
     );
     assert.ok(
-      narrow.filedClipped && narrow.glyphBeforeText,
-      `at 278px the filing truncates after its glyph: ${JSON.stringify(narrow)}`
+      !wide.statusClipped && wide.sameLine && !wide.filedClipped && wide.glyphBeforeText,
+      `on a wide row both are whole on one line: ${JSON.stringify(wide)}`
     );
     assert.ok(
-      !wide.statusClipped && !wide.filedBelow && !wide.filedClipped && wide.glyphBeforeText,
-      `on a wide row the status and the filing share a line, whole: ${JSON.stringify(wide)}`
+      narrow.rowHeight < 50 && wide.rowHeight < 50,
+      `a dense row stays short: ${narrow.rowHeight}px and ${wide.rowHeight}px`
     );
   });
 
-  it('rings a selected uncraftable row inside its danger ground, and only while selected', async () => {
+  it('keeps every row neutral, and fills and edges a selected one only while selected', async () => {
     const shadows = await tab.evaluate(() =>
       ['selected', 'resting'].map((id) => {
         const row = document.querySelector(`[data-case="${id}"] .crafting-recipe-row`);
@@ -180,27 +180,24 @@ describe('crafting rows, rendered', () => {
         probe.remove();
         return {
           danger: row.classList.contains('is-danger'),
+          washed: row.querySelector('.crafting-recipe-row-pip, .crafting-recipe-row-thumb-scrim'),
           pressed: row.querySelector(':scope > button').getAttribute('aria-pressed'),
-          shadow: getComputedStyle(row).boxShadow,
+          border: getComputedStyle(row).borderTopColor,
           accent,
         };
       })
     );
     assert.deepEqual(
-      shadows.map(({ danger, pressed }) => [danger, pressed]),
+      shadows.map(({ danger, washed, pressed }) => [danger, washed === null, pressed]),
       [
-        [true, 'true'],
-        [true, 'false'],
+        [false, true, 'true'],
+        [false, true, 'false'],
       ],
-      'both rows are drawn on the danger ground, and only the selected one is pressed'
+      'neither row takes the danger ground, a scrim or a pip, and only the selected one is pressed'
     );
     assert.match(shadows[0].accent, /^rgba?\(/u, 'the accent border token resolves to a colour');
-    assert.equal(
-      shadows[0].shadow,
-      `${shadows[0].accent} 0px 0px 0px 1px inset`,
-      'a selected danger row draws a 1px inset ring in the accent border colour'
-    );
-    assert.equal(shadows[1].shadow, 'none', 'a resting one does not');
+    assert.equal(shadows[0].border, shadows[0].accent, 'a selected one takes the accent edge');
+    assert.notEqual(shadows[1].border, shadows[1].accent, 'a resting one does not');
   });
 
   it('shows the routes legend rather than hiding it visually', async () => {

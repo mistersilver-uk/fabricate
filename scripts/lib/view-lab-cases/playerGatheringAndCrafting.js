@@ -454,7 +454,7 @@ export const CASES = Object.freeze([
       /^src\/systems\/craftingCheckRefusal\.js$/,
     ],
   }),
-  // A recipe learned two days ago wears a New chip beside its status.
+  // A recipe learned two days ago wears a New chip beside its name.
   playerCase({
     id: 'player-crafting-recipe-row-new',
     label: 'Player app — a recently learned recipe row marked New',
@@ -1404,15 +1404,15 @@ export const CASES = Object.freeze([
       {
         selector: '.crafting-recipe-row[data-recipe-id="sm-r-horseshoe"] .crafting-recipe-row-fav',
       },
-      { selector: '[data-crafting-browser] .crafting-browser-toggle[data-filter="favourites"]' },
+      { selector: '[data-crafting-filters] .crafting-browser-toggle[data-filter="favourites"]' },
     ],
     position: { width: 1100, height: 760 },
     expectTab: 'crafting',
     expectSelector:
-      '.crafting-recipe-row[data-recipe-id="sm-r-horseshoe"] .crafting-recipe-row-fav.is-active',
+      '.crafting-recipe-row[data-recipe-id="sm-r-horseshoe"] .crafting-recipe-row-fav[aria-pressed="true"]',
     expectAttributes: [
       {
-        selector: '[data-crafting-browser] .crafting-browser-toggle[data-filter="favourites"]',
+        selector: '[data-crafting-filters] .crafting-browser-toggle[data-filter="favourites"]',
         name: 'aria-pressed',
         value: 'true',
       },

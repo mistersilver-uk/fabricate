@@ -191,16 +191,14 @@ describe('Crafting undo notice over the real store (mounted)', () => {
     assert.equal(Boolean(noticeOf(target)), false);
   });
 
-  it('says nothing for an add at the limit, and keeps the notice already there', async () => {
+  it('takes a recipe off from the library, and Undo brings back its whole quantity', async () => {
     const entries = [
       ['a', MAX],
       ['b', 1],
     ];
-    const { target, store } = await start({ entries, screen: 'shopping' });
-    await remove(target, 'b');
-    store.setScreen('library');
-    await settle();
+    const { target, store } = await start({ entries });
     await add(target, 'a');
+    assert.deepEqual(listOf(store), [['b', 1]]);
     await undo(target);
     assert.deepEqual(listOf(store), entries);
   });

@@ -15,6 +15,7 @@
   | `recipes` | every visible recipe, in order |
   | `totalCount` | recipes before any filter or search, for "N of M recipes" |
   | `resetToken` | a value that changes when a filter or search changes: the list starts over |
+  | `shoppingIds` / `onRemoveFromShoppingList` | recipe ids on the shopping list, whose cart button takes them off again |
   | `renderedRows` / `onRenderedChange` | rows drawn so far, so a returning page draws as many again |
 -->
 <script>
@@ -36,6 +37,7 @@
     categoryFilter = null,
     favouriteIds = [],
     favouritesLocked = false,
+    shoppingIds = [],
     worldClock = null,
     resetToken = 0,
     renderedRows = 0,
@@ -43,6 +45,7 @@
     onSelect = null,
     onSearch = null,
     onAddToShoppingList = null,
+    onRemoveFromShoppingList = null,
     onToggleFavourite = null,
   } = $props();
 
@@ -65,6 +68,7 @@
       Boolean(categoryFilter)
   );
   const favouriteSet = $derived(new Set(Array.isArray(favouriteIds) ? favouriteIds : []));
+  const shoppingSet = $derived(new Set(Array.isArray(shoppingIds) ? shoppingIds : []));
   // Built when the list changes, so a key press finds its row without scanning the list.
   const indexById = $derived(new Map(recipes.map((recipe, index) => [recipe.id, index])));
   const countText = $derived(
@@ -183,9 +187,11 @@
           selected={recipe.id === selectedRecipeId}
           favourite={favouriteSet.has(recipe.id)}
           favouriteLocked={favouritesLocked}
+          inShoppingList={shoppingSet.has(recipe.id)}
           {worldClock}
           {onSelect}
           {onAddToShoppingList}
+          {onRemoveFromShoppingList}
           {onToggleFavourite}
         />
       {/each}

@@ -422,10 +422,12 @@
             categoryFilter={filters.categoryFilter}
             favouriteIds={store?.favouriteIds ?? []}
             favouritesLocked={store?.canEditFavourites === false}
+            shoppingIds={(store?.shoppingEntries ?? []).map((entry) => entry.recipeId)}
             {worldClock}
             {onSelect}
             onSearch={(value) => store?.setSearch(value)}
             onAddToShoppingList={(id) => shoppingUndo?.add(id)}
+            onRemoveFromShoppingList={(id) => shoppingUndo?.remove(id)}
             onToggleFavourite={(id) => store?.toggleFavourite(id)}
           />
         {/if}

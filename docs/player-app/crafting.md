@@ -14,6 +14,8 @@ It shows two columns when the page is wide enough and one when it is not, such a
 Above it, a count reads "12 recipes", or "3 of 12 recipes" when the search or a filter narrows the list.
 Each row shows the recipe's picture, its name, what it needs, and where it is filed, as "Potions › Protection" beside its crafting system's icon.
 A recipe with no category shows its crafting system's name instead.
+What a row needs is a small icon and a few words: a green check for a recipe you can craft now, a red wrench for a missing Tool, an amber puzzle piece when one component is short, and a grey cube when several are.
+The cart on a row turns to a filled cart once the recipe is on your shopping list, and pressing it takes the recipe off again, with an Undo.
 
 Press **/** to jump to the search box, and press Down to move into the list.
 Up and Down move one row at a time, left to right and then down, and Up from the first row returns to the search.

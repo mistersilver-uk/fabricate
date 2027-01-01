@@ -1020,7 +1020,19 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   - What is missing, named from the recipe's `requirementGap`
   - Check with your GM (Discovery-Mode teaser-redacted recipe)
 - Each row states its status in words under its name, before where the recipe is filed, so a row says what it lacks without a tooltip.
-  Where both do not fit on one line, where the recipe is filed moves to a second line before the status is cut short.
+  The status and where the recipe is filed share one line, and where it is filed is cut short before the status is.
+- Every row keeps the neutral tone: a recipe that cannot be crafted takes no danger ground, border, faded picture, scrim or pip.
+  The status is a glyph with plain toned text, never colour alone, in the kind of the recipe's shortfall:
+  - craftable reads in the success tone with a check;
+  - a missing Tool reads in the danger tone with a wrench;
+  - exactly one component group short, with every Tool held, reads in the warning tone with a puzzle piece;
+  - any other shortfall reads in the muted tone with a cube;
+  - in progress reads in the information tone, and a check that refuses this character keeps the danger tone;
+  - a redacted teaser reads "Check with your GM" in the information tone and shows no controls, New mark or missing item.
+- Rows are dense, about 48px tall, with a 30px picture, so more recipes are in view at once.
+  The New chip sits beside the recipe's name, and the row's button names it after the status.
+- A row's cart button is pressed, and reads "Remove from shopping list", while the recipe is on the list, and pressing it takes the recipe off through the shopping page's removal, with the same Undo that restores its quantity.
+- The search box reads "Search these recipes".
 
 #### Recipe Detail
 
@@ -1057,7 +1069,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
     - the body is one strip headed "In progress: {step}", or "In progress" alone for an unnamed single step, stating the counters the viewer may see and "Session {session} next", and the pane shows no material shortfall, status, scrim, blocker or requirement table;
     - it continues the actor's first active workpiece of the recipe, so a second start is not offered;
     - a counter the viewer may not see states nothing, and an unreadable run states no counters or session but is still continued, never restarted;
-    - the recipe's browser row states no status either: no danger tone, pip, scrim or status chip, and its accessible name reads "In progress".
+    - the recipe's browser row states "In progress" in the information tone, with no danger ground, pip or scrim, and its accessible name reads "In progress".
   - An iterative recipe shows no run summary or roll result in either face; its outcome is the Journal's.
   - A redacted teaser shows its header only, in both faces.
 - Show the `modeLabel` rather than the raw mode token.

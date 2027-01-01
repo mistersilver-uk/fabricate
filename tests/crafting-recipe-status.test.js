@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   craftingRecipeStatus,
+  craftingRowStatus,
   CRAFTING_RECIPE_STATUS_PRESENTATION,
 } from '../src/ui/svelte/util/craftingRecipeStatus.js';
 import { CRAFTING_BROWSE_STATUS } from '../src/ui/presenters/CraftingListingBuilder.js';
@@ -89,5 +90,49 @@ describe('craftingRecipeStatus', () => {
         `status "${status}" has no presentation entry`
       );
     }
+  });
+});
+
+describe('craftingRowStatus', () => {
+  const MISSING = { browseStatus: CRAFTING_BROWSE_STATUS.MISSING_MATERIALS };
+  const row = (recipe) => {
+    const { kind, tone, icon } = craftingRowStatus(recipe);
+    return [kind, tone, icon.split(' ').at(-1)];
+  };
+
+  it('tones and glyphs each kind of shortfall', () => {
+    const cases = [
+      [
+        { browseStatus: CRAFTING_BROWSE_STATUS.AVAILABLE },
+        ['craftable', 'success', 'fa-circle-check'],
+      ],
+      [{ ...MISSING, requirementGap: { kind: 'tool' } }, ['tool', 'danger', 'fa-wrench']],
+      [{ ...MISSING, requirementGap: { kind: 'tools' } }, ['tool', 'danger', 'fa-wrench']],
+      [
+        { ...MISSING, requirementGap: { kind: 'component', almost: true } },
+        ['near', 'warning', 'fa-puzzle-piece'],
+      ],
+      [{ ...MISSING, requirementGap: { kind: 'components' } }, ['short', 'neutral', 'fa-cube']],
+      [{ ...MISSING, requirementGap: { kind: 'essence' } }, ['short', 'neutral', 'fa-cube']],
+      [MISSING, ['short', 'neutral', 'fa-cube']],
+    ];
+    for (const [recipe, expected] of cases) assert.deepEqual(row(recipe), expected);
+  });
+
+  it('gives in progress and redacted rows their own kind, and the redacted one wins', () => {
+    assert.equal(craftingRowStatus({ ...MISSING, inProgress: true }).kind, 'in-progress');
+    const redacted = {
+      ...MISSING,
+      inProgress: true,
+      requirementGap: { kind: 'tool' },
+      redaction: { redacted: true },
+    };
+    assert.deepEqual(row(redacted), ['redacted', 'info', 'fa-circle-question']);
+  });
+
+  it('keeps the presentation of every other status', () => {
+    const refused = { browseStatus: CRAFTING_BROWSE_STATUS.CHECK_UNROLLABLE };
+    assert.equal(craftingRowStatus(refused).tone, 'danger');
+    assert.equal(craftingRowStatus({ browseStatus: 'nonsense' }).tone, 'info');
   });
 });

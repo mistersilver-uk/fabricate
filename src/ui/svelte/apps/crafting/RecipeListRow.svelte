@@ -1,20 +1,22 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  RecipeListRow is one selectable recipe in the left-column browser list, drawn as ListRow's
-  selectable form: the 38px thumbnail leads, the status chip and where the recipe is filed are
-  its meta, and the add-to-shopping-list and favourite buttons are its trailing controls, beside
-  the row's button rather than inside it. Opening the row selects the recipe.
+  RecipeListRow is one selectable recipe in the left-column browser list, drawn as ListRow's dense
+  selectable form: a 30px thumbnail leads, the name carries the New chip beside it, the status and
+  where the recipe is filed are one meta line, and the shopping-list and favourite buttons are its
+  trailing controls, beside the row's button rather than inside it. Opening the row selects the
+  recipe.
+
+  Every row keeps the neutral tone: the status is a glyph with plain toned text, never a wash.
+  `craftingRowStatus` chooses the tone and glyph from the recipe's kind of shortfall, and the
+  words always say it too, so colour is never the only signal. A redacted row states only that it
+  is for the GM to say, and draws neither controls nor a New mark.
 
   The filing reads "Parent › Child" beside its crafting system's glyph. A recipe in the general
   category, or with none, is filed under its crafting system's name, so a row is never unfiled.
   The system name is the glyph's title, and the row's button names both for assistive technology.
 
-  An uncraftable recipe (the danger tone — missing materials, or a check that refuses this
-  character) is called out more emphatically: the row takes ListRow's danger tone, and the status
-  icon moves onto the (dimmed) thumbnail as a pip, and the meta chip keeps the words.
-  Every status that is not in progress reads in words in the meta chip, so a row says what it
-  lacks without a tooltip. A recipe whose workpiece is in progress (`recipe.inProgress`) is
-  mid-work, so the row states no status for it, as its detail does.
+  The cart button is pressed while the recipe is on the shopping list, and pressing it then takes
+  it off through the caller's remove.
 -->
 <script>
   import ListRow from '../../components/ListRow.svelte';
@@ -24,7 +26,7 @@
   import { statusChipTone } from '../../util/statusChipTone.js';
   import Chip from '../../components/Chip.svelte';
   import IconButton from '../../components/IconButton.svelte';
-  import { craftingRecipeStatus, craftingRowStatusLabel } from '../../util/craftingRecipeStatus.js';
+  import { craftingRowStatus, craftingRowStatusLabel } from '../../util/craftingRecipeStatus.js';
   import { isNewlyLearned } from '../../../../systems/learnedWorldTime.js';
 
   let {
@@ -32,9 +34,11 @@
     selected = false,
     favourite = false,
     favouriteLocked = false,
+    inShoppingList = false,
     worldClock = null,
     onSelect = null,
     onAddToShoppingList = null,
+    onRemoveFromShoppingList = null,
     onToggleFavourite = null,
   } = $props();
 
@@ -63,17 +67,15 @@
         secondsPerDay: worldClock?.secondsPerDay,
       })
   );
-  const descriptor = $derived(craftingRecipeStatus(status));
-  // Danger tone === the player cannot craft this (missing materials, or a check that refuses
-  // this character). Gate the emphatic error treatment on the tone so the presentation map
-  // stays the single source of truth for which statuses read as an error.
+  const descriptor = $derived(craftingRowStatus(recipe));
   const working = $derived(recipe?.inProgress === true);
-  const uncraftable = $derived(descriptor.tone === 'danger' && !working);
   const rowLabel = $derived(craftingRowStatusLabel(recipe));
   const statusLabel = $derived(
-    working
-      ? localize('FABRICATE.App.Crafting.Iterative.InProgressBare')
-      : localize(rowLabel.key, rowLabel.data)
+    redacted
+      ? localize(rowLabel.key, rowLabel.data)
+      : working
+        ? localize('FABRICATE.App.Crafting.Iterative.InProgressBare')
+        : localize(rowLabel.key, rowLabel.data)
   );
   const newLabel = $derived(isNew ? localize('FABRICATE.App.Crafting.Browser.NewRecipe') : '');
   const newHint = $derived(isNew ? localize('FABRICATE.App.Crafting.Browser.NewRecipeHint') : '');
@@ -92,48 +94,42 @@
           : 'FABRICATE.App.Crafting.Browser.Favourite'
     )
   );
-  const addLabel = $derived(localize('FABRICATE.App.Crafting.Shopping.AddToList'));
+  const addLabel = $derived(
+    localize(
+      inShoppingList
+        ? 'FABRICATE.App.Crafting.Shopping.RemoveFromList'
+        : 'FABRICATE.App.Crafting.Shopping.AddToList'
+    )
+  );
 </script>
 
 {#snippet thumb()}
-  <span class="crafting-recipe-row-thumb" class:is-uncraftable={uncraftable}>
-    <span class="crafting-recipe-row-thumb-media">
-      <Medallion {...resolveCraftingArt(recipe?.img)} alt="" size={38} />
-    </span>
-    {#if uncraftable}
-      <span class="crafting-recipe-row-thumb-scrim" aria-hidden="true"></span>
-      <span
-        class="crafting-recipe-row-pip"
-        data-crafting-status={status}
-        role="img"
-        aria-label={statusLabel}
-        title={statusLabel}
-      >
-        <i class={descriptor.icon} aria-hidden="true"></i>
-      </span>
-    {/if}
-  </span>
+  <Medallion {...resolveCraftingArt(recipe?.img)} alt="" size={30} />
+{/snippet}
+
+{#snippet badges()}
+  {#if isNew}
+    <Chip density="list" tone="accent" title={newHint} data-recipe-new>
+      {newLabel}
+    </Chip>
+  {/if}
 {/snippet}
 
 {#snippet meta()}
   <span class="crafting-recipe-row-meta">
-    {#if !working}
-      <Chip
-        density="list"
-        truncate
-        tone={statusChipTone(descriptor.tone)}
-        icon={uncraftable ? '' : descriptor.icon}
-        data-crafting-status={status}
-        title={statusLabel}
-      >
-        {statusLabel}
-      </Chip>
-    {/if}
-    {#if isNew}
-      <Chip density="list" tone="accent" title={newHint} data-recipe-new>
-        {newLabel}
-      </Chip>
-    {/if}
+    <Chip
+      class="crafting-recipe-row-status"
+      density="list"
+      emphasis="plain"
+      truncate
+      tone={statusChipTone(descriptor.tone)}
+      icon={descriptor.icon}
+      data-crafting-status={status}
+      data-status-kind={descriptor.kind}
+      title={statusLabel}
+    >
+      {statusLabel}
+    </Chip>
     <span class="crafting-recipe-row-filed" data-recipe-filed title={filed}>
       <i class="fas fa-layer-group crafting-recipe-row-system" title={systemName} aria-hidden="true"
       ></i>
@@ -146,9 +142,10 @@
   <span class="crafting-recipe-row-actions">
     <IconButton
       class="crafting-recipe-row-add"
-      icon="fas fa-cart-plus"
+      icon={inShoppingList ? 'fas fa-cart-shopping' : 'fas fa-cart-plus'}
       ariaLabel={addLabel}
-      onclick={() => onAddToShoppingList?.(id)}
+      pressed={inShoppingList}
+      onclick={() => (inShoppingList ? onRemoveFromShoppingList?.(id) : onAddToShoppingList?.(id))}
     />
     <IconButton
       class="crafting-recipe-row-fav"
@@ -162,19 +159,19 @@
 {/snippet}
 
 <ListRow
-  class={['crafting-recipe-row', { 'is-selected': selected, 'is-uncraftable': uncraftable }]}
+  class={['crafting-recipe-row', { 'is-selected': selected }]}
   role="listitem"
   data-recipe-id={id}
   data-selected={selected ? 'true' : 'false'}
   data-recipe-status={status}
   {name}
-  density="default"
-  tone={uncraftable ? 'danger' : 'neutral'}
+  density="dense"
   truncateName
   {selected}
   onOpen={() => onSelect?.(id)}
   openProps={{ class: 'crafting-recipe-row-main', 'aria-label': openLabel }}
   leading={thumb}
+  badges={isNew ? badges : null}
   {meta}
   trailing={redacted ? undefined : actions}
 />
@@ -188,68 +185,24 @@
     width: 100%;
   }
 
-  /* Thumbnail wrapper: a positioning context for the uncraftable scrim + pip. */
-  .crafting-recipe-row-thumb {
-    position: relative;
-    flex: 0 0 auto;
-    display: inline-flex;
+  /* A plain chip keeps its inset, so the glyph is pulled back to line up under the name. */
+  :global(.crafting-recipe-row-status) {
+    margin-inline-start: calc(-1 * var(--fab-space-2));
   }
 
-  .crafting-recipe-row-thumb-media {
-    display: inline-flex;
-  }
-
-  /* Fade the artwork so the error pip reads as the focal point. */
-  .crafting-recipe-row-thumb.is-uncraftable .crafting-recipe-row-thumb-media {
-    opacity: 0.4;
-  }
-
-  /* Flat error wash over the dimmed thumbnail (matches the shared tile's 9px radius). */
-  .crafting-recipe-row-thumb-scrim {
-    position: absolute;
-    inset: 0;
-    border-radius: 9px;
-    background: var(--fab-danger-soft);
-    pointer-events: none;
-  }
-
-  /* The status icon, moved onto the thumbnail as a solid error pip. on-accent is a
-     near-black foreground in every theme, legible over the mid-tone danger fill. */
-  .crafting-recipe-row-pip {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 999px;
-    border: 1px solid var(--fab-danger-border);
-    background: var(--fab-danger);
-    color: var(--fab-on-accent);
-    pointer-events: none;
-  }
-
-  .crafting-recipe-row-pip i {
-    font-size: 11px;
-    line-height: 1;
-  }
-
-  /* The status keeps its words: where the recipe is filed drops to a second line before it. */
+  /* One line: the status keeps its words and the filing ellipsizes before it does. */
   .crafting-recipe-row-meta {
     flex: 1 1 auto;
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
-    gap: var(--fab-space-1) var(--fab-space-chip);
+    gap: var(--fab-space-2);
     min-width: 0;
   }
 
   /* One line that never wraps: the text gives up width first and ends in an ellipsis. */
   .crafting-recipe-row-filed {
-    flex: 1 1 16ch;
+    flex: 1 1 0;
     display: flex;
     align-items: center;
     gap: var(--fab-space-chip);
