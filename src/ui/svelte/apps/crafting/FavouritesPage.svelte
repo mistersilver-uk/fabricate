@@ -9,6 +9,7 @@
   | --- | --- |
   | `store` | the crafting store, for the scope view, the favourites and the shopping list |
   | `held` | the favourites' summaries, in the player's order |
+  | `summaries` | every recipe the library lists |
   | `selectedRecipeId`, `worldClock` | the open recipe and the clock the rows' New chip reads |
 
   Callbacks: `onSelect(id)`, `onAddToShoppingList(id)`, `onRemoveFromShoppingList(id)` and
@@ -24,6 +25,7 @@
   let {
     store,
     held = [],
+    summaries = [],
     selectedRecipeId = null,
     worldClock = null,
     onSelect = null,
@@ -33,6 +35,7 @@
   } = $props();
 
   const scope = $derived(store.scope);
+  const listedIds = $derived(new Set(summaries.map((item) => item.id)));
 </script>
 
 <RecipeScopePage
@@ -41,8 +44,8 @@
   view={scope.view}
   sorts={['manual', 'name', 'craftable', 'shortest']}
   reorderable={store.canEditFavourites !== false}
-  unstarLeaves
-  resetToken={scope.epoch}
+  {listedIds}
+  resetToken={`${store.favourites.actorId} ${scope.epoch}`}
   systems={listedSystems(held)}
   categories={playerCategoryOptions(held)}
   {selectedRecipeId}

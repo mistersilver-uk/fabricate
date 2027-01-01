@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
   RecipeScopePage is a page over one set of recipes, such as the favourites: a title, a search,
-  the All / Craftable / Almost craftable tabs, a Filters panel and Sort, a count, and one scrolling
+  the All / Craftable / Almost tabs, a Filters panel and Sort, a count, and one scrolling
   list of recipe rows. It is prop-driven; the scope decides which recipes `held` carries and in
   what order, and the page narrows and sorts them for `view`.
 
@@ -13,8 +13,8 @@
   | `view` | `{ search, ready, systemId, category, times, sort }`, read with `effectiveView` |
   | `sorts` | the sort ids offered, in order; `manual` keeps the scope's order |
   | `reorderable` | whether the scope's order is the player's to change: up and down buttons draw on a row while `manual` is the sort and nothing narrows the list |
-  | `unstarLeaves` | whether unstarring a row takes it out of the scope, as in the favourites |
-  | `resetToken` | a value that changes when the view does: the list starts over at the top |
+  | `listedIds` | the ids of every recipe the library lists, or `null`; given, a row that leaves the scope while its recipe is still listed is kept in place |
+  | `resetToken` | a value that changes when the view or the character does: the list starts over at the top |
   | `systems`, `categories` | the options the Filters panel offers, from the scope's own recipes |
   | `emptyTitle`, `emptyHint`, `emptyIcon` | what an empty scope says; the page's `children` snippet draws the way out beneath |
 
@@ -24,8 +24,8 @@
   - `onMove(id, step)` — a row's up (`-1`) or down (`1`) button.
   - `onSelect`, `onAddToShoppingList`, `onRemoveFromShoppingList`, `onToggleFavourite` — a row's.
 
-  A row the player removes from the scope by its own star stays, reading "No longer in this list",
-  until the view changes, so a mis-press can be pressed again and the list does not jump.
+  A kept row reads "No longer in this list" until the view changes or a row is moved, so a
+  mis-press can be pressed again and the list does not jump.
 -->
 <script>
   import { tick, untrack } from 'svelte';
@@ -54,7 +54,7 @@
     view,
     sorts = ['name', 'craftable', 'shortest'],
     reorderable = false,
-    unstarLeaves = false,
+    listedIds = null,
     resetToken = 0,
     systems = [],
     categories = [],
@@ -80,6 +80,18 @@
     children = null,
   } = $props();
 
+  const READY_LABELS = {
+    all: 'FABRICATE.App.Crafting.Scope.Ready.All',
+    craftable: 'FABRICATE.App.Crafting.Scope.Ready.Craftable',
+    almost: 'FABRICATE.App.Crafting.Scope.Ready.Almost',
+  };
+  const SORT_LABELS = {
+    manual: 'FABRICATE.App.Crafting.Scope.Sort.Manual',
+    name: 'FABRICATE.App.Crafting.Scope.Sort.Name',
+    craftable: 'FABRICATE.App.Crafting.Scope.Sort.Craftable',
+    shortest: 'FABRICATE.App.Crafting.Scope.Sort.Shortest',
+  };
+
   const uid = $props.id();
   const filtersId = `${uid}-filters`;
   const sortId = `${uid}-sort`;
@@ -87,9 +99,10 @@
   let sortOpen = $state(false);
   let list = $state(null);
   let rendered = $state(0);
-  // Rows the player removed by their own action, each with the place it held, for as long as the
-  // view stays as it was.
+  // Rows that left the scope, each with the place it held, for as long as the view stays as it was.
   let kept = $state.raw([]);
+  // What a move did, for assistive technology: the focused button's name does not change.
+  let moved = $state('');
 
   const shown = $derived(effectiveView(view, held));
   const listed = $derived(scopeList(held, shown));
@@ -102,9 +115,7 @@
   const heldIds = $derived(new Set(held.map((item) => item.id)));
   const rows = $derived(withKeptRows(listed, kept, heldIds));
   const drawn = $derived(clampRendered(rendered, rows.length));
-  const canMove = $derived(
-    reorderable && shown.sort === 'manual' && !narrowed && kept.length === 0
-  );
+  const canMove = $derived(reorderable && shown.sort === 'manual' && !narrowed);
   const countText = $derived(
     listed.length < held.length
       ? localize('FABRICATE.App.Crafting.Browser.CountOf', {
@@ -117,32 +128,33 @@
   );
   const filterCount = $derived(scopeFilterCount(shown));
   const readyOptions = $derived(
-    ['all', 'craftable', 'almost'].map((value) => ({
-      value,
-      label: localize(
-        `FABRICATE.App.Crafting.Scope.Ready.${value[0].toUpperCase()}${value.slice(1)}`
-      ),
-    }))
+    Object.entries(READY_LABELS).map(([value, key]) => ({ value, label: localize(key) }))
   );
   const sortOptions = $derived(
-    sorts.map((value) => ({
-      value,
-      label: localize(
-        `FABRICATE.App.Crafting.Scope.Sort.${value[0].toUpperCase()}${value.slice(1)}`
-      ),
-    }))
+    sorts.map((value) => ({ value, label: localize(SORT_LABELS[value]) }))
   );
 
-  // A changed view is a fresh list: back to the first batch, at the top, with no kept rows.
+  // A changed view is a fresh list: back to the first batch, at the top, with no kept rows. With
+  // the view as it was, a row that leaves the scope is kept where it stood.
   let observedToken = untrack(() => resetToken);
+  let observedRows = [];
   $effect.pre(() => {
     const token = resetToken;
-    if (token === observedToken) return;
-    observedToken = token;
+    const live = heldIds;
+    const listedNow = listedIds;
     untrack(() => {
-      rendered = 0;
-      kept = [];
-      if (list) list.scrollTop = 0;
+      if (token !== observedToken) {
+        observedToken = token;
+        rendered = 0;
+        kept = [];
+        moved = '';
+        if (list) list.scrollTop = 0;
+      } else if (listedNow) {
+        kept = observedRows
+          .map((item, at) => ({ item, at }))
+          .filter(({ item }) => !live.has(item.id) && listedNow.has(item.id));
+      }
+      observedRows = rows;
     });
   });
 
@@ -154,20 +166,18 @@
     growIfNearEnd();
   });
 
-  // Unstarring a listed row takes it out of a favourites scope, so it is kept where it stands.
-  function toggleFavourite(id) {
-    const item = rows.find((row) => row.id === id);
-    if (unstarLeaves && item && heldIds.has(id) && favouriteSet.has(id))
-      kept = [...kept.filter((entry) => entry.item.id !== id), { item, at: rows.indexOf(item) }];
-    else kept = kept.filter((entry) => entry.item.id !== id);
-    onToggleFavourite?.(id);
-  }
-
   // A moved row is put back into the page, which drops focus, and its button may now be at the end
   // of its travel; focus then goes to the row's other button.
   async function moveRow(id, step) {
+    kept = [];
+    observedRows = listed;
     onMove?.(id, step);
     await tick();
+    moved = localize('FABRICATE.App.Crafting.Scope.Moved', {
+      name: listed[place(id)]?.name ?? '',
+      position: place(id) + 1,
+      total: listed.length,
+    });
     const row = [...(list?.querySelectorAll('[data-recipe-id]') ?? [])].find(
       (node) => node.dataset.recipeId === id
     );
@@ -238,6 +248,9 @@
       {countText}
     </p>
   </header>
+  <p class="visually-hidden" aria-live="polite" aria-atomic="true" data-crafting-scope-moved>
+    {moved}
+  </p>
 
   {#if rows.length > 0}
     <div
@@ -255,12 +268,12 @@
           favouriteLocked={favouritesLocked}
           inShoppingList={shoppingSet.has(recipe.id)}
           gone={!heldIds.has(recipe.id)}
-          reorder={reorder(recipe.id)}
+          reorder={heldIds.has(recipe.id) ? reorder(recipe.id) : null}
           {worldClock}
           {onSelect}
           {onAddToShoppingList}
           {onRemoveFromShoppingList}
-          onToggleFavourite={toggleFavourite}
+          {onToggleFavourite}
         />
       {/each}
     </div>

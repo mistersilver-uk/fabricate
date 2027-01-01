@@ -84,6 +84,10 @@ export function createFavouriteRecipes({ services, currentActorId }) {
     toggle,
     replace,
     move,
+    /** The character the list belongs to, which changes together with `ids`. */
+    get actorId() {
+      return viewedActorId;
+    },
     get ids() {
       return current(viewedActorId);
     },

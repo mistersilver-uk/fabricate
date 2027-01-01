@@ -440,6 +440,7 @@
           <FavouritesPage
             {store}
             held={favourited}
+            {summaries}
             selectedRecipeId={selectedSummary?.id ?? null}
             {worldClock}
             {onSelect}

@@ -9,7 +9,7 @@ import { after, afterEach, before, describe, it } from 'node:test';
 
 import { flushSync, tick } from '../../node_modules/svelte/src/index-client.js';
 import { recipe } from '../helpers/crafting-fixtures.js';
-import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
+import { installKeyedI18n, localized, mentions } from '../helpers/localizedCopy.js';
 import {
   createMountedComponentHarness,
   CRAFTING_APP_COMPILED_MODULES,
@@ -49,8 +49,11 @@ const SUMMARIES = [
 let createCraftingStore;
 
 /** Favourites are kept in a stateful fake, and each write waits for `release`, one at a time. */
-function mountWithFavourites(initial, { canEdit = true } = {}) {
-  const world = { favourites: [...initial], writes: [], open: 0, most: 0 };
+function mountWithFavourites(initial, { canEdit = true, learned = null } = {}) {
+  const summaries = SUMMARIES.map((item) =>
+    item.id === learned?.id ? { ...item, learnedAtWorld: learned.at } : item
+  );
+  const world = { favourites: [...initial], writes: [], open: 0, most: 0, actorId: 'actor-1' };
   const write = async (ids) => {
     world.open += 1;
     world.most = Math.max(world.most, world.open);
@@ -61,7 +64,7 @@ function mountWithFavourites(initial, { canEdit = true } = {}) {
     return [...ids];
   };
   const services = {
-    getSelectedCraftingActorId: () => 'actor-1',
+    getSelectedCraftingActorId: () => world.actorId,
     setSelectedCraftingActorId: () => {},
     getCraftingComponentSourceIds: () => [],
     getFavouriteRecipeIds: () => [...world.favourites],
@@ -73,11 +76,13 @@ function mountWithFavourites(initial, { canEdit = true } = {}) {
       ),
     listCraftingForActor: async () => ({
       selectedActorId: 'Actor.actor-1',
-      summaries: SUMMARIES,
+      summaries,
       total: SUMMARIES.length,
       counts: { available: 2, total: SUMMARIES.length },
     }),
     hydrateCraftingRecipe: () => null,
+    getWorldTime: () => 100,
+    getWorldTimeComponents: () => ({ secondsPerDay: 86_400 }),
   };
   services.crafting = createCraftingStore({ services });
   services.crafting.setScreen('favourites');
@@ -198,6 +203,7 @@ describe('The Favourites page on the mounted crafting view', () => {
     await press(target, '[data-crafting-scope-ready="all"]');
 
     await press(target, '[data-crafting-scope-filters]');
+    assert.ok(Boolean(document.querySelector('[data-crafting-category-filter]')), 'by category');
     const band = '[data-crafting-filter-trigger="time"]';
     await press(document, band);
     await press(document, '[data-crafting-filter-option="60"]');
@@ -230,6 +236,84 @@ describe('The Favourites page on the mounted crafting view', () => {
     assert.deepEqual(world.favourites, ['antitoxin', 'barkskin'], 'the order comes back too');
     assert.deepEqual(rows(target), ['antitoxin', 'barkskin']);
     assert.ok(!rowOf(target, 'antitoxin').querySelector('[data-recipe-gone]'));
+    await move(target, 'antitoxin', 'down');
+    assert.deepEqual(rows(target), ['barkskin', 'antitoxin'], 'and it can be moved again');
+  });
+
+  it('marks a kept row as gone, with no status or New mark of its own', async (t) => {
+    t.after(installKeyedI18n());
+    const { target } = await mountWithFavourites(['cordial', 'barkskin'], {
+      learned: { id: 'cordial', at: 100 },
+    });
+    await settle();
+    const opener = () => rowOf(target, 'cordial').querySelector('.crafting-recipe-row-main');
+    const NEW = 'FABRICATE.App.Crafting.Browser.NewRecipe';
+    const GONE = 'FABRICATE.App.Crafting.Scope.Gone';
+    assert.ok(mentions(opener().getAttribute('aria-label'), NEW), 'new before it leaves');
+    await press(target, '[data-recipe-id="cordial"] .crafting-recipe-row-fav');
+    const label = opener().getAttribute('aria-label');
+    assert.deepEqual([mentions(label, GONE), mentions(label, NEW)], [true, false]);
+    assert.ok(!rowOf(target, 'cordial').querySelector('[data-crafting-status]'));
+    assert.ok(rowOf(target, 'cordial').classList.contains('is-muted'));
+  });
+
+  it('counts the whole list plainly, and states a narrowed one against it', async (t) => {
+    t.after(installKeyedI18n());
+    const { target, store } = await mountWithFavourites(['antitoxin', 'barkskin', 'cordial']);
+    await settle();
+    const count = () => target.querySelector(':scope [data-crafting-scope-count]').textContent;
+    const OF = 'FABRICATE.App.Crafting.Browser.CountOf';
+    assert.ok(!mentions(count(), OF));
+    store.scope.setReady('almost');
+    await settle();
+    assert.ok(mentions(count(), OF));
+  });
+
+  it("offers no star or move on another player's character", async () => {
+    const { target } = await mountWithFavourites(['antitoxin', 'barkskin'], { canEdit: false });
+    await settle();
+    const star = rowOf(target, 'antitoxin').querySelector('.crafting-recipe-row-fav');
+    assert.ok(star.disabled || star.getAttribute('aria-disabled') === 'true');
+    assert.ok(!target.querySelector(':scope .crafting-recipe-row-up'));
+  });
+
+  it('keeps a row unstarred from elsewhere, and the other rows keep their buttons', async () => {
+    const { target, store } = await mountWithFavourites(['antitoxin', 'barkskin', 'cordial']);
+    await settle();
+    await store.toggleFavourite('barkskin');
+    await settle();
+    assert.deepEqual(rows(target), ['antitoxin', 'barkskin', 'cordial']);
+    const ups = (id) => rowOf(target, id).querySelectorAll('.crafting-recipe-row-up').length;
+    assert.deepEqual([ups('antitoxin'), ups('barkskin'), ups('cordial')], [1, 0, 1]);
+
+    await move(target, 'cordial', 'up');
+    assert.deepEqual(rows(target), ['cordial', 'antitoxin'], 'a move drops the kept row');
+  });
+
+  it("does not carry a kept row into another character's favourites", async () => {
+    const { target, store, world } = await mountWithFavourites(['antitoxin', 'barkskin']);
+    await settle();
+    await press(target, '[data-recipe-id="antitoxin"] .crafting-recipe-row-fav');
+    assert.deepEqual(rows(target), ['antitoxin', 'barkskin']);
+    world.actorId = 'actor-2';
+    world.favourites = ['cordial'];
+    await store.load();
+    await settle();
+    assert.deepEqual(rows(target), ['cordial']);
+  });
+
+  it('states where a moved row landed, in a polite live region', async (t) => {
+    t.after(installKeyedI18n());
+    const { target } = await mountWithFavourites(['antitoxin', 'barkskin', 'cordial']);
+    await settle();
+    const region = target.querySelector(':scope [data-crafting-scope-moved]');
+    assert.equal(region.getAttribute('aria-live'), 'polite');
+    assert.equal(region.textContent.trim(), '', 'silent until a move');
+    await move(target, 'antitoxin', 'down');
+    const first = region.textContent.trim();
+    assert.ok(first.length > 0);
+    await move(target, 'antitoxin', 'down');
+    assert.ok(region.textContent.trim() !== first, 'each move is stated');
   });
 
   it('starts a fresh list when the view changes, dropping a kept row', async () => {

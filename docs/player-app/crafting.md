@@ -82,7 +82,8 @@ Press **Done** to close it.
 **Sort** offers My order, A to Z, Craftable first and Shortest first.
 
 When you remove a favourite from this page, the row stays where it is and reads "No longer in this list".
-You can press its star again, and it goes away when you change the search, a tab, a filter or the sort.
+It goes away when you change the search, a tab, a filter or the sort, or move another recipe.
+Press its star again to bring it back at the end of your order, or press **Undo** to put it back in its old place.
 
 After you star or unstar a recipe, a notice at the foot of the page offers **Undo**.
 Undo puts the whole list back, in its old order.

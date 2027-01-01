@@ -72,7 +72,7 @@ function activeGmCommand(name) {
     game?.fabricate?.[name]?.(opts) ?? Promise.resolve(authorityUnavailableRefusal());
 }
 
-// ratchet-exempt(file-size): one forwarding entry per facade method, and the favourites' whole-list write is the latest.
+// ratchet-exempt(file-size): a flat list of one forwarding entry per facade method, which splitting would only scatter.
 /** The seams that forward straight to `game.fabricate` and read none of the shell's state. */
 function gameForwardingServices() {
   return {
