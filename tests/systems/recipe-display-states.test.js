@@ -15,8 +15,8 @@ import {
   resolveGroupDescription,
   resolveIngredientDescription,
   resolveIngredientVisual,
-  shoppingIngredientKey,
 } from '../../src/systems/recipeDisplayStates.js';
+import { shoppingIngredientKey } from '../../src/systems/shoppingIngredientRows.js';
 
 // Foundry globals required to load RecipeManager.js, which composes this module's seam bag.
 globalThis.foundry = {

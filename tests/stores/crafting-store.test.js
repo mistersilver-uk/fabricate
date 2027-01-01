@@ -132,8 +132,9 @@ const CRAFTING_STORE_SHAPE = {
   ],
   methods: [
     'addToShoppingList', 'chooseIngredientOption', 'chooseIngredientSet', 'clearShoppingList',
-    'craft', 'decrementShoppingList', 'flushProgressiveOrder', 'load', 'openSlot', 'pickForMe',
+    'craft', 'flushProgressiveOrder', 'load', 'openSlot', 'pickForMe',
     'removeFromShoppingList', 'reorderProgressiveStage', 'resetStageOrder', 'select', 'setCategoryFilter',
+    'setShoppingQuantity',
     'setCraftableOnly', 'setEssenceAllocation', 'setFavouritesOnly', 'setPage', 'setPageSize',
     'setScreen', 'setSearch', 'setSystemFilter', 'tickWorldTime', 'toggleFavourite',
   ],
@@ -605,6 +606,31 @@ describe('craftingStore', () => {
     store.clearShoppingList();
     flushSync();
     assert.deepEqual(store.shoppingEntries, []);
+  });
+
+  it('sets a queued quantity, and drops the recipe at zero or less', async () => {
+    const { services } = makeServices();
+    const store = createCraftingStore({ services });
+
+    store.addToShoppingList('r1', 1);
+    store.addToShoppingList('r2', 1);
+    store.setShoppingQuantity('r1', 5);
+    store.setShoppingQuantity('missing', 4);
+    flushSync();
+    assert.deepEqual(store.shoppingEntries, [
+      { recipeId: 'r1', quantity: 5 },
+      { recipeId: 'r2', quantity: 1 },
+    ]);
+
+    store.setShoppingQuantity('r1', 0);
+    for (const junk of [NaN, null, '', undefined]) store.setShoppingQuantity('r2', junk);
+    flushSync();
+    assert.deepEqual(store.shoppingEntries, [{ recipeId: 'r2', quantity: 1 }]);
+
+    store.setShoppingQuantity('r2', 500);
+    assert.equal(store.shoppingEntries[0].quantity, 99);
+    store.addToShoppingList('r2', 1);
+    assert.equal(store.shoppingEntries[0].quantity, 99, 'adding stops at the same most');
   });
 
   // The app re-loads when the active canvas station changes, and the Tool consult behind the

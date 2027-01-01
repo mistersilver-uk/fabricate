@@ -1226,6 +1226,11 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
 - Essence shortages from first-class ingredient states and legacy set-level essence states retain the first nonblank GM-authored icon across aggregation.
   Later blank values do not erase it.
   Render-time canonical normalization uses `DEFAULT_ESSENCE_ICON` when the retained value is missing or unusable, without changing need/have totals.
+- Every requirement for one essence SHALL fold into one row, whatever amounts the recipes ask for and whichever way they ask, because all of them spend the same held amount.
+  Within one ingredient set the amounts add up, and across alternative sets the largest is taken.
+  The row is named by the essence alone, never with a recipe's amount.
+- A recipe's planned quantity is at most 99, however it is raised.
+- A queued recipe that no longer exists, or that the player can no longer see, says so and can only be removed.
 - The aggregation shops an essence requirement against the amount **held**, not the amount the plan delivers: `RecipeManager.evaluateShoppingRequirement` deliberately restates an essence state's `owned` as the `have` it aggregates on.
   This is the one place `owned` is reported as `have` (see §Per-Set Craftability), because `delivered` is capped at `need` and a shortage shopped against it would always read satisfied.
 - The aggregation SHALL evaluate against the selected crafting actor, not against the component-source actors alone.
@@ -1235,6 +1240,21 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
   A negative verdict is exempt and SHALL stand for any aggregate, because an actor who cannot pay for one craft cannot pay for more.
 - A currency row that presents no affordability verdict — whether because the world's configuration refused it or because the aggregate was never established — SHALL NOT count toward the missing-components total.
   That total names components the player can go and acquire, and neither row is one.
+- The shopping page heads with **Clear list**, which appears only while recipes are queued, and the heading keeps the library heading's height either way.
+  Three stat boxes follow: **Recipes**, **To find** and **Tools missing**.
+- Each queued recipe is a row with its status line, a button that opens its details, a quantity stepper that holds at one, and a remove control.
+  The row's controls are named for its recipe.
+- Beside the recipes, **Still to find** lists every component whose total need over the queue exceeds what is held, with the held and needed counts and the number still to get.
+  **In hand** lists every component whose held count meets its total need.
+  A component partly covered stays under Still to find.
+  The same component, essence or tool named by several queued recipes is one row, and a recipe queued more than once multiplies its need.
+- A tool the crafter lacks, or holds broken, is listed with **Missing** or **Needs repair**, and a tool an active station supplies is not listed.
+  Essences show the same held and needed counts, and a currency cost states its verdict without a balance.
+- A have and need count is announced as words, and its bare figures are hidden from assistive technology.
+- The page lays its lists in two columns when its own width is 720px or more, and in one below that, so the details pane opening beside it narrows the page and the layout follows.
+- Removing a recipe moves focus to the next row's open button, or the one before when it was last, and to **Browse all recipes** when none is left.
+  Clear list also moves focus to Browse all recipes.
+- With nothing queued the page shows the three stat boxes at zero and an empty state with **Browse all recipes**, which opens the recipe library.
 
 #### Crafting Layout
 

@@ -168,7 +168,9 @@
       services?.journal?.awardChoiceSettled?.(runResult.runId) !== true
   );
 
-  const shoppingEntries = $derived(enrichShoppingEntries(store?.shoppingEntries, summaries));
+  const shoppingEntries = $derived(
+    enrichShoppingEntries(store?.shoppingEntries, summaries, localize)
+  );
   const screen = $derived(store?.screen === 'shopping' ? 'shopping' : 'library');
   const filters = $derived({
     favouritesOnly: store?.favouritesOnly ?? false,
@@ -345,11 +347,11 @@
           <ShoppingList
             aggregate={store?.shoppingAggregate ?? null}
             entries={shoppingEntries}
-            onIncrement={(id) => store?.addToShoppingList(id, 1)}
-            onDecrement={(id) => store?.decrementShoppingList(id)}
+            onQuantity={(id, quantity) => store?.setShoppingQuantity(id, quantity)}
             onRemove={(id) => store?.removeFromShoppingList(id)}
             onOpen={onSelect}
             onClear={() => store?.clearShoppingList()}
+            onBrowse={() => store?.setScreen('library')}
           />
         {:else}
           <RecipeBrowser

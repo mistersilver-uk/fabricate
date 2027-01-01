@@ -793,6 +793,10 @@ export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/foundryIconCatalogue.js',
   'src/ui/svelte/util/foundryIconCatalogue.json',
   'src/ui/svelte/util/craftingRecipeStatus.js',
+  'src/ui/svelte/apps/crafting/shoppingRows.js',
+  'src/ui/svelte/util/shoppingListAggregator.js',
+  'src/systems/essenceAmountLabel.js',
+  'src/utils/localizeWithFallback.js',
   // The one tone map, spread from its own roster rather than copied.
   ...STATUS_TONE_RAW_MODULES,
   // The authority-refusal wording `craftingStore` falls back to when a craft is refused

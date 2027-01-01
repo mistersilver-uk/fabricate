@@ -169,6 +169,24 @@ describe('CraftingView mounted behavior', () => {
     );
   });
 
+  it('offers a queued recipe the listing no longer holds only for removal, and never shows its id', async () => {
+    const removed = [];
+    const store = fakeCraftingStore({
+      recipes: [recipe()],
+      screen: 'shopping',
+      shoppingEntries: [{ recipeId: 'deleted-recipe-id', quantity: 1 }],
+      removeFromShoppingList: (id) => {
+        removed.push(id);
+      },
+    });
+    const target = await harness.mount({ services: services(store) });
+    const row = target.querySelector('.crafting-shopping-recipe');
+    assert.equal(row.textContent.includes('deleted-recipe-id'), false);
+    assert.equal(row.querySelectorAll(':scope [data-shopping-entry]').length, 0);
+    row.querySelector('.crafting-shopping-remove').click();
+    assert.deepEqual(removed, ['deleted-recipe-id']);
+  });
+
   it('opens the run summary at the top of the details pane once the selected recipe has a roll result', async () => {
     const built = recipe();
     const store = fakeCraftingStore({

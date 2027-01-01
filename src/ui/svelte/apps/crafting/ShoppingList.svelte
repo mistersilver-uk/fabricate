@@ -1,207 +1,148 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  ShoppingList is the shopping page: an acquisition planner. It always shows three summary
-  cards (planned recipes / missing components / unavailable tools), then either an empty state or
-  three cards — the recipe queue (left-click a row to add one, right-click to remove one, the
-  open button to show its details, × to drop it), the components still to acquire (missing
-  ingredients + missing essences only), and the tools to acquire or repair.
-  Fully-owned components never appear.
+  ShoppingList is the shopping page: a heading with Clear list, three stat boxes, the queued
+  recipes, and beside them what is still to find, what is in hand, and the tools to get or repair.
+  With nothing queued it offers a way back to the recipes. Two columns at the page's own width of
+  720px or more, one below it.
+
+  Props:
+  | prop | values | default | contract |
+  | --- | --- | --- | --- |
+  | `aggregate` | aggregate from `aggregateShoppingList` | `null` | Totals already summed over the queue, each row carrying the aggregator's stamped `key`. |
+  | `entries` | `{ recipeId, quantity, name, img, status, missing }[]` | `[]` | The queue, in order. A `missing` recipe can only be removed. |
+
+  Callbacks:
+  - `onQuantity(recipeId, quantity)`, `onRemove(recipeId)`, `onOpen(recipeId)`, `onClear()`, `onBrowse()`.
+
+  Invariants:
+  - A removed row, or Clear, leaves focus on the next row's open button (Remove on a missing recipe), else on Browse all recipes.
+  - The open button carries `data-shopping-entry`, which the details pane's focus return reads.
 -->
 <script>
-  import IconButton from '../../components/IconButton.svelte';
-  import InspectorCard from '../../components/InspectorCard.svelte';
+  import { tick } from 'svelte';
   import Button from '../../components/Button.svelte';
+  import Chip from '../../components/Chip.svelte';
+  import EmptyState from '../../components/EmptyState.svelte';
+  import IconButton from '../../components/IconButton.svelte';
+  import Kicker from '../../components/Kicker.svelte';
+  import ListRow from '../../components/ListRow.svelte';
+  import StatBox from '../../components/StatBox.svelte';
+  import Stepper from '../../components/Stepper.svelte';
   import Medallion from '../../components/Medallion.svelte';
   import { resolveCraftingArt } from '../../util/craftingArtResolution.js';
+  import { craftingRecipeStatus } from '../../util/craftingRecipeStatus.js';
   import { normalizeEssenceIcon } from '../../util/essenceIcons.js';
   import { localize } from '../../util/foundryBridge.js';
-  import StatBox from '../../components/StatBox.svelte';
-  import Kicker from '../../components/Kicker.svelte';
-  import EmptyState from '../../components/EmptyState.svelte';
-  import Chip from '../../components/Chip.svelte';
-  import Well from '../../components/Well.svelte';
+  import { MAX_SHOPPING_QUANTITY } from '../../util/shoppingListAggregator.js';
+  import { buildShoppingPlan } from './shoppingRows.js';
 
   let {
     aggregate = null,
     entries = [],
-    onIncrement = null,
-    onDecrement = null,
+    onQuantity = null,
     onRemove = null,
     onOpen = null,
     onClear = null,
+    onBrowse = null,
   } = $props();
+
+  let root = $state(null);
 
   const queued = $derived(Array.isArray(entries) ? entries : []);
   const isEmpty = $derived(queued.length === 0);
+  const plan = $derived(buildShoppingPlan(aggregate));
 
-  const ingredients = $derived(Array.isArray(aggregate?.ingredients) ? aggregate.ingredients : []);
-  const essences = $derived(Array.isArray(aggregate?.essences) ? aggregate.essences : []);
-  const tools = $derived(Array.isArray(aggregate?.tools) ? aggregate.tools : []);
+  const ofRecipe = (attribute, key, recipeId) =>
+    [...(root?.querySelectorAll(attribute) ?? [])].find((node) => node.dataset[key] === recipeId);
 
-  function displayName(value, fallback) {
-    return typeof value === 'string' && value.trim() ? value : (fallback ?? '');
-  }
+  // A recipe that is gone cannot be opened, so its Remove takes the focus instead.
+  const focusRow = (recipeId) =>
+    (
+      ofRecipe('[data-shopping-entry]', 'shoppingEntry', recipeId) ??
+      ofRecipe('[data-shopping-remove]', 'shoppingRemove', recipeId)
+    )?.focus();
 
-  // Missing ingredient components + missing essences, folded into one acquire list.
-  // Only shortfalls appear (satisfied entries drop out entirely).
-  //
-  // Every row's `key` is the one the aggregator stamped, never re-derived: a coarser rule would
-  // collapse a currency cost and a same-description item onto one key, and a repeated `{#each}`
-  // key throws `each_key_duplicate` in production too.
-  const acquireComponents = $derived(
-    [
-      ...ingredients.filter((ing) => ing?.satisfied !== true).map(ingredientRow),
-      ...essences.filter((ess) => ess?.satisfied !== true).map(essenceRow),
-    ].map(keyed)
-  );
-
-  // The last-resort key for a hand-built aggregate that carries none. Positional, so it is
-  // NOT a second identity rule: it only guarantees uniqueness across the folded list, and
-  // the `row:` namespace cannot collide with any stamped key (`cid:`/`uuid:`/`cur:`/
-  // `desc:`/`ess:`). A wrong key costs DOM identity across a reorder; a duplicate one costs
-  // the app.
-  function keyed(row, index) {
-    return row.key ? row : { ...row, key: `row:${index}` };
-  }
-
-  function ingredientRow(ing) {
-    return {
-      key: ing.key ?? null,
-      name: displayName(ing.name, ing.description),
-      img: ing.img ?? null,
-      isEssence: ing.isEssence === true,
-      icon: ing.icon ?? null,
-      // A currency cost. `have`/`need` are carried for shape parity with every other row
-      // but must not be rendered for one: `have` is the evaluation's placeholder, so the
-      // shared ratio chip would read "0 / 100 owned" in the danger tone for a player who
-      // simply cannot pay — asserting a coin balance nobody measured.
-      isCurrency: ing.isCurrency === true,
-      have: ing.have ?? 0,
-      need: ing.totalNeed ?? 0,
-      chip: ingredientChip(ing),
-      // Whether this row is a shortfall Fabricate can actually ASSERT — see the summary
-      // count below.
-      assertedShortfall: isAssertedShortfall(ing),
-    };
-  }
-
-  function essenceRow(ess) {
-    return {
-      key: ess.key ?? null,
-      name: displayName(ess.name, ess.type),
-      icon: ess.icon ?? null,
-      isEssence: true,
-      isCurrency: false,
-      have: ess.have ?? 0,
-      need: ess.totalNeed ?? 0,
-      chip: ratioChip(ess.have ?? 0, ess.totalNeed ?? 0),
-      assertedShortfall: true,
-    };
-  }
-
-  // The aggregator's stamped key here too, for the same reason: two nameless tools keyed
-  // `tool:undefined` alike under the rule this list used to re-derive.
-  const acquireTools = $derived(
-    tools
-      .filter((tool) => tool?.available !== true)
-      .map((tool) => ({
-        key: tool.key ?? null,
-        name: tool.name ?? '',
-        img: tool.img ?? null,
-        needsRepair: tool.needsRepair === true,
-      }))
-      .map(keyed)
-  );
-
-  const plannedRecipes = $derived(queued.length);
-  // Counts the rows Fabricate can assert a shortfall for, which is what the card's label
-  // ("Missing components") and its red `is-alert` tone both claim. The two
-  // currency rows that carry no verdict are excluded: a cost blocked by the world's
-  // currency setup is not something the player can go and acquire — nothing they buy
-  // clears it — and a multi-craft aggregate whose affordability was never checked is not
-  // a shortfall anyone measured. Both still render below, tone-warning and tone-neutral
-  // respectively, so the requirement is visible without being counted as the player's
-  // debt. A genuinely unaffordable cost does count: that shortfall is real and measured.
-  const missingComponentsCount = $derived(
-    acquireComponents.filter((row) => row.assertedShortfall).length
-  );
-  const unavailableToolsCount = $derived(acquireTools.length);
-
-  function ratioChip(have, need) {
-    return {
-      mode: 'ratio',
-      tone: 'danger',
-      label: localize('FABRICATE.App.Crafting.Shopping.Owned', { have, need }),
-      title: null,
-    };
-  }
-
-  // A currency row's NAME is already the whole cost ("100 gp"), so its chip never states a
-  // balance or a price — only which of three things is true of it. Decided by
-  // the aggregator's own fields, never re-derived here.
-  //
-  //  1. the world's currency setup cannot resolve the cost at all. That is not the
-  //     player's fault and not an affordability shortfall, so it is a warning naming the
-  //     reason on hover — telling a solvent player "Can't afford" would be false;
-  //  2. the queue spends this cost more than once. Only a SINGLE craft's affordability was
-  //     ever checked, so the row states how many times the cost recurs and withholds the
-  //     verdict entirely rather than inventing a red or a green;
-  //  3. a checked, genuine shortfall.
-  function currencyChip(ing) {
-    if (ing.issue) {
-      return {
-        mode: 'currency-unavailable',
-        tone: 'warning',
-        label: localize('FABRICATE.App.Crafting.Shopping.CurrencyUnavailable'),
-        title: ing.issue,
-      };
-    }
-    if (ing.affordabilityChecked === false) {
-      const count = ing.costRepeats ?? 1;
-      return {
-        mode: 'currency-unchecked',
-        tone: 'neutral',
-        label: localize('FABRICATE.App.Crafting.Shopping.CurrencyRepeats', { count }),
-        title: localize('FABRICATE.App.Crafting.Shopping.CurrencyRepeatsHint', { count }),
-      };
-    }
-    return {
-      mode: 'currency',
-      tone: 'danger',
-      label: localize('FABRICATE.App.Crafting.Shopping.CurrencyShort'),
-      title: null,
-    };
-  }
-
-  function ingredientChip(ing) {
-    if (ing.isCurrency !== true) return ratioChip(ing.have ?? 0, ing.totalNeed ?? 0);
-    return currencyChip(ing);
-  }
-
-  // A row Fabricate can state a shortfall for. The two verdict-less currency states are
-  // not shortfalls: one is a GM setup problem, the other is a question nobody answered.
-  function isAssertedShortfall(ing) {
-    if (ing.isCurrency !== true) return true;
-    return !ing.issue && ing.affordabilityChecked !== false;
-  }
-
-  function onEntryContext(recipeId, event) {
-    event.preventDefault();
-    onDecrement?.(recipeId);
-  }
-  // No `stopPropagation`: the × is a SIBLING of the row's activation button, not a
-  // descendant of it, so a click here was never on its way to the increment handler.
-  // (It was, back when the whole `<li>` carried `onclick`.)
-  function onEntryRemove(recipeId) {
+  // The row that takes focus when another leaves: the one after it, else the one before.
+  async function removeRow(recipeId) {
+    const index = queued.findIndex((entry) => entry.recipeId === recipeId);
+    const neighbour = queued[index + 1] ?? queued[index - 1] ?? null;
     onRemove?.(recipeId);
+    await tick();
+    if (neighbour) focusRow(neighbour.recipeId);
+    else root?.querySelector('[data-shopping-browse]')?.focus();
   }
+
+  async function clearList() {
+    onClear?.();
+    await tick();
+    root?.querySelector('[data-shopping-browse]')?.focus();
+  }
+
+  const statusLabel = (entry) =>
+    entry.missing
+      ? localize('FABRICATE.App.Crafting.Shopping.RecipeMissingHint')
+      : localize(craftingRecipeStatus(entry.status).labelKey);
 </script>
 
-<section class="crafting-shopping" data-crafting-shopping>
+{#snippet thumb(row)}
+  {#if row.isEssence}
+    <Medallion icon={normalizeEssenceIcon(row.icon)} size={30} glyph={12} />
+  {:else}
+    <Medallion {...resolveCraftingArt(row.img)} alt="" size={30} />
+  {/if}
+{/snippet}
+
+{#snippet componentRow(row, done)}
+  <ListRow role="listitem" name={row.name} truncateName density="default" markSize={30}>
+    {#snippet leading()}{@render thumb(row)}{/snippet}
+    {#snippet meta()}
+      {#if !row.isCurrency}
+        {done
+          ? localize('FABRICATE.App.Crafting.Shopping.Enough')
+          : localize('FABRICATE.App.Crafting.Shopping.GetMore', { count: row.missing })}
+      {/if}
+    {/snippet}
+    {#snippet trailing()}{@render chip(row, done)}{/snippet}
+  </ListRow>
+{/snippet}
+
+{#snippet chip(row, done)}
+  {#if row.chip}
+    <Chip
+      density="list"
+      emphasis="solid"
+      tone={row.chip.tone}
+      data-shopping-chip={row.chip.mode}
+      title={row.chip.title}>{row.chip.label}</Chip
+    >
+  {:else}
+    <Chip
+      density="list"
+      emphasis="solid"
+      mono
+      tone={done ? 'positive' : 'danger'}
+      data-shopping-chip="ratio"
+    >
+      <span aria-hidden="true"
+        >{localize('FABRICATE.App.Crafting.Shopping.HaveNeed', {
+          have: row.have,
+          need: row.need,
+        })}</span
+      ><span class="visually-hidden"
+        >{localize('FABRICATE.App.Crafting.Shopping.HaveNeedSpoken', {
+          have: row.have,
+          need: row.need,
+        })}</span
+      >
+    </Chip>
+  {/if}
+{/snippet}
+
+<section class="crafting-shopping" data-crafting-shopping bind:this={root}>
   <header class="crafting-shopping-head">
     <p class="crafting-shopping-title">{localize('FABRICATE.App.Crafting.Shopping.Title')}</p>
     {#if !isEmpty}
-      <Button role="ghost" class="crafting-shopping-clear" onclick={() => onClear?.()}>
+      <Button role="ghost" class="crafting-shopping-clear" onclick={clearList}>
         {localize('FABRICATE.App.Crafting.Shopping.Clear')}
       </Button>
     {/if}
@@ -209,156 +150,174 @@
 
   <div class="crafting-shopping-summary" data-shopping-summary>
     <StatBox
-      value={plannedRecipes}
+      value={String(queued.length)}
       label={localize('FABRICATE.App.Crafting.Shopping.PlannedRecipes')}
       icon="fas fa-scroll"
       data-summary="recipes"
     />
     <StatBox
-      value={missingComponentsCount}
+      value={String(plan.toFindCount)}
       label={localize('FABRICATE.App.Crafting.Shopping.MissingComponents')}
       icon="fas fa-cubes"
-      tone={missingComponentsCount > 0 ? 'danger' : 'default'}
+      tone={plan.toFindCount > 0 ? 'danger' : 'default'}
       data-summary="components"
     />
     <StatBox
-      value={unavailableToolsCount}
+      value={String(plan.tools.length)}
       label={localize('FABRICATE.App.Crafting.Shopping.UnavailableTools')}
       icon="fas fa-screwdriver-wrench"
-      tone={unavailableToolsCount > 0 ? 'danger' : 'default'}
+      tone={plan.tools.length > 0 ? 'danger' : 'default'}
       data-summary="tools"
     />
   </div>
 
-  {#if isEmpty}
-    <!-- The wrapper owns the fill and the centring; the panel is the primitive's. The hook sits on
-         the wrapper, so it renders `data-crafting-shopping-empty=""`. -->
-    <div class="crafting-shopping-empty" data-crafting-shopping-empty>
-      <EmptyState
-        icon="fas fa-cart-shopping"
-        title={localize('FABRICATE.App.Crafting.Shopping.Empty')}
-      />
-    </div>
-  {:else}
-    <div class="crafting-shopping-scroll">
-      <InspectorCard class="crafting-shopping-card">
-        <Kicker as="p">
-          {localize('FABRICATE.App.Crafting.Shopping.RecipesTitle')}
-        </Kicker>
-        <ul class="crafting-shopping-queue">
-          {#each queued as entry (entry.recipeId)}
-            <!--
-              The row stays a real `listitem` nesting a real `<button>` for the increment action;
-              it is not itself a button because it also holds the remove `<button>`, and Svelte's
-              `createElement` DOM never gets the HTML parser's correction of that nesting.
-              `oncontextmenu` stays on the `<li>` so right-clicking anywhere on the row, the ×
-              included, decrements.
-            -->
-            <li oncontextmenu={(event) => onEntryContext(entry.recipeId, event)}>
-              <Well flush>
-                <div class="crafting-shopping-entry">
-                  <button
-                    type="button"
-                    class="crafting-shopping-entry-main"
-                    data-shopping-entry={entry.recipeId}
-                    title={entry.name}
-                    onclick={() => onIncrement?.(entry.recipeId)}
+  <div class="crafting-shopping-scroll">
+    {#if isEmpty}
+      <div class="crafting-shopping-empty" data-crafting-shopping-empty>
+        <EmptyState
+          icon="fas fa-cart-shopping"
+          title={localize('FABRICATE.App.Crafting.Shopping.EmptyTitle')}
+          hint={localize('FABRICATE.App.Crafting.Shopping.EmptyHint')}
+        >
+          <Button
+            role="primary"
+            icon="fas fa-layer-group"
+            data-shopping-browse=""
+            onclick={() => onBrowse?.()}
+          >
+            {localize('FABRICATE.App.Crafting.Shopping.Browse')}
+          </Button>
+        </EmptyState>
+      </div>
+    {:else}
+      <div class="crafting-shopping-columns">
+        <section class="crafting-shopping-section" data-shopping-recipes>
+          <Kicker as="h3">{localize('FABRICATE.App.Crafting.Shopping.RecipesTitle')}</Kicker>
+          <div class="crafting-shopping-list" role="list">
+            {#each queued as entry (entry.recipeId)}
+              <ListRow
+                class="crafting-shopping-recipe"
+                role="listitem"
+                name={entry.name}
+                truncateName
+                density="default"
+                markSize={30}
+                {...resolveCraftingArt(entry.img)}
+                onOpen={entry.missing ? null : () => onOpen?.(entry.recipeId)}
+                ariaLabel={localize('FABRICATE.App.Crafting.Shopping.Open', { name: entry.name })}
+                openProps={{
+                  'data-shopping-entry': entry.missing ? undefined : entry.recipeId,
+                  class: 'crafting-shopping-open',
+                }}
+              >
+                {#snippet meta()}{statusLabel(entry)}{/snippet}
+                {#snippet trailing()}{@render rowControls(entry)}{/snippet}
+              </ListRow>
+            {/each}
+          </div>
+        </section>
+
+        <div class="crafting-shopping-plan">
+          {#if plan.still.length > 0}
+            <section class="crafting-shopping-section" data-shopping-acquire-components="">
+              <Kicker as="h3"
+                >{localize('FABRICATE.App.Crafting.Shopping.AcquireComponents')}</Kicker
+              >
+              <div class="crafting-shopping-list" role="list">
+                {#each plan.still as row (row.key)}
+                  {@render componentRow(row, false)}
+                {/each}
+              </div>
+            </section>
+          {:else}
+            <p class="crafting-shopping-done" data-shopping-nothing-to-find>
+              <i class="fas fa-circle-check" aria-hidden="true"></i>
+              {localize('FABRICATE.App.Crafting.Shopping.NothingToFind')}
+            </p>
+          {/if}
+
+          {#if plan.tools.length > 0}
+            <section class="crafting-shopping-section" data-shopping-acquire-tools="">
+              <Kicker as="h3">{localize('FABRICATE.App.Crafting.Shopping.AcquireTools')}</Kicker>
+              <div class="crafting-shopping-list" role="list">
+                {#each plan.tools as tool (tool.key)}
+                  <ListRow
+                    role="listitem"
+                    name={tool.name}
+                    truncateName
+                    density="default"
+                    markSize={30}
+                    {...resolveCraftingArt(tool.img)}
                   >
-                    <Medallion {...resolveCraftingArt(entry.img)} alt="" size={26} />
-                    <span class="crafting-shopping-entry-name">{entry.name}</span>
-                    <span class="crafting-shopping-entry-qty">×{entry.quantity}</span>
-                  </button>
-                  <IconButton
-                    role="ghost"
-                    class="crafting-shopping-open"
-                    ariaLabel={localize('FABRICATE.App.Crafting.Shopping.Open', {
-                      name: entry.name,
-                    })}
-                    onclick={() => onOpen?.(entry.recipeId)}
-                    icon="fas fa-arrow-right"
-                  />
-                  <IconButton
-                    role="ghost"
-                    class="crafting-shopping-remove"
-                    ariaLabel={localize('FABRICATE.App.Crafting.Shopping.Remove')}
-                    onclick={() => onEntryRemove(entry.recipeId)}
-                    icon="fas fa-xmark"
-                  />
-                </div>
-              </Well>
-            </li>
-          {/each}
-        </ul>
-      </InspectorCard>
+                    {#snippet meta()}{localize(
+                        'FABRICATE.App.Crafting.Shopping.ToolMeta'
+                      )}{/snippet}
+                    {#snippet trailing()}{@render toolChip(tool)}{/snippet}
+                  </ListRow>
+                {/each}
+              </div>
+            </section>
+          {/if}
 
-      {#if acquireComponents.length > 0}
-        <InspectorCard class="crafting-shopping-card" data-shopping-acquire-components="">
-          <Kicker as="p">
-            {localize('FABRICATE.App.Crafting.Shopping.AcquireComponents')}
-          </Kicker>
-          <ul class="crafting-shopping-acquire">
-            {#each acquireComponents as row (row.key)}
-              <li class="crafting-shopping-acquire-row">
-                <Well
-                  ><div class="crafting-shopping-acquire-line">
-                    {#if row.isEssence}
-                      <Medallion icon={normalizeEssenceIcon(row.icon)} size={26} glyph={11} />
-                    {:else}
-                      <Medallion {...resolveCraftingArt(row.img)} alt="" size={26} />
-                    {/if}
-                    <span class="crafting-shopping-acquire-name" title={row.name}>{row.name}</span>
-                    <Chip
-                      density="list"
-                      emphasis="solid"
-                      tone={row.chip.tone}
-                      data-shopping-chip={row.chip.mode}
-                      title={row.chip.title}>{row.chip.label}</Chip
-                    >
-                  </div></Well
-                >
-              </li>
-            {/each}
-          </ul>
-        </InspectorCard>
-      {/if}
-
-      {#if acquireTools.length > 0}
-        <InspectorCard class="crafting-shopping-card" data-shopping-acquire-tools="">
-          <Kicker as="p">
-            {localize('FABRICATE.App.Crafting.Shopping.AcquireTools')}
-          </Kicker>
-          <ul class="crafting-shopping-acquire">
-            {#each acquireTools as tool (tool.key)}
-              <li class="crafting-shopping-acquire-row">
-                <Well
-                  ><div class="crafting-shopping-acquire-line">
-                    <Medallion {...resolveCraftingArt(tool.img)} alt="" size={26} />
-                    <span class="crafting-shopping-acquire-name" title={tool.name}>{tool.name}</span
-                    >
-                    <span
-                      class={`crafting-shopping-chip ${tool.needsRepair ? 'tone-warning' : 'tone-danger'}`}
-                      data-shopping-tool-mode={tool.needsRepair ? 'repair' : 'acquire'}
-                    >
-                      <i
-                        class={`fas ${tool.needsRepair ? 'fa-wrench' : 'fa-cart-plus'}`}
-                        aria-hidden="true"
-                      ></i>
-                      {tool.needsRepair
-                        ? localize('FABRICATE.App.Crafting.Shopping.Repair')
-                        : localize('FABRICATE.App.Crafting.Shopping.Acquire')}
-                    </span>
-                  </div></Well
-                >
-              </li>
-            {/each}
-          </ul>
-        </InspectorCard>
-      {/if}
-    </div>
-  {/if}
+          {#if plan.inHand.length > 0}
+            <section class="crafting-shopping-section" data-shopping-in-hand="">
+              <Kicker as="h3">{localize('FABRICATE.App.Crafting.Shopping.InHand')}</Kicker>
+              <div class="crafting-shopping-list" role="list">
+                {#each plan.inHand as row (row.key)}
+                  {@render componentRow(row, true)}
+                {/each}
+              </div>
+            </section>
+          {/if}
+        </div>
+      </div>
+    {/if}
+  </div>
 </section>
 
+{#snippet toolChip(tool)}
+  <Chip
+    density="list"
+    emphasis="solid"
+    tone={tool.needsRepair ? 'warning' : 'danger'}
+    icon={tool.needsRepair ? 'fas fa-wrench' : 'fas fa-cart-plus'}
+    data-shopping-tool-mode={tool.needsRepair ? 'repair' : 'acquire'}
+  >
+    {localize(
+      tool.needsRepair
+        ? 'FABRICATE.App.Crafting.Shopping.ToolBroken'
+        : 'FABRICATE.App.Crafting.Shopping.ToolMissing'
+    )}
+  </Chip>
+{/snippet}
+
+{#snippet rowControls(entry)}
+  <span class="crafting-shopping-controls">
+    <Stepper
+      size="26"
+      value={entry.quantity}
+      min={1}
+      max={MAX_SHOPPING_QUANTITY}
+      ariaLabel={localize('FABRICATE.App.Crafting.Shopping.Quantity', { name: entry.name })}
+      decrementLabel={localize('FABRICATE.App.Crafting.Shopping.Fewer', { name: entry.name })}
+      incrementLabel={localize('FABRICATE.App.Crafting.Shopping.More', { name: entry.name })}
+      onChange={(value) => onQuantity?.(entry.recipeId, value)}
+    />
+    <IconButton
+      role="ghost"
+      size="26"
+      class="crafting-shopping-remove"
+      data-shopping-remove={entry.recipeId}
+      ariaLabel={localize('FABRICATE.App.Crafting.Shopping.Remove', { name: entry.name })}
+      icon="fas fa-xmark"
+      onclick={() => removeRow(entry.recipeId)}
+    />
+  </span>
+{/snippet}
+
 <style>
+  /* The page's own width decides the columns, so the details pane opening beside it narrows it
+     and the layout follows. */
   .crafting-shopping {
     display: flex;
     flex-direction: column;
@@ -367,9 +326,19 @@
     min-height: 0;
   }
 
-  /* The page carries the inset, so the title starts where the library's does. */
-  /* One line tall, so the heading keeps the library heading's height whether or not the taller
-     Clear button, centred on it, is there; the padding keeps that button off the tiles. */
+  /* The heading and stat boxes stay put; the lists scroll beneath them. */
+  .crafting-shopping-scroll {
+    container-type: inline-size;
+    container-name: fabricate-shopping;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* One line tall, so the heading keeps the library heading's height with or without the taller
+     Clear button, centred on it; the padding keeps that button off the tiles. */
   .crafting-shopping-head {
     flex: 0 0 auto;
     box-sizing: content-box;
@@ -387,17 +356,13 @@
     font-weight: 600;
   }
 
-  /* The grid the three always-visible summary cards sit in. Each card is a `<StatBox>`
-     and owns its own box, figure and label; this rule owns only the grid. */
   .crafting-shopping-summary {
     flex: 0 0 auto;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
     gap: var(--fab-space-2);
   }
 
-  /* THE WRAPPER ONLY: the fill and the centring the planner column needs, and nothing about
-     the glyph, the type or the ink — those belong to the panel nested inside it now. */
   .crafting-shopping-empty {
     flex: 1 1 auto;
     display: flex;
@@ -406,167 +371,57 @@
     padding: var(--fab-space-4);
   }
 
-  /* The card stack scrolls; the header + summary stay pinned above it. */
-  .crafting-shopping-scroll {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
+  .crafting-shopping-columns,
+  .crafting-shopping-plan {
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-3);
-    padding-right: var(--fab-space-2xs);
+    min-width: 0;
   }
 
-  .crafting-shopping-queue,
-  .crafting-shopping-acquire {
-    margin: 0;
-    padding: 0;
-    list-style: none;
+  .crafting-shopping-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--fab-space-2);
+    min-width: 0;
+  }
+
+  .crafting-shopping-list {
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-chip);
   }
 
-  /* The row's own padding moved INSIDE the activation button, so the whole padded area
-     stays clickable rather than shrinking the target by the 4px/6px band. The `×` is a
-     SIBLING of that button, not a descendant, so the right edge is restored here —
-     without it the `×` would sit flush against the row border. */
-  .crafting-shopping-entry {
-    display: flex;
-    align-items: center;
-    gap: var(--fab-space-2);
-    padding: 0 var(--fab-space-chip) 0 0;
-    border-radius: 9px;
-  }
-
-  .crafting-shopping-entry:hover {
-    background: var(--fab-surface-raised);
-  }
-
-  /* Both elements are in this template, so the compiler can see this `:has()` and keeps
-     it — unlike a `:has()` reaching across a component boundary, which it prunes. */
-  .crafting-shopping-entry:has(.crafting-shopping-entry-main:focus-visible) {
-    outline: 2px solid var(--fab-accent);
-    outline-offset: -2px;
-  }
-
-  /*
-    The row's activation target. Foundry's `@layer elements.forms` paints every `<button>`
-    with its own background, border, fixed `--button-size` height and an explicit 14px
-    Signika face, so all of that is reset here. A scoped block is the right home for it:
-    `css: 'injected'` emits these rules UNLAYERED, and an unlayered rule beats a layered
-    one whatever the specificity. (The comment above `.manager-access-row` in
-    `styles/fabricate.css` says a scoped override is unreliable against Foundry's `button`
-    rule. `button.manager-chip` in `ChipFrame.svelte` is the shipped counter-example;
-    moving this to the global sheet would also drag the whole theme screenshot scope in.)
-
-    Named reasons for the non-obvious declarations:
-     - `background`/`border` — Foundry paints BOTH, so unreset this draws a boxed button
-       inside the row's own border and surface.
-     - `flex: 1 1 auto; min-width: 0` — as a flex child of the `<li>`. Without it the
-       button shrink-wraps, the `×` unpins from the right edge, and the name's ellipsis
-       truncation stops working.
-     - `text-align: left` — buttons carry the UA's `text-align: center`, which
-       `appearance: none` does not clear; it would inherit into the flex-grown name.
-     - the four font longhands — Foundry's `@layer reset` sets `font: inherit` on buttons,
-       but `elements.forms` overrides it with an explicit 14px Signika and the later layer
-       wins regardless of specificity. `.crafting-shopping-entry-qty` declares no
-       `font-size`, so unreset the quantity would jump to 14px while the 13px name held,
-       shifting the row baseline.
-     - `height: auto` + `min-height` — the row needs ~34px (a 26px thumb plus padding)
-       against Foundry's ~32px `--button-size` floor, which would otherwise clip it.
-  */
-  .crafting-shopping-entry-main {
-    appearance: none;
-    box-sizing: border-box;
-    flex: 1 1 auto;
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: var(--fab-space-2);
-    height: auto;
-    min-height: 34px;
-    margin: 0;
-    padding: var(--fab-space-1) var(--fab-space-chip);
-    border: 0;
-    background: transparent;
-    color: inherit;
-    text-align: left;
-    font-family: inherit;
-    font-size: inherit;
-    font-weight: 400;
-    line-height: inherit;
-    cursor: pointer;
-  }
-
-  /* The ROW draws the ring (the `:has()` rule above). Without this the button ALSO
-     matches `.fabricate button:focus-visible` in `styles/fabricate.css` and the row
-     gets two concentric accent rings, the outer one painting over its border. Scoped,
-     this is (0,3,0) and beats that module rule at (0,2,1) — which is held at
-     single-class specificity for exactly this purpose. The module rule's `:focus` half already
-     covers the mouse case, so `:focus-visible` alone is enough. */
-  .crafting-shopping-entry-main:focus-visible {
-    outline: none;
-  }
-
-  .crafting-shopping-entry-name {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 13px;
-  }
-
-  .crafting-shopping-entry-qty {
-    flex: 0 0 auto;
-    font-variant-numeric: tabular-nums;
-    font-weight: 600;
-    color: var(--fab-text-muted);
-  }
-
-  .crafting-shopping-acquire-line {
-    display: flex;
-    align-items: center;
-    gap: var(--fab-space-2);
-  }
-
-  .crafting-shopping-acquire-name {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 13px;
-  }
-
-  .crafting-shopping-chip {
-    flex: 0 0 auto;
+  .crafting-shopping-controls {
     display: inline-flex;
     align-items: center;
     gap: var(--fab-space-1);
-    padding: 1px var(--fab-space-2);
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 600;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
   }
 
-  .crafting-shopping-chip i {
-    font-size: 10px;
+  .crafting-shopping-done {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--fab-space-2);
+    color: var(--fab-text-muted);
   }
 
-  .crafting-shopping-chip.tone-danger {
-    color: var(--fab-danger-text);
-    border: 1px solid var(--fab-danger-border);
-    background: var(--fab-danger-soft);
+  @container fabricate-shopping (min-width: 720px) {
+    .crafting-shopping-columns {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+    }
   }
 
-  .crafting-shopping-chip.tone-warning {
-    color: var(--fab-warning-text);
-    border: 1px solid var(--fab-warning-border);
-    background: var(--fab-warning-soft);
+  /* A recipe row too narrow for name and controls side by side puts the controls on their own line. */
+  @container fabricate-shopping (max-width: 360px) {
+    .crafting-shopping :global(.crafting-shopping-recipe) {
+      flex-wrap: wrap;
+    }
+
+    .crafting-shopping :global(.crafting-shopping-recipe .fabricate-list-row-open) {
+      flex: 1 1 100%;
+    }
   }
 </style>

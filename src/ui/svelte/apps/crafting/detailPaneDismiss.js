@@ -31,10 +31,10 @@ export function focusSearch(root) {
 
 // On the shopping page the pane opened from a queue row's open button, which takes focus back.
 function focusShoppingOpener(root, recipeId) {
-  const entry = [...(root?.querySelectorAll?.('[data-shopping-entry]') ?? [])].find(
-    (candidate) => candidate.dataset.shoppingEntry === recipeId
-  );
-  const target = entry?.closest('li')?.querySelector('.crafting-shopping-open') ?? null;
+  const target =
+    [...(root?.querySelectorAll?.('[data-shopping-entry]') ?? [])].find(
+      (candidate) => candidate.dataset.shoppingEntry === recipeId
+    ) ?? null;
   target?.focus?.();
   return Boolean(target);
 }

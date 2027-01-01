@@ -1687,6 +1687,45 @@ export const CASES = Object.freeze([
     kinds: ['player', 'crafting'],
     sourceMatches: [CRAFTING_SHARED, CRAFTING_SIMPLE, /^src\/ui\/svelte\/stores\/craftingStore/],
   }),
+  // The shopping page with nothing queued: the stat boxes at zero and the way back to the recipes.
+  playerCase({
+    id: 'player-crafting-shopping-empty',
+    label: 'Player app — Crafting shopping list, empty',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'crafting' },
+    steps: [OPEN_PAGE('shopping')],
+    position: { width: 1280, height: 860 },
+    expectTab: 'crafting',
+    expectSelector: '[data-crafting-page] [data-crafting-shopping-empty] [data-shopping-browse]',
+    kinds: ['player', 'crafting'],
+    sourceMatches: [CRAFTING_SHARED, /^src\/ui\/svelte\/stores\/craftingStore/],
+  }),
+  // Two queued recipes: what is still to find, what is in hand, and the tools to get or repair.
+  playerCase({
+    id: 'player-crafting-shopping-filled',
+    label: 'Player app — Crafting shopping list, filled',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'crafting' },
+    steps: [
+      { selector: '.crafting-browser-search input', fill: 'Rivet Chainmail' },
+      {
+        selector: '.crafting-recipe-row[data-recipe-id="sm-r-chainmail"] .crafting-recipe-row-add',
+      },
+      { selector: '.crafting-browser-search input', fill: 'Emberbrand' },
+      {
+        selector: '.crafting-recipe-row[data-recipe-id="sm-r-emberbrand"] .crafting-recipe-row-add',
+      },
+      OPEN_PAGE('shopping'),
+    ],
+    position: { width: 1280, height: 860 },
+    expectTab: 'crafting',
+    expectSelector:
+      '.fabricate-app:has([data-crafting-page] [data-shopping-entry="sm-r-chainmail"]):has([data-shopping-entry="sm-r-emberbrand"]):has([data-shopping-acquire-components])',
+    kinds: ['player', 'crafting'],
+    sourceMatches: [CRAFTING_SHARED, CRAFTING_SIMPLE, /^src\/ui\/svelte\/stores\/craftingStore/],
+  }),
   playerCase({
     id: 'player-crafting-slot-rail',
     label: 'Player app — Crafting slot rail',
