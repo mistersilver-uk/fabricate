@@ -19,6 +19,7 @@ import { Result } from './Result.js';
 import {
   allToolIdsOf,
   normalizeToolAlternatives,
+  serializeToolAlternatives,
   toolAlternativesEntry,
 } from './toolAlternatives.js';
 
@@ -500,10 +501,7 @@ export class Recipe {
       ingredientSets: this.ingredientSets.map((s) => s.toJSON()),
       resultGroups: this.resultGroups.map(serializeResultGroup),
       toolIds: [...this.toolIds],
-      toolAlternatives: this.toolAlternatives.map((group) => ({
-        ...group,
-        toolIds: [...group.toolIds],
-      })),
+      toolAlternatives: serializeToolAlternatives(this.toolAlternatives),
       toolDisclosures: cloneJson(this.toolDisclosures),
       timeRequirement: this.timeRequirement,
       isVariable: this.isVariable,

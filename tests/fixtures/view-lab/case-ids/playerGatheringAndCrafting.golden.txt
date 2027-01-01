@@ -85,6 +85,8 @@ player-crafting-alternatives
 player-crafting-essence-legacy
 player-crafting-essence-ingredient
 player-crafting-essence-shopping
+player-crafting-shopping-empty
+player-crafting-shopping-filled
 player-crafting-slot-rail
 player-crafting-chooser-open
 player-crafting-stack-picker
@@ -103,6 +105,7 @@ player-crafting-progressive-fixed
 player-crafting-progressive-stacked
 player-crafting-progressive-narrow
 player-crafting-stacked
+player-crafting-drawer-open
 player-crafting-iterative-not-started
 player-crafting-iterative-started
 player-crafting-iterative-in-progress

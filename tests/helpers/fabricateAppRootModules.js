@@ -57,6 +57,7 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/systems/checkModifierResolver.js',
     'src/systems/checkModifierRouter.js',
     'src/ui/presenters/craftingBrowseStatus.js',
+    'src/ui/presenters/craftingRequirementGap.js',
     'src/systems/foundryCalendar.js',
     'src/systems/inventorySnapshot.js',
     'src/utils/itemEssences.js',
@@ -93,6 +94,10 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/playerExtensions.js',
     'src/ui/navTabBadgeStore.js',
     'src/ui/playerNavModel.js',
+    // Back's Alt+Left and mouse button 3.
+    'src/ui/svelte/util/announceAfterFocus.js',
+    'src/ui/svelte/util/backNavigationInput.js',
+    'src/ui/svelte/util/scrollSnapshot.js',
     'src/ui/svelte/actions/dragDrop.js',
     'src/ui/svelte/actions/dismissOnOutsideClick.js',
     // `ActorSelectTopBar`'s picker is a `<SearchablePopover>`.
@@ -124,6 +129,10 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/svelte/util/craftingImageDefaults.js',
     'src/ui/svelte/util/craftingArtResolution.js',
     'src/ui/svelte/util/craftingRecipeStatus.js',
+    'src/ui/svelte/apps/crafting/shoppingRows.js',
+    'src/ui/svelte/util/shoppingListAggregator.js',
+    'src/systems/essenceAmountLabel.js',
+    'src/utils/localizeWithFallback.js',
     'src/ui/svelte/util/essenceIcons.js',
     'src/ui/svelte/util/essenceTint.js',
     'src/ui/svelte/util/foundryIconVocabulary.js',
@@ -189,8 +198,11 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/svelte/apps/crafting/ComponentSourcesBar.svelte',
     // Its sources picker.
     'src/ui/svelte/components/SetPicker.svelte',
-    'src/ui/svelte/apps/crafting/CraftButton.svelte',
     'src/ui/svelte/apps/crafting/CraftingView.svelte',
+    'src/ui/svelte/apps/crafting/CraftingDetailPane.svelte',
+    'src/ui/svelte/apps/crafting/CraftingColumn.svelte',
+    'src/ui/svelte/apps/crafting/CraftingFilters.svelte',
+    'src/ui/svelte/apps/crafting/CraftingLayout.svelte',
     'src/ui/svelte/apps/crafting/RecipeBrowser.svelte',
     'src/ui/svelte/apps/crafting/RecipeDetail.svelte',
     'src/ui/svelte/apps/crafting/RecipeDetailHeader.svelte',
@@ -300,6 +312,7 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/svelte/apps/journal/StepTimeline.svelte',
     'src/ui/svelte/apps/journal/TimeRemainingBox.svelte',
     'src/ui/svelte/apps/journal/WhatToExpect.svelte',
+    'src/ui/svelte/apps/ActorBarBackButton.svelte',
     'src/ui/svelte/apps/ActorSelectTopBar.svelte',
     'src/ui/svelte/components/SearchField.svelte',
     'src/ui/svelte/components/RunActionBar.svelte',
@@ -329,6 +342,10 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/svelte/apps/crafting/ItemDetailsProvider.svelte',
   ],
   // The real Actor selection store, for the companion's `selectActor` path.
-  runeModules: ['src/ui/svelte/stores/actorBarStore.svelte.js'],
+  runeModules: [
+    'src/ui/svelte/stores/actorBarStore.svelte.js',
+    'src/ui/svelte/stores/navigationHistory.svelte.js',
+    'src/ui/svelte/apps/playerBackNavigation.svelte.js',
+  ],
   componentPath: 'src/ui/svelte/apps/FabricateAppRoot.svelte',
 });

@@ -60,7 +60,7 @@ describe('CraftingView mounted behavior', () => {
     );
 
     harness.remount();
-    const ready = await harness.mount({ services: services(fakeCraftingStore({ recipes: [recipe()] })) });
+    const ready = await harness.mount({ services: services(fakeCraftingStore({ selectedIndex: 0, recipes: [recipe()] })) });
     assert.ok(ready.querySelector('[data-crafting-state="populated"]'), 'the ready view is populated');
     assert.ok(!ready.querySelector('[aria-busy]'), 'nothing in the ready view claims to be busy');
   });
@@ -88,41 +88,122 @@ describe('CraftingView mounted behavior', () => {
     assert.ok(target.querySelector('[data-crafting-state="empty"]'), 'empty state shown');
   });
 
-  it('renders the populated 3-column layout with a recipe', async () => {
-    const store = fakeCraftingStore({ recipes: [recipe()] });
+  it('renders the column, the page and the details pane once a recipe is selected', async () => {
+    const store = fakeCraftingStore({ selectedIndex: 0, recipes: [recipe()] });
     const target = await harness.mount({ services: services(store) });
 
     assert.ok(target.querySelector('[data-crafting-state="loading"]') === null, 'loading cleared');
     assert.ok(target.querySelector('[data-crafting-state="populated"]'), 'populated layout shown');
     assert.ok(target.querySelector('.crafting-view-column-left'), 'left column present');
-    assert.ok(target.querySelector('.crafting-view-column-center'), 'center column present');
-    assert.ok(target.querySelector('.crafting-view-column-right'), 'right column present');
+    assert.ok(target.querySelector('.crafting-view-page'), 'the page is present');
+    assert.ok(target.querySelector('.crafting-view-pane'), 'the details pane is present');
+    assert.ok(!target.querySelector('[data-crafting-right]'), 'no right column');
     // The browser lists the recipe and the detail dispatcher resolves the body.
     assert.ok(target.querySelector('[data-recipe-id="recipe-1"]'), 'recipe row rendered in browser');
     assert.ok(target.querySelector('[data-crafting-detail-state="selected"]'), 'detail shows the selected recipe');
   });
 
-  it('shows the shopping list in the right column by default (no completed run)', async () => {
+  it('opens no details pane while nothing is selected, and the list keeps the free width', async () => {
     const store = fakeCraftingStore({ recipes: [recipe()] });
     const target = await harness.mount({ services: services(store) });
-    assert.ok(target.querySelector('[data-crafting-shopping]'), 'shopping list rendered');
+    assert.ok(target.querySelector(':scope [data-crafting-detail-pane]') === null, 'no pane');
+    assert.ok(target.querySelector(':scope .crafting-view-pane') === null, 'no pane region');
+    assert.ok(target.querySelector(':scope [data-recipe-id="recipe-1"]'), 'the row is listed');
+    assert.ok(
+      !target.querySelector(':scope .crafting-view-grid').classList.contains('has-pane'),
+      'the grid drops the pane track'
+    );
+  });
+
+  it('closes the pane from its button and hands focus back to the recipe row', async () => {
+    const selected = [];
+    const store = fakeCraftingStore({
+      selectedIndex: 0,
+      recipes: [recipe()],
+      select: (id) => {
+        selected.push(id);
+      },
+    });
+    const target = await harness.mount({ services: services(store) });
+    const close = target.querySelector(':scope [data-crafting-detail-pane] [data-crafting-detail-close]');
+    assert.ok(close, 'the pane has a close button');
+    close.click();
+    await new Promise((done) => setTimeout(done, 0));
+    assert.deepEqual(selected, [null], 'the selection is cleared');
+    const row = target.querySelector(':scope [data-recipe-id="recipe-1"]');
+    assert.ok(row.contains(document.activeElement), 'focus is on the recipe row');
+  });
+
+  it('closes the pane on Escape unless a layer above it took the key', async () => {
+    const selected = [];
+    const store = fakeCraftingStore({
+      selectedIndex: 0,
+      recipes: [recipe()],
+      select: (id) => {
+        selected.push(id);
+      },
+    });
+    const target = await harness.mount({ services: services(store) });
+    const row = target.querySelector(':scope [data-recipe-id="recipe-1"] button');
+    const press = (init) => {
+      const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, ...init });
+      row.dispatchEvent(event);
+      return event;
+    };
+    row.addEventListener('keydown', (event) => {
+      if (event.shiftKey) event.preventDefault();
+    });
+    press({ shiftKey: true, cancelable: true });
+    assert.deepEqual(selected, [], 'a key that was already handled closes nothing');
+    press({ cancelable: true });
+    assert.deepEqual(selected, [null], 'an unhandled Escape closes the pane');
+  });
+
+  it('opens on the recipe library, and the shopping list only as a page', async () => {
+    const store = fakeCraftingStore({ selectedIndex: 0, recipes: [recipe()] });
+    const target = await harness.mount({ services: services(store) });
+    assert.ok(!target.querySelector('[data-crafting-shopping]'), 'no shopping list beside it');
     assert.ok(
       target.querySelector('[data-crafting-run-summary]') === null,
       'no run summary without a result'
     );
   });
 
-  it('swaps the right column to the run summary once the selected recipe has a roll result', async () => {
+  it('offers a queued recipe the listing no longer holds only for removal, and never shows its id', async () => {
+    const removed = [];
+    const store = fakeCraftingStore({
+      recipes: [recipe()],
+      screen: 'shopping',
+      shoppingEntries: [{ recipeId: 'deleted-recipe-id', quantity: 1 }],
+      removeFromShoppingList: (id) => {
+        removed.push(id);
+      },
+    });
+    const target = await harness.mount({ services: services(store) });
+    const row = target.querySelector('.crafting-shopping-recipe');
+    assert.equal(row.textContent.includes('deleted-recipe-id'), false);
+    assert.equal(row.querySelectorAll(':scope [data-shopping-entry]').length, 0);
+    row.querySelector('.crafting-shopping-remove').click();
+    assert.deepEqual(removed, ['deleted-recipe-id']);
+  });
+
+  it('opens the run summary at the top of the details pane once the selected recipe has a roll result', async () => {
     const built = recipe();
     const store = fakeCraftingStore({
+      selectedIndex: 0,
       recipes: [built],
       lastRollResult: { 'recipe-1': { success: true, results: [{ name: 'Healing Potion', img: null, system: { quantity: 1 } }] } }
     });
     const target = await harness.mount({ services: services(store) });
     assert.ok(target.querySelector('[data-crafting-run-summary]'), 'run summary rendered for a completed run');
     assert.ok(
-      target.querySelector('[data-crafting-shopping]') === null,
-      'shopping list hidden while the run summary is shown'
+      target.querySelector(':scope [data-crafting-detail] [data-crafting-run-summary]'),
+      'the summary sits in the details pane'
+    );
+    assert.equal(
+      target.querySelectorAll('[data-crafting-craft]').length,
+      1,
+      'only the header carries the craft hook'
     );
   });
 
@@ -137,6 +218,7 @@ describe('CraftingView mounted behavior', () => {
       nextSession: 1
     };
     const store = fakeCraftingStore({
+      selectedIndex: 0,
       recipes: [recipe({ modeToken: 'iterative', iterative: { goal: {}, workpiece } })],
       lastRollResult: { 'recipe-1': { success: true, results: [] } }
     });
@@ -149,7 +231,6 @@ describe('CraftingView mounted behavior', () => {
       })
     });
     assert.ok(!target.querySelector('[data-crafting-run-summary]'), 'no run summary beside Continue');
-    assert.ok(Boolean(target.querySelector('[data-crafting-shopping]')), 'the shopping list stays');
     target.querySelector('[data-crafting-continue]').click();
     assert.deepEqual(opened, [['run-9', 'actor-crafter']], 'that run, for the crafting actor');
   });
@@ -161,6 +242,7 @@ describe('CraftingView mounted behavior', () => {
     async function start(modeToken, result) {
       const opened = [];
       const store = fakeCraftingStore({
+      selectedIndex: 0,
         recipes: [startable(modeToken)],
         craft: async () => result,
       });
@@ -197,6 +279,7 @@ describe('CraftingView mounted behavior', () => {
 
   it('an iterative recipe with no workpiece yet shows no run summary or roll result', async () => {
     const store = fakeCraftingStore({
+      selectedIndex: 0,
       recipes: [recipe({ modeToken: 'iterative', iterative: { goal: {}, workpiece: null } })],
       lastRollResult: { 'recipe-1': { success: true, results: [] } }
     });
@@ -209,6 +292,7 @@ describe('CraftingView mounted behavior', () => {
   it('an outcome that left a reward to pick names it and opens that run in the Journal', async () => {
     const opened = [];
     const store = fakeCraftingStore({
+      selectedIndex: 0,
       recipes: [recipe()],
       lastRollResult: { 'recipe-1': { success: true, runId: 'run-7', awardChoicePending: true } },
     });
@@ -227,6 +311,7 @@ describe('CraftingView mounted behavior', () => {
 
   it('an outcome that owes nothing names no reward', async () => {
     const store = fakeCraftingStore({
+      selectedIndex: 0,
       recipes: [recipe()],
       lastRollResult: { 'recipe-1': { success: true, runId: 'run-7' } },
     });
@@ -236,6 +321,7 @@ describe('CraftingView mounted behavior', () => {
 
   it('once the reward is settled in the Journal the outcome stops naming it', async () => {
     const store = fakeCraftingStore({
+      selectedIndex: 0,
       recipes: [recipe()],
       lastRollResult: { 'recipe-1': { success: true, runId: 'run-7', awardChoicePending: true } },
     });
@@ -249,6 +335,7 @@ describe('CraftingView mounted behavior', () => {
   it('paints the run summary as a failure when the recorded outcome is a failed check', async () => {
     const built = recipe();
     const store = fakeCraftingStore({
+      selectedIndex: 0,
       recipes: [built],
       lastRollResult: {
         'recipe-1': {
@@ -278,9 +365,10 @@ describe('CraftingView mounted behavior', () => {
     );
   });
 
-  // The run summary repeats the verb as a ghost, so the whole view has one primary.
+  // The summary holds no craft action, so the header primary is the view's only one.
   it('hands the roll to the detail, which renames its one primary Craft another', async () => {
     const store = fakeCraftingStore({
+      selectedIndex: 0,
       recipes: [recipe()],
       lastRollResult: { 'recipe-1': { success: true, results: [] } },
     });
@@ -293,40 +381,20 @@ describe('CraftingView mounted behavior', () => {
     assert.equal(primary.textContent.trim(), 'FABRICATE.App.Crafting.Button.CraftAnother');
     assertIdentityHeader(target, { primaries: 1 });
     const summary = target.querySelector('[data-crafting-run-summary]');
-    const again = summary.querySelector('[data-crafting-craft]');
-    assert.ok(again.matches('.fabricate-button.is-ghost'), 'the summary repeats it as a ghost');
+    assert.ok(summary.querySelector('[data-crafting-craft]') === null, 'no craft action in it');
     assert.ok(summary.querySelector('[data-crafting-run-dismiss]').matches('.is-ghost'));
   });
 
-  it('disables the run summary "Craft another" when the selection is no longer craftable (non-progressive)', async () => {
-    const built = recipe({
-      ingredientSets: [{ id: 'set-a', label: 'Option A', craftability: craftability({ canCraft: false }) }]
-    });
+  it('states a finished progressive craft with no craft action in the summary', async () => {
     const store = fakeCraftingStore({
-      recipes: [built],
-      selectedCraftability: craftability({ canCraft: false }),
-      lastRollResult: { 'recipe-1': { success: true, results: [] } }
-    });
-    const target = await harness.mount({ services: services(store) });
-    const button = target.querySelector('[data-crafting-run-summary] [data-crafting-craft]');
-    assert.ok(button, 'run summary craft button present');
-    assert.equal(
-      button.getAttribute('data-crafting-craft-disabled'),
-      'true',
-      '"Craft another" is disabled while materials are insufficient'
-    );
-  });
-
-  it('offers a finished progressive craft again only with the materials for it', async () => {
-    const store = fakeCraftingStore({
+      selectedIndex: 0,
       recipes: [recipe({ modeToken: 'progressive', modeLabel: 'Progressive' })],
       selectedCraftability: craftability({ canCraft: false }),
       lastRollResult: { 'recipe-1': { success: true, terminal: true, runId: 'run-7', results: [] } }
     });
     const target = await harness.mount({ services: services(store) });
-    const button = target.querySelector('[data-crafting-run-summary] [data-crafting-craft]');
-    assert.match(button.textContent, /Button\.CraftAnother/);
-    assert.equal(button.getAttribute('data-crafting-craft-disabled'), 'true');
+    const summary = target.querySelector('[data-crafting-run-summary]');
+    assert.ok(summary.querySelector('button[data-crafting-craft], [data-crafting-run-continue]') === null);
     assert.match(target.querySelector('.crafting-roll-title').textContent, /Run\.Completed/);
   });
 
@@ -337,6 +405,7 @@ describe('CraftingView mounted behavior', () => {
     it(`heads an unfinished run ${head} and continues it in the Journal`, async () => {
       const opened = [];
       const store = fakeCraftingStore({
+      selectedIndex: 0,
         recipes: [recipe()],
         selectedCraftability: craftability({ canCraft: false }),
         lastRollResult: {
@@ -353,7 +422,6 @@ describe('CraftingView mounted behavior', () => {
       const summary = target.querySelector('[data-crafting-run-summary]');
       const title = summary.querySelector('.crafting-roll-title').textContent.trim();
       assert.equal(title, `FABRICATE.App.Crafting.Run.${head}`);
-      assert.ok(!summary.querySelector('[data-crafting-craft]'), 'nothing to craft again yet');
       summary.querySelector('[data-crafting-run-continue]').click();
       assert.deepEqual(opened, ['run-7']);
     });
@@ -373,7 +441,7 @@ describe('CraftingView mounted behavior', () => {
   }
 
   it('renders an interactive rail while the displayed step IS the step the engine would run', async () => {
-    const store = fakeCraftingStore({ recipes: [railRecipe()] });
+    const store = fakeCraftingStore({ selectedIndex: 0, recipes: [railRecipe()] });
     const target = await harness.mount({ services: services(store) });
     assert.ok(target.querySelector('[data-recipe-section="requirement-rail"]'), 'rail rendered');
     assert.ok(
@@ -385,7 +453,7 @@ describe('CraftingView mounted behavior', () => {
 
   // A later step's rail describes a craft the button will not fire.
   it('renders the rail read-only when the displayed step is not the active step', async () => {
-    const store = fakeCraftingStore({ recipes: [railRecipe({ activeStepId: 'step-2' })] });
+    const store = fakeCraftingStore({ selectedIndex: 0, recipes: [railRecipe({ activeStepId: 'step-2' })] });
     const target = await harness.mount({ services: services(store) });
     assert.equal(
       target.querySelector('[data-requirement-rail-readonly]')?.textContent.trim(),
@@ -398,6 +466,7 @@ describe('CraftingView mounted behavior', () => {
   // An armed time gate means the inputs were consumed when it was ARMED.
   it('renders the rail read-only while the active step time gate is armed', async () => {
     const store = fakeCraftingStore({
+      selectedIndex: 0,
       recipes: [railRecipe({ activeStepTimeGateArmed: true })]
     });
     const target = await harness.mount({ services: services(store) });
@@ -411,7 +480,7 @@ describe('CraftingView mounted behavior', () => {
   // Step 2 is the step being crafted, so only step 1 may say it is not.
   it('words a parked run\'s two read-only rails differently: the displayed step is not crafted, the active one is', async () => {
     const parked = multiStepRecipe({ activeStepId: 'step-2', displayedStepId: 'step-1' });
-    const store = fakeCraftingStore({ recipes: [parked] });
+    const store = fakeCraftingStore({ selectedIndex: 0, recipes: [parked] });
     const target = await harness.mount({ services: services(store) });
     const notes = [...target.querySelectorAll('[data-requirement-rail-readonly]')].map((note) =>
       note.textContent.trim()
@@ -425,6 +494,7 @@ describe('CraftingView mounted behavior', () => {
   it('routes the rail callbacks back to the store', async () => {
     const calls = { openSlot: [], allocate: [], pickForMe: [] };
     const store = fakeCraftingStore({
+      selectedIndex: 0,
       recipes: [railRecipe()],
       openSlot: (slotId) => calls.openSlot.push(slotId),
       setEssenceAllocation: (itemKey, units) => calls.allocate.push([itemKey, units]),
@@ -463,7 +533,7 @@ describe('CraftingView mounted behavior', () => {
     ['a pool stepped below its need', essenceCraftability()],
   ]) {
     it(`drops the ready chip and the primary, and says why, after ${name}`, async () => {
-      const store = fakeCraftingStore({ recipes: [recipe()], selectedCraftability: live });
+      const store = fakeCraftingStore({ selectedIndex: 0, recipes: [recipe()], selectedCraftability: live });
       const target = await harness.mount({ services: services(store) });
       const header = target.querySelector('[data-recipe-header]');
       assert.ok(!header.querySelector('[data-crafting-craft]'), 'no Craft primary');
@@ -489,7 +559,7 @@ describe('CraftingView mounted behavior', () => {
     ['a reason nobody mapped', { available: false, reason: 'a-reason-nobody-mapped' }, false],
   ]) {
     it(`renders the ready chip ${ready ? 'with' : 'without'} it, given ${name}`, async () => {
-      const store = fakeCraftingStore({ recipes: [recipe()] });
+      const store = fakeCraftingStore({ selectedIndex: 0, recipes: [recipe()] });
       const target = await harness.mount({
         services: services(store, { getJournalRunAuthorityAvailability: () => availability }),
       });
@@ -513,7 +583,7 @@ describe('CraftingView mounted behavior', () => {
   // The claim a running craft takes is its own. Once it ends, whatever still refuses is reported.
   it('withholds the refusal while a craft runs, and reads it afresh when it ends', async () => {
     const flight = new SvelteMap([['busy', true]]);
-    const store = fakeCraftingStore({ recipes: [recipe()] });
+    const store = fakeCraftingStore({ selectedIndex: 0, recipes: [recipe()] });
     Object.defineProperty(store, 'craftInFlight', { get: () => flight.get('busy') });
     let reason = 'claim-held';
     const target = await harness.mount({
@@ -531,7 +601,7 @@ describe('CraftingView mounted behavior', () => {
 
   // A retained claim belongs to no run, so the callout names the claim and never this run.
   it('words a retained claim as the claim, not as a run needing recovery', async () => {
-    const store = fakeCraftingStore({ recipes: [recipe()] });
+    const store = fakeCraftingStore({ selectedIndex: 0, recipes: [recipe()] });
     const retained = { claimId: 'claim-9', requestKind: 'recovery', claimedAt: 4000 };
     const target = await harness.mount({
       services: services(store, {

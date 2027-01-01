@@ -126,12 +126,19 @@ function linkEssenceSources(essenceDefinitions, itemIds, itemById, scopeBasis) {
   });
 }
 
+/** A system picture path: the trimmed string, or `null` when absent, blank or not a string. */
+export function normalizeSystemImg(raw) {
+  return typeof raw === 'string' && raw.trim() ? raw.trim() : null;
+}
+
 function systemAuthoringFields(system, parts) {
   const { systemId, features, resolvedEssenceDefinitions, recipeItemDefinitions } = parts;
   return {
     id: systemId,
     name: system.name || 'New Crafting System',
     description: system.description || '',
+    // Absence-preserving: a blank or non-string picture persists no key.
+    ...(normalizeSystemImg(system.img) && { img: normalizeSystemImg(system.img) }),
     // Absence-preserving with no default: an absent or invalid value persists no key.
     ...(isExportVersion(system.exportVersion) && { exportVersion: system.exportVersion }),
     enabled: system.enabled !== false,

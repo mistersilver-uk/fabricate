@@ -561,6 +561,8 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
         return { recipeSearch, row };
       }
 
+      await appShell.locator('[data-recipe-id] .crafting-recipe-row-main').first().click();
+      await appShell.locator('[data-crafting-detail-pane]').waitFor({ state: 'visible' });
       await assertNoScreenshotOverlays(page);
       await screenshot(page, 'player-crafting-simple');
 
@@ -573,7 +575,7 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
       await screenshot(page, 'player-crafting-routed-by-check');
 
       // Produce a run-summary frame: craft the selected recipe (when craftable)
-      // so the right column swaps to the run summary, then capture it.
+      // so the details pane opens on the run summary, then capture it.
       const craftButton = appShell
         .locator('[data-crafting-craft][data-crafting-craft-disabled="false"]')
         .first();
@@ -711,6 +713,8 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
         await screenshot(page, 'player-crafting-essence-ingredient');
 
         await firstClass.row.locator('.crafting-recipe-row-add').click({ timeout: 5000 });
+        // The shopping list is its own page, opened from the left column.
+        await appShell.locator('[data-crafting-page-link="shopping"]').click({ timeout: 5000 });
         // The acquire card's essence row draws the shared art tile in its glyph face.
         await appShell
           .locator('[data-shopping-acquire-components] [data-medallion="glyph"]')
@@ -718,6 +722,7 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
           .waitFor({ state: 'visible', timeout: 10_000 });
         await assertNoScreenshotOverlays(page);
         await screenshot(page, 'player-crafting-essence-shopping');
+        await appShell.locator('[data-crafting-page-link="library"]').click({ timeout: 5000 });
         await firstClass.recipeSearch.fill('');
         results.steps.push({ step: 'player-crafting-essence-icons', passed: true });
       } catch (essenceIconError) {
@@ -1240,8 +1245,8 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
         );
       }
 
-      // Narrow-window stacked evidence: shrink below the grid's 900px stacking
-      // breakpoint so the three columns reflow into a single vertical stack.
+      // Narrow-window evidence: shrink to a content width of 960px or less so the layout shows
+      // one pane at a time, with the left column waiting as a drawer.
       const craftingStackedSize = await page.evaluate(() => {
         const app = document.querySelector('#fabricate-app');
         if (!app) return null;
@@ -1260,11 +1265,27 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
       });
       await page.waitForTimeout(600);
       await assertNoScreenshotOverlays(page);
+      const onePane = await page.evaluate(() => {
+        const inert = (selector) => document.querySelector(selector)?.hasAttribute('inert');
+        const pane = document.querySelector('[data-crafting-detail]');
+        return {
+          columnWaits: inert('[data-crafting-column]') === true,
+          browseShown:
+            getComputedStyle(document.querySelector('.crafting-view-bar') ?? document.body)
+              .display !== 'none',
+          // A pane never shares the window with the page.
+          oneAtATime: !pane || inert('[data-crafting-page]') === true,
+        };
+      });
+      if (!onePane.columnWaits || !onePane.browseShown || !onePane.oneAtATime) {
+        throw new Error(`the narrow window is not one pane at a time: ${JSON.stringify(onePane)}`);
+      }
       await screenshot(page, 'player-crafting-stacked');
       results.steps.push({
         step: 'player-crafting-stacked',
         passed: true,
         size: craftingStackedSize,
+        ...onePane,
       });
     } catch (craftingTabError) {
       results.steps.push({

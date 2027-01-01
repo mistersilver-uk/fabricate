@@ -36,6 +36,7 @@
 
   import {
     editToolRequirement,
+    removeToolRequirement,
     toolRequirementGroups,
     usedToolIds,
     withNewToolRow,
@@ -121,7 +122,9 @@
   // one before, else the adder.
   async function removeRequirement(id) {
     const at = groups.findIndex((group) => group.id === id);
-    edit(id, { options: [] });
+    const result = removeToolRequirement(scope, pending, id);
+    pending = result.pending;
+    onChange(result.patch);
     await tick();
     const cards = root?.querySelectorAll('[data-recipe-group-id]') ?? [];
     const next = cards[Math.min(at, cards.length - 1)] ?? root?.querySelector('[data-recipe-add]');

@@ -1,28 +1,24 @@
-/** A keyboard-only Craft opens its roll prompt in the window it started from. */
+/** A keyboard-only Craft on the recipe header opens its roll prompt in the window it started from. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 
-import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
-import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
+import {
+  createMountedComponentHarness,
+  CRAFTING_APP_COMPILED_MODULES,
+  CRAFTING_APP_RAW_MODULES,
+} from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
-const CRAFT_BUTTON = 'src/ui/svelte/apps/crafting/CraftButton.svelte';
+const HEADER = 'src/ui/svelte/apps/crafting/RecipeDetailHeader.svelte';
 const HOST = 'src/ui/svelte/apps/crafting/rollPromptHost.js';
 
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-roll-prompt-origin-',
-  rawModules: [
-    ...FOUNDRY_BRIDGE_RAW_MODULES,
-    HOST,
-    'src/ui/svelte/util/appLocalizer.js',
-    'src/ui/svelte/util/rollPromptOrigin.js',
-    'src/ui/svelte/util/overlayHost.js',
-    'src/ui/theme.js',
-  ],
-  compiledModules: ['src/ui/svelte/components/Button.svelte', CRAFT_BUTTON],
-  componentPath: CRAFT_BUTTON,
+  rawModules: [...CRAFTING_APP_RAW_MODULES, HOST, 'src/ui/theme.js'],
+  compiledModules: [...CRAFTING_APP_COMPILED_MODULES, HEADER],
+  componentPath: HEADER,
   rootClass: 'fabricate-app',
 });
 
@@ -49,7 +45,8 @@ describe('roll prompt origin (mounted)', () => {
       );
     let settled;
     const root = await harness.mount({
-      label: 'Craft',
+      recipe: { id: 'r1', name: 'Horseshoe' },
+      craftLabel: 'Craft',
       onCraft: () => {
         // The Craft button disables itself, so focus leaves the window before the prompt opens.
         document.activeElement?.blur?.();
@@ -57,7 +54,7 @@ describe('roll prompt origin (mounted)', () => {
         return settled;
       },
     });
-    const button = root.querySelector('[data-crafting-craft]');
+    const button = root.querySelector(':scope [data-recipe-header] [data-crafting-craft]');
     button.focus();
     button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
     await settled;

@@ -6,14 +6,24 @@
  * would drop every recipe-level tool. It imports only import-free leaves, because the
  * mounted-component harness copies `CraftingListingBuilder` and everything it imports.
  */
-import { alternativesOf } from '../models/toolAlternatives.js';
+import { allOfOf, alternativesOf } from '../models/toolAlternatives.js';
 
-/** One group's identity: its id with its Tool ids sorted, since `tool-group-<n>` repeats across scopes. */
-const groupKey = (group) =>
-  `${group?.id ?? ''}|${(Array.isArray(group?.toolIds) ? group.toolIds : [])
+const sortedIds = (ids) =>
+  (Array.isArray(ids) ? ids : [])
     .map(String)
     .toSorted((a, b) => a.localeCompare(b))
-    .join(',')}`;
+    .join(',');
+
+/**
+ * One group's identity: its id with its Tool ids and each all-of entry's sorted, since
+ * `tool-group-<n>` repeats across scopes.
+ */
+const groupKey = (group) =>
+  [
+    group?.id ?? '',
+    sortedIds(group?.toolIds),
+    ...allOfOf(group).map((e) => sortedIds(e?.toolIds)),
+  ].join('|');
 
 /**
  * A recipe's any-one-of groups unioned with its step's, each once: a single-step recipe's implicit

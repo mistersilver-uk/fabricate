@@ -459,9 +459,10 @@ export function listing(recipes, overrides = {}) {
 
 // A minimal fake of the craftingStore API surface (plain getters + no-op actions)
 // for mounting CraftingView in a chosen state without compiling the runes store.
-export function fakeCraftingStore(overrides = {}) {
+// Nothing is selected unless `selectedIndex` names a recipe, because the real store selects none.
+export function fakeCraftingStore({ selectedIndex = null, ...overrides } = {}) {
   const recipes = overrides.recipes ?? [];
-  const selected = recipes[0] ?? null;
+  const selected = selectedIndex === null ? null : (recipes[selectedIndex] ?? null);
   const loadedOnce = overrides.loadedOnce ?? true;
   const selectedCraftability =
     overrides.selectedCraftability ?? selected?.ingredientSets?.[0]?.craftability ?? null;
@@ -509,6 +510,7 @@ export function fakeCraftingStore(overrides = {}) {
       rememberedKey: null
     }),
     slotAnnouncement: '',
+    screen: 'library',
     shoppingAggregate: { ingredients: [], essences: [], tools: [], allSatisfied: true, totalRecipes: 0, totalQuantity: 0 },
     load() {},
     select() {},
@@ -517,6 +519,7 @@ export function fakeCraftingStore(overrides = {}) {
     setCraftableOnly() {},
     setSystemFilter() {},
     setCategoryFilter() {},
+    setScreen() {},
     toggleFavourite() {},
     setPage() {},
     setPageSize() {},

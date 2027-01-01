@@ -51,6 +51,16 @@ test('owned Tools pair by match in Tool order, duplicates included', () => {
   ]);
 });
 
+test('a Tool required alone and again in the chosen pair resumes once, with its item', () => {
+  const [forge, anvil, bellows] = [tool('forge'), tool('anvil'), tool('bellows')];
+  const group = { id: 'heat', alternatives: [forge, { id: 'both', allOf: [anvil, bellows] }] };
+  const items = [item('Item.b', 'bellows'), item('Item.a', 'anvil')];
+  assert.deepEqual(shape(pair([bellows, group], items)), [
+    ['bellows', 'Item.b', false],
+    ['anvil', 'Item.a', false],
+  ]);
+});
+
 test('an unmatched planned item is refused, never handed a station-supplied Tool', () => {
   const tools = [tool('station'), tool('anvil')];
   const stray = item('Item.stray');

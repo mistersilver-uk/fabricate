@@ -19,9 +19,11 @@ const award = (mode) => `[data-award-mode-option="${mode}"]`;
 const stage = (name) => `[data-progressive-stage]:has-text("${name}")`;
 const UP = 'button[aria-label^="Move"][aria-label$="up"]';
 /** The player's list of parts, under the recipe's name. */
-const STAGES = [505, 205, 665];
+const STAGES = [920, 205, 675];
+/** The same stages once a craft's summary stands above the recipe. */
+const STAGES_AFTER = [920, 415, 675];
 /** The recipe list beside the open recipe. */
-const RECIPES = [80, 95, 1090];
+const RECIPES = [80, 95, 1515];
 /** What salvage offers, or gave, in the open item's panel. */
 const HARVEST = [870, 245, 730];
 /** A 14 on the first attempt, then enough for the sapphire and the chain. */
@@ -133,7 +135,7 @@ export default {
     take.say('fourteen');
     take.hold(3300);
     take.say('first');
-    take.frame(STAGES);
+    take.frame(STAGES_AFTER);
     await take.click(`${stage('Cut Sapphire')} >> ${UP}`, { ms: 700 });
     await take.click(`${stage('Cut Sapphire')} >> ${UP}`, { ms: 1500 });
     take.say('cheap');

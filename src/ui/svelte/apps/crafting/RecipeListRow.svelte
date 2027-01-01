@@ -7,9 +7,10 @@
 
   An uncraftable recipe (the danger tone — missing materials, or a check that refuses this
   character) is called out more emphatically: the row takes ListRow's danger tone, and the status
-  icon moves onto the (dimmed) thumbnail as a pip, rather than sitting as a small meta chip.
-  Warning/neutral/info blockers keep the compact meta chip. A recipe whose workpiece is in progress
-  (`recipe.inProgress`) is mid-work, so the row states no status for it, as its detail does.
+  icon moves onto the (dimmed) thumbnail as a pip, and the meta chip keeps the words.
+  Every status that is not in progress reads in words in the meta chip, so a row says what it
+  lacks without a tooltip. A recipe whose workpiece is in progress (`recipe.inProgress`) is
+  mid-work, so the row states no status for it, as its detail does.
 -->
 <script>
   import ListRow from '../../components/ListRow.svelte';
@@ -18,12 +19,13 @@
   import { localize } from '../../util/foundryBridge.js';
   import { statusChipTone } from '../../util/statusChipTone.js';
   import Chip from '../../components/Chip.svelte';
-  import { craftingRecipeStatus } from '../../util/craftingRecipeStatus.js';
+  import { craftingRecipeStatus, craftingRowStatusLabel } from '../../util/craftingRecipeStatus.js';
 
   let {
     recipe = null,
     selected = false,
     favourite = false,
+    favouriteLocked = false,
     onSelect = null,
     onAddToShoppingList = null,
     onToggleFavourite = null,
@@ -46,14 +48,19 @@
   // stays the single source of truth for which statuses read as an error.
   const working = $derived(recipe?.inProgress === true);
   const uncraftable = $derived(descriptor.tone === 'danger' && !working);
+  const rowLabel = $derived(craftingRowStatusLabel(recipe));
   const statusLabel = $derived(
-    localize(working ? 'FABRICATE.App.Crafting.Iterative.InProgressBare' : descriptor.labelKey)
+    working
+      ? localize('FABRICATE.App.Crafting.Iterative.InProgressBare')
+      : localize(rowLabel.key, rowLabel.data)
   );
   const favouriteLabel = $derived(
     localize(
-      favourite
-        ? 'FABRICATE.App.Crafting.Browser.Unfavourite'
-        : 'FABRICATE.App.Crafting.Browser.Favourite'
+      favouriteLocked
+        ? 'FABRICATE.App.Crafting.Browser.FavouriteNotOwner'
+        : favourite
+          ? 'FABRICATE.App.Crafting.Browser.Unfavourite'
+          : 'FABRICATE.App.Crafting.Browser.Favourite'
     )
   );
   const addLabel = $derived(localize('FABRICATE.App.Crafting.Shopping.AddToList'));
@@ -81,24 +88,24 @@
 
 {#snippet meta()}
   <span class="crafting-recipe-row-meta">
-    <span class="crafting-recipe-row-system" title={systemName}>{systemName}</span>
-    {#if !uncraftable && !working}
-      <!-- The row has already said the status in words on the recipe beside it, so this is
-           the chip's icon-only face: a square with the label as its accessible NAME rather
-           than as a tooltip, which is all the retired badge ever gave it. -->
+    {#if !working}
       <Chip
         density="list"
-        iconOnly
+        truncate
         tone={statusChipTone(descriptor.tone)}
-        icon={descriptor.icon}
+        icon={uncraftable ? '' : descriptor.icon}
         data-crafting-status={status}
-        ariaLabel={statusLabel}
         title={statusLabel}
-      />
+      >
+        {statusLabel}
+      </Chip>
     {/if}
-    {#if showCategory}
-      <span class="crafting-recipe-row-category" title={categoryLabel}>{categoryLabel}</span>
-    {/if}
+    <span class="crafting-recipe-row-filed">
+      <span class="crafting-recipe-row-system" title={systemName}>{systemName}</span>
+      {#if showCategory}
+        <span class="crafting-recipe-row-category" title={categoryLabel}>{categoryLabel}</span>
+      {/if}
+    </span>
   </span>
 {/snippet}
 
@@ -108,11 +115,13 @@
       type="button"
       class="crafting-recipe-row-fav"
       class:is-active={favourite}
+      class:is-locked={favouriteLocked}
       aria-pressed={favourite}
+      aria-disabled={favouriteLocked}
       title={favouriteLabel}
       aria-label={favouriteLabel}
       data-keyboard-focus="true"
-      onclick={() => onToggleFavourite?.(id)}
+      onclick={() => !favouriteLocked && onToggleFavourite?.(id)}
     >
       <i class="fas fa-star" aria-hidden="true"></i>
     </button>
@@ -205,9 +214,19 @@
     line-height: 1;
   }
 
-  /* One line that never wraps: the system name gives up width first. */
+  /* The status keeps its words: where the recipe is filed drops to a second line before it. */
   .crafting-recipe-row-meta {
     flex: 1 1 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--fab-space-1) var(--fab-space-chip);
+    min-width: 0;
+  }
+
+  /* One line that never wraps: the system name gives up width first. */
+  .crafting-recipe-row-filed {
+    flex: 1 1 16ch;
     display: flex;
     align-items: center;
     gap: var(--fab-space-chip);
@@ -217,7 +236,7 @@
   .crafting-recipe-row-system {
     /* The lower-value meta token: it gives up width first so the category badge
        keeps its floor before the system name truncates. It does not
-       grow, so the chip and the category follow it on a wide row. */
+       grow, so the category follows it on a wide row. */
     flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
@@ -229,7 +248,7 @@
 
   /* Neutral category badge: grouping metadata, explicitly not a status
      tone. Neutral theme tokens only. It does not shrink and holds at least 6ch, and
-     truncates with an ellipsis + hover title at half the meta line so a long custom category name
+     truncates with an ellipsis + hover title at half its line so a long custom category name
      cannot blow out the row. */
   .crafting-recipe-row-category {
     box-sizing: border-box;
@@ -292,5 +311,10 @@
 
   .crafting-recipe-row-fav.is-active:hover {
     color: var(--fab-warning-text);
+  }
+
+  .crafting-recipe-row-fav.is-locked {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 </style>

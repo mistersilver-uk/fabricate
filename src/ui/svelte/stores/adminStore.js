@@ -975,14 +975,12 @@ function _plainTextDescription(value) {
 
 // --- Public factory ---
 
-/**
- * Each any-one-of group's Tool id list on one scope; inline, since this gateway's import surface is
- * pinned and `models/toolAlternatives.js` is not on it.
- */
+/** Each Tool group's id lists on a scope, all-of entries included; inline, imports are pinned. */
 const groupToolLists = (scope) =>
-  (Array.isArray(scope?.toolAlternatives) ? scope.toolAlternatives : []).map(
-    (group) => group?.toolIds
-  );
+  (Array.isArray(scope?.toolAlternatives) ? scope.toolAlternatives : []).flatMap((group) => [
+    group?.toolIds,
+    ...(Array.isArray(group?.allOf) ? group.allOf : []).map((entry) => entry?.toolIds),
+  ]);
 
 /** Create a new adminStore. `services` carries every side effect; this module never touches `game.*`. */
 export function createAdminStore(services) {
@@ -2517,13 +2515,13 @@ export function createAdminStore(services) {
       id: s.id,
       name: s.name,
       description: s.description,
+      img: s.img ?? null,
       enabled: s.enabled !== false,
       resolutionMode: s.resolutionMode || 'simple',
       featureCount: Object.values(s.features || {}).filter((value) => value === true).length,
       componentCount: _getManagedItems(s).length,
       recipeCount: recipeManager.getRecipes({ craftingSystemId: s.id }).length,
-      // Whether this system participates in the world currency: a flat boolean, because this
-      // allowlist carries no `requirements` and `requirements.currency.enabled` reads undefined.
+      // A flat boolean: this allowlist carries no `requirements`, so the nested flag reads undefined.
       currencyEnabled: s?.requirements?.currency?.enabled === true,
       // Whether this system authors its own tool break mode, and what it authored.
       toolBreakage: {
@@ -3717,18 +3715,18 @@ export function createAdminStore(services) {
   }
 
   /**
-   * Persist the crafting system's name and description, then refresh so the `selectedSystem`
+   * Persist the crafting system's name, description and picture, then refresh so the `selectedSystem`
    * projection republishes the saved values, which is what clears the editor's `Unsaved` chip.
-   *
-   * @returns {Promise<boolean>} `false` when there is no selected system to write to. A navigation
-   *   contract, not decoration: the `system-details` route-exit guard proceeds only on non-`false`,
-   *   so the no-op must keep the GM on the form.
+   * An empty `img` clears the picture; an omitted one keeps it.
+   * @returns {Promise<boolean>} `false` with no selected system to write to: the `system-details`
+   *   route-exit guard proceeds only on non-`false`, so the no-op keeps the GM on the form.
    */
-  async function saveSystemDetails(name, description) {
+  async function saveSystemDetails(name, description, img) {
     const systemManager = services.getCraftingSystemManager();
     const sysId = get(selectedSystemId);
     if (!sysId) return false;
-    await systemManager.updateSystem(sysId, { name, description });
+    const picture = img === undefined ? {} : { img };
+    await systemManager.updateSystem(sysId, { name, description, ...picture });
     await refresh();
     return true;
   }

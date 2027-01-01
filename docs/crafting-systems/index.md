@@ -38,6 +38,13 @@ Four more pages sit beneath it:
    The **Settings** tab of **System Overview** opens.
 4. Enter a **Name** and a **Description**, then choose **Save details**.
 
+A system can also have a picture.
+In **Identity**, beside the **Name** and **Description**, click the picture slot to choose an image.
+Choose **Clear image** to remove it.
+The picture saves with **Save details**.
+It shows in the crafting systems list and in the panel beside it.
+Without a picture, or if the picture fails to load, Fabricate shows the standard system icon.
+
 {% include screenshot.html case="manager-default-selection" caption="The system library, with the selected system summarised on the right." %}
 
 A new system starts in Simple mode.

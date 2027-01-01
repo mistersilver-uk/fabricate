@@ -12,8 +12,8 @@ const MANAGER = 'fabricate-crafting-system-manager';
 const CRAFT = '[data-crafting-craft]';
 const DONE = ':text("Craft complete")';
 /** The two fuels, before the first craft and under the warning after it. */
-const FUELS = [505, 180, 665];
-const FUELS_AFTER = [505, 270, 665];
+const FUELS = [920, 180, 675];
+const FUELS_AFTER = [920, 455, 675];
 const OPTION = (index) => `[data-choice-band-frame] >> nth=${index}`;
 
 const gm = (step, text) => ({ kicker: `GM setup · step ${step} of 4`, text });

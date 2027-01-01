@@ -29,6 +29,11 @@ The unified window holds five shared read-model stores — `crafting`, `inventor
 Which store a given change reaches is a claim about rendered behaviour, so it MUST be proved by MOUNTING the shell and driving one single-domain change per domain, with the expectation computed from the shipped domain-to-consumer mapping rather than restated as a second table.
 A source-text guard cannot see it: the subscription sites sit within a few hundred characters of one another, so a windowed text match is satisfied by any of them.
 
+### Back
+
+The player window's top bar (`ActorSelectTopBar`) offers Back beside the actor picker on every tab the bar shows on, returning to the previous tab with its scroll positions and undoing nothing.
+The shell's Back requirement in `design-system/spec.md` holds its rules; Crafting's own screens join the history in a later change.
+
 ### Actor and Sources
 
 - A persistent app header appears above the tab content and replaces separate
@@ -98,8 +103,7 @@ and the browse half is the one that scales with the corpus.
   viewer may not see it (`recipe-visibility/spec.md` § Per-Recipe Detail Hydration).
   `presentTools` is the Active Canvas Tool's virtual-present payload or null (`data-models/spec.md` § Session-Scoped Active Canvas Tool); a hydrated model is discarded when it changes.
 - **Only the selection is hydrated.**
-  The player app hydrates the selected recipe, falling back to the first visible row when the
-  player has selected nothing.
+  The player app hydrates the selected recipe, and nothing when the player has selected none.
   A first page's exact-evaluation count is therefore bounded by the page size and MUST be
   independent of corpus size.
 - **A hydrated model does not outlive its read pass.**
@@ -109,14 +113,12 @@ and the browse half is the one that scales with the corpus.
 - **Changing search, a filter or the page never re-hydrates an explicit selection.**
   Those are pure reads over the summary rows, and hydration is memoised per recipe for the
   life of the read pass, so a filter cannot re-hydrate a recipe already hydrated in it.
-  The one exception is the no-selection fallback: with nothing explicitly selected the app
-  shows the first visible row, and a filter that moves which row that is hydrates the new
-  one — once, and only when the fallback row actually changes.
-  That is bounded by the number of distinct rows a player's typing lands on, not by the
-  corpus, and it is the cost of showing the top result rather than an empty inspector.
+  A recipe a filter hides stays selected, and nothing hydrates in its place.
 - **The row and the inspector may disagree about materials, and only in one direction.**
   The row's optimistic verdict can read "available" where exact evaluation refuses, because
-  contended requirements are counted for every set that draws on them.
+  a group of several options, a tag option or an essence option may draw on stock another
+  group holds; demand for one component is totalled across the set first, so shared stock
+  is never counted twice.
   It can never read unavailable for a recipe exact evaluation would allow.
   Exact validation immediately before consumption remains authoritative and is unchanged.
 
@@ -848,8 +850,13 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - Each projected recipe carries exactly one `browseStatus` from the vocabulary:
   `available`, `locked`, `unknown`, `exhausted`, `missingMaterials`, `discovery`, `checkUnrollable`.
 - `checkUnrollable` states, before the player presses Craft, that the check the recipe's mode rolls would refuse this character before any roll — a target or pool path the character lacks, or another pre-roll target refusal — decided as the versioned descriptor decides it; it reads "Check can't roll" with its own blocking sentence.
-- `discovery` is the Discovery-Mode redacted state for an undiscovered recipe (a
-  player-facing "Undiscovered" badge).
+- `discovery` is the Discovery-Mode redacted state for an undiscovered recipe; its row reads "Check with your GM".
+- Each non-redacted summary carries a `requirementGap` of tokens and data (`data-models/spec.md` § RecipeSummary), and a redacted one carries `null`.
+- A row reads its status in words: "Craftable" for `available`; for `missingMaterials`, what the closest set lacks — "Needs {n} {name}", "Needs {n} components", "Needs 1 more component" (an unnamed group; a choice group uses its description), "Needs more {essence}", "Missing materials" (components and essences both short), "Needs {tool}", "Needs {n} tools", or "Missing a tool" (any one of several would do).
+- `locked`, `unknown`, `exhausted`, `requirementsUnmet` and `checkUnrollable` keep their own wording.
+- A recipe is almost craftable when its browse status is `missingMaterials` and, among the sets whose Tools are all available, the closest lacks exactly one component group, in any quantity, with no unmet prerequisite.
+  Essences, Tools and tag-only gaps never count.
+  It is a cheap upper bound: currency, checks and contention settle in the details pane.
 - `incomplete` is intentionally NOT a player badge: a recipe is either visible
   (and projected) or filtered out, so a player never sees an "incomplete"
   authoring state.
@@ -967,8 +974,10 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 
 #### Recipe List
 
-- A search box plus the favourites-only, craftable-only, crafting-system, and
-  category filter controls narrow the list.
+- A search box above the list narrows it.
+  A row's star favourites the recipe for the character chosen in the top bar, and the favourites shown change with that character.
+  A user who may not edit that character's favourites sees the star unavailable with a reason, and another client's change reaches an open window without a reload.
+  The favourites-only, craftable-only, crafting-system and category controls in the left column narrow it further.
 - Each row shows a neutral category badge for non-`general` categories, in both the
   normal and the uncraftable row layouts.
 - The badge is suppressed for `general` recipes so the default bucket is not tagged
@@ -988,12 +997,14 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - Category grouping headers and expandable category folders are explicitly deferred follow-ups.
 - Row status badges from `recipe-visibility/spec.md` evaluation, drawn from the `browseStatus`
   vocabulary:
-  - Available
+  - Craftable
   - Locked
   - Unknown or missing knowledge
   - Exhausted recipe item uses
-  - Missing materials
-  - Undiscovered (Discovery-Mode teaser-redacted recipe)
+  - What is missing, named from the recipe's `requirementGap`
+  - Check with your GM (Discovery-Mode teaser-redacted recipe)
+- Each row states its status in words under its name, before where the recipe is filed, so a row says what it lacks without a tooltip.
+  Where both do not fit on one line, the crafting system and category move to a second line before the status is cut short.
 
 #### Recipe Detail
 
@@ -1209,12 +1220,17 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
 
 #### Shopping List Panel
 
-- Session-scoped aggregation of materials needed for queued recipes.
+- Session-scoped aggregation of materials needed for queued recipes, drawn as the shopping page (§Crafting Layout).
 - A chosen All-of option is shopped as its parts, each merged with the other rows that name the same material.
-- Shown only on the Crafting tab.
+- Shown as the shopping page of the Crafting tab.
 - Essence shortages from first-class ingredient states and legacy set-level essence states retain the first nonblank GM-authored icon across aggregation.
   Later blank values do not erase it.
   Render-time canonical normalization uses `DEFAULT_ESSENCE_ICON` when the retained value is missing or unusable, without changing need/have totals.
+- Every requirement for one essence SHALL fold into one row, whatever amounts the recipes ask for and whichever way they ask, because all of them spend the same held amount.
+  Within one ingredient set the amounts add up, and across alternative sets the largest is taken.
+  The row is named by the essence alone, never with a recipe's amount.
+- A recipe's planned quantity is at most 99, however it is raised.
+- A queued recipe that no longer exists, or that the player can no longer see, says so and can only be removed.
 - The aggregation shops an essence requirement against the amount **held**, not the amount the plan delivers: `RecipeManager.evaluateShoppingRequirement` deliberately restates an essence state's `owned` as the `have` it aggregates on.
   This is the one place `owned` is reported as `have` (see §Per-Set Craftability), because `delivered` is capped at `need` and a shortage shopped against it would always read satisfied.
 - The aggregation SHALL evaluate against the selected crafting actor, not against the component-source actors alone.
@@ -1224,23 +1240,88 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
   A negative verdict is exempt and SHALL stand for any aggregate, because an actor who cannot pay for one craft cannot pay for more.
 - A currency row that presents no affordability verdict — whether because the world's configuration refused it or because the aggregate was never established — SHALL NOT count toward the missing-components total.
   That total names components the player can go and acquire, and neither row is one.
+- The shopping page heads with **Clear list**, which appears only while recipes are queued, and the heading keeps the library heading's height either way.
+  Three stat boxes follow: **Recipes**, **To find** and **Tools missing**.
+- Each queued recipe is a row with its status line, a button that opens its details, a quantity stepper that holds at one, and a remove control.
+  The row's controls are named for its recipe.
+- Beside the recipes, **Still to find** lists every component whose total need over the queue exceeds what is held, with the held and needed counts and the number still to get.
+  **In hand** lists every component whose held count meets its total need.
+  A component partly covered stays under Still to find.
+  The same component, essence or tool named by several queued recipes is one row, and a recipe queued more than once multiplies its need.
+- A tool the crafter lacks, or holds broken, is listed with **Missing** or **Needs repair**, and a tool an active station supplies is not listed.
+  Essences show the same held and needed counts, and a currency cost states its verdict without a balance.
+- A have and need count is announced as words, and its bare figures are hidden from assistive technology.
+- The page lays its lists in two columns when its own width is 720px or more, and in one below that, so the details pane opening beside it narrows the page and the layout follows.
+- Removing a recipe moves focus to the next row's open button, or the one before when it was last, and to **Browse all recipes** when none is left.
+  Clear list also moves focus to Browse all recipes.
+- With nothing queued the page shows the three stat boxes at zero and an empty state with **Browse all recipes**, which opens the recipe library.
 
-#### Right Rail (Run Summary or Shopping List)
+#### Crafting Layout
 
-- The right rail is a single keyed body that shows exactly one of two panels for
-  the current selection.
-- It shows the **Run Summary** when the selection has an active or just-completed
-  crafting run — in this iteration, a craft outcome recorded for the selection in
-  session state and not yet dismissed; otherwise it shows the **Shopping List**.
+- The Crafting tab has three regions: a left column, a main page and a details pane.
+  The column holds the pages and, while the recipe library is open, the recipe filters.
+  The main page is the recipe library or the shopping list.
+  There is no right-hand column.
+- The column's pages are **All recipes** and **Shopping list**, drawn as the shared navigation's labelled rows with the current page marked.
+  The shopping row shows how many recipes are queued.
+  Below them the library's filters (category, crafting system, favourites and craftable) work as they did beside the list.
+  The filters are not drawn on the shopping page.
+- The open page is per window and is not saved.
+  The library is the page when the tab opens.
+  Adding a recipe to the shopping list from a row does not change the page.
+  Changing the selected character keeps the open page.
+- The shopping page holds the shopping list at the page's width, and opening a queued recipe from it opens the details pane beside it.
+- No recipe is selected when the tab opens, and the page takes the width the pane would hold.
+  A starting selection still opens its recipe, and one that arrives while the shopping list is the page turns to the library first so the recipe's row is revealed.
+- A recipe's details open in a pane beside the page, a labelled region named for the recipe, with a close button in its top-right corner level with the header.
+  The pane shows while a recipe is selected, and while a Run Summary is showing with nothing selected, so a spent one-use recipe still reports its result.
+- At a content width of 960px or less one pane shows at a time, and the breakpoint is a container query on the layout's content box.
+  An open recipe's details replace the page, and closing them returns the page with its scroll position and focus kept.
+  In this mode the pane's corner close button gives way to a labelled "Close recipe" button at the pane's top left, so exactly one close control shows at any width.
+  The left column becomes a drawer opened by a **Browse** button at the top of the page.
+- While the drawer is open the rest of the crafting area is inert, a scrim button named "Close menu" closes it, and focus moves into it and returns to Browse when it closes.
+  Choosing a page closes the drawer, and changing a filter keeps it open.
+  Closing it while details replace the page moves focus to the pane's close control, because Browse is out of reach then.
+  Growing the window past the breakpoint closes it.
+- Closing the pane clears the selection and returns focus to the recipe's row, to its open button on the shopping page, or to the search field when neither is shown.
+  A queued recipe's open button names the recipe and is a separate control from the one that removes it.
+- Escape steps back one layer at a time: a modal, a popover, the drawer, search text the player is editing, an open requirement, then the pane.
+  An Escape that closes the drawer, a requirement or the pane is stopped, so Foundry's own Escape does not close the window, and a requirement closed this way does not open again at once.
+  Closing while a craft is running keeps that craft's summary, which shows when the craft ends.
+- A selection the listing no longer holds, with no Run Summary pinned for it, is cleared; a recipe a filter merely hides stays selected.
+
+##### Scenario: The window is narrow and a recipe is open
+
+- **WHEN** the content width is 960px or less and a recipe is open
+- **THEN** the details show and the page is hidden and inert
+- **AND** closing the details shows the page at the scroll position it had and returns focus to the recipe's row
+
+##### Scenario: The drawer is open
+
+- **WHEN** the player presses Browse at a content width of 960px or less
+- **THEN** the left column shows over the page with a "Close menu" scrim beside it, the page and the pane are inert and focus is inside the column
+- **AND** pressing Escape closes the drawer first, returns focus to Browse and leaves the details pane open
+
+##### Scenario: A page is chosen from the drawer
+
+- **WHEN** the player chooses the shopping list in the open drawer
+- **THEN** the drawer closes and the shopping list is the page
+
+#### Run Summary
+
+- A Run Summary shows only for the character who was selected when the craft started, and comes back for that character, undismissed, after another was chosen.
+  Entering the tab as another character shows none of it.
+- The **Run Summary** is a card at the top of the pane, above the recipe's details, with the **Discovery** notices inside it.
+  It shows for the selection or the recipe just crafted when that recipe has a craft outcome recorded in session state and not yet dismissed.
 - The Run Summary stays up for the recipe just crafted after the craft removes it from the listing (a spent one-use scroll): it keeps that recipe's name and art and its result, and the empty state does not replace it.
-  "Craft another" is disabled, with the reason "This recipe is no longer available.", until the player dismisses the summary or picks another recipe.
-- The Run Summary is **self-contained**: it surfaces the latest outcome and hosts one
-  craft action for the same recipe, plus a keyboard- and pointer-accessible Back
-  affordance that returns the rail to the Shopping List without losing the recorded
-  outcome.
-- The Run Summary's craft action — "Craft another", or "Continue in Journal" while the run has steps left — is a ghost button, so the recipe's identity header keeps the pane's one primary.
-  A craft in flight leaves it busy, like the header primary: it keeps focus, announces `aria-busy`, reads "Crafting…" and ignores a second press, and is never `disabled`.
-- "Craft another" re-invokes the craft seam for the same recipe and ingredient set, in every mode, and is disabled without the materials. "Continue in Journal" opens the unfinished run there.
+  It offers no craft action.
+- The Run Summary is **self-contained**: it surfaces the latest outcome, plus a keyboard- and pointer-accessible dismiss
+  button that hides the summary.
+  Dismissing it while a recipe is selected moves focus to the header's Craft button, or to the close button while that button is absent or disabled.
+  It names the recipe only when the header below does not name the same one, and takes at most about 45% of the pane.
+- The recipe's identity header holds the pane's one Craft button, which carries the `data-crafting-craft` hook and reads "Craft another" once a result is recorded.
+  A craft in flight leaves it busy: it keeps focus, announces `aria-busy`, reads "Crafting…" and ignores a second press, and is never `disabled`.
+- While the run has steps left, the summary offers "Continue in Journal", which opens the unfinished run there.
 - The Run Summary's result box keeps its `Craft complete` or failure head and states what was rolled, then the executed check's evidence rows.
   A `Rolled` row leads them for a summed check, on a success and on a failure, with a target or without one: the chat card's dice line, `1d20 (14) + 3 = 17`, or the total alone for a record without its formula.
   The head carries a bare total only where no such row is drawn, and a failure whose roll is stated repeats no message and never sends the player to the chat card.

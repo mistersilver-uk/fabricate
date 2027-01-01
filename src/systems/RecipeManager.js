@@ -44,7 +44,6 @@ import {
   displayGroups,
   resolveGroupDescription,
   resolveIngredientVisual,
-  shoppingIngredientKey,
 } from './recipeDisplayStates.js';
 import {
   ingredientMatchesItem,
@@ -70,6 +69,7 @@ import {
   resolvedToolsFor,
 } from './scopedEntityReads.js';
 import { SettingsCraftingDefinitionRepository } from './SettingsCraftingDefinitionRepository.js';
+import { shoppingIngredientKey } from './shoppingIngredientRows.js';
 import { SignatureValidator } from './SignatureValidator.js';
 import { selectedIngredientItems } from './stageReadiness.js';
 import { computeSystemVisibility } from './systemValidation.js';

@@ -182,6 +182,14 @@ function groupsOf(set) {
   }));
 }
 
+/** The most units a tag match can draw on, or `null` when it names no tag. */
+function heldForTags(match, tallies) {
+  const tags = Array.isArray(match?.tags) ? match.tags : [];
+  if (tags.length === 0) return null;
+  const held = tags.map((tag) => tallies.quantityByTag.get(String(tag)) ?? 0);
+  return match?.tagMatch === 'all' ? Math.min(...held) : held.reduce((a, b) => a + b, 0);
+}
+
 /**
  * Whether one option is plausibly covered, always an upper bound: component by exact quantity,
  * `any` tags by the sum, `all` tags by the minimum, an essence option by the held essence total
@@ -209,64 +217,148 @@ function optionIsPlausible(option, tallies) {
   }
 
   if (type === 'tags') {
-    const tags = Array.isArray(match?.tags) ? match.tags : [];
-    if (tags.length === 0) return true;
-    const held = tags.map((tag) => tallies.quantityByTag.get(String(tag)) ?? 0);
-    const bound = match?.tagMatch === 'all' ? Math.min(...held) : held.reduce((a, b) => a + b, 0);
-    return bound >= required;
+    const bound = heldForTags(match, tallies);
+    return bound === null || bound >= required;
   }
 
   return true;
 }
 
+/** The component id an option names, or `null` for an essence or tag option. */
+function componentIdOfOption(option) {
+  const match = option?.match;
+  const type = match?.type;
+  if (type !== 'component' && !(type == null && option?.componentId != null)) return null;
+  const componentId = match?.componentId ?? option?.componentId;
+  return componentId == null ? null : String(componentId);
+}
+
+/** What a short group is about: a component, an essence or a tag. */
+function groupKind(options) {
+  if (options.some((option) => componentIdOfOption(option) !== null)) return 'component';
+  return options.every((option) => option?.match?.type === 'essence') ? 'essence' : 'tag';
+}
+
+/** How many more units one implausible option needs, net of what is held. */
+function optionShortfall(option, tallies) {
+  const match = option?.match;
+  if (match?.type === 'essence') {
+    const held = tallies.essenceTotals.get(String(match.essenceId ?? '').trim()) ?? 0;
+    return (Number(match.amount) || 0) - held;
+  }
+  const required = Number(option?.quantity) || 0;
+  if (match?.type === 'tags') return required - (heldForTags(match, tallies) ?? 0);
+  return required - (tallies.quantityByComponentId.get(componentIdOfOption(option)) ?? 0);
+}
+
+/** A short group of several options, a tag option or an essence option, as a gap entry. */
+function groupShortage(group, options, tallies) {
+  const kind = groupKind(options);
+  const essenceOption = options.find((option) => option?.match?.type === 'essence');
+  return {
+    kind,
+    componentId: null,
+    essenceId: kind === 'essence' ? String(essenceOption?.match?.essenceId ?? '') || null : null,
+    quantity: Math.min(...options.map((option) => optionShortfall(option, tallies))),
+    description: typeof group?.description === 'string' ? group.description.trim() : '',
+  };
+}
+
+/**
+ * What one set is short of. A group of one component option adds to a per-component demand that
+ * is totalled over the whole set before it meets what is held, so stock shared by two groups is
+ * never counted twice. Any other group is short only when no option is plausible.
+ */
+function shortagesOfSet(set, tallies) {
+  const demand = new Map();
+  const shortages = [];
+  for (const group of groupsOf(set)) {
+    const options = Array.isArray(group?.options) ? group.options : [];
+    if (options.length === 0) continue;
+    const componentId = options.length === 1 ? componentIdOfOption(options[0]) : null;
+    const required = Number(options[0]?.quantity) || 0;
+    if (componentId !== null && required > 0) {
+      demand.set(componentId, (demand.get(componentId) ?? 0) + required);
+    } else if (options.every((option) => !optionIsPlausible(option, tallies))) {
+      shortages.push(groupShortage(group, options, tallies));
+    }
+  }
+  for (const [componentId, need] of demand) {
+    const held = tallies.quantityByComponentId.get(componentId) ?? 0;
+    if (need > held) {
+      shortages.push({
+        kind: 'component',
+        componentId,
+        essenceId: null,
+        quantity: need - held,
+        description: '',
+      });
+    }
+  }
+  return shortages;
+}
+
+/** The set's own essence requirements the held totals cannot cover. */
+function essenceShortagesOfSet(set, tallies) {
+  const shortages = [];
+  const essences = set?.essences && typeof set.essences === 'object' ? set.essences : {};
+  for (const [essenceId, required] of Object.entries(essences)) {
+    const amount = Number(required) || 0;
+    if (amount <= 0) continue;
+    const held = tallies.essenceTotals.get(String(essenceId)) ?? 0;
+    if (held < amount) {
+      shortages.push({
+        kind: 'essence',
+        componentId: null,
+        essenceId: String(essenceId),
+        quantity: amount - held,
+        description: '',
+      });
+    }
+  }
+  return shortages;
+}
+
+const unitsOf = (shortages) => shortages.reduce((sum, entry) => sum + entry.quantity, 0);
+
 /**
  * The Cheap Availability Projection: whether an actor plausibly has the materials,
  * from the tallies alone, never calling `evaluateCraftability` or `resolveIngredientSelection`.
- * An upper bound: contended stacks count for every group, so `true` means "looks makeable" and
- * `false` is definitive. Tools, checks, knowledge and currency are not consulted. Any set
- * suffices; a set needs every group plausible and its essences covered. `optimistic: true` is
- * part of the shape so no consumer reads the result as exact.
+ * Demand for one component is totalled across a set's single-option groups, so `false` is
+ * definitive; `true` still means "looks makeable", since a multi-option group and a tag or essence
+ * option may draw on stock another group holds. Tools, checks, knowledge and currency are not
+ * consulted. Any set suffices; a set needs every group plausible and its essences covered.
+ * `shortage` lists what the closest set lacks (fewest short groups, then fewest units), as
+ * `{ kind: component|essence|tag, componentId, essenceId, quantity, description }`.
+ * `optimistic: true` is part of the shape so no consumer reads the result as exact.
  */
 export function projectRecipeAvailability(tallies, recipe) {
   const sets = Array.isArray(recipe?.ingredientSets) ? recipe.ingredientSets : [];
-  const satisfied = { available: true, optimistic: true, missingEssenceIds: [] };
+  const satisfied = { available: true, optimistic: true, missingEssenceIds: [], shortage: [] };
   if (sets.length === 0) return { ...satisfied, unsatisfiedGroupCount: 0 };
 
   let best = null;
 
   for (const set of sets) {
-    let unsatisfiedGroupCount = 0;
-    for (const group of groupsOf(set)) {
-      const options = Array.isArray(group?.options) ? group.options : [];
-      if (options.length === 0) continue;
-      // A group is satisfied by any option, so the negation covers the whole group.
-      if (options.every((option) => !optionIsPlausible(option, tallies))) unsatisfiedGroupCount++;
-    }
-
-    const missingEssenceIds = [];
-    const essences = set?.essences && typeof set.essences === 'object' ? set.essences : {};
-    for (const [essenceId, required] of Object.entries(essences)) {
-      const amount = Number(required) || 0;
-      if (amount <= 0) continue;
-      if ((tallies.essenceTotals.get(String(essenceId)) ?? 0) < amount) {
-        missingEssenceIds.push(String(essenceId));
-      }
-    }
-
-    if (unsatisfiedGroupCount === 0 && missingEssenceIds.length === 0) {
-      return { ...satisfied, unsatisfiedGroupCount: 0 };
-    }
-    // Report the closest set's shortfall, not the first authored.
-    const shortfall = unsatisfiedGroupCount + missingEssenceIds.length;
-    if (best === null || shortfall < best.shortfall) {
-      best = { shortfall, unsatisfiedGroupCount, missingEssenceIds };
+    const groupShortages = shortagesOfSet(set, tallies);
+    const essenceShortages = essenceShortagesOfSet(set, tallies);
+    const shortage = [...groupShortages, ...essenceShortages];
+    if (shortage.length === 0) return { ...satisfied, unsatisfiedGroupCount: 0 };
+    const units = unitsOf(shortage);
+    if (
+      best === null ||
+      shortage.length < best.shortage.length ||
+      (shortage.length === best.shortage.length && units < best.units)
+    ) {
+      best = { shortage, units, groupCount: groupShortages.length, essenceShortages };
     }
   }
 
   return {
     available: false,
     optimistic: true,
-    missingEssenceIds: best?.missingEssenceIds ?? [],
-    unsatisfiedGroupCount: best?.unsatisfiedGroupCount ?? 0,
+    missingEssenceIds: best.essenceShortages.map((entry) => entry.essenceId),
+    unsatisfiedGroupCount: best.groupCount,
+    shortage: best.shortage,
   };
 }

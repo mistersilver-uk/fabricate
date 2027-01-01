@@ -155,6 +155,7 @@ export const PLAYER_SERVICE_KEYS = Object.freeze([
   'adjustGatheringStamina',
   'advanceCraftingRun',
   'alchemy',
+  'canEditFavouriteRecipes',
   'cancelCraftingRun',
   'confirmDialog',
   'craftErrorMessage',
@@ -941,6 +942,8 @@ export function withoutFoundryGlobals(run) {
 
 /** Canonical arguments for the player bag's forwarding keys, by key. */
 const PLAYER_ARGUMENTS = Object.freeze({
+  canEditFavouriteRecipes: ['pc-arden'],
+  getFavouriteRecipeIds: ['pc-arden'],
   getWorldTimeComponents: [1234],
   isTravelMarkerActor: ['Actor.marker'],
   navigateToCraftingRecipe: ['recipe-alpha'],
@@ -954,7 +957,7 @@ const PLAYER_ARGUMENTS = Object.freeze({
   setSelectedActorId: ['pc-arden'],
   setSelectedAlchemySystemId: ['sys-1'],
   setSelectedCraftingActorId: ['pc-arden'],
-  toggleFavouriteRecipe: ['recipe-alpha'],
+  toggleFavouriteRecipe: ['recipe-alpha', { actorId: 'pc-arden', favourite: true }],
 });
 
 /** The argument list one player service key is exercised with. */

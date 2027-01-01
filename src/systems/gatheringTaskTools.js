@@ -8,7 +8,12 @@ import {
   resolvePresentComponentIds,
   resolvePresentToolIds,
 } from '../gatheringToolRuntime.js';
-import { alternativesOf, toolAlternativeStandIn } from '../models/toolAlternatives.js';
+import {
+  alternativesOf,
+  bundleTools,
+  groupAlternatives,
+  toolAlternativeStandIn,
+} from '../models/toolAlternatives.js';
 import { resolveToolDisplayImage, resolveToolDisplayName } from '../models/toolDisplay.js';
 
 import { iterableToArray, normalizeStringList, stringOrNull } from './gatheringEngineInternals.js';
@@ -21,8 +26,9 @@ export const groupReferenceId = (group) => `alternatives:${String(group?.id ?? '
 /**
  * `{ tools, missingToolIds, disabledToolIds }` for `task` against the environment's Tool library.
  * A required id the library lacks or has switched off is a blocked reference. A group uses only
- * its members in the library and enabled: none is a blocked reference, one is that Tool, and more
- * are one stand-in carrying them as `alternatives`, named and drawn through `describe`.
+ * its alternatives whose Tools are all in the library and enabled: none is a blocked reference, one
+ * is that Tool (a bundle's Tools, each), and more are one stand-in carrying them as `alternatives`,
+ * named and drawn through `describe`.
  */
 export function resolveTaskTools({ environment, task, describe } = {}) {
   const library = libraryOf(environment);
@@ -35,16 +41,14 @@ export function resolveTaskTools({ environment, task, describe } = {}) {
     else if (tool.enabled === false) disabledToolIds.push(toolId);
     else tools.push(tool);
   }
-  // A group naming a Tool the task already requires is met by that requirement and adds nothing.
+  // A group with an alternative the task already requires is met by it and adds nothing.
   const required = new Set(tools.map((tool) => tool.id));
+  const usable = [...library.values()].filter((tool) => tool && tool.enabled !== false);
+  const met = (alternative) => bundleTools(alternative).every((tool) => required.has(tool.id));
   for (const group of alternativesOf(task)) {
-    const usable = normalizeStringList(group?.toolIds)
-      .map((toolId) => library.get(toolId))
-      .filter((tool) => tool && tool.enabled !== false);
-    if (usable.some((tool) => required.has(tool.id))) continue;
-    const toolIds = usable.map((tool) => tool.id);
-    const standIn = toolAlternativeStandIn({ id: group?.id, toolIds }, usable, describe);
-    if (standIn) tools.push(standIn);
+    if (groupAlternatives(group, usable, describe).some(met)) continue;
+    const standIn = toolAlternativeStandIn(group, usable, describe);
+    if (standIn) tools.push(...bundleTools(standIn));
     else missingToolIds.push(groupReferenceId(group));
   }
   tools.push(...iterableToArray(task?.tools)); // ratchet-exempt(world-scope): not-a-system
@@ -68,11 +72,7 @@ const libraryOf = (environment) =>
  * as a stand-in names them, else `unavailableLabel`; never the raw group reference.
  */
 function blockedGroupName({ group, library, describe, unavailableLabel }) {
-  const members = normalizeStringList(group?.toolIds)
-    .map((toolId) => library.get(toolId))
-    .filter(Boolean);
-  const toolIds = members.map((tool) => tool.id);
-  const named = toolAlternativeStandIn({ id: group?.id, toolIds }, members, describe);
+  const named = toolAlternativeStandIn(group, [...library.values()], describe);
   return named ? describe.nameOf(named) : unavailableLabel;
 }
 
@@ -111,7 +111,8 @@ export function normalizeToolResult(result) {
 
 /**
  * Availability with no availability service: a Tool is satisfied only when the station's
- * `presentTools` holds it for this task's system, and a stand-in when it holds any alternative.
+ * `presentTools` holds it for this task's system, and a stand-in when it holds every Tool of any
+ * one alternative.
  */
 export function presentToolsAvailability({ tools, presentTools, system, task }) {
   const presentScope = { presentTools, systemId: system?.id ?? task?.craftingSystemId ?? null };
@@ -119,7 +120,8 @@ export function presentToolsAvailability({ tools, presentTools, system, task }) 
   const presentToolIds = resolvePresentToolIds(presentScope);
   const present = (tool) =>
     presentToolIds.has(tool?.id) || presentComponents.has(tool?.componentId);
-  const missing = tools.filter((tool) => !(tool?.alternatives ?? [tool]).some(present));
+  const held = (alternative) => bundleTools(alternative).every(present);
+  const missing = tools.filter((tool) => !(tool?.alternatives ?? [tool]).some(held));
   return { available: missing.length === 0, missing, failedRequirements: [], items: [] };
 }
 

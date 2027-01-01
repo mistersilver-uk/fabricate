@@ -30,6 +30,7 @@
   import ComponentSourcesBar from './crafting/ComponentSourcesBar.svelte';
   import SearchablePopover from '../components/SearchablePopover.svelte';
   import Meter from '../components/Meter.svelte';
+  import ActorBarBackButton from './ActorBarBackButton.svelte';
 
   let {
     store = null,
@@ -38,6 +39,9 @@
     onActorChange = null,
     activeCanvasTool = null,
     sharedSurface = false,
+    canGoBack = false,
+    backScreen = '',
+    onBack = null,
   } = $props();
 
   const FALLBACK_PORTRAIT_ICON = 'fas fa-user';
@@ -203,28 +207,31 @@
        case address the portaled panel by, in the same way `.manager-travel-actor-popover` is
        World > Parties' capture hook: once the panel is appended to `.fabricate-app` it is no
        longer a descendant of anything this bar writes, so a hook has to travel ON it. -->
-  <SearchablePopover
-    options={actorOptions}
-    value={store?.selectedActorId ?? ''}
-    disabled={!hasActors}
-    pickerClass="actor-bar-picker"
-    popoverClass="actor-bar-popover"
-    triggerClass="actor-bar-trigger"
-    triggerButton={{ role: 'neutral', size: '38' }}
-    valueClass="actor-bar-trigger-label"
-    {triggerImg}
-    triggerIcon={FALLBACK_PORTRAIT_ICON}
-    triggerLabel={triggerName}
-    triggerTitle={triggerName}
-    ariaLabel={triggerName}
-    panelLabel={localize('FABRICATE.App.ActorBar.DialogLabel')}
-    searchPlaceholder={localize('FABRICATE.App.ActorBar.SearchPlaceholder')}
-    searchLabel={localize('FABRICATE.App.ActorBar.SearchLabel')}
-    emptyHint={pickerEmptyHint}
-    emptyDetail={pickerEmptyDetail}
-    noMatchesHint={pickerNoMatchesHint}
-    onSelect={chooseActor}
-  />
+  <div class="actor-bar-lead">
+    <SearchablePopover
+      options={actorOptions}
+      value={store?.selectedActorId ?? ''}
+      disabled={!hasActors}
+      pickerClass="actor-bar-picker"
+      popoverClass="actor-bar-popover"
+      triggerClass="actor-bar-trigger"
+      triggerButton={{ role: 'neutral', size: '38' }}
+      valueClass="actor-bar-trigger-label"
+      {triggerImg}
+      triggerIcon={FALLBACK_PORTRAIT_ICON}
+      triggerLabel={triggerName}
+      triggerTitle={triggerName}
+      ariaLabel={triggerName}
+      panelLabel={localize('FABRICATE.App.ActorBar.DialogLabel')}
+      searchPlaceholder={localize('FABRICATE.App.ActorBar.SearchPlaceholder')}
+      searchLabel={localize('FABRICATE.App.ActorBar.SearchLabel')}
+      emptyHint={pickerEmptyHint}
+      emptyDetail={pickerEmptyDetail}
+      noMatchesHint={pickerNoMatchesHint}
+      onSelect={chooseActor}
+    />
+    <ActorBarBackButton {canGoBack} screen={backScreen} {onBack} />
+  </div>
 
   {#if hasRightContext}
     <div class="actor-bar-right">
@@ -339,6 +346,8 @@
     justify-content: flex-start;
     gap: var(--fab-space-3);
     max-width: 260px;
+    min-width: 0;
+    width: 100%;
   }
 
   :global(.actor-bar-picker .actor-bar-trigger > i) {
@@ -352,6 +361,14 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     font-size: 13px;
+  }
+
+  .actor-bar-lead {
+    flex: 0 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--fab-space-3);
   }
 
   .actor-bar-right {

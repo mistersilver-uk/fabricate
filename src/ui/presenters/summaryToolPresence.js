@@ -9,12 +9,14 @@
  * button reads. It answers the sets whose Tools are all available, `[]` when none are, or `null`
  * when Tools rule nothing out or nothing could be asked (no source actor, no Tool seams).
  * An upper bound like the cheap rule: a Tool held only as one of the set's ingredients counts.
+ * Its `missingBySet(stepRecipe)` answers, per set, the Tools that set still lacks as
+ * `{ toolId, name, anyOf }`, reading the same per-pass Tool answers.
  *
  * @param {object} input
  * @param {object|null} input.recipeManager The pass's manager, a station view included.
  * @param {object[]} input.craftSources The crafting actor and its component sources.
  * @param {object|null} [input.craftingActor] The actor whose prerequisites gate a station's Tool.
- * @returns {(stepRecipe: object) => object[]|null}
+ * @returns {((stepRecipe: object) => object[]|null) & {missingBySet: (stepRecipe: object) => object[][]}}
  */
 export function createToolReadySetsProbe({ recipeManager, craftSources, craftingActor = null }) {
   const sources = Array.isArray(craftSources) ? craftSources.filter(Boolean) : [];
@@ -23,28 +25,62 @@ export function createToolReadySetsProbe({ recipeManager, craftSources, crafting
     typeof recipeManager?.getToolsForSet !== 'function' ||
     typeof recipeManager?.resolveToolStates !== 'function'
   ) {
-    return () => null;
+    return Object.assign(() => null, { missingBySet: () => [] });
   }
 
-  const availableByKey = new Map();
-  const toolAvailable = (recipe, tool) => {
+  const statusByKey = new Map();
+  const toolStatus = (recipe, tool) => {
     const toolId = String(tool?.id ?? '');
-    const key = toolId ? `${recipe?.craftingSystemId ?? ''}\u{0}${toolId}` : null;
-    if (key !== null && availableByKey.has(key)) return availableByKey.get(key);
+    // A group's or a bundle's id repeats across recipes naming other Tools, so only a Tool is cached.
+    const isTool = toolId && !tool?.alternatives && !tool?.allOf;
+    const key = isTool ? `${recipe?.craftingSystemId ?? ''}\u{0}${toolId}` : null;
+    if (key !== null && statusByKey.has(key)) return statusByKey.get(key);
     const [state] = recipeManager.resolveToolStates(recipe, [tool], sources, {
       primaryActor: craftingActor,
     });
-    const available = state?.available === true;
-    if (key !== null) availableByKey.set(key, available);
-    return available;
+    const status = {
+      available: state?.available === true,
+      toolId: toolId || null,
+      name: String(state?.name ?? tool?.name ?? '').trim(),
+      anyOf: Array.isArray(tool?.alternatives),
+    };
+    if (key !== null) statusByKey.set(key, status);
+    return status;
   };
-  const toolsReady = (stepRecipe, set) =>
-    recipeManager.getToolsForSet(stepRecipe, set).every((tool) => toolAvailable(stepRecipe, tool));
+  const missingTools = (stepRecipe, set) =>
+    recipeManager
+      .getToolsForSet(stepRecipe, set)
+      .map((tool) => toolStatus(stepRecipe, tool))
+      .filter((status) => !status.available)
+      .map(({ toolId, name, anyOf }) => ({ toolId, name, anyOf }));
+  const setsOf = (stepRecipe) =>
+    Array.isArray(stepRecipe?.ingredientSets) ? stepRecipe.ingredientSets : [];
 
-  return (stepRecipe) => {
-    const sets = Array.isArray(stepRecipe?.ingredientSets) ? stepRecipe.ingredientSets : [];
-    if (sets.length === 0) return toolsReady(stepRecipe, null) ? null : [];
-    const ready = sets.filter((set) => toolsReady(stepRecipe, set));
+  const probe = (stepRecipe) => {
+    const sets = setsOf(stepRecipe);
+    if (sets.length === 0) return missingTools(stepRecipe, null).length === 0 ? null : [];
+    const ready = sets.filter((set) => missingTools(stepRecipe, set).length === 0);
     return ready.length === sets.length ? null : ready;
+  };
+  const missingBySet = (stepRecipe) => {
+    const sets = setsOf(stepRecipe);
+    return (sets.length === 0 ? [null] : sets).map((set) => missingTools(stepRecipe, set));
+  };
+  return Object.assign(probe, { missingBySet });
+}
+
+/**
+ * The probe as one read per recipe: `{ toolReadySets, missingTools }`, where `missingTools` holds
+ * what each set lacks only when no set has all its Tools, since only then does a row name a Tool.
+ *
+ * @param {Parameters<typeof createToolReadySetsProbe>[0]} input
+ * @returns {(stepRecipe: object) => {toolReadySets: object[]|null, missingTools: object[][]|null}}
+ */
+export function createToolReadinessProbe(input) {
+  const probe = createToolReadySetsProbe(input);
+  return (stepRecipe) => {
+    const toolReadySets = probe(stepRecipe);
+    const blocked = Array.isArray(toolReadySets) && toolReadySets.length === 0;
+    return { toolReadySets, missingTools: blocked ? probe.missingBySet(stepRecipe) : null };
   };
 }

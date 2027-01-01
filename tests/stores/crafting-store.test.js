@@ -28,6 +28,8 @@ function makeServices(overrides = {}) {
     craftRecipe: [],
     notify: [],
     toggleFavourite: [],
+    toggleFavouriteOptions: [],
+    favouriteWrites: { active: 0, most: 0 },
     evaluateSelectedSet: [],
   };
   // Stateful favourites fake so toggleFavourite round-trips like the real setting.
@@ -67,14 +69,19 @@ function makeServices(overrides = {}) {
     getCraftingSourceActors: () => overrides.sourceActors ?? [],
     getSelectedCraftingActorId: () => overrides.actorId ?? 'actor-1',
     getCraftingComponentSourceIds: () => overrides.sourceIds ?? [],
-    getFavouriteRecipeIds: () => [...favourites],
-    toggleFavouriteRecipe: (id) => {
+    getFavouriteRecipeIds: (actorId) => [...(overrides.favouritesByActor?.[actorId] ?? favourites)],
+    canEditFavouriteRecipes: () => overrides.canEditFavourites ?? true,
+    toggleFavouriteRecipe: async (id, options) => {
       calls.toggleFavourite.push(id);
-      if (id) {
-        favourites = favourites.includes(id)
-          ? favourites.filter((entry) => entry !== id)
-          : [...favourites, id];
-      }
+      calls.toggleFavouriteOptions.push(options);
+      const writes = calls.favouriteWrites;
+      writes.most = Math.max(writes.most, (writes.active += 1));
+      await Promise.resolve();
+      writes.active -= 1;
+      if (overrides.refuseFavourite) return null;
+      favourites = options?.favourite
+        ? [...favourites, id]
+        : favourites.filter((entry) => entry !== id);
       return [...favourites];
     },
   };
@@ -114,21 +121,22 @@ async function setupCraftingStoreCompiler(prefix) {
 
 const CRAFTING_STORE_SHAPE = {
   getters: [
-    'availableCategories', 'availableSystems', 'categoryFilter', 'craftInFlight', 'craftableOnly',
+    'availableCategories', 'availableSystems', 'canEditFavourites', 'categoryFilter', 'craftInFlight', 'craftableOnly',
     'error', 'essenceScopeKey', 'favouriteIds', 'favouritesOnly', 'lastRollResult', 'listing',
     'loadedOnce', 'loading', 'openSlotId', 'orderAnnouncement', 'orderedProgressiveStages',
     'page', 'pageCount', 'pageItems', 'pageSize', 'progressiveOrders', 'railSlots', 'search',
     'selectedCraftability', 'selectedEssenceAllocation', 'selectedIngredientOptions',
     'selectedIngredientSetId', 'selectedRecipe', 'selectedRecipeId', 'selectedSet',
-    'selectedSummary', 'shoppingAggregate', 'shoppingEntries', 'slotAnnouncement', 'stageOrderCustom', 'systemFilter',
+    'screen', 'selectedSummary', 'shoppingAggregate', 'shoppingEntries', 'slotAnnouncement', 'stageOrderCustom', 'systemFilter',
     'visibleRecipes', 'worldTimeTick',
   ],
   methods: [
     'addToShoppingList', 'chooseIngredientOption', 'chooseIngredientSet', 'clearShoppingList',
-    'craft', 'decrementShoppingList', 'flushProgressiveOrder', 'load', 'openSlot', 'pickForMe',
+    'craft', 'flushProgressiveOrder', 'load', 'openSlot', 'pickForMe',
     'removeFromShoppingList', 'reorderProgressiveStage', 'resetStageOrder', 'select', 'setCategoryFilter',
+    'setShoppingQuantity',
     'setCraftableOnly', 'setEssenceAllocation', 'setFavouritesOnly', 'setPage', 'setPageSize',
-    'setSearch', 'setSystemFilter', 'tickWorldTime', 'toggleFavourite',
+    'setScreen', 'setSearch', 'setSystemFilter', 'tickWorldTime', 'toggleFavourite',
   ],
 };
 
@@ -144,12 +152,24 @@ describe('craftingStore', () => {
     compiler.cleanup();
   });
 
-  it('returns exactly the 61 public members the crafting view reads, each still a getter', () => {
+  it('returns exactly the 63 public members the crafting view reads, each still a getter', () => {
     const store = createCraftingStore({ services: makeServices().services });
     const shape = expectedMemberKinds(CRAFTING_STORE_SHAPE);
 
     assert.deepEqual(Object.keys(store).sort(), Object.keys(shape));
     assert.deepEqual(storeMemberKinds(store), shape);
+  });
+
+  it('opens on the library, switches pages, and keeps the page per store', () => {
+    const store = createCraftingStore({ services: makeServices().services });
+    const other = createCraftingStore({ services: makeServices().services });
+    assert.equal(store.screen, 'library');
+    store.setScreen('shopping');
+    flushSync();
+    assert.equal(store.screen, 'shopping');
+    assert.equal(other.screen, 'library', 'another window keeps its own page');
+    store.setScreen('nowhere');
+    assert.equal(store.screen, 'library', 'an unknown page is the library');
   });
 
   it('load fetches the listing with the current actor + source ids and sets loadedOnce', async () => {
@@ -391,14 +411,76 @@ describe('craftingStore', () => {
     const store = createCraftingStore({ services });
     await store.load();
 
-    store.toggleFavourite('r1');
+    const pending = store.toggleFavourite('r1');
     flushSync();
+    assert.deepEqual(store.favouriteIds, ['r1'], 'the list changes before the write lands');
+    await pending;
     assert.deepEqual(store.favouriteIds, ['r1'], 'favourite persisted and reflected');
     assert.deepEqual(calls.toggleFavourite, ['r1']);
+    assert.deepEqual(calls.toggleFavouriteOptions[0], { actorId: 'actor-1', favourite: true });
 
-    store.toggleFavourite('r1');
+    await store.toggleFavourite('r1');
     flushSync();
     assert.deepEqual(store.favouriteIds, [], 'toggling again removes it');
+    assert.equal(calls.toggleFavouriteOptions[1].favourite, false);
+  });
+
+  it('queues quick toggles in order, each naming the state it wants', async () => {
+    const { services, calls } = makeServices({ listing: { summaries: [recipe('r1', 'Sword')] } });
+    const store = createCraftingStore({ services });
+    await store.load();
+    const first = store.toggleFavourite('r1');
+    const second = store.toggleFavourite('r1');
+    await Promise.all([first, second]);
+    assert.deepEqual(
+      calls.toggleFavouriteOptions.map((options) => options.favourite),
+      [true, false]
+    );
+    assert.deepEqual(store.favouriteIds, []);
+    assert.equal(calls.favouriteWrites.most, 1, 'never two writes in flight');
+  });
+
+  it('restores the stored list and tells the player when the write is refused', async () => {
+    const { services, calls } = makeServices({
+      listing: { summaries: [recipe('r1', 'Sword')] },
+      refuseFavourite: true,
+    });
+    const store = createCraftingStore({ services });
+    await store.load();
+    await store.toggleFavourite('r1');
+    flushSync();
+    assert.deepEqual(store.favouriteIds, []);
+    assert.deepEqual(calls.notify, [
+      keyed.format('FABRICATE.App.Crafting.Browser.FavouriteNotSaved'),
+    ]);
+  });
+
+  it('does not toggle when the user may not change this character', async () => {
+    const { services, calls } = makeServices({
+      listing: { summaries: [recipe('r1', 'Sword')] },
+      canEditFavourites: false,
+    });
+    const store = createCraftingStore({ services });
+    await store.load();
+    await store.toggleFavourite('r1');
+    assert.equal(store.canEditFavourites, false);
+    assert.deepEqual(calls.toggleFavourite, []);
+    assert.deepEqual(store.favouriteIds, []);
+  });
+
+  it("reads the favourites of the character in the top bar, so they change with it", async () => {
+    let actorId = 'actor-1';
+    const { services } = makeServices({
+      listing: { summaries: [recipe('r1', 'Sword')] },
+      favouritesByActor: { 'actor-1': ['r1'], 'actor-2': [] },
+    });
+    services.getSelectedCraftingActorId = () => actorId;
+    const store = createCraftingStore({ services });
+    await store.load();
+    assert.deepEqual(store.favouriteIds, ['r1']);
+    actorId = 'actor-2';
+    await store.load();
+    assert.deepEqual(store.favouriteIds, []);
   });
 
   it('selects a recipe and resets the chosen ingredient set', async () => {
@@ -524,6 +606,31 @@ describe('craftingStore', () => {
     store.clearShoppingList();
     flushSync();
     assert.deepEqual(store.shoppingEntries, []);
+  });
+
+  it('sets a queued quantity, and drops the recipe at zero or less', async () => {
+    const { services } = makeServices();
+    const store = createCraftingStore({ services });
+
+    store.addToShoppingList('r1', 1);
+    store.addToShoppingList('r2', 1);
+    store.setShoppingQuantity('r1', 5);
+    store.setShoppingQuantity('missing', 4);
+    flushSync();
+    assert.deepEqual(store.shoppingEntries, [
+      { recipeId: 'r1', quantity: 5 },
+      { recipeId: 'r2', quantity: 1 },
+    ]);
+
+    store.setShoppingQuantity('r1', 0);
+    for (const junk of [NaN, null, '', undefined]) store.setShoppingQuantity('r2', junk);
+    flushSync();
+    assert.deepEqual(store.shoppingEntries, [{ recipeId: 'r2', quantity: 1 }]);
+
+    store.setShoppingQuantity('r2', 500);
+    assert.equal(store.shoppingEntries[0].quantity, 99);
+    store.addToShoppingList('r2', 1);
+    assert.equal(store.shoppingEntries[0].quantity, 99, 'adding stops at the same most');
   });
 
   // The app re-loads when the active canvas station changes, and the Tool consult behind the
@@ -1549,11 +1656,7 @@ describe('craftingStore detail hydration', () => {
     );
   });
 
-  it('hydrates the NEW fallback row when a filter moves it and nothing is selected', async () => {
-    // The qualified half of the same rule, pinned so the spec text and the code cannot drift
-    // apart again: with no explicit selection the app shows the first visible row, and a
-    // filter that changes which row that is does hydrate the new one, once per distinct id,
-    // never once per keystroke.
+  it('selects nothing by default, and keeps a selection a filter hides', async () => {
     const { services, calls } = makeServices({ listing: twoRowListing() });
     const store = createCraftingStore({ services });
     await store.load();
@@ -1561,36 +1664,29 @@ describe('craftingStore detail hydration', () => {
     void store.selectedRecipe;
     flushSync();
 
-    assert.deepEqual(
-      calls.hydrateCraftingRecipe.map((call) => call.recipeId),
-      ['r1'],
-      'the fallback row is the first visible one'
-    );
+    assert.equal(store.selectedSummary, null, 'no row is selected until one is chosen');
+    assert.equal(store.selectedRecipe, null);
+    assert.deepEqual(calls.hydrateCraftingRecipe, [], 'nothing is hydrated for no selection');
 
+    store.select('r1');
+    flushSync();
+    void store.selectedRecipe;
+    flushSync();
     store.setSearch('bell');
     flushSync();
     void store.selectedRecipe;
     flushSync();
 
+    assert.equal(store.selectedSummary?.id, 'r1', 'the hidden recipe stays selected');
     assert.deepEqual(
       calls.hydrateCraftingRecipe.map((call) => call.recipeId),
-      ['r1', 'r2'],
-      'the fallback moved, so the new row is hydrated'
+      ['r1'],
+      'a filter hydrates nothing more'
     );
 
-    // And typing on without moving the fallback again costs nothing more.
-    store.setSearch('bello');
+    store.select(null);
     flushSync();
-    void store.selectedRecipe;
-    flushSync();
-
-    // NOT proof of per-id memoisation (the two assertions above already pin that: one hydration per
-    // distinct fallback id).
-    assert.equal(
-      calls.hydrateCraftingRecipe.length,
-      2,
-      'an unchanged fallback id triggers no further hydration ($derived equality, not store memoisation)'
-    );
+    assert.equal(store.selectedSummary, null, 'select(null) clears the selection');
   });
 });
 

@@ -55,7 +55,11 @@ import {
   playerCategoryOptions,
 } from '../../model/playerCategoryFilter.js';
 import { notifyAdditionalDice } from '../../presenters/additionalDicePrompt.js';
-import { aggregateShoppingList } from '../util/shoppingListAggregator.js';
+import {
+  addToQueue,
+  aggregateShoppingList,
+  setQueuedQuantity,
+} from '../util/shoppingListAggregator.js';
 import {
   isResolvedFailureOutcome,
   journalRefusalMessage,
@@ -69,8 +73,9 @@ import {
   suggestChoiceOverrides,
   switchesOntoEssence,
 } from '../util/requirementSlots.js';
-import { createListingLoad, createPageWindow, firstVisible } from './browseListing.svelte.js';
+import { createListingLoad, createPageWindow } from './browseListing.svelte.js';
 import { CRAFTING_DEFAULT_PAGE_SIZE } from './craftingPaging.js';
+import { createFavouriteRecipes } from './favouriteRecipes.svelte.js';
 import { createPlayerResultOrder } from './playerResultOrder.svelte.js';
 
 // Mirrors CRAFTING_BROWSE_STATUS.AVAILABLE (ui/presenters/CraftingListingBuilder.js). A
@@ -86,7 +91,7 @@ export function createCraftingStore({ services } = {}) {
         componentSourceActorIds: currentSourceIds(),
       }),
     onResult: () => {
-      favouriteIds = services?.getFavouriteRecipeIds?.() ?? [];
+      favourites.read();
       order.seed();
     },
   });
@@ -98,23 +103,11 @@ export function createCraftingStore({ services } = {}) {
   // heldItemId } } }`, empty for the default resolution. Kept across a set switch and reset with
   // the recipe; readers take `selectedIngredientOptions`, the selected set's alone.
   let ingredientOptionsBySet = $state({});
-  // The player's essence funding, keyed by the composed scope key
-  // (`setId` plus the model's active step id) → `{ [itemKey]: units }`. The engine
-  // consumes per set per step, so the pool is scoped the same way; a set-only key
-  // would carry a step-1 allocation into a step-2 craft.
-  //
-  // KEY PRESENCE IS THE "the player has funded this scope themselves" MARKER —
-  // deliberately the same idiom `selectedIngredientOptions` uses to tell an untouched
-  // choice from an explicitly made one, rather than a second parallel flag map that
-  // could drift out of step with the allocation it describes. A scope with no key
-  // defers to the resolver's greedy suggestion; a scope whose key maps to `{}` is an
-  // explicitly EMPTIED pool and is sent as exactly that.
-  //
-  // Reading the VALUE cannot tell the two apart, because `setEssenceAllocation`
-  // deletes a carrier's entry at zero: a player who zeroes their last allocated
-  // carrier leaves `{}` behind, and a `length > 0` test reads that as "no allocation
-  // at all" and silently snaps the pool back to the suggestion they just cleared —
-  // a control that appears to work while its value goes nowhere.
+  // The player's essence funding, keyed by the composed scope key (`setId` plus the active step
+  // id) → `{ [itemKey]: units }`, because the engine consumes per set per step.
+  // Key presence marks a scope the player funded themselves: a scope with no key defers to the
+  // resolver's suggestion, and a key mapping to `{}` is an emptied pool sent as exactly that.
+  // Reading the value cannot tell them apart, since a zeroed carrier leaves `{}` behind.
   let selectedEssenceAllocation = $state({});
   // The chooser the player last opened, as `${scopeKey}:${slotId}`. Stored raw and
   // RE-VALIDATED on read (see `openSlotId`): a bare sticky key opens a stale — or
@@ -131,11 +124,13 @@ export function createCraftingStore({ services } = {}) {
   let lastRollResult = $state({});
   let worldTimeTick = $state(0);
   // Left-column filters (client-local browse state, alongside search/pagination).
-  let favouriteIds = $state([]);
+  const favourites = createFavouriteRecipes({ services, currentActorId });
   let favouritesOnly = $state(false);
   let craftableOnly = $state(false);
   let systemFilter = $state(null);
   let categoryFilter = $state(null);
+  // The open page, per window and never saved.
+  let screen = $state('library');
 
   /** Resolve the current component-source actor ids, preferring the sibling store. */
   function currentSourceIds() {
@@ -173,7 +168,7 @@ export function createCraftingStore({ services } = {}) {
   const visibleRecipes = $derived.by(() => {
     const recipes = Array.isArray(listing?.summaries) ? listing.summaries : [];
     const query = search.trim().toLowerCase();
-    const favourites = new Set(favouriteIds);
+    const favouriteSet = new Set(favourites.ids);
     const filtered = recipes.filter((recipe) => {
       if (
         query.length > 0 &&
@@ -183,7 +178,7 @@ export function createCraftingStore({ services } = {}) {
       ) {
         return false;
       }
-      if (favouritesOnly && !favourites.has(recipe?.id)) return false;
+      if (favouritesOnly && !favouriteSet.has(recipe?.id)) return false;
       if (craftableOnly && recipe?.browseStatus !== RECIPE_STATUS_AVAILABLE) return false;
       if (systemFilter && recipe?.systemId !== systemFilter) return false;
       if (activeCategory && !matchesCategory(recipe, activeCategory)) return false;
@@ -221,11 +216,9 @@ export function createCraftingStore({ services } = {}) {
 
   const selectedSummary = $derived.by(() => {
     const recipes = Array.isArray(listing?.summaries) ? listing.summaries : [];
-    if (recipes.length === 0) return null;
-    return (
-      recipes.find((recipe) => recipe?.id === selectedRecipeId) ??
-      firstVisible({ all: recipes, visible: visibleRecipes })
-    );
+    if (!selectedRecipeId) return null;
+    // A filter that hides the selected recipe leaves it selected: the lookup spans the whole listing.
+    return recipes.find((recipe) => recipe?.id === selectedRecipeId) ?? null;
   });
 
   // The hydrated rich models of this LOAD PASS, keyed by recipe id.
@@ -425,10 +418,7 @@ export function createCraftingStore({ services } = {}) {
     selectedIngredientSetId = null;
     ingredientOptionsBySet = {};
     resetRequirementSelection();
-    // Hydrate the exact detail here, on the click, rather than leaving it to the first
-    // reader. The derive below would fetch it anyway, so this buys no
-    // correctness — it buys attribution: the round-trip happens inside the interaction that
-    // asked for it instead of inside whichever render happened to read the model first.
+    // Hydrated on the click, so the round-trip belongs to the interaction that asked for it.
     hydrateDetail(selectedRecipeId);
   }
 
@@ -473,13 +463,6 @@ export function createCraftingStore({ services } = {}) {
   function setCategoryFilter(category) {
     categoryFilter = category ? String(category) : null;
     pageWindow.resetPage();
-  }
-
-  /** Toggle a recipe's favourite state, persisting through the services seam. */
-  function toggleFavourite(recipeId) {
-    if (!recipeId) return;
-    const next = services?.toggleFavouriteRecipe?.(recipeId);
-    favouriteIds = Array.isArray(next) ? next : favouriteIds;
   }
 
   // Re-choosing keeps every choice; a switch keeps each set's picks, dropping the pool and chooser.
@@ -601,26 +584,11 @@ export function createCraftingStore({ services } = {}) {
 
   /** Add (or bump) a recipe in the shopping list. */
   function addToShoppingList(recipeId, quantity = 1) {
-    if (!recipeId) return;
-    const qty = Math.max(1, Math.trunc(Number(quantity) || 1));
-    const existing = shoppingEntries.find((entry) => entry.recipeId === recipeId);
-    if (existing) {
-      shoppingEntries = shoppingEntries.map((entry) =>
-        entry.recipeId === recipeId ? { ...entry, quantity: entry.quantity + qty } : entry
-      );
-      return;
-    }
-    shoppingEntries = [...shoppingEntries, { recipeId, quantity: qty }];
+    shoppingEntries = addToQueue(shoppingEntries, recipeId, quantity);
   }
 
-  /** Decrement a shopping-list recipe's quantity by one, dropping it at zero. */
-  function decrementShoppingList(recipeId) {
-    if (!recipeId) return;
-    shoppingEntries = shoppingEntries
-      .map((entry) =>
-        entry.recipeId === recipeId ? { ...entry, quantity: entry.quantity - 1 } : entry
-      )
-      .filter((entry) => entry.quantity > 0);
+  function setShoppingQuantity(recipeId, quantity) {
+    shoppingEntries = setQueuedQuantity(shoppingEntries, recipeId, quantity);
   }
 
   function removeFromShoppingList(recipeId) {
@@ -800,7 +768,10 @@ export function createCraftingStore({ services } = {}) {
       return worldTimeTick;
     },
     get favouriteIds() {
-      return favouriteIds;
+      return favourites.ids;
+    },
+    get canEditFavourites() {
+      return favourites.canEdit;
     },
     /** The selected progressive recipe's stages in the player's chosen order. */
     get orderedProgressiveStages() {
@@ -863,6 +834,12 @@ export function createCraftingStore({ services } = {}) {
     get shoppingAggregate() {
       return shoppingAggregate;
     },
+    get screen() {
+      return screen;
+    },
+    setScreen(next) {
+      screen = next === 'shopping' ? 'shopping' : 'library';
+    },
     load,
     select,
     setSearch,
@@ -870,7 +847,7 @@ export function createCraftingStore({ services } = {}) {
     setCraftableOnly,
     setSystemFilter,
     setCategoryFilter,
-    toggleFavourite,
+    toggleFavourite: favourites.toggle,
     reorderProgressiveStage: order.reorder,
     flushProgressiveOrder: order.flush,
     // "Use GM's order": the committing reset, which speaks `announcement` in the list's region.
@@ -883,7 +860,7 @@ export function createCraftingStore({ services } = {}) {
     setEssenceAllocation,
     pickForMe,
     addToShoppingList,
-    decrementShoppingList,
+    setShoppingQuantity,
     removeFromShoppingList,
     clearShoppingList,
     craft,

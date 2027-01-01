@@ -10,6 +10,9 @@ manager-rail-expanded
 manager-rail-collapsed
 manager-selected-stacked
 manager-system-edit-normal
+manager-system-edit-art-filled
+manager-system-edit-art-empty
+manager-systems-art-library
 manager-system-edit-blocked
 manager-system-edit-alchemy-locked
 manager-system-edit-validation

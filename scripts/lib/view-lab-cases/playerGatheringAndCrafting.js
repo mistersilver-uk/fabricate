@@ -162,13 +162,16 @@ const TOOL_STATE = (state) =>
 const STATION_CHIP = (text) =>
   `:has(.actor-bar-tool-chip .actor-bar-condition-label:text-is("${text}"))`;
 
-/** Bend Horseshoe opened and queued on the shopping list, once or `times` over. */
+/** A left-column page, opened by its row. */
+const OPEN_PAGE = (id) => ({ selector: `[data-crafting-page-link="${id}"]` });
+/** Bend Horseshoe opened and queued on the shopping list, once or `times` over, then the list opened. */
 const QUEUE_CURRENCY_HORSESHOE = (times = 1) => [
   { selector: '.crafting-browser-search input', fill: 'Bend Horseshoe' },
   { selector: '.crafting-recipe-row[data-recipe-id="sm-r-horseshoe"]' },
   ...Array.from({ length: times }, () => ({
     selector: '.crafting-recipe-row[data-recipe-id="sm-r-horseshoe"] .crafting-recipe-row-add',
   })),
+  OPEN_PAGE('shopping'),
 ];
 /** The currency tile in the requirement rail, in the state a case is named for. */
 const CURRENCY_TILE = (state) =>
@@ -1095,7 +1098,7 @@ export const CASES = Object.freeze([
     smokeLabels: ['player-crafting-simple'],
     reaches: 'exact',
     query: { tab: 'crafting' },
-    steps: [],
+    steps: [{ selector: '.crafting-recipe-row' }],
     position: { width: 1100, height: 760 },
     kinds: ['player', 'crafting'],
     sourceMatches: [
@@ -1159,7 +1162,8 @@ export const CASES = Object.freeze([
     // A met tile with no have/need pip, and the queued recipe's shopping list drawing no currency chip.
     expectSelector:
       `.fabricate-app:has(${CURRENCY_TILE('met')}):not(:has([data-requirement-slot="s1-currency"] .fab-slot-pip))` +
-      ':has([data-shopping-entry="sm-r-horseshoe"]):not(:has([data-shopping-chip^="currency"]))',
+      ':has([data-crafting-page] [data-shopping-entry="sm-r-horseshoe"]):has([data-crafting-detail])' +
+      ':not(:has([data-shopping-chip^="currency"]))',
     kinds: ['player', 'crafting'],
     sourceMatches: CURRENCY_SOURCES,
   }),
@@ -1299,7 +1303,7 @@ export const CASES = Object.freeze([
     smokeLabels: [],
     reaches: 'beyond',
     query: { tab: 'crafting', journalCaseState: 'authority-unavailable' },
-    steps: [],
+    steps: [{ selector: '.crafting-recipe-row' }],
     position: { width: 1100, height: 760 },
     expectTab: 'crafting',
     expectSelector: '[data-recipe-authority-blocked]',
@@ -1651,7 +1655,7 @@ export const CASES = Object.freeze([
     // Window, and unreachable from fixture data: the legacy surface renders only from a set-level essences map.
     reaches: 'window',
     query: { tab: 'crafting' },
-    steps: [],
+    steps: [{ selector: '.crafting-recipe-row' }],
     kinds: ['player', 'crafting'],
     sourceMatches: [CRAFTING_SHARED, /^src\/ui\/svelte\/stores\/craftingStore/],
   }),
@@ -1678,7 +1682,47 @@ export const CASES = Object.freeze([
       {
         selector: '.crafting-recipe-row[data-recipe-id="sm-r-chainmail"] .crafting-recipe-row-add',
       },
+      OPEN_PAGE('shopping'),
     ],
+    kinds: ['player', 'crafting'],
+    sourceMatches: [CRAFTING_SHARED, CRAFTING_SIMPLE, /^src\/ui\/svelte\/stores\/craftingStore/],
+  }),
+  // The shopping page with nothing queued: the stat boxes at zero and the way back to the recipes.
+  playerCase({
+    id: 'player-crafting-shopping-empty',
+    label: 'Player app — Crafting shopping list, empty',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'crafting' },
+    steps: [OPEN_PAGE('shopping')],
+    position: { width: 1280, height: 860 },
+    expectTab: 'crafting',
+    expectSelector: '[data-crafting-page] [data-crafting-shopping-empty] [data-shopping-browse]',
+    kinds: ['player', 'crafting'],
+    sourceMatches: [CRAFTING_SHARED, /^src\/ui\/svelte\/stores\/craftingStore/],
+  }),
+  // Two queued recipes: what is still to find, what is in hand, and the tools to get or repair.
+  playerCase({
+    id: 'player-crafting-shopping-filled',
+    label: 'Player app — Crafting shopping list, filled',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'crafting' },
+    steps: [
+      { selector: '.crafting-browser-search input', fill: 'Rivet Chainmail' },
+      {
+        selector: '.crafting-recipe-row[data-recipe-id="sm-r-chainmail"] .crafting-recipe-row-add',
+      },
+      { selector: '.crafting-browser-search input', fill: 'Emberbrand' },
+      {
+        selector: '.crafting-recipe-row[data-recipe-id="sm-r-emberbrand"] .crafting-recipe-row-add',
+      },
+      OPEN_PAGE('shopping'),
+    ],
+    position: { width: 1280, height: 860 },
+    expectTab: 'crafting',
+    expectSelector:
+      '.fabricate-app:has([data-crafting-page] [data-shopping-entry="sm-r-chainmail"]):has([data-shopping-entry="sm-r-emberbrand"]):has([data-shopping-acquire-components])',
     kinds: ['player', 'crafting'],
     sourceMatches: [CRAFTING_SHARED, CRAFTING_SIMPLE, /^src\/ui\/svelte\/stores\/craftingStore/],
   }),
@@ -2084,15 +2128,33 @@ export const CASES = Object.freeze([
     smokeLabels: ['player-crafting-stacked'],
     reaches: 'exact',
     query: { tab: 'crafting' },
-    steps: [],
+    steps: [{ selector: '.crafting-recipe-row' }],
     position: { width: 1024, height: 860 },
     kinds: ['player', 'crafting', 'responsive'],
     expectLayout: responsiveLayout('.crafting-view-container', '.crafting-view-grid'),
+    // One pane shows: the page steps aside under the open recipe's details.
+    expectSelector:
+      '[data-crafting-page][inert] ~ [data-crafting-detail] [data-crafting-detail-pane]',
     sourceMatches: [
       CRAFTING_SHARED,
       /^src\/ui\/svelte\/stores\/craftingStore/,
       PLAYER_DETAIL_HEADER,
     ],
+  }),
+  // At a content width of 960px or less the left column is a drawer over the page.
+  playerCase({
+    id: 'player-crafting-drawer-open',
+    label: 'Player app — Crafting drawer open',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'crafting' },
+    steps: [{ selector: '[data-crafting-browse]' }],
+    position: { width: 1024, height: 860 },
+    expectTab: 'crafting',
+    expectLayout: responsiveLayout('.crafting-view-container', '.crafting-view-grid'),
+    expectSelector: '[data-crafting-column]:not([inert]) ~ [data-crafting-scrim]',
+    kinds: ['player', 'crafting', 'responsive'],
+    sourceMatches: [CRAFTING_SHARED, /^src\/ui\/svelte\/stores\/craftingStore/],
   }),
   iterativeCraftingCase({
     id: 'player-crafting-iterative-not-started',

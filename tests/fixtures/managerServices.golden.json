@@ -754,6 +754,9 @@
     "advanceCraftingRun": {
       "answeredBy": "advanceCraftingRun"
     },
+    "canEditFavouriteRecipes": {
+      "answeredBy": "canEditFavouriteRecipes"
+    },
     "cancelCraftingRun": {
       "answeredBy": "cancelCraftingRun"
     },
@@ -933,6 +936,10 @@
       }
     ],
     [
+      "fabricate.canEditFavouriteRecipes",
+      "pc-arden"
+    ],
+    [
       "fabricate.cancelCraftingRun",
       {
         "actorId": "pc-arden"
@@ -986,7 +993,8 @@
       }
     ],
     [
-      "fabricate.getFavouriteRecipeIds"
+      "fabricate.getFavouriteRecipeIds",
+      "pc-arden"
     ],
     [
       "fabricate.getGatheringConditions"
@@ -1197,7 +1205,11 @@
     ],
     [
       "fabricate.toggleFavouriteRecipe",
-      "recipe-alpha"
+      "recipe-alpha",
+      {
+        "actorId": "pc-arden",
+        "favourite": true
+      }
     ]
   ]
 }

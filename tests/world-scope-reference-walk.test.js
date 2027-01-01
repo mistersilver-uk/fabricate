@@ -184,12 +184,19 @@ const choiceGroup = (id) => ({
   ],
 });
 
+/** A Tool group with an all-of entry, so the walk must reach both of its Tool id lists. */
+const toolGroup = (id) => ({
+  id,
+  toolIds: ['tool-1'],
+  allOf: [{ id: `${id}-pair`, toolIds: ['tool-1', 'tool-2'] }],
+});
+
 function producedRecipe() {
   const ingredientSet = {
     id: 'is-1',
     name: 'Set',
     toolIds: ['tool-1'],
-    toolAlternatives: [{ id: 'ta-170', toolIds: ['tool-1'] }],
+    toolAlternatives: [toolGroup('ta-170')],
     // `IngredientSet.toJSON` omits an empty per-set quantity map, which would make
     // `recipes[].ingredientSets[].essences{}` unproducible and demote the site to the defensive
     // list; it is populated so the derivation genuinely covers it.
@@ -239,7 +246,7 @@ function producedRecipe() {
     craftingSystemId: 'sys-1',
     name: 'Recipe',
     toolIds: ['tool-1'],
-    toolAlternatives: [{ id: 'ta-201', toolIds: ['tool-1'] }],
+    toolAlternatives: [toolGroup('ta-201')],
     toolDisclosures: { 'tool-1': SHOWN },
     ingredientSets: [ingredientSet],
     resultGroups,
@@ -248,7 +255,7 @@ function producedRecipe() {
         id: 'step-1',
         name: 'Step',
         toolIds: ['tool-1'],
-        toolAlternatives: [{ id: 'ta-208', toolIds: ['tool-1'] }],
+        toolAlternatives: [toolGroup('ta-208')],
         ingredientSets: [{ ...ingredientSet, id: 'sis-1' }],
         resultGroups: [
           {
@@ -290,7 +297,7 @@ async function producedGatheringConfig(system) {
   const task = await store.addGatheringLibraryTask('sys-1');
   await store.updateGatheringLibraryTask('sys-1', task.id, {
     toolIds: ['tool-1'],
-    toolAlternatives: [{ id: 'ta-249', toolIds: ['tool-1'] }],
+    toolAlternatives: [toolGroup('ta-249')],
     consumedRequirements: [
       { options: [{ quantity: 2, match: { type: 'component', componentId: 'comp-1' } }] },
       { options: [{ match: { type: 'essence', essenceId: ESSENCE_KEY, amount: 3 } }] },

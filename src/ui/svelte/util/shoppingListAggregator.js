@@ -5,6 +5,28 @@
 // supplies none reports every currency requirement as missing however much the player carries. It
 // is not one of the component-source actors' roles — a source actor lends items, the actor pays.
 
+/** The most of one recipe a shopping list plans for. */
+export const MAX_SHOPPING_QUANTITY = 99;
+
+/** The queue with `quantity` more of a recipe, appended when it is new. */
+export function addToQueue(entries, recipeId, quantity = 1) {
+  if (!recipeId) return entries;
+  const extra = Math.max(1, Math.trunc(Number(quantity) || 1));
+  const held = entries.find((entry) => entry.recipeId === recipeId);
+  if (held) return setQueuedQuantity(entries, recipeId, held.quantity + extra);
+  return [...entries, { recipeId, quantity: Math.min(MAX_SHOPPING_QUANTITY, extra) }];
+}
+
+/** The queue with a recipe's quantity set; zero or less drops it, and an unqueued one is ignored. */
+export function setQueuedQuantity(entries, recipeId, quantity) {
+  if (!Number.isFinite(quantity)) return entries;
+  const next = Math.min(MAX_SHOPPING_QUANTITY, Math.trunc(quantity));
+  if (next <= 0) return entries.filter((entry) => entry.recipeId !== recipeId);
+  return entries.map((entry) =>
+    entry.recipeId === recipeId ? { ...entry, quantity: next } : entry
+  );
+}
+
 // Priority: componentId, itemUuid, currency description, description. A CURRENCY requirement is
 // namespaced separately even falling back to the same `description`, because the merge
 // sums `need` into one `totalNeed` and a price is not summable with an item quantity.
@@ -87,6 +109,20 @@ function _finaliseCurrency(entry) {
   };
 }
 
+// An essence asked for as an ingredient and one asked for by the set spend the same held pool, so
+// both fold under the essence's id.
+function _statesByPool(evaluation) {
+  const ingredientStates = [];
+  const essenceStates = [];
+  for (const state of evaluation?.ingredientStates ?? []) {
+    if (state.isEssence === true && state.essenceId) {
+      essenceStates.push({ ...state, type: state.essenceId });
+    } else ingredientStates.push(state);
+  }
+  essenceStates.push(...(evaluation?.essenceStates ?? []));
+  return { ingredientStates, essenceStates };
+}
+
 export function aggregateShoppingList(
   entries,
   recipeManager,
@@ -132,8 +168,7 @@ export function aggregateShoppingList(
           : recipeManager.evaluateCraftability(componentSourceActors, recipe, { craftingActor }))
       : { ingredientStates: [], essenceStates: [], toolStates: [] };
 
-    const ingredientStates = evaluation?.ingredientStates ?? [];
-    const essenceStates = evaluation?.essenceStates ?? [];
+    const { ingredientStates, essenceStates } = _statesByPool(evaluation);
     const toolStates = evaluation?.toolStates ?? [];
 
     for (const ing of ingredientStates) {
