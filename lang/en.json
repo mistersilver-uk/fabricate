@@ -1123,6 +1123,7 @@
         },
         "Detail": {
           "SelectHint": "Select a recipe to see how to craft it.",
+          "ClosePane": "Close details",
           "Duration": "Duration",
           "TotalDuration": "Total duration",
           "IngredientSetsTitle": "Ingredient options",
@@ -1308,7 +1309,7 @@
           "Started": "Crafting started",
           "StepCompleted": "Step complete",
           "Failed": "Craft failed",
-          "Dismiss": "Back to shopping list",
+          "DismissSummary": "Dismiss summary",
           "AwardPending": "A reward awaits your choice",
           "AwardPendingDetail": "Pick it there to claim it.",
           "OpenJournal": "Open in Journal",

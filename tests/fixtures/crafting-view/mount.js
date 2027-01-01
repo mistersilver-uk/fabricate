@@ -16,7 +16,7 @@ const count = Number(new URLSearchParams(location.search).get('count') ?? 13);
 const recipes = Array.from({ length: count }, (_, i) =>
   recipe({ id: `recipe-${i}`, name: `Recipe ${i}` })
 );
-const store = fakeCraftingStore({ recipes, pageItems: recipes.slice(0, 12) });
+const store = fakeCraftingStore({ selectedIndex: 0, recipes, pageItems: recipes.slice(0, 12) });
 
 mount(CraftingView, {
   target: playerViewHost(),

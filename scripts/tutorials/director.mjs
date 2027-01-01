@@ -22,10 +22,10 @@ export const REGIONS = Object.freeze({
   /** The player's inventory cards, and the open item's or the bulk selection's panel beside them. */
   pack: [80, 95, 800],
   packDetail: [870, 95, 730],
-  /** The player's open recipe, alone and with the crafting run beside it. */
+  /** The player's details pane: the open recipe, and the crafting run at the top of the same pane. */
   recipe: [505, 95, 665],
-  recipeAndRun: [480, 110, 1120],
-  run: [900, 100, 700],
+  recipeAndRun: [505, 95, 665],
+  run: [505, 95, 665],
   /** The alchemy bench beside the character's components, and beside their known recipes. */
   bench: [380, 200, 1210],
   benchAndKnown: [80, 158, 1210],

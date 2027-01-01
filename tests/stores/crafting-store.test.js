@@ -1549,11 +1549,7 @@ describe('craftingStore detail hydration', () => {
     );
   });
 
-  it('hydrates the NEW fallback row when a filter moves it and nothing is selected', async () => {
-    // The qualified half of the same rule, pinned so the spec text and the code cannot drift
-    // apart again: with no explicit selection the app shows the first visible row, and a
-    // filter that changes which row that is does hydrate the new one, once per distinct id,
-    // never once per keystroke.
+  it('selects nothing by default, and keeps a selection a filter hides', async () => {
     const { services, calls } = makeServices({ listing: twoRowListing() });
     const store = createCraftingStore({ services });
     await store.load();
@@ -1561,36 +1557,29 @@ describe('craftingStore detail hydration', () => {
     void store.selectedRecipe;
     flushSync();
 
-    assert.deepEqual(
-      calls.hydrateCraftingRecipe.map((call) => call.recipeId),
-      ['r1'],
-      'the fallback row is the first visible one'
-    );
+    assert.equal(store.selectedSummary, null, 'no row is selected until one is chosen');
+    assert.equal(store.selectedRecipe, null);
+    assert.deepEqual(calls.hydrateCraftingRecipe, [], 'nothing is hydrated for no selection');
 
+    store.select('r1');
+    flushSync();
+    void store.selectedRecipe;
+    flushSync();
     store.setSearch('bell');
     flushSync();
     void store.selectedRecipe;
     flushSync();
 
+    assert.equal(store.selectedSummary?.id, 'r1', 'the hidden recipe stays selected');
     assert.deepEqual(
       calls.hydrateCraftingRecipe.map((call) => call.recipeId),
-      ['r1', 'r2'],
-      'the fallback moved, so the new row is hydrated'
+      ['r1'],
+      'a filter hydrates nothing more'
     );
 
-    // And typing on without moving the fallback again costs nothing more.
-    store.setSearch('bello');
+    store.select(null);
     flushSync();
-    void store.selectedRecipe;
-    flushSync();
-
-    // NOT proof of per-id memoisation (the two assertions above already pin that: one hydration per
-    // distinct fallback id).
-    assert.equal(
-      calls.hydrateCraftingRecipe.length,
-      2,
-      'an unchanged fallback id triggers no further hydration ($derived equality, not store memoisation)'
-    );
+    assert.equal(store.selectedSummary, null, 'select(null) clears the selection');
   });
 });
 

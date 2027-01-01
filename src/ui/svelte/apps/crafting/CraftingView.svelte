@@ -2,8 +2,9 @@
 <!--
   CraftingView is the player Crafting tab content. It reads the shared
   services.crafting store and renders one of: loading, error, no-actor, empty, or
-  the populated 3-column layout (browser | recipe detail | shopping-list/run
-  summary).
+  the populated layout: the recipe browser and the shopping list, with a closable details pane
+  (the run summary, then the recipe detail) between them while a recipe is selected or a run
+  summary is showing.
 
   All browse/craft state lives in the store; this view threads store getters down
   into the prop-driven child components and routes their callbacks back to store
@@ -12,16 +13,20 @@
   stay current).
 -->
 <script>
+  import { tick } from 'svelte';
   import { localize, subscribeSceneChange, subscribeWorldTime } from '../../util/foundryBridge.js';
   import { journalRunReasonMessage } from '../../../presenters/journalRunReasons.js';
   import RecipeBrowser from './RecipeBrowser.svelte';
   import RecipeDetail from './RecipeDetail.svelte';
+  import CraftingDetailPane from './CraftingDetailPane.svelte';
   import ShoppingList from './ShoppingList.svelte';
   import RunSummaryPanel from './RunSummaryPanel.svelte';
   import ItemDetailsProvider from './ItemDetailsProvider.svelte';
   import PlayerViewState from '../PlayerViewState.svelte';
   import { openStartingRecipe } from './startingRecipe.js';
   import { revealRow } from '../../util/revealRow.js';
+  import { buildViewStates, enrichShoppingEntries } from './craftingViewStates.js';
+  import { escapeClosesPane, focusRecipeRow } from './detailPaneDismiss.js';
 
   // `startingSelection` is the window's `show()` request; only its `recipeId` is read here.
   let { services = null, startingSelection = null } = $props();
@@ -39,6 +44,10 @@
   // Cleared when the player dismisses the summary or picks another recipe.
   let craftedRecipe = $state(null);
   let craftingActorId = null;
+  let actorEffectRan = false;
+  // A summary belongs to the character who crafted it: a change of character hides every one the
+  // store holds, and the next craft shows its own.
+  let summariesHidden = $state(false);
 
   const selectedRecipe = $derived(store?.selectedRecipe ?? null);
   const listing = $derived(store?.listing ?? null);
@@ -55,43 +64,9 @@
     Boolean(store?.loadedOnce) && hasActor && summaries.length === 0 && !showRunSummary
   );
 
-  // The four branches this view can reach, in priority order, handed to the shared composition
-  // as data. The hook name and each value are the ones the smoke locators and the mounted
-  // suites already read, so neither is derived from `kind`.
-  const viewStates = $derived([
-    {
-      when: isLoading,
-      kind: 'loading',
-      hook: 'data-crafting-state',
-      value: 'loading',
-      icon: 'fas fa-spinner fa-spin',
-      message: localize('FABRICATE.App.Crafting.Loading'),
-    },
-    {
-      when: isError,
-      kind: 'error',
-      hook: 'data-crafting-state',
-      value: 'error',
-      icon: 'fas fa-triangle-exclamation',
-      message: localize('FABRICATE.App.Crafting.Error'),
-    },
-    {
-      when: isNoActor,
-      kind: 'empty',
-      hook: 'data-crafting-state',
-      value: 'no-actor',
-      icon: 'fas fa-user-slash',
-      message: localize('FABRICATE.App.Crafting.NoActor'),
-    },
-    {
-      when: isEmpty,
-      kind: 'empty',
-      hook: 'data-crafting-state',
-      value: 'empty',
-      icon: 'fas fa-hammer',
-      message: localize('FABRICATE.App.Crafting.Empty'),
-    },
-  ]);
+  const viewStates = $derived(
+    buildViewStates({ isLoading, isError, isNoActor, isEmpty }, localize)
+  );
 
   // The hydrated rich model, and the row it was hydrated from. The browser list highlights
   // the ROW, so a hydration that answers nothing leaves the selection visible rather than
@@ -176,8 +151,14 @@
     runRecipe?.id ? (store?.lastRollResult?.[runRecipe.id] ?? null) : null
   );
   const showRunSummary = $derived(
-    Boolean(runResult) && dismissedRunFor !== runRecipe?.id && runRecipe?.modeToken !== 'iterative'
+    Boolean(runResult) &&
+      !summariesHidden &&
+      dismissedRunFor !== runRecipe?.id &&
+      runRecipe?.modeToken !== 'iterative'
   );
+  // The pane holds the selection, or a summary that outlived it (a spent one-use recipe, or a
+  // pane closed while its craft was still running).
+  const showPane = $derived(Boolean(selectedRecipe) || showRunSummary);
   // A recipe the listing no longer holds, or that is not the selection "Craft another" would craft,
   // cannot be crafted from the summary.
   const runRecipeGone = $derived(
@@ -192,18 +173,7 @@
       services?.journal?.awardChoiceSettled?.(runResult.runId) !== true
   );
 
-  // Shopping-list entries enriched with display name/img from the listing.
-  const shoppingEntries = $derived(
-    (store?.shoppingEntries ?? []).map((entry) => {
-      const recipe = summaries.find((item) => item?.id === entry.recipeId) ?? null;
-      return {
-        recipeId: entry.recipeId,
-        quantity: entry.quantity,
-        name: recipe?.name ?? entry.recipeId,
-        img: recipe?.img ?? null,
-      };
-    })
-  );
+  const shoppingEntries = $derived(enrichShoppingEntries(store?.shoppingEntries, summaries));
 
   function onSelect(id) {
     craftedRecipe = null;
@@ -261,6 +231,7 @@
     if (!selectedRecipe) return;
     // A fresh craft re-opens the run summary for this recipe.
     dismissedRunFor = null;
+    summariesHidden = false;
     const started = selectedRecipe;
     craftedRecipe = started;
     const result = await store?.craft(started);
@@ -275,6 +246,25 @@
     dismissedRunFor = runRecipe?.id ?? null;
     craftedRecipe = null;
   }
+  // Closing clears the selection and hands focus back to its row. A summary still showing is
+  // dismissed with it, except while its craft is running: that one lands when the craft does.
+  function onClosePane() {
+    const closedId = selectedSummary?.id ?? null;
+    if (showRunSummary && !craftInFlight) onDismissRun();
+    store?.select(null);
+    void tick().then(() => focusRecipeRow(container, closedId));
+  }
+  function onViewKeydown(event) {
+    if (!showPane) return;
+    const closes = escapeClosesPane(event, {
+      search: store?.search ?? '',
+      openSlotId: store?.openSlotId ?? null,
+      root: container,
+    });
+    if (!closes) return;
+    event.preventDefault();
+    onClosePane();
+  }
 
   // Refetch on mount and whenever the shared actor selection changes. The shared
   // top bar is the single source of truth for the selected character, so persist
@@ -285,7 +275,11 @@
   $effect(() => {
     const actorId = actorBar?.selectedActorId ?? null;
     // A run summary belongs to the actor that crafted it.
-    if (actorId !== craftingActorId) craftedRecipe = null;
+    if (actorId !== craftingActorId) {
+      craftedRecipe = null;
+      if (actorEffectRan) summariesHidden = true;
+    }
+    actorEffectRan = true;
     craftingActorId = actorId;
     services?.setSelectedCraftingActorId?.(actorId ?? '');
     sourcesStore?.load();
@@ -323,9 +317,13 @@
 
 <PlayerViewState branches={viewStates}>
   <!-- The detail pane's rows and the run summary open item details through this provider's host. -->
-  <ItemDetailsProvider recipe={selectedRecipe} actorName={actorBar?.selectedActor?.name ?? ''}>
-    <div class="crafting-view-container" bind:this={container}>
-      <div class="crafting-view-grid" data-crafting-state="populated">
+  <ItemDetailsProvider
+    recipe={selectedRecipe ?? (showRunSummary ? runRecipe : null)}
+    actorName={actorBar?.selectedActor?.name ?? ''}
+  >
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div class="crafting-view-container" bind:this={container} onkeydown={onViewKeydown}>
+      <div class="crafting-view-grid" class:has-pane={showPane} data-crafting-state="populated">
         <div class="crafting-view-column crafting-view-column-left">
           <RecipeBrowser
             recipes={store?.pageItems ?? []}
@@ -354,55 +352,62 @@
           />
         </div>
 
-        <section class="crafting-view-column crafting-view-column-center" data-crafting-detail>
-          <RecipeDetail
-            recipe={selectedRecipe}
-            {selectedSetId}
-            {craftability}
-            {rollResult}
-            busy={craftInFlight}
-            {onChoose}
-            {onChooseOption}
-            {onCraft}
-            onContinue={openInJournal}
-            {progressiveStages}
-            {canReorderStages}
-            {stageAnnouncement}
-            {onReorderStage}
-            {onReorderStageSettled}
-            stageOrderCustom={store?.stageOrderCustom ?? false}
-            {onResetStageOrder}
-            steps={selectedRecipe?.steps ?? []}
-            {rail}
-            {activeStepId}
-            {displayedStepId}
-            {authorityRefusal}
-          />
-        </section>
+        {#if showPane}
+          <section class="crafting-view-column crafting-view-column-center" data-crafting-detail>
+            <CraftingDetailPane onClose={onClosePane}>
+              {#snippet summary()}
+                {#if showRunSummary}
+                  <RunSummaryPanel
+                    recipe={runRecipe}
+                    rollResult={runResult}
+                    {awardPending}
+                    gone={runRecipeGone || runRecipe?.id !== selectedRecipe?.id}
+                    canCraft={craftability?.canCraft === true}
+                    busy={craftInFlight}
+                    onCraftAnother={onCraft}
+                    onDismiss={onDismissRun}
+                    onOpenRun={openInJournal}
+                  />
+                {/if}
+              {/snippet}
+              {#if selectedRecipe}
+                <RecipeDetail
+                  recipe={selectedRecipe}
+                  {selectedSetId}
+                  {craftability}
+                  {rollResult}
+                  busy={craftInFlight}
+                  {onChoose}
+                  {onChooseOption}
+                  {onCraft}
+                  onContinue={openInJournal}
+                  {progressiveStages}
+                  {canReorderStages}
+                  {stageAnnouncement}
+                  {onReorderStage}
+                  {onReorderStageSettled}
+                  stageOrderCustom={store?.stageOrderCustom ?? false}
+                  {onResetStageOrder}
+                  steps={selectedRecipe?.steps ?? []}
+                  {rail}
+                  {activeStepId}
+                  {displayedStepId}
+                  {authorityRefusal}
+                />
+              {/if}
+            </CraftingDetailPane>
+          </section>
+        {/if}
 
         <section class="crafting-view-column crafting-view-column-right" data-crafting-right>
-          {#if showRunSummary}
-            <RunSummaryPanel
-              recipe={runRecipe}
-              rollResult={runResult}
-              {awardPending}
-              gone={runRecipeGone || runRecipe?.id !== selectedRecipe?.id}
-              canCraft={craftability?.canCraft === true}
-              busy={craftInFlight}
-              onCraftAnother={onCraft}
-              onDismiss={onDismissRun}
-              onOpenRun={openInJournal}
-            />
-          {:else}
-            <ShoppingList
-              aggregate={store?.shoppingAggregate ?? null}
-              entries={shoppingEntries}
-              onIncrement={(id) => store?.addToShoppingList(id, 1)}
-              onDecrement={(id) => store?.decrementShoppingList(id)}
-              onRemove={(id) => store?.removeFromShoppingList(id)}
-              onClear={() => store?.clearShoppingList()}
-            />
-          {/if}
+          <ShoppingList
+            aggregate={store?.shoppingAggregate ?? null}
+            entries={shoppingEntries}
+            onIncrement={(id) => store?.addToShoppingList(id, 1)}
+            onDecrement={(id) => store?.decrementShoppingList(id)}
+            onRemove={(id) => store?.removeFromShoppingList(id)}
+            onClear={() => store?.clearShoppingList()}
+          />
         </section>
       </div>
     </div>
@@ -420,20 +425,24 @@
     min-height: 0;
   }
 
-  /* No padding and no gap of its own: the left column carries the view's padding and the other two
-     are square pane sections flush to the content area's edges, so the recipe pager can run to the
+  /* No padding and no gap of its own: the left column carries the view's padding and the other
+     columns are square pane sections flush to the content area's edges, so the recipe pager can run to the
      centre pane's rule as the browse column's footer (design-system, player screens). */
   .crafting-view-grid {
     display: grid;
-    /* The centre column carries the denser minimum so it scales down with the side
-       columns instead of collapsing first; below the breakpoint the three columns
-       reflow into a single vertical stack. */
-    grid-template-columns: minmax(280px, 1fr) minmax(280px, 1.5fr) minmax(280px, 1fr);
+    /* With nothing selected the list takes the free width beside the shopping list. */
+    grid-template-columns: minmax(280px, 2.5fr) minmax(280px, 1fr);
     height: 100%;
     min-height: 0;
     box-sizing: border-box;
     background: var(--fab-surface);
     color: var(--fab-text);
+  }
+
+  /* The details pane carries the denser minimum so it scales down with the side columns instead of
+     collapsing first; below the breakpoint the columns reflow into a single vertical stack. */
+  .crafting-view-grid.has-pane {
+    grid-template-columns: minmax(280px, 1fr) minmax(280px, 1.5fr) minmax(280px, 1fr);
   }
 
   .crafting-view-column {
@@ -464,7 +473,8 @@
      938px wide, so the shared 960px boundary is deliberately reachable. Stacked, each
      pane runs the window's width with its rule turned to the top. */
   @container fabricate-crafting (max-width: 960px) {
-    .crafting-view-grid {
+    .crafting-view-grid,
+    .crafting-view-grid.has-pane {
       grid-template-columns: 1fr;
       grid-auto-rows: minmax(min-content, max-content);
       height: auto;

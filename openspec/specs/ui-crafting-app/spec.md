@@ -98,8 +98,7 @@ and the browse half is the one that scales with the corpus.
   viewer may not see it (`recipe-visibility/spec.md` § Per-Recipe Detail Hydration).
   `presentTools` is the Active Canvas Tool's virtual-present payload or null (`data-models/spec.md` § Session-Scoped Active Canvas Tool); a hydrated model is discarded when it changes.
 - **Only the selection is hydrated.**
-  The player app hydrates the selected recipe, falling back to the first visible row when the
-  player has selected nothing.
+  The player app hydrates the selected recipe, and nothing when the player has selected none.
   A first page's exact-evaluation count is therefore bounded by the page size and MUST be
   independent of corpus size.
 - **A hydrated model does not outlive its read pass.**
@@ -109,11 +108,7 @@ and the browse half is the one that scales with the corpus.
 - **Changing search, a filter or the page never re-hydrates an explicit selection.**
   Those are pure reads over the summary rows, and hydration is memoised per recipe for the
   life of the read pass, so a filter cannot re-hydrate a recipe already hydrated in it.
-  The one exception is the no-selection fallback: with nothing explicitly selected the app
-  shows the first visible row, and a filter that moves which row that is hydrates the new
-  one — once, and only when the fallback row actually changes.
-  That is bounded by the number of distinct rows a player's typing lands on, not by the
-  corpus, and it is the cost of showing the top result rather than an empty inspector.
+  A recipe a filter hides stays selected, and nothing hydrates in its place.
 - **The row and the inspector may disagree about materials, and only in one direction.**
   The row's optimistic verdict can read "available" where exact evaluation refuses, because
   contended requirements are counted for every set that draws on them.
@@ -1225,20 +1220,26 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
 - A currency row that presents no affordability verdict — whether because the world's configuration refused it or because the aggregate was never established — SHALL NOT count toward the missing-components total.
   That total names components the player can go and acquire, and neither row is one.
 
-#### Right Rail (Run Summary or Shopping List)
+#### Details Pane and Run Summary
 
-- The right rail is a single keyed body that shows exactly one of two panels for
-  the current selection.
-- It shows the **Run Summary** when the selection has an active or just-completed
-  crafting run — in this iteration, a craft outcome recorded for the selection in
-  session state and not yet dismissed; otherwise it shows the **Shopping List**.
+- No recipe is selected when the tab opens, and the recipe list takes the width the pane would hold.
+  A starting selection still opens its recipe.
+- A recipe's details open in a pane beside the list, with a close button.
+  The pane shows while a recipe is selected, and while a Run Summary is showing with nothing selected, so a spent one-use recipe still reports its result.
+- Closing the pane clears the selection and returns focus to the recipe's row.
+  Escape closes it when nothing above it is open: a modal, a popover, an open requirement, or search text the player is editing.
+  Closing while a craft is running keeps that craft's summary, which shows when the craft ends.
+- A Run Summary never shows for another character than the one who crafted.
+- The shopping list keeps the right column beside the pane.
+- The **Run Summary** is a card at the top of the pane, above the recipe's details, with the **Discovery** notices inside it.
+  It shows for the selection or the recipe just crafted when that recipe has a craft outcome recorded in session state and not yet dismissed.
 - The Run Summary stays up for the recipe just crafted after the craft removes it from the listing (a spent one-use scroll): it keeps that recipe's name and art and its result, and the empty state does not replace it.
   "Craft another" is disabled, with the reason "This recipe is no longer available.", until the player dismisses the summary or picks another recipe.
 - The Run Summary is **self-contained**: it surfaces the latest outcome and hosts one
-  craft action for the same recipe, plus a keyboard- and pointer-accessible Back
-  affordance that returns the rail to the Shopping List without losing the recorded
-  outcome.
+  craft action for the same recipe, plus a keyboard- and pointer-accessible dismiss
+  button that hides the summary.
 - The Run Summary's craft action — "Craft another", or "Continue in Journal" while the run has steps left — is a ghost button, so the recipe's identity header keeps the pane's one primary.
+  Only that header's Craft button carries the `data-crafting-craft` hook.
   A craft in flight leaves it busy, like the header primary: it keeps focus, announces `aria-busy`, reads "Crafting…" and ignores a second press, and is never `disabled`.
 - "Craft another" re-invokes the craft seam for the same recipe and ingredient set, in every mode, and is disabled without the materials. "Continue in Journal" opens the unfinished run there.
 - The Run Summary's result box keeps its `Craft complete` or failure head and states what was rolled, then the executed check's evidence rows.

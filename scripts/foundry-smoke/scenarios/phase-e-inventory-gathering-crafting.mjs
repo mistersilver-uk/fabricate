@@ -561,6 +561,8 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
         return { recipeSearch, row };
       }
 
+      await appShell.locator('[data-recipe-id] .crafting-recipe-row-main').first().click();
+      await appShell.locator('[data-crafting-detail-pane]').waitFor({ state: 'visible' });
       await assertNoScreenshotOverlays(page);
       await screenshot(page, 'player-crafting-simple');
 

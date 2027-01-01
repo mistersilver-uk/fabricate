@@ -30,6 +30,7 @@ describe('CraftingView run summary', () => {
 
   it('draws the result card once: the run summary owns it, the recipe body does not', async () => {
     const store = fakeCraftingStore({
+      selectedIndex: 0,
       recipes: [recipe()],
       lastRollResult: { 'recipe-1': { success: true, results: [] } },
     });
@@ -48,7 +49,11 @@ describe('CraftingView run summary', () => {
       success: true,
       results: [{ name: 'Spark', img: null, system: { quantity: 1 } }],
     };
-    const before = fakeCraftingStore({ recipes: [built], craft: async () => outcome });
+    const before = fakeCraftingStore({
+      selectedIndex: 0,
+      recipes: [built],
+      craft: async () => outcome,
+    });
     const target = await harness.mount({ services: services(before) });
     target.querySelector('[data-crafting-craft]').click();
     await new Promise((done) => setTimeout(done, 0));
@@ -70,7 +75,9 @@ describe('CraftingView run summary', () => {
       'and holds its result'
     );
     assert.equal(
-      summary.querySelector('[data-crafting-craft]').getAttribute('data-crafting-craft-disabled'),
+      summary
+        .querySelector('[data-crafting-run-craft-another]')
+        .getAttribute('data-crafting-run-craft-another-disabled'),
       'true',
       'Craft another is disabled, the recipe being gone'
     );
@@ -88,12 +95,13 @@ describe('CraftingView run summary', () => {
       crafted.push(started.id);
       return outcome;
     };
-    const before = fakeCraftingStore({ recipes: [scroll], craft });
+    const before = fakeCraftingStore({ selectedIndex: 0, recipes: [scroll], craft });
     const target = await harness.mount({ services: services(before) });
     target.querySelector('[data-crafting-craft]').click();
     await new Promise((done) => setTimeout(done, 0));
     // The listing moved on: another recipe is selected while the summary still names the scroll.
     const after = fakeCraftingStore({
+      selectedIndex: 0,
       recipes: [other],
       lastRollResult: { 'recipe-1': outcome },
       craft,
@@ -104,8 +112,12 @@ describe('CraftingView run summary', () => {
       summary.textContent.includes('Scroll of Sparks'),
       'the summary names the crafted recipe'
     );
-    const again = summary.querySelector('[data-crafting-craft]');
-    assert.equal(again.getAttribute('data-crafting-craft-disabled'), 'true', 'and cannot craft');
+    const again = summary.querySelector('[data-crafting-run-craft-another]');
+    assert.equal(
+      again.getAttribute('data-crafting-run-craft-another-disabled'),
+      'true',
+      'and cannot craft'
+    );
     again.click();
     await new Promise((done) => setTimeout(done, 0));
     assert.deepEqual(crafted, ['recipe-1'], 'nothing else was crafted');
@@ -113,7 +125,11 @@ describe('CraftingView run summary', () => {
 
   it('drops the pinned summary when the selected actor changes', async () => {
     const outcome = { success: true, results: [] };
-    const before = fakeCraftingStore({ recipes: [recipe()], craft: async () => outcome });
+    const before = fakeCraftingStore({
+      selectedIndex: 0,
+      recipes: [recipe()],
+      craft: async () => outcome,
+    });
     const target = await harness.mount({
       services: services(before, { actorBar: { selectedActorId: 'actor-a' } }),
     });
