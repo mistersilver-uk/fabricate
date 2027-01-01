@@ -135,31 +135,45 @@ describe('crafting rows, rendered', () => {
     }
   });
 
-  it('gives the system name up before the category, and packs the meta left on a wide row', async () => {
-    const metas = await tab.evaluate(() =>
+  it('gives the status the whole line, drops where the recipe is filed below it, and sets both on one line when wide', async () => {
+    const [narrow, wide] = await tab.evaluate(() =>
       ['resting', 'wide'].map((id) => {
-        const box = (selector) =>
-          document.querySelector(`[data-case="${id}"] ${selector}`).getBoundingClientRect();
-        const system = document.querySelector(`[data-case="${id}"] .crafting-recipe-row-system`);
+        const find = (selector) => document.querySelector(`[data-case="${id}"] ${selector}`);
+        const box = (selector) => find(selector).getBoundingClientRect();
+        const status = box('.crafting-recipe-row-meta [data-crafting-status]');
+        const label = find('.crafting-recipe-row-meta [data-crafting-status] .manager-chip-label');
+        const system = find('.crafting-recipe-row-system');
         // The drawn text's end, not the box's: a box that grows leaves its text short of the gap.
         const text = document.createRange();
         text.selectNodeContents(system);
         return {
-          meta: box('.crafting-recipe-row-meta').width,
+          statusClipped: label.scrollWidth > label.clientWidth,
+          statusFillsLine: Math.abs(status.width - box('.crafting-recipe-row-meta').width) < 0.5,
+          filedBelow: box('.crafting-recipe-row-filed').top >= status.bottom,
+          filed: box('.crafting-recipe-row-filed').width,
           category: box('.crafting-recipe-row-category').width,
-          gap: box('.crafting-recipe-row-category').left - text.getBoundingClientRect().right,
+          gap: system.getBoundingClientRect().left - status.right,
+          categoryGap:
+            box('.crafting-recipe-row-category').left - text.getBoundingClientRect().right,
           systemClipped: system.scrollWidth > system.clientWidth,
         };
       })
     );
-    const [narrow, wide] = metas;
     assert.ok(
-      Math.abs(narrow.category - narrow.meta / 2) < 0.5 && narrow.systemClipped,
-      `at 278px "Weaponsmithing" holds half the meta line while the system name truncates: ${JSON.stringify(narrow)}`
+      (!narrow.statusClipped || narrow.statusFillsLine) && narrow.filedBelow,
+      `at 278px the status is cut only once it holds the whole line, with the filing below: ${JSON.stringify(narrow)}`
     );
     assert.ok(
-      !wide.systemClipped && Math.abs(wide.gap - 6) < 0.5,
-      `on a wide row the category follows the whole system name at the 6px gap: ${JSON.stringify(wide)}`
+      Math.abs(narrow.category - narrow.filed / 2) < 0.5 && narrow.systemClipped,
+      `at 278px the category holds half its line while the system name truncates: ${JSON.stringify(narrow)}`
+    );
+    assert.ok(
+      !wide.statusClipped &&
+        !wide.filedBelow &&
+        !wide.systemClipped &&
+        Math.abs(wide.gap - 6) < 0.5 &&
+        Math.abs(wide.categoryGap - 6) < 0.5,
+      `on a wide row status, system and category share a line at the 6px gap: ${JSON.stringify(wide)}`
     );
   });
 

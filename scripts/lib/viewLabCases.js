@@ -64,6 +64,7 @@ import { CASES as managerWorldPartiesAddMemberCases } from './view-lab-cases/man
 import { CASES as managerWorldPartiesAndDowntimeCases } from './view-lab-cases/managerWorldPartiesAndDowntime.js';
 import { CASES as managerWorldTravelCases } from './view-lab-cases/managerWorldTravel.js';
 import { CASES as playerAllOfRailCases } from './view-lab-cases/playerAllOfRail.js';
+import { CASES as playerBackCases } from './view-lab-cases/playerBack.js';
 import { CASES as playerGatheringAndCraftingCases } from './view-lab-cases/playerGatheringAndCrafting.js';
 import { CASES as playerGatheringBiomeTermsCases } from './view-lab-cases/playerGatheringBiomeTerms.js';
 import { CASES as playerGatheringChipsCases } from './view-lab-cases/playerGatheringChips.js';
@@ -234,6 +235,7 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('playerJournal', playerJournalCases),
   caseFile('playerJournalIterative', playerJournalIterativeCases),
   caseFile('playerJournalIterativeSupply', playerJournalIterativeSupplyCases),
+  caseFile('playerBack', playerBackCases),
   caseFile('coverageMatrix', coverageMatrixCases),
   caseFile('canvasInteractables', canvasInteractablesCases),
   caseFile('managerRecipePreview', managerRecipePreviewCases),

@@ -14,6 +14,13 @@ When a crafting system has gathering turned on, the **Gathering** button beside 
 The tabs run down the window's left rail.
 Choose your character in the bar above them, and the tabs show that character's recipes, items and runs.
 
+Beside the character picker, **Back** returns you to the tab you came from, named for it, such as **Back to Inventory**.
+It stays disabled until you change tab, and shows only an arrow when the window is narrow.
+**Alt+Left** and your mouse's back button do the same inside the window unless a dialog is open in it, and Alt+Left is left alone while you type.
+Back returns you to the same scroll position and undoes nothing you did.
+Closing the window clears the history.
+The **Gathering** tab does not remember your environment search or selection when you leave it.
+
 <!-- markdownlint-disable markdownlint-sentences-per-line -->
 
 | Tab | What players do there | Reference |

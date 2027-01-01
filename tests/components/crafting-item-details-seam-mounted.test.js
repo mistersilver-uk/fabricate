@@ -269,7 +269,7 @@ describe('item details seam: projection against the Crafting view', () => {
     });
 
     it(`${id}: no row carries a key the detail lacks`, async () => {
-      const store = fakeCraftingStore({ recipes: [details[id]] });
+      const store = fakeCraftingStore({ selectedIndex: 0, recipes: [details[id]] });
       const target = await harness.mount({ services: services(store) });
       flushSync();
       const held = new Set(Object.keys(details[id].itemDetails));
@@ -286,7 +286,7 @@ describe('item details seam: projection against the Crafting view', () => {
     });
 
     it(`${id}: each entry is opened by its rows, and the unopened ones are the known ones`, async () => {
-      const store = fakeCraftingStore({ recipes: [details[id]] });
+      const store = fakeCraftingStore({ selectedIndex: 0, recipes: [details[id]] });
       const target = await harness.mount({ services: services(store) });
       flushSync();
       const opened = new Set(openedKeys(target).all);

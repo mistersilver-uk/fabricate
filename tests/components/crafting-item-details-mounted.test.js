@@ -37,7 +37,7 @@ describe('Crafting tab item details', () => {
   });
 
   it('opens an ingredient row in a modal and says what the craft will use', async () => {
-    const store = fakeCraftingStore({ recipes: [detailed(entries())] });
+    const store = fakeCraftingStore({ selectedIndex: 0, recipes: [detailed(entries())] });
     const target = await harness.mount({ services: services(store) });
     const button = target.querySelector(':scope [data-consumption-row] [data-details-key]');
     assert.ok(button, 'the plan row with an entry is a button');
@@ -50,14 +50,14 @@ describe('Crafting tab item details', () => {
   });
 
   it('keeps rows without an entry plain', async () => {
-    const store = fakeCraftingStore({ recipes: [detailed({})] });
+    const store = fakeCraftingStore({ selectedIndex: 0, recipes: [detailed({})] });
     const target = await harness.mount({ services: services(store) });
     assert.ok(target.querySelector('[data-details-key]') === null);
     assert.ok(target.querySelector('[data-consumption-row]'), 'the row still renders');
   });
 
   it('opens a Tool, and reads that it can break rather than that it is not used up', async () => {
-    const store = fakeCraftingStore({ recipes: [detailed(entries())] });
+    const store = fakeCraftingStore({ selectedIndex: 0, recipes: [detailed(entries())] });
     const target = await harness.mount({ services: services(store) });
     await press(
       target.querySelector(':scope [data-io-group="tools"] [data-details-key="tool:t1"]')
@@ -68,7 +68,7 @@ describe('Crafting tab item details', () => {
   });
 
   it('opens an output row, and a veiled one reads its stand-in and hint', async () => {
-    const store = fakeCraftingStore({ recipes: [detailed(entries())] });
+    const store = fakeCraftingStore({ selectedIndex: 0, recipes: [detailed(entries())] });
     const target = await harness.mount({ services: services(store) });
     const outputs = target.querySelector('[data-io-group="outputs"]');
     assert.equal(
@@ -87,17 +87,17 @@ describe('Crafting tab item details', () => {
   });
 
   it('closes when a reload drops the key, and stays open when it keeps it', async () => {
-    const full = fakeCraftingStore({ recipes: [detailed(entries())] });
+    const full = fakeCraftingStore({ selectedIndex: 0, recipes: [detailed(entries())] });
     const target = await harness.mount({ services: services(full) });
     await press(target.querySelector('[data-details-key="ingredient:set-a:g1:0"]'));
     assert.ok(modal());
     await harness.setProps({
-      services: services(fakeCraftingStore({ recipes: [detailed(entries())] })),
+      services: services(fakeCraftingStore({ selectedIndex: 0, recipes: [detailed(entries())] })),
     });
     assert.ok(modal(), 'a reload that keeps the key leaves it open');
     const { 'ingredient:set-a:g1:0': _dropped, ...rest } = entries();
     await harness.setProps({
-      services: services(fakeCraftingStore({ recipes: [detailed(rest)] })),
+      services: services(fakeCraftingStore({ selectedIndex: 0, recipes: [detailed(rest)] })),
     });
     assert.ok(modal() === null, 'a reload that drops the key closes it');
   });
@@ -116,7 +116,7 @@ describe('Crafting tab item details', () => {
     Reflect.set(globalThis, 'fromUuid', async () => doc);
     const withSheet = entries();
     withSheet['result:r1'].sheetUuid = 'Item.abc';
-    const store = fakeCraftingStore({ recipes: [detailed(withSheet)] });
+    const store = fakeCraftingStore({ selectedIndex: 0, recipes: [detailed(withSheet)] });
     const target = await harness.mount({ services: services(store) });
     await press(target.querySelector('[data-details-key="result:r1"]'));
     const open = modal().querySelector('[data-item-details-sheet]');
@@ -131,7 +131,7 @@ describe('Crafting tab item details', () => {
     harness.remount();
     doc.testUserPermission = () => false;
     const second = await harness.mount({
-      services: services(fakeCraftingStore({ recipes: [detailed(withSheet)] })),
+      services: services(fakeCraftingStore({ selectedIndex: 0, recipes: [detailed(withSheet)] })),
     });
     await press(second.querySelector('[data-details-key="result:r1"]'));
     assert.ok(
@@ -163,7 +163,11 @@ describe('Crafting tab item details', () => {
       { id: 's3', name: 'Plain stage', img: null, difficulty: 14, threshold: 12 },
     ];
     const staged = detailed(entries(), { modeToken: 'progressive', progressiveStages: stages });
-    const store = fakeCraftingStore({ recipes: [staged], orderedProgressiveStages: stages });
+    const store = fakeCraftingStore({
+      selectedIndex: 0,
+      recipes: [staged],
+      orderedProgressiveStages: stages,
+    });
     const target = await harness.mount({ services: services(store) });
     const rows = target.querySelectorAll(':scope [data-progressive-stage] [data-details-key]');
     assert.deepEqual(
@@ -177,6 +181,7 @@ describe('Crafting tab item details', () => {
 
   it('names a discovery in the run summary and opens its details', async () => {
     const store = fakeCraftingStore({
+      selectedIndex: 0,
       recipes: [detailed(entries())],
       lastRollResult: {
         'recipe-1': {
@@ -204,6 +209,7 @@ describe('Crafting tab item details', () => {
       },
     };
     const veiled = fakeCraftingStore({
+      selectedIndex: 0,
       recipes: [detailed(entries())],
       lastRollResult: reply,
     });
@@ -217,6 +223,7 @@ describe('Crafting tab item details', () => {
     const reloaded = entries();
     reloaded['result:r2'] = entry({ kind: 'result', name: 'Silver Horseshoe', resultId: 'r2' });
     const unveiled = fakeCraftingStore({
+      selectedIndex: 0,
       recipes: [detailed(reloaded)],
       lastRollResult: reply,
     });
@@ -228,7 +235,10 @@ describe('Crafting tab item details', () => {
 
   it('says where a result comes from by whether the recipe rolls a check', async () => {
     const open = async (overrides) => {
-      const store = fakeCraftingStore({ recipes: [detailed(entries(), overrides)] });
+      const store = fakeCraftingStore({
+        selectedIndex: 0,
+        recipes: [detailed(entries(), overrides)],
+      });
       const target = await harness.mount({ services: services(store) });
       await press(target.querySelector(':scope [data-details-key="result:r1"]'));
       const text = modal().textContent;

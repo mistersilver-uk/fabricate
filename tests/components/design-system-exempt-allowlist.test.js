@@ -29,6 +29,9 @@ const ALLOWLIST = Object.freeze({
   'src/ui/foundryCompat.js': {
     'const selectMarkup': 1,
   },
+  'src/ui/svelte/apps/FabricateAppRoot.svelte': {
+    '<div': 1,
+  },
   'src/ui/svelte/apps/PlayerDetailHeader.svelte': {
     '<script': 1,
     '<Button': 1,
@@ -40,6 +43,10 @@ const ALLOWLIST = Object.freeze({
     '.crafting-source-avatar height: 32px': 1,
     '.crafting-source-avatar min-height: 32px': 1,
     '.crafting-source-remove border-radius: 9px': 1,
+  },
+  'src/ui/svelte/apps/crafting/CraftingDetailPane.svelte': {
+    '.crafting-detail-pane-summary padding: var(--fab-space-2) 40px 0 var(--fab-space-4)': 1,
+    '.crafting-detail-pane:not(.has-summary) .crafting-detail-pane-body :global([data-recipe-header]) padding-inline-end: 40px': 1,
   },
   'src/ui/svelte/apps/crafting/detail/AwardPill.svelte': {
     '<script': 1,

@@ -156,7 +156,7 @@ describe('CraftingView starting recipe', () => {
   });
 
   it('marks the selected row for assistive technology, not by a data attribute alone', async () => {
-    const { store } = spiedStore();
+    const { store } = spiedStore({ selectedIndex: 0 });
     await harness.mount({ services: services(store) });
     const button = (id) =>
       harness.target.querySelector(`[data-recipe-id="${id}"] button[aria-pressed]`);
