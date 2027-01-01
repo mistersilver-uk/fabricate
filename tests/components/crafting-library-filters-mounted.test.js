@@ -272,7 +272,7 @@ describe('Filter recipes on the mounted crafting view', () => {
     opener.focus();
     const press = async (key) => {
       document.activeElement.dispatchEvent(
-        new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+        new globalThis.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
       );
       await settle();
     };

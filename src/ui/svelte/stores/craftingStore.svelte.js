@@ -60,11 +60,6 @@ import {
 import { offeredCategory, playerCategoryOptions } from '../../model/playerCategoryFilter.js';
 import { notifyAdditionalDice } from '../../presenters/additionalDicePrompt.js';
 import {
-  addToQueue,
-  aggregateShoppingList,
-  setQueuedQuantity,
-} from '../util/shoppingListAggregator.js';
-import {
   isResolvedFailureOutcome,
   journalRefusalMessage,
   resolvedFailureMessage,
@@ -77,6 +72,12 @@ import {
   suggestChoiceOverrides,
   switchesOntoEssence,
 } from '../util/requirementSlots.js';
+import {
+  addToQueue,
+  aggregateShoppingList,
+  setQueuedQuantity,
+} from '../util/shoppingListAggregator.js';
+
 import { createListingLoad } from './browseListing.svelte.js';
 import { createFavouriteRecipes } from './favouriteRecipes.svelte.js';
 import { createPlayerResultOrder } from './playerResultOrder.svelte.js';
@@ -511,7 +512,7 @@ export function createCraftingStore({ services } = {}) {
     const scopeKey = essenceScopeKey;
     if (!scopeKey || !itemKey) return;
     const amount = Math.max(0, Math.trunc(Number(units) || 0));
-    const scoped = { ...(selectedEssenceAllocation[scopeKey] ?? {}) };
+    const scoped = { ...selectedEssenceAllocation[scopeKey] };
     if (amount > 0) scoped[itemKey] = amount;
     else delete scoped[itemKey];
     selectedEssenceAllocation = { ...selectedEssenceAllocation, [scopeKey]: scoped };
@@ -543,7 +544,7 @@ export function createCraftingStore({ services } = {}) {
     if (scopeKey && pool) {
       selectedEssenceAllocation = {
         ...selectedEssenceAllocation,
-        [scopeKey]: { ...(pool.suggested ?? {}) },
+        [scopeKey]: { ...pool.suggested },
       };
     }
     slotAnnouncement = typeof announcement === 'string' ? announcement : '';
@@ -677,10 +678,10 @@ export function createCraftingStore({ services } = {}) {
       await load(true);
       ingredientOptionsBySet = { [selectedSet?.id ?? '']: selectedIngredientOptions };
       return result ?? null;
-    } catch (err) {
+    } catch (error) {
       const message = services?.craftErrorMessage?.() ?? '';
       services?.notify?.(message);
-      return { success: false, results: null, message: err?.message ?? String(err) };
+      return { success: false, results: null, message: error?.message ?? String(error) };
     } finally {
       craftInFlight = false;
     }
