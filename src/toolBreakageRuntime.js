@@ -309,6 +309,28 @@ export async function applyToolUsageAndBreakage({
   return entry;
 }
 
+/** Whether a Tool's breakage took its item away, so no later Tool may wear or break it. */
+export const breakageRemovedItem = (entry) =>
+  entry?.onBreak?.action === 'destroyed' || entry?.onBreak?.action === 'replaced';
+
+/** One held item's identity across the Tools it serves. */
+export const toolItemKey = (item) => item?.uuid || item?.id || item;
+
+// Two Tools may share one item, so a plan is found by its Tool and item together.
+const planKeyOf = (toolId, itemUuid) => `${toolId ?? ''}\u{0}${stringOrEmpty(itemUuid)}`;
+
+/** The record of a Tool that took no wear in a gather: `spared` when it had an item, else `virtual`. */
+const skippedWear = (tool, authority, spared) => ({
+  componentId: tool.componentId,
+  toolId: tool.id ?? null,
+  itemRef: null,
+  mode: tool.breakage?.mode ?? null,
+  broken: false,
+  evidence: spared ? { authority, spared: true } : { authority, virtual: true },
+  authority,
+  ...(spared ? { spared: true } : { virtual: true }),
+});
+
 /**
  * The breakage plan and apply both engines share, matcher-agnostic with every resolution injected.
  * Only `limitedUses` tools write item flags.
@@ -440,7 +462,7 @@ export function createToolBreakageRuntime({
       const key = keyOf({ actor, task });
       const plannedByItem = new Map(
         (pendingPlans.get(key) || []).map((entry) => [
-          stringOrEmpty(entry?.itemRef?.itemUuid),
+          planKeyOf(entry?.toolId, entry?.itemRef?.itemUuid),
           entry,
         ])
       );
@@ -452,30 +474,23 @@ export function createToolBreakageRuntime({
           : { forceBreak: false, triggerId: null, reason: null };
       const checkId = checkResult?.data?.checkId ?? checkResult?.checkId ?? null;
       const evidence = [];
+      const removed = new Set();
       for (const { tool: toolData, item, virtual, breakable } of matched.items) {
         const tool = toolData instanceof Tool ? toolData : Tool.fromJSON(toolData);
         // A presence-only match must not be consumed, so it counts as virtual.
-        const spared = breakable === false && !virtual && !!item;
+        const gone = !virtual && !!item && removed.has(toolItemKey(item));
+        const spared = (breakable === false || gone) && !virtual && !!item;
         // A virtual match has no owned item; under checkDriven both are recorded as skipped.
         if (virtual || !item || spared) {
-          if (authority === 'checkDriven') {
-            evidence.push({
-              componentId: tool.componentId,
-              toolId: tool.id ?? null,
-              itemRef: null,
-              mode: tool.breakage?.mode ?? null,
-              broken: false,
-              evidence: spared ? { authority, spared: true } : { authority, virtual: true },
-              authority,
-              ...(spared ? { spared: true } : { virtual: true }),
-            });
-          }
+          // An item an earlier Tool's breakage took away is recorded under every authority.
+          if (authority === 'checkDriven' || gone)
+            evidence.push(skippedWear(tool, authority, spared));
           continue;
         }
         const itemRef = typeof buildItemRef === 'function' ? buildItemRef(actor, item) : null;
         // `checkBreakable === false` is canonical; legacy `immune` is read-forward only.
         const isImmune = tool.checkBreakable === false || tool.breakage?.mode === 'immune';
-        let planned = plannedByItem.get(stringOrEmpty(itemRef?.itemUuid));
+        let planned = plannedByItem.get(planKeyOf(tool.id, itemRef?.itemUuid));
         let extra = {};
         if (authority === 'checkDriven') {
           if (isImmune) {
@@ -505,6 +520,7 @@ export function createToolBreakageRuntime({
           buildItemRef,
           createReplacement: makeCreateReplacement(system),
         });
+        if (breakageRemovedItem(entry)) removed.add(toolItemKey(item));
         evidence.push({ ...entry, ...extra });
       }
       return evidence;

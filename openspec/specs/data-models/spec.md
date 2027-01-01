@@ -2246,12 +2246,23 @@ IngredientSet = {
    Ingredient-set Tool ids are active only when the owning Crafting System uses `routedByIngredients` and the set's trim-normalized name is non-empty.
    Outside that boundary the ids remain serialized for lossless round-tripping but are ignored by craftability, execution, inventory `requiredFor` projections, Recipe complexity, and admin Tool counts.
    For an active set, the applicable Tool set is the distinct union of recipe-level, active-step, and ingredient-set-level `toolIds`, resolved against the per-system Tools library; ids that miss the library are logged and dropped.
-   `ToolAlternatives` is `{ id: string, toolIds: string[] }`: an any-one-of requirement, satisfied when the actor holds ANY one of its Tools, beside the single `toolIds`, each of which is required.
-   `toolAlternatives` normalizes to `[]` when absent, each group's `toolIds` as `toolIds` does, a group left with no Tool id dropped, and a missing or repeated group `id` replaced by the first free `tool-group-<n>`; it is omitted from `toJSON()` while empty, and `toolIds` is unchanged by it, so a recipe authored before groups read the same.
-   A group's Tools resolve against the library like single ones; a group with one resolved Tool is that Tool, and with none is dropped.
+   `ToolAlternatives` is `{ id: string, toolIds: string[], allOf?: { id: string, toolIds: string[] }[] }`: an any-one-of requirement, satisfied when the actor holds ANY one of its alternatives, beside the single `toolIds`, each of which is required.
+   Each of the group's own `toolIds` is one alternative, and each `allOf` entry is an **All-of Tool Alternative**, satisfied only when the actor holds EVERY one of its Tools, as in "a Forge, or a Field Anvil and a Hand Bellows together".
+   `toolAlternatives` normalizes to `[]` when absent, each group's `toolIds` as `toolIds` does, a group left with no Tool id and no `allOf` entry dropped, and a missing or repeated group `id` replaced by the first free `tool-group-<n>`; it is omitted from `toJSON()` while empty, and `toolIds` is unchanged by it, so a recipe authored before groups read the same.
+   `allOf` normalizes within its group: each entry's `toolIds` as `toolIds` does; an entry left with one Tool is that Tool, appended to the group's `toolIds` unless already there; an entry with none is dropped; an entry naming the same Tools as an earlier one, in any order, is dropped; a missing or repeated entry `id` becomes the first free `tool-all-of-<n>`, unique within its group only.
+   `allOf` is omitted while empty, so a group without one stays byte-identical and no migration is needed; a group may hold `allOf` with an empty `toolIds`, which is then written as `[]`.
+   An entry naming a Tool that is also one of the group's own alternatives is kept as authored, though that Tool alone already serves.
+   The alternatives' order is the group's own `toolIds` first, then its `allOf` entries, each in stored order.
+   A group's Tools resolve against the library like single ones; an All-of Tool Alternative with any Tool the library lacks is dropped whole, never narrowed to the Tools left, and it is named for its Tools joined by the locale's "and" list inside the group's "or" list.
+   A group with one resolved alternative is that alternative (an All-of Tool Alternative's Tools each then required), and with none is dropped.
    The applicable requirements are the union of the same three scopes' `toolAlternatives`, each group appended after the single Tools.
-   Presence, usage and breakage use the first alternative the actor holds, in authored order, so a crafter holding two uses and breaks the first listed; when none is held the group's name lists every alternative, `A or B`.
-   Every reader of a scope's Tools reads its groups too: Recipe complexity, inventory `requiredFor`, admin Tool usage counts and the world-scope reference rewrite.
+   Presence, usage and breakage use the first alternative the actor holds, in that order, so a crafter holding two uses and breaks the first; a chosen All-of Tool Alternative uses, wears and breaks every one of its Tools, and no Tool of an alternative not chosen; when none is held the group's name lists every alternative, `A or B and C`.
+   A Tool required alone and again in the chosen alternative, plain or All-of, is used, broken and counted toward the check bonus once, the first; the check card states the bonus the same way.
+   Two Tools may share one source Item, so an All-of Tool Alternative does not need a distinct Item per Tool, and each Tool's use applies while the Item survives; once one Tool's breakage destroys or replaces it, every later Tool matched to it in the same craft or gather takes no use or breakage and is recorded as `spared`.
+   A resumed stage re-pairs its planned Tool items by the alternative, in order, under which the most of them pair; a Tool of it left without an item is read as station-supplied, so an alternative the stations supplied whole reads as the first listed.
+   An All-of Tool Alternative's state is available only when each of its Tools is, and needs repair only when every Tool it lacks does, since repair alone does not give back a Tool that is missing.
+   Every reader of a scope's Tools reads its groups and their `allOf` entries too: Recipe complexity, inventory `requiredFor`, admin Tool usage counts, the Tool disclosures and the world-scope reference rewrite.
+   An editor that does not draw `allOf` carries it through a save of its group untouched: the group stays a group, with its entries, however many of its own Tools remain.
 5. `IngredientSet.toJSON()` OMITS a field whose value is the one the constructor rebuilds from absence, and omits the flat `ingredients` alias unconditionally.
    This is the same rule as Recipe requirement 18, applied to the set: absence and the written default already mean the same thing on read, so the omission needs no migration, loses nothing on downgrade, and does not change what any stored set means.
    The omitted set is `name`, `essences`, `toolIds`, `resultMapping` and `resultGroupId`; `id` and `ingredientGroups` are never omitted, being the set's identity and its authored shape.
@@ -3668,7 +3679,7 @@ A Tool's rides on the recipe as `Recipe.toolDisclosures: { [toolId]: Disclosure 
    A Tool shows its component's description, else its own `description`.
    Nothing is enriched, so the description a player reads is plain text.
 5. `toJSON` omits a disclosure that is the default.
-   `Recipe.toolDisclosures` keeps only the Tools the recipe names, in `toolIds` or in `toolAlternatives[].toolIds` at the recipe, step or ingredient-set level, and is absent when none is left.
+   `Recipe.toolDisclosures` keeps only the Tools the recipe names, in `toolIds`, `toolAlternatives[].toolIds` or `toolAlternatives[].allOf[].toolIds` at the recipe, step or ingredient-set level, and is absent when none is left.
    One Tool has one disclosure per recipe, however many steps name it.
 6. `readsDisclosure(resolutionMode)` is the one mode rule.
    `simple`, `routedByIngredients`, `routedByCheck` and `progressive` read disclosures, because the Crafting tab's standard body draws their recipes.

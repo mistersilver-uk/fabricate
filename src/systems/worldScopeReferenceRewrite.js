@@ -38,10 +38,12 @@ export const WORLD_SCOPE_REFERENCE_SITES = Object.freeze([
   // --- recipes[] ---
   'recipes[].toolIds[]',
   'recipes[].toolAlternatives[].toolIds[]',
+  'recipes[].toolAlternatives[].allOf[].toolIds[]',
   // The one tool key-position site: a recipe's per-Tool disclosures.
   'recipes[].toolDisclosures{}',
   'recipes[].ingredientSets[].toolIds[]',
   'recipes[].ingredientSets[].toolAlternatives[].toolIds[]',
+  'recipes[].ingredientSets[].toolAlternatives[].allOf[].toolIds[]',
   'recipes[].ingredientSets[].ingredientGroups[].options[].componentId',
   'recipes[].ingredientSets[].ingredientGroups[].options[].match.componentId',
   'recipes[].ingredientSets[].ingredientGroups[].options[].alternatives[].componentId',
@@ -56,8 +58,10 @@ export const WORLD_SCOPE_REFERENCE_SITES = Object.freeze([
   'recipes[].resultGroups[].results[].alternatives[].allOf[].systemItemId',
   'recipes[].steps[].toolIds[]',
   'recipes[].steps[].toolAlternatives[].toolIds[]',
+  'recipes[].steps[].toolAlternatives[].allOf[].toolIds[]',
   'recipes[].steps[].ingredientSets[].toolIds[]',
   'recipes[].steps[].ingredientSets[].toolAlternatives[].toolIds[]',
+  'recipes[].steps[].ingredientSets[].toolAlternatives[].allOf[].toolIds[]',
   'recipes[].steps[].ingredientSets[].ingredientGroups[].options[].componentId',
   'recipes[].steps[].ingredientSets[].ingredientGroups[].options[].match.componentId',
   'recipes[].steps[].ingredientSets[].ingredientGroups[].options[].alternatives[].componentId',
@@ -73,6 +77,7 @@ export const WORLD_SCOPE_REFERENCE_SITES = Object.freeze([
   // --- gatheringConfig ---
   'gatheringConfig.systems.*.tasks[].toolIds[]',
   'gatheringConfig.systems.*.tasks[].toolAlternatives[].toolIds[]',
+  'gatheringConfig.systems.*.tasks[].toolAlternatives[].allOf[].toolIds[]',
   'gatheringConfig.systems.*.tasks[].consumedRequirements[].options[].match.componentId',
   'gatheringConfig.systems.*.tasks[].dropRows[].componentId',
   'gatheringConfig.systems.*.tasks[].resultGroups[].results[].componentId',
@@ -227,14 +232,20 @@ function arrayOf(value) {
 const identity = (value) => value;
 
 /** Rewrite a `toolIds[]` array in place. */
-function rewriteToolIds(container, remapTool) {
-  if (!isPlainObject(container)) return;
-  if (Array.isArray(container.toolIds)) {
+function rewriteOwnToolIds(container, remapTool) {
+  if (isPlainObject(container) && Array.isArray(container.toolIds)) {
     container.toolIds = container.toolIds.map((id) => remapTool(id));
   }
-  for (const group of Array.isArray(container.toolAlternatives) ? container.toolAlternatives : []) {
-    if (isPlainObject(group) && Array.isArray(group.toolIds)) {
-      group.toolIds = group.toolIds.map((id) => remapTool(id));
+}
+
+/** Rewrite a scope's `toolIds[]` and each Tool group's, its all-of entries' included, in place. */
+function rewriteToolIds(container, remapTool) {
+  if (!isPlainObject(container)) return;
+  rewriteOwnToolIds(container, remapTool);
+  for (const group of arrayOf(container.toolAlternatives)) {
+    rewriteOwnToolIds(group, remapTool);
+    for (const entry of isPlainObject(group) ? arrayOf(group.allOf) : []) {
+      rewriteOwnToolIds(entry, remapTool);
     }
   }
 }
