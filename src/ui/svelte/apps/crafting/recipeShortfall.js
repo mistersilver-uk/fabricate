@@ -5,36 +5,53 @@
 import { isNewlyLearned } from '../../../../systems/learnedWorldTime.js';
 import { craftingShortfallLabel } from '../../util/craftingRecipeStatus.js';
 
-// A choice group is named by the group, since any of its options would do.
-// A tag or unnamed requirement is described with its quantity ("3x metal"), which the notice states
-// itself.
-const entryName = (state) =>
-  String((state.hasChoice ? state.description : state.name) ?? '').replace(/^\d+x\s+/, '');
+// How the engine describes a requirement that has no name of its own, such as "3x metal".
+const DESCRIBED = /^\d+x\s+/;
+
+/**
+ * A short requirement's `{ name, tagged }`. A choice group is named by its authored name, never by
+ * one option, since any would do; an unnamed one has no name to give. A tag is named without the
+ * quantity its description leads with, which the notice states itself.
+ */
+function entryName(state, choices) {
+  if (state.hasChoice) {
+    const choice = choices.find(
+      (entry) => entry.kind === 'option' && entry.groupId === state.groupId
+    );
+    const name = String(choice?.groupName ?? '');
+    return { name: DESCRIBED.test(name) ? '' : name, tagged: false };
+  }
+  const name = String(state.name ?? '');
+  const tagged = !state.componentId && DESCRIBED.test(name);
+  return { name: tagged ? name.replace(DESCRIBED, '') : name, tagged };
+}
 
 /** The live reading's short requirements, or `null` when it cannot name every one of them. */
 function shortEntries(craftability) {
   if (!craftability) return null;
   const essences = (craftability.essenceStates ?? []).filter((state) => !state.satisfied);
   const short = (craftability.ingredientStates ?? []).filter((state) => !state.satisfied);
-  if (essences.length > 0 || short.some((state) => state.isCurrency || !entryName(state))) {
-    return null;
-  }
-  return short.map((state) => ({
-    name: entryName(state),
+  const choices = craftability.ingredientChoices ?? [];
+  const entries = short.map((state) => ({
+    ...entryName(state, choices),
     have: Number(state.have ?? 0),
     need: Number(state.need ?? 0),
   }));
+  const countable = entries.every(({ name }) => name) && short.every((state) => !state.isCurrency);
+  return essences.length === 0 && countable ? entries : null;
 }
 
 const missingTools = (craftability) =>
   (craftability?.toolStates ?? []).filter((tool) => tool.available !== true);
 
+function itemText({ name, have, need, tagged }, localize) {
+  const count = Math.max(need - have, 0);
+  const form = tagged ? (count === 1 ? 'TaggedItem' : 'TaggedItems') : 'Item';
+  return localize(`FABRICATE.App.Crafting.Shortfall.${form}`, { count, name });
+}
+
 function itemList(entries, localize) {
-  return entries
-    .map(({ name, have, need }) =>
-      localize('FABRICATE.App.Crafting.Shortfall.Item', { count: Math.max(need - have, 0), name })
-    )
-    .join(', ');
+  return entries.map((entry) => itemText(entry, localize)).join(', ');
 }
 
 function nearNotice(gap, entries, craftability) {
@@ -104,7 +121,8 @@ function shortNotice(gap, entries, localize) {
 export function shortfallNotice({ kind, gap, craftability, localize }) {
   const entries = shortEntries(craftability);
   if (kind === 'tool') return toolNotice(gap, entries, craftability, localize);
-  if (kind === 'near') return nearNotice(gap, entries, craftability);
+  // The live reading may find more short than the listing did, and then it is the one to state.
+  if (kind === 'near' && !(entries?.length > 1)) return nearNotice(gap, entries, craftability);
   return shortNotice(gap, entries, localize);
 }
 

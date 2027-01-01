@@ -250,10 +250,14 @@
           title={durationTitle}
           data-recipe-duration=""
           data-recipe-duration-kind={hasDuration ? (isMultiStep ? 'total' : 'recipe') : 'instant'}
-          >{hasDuration
-            ? `${durationTitle}: ${durationLabel}`
-            : localize('FABRICATE.App.Crafting.Detail.Instantaneous')}</Chip
         >
+          {#if hasDuration}
+            <span class="visually-hidden">{durationTitle}:</span>
+            {durationLabel}
+          {:else}
+            {localize('FABRICATE.App.Crafting.Detail.Instantaneous')}
+          {/if}
+        </Chip>
       {/if}
       {#if learned}
         <Chip density="list" tone="accent" data-recipe-learned="">

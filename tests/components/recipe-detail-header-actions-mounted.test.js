@@ -185,11 +185,14 @@ describe('RecipeDetail header facts and actions (mounted)', () => {
   it('lists several shortfalls, naming a choice group by its group, in the muted kind', async () => {
     const reading = live({
       ingredients: [
-        held('Iron', 0, 2, { hasChoice: true, description: '2x Any metal' }),
+        held('Iron', 0, 2, { hasChoice: true, groupId: 'metal', description: '2x Iron' }),
         held('Coal', 0, 1),
         held('Spring Water', 2, 2),
       ],
     });
+    reading.ingredientChoices = [
+      { kind: 'option', groupId: 'metal', groupName: 'Any metal', options: [] },
+    ];
     const target = await harness.mount(short(SEVERAL, reading));
     assert.equal(
       noticeText(target, 'title'),

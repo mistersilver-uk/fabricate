@@ -1111,6 +1111,8 @@
           "ToolAnyOf": "You need one of these tools",
           "Tools": "You need more than one tool",
           "Item": "{count} {name}",
+          "TaggedItem": "{count} {name} item",
+          "TaggedItems": "{count} {name} items",
           "HaveOf": "You have {have} of {need}. You have everything else.",
           "List": "{items}.",
           "AlsoShort": "You are also short of {items}.",
