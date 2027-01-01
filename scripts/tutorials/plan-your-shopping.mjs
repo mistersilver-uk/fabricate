@@ -39,7 +39,7 @@ export default {
     dough: say('Shop', 'Two pie doughs and some honey…'),
     oven: say('Shop', '…and the cake needs an oven to bake in.'),
     make: say('Cook', 'Dough is something Wren can make right now.'),
-    rolled: say('Cook', 'One batch makes two, and dough drops off the list.'),
+    rolled: say('Cook', 'One batch makes two, and now the dough is in hand.'),
     left: say('Shop', 'Honey and an oven. That’s the trip to town.'),
     pies: say('Cook', 'The pies don’t have to wait, though.'),
     done: say('Cook', 'Take a finished dish off the list with the cross.'),
