@@ -10,10 +10,10 @@ import { isAllOfOption } from '../utils/ingredientOptionLeaves.js';
 
 import { formatCurrencyRequirement } from './currencyProfile.js';
 import { essenceAmountLabel } from './essenceAmountLabel.js';
-import { mergeSetEssences, shoppingIngredientKey } from './shoppingIngredientRows.js';
 import { readStackQuantity } from './itemStackQuantity.js';
 import { allOfCard, chosenAllOfParts } from './recipeAllOfDisplay.js';
 import { bandOptionCards, bandReporterFor } from './recipeBandDisplay.js';
+import { mergeSetEssences, shoppingIngredientKey } from './shoppingIngredientRows.js';
 
 // Foundry's generic default Item image. On a material tile it is a sentinel meaning "no image",
 // so a tile resolving to it draws its glyph instead. It must stay equal to
@@ -641,8 +641,6 @@ export function buildEssencePool(recipe, deps, ingredientSet, selection, feature
     suggested: { ...pool.suggested },
   };
 }
-
-export { shoppingIngredientKey };
 
 /** An All-of is bought as its parts, each merged with the other rows that name its material. */
 const shoppingEntriesOf = (state) => (state.isAllOf ? state.parts : [state]);
