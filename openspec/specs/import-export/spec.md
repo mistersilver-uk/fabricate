@@ -545,7 +545,8 @@ A copy-mode import mints a new system id, so its characters start from the polic
 
 `CraftingSystem.exportVersion` (`data-models/spec.md` CraftingSystem requirement 38) MUST round-trip through keep-mode `export → import → export` and MUST be kept by copy-mode import, and an ABSENT value MUST stay absent.
 
-`CraftingSystem.img` (`data-models/spec.md` CraftingSystem requirement 39) MUST round-trip through keep-mode `export → import → export` and MUST be kept by copy-mode import, and an ABSENT one MUST stay absent.
+`CraftingSystem.img` (`data-models/spec.md` CraftingSystem requirement 39) MUST round-trip through keep-mode `export → import → export` and MUST be kept by copy-mode import, and an ABSENT one MUST stay absent on a newly created system.
+An overwrite import of a payload with no `img` keeps the existing system's picture, as it keeps every system field the payload omits.
 An imported `img` is untrusted input: it passes through the system normalizer, which keeps a non-blank string trimmed and drops any other value.
 
 #### Scenario: A system picture round-trips

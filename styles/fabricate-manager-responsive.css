@@ -312,11 +312,20 @@
 
   .fabricate-manager .manager-edit-card-heading,
   .fabricate-manager .manager-edit-grid,
+  .fabricate-manager .manager-edit-grid:has(> .manager-system-art-field),
   .fabricate-manager .manager-form-grid,
   .fabricate-manager .manager-essence-edit-grid,
   .fabricate-manager .manager-essence-source-summary,
   .fabricate-manager .environment-fields {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fabricate-manager .manager-edit-grid > .manager-system-art-field {
+    grid-row: auto;
+  }
+
+  .fabricate-manager .manager-edit-grid > .manager-system-art-field ~ .is-wide {
+    grid-column: 1 / -1;
   }
 
   .fabricate-manager .manager-vocabulary-form-fields {

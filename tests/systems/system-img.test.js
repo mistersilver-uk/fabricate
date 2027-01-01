@@ -66,6 +66,23 @@ test('export then import round-trips the picture, and a copy import keeps it', (
   assert.equal(normalizeSystem(copy).img, PICTURE);
 });
 
+test('an overwrite import without a picture keeps the one already chosen, and one with it wins', async () => {
+  const world = await destinationWorld({ systems: [] });
+  await world.systemManager.createSystem({ ...BASE, img: PICTURE });
+  const overwrite = (system) =>
+    world.importer.importFromPackData(
+      prepareForImport(
+        JSON.parse(JSON.stringify(buildExportPayload(normalizeSystem(system), [], '1.0.0'))),
+        'keep'
+      ),
+      { overwriteExisting: true }
+    );
+  await overwrite(BASE);
+  assert.equal(persistedSystem(world, 'sys-a').img, PICTURE);
+  await overwrite({ ...BASE, img: 'icons/svg/anvil.svg' });
+  assert.equal(persistedSystem(world, 'sys-a').img, 'icons/svg/anvil.svg');
+});
+
 test('an imported picture is normalized like any other field, never trusted raw', () => {
   const payload = JSON.parse(
     JSON.stringify(buildExportPayload(normalizeSystem(BASE), [], '1.0.0'))

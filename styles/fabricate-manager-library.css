@@ -3095,9 +3095,17 @@
   min-width: 0;
 }
 
+.fabricate-manager .manager-edit-grid:has(> .manager-system-art-field) {
+  grid-template-columns: auto repeat(2, minmax(0, 1fr));
+}
+
 .fabricate-manager .manager-edit-grid > .manager-system-art-field {
-  grid-column: 1 / -1;
-  justify-self: start;
+  grid-row: span 2;
+  place-self: start start;
+}
+
+.fabricate-manager .manager-edit-grid > .manager-system-art-field ~ .is-wide {
+  grid-column: 2 / -1;
 }
 
 .fabricate-field.fabricate-field {
