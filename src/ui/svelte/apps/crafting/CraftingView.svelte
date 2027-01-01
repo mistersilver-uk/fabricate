@@ -345,11 +345,11 @@
           <ShoppingList
             aggregate={store?.shoppingAggregate ?? null}
             entries={shoppingEntries}
-            onIncrement={(id) => store?.addToShoppingList(id, 1)}
-            onDecrement={(id) => store?.decrementShoppingList(id)}
+            onQuantity={(id, quantity) => store?.setShoppingQuantity(id, quantity)}
             onRemove={(id) => store?.removeFromShoppingList(id)}
             onOpen={onSelect}
             onClear={() => store?.clearShoppingList()}
+            onBrowse={() => store?.setScreen('library')}
           />
         {:else}
           <RecipeBrowser

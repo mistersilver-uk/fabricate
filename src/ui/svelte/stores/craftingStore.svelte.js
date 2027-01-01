@@ -598,14 +598,17 @@ export function createCraftingStore({ services } = {}) {
     shoppingEntries = [...shoppingEntries, { recipeId, quantity: qty }];
   }
 
-  /** Decrement a shopping-list recipe's quantity by one, dropping it at zero. */
-  function decrementShoppingList(recipeId) {
-    if (!recipeId) return;
-    shoppingEntries = shoppingEntries
-      .map((entry) =>
-        entry.recipeId === recipeId ? { ...entry, quantity: entry.quantity - 1 } : entry
-      )
-      .filter((entry) => entry.quantity > 0);
+  /** Set a queued recipe's quantity; zero or less drops it, and an unqueued recipe is left alone. */
+  function setShoppingQuantity(recipeId, quantity) {
+    const qty = Math.trunc(Number(quantity));
+    if (!Number.isFinite(qty)) return;
+    if (qty <= 0) {
+      removeFromShoppingList(recipeId);
+      return;
+    }
+    shoppingEntries = shoppingEntries.map((entry) =>
+      entry.recipeId === recipeId ? { ...entry, quantity: qty } : entry
+    );
   }
 
   function removeFromShoppingList(recipeId) {
@@ -874,7 +877,7 @@ export function createCraftingStore({ services } = {}) {
     setEssenceAllocation,
     pickForMe,
     addToShoppingList,
-    decrementShoppingList,
+    setShoppingQuantity,
     removeFromShoppingList,
     clearShoppingList,
     craft,

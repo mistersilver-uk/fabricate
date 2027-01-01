@@ -317,7 +317,7 @@
     },
     {
       "case": "player-crafting-essence-shopping",
-      "alt": "The player Crafting tab with a recipe the character cannot yet make. The shopping list on the right carries the queued recipe and the two shortfalls to acquire, an iron ingot and an amount of Fire essence.",
+      "alt": "The player Crafting tab with a recipe the character cannot yet make. The shopping list page carries the queued recipe, and under Still to find the two shortfalls, an iron ingot and an amount of Fire essence.",
       "sha256": "b33befece979dc4ef4c740b4b46150d344f543d2f2d9b1fa8249249dc0e28cfb"
     },
     {

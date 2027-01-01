@@ -47,6 +47,7 @@ export function enrichShoppingEntries(entries, summaries) {
       quantity: entry.quantity,
       name: recipe?.name ?? entry.recipeId,
       img: recipe?.img ?? null,
+      status: recipe?.browseStatus ?? '',
     };
   });
 }
