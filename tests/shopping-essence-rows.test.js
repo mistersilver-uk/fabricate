@@ -74,6 +74,8 @@ describe('essences on the shopping list', () => {
     ['takes the larger of two alternatives, the group first', [asked(5), bySet(5)], 5],
     ['takes the larger of two alternatives, the set first', [bySet(3), asked(8)], 8],
     ['takes the larger when the later set asks for more', [asked(4), bySet(9)], 9],
+    ['keeps the larger when the later set asks for less', [asked(9), bySet(4)], 9],
+    ['keeps the larger when the later group asks for less', [bySet(9), asked(4)], 9],
     ['adds the two up inside one set', [{ ...asked(5), ...bySet(3) }], 8],
   ]) {
     it(`asked for by a group and by a set: ${name}`, () => {
