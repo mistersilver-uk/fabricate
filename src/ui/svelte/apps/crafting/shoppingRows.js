@@ -3,7 +3,9 @@
 // aggregate without one gets a positional `row:` key that cannot collide with any stamped one.
 
 import { essenceNameLabel } from '../../../../systems/essenceAmountLabel.js';
+import { craftingRecipeStatus, craftingRowStatusLabel } from '../../util/craftingRecipeStatus.js';
 import { localize } from '../../util/foundryBridge.js';
+import { statusChipTone } from '../../util/statusChipTone.js';
 
 function displayName(value, fallback) {
   return typeof value === 'string' && value.trim() ? value : (fallback ?? '');
@@ -100,5 +102,25 @@ export function buildShoppingPlan(aggregate) {
     inHand,
     tools,
     toFindCount: still.filter((row) => row.asserted).length,
+  };
+}
+
+// What one craft of a queued recipe needs, worded as the library row words it. A quantity above
+// one says the wording is per craft, because the list's totals already carry the whole queue.
+export function recipeStatusChip(entry) {
+  const descriptor = craftingRecipeStatus(entry.status);
+  const wording = craftingRowStatusLabel({
+    browseStatus: entry.status,
+    requirementGap: entry.requirementGap,
+  });
+  const label = localize(wording.key, wording.data);
+  return {
+    tone: statusChipTone(descriptor.tone),
+    icon: descriptor.icon,
+    status: entry.status,
+    label:
+      entry.quantity > 1
+        ? localize('FABRICATE.App.Crafting.Shopping.StatusPerCraft', { status: label })
+        : label,
   };
 }

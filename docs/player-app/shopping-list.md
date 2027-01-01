@@ -24,7 +24,9 @@ The list stays as you left it while you switch pages and after you craft.
 4. Choose a recipe's name to open its details beside the list.
 
 Three boxes at the top count your **Recipes**, what is left **To find** and your **Tools missing**.
+With nothing queued there are no boxes, and the page offers **Browse all recipes** instead.
 Below them, the page sorts everything those recipes need.
+Each queued recipe says what one craft of it needs, such as "Needs 1 Steel Ingot" or "Craftable", with a small symbol beside it.
 
 - **Still to find** lists the components and essences you are short of.
   Each says how many more to get, and ends in a count such as "2 / 5": you have 2 and need 5.
@@ -44,7 +46,7 @@ If a recipe on your list is deleted or hidden from you, its row says **Recipe no
 The list does not say what a craft will consume.
 The details pane spells that out for the open recipe, whether or not it is queued.
 
-{% include screenshot.html case="fabricate-app-shell" alt="The Fabricate player window on the Crafting tab, with the shopping list on the right reading zero planned recipes, zero missing components and zero unavailable tools above an empty state inviting the player to add recipes to plan the materials they will need, while the centre column lists what the selected craft will use and how many of each the character owns." caption="The shopping list before anything is queued: all three counts read zero and it rests on its empty state, while the details pane still accounts for what the selected craft will use." %}
+{% include screenshot.html case="player-crafting-shopping-empty" alt="The Crafting tab's shopping list page with nothing queued: the page title above a panel that fills the page, saying the list is empty and offering a Browse all recipes button." caption="The shopping list before anything is queued: no counts, just an empty state that leads back to the recipe list." %}
 
 The list is scratch planning, and it clears when you close the Fabricate window.
 

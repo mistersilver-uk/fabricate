@@ -1282,9 +1282,12 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
   A negative verdict is exempt and SHALL stand for any aggregate, because an actor who cannot pay for one craft cannot pay for more.
 - A currency row that presents no affordability verdict — whether because the world's configuration refused it or because the aggregate was never established — SHALL NOT count toward the missing-components total.
   That total names components the player can go and acquire, and neither row is one.
-- The shopping page heads with **Clear list**, which appears only while recipes are queued, and the heading keeps the library heading's height either way.
-  Three stat boxes follow: **Recipes**, **To find** and **Tools missing**.
-- Each queued recipe is a row with its status line, a button that opens its details, a quantity stepper that holds at one, and a remove control.
+- The shopping page heads with **Clear list**, drawn with an x glyph, which appears only while recipes are queued, and the heading keeps the library heading's height either way.
+  The title is a heading in the serif title style of the library's title.
+  Three neutral stat boxes follow, with no glyph and no danger tone: **Recipes**, **To find** and **Tools missing**.
+- Each queued recipe is a dense row with its status line, a button that opens its details, a quantity stepper that holds at one, and a remove control.
+  The status line is worded as the library row words it, with its glyph and toned text, and states one craft of the recipe: above a quantity of one it says so.
+  A recipe the player cannot see states no status.
   The row's controls are named for its recipe.
 - Beside the recipes, **Still to find** lists every component whose total need over the queue exceeds what is held, with the held and needed counts and the number still to get.
   **In hand** lists every component whose held count meets its total need.
@@ -1296,7 +1299,7 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
 - The page lays its lists in two columns when its own width is 720px or more, and in one below that, so the details pane opening beside it narrows the page and the layout follows.
 - Removing a recipe moves focus to the next row's open button, or the one before when it was last, and to **Browse all recipes** when none is left.
   Clear list also moves focus to Browse all recipes.
-- With nothing queued the page shows the three stat boxes at zero and an empty state with **Browse all recipes**, which opens the recipe library.
+- With nothing queued the page shows no stat boxes, and an empty state fills the page with an ordinary **Browse all recipes** button that opens the recipe library.
 
 #### Undo Notice
 
