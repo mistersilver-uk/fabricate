@@ -79,6 +79,12 @@
         "Default": "default",
         "Shared": "shared · {count}"
       },
+      "Shelf": {
+        "Previous": "Earlier in {title}",
+        "Next": "More in {title}",
+        "ViewAll": "View all ({count})",
+        "ViewAllNamed": "View all ({count}), {title}"
+      },
       "Stepper": {
         "Decrease": "Decrease {label}",
         "Increase": "Increase {label}"
