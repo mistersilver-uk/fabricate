@@ -815,6 +815,9 @@
     "getProgressiveResultOrder": {
       "answeredBy": "getProgressiveResultOrder"
     },
+    "getRecipeCollections": {
+      "answeredBy": "getRecipeCollections"
+    },
     "getRecipeManager": {
       "answeredBy": "getRecipeManager"
     },
@@ -919,6 +922,9 @@
     },
     "toggleFavouriteRecipe": {
       "answeredBy": "toggleFavouriteRecipe"
+    },
+    "writeRecipeCollection": {
+      "answeredBy": "writeRecipeCollection"
     }
   },
   "player.reached": [
@@ -1025,6 +1031,10 @@
     ],
     [
       "fabricate.getProgressiveResultOrder"
+    ],
+    [
+      "fabricate.getRecipeCollections",
+      "pc-arden"
     ],
     [
       "fabricate.getRecipeManager"
@@ -1209,6 +1219,16 @@
       {
         "actorId": "pc-arden",
         "favourite": true
+      }
+    ],
+    [
+      "fabricate.writeRecipeCollection",
+      "create",
+      {
+        "name": "Camp"
+      },
+      {
+        "actorId": "pc-arden"
       }
     ]
   ]

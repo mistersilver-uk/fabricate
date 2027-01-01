@@ -78,3 +78,34 @@ describe('favourite recipes through the facade', () => {
     assert.equal(actors[0].writes.length, 1);
   });
 });
+
+describe('recipe collections through the facade', () => {
+  const collectionActor = (id, owners) => {
+    const actor = makeActor(id, { owners });
+    actor.update = async (record) => {
+      actor.writes.push(record);
+      actor.flags.fabricate.fabricate.recipeLists.collections = record[`${FLAG}.collections`];
+    };
+    return actor;
+  };
+
+  it('writes to the named character, reads it back and refuses a non-owner', async () => {
+    const actors = [collectionActor('a1', ['pc']), collectionActor('a2', [])];
+    const facade = install({ user: { id: 'pc', isGM: false }, actors });
+    const made = await facade.writeRecipeCollection('create', { name: 'Camp' }, { actorId: 'a1' });
+    assert.equal(made.ok, true);
+    assert.deepEqual(
+      facade.getRecipeCollections().map((entry) => entry.name),
+      ['Camp']
+    );
+    assert.deepEqual(facade.getRecipeCollections('a2'), []);
+    assert.equal(
+      await facade.writeRecipeCollection('create', { name: 'No' }, { actorId: 'a2' }),
+      null
+    );
+    assert.equal(await facade.writeRecipeCollection('nonsense', {}), null);
+    assert.equal(actors[1].writes.length, 0);
+    const refused = await facade.writeRecipeCollection('create', { name: 'camp' });
+    assert.equal(refused.reason, 'duplicateName');
+  });
+});
