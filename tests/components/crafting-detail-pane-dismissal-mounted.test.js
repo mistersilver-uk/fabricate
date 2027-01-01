@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
-import { after, afterEach, before, describe, it } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
 import { craftability, fakeCraftingStore, recipe } from '../helpers/crafting-fixtures.js';
 import {
@@ -30,7 +30,8 @@ const services = (store, selectedActorId = null) => ({
 const settle = () => new Promise((done) => setTimeout(done, 0));
 const ROW = ':scope [data-recipe-id="recipe-1"] button';
 const SUMMARY = '[data-crafting-run-summary]';
-const outcome = { success: true, results: [] };
+// One craft's result, fresh for each test because its owner is remembered by object.
+let outcome;
 
 function escape(target, init = {}) {
   const event = new KeyboardEvent('keydown', {
@@ -70,6 +71,9 @@ describe('Crafting details pane dismissal (mounted)', () => {
     heard += 1;
   };
   before(harness.setup);
+  beforeEach(() => {
+    outcome = { success: true, results: [] };
+  });
   after(harness.teardown);
   afterEach(() => {
     document.defaultView.removeEventListener('keydown', onWindowKey);
@@ -189,6 +193,16 @@ describe('Crafting details pane dismissal (mounted)', () => {
       assert.ok(target.querySelector(SUMMARY) === null, 'another character does not');
       await later('actor-a');
       assert.ok(target.querySelector(SUMMARY), 'it is back for the crafter, undismissed');
+    });
+
+    it("leaves a summary with its crafter when another character's craft is refused", async () => {
+      const target = await crafted('actor-a');
+      await later('actor-b', { craft: async () => null });
+      target.querySelector(':scope [data-recipe-header] [data-crafting-craft]').click();
+      await settle();
+      assert.ok(target.querySelector(SUMMARY) === null, 'the refused craft takes nothing over');
+      await later('actor-a');
+      assert.ok(target.querySelector(SUMMARY), 'and the crafter keeps it');
     });
 
     it('shows none of it to another character on entering the tab again', async () => {

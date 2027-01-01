@@ -10,11 +10,14 @@ export function beginCraft(recipeId, actorId) {
   if (recipeId) running.set(recipeId, actorId ?? null);
 }
 
-// The craft ended: each result object the store now holds for it is owned by the starting character.
+// The craft ended: a result it produced is owned by the starting character. A cancelled or refused
+// craft leaves the earlier result in the store, which keeps the owner it has.
 export function landCraft(recipeId, results, actorId) {
   running.delete(recipeId);
   for (const result of results) {
-    if (result && typeof result === 'object') owners.set(result, actorId ?? null);
+    if (result && typeof result === 'object' && !owners.has(result)) {
+      owners.set(result, actorId ?? null);
+    }
   }
 }
 
