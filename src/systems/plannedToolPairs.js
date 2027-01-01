@@ -21,7 +21,7 @@ export const validatedToolEntries = (states, tools) =>
  * Rebuilds a resumed stage's `{ tool, item }` pairs in Tool order. Each requirement takes the first
  * alternative, in stored order, under which the most planned items pair with a Tool they match,
  * each item once; a Tool of the chosen alternative left without an item was planned as the virtual
- * station Tool. Unless the tool effect is `applied` (replayed from its receipt), a missing or
+ * station Tool, and a Tool named twice is paired once. Unless the tool effect is `applied` (replayed from its receipt), a missing or
  * unmatched item refuses the resume rather than lending its usage or breakage to another Tool.
  */
 export function pairPlannedTools(recipeManager, recipe, ingredientSet, { items, applied }) {
@@ -37,7 +37,7 @@ export function pairPlannedTools(recipeManager, recipe, ingredientSet, { items, 
       'STAGE_RECONSTRUCTION_FAILED'
     );
   }
-  return found.pairs;
+  return firstPerTool(found.pairs, (entry) => entry.tool?.id);
 }
 
 /**
