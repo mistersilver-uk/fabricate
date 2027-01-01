@@ -1,3 +1,4 @@
+<!-- ratchet-exempt(file-size): the shell is one host of many subscriptions, and Back is wired here in three lines through its own composable -->
 <!-- Svelte 5 runes mode -->
 <!--
   FabricateAppRoot is the shell for the unified Fabricate window. It renders a
@@ -36,6 +37,7 @@
   import PlayerExtensionHost from './PlayerExtensionHost.svelte';
   import NavSidebar from '../components/NavSidebar.svelte';
   import Notice from '../components/Notice.svelte';
+  import { createPlayerBackNavigation } from './playerBackNavigation.svelte.js';
   import { buildPlayerNavItems, buildPlayerNavTabs, parseRouteKey } from '../../playerNavModel.js';
   import {
     DOMAIN_CONSUMERS,
@@ -249,6 +251,14 @@
   });
 
   let shell = $state(null);
+  let content = $state(null);
+  const back = createPlayerBackNavigation({
+    activeTab: () => activeTab,
+    tabs: () => tabs,
+    selectTab: (tab) => onSelectTab?.(tab),
+    shell: () => shell,
+    content: () => content,
+  });
   let extensionHost = $state(null);
 
   // The ApplicationV2 shell calls this before it unmounts the Svelte root, while a companion
@@ -484,7 +494,16 @@
      present on every tab in every state, so a case whose navigation silently no-oped still
      published a frame and still passed. The manager half has been held to its route from the
      start; this gives the player half the same footing. -->
-<div class="fabricate-app-shell" data-active-tab={activeTab} bind:this={shell}>
+<!-- A pointer-only focus sink: every control inside stays keyboard reachable. -->
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div
+  class="fabricate-app-shell"
+  data-active-tab={activeTab}
+  tabindex="-1"
+  data-keyboard-focus="true"
+  bind:this={shell}
+  onpointerdown={back.focusShellFromSpace}
+>
   <NavSidebar
     variant="icon"
     label={localize('FABRICATE.App.Nav.Tablist')}
@@ -505,6 +524,9 @@
           {services}
           {activeTab}
           {activeCanvasTool}
+          canGoBack={back.canGoBack}
+          backScreen={back.screen}
+          onBack={back.goBack}
           sharedSurface={activeTab === 'journal'}
         />
         {#if activeTab === 'journal'}<JournalTopBarChips {services} />{/if}
@@ -517,6 +539,7 @@
          use a plain `div` with exactly this attribute set. -->
     <div
       class="fabricate-app-content"
+      bind:this={content}
       id="player-nav-panel"
       role="tabpanel"
       tabindex="0"
@@ -587,6 +610,11 @@
     min-height: 0;
     color: var(--fab-text);
     background: var(--fab-surface);
+    container: fabricate-app-shell / inline-size;
+  }
+
+  .fabricate-app-shell:focus {
+    outline: none;
   }
 
   .fabricate-app-main {

@@ -5095,6 +5095,9 @@ test('the player top bar routes to the frame that opens its picker, not only to 
     [
       'fabricate-app-shell',
       'player-actor-picker',
+      // Its Back button, enabled and as an arrow.
+      'player-back-enabled',
+      'player-back-narrow',
       // Its fullest header, on Gathering.
       'player-gathering-sources-full-header-1024',
       'player-gathering-sources-full-header-1280',

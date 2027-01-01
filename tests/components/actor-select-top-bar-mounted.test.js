@@ -51,7 +51,7 @@ const harness = createMountedComponentHarness({
     // Its sources picker, and the kicker that picker draws a label through.
     'src/ui/svelte/components/Kicker.svelte',
     'src/ui/svelte/components/SetPicker.svelte',
-    'src/ui/svelte/apps/ActorSelectTopBar.svelte'
+    'src/ui/svelte/apps/ActorBarBackButton.svelte', 'src/ui/svelte/apps/ActorSelectTopBar.svelte'
   ],
   componentPath: 'src/ui/svelte/apps/ActorSelectTopBar.svelte',
   rootClass: 'fabricate-app'
