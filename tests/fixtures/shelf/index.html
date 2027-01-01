@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Shelf — arrows, snapping and keys</title>
+    <!--
+      Served by `tests/components/shelf-rendered.test.js` from a Vite dev server, so `mount.js` mounts
+      the real `Shelf` beside the module sheet. The rules below are the fixture's Foundry stand-ins.
+    -->
+    <link rel="stylesheet" href="/@shelf-styles/fabricate.css" />
+    <style data-fixture-chrome>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 16px;
+        font-family: Arial, sans-serif;
+        font-size: 14px;
+      }
+
+      [data-case] {
+        margin-bottom: 24px;
+      }
+
+      .card {
+        width: 100%;
+        height: 72px;
+      }
+    </style>
+  </head>
+  <body class="vtt game theme-dark">
+    <div
+      class="application fabricate fabricate-app"
+      data-fabricate-theme="fabricate"
+      id="frame"
+    ></div>
+    <script type="module" src="/tests/fixtures/shelf/mount.js"></script>
+  </body>
+</html>

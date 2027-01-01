@@ -8073,6 +8073,71 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       Moving a row is offered only to unlocked rows; a search swaps the tree for a flat list of matches.</div>
   </div>
 
+  <div class="spec" data-status="shipped" data-status-Shelf="shipped">
+    <div class="spec-head">
+      <h4>&lt;Shelf&gt;</h4>
+      <span class="st st-shipped">shipped</span>
+      <p class="why">A titled row of items that scrolls sideways and snaps to whole items, with a link to the whole set and arrows that step a page.
+        It is for a handful of previews of a larger set, never for the set itself, which is a <code>&lt;ListRow&gt;</code> list or a <code>&lt;DataTable&gt;</code>.</p>
+    </div>
+    <div class="stage col">
+      <div class="unit" style="width:420px">
+        <span class="cap">a shelf of more than fits</span>
+        <div class="k-shelf" style="display:flex;flex-direction:column;gap:var(--fab-space-2)">
+          <div style="display:flex;align-items:center;gap:var(--fab-space-2)">
+            <span style="font-family:var(--fab-font-serif);font-size:15px;font-weight:600;line-height:1.25;color:var(--fab-text)">Crafting systems</span>
+            <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;line-height:1.5;color:var(--fab-text-muted)">Yours to open</span>
+            <span style="display:flex;align-items:center;gap:var(--fab-space-1)">
+              <button class="k-btn r28">View all (6)</button>
+              <button class="k-btn icon s28" aria-label="Earlier"><svg class="i"><use href="#i-cl"/></svg></button>
+              <button class="k-btn icon s28" aria-label="More"><svg class="i"><use href="#i-cr"/></svg></button>
+            </span>
+          </div>
+          <div style="display:grid;grid-auto-flow:column;grid-auto-columns:150px;gap:var(--fab-space-3);overflow:hidden">
+            <div style="min-width:0;scroll-snap-align:start;padding:var(--fab-space-3);border:1px solid var(--fab-border);border-radius:9px;background:var(--fab-bg-1);font-size:12px">Alchemy</div>
+            <div style="min-width:0;scroll-snap-align:start;padding:var(--fab-space-3);border:1px solid var(--fab-border);border-radius:9px;background:var(--fab-bg-1);font-size:12px">Smithing</div>
+            <div style="min-width:0;scroll-snap-align:start;padding:var(--fab-space-3);border:1px solid var(--fab-border);border-radius:9px;background:var(--fab-bg-1);font-size:12px">Cooking</div>
+            <div style="min-width:0;scroll-snap-align:start;padding:var(--fab-space-3);border:1px solid var(--fab-border);border-radius:9px;background:var(--fab-bg-1);font-size:12px">Enchanting</div>
+            <div style="min-width:0;scroll-snap-align:start;padding:var(--fab-space-3);border:1px solid var(--fab-border);border-radius:9px;background:var(--fab-bg-1);font-size:12px">Brewing</div>
+            <div style="min-width:0;scroll-snap-align:start;padding:var(--fab-space-3);border:1px solid var(--fab-border);border-radius:9px;background:var(--fab-bg-1);font-size:12px">Tailoring</div>
+          </div>
+        </div>
+        <span class="k-hint">The arrows draw only while the items overflow, and each is unavailable at its own end.
+          The items are the caller&rsquo;s, each a list item of the track.</span>
+      </div>
+      <div class="unit">
+        <span class="cap">props</span>
+        <ul class="props">
+          <li><b>title</b> the region&rsquo;s name and its heading &middot; <b>level</b> 2 to 6, default 2 &middot; <b>hint</b> one ellipsized line beside the title</li>
+          <li><b>items</b> <code>{ id }[]</code>, of which 12 are drawn &middot; <b>item</b> a snippet, <code>(item, index)</code>, the content of one list item</li>
+          <li><b>itemWidth</b> px, default 330, capped at 86% of the track &middot; <b>onViewAll</b> draws View all, counting every item</li>
+        </ul>
+      </div>
+    </div>
+    <div class="notes">
+      <div>
+        <h5>Canonical spec</h5>
+        <ul>
+          <li><b>head</b> a serif 15px semibold heading, a 10.5px muted hint, and View all, previous and next at the 28px rung, each <code>--fab-space-1</code> from the next</li>
+          <li><b>track</b> one row of items <code>--fab-space-3</code> apart that snaps to each item&rsquo;s start, with no scrollbar</li>
+          <li><b>arrows</b> drawn only when the items overflow &middot; unavailable at their own end, keeping their Tab stop</li>
+          <li><b>step</b> a page of whole items, smooth unless the reader prefers reduced motion &middot; mirrored in a right-to-left track</li>
+          <li><b>keys</b> Left and Right move focus between items without wrapping, and never in a text field</li>
+        </ul>
+      </div>
+      <div>
+        <h5>Svelte API</h5>
+        <ul>
+          <li class="k-hint"><b>SHIPPED</b> &mdash; shipped as <code>components/Shelf.svelte</code> and read here from its <code>$props()</code>.</li>
+          <li><b>title</b> &middot; <b>level</b> &middot; <b>hint</b> &middot; <b>items</b> &middot; <b>itemWidth</b> &middot; <b>onViewAll</b> &middot; <b>item</b> the snippet &middot; <b>class</b> an extra class, appended</li>
+          <li><b>...rest</b> on the root <code>&lt;section&gt;</code>, written after its naming</li>
+        </ul>
+      </div>
+    </div>
+    <div class="delta ok"><b>Shipped.</b>
+      The shelf draws nothing with no items, so a caller need not test for them.</div>
+  </div>
+
   <div class="spec" data-status="shipped" data-status-Pagination="shipped" data-status-FilterBar="shipped">
     <div class="spec-head">
       <h4>&lt;Pagination&gt; &lt;FilterBar&gt;</h4>
