@@ -11,16 +11,6 @@ export function resolveStartingRecipe({ recipeId, summaries, visibleRecipes }) {
   return { recipeId, index: index < 0 ? null : index };
 }
 
-// The browser's filters are session state the store does not save, so clearing them changes
-// nothing the player stored.
-function clearRecipeFilters(store) {
-  store.setSearch('');
-  store.setFavouritesOnly(false);
-  store.setCraftableOnly(false);
-  store.setSystemFilter(null);
-  store.setCategoryFilter(null);
-}
-
 /**
  * Open the crafting store on a starting recipe: clear the filters when they hide its row, select
  * it unless it is selected already, and report its place in the visible list.
@@ -37,7 +27,8 @@ export function openStartingRecipe(store, { recipeId, summaries }) {
   let start = resolve();
   if (!start) return null;
   if (start.index === null) {
-    clearRecipeFilters(store);
+    // Filters are session state the store does not save, so clearing them loses nothing stored.
+    store.clearFilters();
     start = resolve();
   }
   if (start.recipeId !== store.selectedRecipeId) store.select(start.recipeId);

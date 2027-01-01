@@ -86,6 +86,7 @@ const SELECT_DRAWN = new Set([
 const SELECT_ANCESTORS = new Set([
   'crafting-browser-filter-category',
   'crafting-browser-filter-system',
+  'crafting-filter-field',
   'fab-bulk-edit-select',
   'fab-complication-condition-row',
   'fab-complication-trigger',

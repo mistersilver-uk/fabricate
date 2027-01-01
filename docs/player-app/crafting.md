@@ -21,6 +21,21 @@ Press **/** to jump to the search box, and press Down to move into the list.
 Up and Down move one row at a time, left to right and then down, and Up from the first row returns to the search.
 Tab reaches each row's cart and star buttons.
 
+## Filter recipes
+
+Use **Filter recipes** in the left column to narrow the list.
+
+- **Crafting system** keeps one crafting system's recipes.
+- **Show** keeps recipes you can craft now, recipes you are almost able to craft, or your favourites.
+  Tick both **Craftable now** and **Almost craftable** to see either kind, and tick **Favourites** as well to see only favourites among them.
+- **Time to make** keeps recipes that take the times you tick, such as **Instantaneous** or **1 h to 2 h**.
+  A recipe whose time you cannot know yet is listed only while no time is ticked.
+- **Category** keeps recipes filed under one category or its children.
+
+Each choice shows how many recipes you would see if you picked it.
+**Clear all** beside the heading clears the search and every filter.
+The filters last until you close the window, and stay in place when you choose another character.
+
 **Back** at the top of the window returns to the screen you were on, such as the recipe list after the shopping list, with the list scrolled where you left it.
 
 No recipe is open at first.
@@ -35,7 +50,7 @@ The left column, with **All recipes**, **Shopping list** and the recipe filters,
 ## Favourite recipes
 
 Press the star on a recipe to make it a favourite, and press it again to remove it.
-The **Favourites** filter in the left column shows only those recipes.
+Tick **Favourites** under **Show** in the left column to see only those recipes.
 Favourites belong to the character chosen at the top of the window, so each of your characters has its own.
 Everyone who owns a character shares its favourites.
 You cannot change the favourites of a character you do not own.

@@ -1393,8 +1393,8 @@ export const CASES = Object.freeze([
       ...ANCHORED_POPOVER_SOURCES,
     ],
   }),
-  // The browser's two selected faces, a favourited recipe's star and the pressed
-  // Favourites filter showing only that recipe.
+  // The browser's two selected faces, a favourited recipe's star and Favourites ticked under
+  // Show, listing only that recipe.
   playerCase({
     id: 'player-crafting-favourites',
     label: 'Player app — Crafting favourites filter on a favourited recipe',
@@ -1405,7 +1405,9 @@ export const CASES = Object.freeze([
       {
         selector: '.crafting-recipe-row[data-recipe-id="sm-r-horseshoe"] .crafting-recipe-row-fav',
       },
-      { selector: '[data-crafting-filters] .crafting-browser-toggle[data-filter="favourites"]' },
+      { selector: '[data-crafting-filter-trigger="show"]' },
+      { selector: '[data-crafting-filter-option="favourites"]' },
+      { selector: '[data-crafting-filter-trigger="show"]' },
     ],
     position: { width: 1100, height: 760 },
     expectTab: 'crafting',
@@ -1413,15 +1415,16 @@ export const CASES = Object.freeze([
       '.crafting-recipe-row[data-recipe-id="sm-r-horseshoe"] .crafting-recipe-row-fav[aria-pressed="true"]',
     expectAttributes: [
       {
-        selector: '[data-crafting-filters] .crafting-browser-toggle[data-filter="favourites"]',
-        name: 'aria-pressed',
-        value: 'true',
+        selector: '[data-crafting-filter-picker="show"]',
+        name: 'data-crafting-filter-value',
+        value: 'favourites',
       },
     ],
     kinds: ['player', 'crafting'],
     sourceMatches: [
       CRAFTING_SIMPLE,
       /^src\/ui\/svelte\/apps\/crafting\/Recipe(?:Browser|ListRow)\.svelte$/,
+      /^src\/ui\/svelte\/apps\/crafting\/CraftingFilter(?:s|Picker)\.svelte$/,
     ],
   }),
   playerCase({

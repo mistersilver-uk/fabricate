@@ -75,6 +75,7 @@ import { craftingDetailReaders, ownedCounter, withItemDetails } from './crafting
 import { countFormulaDisplay, sumFormulaDisplay } from './craftingFormulaDisplay.js';
 import { heldToolBonus } from './heldToolBonus.js';
 import * as iterativeFace from './iterative/iterativeCraftingFace.js';
+import { durationOrNull, recipeDuration } from './recipeDuration.js';
 import { learnedWorldOf } from './recipeLearnedWorld.js';
 import { veilStages } from './resultIdentity.js';
 import { resultOutputRows, resultSignature, taughtNameReader } from './resultOutputRows.js';
@@ -108,7 +109,6 @@ export { CRAFTING_BROWSE_STATUS } from './craftingBrowseStatus.js';
 
 const DEFAULT_TEASER_HIDDEN_FIELDS = ['ingredients', 'results', 'description'];
 const UNKNOWN_COMPONENT_KEY = 'FABRICATE.Labels.UnknownComponent';
-const TIME_REQUIREMENT_FIELDS = ['minutes', 'hours', 'days', 'months', 'years'];
 
 /**
  * Non-alchemy modes whose crafting check is mandatory (the attempt fails without an
@@ -642,7 +642,7 @@ export class CraftingListingBuilder {
         ...(ingredientSets.length === 0 ? [fullCraftability?.toolStates] : []),
       ]),
       outcomeTiers: this._buildOutcomeTiers({ recipe, system, mode, readers }),
-      duration: this._buildDuration({ recipe, system, mode }),
+      duration: recipeDuration({ recipe, system, mode }).duration,
       result: this._buildResult({ recipe, system, mode, defaultSet, readers }),
       // Per-step requirement projection (`simple` multi-step only; [] otherwise). Each
       // entry carries the step's label, its per-set craftability (tool union applied)
@@ -815,45 +815,6 @@ export class CraftingListingBuilder {
   }
 
   /**
-   * Project a positive authored duration into the listing's canonical five-field
-   * shape. Zero-only and absent requirements are instant and surface as null.
-   * @private
-   */
-  _durationOrNull(timeRequirement) {
-    if (!timeRequirement || typeof timeRequirement !== 'object') return null;
-    const duration = Object.fromEntries(
-      TIME_REQUIREMENT_FIELDS.map((field) => [
-        field,
-        Math.max(0, Number(timeRequirement[field] || 0) || 0),
-      ])
-    );
-    return TIME_REQUIREMENT_FIELDS.some((field) => duration[field] > 0) ? duration : null;
-  }
-
-  /**
-   * The effective recipe-level duration shown before crafting. Authored shape is
-   * authoritative: an implicit recipe uses its recipe-level requirement, while an
-   * explicit simple-mode sequence sums authored step units field-wise. Other
-   * explicit shapes have no safe recipe-level projection. Calendar-dependent unit
-   * conversion is left to the execution layer.
-   * @private
-   */
-  _buildDuration({ recipe, system, mode }) {
-    if (system?.requirements?.time?.enabled === false || mode === 'iterative') return null;
-    const authoredSteps = Array.isArray(recipe?.steps) ? recipe.steps : [];
-    if (authoredSteps.length === 0) return this._durationOrNull(recipe?.timeRequirement);
-    if (mode !== 'simple' || authoredSteps.length <= 1) return null;
-
-    const aggregate = Object.fromEntries(TIME_REQUIREMENT_FIELDS.map((field) => [field, 0]));
-    for (const step of authoredSteps) {
-      const duration = this._durationOrNull(step?.timeRequirement);
-      if (!duration) continue;
-      for (const field of TIME_REQUIREMENT_FIELDS) aggregate[field] += duration[field];
-    }
-    return this._durationOrNull(aggregate);
-  }
-
-  /**
    * The per-step requirement projection surfaced to the `simple`-mode detail body.
    * Empty for single-step recipes and for every non-`simple` mode. `simple` enforces
    * exactly one ingredient set per step, so each entry carries exactly one set.
@@ -872,7 +833,7 @@ export class CraftingListingBuilder {
         duration:
           system?.requirements?.time?.enabled === false
             ? null
-            : this._durationOrNull(step?.timeRequirement),
+            : durationOrNull(step?.timeRequirement),
         ingredientSets: this._buildIngredientSetRows({ ...rowContext, sets, step }),
         // Retained deliberately as groundwork for a future non-`simple` step renderer
         // (intermediate yields are meaningful there) and to keep the entry shape

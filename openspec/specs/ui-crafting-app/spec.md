@@ -88,13 +88,13 @@ and the browse half is the one that scales with the corpus.
   `{ summaries, total, counts }`, where each summary is the
   canonical recipe summary (`data-models/spec.md` § Summary Projections) for the viewer's
   audience.
-  Search, the favourite / craftable / system / category filters and the A–Z sort
+  Search, the library filters and the A–Z sort
   all run against those rows, so the list is chosen before any expensive work.
 - **Building the rows performs no exact craftability evaluation, at any corpus size.**
   A row's material verdict is the indexed availability projection over one per-pass inventory
   snapshot, and it is an UPPER BOUND: a positive answer means "looks makeable", never "you
   can make this".
-  A row whose required Tools are not available is never available, so the craftable filter
+  A row whose required Tools are not available is never available, so Craftable now
   never keeps it (`data-models/spec.md` § Browse-status precedence).
   This MUST be asserted by an operation count rather than by review, and the count MUST be
   shown to be non-vacuous.
@@ -984,7 +984,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - A search box above the list narrows it.
   A row's star favourites the recipe for the character chosen in the top bar, and the favourites shown change with that character.
   A user who may not edit that character's favourites sees the star unavailable with a reason, and another client's change reaches an open window without a reload.
-  The favourites-only, craftable-only, crafting-system and category controls in the left column narrow it further.
+  The left column's "Filter recipes" narrows it further; see Library Filters.
 - The library is one plain scrolling list with no pager, headed "All recipes", in two columns when the page is wide enough and in one when it is not.
   The columns follow the width of the page, so an open details pane that narrows it returns the list to one column.
   It is one `role="list"` in reading order, left to right and then down.
@@ -1000,7 +1000,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   A recipe filed under a child category reads `Parent › Child` beside its crafting system's glyph.
   A `general` recipe, or one with no category, shows its crafting system's name there instead, so a row is never unfiled.
   The crafting system's name is the glyph's title, and the row's button names the recipe, its status, where it is filed and its crafting system for assistive technology.
-- A category filter dropdown sits above the crafting-system filter.
+- A category filter dropdown sits below Time to make.
 - The category dropdown is client-local browse state with an "All categories" default.
 - Its options are keyed by folded name, so case variants are one option: every category a visible recipe is filed under, and every parent of one.
 - The filter spans systems, so a category nests under a parent only where every visible system filing it or naming it as a parent agrees on that parent; otherwise it is top level.
@@ -1011,6 +1011,25 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - A chosen category the listing no longer offers reads as no filter, and applies again once the listing offers it.
 - A switched-off category with a visible recipe is still offered, labelled as before.
 - Category grouping headers and expandable category folders are explicitly deferred follow-ups.
+
+#### Library Filters
+
+- "Filter recipes" in the left column holds, in order, the crafting system, **Show**, **Time to make** and the category, with **Clear all** beside its heading while the search or any filter narrows the list.
+  Clear all clears the search and every filter, and moves focus to the Show trigger.
+- The crafting system is a select whose rows each show how many recipes choosing it would list.
+- Show takes several ticks: **Craftable now** (browse status available), **Almost craftable** (the summary's requirement gap is `almost`) and **Favourites** (the character in the top bar).
+  Craftable now and Almost craftable together show either, and Favourites narrows whatever they show.
+  Nothing ticked reads "Every recipe", and "Show every recipe" at the foot of its list unticks them all.
+- Time to make takes several ticks over bands of the summary's `durationMinutes`: Instantaneous, 1 to 30 min, 30 min to 1 h, 1 h to 2 h, 2 h to 4 h, 4 h to 8 h, 8 h to 1 day, 1 day to 3 days, 3 days to 1 week and More than 1 week.
+  Ticked bands show any of them, and neighbouring ticked bands read as one span, such as "1 h or less".
+  "Any time" unticks them all.
+  A recipe with no known time, and a redacted one, falls in no band, so it is listed only while no band is ticked.
+- Every option shows how many recipes choosing it would list with every other filter kept: a system or a band replaces its own group's choice, Craftable now or Almost craftable replaces the other, and Favourites joins whatever is ticked.
+- The groups combine with each other and with the search: a recipe is listed only when it passes every one.
+- A redacted recipe is never Craftable now or Almost craftable and falls in no band, so no filter or count discloses its time or what it lacks.
+- The filters are session state per window and are not saved, and a change to any of them starts the list over.
+  Changing the selected character keeps them, and Favourites then reads the new character's favourites.
+- The list's count line is a polite live region, so a filter change is announced as the new count.
 - Row status badges from `recipe-visibility/spec.md` evaluation, drawn from the `browseStatus`
   vocabulary:
   - Craftable
@@ -1343,7 +1362,7 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
   There is no right-hand column.
 - The column's pages are **All recipes** and **Shopping list**, drawn as the shared navigation's labelled rows with the current page marked.
   The shopping row shows how many recipes are queued.
-  Below them the library's filters (category, crafting system, favourites and craftable) work as they did beside the list.
+  Below them sits "Filter recipes" (see Library Filters).
   The filters are not drawn on the shopping page.
 - The open page is per window and is not saved.
   The library is the page when the tab opens.

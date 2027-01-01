@@ -148,6 +148,9 @@ const MULTI_SELECT_ADOPTERS = Object.freeze([
   // The Journal's run-type filter: a multi-select over the four kinds, applying each choice as
   // it is made with no query field.
   'src/ui/svelte/apps/journal/JournalKindFilter.svelte',
+  // The recipe library's Show and Time to make: several ticks over a short fixed list, applying
+  // each choice as it is made with no query field.
+  'src/ui/svelte/apps/crafting/CraftingFilterPicker.svelte',
   // The requirement row's tag adder: each choice writes one add or one remove at
   // once, so its held tags are announced selected through `multiple` rather than `SetPicker`.
   'src/ui/svelte/components/PickerRowTagField.svelte',

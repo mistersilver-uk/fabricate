@@ -112,7 +112,7 @@ describe('Crafting tab item details', () => {
       },
       testUserPermission: () => true,
     };
-    Reflect.set(globalThis, 'game', { user: { id: 'u1' } });
+    Reflect.set(globalThis, 'game', { ...globalThis.game, user: { id: 'u1' } });
     Reflect.set(globalThis, 'fromUuid', async () => doc);
     const withSheet = entries();
     withSheet['result:r1'].sheetUuid = 'Item.abc';

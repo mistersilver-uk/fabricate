@@ -267,43 +267,16 @@ describe('RecipeBrowser mounted behavior', () => {
     assert.deepEqual(added, ['r1'], 'onAddToShoppingList called with the recipe id');
   });
 
-  it('renders the favourites/craftable toggles and reflects their active state', async () => {
-    const target = await filters.mount({
-      recipes: [recipe({ id: 'r1' })],
-      totalCount: 1,
-      favouritesOnly: true,
-      craftableOnly: false,
-    });
-
-    const fav = target.querySelector('[data-filter="favourites"]');
-    const craft = target.querySelector('[data-filter="craftable"]');
-    assert.ok(fav && craft, 'both filter toggles render on one row');
-    assert.ok(fav.classList.contains('is-active'), 'favourites toggle reflects the active filter');
-    assert.equal(fav.getAttribute('aria-pressed'), 'true');
-    assert.equal(craft.classList.contains('is-active'), false, 'craftable toggle is inactive');
-  });
-
-  it('forwards the filter toggle and system-change callbacks', async () => {
-    let favToggles = 0;
-    let craftToggles = 0;
+  it('forwards the system change, with each system’s count beside it', async () => {
     const systems = [];
     const target = await filters.mount({
-      recipes: [recipe({ id: 'r1' })],
-      totalCount: 1,
       systems: [
         { id: 'sys-a', name: 'Smithing' },
         { id: 'sys-b', name: 'Armoury' },
       ],
-      onToggleFavourites: () => (favToggles += 1),
-      onToggleCraftable: () => (craftToggles += 1),
+      counts: { systems: { all: 5, byId: { 'sys-a': 3, 'sys-b': 2 } } },
       onSystemChange: (id) => systems.push(id),
     });
-
-    target.querySelector('[data-filter="favourites"]').click();
-    target.querySelector('[data-filter="craftable"]').click();
-    flushSync();
-    assert.equal(favToggles, 1, 'favourites toggle callback fired');
-    assert.equal(craftToggles, 1, 'craftable toggle callback fired');
 
     // Driven the way a player drives it.
     const trigger = '[data-crafting-system-filter]';
@@ -312,6 +285,14 @@ describe('RecipeBrowser mounted behavior', () => {
       ['__unchanged__', 'sys-a', 'sys-b'],
       'all-systems sentinel plus one row per system, the sentinel addressable by its own handle'
     );
+    const panel = openSelectPanel(target, trigger);
+    const badge = (value) =>
+      panel
+        .querySelector(`[data-popover-option="${value}"]`)
+        ?.textContent.replaceAll(/\D+/g, ' ')
+        .trim();
+    assert.deepEqual([badge('__unchanged__'), badge('sys-a'), badge('sys-b')], ['5', '3', '2']);
+    closeSelectPanel(target, trigger);
     chooseSelectOption(target, trigger, 'sys-b');
     assert.deepEqual(systems, ['sys-b'], 'system change forwards the selected id');
   });

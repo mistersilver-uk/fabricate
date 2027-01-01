@@ -5832,6 +5832,7 @@ A summary built with no access result is unredacted and reads as available, whic
 | `categoryParent` | shared | The stored name of `category`'s parent in the system's recipe category tree, or `''` for a top-level or unlisted category |
 | `categoryRank` | shared | `category`'s depth-first position in the system's recipe category tree, an unlisted category alphabetically among the unplaced top-level ones and `general` last |
 | `tags` | shared | `Recipe.tags`, trimmed and deduped in authored order |
+| `durationMinutes` | shared | The recipe's time to make in minutes, from the same recipe-level duration the detail model's `duration` reads, converted as the time gate converts it. `0` is instant, including a system with time requirements switched off. `null` where no recipe-level duration is safe (an iterative recipe, or an explicit sequence other than a simple-mode one of two or more steps), and always `null` on a redacted summary, whose detail never states its time |
 | `browseStatus` | shared | The single browse-status precedence rule below |
 | `availability` | shared | The single cheap-availability rule below, or `null` |
 | `redaction` | shared | `{ redacted, hiddenFields }` derived from the visibility access result |

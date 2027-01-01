@@ -18,7 +18,7 @@
  *
  * `listing.summaries` is a page-cheap row per browsable recipe — identity, grouping,
  * browse status and an OPTIMISTIC material-availability verdict, and nothing else. Search,
- * the four filters and the A-Z sort all run against those, so browsing costs
+ * the filters and the A-Z sort all run against those, so browsing costs
  * nothing per recipe beyond the row itself.
  *
  * The rich model the centre column renders — exact per-set craftability, ingredient
@@ -50,16 +50,15 @@
  */
 
 import {
-  matchesCategory,
-  offeredCategory,
-  playerCategoryOptions,
-} from '../../model/playerCategoryFilter.js';
+  countFilterOptions,
+  filterLibrary,
+  filtersActive,
+  listedSystems,
+  normalizeShow,
+  normalizeTimeBands,
+} from '../../model/craftingLibraryFilters.js';
+import { offeredCategory, playerCategoryOptions } from '../../model/playerCategoryFilter.js';
 import { notifyAdditionalDice } from '../../presenters/additionalDicePrompt.js';
-import {
-  addToQueue,
-  aggregateShoppingList,
-  setQueuedQuantity,
-} from '../util/shoppingListAggregator.js';
 import {
   isResolvedFailureOutcome,
   journalRefusalMessage,
@@ -73,14 +72,15 @@ import {
   suggestChoiceOverrides,
   switchesOntoEssence,
 } from '../util/requirementSlots.js';
+import {
+  addToQueue,
+  aggregateShoppingList,
+  setQueuedQuantity,
+} from '../util/shoppingListAggregator.js';
+
 import { createListingLoad } from './browseListing.svelte.js';
 import { createFavouriteRecipes } from './favouriteRecipes.svelte.js';
 import { createPlayerResultOrder } from './playerResultOrder.svelte.js';
-
-// Mirrors CRAFTING_BROWSE_STATUS.AVAILABLE (ui/presenters/CraftingListingBuilder.js). A
-// local copy keeps the store free of the builder import so its unit-test compiler
-// need not resolve that module graph.
-const RECIPE_STATUS_AVAILABLE = 'available';
 
 export function createCraftingStore({ services } = {}) {
   const listingLoad = createListingLoad({
@@ -122,10 +122,10 @@ export function createCraftingStore({ services } = {}) {
   // on write so the rune tracks the change.
   let lastRollResult = $state({});
   let worldTimeTick = $state(0);
-  // Left-column filters (client-local browse state, alongside search).
+  // Left-column filters: session state per window, never saved, kept across a character change.
   const favourites = createFavouriteRecipes({ services, currentActorId });
-  let favouritesOnly = $state(false);
-  let craftableOnly = $state(false);
+  let show = $state([]);
+  let timeBands = $state([]);
   let systemFilter = $state(null);
   let categoryFilter = $state(null);
   // The open page and the library list's window, per window and never saved.
@@ -166,56 +166,31 @@ export function createCraftingStore({ services } = {}) {
     return sourceActors.find((actor) => actor?.id === actorId) ?? null;
   }
 
-  const visibleRecipes = $derived.by(() => {
-    const recipes = Array.isArray(listing?.summaries) ? listing.summaries : [];
-    const query = search.trim().toLowerCase();
-    const favouriteSet = new Set(favourites.ids);
-    const filtered = recipes.filter((recipe) => {
-      if (
-        query.length > 0 &&
-        !String(recipe?.name ?? '')
-          .toLowerCase()
-          .includes(query)
-      ) {
-        return false;
-      }
-      if (favouritesOnly && !favouriteSet.has(recipe?.id)) return false;
-      if (craftableOnly && recipe?.browseStatus !== RECIPE_STATUS_AVAILABLE) return false;
-      if (systemFilter && recipe?.systemId !== systemFilter) return false;
-      if (activeCategory && !matchesCategory(recipe, activeCategory)) return false;
-      return true;
-    });
-    // Explicit comparator (never a bare `.sort()`): stable A→Z by display name.
-    return [...filtered].sort((left, right) =>
-      String(left?.name ?? '').localeCompare(String(right?.name ?? ''))
-    );
-  });
-
-  // The distinct crafting systems present in the listing, for the system-filter
-  // dropdown. Derived from the visible-across-systems listing (not the global
-  // system library) so the dropdown only offers systems the player actually has
-  // recipes in. De-duped by id, sorted A→Z by name.
-  const availableSystems = $derived.by(() => {
-    const recipes = Array.isArray(listing?.summaries) ? listing.summaries : [];
-    const byId = new Map();
-    for (const recipe of recipes) {
-      const id = recipe?.systemId;
-      if (id && !byId.has(id)) byId.set(id, { id, name: String(recipe?.systemName ?? '') });
-    }
-    return [...byId.values()].sort((left, right) => left.name.localeCompare(right.name));
-  });
-
+  const summaries = $derived(Array.isArray(listing?.summaries) ? listing.summaries : []);
   // The categories the visible listing files recipes under, and their parents, in tree order;
   // a stored filter no longer offered reads as none and comes back when it is offered again.
-  const availableCategories = $derived(playerCategoryOptions(listing?.summaries));
+  const availableCategories = $derived(playerCategoryOptions(summaries));
   const activeCategory = $derived(offeredCategory(availableCategories, categoryFilter));
-
-  const selectedSummary = $derived.by(() => {
-    const recipes = Array.isArray(listing?.summaries) ? listing.summaries : [];
-    if (!selectedRecipeId) return null;
-    // A filter that hides the selected recipe leaves it selected: the lookup spans the whole listing.
-    return recipes.find((recipe) => recipe?.id === selectedRecipeId) ?? null;
+  // The systems the player has recipes in, for the system filter, rather than the whole library.
+  const availableSystems = $derived(listedSystems(summaries));
+  // As with a category, a stored system no longer offered reads as none.
+  const activeSystem = $derived(
+    availableSystems.some((system) => system.id === systemFilter) ? systemFilter : null
+  );
+  const libraryFilters = $derived({
+    search,
+    systemId: activeSystem,
+    category: activeCategory,
+    show,
+    times: timeBands,
   });
+  const visibleRecipes = $derived(filterLibrary(summaries, libraryFilters, favourites.ids));
+  const filterCounts = $derived(countFilterOptions(summaries, libraryFilters, favourites.ids));
+
+  // A filter that hides the selected recipe leaves it selected: the lookup spans the whole listing.
+  const selectedSummary = $derived(
+    selectedRecipeId ? (summaries.find((recipe) => recipe?.id === selectedRecipeId) ?? null) : null
+  );
 
   // The hydrated rich models of this LOAD PASS, keyed by recipe id.
   //
@@ -447,15 +422,25 @@ export function createCraftingStore({ services } = {}) {
     resetList();
   }
 
-  /** Toggle the favourites-only filter (starts the list over). */
-  function setFavouritesOnly(value) {
-    favouritesOnly = value === true;
+  /** The ticked Show options (starts the list over). */
+  function setShow(keys) {
+    show = normalizeShow(keys);
     resetList();
   }
 
-  /** Toggle the craftable-only filter (starts the list over). */
-  function setCraftableOnly(value) {
-    craftableOnly = value === true;
+  /** The ticked time bands (starts the list over). */
+  function setTimeBands(ids) {
+    timeBands = normalizeTimeBands(ids);
+    resetList();
+  }
+
+  /** Clear the search and every filter at once (starts the list over). */
+  function clearFilters() {
+    search = '';
+    show = [];
+    timeBands = [];
+    systemFilter = null;
+    categoryFilter = null;
     resetList();
   }
 
@@ -527,7 +512,7 @@ export function createCraftingStore({ services } = {}) {
     const scopeKey = essenceScopeKey;
     if (!scopeKey || !itemKey) return;
     const amount = Math.max(0, Math.trunc(Number(units) || 0));
-    const scoped = { ...(selectedEssenceAllocation[scopeKey] ?? {}) };
+    const scoped = { ...selectedEssenceAllocation[scopeKey] };
     if (amount > 0) scoped[itemKey] = amount;
     else delete scoped[itemKey];
     selectedEssenceAllocation = { ...selectedEssenceAllocation, [scopeKey]: scoped };
@@ -559,7 +544,7 @@ export function createCraftingStore({ services } = {}) {
     if (scopeKey && pool) {
       selectedEssenceAllocation = {
         ...selectedEssenceAllocation,
-        [scopeKey]: { ...(pool.suggested ?? {}) },
+        [scopeKey]: { ...pool.suggested },
       };
     }
     slotAnnouncement = typeof announcement === 'string' ? announcement : '';
@@ -693,10 +678,10 @@ export function createCraftingStore({ services } = {}) {
       await load(true);
       ingredientOptionsBySet = { [selectedSet?.id ?? '']: selectedIngredientOptions };
       return result ?? null;
-    } catch (err) {
+    } catch (error) {
       const message = services?.craftErrorMessage?.() ?? '';
       services?.notify?.(message);
-      return { success: false, results: null, message: err?.message ?? String(err) };
+      return { success: false, results: null, message: error?.message ?? String(error) };
     } finally {
       craftInFlight = false;
     }
@@ -793,14 +778,21 @@ export function createCraftingStore({ services } = {}) {
     get orderAnnouncement() {
       return order.announcement;
     },
-    get favouritesOnly() {
-      return favouritesOnly;
+    get show() {
+      return show;
     },
-    get craftableOnly() {
-      return craftableOnly;
+    get timeBands() {
+      return timeBands;
+    },
+    /** What each filter option would list if chosen, with the other filters kept. */
+    get filterCounts() {
+      return filterCounts;
+    },
+    get filtersActive() {
+      return filtersActive(libraryFilters);
     },
     get systemFilter() {
-      return systemFilter;
+      return activeSystem;
     },
     get availableSystems() {
       return availableSystems;
@@ -844,8 +836,9 @@ export function createCraftingStore({ services } = {}) {
     load,
     select,
     setSearch,
-    setFavouritesOnly,
-    setCraftableOnly,
+    setShow,
+    setTimeBands,
+    clearFilters,
     setSystemFilter,
     setCategoryFilter,
     toggleFavourite: favourites.toggle,

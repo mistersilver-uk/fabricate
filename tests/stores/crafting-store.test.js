@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the pinned public surface gains its one new member, the stage order whole
+// ratchet-exempt(file-size): the pinned public surface and each member's behaviour stay in one suite, the library filters among them
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
@@ -8,6 +8,7 @@ import {
   withSpentAdditionalDice,
 } from '../../src/systems/journalPreparedCheck.js';
 import { executePublicCraft } from '../../src/systems/journalRunCommands.js';
+import { openStartingRecipe } from '../../src/ui/svelte/apps/crafting/startingRecipe.js';
 import { resolveProgressiveAward } from '../../src/utils/progressiveAward.js';
 import { progressiveStageThresholds } from '../../src/utils/progressiveStageThresholds.js';
 import { createSvelteModuleCompiler } from '../helpers/compile-svelte-module.js';
@@ -121,22 +122,22 @@ async function setupCraftingStoreCompiler(prefix) {
 
 const CRAFTING_STORE_SHAPE = {
   getters: [
-    'availableCategories', 'availableSystems', 'canEditFavourites', 'categoryFilter', 'craftInFlight', 'craftableOnly',
-    'error', 'essenceScopeKey', 'favouriteIds', 'favouritesOnly', 'lastRollResult', 'listing',
+    'availableCategories', 'availableSystems', 'canEditFavourites', 'categoryFilter', 'craftInFlight',
+    'error', 'essenceScopeKey', 'favouriteIds', 'filterCounts', 'filtersActive', 'lastRollResult', 'listing',
     'loadedOnce', 'loading', 'openSlotId', 'orderAnnouncement', 'orderedProgressiveStages',
     'listEpoch', 'progressiveOrders', 'railSlots', 'renderedRows', 'search',
     'selectedCraftability', 'selectedEssenceAllocation', 'selectedIngredientOptions',
     'selectedIngredientSetId', 'selectedRecipe', 'selectedRecipeId', 'selectedSet',
     'screen', 'selectedSummary', 'shoppingAggregate', 'shoppingEntries', 'slotAnnouncement', 'stageOrderCustom', 'systemFilter',
-    'visibleRecipes', 'worldTimeTick',
+    'show', 'timeBands', 'visibleRecipes', 'worldTimeTick',
   ],
   methods: [
-    'addToShoppingList', 'chooseIngredientOption', 'chooseIngredientSet', 'clearShoppingList',
+    'addToShoppingList', 'chooseIngredientOption', 'chooseIngredientSet', 'clearFilters', 'clearShoppingList',
     'craft', 'flushProgressiveOrder', 'load', 'openSlot', 'pickForMe',
     'removeFromShoppingList', 'reorderProgressiveStage', 'resetStageOrder', 'select', 'setCategoryFilter',
     'setShoppingQuantity',
-    'setCraftableOnly', 'setEssenceAllocation', 'setFavouritesOnly', 'setRenderedRows',
-    'setScreen', 'setSearch', 'setSystemFilter', 'tickWorldTime', 'toggleFavourite',
+    'setEssenceAllocation', 'setRenderedRows',
+    'setScreen', 'setSearch', 'setShow', 'setSystemFilter', 'setTimeBands', 'tickWorldTime', 'toggleFavourite',
   ],
 };
 
@@ -152,7 +153,7 @@ describe('craftingStore', () => {
     compiler.cleanup();
   });
 
-  it('returns exactly the 63 public members the crafting view reads, each still a getter', () => {
+  it('returns exactly the 66 public members the crafting view reads, each still a getter', () => {
     const store = createCraftingStore({ services: makeServices().services });
     const shape = expectedMemberKinds(CRAFTING_STORE_SHAPE);
 
@@ -279,51 +280,143 @@ describe('craftingStore', () => {
     assert.equal(store.renderedRows, 0, 'a count that is not positive reads as none');
     store.setSystemFilter('sys-1');
     assert.ok(store.listEpoch > epoch, 'a filter starts it over');
+    const afterSystem = store.listEpoch;
+    store.setShow(['almost']);
+    store.setTimeBands(['0']);
+    assert.equal(store.listEpoch, afterSystem + 2, 'and so does each several-ticks filter');
   });
 
-  it('filters the visible list to favourites and starts the list over', async () => {
-    const listing = {
-      summaries: [recipe('r1', 'Iron Sword'), recipe('r2', 'Bronze Shield'), recipe('r3', 'Oak Bow')],
-    };
-    const { services } = makeServices({ listing, favourites: ['r3', 'r1'] });
-    const store = createCraftingStore({ services });
-    await store.load();
-    const epoch = store.listEpoch;
-    flushSync();
-
-    store.setFavouritesOnly(true);
-    flushSync();
-
-    assert.ok(store.listEpoch > epoch, 'toggling a filter starts the list over');
-    assert.deepEqual(
-      store.visibleRecipes.map((entry) => entry.id),
-      ['r1', 'r3'],
-      'only favourited recipes remain, sorted A→Z'
-    );
-  });
-
-  it('filters the visible list to craftable (available) recipes only', async () => {
+  it('shows craftable or almost craftable recipes, narrowed to favourites, and starts the list over', async () => {
+    const almost = { kind: 'component', almost: true };
     const listing = {
       summaries: [
         recipe('r1', 'Iron Sword', { browseStatus: 'available' }),
-        recipe('r2', 'Bronze Shield', { browseStatus: 'missingMaterials' }),
-        recipe('r3', 'Oak Bow', { browseStatus: 'available' }),
+        recipe('r2', 'Bronze Shield', { browseStatus: 'missingMaterials', requirementGap: almost }),
+        recipe('r3', 'Oak Bow', { browseStatus: 'missingMaterials' }),
+        recipe('r4', 'Ash Staff', { browseStatus: 'available' }),
+      ],
+    };
+    const { services } = makeServices({ listing, favourites: ['r2', 'r3'] });
+    const store = createCraftingStore({ services });
+    await store.load();
+    const ids = () => store.visibleRecipes.map((entry) => entry.id);
+
+    let epoch = store.listEpoch;
+    store.setShow(['craftable']);
+    flushSync();
+    assert.ok(store.listEpoch > epoch, 'a Show tick starts the list over');
+    assert.deepEqual(ids(), ['r4', 'r1']);
+    assert.deepEqual(store.filterCounts.show, { craftable: 2, almost: 1, favourites: 0 });
+
+    store.setShow(['almost', 'craftable', 'unknown']);
+    flushSync();
+    assert.deepEqual(store.show, ['craftable', 'almost'], 'ticks in order, unknown ones dropped');
+    assert.deepEqual(ids(), ['r4', 'r2', 'r1'], 'the two readiness ticks show either');
+
+    epoch = store.listEpoch;
+    store.setShow(['craftable', 'almost', 'favourites']);
+    flushSync();
+    assert.ok(store.listEpoch > epoch);
+    assert.deepEqual(ids(), ['r2'], 'Favourites narrows what the other ticks show');
+    assert.equal(store.filtersActive, true);
+  });
+
+  it('bands recipes by their time to make, and Clear all restores everything', async () => {
+    const listing = {
+      summaries: [
+        recipe('r1', 'Quick Tea', { durationMinutes: 0 }),
+        recipe('r2', 'Slow Stew', { durationMinutes: 90 }),
+        recipe('r3', 'Mystery', { durationMinutes: null }),
       ],
     };
     const { services } = makeServices({ listing });
     const store = createCraftingStore({ services });
     await store.load();
-
+    store.setSearch('s');
     const epoch = store.listEpoch;
-    store.setCraftableOnly(true);
+    store.setTimeBands(['120', '0', 'bogus']);
     flushSync();
-    assert.ok(store.listEpoch > epoch, 'the filter starts the list over');
-
+    assert.ok(store.listEpoch > epoch, 'a band starts the list over');
+    assert.deepEqual(store.timeBands, ['0', '120']);
     assert.deepEqual(
       store.visibleRecipes.map((entry) => entry.id),
-      ['r1', 'r3'],
-      'only available recipes remain'
+      ['r2'],
+      'the search and the bands combine, and an unknown time falls in no band'
     );
+
+    store.setRenderedRows(120);
+    store.clearFilters();
+    flushSync();
+    assert.equal(store.renderedRows, 0, 'Clear all starts the list over');
+    assert.equal(store.search, '');
+    assert.deepEqual([store.show, store.timeBands, store.filtersActive], [[], [], false]);
+    assert.equal(store.visibleRecipes.length, 3);
+  });
+
+  it('keeps the filters when the character changes, reading the new character’s favourites', async () => {
+    let actorId = 'actor-1';
+    const listing = { summaries: [recipe('r1', 'Iron Sword'), recipe('r2', 'Oak Bow')] };
+    const { services } = makeServices({
+      listing,
+      favouritesByActor: { 'actor-1': ['r1'], 'actor-2': ['r2'] },
+    });
+    services.getSelectedCraftingActorId = () => actorId;
+    const store = createCraftingStore({ services });
+    await store.load();
+    store.setShow(['favourites']);
+    flushSync();
+    assert.deepEqual(store.visibleRecipes.map((entry) => entry.id), ['r1']);
+
+    actorId = 'actor-2';
+    await store.load();
+    flushSync();
+    assert.deepEqual(store.show, ['favourites'], 'the filters are the window’s, not the character’s');
+    assert.deepEqual(store.visibleRecipes.map((entry) => entry.id), ['r2']);
+  });
+
+  it('clears every filter for a starting recipe they hide', async () => {
+    const listing = {
+      summaries: [
+        recipe('r1', 'Iron Sword', { browseStatus: 'available', durationMinutes: 0 }),
+        recipe('r2', 'Oak Bow', { browseStatus: 'missingMaterials', durationMinutes: 600 }),
+      ],
+    };
+    const { services } = makeServices({ listing });
+    const store = createCraftingStore({ services });
+    await store.load();
+    store.setShow(['craftable']);
+    store.setTimeBands(['0']);
+    flushSync();
+    const start = openStartingRecipe(store, { recipeId: 'r2', summaries: listing.summaries });
+    flushSync();
+    assert.deepEqual(start, { recipeId: 'r2', index: 1 });
+    assert.equal(store.filtersActive, false);
+    assert.equal(store.selectedRecipeId, 'r2');
+  });
+
+  it('counts 2,000 recipes for every option in one quick pass', async () => {
+    const listing = {
+      summaries: Array.from({ length: 2000 }, (_, index) =>
+        recipe(`r${index}`, `Recipe ${index}`, {
+          systemId: `sys-${index % 4}`,
+          systemName: `System ${index % 4}`,
+          browseStatus: index % 3 === 0 ? 'available' : 'missingMaterials',
+          durationMinutes: index % 600,
+        })
+      ),
+    };
+    const { services } = makeServices({ listing });
+    const store = createCraftingStore({ services });
+    await store.load();
+    const started = performance.now();
+    store.setShow(['craftable']);
+    store.setTimeBands(['30', '60']);
+    flushSync();
+    void store.visibleRecipes.length;
+    const counts = store.filterCounts;
+    const elapsed = performance.now() - started;
+    assert.equal(counts.systems.all, store.visibleRecipes.length);
+    assert.ok(elapsed < 250, `filtering and counting took ${Math.round(elapsed)}ms`);
   });
 
   it('filters the visible list by crafting system and exposes the system options', async () => {
