@@ -456,8 +456,7 @@ describe('the availability projection is indexed and optimistic', () => {
     assert.equal(tallies.essenceTotals.get('earth'), 6, '2 per unit x 3 units');
   });
 
-  it('is OPTIMISTIC for a contended set: it says available where exact evaluation would not', () => {
-    // Two groups both needing 2x Iron, against 3 held units.
+  it('totals one component across its groups before comparing it with what is held', () => {
     const recipe = {
       id: 'r',
       ingredientSets: [
@@ -470,13 +469,23 @@ describe('the availability projection is indexed and optimistic', () => {
         },
       ],
     };
-    const result = projectRecipeAvailability(
+    const short = projectRecipeAvailability(
       talliesFor([makeItem({ uuid: 'i1', name: 'Iron', quantity: 3 })]),
       recipe
     );
+    assert.equal(short.available, false, 'four are needed and three are held');
+    assert.equal(short.optimistic, true, 'the shape must always advertise its imprecision');
+    assert.equal(short.unsatisfiedGroupCount, 1, 'one component is short, however many groups ask');
+    assert.deepEqual(
+      short.shortage.map(({ kind, componentId, quantity }) => ({ kind, componentId, quantity })),
+      [{ kind: 'component', componentId: 'comp-iron', quantity: 1 }]
+    );
 
-    assert.equal(result.available, true, 'the contended case is deliberately optimistic');
-    assert.equal(result.optimistic, true, 'the shape must always advertise its imprecision');
+    const enough = projectRecipeAvailability(
+      talliesFor([makeItem({ uuid: 'i1', name: 'Iron', quantity: 4 })]),
+      recipe
+    );
+    assert.equal(enough.available, true);
   });
 
   it('a negative answer is definitive, and any satisfiable set wins', () => {

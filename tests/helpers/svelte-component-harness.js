@@ -825,6 +825,7 @@ export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   // The browse-status vocabulary and its precedence rule live in an import-free leaf that the
   // summary projection shares without pulling the builder in.
   'src/ui/presenters/craftingBrowseStatus.js',
+  'src/ui/presenters/craftingRequirementGap.js',
   // The displayed check formula resolves through the check-modifier resolver, which
   // `craftingFormulaDisplay` imports.
   'src/systems/checkModifierResolver.js',

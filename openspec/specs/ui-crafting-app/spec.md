@@ -111,7 +111,9 @@ and the browse half is the one that scales with the corpus.
   A recipe a filter hides stays selected, and nothing hydrates in its place.
 - **The row and the inspector may disagree about materials, and only in one direction.**
   The row's optimistic verdict can read "available" where exact evaluation refuses, because
-  contended requirements are counted for every set that draws on them.
+  a group of several options, a tag option or an essence option may draw on stock another
+  group holds; demand for one component is totalled across the set first, so shared stock
+  is never counted twice.
   It can never read unavailable for a recipe exact evaluation would allow.
   Exact validation immediately before consumption remains authoritative and is unchanged.
 
@@ -843,8 +845,13 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - Each projected recipe carries exactly one `browseStatus` from the vocabulary:
   `available`, `locked`, `unknown`, `exhausted`, `missingMaterials`, `discovery`, `checkUnrollable`.
 - `checkUnrollable` states, before the player presses Craft, that the check the recipe's mode rolls would refuse this character before any roll — a target or pool path the character lacks, or another pre-roll target refusal — decided as the versioned descriptor decides it; it reads "Check can't roll" with its own blocking sentence.
-- `discovery` is the Discovery-Mode redacted state for an undiscovered recipe (a
-  player-facing "Undiscovered" badge).
+- `discovery` is the Discovery-Mode redacted state for an undiscovered recipe; its row reads "Check with your GM".
+- Each non-redacted summary carries a `requirementGap` of tokens and data (`data-models/spec.md` § RecipeSummary), and a redacted one carries `null`.
+- A row reads its status in words: "Craftable" for `available`; for `missingMaterials`, what the closest set lacks — "Needs {n} {name}", "Needs {n} components", "Needs 1 more component" (an unnamed group; a choice group uses its description), "Needs more {essence}", "Missing materials" (components and essences both short), "Needs {tool}", "Needs {n} tools", or "Missing a tool" (any one of several would do).
+- `locked`, `unknown`, `exhausted`, `requirementsUnmet` and `checkUnrollable` keep their own wording.
+- A recipe is almost craftable when its browse status is `missingMaterials` and, among the sets whose Tools are all available, the closest lacks exactly one component group, in any quantity, with no unmet prerequisite.
+  Essences, Tools and tag-only gaps never count.
+  It is a cheap upper bound: currency, checks and contention settle in the details pane.
 - `incomplete` is intentionally NOT a player badge: a recipe is either visible
   (and projected) or filtered out, so a player never sees an "incomplete"
   authoring state.
@@ -983,12 +990,14 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - Category grouping headers and expandable category folders are explicitly deferred follow-ups.
 - Row status badges from `recipe-visibility/spec.md` evaluation, drawn from the `browseStatus`
   vocabulary:
-  - Available
+  - Craftable
   - Locked
   - Unknown or missing knowledge
   - Exhausted recipe item uses
-  - Missing materials
-  - Undiscovered (Discovery-Mode teaser-redacted recipe)
+  - What is missing, named from the recipe's `requirementGap`
+  - Check with your GM (Discovery-Mode teaser-redacted recipe)
+- Each row states its status in words under its name, before where the recipe is filed, so a row says what it lacks without a tooltip.
+  Where both do not fit on one line, the crafting system and category move to a second line before the status is cut short.
 
 #### Recipe Detail
 

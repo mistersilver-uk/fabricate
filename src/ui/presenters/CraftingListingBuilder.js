@@ -77,7 +77,7 @@ import * as iterativeFace from './iterative/iterativeCraftingFace.js';
 import { veilStages } from './resultIdentity.js';
 import { resultOutputRows, resultSignature, taughtNameReader } from './resultOutputRows.js';
 import { SUMMARY_AUDIENCE, projectRecipeSummary } from './summaryProjection.js';
-import { createToolReadySetsProbe } from './summaryToolPresence.js';
+import { createToolReadinessProbe } from './summaryToolPresence.js';
 
 /**
  * Resolution-mode → localization key map, in lockstep with `adminStore.js`'s private copy so
@@ -230,7 +230,7 @@ export class CraftingListingBuilder {
 
     const summaries = [];
     const readRollData = memoizedRollData(craftingActor);
-    const toolReadySetsOf = createToolReadySetsProbe({
+    const toolReadinessOf = createToolReadinessProbe({
       recipeManager: this.recipeManager,
       craftSources,
       craftingActor,
@@ -254,7 +254,7 @@ export class CraftingListingBuilder {
           craftingActor,
           knowledgeSources,
           readRollData,
-          toolReadySetsOf,
+          toolReadinessOf,
           iterativeRowFlags,
           categoryPlacement,
         })
@@ -435,7 +435,7 @@ export class CraftingListingBuilder {
     craftingActor,
     knowledgeSources,
     readRollData,
-    toolReadySetsOf,
+    toolReadinessOf,
     iterativeRowFlags = () => ({}),
     categoryPlacement,
   }) {
@@ -452,9 +452,7 @@ export class CraftingListingBuilder {
         !redacted &&
         this._isKnowledgeExhausted(access, recipe, craftingActor, knowledgeSources, snapshot),
       checkRefused: !redacted && craftingCheckRefuses(system, recipe, craftingActor, readRollData),
-      toolReadySets: redacted
-        ? null
-        : toolReadySetsOf(this._stepRecipeView(recipe, this._firstStep(recipe))),
+      ...(redacted ? null : toolReadinessOf(this._stepRecipeView(recipe, this._firstStep(recipe)))),
       favourite: false,
       ...(!redacted && iterativeRowFlags(recipe, system)),
       localize: this.localize,
