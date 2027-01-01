@@ -206,6 +206,14 @@ describe('recipe order', () => {
     assert.deepEqual(stored(actor).collections[0].recipeIds, ['b', 'a', 'hidden']);
   });
 
+  it('hands back a copy of a deleted collection, apart from the stored one', async () => {
+    const original = entry('c1', 'Camp', { recipeIds: ['a'] });
+    const actor = makeActor({ collections: [original] });
+    const { removed } = await deleteCollection(actor, { user: OWNER, id: 'c1' });
+    removed.recipeIds.push('b');
+    assert.deepEqual(original.recipeIds, ['a']);
+  });
+
   it('creates beside stored entries it cannot use, and keeps them', async () => {
     const unusable = [null, 'text', { name: 'Camp' }, { id: 'c9', name: 7 }];
     const actor = makeActor({ collections: unusable });

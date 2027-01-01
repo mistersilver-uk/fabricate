@@ -151,7 +151,7 @@ async function writeCollections(actor, user, build) {
     reason: refused,
     changed,
     collection: built.entry ? displayCollection(built.entry) : null,
-    removed: built.removedIndex === undefined ? null : built.entry,
+    removed: built.removedIndex === undefined ? null : structuredClone(built.entry),
     removedIndex: built.removedIndex ?? null,
     collections,
   };
