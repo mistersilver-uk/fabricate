@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  UndoNoticeHost draws the window's one undo notice in a status region that exists before the first
-  notice, so the announcement lands in a live region the reader already knows.
+  UndoNoticeHost draws the window's one undo notice. `Notice` announces itself as it is inserted,
+  and a replacement is inserted afresh, so each one is read.
 
   Props:
   | prop | values | default | contract |
@@ -16,7 +16,7 @@
   - A change made from the keyboard keeps its notice until it is answered or the pointer is used,
     because the notice can be many stops away. Ctrl+Z or Cmd+Z in `root` undoes from anywhere but
     a text field, and Escape inside the notice dismisses it.
-  - The region alone announces: the notice inside gives up its own live role, or it is read twice.
+  - This host adds no live region of its own, or the notice would be read twice.
   - The notice is held while it has focus or the pointer is over it.
 -->
 <script>
@@ -84,7 +84,7 @@
   const leaving = (event) => !event.currentTarget.contains(event.relatedTarget);
 </script>
 
-<div class="crafting-undo" role="status" data-crafting-undo-region>
+<div class="crafting-undo" data-crafting-undo-region>
   {#if current}
     {#key current.id}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -119,8 +119,6 @@
           dismissable
           dismissLabel={localize('FABRICATE.App.Crafting.Undo.Dismiss')}
           onDismiss={() => settle(() => notice.dismiss())}
-          role={null}
-          aria-live={null}
           data-crafting-undo
         />
       </div>

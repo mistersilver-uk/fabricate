@@ -1259,7 +1259,7 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
 #### Undo Notice
 
 - A change to the shopping list is reported by one in-window notice in a row of its own under the main page, so it covers no row, page control or Craft button at any width.
-  It sits in a `role="status"` region that exists before the first notice and is the only live layer, and the notice never takes focus.
+  It announces itself once as it appears, a replacement included, and it never takes focus.
 - Adding a recipe says "Added {name}" with what is still to find.
   The detail is read from the whole list's totals, because recipes on it can need the same item: it names up to three things still to find, gives their number beyond that, and says the player has everything when nothing is left.
   An add that leaves the list as it was, at the quantity cap, says nothing.

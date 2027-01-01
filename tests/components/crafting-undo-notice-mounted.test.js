@@ -194,9 +194,8 @@ describe('Crafting undo notice (mounted)', () => {
     harness.teardown();
   });
 
-  it('has its status region before the first notice, and no notice in it', async () => {
+  it('draws nothing before the first change', async () => {
     const { target } = await start();
-    assert.equal(region(target).getAttribute('role'), 'status');
     assert.equal(Boolean(noticeOf(target)), false);
   });
 
@@ -363,10 +362,14 @@ describe('Crafting undo notice (mounted)', () => {
     assert.equal(document.activeElement?.closest('[data-recipe-id]')?.dataset.recipeId, 'b');
   });
 
-  it('announces once: the region is the only live layer', async () => {
+  it('announces once: the notice is the only live region, drawn afresh for each change', async () => {
     const { target } = await start({ entries: [] });
     await click(addButton(target, 'b'));
-    assert.equal(region(target).querySelectorAll('[role="status"], [aria-live]').length, 0);
+    const first = noticeOf(target);
+    assert.equal(first.getAttribute('role'), 'status');
+    assert.equal(Boolean(first.parentElement.closest('[role="status"], [aria-live]')), false);
+    await click(addButton(target, 'c'));
+    assert.equal(noticeOf(target) === first, false);
   });
 
   it('keeps focus in the details after a keyboard Undo while they cover the page', async () => {
