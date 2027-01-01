@@ -2398,6 +2398,15 @@ Canonical mapping: `ActorSelectTopBar.svelte`, `createActorBarStore()` (`service
 
 Spec reference: openspec/specs/ui-gathering-app/spec.md
 
+## Back Button
+
+The player window's Back control sits beside the character picker in the Actor Selection Top Bar.
+It returns to the tab the player last left, at the same scroll position, and is named for that tab.
+It is disabled until the player has changed tab, collapses to an arrow alone when space is short, and is also bound to Alt+Left (ignored while typing) and mouse button 3.
+The history clears when the window closes.
+
+Canonical mapping: `ActorBarBackButton.svelte`, `playerBackNavigation.svelte.js`, `navigationHistory.svelte.js`
+
 ## Shopping List
 
 It is derived state, not a persisted aggregate.
