@@ -205,9 +205,10 @@
                 {...resolveCraftingArt(entry.img)}
                 onOpen={entry.missing ? null : () => onOpen?.(entry.recipeId)}
                 ariaLabel={localize('FABRICATE.App.Crafting.Shopping.Open', { name: entry.name })}
-                openProps={entry.missing
-                  ? null
-                  : { 'data-shopping-entry': entry.recipeId, class: 'crafting-shopping-open' }}
+                openProps={{
+                  'data-shopping-entry': entry.missing ? undefined : entry.recipeId,
+                  class: 'crafting-shopping-open',
+                }}
               >
                 {#snippet meta()}{statusLabel(entry)}{/snippet}
                 {#snippet trailing()}{@render rowControls(entry)}{/snippet}

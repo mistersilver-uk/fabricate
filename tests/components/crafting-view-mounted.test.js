@@ -175,7 +175,9 @@ describe('CraftingView mounted behavior', () => {
       recipes: [recipe()],
       screen: 'shopping',
       shoppingEntries: [{ recipeId: 'deleted-recipe-id', quantity: 1 }],
-      removeFromShoppingList: (id) => removed.push(id),
+      removeFromShoppingList: (id) => {
+        removed.push(id);
+      },
     });
     const target = await harness.mount({ services: services(store) });
     const row = target.querySelector('.crafting-shopping-recipe');

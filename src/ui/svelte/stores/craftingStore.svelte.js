@@ -55,7 +55,11 @@ import {
   playerCategoryOptions,
 } from '../../model/playerCategoryFilter.js';
 import { notifyAdditionalDice } from '../../presenters/additionalDicePrompt.js';
-import { aggregateShoppingList, MAX_SHOPPING_QUANTITY } from '../util/shoppingListAggregator.js';
+import {
+  addToQueue,
+  aggregateShoppingList,
+  setQueuedQuantity,
+} from '../util/shoppingListAggregator.js';
 import {
   isResolvedFailureOutcome,
   journalRefusalMessage,
@@ -586,31 +590,11 @@ export function createCraftingStore({ services } = {}) {
 
   /** Add (or bump) a recipe in the shopping list. */
   function addToShoppingList(recipeId, quantity = 1) {
-    if (!recipeId) return;
-    const qty = Math.max(1, Math.trunc(Number(quantity) || 1));
-    const existing = shoppingEntries.find((entry) => entry.recipeId === recipeId);
-    if (existing) {
-      shoppingEntries = shoppingEntries.map((entry) =>
-        entry.recipeId === recipeId
-          ? { ...entry, quantity: Math.min(MAX_SHOPPING_QUANTITY, entry.quantity + qty) }
-          : entry
-      );
-      return;
-    }
-    shoppingEntries = [...shoppingEntries, { recipeId, quantity: qty }];
+    shoppingEntries = addToQueue(shoppingEntries, recipeId, quantity);
   }
 
-  /** Set a queued recipe's quantity; zero or less drops it, and an unqueued recipe is left alone. */
   function setShoppingQuantity(recipeId, quantity) {
-    if (!Number.isFinite(quantity)) return;
-    const qty = Math.min(MAX_SHOPPING_QUANTITY, Math.trunc(quantity));
-    if (qty <= 0) {
-      removeFromShoppingList(recipeId);
-      return;
-    }
-    shoppingEntries = shoppingEntries.map((entry) =>
-      entry.recipeId === recipeId ? { ...entry, quantity: qty } : entry
-    );
+    shoppingEntries = setQueuedQuantity(shoppingEntries, recipeId, quantity);
   }
 
   function removeFromShoppingList(recipeId) {

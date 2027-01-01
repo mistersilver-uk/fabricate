@@ -82,7 +82,7 @@ export function buildShoppingPlan(aggregate) {
   const components = [
     ...list(aggregate?.ingredients).map(ingredientRow),
     ...list(aggregate?.essences).map(essenceRow),
-  ].map(keyed);
+  ].map((row, index) => keyed(row, index));
   // An affordable cost is paid, not shopped for, so it appears in neither list.
   const still = components.filter((row) => !row.satisfied);
   const inHand = components.filter((row) => row.satisfied && !row.isCurrency);
@@ -94,7 +94,7 @@ export function buildShoppingPlan(aggregate) {
       img: tool.img ?? null,
       needsRepair: tool.needsRepair === true,
     }))
-    .map(keyed);
+    .map((row, index) => keyed(row, index));
   return {
     still,
     inHand,

@@ -8,6 +8,25 @@
 /** The most of one recipe a shopping list plans for. */
 export const MAX_SHOPPING_QUANTITY = 99;
 
+/** The queue with `quantity` more of a recipe, appended when it is new. */
+export function addToQueue(entries, recipeId, quantity = 1) {
+  if (!recipeId) return entries;
+  const extra = Math.max(1, Math.trunc(Number(quantity) || 1));
+  const held = entries.find((entry) => entry.recipeId === recipeId);
+  if (held) return setQueuedQuantity(entries, recipeId, held.quantity + extra);
+  return [...entries, { recipeId, quantity: Math.min(MAX_SHOPPING_QUANTITY, extra) }];
+}
+
+/** The queue with a recipe's quantity set; zero or less drops it, and an unqueued one is ignored. */
+export function setQueuedQuantity(entries, recipeId, quantity) {
+  if (!Number.isFinite(quantity)) return entries;
+  const next = Math.min(MAX_SHOPPING_QUANTITY, Math.trunc(quantity));
+  if (next <= 0) return entries.filter((entry) => entry.recipeId !== recipeId);
+  return entries.map((entry) =>
+    entry.recipeId === recipeId ? { ...entry, quantity: next } : entry
+  );
+}
+
 // Priority: componentId, itemUuid, currency description, description. A CURRENCY requirement is
 // namespaced separately even falling back to the same `description`, because the merge
 // sums `need` into one `totalNeed` and a price is not summable with an item quantity.
