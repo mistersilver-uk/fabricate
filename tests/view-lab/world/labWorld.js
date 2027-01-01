@@ -841,6 +841,12 @@ function seedOddDuration(content, kind) {
   content.gatheringConfig.tasks = content.gatheringConfig.tasks.map(odd);
 }
 
+/** Take Smithing's picture away; every other lab system keeps its own. */
+function stripSystemArt(content) {
+  const system = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.SMITHING);
+  delete system.img;
+}
+
 function seedDepletedImage(content) {
   const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.SMITHING];
   const withImage = (entry) =>
@@ -1224,6 +1230,7 @@ export async function buildLabWorld({
   subjectModifierPicks = null,
   learnableBook = false,
   systemBlocked = false,
+  systemNoArt = false,
   depletedImage = false,
   taskBiomes = false,
   oddDuration = '',
@@ -1250,6 +1257,7 @@ export async function buildLabWorld({
   seedRuneworkCheckMode(content, runeworkCheckMode);
   seedCheckOverride(content, checkOverride);
   if (systemBlocked) blockHerbalism(content);
+  if (systemNoArt) stripSystemArt(content);
   if (depletedImage) seedDepletedImage(content);
   if (taskBiomes) seedTaskBiomes(content);
   if (oddDuration) seedOddDuration(content, oddDuration);

@@ -275,6 +275,9 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/apps/manager/scoped/WorldEssenceEntryPage.svelte': {
     '<Medallion': 1,
   },
+  'src/ui/svelte/apps/manager/system/SystemArt.svelte': {
+    '<script': 1,
+  },
   'src/ui/svelte/components/Chip.svelte': {
     '<ChipFrame': 1,
   },

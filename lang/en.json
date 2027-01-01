@@ -3716,6 +3716,8 @@
           "BackToSystems": "Back to systems",
           "Identity": "Identity",
           "SaveDetails": "Save details",
+          "ChooseImage": "Choose system image",
+          "ClearImage": "Clear image",
           "Dirty": "Unsaved",
           "DiscardDirtyContent": "The system details have unsaved changes. Save them and continue, or discard them?",
           "BlockerTitle": "This system has a blocker",

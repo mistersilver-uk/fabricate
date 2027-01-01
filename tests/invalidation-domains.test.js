@@ -83,6 +83,7 @@ const APPROVED_SYSTEM_FIELD_DOMAINS = {
   id: [...ALL_INVALIDATION_DOMAINS],
   name: ['labelling'],
   description: ['narrative'],
+  img: ['labelling'],
   enabled: ['access-and-knowledge'],
   resolutionMode: ['resolution-config'],
   features: ['materials-and-yield', 'resolution-config', 'access-and-knowledge'],
@@ -155,6 +156,7 @@ function producedSystemKeys() {
   return new Set([
     ...Object.keys(manager._normalizeSystem({ toolBreakage: { authority: 'checkDriven' } })),
     ...Object.keys(manager._normalizeSystem({ iterative: { counters: [], actions: [] } })),
+    ...Object.keys(manager._normalizeSystem({ img: 'icons/svg/book.svg' })),
   ]);
 }
 

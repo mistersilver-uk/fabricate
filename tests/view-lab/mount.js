@@ -130,6 +130,8 @@ function readParams() {
     saveFails: params.get('saveFails') === '1',
     // Strip Herbalism's progressive formula, for the System Overview's blocker.
     systemBlocked: params.get('systemBlocked') === '1',
+    // Strip Smithing's picture, so the library row and the settings page show its glyph.
+    systemNoArt: params.get('systemNoArt') === '1',
     // Give Prospect the Seam a depleted-marker image, for the art picker's filled frame.
     depletedImage: params.get('depletedImage') === '1',
     // Give Tend the Slow Bloom three biomes, one the system no longer holds, for the Biomes card.
@@ -1227,6 +1229,7 @@ async function boot() {
         iterativeRecipes: params.iterativeRecipes,
         learnableBook: params.learnableBook,
         systemBlocked: params.systemBlocked,
+        systemNoArt: params.systemNoArt,
         depletedImage: params.depletedImage,
         taskBiomes: params.taskBiomes,
         oddDuration: params.oddDuration,

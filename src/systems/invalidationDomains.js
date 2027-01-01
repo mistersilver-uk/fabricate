@@ -112,6 +112,7 @@ export const SYSTEM_FIELD_DOMAINS = Object.freeze({
   id: ALL_INVALIDATION_DOMAINS,
   name: Object.freeze([LABELLING]),
   description: Object.freeze([NARRATIVE]),
+  img: Object.freeze([LABELLING]),
   // A disabled system hides every recipe it owns from every non-GM surface.
   enabled: Object.freeze([ACCESS_AND_KNOWLEDGE]),
   resolutionMode: Object.freeze([RESOLUTION_CONFIG]),

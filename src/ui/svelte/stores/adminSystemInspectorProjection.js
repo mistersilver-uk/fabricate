@@ -408,6 +408,7 @@ export function buildSelectedSystemViewData(
     id: selectedSystem.id,
     name: selectedSystem.name,
     description: selectedSystem.description,
+    img: selectedSystem.img ?? null,
     enabled: selectedSystem.enabled !== false,
     resolutionMode: selectedSystem.resolutionMode || 'simple',
     ...(selectedSystem.iterative && { iterative: selectedSystem.iterative }),
