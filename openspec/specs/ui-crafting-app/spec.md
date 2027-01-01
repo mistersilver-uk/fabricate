@@ -31,7 +31,7 @@ A source-text guard cannot see it: the subscription sites sit within a few hundr
 
 ### Back
 
-The player window's header offers Back on every tab, returning to the previous tab with its scroll positions and undoing nothing.
+The player window's top bar (`ActorSelectTopBar`) offers Back beside the actor picker on every tab the bar shows on, returning to the previous tab with its scroll positions and undoing nothing.
 The shell's Back requirement in `design-system/spec.md` holds its rules; Crafting's own screens join the history in a later change.
 
 ### Actor and Sources

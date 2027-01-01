@@ -3767,7 +3767,7 @@ On the six palettes where `--fab-surface` equals `--fab-bg-1` the rail sits flus
 
 #### Scenario: A player goes back
 
-- **WHEN** a player changes tab and then presses Back, Alt+Left or mouse button 3
+- **WHEN** a player changes tab and then, with no modal open, presses Back, mouse button 3, or Alt+Left outside a text control
 - **THEN** the previous tab returns with the scroll position of each scrolled element and nothing is undone
 - **AND** the return adds nothing to the history
 - **AND** the event never reaches the window
