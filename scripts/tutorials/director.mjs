@@ -24,8 +24,8 @@ export const REGIONS = Object.freeze({
   packDetail: [870, 95, 730],
   /** The player's details pane: the open recipe, and the crafting run at the top of the same pane. */
   recipe: [505, 95, 665],
-  recipeAndRun: [505, 95, 665],
-  run: [505, 95, 665],
+  recipeAndRun: [437, 95, 800],
+  run: [437, 95, 800],
   /** The alchemy bench beside the character's components, and beside their known recipes. */
   bench: [380, 200, 1210],
   benchAndKnown: [80, 158, 1210],

@@ -49,7 +49,6 @@
 
 <style>
   .crafting-detail-pane {
-    --crafting-pane-close-inset: calc(28px + var(--fab-space-3));
     position: relative;
     display: flex;
     flex-direction: column;
@@ -60,16 +59,18 @@
   .crafting-detail-pane :global(.crafting-detail-pane-close) {
     position: absolute;
     z-index: 1;
-    top: var(--fab-space-2);
-    right: var(--fab-space-2);
+    top: 8px;
+    right: 8px;
   }
 
-  /* The summary fills about two fifths of the pane at most and scrolls beyond that. */
+  /* The summary takes the height it needs up to just under half the pane, and scrolls beyond that;
+     a long recipe below never squeezes it. */
   .crafting-detail-pane-summary {
-    flex: 0 1 auto;
+    flex: 0 0 auto;
     max-height: 45%;
     overflow-y: auto;
-    padding: var(--fab-space-2) var(--crafting-pane-close-inset) 0 var(--fab-space-4);
+    /* ratchet-exempt(design-system): derived, the 28px corner button and its 8px offset plus a 4px gap */
+    padding: var(--fab-space-2) 40px 0 var(--fab-space-4);
   }
 
   .crafting-detail-pane-body {
@@ -81,6 +82,7 @@
 
   /* With no summary above it, the header's own top row clears the corner button. */
   .crafting-detail-pane:not(.has-summary) .crafting-detail-pane-body :global([data-recipe-header]) {
-    padding-inline-end: var(--crafting-pane-close-inset);
+    /* ratchet-exempt(design-system): derived, the 28px corner button and its 8px offset plus a 4px gap */
+    padding-inline-end: 40px;
   }
 </style>

@@ -368,7 +368,7 @@ describe('CraftingView mounted behavior', () => {
     assert.equal(primary.textContent.trim(), 'FABRICATE.App.Crafting.Button.CraftAnother');
     assertIdentityHeader(target, { primaries: 1 });
     const summary = target.querySelector('[data-crafting-run-summary]');
-    assert.equal(summary.querySelector('[data-crafting-craft]'), null, 'no craft action in it');
+    assert.ok(summary.querySelector('[data-crafting-craft]') === null, 'no craft action in it');
     assert.ok(summary.querySelector('[data-crafting-run-dismiss]').matches('.is-ghost'));
   });
 
@@ -381,7 +381,7 @@ describe('CraftingView mounted behavior', () => {
     });
     const target = await harness.mount({ services: services(store) });
     const summary = target.querySelector('[data-crafting-run-summary]');
-    assert.equal(summary.querySelector('button[data-crafting-craft], [data-crafting-run-continue]'), null);
+    assert.ok(summary.querySelector('button[data-crafting-craft], [data-crafting-run-continue]') === null);
     assert.match(target.querySelector('.crafting-roll-title').textContent, /Run\.Completed/);
   });
 
