@@ -44,7 +44,6 @@ Choose **Clear image** to remove it.
 The picture saves with **Save details**.
 It shows in the crafting systems list and in the panel beside it.
 Without a picture, or if the picture fails to load, Fabricate shows the standard system icon.
-Players do not see the picture yet.
 
 {% include screenshot.html case="manager-default-selection" caption="The system library, with the selected system summarised on the right." %}
 
