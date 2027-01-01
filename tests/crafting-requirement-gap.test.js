@@ -387,7 +387,7 @@ describe('craftingRowStatusLabel', () => {
     );
     assert.equal(
       missing(gap({ kind: 'mixed', count: 2 })),
-      localized(`${KEY}.MissingRequirements`, { count: 2 })
+      localized('FABRICATE.App.Crafting.Status.MissingMaterials')
     );
     assert.equal(
       missing(gap({ kind: 'essence', name: 'Fire' })),

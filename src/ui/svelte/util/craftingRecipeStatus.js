@@ -71,8 +71,7 @@ function gapLabel(gap) {
       data: { count },
     },
     [REQUIREMENT_GAP_KIND.MIXED]: {
-      key: 'FABRICATE.App.Crafting.RequirementGap.MissingRequirements',
-      data: { count },
+      key: 'FABRICATE.App.Crafting.Status.MissingMaterials',
     },
     [REQUIREMENT_GAP_KIND.ESSENCE]: named(
       name,
