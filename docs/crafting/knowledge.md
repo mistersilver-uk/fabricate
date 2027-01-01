@@ -35,6 +35,8 @@ You can also grant a recipe to a character with no book at all.
 That is only available through the API, so see [GM knowledge grant facade]({% link api/visibility-service.md %}#gm-knowledge-grant-facade).
 A granted recipe shows **Learned by grant** on the **Learned recipes** tab.
 
+On the player's **Crafting** tab, a recipe a character learned within the last 14 days of world time shows a **New** chip on its row.
+
 {% include screenshot.html case="manager-knowledge-owned-copies" caption="The copies a character is carrying, on the Recipe items tab." %}
 
 ## Spend a use or delete a copy

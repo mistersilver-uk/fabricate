@@ -1191,7 +1191,7 @@ The per-character INSTANCE of a recipe item: an actor-owned Foundry `Item` that 
 
 #### Learned Recipe
 
-Actor-scoped recipe knowledge stored in flags (a flat map keyed by `recipe.id` across ALL systems, `{ [recipeId]: { learnedAt, sourceItemUuid, granted?, grantedBy? } }` — the two optional scalars are written ONLY by a **Knowledge Grant** and by nothing the two book learn paths write).
+Actor-scoped recipe knowledge stored in flags (a flat map keyed by `recipe.id` across ALL systems, `{ [recipeId]: { learnedAt, learnedAtWorld?, sourceItemUuid, granted?, grantedBy? } }` — `granted` and `grantedBy` are written ONLY by a **Knowledge Grant** and by nothing the two book learn paths write, while every learn path writes `learnedAtWorld`, the world time, when the world has a clock).
 
 [Notes](docs/domain/terms.md#learned-recipe)
 

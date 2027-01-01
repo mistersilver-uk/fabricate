@@ -26,14 +26,14 @@ describe('getWorldTimeComponents', () => {
     Object.assign(globalThis, { game: previousGame });
   });
 
-  it('carries the calendar hours per day and minutes per hour', () => {
+  it('carries the calendar hours per day, minutes per hour and seconds per day', () => {
     const components = componentsWith({
       days: { hoursPerDay: 10, minutesPerHour: 100, secondsPerMinute: 100 },
       timeToComponents: () => ({ hour: 5, minute: 24 }),
     });
     assert.deepStrictEqual(
       { ...components },
-      { hour: 5, minute: 24, hoursPerDay: 10, minutesPerHour: 100 }
+      { hour: 5, minute: 24, hoursPerDay: 10, minutesPerHour: 100, secondsPerDay: 100_000 }
     );
   });
 
@@ -43,6 +43,7 @@ describe('getWorldTimeComponents', () => {
     assert.equal(components.minute, 34);
     assert.equal(components.hoursPerDay, 24);
     assert.equal(components.minutesPerHour, 60);
+    assert.equal(components.secondsPerDay, 86_400);
   });
 
   it('answers null with no calendar to read', () => {

@@ -20,12 +20,14 @@
   import { statusChipTone } from '../../util/statusChipTone.js';
   import Chip from '../../components/Chip.svelte';
   import { craftingRecipeStatus, craftingRowStatusLabel } from '../../util/craftingRecipeStatus.js';
+  import { isNewlyLearned } from '../../../../systems/learnedWorldTime.js';
 
   let {
     recipe = null,
     selected = false,
     favourite = false,
     favouriteLocked = false,
+    worldClock = null,
     onSelect = null,
     onAddToShoppingList = null,
     onToggleFavourite = null,
@@ -42,6 +44,14 @@
   const showCategory = $derived(category !== '' && category !== 'general');
   const status = $derived(String(recipe?.browseStatus ?? ''));
   const redacted = $derived(recipe?.redaction?.redacted === true);
+  const isNew = $derived(
+    !redacted &&
+      isNewlyLearned({
+        learnedAtWorld: recipe?.learnedAtWorld,
+        now: worldClock?.now,
+        secondsPerDay: worldClock?.secondsPerDay,
+      })
+  );
   const descriptor = $derived(craftingRecipeStatus(status));
   // Danger tone === the player cannot craft this (missing materials, or a check that refuses
   // this character). Gate the emphatic error treatment on the tone so the presentation map
@@ -54,6 +64,9 @@
       ? localize('FABRICATE.App.Crafting.Iterative.InProgressBare')
       : localize(rowLabel.key, rowLabel.data)
   );
+  const newLabel = $derived(isNew ? localize('FABRICATE.App.Crafting.Browser.NewRecipe') : '');
+  const newHint = $derived(isNew ? localize('FABRICATE.App.Crafting.Browser.NewRecipeHint') : '');
+  const openLabel = $derived([name, statusLabel, newLabel, newHint].filter(Boolean).join(', '));
   const favouriteLabel = $derived(
     localize(
       favouriteLocked
@@ -98,6 +111,11 @@
         title={statusLabel}
       >
         {statusLabel}
+      </Chip>
+    {/if}
+    {#if isNew}
+      <Chip density="list" tone="accent" title={newHint} data-recipe-new>
+        {newLabel}
       </Chip>
     {/if}
     <span class="crafting-recipe-row-filed">
@@ -150,7 +168,7 @@
   truncateName
   {selected}
   onOpen={() => onSelect?.(id)}
-  openProps={{ class: 'crafting-recipe-row-main', 'aria-label': `${name}, ${statusLabel}` }}
+  openProps={{ class: 'crafting-recipe-row-main', 'aria-label': openLabel }}
   leading={thumb}
   {meta}
   trailing={redacted ? undefined : actions}

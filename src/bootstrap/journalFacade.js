@@ -19,6 +19,7 @@ import {
   daysPerYearFromCalendar,
   hoursPerDayFromCalendar,
   minutesPerHourFromCalendar,
+  secondsPerDayFromCalendar,
 } from '../systems/foundryCalendar.js';
 import { gatheringAwardChoiceClaimability } from '../systems/gatheringAwardChoiceSettle.js';
 import { runtimeTaskMode } from '../systems/gatheringResolutionMode.js';
@@ -208,6 +209,7 @@ export const journalFacade = {
       if (!components || typeof components !== 'object') return null;
       const daysPerYear = daysPerYearFromCalendar(calendar);
       if (daysPerYear !== null) components.daysPerYear = daysPerYear;
+      components.secondsPerDay = secondsPerDayFromCalendar(calendar);
       components.hoursPerDay = hoursPerDayFromCalendar(calendar);
       components.minutesPerHour = minutesPerHourFromCalendar(calendar);
       return components;

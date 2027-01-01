@@ -454,6 +454,25 @@ export const CASES = Object.freeze([
       /^src\/systems\/craftingCheckRefusal\.js$/,
     ],
   }),
+  // A recipe learned two days ago wears a New chip beside its status.
+  playerCase({
+    id: 'player-crafting-recipe-row-new',
+    label: 'Player app — a recently learned recipe row marked New',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'crafting' },
+    steps: [{ selector: '.crafting-browser-search input', fill: 'Stillroom' }],
+    position: { width: 1100, height: 760 },
+    expectSelector:
+      '.fabricate-app' +
+      ':has(.crafting-recipe-row[data-recipe-id="hb-r-stillroom"] [data-recipe-new])',
+    kinds: ['player', 'crafting'],
+    sourceMatches: [
+      CRAFTING_SHARED,
+      /^src\/ui\/svelte\/apps\/crafting\/RecipeListRow\.svelte$/,
+      /^src\/systems\/learnedWorldTime\.js$/,
+    ],
+  }),
   // The player result box's Target, Pre-rolled and Margin rows for a passed and a failed roll-under.
   playerCase({
     id: 'player-crafting-roll-result-under-pass',
