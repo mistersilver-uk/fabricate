@@ -4,7 +4,10 @@ import { describe, it, before, after, afterEach } from 'node:test';
 
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
-import { aggregateShoppingList } from '../../src/ui/svelte/util/shoppingListAggregator.js';
+import {
+  aggregateShoppingList,
+  MAX_SHOPPING_QUANTITY,
+} from '../../src/ui/svelte/util/shoppingListAggregator.js';
 import { chipGroundAlpha, themeTokens } from '../helpers/chipPaint.js';
 import { chipToneOf } from '../helpers/chipTone.js';
 import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
@@ -369,6 +372,20 @@ describe('ShoppingList page', () => {
     assert.deepEqual(set, [['recipe-1', 2]]);
   });
 
+  it('stops the stepper at the most a list plans for', async () => {
+    const set = [];
+    const target = await harness.mount({
+      aggregate: aggregate(),
+      entries: [{ ...ENTRY, quantity: MAX_SHOPPING_QUANTITY }],
+      onQuantity: (id, quantity) => set.push(quantity),
+    });
+    const more = [
+      ...target.querySelectorAll(':scope .crafting-shopping-recipe .fab-stepper-adjunct'),
+    ].at(-1);
+    press(more);
+    assert.deepEqual(set, []);
+  });
+
   it('names every control for the recipe it acts on', async () => {
     const target = await harness.mount({ aggregate: aggregate(), entries: [ENTRY] });
     const row = target.querySelector('.crafting-shopping-recipe');
@@ -432,6 +449,13 @@ describe('ShoppingList page', () => {
       );
       await settle();
       assert.equal(active()?.dataset.shoppingEntry, 'recipe-1');
+    });
+
+    it('moves on, not back, when a middle row is removed', async () => {
+      const target = await mountQueue([ENTRY, SECOND, { ...SECOND, recipeId: 'recipe-3' }]);
+      press(target.querySelector('[data-shopping-remove="recipe-2"]'));
+      await settle();
+      assert.equal(active()?.dataset.shoppingEntry, 'recipe-3');
     });
 
     it('moves to Remove when the next row is a missing recipe', async () => {
