@@ -197,7 +197,7 @@ describe('Crafting undo notice (mounted)', () => {
   it('has its status region before the first notice, and no notice in it', async () => {
     const { target } = await start();
     assert.equal(region(target).getAttribute('role'), 'status');
-    assert.equal(noticeOf(target), null);
+    assert.equal(Boolean(noticeOf(target)), false);
   });
 
   it('says what was added, offers View list and Undo, and Undo restores the list', async () => {
@@ -208,7 +208,7 @@ describe('Crafting undo notice (mounted)', () => {
     assert.deepEqual(entryIds(store), ['a', 'b']);
     await click(button(target, 'data-notice-action'));
     assert.deepEqual(store.shoppingEntries, LIST.slice(0, 1));
-    assert.equal(noticeOf(target), null);
+    assert.equal(Boolean(noticeOf(target)), false);
   });
 
   it('View list opens the page and leaves the notice away', async () => {
@@ -216,7 +216,7 @@ describe('Crafting undo notice (mounted)', () => {
     await click(addButton(target, 'b'));
     await click(button(target, 'data-notice-second-action'));
     assert.equal(store.screen, 'shopping');
-    assert.equal(noticeOf(target), null);
+    assert.equal(Boolean(noticeOf(target)), false);
   });
 
   it('removes and restores the exact list, order and quantities', async () => {
@@ -251,7 +251,7 @@ describe('Crafting undo notice (mounted)', () => {
     store.setShoppingQuantity('a', 7);
     flushSync();
     await settle();
-    assert.equal(noticeOf(target), null);
+    assert.equal(Boolean(noticeOf(target)), false);
   });
 
   it('is cleared when the character changes', async () => {
@@ -260,7 +260,7 @@ describe('Crafting undo notice (mounted)', () => {
     state.set('actor', 'actor-2');
     flushSync();
     await settle();
-    assert.equal(noticeOf(target), null);
+    assert.equal(Boolean(noticeOf(target)), false);
   });
 
   it('stops its wait when the tab is left', async () => {
@@ -280,7 +280,7 @@ describe('Crafting undo notice (mounted)', () => {
     assert.ok(noticeOf(target), 'held by the pointer');
     body.dispatchEvent(new Event('pointerleave'));
     flushSync();
-    assert.equal(noticeOf(target), null, 'goes once the pointer leaves');
+    assert.equal(Boolean(noticeOf(target)), false, 'goes once the pointer leaves');
   });
 
   it('stays while it holds focus, and goes when focus leaves', async () => {
@@ -292,14 +292,58 @@ describe('Crafting undo notice (mounted)', () => {
     assert.ok(noticeOf(target), 'held by focus');
     undo.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
     flushSync();
-    assert.equal(noticeOf(target), null);
+    assert.equal(Boolean(noticeOf(target)), false);
   });
 
-  it('can be dismissed', async () => {
+  it('stays while focus moves between its own buttons', async () => {
     const { target } = await start();
     await click(addButton(target, 'b'));
+    const undo = button(target, 'data-notice-action');
+    undo.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    const relatedTarget = button(target, 'data-notice-dismiss');
+    undo.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget }));
+    elapse();
+    assert.equal(Boolean(noticeOf(target)), true);
+  });
+
+  it('can be dismissed, which undoes nothing', async () => {
+    const { target, store } = await start({ entries: [] });
+    await click(addButton(target, 'b'));
     await click(button(target, 'data-notice-dismiss'));
-    assert.equal(noticeOf(target), null);
+    assert.equal(Boolean(noticeOf(target)), false);
+    assert.deepEqual(entryIds(store), ['b']);
+  });
+
+  it('stops offering View list once the list is the open page', async () => {
+    const { target, store } = await start({ entries: [] });
+    await click(addButton(target, 'b'));
+    store.setScreen('shopping');
+    flushSync();
+    assert.equal(Boolean(noticeOf(target)), true);
+    assert.equal(Boolean(button(target, 'data-notice-second-action')), false);
+  });
+
+  it('puts focus on Browse when the list it leaves is empty', async () => {
+    const { target } = await start({ screen: 'shopping', entries: LIST.slice(0, 1) });
+    await click(target.querySelector('.crafting-shopping-clear'));
+    await keyboardClick(button(target, 'data-notice-dismiss'));
+    await settle();
+    assert.equal(document.activeElement?.hasAttribute('data-shopping-browse'), true);
+  });
+
+  it('puts focus in the search field when the recipe is not in the library', async () => {
+    const gone = [{ recipeId: 'gone', quantity: 1 }];
+    const { target, store } = await start({ screen: 'shopping', entries: gone });
+    await click(target.querySelector('[data-shopping-remove="gone"]'));
+    assert.equal(
+      noticeOf(target).querySelector('.fab-notice-detail').textContent,
+      rendered('FABRICATE.App.Crafting.Shopping.RecipeMissing')
+    );
+    store.setScreen('library');
+    flushSync();
+    await keyboardClick(button(target, 'data-notice-dismiss'));
+    await settle();
+    assert.equal(Boolean(document.activeElement?.closest('.crafting-browser-search')), true);
   });
 
   it('puts focus on the restored row after a keyboard Undo, not on the page', async () => {
@@ -348,7 +392,7 @@ describe('Crafting undo notice (mounted)', () => {
     assert.ok(noticeOf(target), 'the wait alone does not take it');
     target.querySelector('[data-recipe-id]').dispatchEvent(new Event('pointerdown', DOWN));
     flushSync();
-    assert.equal(noticeOf(target), null);
+    assert.equal(Boolean(noticeOf(target)), false);
   });
 
   it('undoes on Ctrl+Z or Cmd+Z from a row, and keeps the key from the window', async () => {
@@ -378,7 +422,7 @@ describe('Crafting undo notice (mounted)', () => {
     const { target, store } = await start({ entries: [] });
     await keyboardClick(addButton(target, 'b'));
     const event = await press(button(target, 'data-notice-action'), { key: 'Escape' });
-    assert.equal(noticeOf(target), null);
+    assert.equal(Boolean(noticeOf(target)), false);
     assert.equal(event.reachedWindow, false);
     assert.equal(store.shoppingEntries.length, 1, 'dismissing undoes nothing');
   });

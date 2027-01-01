@@ -53,6 +53,14 @@ describe('the undo notice store', () => {
     assert.equal(clock.lastDelay(), DURATION);
   });
 
+  it('marks each notice as its own, so a replacement is drawn and announced afresh', () => {
+    const { notice } = make();
+    notice.show({ title: 'one' });
+    const first = notice.current.id;
+    notice.show({ title: 'one' });
+    assert.notEqual(notice.current.id, first);
+  });
+
   it('goes when its wait is over', () => {
     const { clock, notice } = make();
     notice.show({ title: 'one' });

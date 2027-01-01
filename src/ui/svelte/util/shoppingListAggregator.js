@@ -17,11 +17,17 @@ export function addToQueue(entries, recipeId, quantity = 1) {
   return [...entries, { recipeId, quantity: Math.min(MAX_SHOPPING_QUANTITY, extra) }];
 }
 
-/** The queue with a recipe's quantity set; zero or less drops it, and an unqueued one is ignored. */
+/**
+ * The queue with a recipe's quantity set; zero or less drops it, and an unqueued one is ignored.
+ * A quantity it already has returns the same queue, so a reader can tell that nothing changed.
+ */
 export function setQueuedQuantity(entries, recipeId, quantity) {
   if (!Number.isFinite(quantity)) return entries;
   const next = Math.min(MAX_SHOPPING_QUANTITY, Math.trunc(quantity));
   if (next <= 0) return entries.filter((entry) => entry.recipeId !== recipeId);
+  if (entries.every((entry) => entry.recipeId !== recipeId || entry.quantity === next)) {
+    return entries;
+  }
   return entries.map((entry) =>
     entry.recipeId === recipeId ? { ...entry, quantity: next } : entry
   );
