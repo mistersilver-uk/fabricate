@@ -63,6 +63,29 @@ describe('createToolReadySetsProbe', () => {
     assert.deepEqual(manager.calls, [['hammer'], ['anvil'], ['hammer']]);
   });
 
+  const pan = { id: 'pan' };
+  for (const [what, group, anyOf] of [
+    [
+      'a group of alternatives',
+      { id: 'alternatives:g', name: 'Pan or pot', alternatives: [pan] },
+      true,
+    ],
+    ['Tools needed together', { id: 'all-of:g:e', name: 'Pan and pot', allOf: [pan] }, false],
+  ])
+    it(`asks about ${what} for each recipe, and names it by its own id`, () => {
+      const held = { first: false, second: true };
+      const probe = createToolReadySetsProbe({
+        recipeManager: {
+          getToolsForSet: () => [group],
+          resolveToolStates: ({ id }) => [{ available: held[id], name: group.name }],
+        },
+        craftSources: [ACTOR],
+      });
+      const [[missing]] = probe.missingBySet({ ...recipe([]), id: 'first' });
+      assert.deepEqual(missing, { toolId: group.id, name: group.name, anyOf });
+      assert.deepEqual(probe.missingBySet({ ...recipe([]), id: 'second' }), [[]]);
+    });
+
   it('answers null when nothing can be asked', () => {
     const manager = toolManager(new Set());
     const noSources = createToolReadySetsProbe({ recipeManager: manager, craftSources: [] });
