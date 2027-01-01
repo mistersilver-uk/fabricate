@@ -78,7 +78,10 @@ const feetOf = (band) =>
   band.frames.map(({ short, foot, footDetail }) => ({ short, foot, footDetail }));
 
 describe('the band presenter over the engine report', () => {
-  const craftability = craftabilityFor(STAGE_GROUPS);
+  // One band the author named, and one with no name of its own.
+  const craftability = craftabilityFor(
+    STAGE_GROUPS.map((group) => (group.id === 'g-band-1' ? { ...group, name: 'Grip' } : group))
+  );
   const first = choiceBandFrames(choiceOf(craftability, 'g-band-1'));
   const second = choiceBandFrames(choiceOf(craftability, 'g-band-2'));
 
@@ -120,8 +123,8 @@ describe('the band presenter over the engine report', () => {
     assert.equal(craftability.canCraft, false);
     assert.equal(
       choiceBandReason(craftability),
-      localized(`${BAND}.Reason`, {
-        group: choiceOf(craftability, 'g-band-2').groupName,
+      localized(`${BAND}.ReasonUnnamed`, {
+        group: '',
         need: 1,
         name: NAMES.steel,
         have: 0,
@@ -163,16 +166,19 @@ describe('the band presenter over the engine report', () => {
     assert.equal(locked.frames[0].label, second.frames[0].label, 'the label reads the shortage');
   });
 
-  it('titles the band by its group', () => {
-    const choice = choiceOf(craftability, 'g-band-1');
-    assert.equal(first.title, localized(`${BAND}.TitleNamed`, { group: choice.groupName }));
+  it('titles a band by the name its author gave it, never by its first option', () => {
+    assert.equal(first.title, localized(`${BAND}.TitleNamed`, { group: 'Grip' }));
+    assert.equal(second.title, localized(`${BAND}.Title`));
   });
 
-  it('announces a choice by its frame position and group', () => {
-    const choice = choiceOf(craftability, 'g-band-1');
+  it('announces a choice by its frame position, and its group when it has a name', () => {
     assert.equal(
-      bandChoiceAnnouncement(choice, '1'),
-      localized(`${BAND}.Announce`, { n: 2, group: choice.groupName })
+      bandChoiceAnnouncement(choiceOf(craftability, 'g-band-1'), '1'),
+      localized(`${BAND}.Announce`, { n: 2, group: 'Grip' })
+    );
+    assert.equal(
+      bandChoiceAnnouncement(choiceOf(craftability, 'g-band-2'), '0'),
+      localized(`${BAND}.AnnounceUnnamed`, { n: 1 })
     );
   });
 });
@@ -266,7 +272,7 @@ describe('the band presenter agrees with the solver', () => {
     assert.equal(band.frames[1].foot, localized(`${BAND}.Short`));
     assert.equal(
       choiceBandReason(craftability),
-      localized(`${BAND}.ReasonShort`, { group: choiceOf(craftability, 'g').groupName })
+      localized(`${BAND}.ReasonShortUnnamed`, { group: '' })
     );
   });
 

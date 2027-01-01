@@ -518,9 +518,8 @@ export function buildIngredientChoices(
   for (const [groupIndex, group] of groups.entries()) {
     const options = group.options || [];
     if (options.length === 0) continue;
-    const groupName =
-      (typeof group.name === 'string' && group.name.trim()) ||
-      defaultGroupName(recipe, deps, options);
+    const authoredName = typeof group.name === 'string' ? group.name.trim() : '';
+    const groupName = authoredName || defaultGroupName(recipe, deps, options);
     const chosenOption = chosenByGroup.get(group?.id) ?? options[0] ?? null;
     let selectedOptionIndex = options.indexOf(chosenOption);
     if (selectedOptionIndex < 0) selectedOptionIndex = 0;
@@ -533,7 +532,8 @@ export function buildIngredientChoices(
       choices.push({
         kind: 'option',
         groupId: group?.id ?? null,
-        groupName,
+        // A band shows every option, so it never borrows the first one's name.
+        groupName: band ? authoredName : groupName,
         selectedOptionIndex,
         band,
         options: band

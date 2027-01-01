@@ -3441,7 +3441,7 @@ Each tile MUST show the stock spare after every claim above the band over the st
 A claim above the band is one made by a group outside every band, by a band authored earlier, or by an earlier part of the same frame.
 Every frame's state, and each part's, MUST agree with the solver: the chosen frame's from the selection, and every other frame's from the selection resolved with that option chosen.
 A frame the solver refuses without a part short by count MUST say so in general words, never as a need of zero.
-The band is one single-select `radiogroup` of `radio` frames, named by its group, with one tab stop on the chosen frame, whose arrow, Home and End keys move focus only and whose Enter or Space chooses the focused frame.
+The band is one single-select `radiogroup` of `radio` frames, named by its group's authored name or by "Choose one" alone when it has none, never by one of its options, with one tab stop on the chosen frame, whose arrow, Home and End keys move focus only and whose Enter or Space chooses the focused frame.
 Every chosen frame MUST carry the `--fab-surface-active` fill and an accent edge drawn inside its box: a `--fab-accent` border plus a 1px inset `--fab-accent` shadow, or, when the frame is short, its `--fab-danger-border` border with the same 1px inset accent shadow.
 It draws no outline of its own, locked or live.
 Keyboard focus is the module focus ring alone, a 2px `--fab-accent` outline at offset 2, so focus and choice are told apart by an attached edge against a detached ring without the fill, and a focused chosen frame shows both.

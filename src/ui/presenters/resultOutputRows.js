@@ -13,7 +13,7 @@ import {
   untrimmedStringOrNull as stringOrNull,
 } from '../../utils/scalars.js';
 
-import { ALL_OF_GLYPH, allOfName } from './allOfLabel.js';
+import { ALL_OF_GLYPH, allOfName, creditWithAmount } from './allOfLabel.js';
 import { failClosedVeil, veiledOutputRow } from './resultIdentity.js';
 import { RESULT_KIND_GLYPHS } from './resultKindGlyphs.js';
 
@@ -163,7 +163,8 @@ export function resultOutputRows(groups, context) {
  *  recipe nothing. */
 const partWithAmount = (part) => {
   if (part.kind === 'knowledge') return part.name;
-  return `${part.name} ${part.kind === 'currency' ? part.amountText : `×${part.qty}`}`.trim();
+  if (part.kind === 'currency') return creditWithAmount(part.name, part.amountText);
+  return `${part.name} ×${part.qty}`.trim();
 };
 
 /** An All-of Alternative's row: its rows' names and amounts joined, the fixed glyph, how many

@@ -5,7 +5,7 @@
  */
 import { arrayOrEmpty as list } from '../../utils/scalars.js';
 
-import { ALL_OF_GLYPH, allOfName, allOfSpokenName } from './allOfLabel.js';
+import { ALL_OF_GLYPH, allOfName, allOfSpokenName, creditWithAmount } from './allOfLabel.js';
 import { RESULT_KIND_GLYPHS } from './resultKindGlyphs.js';
 
 /** Whole literal keys, so the lang-key guard sees every reason a tile can state. */
@@ -36,7 +36,12 @@ export function awardPip(alternative, localize) {
 }
 
 /** An alternative, or one row of an All-of, named with the amount its pip draws. */
-const withAmount = (entry, localize) => `${entry.name} ${awardPip(entry, localize)}`.trim();
+const withAmount = (entry, localize) => {
+  const amount = awardPip(entry, localize);
+  return entry.kind === 'currency'
+    ? creditWithAmount(entry.name, amount)
+    : `${entry.name} ${amount}`.trim();
+};
 
 /** The picks by name and amount, an All-of as each of its rows, as the claimed notice lists them. */
 export const claimedNames = (choice, picks, localize) =>

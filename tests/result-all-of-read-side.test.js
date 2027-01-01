@@ -76,6 +76,15 @@ describe('resultOutputRows', () => {
     assert.equal(groupRow.members[0].name, allOfName([BUNDLE_PARTS[0], BOUNTY_PART]));
   });
 
+  it('reads a credit with no label as its amount, without the unit twice', () => {
+    const { label: _label, ...coins } = bounty;
+    const [groupRow] = resultOutputRows(
+      [{ results: [group([bundle([row('b1', 'ingot', 2), coins]), row('g', 'gem')])] }],
+      describeCtx()
+    );
+    assert.equal(groupRow.members[0].name, allOfName([`${INGOT} ×2`, '12 gp']));
+  });
+
   it('signs an All-of by its rows, whatever their order', () => {
     const forward = resultSignature([{ results: [group([bundle(), row('g', 'gem')])] }]);
     const reversed = bundle([row('b2', 'gem'), row('b1', 'ingot', 2)]);
@@ -153,6 +162,12 @@ describe('the award face', () => {
       BOUNTY_PART,
       BUNDLE_PARTS[1],
     ]);
+  });
+
+  it('lists a claimed credit with no label as its amount alone', () => {
+    const coins = { kind: 'currency', name: 'gp', amountText: '12 gp' };
+    const choice = { alternatives: [{ id: 'coins', ...coins }] };
+    assert.deepEqual(claimedNames(choice, ['coins'], localized), ['12 gp']);
   });
 
   it('draws an All-of as one tile: the glyph, the reward count and the blocking row named', () => {
