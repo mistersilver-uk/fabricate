@@ -4230,3 +4230,40 @@ Crafting's routed-by-check tiers and salvage's routed body compose `OutcomeLadde
 - **WHEN** a successful roll routes through a tier that a ladder row merged with others
 - **THEN** that row alone carries the reached pill
 - **AND** a failed roll, or an outcome no row names, marks no row
+
+### Requirement: A row of items that scrolls sideways renders through Shelf
+
+A titled row of items that scrolls sideways MUST render through `<Shelf>` (`src/ui/svelte/components/Shelf.svelte`), which draws nothing when it holds no items.
+It MUST draw a region named by a real heading of the caller's `level` (2 to 6, any other value drawing 2), an optional one-line `hint` beside the title, and a track drawn as a list, one list item per item, by the caller's `item(item, index)` snippet.
+It MUST draw at most 12 items; the View all button, drawn only when the caller gives `onViewAll`, names the count of every item and not of those drawn, and carries the shelf's title in its accessible name.
+The previous and next buttons MUST be drawn only while the items overflow the track, each an icon button named with the shelf's title and unavailable at its own end, and MUST follow a resize of the track or of an item and a change of items.
+A press moves the track by about a page of whole items and lands on an item's start edge, smoothly unless the reader prefers reduced motion, and in a right-to-left track the arrows and the start edge mirror.
+The track MUST snap to whole items, and MUST NOT draw a scrollbar.
+Left and Right MUST move focus to the neighbouring item's first control without wrapping, mirrored in a right-to-left track, and MUST NOT act while a text control holds focus, with a modifier held, once another handler has prevented the key, or during a composition.
+An item's controls stay in the Tab order, and focus that reaches an item scrolls it wholly into view.
+The shelf's spacing comes from the `--fab-space-*` tokens and the item width is the caller's `itemWidth`, capped at 86% of the track, so no caller sets a radius, fill or gap.
+It is not published to companions.
+
+#### Scenario: A shelf holds more than it can show
+
+- **WHEN** a caller gives `Shelf` 15 items and an `onViewAll`
+- **THEN** 12 items are drawn and View all names a count of 15
+- **AND** the region is named by its heading and the items are a list
+
+#### Scenario: A shelf's arrows follow its extent
+
+- **WHEN** every item fits the track
+- **THEN** neither arrow is drawn
+- **AND** once the items overflow, the previous arrow is unavailable at the start and the next is unavailable at the end
+
+#### Scenario: A page step lands on a whole item
+
+- **WHEN** a reader presses the next arrow
+- **THEN** the track moves by the items that fitted and the first item at its start edge is whole
+- **AND** with reduced motion the move is at once
+
+#### Scenario: A key moves between items
+
+- **WHEN** focus is on an item's control and the reader presses Right
+- **THEN** focus moves to the next item's control, scrolled wholly into view, and stops at the last item without wrapping
+- **AND** the key does nothing in a text field or with a modifier held

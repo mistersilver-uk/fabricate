@@ -116,7 +116,7 @@ const HISTORY_PRESENTATION_READERS = [
   'iterative/WorkpieceView',
 ].map((name) => `src/ui/svelte/apps/journal/${name}.svelte`);
 // The requirement row's, the choice group's, the validation surface's, the table's, the set
-// picker's, the ordered list's and the link field's closures localize through the app root's
+// picker's, the ordered list's, the link field's and the shelf's closures localize through the app root's
 // context, not the host bridge.
 const CONTEXT_LOCALIZED_NAMES = [
   'ChoiceGroup',
@@ -139,6 +139,7 @@ const CONTEXT_LOCALIZED_NAMES = [
   'LogList',
   'TreeTable',
   'PageHeader',
+  'Shelf',
 ];
 /** The components a root hands its localizer to, so a harness mounting one supplies that context. */
 export const CONTEXT_LOCALIZED_COMPONENTS = Object.freeze(
