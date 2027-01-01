@@ -7773,7 +7773,7 @@ Fabricate stores data in Foundry's settings and flags:
 | Client setting | `fabricate.lastComponentSources` | Last selected source actor UUIDs |
 | Client setting | `fabricate.lastManagedCraftingSystem` | Last viewed system in GM admin |
 | Client setting | `fabricate.lastAlchemySystem` | Last selected alchemy system (discipline) for the Alchemy Workbench tab |
-| Client setting | `fabricate.favouriteRecipes` | Favourite recipe IDs for the current client |
+| Client setting | `fabricate.favouriteRecipes` | Favourite recipe IDs saved in this browser, offered to an owner of a character until that character's favourites first change |
 | User setting | `fabricate.progressiveResultOrder` | Player progressive result-stage order, keyed `recipe:<recipeId>` / `salvage:<systemId>:<componentId>` to a list of result ids (Object, default `{}`). Registered with `scope: 'user'`, which is per user **within one world**. The same player in a second world reads the default. Writing it is an asynchronous, replicated document write that can reject, not a synchronous `localStorage` write, so a caller must `await` it. |
 | Client setting | `fabricate.gatheringHideUnavailableEnvironments` | Player "hide unavailable (locked) environments" toggle for the Gathering app Environments column (Boolean, default `false`, per client/device) |
 | Actor flag | `fabricate.craftingRuns.active` | In-progress crafting runs |
@@ -7781,6 +7781,7 @@ Fabricate stores data in Foundry's settings and flags:
 | Actor flag | `fabricate.gatheringRuns.active` | In-progress gathering runs |
 | Actor flag | `fabricate.gatheringRuns.history` | Completed gathering runs |
 | Actor flag | `fabricate.learnedRecipes` | Learned recipe records |
+| Actor flag | `fabricate.recipeLists` | The character's favourite recipe IDs, in order, and whether an owner has changed them yet |
 | Actor flag | `fabricate.discoveredGatheringRealms` | Gathering realm discovery entries for the actor, keyed by realm (the legacy `fabricate.discoveredGatheringRegions` flag is read as a fallback and removed on the next reveal or hide) |
 | Item flag | `fabricate.toolUsage` | `{ timesUsed }` for `limitedUses` tool tracking (falls back to legacy `fabricate.catalystItemUsage` when absent) |
 | Item flag | `fabricate.toolBroken` | `true` when a tool's `flagBroken` on-break action has fired |

@@ -233,11 +233,15 @@ const withOperatorPaths = (paths) =>
 // The run containers only, exported for the drift guard, not as a runtime surface.
 export const RUN_FLAG_DIFF_PATHS = Object.freeze(withOperatorPaths(RUN_FLAG_BASE_PATHS));
 
-// A character's Session Supply, which a GM adjustment writes with no run write, and its
-// discovered results, which an award on another client writes (the active GM's included).
+// A character's Session Supply, which a GM adjustment writes with no run write, its discovered
+// results, which an award on another client writes (the active GM's included), and its recipe
+// lists, which another owner or a GM writes.
 const SUPPLY_FLAG_BASE_PATHS = Object.freeze([
   'flags.fabricate.fabricate.sessionSupply',
   'flags.fabricate.fabricate.discoveredResults',
+  'flags.fabricate.fabricate.recipeLists',
+  // Ownership decides whether a character's favourites can be changed.
+  'ownership',
 ]);
 
 // What a run-flag subscriber diffs: the run containers, the Session Supply and discoveries.

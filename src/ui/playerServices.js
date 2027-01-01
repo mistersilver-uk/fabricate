@@ -102,8 +102,12 @@ function gameForwardingServices() {
     setSelectedCraftingActorId: (id) => game?.fabricate?.setSelectedCraftingActorId?.(id),
     getCraftingComponentSourceIds: () => game?.fabricate?.getCraftingComponentSourceIds?.() ?? [],
     setCraftingComponentSourceIds: (ids) => game?.fabricate?.setCraftingComponentSourceIds?.(ids),
-    getFavouriteRecipeIds: () => game?.fabricate?.getFavouriteRecipeIds?.() ?? [],
-    toggleFavouriteRecipe: (id) => game?.fabricate?.toggleFavouriteRecipe?.(id) ?? [],
+    getFavouriteRecipeIds: (actorId) => game?.fabricate?.getFavouriteRecipeIds?.(actorId) ?? [],
+    canEditFavouriteRecipes: (actorId) =>
+      game?.fabricate?.canEditFavouriteRecipes?.(actorId) ?? false,
+    // Resolves the new list, or `null` when the user may not change this character's favourites.
+    toggleFavouriteRecipe: (id, options) =>
+      game?.fabricate?.toggleFavouriteRecipe?.(id, options) ?? null,
     // The setter's promise is RETURNED, not dropped: under `scope: user` this is a replicated
     // document write that can reject, and the store's revert-and-announce path needs to see it.
     getProgressiveResultOrder: () => game?.fabricate?.getProgressiveResultOrder?.() ?? {},

@@ -423,8 +423,8 @@ export class CraftingListingBuilder {
    * Project one visible recipe into its summary.
    *
    * A redacted teaser skips `exhausted` and Tools: its status is `discovery` regardless.
-   * `favourite` is always `false`: favourites are a per-viewer client setting the store
-   * filters on directly (`craftingStore.favouriteIds`), so this builder never asserts one.
+   * `favourite` is always `false`: the store reads the selected character's favourites itself
+   * (`craftingStore.favouriteIds`), so this builder never asserts one.
    * @private
    */
   _buildRecipeSummary({

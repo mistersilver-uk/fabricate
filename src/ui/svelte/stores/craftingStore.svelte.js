@@ -71,6 +71,7 @@ import {
 } from '../util/requirementSlots.js';
 import { createListingLoad, createPageWindow } from './browseListing.svelte.js';
 import { CRAFTING_DEFAULT_PAGE_SIZE } from './craftingPaging.js';
+import { createFavouriteRecipes } from './favouriteRecipes.svelte.js';
 import { createPlayerResultOrder } from './playerResultOrder.svelte.js';
 
 // Mirrors CRAFTING_BROWSE_STATUS.AVAILABLE (ui/presenters/CraftingListingBuilder.js). A
@@ -86,7 +87,7 @@ export function createCraftingStore({ services } = {}) {
         componentSourceActorIds: currentSourceIds(),
       }),
     onResult: () => {
-      favouriteIds = services?.getFavouriteRecipeIds?.() ?? [];
+      favourites.read();
       order.seed();
     },
   });
@@ -119,7 +120,7 @@ export function createCraftingStore({ services } = {}) {
   let lastRollResult = $state({});
   let worldTimeTick = $state(0);
   // Left-column filters (client-local browse state, alongside search/pagination).
-  let favouriteIds = $state([]);
+  const favourites = createFavouriteRecipes({ services, currentActorId });
   let favouritesOnly = $state(false);
   let craftableOnly = $state(false);
   let systemFilter = $state(null);
@@ -163,7 +164,7 @@ export function createCraftingStore({ services } = {}) {
   const visibleRecipes = $derived.by(() => {
     const recipes = Array.isArray(listing?.summaries) ? listing.summaries : [];
     const query = search.trim().toLowerCase();
-    const favourites = new Set(favouriteIds);
+    const favouriteSet = new Set(favourites.ids);
     const filtered = recipes.filter((recipe) => {
       if (
         query.length > 0 &&
@@ -173,7 +174,7 @@ export function createCraftingStore({ services } = {}) {
       ) {
         return false;
       }
-      if (favouritesOnly && !favourites.has(recipe?.id)) return false;
+      if (favouritesOnly && !favouriteSet.has(recipe?.id)) return false;
       if (craftableOnly && recipe?.browseStatus !== RECIPE_STATUS_AVAILABLE) return false;
       if (systemFilter && recipe?.systemId !== systemFilter) return false;
       if (activeCategory && !matchesCategory(recipe, activeCategory)) return false;
@@ -458,13 +459,6 @@ export function createCraftingStore({ services } = {}) {
   function setCategoryFilter(category) {
     categoryFilter = category ? String(category) : null;
     pageWindow.resetPage();
-  }
-
-  /** Toggle a recipe's favourite state, persisting through the services seam. */
-  function toggleFavourite(recipeId) {
-    if (!recipeId) return;
-    const next = services?.toggleFavouriteRecipe?.(recipeId);
-    favouriteIds = Array.isArray(next) ? next : favouriteIds;
   }
 
   // Re-choosing keeps every choice; a switch keeps each set's picks, dropping the pool and chooser.
@@ -785,7 +779,10 @@ export function createCraftingStore({ services } = {}) {
       return worldTimeTick;
     },
     get favouriteIds() {
-      return favouriteIds;
+      return favourites.ids;
+    },
+    get canEditFavourites() {
+      return favourites.canEdit;
     },
     /** The selected progressive recipe's stages in the player's chosen order. */
     get orderedProgressiveStages() {
@@ -861,7 +858,7 @@ export function createCraftingStore({ services } = {}) {
     setCraftableOnly,
     setSystemFilter,
     setCategoryFilter,
-    toggleFavourite,
+    toggleFavourite: favourites.toggle,
     reorderProgressiveStage: order.reorder,
     flushProgressiveOrder: order.flush,
     // "Use GM's order": the committing reset, which speaks `announcement` in the list's region.

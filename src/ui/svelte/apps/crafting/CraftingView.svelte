@@ -364,6 +364,7 @@
             systemFilter={filters.systemFilter}
             categoryFilter={filters.categoryFilter}
             favouriteIds={store?.favouriteIds ?? []}
+            favouritesLocked={store?.canEditFavourites === false}
             {onSelect}
             onSearch={(value) => store?.setSearch(value)}
             onAddToShoppingList={(id) => store?.addToShoppingList(id, 1)}

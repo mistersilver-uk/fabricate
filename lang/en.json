@@ -1136,7 +1136,9 @@
           "CategoryFilterLabel": "Category",
           "AllCategories": "All categories",
           "Favourite": "Add to favourites",
-          "Unfavourite": "Remove from favourites"
+          "Unfavourite": "Remove from favourites",
+          "FavouriteNotOwner": "Only an owner of this character can change its favourites",
+          "FavouriteNotSaved": "The favourite could not be saved"
         },
         "Column": {
           "Label": "Crafting pages",

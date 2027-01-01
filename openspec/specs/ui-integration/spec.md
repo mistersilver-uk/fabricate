@@ -86,7 +86,7 @@ Client settings:
 - `fabricate.lastManagedCraftingSystem`
 - `fabricate.managerRailCollapsed`
 - `fabricate.lastAlchemySystem`
-- `fabricate.favouriteRecipes`
+- `fabricate.favouriteRecipes` (read as an owner's starting favourites until their first change to a character's favourites)
 - `fabricate.gatheringHideUnavailableEnvironments`
 
 User settings (per user, per world):

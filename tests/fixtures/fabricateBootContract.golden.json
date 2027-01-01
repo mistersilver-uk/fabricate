@@ -837,6 +837,14 @@
       "length": 0
     },
     {
+      "name": "canEditFavouriteRecipes",
+      "enumerable": false,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": 0
+    },
+    {
       "name": "cancelCraftingRun",
       "enumerable": false,
       "writable": true,

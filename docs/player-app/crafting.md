@@ -16,6 +16,16 @@ When the window is narrow, one pane shows at a time.
 Opening a recipe then replaces the page with its details, and a **Close recipe** button at the top left brings the page back where you left it.
 The left column, with **All recipes**, **Shopping list** and the recipe filters, becomes a menu that the **Browse** button at the top of the page opens.
 
+## Favourite recipes
+
+Press the star on a recipe to make it a favourite, and press it again to remove it.
+The **Favourites** filter in the left column shows only those recipes.
+Favourites belong to the character chosen at the top of the window, so each of your characters has its own.
+Everyone who owns a character shares its favourites.
+You cannot change the favourites of a character you do not own.
+
+## Opening a row
+
 With a recipe open on the **Crafting** tab, press a component you will spend, a Tool you need or an item you will get.
 A window opens that says what the item is and what part it plays in this craft.
 Close it with **Close** or Escape, and focus returns to the row you pressed.

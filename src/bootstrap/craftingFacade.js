@@ -9,6 +9,11 @@ import { resolveAdvanceSources } from '../systems/advanceCraftingSources.js';
 import { postCheckRollHandoff, resolveCheckFormulaDisplay } from '../systems/checkRoll.js';
 import { withCraftDiscoveries } from '../systems/discoveredResults.js';
 import { executePublicCraft } from '../systems/journalRunCommands.js';
+import {
+  canEditRecipeLists,
+  readFavouriteRecipeIds,
+  setFavouriteRecipe,
+} from '../systems/playerRecipeLists.js';
 import { executePublicBrew } from '../systems/publicAlchemyBrew.js';
 import { withCraftRewards } from '../systems/resultKindAward.js';
 import { resolveRunRecipe } from '../systems/runTerms.js';
@@ -56,6 +61,12 @@ function craftingBuilderFor(facade, presentTools) {
   return recipeManager === facade.recipeManager
     ? facade._getCraftingListingBuilder()
     : createCraftingListingBuilder(facade, recipeManager);
+}
+
+/** The world actor whose lists are read or written: the named one, else the selected one. */
+function recipeListsActor(facade, actorId) {
+  const id = actorId || facade.getSelectedCraftingActorId() || null;
+  return id ? (game.actors?.get?.(id) ?? null) : null;
 }
 
 export const craftingFacade = {
@@ -391,14 +402,44 @@ export const craftingFacade = {
   setCraftingComponentSourceIds: (ids) =>
     setSetting(SETTING_KEYS.LAST_COMPONENT_SOURCES, Array.isArray(ids) ? ids : []),
 
-  toggleFavouriteRecipe(recipeId) {
-    const current = this.getFavouriteRecipeIds();
-    if (!recipeId) return current;
-    const next = current.includes(recipeId)
-      ? current.filter((id) => id !== recipeId)
-      : [...current, recipeId];
-    setSetting(SETTING_KEYS.FAVOURITE_RECIPES, next);
-    return next;
+  /**
+   * The favourite recipe ids of a character (default the selected crafting actor), stored on the
+   * actor. A non-GM owner also sees their client `favouriteRecipes` until their first change.
+   * Reading never writes.
+   * @param {string|null} [actorId]
+   * @returns {string[]}
+   */
+  getFavouriteRecipeIds(actorId = null) {
+    return readFavouriteRecipeIds(recipeListsActor(this, actorId), {
+      user: game.user,
+      clientIds: getSetting(SETTING_KEYS.FAVOURITE_RECIPES),
+    });
+  },
+
+  /**
+   * Whether the current user may change the character's favourites: a GM, or an owner.
+   * @param {string|null} [actorId]
+   * @returns {boolean}
+   */
+  canEditFavouriteRecipes(actorId = null) {
+    return canEditRecipeLists(recipeListsActor(this, actorId), game.user);
+  },
+
+  /**
+   * Set or toggle one favourite on the character's actor. `options.favourite` names the wanted
+   * state (omitted toggles) and `options.actorId` the character (default the selected one).
+   * Resolves the new list, or `null` when the user may not edit the character.
+   * @param {string} recipeId
+   * @param {{ actorId?: string|null, favourite?: boolean }} [options]
+   * @returns {Promise<string[]|null>}
+   */
+  toggleFavouriteRecipe(recipeId, options = {}) {
+    return setFavouriteRecipe(recipeListsActor(this, options?.actorId), {
+      user: game.user,
+      clientIds: getSetting(SETTING_KEYS.FAVOURITE_RECIPES),
+      recipeId,
+      favourite: options?.favourite,
+    });
   },
 
   /** Must be awaited: a user-scoped `set` is a replicated write that can reject. */

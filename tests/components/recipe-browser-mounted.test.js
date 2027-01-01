@@ -314,6 +314,28 @@ describe('RecipeBrowser mounted behavior', () => {
     assert.deepEqual(selected, [], 'and does not select the row');
   });
 
+  it('explains a locked star and forwards nothing when it is pressed', async () => {
+    const toggled = [];
+    const target = await harness.mount({
+      recipes: [recipe({ id: 'r1' })],
+      totalCount: 1,
+      favouritesLocked: true,
+      onToggleFavourite: (id) => {
+        toggled.push(id);
+      },
+    });
+    const star = target.querySelector('.crafting-recipe-row-fav');
+    assert.equal(star.getAttribute('aria-disabled'), 'true');
+    assert.equal(
+      star.getAttribute('aria-label'),
+      'FABRICATE.App.Crafting.Browser.FavouriteNotOwner',
+      'the harness localizer echoes the key'
+    );
+    star.click();
+    flushSync();
+    assert.deepEqual(toggled, []);
+  });
+
   it('keeps Enter and Space on the favourite and cart controls from selecting the row', async () => {
     // A key on a trailing control reaches no row handler, so it does not select the recipe.
     const selected = [];
