@@ -510,6 +510,7 @@ export function fakeCraftingStore({ selectedIndex = null, ...overrides } = {}) {
       rememberedKey: null
     }),
     slotAnnouncement: '',
+    screen: 'library',
     shoppingAggregate: { ingredients: [], essences: [], tools: [], allSatisfied: true, totalRecipes: 0, totalQuantity: 0 },
     load() {},
     select() {},
@@ -518,6 +519,7 @@ export function fakeCraftingStore({ selectedIndex = null, ...overrides } = {}) {
     setCraftableOnly() {},
     setSystemFilter() {},
     setCategoryFilter() {},
+    setScreen() {},
     toggleFavourite() {},
     setPage() {},
     setPageSize() {},

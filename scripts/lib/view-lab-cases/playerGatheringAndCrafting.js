@@ -162,13 +162,16 @@ const TOOL_STATE = (state) =>
 const STATION_CHIP = (text) =>
   `:has(.actor-bar-tool-chip .actor-bar-condition-label:text-is("${text}"))`;
 
-/** Bend Horseshoe opened and queued on the shopping list, once or `times` over. */
+/** A left-column page, opened by its row. */
+const OPEN_PAGE = (id) => ({ selector: `[data-crafting-page-link="${id}"]` });
+/** Bend Horseshoe opened and queued on the shopping list, once or `times` over, then the list opened. */
 const QUEUE_CURRENCY_HORSESHOE = (times = 1) => [
   { selector: '.crafting-browser-search input', fill: 'Bend Horseshoe' },
   { selector: '.crafting-recipe-row[data-recipe-id="sm-r-horseshoe"]' },
   ...Array.from({ length: times }, () => ({
     selector: '.crafting-recipe-row[data-recipe-id="sm-r-horseshoe"] .crafting-recipe-row-add',
   })),
+  OPEN_PAGE('shopping'),
 ];
 /** The currency tile in the requirement rail, in the state a case is named for. */
 const CURRENCY_TILE = (state) =>
@@ -1678,6 +1681,7 @@ export const CASES = Object.freeze([
       {
         selector: '.crafting-recipe-row[data-recipe-id="sm-r-chainmail"] .crafting-recipe-row-add',
       },
+      OPEN_PAGE('shopping'),
     ],
     kinds: ['player', 'crafting'],
     sourceMatches: [CRAFTING_SHARED, CRAFTING_SIMPLE, /^src\/ui\/svelte\/stores\/craftingStore/],
@@ -2088,6 +2092,56 @@ export const CASES = Object.freeze([
     position: { width: 1024, height: 860 },
     kinds: ['player', 'crafting', 'responsive'],
     expectLayout: responsiveLayout('.crafting-view-container', '.crafting-view-grid'),
+    sourceMatches: [
+      CRAFTING_SHARED,
+      /^src\/ui\/svelte\/stores\/craftingStore/,
+      PLAYER_DETAIL_HEADER,
+    ],
+  }),
+  // The shopping list as a page, with the queued recipe's details open beside it.
+  playerCase({
+    id: 'player-crafting-shopping-page',
+    label: 'Player app — Crafting shopping list page',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'crafting', resultRowState: 'currency-affordable' },
+    steps: QUEUE_CURRENCY_HORSESHOE(),
+    position: { width: 1280, height: 860 },
+    expectTab: 'crafting',
+    expectSelector:
+      '[data-crafting-page] [data-crafting-shopping] [data-shopping-entry="sm-r-horseshoe"]',
+    kinds: ['player', 'crafting'],
+    sourceMatches: CURRENCY_SOURCES,
+  }),
+  // At a content width of 960px or less the left column is a drawer over the page.
+  playerCase({
+    id: 'player-crafting-drawer-open',
+    label: 'Player app — Crafting drawer open',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'crafting' },
+    steps: [{ selector: '[data-crafting-browse]' }],
+    position: { width: 1024, height: 860 },
+    expectTab: 'crafting',
+    expectLayout: responsiveLayout('.crafting-view-container', '.crafting-view-grid'),
+    expectSelector: '[data-crafting-column]:not([inert]) ~ [data-crafting-scrim]',
+    kinds: ['player', 'crafting', 'responsive'],
+    sourceMatches: [CRAFTING_SHARED, /^src\/ui\/svelte\/stores\/craftingStore/],
+  }),
+  // At a content width of 960px or less an open recipe's details replace the page.
+  playerCase({
+    id: 'player-crafting-one-pane',
+    label: 'Player app — Crafting one pane at a time',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'crafting' },
+    steps: [{ selector: '.crafting-recipe-row' }],
+    position: { width: 1024, height: 860 },
+    expectTab: 'crafting',
+    expectLayout: responsiveLayout('.crafting-view-container', '.crafting-view-grid'),
+    expectSelector:
+      '[data-crafting-page][inert] ~ [data-crafting-detail] [data-crafting-detail-pane]',
+    kinds: ['player', 'crafting', 'responsive'],
     sourceMatches: [
       CRAFTING_SHARED,
       /^src\/ui\/svelte\/stores\/craftingStore/,

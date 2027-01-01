@@ -2,9 +2,9 @@
 <!--
   CraftingView is the player Crafting tab content. It reads the shared
   services.crafting store and renders one of: loading, error, no-actor, empty, or
-  the populated layout: the recipe browser and the shopping list, with a closable details pane
-  (the run summary, then the recipe detail) between them while a recipe is selected or a run
-  summary is showing.
+  the populated layout: a left column (the pages and the recipe filters), the open page (the
+  recipe library or the shopping list) and a closable details pane (the run summary, then the
+  recipe detail) beside it while a recipe is selected or a run summary is showing.
 
   All browse/craft state lives in the store; this view threads store getters down
   into the prop-driven child components and routes their callbacks back to store
@@ -17,6 +17,8 @@
   import { localize, subscribeSceneChange, subscribeWorldTime } from '../../util/foundryBridge.js';
   import { journalRunReasonMessage } from '../../../presenters/journalRunReasons.js';
   import RecipeBrowser from './RecipeBrowser.svelte';
+  import CraftingColumn from './CraftingColumn.svelte';
+  import CraftingLayout from './CraftingLayout.svelte';
   import RecipeDetail from './RecipeDetail.svelte';
   import CraftingDetailPane from './CraftingDetailPane.svelte';
   import ShoppingList from './ShoppingList.svelte';
@@ -27,12 +29,7 @@
   import { revealRow } from '../../util/revealRow.js';
   import { buildViewStates, enrichShoppingEntries } from './craftingViewStates.js';
   import { beginCraft, landCraft, resultShownTo } from './craftResultOwners.js';
-  import {
-    escapeIsFree,
-    focusPaneControl,
-    focusRowOrSearch,
-    revealPane,
-  } from './detailPaneDismiss.js';
+  import { escapeIsFree, focusPaneControl, focusRowOrSearch } from './detailPaneDismiss.js';
 
   // `startingSelection` is the window's `show()` request; only its `recipeId` is read here.
   let { services = null, startingSelection = null } = $props();
@@ -172,12 +169,22 @@
   );
 
   const shoppingEntries = $derived(enrichShoppingEntries(store?.shoppingEntries, summaries));
+  const screen = $derived(store?.screen === 'shopping' ? 'shopping' : 'library');
+  const filters = $derived({
+    favouritesOnly: store?.favouritesOnly ?? false,
+    craftableOnly: store?.craftableOnly ?? false,
+    systemFilter: store?.systemFilter ?? null,
+    systems: store?.availableSystems ?? [],
+    categoryFilter: store?.categoryFilter ?? null,
+    categories: store?.availableCategories ?? [],
+    onToggleFavourites: () => store?.setFavouritesOnly(!(store?.favouritesOnly === true)),
+    onToggleCraftable: () => store?.setCraftableOnly(!(store?.craftableOnly === true)),
+    onSystemChange: (systemId) => store?.setSystemFilter(systemId),
+    onCategoryChange: (category) => store?.setCategoryFilter(category),
+  });
 
-  // The recipe a player's own click is opening, so the stacked layout scrolls to it once it draws.
-  let requestedOpenId = null;
   function onSelect(id) {
     craftedRecipe = null;
-    if (id && id !== selectedRecipe?.id) requestedOpenId = id;
     store?.select(id);
   }
   function onChoose(setId) {
@@ -269,14 +276,6 @@
     store.select(null);
   });
 
-  // Stacked, the pane sits below the list, so a recipe the player opens scrolls it into view.
-  $effect(() => {
-    const id = selectedRecipe?.id ?? null;
-    if (!id || id !== requestedOpenId) return;
-    requestedOpenId = null;
-    void tick().then(() => revealPane(container));
-  });
-
   // Refetch on mount and whenever the shared actor selection changes. The shared
   // top bar is the single source of truth for the selected character, so persist
   // its selection into the crafting setting (LAST_CRAFTING_ACTOR) BEFORE loading —
@@ -325,10 +324,31 @@
     recipe={selectedRecipe ?? (showRunSummary ? runRecipe : null)}
     actorName={actorBar?.selectedActor?.name ?? ''}
   >
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div class="crafting-view-container" bind:this={container} onkeydown={onViewKeydown}>
-      <div class="crafting-view-grid" class:has-pane={showPane} data-crafting-state="populated">
-        <div class="crafting-view-column crafting-view-column-left">
+    <CraftingLayout bind:element={container} {showPane} onkeydown={onViewKeydown}>
+      {#snippet column(closeDrawer)}
+        <CraftingColumn
+          {screen}
+          shoppingCount={shoppingEntries.length}
+          {filters}
+          onScreen={(id) => {
+            store?.setScreen(id);
+            closeDrawer();
+          }}
+        />
+      {/snippet}
+
+      {#snippet page()}
+        {#if screen === 'shopping'}
+          <ShoppingList
+            aggregate={store?.shoppingAggregate ?? null}
+            entries={shoppingEntries}
+            onIncrement={(id) => store?.addToShoppingList(id, 1)}
+            onDecrement={(id) => store?.decrementShoppingList(id)}
+            onRemove={(id) => store?.removeFromShoppingList(id)}
+            onOpen={onSelect}
+            onClear={() => store?.clearShoppingList()}
+          />
+        {:else}
           <RecipeBrowser
             recipes={store?.pageItems ?? []}
             search={store?.search ?? ''}
@@ -336,165 +356,66 @@
             totalCount={store?.visibleRecipes?.length ?? 0}
             pageIndex={store?.page ?? 0}
             pageSize={store?.pageSize ?? 12}
-            favouritesOnly={store?.favouritesOnly ?? false}
-            craftableOnly={store?.craftableOnly ?? false}
-            systemFilter={store?.systemFilter ?? null}
-            systems={store?.availableSystems ?? []}
-            categoryFilter={store?.categoryFilter ?? null}
-            categories={store?.availableCategories ?? []}
+            favouritesOnly={filters.favouritesOnly}
+            craftableOnly={filters.craftableOnly}
+            systemFilter={filters.systemFilter}
+            categoryFilter={filters.categoryFilter}
             favouriteIds={store?.favouriteIds ?? []}
             {onSelect}
             onSearch={(value) => store?.setSearch(value)}
             onAddToShoppingList={(id) => store?.addToShoppingList(id, 1)}
             onToggleFavourite={(id) => store?.toggleFavourite(id)}
-            onToggleFavourites={() => store?.setFavouritesOnly(!(store?.favouritesOnly === true))}
-            onToggleCraftable={() => store?.setCraftableOnly(!(store?.craftableOnly === true))}
-            onSystemChange={(systemId) => store?.setSystemFilter(systemId)}
-            onCategoryChange={(category) => store?.setCategoryFilter(category)}
             onPageChange={(index) => store?.setPage(index)}
             onPageSizeChange={(size) => store?.setPageSize(size)}
           />
-        </div>
-
-        {#if showPane}
-          <section class="crafting-view-column crafting-view-column-center" data-crafting-detail>
-            <CraftingDetailPane
-              name={selectedRecipe?.name ?? runRecipe?.name ?? ''}
-              onClose={onClosePane}
-              hasSummary={showRunSummary}
-            >
-              {#snippet summary()}
-                {#if showRunSummary}
-                  <RunSummaryPanel
-                    recipe={runRecipe}
-                    rollResult={runResult}
-                    {awardPending}
-                    showRecipe={runRecipe?.id !== selectedRecipe?.id}
-                    onDismiss={onDismissRun}
-                    onOpenRun={openInJournal}
-                  />
-                {/if}
-              {/snippet}
-              {#if selectedRecipe}
-                <RecipeDetail
-                  recipe={selectedRecipe}
-                  {selectedSetId}
-                  {craftability}
-                  {rollResult}
-                  busy={craftInFlight}
-                  {onChoose}
-                  {onChooseOption}
-                  {onCraft}
-                  onContinue={openInJournal}
-                  {progressiveStages}
-                  {canReorderStages}
-                  {stageAnnouncement}
-                  {onReorderStage}
-                  {onReorderStageSettled}
-                  stageOrderCustom={store?.stageOrderCustom ?? false}
-                  {onResetStageOrder}
-                  steps={selectedRecipe?.steps ?? []}
-                  {rail}
-                  {activeStepId}
-                  {displayedStepId}
-                  {authorityRefusal}
-                />
-              {/if}
-            </CraftingDetailPane>
-          </section>
         {/if}
+      {/snippet}
 
-        <section class="crafting-view-column crafting-view-column-right" data-crafting-right>
-          <ShoppingList
-            aggregate={store?.shoppingAggregate ?? null}
-            entries={shoppingEntries}
-            onIncrement={(id) => store?.addToShoppingList(id, 1)}
-            onDecrement={(id) => store?.decrementShoppingList(id)}
-            onRemove={(id) => store?.removeFromShoppingList(id)}
-            onClear={() => store?.clearShoppingList()}
-          />
-        </section>
-      </div>
-    </div>
+      {#snippet pane()}
+        <CraftingDetailPane
+          name={selectedRecipe?.name ?? runRecipe?.name ?? ''}
+          onClose={onClosePane}
+          hasSummary={showRunSummary}
+        >
+          {#snippet summary()}
+            {#if showRunSummary}
+              <RunSummaryPanel
+                recipe={runRecipe}
+                rollResult={runResult}
+                {awardPending}
+                showRecipe={runRecipe?.id !== selectedRecipe?.id}
+                onDismiss={onDismissRun}
+                onOpenRun={openInJournal}
+              />
+            {/if}
+          {/snippet}
+          {#if selectedRecipe}
+            <RecipeDetail
+              recipe={selectedRecipe}
+              {selectedSetId}
+              {craftability}
+              {rollResult}
+              busy={craftInFlight}
+              {onChoose}
+              {onChooseOption}
+              {onCraft}
+              onContinue={openInJournal}
+              {progressiveStages}
+              {canReorderStages}
+              {stageAnnouncement}
+              {onReorderStage}
+              {onReorderStageSettled}
+              stageOrderCustom={store?.stageOrderCustom ?? false}
+              {onResetStageOrder}
+              steps={selectedRecipe?.steps ?? []}
+              {rail}
+              {activeStepId}
+              {displayedStepId}
+              {authorityRefusal}
+            />
+          {/if}
+        </CraftingDetailPane>
+      {/snippet}
+    </CraftingLayout>
   </ItemDetailsProvider>
 </PlayerViewState>
-
-<style>
-  /* The grid wrapper is the size container so columns reflow against the Fabricate
-     window width (the app docks/resizes at any width), matching the gathering
-     view's parent-container pattern. */
-  .crafting-view-container {
-    container-type: inline-size;
-    container-name: fabricate-crafting;
-    height: 100%;
-    min-height: 0;
-  }
-
-  /* No padding and no gap of its own: the left column carries the view's padding and the other
-     columns are square pane sections flush to the content area's edges, so the recipe pager can run to the
-     centre pane's rule as the browse column's footer (design-system, player screens). */
-  .crafting-view-grid {
-    display: grid;
-    /* With nothing selected the list takes the free width beside the shopping list. */
-    grid-template-columns: minmax(280px, 2.5fr) minmax(280px, 1fr);
-    height: 100%;
-    min-height: 0;
-    box-sizing: border-box;
-    background: var(--fab-surface);
-    color: var(--fab-text);
-  }
-
-  /* The details pane carries the denser minimum so it scales down with the side columns instead of
-     collapsing first; below the breakpoint the columns reflow into a single vertical stack. */
-  .crafting-view-grid.has-pane {
-    grid-template-columns: minmax(280px, 1fr) minmax(280px, 1.5fr) minmax(280px, 1fr);
-  }
-
-  .crafting-view-column {
-    min-width: 0;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .crafting-view-column-left {
-    padding: var(--fab-space-4);
-  }
-
-  /* The recipe pager bleeds through the column's padding to the nav rail, the window's bottom edge
-     and the centre pane's rule; with no bar rendered, the padding stands. */
-  .crafting-view-column-left :global(.crafting-browser-pagination:has(> .fabricate-pagination)) {
-    margin: 0 calc(-1 * var(--fab-space-4)) calc(-1 * var(--fab-space-4));
-  }
-
-  .crafting-view-column-center,
-  .crafting-view-column-right {
-    border-left: 1px solid var(--fab-border);
-    background: var(--fab-surface-soft);
-    overflow: hidden;
-  }
-
-  /* At the supported 1024px window floor this container's content box is roughly
-     938px wide, so the shared 960px boundary is deliberately reachable. Stacked, each
-     pane runs the window's width with its rule turned to the top. */
-  @container fabricate-crafting (max-width: 960px) {
-    .crafting-view-grid,
-    .crafting-view-grid.has-pane {
-      grid-template-columns: 1fr;
-      grid-auto-rows: minmax(min-content, max-content);
-      height: auto;
-      min-height: 100%;
-      overflow-y: auto;
-    }
-
-    .crafting-view-column {
-      min-height: 220px;
-    }
-
-    .crafting-view-column-center,
-    .crafting-view-column-right {
-      border-top: 1px solid var(--fab-border);
-      border-left: 0;
-    }
-  }
-</style>

@@ -64,10 +64,29 @@ function stubPopoverGeometry(root, triggerSelector, triggerWidth) {
   root.getBoundingClientRect = () => rectOf(triggerWidth + 32);
 }
 
+// The column's filters, which the browser no longer draws.
+const filters = createMountedComponentHarness({
+  repoRoot,
+  tmpPrefix: 'fabricate-crafting-filters-',
+  rawModules: CRAFTING_APP_RAW_MODULES,
+  compiledModules: CRAFTING_APP_COMPILED_MODULES,
+  componentPath: 'src/ui/svelte/apps/crafting/CraftingFilters.svelte',
+  rootClass: 'fabricate-app',
+});
+
 describe('RecipeBrowser mounted behavior', () => {
-  before(harness.setup);
-  after(harness.teardown);
-  afterEach(harness.remount);
+  before(() => {
+    harness.setup();
+    filters.setup();
+  });
+  after(() => {
+    harness.teardown();
+    filters.teardown();
+  });
+  afterEach(() => {
+    harness.remount();
+    filters.remount();
+  });
 
   it('renders a status-badged row per recipe and marks the selected one', async () => {
     const recipes = [
@@ -214,7 +233,7 @@ describe('RecipeBrowser mounted behavior', () => {
   });
 
   it('renders the favourites/craftable toggles and reflects their active state', async () => {
-    const target = await harness.mount({
+    const target = await filters.mount({
       recipes: [recipe({ id: 'r1' })],
       totalCount: 1,
       favouritesOnly: true,
@@ -233,7 +252,7 @@ describe('RecipeBrowser mounted behavior', () => {
     let favToggles = 0;
     let craftToggles = 0;
     const systems = [];
-    const target = await harness.mount({
+    const target = await filters.mount({
       recipes: [recipe({ id: 'r1' })],
       totalCount: 1,
       systems: [
@@ -401,7 +420,7 @@ describe('RecipeBrowser mounted behavior', () => {
   });
 
   it('hides the system dropdown when no systems are supplied', async () => {
-    const target = await harness.mount({
+    const target = await filters.mount({
       recipes: [recipe({ id: 'r1' })],
       totalCount: 1,
       systems: [],
@@ -463,7 +482,7 @@ describe('RecipeBrowser mounted behavior', () => {
 
   it('renders the category dropdown with an all-categories option and forwards the change', async () => {
     const chosen = [];
-    const target = await harness.mount({
+    const target = await filters.mount({
       recipes: [recipe({ id: 'r1' })],
       totalCount: 1,
       categories: [
@@ -490,19 +509,14 @@ describe('RecipeBrowser mounted behavior', () => {
   it('nests a child under its parent, and choosing the parent lists the child’s recipe', async () => {
     const filed = (id, category, categoryParent, categoryRank) =>
       recipe({ id, category, categoryLabel: category, categoryParent, categoryRank });
-    const summaries = [
-      filed('r-blade', 'Blades', 'Smithing', 1),
-      filed('r-salve', 'Salves', '', 2),
-    ];
-    const choose = (key) =>
-      harness.setProps({
-        categoryFilter: key,
-        recipes: summaries.filter((summary) => !key || matchesCategory(summary, key)),
-      });
+    const summaries = [filed('r-blade', 'Blades', 'Smithing', 1), filed('r-salve', 'Salves', '', 2)];
+    const chosen = [];
+    const choose = (key) => {
+      chosen.push(key);
+      return filters.setProps({ categoryFilter: key });
+    };
     const trigger = '[data-crafting-category-filter]';
-    const target = await harness.mount({
-      recipes: summaries,
-      totalCount: summaries.length,
+    const target = await filters.mount({
       categories: playerCategoryOptions(summaries),
       onCategoryChange: choose,
     });
@@ -514,11 +528,9 @@ describe('RecipeBrowser mounted behavior', () => {
 
     chooseSelectOption(target, trigger, 'smithing');
     await Promise.resolve();
-    const rows = [...target.querySelectorAll('[data-recipe-id]')];
-    assert.deepEqual(
-      rows.map((row) => row.dataset.recipeId),
-      ['r-blade']
-    );
+    assert.deepEqual(chosen, ['smithing']);
+    const listed = summaries.filter((summary) => matchesCategory(summary, chosen[0]));
+    assert.deepEqual(listed.map((summary) => summary.id), ['r-blade']);
 
     chooseSelectOption(target, trigger, 'blades');
     await Promise.resolve();
@@ -530,7 +542,7 @@ describe('RecipeBrowser mounted behavior', () => {
   });
 
   it('hides the category dropdown when no categories are supplied', async () => {
-    const target = await harness.mount({
+    const target = await filters.mount({
       recipes: [recipe({ id: 'r1' })],
       totalCount: 1,
       categories: [],
@@ -556,7 +568,7 @@ describe('RecipeBrowser mounted behavior', () => {
   });
   it('names each converted filter by the caption it renders, not by a duplicated string', async () => {
     // THE `aria-label` BOTH FILTERS CARRIED IS GONE.
-    const target = await harness.mount({
+    const target = await filters.mount({
       recipes: [recipe({ id: 'r1' })],
       totalCount: 1,
       systems: [{ id: 'sys-a', name: 'Alchemy' }],
@@ -592,7 +604,7 @@ describe('RecipeBrowser mounted behavior', () => {
     // whose dismissal listens on `mousedown` while open, so from the OPEN state the caption's
     // own mousedown dismissed the list and the forwarded click re-opened it. The class survives
     // because the wrapper's column layout and its scoped width rule both hang off it.
-    const target = await harness.mount({
+    const target = await filters.mount({
       recipes: [recipe({ id: 'r1' })],
       totalCount: 1,
       systems: [{ id: 'sys-a', name: 'Alchemy' }],
@@ -619,7 +631,7 @@ describe('RecipeBrowser mounted behavior', () => {
     // the half that says THIS caller's prop reaches the layout. Without the `maxWidth` the
     // `inline` rung's own 240 ceiling clamps a 280px trigger's panel to 240, so the figures below
     // differ with and without it.
-    const target = await harness.mount({
+    const target = await filters.mount({
       recipes: [recipe({ id: 'r1' })],
       totalCount: 1,
       systems: [{ id: 'sys-a', name: 'Alchemy' }],
@@ -648,7 +660,7 @@ describe('RecipeBrowser mounted behavior', () => {
   it('keeps both filters full-width by restating it, since a trigger hugs its value', async () => {
     // THE REFUSAL HALF of the width axis.
     const source = readFileSync(
-      resolve(repoRoot, 'src/ui/svelte/apps/crafting/RecipeBrowser.svelte'),
+      resolve(repoRoot, 'src/ui/svelte/apps/crafting/CraftingFilters.svelte'),
       'utf8'
     );
     for (const wrapper of [

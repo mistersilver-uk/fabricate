@@ -8,8 +8,10 @@ const PLAYER = 'fabricate-app';
 const CRAFT = '[data-crafting-craft]';
 const ROW = (name) => `.crafting-recipe-row:has-text("${name}")`;
 const QUEUE = (name) => `${ROW(name)} >> .crafting-recipe-row-add`;
-/** The shopping list, top to bottom. */
-const LIST = [570, 110, 1025];
+/** The shopping list page, top to bottom, with the details pane closed. */
+const LIST = [420, 110, 1175];
+const PAGE = (id) => `[data-crafting-page-link="${id}"]`;
+const CLOSE_PANE = '[data-crafting-detail-close]';
 const WHOLE = [80, 95, 1515];
 
 const say = (kicker, text) => ({ kicker, text });
@@ -57,6 +59,8 @@ export default {
     take.say('cake');
     await take.click(QUEUE('Honey Cake'), { ms: 2000 });
     take.say('missing');
+    await take.click(CLOSE_PANE, { ms: 600 });
+    await take.click(PAGE('shopping'), { ms: 900 });
     take.frame(LIST);
     take.hold(3200);
     take.say('dough');
@@ -67,11 +71,14 @@ export default {
     take.hold(2700);
     take.say('make');
     take.frame();
+    await take.click(PAGE('library'), { ms: 700 });
     await take.click(ROW('Pie Dough'), { ms: 900 });
     take.frame(REGIONS.recipeAndRun);
     await take.click(CRAFT, { ms: 1300 });
     take.say('rolled');
     await take.click('[data-crafting-run-dismiss]', { ms: 500 });
+    await take.click(CLOSE_PANE, { ms: 600 });
+    await take.click(PAGE('shopping'), { ms: 900 });
     take.frame(LIST);
     take.hold(2900);
     take.say('left');
@@ -79,12 +86,15 @@ export default {
     take.hold(3000);
     take.say('pies');
     take.frame();
+    await take.click(PAGE('library'), { ms: 700 });
     await take.click(ROW('Boar Pie'), { ms: 700 });
     take.frame(REGIONS.recipeAndRun);
     await take.click(CRAFT, { ms: 1200 });
     await take.click(CRAFT, { ms: 1400 });
     take.say('done');
     await take.click('[data-crafting-run-dismiss]', { ms: 600 });
+    await take.click(CLOSE_PANE, { ms: 600 });
+    await take.click(PAGE('shopping'), { ms: 900 });
     take.frame(LIST);
     await take.click('.crafting-shopping-remove', { ms: 1200 });
     take.say('clear');

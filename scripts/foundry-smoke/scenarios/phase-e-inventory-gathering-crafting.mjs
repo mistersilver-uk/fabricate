@@ -575,7 +575,7 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
       await screenshot(page, 'player-crafting-routed-by-check');
 
       // Produce a run-summary frame: craft the selected recipe (when craftable)
-      // so the right column swaps to the run summary, then capture it.
+      // so the details pane opens on the run summary, then capture it.
       const craftButton = appShell
         .locator('[data-crafting-craft][data-crafting-craft-disabled="false"]')
         .first();
@@ -713,6 +713,8 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
         await screenshot(page, 'player-crafting-essence-ingredient');
 
         await firstClass.row.locator('.crafting-recipe-row-add').click({ timeout: 5000 });
+        // The shopping list is its own page, opened from the left column.
+        await appShell.locator('[data-crafting-page-link="shopping"]').click({ timeout: 5000 });
         // The acquire card's essence row draws the shared art tile in its glyph face.
         await appShell
           .locator('[data-shopping-acquire-components] [data-medallion="glyph"]')
@@ -720,6 +722,7 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
           .waitFor({ state: 'visible', timeout: 10_000 });
         await assertNoScreenshotOverlays(page);
         await screenshot(page, 'player-crafting-essence-shopping');
+        await appShell.locator('[data-crafting-page-link="library"]').click({ timeout: 5000 });
         await firstClass.recipeSearch.fill('');
         results.steps.push({ step: 'player-crafting-essence-icons', passed: true });
       } catch (essenceIconError) {
