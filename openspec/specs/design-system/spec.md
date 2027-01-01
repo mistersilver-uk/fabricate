@@ -4242,7 +4242,7 @@ The track MUST snap to whole items, and MUST NOT draw a scrollbar.
 Left and Right MUST move focus to the first control of the next item that has one, without wrapping, mirrored in a right-to-left track, and MUST NOT act while a text control, a range or radio input, or a control or descendant with the role slider, spinbutton, radio, tab, menu or listbox holds focus, with a modifier held, once another handler has prevented the key, or during a composition.
 An item's controls stay in the Tab order, and focus that reaches an item scrolls it wholly into view.
 An arrow that leaves while it holds focus hands focus to View all, else to the first item's control.
-The hint keeps a floor of 8ch, ellipsizes before the title wraps, and is written in full as its `title`, inked `--fab-text-muted` at no less than 4.5:1 on each pane ground.
+The hint keeps a floor of 8ch, ellipsizes before the title wraps while the row has room for both, and is written in full as its `title`, inked `--fab-text-muted` at no less than 4.5:1 on each pane ground.
 The track clips a focus ring that reaches more than 4px outside an item.
 The shelf's spacing comes from the `--fab-space-*` tokens and the item width is the caller's `itemWidth`, capped at 86% of the track, so no caller sets a radius, fill or gap.
 It is not published to companions.
