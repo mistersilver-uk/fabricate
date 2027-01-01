@@ -58,7 +58,7 @@ const MODE_CASES = [
         { id: 'set-b', label: 'Option B', craftability: craftability({ canCraft: false }) },
       ],
     }),
-    expectedSections: ['routing-hint', 'ingredient-sets', 'io'],
+    expectedSections: ['ingredient-sets', 'io'],
   },
   {
     mode: 'routedByCheck',
@@ -412,11 +412,11 @@ describe('RecipeDetail mounted behavior', () => {
     assert.deepEqual(
       [
         group.classList.contains('fabricate-option-cards'),
-        group.classList.contains('is-legend-visible'),
+        section.querySelector(':scope .fab-kicker')?.textContent.trim(),
         group.querySelector(':scope > legend')?.textContent.trim(),
       ],
-      [true, true, 'FABRICATE.App.Crafting.Detail.IngredientSetsTitle'],
-      'the group writes its `fabricate-option-cards` root and shows its "Ingredient options" legend'
+      [true, 'FABRICATE.App.Crafting.Detail.IngredientSetsTitle', 'FABRICATE.App.Crafting.Detail.IngredientSetsTitle'],
+      'the group writes its `fabricate-option-cards` root in a card headed "Ingredient options"'
     );
 
     const cardA = section.querySelector('[data-set-id="set-a"]');
@@ -545,6 +545,7 @@ describe('RecipeDetail mounted behavior', () => {
         result: { items: [{ name: 'Folded Blade', img: null, qty: 1 }], time: null, timeLabel: null, xp: null },
         ingredientSets: [
           { id: 'set-a', label: 'Fold', craftability: craftability(), products: [] },
+          { id: 'set-b', label: 'Temper', craftability: craftability(), products: [] },
         ],
       });
 
@@ -554,7 +555,7 @@ describe('RecipeDetail mounted behavior', () => {
       );
 
     const hint = (target) =>
-      target.querySelector('[data-recipe-section="routing-hint"]')?.textContent.trim();
+      target.querySelector('[data-recipe-section="ingredient-sets"] .fab-region-heading-hint')?.textContent.trim();
 
     const multi = await harness.mount({ recipe: routed(2), selectedSetId: 'set-a' });
     assert.deepEqual(outputNames(multi), ['Folded Blade'], 'the terminal product is shown');

@@ -1,6 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The recipe detail's Tools section: one row per required tool with its availability chip, and an
+  The recipe detail's Tools section: one row per required tool with its availability chip, marked
+  with a check or a cross, and an
   "Any one of" group for a tool that several items can satisfy, each alternative with Have or
   Missing. Every row opens the tool's details when the recipe holds an entry for it.
 
@@ -61,7 +62,7 @@
   <Chip
     density="list"
     tone={statusChipTone(tool.available ? 'success' : 'danger')}
-    icon={`fas ${tool.available ? 'fa-screwdriver-wrench' : 'fa-triangle-exclamation'}`}
+    icon={`fas ${tool.available ? 'fa-check' : 'fa-xmark'}`}
     >{tool.available
       ? localize('FABRICATE.App.Crafting.Io.Available')
       : localize('FABRICATE.App.Crafting.Io.Unavailable')}</Chip
@@ -70,7 +71,11 @@
 
 {#snippet heldChip(option)}
   {@const chip = toolAlternativeChip(option, localize)}
-  <Chip density="list" tone={statusChipTone(chip.status)}>{chip.label}</Chip>
+  <Chip
+    density="list"
+    tone={statusChipTone(chip.status)}
+    icon={`fas ${option.available ? 'fa-check' : 'fa-xmark'}`}>{chip.label}</Chip
+  >
 {/snippet}
 
 {#snippet row(tool, chip)}

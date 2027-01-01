@@ -1084,9 +1084,9 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   - Requirements carries its hint ("Choose what this craft will use for each requirement.") beside its heading, and "Pick for me" in the same row.
     The tiles, the alternatives chooser and the essence pool all open inside this one card, beneath the tiles.
   - This craft will use lists a row per planned item with its art, name, "You own N." and the quantity, and a row whose quantity exceeds what is held says how many more are needed.
-  - Tools lists a row per required tool with its availability chip, and an "Any one of" group marks each alternative Have or Missing.
+  - Tools lists a row per required tool with its availability chip, and an "Any one of" group marks each alternative Have or Missing; every such chip carries a check or a cross.
     A tool with details opens them.
-  - A recipe routed by ingredients keeps its routing hint and set selector above these sections.
+  - A recipe routed by ingredients draws its set selector above these sections, in a card headed "Ingredient options" with the routing hint beside the heading.
 - The iterative recipe body has two faces.
   - Before a workpiece exists, the body shows:
     - the requirements and the ingredient set;
