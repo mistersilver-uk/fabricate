@@ -31,7 +31,7 @@
   import { beginCraft, landCraft, resultShownTo } from './craftResultOwners.js';
   import {
     escapeIsFree,
-    focusListTarget,
+    focusAfterNotice,
     focusPaneControl,
     focusRowOrSearch,
     pageIsCovered,
@@ -213,8 +213,7 @@
             store.setScreen('shopping');
             if (pageIsCovered(container)) onClosePane();
           },
-          focusAfter: (id) =>
-            pageIsCovered(container) ? focusPaneControl(container) : focusListTarget(container, id),
+          focusAfter: (id, options) => focusAfterNotice(container, id, options),
         })
       : null
   );
@@ -418,7 +417,7 @@
       {/snippet}
 
       {#snippet notice()}
-        <UndoNoticeHost notice={undoNotice} />
+        <UndoNoticeHost notice={undoNotice} root={container} />
       {/snippet}
 
       {#snippet pane(narrow)}

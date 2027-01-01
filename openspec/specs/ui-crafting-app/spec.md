@@ -1271,9 +1271,12 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
   Changing the character, or leaving the tab, clears it.
 - The next notice replaces the last.
   A notice goes after 9 seconds, except that it stays while it holds focus or the pointer is over it, and goes once neither is so.
-  It can be dismissed.
-- After Undo, View list or Dismiss used from the keyboard, focus goes to the restored recipe's row on the open page, else the list's first row, Browse on an empty list, or the search field, so it never falls to the page.
+  A change made from the keyboard keeps its notice until it is answered, replaced or the pointer is used, because the notice can be many stops away.
+  It can be dismissed, by its close control or by Escape inside it.
+- Ctrl+Z, or Cmd+Z, undoes while the notice stands, from anywhere in the tab but a text field, and does not reach Foundry's own undo.
+- After Undo, View list or Dismiss, focus goes to the restored recipe's row on the open page, else the list's first row, Browse on an empty list, or the search field, so it never falls to the page.
   While the details replace the page, focus goes to the details' own primary or close control, and View list closes the details to show the list.
+  Used from the pointer, that scrolls nothing.
 - Feedback that offers no action keeps Foundry's notifications.
 
 ##### Scenario: A player removes a recipe and changes their mind

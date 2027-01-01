@@ -13,19 +13,19 @@ export function escapeIsFree(event, { search = '', root = null } = {}) {
 }
 
 // The recipe's row is where the player opened the pane from, so closing it hands focus back there.
-export function focusRecipeRow(root, recipeId) {
+export function focusRecipeRow(root, recipeId, options = {}) {
   if (!root || !recipeId) return false;
   const row = [...root.querySelectorAll('[data-recipe-id]')].find(
     (candidate) => candidate.dataset.recipeId === recipeId
   );
   const target = row?.querySelector?.('button, [tabindex]') ?? null;
-  target?.focus?.();
+  target?.focus?.(options);
   return Boolean(target);
 }
 
-export function focusSearch(root) {
+export function focusSearch(root, options = {}) {
   const input = root?.querySelector?.(':scope .crafting-browser-search input') ?? null;
-  input?.focus?.();
+  input?.focus?.(options);
   return Boolean(input);
 }
 
@@ -46,9 +46,9 @@ export function focusRowOrSearch(root, recipeId) {
 
 // After a shopping change is undone or its notice dismissed: the recipe's own row on either page,
 // else the list's first row, Browse on an empty list, or the search field, so focus never falls away.
-export function focusListTarget(root, recipeId) {
+function focusListTarget(root, recipeId, options = {}) {
   const focusIf = (target) => {
-    target?.focus?.();
+    target?.focus?.(options);
     return Boolean(target);
   };
   const first = (selector) => focusIf(root?.querySelector?.(selector));
@@ -59,10 +59,10 @@ export function focusListTarget(root, recipeId) {
   return (
     ofRecipe('[data-shopping-entry]', 'shoppingEntry') ||
     ofRecipe('[data-shopping-remove]', 'shoppingRemove') ||
-    focusRecipeRow(root, recipeId) ||
+    focusRecipeRow(root, recipeId, options) ||
     first('[data-shopping-entry]') ||
     first('[data-shopping-browse]') ||
-    focusSearch(root)
+    focusSearch(root, options)
   );
 }
 
@@ -84,4 +84,9 @@ export function focusPaneControl(root) {
       : root?.querySelector?.(':scope [data-crafting-detail-close]');
   target?.focus?.();
   return Boolean(target);
+}
+
+// Where focus goes once the undo notice is answered: into the details while they cover the page.
+export function focusAfterNotice(root, recipeId, options = {}) {
+  return pageIsCovered(root) ? focusPaneControl(root) : focusListTarget(root, recipeId, options);
 }

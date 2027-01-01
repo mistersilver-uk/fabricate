@@ -159,6 +159,21 @@ const keyboardClick = async (element) => {
   element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
   await click(element);
 };
+const DOWN = { bubbles: true, composed: true };
+/** Presses a key on `element`, and says whether the window heard it. */
+const press = async (element, init) => {
+  const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+  let reachedWindow = false;
+  const hear = () => {
+    reachedWindow = true;
+  };
+  document.defaultView.addEventListener('keydown', hear);
+  element.dispatchEvent(event);
+  document.defaultView.removeEventListener('keydown', hear);
+  flushSync();
+  await settle();
+  return { defaultPrevented: event.defaultPrevented, reachedWindow };
+};
 const addButton = (target, id) =>
   target.querySelector(`[data-recipe-id="${id}"] .crafting-recipe-row-add`);
 const titleOf = (target) => noticeOf(target).querySelector('.fab-notice-title').textContent;
@@ -324,6 +339,66 @@ describe('Crafting undo notice (mounted)', () => {
     assert.equal(store.screen, 'shopping');
     assert.equal(Boolean(target.querySelector('[data-crafting-detail]')), false);
     assert.equal(document.activeElement?.dataset?.shoppingEntry, 'b');
+  });
+
+  it('keeps the notice of a keyboard change until the pointer is used', async () => {
+    const { target } = await start({ entries: [] });
+    await keyboardClick(addButton(target, 'b'));
+    elapse();
+    assert.ok(noticeOf(target), 'the wait alone does not take it');
+    target.querySelector('[data-recipe-id]').dispatchEvent(new Event('pointerdown', DOWN));
+    flushSync();
+    assert.equal(noticeOf(target), null);
+  });
+
+  it('undoes on Ctrl+Z or Cmd+Z from a row, and keeps the key from the window', async () => {
+    for (const modifier of ['ctrlKey', 'metaKey']) {
+      const { target, store } = await start({ entries: [] });
+      await keyboardClick(addButton(target, 'b'));
+      const event = await press(addButton(target, 'b'), { key: 'z', [modifier]: true });
+      assert.deepEqual(store.shoppingEntries, []);
+      assert.equal(event.defaultPrevented, true);
+      assert.equal(event.reachedWindow, false);
+      harness.remount();
+    }
+  });
+
+  it('leaves Ctrl+Z alone in a text field, and with no notice standing', async () => {
+    const { target, store } = await start({ entries: [] });
+    const idle = await press(addButton(target, 'b'), { key: 'z', ctrlKey: true });
+    assert.equal(idle.defaultPrevented, false);
+    await keyboardClick(addButton(target, 'b'));
+    const search = target.querySelector(':scope .crafting-browser-search input');
+    const typed = await press(search, { key: 'z', ctrlKey: true });
+    assert.equal(typed.defaultPrevented, false);
+    assert.equal(store.shoppingEntries.length, 1);
+  });
+
+  it('is dismissed by Escape inside it, which goes no further', async () => {
+    const { target, store } = await start({ entries: [] });
+    await keyboardClick(addButton(target, 'b'));
+    const event = await press(button(target, 'data-notice-action'), { key: 'Escape' });
+    assert.equal(noticeOf(target), null);
+    assert.equal(event.reachedWindow, false);
+    assert.equal(store.shoppingEntries.length, 1, 'dismissing undoes nothing');
+  });
+
+  it('puts focus on the row after a pointer Undo too, without scrolling to it', async () => {
+    const { target } = await start({ entries: [] });
+    await click(addButton(target, 'b'));
+    const undo = button(target, 'data-notice-action');
+    undo.dispatchEvent(new Event('pointerdown', DOWN));
+    const asked = [];
+    const open = target.querySelector(':scope [data-recipe-id="b"] button');
+    const focus = open.focus.bind(open);
+    open.focus = (options) => {
+      asked.push(options?.preventScroll);
+      focus();
+    };
+    await click(undo);
+    await settle();
+    assert.equal(document.activeElement === open, true);
+    assert.deepEqual(asked, [true]);
   });
 
   it('does not take focus when it appears', async () => {

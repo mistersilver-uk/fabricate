@@ -1311,6 +1311,7 @@
         },
         "Undo": {
           "Undo": "Undo",
+          "Shortcut": "Ctrl+Z, or Cmd+Z on a Mac, also undoes this.",
           "ViewList": "View list",
           "Dismiss": "Dismiss",
           "Added": "Added {name}",
