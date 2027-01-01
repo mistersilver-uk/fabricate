@@ -1864,6 +1864,7 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipe-visibi
 It reads a snapshot’s per-system tallies — component quantities, per-tag quantities, essence totals — and NOTHING else, resolved once per system per snapshot, so projecting a page walks the held inventory once and performs one component-identity resolution per held document rather than one per row.
 It is an UPPER BOUND and says so in its own shape: `optimistic` is always `true`, `available: true` means “nothing rules this out” and MUST be presented as “looks makeable” rather than “you can make this”, while `available: false` is definitive (a requirement the totals cannot cover cannot be covered by any assignment of them either).
 Tools, checks, knowledge and currency are not consulted at all, which is what keeps it an upper bound — each can only ever make a recipe LESS craftable.
+Demand for one component is totalled across a set’s single-option groups before it meets what is held, so stock two groups share is never counted twice; only a group of several options, a tag option or an essence option can still draw on stock another group holds.
 `null` is NOT ASKED, deliberately distinct from unavailable, and is what a surface with no actor in view receives.
 A multi-step recipe is read from its FIRST execution step — never the actor’s active step, which would make the row disagree with the inspector opened from it — because such a recipe leaves its top-level ingredient sets empty and a raw read would call every stepped recipe makeable against an empty inventory.
 Naming: #1077 called it the _indexed availability projection_ and #1091’s canonical text calls it the _cheap-availability rule_; ONE rule, one implementation, two phrasings.
@@ -1872,6 +1873,27 @@ Distinguish from `evaluateCraftability()`, which is EXACT and remains authoritat
 Canonical mapping: `projectRecipeAvailability` in `src/systems/inventorySnapshot.js`; `projectSummaryAvailability` in `src/ui/presenters/summaryProjection.js`
 
 Spec reference: openspec/specs/data-models/spec.md
+
+## Requirement Gap
+
+It is the one answer to “what is this row still missing?”, read from the same materials answer the browse status reads, so the label and the status cannot disagree.
+Its `kind` is `none`, `component`, `components`, `essence`, `mixed` (components and essences both short), `tool` or `tools`, with `count`, `componentId`, `name`, `quantity`, `toolId` and `almost` as data; the surface words the kind, and the summary never holds localized text.
+The closest set is the one with the fewest short groups, then the fewest units.
+When any set has all its Tools the gap comes from those sets alone; otherwise it is a Tool gap, and a Tool that any one of several would satisfy carries no name.
+A redacted summary carries `null` and nothing is derived for it, including a partial teaser that hides only the description.
+
+Canonical mapping: `deriveRequirementGap` in `src/ui/presenters/craftingRequirementGap.js`; the `shortage` list of `projectRecipeAvailability` in `src/systems/inventorySnapshot.js`; the Tool side from `createToolReadySetsProbe` in `src/ui/presenters/summaryToolPresence.js`
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/ui-crafting-app/spec.md
+
+## Almost Craftable
+
+It is a cheap upper bound, like the row’s **Craftable** reading: currency, checks and contention settle in the details pane.
+Essences, Tools and tag-only gaps never count, and a recipe whose status is anything but `missingMaterials` is never almost craftable.
+
+Canonical mapping: `almost` on `requirementGap` in `src/ui/presenters/summaryProjection.js`
+
+Spec reference: openspec/specs/ui-crafting-app/spec.md
 
 ## Summary Redaction
 

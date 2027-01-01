@@ -334,6 +334,13 @@ describe('crafting redaction — a partial teaser hides exactly what it names', 
     assert.equal(detail.ingredientSets[0].craftability, null);
   });
 
+  it('derives no requirement gap for a teaser, whichever fields it hides', () => {
+    for (const hiddenFields of [DEFAULT_HIDDEN, ['ingredients'], ['description'], ['results']]) {
+      const row = playerView(partial(hiddenFields)).rowFor('r-warding-nails');
+      assert.equal(row.requirementGap, null, `hiding ${hiddenFields.join(', ')}`);
+    }
+  });
+
   it('hides only the description when that is all the teaser names', () => {
     const detail = playerView(partial(['description'])).detailFor('r-warding-nails');
     assert.equal(detail.flavor, '');

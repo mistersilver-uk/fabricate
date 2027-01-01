@@ -96,7 +96,12 @@ describe('RecipeBrowser mounted behavior', () => {
 
   it('states no status on the row of a recipe whose workpiece is in progress', async () => {
     const recipes = [
-      recipe({ id: 'r1', name: 'Forge a Longsword', browseStatus: 'missingMaterials', inProgress: true }),
+      recipe({
+        id: 'r1',
+        name: 'Forge a Longsword',
+        browseStatus: 'missingMaterials',
+        inProgress: true,
+      }),
     ];
     const target = await harness.mount({ recipes, totalCount: recipes.length });
     const row = target.querySelector('[data-recipe-id="r1"]');
@@ -110,7 +115,7 @@ describe('RecipeBrowser mounted behavior', () => {
     );
   });
 
-  it('calls out an uncraftable row with the error tint and a thumbnail pip (no meta badge)', async () => {
+  it('calls out an uncraftable row with the error tint and a thumbnail pip beside its words', async () => {
     const recipes = [
       recipe({ id: 'r1', name: 'Healing Potion' }),
       recipe({ id: 'r2', name: 'Antitoxin', browseStatus: 'missingMaterials' }),
@@ -128,7 +133,7 @@ describe('RecipeBrowser mounted behavior', () => {
       'craftable row is not tinted'
     );
 
-    // The status moves onto the thumbnail as a pip; the meta badge is dropped.
+    // The status glyph moves onto the thumbnail as a pip; the meta chip keeps the words.
     assert.ok(
       uncraftable.querySelector('.crafting-recipe-row-thumb .crafting-recipe-row-pip'),
       'error pip overlays the thumbnail'
@@ -137,31 +142,26 @@ describe('RecipeBrowser mounted behavior', () => {
       uncraftable.querySelector('.crafting-recipe-row-thumb.is-uncraftable'),
       'thumbnail is flagged for the faded/scrim treatment'
     );
-    assert.ok(
-      uncraftable.querySelector('.crafting-recipe-row-meta [data-crafting-status]') === null,
-      'uncraftable row drops its compact meta badge'
-    );
+    const wording = uncraftable.querySelector('.crafting-recipe-row-meta [data-crafting-status]');
+    assert.ok(Boolean(wording), 'uncraftable row says what it lacks in its meta chip');
+    assert.equal(wording.textContent.trim(), 'FABRICATE.App.Crafting.Status.MissingMaterials');
 
-    // A craftable row keeps its meta badge and shows no pip.
+    // A craftable row keeps its meta chip and shows no pip.
     assert.ok(
       craftable.querySelector('.crafting-recipe-row-meta [data-crafting-status]'),
-      'craftable row keeps the compact meta badge'
+      'craftable row keeps the meta chip'
     );
     assert.ok(
       craftable.querySelector('.crafting-recipe-row-pip') === null,
       'craftable row has no thumbnail pip'
     );
 
-    // That meta badge is the shared chip's icon-only face. `AVAILABLE` returns
-    // `tone: 'success'`, which `Chip` does not paint, so the tone is routed through the map — and
-    // the label is the chip's accessible NAME rather than only a `title`.
+    // `AVAILABLE` returns `tone: 'success'`, which `Chip` does not paint, so the tone is routed
+    // through the map, and the chip reads the row's wording.
     const chip = craftable.querySelector('.crafting-recipe-row-meta [data-crafting-status]');
-    assert.ok(chip.classList.contains('is-icon-only'), 'the row badge is the square face');
     assert.ok(chip.classList.contains('is-list'), 'at the browser row scale');
     assert.equal(chipToneOf(chip), 'positive', 'and an available recipe still reads as green');
-    assert.equal(chip.getAttribute('role'), 'img', 'a bare span drops an aria-label without one');
-    assert.ok((chip.getAttribute('aria-label') ?? '') !== '', 'and it carries a name to announce');
-    assert.equal(chip.textContent.trim(), '', 'the label itself is suppressed, which is the face');
+    assert.equal(chip.textContent.trim(), 'FABRICATE.App.Crafting.RequirementGap.Craftable');
   });
 
   it('forwards search input to onSearch', async () => {
@@ -281,7 +281,11 @@ describe('RecipeBrowser mounted behavior', () => {
     const r2Fav = target.querySelector('[data-recipe-id="r2"] .crafting-recipe-row-fav');
     assert.equal(r1Fav.classList.contains('is-active'), false, 'unfavourited row star is inactive');
     assert.ok(r2Fav.classList.contains('is-active'), 'favourited row star is active');
-    assert.equal(r2Fav.getAttribute('aria-pressed'), 'true', 'the star keeps its own pressed state');
+    assert.equal(
+      r2Fav.getAttribute('aria-pressed'),
+      'true',
+      'the star keeps its own pressed state'
+    );
 
     // The star sits beside the row's button, so its click reaches no row handler.
     assert.ok(!r1Fav.closest('.crafting-recipe-row-main'), 'the star is not inside the row button');
@@ -355,7 +359,7 @@ describe('RecipeBrowser mounted behavior', () => {
       target
         .querySelector(':scope [data-recipe-id="r1"] .crafting-recipe-row-main')
         .getAttribute('aria-label'),
-      'Healing Potion, FABRICATE.App.Crafting.Status.Available',
+      'Healing Potion, FABRICATE.App.Crafting.RequirementGap.Craftable',
       'a craftable row is named by its status too'
     );
     assert.ok(
@@ -415,7 +419,11 @@ describe('RecipeBrowser mounted behavior', () => {
     });
     const badge = target.querySelector('[data-recipe-id="r1"] .crafting-recipe-row-category');
     assert.ok(badge, 'a non-general row shows the category badge');
-    assert.equal(badge.textContent.trim(), 'Weapons', 'badge text is the categoryLabel, not the raw token');
+    assert.equal(
+      badge.textContent.trim(),
+      'Weapons',
+      'badge text is the categoryLabel, not the raw token'
+    );
     assert.equal(badge.getAttribute('title'), 'Weapons', 'full label available via title on hover');
     const system = target.querySelector(':scope [data-recipe-id="r1"] .crafting-recipe-row-system');
     assert.equal(system.getAttribute('title'), system.textContent, 'and so is the system name');
@@ -482,7 +490,10 @@ describe('RecipeBrowser mounted behavior', () => {
   it('nests a child under its parent, and choosing the parent lists the child’s recipe', async () => {
     const filed = (id, category, categoryParent, categoryRank) =>
       recipe({ id, category, categoryLabel: category, categoryParent, categoryRank });
-    const summaries = [filed('r-blade', 'Blades', 'Smithing', 1), filed('r-salve', 'Salves', '', 2)];
+    const summaries = [
+      filed('r-blade', 'Blades', 'Smithing', 1),
+      filed('r-salve', 'Salves', '', 2),
+    ];
     const choose = (key) =>
       harness.setProps({
         categoryFilter: key,
@@ -504,7 +515,10 @@ describe('RecipeBrowser mounted behavior', () => {
     chooseSelectOption(target, trigger, 'smithing');
     await Promise.resolve();
     const rows = [...target.querySelectorAll('[data-recipe-id]')];
-    assert.deepEqual(rows.map((row) => row.dataset.recipeId), ['r-blade']);
+    assert.deepEqual(
+      rows.map((row) => row.dataset.recipeId),
+      ['r-blade']
+    );
 
     chooseSelectOption(target, trigger, 'blades');
     await Promise.resolve();
@@ -585,7 +599,10 @@ describe('RecipeBrowser mounted behavior', () => {
       categories: [{ id: 'armor', name: 'Armor' }],
     });
 
-    for (const wrapper of ['.crafting-browser-filter-category', '.crafting-browser-filter-system']) {
+    for (const wrapper of [
+      '.crafting-browser-filter-category',
+      '.crafting-browser-filter-system',
+    ]) {
       const element = target.querySelector(wrapper);
       assert.ok(Boolean(element), `${wrapper} still renders`);
       assert.equal(element.tagName, 'SPAN', `${wrapper} is a span rather than a label`);
@@ -634,7 +651,10 @@ describe('RecipeBrowser mounted behavior', () => {
       resolve(repoRoot, 'src/ui/svelte/apps/crafting/RecipeBrowser.svelte'),
       'utf8'
     );
-    for (const wrapper of ['.crafting-browser-filter-category', '.crafting-browser-filter-system']) {
+    for (const wrapper of [
+      '.crafting-browser-filter-category',
+      '.crafting-browser-filter-system',
+    ]) {
       assert.ok(
         source.includes(`${wrapper} :global(.fabricate-select-trigger)`),
         `${wrapper} no longer qualifies its :global() trigger rule by its own wrapper class`

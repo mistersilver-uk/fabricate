@@ -1086,6 +1086,18 @@
         "Error": "Couldn't load your recipes.",
         "NoActor": "Select a character to see what they can craft.",
         "Empty": "No recipes are available for this character yet.",
+        "RequirementGap": {
+          "Craftable": "Craftable",
+          "NeedsComponent": "Needs {quantity} {name}",
+          "NeedsComponents": "Needs {count} components",
+          "NeedsOneMoreComponent": "Needs 1 more component",
+          "NeedsEssence": "Needs more {name}",
+          "NeedsMoreEssence": "Needs more essence",
+          "NeedsTool": "Needs {name}",
+          "NeedsTools": "Needs {count} tools",
+          "MissingToolAnyOf": "Missing a tool",
+          "CheckWithGm": "Check with your GM"
+        },
         "Status": {
           "Available": "Ready to craft",
           "Locked": "Locked",

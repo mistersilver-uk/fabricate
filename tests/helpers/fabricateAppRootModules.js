@@ -57,6 +57,7 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/systems/checkModifierResolver.js',
     'src/systems/checkModifierRouter.js',
     'src/ui/presenters/craftingBrowseStatus.js',
+    'src/ui/presenters/craftingRequirementGap.js',
     'src/systems/foundryCalendar.js',
     'src/systems/inventorySnapshot.js',
     'src/utils/itemEssences.js',
