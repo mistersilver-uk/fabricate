@@ -333,13 +333,7 @@ class Fabricate {
     return Array.isArray(ids) ? ids : [];
   }
 
-  /** Client-scoped. */
-  getFavouriteRecipeIds() {
-    const ids = getSetting(SETTING_KEYS.FAVOURITE_RECIPES);
-    return Array.isArray(ids) ? ids : [];
-  }
-
-  /** User-scoped, so per user per world, unlike the client-scoped favourites. */
+  /** User-scoped, so per user per world, unlike the client-scoped crafting selections. */
   getProgressiveResultOrder() {
     const stored = getSetting(SETTING_KEYS.PROGRESSIVE_RESULT_ORDER);
     return stored && typeof stored === 'object' ? stored : {};

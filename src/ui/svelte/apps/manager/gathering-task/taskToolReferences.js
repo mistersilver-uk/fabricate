@@ -3,17 +3,23 @@
  * `toolRequirementRows.js`: a group by its own id, a single Tool as `single:<id>`. An address is
  * the `ChoiceGroup` validation target the Required tools card draws for that requirement.
  */
-import { alternativesOf } from '../../../../../models/toolAlternatives.js';
+import { alternativesOf, groupToolIdsOf } from '../../../../../models/toolAlternatives.js';
 
 /** The control a stale reference's row focuses when the library is empty and draws no rows. */
 export const TASK_TOOLS_CLEAR_TARGET = 'gathering-task-tools-clear';
 
 const singlesOf = (task) => (Array.isArray(task?.toolIds) ? task.toolIds : []);
 
-/** The task's requirements as `{ id, toolIds }`, groups first, as the card draws them. */
+/**
+ * The task's requirements as `{ id, toolIds }`, groups first, as the card draws them; a group's
+ * Tools include its all-of entries', each once.
+ */
 function requirementsOf(task) {
   return [
-    ...alternativesOf(task).map((group) => ({ id: group.id, toolIds: group.toolIds ?? [] })),
+    ...alternativesOf(task).map((group) => ({
+      id: group.id,
+      toolIds: [...new Set(groupToolIdsOf(group))],
+    })),
     ...singlesOf(task).map((toolId) => ({ id: `single:${toolId}`, toolIds: [toolId] })),
   ];
 }

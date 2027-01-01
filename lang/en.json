@@ -1136,7 +1136,9 @@
           "CategoryFilterLabel": "Category",
           "AllCategories": "All categories",
           "Favourite": "Add to favourites",
-          "Unfavourite": "Remove from favourites"
+          "Unfavourite": "Remove from favourites",
+          "FavouriteNotOwner": "Only an owner of this character can change its favourites",
+          "FavouriteNotSaved": "The favourite could not be saved"
         },
         "Column": {
           "Label": "Crafting pages",
@@ -6563,6 +6565,8 @@
               "OwnedTools": "Owned tools",
               "OwnsTool": "The character has {name}",
               "OrTools": "Or {names}",
+              "WithTools": "With {partners}",
+              "WithToolsOr": "With {partners}, or {names}",
               "AvailableIn": "Available in",
               "D100": "One d100 roll is read against every drop rule. At authored chances, {nothing}% of attempts find nothing; the rarest rule, {name}, drops on {chance}%.",
               "D100One": "One d100 roll is read against every drop rule. At authored chances, {nothing}% of attempts find nothing; its one rule, {name}, drops on {chance}%.",
