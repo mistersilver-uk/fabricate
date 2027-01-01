@@ -427,6 +427,7 @@ describe('summary purity — zero exact-evaluation calls', () => {
             '../model/recipeCategoryPlacement.js',
             '../svelte/util/craftingImageDefaults.js',
             './craftingBrowseStatus.js',
+            './craftingRequirementGap.js',
           ],
         ],
       ],
@@ -445,9 +446,7 @@ describe('the cheap-availability rule, defined once', () => {
     assert.equal(availability.optimistic, true, 'the upper-bound marker is part of the shape');
   });
 
-  it('carries optimism forward: available where exact evaluation would refuse', () => {
-    // Two groups each needing 2x Iron against 3 held units. No assignment satisfies both, so exact
-    // evaluation says no and this rule says yes.
+  it('totals demand across groups, so stock two groups share is never counted twice', () => {
     const contended = makeRecipe({
       ingredientSets: [
         {
@@ -466,9 +465,11 @@ describe('the cheap-availability rule, defined once', () => {
       access: VISIBLE_ACCESS,
       snapshot: snapshotHolding(3),
     });
-    assert.equal(summary.availability.available, true);
-    assert.equal(summary.availability.optimistic, true);
-    assert.equal(summary.browseStatus, CRAFTING_BROWSE_STATUS.AVAILABLE);
+    assert.equal(summary.availability.available, false);
+    assert.equal(summary.browseStatus, CRAFTING_BROWSE_STATUS.MISSING_MATERIALS);
+    assert.equal(summary.requirementGap.kind, 'component');
+    assert.equal(summary.requirementGap.quantity, 1, 'four needed, three held');
+    assert.equal(summary.requirementGap.almost, true);
   });
 
   it('is definitive in the negative direction and says missingMaterials', () => {

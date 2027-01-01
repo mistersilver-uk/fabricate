@@ -114,3 +114,35 @@ describe('projectRecipeSummary toolReadySets', () => {
     assert.equal(status({ toolReadySets: [], access: { reason: 'teaser' } }), 'discovery');
   });
 });
+
+describe('createToolReadySetsProbe missingBySet', () => {
+  const forge = { id: 'forge', toolIds: ['anvil'] };
+  const bench = { id: 'bench', toolIds: ['tongs', 'vise'] };
+
+  it('names the Tools each set lacks, and none for a set that has them all', () => {
+    const probe = probeFor(['tongs']);
+    const lacking = probe.missingBySet(recipe([], [forge, bench]));
+    assert.deepEqual(
+      lacking.map((tools) => tools.map((tool) => tool.toolId)),
+      [['anvil'], ['vise']]
+    );
+    assert.deepEqual(probe.missingBySet(recipe(['tongs'], [])), [[]]);
+  });
+
+  it('reads the same per-pass answers rather than asking the Tool owner again', () => {
+    const manager = toolManager(new Set(['tongs']));
+    const probe = createToolReadySetsProbe({ recipeManager: manager, craftSources: [ACTOR] });
+    probe(recipe([], [forge, bench]));
+    const asked = manager.calls.length;
+    probe.missingBySet(recipe([], [forge, bench]));
+    assert.equal(manager.calls.length, asked);
+  });
+
+  it('answers nothing when nothing can be asked', () => {
+    const noSources = createToolReadySetsProbe({
+      recipeManager: toolManager(new Set()),
+      craftSources: [],
+    });
+    assert.deepEqual(noSources.missingBySet(recipe(['x'])), []);
+  });
+});
