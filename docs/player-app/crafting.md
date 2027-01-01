@@ -53,7 +53,7 @@ Below that, a short section says what the row does in this craft.
 
 ## Rows that open
 
-You can open component and Tool rows in the consumption plan and the Tools table.
+You can open component and Tool rows in the consumption plan and the Tools card.
 You can open the items a recipe gives, in every step, in each outcome and on each progressive stage.
 The members of a choice and the parts of an **All of** reward open too.
 

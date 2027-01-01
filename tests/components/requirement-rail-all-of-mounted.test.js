@@ -101,7 +101,12 @@ describe('RequirementRail over a band group', () => {
       heading.querySelector('.fab-kicker')?.textContent.trim(),
       Boolean(heading.querySelector('.fab-region-heading-hint')),
     ]);
-    assert.deepEqual(headings[0], [localized(`${BAND}.Fixed`), true]);
+    assert.deepEqual(
+      headings[0],
+      [localized('FABRICATE.App.Crafting.Slots.Title'), true],
+      'the rail heads its card with its hint beside it'
+    );
+    assert.deepEqual(headings[1], [localized(`${BAND}.Fixed`), true]);
     assert.ok(target.querySelector('[data-requirement-rail-region].fab-region-heading'));
     assert.ok(
       target.querySelector(

@@ -347,7 +347,7 @@ describe('RecipeDetail mounted behavior', () => {
     });
 
     const label = target.querySelector(
-      '[data-io-group="tools"] tr[data-io-satisfied] .crafting-io-tool-label'
+      '[data-io-group="tools"] [data-io-satisfied] .fabricate-list-row'
     );
     assert.ok(label, 'tool label wrapper rendered');
     const thumb = label.querySelector('[data-medallion="image"] img');
@@ -881,7 +881,7 @@ describe('RecipeDetail mounted behavior', () => {
 
     // One ordered list item per step, each carrying its own materials (INPUTS only).
     const steps = target.querySelectorAll('[data-recipe-section="steps"] ol > [data-recipe-step]');
-    assert.equal([...steps].filter((step) => step.querySelector(':scope > .fabricate-card .fab-well[data-recipe-section="consumption-plan"]') && !step.querySelector(':scope .fabricate-card .fabricate-card')).length, 2, 'each step is a card holding a well plan, and no card nests in a card');
+    assert.equal([...steps].filter((step) => step.querySelector(':scope > .fabricate-card section[data-recipe-section="consumption-plan"]:not(.fabricate-card, .fab-well)') && !step.querySelector(':scope .fabricate-card .fabricate-card')).length, 2, 'each step is a card holding an unboxed plan, and no card nests in a card');
     // Step 1 lists BOTH of its required materials.
     const stepOneTiles = steps[0].querySelectorAll('[data-requirement-slot]');
     assert.equal(stepOneTiles.length, 2, 'step 1 shows both required materials');

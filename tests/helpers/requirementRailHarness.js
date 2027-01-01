@@ -23,7 +23,9 @@ export const REQUIREMENT_RAIL_HARNESS = Object.freeze({
     'src/ui/svelte/components/SlotTile.svelte',
     'src/ui/svelte/components/RequirementChooser.svelte',
     'src/ui/svelte/components/Well.svelte',
-    // The shared eyebrow. The rail's header title is a `<Kicker>`.
+    // The rail's card, and its heading and hint beside it.
+    'src/ui/svelte/components/InspectorCard.svelte',
+    'src/ui/svelte/components/KickerHeading.svelte',
     'src/ui/svelte/components/Kicker.svelte',
     RAIL_PATH,
   ],

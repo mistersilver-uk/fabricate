@@ -55,6 +55,9 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/apps/crafting/detail/CraftingCheckCard.svelte': {
     '<script': 1,
   },
+  'src/ui/svelte/apps/crafting/detail/IoSection.svelte': {
+    '<script': 1,
+  },
   'src/ui/svelte/apps/crafting/detail/ProgressiveOrderNote.svelte': {
     '<script': 1,
   },

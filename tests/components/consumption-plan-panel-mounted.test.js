@@ -32,13 +32,15 @@ const harness = createMountedComponentHarness({
     // The shared eyebrow. The panel's title is a `<Kicker>` inside the
     // panel's own flex row, so omitting it HANGS this suite (# cancelled), never fails it.
     'src/ui/svelte/components/Kicker.svelte',
+    'src/ui/svelte/components/KickerHeading.svelte',
+    // Each planned item is one row.
+    'src/ui/svelte/components/ListRow.svelte',
     // The shared no-state panel. The panel's nothing-planned line is an
     // `EmptyState note`, so omitting it fails this suite by name.
     'src/ui/svelte/components/EmptyState.svelte',
     'src/ui/svelte/components/InspectorCard.svelte',
-    'src/ui/svelte/components/Well.svelte',
+    'src/ui/svelte/apps/crafting/detail/IoSection.svelte',
     'src/ui/svelte/apps/crafting/detail/ConsumptionPlanPanel.svelte',
-    'src/ui/svelte/components/DetailsButton.svelte',
   ],
   componentPath: 'src/ui/svelte/apps/crafting/detail/ConsumptionPlanPanel.svelte',
 });
@@ -105,18 +107,20 @@ describe('ConsumptionPlanPanel mounted behavior', () => {
     const target = await harness.mount({ plan: buildConsumptionPlan(mixedCraftability()) });
     const card = target.querySelector('[data-recipe-section="consumption-plan"]');
     assert.ok(card.classList.contains('fabricate-card'), 'the section root is a Card');
-    assert.ok(card.querySelector(':scope > .consumption-plan [data-consumption-row]'));
+    assert.ok(card.querySelector(':scope [data-consumption-row]'));
     assert.equal(
-      card.querySelector(':scope .consumption-plan-title .fab-kicker').textContent.trim(),
+      card.querySelector(':scope .fab-kicker').textContent.trim(),
       plan('Title')
     );
   });
 
-  it('draws the plan as a well when nested inside a card', async () => {
+  it('draws the plan without a box when nested inside a card', async () => {
     const target = await harness.mount({ plan: buildConsumptionPlan(mixedCraftability()), nested: true });
-    const well = target.querySelector('[data-recipe-section="consumption-plan"]');
-    assert.ok(well.classList.contains('fab-well'), 'the section root is a Well');
-    assert.ok(!well.classList.contains('fabricate-card'), 'and not a card');
+    const region = target.querySelector('[data-recipe-section="consumption-plan"]');
+    const boxed = [region, ...region.querySelectorAll('div, section')].filter((node) =>
+      node.matches('.fab-well, .fabricate-card')
+    );
+    assert.equal(boxed.length, 0, 'neither a card nor a well');
   });
 
   it('lists one row per planned item, with the quantity that item contributes', async () => {
@@ -125,7 +129,7 @@ describe('ConsumptionPlanPanel mounted behavior', () => {
     assert.deepEqual(
       rows.map((row) => [
         row.querySelector('.consumption-plan-name').textContent.trim(),
-        row.querySelector('.consumption-plan-qty').textContent.trim(),
+        row.querySelector('.fabricate-list-row-quantity').textContent.trim(),
       ]),
       [
         ['Iron', '×2'],
@@ -247,9 +251,10 @@ describe('ConsumptionPlanPanel mounted behavior', () => {
         ],
       }),
     });
-    const qty = target.querySelector('.consumption-plan-qty');
-    assert.equal(qty.textContent.trim(), '×4');
-    assert.ok(qty.classList.contains('is-short'));
+    const row = target.querySelector('[data-consumption-row]');
+    assert.equal(row.querySelector('.fabricate-list-row-quantity').textContent.trim(), '×4');
+    assert.ok(row.classList.contains('is-danger'), 'a short row reads as a shortfall');
+    assert.equal(row.textContent.includes(plan('OwnedShort', { count: 1, missing: 3 })), true);
   });
 });
 
@@ -298,11 +303,11 @@ describe('ConsumptionPlanPanel currency rows', () => {
     const coin = rows[1];
     assert.equal(coin.querySelector('.consumption-plan-name').textContent.trim(), '100 gp');
     assert.ok(
-      !coin.querySelector('.consumption-plan-owned'),
+      !coin.querySelector('.fabricate-list-row-detail'),
       'the placeholder owned count must not be presented as a coin balance'
     );
     assert.ok(
-      !coin.querySelector('.consumption-plan-qty'),
+      !coin.querySelector('.fabricate-list-row-quantity'),
       'and the price must not be restated in coin units as a multiplier'
     );
     assert.equal(
@@ -320,7 +325,7 @@ describe('ConsumptionPlanPanel currency rows', () => {
     });
     const coin = [...target.querySelectorAll('[data-consumption-row]')][1];
     assert.equal(coin.textContent.trim(), '100 gp');
-    assert.ok(!coin.querySelector('.consumption-plan-qty'));
+    assert.ok(!coin.querySelector('.fabricate-list-row-quantity'));
   });
 
   it('still renders owned and quantity for an ordinary item row', async () => {
@@ -330,9 +335,9 @@ describe('ConsumptionPlanPanel currency rows', () => {
     });
     const iron = [...target.querySelectorAll('[data-consumption-row]')][0];
     assert.equal(
-      iron.querySelector('.consumption-plan-owned').textContent.trim(),
+      iron.querySelector('.fabricate-list-row-detail').textContent.trim(),
       plan('Owned', { count: IRON_HELD })
     );
-    assert.equal(iron.querySelector('.consumption-plan-qty').textContent.trim(), '×2');
+    assert.equal(iron.querySelector('.fabricate-list-row-quantity').textContent.trim(), '×2');
   });
 });

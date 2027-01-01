@@ -14,12 +14,12 @@ const ART_RESOLVER = 'resolveCraftingArt(';
 
 /** EVERY MEDALLION RENDER SITE IN `src/`, PINNED, so no clause below can pass over nothing. */
 // The count is every `<Medallion` opening tag in `src/`; a branched pair is two.
-// 81 with the shopping page composing its thumbs through the shared row, which binds art, and the
+// 78 with the shopping page composing its thumbs through the shared row, which binds art, and the
 // glyph of a biome row in the task editor's Biomes card.
-const MEDALLION_SITES = 81;
+const MEDALLION_SITES = 78;
 
 /** How many of them bind artwork at all. The rest are glyph-only and `alt` is moot for them. */
-const ART_BEARING_SITES = 56;
+const ART_BEARING_SITES = 53;
 
 /** `<Medallion …>` opening tags in `src/`, as `{ path, tag }`. */
 const TAGS = Object.entries(SOURCES).flatMap(([path, source]) =>
