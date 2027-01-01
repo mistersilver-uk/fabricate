@@ -46,8 +46,10 @@ const missingTools = (craftability) =>
 
 function itemText({ name, have, need, tagged }, localize) {
   const count = Math.max(need - have, 0);
-  const form = tagged ? (count === 1 ? 'TaggedItem' : 'TaggedItems') : 'Item';
-  return localize(`FABRICATE.App.Crafting.Shortfall.${form}`, { count, name });
+  if (!tagged) return localize('FABRICATE.App.Crafting.Shortfall.Item', { count, name });
+  return count === 1
+    ? localize('FABRICATE.App.Crafting.Shortfall.TaggedItem', { count, name })
+    : localize('FABRICATE.App.Crafting.Shortfall.TaggedItems', { count, name });
 }
 
 function itemList(entries, localize) {
