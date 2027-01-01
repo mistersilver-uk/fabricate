@@ -121,7 +121,8 @@ import { getRecipeCategoryLabel, normalizeRecipeCategory } from '../../utils/rec
 import { createCategoryPlacement } from '../model/recipeCategoryPlacement.js';
 import { resolveRecipeImage } from '../svelte/util/craftingImageDefaults.js';
 
-import { deriveBrowseStatus } from './craftingBrowseStatus.js';
+import { CRAFTING_BROWSE_STATUS, deriveBrowseStatus } from './craftingBrowseStatus.js';
+import { deriveRequirementGap } from './craftingRequirementGap.js';
 
 /**
  * Who a summary is being built for. The value rides on the summary itself so a consumer
@@ -192,6 +193,7 @@ export const RECIPE_SUMMARY_FIELDS = Object.freeze({
     'inProgress',
     'name',
     'redaction',
+    'requirementGap',
     'systemId',
     'systemName',
     'tags',
@@ -360,21 +362,35 @@ function redactionOf(audience, access) {
   };
 }
 
+const NO_TOOL_READY_SET = Object.freeze({ available: false, optimistic: true, shortage: [] });
+
 /**
- * The material term of a row's browse status once Tools are known: one set must hold both its
- * Tools and its materials, as exact craftability requires, so a set whose Tools are missing
- * cannot lend its materials to the row. No Tool-ready set is a shortfall, as the detail model
- * reports it.
+ * The materials read of a row once Tools are known: one set must hold both its Tools and its
+ * materials, as exact craftability requires, so a set whose Tools are missing cannot lend its
+ * materials to the row. No Tool-ready set is a shortfall, as the detail model reports it.
+ * The browse status and the requirement gap both read this one answer, so they cannot disagree.
  */
 function materialsWithTools({ availability, toolReadySets, snapshot, system }) {
-  if (!Array.isArray(toolReadySets)) return availability === null ? null : availability.available;
-  if (toolReadySets.length === 0) return false;
-  const narrowed = projectSummaryAvailability({
+  if (!Array.isArray(toolReadySets)) return availability;
+  if (toolReadySets.length === 0) return NO_TOOL_READY_SET;
+  return projectSummaryAvailability({
     snapshot,
     system,
     recipe: { ingredientSets: toolReadySets },
   });
-  return narrowed === null ? null : narrowed.available;
+}
+
+/** The gap of a row whose status is known; only a materials shortfall can be almost craftable. */
+function requirementGapOf({ materials, toolReadySets, missingTools, system, browseStatus, unmet }) {
+  const derived = deriveRequirementGap({
+    materials,
+    toolsBlocked: Array.isArray(toolReadySets) && toolReadySets.length === 0,
+    missingToolsBySet: missingTools,
+    system,
+  });
+  const almost =
+    derived.almost && browseStatus === CRAFTING_BROWSE_STATUS.MISSING_MATERIALS && !unmet;
+  return almost === derived.almost ? derived : { ...derived, almost };
 }
 
 /**
@@ -433,6 +449,8 @@ function materialsWithTools({ availability, toolReadySets, snapshot, system }) {
  * @param {object[]|null} [input.toolReadySets] The first step's sets whose Tools are all
  *   available, or `null` when Tools rule nothing out. The cheap rule consults no Tool, so the
  *   caller asks the Tool owner; materials are then judged over these sets alone.
+ * @param {object[][]|null} [input.missingTools] The Tools each of those sets lacks, read only when
+ *   no set has all its Tools.
  * @param {boolean} [input.inProgress] Whether the acting character holds an iterative workpiece
  *   of the recipe, as the caller read it from that character's active runs. A teaser reads false.
  * @param {boolean} [input.favourite] Whether this viewer has favourited the recipe, from
@@ -456,6 +474,7 @@ export function projectRecipeSummary({
   checkRefused = false,
   prerequisitesUnmet = false,
   toolReadySets = null,
+  missingTools = null,
   favourite = false,
   inProgress = false,
   localize = null,
@@ -468,29 +487,27 @@ export function projectRecipeSummary({
     ? null
     : projectSummaryAvailability({ snapshot, system, recipe });
 
+  const materials = redaction.redacted
+    ? null
+    : materialsWithTools({ availability, toolReadySets, snapshot, system });
+  const unmet = !redaction.redacted && prerequisitesUnmet === true;
+  const browseStatus = deriveBrowseStatus({
+    reason: text(access?.reason),
+    // `null` rather than `false` when nothing was asked, so a surface holding no
+    // snapshot does not paint every row `missingMaterials`.
+    materialsAvailable: materials === null ? null : materials.available,
+    // `!isGM &&` narrows the INPUT, not the shared rule: `deriveBrowseStatus` takes no audience.
+    // A GM row is never `exhausted` because the knowledge gate that produces exhaustion is
+    // bypassed for a GM entirely; this guards against a stale `exhausted=true` from a caller.
+    exhausted: !isGM && exhausted === true,
+    checkRefused: checkRefused === true,
+    prerequisitesUnmet: unmet,
+  });
+
   const summary = {
     audience: isGM ? SUMMARY_AUDIENCE.GM : SUMMARY_AUDIENCE.PLAYER,
     availability,
-    browseStatus: deriveBrowseStatus({
-      reason: text(access?.reason),
-      // `null` rather than `false` when nothing was asked, so a surface holding no
-      // snapshot does not paint every row `missingMaterials`.
-      materialsAvailable: redaction.redacted
-        ? null
-        : materialsWithTools({ availability, toolReadySets, snapshot, system }),
-      // `!isGM &&` here narrows the INPUT, not the shared rule: `deriveBrowseStatus`
-      // itself takes no audience and never branches on one, matching
-      // `CraftingListingBuilder`'s own gate (`!isGM && …`). A GM row is never `exhausted`
-      // because the knowledge gate that PRODUCES exhaustion is bypassed for a GM entirely —
-      // that is a property of the gate, and this line is a defensive narrowing against a
-      // caller passing a stale `exhausted=true` computed before the audience was settled,
-      // not a second, audience-dependent derivation of a field this contract requires to
-      // have exactly one. The builder's suite pins the outcome as "a GM never sees an
-      // exhausted status".
-      exhausted: !isGM && exhausted === true,
-      checkRefused: checkRefused === true,
-      prerequisitesUnmet: !redaction.redacted && prerequisitesUnmet === true,
-    }),
+    browseStatus,
     category: normalizeRecipeCategory(recipe?.category),
     // The display facet of `category`, through the SAME helper the shipped listing model
     // and the GM manager already call. A second `category === 'general' ? … : …` here would
@@ -506,6 +523,9 @@ export function projectRecipeSummary({
     inProgress: !redaction.redacted && inProgress === true,
     name: text(recipe?.name),
     redaction,
+    requirementGap: redaction.redacted
+      ? null
+      : requirementGapOf({ materials, toolReadySets, missingTools, system, browseStatus, unmet }),
     systemId: idOrNull(recipe?.craftingSystemId),
     systemName: text(system?.name),
     tags: tagList(recipe?.tags),

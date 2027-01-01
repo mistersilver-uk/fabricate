@@ -49,9 +49,11 @@ const keydown = (target, init) => {
   return event;
 };
 const mountWith = (recipes, extra = {}) =>
-  harness.mount({ services: services(fakeCraftingStore({ recipes, ...extra })) });
+  harness.mount({ services: services(fakeCraftingStore({ selectedIndex: 0, recipes, ...extra })) });
 const reload = (recipes, extra = {}) =>
-  harness.setProps({ services: services(fakeCraftingStore({ recipes, ...extra })) });
+  harness.setProps({
+    services: services(fakeCraftingStore({ selectedIndex: 0, recipes, ...extra })),
+  });
 const row = (target, key) => target.querySelector(`:scope [data-details-key="${key}"]`);
 const sheetButton = () => modal()?.querySelector('[data-item-details-sheet]') ?? null;
 
@@ -205,7 +207,7 @@ describe('Crafting tab item details: keyboard and reloads', () => {
     const target = await mountWith([detailed(entries())]);
     await openFromRow(target, 'result:r1');
     // The listing still holds recipes but none is selected, so the provider stays mounted.
-    const store = fakeCraftingStore({ recipes: [detailed(entries())] });
+    const store = fakeCraftingStore({ selectedIndex: 0, recipes: [detailed(entries())] });
     Object.assign(store, { selectedRecipeId: null, selectedRecipe: null, selectedSummary: null });
     await harness.setProps({ services: services(store) });
     assert.ok(!modal(), 'no recipe, no modal');

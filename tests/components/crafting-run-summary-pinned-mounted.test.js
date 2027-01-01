@@ -30,6 +30,7 @@ describe('CraftingView run summary', () => {
 
   it('draws the result card once: the run summary owns it, the recipe body does not', async () => {
     const store = fakeCraftingStore({
+      selectedIndex: 0,
       recipes: [recipe()],
       lastRollResult: { 'recipe-1': { success: true, results: [] } },
     });
@@ -48,9 +49,13 @@ describe('CraftingView run summary', () => {
       success: true,
       results: [{ name: 'Spark', img: null, system: { quantity: 1 } }],
     };
-    const before = fakeCraftingStore({ recipes: [built], craft: async () => outcome });
+    const before = fakeCraftingStore({
+      selectedIndex: 0,
+      recipes: [built],
+      craft: async () => outcome,
+    });
     const target = await harness.mount({ services: services(before) });
-    target.querySelector('[data-crafting-craft]').click();
+    target.querySelector(':scope [data-crafting-craft]').click();
     await new Promise((done) => setTimeout(done, 0));
     // The spent one-use scroll has left the listing: nothing is selected and nothing is listed.
     const after = fakeCraftingStore({
@@ -58,28 +63,30 @@ describe('CraftingView run summary', () => {
       lastRollResult: { 'recipe-1': outcome },
     });
     await harness.setProps({ services: services(after) });
-    const summary = target.querySelector('[data-crafting-run-summary]');
+    const summary = target.querySelector(':scope [data-crafting-run-summary]');
     assert.ok(summary !== null, 'the run summary stands');
     assert.ok(
-      target.querySelector('[data-crafting-state="empty"]') === null,
+      target.querySelector(':scope [data-crafting-state="empty"]') === null,
       'no empty state over it'
     );
     assert.ok(summary.textContent.includes('Scroll of Sparks'), 'it names the recipe just crafted');
     assert.ok(
-      summary.querySelector('[data-recipe-section="roll-result"]') !== null,
+      summary.querySelector(':scope [data-recipe-section="roll-result"]') !== null,
       'and holds its result'
     );
-    assert.equal(
-      summary.querySelector('[data-crafting-craft]').getAttribute('data-crafting-craft-disabled'),
-      'true',
-      'Craft another is disabled, the recipe being gone'
+    assert.ok(
+      summary.querySelector(':scope [data-crafting-craft]') === null,
+      'no craft action in it'
     );
-    summary.querySelector('[data-crafting-run-dismiss]').click();
+    summary.querySelector(':scope [data-crafting-run-dismiss]').click();
     await harness.setProps({ services: services(after) });
-    assert.ok(target.querySelector('[data-crafting-run-summary]') === null, 'dismissing ends it');
+    assert.ok(
+      target.querySelector(':scope [data-crafting-run-summary]') === null,
+      'dismissing ends it'
+    );
   });
 
-  it('never lets Craft another craft a recipe other than the one the summary names', async () => {
+  it('leaves crafting to the header, which crafts the selection and never the summary recipe', async () => {
     const crafted = [];
     const outcome = { success: true, results: [] };
     const scroll = recipe({ id: 'recipe-1', name: 'Scroll of Sparks' });
@@ -88,41 +95,51 @@ describe('CraftingView run summary', () => {
       crafted.push(started.id);
       return outcome;
     };
-    const before = fakeCraftingStore({ recipes: [scroll], craft });
+    const before = fakeCraftingStore({ selectedIndex: 0, recipes: [scroll], craft });
     const target = await harness.mount({ services: services(before) });
-    target.querySelector('[data-crafting-craft]').click();
+    target.querySelector(':scope [data-crafting-craft]').click();
     await new Promise((done) => setTimeout(done, 0));
     // The listing moved on: another recipe is selected while the summary still names the scroll.
     const after = fakeCraftingStore({
+      selectedIndex: 0,
       recipes: [other],
       lastRollResult: { 'recipe-1': outcome },
       craft,
     });
     await harness.setProps({ services: services(after) });
-    const summary = target.querySelector('[data-crafting-run-summary]');
+    const summary = target.querySelector(':scope [data-crafting-run-summary]');
     assert.ok(
       summary.textContent.includes('Scroll of Sparks'),
       'the summary names the crafted recipe'
     );
-    const again = summary.querySelector('[data-crafting-craft]');
-    assert.equal(again.getAttribute('data-crafting-craft-disabled'), 'true', 'and cannot craft');
-    again.click();
+    assert.ok(
+      summary.querySelector(':scope [data-crafting-craft]') === null,
+      'the summary cannot craft'
+    );
+    target.querySelector(':scope [data-recipe-header] [data-crafting-craft]').click();
     await new Promise((done) => setTimeout(done, 0));
-    assert.deepEqual(crafted, ['recipe-1'], 'nothing else was crafted');
+    assert.deepEqual(crafted, ['recipe-1', 'recipe-2'], 'the header crafted the selection');
   });
 
   it('drops the pinned summary when the selected actor changes', async () => {
     const outcome = { success: true, results: [] };
-    const before = fakeCraftingStore({ recipes: [recipe()], craft: async () => outcome });
+    const before = fakeCraftingStore({
+      selectedIndex: 0,
+      recipes: [recipe()],
+      craft: async () => outcome,
+    });
     const target = await harness.mount({
       services: services(before, { actorBar: { selectedActorId: 'actor-a' } }),
     });
-    target.querySelector('[data-crafting-craft]').click();
+    target.querySelector(':scope [data-crafting-craft]').click();
     await new Promise((done) => setTimeout(done, 0));
     const after = fakeCraftingStore({ recipes: [], lastRollResult: { 'recipe-1': outcome } });
     await harness.setProps({
       services: services(after, { actorBar: { selectedActorId: 'actor-b' } }),
     });
-    assert.ok(target.querySelector('[data-crafting-run-summary]') === null, 'the old card is gone');
+    assert.ok(
+      target.querySelector(':scope [data-crafting-run-summary]') === null,
+      'the old card is gone'
+    );
   });
 });

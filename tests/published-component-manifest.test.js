@@ -427,6 +427,8 @@ const DRIVEN_ARIA = Object.freeze([
 const JS_ARIA_READERS = Object.freeze({
   'src/ui/svelte/apps/journal/RunAwardChoice.svelte: querySelector([data-award-choice-id] button[aria-pressed]:not([disabled]))':
     'under a Fabricate hook',
+  'src/ui/svelte/apps/crafting/detailPaneDismiss.js: querySelector([aria-haspopup][aria-expanded="true"])':
+    "under Fabricate's own crafting view, where an open popover of its browser controls keeps Escape",
   'src/ui/svelte/apps/manager/validationAnnouncement.js: getAttribute(aria-labelledby)':
     "on Fabricate's own validation targets",
   'src/ui/svelte/apps/manager/validationFocus.js: getAttribute(aria-disabled)':

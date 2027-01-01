@@ -1111,6 +1111,18 @@ The ONE rule answering “does this actor plausibly have the materials for this 
 
 [Notes](docs/domain/terms.md#cheap-availability-projection)
 
+#### Requirement Gap
+
+What a crafting row is still missing, carried on the **Summary Projection** as `requirementGap` in tokens and data and never localized text, or `null` for a redacted summary.
+
+[Notes](docs/domain/terms.md#requirement-gap)
+
+#### Almost Craftable
+
+A `missingMaterials` recipe whose closest set lacks exactly one component group, in any quantity, with every Tool held and no unmet prerequisite.
+
+[Notes](docs/domain/terms.md#almost-craftable)
+
 #### Summary Redaction
 
 The `{ redacted, hiddenFields }` verdict a player-audience **Summary Projection** carries.

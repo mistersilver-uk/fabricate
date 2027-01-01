@@ -825,6 +825,7 @@ export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   // The browse-status vocabulary and its precedence rule live in an import-free leaf that the
   // summary projection shares without pulling the builder in.
   'src/ui/presenters/craftingBrowseStatus.js',
+  'src/ui/presenters/craftingRequirementGap.js',
   // The displayed check formula resolves through the check-modifier resolver, which
   // `craftingFormulaDisplay` imports.
   'src/systems/checkModifierResolver.js',
@@ -930,7 +931,6 @@ export const CRAFTING_APP_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/Medallion.svelte',
   'src/ui/svelte/apps/crafting/RecipeListRow.svelte',
   'src/ui/svelte/apps/crafting/RecipeBrowser.svelte',
-  'src/ui/svelte/apps/crafting/CraftButton.svelte',
   'src/ui/svelte/apps/crafting/RecipeDetailHeader.svelte',
   'src/ui/svelte/apps/crafting/detail/IngredientSetSelector.svelte',
   // Its route comparison, and the fieldset that group draws, flat for the guard below.
@@ -1004,6 +1004,7 @@ export const CRAFTING_APP_COMPILED_MODULES = Object.freeze([
   // The identity row `RecipeDetailHeader` composes.
   'src/ui/svelte/apps/PlayerDetailHeader.svelte',
   'src/ui/svelte/apps/crafting/CraftingView.svelte',
+  'src/ui/svelte/apps/crafting/CraftingDetailPane.svelte',
   'src/ui/svelte/components/DetailsButton.svelte',
   'src/ui/svelte/apps/crafting/ItemDetailsModal.svelte',
   'src/ui/svelte/apps/crafting/DiscoveryNotices.svelte',

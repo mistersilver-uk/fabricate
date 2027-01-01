@@ -6,7 +6,10 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { projectRecipeSummary } from '../src/ui/presenters/summaryProjection.js';
-import { createToolReadySetsProbe } from '../src/ui/presenters/summaryToolPresence.js';
+import {
+  createToolReadinessProbe,
+  createToolReadySetsProbe,
+} from '../src/ui/presenters/summaryToolPresence.js';
 
 const ACTOR = { id: 'actor-1', items: [] };
 
@@ -112,5 +115,53 @@ describe('projectRecipeSummary toolReadySets', () => {
 
   it('never lets a Tool verdict reach a redacted teaser', () => {
     assert.equal(status({ toolReadySets: [], access: { reason: 'teaser' } }), 'discovery');
+  });
+});
+
+describe('createToolReadySetsProbe missingBySet', () => {
+  const forge = { id: 'forge', toolIds: ['anvil'] };
+  const bench = { id: 'bench', toolIds: ['tongs', 'vise'] };
+
+  it('names the Tools each set lacks, and none for a set that has them all', () => {
+    const probe = probeFor(['tongs']);
+    const lacking = probe.missingBySet(recipe([], [forge, bench]));
+    assert.deepEqual(
+      lacking.map((tools) => tools.map((tool) => tool.toolId)),
+      [['anvil'], ['vise']]
+    );
+    assert.deepEqual(probe.missingBySet(recipe(['tongs'], [])), [[]]);
+  });
+
+  it('reads the same per-pass answers rather than asking the Tool owner again', () => {
+    const manager = toolManager(new Set(['tongs']));
+    const probe = createToolReadySetsProbe({ recipeManager: manager, craftSources: [ACTOR] });
+    probe(recipe([], [forge, bench]));
+    const asked = manager.calls.length;
+    probe.missingBySet(recipe([], [forge, bench]));
+    assert.equal(manager.calls.length, asked);
+  });
+
+  it('answers nothing when nothing can be asked', () => {
+    const noSources = createToolReadySetsProbe({
+      recipeManager: toolManager(new Set()),
+      craftSources: [],
+    });
+    assert.deepEqual(noSources.missingBySet(recipe(['x'])), []);
+  });
+});
+
+describe('createToolReadinessProbe', () => {
+  it('reads what each set lacks only when no set has all its Tools', () => {
+    const sets = [
+      { id: 'forge', toolIds: ['anvil'] },
+      { id: 'bench', toolIds: ['tongs'] },
+    ];
+    const missingWith = (held) =>
+      createToolReadinessProbe({
+        recipeManager: toolManager(new Set(held)),
+        craftSources: [ACTOR],
+      })(recipe([], sets)).missingTools;
+    assert.equal(missingWith(['anvil']), null);
+    assert.equal(missingWith([]).length, 2);
   });
 });
