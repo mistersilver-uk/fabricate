@@ -82,21 +82,6 @@
         })
       : localize('FABRICATE.App.Crafting.ConsumptionPlan.Owned', { count: row.owned });
 
-  const rowProps = (row, open) => ({
-    name: row.name,
-    ...resolveCraftingArt(row.img, 'fa-solid fa-cube'),
-    markSize: 30,
-    tone: row.sufficient || row.isCurrency ? 'neutral' : 'danger',
-    detail: row.isCurrency ? '' : ownedText(row),
-    detailAlign: 'end',
-    quantity: row.isCurrency ? null : `×${row.quantity}`,
-    onOpen: open ? open.open : null,
-    ariaLabel: open?.label ?? '',
-    openProps: open ? { 'data-details-key': ingredientDetailsKey(row, stepId, setId) } : {},
-    nameClass: 'consumption-plan-name',
-    'data-consumption-row': row.key,
-  });
-
   const pendingText = $derived(
     pending.length === 0
       ? ''
@@ -123,7 +108,7 @@
 <IoSection
   label={localize('FABRICATE.App.Crafting.ConsumptionPlan.Title')}
   {nested}
-  data-recipe-section="consumption-plan"
+  section="consumption-plan"
 >
   {#if rows.length === 0}
     <EmptyState note hint={localize('FABRICATE.App.Crafting.ConsumptionPlan.Empty')} />
@@ -131,19 +116,32 @@
     <ul class="consumption-plan-rows">
       {#each rows as row (row.key)}
         {@const open = opener(row)}
+        {@const mark = resolveCraftingArt(row.img, 'fa-solid fa-cube')}
         <!--
           A currency row states its whole cost in its name ("100 gp"), so it shows neither
           figure: its `owned` is the evaluation's placeholder rather than a coin balance, and
           its `quantity` is the price in coin units. The row stays: the craft spends it.
         -->
         <li class="consumption-plan-row">
-          {#if row.contributions.length > 0}
-            <ListRow {...rowProps(row, open)}>
-              {#snippet meta()}{@render contributions(row)}{/snippet}
-            </ListRow>
-          {:else}
-            <ListRow {...rowProps(row, open)} />
-          {/if}
+          <ListRow
+            name={row.name}
+            art={mark.art}
+            icon={mark.icon}
+            markSize={30}
+            tone={row.sufficient || row.isCurrency ? 'neutral' : 'danger'}
+            detail={row.isCurrency ? '' : ownedText(row)}
+            detailAlign="end"
+            quantity={row.isCurrency ? null : `×${row.quantity}`}
+            meta={row.contributions.length > 0 ? spent : undefined}
+            onOpen={open?.open ?? null}
+            ariaLabel={open?.label ?? ''}
+            openProps={{
+              'data-details-key': open ? ingredientDetailsKey(row, stepId, setId) : undefined,
+            }}
+            nameClass="consumption-plan-name"
+            data-consumption-row={row.key}
+          />
+          {#snippet spent()}{@render contributions(row)}{/snippet}
         </li>
       {/each}
     </ul>

@@ -28,27 +28,16 @@
   const openableParts = (item) =>
     item.kind === 'allOf' && (item.parts ?? []).some((part) => host?.has(part.detailsKey));
 
-  function rowProps(item) {
-    const open = detailsOpener(host, item.detailsKey, {
+  const opener = (item) =>
+    detailsOpener(host, item.detailsKey, {
       name: item.name,
       state: amountOf(item),
       source: () => resultSource({ choice: false, amount: amountOf(item), noCheck: host?.noCheck }),
     });
-    return {
-      name: item.name,
-      ...resolveCraftingArt(item.img, item.glyph),
-      markSize: 30,
-      quantity: amountOf(item),
-      onOpen: open ? open.open : null,
-      ariaLabel: open?.label ?? '',
-      openProps: open ? { 'data-details-key': item.detailsKey } : {},
-      nameClass: 'crafting-io-output-name',
-    };
-  }
 </script>
 
 {#if outputs.length > 0}
-  <IoSection label={localize('FABRICATE.App.Crafting.Io.Output')} {nested} data-io-group="outputs">
+  <IoSection label={localize('FABRICATE.App.Crafting.Io.Output')} {nested} group="outputs">
     <ul class="crafting-io-outputs">
       {#each outputs as item, index (item.detailsKey || `${item.name}-${index}`)}
         <li data-io-output={item.kind ?? 'component'}>
@@ -68,7 +57,19 @@
               {/each}
             </ul>
           {:else}
-            <ListRow {...rowProps(item)} />
+            {@const open = opener(item)}
+            {@const mark = resolveCraftingArt(item.img, item.glyph)}
+            <ListRow
+              name={item.name}
+              art={mark.art}
+              icon={mark.icon}
+              markSize={30}
+              quantity={amountOf(item)}
+              onOpen={open?.open ?? null}
+              ariaLabel={open?.label ?? ''}
+              openProps={{ 'data-details-key': open ? item.detailsKey : undefined }}
+              nameClass="crafting-io-output-name"
+            />
           {/if}
         </li>
       {/each}

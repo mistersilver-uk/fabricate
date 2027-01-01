@@ -55,19 +55,6 @@
       },
     });
   }
-
-  const rowProps = (tool) => {
-    const open = toolOpener(tool);
-    return {
-      name: tool.name,
-      ...resolveCraftingArt(tool.img),
-      markSize: 30,
-      onOpen: open ? open.open : null,
-      ariaLabel: open?.label ?? '',
-      openProps: open ? { 'data-details-key': toolDetailsKey(tool, stepId) } : {},
-      nameClass: 'crafting-io-name',
-    };
-  };
 </script>
 
 {#snippet availability(tool)}
@@ -86,8 +73,25 @@
   <Chip density="list" tone={statusChipTone(chip.status)}>{chip.label}</Chip>
 {/snippet}
 
+{#snippet row(tool, chip)}
+  {@const open = toolOpener(tool)}
+  {@const mark = resolveCraftingArt(tool.img)}
+  <ListRow
+    name={tool.name}
+    art={mark.art}
+    icon={mark.icon}
+    markSize={30}
+    onOpen={open?.open ?? null}
+    ariaLabel={open?.label ?? ''}
+    openProps={{ 'data-details-key': open ? toolDetailsKey(tool, stepId) : undefined }}
+    nameClass="crafting-io-name"
+  >
+    {#snippet trailing()}{@render chip(tool)}{/snippet}
+  </ListRow>
+{/snippet}
+
 {#if tools.length > 0}
-  <IoSection label={localize('FABRICATE.App.Crafting.Io.Tools')} {nested} data-io-group="tools">
+  <IoSection label={localize('FABRICATE.App.Crafting.Io.Tools')} {nested} group="tools">
     <ul class="crafting-io-tool-list">
       {#each tools as tool, index (tool.toolId ?? tool.componentId ?? `${tool.name}-${index}`)}
         <li data-io-satisfied={tool.available ? 'true' : 'false'}>
@@ -97,17 +101,13 @@
               <ul class="crafting-io-tool-list">
                 {#each tool.alternatives as option, optionIndex (`${option.name}-${optionIndex}`)}
                   <li data-io-tool-option="" data-io-held={option.available ? 'true' : 'false'}>
-                    <ListRow {...rowProps(option)}>
-                      {#snippet trailing()}{@render heldChip(option)}{/snippet}
-                    </ListRow>
+                    {@render row(option, heldChip)}
                   </li>
                 {/each}
               </ul>
             </Well>
           {:else}
-            <ListRow {...rowProps(tool)}>
-              {#snippet trailing()}{@render availability(tool)}{/snippet}
-            </ListRow>
+            {@render row(tool, availability)}
           {/if}
         </li>
       {/each}
