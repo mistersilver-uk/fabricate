@@ -529,6 +529,19 @@ describe('Back in the player shell', () => {
       assert.equal(host.activeTab, TABS.board, 'one press returns to the tab the player was on');
     });
 
+    it('leaves the Crafting screen alone when a request opens another tab', async () => {
+      const crafting = craftingStore();
+      const { host, root } = await mountOn(TABS.crafting, crafting);
+      await chooseScreen(host, root, crafting, 'shopping');
+      await select(host, root, TABS.board);
+      await harness.setProps({
+        ...host.props(),
+        startingSelection: { tab: TABS.board, recipeId: 'r1', requestId: 1 },
+      });
+      await settle();
+      assert.equal(crafting.screen, 'shopping');
+    });
+
     it('names the screen it left, and announces the one it returns to', async () => {
       const crafting = craftingStore();
       const { host, root } = await mountOn(TABS.crafting, crafting);
