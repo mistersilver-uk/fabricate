@@ -292,6 +292,17 @@ describe('createAdminStore', () => {
       assert.equal(vs.systems[0].id, 'sys1');
     });
 
+    it('lists each system with its picture, and null for one without', async () => {
+      const systems = [
+        { ...makeSystem({ id: 'sys1', name: 'One' }), img: 'icons/svg/book.svg' },
+        makeSystem({ id: 'sys2', name: 'Two' }),
+      ];
+      const store = createAdminStore(createMockServices({ systems }));
+      await store.refresh();
+      const listed = get(store.viewState).systems.map((system) => system.img);
+      assert.deepEqual(listed, ['icons/svg/book.svg', null]);
+    });
+
     it('defaults to first system when no saved system is set', async () => {
       const services = createMockServices({
         getSetting: () => '',

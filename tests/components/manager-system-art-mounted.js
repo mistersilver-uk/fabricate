@@ -13,10 +13,12 @@ import { createManagerQueries } from '../helpers/manager/managerQueries.js';
 import { managerComponents, settle, settleBetweenTests } from './manager-mounted-shared.js';
 
 const PICTURE = 'icons/svg/book.svg';
+const OTHER = 'icons/svg/anvil.svg';
 
 let Component;
 let SystemEditViewComponent;
 let mounted;
+let store;
 let target;
 
 const queries = createManagerQueries(() => target);
@@ -28,7 +30,9 @@ const { mountManager } = createManagerMounts({
     mounted = nextMounted;
     target = nextTarget;
   },
-  adoptStore: () => {},
+  adoptStore: (nextStore) => {
+    store = nextStore;
+  },
 });
 
 const art = () => target.querySelector(':scope [data-system-art] img');
@@ -87,7 +91,10 @@ export function registerSystemArtCases() {
     await flush();
     assert.equal(art()?.getAttribute('src'), PICTURE);
     assert.ok(dirtyChip(), 'a picked picture is unsaved');
-    assert.equal(opened.length, 1, 'the file picker opened once');
+    assert.deepEqual(opened, ['icons/'], 'the file picker opened once, at the default folder');
+    target.querySelector('[data-system-field="img"]').click();
+    await flush();
+    assert.equal(opened[1], PICTURE, 'a second pick opens at the current picture');
 
     submit();
     assert.equal(saves.at(-1)[2], PICTURE, 'Save carries the picked path');
@@ -111,15 +118,34 @@ export function registerSystemArtCases() {
     assert.ok(dirtyChip(), 'clearing a saved picture is unsaved');
   });
 
-  it('SystemEditView: a picker that returns nothing leaves the picture alone', async () => {
-    mountEditView({
-      selectedSystem: { id: 'sys1', name: 'S', features: {} },
-      onPickImagePath: async () => null,
+  for (const cancelled of [null, '']) {
+    it(`SystemEditView: a picker that returns ${JSON.stringify(cancelled)} leaves the picture alone`, async () => {
+      mountEditView({
+        selectedSystem: { id: 'sys1', name: 'S', img: PICTURE, features: {} },
+        onPickImagePath: async () => cancelled,
+      });
+      target.querySelector('[data-system-field="img"]').click();
+      await flush();
+      assert.equal(art()?.getAttribute('src'), PICTURE, 'a cancelled pick keeps the picture');
+      assert.ok(!dirtyChip(), 'and leaves the form clean');
     });
+  }
+
+  it('saves a picked system picture when leaving the page chooses save', async () => {
+    const calls = [];
+    mountManager(
+      calls,
+      { confirmDiscardSystemDetailsResult: 'save' },
+      { pickImagePath: async () => PICTURE }
+    );
+    target.querySelector('[aria-label="Edit Alchemy"]').click();
+    await settle();
     target.querySelector('[data-system-field="img"]').click();
-    await flush();
-    assert.ok(!art(), 'a cancelled pick sets nothing');
-    assert.ok(!dirtyChip(), 'and leaves the form clean');
+    await settle();
+    navButton('Component Rules').click();
+    await settle();
+    const saved = calls.find((call) => call[0] === 'saveSystemDetails');
+    assert.equal(saved?.[3], PICTURE, 'the lifted draft carries the picture');
   });
 
   it('draws the picture in the library row and its inspector, and the glyph once it fails', async () => {
@@ -134,6 +160,10 @@ export function registerSystemArtCases() {
     flushSync();
     assert.ok(tile.querySelector('.fa-layer-group'), 'a broken picture falls back');
     assert.equal(pictures().length, 1, 'only the tile that failed');
+
+    store.saveSystemDetails('Alchemy', '', OTHER);
+    await settle();
+    assert.equal(tile.querySelector('img')?.getAttribute('src'), OTHER, 'a new picture is tried');
   });
 
   it('reverts a picked system picture on discard-and-navigate', async () => {
