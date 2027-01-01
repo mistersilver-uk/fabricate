@@ -134,6 +134,24 @@ describe('Crafting details pane dismissal (mounted)', () => {
       assert.equal(heard, 2);
     });
 
+    it('leaves the key to a modal dialog, but not to a prompt standing elsewhere on the page', async () => {
+      const { store, calls } = spied();
+      const target = await start(store);
+      const dialog = document.createElement('div');
+      dialog.setAttribute('role', 'dialog');
+      dialog.dataset.managerModalOverlay = '';
+      document.body.append(dialog);
+      try {
+        escape(target.querySelector(ROW));
+        assert.deepEqual(calls.select, []);
+        delete dialog.dataset.managerModalOverlay;
+        escape(target.querySelector(ROW));
+        assert.deepEqual(calls.select, [null]);
+      } finally {
+        dialog.remove();
+      }
+    });
+
     it('closes from the row when the search is empty', async () => {
       const { store, calls } = spied({ search: '' });
       const target = await start(store);

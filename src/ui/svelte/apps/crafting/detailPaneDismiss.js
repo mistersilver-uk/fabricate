@@ -2,12 +2,13 @@
 // for the pane, and where focus goes after the pane or its run summary has closed.
 
 // An Escape that a layer above the pane already took, or that belongs to a control still open,
-// is not the pane's. The search field keeps its own Escape while it holds text.
+// is not the pane's. Only a modal counts: the scene's interact prompt takes no key.
+// The search field keeps its own Escape while it holds text.
 export function escapeIsFree(event, { search = '', root = null } = {}) {
   if (event?.key !== 'Escape' || event.defaultPrevented || event.isComposing) return false;
   if (search && event.target?.closest?.('.crafting-browser-search')) return false;
   if (root?.querySelector?.('[aria-haspopup][aria-expanded="true"]')) return false;
-  if (root?.ownerDocument?.querySelector?.('[role="dialog"]')) return false;
+  if (root?.ownerDocument?.querySelector?.('[data-manager-modal-overlay]')) return false;
   return true;
 }
 
