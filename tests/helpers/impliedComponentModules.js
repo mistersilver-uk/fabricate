@@ -446,6 +446,7 @@ export const IMPLIED_MODULES = Object.freeze(
       'src/ui/svelte/apps/crafting/CraftingView.svelte',
       [
         'src/ui/svelte/apps/crafting/startingRecipe.js',
+        'src/ui/svelte/apps/crafting/craftResultOwners.js',
         'src/ui/svelte/apps/crafting/detailPaneDismiss.js',
         'src/ui/svelte/apps/crafting/craftingViewStates.js',
         REVEAL_ROW_MODULE,

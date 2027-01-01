@@ -1124,6 +1124,7 @@
         "Detail": {
           "SelectHint": "Select a recipe to see how to craft it.",
           "ClosePane": "Close details",
+          "PaneLabel": "Details for {name}",
           "Duration": "Duration",
           "TotalDuration": "Total duration",
           "IngredientSetsTitle": "Ingredient options",
@@ -1316,8 +1317,7 @@
           "RecipeLearned": "Recipe learned",
           "RecipeAlreadyKnown": "Already known",
           "ResultProduced": "The check passed.",
-          "NothingProduced": "The check failed, and nothing was made.",
-          "RecipeGone": "This recipe is no longer available."
+          "NothingProduced": "The check failed, and nothing was made."
         },
         "ItemDetails": {
           "KindIngredient": "Ingredient",
@@ -1369,7 +1369,6 @@
           "Craft": "Craft 1 item",
           "CraftAnother": "Craft another",
           "Crafting": "Crafting…",
-          "MissingMaterials": "You're missing some required materials.",
           "StartCrafting": "Start crafting",
           "ContinueInJournal": "Continue in Journal"
         },

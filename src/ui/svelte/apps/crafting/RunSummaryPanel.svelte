@@ -2,9 +2,10 @@
 <!--
   RunSummaryPanel is the card at the top of the crafting details pane, shown when a recipe has a
   just-completed / in-flight craft run. It is a compact, self-contained summary of
-  the latest outcome with one action: "Craft another", which re-invokes store.craft for
-  the same recipe, or "Continue in Journal" while the run has steps left. A visible/keyboard
-  dismiss button hides the summary. While
+  the latest outcome. It offers "Continue in Journal" while the run has steps left, and never a
+  craft action: the recipe's header holds the pane's one Craft button. A visible/keyboard
+  dismiss button hides the summary. `showRecipe` draws the recipe's art and name, which the header
+  below already states when it names the same recipe. While
   `awardPending`, the outcome's reward still to pick is named, and `onOpenRun(runId)`
   opens that run in the Journal. The craft reply's `discoveries` each get a notice naming the item.
 -->
@@ -15,7 +16,6 @@
   import Notice from '../../components/Notice.svelte';
   import { resolveCraftingArt } from '../../util/craftingArtResolution.js';
   import { localize } from '../../util/foundryBridge.js';
-  import { withRollPromptOrigin } from '../../util/rollPromptOrigin.js';
   import DiscoveryNotices from './DiscoveryNotices.svelte';
   import RollResultBox from './detail/RollResultBox.svelte';
 
@@ -23,11 +23,7 @@
     recipe = null,
     rollResult = null,
     awardPending = false,
-    canCraft = true,
-    // The recipe has left the listing (a spent one-use scroll), so it cannot be crafted again.
-    gone = false,
-    busy = false,
-    onCraftAnother = null,
+    showRecipe = true,
     onDismiss = null,
     onOpenRun = null,
   } = $props();
@@ -35,18 +31,6 @@
   const name = $derived(String(recipe?.name ?? ''));
   // The run has steps left, which the Journal continues; crafting again would start another run.
   const unfinished = $derived(rollResult?.terminal === false && Boolean(rollResult?.runId));
-  const craftRefused = $derived(gone || canCraft !== true);
-  const disabledReason = $derived.by(() => {
-    if (gone) return localize('FABRICATE.App.Crafting.Run.RecipeGone');
-    return craftRefused ? localize('FABRICATE.App.Crafting.Button.MissingMaterials') : '';
-  });
-  const craftLabel = $derived(
-    busy
-      ? localize('FABRICATE.App.Crafting.Button.Crafting')
-      : craftRefused && disabledReason
-        ? disabledReason
-        : localize('FABRICATE.App.Crafting.Button.CraftAnother')
-  );
 </script>
 
 <InspectorCard class="crafting-run" data-crafting-run-summary="">
@@ -59,10 +43,12 @@
   {/snippet}
 
   <div class="crafting-run-body">
-    <div class="crafting-run-recipe">
-      <Medallion {...resolveCraftingArt(recipe?.img)} alt="" size={38} />
-      <span class="crafting-run-recipe-name" title={name}>{name}</span>
-    </div>
+    {#if showRecipe}
+      <div class="crafting-run-recipe">
+        <Medallion {...resolveCraftingArt(recipe?.img)} alt="" size={38} />
+        <span class="crafting-run-recipe-name" title={name}>{name}</span>
+      </div>
+    {/if}
 
     <RollResultBox result={rollResult} />
 
@@ -81,8 +67,8 @@
       />
     {/if}
 
-    <div class="crafting-run-action">
-      {#if unfinished}
+    {#if unfinished}
+      <div class="crafting-run-action">
         <Button
           role="ghost"
           fullWidth
@@ -92,28 +78,8 @@
           <i class="fas fa-book-open" aria-hidden="true"></i>
           <span>{localize('FABRICATE.App.Crafting.Button.ContinueInJournal')}</span>
         </Button>
-      {:else}
-        <Button
-          role="ghost"
-          fullWidth
-          data-crafting-run-craft-another=""
-          data-crafting-run-craft-another-disabled={craftRefused || busy ? 'true' : 'false'}
-          disabled={craftRefused && !busy}
-          {busy}
-          title={craftLabel}
-          ariaLabel={craftLabel}
-          onclick={(event) => withRollPromptOrigin(event, () => onCraftAnother?.())}
-        >
-          {#if busy}
-            <i class="fas fa-spinner fa-spin" aria-hidden="true"></i>
-            <span>{localize('FABRICATE.App.Crafting.Button.Crafting')}</span>
-          {:else}
-            <i class="fas fa-hammer" aria-hidden="true"></i>
-            <span>{localize('FABRICATE.App.Crafting.Button.CraftAnother')}</span>
-          {/if}
-        </Button>
-      {/if}
-    </div>
+      </div>
+    {/if}
   </div>
 </InspectorCard>
 

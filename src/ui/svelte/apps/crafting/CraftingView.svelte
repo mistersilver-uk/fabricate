@@ -26,7 +26,13 @@
   import { openStartingRecipe } from './startingRecipe.js';
   import { revealRow } from '../../util/revealRow.js';
   import { buildViewStates, enrichShoppingEntries } from './craftingViewStates.js';
-  import { escapeClosesPane, focusRecipeRow } from './detailPaneDismiss.js';
+  import { beginCraft, landCraft, resultShownTo } from './craftResultOwners.js';
+  import {
+    escapeIsFree,
+    focusPaneControl,
+    focusRowOrSearch,
+    revealPane,
+  } from './detailPaneDismiss.js';
 
   // `startingSelection` is the window's `show()` request; only its `recipeId` is read here.
   let { services = null, startingSelection = null } = $props();
@@ -43,11 +49,8 @@
   // scroll leaves the listing when it is spent, and the selection moves on without the player.
   // Cleared when the player dismisses the summary or picks another recipe.
   let craftedRecipe = $state(null);
-  let craftingActorId = null;
-  let actorEffectRan = false;
-  // A summary belongs to the character who crafted it: a change of character hides every one the
-  // store holds, and the next craft shows its own.
-  let summariesHidden = $state(false);
+  // A summary belongs to the character who crafted it, so the selected character decides which show.
+  const actorId = $derived(actorBar?.selectedActorId ?? listing?.selectedActorId ?? null);
 
   const selectedRecipe = $derived(store?.selectedRecipe ?? null);
   const listing = $derived(store?.listing ?? null);
@@ -138,32 +141,27 @@
     onAllocateEssence,
   });
 
-  // Resolve the per-recipe last roll outcome for the current selection.
-  const rollResult = $derived(
-    selectedRecipe?.id ? (store?.lastRollResult?.[selectedRecipe.id] ?? null) : null
-  );
+  // The selected character's result for a recipe, or null while another character's stands there.
+  const resultFor = (recipeId) => {
+    const result = recipeId ? (store?.lastRollResult?.[recipeId] ?? null) : null;
+    return resultShownTo(recipeId, result, actorId) ? result : null;
+  };
+  const rollResult = $derived(resultFor(selectedRecipe?.id));
   // The run summary is for the selection, or for the recipe just crafted once the selection has
   // moved off it. An iterative recipe's outcome is the Journal's, so a start never shows one.
-  const runRecipe = $derived(
-    craftedRecipe && craftedRecipe.id !== selectedRecipe?.id ? craftedRecipe : selectedRecipe
+  const pinnedRecipe = $derived(
+    craftedRecipe && craftedRecipe.id !== selectedRecipe?.id && resultFor(craftedRecipe.id)
+      ? craftedRecipe
+      : null
   );
-  const runResult = $derived(
-    runRecipe?.id ? (store?.lastRollResult?.[runRecipe.id] ?? null) : null
-  );
+  const runRecipe = $derived(pinnedRecipe ?? selectedRecipe);
+  const runResult = $derived(resultFor(runRecipe?.id));
   const showRunSummary = $derived(
-    Boolean(runResult) &&
-      !summariesHidden &&
-      dismissedRunFor !== runRecipe?.id &&
-      runRecipe?.modeToken !== 'iterative'
+    Boolean(runResult) && dismissedRunFor !== runRecipe?.id && runRecipe?.modeToken !== 'iterative'
   );
   // The pane holds the selection, or a summary that outlived it (a spent one-use recipe, or a
   // pane closed while its craft was still running).
   const showPane = $derived(Boolean(selectedRecipe) || showRunSummary);
-  // A recipe the listing no longer holds, or that is not the selection "Craft another" would craft,
-  // cannot be crafted from the summary.
-  const runRecipeGone = $derived(
-    Boolean(runRecipe?.id) && !summaries.some((item) => item?.id === runRecipe.id)
-  );
   // A crafting run belongs to the crafting actor, which the Journal switches to when it lists another.
   const openInJournal = (runId) =>
     services?.navigateToJournalRun?.(runId, services?.getSelectedCraftingActorId?.() || null);
@@ -175,30 +173,12 @@
 
   const shoppingEntries = $derived(enrichShoppingEntries(store?.shoppingEntries, summaries));
 
+  // The recipe a player's own click is opening, so the stacked layout scrolls to it once it draws.
+  let requestedOpenId = null;
   function onSelect(id) {
     craftedRecipe = null;
+    if (id && id !== selectedRecipe?.id) requestedOpenId = id;
     store?.select(id);
-  }
-  function onSearch(value) {
-    store?.setSearch(value);
-  }
-  function onAddToShoppingList(id) {
-    store?.addToShoppingList(id, 1);
-  }
-  function onToggleFavourite(id) {
-    store?.toggleFavourite(id);
-  }
-  function onToggleFavourites() {
-    store?.setFavouritesOnly(!(store?.favouritesOnly === true));
-  }
-  function onToggleCraftable() {
-    store?.setCraftableOnly(!(store?.craftableOnly === true));
-  }
-  function onSystemChange(systemId) {
-    store?.setSystemFilter(systemId);
-  }
-  function onCategoryChange(category) {
-    store?.setCategoryFilter(category);
   }
   function onChoose(setId) {
     store?.chooseIngredientSet(setId);
@@ -231,10 +211,16 @@
     if (!selectedRecipe) return;
     // A fresh craft re-opens the run summary for this recipe.
     dismissedRunFor = null;
-    summariesHidden = false;
     const started = selectedRecipe;
     craftedRecipe = started;
-    const result = await store?.craft(started);
+    const startedBy = actorId;
+    beginCraft(started.id, startedBy);
+    let result = null;
+    try {
+      result = await store?.craft(started);
+    } finally {
+      landCraft(started.id, [result, store?.lastRollResult?.[started.id]], startedBy);
+    }
     // An iterative recipe's outcome lives in the Journal, so a started run opens there at once,
     // on the run the start just created, rather than leaving a Continue button to press.
     if (started?.modeToken === 'iterative' && result?.success === true && result.runId) {
@@ -242,29 +228,54 @@
       openInJournal(result.runId);
     }
   }
-  function onDismissRun() {
+  function dismissSummary() {
     dismissedRunFor = runRecipe?.id ?? null;
     craftedRecipe = null;
+  }
+  // Dismissing leaves the pane on its recipe, whose Craft button is the next stop, or closes a pane
+  // that held only the summary, which hands focus to that recipe's row.
+  function onDismissRun() {
+    const crafted = runRecipe?.id ?? null;
+    dismissSummary();
+    void tick().then(() =>
+      selectedRecipe ? focusPaneControl(container) : focusRowOrSearch(container, crafted)
+    );
   }
   // Closing clears the selection and hands focus back to its row. A summary still showing is
   // dismissed with it, except while its craft is running: that one lands when the craft does.
   function onClosePane() {
-    const closedId = selectedSummary?.id ?? null;
-    if (showRunSummary && !craftInFlight) onDismissRun();
+    const closedId = selectedSummary?.id ?? runRecipe?.id ?? null;
+    if (showRunSummary && !craftInFlight) dismissSummary();
     store?.select(null);
-    void tick().then(() => focusRecipeRow(container, closedId));
+    void tick().then(() => focusRowOrSearch(container, closedId));
   }
+  // Escape steps back one layer: an open requirement first, then the pane. Either stops the key,
+  // or Foundry's own Escape would close the window as well.
   function onViewKeydown(event) {
-    if (!showPane) return;
-    const closes = escapeClosesPane(event, {
-      search: store?.search ?? '',
-      openSlotId: store?.openSlotId ?? null,
-      root: container,
-    });
-    if (!closes) return;
+    if (!showPane || !escapeIsFree(event, { search: store?.search ?? '', root: container })) return;
     event.preventDefault();
-    onClosePane();
+    event.stopPropagation();
+    if (rail.openSlotId) store?.openSlot(rail.openSlotId);
+    else onClosePane();
   }
+
+  // A selection the listing no longer holds, and no summary pins, is cleared so it is never
+  // silently reselected; a recipe a filter merely hides stays selected.
+  $effect(() => {
+    const id = store?.selectedRecipeId ?? null;
+    if (!id || !store?.loadedOnce || store.loading) return;
+    if (summaries.some((item) => item?.id === id)) return;
+    if (showRunSummary && runRecipe?.id === id) return;
+    store.select(null);
+  });
+
+  // Stacked, the pane sits below the list, so a recipe the player opens scrolls it into view.
+  $effect(() => {
+    const id = selectedRecipe?.id ?? null;
+    if (!id || id !== requestedOpenId) return;
+    requestedOpenId = null;
+    void tick().then(() => revealPane(container));
+  });
 
   // Refetch on mount and whenever the shared actor selection changes. The shared
   // top bar is the single source of truth for the selected character, so persist
@@ -273,17 +284,10 @@
   // load keeps the browse list pinned to the same actor the bar shows. Re-point the
   // required component source to that actor too so its inventory is included.
   $effect(() => {
-    const actorId = actorBar?.selectedActorId ?? null;
-    // A run summary belongs to the actor that crafted it.
-    if (actorId !== craftingActorId) {
-      craftedRecipe = null;
-      if (actorEffectRan) summariesHidden = true;
-    }
-    actorEffectRan = true;
-    craftingActorId = actorId;
-    services?.setSelectedCraftingActorId?.(actorId ?? '');
+    const selectedId = actorBar?.selectedActorId ?? null;
+    services?.setSelectedCraftingActorId?.(selectedId ?? '');
     sourcesStore?.load();
-    sourcesStore?.setCraftingActor(actorId);
+    sourcesStore?.setCraftingActor(selectedId);
     store?.load();
   });
 
@@ -340,13 +344,13 @@
             categories={store?.availableCategories ?? []}
             favouriteIds={store?.favouriteIds ?? []}
             {onSelect}
-            {onSearch}
-            {onAddToShoppingList}
-            {onToggleFavourite}
-            {onToggleFavourites}
-            {onToggleCraftable}
-            {onSystemChange}
-            {onCategoryChange}
+            onSearch={(value) => store?.setSearch(value)}
+            onAddToShoppingList={(id) => store?.addToShoppingList(id, 1)}
+            onToggleFavourite={(id) => store?.toggleFavourite(id)}
+            onToggleFavourites={() => store?.setFavouritesOnly(!(store?.favouritesOnly === true))}
+            onToggleCraftable={() => store?.setCraftableOnly(!(store?.craftableOnly === true))}
+            onSystemChange={(systemId) => store?.setSystemFilter(systemId)}
+            onCategoryChange={(category) => store?.setCategoryFilter(category)}
             onPageChange={(index) => store?.setPage(index)}
             onPageSizeChange={(size) => store?.setPageSize(size)}
           />
@@ -354,17 +358,18 @@
 
         {#if showPane}
           <section class="crafting-view-column crafting-view-column-center" data-crafting-detail>
-            <CraftingDetailPane onClose={onClosePane}>
+            <CraftingDetailPane
+              name={selectedRecipe?.name ?? runRecipe?.name ?? ''}
+              onClose={onClosePane}
+              hasSummary={showRunSummary}
+            >
               {#snippet summary()}
                 {#if showRunSummary}
                   <RunSummaryPanel
                     recipe={runRecipe}
                     rollResult={runResult}
                     {awardPending}
-                    gone={runRecipeGone || runRecipe?.id !== selectedRecipe?.id}
-                    canCraft={craftability?.canCraft === true}
-                    busy={craftInFlight}
-                    onCraftAnother={onCraft}
+                    showRecipe={runRecipe?.id !== selectedRecipe?.id}
                     onDismiss={onDismissRun}
                     onOpenRun={openInJournal}
                   />

@@ -284,7 +284,6 @@ Use the expression `{' '}`, which survives the trim.
 |---|---|---|
 | `IconFactRow` | `src/ui/svelte/apps/manager/IconFactRow.svelte` | EVERY side-panel derived-fact row — leading accent glyph, bold statement, muted qualifying line. The stacking container owns the list gap; the row owns the well |
 | `ChanceSlider` | `src/ui/svelte/components/ChanceSlider.svelte` | Synchronized number/range input, normalized value, semantic thumb, value fill, or full-track semantic scale |
-| `CraftButton` | `src/ui/svelte/apps/crafting/CraftButton.svelte` | Player craft-action treatment and disabled/action state |
 | `RollResultBox` | `src/ui/svelte/apps/crafting/detail/RollResultBox.svelte` | Post-roll result hierarchy, total, message, and awarded-item presentation |
 | Manager row/card selection | `.manager-recipe-row` and sibling manager selectors in `styles/fabricate.css` | One consistent selected-row signal, spacing, action placement, and host-CSS override |
 | Manager form/control shell | `.fabricate-manager` rules in `styles/fabricate.css` | Foundry-safe input, button, focus, range, and responsive behavior |
@@ -295,7 +294,7 @@ Player item and recipe imagery resolves its art and missing-art fallback through
 A bespoke payload drop uses the `dragDrop` action from `actions/dragDrop.js`, and a raw `ondrop` or `ondragover` is never written outside `SortableList` (`tests/design-system-drop-targets.test.js`).
 
 The reuse inventory is not limited to globally shared components.
-A feature-local primitive is the correct source when the new control belongs to that feature's vocabulary, such as `CraftButton` or `RollResultBox`.
+A feature-local primitive is the correct source when the new control belongs to that feature's vocabulary, such as `RollResultBox`.
 If reuse is impossible, record the behavioral mismatch in the plan's `Reference surfaces / reuse inventory` and prefer a shared extraction over duplicated scoped styles.
 
 The examples below reference `var(--fab-*)` via short local aliases such as `--sans`.

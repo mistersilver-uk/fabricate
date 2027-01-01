@@ -352,7 +352,7 @@ describe('CraftingView mounted behavior', () => {
     );
   });
 
-  // The run summary repeats the verb as a ghost, so the whole view has one primary.
+  // The summary holds no craft action, so the header primary is the view's only one.
   it('hands the roll to the detail, which renames its one primary Craft another', async () => {
     const store = fakeCraftingStore({
       selectedIndex: 0,
@@ -368,32 +368,11 @@ describe('CraftingView mounted behavior', () => {
     assert.equal(primary.textContent.trim(), 'FABRICATE.App.Crafting.Button.CraftAnother');
     assertIdentityHeader(target, { primaries: 1 });
     const summary = target.querySelector('[data-crafting-run-summary]');
-    const again = summary.querySelector('[data-crafting-run-craft-another]');
-    assert.ok(again.matches('.fabricate-button.is-ghost'), 'the summary repeats it as a ghost');
+    assert.equal(summary.querySelector('[data-crafting-craft]'), null, 'no craft action in it');
     assert.ok(summary.querySelector('[data-crafting-run-dismiss]').matches('.is-ghost'));
   });
 
-  it('disables the run summary "Craft another" when the selection is no longer craftable (non-progressive)', async () => {
-    const built = recipe({
-      ingredientSets: [{ id: 'set-a', label: 'Option A', craftability: craftability({ canCraft: false }) }]
-    });
-    const store = fakeCraftingStore({
-      selectedIndex: 0,
-      recipes: [built],
-      selectedCraftability: craftability({ canCraft: false }),
-      lastRollResult: { 'recipe-1': { success: true, results: [] } }
-    });
-    const target = await harness.mount({ services: services(store) });
-    const button = target.querySelector('[data-crafting-run-summary] [data-crafting-run-craft-another]');
-    assert.ok(button, 'run summary craft button present');
-    assert.equal(
-      button.getAttribute('data-crafting-run-craft-another-disabled'),
-      'true',
-      '"Craft another" is disabled while materials are insufficient'
-    );
-  });
-
-  it('offers a finished progressive craft again only with the materials for it', async () => {
+  it('states a finished progressive craft with no craft action in the summary', async () => {
     const store = fakeCraftingStore({
       selectedIndex: 0,
       recipes: [recipe({ modeToken: 'progressive', modeLabel: 'Progressive' })],
@@ -401,9 +380,8 @@ describe('CraftingView mounted behavior', () => {
       lastRollResult: { 'recipe-1': { success: true, terminal: true, runId: 'run-7', results: [] } }
     });
     const target = await harness.mount({ services: services(store) });
-    const button = target.querySelector('[data-crafting-run-summary] [data-crafting-run-craft-another]');
-    assert.match(button.textContent, /Button\.CraftAnother/);
-    assert.equal(button.getAttribute('data-crafting-run-craft-another-disabled'), 'true');
+    const summary = target.querySelector('[data-crafting-run-summary]');
+    assert.equal(summary.querySelector('button[data-crafting-craft], [data-crafting-run-continue]'), null);
     assert.match(target.querySelector('.crafting-roll-title').textContent, /Run\.Completed/);
   });
 
@@ -431,7 +409,6 @@ describe('CraftingView mounted behavior', () => {
       const summary = target.querySelector('[data-crafting-run-summary]');
       const title = summary.querySelector('.crafting-roll-title').textContent.trim();
       assert.equal(title, `FABRICATE.App.Crafting.Run.${head}`);
-      assert.ok(!summary.querySelector('[data-crafting-run-craft-another]'), 'nothing to craft again yet');
       summary.querySelector('[data-crafting-run-continue]').click();
       assert.deepEqual(opened, ['run-7']);
     });

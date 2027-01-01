@@ -1224,24 +1224,28 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
 
 - No recipe is selected when the tab opens, and the recipe list takes the width the pane would hold.
   A starting selection still opens its recipe.
-- A recipe's details open in a pane beside the list, with a close button.
+- A recipe's details open in a pane beside the list, a labelled region named for the recipe, with a close button in its top-right corner level with the header.
+  Where the view is stacked (1024px wide or less), opening a recipe by the player scrolls the pane into view, at once under reduced motion, and never on first mount or when the selection did not change.
   The pane shows while a recipe is selected, and while a Run Summary is showing with nothing selected, so a spent one-use recipe still reports its result.
-- Closing the pane clears the selection and returns focus to the recipe's row.
-  Escape closes it when nothing above it is open: a modal, a popover, an open requirement, or search text the player is editing.
+- Closing the pane clears the selection and returns focus to the recipe's row, or to the search field when that row is no longer listed.
+  Escape steps back one layer at a time: a modal, popover or search text the player is editing takes it first, then an open requirement closes, then the pane closes.
+  An Escape that closes a requirement or the pane is stopped, so Foundry's own Escape does not close the window, and a requirement closed this way does not open again at once.
   Closing while a craft is running keeps that craft's summary, which shows when the craft ends.
-- A Run Summary never shows for another character than the one who crafted.
+- A selection the listing no longer holds, with no Run Summary pinned for it, is cleared; a recipe a filter merely hides stays selected.
+- A Run Summary shows only for the character who was selected when the craft started, and comes back for that character, undismissed, after another was chosen.
+  Entering the tab as another character shows none of it.
 - The shopping list keeps the right column beside the pane.
 - The **Run Summary** is a card at the top of the pane, above the recipe's details, with the **Discovery** notices inside it.
   It shows for the selection or the recipe just crafted when that recipe has a craft outcome recorded in session state and not yet dismissed.
 - The Run Summary stays up for the recipe just crafted after the craft removes it from the listing (a spent one-use scroll): it keeps that recipe's name and art and its result, and the empty state does not replace it.
-  "Craft another" is disabled, with the reason "This recipe is no longer available.", until the player dismisses the summary or picks another recipe.
-- The Run Summary is **self-contained**: it surfaces the latest outcome and hosts one
-  craft action for the same recipe, plus a keyboard- and pointer-accessible dismiss
+  It offers no craft action.
+- The Run Summary is **self-contained**: it surfaces the latest outcome, plus a keyboard- and pointer-accessible dismiss
   button that hides the summary.
-- The Run Summary's craft action — "Craft another", or "Continue in Journal" while the run has steps left — is a ghost button, so the recipe's identity header keeps the pane's one primary.
-  Only that header's Craft button carries the `data-crafting-craft` hook.
-  A craft in flight leaves it busy, like the header primary: it keeps focus, announces `aria-busy`, reads "Crafting…" and ignores a second press, and is never `disabled`.
-- "Craft another" re-invokes the craft seam for the same recipe and ingredient set, in every mode, and is disabled without the materials. "Continue in Journal" opens the unfinished run there.
+  Dismissing it while a recipe is selected moves focus to the header's Craft button, or to the close button while that button is absent or disabled.
+  It names the recipe only when the header below does not name the same one, and takes at most about 45% of the pane.
+- The recipe's identity header holds the pane's one Craft button, which carries the `data-crafting-craft` hook and reads "Craft another" once a result is recorded.
+  A craft in flight leaves it busy: it keeps focus, announces `aria-busy`, reads "Crafting…" and ignores a second press, and is never `disabled`.
+- While the run has steps left, the summary offers "Continue in Journal", which opens the unfinished run there.
 - The Run Summary's result box keeps its `Craft complete` or failure head and states what was rolled, then the executed check's evidence rows.
   A `Rolled` row leads them for a summed check, on a success and on a failure, with a target or without one: the chat card's dice line, `1d20 (14) + 3 = 17`, or the total alone for a record without its formula.
   The head carries a bare total only where no such row is drawn, and a failure whose roll is stated repeats no message and never sends the player to the chat card.
