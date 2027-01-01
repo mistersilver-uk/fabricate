@@ -70,7 +70,7 @@ describe('ShoppingList recipe status', () => {
         {
           ...SECOND,
           status: 'missingMaterials',
-          requirementGap: { kind: 'component', name: 'Steel Ingot', quantity: 1 },
+          requirementGap: { kind: 'component', name: 'Steel Ingot', quantity: 1, almost: true },
         },
         { ...ENTRY, quantity: 1 },
       ],
@@ -83,7 +83,8 @@ describe('ShoppingList recipe status', () => {
         name: 'Steel Ingot',
       })
     );
-    assert.equal(chipToneOf(short), 'danger');
+    assert.equal(chipToneOf(short), 'warning', 'one short is nearly there, as in the library');
+    assert.equal(short.dataset.statusKind, 'near');
     assert.ok(short.classList.contains('is-plain'), 'ink only, no edge or fill');
     assert.ok(Boolean(short.querySelector('i')), 'with a glyph');
     assert.equal(

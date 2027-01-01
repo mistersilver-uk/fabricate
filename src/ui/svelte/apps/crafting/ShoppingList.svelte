@@ -106,12 +106,14 @@
   {:else if !entry.redacted}
     {@const state = recipeStatusChip(entry)}
     <Chip
+      class="crafting-shopping-status"
       density="list"
       emphasis="plain"
       truncate
       tone={state.tone}
       icon={state.icon}
       title={state.label}
+      data-status-kind={state.kind}
       data-crafting-status={state.status}>{state.label}</Chip
     >
   {/if}
@@ -360,6 +362,11 @@
     font-family: var(--fab-font-serif);
     font-size: 18px;
     font-weight: 600;
+  }
+
+  /* A plain chip keeps its inset, so the glyph is pulled back to line up under the name. */
+  :global(.crafting-shopping-status) {
+    margin-inline-start: calc(-1 * var(--fab-space-2));
   }
 
   .crafting-shopping-summary {
