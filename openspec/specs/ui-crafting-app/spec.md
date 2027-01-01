@@ -1269,6 +1269,39 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
   Clear list also moves focus to Browse all recipes.
 - With nothing queued the page shows the three stat boxes at zero and an empty state with **Browse all recipes**, which opens the recipe library.
 
+#### Undo Notice
+
+- A change to the shopping list is reported by one in-window notice in a row of its own under the main page, so it covers no row, page control or Craft button at any width.
+  It announces itself once as it appears, a replacement included, and it never takes focus.
+- Adding a recipe says "Added {name}" with what is still to find.
+  The detail is read from the whole list's totals, because recipes on it can need the same item: it names up to three things still to find, gives their number beyond that, and says the player has everything when nothing is left.
+  An add that leaves the list as it was, at the quantity cap, says nothing.
+  Its actions are View list, absent on the shopping page itself, and Undo.
+- Removing a recipe says "Removed from shopping list" with the recipe's name, and clearing says "Shopping list cleared".
+  Each offers Undo.
+- Undo restores the exact list, order and quantities, and touches nothing else.
+  The notice is cleared when the list next changes by any other route, a quantity change included, so an Undo never drops a later change.
+  Changing the character, or leaving the tab, clears it.
+- The next notice replaces the last.
+  A notice goes after 9 seconds, except that it stays while it holds focus or the pointer is over it, and goes once neither is so.
+  A change made from the keyboard keeps its notice until it is answered, replaced or the pointer is used, because the notice can be many stops away.
+  It can be dismissed, by its close control or by Escape inside it.
+- Ctrl+Z, or Cmd+Z, undoes while the notice stands, from anywhere in the tab but a text field, and does not reach Foundry's own undo.
+- After Undo, View list or Dismiss, focus goes to the restored recipe's row on the open page, else the list's first row, Browse on an empty list, or the search field, so it never falls to the page.
+  While the details replace the page, focus goes to the details' own primary or close control, and View list closes the details to show the list.
+  Used from the pointer, that scrolls nothing.
+- Feedback that offers no action keeps Foundry's notifications.
+
+##### Scenario: A player removes a recipe and changes their mind
+
+- **WHEN** the player removes a recipe from the middle of the list and presses Undo
+- **THEN** the list returns with that recipe in its old place and every quantity as it was
+
+##### Scenario: The list changes before Undo
+
+- **WHEN** the player removes a recipe and then changes another recipe's quantity
+- **THEN** the notice is gone, so no Undo can drop the quantity change
+
 #### Crafting Layout
 
 - The Crafting tab has three regions: a left column, a main page and a details pane.
