@@ -15,6 +15,8 @@
   - `column(closeDrawer)` — the left column's body; `closeDrawer()` closes the drawer after a page is chosen.
   - `page` — the main page.
   - `pane(narrow)` — the details pane's body, told whether one pane shows at a time.
+  - `notice` — optional; drawn in its own row under the page, so it covers neither the page nor the
+    details pane, and inert with the rest of the window while the drawer is open.
 
   Invariants:
   - The page keeps its layout box while the details replace it, so its scroll position and focus survive.
@@ -35,6 +37,7 @@
     column,
     page,
     pane,
+    notice = null,
   } = $props();
 
   let width = $state(0);
@@ -139,6 +142,10 @@
       </section>
     {/if}
 
+    {#if notice}
+      <div class="crafting-view-notice" inert={drawerShown}>{@render notice()}</div>
+    {/if}
+
     {#if drawerShown}
       <button
         type="button"
@@ -168,6 +175,7 @@
     position: relative;
     display: grid;
     grid-template-columns: minmax(220px, 260px) minmax(280px, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
     height: 100%;
     min-height: 0;
     box-sizing: border-box;
@@ -187,12 +195,15 @@
   }
 
   .crafting-view-column-left {
+    grid-area: 1 / 1 / -1;
     overflow-y: auto;
     border-right: 1px solid var(--fab-border);
     background: var(--fab-bg-1);
   }
 
+  /* The notice takes its height from the page alone: the column and the pane span both rows. */
   .crafting-view-page {
+    grid-area: 1 / 2;
     padding: var(--fab-space-4);
   }
 
@@ -203,9 +214,15 @@
   }
 
   .crafting-view-pane {
+    grid-area: 1 / 3 / -1;
     border-left: 1px solid var(--fab-border);
     background: var(--fab-surface-soft);
     overflow: hidden;
+  }
+
+  .crafting-view-notice {
+    grid-area: 2 / 2;
+    min-width: 0;
   }
 
   .crafting-view-bar,
@@ -225,6 +242,10 @@
     .crafting-view-page,
     .crafting-view-pane {
       grid-area: 1 / 1;
+    }
+
+    .crafting-view-notice {
+      grid-area: 2 / 1;
     }
 
     .crafting-view-grid.has-pane .crafting-view-page {

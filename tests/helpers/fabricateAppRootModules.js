@@ -130,6 +130,7 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/svelte/util/craftingArtResolution.js',
     'src/ui/svelte/util/craftingRecipeStatus.js',
     'src/ui/svelte/apps/crafting/shoppingRows.js',
+    'src/ui/svelte/apps/crafting/shoppingUndo.js',
     'src/ui/svelte/util/shoppingListAggregator.js',
     'src/systems/essenceAmountLabel.js',
     'src/utils/localizeWithFallback.js',
@@ -203,6 +204,7 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/svelte/apps/crafting/CraftingColumn.svelte',
     'src/ui/svelte/apps/crafting/CraftingFilters.svelte',
     'src/ui/svelte/apps/crafting/CraftingLayout.svelte',
+    'src/ui/svelte/apps/crafting/UndoNoticeHost.svelte',
     'src/ui/svelte/apps/crafting/RecipeBrowser.svelte',
     'src/ui/svelte/apps/crafting/RecipeDetail.svelte',
     'src/ui/svelte/apps/crafting/RecipeDetailHeader.svelte',
@@ -345,6 +347,7 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
   runeModules: [
     'src/ui/svelte/stores/actorBarStore.svelte.js',
     'src/ui/svelte/stores/navigationHistory.svelte.js',
+    'src/ui/svelte/stores/undoNotice.svelte.js',
     'src/ui/svelte/apps/playerBackNavigation.svelte.js',
   ],
   componentPath: 'src/ui/svelte/apps/FabricateAppRoot.svelte',

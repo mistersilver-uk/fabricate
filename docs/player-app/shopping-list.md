@@ -48,6 +48,14 @@ The details pane spells that out for the open recipe, whether or not it is queue
 
 The list is scratch planning, and it clears when you close the Fabricate window.
 
+## Undo a change
+
+Adding a recipe, removing one or clearing the list shows a short notice with an **Undo** button.
+Undo puts the list back exactly as it was.
+You can also press Ctrl+Z, or Cmd+Z on a Mac, while the notice is showing.
+The notice goes after a few seconds, or as soon as you change the list or the character.
+If you made the change from the keyboard, it stays until you answer it, change something else or use the mouse.
+
 ## Currency costs
 
 A currency cost follows the same rule as any other material.
