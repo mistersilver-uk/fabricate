@@ -40,7 +40,7 @@ export function buildViewStates({ isLoading, isError, isNoActor, isEmpty }, loca
 
 // Shopping-list entries enriched with display name and art from the listing. A queued recipe the
 // listing no longer holds (deleted, or hidden from this player) is `missing`, and never shows its id.
-export function enrichShoppingEntries(entries, summaries) {
+export function enrichShoppingEntries(entries, summaries, localize) {
   return (entries ?? []).map((entry) => {
     const recipe = summaries.find((item) => item?.id === entry.recipeId) ?? null;
     return {

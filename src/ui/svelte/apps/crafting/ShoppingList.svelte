@@ -3,7 +3,7 @@
   ShoppingList is the shopping page: a heading with Clear list, three stat boxes, the queued
   recipes, and beside them what is still to find, what is in hand, and the tools to get or repair.
   With nothing queued it offers a way back to the recipes. Two columns at the page's own width of
-  560px or more, one below it.
+  720px or more, one below it.
 
   Props:
   | prop | values | default | contract |
@@ -405,7 +405,7 @@
     color: var(--fab-text-muted);
   }
 
-  @container fabricate-shopping (min-width: 560px) {
+  @container fabricate-shopping (min-width: 720px) {
     .crafting-shopping-columns {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

@@ -1249,7 +1249,7 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
 - A tool the crafter lacks, or holds broken, is listed with **Missing** or **Needs repair**, and a tool an active station supplies is not listed.
   Essences show the same held and needed counts, and a currency cost states its verdict without a balance.
 - A have and need count is announced as words, and its bare figures are hidden from assistive technology.
-- The page lays its lists in two columns when its own width is 560px or more, and in one below that, so the details pane opening beside it narrows the page and the layout follows.
+- The page lays its lists in two columns when its own width is 720px or more, and in one below that, so the details pane opening beside it narrows the page and the layout follows.
 - Removing a recipe moves focus to the next row's open button, or the one before when it was last, and to **Browse all recipes** when none is left.
   Clear list also moves focus to Browse all recipes.
 - With nothing queued the page shows the three stat boxes at zero and an empty state with **Browse all recipes**, which opens the recipe library.

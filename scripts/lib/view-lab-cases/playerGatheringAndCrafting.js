@@ -1690,7 +1690,7 @@ export const CASES = Object.freeze([
   // The shopping page with nothing queued: the stat boxes at zero and the way back to the recipes.
   playerCase({
     id: 'player-crafting-shopping-empty',
-    label: 'Player app � Crafting shopping list, empty',
+    label: 'Player app — Crafting shopping list, empty',
     smokeLabels: [],
     reaches: 'beyond',
     query: { tab: 'crafting' },
@@ -1704,7 +1704,7 @@ export const CASES = Object.freeze([
   // Two queued recipes: what is still to find, what is in hand, and the tools to get or repair.
   playerCase({
     id: 'player-crafting-shopping-filled',
-    label: 'Player app � Crafting shopping list, filled',
+    label: 'Player app — Crafting shopping list, filled',
     smokeLabels: [],
     reaches: 'beyond',
     query: { tab: 'crafting' },

@@ -168,7 +168,9 @@
       services?.journal?.awardChoiceSettled?.(runResult.runId) !== true
   );
 
-  const shoppingEntries = $derived(enrichShoppingEntries(store?.shoppingEntries, summaries));
+  const shoppingEntries = $derived(
+    enrichShoppingEntries(store?.shoppingEntries, summaries, localize)
+  );
   const screen = $derived(store?.screen === 'shopping' ? 'shopping' : 'library');
   const filters = $derived({
     favouritesOnly: store?.favouritesOnly ?? false,
