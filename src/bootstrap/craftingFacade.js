@@ -21,6 +21,7 @@ import {
   restoreCollection,
   setFavouriteRecipe,
   updateCollection,
+  writeFavouriteRecipes,
 } from '../systems/playerRecipeLists.js';
 import { executePublicBrew } from '../systems/publicAlchemyBrew.js';
 import { withCraftRewards } from '../systems/resultKindAward.js';
@@ -457,6 +458,20 @@ export const craftingFacade = {
       clientIds: getSetting(SETTING_KEYS.FAVOURITE_RECIPES),
       recipeId,
       favourite: options?.favourite,
+    });
+  },
+
+  /**
+   * Replace the character's favourites with `recipeIds`, in that order: the way a reorder or an
+   * undo is saved. Resolves the new list, or `null` when the user may not edit the character.
+   * @param {string[]} recipeIds
+   * @param {{ actorId?: string|null }} [options]
+   * @returns {Promise<string[]|null>}
+   */
+  writeFavouriteRecipes(recipeIds, options = {}) {
+    return writeFavouriteRecipes(recipeListsActor(this, options?.actorId), {
+      user: game.user,
+      recipeIds,
     });
   },
 

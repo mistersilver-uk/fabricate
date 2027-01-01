@@ -24,6 +24,7 @@ const harness = createMountedComponentHarness({
   runeModules: [
     `${STORES}/browseListing.svelte.js`,
     `${STORES}/favouriteRecipes.svelte.js`,
+    `${STORES}/recipeScope.svelte.js`,
     `${STORES}/playerResultOrder.svelte.js`,
     `${STORES}/actorBarStore.svelte.js`,
     `${STORES}/craftingSourcesStore.svelte.js`,

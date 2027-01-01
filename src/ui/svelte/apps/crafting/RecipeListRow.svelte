@@ -1,4 +1,5 @@
 <!-- Svelte 5 runes mode -->
+<!-- ratchet-exempt(design-system): the crafting view's own recipe row, reused by the library and the scope pages, not a primitive for other screens -->
 <!--
   RecipeListRow is one selectable recipe in the left-column browser list, drawn as ListRow's dense
   selectable form: a 30px thumbnail leads, the name carries the New chip beside it, the status and
@@ -17,6 +18,12 @@
 
   The cart button is pressed while the recipe is on the shopping list, and pressing it then takes
   it off through the caller's remove.
+
+  A `gone` row is one the player's own action took out of its list: it keeps its place, says "No
+  longer in this list" where the status was, and draws no New mark.
+
+  A list the player orders passes `reorder` (`{ canUp, canDown, onUp(id), onDown(id) }`), which
+  draws a move-up and a move-down button before the cart.
 -->
 <script>
   import ListRow from '../../components/ListRow.svelte';
@@ -40,6 +47,8 @@
     onAddToShoppingList = null,
     onRemoveFromShoppingList = null,
     onToggleFavourite = null,
+    reorder = null,
+    gone = false,
   } = $props();
 
   const id = $derived(String(recipe?.id ?? ''));
@@ -61,6 +70,7 @@
   const redacted = $derived(recipe?.redaction?.redacted === true);
   const isNew = $derived(
     !redacted &&
+      !gone &&
       isNewlyLearned({
         learnedAtWorld: recipe?.learnedAtWorld,
         now: worldClock?.now,
@@ -79,7 +89,14 @@
   const newHint = $derived(isNew ? localize('FABRICATE.App.Crafting.Browser.NewRecipeHint') : '');
   // The row's button is named by this alone, so it carries what the row shows.
   const openLabel = $derived(
-    [name, statusLabel, newLabel, newHint, filed, showCategory ? systemName : '']
+    [
+      name,
+      gone ? localize('FABRICATE.App.Crafting.Scope.Gone') : statusLabel,
+      newLabel,
+      newHint,
+      filed,
+      showCategory ? systemName : '',
+    ]
       .filter(Boolean)
       .join(', ')
   );
@@ -92,6 +109,7 @@
           : 'FABRICATE.App.Crafting.Browser.Favourite'
     )
   );
+  const moveLabel = (key) => localize(key, { name });
   const addLabel = $derived(
     localize(
       inShoppingList
@@ -115,29 +133,58 @@
 
 {#snippet meta()}
   <span class="crafting-recipe-row-meta">
-    <Chip
-      class="crafting-recipe-row-status"
-      density="list"
-      emphasis="plain"
-      truncate
-      tone={statusChipTone(descriptor.tone)}
-      icon={descriptor.icon}
-      data-crafting-status={status}
-      data-status-kind={descriptor.kind}
-      title={statusLabel}
-    >
-      {statusLabel}
-    </Chip>
-    <span class="crafting-recipe-row-filed" data-recipe-filed title={filed}>
-      <i class="fas fa-layer-group crafting-recipe-row-system" title={systemName} aria-hidden="true"
-      ></i>
-      <span class="crafting-recipe-row-filed-text">{filed}</span>
-    </span>
+    {#if gone}
+      <span class="crafting-recipe-row-gone" data-recipe-gone>
+        {localize('FABRICATE.App.Crafting.Scope.Gone')}
+      </span>
+    {:else}
+      <Chip
+        class="crafting-recipe-row-status"
+        density="list"
+        emphasis="plain"
+        truncate
+        tone={statusChipTone(descriptor.tone)}
+        icon={descriptor.icon}
+        data-crafting-status={status}
+        data-status-kind={descriptor.kind}
+        title={statusLabel}
+      >
+        {statusLabel}
+      </Chip>
+      <span class="crafting-recipe-row-filed" data-recipe-filed title={filed}>
+        <i
+          class="fas fa-layer-group crafting-recipe-row-system"
+          title={systemName}
+          aria-hidden="true"
+        ></i>
+        <span class="crafting-recipe-row-filed-text">{filed}</span>
+      </span>
+    {/if}
   </span>
 {/snippet}
 
 {#snippet actions()}
   <span class="crafting-recipe-row-actions">
+    {#if reorder}
+      <span class="crafting-recipe-row-order">
+        <IconButton
+          class="crafting-recipe-row-up"
+          size="20"
+          icon="fas fa-chevron-up"
+          ariaLabel={moveLabel('FABRICATE.App.Crafting.Scope.MoveUp')}
+          disabled={!reorder.canUp}
+          onclick={() => reorder.onUp?.(id)}
+        />
+        <IconButton
+          class="crafting-recipe-row-down"
+          size="20"
+          icon="fas fa-chevron-down"
+          ariaLabel={moveLabel('FABRICATE.App.Crafting.Scope.MoveDown')}
+          disabled={!reorder.canDown}
+          onclick={() => reorder.onDown?.(id)}
+        />
+      </span>
+    {/if}
     <IconButton
       class="crafting-recipe-row-add"
       icon={inShoppingList ? 'fas fa-cart-shopping' : 'fas fa-cart-plus'}
@@ -224,6 +271,16 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .crafting-recipe-row-gone {
+    font-size: 11px;
+    color: var(--fab-text-muted);
+  }
+
+  .crafting-recipe-row-order {
+    display: inline-flex;
+    flex-direction: column;
   }
 
   .crafting-recipe-row-actions {

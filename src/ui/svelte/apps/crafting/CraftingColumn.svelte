@@ -6,7 +6,8 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `screen` | `'library'` \| `'shopping'` | `'library'` | the open page, marked as the current row |
+  | `screen` | `'library'` \| `'favourites'` \| `'shopping'` | `'library'` | the open page, marked as the current row |
+  | `favouriteCount` | number | `0` | the favourites the character can see, drawn on their row |
   | `shoppingCount` | number | `0` | the shopping list's recipe count, drawn on its row |
   | `filters` | props for `CraftingFilters` | `{}` | spread onto the filters, which draw only on the library |
 
@@ -18,16 +19,28 @@
   import { localize } from '../../util/foundryBridge.js';
   import CraftingFilters from './CraftingFilters.svelte';
 
-  let { screen = 'library', shoppingCount = 0, filters = {}, onScreen = null } = $props();
+  let {
+    screen = 'library',
+    favouriteCount = 0,
+    shoppingCount = 0,
+    filters = {},
+    onScreen = null,
+  } = $props();
 
   const PAGES = [
     { id: 'library', icon: 'fas fa-layer-group', key: 'FABRICATE.App.Crafting.Column.AllRecipes' },
+    { id: 'favourites', icon: 'fas fa-star', key: 'FABRICATE.App.Crafting.Column.Favourites' },
     {
       id: 'shopping',
       icon: 'fas fa-cart-shopping',
       key: 'FABRICATE.App.Crafting.Column.ShoppingList',
     },
   ];
+
+  const COUNTED = {
+    favourites: () => favouriteCount,
+    shopping: () => shoppingCount,
+  };
 
   const entries = $derived(
     PAGES.map(({ id, icon, key }) => ({
@@ -36,7 +49,7 @@
       hooks: { 'data-crafting-page-link': id },
       icon,
       label: localize(key),
-      markers: id === 'shopping' ? [{ kind: 'count', value: shoppingCount }] : [],
+      markers: COUNTED[id] ? [{ kind: 'count', value: COUNTED[id]() }] : [],
       active: screen === id,
       current: screen === id ? 'page' : undefined,
       onSelect: () => onScreen?.(id),

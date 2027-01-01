@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the favourites controller and the scope view state the scope pages drive are handed out here; each lives in its own module.
 /**
  * craftingStore — Svelte 5 runes store backing the player-facing Crafting tab.
  *
@@ -81,7 +82,9 @@ import {
 import { createListingLoad } from './browseListing.svelte.js';
 import { createFavouriteRecipes } from './favouriteRecipes.svelte.js';
 import { createPlayerResultOrder } from './playerResultOrder.svelte.js';
+import { createRecipeScope } from './recipeScope.svelte.js';
 
+// ratchet-exempt(file-size): see the file's first line.
 export function createCraftingStore({ services } = {}) {
   const listingLoad = createListingLoad({
     fetch: () =>
@@ -124,6 +127,7 @@ export function createCraftingStore({ services } = {}) {
   let worldTimeTick = $state(0);
   // Left-column filters: session state per window, never saved, kept across a character change.
   const favourites = createFavouriteRecipes({ services, currentActorId });
+  const scope = createRecipeScope();
   let show = $state([]);
   let timeBands = $state([]);
   let systemFilter = $state(null);
@@ -831,7 +835,7 @@ export function createCraftingStore({ services } = {}) {
       return screen;
     },
     setScreen(next) {
-      screen = next === 'shopping' ? 'shopping' : 'library';
+      screen = ['shopping', 'favourites'].includes(next) ? next : 'library';
     },
     load,
     select,
@@ -842,6 +846,8 @@ export function createCraftingStore({ services } = {}) {
     setSystemFilter,
     setCategoryFilter,
     toggleFavourite: favourites.toggle,
+    favourites,
+    scope,
     reorderProgressiveStage: order.reorder,
     flushProgressiveOrder: order.flush,
     // "Use GM's order": the committing reset, which speaks `announcement` in the list's region.

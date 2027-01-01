@@ -72,6 +72,7 @@ function activeGmCommand(name) {
     game?.fabricate?.[name]?.(opts) ?? Promise.resolve(authorityUnavailableRefusal());
 }
 
+// ratchet-exempt(file-size): one forwarding entry per facade method, and the favourites' whole-list write is the latest.
 /** The seams that forward straight to `game.fabricate` and read none of the shell's state. */
 function gameForwardingServices() {
   return {
@@ -108,6 +109,9 @@ function gameForwardingServices() {
     // Resolves the new list, or `null` when the user may not change this character's favourites.
     toggleFavouriteRecipe: (id, options) =>
       game?.fabricate?.toggleFavouriteRecipe?.(id, options) ?? null,
+    // Resolves the saved list, or `null` when the user may not change this character's favourites.
+    writeFavouriteRecipes: (ids, options) =>
+      game?.fabricate?.writeFavouriteRecipes?.(ids, options) ?? null,
     getRecipeCollections: (actorId) => game?.fabricate?.getRecipeCollections?.(actorId) ?? [],
     writeRecipeCollection: (...args) => game?.fabricate?.writeRecipeCollection?.(...args) ?? null,
     // The setter's promise is RETURNED, not dropped: under `scope: user` this is a replicated

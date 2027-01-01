@@ -4599,7 +4599,9 @@ Requirements:
     A user who may not edit is refused with `null` and nothing is written.
     Any other refusal is a result with a reason code, never text: `emptyName`, `duplicateName` or `notFound`.
     A write that leaves the array as it is, or names an unknown collection, writes nothing.
-11. A collection's name must not be empty and must not match another collection's name once trimmed and compared without case.
+11. Favourites can also be replaced with a whole ordered list, which is how a reorder and an Undo are saved.
+    The list is the raw one the client holds, so a hidden recipe stays in it, and the write needs the same permission, sets `favouritesSeeded` for a non-GM owner only, and touches no other key.
+12. A collection's name must not be empty and must not match another collection's name once trimmed and compared without case.
     Create with no colour takes the next palette token by the number of collections.
     A restore does nothing when its id is present again, and keeps the restored name even when another collection has taken it since, so an Undo never fails.
     Entries a write cannot use, unknown fields and unresolved recipe ids stay in the stored array untouched.

@@ -6,6 +6,7 @@ import {
   normalizeRecipeLists,
   readFavouriteRecipeIds,
   setFavouriteRecipe,
+  writeFavouriteRecipes,
 } from '../../src/systems/playerRecipeLists.js';
 
 const FLAG = 'flags.fabricate.fabricate.recipeLists';
@@ -249,5 +250,32 @@ describe('writing favourites', () => {
     });
     assert.deepEqual(next, ['ghost', 'a']);
     assert.deepEqual(storedLists(actor).favourites, ['ghost', 'a']);
+  });
+});
+
+describe('writeFavouriteRecipes', () => {
+  it('replaces the favourites with the list it is given, in that order', async () => {
+    const actor = makeActor({ lists: { favourites: ['a', 'b', 'c'], favouritesSeeded: true } });
+    const next = await writeFavouriteRecipes(actor, {
+      user: OWNER,
+      recipeIds: ['c', 'a', 'a', 'b', '', 7],
+    });
+    assert.deepEqual(next, ['c', 'a', 'b']);
+    assert.deepEqual(storedLists(actor).favourites, ['c', 'a', 'b']);
+  });
+
+  it('marks an owner seeded, and leaves a GM alone', async () => {
+    const owned = makeActor({ lists: { favourites: ['a'] } });
+    await writeFavouriteRecipes(owned, { user: OWNER, recipeIds: ['b', 'a'] });
+    assert.equal(storedLists(owned).favouritesSeeded, true);
+    const gmActor = makeActor({ lists: { favourites: ['a'] } });
+    await writeFavouriteRecipes(gmActor, { user: GM, recipeIds: ['b', 'a'] });
+    assert.ok(!Object.hasOwn(gmActor.writes[0], `${FLAG}.favouritesSeeded`));
+  });
+
+  it('writes nothing for a user who may not edit the character', async () => {
+    const actor = makeActor({ lists: { favourites: ['a'] } });
+    assert.equal(await writeFavouriteRecipes(actor, { user: OBSERVER, recipeIds: [] }), null);
+    assert.equal(actor.writes.length, 0);
   });
 });

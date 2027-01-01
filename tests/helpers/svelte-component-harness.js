@@ -888,6 +888,14 @@ export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   // The library's filters and their time bands' words.
   'src/ui/model/craftingLibraryFilters.js',
   'src/ui/svelte/apps/crafting/timeBandLabels.js',
+  // The scope pages' list model, the favourites' move, and the favourites' undo.
+  'src/ui/model/recipeScopeList.js',
+  'src/ui/model/favouriteOrder.js',
+  'src/ui/svelte/apps/crafting/favouriteUndo.js',
+  // The Filters and Sort panels' anchored popover.
+  'src/ui/svelte/actions/followAnchor.js',
+  'src/ui/svelte/actions/popoverFocus.js',
+  'src/ui/svelte/util/popoverLayout.js',
   'src/ui/presenters/recipeDuration.js',
   'src/utils/timeRequirementSeconds.js',
   // Each progressive stage's cumulative "reached at >=N" threshold.
@@ -1029,6 +1037,9 @@ export const CRAFTING_APP_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/apps/crafting/CraftingColumn.svelte',
   'src/ui/svelte/apps/crafting/CraftingFilters.svelte',
   'src/ui/svelte/apps/crafting/CraftingFilterPicker.svelte',
+  'src/ui/svelte/apps/crafting/RecipeScopePage.svelte',
+  'src/ui/svelte/apps/crafting/FavouritesPage.svelte',
+  'src/ui/svelte/components/Popover.svelte',
   'src/ui/svelte/components/SelectionCheckbox.svelte',
   'src/ui/svelte/apps/crafting/CraftingLayout.svelte',
   'src/ui/svelte/apps/crafting/UndoNoticeHost.svelte',
