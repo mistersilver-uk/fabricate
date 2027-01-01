@@ -66,6 +66,12 @@ export function focusListTarget(root, recipeId) {
   );
 }
 
+// Whether the details have replaced the page, as they do when one pane shows at a time. Nothing in a
+// covered page can take focus.
+export function pageIsCovered(root) {
+  return root?.querySelector?.('[data-crafting-page]')?.hasAttribute('inert') === true;
+}
+
 // A dismissed summary leaves the pane open on its recipe: the header's primary is the next stop,
 // or the close button while that primary is disabled.
 export function focusPaneControl(root) {

@@ -70,12 +70,18 @@ function makeStore({ screen = 'library', entries = LIST } = {}) {
     ['screen', screen],
     ['entries', entries],
     ['actor', 'actor-1'],
+    ['selected', null],
   ]);
   const write = (next) => state.set('entries', next);
   const store = fakeCraftingStore({ recipes: RECIPES });
+  const chosen = () => RECIPES.find((item) => item.id === state.get('selected')) ?? null;
+  store.select = (id) => state.set('selected', id);
   Object.defineProperties(store, {
     screen: { get: () => state.get('screen') },
     shoppingEntries: { get: () => state.get('entries') },
+    selectedRecipeId: { get: () => state.get('selected') },
+    selectedRecipe: { get: chosen },
+    selectedSummary: { get: chosen },
   });
   store.setScreen = (next) => state.set('screen', next);
   store.addToShoppingList = (id, quantity = 1) => {
@@ -109,6 +115,35 @@ async function start({ screen, entries } = {}) {
   flushSync();
   await settle();
   return { target, store, state };
+}
+
+/** Mounts at a width where the details replace the page, adds `b`, then opens its details. */
+async function startCovered() {
+  const observed = [];
+  const realObserver = globalThis.ResizeObserver;
+  Reflect.set(
+    globalThis,
+    'ResizeObserver',
+    class {
+      constructor(callback) {
+        observed.push(callback);
+      }
+      observe() {}
+      disconnect() {}
+    }
+  );
+  try {
+    const started = await start({ entries: [] });
+    for (const report of observed) report([{ contentBoxSize: [{ inlineSize: 700 }] }]);
+    flushSync();
+    await click(addButton(started.target, 'b'));
+    started.store.select('b');
+    flushSync();
+    await settle();
+    return started;
+  } finally {
+    Reflect.set(globalThis, 'ResizeObserver', realObserver);
+  }
 }
 
 const noticeOf = (target) => target.querySelector('[data-crafting-undo]');
@@ -267,6 +302,28 @@ describe('Crafting undo notice (mounted)', () => {
     await keyboardClick(button(target, 'data-notice-dismiss'));
     await settle();
     assert.equal(document.activeElement?.closest('[data-recipe-id]')?.dataset.recipeId, 'b');
+  });
+
+  it('announces once: the region is the only live layer', async () => {
+    const { target } = await start({ entries: [] });
+    await click(addButton(target, 'b'));
+    assert.equal(region(target).querySelectorAll('[role="status"], [aria-live]').length, 0);
+  });
+
+  it('keeps focus in the details after a keyboard Undo while they cover the page', async () => {
+    const { target } = await startCovered();
+    await keyboardClick(button(target, 'data-notice-action'));
+    await settle();
+    assert.equal(Boolean(document.activeElement?.closest('[data-crafting-detail]')), true);
+  });
+
+  it('View list closes details that cover the page, and lands on the list', async () => {
+    const { target, store } = await startCovered();
+    await keyboardClick(button(target, 'data-notice-second-action'));
+    await settle();
+    assert.equal(store.screen, 'shopping');
+    assert.equal(Boolean(target.querySelector('[data-crafting-detail]')), false);
+    assert.equal(document.activeElement?.dataset?.shoppingEntry, 'b');
   });
 
   it('does not take focus when it appears', async () => {

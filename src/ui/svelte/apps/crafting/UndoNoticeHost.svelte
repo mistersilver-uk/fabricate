@@ -11,6 +11,7 @@
   Invariants:
   - The notice never takes focus. When its Undo, its extra action or its Dismiss is used from the
     keyboard, focus goes to the notice's own `focusAfter()` target, so it never falls to the page.
+  - The region alone announces: the notice inside gives up its own live role, or it is read twice.
   - The notice is held while it has focus or the pointer is over it.
 -->
 <script>
@@ -72,6 +73,8 @@
           dismissable
           dismissLabel={localize('FABRICATE.App.Crafting.Undo.Dismiss')}
           onDismiss={() => settle(() => notice.dismiss())}
+          role={null}
+          aria-live={null}
           data-crafting-undo
         />
       </div>
@@ -80,11 +83,9 @@
 </div>
 
 <style>
-  /* The region spans the page's foot but takes no pointer of its own: only the notice does. */
   .crafting-undo {
     display: flex;
     justify-content: center;
-    pointer-events: none;
   }
 
   .crafting-undo:has(.crafting-undo-body) {
@@ -94,6 +95,5 @@
   .crafting-undo-body {
     min-width: 0;
     max-width: 100%;
-    pointer-events: auto;
   }
 </style>

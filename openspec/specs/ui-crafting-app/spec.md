@@ -1258,12 +1258,12 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
 
 #### Undo Notice
 
-- A change to the shopping list is reported by one in-window notice at the foot of the main page, over its content and never under the details pane. It sits in a `role="status"` region that exists before the first notice, and the notice never takes focus.
+- A change to the shopping list is reported by one in-window notice in a row of its own under the main page, so it covers no row, page control or Craft button at any width. It sits in a `role="status"` region that exists before the first notice and is the only live layer, and the notice never takes focus.
 - Adding a recipe says "Added {name}" with what is still to find. The detail is read from the whole list's totals, because recipes on it can need the same item: it names up to three things still to find, gives their number beyond that, and says the player has everything when nothing is left. An add that leaves the list as it was, at the quantity cap, says nothing. Its actions are View list, absent on the shopping page itself, and Undo.
 - Removing a recipe says "Removed from shopping list" with the recipe's name, and clearing says "Shopping list cleared". Each offers Undo.
 - Undo restores the exact list, order and quantities, and touches nothing else. The notice is cleared when the list next changes by any other route, a quantity change included, so an Undo never drops a later change. Changing the character, or leaving the tab, clears it.
 - The next notice replaces the last. A notice goes after 9 seconds, except that it stays while it holds focus or the pointer is over it, and goes once neither is so. It can be dismissed.
-- After Undo, View list or Dismiss used from the keyboard, focus goes to the restored recipe's row on the open page, else the list's first row, Browse on an empty list, or the search field, so it never falls to the page.
+- After Undo, View list or Dismiss used from the keyboard, focus goes to the restored recipe's row on the open page, else the list's first row, Browse on an empty list, or the search field, so it never falls to the page. While the details replace the page, focus goes to the details' own primary or close control, and View list closes the details to show the list.
 - Feedback that offers no action keeps Foundry's notifications.
 
 ##### Scenario: A player removes a recipe and changes their mind

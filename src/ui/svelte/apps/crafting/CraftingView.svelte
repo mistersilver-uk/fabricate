@@ -34,6 +34,7 @@
     focusListTarget,
     focusPaneControl,
     focusRowOrSearch,
+    pageIsCovered,
   } from './detailPaneDismiss.js';
   import { createUndoNotice } from '../../stores/undoNotice.svelte.js';
   import { createShoppingUndo } from './shoppingUndo.js';
@@ -208,8 +209,12 @@
               summaries.find((item) => item?.id === id)?.name ??
               localize('FABRICATE.App.Crafting.Shopping.RecipeMissing'),
           },
-          showList: () => store.setScreen('shopping'),
-          focusAfter: (id) => focusListTarget(container, id),
+          showList: () => {
+            store.setScreen('shopping');
+            if (pageIsCovered(container)) onClosePane();
+          },
+          focusAfter: (id) =>
+            pageIsCovered(container) ? focusPaneControl(container) : focusListTarget(container, id),
         })
       : null
   );
