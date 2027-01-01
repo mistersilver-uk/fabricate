@@ -9,7 +9,7 @@ const CRAFT = '[data-crafting-craft]';
 const ROW = (name) => `.crafting-recipe-row:has-text("${name}")`;
 const QUEUE = (name) => `${ROW(name)} >> .crafting-recipe-row-add`;
 /** The shopping list page, top to bottom, with the details pane closed. */
-const LIST = [420, 110, 1175];
+const LIST = [337, 110, 1258];
 const PAGE = (id) => `[data-crafting-page-link="${id}"]`;
 const CLOSE_PANE = '[data-crafting-detail-close]';
 const WHOLE = [80, 95, 1515];
@@ -77,6 +77,7 @@ export default {
     await take.click(CRAFT, { ms: 1300 });
     take.say('rolled');
     await take.click('[data-crafting-run-dismiss]', { ms: 500 });
+    take.frame();
     await take.click(CLOSE_PANE, { ms: 600 });
     await take.click(PAGE('shopping'), { ms: 900 });
     take.frame(LIST);
@@ -93,6 +94,7 @@ export default {
     await take.click(CRAFT, { ms: 1400 });
     take.say('done');
     await take.click('[data-crafting-run-dismiss]', { ms: 600 });
+    take.frame();
     await take.click(CLOSE_PANE, { ms: 600 });
     await take.click(PAGE('shopping'), { ms: 900 });
     take.frame(LIST);

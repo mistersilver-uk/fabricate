@@ -17,7 +17,7 @@ const mode = (id) => `[data-crafting-resolution-mode-option="${id}"]`;
 /** The six modes, which fill the page's width. */
 const MODES = [225, 195, 1360];
 /** What each roll makes, low in the player's recipe. */
-const ROLLED = [490, 470, 690];
+const ROLLED = [905, 470, 690];
 /** The Journal's open run, right of its list. */
 const RUN = [425, 95, 1175];
 /** The roll stream that gets two parts of the owlbear, and solid work at the forge. */

@@ -25,9 +25,9 @@ const checkTab = (name) => `[role="tab"]:has-text("${name}")`;
 /** The roll stream whose first d20 is a 1. */
 const UNLUCKY_SEED = 7;
 /** The recipe list, the open recipe and the crafting run. */
-const FORGE = [80, 95, 1431];
+const FORGE = [80, 95, 1515];
 /** The open recipe's tools and what it makes. */
-const TOOLS = [480, 290, 720];
+const TOOLS = [875, 290, 720];
 
 const gm = (step, text) => ({ kicker: `GM setup · step ${step} of 4`, text });
 const mend = (step, text) => ({ kicker: `Mending · step ${step} of 3`, text });

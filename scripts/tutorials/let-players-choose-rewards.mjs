@@ -11,7 +11,7 @@ const PLAYER = 'fabricate-app';
 const MANAGER = 'fabricate-crafting-system-manager';
 const CRAFT = '[data-crafting-craft]';
 /** The player's open recipe down to what it makes. */
-const PREVIEW = [505, 325, 665];
+const PREVIEW = [920, 325, 675];
 /** The waiting run: its heading and the reward tiles. */
 const REWARD = [415, 98, 1175];
 const REWARD_CLOSE = [425, 170, 860];
