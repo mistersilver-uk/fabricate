@@ -10,6 +10,7 @@ import { isAllOfOption } from '../utils/ingredientOptionLeaves.js';
 
 import { formatCurrencyRequirement } from './currencyProfile.js';
 import { essenceAmountLabel } from './essenceAmountLabel.js';
+import { mergeSetEssences, shoppingIngredientKey } from './shoppingIngredientRows.js';
 import { readStackQuantity } from './itemStackQuantity.js';
 import { allOfCard, chosenAllOfParts } from './recipeAllOfDisplay.js';
 import { bandOptionCards, bandReporterFor } from './recipeBandDisplay.js';
@@ -238,6 +239,7 @@ function buildEssenceIngredientState(recipe, deps, group, option, selection, con
   return {
     ...resolveIngredientVisual(recipe, deps, option, availableItems),
     ...base,
+    essenceId: option.match.essenceId ?? null,
     need,
     delivered: Number(delivered) || 0,
     owned: Number(requirement?.owned ?? delivered) || 0,
@@ -640,15 +642,7 @@ export function buildEssencePool(recipe, deps, ingredientSet, selection, feature
   };
 }
 
-/** The dedup key one ingredient state merges under. Kind-qualified, because a component's
- * `need` is a quantity and a currency option's is a price, and the merge keeps the higher. */
-export function shoppingIngredientKey(state) {
-  if (state.componentId) return `cid:${state.componentId}`;
-  const label = state.description ?? state.name ?? '';
-  if (state.isCurrency === true) return `currency:${label}`;
-  if (state.isEssence === true) return `essence:${label}`;
-  return `desc:${label}`;
-}
+export { shoppingIngredientKey };
 
 /** An All-of is bought as its parts, each merged with the other rows that name its material. */
 const shoppingEntriesOf = (state) => (state.isAllOf ? state.parts : [state]);
@@ -711,7 +705,10 @@ export function buildShoppingRequirement(
       availableItems,
       currencyIssue
     );
-    for (const state of states.flatMap(shoppingEntriesOf)) {
+    const rows = mergeSetEssences(states.flatMap(shoppingEntriesOf), (id) =>
+      deps.essenceName(recipe, id)
+    );
+    for (const state of rows) {
       const key = shoppingIngredientKey(state);
       const existing = ingredientByKey.get(key);
       if (!existing || (state.need ?? 0) > (existing.need ?? 0)) {

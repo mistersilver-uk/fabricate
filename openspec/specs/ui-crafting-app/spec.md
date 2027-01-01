@@ -1224,6 +1224,9 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
 - Essence shortages from first-class ingredient states and legacy set-level essence states retain the first nonblank GM-authored icon across aggregation.
   Later blank values do not erase it.
   Render-time canonical normalization uses `DEFAULT_ESSENCE_ICON` when the retained value is missing or unusable, without changing need/have totals.
+- Every requirement for one essence SHALL fold into one row, whatever amounts the recipes ask for and whichever way they ask, because all of them spend the same held amount.
+  Within one ingredient set the amounts add up, and across alternative sets the largest is taken.
+  The row is named by the essence alone, never with a recipe's amount.
 - The aggregation shops an essence requirement against the amount **held**, not the amount the plan delivers: `RecipeManager.evaluateShoppingRequirement` deliberately restates an essence state's `owned` as the `have` it aggregates on.
   This is the one place `owned` is reported as `have` (see §Per-Set Craftability), because `delivered` is capped at `need` and a shortage shopped against it would always read satisfied.
 - The aggregation SHALL evaluate against the selected crafting actor, not against the component-source actors alone.

@@ -86,7 +86,7 @@
 {/snippet}
 
 {#snippet componentRow(row, done)}
-  <ListRow name={row.name} truncateName density="default" markSize={30}>
+  <ListRow role="listitem" name={row.name} truncateName density="default" markSize={30}>
     {#snippet leading()}{@render thumb(row)}{/snippet}
     {#snippet meta()}
       {#if !row.isCurrency}
@@ -235,6 +235,7 @@
               <div class="crafting-shopping-list" role="list">
                 {#each plan.tools as tool (tool.key)}
                   <ListRow
+                    role="listitem"
                     name={tool.name}
                     truncateName
                     density="default"

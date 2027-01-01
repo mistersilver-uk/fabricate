@@ -281,6 +281,10 @@ describe('ShoppingList page', () => {
       1
     );
     assert.equal(summaryCount(target, 'tools'), '1');
+    const strays = [...target.querySelectorAll(':scope [role="list"] > *')].filter(
+      (row) => row.getAttribute('role') !== 'listitem'
+    );
+    assert.equal(strays.length, 0, 'every child of a list is a list item');
   });
 
   it('draws first-class essence shortages as glyphs and other shortages as images', async () => {

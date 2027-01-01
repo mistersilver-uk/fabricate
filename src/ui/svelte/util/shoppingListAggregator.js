@@ -87,6 +87,20 @@ function _finaliseCurrency(entry) {
   };
 }
 
+// An essence asked for as an ingredient and one asked for by the set spend the same held pool, so
+// both fold under the essence's id.
+function _statesByPool(evaluation) {
+  const ingredientStates = [];
+  const essenceStates = [];
+  for (const state of evaluation?.ingredientStates ?? []) {
+    if (state.isEssence === true && state.essenceId) {
+      essenceStates.push({ ...state, type: state.essenceId });
+    } else ingredientStates.push(state);
+  }
+  essenceStates.push(...(evaluation?.essenceStates ?? []));
+  return { ingredientStates, essenceStates };
+}
+
 export function aggregateShoppingList(
   entries,
   recipeManager,
@@ -132,8 +146,7 @@ export function aggregateShoppingList(
           : recipeManager.evaluateCraftability(componentSourceActors, recipe, { craftingActor }))
       : { ingredientStates: [], essenceStates: [], toolStates: [] };
 
-    const ingredientStates = evaluation?.ingredientStates ?? [];
-    const essenceStates = evaluation?.essenceStates ?? [];
+    const { ingredientStates, essenceStates } = _statesByPool(evaluation);
     const toolStates = evaluation?.toolStates ?? [];
 
     for (const ing of ingredientStates) {
