@@ -625,6 +625,13 @@ describe('CraftingView mounted behavior', () => {
     assert.deepEqual(flagged(), [], 'the chip leaves once the window has passed');
   });
 
+  it('marks nothing New when the world has no clock to read', async () => {
+    const store = fakeCraftingStore({ recipes: [recipe({ id: 'fresh', learnedAtWorld: 100 })] });
+    const target = await harness.mount({ services: services(store) });
+    assert.equal(target.querySelectorAll('[data-recipe-id]').length, 1);
+    assert.equal(target.querySelectorAll('[data-recipe-new]').length, 0);
+  });
+
   // A retained claim belongs to no run, so the callout names the claim and never this run.
   it('words a retained claim as the claim, not as a run needing recovery', async () => {
     const store = fakeCraftingStore({ selectedIndex: 0, recipes: [recipe()] });

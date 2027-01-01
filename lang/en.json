@@ -1140,7 +1140,7 @@
           "FavouriteNotOwner": "Only an owner of this character can change its favourites",
           "FavouriteNotSaved": "The favourite could not be saved",
           "NewRecipe": "New",
-          "NewRecipeHint": "Learned within the last two weeks of world time"
+          "NewRecipeHint": "Learned within the last 14 days of world time"
         },
         "Column": {
           "Label": "Crafting pages",

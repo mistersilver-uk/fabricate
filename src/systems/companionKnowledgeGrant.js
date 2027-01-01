@@ -58,8 +58,8 @@ function documentLabel(document) {
 }
 
 /**
- * Grant a recipe's knowledge to one actor. Writes `{ learnedAt, sourceItemUuid: null, granted:
- * true, grantedBy }` over the raw map as `learnRecipeOnCraft` does; `granted` is only ever
+ * Grant a recipe's knowledge to one actor. Writes `{ learnedAt, learnedAtWorld, sourceItemUuid:
+ * null, granted: true, grantedBy }` over the raw map as `learnRecipeOnCraft` does; `granted` is only ever
  * `true` (absent means not granted) and is the display discriminant, so a label-less grant is
  * never shown as learned by crafting. It is unrelated to `evaluateKnowledgeAccess`'s `granted`.
  * An already-known recipe writes nothing and answers success with `alreadyKnown`.

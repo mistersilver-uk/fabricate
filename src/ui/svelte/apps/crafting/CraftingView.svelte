@@ -352,7 +352,7 @@
   // The clock the rows' "New" chip reads; the tick re-reads it as the GM advances time.
   const worldClock = $derived.by(() => {
     void store?.worldTimeTick;
-    const now = Number(services?.getWorldTime?.() ?? 0);
+    const now = services?.getWorldTime?.() ?? null;
     return { now, secondsPerDay: services?.getWorldTimeComponents?.(now)?.secondsPerDay };
   });
 

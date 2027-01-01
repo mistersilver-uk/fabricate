@@ -456,7 +456,7 @@ export class CraftingListingBuilder {
       checkRefused: !redacted && craftingCheckRefuses(system, recipe, craftingActor, readRollData),
       ...(redacted ? null : toolReadinessOf(this._stepRecipeView(recipe, this._firstStep(recipe)))),
       favourite: false,
-      learnedAtWorld: learnedWorldOf(craftingActor, recipe.id),
+      learnedAtWorld: redacted ? null : learnedWorldOf(craftingActor, recipe.id),
       ...(!redacted && iterativeRowFlags(recipe, system)),
       localize: this.localize,
       categoryPlacement,
