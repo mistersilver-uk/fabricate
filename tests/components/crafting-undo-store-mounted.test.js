@@ -19,11 +19,7 @@ const STORES = 'src/ui/svelte/stores';
 const harness = createMountedComponentHarness({
   repoRoot: resolve(import.meta.dirname, '../..'),
   tmpPrefix: 'fabricate-crafting-undo-store-',
-  rawModules: [
-    ...CRAFTING_APP_RAW_MODULES,
-    'src/ui/svelte/util/shoppingListAggregator.js',
-    `${STORES}/craftingPaging.js`,
-  ],
+  rawModules: [...CRAFTING_APP_RAW_MODULES, 'src/ui/svelte/util/shoppingListAggregator.js'],
   compiledModules: CRAFTING_APP_COMPILED_MODULES,
   runeModules: [
     `${STORES}/browseListing.svelte.js`,
