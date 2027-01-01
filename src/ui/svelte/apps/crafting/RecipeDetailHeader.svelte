@@ -1,8 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  RecipeDetailHeader is the shared header for every recipe-detail mode: the identity row with the
-  pane's one Craft primary and its chips (where the recipe is filed, its time and its status), the
-  flavor text, the Favourite and Add to shopping list actions, and the blocking-reasons callout
+  RecipeDetailHeader is the shared header for every recipe-detail mode, over the mode's body, which
+  it takes as `children`. The identity row stays in view: the pane's one Craft primary and its chips
+  (where the recipe is filed, its time and its status). The rest scrolls with the body: the flavor text, the Favourite and Add to shopping list actions, and the blocking-reasons callout
   (when the recipe is not craftable), which names a shortfall and offers Add to shopping list in
   place of the action row's. For a redaction teaser it shows only the generic identity + a
   discovery hint — never any ingredient/result detail, action or shortfall.
@@ -61,6 +61,7 @@
     onToggleFavourite = null,
     onAddToShoppingList = null,
     onOpenShoppingList = null,
+    children = null,
   } = $props();
 
   const id = $derived(String(recipe?.id ?? ''));
@@ -277,13 +278,16 @@
       {/if}
     {/snippet}
   </PlayerDetailHeader>
-
   {#if redacted}
     <p class="crafting-detail-teaser" data-recipe-teaser>
       <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
       {localize('FABRICATE.App.Crafting.Blocking.Discovery')}
     </p>
-  {:else}
+  {/if}
+</header>
+
+{#if !redacted}
+  <div class="crafting-detail-body" data-crafting-detail-scroll>
     {#if flavor}
       <p class="crafting-detail-flavor">{flavor}</p>
     {/if}
@@ -339,8 +343,9 @@
         data-recipe-authority-blocked={refusal ? 'true' : undefined}
       />
     {/if}
-  {/if}
-</header>
+    {@render children?.()}
+  </div>
+{/if}
 
 <style>
   .crafting-detail-header {
@@ -349,6 +354,22 @@
     gap: var(--fab-space-3);
     padding-bottom: var(--fab-space-3);
     border-bottom: 1px solid var(--fab-border);
+  }
+
+  /* The details scroll here, so a short window keeps its room for them; the header above, with the
+     Craft primary, stays fixed. */
+  .crafting-detail-body {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--fab-space-3);
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: var(--fab-space-2xs);
+  }
+
+  .crafting-detail-body > :global(*) {
+    flex: none;
   }
 
   /* Flat error wash over the dimmed tile, at the tile's own radius. */

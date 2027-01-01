@@ -223,7 +223,7 @@ describe('Crafting undo notice over the real store (mounted)', () => {
     const { target, store } = await start();
     store.select('b');
     await settle();
-    const pane = target.querySelector(':scope [data-recipe-header]');
+    const pane = target.querySelector(':scope [data-recipe-detail-mode]');
     const add = pane.querySelector(':scope [data-recipe-add-to-list]');
     await click(add);
     assert.equal(detailOf(target).includes(ingots(1)), true);
@@ -242,7 +242,8 @@ describe('Crafting undo notice over the real store (mounted)', () => {
     const { target, store } = await start();
     store.select('b');
     await settle();
-    const add = () => target.querySelector(':scope [data-recipe-header] [data-recipe-add-to-list]');
+    const add = () =>
+      target.querySelector(':scope [data-recipe-detail-mode] [data-recipe-add-to-list]');
     await click(add());
     await click(add());
     assert.deepEqual([store.screen, listOf(store).length], ['shopping', 1]);

@@ -169,31 +169,28 @@
       {onToggleFavourite}
       {onAddToShoppingList}
       {onOpenShoppingList}
-    />
-    {#if !redacted}
-      <div class="crafting-detail-body" data-crafting-detail-scroll>
-        <Body
-          {recipe}
-          {selectedSetId}
-          {craftability}
-          {rollResult}
-          {onChoose}
-          {onChooseOption}
-          {progressiveStages}
-          {canReorderStages}
-          {stageAnnouncement}
-          {onReorderStage}
-          {onReorderStageSettled}
-          {stageOrderCustom}
-          stageOrderBusy={busy}
-          {onResetStageOrder}
-          {steps}
-          {rail}
-          {activeStepId}
-          {displayedStepId}
-        />
-      </div>
-    {/if}
+    >
+      <Body
+        {recipe}
+        {selectedSetId}
+        {craftability}
+        {rollResult}
+        {onChoose}
+        {onChooseOption}
+        {progressiveStages}
+        {canReorderStages}
+        {stageAnnouncement}
+        {onReorderStage}
+        {onReorderStageSettled}
+        {stageOrderCustom}
+        stageOrderBusy={busy}
+        {onResetStageOrder}
+        {steps}
+        {rail}
+        {activeStepId}
+        {displayedStepId}
+      />
+    </RecipeDetailHeader>
   </div>
 {/if}
 
@@ -207,14 +204,6 @@
     padding: var(--fab-space-4);
     box-sizing: border-box;
     overflow: hidden;
-  }
-
-  /* The detail content scrolls here; the header above it, with the Craft primary, stays fixed. */
-  .crafting-detail-body {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    padding-right: var(--fab-space-2xs);
   }
 
   /* The caller-owned wrapper for the no-selection panel: the fill, the centring and the inset

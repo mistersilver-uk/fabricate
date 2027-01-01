@@ -86,7 +86,7 @@ const ready = () => ({
 });
 
 const header = (target) => target.querySelector(':scope [data-recipe-header]');
-const notice = (target) => header(target).querySelector(':scope [data-recipe-blocking]');
+const notice = (target) => target.querySelector(':scope [data-recipe-blocking]');
 const noticeText = (target, part) =>
   text(notice(target)?.querySelector(`:scope .fab-notice-${part}`));
 const statusChip = (target) =>

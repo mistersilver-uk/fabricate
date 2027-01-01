@@ -1111,6 +1111,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   - An iterative recipe shows no run summary or roll result in either face; its outcome is the Journal's.
   - A redacted teaser shows its header only, in both faces.
 - A redacted teaser offers no action row and states no shortfall, and its status reads "Check with your GM".
+- The name, chips and Craft stay in view while the recipe's details scroll; the description, the action row and the blocking callout scroll with them.
 - Before crafting begins, the detail header visibly shows a fully revealed timed
   implicit recipe as a clock chip holding the time alone, which assistive technology hears as "Duration".
   A fully revealed `simple` multi-step recipe instead shows the aggregate once, heard as "Total duration", while every timed ordered step shows its

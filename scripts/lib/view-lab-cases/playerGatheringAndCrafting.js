@@ -1828,7 +1828,7 @@ export const CASES = Object.freeze([
     position: { width: 1100, height: 760 },
     expectTab: 'crafting',
     expectSelector:
-      '[data-recipe-header]:has([data-recipe-filed]):has([data-recipe-favourite])' +
+      '[data-recipe-detail-mode]:has([data-recipe-filed]):has([data-recipe-favourite])' +
       ':has([data-recipe-blocking] [data-notice-action] .fa-cart-plus)' +
       ':not(:has([data-recipe-add-to-list])):not(:has(.crafting-detail-pip))',
     kinds: ['player', 'crafting'],
@@ -1845,7 +1845,7 @@ export const CASES = Object.freeze([
     position: { width: 1100, height: 760 },
     expectTab: 'crafting',
     expectSelector:
-      '[data-recipe-header]:has([data-status-kind="short"])' +
+      '[data-recipe-detail-mode]:has([data-status-kind="short"])' +
       ':has([data-recipe-blocking][data-notice-tone="info"] .fa-cube)',
     kinds: ['player', 'crafting'],
     sourceMatches: [CRAFTING_SHARED, PLAYER_DETAIL_HEADER],
@@ -1971,7 +1971,7 @@ export const CASES = Object.freeze([
       },
     ],
     expectSelector:
-      '[data-recipe-header]' +
+      '[data-recipe-detail-mode]' +
       ':has([data-recipe-blocking][data-notice-tone="danger"])' +
       ':has(.player-detail-header-tile [data-crafting-status="missingMaterials"])' +
       ':not(:has([data-crafting-craft]))' +
