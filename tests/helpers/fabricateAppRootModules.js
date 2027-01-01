@@ -94,6 +94,7 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/model/categoryTreeOptions.js',
     // The recipe library's filters and their time bands' words.
     'src/ui/model/craftingLibraryFilters.js',
+    'src/ui/model/playerCategoryFilter.js',
     'src/ui/svelte/apps/crafting/timeBandLabels.js',
     'src/systems/toolCheckBonus.js',
     'src/ui/extensionRegistry.js',

@@ -75,8 +75,8 @@ import { craftingDetailReaders, ownedCounter, withItemDetails } from './crafting
 import { countFormulaDisplay, sumFormulaDisplay } from './craftingFormulaDisplay.js';
 import { heldToolBonus } from './heldToolBonus.js';
 import * as iterativeFace from './iterative/iterativeCraftingFace.js';
-import { learnedWorldOf } from './recipeLearnedWorld.js';
 import { durationOrNull, recipeDuration } from './recipeDuration.js';
+import { learnedWorldOf } from './recipeLearnedWorld.js';
 import { veilStages } from './resultIdentity.js';
 import { resultOutputRows, resultSignature, taughtNameReader } from './resultOutputRows.js';
 import { SUMMARY_AUDIENCE, projectRecipeSummary } from './summaryProjection.js';
