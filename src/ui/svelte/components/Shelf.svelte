@@ -31,7 +31,7 @@
     `tests/components/shelf-rendered.test.js`.
 -->
 <script>
-  import { getContext } from 'svelte';
+  import { getContext, untrack } from 'svelte';
 
   import { fill } from '../../../utils/fillPlaceholders.js';
   import { localizeWith } from '../../../utils/localizeWithFallback.js';
@@ -101,7 +101,8 @@
     const observer = new ResizeObserver(measure);
     observer.observe(track);
     for (const cell of track.children) observer.observe(cell);
-    measure();
+    // Untracked, so an overflow change does not rebuild the observer.
+    untrack(measure);
     return () => observer.disconnect();
   });
 
