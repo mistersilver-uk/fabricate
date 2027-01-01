@@ -1,8 +1,8 @@
 /**
  * The favourite recipes of the character in the top bar, for the crafting store. A toggle changes
- * the list at once, as do a reorder and an undo, and each write is queued behind any earlier one. Pending writes are counted per
- * character: their optimistic list shows only for that character, and a later result never lands
- * on another. When a character's last write settles, the stored list is read again, so a remote
+ * the list at once, as do a reorder and an undo, and each write is queued behind any earlier one.
+ * Pending writes are counted per character: their optimistic list shows only for that character,
+ * and a later result never lands on another. When a character's last write settles, the stored list is read again, so a remote
  * change that arrived meanwhile shows and a refused or failed write is undone.
  */
 

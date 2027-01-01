@@ -146,6 +146,25 @@
   }
 </script>
 
+{#snippet category()}
+  {#if categories.length > 0}
+    <span class="crafting-browser-filter-category">
+      <span class="crafting-browser-filter-label" id={categoryCaptionId}
+        >{localize('FABRICATE.App.Crafting.Browser.CategoryFilterLabel')}</span
+      >
+      <Select
+        size="inline"
+        value={categoryFilter ?? ''}
+        options={categoryOptions}
+        ariaLabelledBy={categoryCaptionId}
+        maxWidth={FILTER_PANEL_MAX_WIDTH}
+        triggerProps={{ 'data-crafting-category-filter': '' }}
+        onChange={chooseCategory}
+      />
+    </span>
+  {/if}
+{/snippet}
+
 <section
   class="crafting-browser-filters"
   data-crafting-filters
@@ -193,6 +212,9 @@
       onClear={() => onShowChange?.([])}
     />
   {/if}
+  {#if !withShow}
+    {@render category()}
+  {/if}
   <CraftingFilterPicker
     hook="time"
     caption={localize('FABRICATE.App.Crafting.Filters.Time.Label')}
@@ -201,21 +223,8 @@
     summary={timeSummary}
     onToggle={toggleTime}
   />
-  {#if categories.length > 0}
-    <span class="crafting-browser-filter-category">
-      <span class="crafting-browser-filter-label" id={categoryCaptionId}
-        >{localize('FABRICATE.App.Crafting.Browser.CategoryFilterLabel')}</span
-      >
-      <Select
-        size="inline"
-        value={categoryFilter ?? ''}
-        options={categoryOptions}
-        ariaLabelledBy={categoryCaptionId}
-        maxWidth={FILTER_PANEL_MAX_WIDTH}
-        triggerProps={{ 'data-crafting-category-filter': '' }}
-        onChange={chooseCategory}
-      />
-    </span>
+  {#if withShow}
+    {@render category()}
   {/if}
 </section>
 

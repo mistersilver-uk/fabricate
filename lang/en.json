@@ -1172,7 +1172,7 @@
             "Label": "Show",
             "All": "All",
             "Craftable": "Craftable",
-            "Almost": "Almost craftable"
+            "Almost": "Almost"
           },
           "Filters": "Filters",
           "FiltersCount": "Filters · {count}",

@@ -67,6 +67,19 @@ export function scopeList(held, view) {
   return listed.sort(SORTERS[view.sort] ?? SORTERS.name);
 }
 
+/**
+ * `listed` with each kept row (`{ item, at }`) back at the place it held, unless the scope holds
+ * it again. Lowest place first, so each lands where it stood among those before it.
+ */
+export function withKeptRows(listed, kept, heldIds) {
+  const rows = [...listed];
+  const gone = kept.filter(({ item }) => !heldIds.has(item.id));
+  for (const { item, at } of gone.sort((left, right) => left.at - right.at)) {
+    rows.splice(at, 0, item);
+  }
+  return rows;
+}
+
 /** How many recipes each system and time band would list, over the scope alone. */
 export const scopeCounts = (held, view) => countFilterOptions(held, filtersOf(view));
 

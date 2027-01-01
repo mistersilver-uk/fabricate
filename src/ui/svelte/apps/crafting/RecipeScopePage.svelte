@@ -28,13 +28,14 @@
   until the view changes, so a mis-press can be pressed again and the list does not jump.
 -->
 <script>
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { localize } from '../../util/foundryBridge.js';
   import {
     effectiveView,
     scopeCounts,
     scopeFilterCount,
     scopeList,
+    withKeptRows,
   } from '../../../model/recipeScopeList.js';
   import Button from '../../components/Button.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
@@ -86,7 +87,8 @@
   let sortOpen = $state(false);
   let list = $state(null);
   let rendered = $state(0);
-  // Rows the player removed by their own action, for as long as the view stays as it was.
+  // Rows the player removed by their own action, each with the place it held, for as long as the
+  // view stays as it was.
   let kept = $state.raw([]);
 
   const shown = $derived(effectiveView(view, held));
@@ -98,8 +100,7 @@
   const favouriteSet = $derived(new Set(favouriteIds));
   const shoppingSet = $derived(new Set(shoppingIds));
   const heldIds = $derived(new Set(held.map((item) => item.id)));
-  // Listed rows first, then those the player just removed, in the order they were removed.
-  const rows = $derived([...listed, ...kept.filter((item) => !heldIds.has(item.id))]);
+  const rows = $derived(withKeptRows(listed, kept, heldIds));
   const drawn = $derived(clampRendered(rendered, rows.length));
   const canMove = $derived(
     reorderable && shown.sort === 'manual' && !narrowed && kept.length === 0
@@ -156,9 +157,23 @@
   // Unstarring a listed row takes it out of a favourites scope, so it is kept where it stands.
   function toggleFavourite(id) {
     const item = rows.find((row) => row.id === id);
-    if (unstarLeaves && item && heldIds.has(id) && favouriteSet.has(id)) kept = [...kept, item];
-    else kept = kept.filter((entry) => entry.id !== id);
+    if (unstarLeaves && item && heldIds.has(id) && favouriteSet.has(id))
+      kept = [...kept.filter((entry) => entry.item.id !== id), { item, at: rows.indexOf(item) }];
+    else kept = kept.filter((entry) => entry.item.id !== id);
     onToggleFavourite?.(id);
+  }
+
+  // A moved row is put back into the page, which drops focus, and its button may now be at the end
+  // of its travel; focus then goes to the row's other button.
+  async function moveRow(id, step) {
+    onMove?.(id, step);
+    await tick();
+    const row = [...(list?.querySelectorAll('[data-recipe-id]') ?? [])].find(
+      (node) => node.dataset.recipeId === id
+    );
+    const [pressed, other] = step < 0 ? ['up', 'down'] : ['down', 'up'];
+    const usable = (way) => row?.querySelector(`.crafting-recipe-row-${way}:not(:disabled)`);
+    (usable(pressed) ?? usable(other))?.focus();
   }
 
   const place = (id) => listed.findIndex((item) => item.id === id);
@@ -167,8 +182,8 @@
       ? {
           canUp: place(id) > 0,
           canDown: place(id) < listed.length - 1,
-          onUp: () => onMove?.(id, -1),
-          onDown: () => onMove?.(id, 1),
+          onUp: () => moveRow(id, -1),
+          onDown: () => moveRow(id, 1),
         }
       : null;
 </script>
@@ -411,7 +426,6 @@
     gap: var(--fab-space-3);
     width: 320px;
     max-width: 100%;
-    padding: var(--fab-space-3);
   }
 
   .crafting-scope-panel-foot {

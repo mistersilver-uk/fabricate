@@ -8,6 +8,7 @@ import {
   scopeFilterCount,
   scopeList,
   scopeSummaries,
+  withKeptRows,
 } from '../src/ui/model/recipeScopeList.js';
 
 import { recipe } from './helpers/crafting-fixtures.js';
@@ -27,6 +28,16 @@ const ids = (list) => list.map((item) => item.id);
 const viewOf = (patch) => ({ ...NO_SCOPE_VIEW, ...patch });
 
 describe('the recipe scope list', () => {
+  it('puts each kept row back where it stood, whatever order they left in', () => {
+    const [c, a, b] = HELD;
+    const kept = [
+      { item: b, at: 2 },
+      { item: c, at: 0 },
+    ];
+    assert.deepEqual(ids(withKeptRows([a], kept, new Set(['a']))), ['c', 'a', 'b']);
+    assert.deepEqual(ids(withKeptRows([a, b], kept, new Set(['a', 'b']))), ['c', 'a', 'b']);
+  });
+
   it('holds a scope in its own order, dropping an id the listing lacks', () => {
     assert.deepEqual(ids(scopeSummaries(HELD, ['b', 'gone', 'c'])), ['b', 'c']);
   });

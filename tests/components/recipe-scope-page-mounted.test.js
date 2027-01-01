@@ -146,6 +146,20 @@ describe('The Favourites page on the mounted crafting view', () => {
     assert.equal(world.most, 1, 'never two writes at once');
   });
 
+  it('keeps focus on the moved row, on its other button at the end of its travel', async () => {
+    const { target } = await mountWithFavourites(['antitoxin', 'barkskin', 'cordial']);
+    await settle();
+    const focused = () => {
+      const button = document.activeElement;
+      const row = button?.closest('[data-recipe-id]')?.dataset.recipeId;
+      return [row, button?.classList.contains('crafting-recipe-row-up') ? 'up' : 'down'];
+    };
+    await move(target, 'cordial', 'up');
+    assert.deepEqual(focused(), ['cordial', 'up']);
+    await move(target, 'cordial', 'up');
+    assert.deepEqual(focused(), ['cordial', 'down'], 'it is first now');
+  });
+
   it('keeps a hidden favourite in its own slot when the ones shown change places', async () => {
     const { target, world } = await mountWithFavourites(['antitoxin', 'hidden', 'cordial']);
     await settle();
@@ -202,7 +216,7 @@ describe('The Favourites page on the mounted crafting view', () => {
     const { target, world } = await mountWithFavourites(['antitoxin', 'barkskin']);
     await settle();
     await press(target, '[data-recipe-id="antitoxin"] .crafting-recipe-row-fav');
-    assert.deepEqual(rows(target), ['barkskin', 'antitoxin'], 'kept, after the listed ones');
+    assert.deepEqual(rows(target), ['antitoxin', 'barkskin'], 'kept where it stood');
     assert.ok(Boolean(rowOf(target, 'antitoxin').querySelector('[data-recipe-gone]')));
     const notice = target.querySelector(':scope [data-crafting-undo]');
     assert.ok(Boolean(notice), 'the change is announced');
