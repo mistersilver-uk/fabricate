@@ -1,0 +1,278 @@
+/**
+ * The Crafting tab's undo notice on the mounted view: what each shopping change says, what Undo
+ * restores, what clears it, where focus goes, and how long it stays. The nine-second clock is
+ * captured from `setTimeout` and fired by the test, never waited for.
+ */
+import assert from 'node:assert/strict';
+import { resolve } from 'node:path';
+import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
+
+import { flushSync } from '../../node_modules/svelte/src/index-client.js';
+import { SvelteMap } from '../../node_modules/svelte/src/reactivity/index-client.js';
+import { fakeCraftingStore, recipe } from '../helpers/crafting-fixtures.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
+import {
+  createMountedComponentHarness,
+  CRAFTING_APP_COMPILED_MODULES,
+  CRAFTING_APP_RAW_MODULES,
+} from '../helpers/svelte-component-harness.js';
+
+const harness = createMountedComponentHarness({
+  repoRoot: resolve(import.meta.dirname, '../..'),
+  tmpPrefix: 'fabricate-crafting-undo-',
+  rawModules: CRAFTING_APP_RAW_MODULES,
+  compiledModules: CRAFTING_APP_COMPILED_MODULES,
+  componentPath: 'src/ui/svelte/apps/crafting/CraftingView.svelte',
+});
+
+const UNDO = 'FABRICATE.App.Crafting.Undo';
+const WAIT = 9000;
+const settle = () => new Promise((done) => setTimeout(done, 0));
+const RECIPES = ['a', 'b', 'c'].map((id) => recipe({ id, name: `Recipe ${id}` }));
+const LIST = [
+  { recipeId: 'a', quantity: 2 },
+  { recipeId: 'b', quantity: 1 },
+  { recipeId: 'c', quantity: 3 },
+];
+
+let restoreI18n;
+let realSetTimeout;
+let realClearTimeout;
+let clock;
+
+/** Captures the notice's wait (the only nine-second timer) and leaves every other timer real. */
+function installClock() {
+  clock = { waits: new Map(), cleared: [], next: 1 };
+  realSetTimeout = globalThis.setTimeout;
+  realClearTimeout = globalThis.clearTimeout;
+  Reflect.set(globalThis, 'setTimeout', (run, ms, ...rest) => {
+    if (ms !== WAIT) return realSetTimeout(run, ms, ...rest);
+    const id = `wait-${clock.next++}`;
+    clock.waits.set(id, run);
+    return id;
+  });
+  Reflect.set(globalThis, 'clearTimeout', (id) => {
+    if (typeof id === 'string' && id.startsWith('wait-')) {
+      clock.cleared.push(id);
+      clock.waits.delete(id);
+    } else realClearTimeout(id);
+  });
+}
+const elapse = () => {
+  for (const run of clock.waits.values()) run();
+  clock.waits.clear();
+  flushSync();
+};
+
+/** A store whose list, page and actor are reactive, with the real list rules in miniature. */
+function makeStore({ screen = 'library', entries = LIST } = {}) {
+  const state = new SvelteMap([
+    ['screen', screen],
+    ['entries', entries],
+    ['actor', 'actor-1'],
+  ]);
+  const write = (next) => state.set('entries', next);
+  const store = fakeCraftingStore({ recipes: RECIPES });
+  Object.defineProperties(store, {
+    screen: { get: () => state.get('screen') },
+    shoppingEntries: { get: () => state.get('entries') },
+  });
+  store.setScreen = (next) => state.set('screen', next);
+  store.addToShoppingList = (id, quantity = 1) => {
+    const held = state.get('entries').find((entry) => entry.recipeId === id);
+    write(
+      held
+        ? state
+            .get('entries')
+            .map((e) => (e === held ? { ...e, quantity: e.quantity + quantity } : e))
+        : [...state.get('entries'), { recipeId: id, quantity }]
+    );
+  };
+  store.removeFromShoppingList = (id) =>
+    write(state.get('entries').filter((entry) => entry.recipeId !== id));
+  store.clearShoppingList = () => write([]);
+  store.setShoppingQuantity = (id, quantity) =>
+    write(state.get('entries').map((e) => (e.recipeId === id ? { ...e, quantity } : e)));
+  return { store, state };
+}
+
+async function start({ screen, entries } = {}) {
+  const { store, state } = makeStore({ screen, entries });
+  const actorBar = {
+    get selectedActorId() {
+      return state.get('actor');
+    },
+  };
+  const target = await harness.mount({
+    services: { crafting: store, craftingSources: null, actorBar },
+  });
+  flushSync();
+  await settle();
+  return { target, store, state };
+}
+
+const noticeOf = (target) => target.querySelector('[data-crafting-undo]');
+const region = (target) => target.querySelector('[data-crafting-undo-region]');
+const button = (target, attribute) => noticeOf(target)?.querySelector(`[${attribute}]`);
+const entryIds = (store) => store.shoppingEntries.map((entry) => entry.recipeId);
+const click = async (element) => {
+  element.click();
+  flushSync();
+  await settle();
+};
+const keyboardClick = async (element) => {
+  element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  await click(element);
+};
+const addButton = (target, id) =>
+  target.querySelector(`[data-recipe-id="${id}"] .crafting-recipe-row-add`);
+const titleOf = (target) => noticeOf(target).querySelector('.fab-notice-title').textContent;
+
+describe('Crafting undo notice (mounted)', () => {
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
+  beforeEach(installClock);
+  afterEach(() => {
+    Reflect.set(globalThis, 'setTimeout', realSetTimeout);
+    Reflect.set(globalThis, 'clearTimeout', realClearTimeout);
+    harness.remount();
+  });
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
+
+  it('has its status region before the first notice, and no notice in it', async () => {
+    const { target } = await start();
+    assert.equal(region(target).getAttribute('role'), 'status');
+    assert.equal(noticeOf(target), null);
+  });
+
+  it('says what was added, offers View list and Undo, and Undo restores the list', async () => {
+    const { target, store } = await start({ entries: LIST.slice(0, 1) });
+    await click(addButton(target, 'b'));
+    assert.equal(titleOf(target), rendered(`${UNDO}.Added`, { name: 'Recipe b' }));
+    assert.ok(button(target, 'data-notice-second-action'), 'View list is offered');
+    assert.deepEqual(entryIds(store), ['a', 'b']);
+    await click(button(target, 'data-notice-action'));
+    assert.deepEqual(store.shoppingEntries, LIST.slice(0, 1));
+    assert.equal(noticeOf(target), null);
+  });
+
+  it('View list opens the page and leaves the notice away', async () => {
+    const { target, store } = await start({ entries: LIST.slice(0, 1) });
+    await click(addButton(target, 'b'));
+    await click(button(target, 'data-notice-second-action'));
+    assert.equal(store.screen, 'shopping');
+    assert.equal(noticeOf(target), null);
+  });
+
+  it('removes and restores the exact list, order and quantities', async () => {
+    const { target, store } = await start({ screen: 'shopping' });
+    await click(target.querySelector('[data-shopping-remove="b"]'));
+    assert.equal(titleOf(target), rendered(`${UNDO}.Removed`));
+    assert.equal(button(target, 'data-notice-second-action'), null, 'no View list on the page');
+    await click(button(target, 'data-notice-action'));
+    assert.deepEqual(store.shoppingEntries, LIST);
+  });
+
+  it('clears and restores the exact list', async () => {
+    const { target, store } = await start({ screen: 'shopping' });
+    await click(target.querySelector('.crafting-shopping-clear'));
+    assert.equal(titleOf(target), rendered(`${UNDO}.Cleared`));
+    assert.deepEqual(store.shoppingEntries, []);
+    await click(button(target, 'data-notice-action'));
+    assert.deepEqual(store.shoppingEntries, LIST);
+  });
+
+  it('is replaced by the next notice', async () => {
+    const { target } = await start();
+    await click(addButton(target, 'b'));
+    await click(addButton(target, 'c'));
+    assert.equal(target.querySelectorAll('[data-crafting-undo]').length, 1);
+    assert.equal(titleOf(target), rendered(`${UNDO}.Added`, { name: 'Recipe c' }));
+  });
+
+  it('is cleared by a change to the list from another route, so Undo cannot drop it', async () => {
+    const { target, store } = await start({ screen: 'shopping' });
+    await click(target.querySelector('[data-shopping-remove="b"]'));
+    store.setShoppingQuantity('a', 7);
+    flushSync();
+    await settle();
+    assert.equal(noticeOf(target), null);
+  });
+
+  it('is cleared when the character changes', async () => {
+    const { target, state } = await start();
+    await click(addButton(target, 'b'));
+    state.set('actor', 'actor-2');
+    flushSync();
+    await settle();
+    assert.equal(noticeOf(target), null);
+  });
+
+  it('stops its wait when the tab is left', async () => {
+    const { target } = await start();
+    await click(addButton(target, 'b'));
+    const [wait] = clock.waits.keys();
+    harness.remount();
+    assert.ok(clock.cleared.includes(wait));
+  });
+
+  it('goes when its wait is over, but not while the pointer is over it', async () => {
+    const { target } = await start();
+    await click(addButton(target, 'b'));
+    const body = noticeOf(target).parentElement;
+    body.dispatchEvent(new Event('pointerenter'));
+    elapse();
+    assert.ok(noticeOf(target), 'held by the pointer');
+    body.dispatchEvent(new Event('pointerleave'));
+    flushSync();
+    assert.equal(noticeOf(target), null, 'goes once the pointer leaves');
+  });
+
+  it('stays while it holds focus, and goes when focus leaves', async () => {
+    const { target } = await start();
+    await click(addButton(target, 'b'));
+    const undo = button(target, 'data-notice-action');
+    undo.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    elapse();
+    assert.ok(noticeOf(target), 'held by focus');
+    undo.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
+    flushSync();
+    assert.equal(noticeOf(target), null);
+  });
+
+  it('can be dismissed', async () => {
+    const { target } = await start();
+    await click(addButton(target, 'b'));
+    await click(button(target, 'data-notice-dismiss'));
+    assert.equal(noticeOf(target), null);
+  });
+
+  it('puts focus on the restored row after a keyboard Undo, not on the page', async () => {
+    const { target } = await start({ screen: 'shopping' });
+    await click(target.querySelector('[data-shopping-remove="b"]'));
+    await keyboardClick(button(target, 'data-notice-action'));
+    await settle();
+    const active = document.activeElement;
+    assert.equal(active?.dataset?.shoppingEntry, 'b');
+  });
+
+  it('puts focus on the recipe row after a keyboard Dismiss on the library', async () => {
+    const { target } = await start({ entries: [] });
+    await click(addButton(target, 'b'));
+    await keyboardClick(button(target, 'data-notice-dismiss'));
+    await settle();
+    assert.equal(document.activeElement?.closest('[data-recipe-id]')?.dataset.recipeId, 'b');
+  });
+
+  it('does not take focus when it appears', async () => {
+    const { target } = await start({ entries: [] });
+    addButton(target, 'b').focus();
+    await click(addButton(target, 'b'));
+    assert.equal(region(target).contains(document.activeElement), false);
+  });
+});

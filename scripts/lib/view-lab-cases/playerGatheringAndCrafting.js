@@ -1726,6 +1726,30 @@ export const CASES = Object.freeze([
     kinds: ['player', 'crafting'],
     sourceMatches: [CRAFTING_SHARED, CRAFTING_SIMPLE, /^src\/ui\/svelte\/stores\/craftingStore/],
   }),
+  // A recipe added from its row: the notice at the page's foot names it and offers View list and Undo.
+  playerCase({
+    id: 'player-crafting-undo-shopping',
+    label: 'Player app - Crafting undo notice after adding to the shopping list',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'crafting' },
+    steps: [
+      { selector: '.crafting-browser-search input', fill: 'Rivet Chainmail' },
+      {
+        selector: '.crafting-recipe-row[data-recipe-id="sm-r-chainmail"] .crafting-recipe-row-add',
+      },
+    ],
+    position: { width: 1280, height: 860 },
+    expectTab: 'crafting',
+    expectSelector:
+      '.fabricate-app [data-crafting-undo-region] [data-crafting-undo] [data-notice-second-action]',
+    kinds: ['player', 'crafting'],
+    sourceMatches: [
+      CRAFTING_SHARED,
+      CRAFTING_SIMPLE,
+      /^src\/ui\/svelte\/stores\/(?:craftingStore|undoNotice)/,
+    ],
+  }),
   playerCase({
     id: 'player-crafting-slot-rail',
     label: 'Player app — Crafting slot rail',

@@ -44,6 +44,28 @@ export function focusRowOrSearch(root, recipeId) {
   return focusRecipeRow(root, recipeId) || focusShoppingOpener(root, recipeId) || focusSearch(root);
 }
 
+// After a shopping change is undone or its notice dismissed: the recipe's own row on either page,
+// else the list's first row, Browse on an empty list, or the search field, so focus never falls away.
+export function focusListTarget(root, recipeId) {
+  const focusIf = (target) => {
+    target?.focus?.();
+    return Boolean(target);
+  };
+  const first = (selector) => focusIf(root?.querySelector?.(selector));
+  const ofRecipe = (selector, key) =>
+    focusIf(
+      [...(root?.querySelectorAll?.(selector) ?? [])].find((node) => node.dataset[key] === recipeId)
+    );
+  return (
+    ofRecipe('[data-shopping-entry]', 'shoppingEntry') ||
+    ofRecipe('[data-shopping-remove]', 'shoppingRemove') ||
+    focusRecipeRow(root, recipeId) ||
+    first('[data-shopping-entry]') ||
+    first('[data-shopping-browse]') ||
+    focusSearch(root)
+  );
+}
+
 // A dismissed summary leaves the pane open on its recipe: the header's primary is the next stop,
 // or the close button while that primary is disabled.
 export function focusPaneControl(root) {

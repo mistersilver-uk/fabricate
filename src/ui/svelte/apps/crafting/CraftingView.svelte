@@ -29,7 +29,15 @@
   import { revealRow } from '../../util/revealRow.js';
   import { buildViewStates, enrichShoppingEntries } from './craftingViewStates.js';
   import { beginCraft, landCraft, resultShownTo } from './craftResultOwners.js';
-  import { escapeIsFree, focusPaneControl, focusRowOrSearch } from './detailPaneDismiss.js';
+  import {
+    escapeIsFree,
+    focusListTarget,
+    focusPaneControl,
+    focusRowOrSearch,
+  } from './detailPaneDismiss.js';
+  import { createUndoNotice } from '../../stores/undoNotice.svelte.js';
+  import { createShoppingUndo } from './shoppingUndo.js';
+  import UndoNoticeHost from './UndoNoticeHost.svelte';
 
   // `startingSelection` is the window's `show()` request; only its `recipeId` is read here.
   let { services = null, startingSelection = null } = $props();
@@ -184,6 +192,33 @@
     onSystemChange: (systemId) => store?.setSystemFilter(systemId),
     onCategoryChange: (category) => store?.setCategoryFilter(category),
   });
+
+  // One notice for the window. It describes this character's list at the moment it was made, so it
+  // goes with the character, with the tab, and with any change to the list by another route.
+  const undoNotice = createUndoNotice();
+  const shoppingUndo = $derived(
+    store
+      ? createShoppingUndo({
+          store,
+          notice: undoNotice,
+          localize,
+          read: {
+            screen: () => store.screen,
+            nameOf: (id) =>
+              summaries.find((item) => item?.id === id)?.name ??
+              localize('FABRICATE.App.Crafting.Shopping.RecipeMissing'),
+          },
+          showList: () => store.setScreen('shopping'),
+          focusAfter: (id) => focusListTarget(container, id),
+        })
+      : null
+  );
+  $effect(() => undoNotice.keepWhile(store?.shoppingEntries));
+  $effect(() => {
+    void actorId;
+    undoNotice.clear();
+  });
+  $effect(() => () => undoNotice.clear());
 
   function onSelect(id) {
     craftedRecipe = null;
@@ -348,9 +383,9 @@
             aggregate={store?.shoppingAggregate ?? null}
             entries={shoppingEntries}
             onQuantity={(id, quantity) => store?.setShoppingQuantity(id, quantity)}
-            onRemove={(id) => store?.removeFromShoppingList(id)}
+            onRemove={(id) => shoppingUndo?.remove(id)}
             onOpen={onSelect}
-            onClear={() => store?.clearShoppingList()}
+            onClear={() => shoppingUndo?.clear()}
             onBrowse={() => store?.setScreen('library')}
           />
         {:else}
@@ -369,12 +404,16 @@
             favouritesLocked={store?.canEditFavourites === false}
             {onSelect}
             onSearch={(value) => store?.setSearch(value)}
-            onAddToShoppingList={(id) => store?.addToShoppingList(id, 1)}
+            onAddToShoppingList={(id) => shoppingUndo?.add(id)}
             onToggleFavourite={(id) => store?.toggleFavourite(id)}
             onPageChange={(index) => store?.setPage(index)}
             onPageSizeChange={(size) => store?.setPageSize(size)}
           />
         {/if}
+      {/snippet}
+
+      {#snippet notice()}
+        <UndoNoticeHost notice={undoNotice} />
       {/snippet}
 
       {#snippet pane(narrow)}

@@ -773,6 +773,9 @@ export const ITERATIVE_CRAFTING_FACE_RAW_MODULES = Object.freeze([
   'src/systems/normalize/workpieceStatuses.js',
 ]);
 
+const CRAFTING_VIEW_MODULE = 'src/ui/svelte/apps/crafting/CraftingView.svelte';
+const CRAFTING_VIEW_RUNE_MODULES = Object.freeze(['src/ui/svelte/stores/undoNotice.svelte.js']);
+
 export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   ...ITERATIVE_CRAFTING_FACE_RAW_MODULES,
   // The raw closure the shared `<Select>` reaches through `SearchablePopover`, spread
@@ -794,6 +797,7 @@ export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/foundryIconCatalogue.json',
   'src/ui/svelte/util/craftingRecipeStatus.js',
   'src/ui/svelte/apps/crafting/shoppingRows.js',
+  'src/ui/svelte/apps/crafting/shoppingUndo.js',
   'src/ui/svelte/util/shoppingListAggregator.js',
   'src/systems/essenceAmountLabel.js',
   'src/utils/localizeWithFallback.js',
@@ -1012,6 +1016,7 @@ export const CRAFTING_APP_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/apps/crafting/CraftingColumn.svelte',
   'src/ui/svelte/apps/crafting/CraftingFilters.svelte',
   'src/ui/svelte/apps/crafting/CraftingLayout.svelte',
+  'src/ui/svelte/apps/crafting/UndoNoticeHost.svelte',
   'src/ui/svelte/components/NavSidebar.svelte',
   'src/ui/svelte/components/NavSidebarRows.svelte',
   'src/ui/svelte/components/DetailsButton.svelte',
@@ -1036,10 +1041,17 @@ export function createMountedComponentHarness({
   tmpPrefix,
   rawModules: declaredRawModules = [],
   compiledModules: declaredCompiledModules = [],
-  runeModules: declaredRuneModules = [],
+  runeModules: givenRuneModules = [],
   componentPath,
   rootClass = 'fabricate-manager',
 }) {
+  // The Crafting view owns one undo-notice store, so every tree that mounts it compiles that module.
+  const mountsCraftingView = [componentPath, ...declaredCompiledModules].includes(
+    CRAFTING_VIEW_MODULE
+  );
+  const declaredRuneModules = mountsCraftingView
+    ? [...new Set([...givenRuneModules, ...CRAFTING_VIEW_RUNE_MODULES])]
+    : givenRuneModules;
   const paths = [
     ...declaredCompiledModules,
     ...declaredRawModules,
