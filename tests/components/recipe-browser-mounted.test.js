@@ -129,7 +129,7 @@ describe('RecipeBrowser mounted behavior', () => {
     assert.ok(!row.querySelector('[data-crafting-status]'), 'no status chip');
     assert.equal(
       row.querySelector('.crafting-recipe-row-main').getAttribute('aria-label'),
-      'Forge a Longsword, FABRICATE.App.Crafting.Iterative.InProgressBare'
+      'Forge a Longsword, FABRICATE.App.Crafting.Iterative.InProgressBare, Alchemy'
     );
   });
 
@@ -296,6 +296,8 @@ describe('RecipeBrowser mounted behavior', () => {
       'unfavourited row star is not pressed'
     );
     assert.equal(r2Fav.getAttribute('aria-pressed'), 'true', 'favourited row star is pressed');
+    assert.ok(r2Fav.querySelector('i.fas') !== null, 'and solid');
+    assert.ok(r1Fav.querySelector('i.far') !== null, 'while the other is an outline');
 
     // The star sits beside the row's button, so its click reaches no row handler.
     assert.ok(!r1Fav.closest('.crafting-recipe-row-main'), 'the star is not inside the row button');
@@ -350,7 +352,7 @@ describe('RecipeBrowser mounted behavior', () => {
     assert.deepEqual(selected, [], 'a key on a trailing control selected the row');
   });
 
-  it('draws each recipe as one list-row button, named by the recipe and its status', async () => {
+  it('draws each recipe as one list-row button, named by the recipe, its status and its system', async () => {
     const selected = [];
     const target = await harness.mount({
       recipes: [
@@ -384,14 +386,14 @@ describe('RecipeBrowser mounted behavior', () => {
     );
     assert.equal(
       control.getAttribute('aria-label'),
-      'Antitoxin, FABRICATE.App.Crafting.Status.MissingMaterials',
+      'Antitoxin, FABRICATE.App.Crafting.Status.MissingMaterials, Alchemy',
       'the name, then the status the row only draws as a glyph'
     );
     assert.equal(
       target
         .querySelector(':scope [data-recipe-id="r1"] .crafting-recipe-row-main')
         .getAttribute('aria-label'),
-      'Healing Potion, FABRICATE.App.Crafting.RequirementGap.Craftable',
+      'Healing Potion, FABRICATE.App.Crafting.RequirementGap.Craftable, Alchemy',
       'a craftable row is named by its status too'
     );
     assert.ok(
@@ -462,7 +464,8 @@ describe('RecipeBrowser mounted behavior', () => {
     });
     const filed = target.querySelector('[data-recipe-id="r1"] [data-recipe-filed]');
     assert.ok(filedText(target, 'r1').includes('Potions › Protection'));
-    assert.ok(filed.textContent.includes('Alchemy'), 'the system name is in the row text');
+    const button = target.querySelector('[data-recipe-id="r1"] .crafting-recipe-row-main');
+    assert.match(button.getAttribute('aria-label'), /, Potions › Protection, Alchemy$/);
     assert.equal(
       filed.querySelector('.crafting-recipe-row-system').getAttribute('title'),
       'Alchemy',

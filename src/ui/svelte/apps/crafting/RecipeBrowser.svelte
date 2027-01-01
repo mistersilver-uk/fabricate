@@ -121,7 +121,8 @@
   // Down from the search enters the list; Up and Down step one row in reading order, and Up from
   // the first row returns to the search.
   function onKeydown(event) {
-    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.defaultPrevented || event.isComposing) return;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     const row = event.target?.closest?.('[data-recipe-id]');
     if (!row) {
@@ -146,7 +147,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <section class="crafting-browser" data-crafting-browser bind:this={section} onkeydown={onKeydown}>
   <header class="crafting-browser-header">
-    <p class="crafting-browser-title">{localize('FABRICATE.App.Crafting.Column.AllRecipes')}</p>
+    <h2 class="crafting-browser-title">{localize('FABRICATE.App.Crafting.Column.AllRecipes')}</h2>
     <SearchField
       class="crafting-browser-search"
       value={search}
@@ -158,7 +159,12 @@
         <kbd class="crafting-browser-key" aria-hidden="true">/</kbd>
       {/snippet}
     </SearchField>
-    <p class="crafting-browser-count" aria-live="polite" data-crafting-browser-count>
+    <p
+      class="crafting-browser-count"
+      aria-live="polite"
+      aria-atomic="true"
+      data-crafting-browser-count
+    >
       {countText}
     </p>
   </header>
@@ -214,7 +220,9 @@
 
   .crafting-browser-title {
     margin: 0;
-    font-size: 14px;
+    border: 0;
+    font-family: var(--fab-font-serif);
+    font-size: 18px;
     font-weight: 600;
   }
 

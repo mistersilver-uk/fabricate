@@ -32,11 +32,12 @@ export function focusSearch(root, options = {}) {
 }
 
 // `/` jumps to the search. Only a key that reached the window (its focus is inside) is heard, and
-// typing in a text control, a modifier or an open modal keeps the key for itself.
+// typing in a text control, an open menu or list, a modifier or an open modal keeps the key.
 export function focusSearchOnSlash(event, root) {
   if (event?.key !== '/' || event.defaultPrevented || event.isComposing) return false;
   if (event.ctrlKey || event.altKey || event.metaKey) return false;
   if (isTextControl(event.target) || modalIsOpen(root?.ownerDocument)) return false;
+  if (event.target?.closest?.('[role="listbox"], [role="menu"]')) return false;
   const input = root?.querySelector?.(':scope .crafting-browser-search input') ?? null;
   if (!input || input.closest('[inert]')) return false;
   event.preventDefault();

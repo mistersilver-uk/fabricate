@@ -72,6 +72,17 @@ describe('CraftingView slash key', () => {
     assert.ok(document.activeElement !== input);
   });
 
+  it('leaves the key to an open menu or list that holds focus', async () => {
+    for (const role of ['listbox', 'menu']) {
+      const { input, rowButton } = await mountView();
+      rowButton.closest('[role="listitem"]').setAttribute('role', role);
+      rowButton.focus();
+      assert.ok(!press(rowButton).defaultPrevented, role);
+      assert.ok(document.activeElement !== input, role);
+      harness.remount();
+    }
+  });
+
   it('does nothing while a modal is open', async () => {
     const { target, input, rowButton } = await mountView();
     const dialog = document.createElement('div');

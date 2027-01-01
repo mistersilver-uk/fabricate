@@ -7,7 +7,7 @@
 
   The filing reads "Parent › Child" beside its crafting system's glyph. A recipe in the general
   category, or with none, is filed under its crafting system's name, so a row is never unfiled.
-  The system name is the glyph's title and is also in the row's text for assistive technology.
+  The system name is the glyph's title, and the row's button names both for assistive technology.
 
   An uncraftable recipe (the danger tone — missing materials, or a check that refuses this
   character) is called out more emphatically: the row takes ListRow's danger tone, and the status
@@ -77,7 +77,12 @@
   );
   const newLabel = $derived(isNew ? localize('FABRICATE.App.Crafting.Browser.NewRecipe') : '');
   const newHint = $derived(isNew ? localize('FABRICATE.App.Crafting.Browser.NewRecipeHint') : '');
-  const openLabel = $derived([name, statusLabel, newLabel, newHint].filter(Boolean).join(', '));
+  // The row's button is named by this alone, so it carries what the row shows.
+  const openLabel = $derived(
+    [name, statusLabel, newLabel, newHint, filed, showCategory ? systemName : '']
+      .filter(Boolean)
+      .join(', ')
+  );
   const favouriteLabel = $derived(
     localize(
       favouriteLocked
@@ -133,9 +138,6 @@
       <i class="fas fa-layer-group crafting-recipe-row-system" title={systemName} aria-hidden="true"
       ></i>
       <span class="crafting-recipe-row-filed-text">{filed}</span>
-      {#if showCategory}
-        <span class="visually-hidden">{systemName}</span>
-      {/if}
     </span>
   </span>
 {/snippet}
@@ -150,7 +152,7 @@
     />
     <IconButton
       class="crafting-recipe-row-fav"
-      icon="fas fa-star"
+      icon={favourite ? 'fas fa-star' : 'far fa-star'}
       ariaLabel={favouriteLabel}
       pressed={favourite}
       unavailable={favouriteLocked}

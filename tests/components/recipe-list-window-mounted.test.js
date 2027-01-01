@@ -134,9 +134,25 @@ describe('RecipeBrowser list window', () => {
     assert.ok(document.activeElement === input, 'Up from the first row returns to the search');
   });
 
+  it('leaves Down to an input method while it is composing', async () => {
+    const target = await harness.mount({ recipes: recipesOf(3), totalCount: 3 });
+    const input = target.querySelector(':scope .crafting-browser-search input');
+    input.focus();
+    const event = new globalThis.KeyboardEvent('keydown', {
+      key: 'ArrowDown',
+      bubbles: true,
+      cancelable: true,
+    });
+    Object.defineProperty(event, 'isComposing', { value: true });
+    input.dispatchEvent(event);
+    await settle();
+    assert.ok(!event.defaultPrevented);
+    assert.ok(document.activeElement === input, 'focus stays in the search');
+  });
+
   it('stops at the last row instead of wrapping', async () => {
     const target = await harness.mount({ recipes: recipesOf(3), totalCount: 3 });
-    const button = target.querySelector('[data-recipe-id="r2"] .crafting-recipe-row-main');
+    const button = target.querySelector(':scope [data-recipe-id="r2"] .crafting-recipe-row-main');
     button.focus();
     pressKey(button, 'ArrowDown');
     await settle();
@@ -171,7 +187,9 @@ describe('RecipeBrowser list window', () => {
       recipes: recipesOf(400),
       totalCount: 400,
       renderedRows: 150,
-      onRenderedChange: (count) => seen.push(count),
+      onRenderedChange: (count) => {
+        seen.push(count);
+      },
     });
     assert.equal(rowsIn(target).length, 150, 'a returning page draws as many as it had');
     assert.equal(seen.at(-1), 150);

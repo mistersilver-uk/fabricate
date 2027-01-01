@@ -360,7 +360,7 @@ describe('Crafting details pane dismissal (mounted)', () => {
     });
 
     it('keeps a selection that a filter merely hides', async () => {
-      const { store, calls } = spied({ visibleRecipes: [], pageItems: [] });
+      const { store, calls } = spied({ visibleRecipes: [] });
       await start(store);
       await settle();
       assert.deepEqual(calls.select, []);

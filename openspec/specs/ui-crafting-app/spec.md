@@ -88,7 +88,7 @@ and the browse half is the one that scales with the corpus.
   `{ summaries, total, counts }`, where each summary is the
   canonical recipe summary (`data-models/spec.md` § Summary Projections) for the viewer's
   audience.
-  Search, the favourite / craftable / system / category filters, the A–Z sort
+  Search, the favourite / craftable / system / category filters and the A–Z sort
   all run against those rows, so the list is chosen before any expensive work.
 - **Building the rows performs no exact craftability evaluation, at any corpus size.**
   A row's material verdict is the indexed availability projection over one per-pass inventory
@@ -998,7 +998,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - Each row shows the recipe's art and name, its status, where it is filed and its cart and star buttons.
   A recipe filed under a child category reads `Parent › Child` beside its crafting system's glyph.
   A `general` recipe, or one with no category, shows its crafting system's name there instead, so a row is never unfiled.
-  The crafting system's name is the glyph's title and is in the row's text for assistive technology.
+  The crafting system's name is the glyph's title, and the row's button names the recipe, its status, where it is filed and its crafting system for assistive technology.
 - A category filter dropdown sits above the crafting-system filter.
 - The category dropdown is client-local browse state with an "All categories" default.
 - Its options are keyed by folded name, so case variants are one option: every category a visible recipe is filed under, and every parent of one.

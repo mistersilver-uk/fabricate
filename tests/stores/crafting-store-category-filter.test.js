@@ -62,10 +62,12 @@ describe('craftingStore category filter', () => {
         ['general', 0],
       ]
     );
-    store.setPage(2);
+    store.setRenderedRows(120);
+    const epoch = store.listEpoch;
     store.setCategoryFilter('Smithing');
     flushSync();
-    assert.equal(store.page, 0, 'choosing a category returns to the first page');
+    assert.equal(store.renderedRows, 0, 'choosing a category starts the list over');
+    assert.notEqual(store.listEpoch, epoch);
     assert.deepEqual(visible(store), ['blade']);
     assert.equal(store.categoryFilter, 'smithing');
   });
