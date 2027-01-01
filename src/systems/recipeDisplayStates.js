@@ -424,12 +424,11 @@ function buildEssenceOptionChoice(recipe, deps, group, option, optionIndex, cont
  * keyed by. */
 function allOfPartCard(recipe, deps, part, index, context) {
   const { availableItems, affordCurrency, currencyUnits } = context;
-  const { componentId, isTag, isEssence } = resolveIngredientVisual(recipe, deps, part);
+  const { componentId, isTag } = resolveIngredientVisual(recipe, deps, part);
   return {
     ...buildOptionChoice(recipe, deps, part, index, availableItems, affordCurrency, currencyUnits),
     componentId: componentId ?? null,
     ...(isTag && { isTag }),
-    ...(isEssence && { isEssence }),
     description: resolveIngredientDescription(recipe, deps, part),
   };
 }
