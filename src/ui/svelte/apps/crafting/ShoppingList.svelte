@@ -1,11 +1,11 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  ShoppingList is the default right-column body: an acquisition planner. It always
-  shows three summary cards (planned recipes / missing components / unavailable
-  tools), then either an empty state or three cards — the recipe queue (left-click a
-  row to add one, right-click to remove one, × to drop it), the components still to
-  acquire (missing ingredients + missing essences only), and the tools to acquire or
-  repair. Fully-owned components never appear.
+  ShoppingList is the shopping page: an acquisition planner. It always shows three summary
+  cards (planned recipes / missing components / unavailable tools), then either an empty state or
+  three cards — the recipe queue (left-click a row to add one, right-click to remove one, the
+  open button to show its details, × to drop it), the components still to acquire (missing
+  ingredients + missing essences only), and the tools to acquire or repair.
+  Fully-owned components never appear.
 -->
 <script>
   import IconButton from '../../components/IconButton.svelte';
@@ -27,6 +27,7 @@
     onIncrement = null,
     onDecrement = null,
     onRemove = null,
+    onOpen = null,
     onClear = null,
   } = $props();
 
@@ -44,12 +45,9 @@
   // Missing ingredient components + missing essences, folded into one acquire list.
   // Only shortfalls appear (satisfied entries drop out entirely).
   //
-  // Every row's `key` is the one the aggregator stamped. It is not re-derived here: a coarser
-  // identity rule would collapse two entries the aggregator deliberately kept apart — a
-  // currency cost and a same-description item — onto one key, and Svelte answers a repeated
-  // `{#each}` key with `each_key_duplicate`, thrown in the production branch too. With no
-  // `<svelte:boundary>` anywhere under `src/`, that takes down the whole crafting app, not
-  // the row.
+  // Every row's `key` is the one the aggregator stamped, never re-derived: a coarser rule would
+  // collapse a currency cost and a same-description item onto one key, and a repeated `{#each}`
+  // key throws `each_key_duplicate` in production too.
   const acquireComponents = $derived(
     [
       ...ingredients.filter((ing) => ing?.satisfied !== true).map(ingredientRow),
@@ -233,19 +231,8 @@
   </div>
 
   {#if isEmpty}
-    <!--
-      The pane's fill is the caller's, the panel is the primitive's. This is not a one-line
-      note: it is a glyph over a centred sentence standing in for the whole planner column,
-      which is the same rendered shape as the inventory inspector's no-selection pane and takes
-      the same answer. `EmptyState` is padding-driven and declares no height; its `fill` prop
-      stretches the panel itself and `contextClass`, "whose rules live in the global sheet",
-      would put a player-view fill in `styles/fabricate.css`, and neither centres the panel in
-      a growing slot. So `.crafting-shopping-empty` is a
-      caller-owned wrapper declaring the fill and the centring and nothing else.
-
-      The hook sits on the wrapper, so it renders `data-crafting-shopping-empty=""` rather than
-      the `="true"` a bare hook on the `<EmptyState>` tag renders.
-    -->
+    <!-- The wrapper owns the fill and the centring; the panel is the primitive's. The hook sits on
+         the wrapper, so it renders `data-crafting-shopping-empty=""`. -->
     <div class="crafting-shopping-empty" data-crafting-shopping-empty>
       <EmptyState
         icon="fas fa-cart-shopping"
@@ -281,6 +268,15 @@
                     <span class="crafting-shopping-entry-name">{entry.name}</span>
                     <span class="crafting-shopping-entry-qty">×{entry.quantity}</span>
                   </button>
+                  <IconButton
+                    role="ghost"
+                    class="crafting-shopping-open"
+                    ariaLabel={localize('FABRICATE.App.Crafting.Shopping.Open', {
+                      name: entry.name,
+                    })}
+                    onclick={() => onOpen?.(entry.recipeId)}
+                    icon="fas fa-arrow-right"
+                  />
                   <IconButton
                     role="ghost"
                     class="crafting-shopping-remove"
@@ -369,12 +365,16 @@
     gap: var(--fab-space-3);
     height: 100%;
     min-height: 0;
-    padding: var(--fab-space-4);
-    box-sizing: border-box;
   }
 
+  /* The page carries the inset, so the title starts where the library's does. */
+  /* One line tall, so the heading keeps the library heading's height whether or not the taller
+     Clear button, centred on it, is there; the padding keeps that button off the tiles. */
   .crafting-shopping-head {
     flex: 0 0 auto;
+    box-sizing: content-box;
+    height: 1lh;
+    padding-bottom: var(--fab-space-3);
     display: flex;
     align-items: center;
     justify-content: space-between;

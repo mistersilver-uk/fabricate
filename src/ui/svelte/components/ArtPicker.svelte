@@ -41,6 +41,14 @@
   } = $props();
 
   const classes = $derived(['fab-art-picker', extraClass].filter(Boolean).join(' '));
+  let tile = $state(null);
+
+  // Clearing removes this button, so focus moves to the tile first.
+  function clear(event) {
+    tile?.focus();
+    onClear(event);
+  }
+
   const showClear = $derived(Boolean(art) && typeof onClear === 'function' && Boolean(clearLabel));
 </script>
 
@@ -57,6 +65,7 @@
     </span>
   {:else}
     <button
+      bind:this={tile}
       type="button"
       class="fab-art-picker-tile"
       class:is-empty={!art}
@@ -79,7 +88,7 @@
         type="button"
         class="fab-art-picker-clear"
         data-keyboard-focus="true"
-        onclick={onClear}
+        onclick={clear}
         {...clearProps}
       >
         <i class="fas fa-xmark" aria-hidden="true"></i>

@@ -25,7 +25,7 @@ They craft, brew in the **Alchemy** tab, gather, salvage components and follow e
 - **Something is not behaving.**
   Find the symptom in [Troubleshooting]({% link help/troubleshooting.md %}).
 
-{% include screenshot.html case="fabricate-app-shell" caption="The player window, with the recipe browser, the selected recipe, and the shopping list side by side." %}
+{% include screenshot.html case="fabricate-app-shell" caption="The player window on its Crafting tab." %}
 
 A GM builds everything in the Crafting Admin panel.
 The GM opens it with **Manage Crafting Systems** in the **Items** sidebar.

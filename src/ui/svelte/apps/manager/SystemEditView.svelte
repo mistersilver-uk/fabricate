@@ -22,6 +22,7 @@
   import StatusToggle from '../../components/StatusToggle.svelte';
   import { localize } from '../../util/foundryBridge.js';
   import SystemEditorTabs from './system/SystemEditorTabs.svelte';
+  import SystemArtField from './system/SystemArtField.svelte';
   import SystemOverviewView from './SystemOverviewView.svelte';
   import {
     hasFeatureKey,
@@ -52,9 +53,9 @@
     onSelectIssue = () => {},
     onShowSystemOverview = () => {},
     onSaveDetails = () => {},
-    // Lift the identity draft (Name + Description) up to the root so the Manager
-    // route-exit guard can persist it on a Save-and-navigate. Emitted on every
-    // input, mirroring the essence/component `onDraftChange` → root draft pattern.
+    onPickImagePath = null,
+    // Lift the identity draft (Name, Description, Image) up to the root so the route-exit
+    // guard can persist it on a Save-and-navigate, as the essence/component drafts do.
     onDetailsChange = () => {},
     // Report the local dirty state up so the root can gate the route-exit guard. This
     // is the root's ONLY dirtiness signal: the comparison is against the live
@@ -140,15 +141,11 @@
 
   let systemNameValue = $state('');
   let systemDescriptionValue = $state('');
+  let systemImgValue = $state('');
 
-  // Seed the local inputs from the persisted system on IDENTITY change only (or a
-  // root-driven `reseedNonce` bump on discard), never on every `selectedSystem`
-  // reference change. The admin store publishes `viewState` twice on refresh (a
-  // sync publish then an async-enriched publish with a NEW `selectedSystem` object
-  // of the same id); a reference-triggered reseed would overwrite the GM's
-  // un-saved keystrokes on that second publish (and on any unrelated mid-edit
-  // refresh, e.g. a feature toggle). Gating on id/nonce keeps the typed value and
-  // lets `detailsDirty` clear naturally after Save re-publishes the projection.
+  // Seed the local inputs on IDENTITY change only (or a root `reseedNonce` bump on discard), never
+  // on a `selectedSystem` reference change: the store republishes a NEW object of the same id on
+  // refresh, and reseeding then would overwrite the GM's unsaved edits.
   let lastSeededSystemId = $state(null);
   let appliedReseedNonce = $state(0);
   $effect(() => {
@@ -158,18 +155,20 @@
       appliedReseedNonce = reseedNonce;
       systemNameValue = selectedSystem?.name ?? '';
       systemDescriptionValue = selectedSystem?.description ?? '';
+      systemImgValue = selectedSystem?.img ?? '';
     }
   });
 
   const detailsDirty = $derived(
     (systemNameValue ?? '') !== (selectedSystem?.name ?? '') ||
-      (systemDescriptionValue ?? '') !== (selectedSystem?.description ?? '')
+      (systemDescriptionValue ?? '') !== (selectedSystem?.description ?? '') ||
+      (systemImgValue ?? '') !== (selectedSystem?.img ?? '')
   );
 
   // One-way up: mirror the typed values into the root draft and report dirtiness so
   // the route-exit guard can Save (from the lifted draft) or Discard on navigate.
   $effect(() => {
-    onDetailsChange(systemNameValue, systemDescriptionValue);
+    onDetailsChange(systemNameValue, systemDescriptionValue, systemImgValue);
   });
   $effect(() => {
     onDirtyChange(detailsDirty);
@@ -199,7 +198,7 @@
 
   function handleSubmit(event) {
     event.preventDefault();
-    onSaveDetails(systemNameValue, systemDescriptionValue);
+    onSaveDetails(systemNameValue, systemDescriptionValue, systemImgValue);
   }
 
   async function handleToggleFeature(feature) {
@@ -285,6 +284,7 @@
                   </div>
                 </div>
                 <div class="manager-edit-grid">
+                  <SystemArtField bind:img={systemImgValue} {onPickImagePath} />
                   <Field as="label" for="manager-system-name">
                     <span>{text('FABRICATE.Admin.SystemSettings.Name', 'Name')}</span>
                     <input id="manager-system-name" type="text" bind:value={systemNameValue} />

@@ -128,7 +128,7 @@ export const CASES = Object.freeze([
     smokeLabels: ['fabricate-app-shell'],
     reaches: 'exact',
     query: { tab: 'crafting' },
-    steps: [],
+    steps: [{ selector: '[data-crafting-page-link="shopping"]' }],
     // The shopping list's hero panel pads the specimen's 16 on every side.
     expectLayout: {
       controls: [

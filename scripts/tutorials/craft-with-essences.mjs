@@ -16,7 +16,7 @@ const editRules = (name) =>
 const ADD_INGREDIENT = '[data-recipe-add="ingredient"]';
 const RULES = '#manager-nav-component-rules';
 /** The essence pool in the player's recipe. */
-const POOL = [480, 395, 880];
+const POOL = [715, 395, 880];
 /** A component's essence amounts, in its rules. */
 const AMOUNTS = [225, 260, 900];
 

@@ -1842,6 +1842,7 @@ test('a converted select file renders no native <select>, marked or not', () => 
     'src/ui/svelte/apps/manager/BulkEditSelect.svelte',
     'src/ui/svelte/apps/manager/scoped/EntityListInspectorFrame.svelte',
     'src/ui/svelte/apps/crafting/RecipeBrowser.svelte',
+    'src/ui/svelte/apps/crafting/CraftingFilters.svelte',
     'src/ui/svelte/apps/inventory/InventoryFilters.svelte',
     'src/ui/svelte/apps/inventory/detail/InventoryBookDetail.svelte',
     'src/ui/svelte/apps/inventory/detail/InventorySystemSelector.svelte',

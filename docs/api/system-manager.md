@@ -34,7 +34,7 @@ GM only.
 
 | Parameter | Type | Description |
 |:----------|:-----|:------------|
-| `data` | `object` | System configuration (name, description, resolutionMode, features, essenceDefinitions, etc.) |
+| `data` | `object` | System configuration (name, description, img, resolutionMode, features, essenceDefinitions, etc.) |
 
 **Returns:** `Promise<object>`
 
@@ -61,6 +61,7 @@ const mgr = game.fabricate.getCraftingSystemManager();
 const system = await mgr.createSystem({
   name: 'Alchemy',
   description: 'Brew potions and elixirs',
+  img: 'icons/tools/alchemy/flask.webp', // optional picture path; omitted when there is none
   resolutionMode: 'simple',
   features: {
     recipeCategories: true,

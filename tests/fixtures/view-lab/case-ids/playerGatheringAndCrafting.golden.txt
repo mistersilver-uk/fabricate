@@ -103,6 +103,7 @@ player-crafting-progressive-fixed
 player-crafting-progressive-stacked
 player-crafting-progressive-narrow
 player-crafting-stacked
+player-crafting-drawer-open
 player-crafting-iterative-not-started
 player-crafting-iterative-started
 player-crafting-iterative-in-progress

@@ -18,6 +18,7 @@
     createSystemsBrowserState,
   } from '../../../model/managerBrowserViewState.js';
   import { createBrowserPageWindow } from './browserListState.svelte.js';
+  import SystemArt from './system/SystemArt.svelte';
 
   let {
     systems = [],
@@ -272,7 +273,7 @@
                 onclick={() => selectRow(system.id)}
               >
                 <span class="manager-system-icon" aria-hidden="true">
-                  <i class="fas fa-layer-group"></i>
+                  <SystemArt img={system.img} />
                 </span>
                 <span class="manager-system-copy">
                   <span class="manager-system-name" title={systemDisplayLabel(system, systemLabels)}

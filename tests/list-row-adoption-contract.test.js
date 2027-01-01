@@ -20,7 +20,7 @@ const ROLE_BUTTON_SITES = Object.freeze(['src/ui/svelte/components/LogList.svelt
 /** Player app templates writing an `aria-pressed`, or handing one to a primitive. */
 const OWN_PRESSED_SITES = Object.freeze([
   'src/ui/svelte/apps/InteractableConfigRoot.svelte',
-  'src/ui/svelte/apps/crafting/RecipeBrowser.svelte',
+  'src/ui/svelte/apps/crafting/CraftingFilters.svelte',
   'src/ui/svelte/apps/crafting/RecipeListRow.svelte',
 ]);
 

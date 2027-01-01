@@ -22,6 +22,7 @@ To hand systems to other GMs as an installable Foundry module, see [Publish as a
 
 Your browser downloads a file named `fabricate-<system name>-<date>.json`, and a message names the system and its recipe count.
 There is nothing to choose, and the export does not change the system.
+The file keeps the system's picture, and so do importing as a new copy and publishing as a module.
 
 ## Import a system
 
@@ -46,7 +47,7 @@ The mode decides what happens then.
 | Mode | When the system already exists |
 |:-----|:-------------------------------|
 | **Skip if system already exists** | Nothing is imported or changed, and a message says the system was skipped, with no report. |
-| **Overwrite existing system and recipes** | The existing system takes the file's version. |
+| **Overwrite existing system and recipes** | The existing system takes the file's version, and keeps its own picture when the file has none. |
 | **Import as new copy** | The file is imported as a separate system. |
 
 When the world does not have the system yet, every mode creates it.

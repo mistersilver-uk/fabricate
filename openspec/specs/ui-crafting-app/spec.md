@@ -974,8 +974,8 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 
 #### Recipe List
 
-- A search box plus the favourites-only, craftable-only, crafting-system, and
-  category filter controls narrow the list.
+- A search box above the list narrows it.
+  The favourites-only, craftable-only, crafting-system and category controls in the left column narrow it further.
 - Each row shows a neutral category badge for non-`general` categories, in both the
   normal and the uncraftable row layouts.
 - The badge is suppressed for `general` recipes so the default bucket is not tagged
@@ -1218,9 +1218,9 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
 
 #### Shopping List Panel
 
-- Session-scoped aggregation of materials needed for queued recipes.
+- Session-scoped aggregation of materials needed for queued recipes, drawn as the shopping page (§Crafting Layout).
 - A chosen All-of option is shopped as its parts, each merged with the other rows that name the same material.
-- Shown only on the Crafting tab.
+- Shown as the shopping page of the Crafting tab.
 - Essence shortages from first-class ingredient states and legacy set-level essence states retain the first nonblank GM-authored icon across aggregation.
   Later blank values do not erase it.
   Render-time canonical normalization uses `DEFAULT_ESSENCE_ICON` when the retained value is missing or unusable, without changing need/have totals.
@@ -1234,21 +1234,61 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
 - A currency row that presents no affordability verdict — whether because the world's configuration refused it or because the aggregate was never established — SHALL NOT count toward the missing-components total.
   That total names components the player can go and acquire, and neither row is one.
 
-#### Details Pane and Run Summary
+#### Crafting Layout
 
-- No recipe is selected when the tab opens, and the recipe list takes the width the pane would hold.
-  A starting selection still opens its recipe.
-- A recipe's details open in a pane beside the list, a labelled region named for the recipe, with a close button in its top-right corner level with the header.
-  Where the view is stacked (1024px wide or less), opening a recipe by the player scrolls the pane into view, at once under reduced motion, and never on first mount or when the selection did not change.
+- The Crafting tab has three regions: a left column, a main page and a details pane.
+  The column holds the pages and, while the recipe library is open, the recipe filters.
+  The main page is the recipe library or the shopping list.
+  There is no right-hand column.
+- The column's pages are **All recipes** and **Shopping list**, drawn as the shared navigation's labelled rows with the current page marked.
+  The shopping row shows how many recipes are queued.
+  Below them the library's filters (category, crafting system, favourites and craftable) work as they did beside the list.
+  The filters are not drawn on the shopping page.
+- The open page is per window and is not saved.
+  The library is the page when the tab opens.
+  Adding a recipe to the shopping list from a row does not change the page.
+  Changing the selected character keeps the open page.
+- The shopping page holds the shopping list at the page's width, and opening a queued recipe from it opens the details pane beside it.
+- No recipe is selected when the tab opens, and the page takes the width the pane would hold.
+  A starting selection still opens its recipe, and one that arrives while the shopping list is the page turns to the library first so the recipe's row is revealed.
+- A recipe's details open in a pane beside the page, a labelled region named for the recipe, with a close button in its top-right corner level with the header.
   The pane shows while a recipe is selected, and while a Run Summary is showing with nothing selected, so a spent one-use recipe still reports its result.
-- Closing the pane clears the selection and returns focus to the recipe's row, or to the search field when that row is no longer listed.
-  Escape steps back one layer at a time: a modal, popover or search text the player is editing takes it first, then an open requirement closes, then the pane closes.
-  An Escape that closes a requirement or the pane is stopped, so Foundry's own Escape does not close the window, and a requirement closed this way does not open again at once.
+- At a content width of 960px or less one pane shows at a time, and the breakpoint is a container query on the layout's content box.
+  An open recipe's details replace the page, and closing them returns the page with its scroll position and focus kept.
+  In this mode the pane's corner close button gives way to a labelled "Close recipe" button at the pane's top left, so exactly one close control shows at any width.
+  The left column becomes a drawer opened by a **Browse** button at the top of the page.
+- While the drawer is open the rest of the crafting area is inert, a scrim button named "Close menu" closes it, and focus moves into it and returns to Browse when it closes.
+  Choosing a page closes the drawer, and changing a filter keeps it open.
+  Closing it while details replace the page moves focus to the pane's close control, because Browse is out of reach then.
+  Growing the window past the breakpoint closes it.
+- Closing the pane clears the selection and returns focus to the recipe's row, to its open button on the shopping page, or to the search field when neither is shown.
+  A queued recipe's open button names the recipe and is a separate control from the one that removes it.
+- Escape steps back one layer at a time: a modal, a popover, the drawer, search text the player is editing, an open requirement, then the pane.
+  An Escape that closes the drawer, a requirement or the pane is stopped, so Foundry's own Escape does not close the window, and a requirement closed this way does not open again at once.
   Closing while a craft is running keeps that craft's summary, which shows when the craft ends.
 - A selection the listing no longer holds, with no Run Summary pinned for it, is cleared; a recipe a filter merely hides stays selected.
+
+##### Scenario: The window is narrow and a recipe is open
+
+- **WHEN** the content width is 960px or less and a recipe is open
+- **THEN** the details show and the page is hidden and inert
+- **AND** closing the details shows the page at the scroll position it had and returns focus to the recipe's row
+
+##### Scenario: The drawer is open
+
+- **WHEN** the player presses Browse at a content width of 960px or less
+- **THEN** the left column shows over the page with a "Close menu" scrim beside it, the page and the pane are inert and focus is inside the column
+- **AND** pressing Escape closes the drawer first, returns focus to Browse and leaves the details pane open
+
+##### Scenario: A page is chosen from the drawer
+
+- **WHEN** the player chooses the shopping list in the open drawer
+- **THEN** the drawer closes and the shopping list is the page
+
+#### Run Summary
+
 - A Run Summary shows only for the character who was selected when the craft started, and comes back for that character, undismissed, after another was chosen.
   Entering the tab as another character shows none of it.
-- The shopping list keeps the right column beside the pane.
 - The **Run Summary** is a card at the top of the pane, above the recipe's details, with the **Discovery** notices inside it.
   It shows for the selection or the recipe just crafted when that recipe has a craft outcome recorded in session state and not yet dismissed.
 - The Run Summary stays up for the recipe just crafted after the craft removes it from the listing (a spent one-use scroll): it keeps that recipe's name and art and its result, and the empty state does not replace it.

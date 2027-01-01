@@ -546,6 +546,15 @@ A copy-mode import mints a new system id, so its characters start from the polic
 
 `CraftingSystem.exportVersion` (`data-models/spec.md` CraftingSystem requirement 38) MUST round-trip through keep-mode `export → import → export` and MUST be kept by copy-mode import, and an ABSENT value MUST stay absent.
 
+`CraftingSystem.img` (`data-models/spec.md` CraftingSystem requirement 39) MUST round-trip through keep-mode `export → import → export` and MUST be kept by copy-mode import, and an ABSENT one MUST stay absent on a newly created system.
+An overwrite import of a payload with no `img` keeps the existing system's picture, as it keeps every system field the payload omits.
+An imported `img` is untrusted input: it passes through the system normalizer, which keeps a non-blank string trimmed and drops any other value.
+
+#### Scenario: A system picture round-trips
+
+- **WHEN** a system with a picture is exported and imported in keep mode and in copy mode
+- **THEN** the imported system carries the same trimmed picture path, and a system with no picture imports with no `img` key
+
 `Component.complications` MUST round-trip under keep mode in full, macro uuids included, and an ABSENT `complications` MUST stay absent — absence and an empty list are the same state by `data-models/spec.md` § Component requirement 20, so a round trip that materialized an empty array would be inventing a key the normalizer refuses to write.
 
 ## Out of Scope

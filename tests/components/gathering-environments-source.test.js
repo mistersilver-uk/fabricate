@@ -20,7 +20,6 @@ const appSource = read('../../src/ui/SvelteFabricateApp.svelte.js');
 const viewSource = read('../../src/ui/svelte/apps/gathering/GatheringView.svelte');
 const responsiveViewSources = [
   ['gathering', viewSource, '220px'],
-  ['crafting', read('../../src/ui/svelte/apps/crafting/CraftingView.svelte'), '220px'],
   ['alchemy', read('../../src/ui/svelte/apps/alchemy/AlchemyView.svelte'), '240px'],
 ];
 const journalSource = read('../../src/ui/svelte/apps/journal/JournalView.svelte');

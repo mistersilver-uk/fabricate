@@ -98,23 +98,11 @@ export function createCraftingStore({ services } = {}) {
   // heldItemId } } }`, empty for the default resolution. Kept across a set switch and reset with
   // the recipe; readers take `selectedIngredientOptions`, the selected set's alone.
   let ingredientOptionsBySet = $state({});
-  // The player's essence funding, keyed by the composed scope key
-  // (`setId` plus the model's active step id) → `{ [itemKey]: units }`. The engine
-  // consumes per set per step, so the pool is scoped the same way; a set-only key
-  // would carry a step-1 allocation into a step-2 craft.
-  //
-  // KEY PRESENCE IS THE "the player has funded this scope themselves" MARKER —
-  // deliberately the same idiom `selectedIngredientOptions` uses to tell an untouched
-  // choice from an explicitly made one, rather than a second parallel flag map that
-  // could drift out of step with the allocation it describes. A scope with no key
-  // defers to the resolver's greedy suggestion; a scope whose key maps to `{}` is an
-  // explicitly EMPTIED pool and is sent as exactly that.
-  //
-  // Reading the VALUE cannot tell the two apart, because `setEssenceAllocation`
-  // deletes a carrier's entry at zero: a player who zeroes their last allocated
-  // carrier leaves `{}` behind, and a `length > 0` test reads that as "no allocation
-  // at all" and silently snaps the pool back to the suggestion they just cleared —
-  // a control that appears to work while its value goes nowhere.
+  // The player's essence funding, keyed by the composed scope key (`setId` plus the active step
+  // id) → `{ [itemKey]: units }`, because the engine consumes per set per step.
+  // Key presence marks a scope the player funded themselves: a scope with no key defers to the
+  // resolver's suggestion, and a key mapping to `{}` is an emptied pool sent as exactly that.
+  // Reading the value cannot tell them apart, since a zeroed carrier leaves `{}` behind.
   let selectedEssenceAllocation = $state({});
   // The chooser the player last opened, as `${scopeKey}:${slotId}`. Stored raw and
   // RE-VALIDATED on read (see `openSlotId`): a bare sticky key opens a stale — or
@@ -136,6 +124,8 @@ export function createCraftingStore({ services } = {}) {
   let craftableOnly = $state(false);
   let systemFilter = $state(null);
   let categoryFilter = $state(null);
+  // The open page, per window and never saved.
+  let screen = $state('library');
 
   /** Resolve the current component-source actor ids, preferring the sibling store. */
   function currentSourceIds() {
@@ -423,10 +413,7 @@ export function createCraftingStore({ services } = {}) {
     selectedIngredientSetId = null;
     ingredientOptionsBySet = {};
     resetRequirementSelection();
-    // Hydrate the exact detail here, on the click, rather than leaving it to the first
-    // reader. The derive below would fetch it anyway, so this buys no
-    // correctness — it buys attribution: the round-trip happens inside the interaction that
-    // asked for it instead of inside whichever render happened to read the model first.
+    // Hydrated on the click, so the round-trip belongs to the interaction that asked for it.
     hydrateDetail(selectedRecipeId);
   }
 
@@ -860,6 +847,12 @@ export function createCraftingStore({ services } = {}) {
     },
     get shoppingAggregate() {
       return shoppingAggregate;
+    },
+    get screen() {
+      return screen;
+    },
+    setScreen(next) {
+      screen = next === 'shopping' ? 'shopping' : 'library';
     },
     load,
     select,

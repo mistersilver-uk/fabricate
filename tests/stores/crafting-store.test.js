@@ -120,7 +120,7 @@ const CRAFTING_STORE_SHAPE = {
     'page', 'pageCount', 'pageItems', 'pageSize', 'progressiveOrders', 'railSlots', 'search',
     'selectedCraftability', 'selectedEssenceAllocation', 'selectedIngredientOptions',
     'selectedIngredientSetId', 'selectedRecipe', 'selectedRecipeId', 'selectedSet',
-    'selectedSummary', 'shoppingAggregate', 'shoppingEntries', 'slotAnnouncement', 'stageOrderCustom', 'systemFilter',
+    'screen', 'selectedSummary', 'shoppingAggregate', 'shoppingEntries', 'slotAnnouncement', 'stageOrderCustom', 'systemFilter',
     'visibleRecipes', 'worldTimeTick',
   ],
   methods: [
@@ -128,7 +128,7 @@ const CRAFTING_STORE_SHAPE = {
     'craft', 'decrementShoppingList', 'flushProgressiveOrder', 'load', 'openSlot', 'pickForMe',
     'removeFromShoppingList', 'reorderProgressiveStage', 'resetStageOrder', 'select', 'setCategoryFilter',
     'setCraftableOnly', 'setEssenceAllocation', 'setFavouritesOnly', 'setPage', 'setPageSize',
-    'setSearch', 'setSystemFilter', 'tickWorldTime', 'toggleFavourite',
+    'setScreen', 'setSearch', 'setSystemFilter', 'tickWorldTime', 'toggleFavourite',
   ],
 };
 
@@ -144,12 +144,24 @@ describe('craftingStore', () => {
     compiler.cleanup();
   });
 
-  it('returns exactly the 61 public members the crafting view reads, each still a getter', () => {
+  it('returns exactly the 63 public members the crafting view reads, each still a getter', () => {
     const store = createCraftingStore({ services: makeServices().services });
     const shape = expectedMemberKinds(CRAFTING_STORE_SHAPE);
 
     assert.deepEqual(Object.keys(store).sort(), Object.keys(shape));
     assert.deepEqual(storeMemberKinds(store), shape);
+  });
+
+  it('opens on the library, switches pages, and keeps the page per store', () => {
+    const store = createCraftingStore({ services: makeServices().services });
+    const other = createCraftingStore({ services: makeServices().services });
+    assert.equal(store.screen, 'library');
+    store.setScreen('shopping');
+    flushSync();
+    assert.equal(store.screen, 'shopping');
+    assert.equal(other.screen, 'library', 'another window keeps its own page');
+    store.setScreen('nowhere');
+    assert.equal(store.screen, 'library', 'an unknown page is the library');
   });
 
   it('load fetches the listing with the current actor + source ids and sets loadedOnce', async () => {

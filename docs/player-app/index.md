@@ -52,7 +52,7 @@ See [Crafting Details]({% link player-app/crafting.md %}).
 
 ## Plan a craft
 
-Queue recipes in the **Shopping List**, in the right-hand column of the **Crafting** tab, to see everything you still need to gather or buy.
+Queue recipes in the **Shopping list** page of the **Crafting** tab to see everything you still need to gather or buy.
 See [Shopping List]({% link player-app/shopping-list.md %}).
 
 ## See what you carry

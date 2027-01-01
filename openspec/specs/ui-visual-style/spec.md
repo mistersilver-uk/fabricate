@@ -573,6 +573,8 @@ Responsive layout rules for application bodies must therefore be keyed to the ap
 - The unified player application supports a 1024px minimum window width.
   At that floor, Inventory, Gathering, Crafting, Alchemy, and Journal use their named layout containers to enter one-column narrow mode when the container content-box inline size is 960px or less.
   Narrow mode retains automatic rows, normal vertical scrolling, and each view's existing 220px or 240px minimum column height.
+  Crafting's narrow mode instead shows one pane at a time, with its left column as a drawer (`ui-crafting-app/spec.md` §Crafting Layout).
+  Its layout container reads the same 960px in script as in its container query, so the inert regions and the visible panes agree.
 - The GM `Environments` editor responds to the admin main container width: list/editor panes stack, nested task/result/catalyst layouts collapse, independently scrollable regions remain usable, and save actions stay reachable.
 - The player `Gathering` app responds to its own app container width: active/history regions collapse to one column, task rows reserve icon width, and row metadata stacks without horizontal overflow.
 - The player `Gathering` view's three columns (environments list, centre detail, right inspector) all carry the same non-zero minimum width so the centre column cannot collapse to nothing ahead of the side columns; the three columns scale down together proportionally as the window narrows.
@@ -587,6 +589,7 @@ Responsive layout rules for application bodies must therefore be keyed to the ap
 
 - **WHEN** the player application opens at its 1024px minimum width on Inventory, Gathering, Crafting, Alchemy, or Journal
 - **THEN** the named layout container has a content-box inline size at most 960px and the rendered grid resolves to one column with its existing narrow-mode behaviour
+- **AND** on Crafting the one column holds a single pane, the details replacing the page while a recipe is open
 
 ### Scenario: View Lab capture detects a responsive regression
 

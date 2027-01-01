@@ -86,7 +86,7 @@ const FAMILY = Object.freeze([
  * never the pager, by the host class each needs, which no published closure spells.
  */
 const HAS_HOSTS = Object.freeze({
-  'src/ui/svelte/apps/crafting/CraftingView.svelte: .crafting-view-column-left :global(.crafting-browser-pagination:has(> .fabricate-pagination))':
+  'src/ui/svelte/apps/crafting/CraftingLayout.svelte: .crafting-view-page :global(.crafting-browser-pagination:has(> .fabricate-pagination))':
     'crafting-browser-pagination',
   'src/ui/svelte/apps/gathering/GatheringView.svelte: .gathering-view-column-left :global(.gathering-env-pagination:has(> .fabricate-pagination))':
     'gathering-env-pagination',

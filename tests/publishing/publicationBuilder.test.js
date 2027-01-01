@@ -412,3 +412,18 @@ test('an asset outside the allowed folders warns every system that uses the docu
   }
   assert.equal(result.ok, true);
 });
+
+test('a system picture ships in the published payload verbatim', async () => {
+  const withPicture = payloadA();
+  withPicture.system.img = 'icons/svg/book.svg';
+  const result = await planPublication(
+    input({
+      systems: [
+        { payload: withPicture, exportVersion: '1.0.0' },
+        { payload: payloadB(), exportVersion: '2.0.0' },
+      ],
+    })
+  );
+  assert.equal(publishedPayload(result, 'sys-a').system.img, 'icons/svg/book.svg');
+  assert.equal(Object.hasOwn(publishedPayload(result, 'sys-b').system, 'img'), false);
+});

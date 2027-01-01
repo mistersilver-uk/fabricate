@@ -317,7 +317,7 @@
   let componentEditDraft = $state(null);
   // The System Overview → Settings identity form (Name + Description) stages its typed values in
   // `SystemEditView` locally; they are lifted here so the route-exit guard can Save on navigate.
-  let systemDetailsDraft = $state({ name: '', description: '' });
+  let systemDetailsDraft = $state({ name: '', description: '', img: '' });
   let systemDetailsDirty = $state(false);
   let systemDetailsReseedNonce = $state(0);
   // The edited component's staged progressive difficulty (number or null), saved with its draft.
@@ -2242,10 +2242,8 @@
       finish: async (action) => {
         if (action === 'cancel' || action === false) return false;
         if (action === 'save') {
-          const saved = await store.saveSystemDetails?.(
-            systemDetailsDraft.name,
-            systemDetailsDraft.description
-          );
+          const { name, description, img } = systemDetailsDraft;
+          const saved = await store.saveSystemDetails?.(name, description, img);
           return saved !== false;
         }
         // Discard: bump the reseed nonce so `SystemEditView` reverts its inputs to the persisted
@@ -4672,9 +4670,10 @@
             requestedTabNonce={requestedSystemTabNonce}
             onSelectIssue={overviewLinks.selectIssue}
             onShowSystemOverview={showSystemOverview}
-            onSaveDetails={(name, description) => store.saveSystemDetails?.(name, description)}
-            onDetailsChange={(name, description) => {
-              systemDetailsDraft = { name, description };
+            onSaveDetails={(...details) => store.saveSystemDetails?.(...details)}
+            onPickImagePath={services?.pickImagePath}
+            onDetailsChange={(name, description, img) => {
+              systemDetailsDraft = { name, description, img };
             }}
             onDirtyChange={(dirty) => {
               systemDetailsDirty = dirty;
