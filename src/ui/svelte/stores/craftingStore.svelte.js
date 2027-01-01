@@ -172,9 +172,13 @@ export function createCraftingStore({ services } = {}) {
   const activeCategory = $derived(offeredCategory(availableCategories, categoryFilter));
   // The systems the player has recipes in, for the system filter, rather than the whole library.
   const availableSystems = $derived(listedSystems(summaries));
+  // As with a category, a stored system no longer offered reads as none.
+  const activeSystem = $derived(
+    availableSystems.some((system) => system.id === systemFilter) ? systemFilter : null
+  );
   const libraryFilters = $derived({
     search,
-    systemId: systemFilter,
+    systemId: activeSystem,
     category: activeCategory,
     show,
     times: timeBands,
@@ -787,7 +791,7 @@ export function createCraftingStore({ services } = {}) {
       return filtersActive(libraryFilters);
     },
     get systemFilter() {
-      return systemFilter;
+      return activeSystem;
     },
     get availableSystems() {
       return availableSystems;

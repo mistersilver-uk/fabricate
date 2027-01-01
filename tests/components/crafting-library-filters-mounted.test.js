@@ -8,6 +8,8 @@ import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
 import { flushSync, tick } from '../../node_modules/svelte/src/index-client.js';
+import { timeRunLabels } from '../../src/ui/svelte/apps/crafting/timeBandLabels.js';
+import { formatList, localize } from '../../src/ui/svelte/util/foundryBridge.js';
 import { recipe } from '../helpers/crafting-fixtures.js';
 import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import {
@@ -46,9 +48,29 @@ const SUMMARIES = [
   recipe({ id: 'dagger', name: 'Dagger', browseStatus: 'missingMaterials', durationMinutes: 600 }),
 ];
 
+const FILED = [
+  recipe({
+    id: 'dagger',
+    name: 'Dagger',
+    systemId: 'sys-a',
+    systemName: 'Smithing',
+    category: 'blades',
+    categoryLabel: 'Blades',
+  }),
+  recipe({
+    id: 'tonic',
+    name: 'Tonic',
+    systemId: 'sys-b',
+    systemName: 'Apothecary',
+    category: 'potions',
+    categoryLabel: 'Potions',
+  }),
+];
+const visible = (store) => store.visibleRecipes.map((entry) => entry.id);
+
 let createCraftingStore;
 
-function mountWithStore(favourites = []) {
+function mountWithStore(favourites = [], list = () => SUMMARIES) {
   const services = {
     getSelectedCraftingActorId: () => 'actor-1',
     setSelectedCraftingActorId: () => {},
@@ -57,9 +79,9 @@ function mountWithStore(favourites = []) {
     canEditFavouriteRecipes: () => true,
     listCraftingForActor: async () => ({
       selectedActorId: 'Actor.actor-1',
-      summaries: SUMMARIES,
-      total: SUMMARIES.length,
-      counts: { available: 2, total: SUMMARIES.length },
+      summaries: list(),
+      total: list().length,
+      counts: { available: 2, total: list().length },
     }),
     hydrateCraftingRecipe: () => null,
   };
@@ -180,4 +202,143 @@ describe('Filter recipes on the mounted crafting view', () => {
       })
     );
   });
+
+  it('sums up the ticks on each trigger, neighbouring times as one span', async () => {
+    const { target } = await mountWithStore();
+    await settle();
+    const summary = (hook) => trigger(target, hook).textContent.trim();
+    const label = (id) =>
+      target
+        .querySelector(`:scope [data-crafting-filter-option="${id}"] .crafting-filter-name`)
+        .textContent.trim();
+
+    await tickOption(target, 'show', 'craftable');
+    const craftable = label('craftable');
+    assert.equal(summary('show'), craftable);
+    await tickOption(target, 'show', 'favourites');
+    assert.equal(
+      summary('show'),
+      formatList([craftable, label('favourites')], { style: 'short', type: 'unit' })
+    );
+
+    await tickOption(target, 'time', '0');
+    await tickOption(target, 'time', '30');
+    const span = timeRunLabels(['0', '30'], localize);
+    assert.equal(span.length, 1);
+    assert.equal(summary('time'), span[0]);
+    await tickOption(target, 'time', '480');
+    const runs = timeRunLabels(['0', '30', '480'], localize);
+    assert.equal(runs.length, 2);
+    assert.equal(summary('time'), formatList(runs, { style: 'short', type: 'unit' }));
+  });
+
+  it('ticks Any time only while no time is chosen', async () => {
+    const { target } = await mountWithStore();
+    await settle();
+    const ticked = (id) =>
+      target
+        .querySelector(`:scope [data-crafting-filter-option="${id}"]`)
+        .getAttribute('aria-selected');
+    trigger(target, 'time').click();
+    await settle();
+    assert.equal(ticked('any'), 'true');
+    await tickOption(target, 'time', '30');
+    assert.deepEqual([ticked('any'), ticked('30')], ['false', 'true']);
+    await tickOption(target, 'time', 'any');
+    assert.deepEqual([ticked('any'), ticked('30')], ['true', 'false']);
+  });
+
+  it('unticks every Show option from the menu, which then closes', async () => {
+    const { target, store } = await mountWithStore();
+    await settle();
+    const clear = () => target.querySelector(':scope [data-crafting-filter-clear="show"]');
+    trigger(target, 'show').click();
+    await settle();
+    assert.equal(clear().disabled, true, 'nothing is ticked yet');
+    await tickOption(target, 'show', 'craftable');
+    assert.equal(clear().disabled, false);
+    clear().click();
+    await settle();
+    assert.deepEqual(store.show, []);
+    assert.equal(rows(target).length, 4);
+    assert.ok(!clear(), 'the menu closed');
+    assert.equal(trigger(target, 'show').getAttribute('aria-expanded'), 'false');
+  });
+
+  it('ticks with the keyboard and keeps the menu open', async () => {
+    const { target, store } = await mountWithStore();
+    await settle();
+    const opener = trigger(target, 'show');
+    opener.focus();
+    const press = async (key) => {
+      document.activeElement.dispatchEvent(
+        new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+      );
+      await settle();
+    };
+    await press('ArrowDown');
+    assert.equal(opener.getAttribute('aria-expanded'), 'true');
+    await press('ArrowDown');
+    await press('Enter');
+    assert.equal(store.show.length, 1, 'the row under the cursor is ticked');
+    assert.equal(opener.getAttribute('aria-expanded'), 'true', 'the menu stays open');
+    await press('Enter');
+    assert.deepEqual(store.show, [], 'the same row unticks');
+    assert.equal(opener.getAttribute('aria-expanded'), 'true');
+  });
+
+  it('counts the favourites a tick would list', async () => {
+    const { target, store } = await mountWithStore(['antitoxin', 'barkskin']);
+    await settle();
+    trigger(target, 'show').click();
+    await settle();
+    assert.equal(countOf(target, 'favourites'), 2);
+    await tickOption(target, 'show', 'craftable');
+    assert.equal(countOf(target, 'favourites'), 1, 'only the craftable favourite');
+    assert.equal(store.visibleRecipes.length, 2);
+  });
+
+  it('clears the system and category too, and starts the list over for each', async () => {
+    const { store } = await mountWithStore([], () => FILED);
+    await settle();
+    const epoch = store.listEpoch;
+    store.setCategoryFilter('blades');
+    flushSync();
+    assert.equal(store.listEpoch, epoch + 1);
+    store.setSystemFilter('sys-a');
+    flushSync();
+    assert.deepEqual([store.systemFilter, store.categoryFilter], ['sys-a', 'blades']);
+    assert.deepEqual(visible(store), ['dagger']);
+
+    store.clearFilters();
+    flushSync();
+    assert.deepEqual([store.systemFilter, store.categoryFilter], [null, null]);
+    assert.equal(store.filtersActive, false);
+    assert.equal(visible(store).length, FILED.length);
+  });
+
+  for (const [name, choose] of [
+    ['system', (store) => store.setSystemFilter('sys-a')],
+    ['category', (store) => store.setCategoryFilter('blades')],
+  ]) {
+    it(`reads a chosen ${name} the listing no longer offers as none`, async () => {
+      let listed = FILED;
+      const { store } = await mountWithStore([], () => listed);
+      await settle();
+      choose(store);
+      flushSync();
+      assert.deepEqual(visible(store), ['dagger']);
+
+      listed = FILED.filter((entry) => entry.id !== 'dagger');
+      await store.load();
+      flushSync();
+      assert.deepEqual(visible(store), ['tonic']);
+      assert.equal(store.filtersActive, false);
+
+      listed = FILED;
+      await store.load();
+      flushSync();
+      assert.deepEqual(visible(store), ['dagger'], 'and applies again once it is offered');
+    });
+  }
 });
