@@ -69,3 +69,9 @@ for (const tone of PUBLISHED_TONES) {
     }
   });
 }
+
+for (const tone of PUBLISHED_TONES) {
+  test(`the plain ${tone || 'default'} ink clears 4.5:1 in a selected row on the page ground`, () => {
+    assert.deepEqual(shortfalls(themes, inkOf(tone), ['--fab-surface-active', '--fab-bg-0']), []);
+  });
+}

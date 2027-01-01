@@ -20,7 +20,6 @@ const recipes = Array.from({ length: count }, (_, i) =>
 const store = fakeCraftingStore({
   selectedIndex: params.get('selected') === 'none' ? null : 0,
   recipes,
-  pageItems: recipes.slice(0, 12),
 });
 
 mount(CraftingView, {

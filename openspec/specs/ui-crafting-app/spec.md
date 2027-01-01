@@ -31,8 +31,10 @@ A source-text guard cannot see it: the subscription sites sit within a few hundr
 
 ### Back
 
-The player window's top bar (`ActorSelectTopBar`) offers Back beside the actor picker on every tab the bar shows on, returning to the previous tab with its scroll positions and undoing nothing.
-The shell's Back requirement in `design-system/spec.md` holds its rules; Crafting's own screens join the history in a later change.
+The player window's top bar (`ActorSelectTopBar`) offers Back beside the actor picker on every tab the bar shows on, returning to the previous tab, or to the previous Crafting screen (All recipes or Shopping list), with its scroll positions and undoing nothing.
+Selecting a recipe is not a screen, so Back never steps through selections.
+A screen returned to draws as many library rows as it had drawn, so its scroll position can be restored.
+The shell's Back requirement in `design-system/spec.md` holds its rules.
 
 ### Actor and Sources
 
@@ -86,8 +88,8 @@ and the browse half is the one that scales with the corpus.
   `{ summaries, total, counts }`, where each summary is the
   canonical recipe summary (`data-models/spec.md` § Summary Projections) for the viewer's
   audience.
-  Search, the favourite / craftable / system / category filters, the A–Z sort and pagination
-  all run against those rows, so the page window is chosen before any expensive work.
+  Search, the favourite / craftable / system / category filters and the A–Z sort
+  all run against those rows, so the list is chosen before any expensive work.
 - **Building the rows performs no exact craftability evaluation, at any corpus size.**
   A row's material verdict is the indexed availability projection over one per-pass inventory
   snapshot, and it is an UPPER BOUND: a positive answer means "looks makeable", never "you
@@ -104,13 +106,13 @@ and the browse half is the one that scales with the corpus.
   `presentTools` is the Active Canvas Tool's virtual-present payload or null (`data-models/spec.md` § Session-Scoped Active Canvas Tool); a hydrated model is discarded when it changes.
 - **Only the selection is hydrated.**
   The player app hydrates the selected recipe, and nothing when the player has selected none.
-  A first page's exact-evaluation count is therefore bounded by the page size and MUST be
+  The exact-evaluation count is therefore bounded by one recipe and MUST be
   independent of corpus size.
 - **A hydrated model does not outlive its read pass.**
   It carries exact craftability derived from live actor inventory, so it MUST be discarded
   whenever the listing is refetched — which the app does on mount, on an actor change, after
   a craft, on a scene change, on a world-time tick and on a relevant inventory mutation.
-- **Changing search, a filter or the page never re-hydrates an explicit selection.**
+- **Changing search or a filter never re-hydrates an explicit selection.**
   Those are pure reads over the summary rows, and hydration is memoised per recipe for the
   life of the read pass, so a filter cannot re-hydrate a recipe already hydrated in it.
   A recipe a filter hides stays selected, and nothing hydrates in its place.
@@ -591,7 +593,8 @@ The rail's geometry — a 72px column of labelled 44px icon wells, with the Jour
 - `getFabricateAppClass().show('crafting', { recipeId })` opens the player window on Crafting with that recipe selected, and `show('gathering', { taskId })` with no `environmentId` opens it on Gathering with that task selected (`ui-gathering-app/spec.md` §Task Selection).
 - It holds whether the window is closed, open on another tab, or open on a companion's tab.
 - The recipe or task is resolved against the player's own listing, so one that listing does not carry — hidden, undiscovered or deleted — opens the tab exactly as a plain `show(tab)` does, reveals nothing about it, and shows no message.
-- A listed recipe is selected, and the recipe list turns to the page holding its row and scrolls the row into view at its nearest edge.
+  A recipe request always opens on the recipe list, never the shopping list, whether or not the recipe is listed.
+- A listed recipe is selected, and the recipe list draws enough rows to hold its row, wherever it is in the list, and scrolls the row into view at its nearest edge.
   When the search or filters hide the row, they are cleared first, so the selected recipe always has a marked row on screen.
   They are session state the window does not save, so clearing them changes nothing the player stored.
   A recipe already selected is not re-selected, so its ingredient choices survive.
@@ -982,11 +985,21 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   A row's star favourites the recipe for the character chosen in the top bar, and the favourites shown change with that character.
   A user who may not edit that character's favourites sees the star unavailable with a reason, and another client's change reaches an open window without a reload.
   The favourites-only, craftable-only, crafting-system and category controls in the left column narrow it further.
-- Each row shows a neutral category badge for non-`general` categories, in both the
-  normal and the uncraftable row layouts.
-- The badge is suppressed for `general` recipes so the default bucket is not tagged
-  with a redundant "General" chip; its text is the localized/verbatim `categoryLabel`,
-  never the raw token.
+- The library is one plain scrolling list with no pager, headed "All recipes", in two columns when the page is wide enough and in one when it is not.
+  The columns follow the width of the page, so an open details pane that narrows it returns the list to one column.
+  It is one `role="list"` in reading order, left to right and then down.
+- A count line under the search reads "N recipes", or "N of M recipes" when a filter or the search narrows the list, in the singular for one.
+- The list is drawn in batches so a system with thousands of recipes stays responsive.
+  The first batch is at least 50 rows, and more are drawn as the list scrolls near its end.
+  Counts, search, keyboard movement and a starting selection work on the whole list, drawn or not, and the list exposes `ensureRendered(index)` to draw a row before it is revealed or focused.
+  Changing the search or a filter starts the list over at its first batch and its top; reloading the same listing does not.
+- `/` focuses the search while focus is inside the window and not in a text control or under a modal.
+  Down from the search enters the list, Up and Down step one row in reading order, and Up from the first row returns to the search.
+  Tab still reaches each row's cart and star.
+- Each row shows the recipe's art and name, its status, where it is filed and its cart and star buttons.
+  A recipe filed under a child category reads `Parent › Child` beside its crafting system's glyph.
+  A `general` recipe, or one with no category, shows its crafting system's name there instead, so a row is never unfiled.
+  The crafting system's name is the glyph's title, and the row's button names the recipe, its status, where it is filed and its crafting system for assistive technology.
 - A category filter dropdown sits above the crafting-system filter.
 - The category dropdown is client-local browse state with an "All categories" default.
 - Its options are keyed by folded name, so case variants are one option: every category a visible recipe is filed under, and every parent of one.
@@ -997,7 +1010,6 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - Choosing a parent shows the recipes filed under it and under its children, matched by folded name.
 - A chosen category the listing no longer offers reads as no filter, and applies again once the listing offers it.
 - A switched-off category with a visible recipe is still offered, labelled as before.
-- A recipe row's category badge names the recipe's own category, never its path.
 - Category grouping headers and expandable category folders are explicitly deferred follow-ups.
 - Row status badges from `recipe-visibility/spec.md` evaluation, drawn from the `browseStatus`
   vocabulary:
@@ -1008,7 +1020,20 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   - What is missing, named from the recipe's `requirementGap`
   - Check with your GM (Discovery-Mode teaser-redacted recipe)
 - Each row states its status in words under its name, before where the recipe is filed, so a row says what it lacks without a tooltip.
-  Where both do not fit on one line, the crafting system and category move to a second line before the status is cut short.
+  The status and where the recipe is filed share one line, and where it is filed is cut short before the status is.
+- Every row keeps the neutral tone: a recipe that cannot be crafted takes no danger ground, border, faded picture, scrim or pip.
+  The status is a glyph with plain toned text, never colour alone, in the kind of the recipe's shortfall:
+  - craftable reads in the success tone with a check;
+  - a missing Tool reads in the danger tone with a wrench;
+  - exactly one component group short, with every Tool held, reads in the warning tone with a puzzle piece;
+  - any other shortfall reads in the muted tone with a cube;
+  - in progress reads in the information tone, whatever else the recipe's status is;
+  - otherwise, a check that refuses this character keeps the danger tone;
+  - a redacted teaser reads "Check with your GM" in the information tone and shows no controls, New mark or missing item.
+- Rows are dense, about 48px tall, with a 30px picture, so more recipes are in view at once.
+  The New chip sits beside the recipe's name, and the row's button names it after the status.
+- A row's cart button is pressed, and reads "Remove from shopping list", while the recipe is on the list, and pressing it takes the recipe off through the shopping page's removal, with the same Undo that restores its quantity.
+- The search box reads "Search these recipes".
 
 #### Recipe Detail
 
@@ -1045,7 +1070,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
     - the body is one strip headed "In progress: {step}", or "In progress" alone for an unnamed single step, stating the counters the viewer may see and "Session {session} next", and the pane shows no material shortfall, status, scrim, blocker or requirement table;
     - it continues the actor's first active workpiece of the recipe, so a second start is not offered;
     - a counter the viewer may not see states nothing, and an unreadable run states no counters or session but is still continued, never restarted;
-    - the recipe's browser row states no status either: no danger tone, pip, scrim or status chip, and its accessible name reads "In progress".
+    - the recipe's browser row states "In progress" in the information tone, with no danger ground, pip or scrim, and its accessible name includes it.
   - An iterative recipe shows no run summary or roll result in either face; its outcome is the Journal's.
   - A redacted teaser shows its header only, in both faces.
 - Show the `modeLabel` rather than the raw mode token.
@@ -1309,6 +1334,7 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
 #### Crafting Layout
 
 - The Crafting tab has three regions: a left column, a main page and a details pane.
+  The main page and the details pane stand on the page ground, and the left column is a rail one step lighter.
   The column holds the pages and, while the recipe library is open, the recipe filters.
   The main page is the recipe library or the shopping list.
   There is no right-hand column.

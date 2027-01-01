@@ -170,7 +170,7 @@
   }
 
   /* No padding or gap of its own: each region carries its own inset, and the page and pane run
-     flush to the content area's edges so the recipe pager can close the page on the pane's rule. */
+     flush to the content area's edges. */
   .crafting-view-grid {
     position: relative;
     display: grid;
@@ -179,7 +179,7 @@
     height: 100%;
     min-height: 0;
     box-sizing: border-box;
-    background: var(--fab-surface);
+    background: var(--fab-bg-0);
     color: var(--fab-text);
   }
 
@@ -207,16 +207,9 @@
     padding: var(--fab-space-4);
   }
 
-  /* The pager bleeds through the page's padding to the column rule, the window's bottom edge and
-     the pane's rule; with no bar rendered, the padding stands. */
-  .crafting-view-page :global(.crafting-browser-pagination:has(> .fabricate-pagination)) {
-    margin: 0 calc(-1 * var(--fab-space-4)) calc(-1 * var(--fab-space-4));
-  }
-
   .crafting-view-pane {
     grid-area: 1 / 3 / -1;
     border-left: 1px solid var(--fab-border);
-    background: var(--fab-surface-soft);
     overflow: hidden;
   }
 

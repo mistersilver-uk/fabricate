@@ -107,4 +107,48 @@ export function craftingRowStatusLabel(recipe) {
   return gapWording ?? { key: craftingRecipeStatus(status).labelKey };
 }
 
+const ROW_KIND = Object.freeze({
+  CRAFTABLE: 'craftable',
+  TOOL: 'tool',
+  NEAR: 'near',
+  SHORT: 'short',
+  IN_PROGRESS: 'in-progress',
+  REDACTED: 'redacted',
+});
+
+const ROW_KIND_PRESENTATION = Object.freeze({
+  [ROW_KIND.CRAFTABLE]: Object.freeze({ tone: 'success', icon: 'fa-solid fa-circle-check' }),
+  [ROW_KIND.TOOL]: Object.freeze({ tone: 'danger', icon: 'fa-solid fa-wrench' }),
+  [ROW_KIND.NEAR]: Object.freeze({ tone: 'warning', icon: 'fa-solid fa-puzzle-piece' }),
+  [ROW_KIND.SHORT]: Object.freeze({ tone: 'neutral', icon: 'fa-solid fa-cube' }),
+  [ROW_KIND.IN_PROGRESS]: Object.freeze({ tone: 'info', icon: 'fa-solid fa-hourglass-half' }),
+  [ROW_KIND.REDACTED]: Object.freeze({ tone: 'info', icon: 'fa-solid fa-circle-question' }),
+});
+
+const TOOL_GAPS = new Set([REQUIREMENT_GAP_KIND.TOOL, REQUIREMENT_GAP_KIND.TOOLS]);
+
+function rowKindOf(recipe) {
+  if (recipe?.redaction?.redacted === true) return ROW_KIND.REDACTED;
+  if (recipe?.inProgress === true) return ROW_KIND.IN_PROGRESS;
+  const status = recipe?.browseStatus;
+  if (status === CRAFTING_BROWSE_STATUS.AVAILABLE) return ROW_KIND.CRAFTABLE;
+  if (status !== CRAFTING_BROWSE_STATUS.MISSING_MATERIALS) return null;
+  const gap = recipe?.requirementGap;
+  if (TOOL_GAPS.has(gap?.kind)) return ROW_KIND.TOOL;
+  return gap?.almost === true ? ROW_KIND.NEAR : ROW_KIND.SHORT;
+}
+
+/**
+ * The tone and glyph a library row states its status with, and the kind that chose them. A
+ * craftable row is success, a missing Tool danger, exactly one component group short warning and
+ * any other shortfall muted; in progress and redacted rows have their own, and every other status
+ * keeps its presentation's. A redacted row reads the same whatever it hides.
+ */
+export function craftingRowStatus(recipe) {
+  const kind = rowKindOf(recipe);
+  if (kind) return { kind, ...ROW_KIND_PRESENTATION[kind] };
+  const { tone, icon } = craftingRecipeStatus(recipe?.browseStatus);
+  return { kind: String(recipe?.browseStatus ?? ''), tone, icon };
+}
+
 export { STATUS_PRESENTATION as CRAFTING_RECIPE_STATUS_PRESENTATION };

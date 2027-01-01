@@ -9,7 +9,7 @@
  *
  * The store holds the redaction-safe listing produced by the
  * `CraftingListingBuilder` (via `services.listCraftingForActor`) plus the local
- * browse state (search, pagination, selection, shopping list) and the
+ * browse state (search, selection, shopping list) and the
  * craft action. The selected character + component-source actors are owned by the
  * sibling stores/seams; this store reads the current ids through `services` when
  * it loads or crafts.
@@ -18,7 +18,7 @@
  *
  * `listing.summaries` is a page-cheap row per browsable recipe — identity, grouping,
  * browse status and an OPTIMISTIC material-availability verdict, and nothing else. Search,
- * the four filters, the A-Z sort and pagination all run against those, so browsing costs
+ * the four filters and the A-Z sort all run against those, so browsing costs
  * nothing per recipe beyond the row itself.
  *
  * The rich model the centre column renders — exact per-set craftability, ingredient
@@ -73,8 +73,7 @@ import {
   suggestChoiceOverrides,
   switchesOntoEssence,
 } from '../util/requirementSlots.js';
-import { createListingLoad, createPageWindow } from './browseListing.svelte.js';
-import { CRAFTING_DEFAULT_PAGE_SIZE } from './craftingPaging.js';
+import { createListingLoad } from './browseListing.svelte.js';
 import { createFavouriteRecipes } from './favouriteRecipes.svelte.js';
 import { createPlayerResultOrder } from './playerResultOrder.svelte.js';
 
@@ -123,14 +122,16 @@ export function createCraftingStore({ services } = {}) {
   // on write so the rune tracks the change.
   let lastRollResult = $state({});
   let worldTimeTick = $state(0);
-  // Left-column filters (client-local browse state, alongside search/pagination).
+  // Left-column filters (client-local browse state, alongside search).
   const favourites = createFavouriteRecipes({ services, currentActorId });
   let favouritesOnly = $state(false);
   let craftableOnly = $state(false);
   let systemFilter = $state(null);
   let categoryFilter = $state(null);
-  // The open page, per window and never saved.
+  // The open page and the library list's window, per window and never saved.
   let screen = $state('library');
+  let listEpoch = $state(0);
+  let renderedRows = $state(0);
 
   /** Resolve the current component-source actor ids, preferring the sibling store. */
   function currentSourceIds() {
@@ -208,11 +209,6 @@ export function createCraftingStore({ services } = {}) {
   // a stored filter no longer offered reads as none and comes back when it is offered again.
   const availableCategories = $derived(playerCategoryOptions(listing?.summaries));
   const activeCategory = $derived(offeredCategory(availableCategories, categoryFilter));
-
-  const pageWindow = createPageWindow({
-    items: () => visibleRecipes,
-    defaultPageSize: CRAFTING_DEFAULT_PAGE_SIZE,
-  });
 
   const selectedSummary = $derived.by(() => {
     const recipes = Array.isArray(listing?.summaries) ? listing.summaries : [];
@@ -436,33 +432,43 @@ export function createCraftingStore({ services } = {}) {
     slotAnnouncement = '';
   }
 
+  // A filter or search change starts the library list over (batch and scroll); a reload does not.
+  function resetList() {
+    listEpoch += 1;
+    renderedRows = 0;
+  }
+
+  /** Record the library rows drawn, so a returning page draws as many again. */
+  const setRenderedRows = (count) =>
+    (renderedRows = Number.isInteger(count) && count > 0 ? count : 0);
+
   function setSearch(value) {
     search = typeof value === 'string' ? value : '';
-    pageWindow.resetPage();
+    resetList();
   }
 
-  /** Toggle the favourites-only filter (jumps back to the first page). */
+  /** Toggle the favourites-only filter (starts the list over). */
   function setFavouritesOnly(value) {
     favouritesOnly = value === true;
-    pageWindow.resetPage();
+    resetList();
   }
 
-  /** Toggle the craftable-only filter (jumps back to the first page). */
+  /** Toggle the craftable-only filter (starts the list over). */
   function setCraftableOnly(value) {
     craftableOnly = value === true;
-    pageWindow.resetPage();
+    resetList();
   }
 
   /** Filter to a single crafting system id, or clear it with a falsy value. */
   function setSystemFilter(systemId) {
     systemFilter = systemId ? String(systemId) : null;
-    pageWindow.resetPage();
+    resetList();
   }
 
   /** Filter to a single recipe category token, or clear it with a falsy value. */
   function setCategoryFilter(category) {
     categoryFilter = category ? String(category) : null;
-    pageWindow.resetPage();
+    resetList();
   }
 
   // Re-choosing keeps every choice; a switch keeps each set's picks, dropping the pool and chooser.
@@ -720,15 +726,13 @@ export function createCraftingStore({ services } = {}) {
     get search() {
       return search;
     },
-    get page() {
-      return pageWindow.page;
+    get listEpoch() {
+      return listEpoch;
     },
-    get pageSize() {
-      return pageWindow.pageSize;
+    get renderedRows() {
+      return renderedRows;
     },
-    get pageCount() {
-      return pageWindow.pageCount;
-    },
+    setRenderedRows,
     get selectedIngredientSetId() {
       return selectedIngredientSetId;
     },
@@ -810,9 +814,6 @@ export function createCraftingStore({ services } = {}) {
     get visibleRecipes() {
       return visibleRecipes;
     },
-    get pageItems() {
-      return pageWindow.pageItems;
-    },
     /**
      * The selected ROW — the cheap summary the browser list highlights, and the identity
      * the detail was hydrated from. Read this (never `selectedRecipe`) for anything that
@@ -852,8 +853,6 @@ export function createCraftingStore({ services } = {}) {
     flushProgressiveOrder: order.flush,
     // "Use GM's order": the committing reset, which speaks `announcement` in the list's region.
     resetStageOrder: (announcement) => order.reset(announcement),
-    setPage: pageWindow.setPage,
-    setPageSize: pageWindow.setPageSize,
     chooseIngredientSet,
     chooseIngredientOption,
     openSlot,

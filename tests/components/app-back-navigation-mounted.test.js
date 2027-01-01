@@ -6,7 +6,9 @@ import { describe, it, before, after, afterEach } from 'node:test';
 import { tick } from '../../node_modules/svelte/src/index-client.js';
 import { createPlayerExtensionsRegistry } from '../../src/ui/playerExtensions.js';
 import { deriveExtensionSurfaces } from '../../src/ui/playerNavModel.js';
+import { craftingBackScreens } from '../../src/ui/svelte/apps/crafting/craftingBackScreens.js';
 import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
+import { fakeCraftingStore, recipe } from '../helpers/crafting-fixtures.js';
 import { FABRICATE_APP_ROOT_HARNESS } from '../helpers/fabricateAppRootModules.js';
 import { localized } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
@@ -65,7 +67,7 @@ const OTHER = Object.freeze({
   mount: () => () => {},
 });
 
-function makeHost(initialTab = TABS.crafting) {
+function makeHost(initialTab = TABS.crafting, crafting = null) {
   const registry = createPlayerExtensionsRegistry({ emitHook: () => {} });
   registry.publicApi.registerPlayerNavProvider(PROVIDER);
   let activeTab = initialTab;
@@ -95,6 +97,7 @@ function makeHost(initialTab = TABS.crafting) {
           selectActor: () => {},
         },
         journal: { navCount: 0, loadedOnce: true, load: () => {} },
+        ...(crafting && { crafting }),
       },
       extensionSurfaces: deriveExtensionSurfaces(registry),
       extensionNavTabBadges: registry.allNavTabBadges(),
@@ -123,9 +126,9 @@ async function select(host, root, routeKey) {
   await harness.setProps(host.props());
 }
 
-async function mountOn(tab = TABS.crafting) {
+async function mountOn(tab = TABS.crafting, crafting = null) {
   Object.assign(lab, { className: 'lab-scroller', maxTop: 1000, gated: false, open: true });
-  const host = makeHost(tab);
+  const host = makeHost(tab, crafting);
   const root = await harness.mount(host.props());
   return { host, root };
 }
@@ -456,5 +459,172 @@ describe('Back in the player shell', () => {
     const { root } = await mountOn();
     assert.equal(shellOf(root).getAttribute('tabindex'), '-1');
     assert.equal(shellOf(root).hasAttribute('data-keyboard-focus'), false);
+  });
+
+  describe('between Crafting screens', () => {
+    const craftingStore = () => {
+      const store = fakeCraftingStore({ recipes: [recipe({ id: 'r1' })] });
+      store.setScreen = (next) => {
+        store.screen = next;
+      };
+      return store;
+    };
+    const chooseScreen = async (host, root, crafting, next) => {
+      crafting.setScreen(next);
+      await harness.setProps(host.props());
+      await settle();
+    };
+
+    it('returns to the previous screen with its scroll position, and records nothing', async () => {
+      const crafting = craftingStore();
+      const { host, root } = await mountOn(TABS.crafting, crafting);
+      assert.equal(backButton(root).disabled, true);
+      panel(root).scrollTop = 120;
+      await chooseScreen(host, root, crafting, 'shopping');
+      assert.equal(backButton(root).disabled, false, 'changing screen is history');
+      assert.ok(backName(root).includes(key('FABRICATE.App.Crafting.Column.AllRecipes')));
+      panel(root).scrollTop = 0;
+      backButton(root).click();
+      await harness.setProps(host.props());
+      await settle();
+      assert.equal(crafting.screen, 'library');
+      assert.equal(panel(root).scrollTop, 120, 'its scroll position is back');
+      assert.equal(backButton(root).disabled, true, 'going back records nothing');
+    });
+
+    it('returns to a screen left by changing tab, selecting the screen before the tab', async () => {
+      const crafting = craftingStore();
+      const { host, root } = await mountOn(TABS.crafting, crafting);
+      await chooseScreen(host, root, crafting, 'shopping');
+      await select(host, root, TABS.board);
+      crafting.setScreen('library');
+      backButton(root).click();
+      await harness.setProps(host.props());
+      await settle();
+      assert.equal(host.activeTab, TABS.crafting);
+      assert.equal(crafting.screen, 'shopping', 'the screen it was left on');
+      assert.ok(backName(root).includes(key('FABRICATE.App.Crafting.Column.AllRecipes')));
+    });
+
+    it('returns to the tab a recipe request left, in one press, and not to the shopping screen', async () => {
+      const crafting = craftingStore();
+      const { host, root } = await mountOn(TABS.crafting, crafting);
+      await chooseScreen(host, root, crafting, 'shopping');
+      await select(host, root, TABS.board);
+      root.querySelector(`[data-player-nav-tab="${TABS.crafting}"]`).click();
+      await harness.setProps({
+        ...host.props(),
+        startingSelection: { tab: 'crafting', recipeId: 'r1', requestId: 1 },
+      });
+      await settle();
+      await harness.setProps({
+        ...host.props(),
+        startingSelection: { tab: 'crafting', recipeId: 'r1', requestId: 1 },
+      });
+      await settle();
+      assert.equal(crafting.screen, 'library', 'the request turns to the library');
+      backButton(root).click();
+      await harness.setProps(host.props());
+      await settle();
+      assert.equal(host.activeTab, TABS.board, 'one press returns to the tab the player was on');
+    });
+
+    it('leaves the Crafting screen alone when a request opens another tab', async () => {
+      const crafting = craftingStore();
+      const { host, root } = await mountOn(TABS.crafting, crafting);
+      await chooseScreen(host, root, crafting, 'shopping');
+      await select(host, root, TABS.board);
+      await harness.setProps({
+        ...host.props(),
+        startingSelection: { tab: TABS.board, recipeId: 'r1', requestId: 1 },
+      });
+      await settle();
+      assert.equal(crafting.screen, 'shopping');
+    });
+
+    it('names the screen it left, and announces the one it returns to', async () => {
+      const crafting = craftingStore();
+      const { host, root } = await mountOn(TABS.crafting, crafting);
+      await chooseScreen(host, root, crafting, 'shopping');
+      await chooseScreen(host, root, crafting, 'library');
+      assert.ok(backName(root).includes(key('FABRICATE.App.Crafting.Column.ShoppingList')));
+      backButton(root).click();
+      await harness.setProps(host.props());
+      await settle();
+      await wait(ANNOUNCE_AFTER_FOCUS_MS + 50);
+      assert.equal(crafting.screen, 'shopping');
+      assert.ok(status(root).includes(key('FABRICATE.App.Back.Showing')));
+      assert.ok(status(root).includes(key('FABRICATE.App.Crafting.Column.ShoppingList')));
+    });
+
+    it('names the tab, not the screen, for a tab left from a screen', async () => {
+      const crafting = craftingStore();
+      const { host, root } = await mountOn(TABS.crafting, crafting);
+      await chooseScreen(host, root, crafting, 'shopping');
+      await select(host, root, TABS.board);
+      assert.ok(backName(root).includes(key('FABRICATE.App.Nav.Crafting')));
+      assert.ok(!backName(root).includes(key('FABRICATE.App.Crafting.Column.ShoppingList')));
+    });
+
+    it('steps over a recorded screen that no longer exists', async () => {
+      const crafting = craftingStore();
+      const { host, root } = await mountOn(TABS.crafting, crafting);
+      await chooseScreen(host, root, crafting, 'shopping');
+      await chooseScreen(host, root, crafting, 'retired');
+      await chooseScreen(host, root, crafting, 'library');
+      assert.ok(backName(root).includes(key('FABRICATE.App.Crafting.Column.ShoppingList')));
+      backButton(root).click();
+      await harness.setProps(host.props());
+      await settle();
+      assert.equal(crafting.screen, 'shopping', 'the missing screen is not selected');
+    });
+
+    it('skips a screen that no longer exists', async () => {
+      const crafting = craftingStore();
+      const { host, root } = await mountOn(TABS.crafting, crafting);
+      await chooseScreen(host, root, crafting, 'shopping');
+      await chooseScreen(host, root, crafting, 'library');
+      crafting.screen = 'shopping';
+      await harness.setProps(host.props());
+      await settle();
+      backButton(root).click();
+      await harness.setProps(host.props());
+      await settle();
+      assert.equal(crafting.screen, 'library');
+    });
+  });
+});
+
+describe('craftingBackScreens', () => {
+  const store = {
+    screen: 'shopping',
+    selected: [],
+    setScreen: (next) => {
+      store.selected.push(next);
+    },
+  };
+
+  it('reports a screen only for the Crafting tab, and selects only there', () => {
+    assert.equal(craftingBackScreens(store, TABS.crafting).screen, 'shopping');
+    assert.equal(craftingBackScreens(store, TABS.board).screen, null);
+    assert.equal(craftingBackScreens(null, TABS.crafting).screen, null);
+    const screens = craftingBackScreens(store, TABS.crafting);
+    screens.selectScreen(TABS.board, 'library');
+    assert.deepEqual(store.selected, []);
+    screens.selectScreen(TABS.crafting, 'library');
+    assert.deepEqual(store.selected, ['library']);
+  });
+
+  it('knows the Crafting screens, names them, and leaves other tabs unjudged', () => {
+    const screens = craftingBackScreens(store, TABS.crafting);
+    assert.equal(screens.screenExists(TABS.crafting, 'library'), true);
+    assert.equal(screens.screenExists(TABS.crafting, 'retired'), false);
+    assert.equal(screens.screenExists(TABS.board, 'anything'), true);
+    assert.equal(
+      screens.screenLabel(TABS.crafting, 'shopping'),
+      key('FABRICATE.App.Crafting.Column.ShoppingList')
+    );
+    assert.equal(screens.screenLabel(TABS.crafting, 'retired'), '');
+    assert.equal(screens.screenLabel(TABS.board, 'shopping'), '');
   });
 });

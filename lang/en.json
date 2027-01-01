@@ -1124,8 +1124,10 @@
           "AuthorityRefused": "Starting a craft will be refused until this clears."
         },
         "Browser": {
-          "Title": "Recipes",
-          "SearchPlaceholder": "Search recipes…",
+          "Count": "{count} recipes",
+          "CountOne": "1 recipe",
+          "CountOf": "{count} of {total} recipes",
+          "SearchPlaceholder": "Search these recipes",
           "SearchLabel": "Search recipes",
           "Empty": "No recipes to show.",
           "NoMatches": "No recipes match your filters.",
@@ -1329,6 +1331,7 @@
           "RecipeMissingHint": "Remove it from your list",
           "Open": "Open {name}",
           "AddToList": "Add to shopping list",
+          "RemoveFromList": "Remove from shopping list",
           "PlannedRecipes": "Recipes",
           "MissingComponents": "To find",
           "UnavailableTools": "Tools missing",

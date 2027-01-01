@@ -58,6 +58,9 @@ player-gathering-blind
 player-gathering-realm-locked
 player-gathering-stacked
 player-crafting-simple
+player-crafting-library
+player-crafting-library-700
+player-crafting-library-scrolled
 player-crafting-results-kinds
 player-crafting-detail-tool-any-one-of
 player-crafting-currency-affordable

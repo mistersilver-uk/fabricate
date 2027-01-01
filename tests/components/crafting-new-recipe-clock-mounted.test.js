@@ -23,11 +23,7 @@ const RUNE_MODULES = [
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-new-recipe-clock-',
-  rawModules: [
-    ...CRAFTING_APP_RAW_MODULES,
-    'src/ui/svelte/util/shoppingListAggregator.js',
-    'src/ui/svelte/stores/craftingPaging.js',
-  ],
+  rawModules: [...CRAFTING_APP_RAW_MODULES, 'src/ui/svelte/util/shoppingListAggregator.js'],
   compiledModules: CRAFTING_APP_COMPILED_MODULES,
   runeModules: RUNE_MODULES,
   componentPath: 'src/ui/svelte/apps/crafting/CraftingView.svelte',

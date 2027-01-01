@@ -241,7 +241,7 @@ describe('Crafting undo notice (mounted)', () => {
     await click(addButton(target, 'b'));
     await click(addButton(target, 'c'));
     assert.equal(target.querySelectorAll('[data-crafting-undo]').length, 1);
-    assert.equal(titleOf(target), rendered(`${UNDO}.Added`, { name: 'Recipe c' }));
+    assert.equal(titleOf(target), rendered(`${UNDO}.Removed`));
   });
 
   it('is cleared by a change to the list from another route, so Undo cannot drop it', async () => {

@@ -164,14 +164,15 @@ const STATION_CHIP = (text) =>
 
 /** A left-column page, opened by its row. */
 const OPEN_PAGE = (id) => ({ selector: `[data-crafting-page-link="${id}"]` });
-/** Bend Horseshoe opened and queued on the shopping list, once or `times` over, then the list opened. */
+/** Bend Horseshoe opened and queued on the shopping list, the list opened, and its quantity raised to `times`. */
 const QUEUE_CURRENCY_HORSESHOE = (times = 1) => [
   { selector: '.crafting-browser-search input', fill: 'Bend Horseshoe' },
   { selector: '.crafting-recipe-row[data-recipe-id="sm-r-horseshoe"]' },
-  ...Array.from({ length: times }, () => ({
-    selector: '.crafting-recipe-row[data-recipe-id="sm-r-horseshoe"] .crafting-recipe-row-add',
-  })),
+  { selector: '.crafting-recipe-row[data-recipe-id="sm-r-horseshoe"] .crafting-recipe-row-add' },
   OPEN_PAGE('shopping'),
+  ...Array.from({ length: times - 1 }, () => ({
+    selector: '.crafting-shopping-recipe [data-stepper-increment]',
+  })),
 ];
 /** The currency tile in the requirement rail, in the state a case is named for. */
 const CURRENCY_TILE = (state) =>
@@ -454,7 +455,7 @@ export const CASES = Object.freeze([
       /^src\/systems\/craftingCheckRefusal\.js$/,
     ],
   }),
-  // A recipe learned two days ago wears a New chip beside its status.
+  // A recipe learned two days ago wears a New chip beside its name.
   playerCase({
     id: 'player-crafting-recipe-row-new',
     label: 'Player app — a recently learned recipe row marked New',
@@ -1126,6 +1127,46 @@ export const CASES = Object.freeze([
       PLAYER_DETAIL_HEADER,
     ],
   }),
+  // The recipe library with no recipe open: one scrolling list, two columns on a wide page.
+  ...[
+    {
+      suffix: '',
+      label: 'Crafting recipe library',
+      steps: [],
+      position: { width: 1280, height: 800 },
+    },
+    {
+      suffix: '-700',
+      label: 'Crafting recipe library at 700px, one column',
+      // A window cannot go below 1024px, so the layout's container is held at a 700px window's content width.
+      steps: [{ selector: '.crafting-view-container', width: 628 }],
+      position: { width: 1024, height: 800 },
+    },
+    {
+      suffix: '-scrolled',
+      label: 'Crafting recipe library scrolled to its last row',
+      steps: [{ selector: '[data-crafting-browser-list] > :last-child', scroll: true }],
+      position: { width: 1280, height: 800 },
+    },
+  ].map(({ suffix, label, steps, position }) =>
+    playerCase({
+      id: `player-crafting-library${suffix}`,
+      label: `Player app — ${label}`,
+      smokeLabels: [],
+      reaches: 'beyond',
+      query: { tab: 'crafting' },
+      steps,
+      position,
+      expectTab: 'crafting',
+      expectSelector: '[data-crafting-browser-list] .crafting-recipe-row',
+      kinds: ['player', 'crafting', 'responsive'],
+      sourceMatches: [
+        CRAFTING_SHARED,
+        /^src\/ui\/svelte\/stores\/craftingStore/,
+        /^src\/ui\/svelte\/apps\/crafting\/recipeListWindow\.js$/,
+      ],
+    })
+  ),
   // The Produces list previews a currency reward by its label and expression, and a
   // knowledge reward by the recipe it teaches, each with its kind's glyph.
   playerCase({
@@ -1364,15 +1405,15 @@ export const CASES = Object.freeze([
       {
         selector: '.crafting-recipe-row[data-recipe-id="sm-r-horseshoe"] .crafting-recipe-row-fav',
       },
-      { selector: '[data-crafting-browser] .crafting-browser-toggle[data-filter="favourites"]' },
+      { selector: '[data-crafting-filters] .crafting-browser-toggle[data-filter="favourites"]' },
     ],
     position: { width: 1100, height: 760 },
     expectTab: 'crafting',
     expectSelector:
-      '.crafting-recipe-row[data-recipe-id="sm-r-horseshoe"] .crafting-recipe-row-fav.is-active',
+      '.crafting-recipe-row[data-recipe-id="sm-r-horseshoe"] .crafting-recipe-row-fav[aria-pressed="true"]',
     expectAttributes: [
       {
-        selector: '[data-crafting-browser] .crafting-browser-toggle[data-filter="favourites"]',
+        selector: '[data-crafting-filters] .crafting-browser-toggle[data-filter="favourites"]',
         name: 'aria-pressed',
         value: 'true',
       },

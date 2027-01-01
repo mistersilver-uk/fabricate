@@ -70,8 +70,8 @@ import {
 import { MODIFIER_POLICIES } from '../src/systems/checkModifierResolver.js';
 import { ACTION_TONES, managerHeaderActionClass } from '../src/ui/managerExtensions.js';
 import { PUBLISHED_COMPONENT_MANIFEST } from '../src/ui/publishedComponentManifest.js';
+import { FIRST_BATCH } from '../src/ui/svelte/apps/crafting/recipeListWindow.js';
 import { CORE_DOWNTIME_PREVIEW_TAB_IDS } from '../src/ui/svelte/apps/manager/downtime/worldDowntimePreviewProvider.js';
-import { CRAFTING_DEFAULT_PAGE_SIZE } from '../src/ui/svelte/stores/craftingPaging.js';
 
 import { byCodePoint } from './helpers/codePointOrder.js';
 import { COMPONENT_EDITOR_CARD_FILES } from './helpers/componentEditorCards.js';
@@ -292,7 +292,7 @@ function navDeclarationScope(sources, template) {
  * The step keys `runCaseSteps` dispatches on. Hoisted out of the step test so the drift check
  * below can compare them against the runner's own lists.
  */
-const VERBS = ['select', 'fill', 'scroll', 'upload', 'press', 'dragover', 'hover'];
+const VERBS = ['select', 'fill', 'scroll', 'upload', 'press', 'dragover', 'hover', 'width'];
 const PRESS_KEYS = ['ArrowDown', 'ArrowRight', 'ArrowUp', 'ContextMenu', 'Enter', 'Space', 'Tab'];
 
 /**
@@ -4617,9 +4617,9 @@ test('system Travel Map no-regions evidence reaches its world through the lab fl
   assert.match(worldSource, /!noSceneRegions && worldHasInteractableSources/);
 });
 
-test('an unfiltered crafting row click targets a recipe provably on the first page', () => {
-  // The Crafting tab pages at `DEFAULT_PAGE_SIZE` rows sorted by name, so a recipe added to the lab
-  // world that sorts ahead of a target pushes it onto page 2 and the case fails in `capture`.
+test('an unfiltered crafting row click targets a recipe provably in the first batch', () => {
+  // The Crafting tab draws its first batch of rows sorted by name, so a recipe added to the lab
+  // world that sorts ahead of a target pushes it past the batch and the case fails in `capture`.
   // A step that narrows the list first is immune. The rank is
   // taken over EVERY enabled lab recipe, which can only overstate the position the actor's own
   // visible list gives it, so the check never passes a row that could sink.
@@ -4646,7 +4646,7 @@ test('an unfiltered crafting row click targets a recipe provably on the first pa
       if (!recipeId || narrowed) continue;
       checked += 1;
       const rank = rankById.get(recipeId);
-      if (!(rank <= CRAFTING_DEFAULT_PAGE_SIZE))
+      if (!(rank <= FIRST_BATCH))
         sunk.push(`${viewCase.id}: ${recipeId} ranks ${rank ?? 'nowhere'}`);
       break;
     }
@@ -4655,7 +4655,7 @@ test('an unfiltered crafting row click targets a recipe provably on the first pa
   assert.deepEqual(
     sunk,
     [],
-    `these cases click a crafting row that can fall past page one (${CRAFTING_DEFAULT_PAGE_SIZE} rows) — fill ` +
+    `these cases click a crafting row that can fall past the first batch (${FIRST_BATCH} rows) — fill ` +
       'the crafting search with the recipe name first, as the filtered cases do'
   );
 });
@@ -4719,10 +4719,10 @@ test('every crafting case claims exactly the resolution-mode body it renders', (
 
   // The check above is only worth anything if it looked at the cases. It did not, in its first
   // draft, and passed clean.
-  // 221 with the 20 stage-order frames, whose shared note lives in `apps/crafting/detail`.
+  // 224 with the 3 recipe library frames and the 20 stage-order frames, whose shared note lives in `apps/crafting/detail`.
   assert.equal(
     examined.length,
-    221,
+    224,
     `expected every crafting-path case to be examined, saw ${examined.length}`
   );
   assert.ok(
