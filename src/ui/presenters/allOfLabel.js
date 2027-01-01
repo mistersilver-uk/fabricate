@@ -15,5 +15,10 @@ const hostLocalizeOr = (key, _fallback, data) => localize(key, data);
 /** The visible joined name, `''` when no part has a name. */
 export const allOfName = (names) => joinAllOfNames(names, hostLocalizeOr);
 
+/** A credit named with its amount. An unlabelled one is named by its unit, which its amount already
+ * says, so it reads "50 gp" and never "gp 50 gp". */
+export const creditWithAmount = (name, amount) =>
+  amount.endsWith(` ${name}`) ? amount : `${name} ${amount}`.trim();
+
 /** The screen-reader joined name. */
 export const allOfSpokenName = (names) => joinAllOfNames(names, hostLocalizeOr, 'spoken');

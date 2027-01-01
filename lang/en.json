@@ -1251,9 +1251,13 @@
           "PartCurrency": "{need} {unit}",
           "Frame": "Option {n}: {parts}. {state}",
           "Announce": "Chose option {n} for {group}.",
+          "AnnounceUnnamed": "Chose option {n}.",
           "Reason": "The option chosen for {group} needs {need} {name} and you can use {have}.",
           "ReasonCurrency": "The option chosen for {group} needs {need} {unit} and you can use {have} {unit}.",
-          "ReasonShort": "The option chosen for {group} needs more than you can use."
+          "ReasonShort": "The option chosen for {group} needs more than you can use.",
+          "ReasonUnnamed": "The option you chose needs {need} {name} and you can use {have}.",
+          "ReasonCurrencyUnnamed": "The option you chose needs {need} {unit} and you can use {have} {unit}.",
+          "ReasonShortUnnamed": "The option you chose needs more than you can use."
         },
         "Pool": {
           "Title": "Essence pool",
