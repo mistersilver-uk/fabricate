@@ -49,6 +49,8 @@ export function enrichShoppingEntries(entries, summaries, localize) {
       name: recipe?.name ?? localize('FABRICATE.App.Crafting.Shopping.RecipeMissing'),
       img: recipe?.img ?? null,
       status: recipe?.browseStatus ?? '',
+      requirementGap: recipe?.requirementGap ?? null,
+      redacted: recipe?.redaction?.redacted === true,
       missing: recipe === null,
     };
   });

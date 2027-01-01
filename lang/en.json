@@ -1329,6 +1329,7 @@
           "Remove": "Remove {name} from the list",
           "RecipeMissing": "Recipe no longer available",
           "RecipeMissingHint": "Remove it from your list",
+          "StatusPerCraft": "Per craft: {status}",
           "Open": "Open {name}",
           "AddToList": "Add to shopping list",
           "RemoveFromList": "Remove from shopping list",

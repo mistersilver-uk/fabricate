@@ -122,23 +122,30 @@ describe('ShoppingList page', () => {
   });
   afterEach(harness.remount);
 
-  it('draws three stat boxes and an empty state that leads back to the recipes', async () => {
+  it('draws an empty state that fills the page and leads back to the recipes', async () => {
     const browsed = [];
     const target = await harness.mount({
       aggregate: null,
       entries: [],
       onBrowse: () => browsed.push(1),
     });
-    assert.equal(target.querySelectorAll('.fab-stat-box').length, 3);
-    assert.equal(summaryCount(target, 'recipes'), '0');
-    assert.equal(target.querySelector('.crafting-shopping-title').textContent, shopping('Title'));
+    assert.equal(target.querySelectorAll('.fab-stat-box').length, 0, 'no totals to count');
+    assert.equal(target.querySelector('h2.crafting-shopping-title').textContent, shopping('Title'));
     assert.equal(
       target.querySelector(':scope [data-crafting-shopping-empty] h3').textContent,
       shopping('EmptyTitle')
     );
     assert.ok(!target.querySelector('.crafting-shopping-clear'), 'nothing to clear');
     assert.ok(!target.querySelector('[data-shopping-recipes]'));
-    press(target.querySelector('[data-shopping-browse]'));
+    assert.ok(
+      target
+        .querySelector(':scope [data-crafting-shopping-empty] .manager-empty')
+        .classList.contains('is-fill'),
+      'the panel fills the page'
+    );
+    const browse = target.querySelector('[data-shopping-browse]');
+    assert.ok(!browse.classList.contains('is-primary'), 'an ordinary button, as the prototype');
+    press(browse);
     assert.equal(browsed.length, 1);
   });
 
@@ -182,7 +189,7 @@ describe('ShoppingList page', () => {
     assert.equal(chipToneOf(done.querySelector('[data-shopping-chip]')), 'positive');
     assert.equal(chipGroundAlpha(still.querySelector('[data-shopping-chip]'), THEMES), 1);
     assert.equal(summaryCount(target, 'components'), '1');
-    assert.equal(summaryTone(target, 'components'), 'danger');
+    assert.equal(summaryTone(target, 'components'), 'default', 'the totals are neutral');
   });
 
   it('announces the counts in words and hides the bare figures from assistive tech', async () => {
@@ -666,7 +673,7 @@ describe('ShoppingList currency rows', () => {
       entries: [ENTRY],
     });
     assert.equal(summaryCount(target, 'components'), '1');
-    assert.equal(summaryTone(target, 'components'), 'danger');
+    assert.equal(summaryTone(target, 'components'), 'default');
   });
 
   // The `{#each}` key.

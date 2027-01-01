@@ -1747,7 +1747,7 @@ export const CASES = Object.freeze([
     kinds: ['player', 'crafting'],
     sourceMatches: [CRAFTING_SHARED, CRAFTING_SIMPLE, /^src\/ui\/svelte\/stores\/craftingStore/],
   }),
-  // The shopping page with nothing queued: the stat boxes at zero and the way back to the recipes.
+  // The shopping page with nothing queued: no stat boxes, and the way back to the recipes.
   playerCase({
     id: 'player-crafting-shopping-empty',
     label: 'Player app — Crafting shopping list, empty',

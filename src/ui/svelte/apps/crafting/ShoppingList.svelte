@@ -1,15 +1,15 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  ShoppingList is the shopping page: a heading with Clear list, three stat boxes, the queued
+  ShoppingList is the shopping page: a heading with Clear list, three neutral stat boxes, the queued
   recipes, and beside them what is still to find, what is in hand, and the tools to get or repair.
-  With nothing queued it offers a way back to the recipes. Two columns at the page's own width of
+  With nothing queued the heading stands alone above an empty state that fills the page and offers a way back to the recipes. Two columns at the page's own width of
   720px or more, one below it.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `aggregate` | aggregate from `aggregateShoppingList` | `null` | Totals already summed over the queue, each row carrying the aggregator's stamped `key`. |
-  | `entries` | `{ recipeId, quantity, name, img, status, missing }[]` | `[]` | The queue, in order. A `missing` recipe can only be removed. |
+  | `entries` | `{ recipeId, quantity, name, img, status, requirementGap, redacted, missing }[]` | `[]` | The queue, in order. A `missing` recipe can only be removed, and a `redacted` one states no status. |
 
   Callbacks:
   - `onQuantity(recipeId, quantity)`, `onRemove(recipeId)`, `onOpen(recipeId)`, `onClear()`, `onBrowse()`.
@@ -30,11 +30,10 @@
   import Stepper from '../../components/Stepper.svelte';
   import Medallion from '../../components/Medallion.svelte';
   import { resolveCraftingArt } from '../../util/craftingArtResolution.js';
-  import { craftingRecipeStatus } from '../../util/craftingRecipeStatus.js';
   import { normalizeEssenceIcon } from '../../util/essenceIcons.js';
   import { localize } from '../../util/foundryBridge.js';
   import { MAX_SHOPPING_QUANTITY } from '../../util/shoppingListAggregator.js';
-  import { buildShoppingPlan } from './shoppingRows.js';
+  import { buildShoppingPlan, recipeStatusChip } from './shoppingRows.js';
 
   let {
     aggregate = null,
@@ -77,11 +76,6 @@
     await tick();
     root?.querySelector('[data-shopping-browse]')?.focus();
   }
-
-  const statusLabel = (entry) =>
-    entry.missing
-      ? localize('FABRICATE.App.Crafting.Shopping.RecipeMissingHint')
-      : localize(craftingRecipeStatus(entry.status).labelKey);
 </script>
 
 {#snippet thumb(row)}
@@ -93,7 +87,7 @@
 {/snippet}
 
 {#snippet componentRow(row, done)}
-  <ListRow role="listitem" name={row.name} truncateName density="default" markSize={30}>
+  <ListRow role="listitem" name={row.name} truncateName density="dense" markSize={30}>
     {#snippet leading()}{@render thumb(row)}{/snippet}
     {#snippet meta()}
       {#if !row.isCurrency}
@@ -104,6 +98,25 @@
     {/snippet}
     {#snippet trailing()}{@render chip(row, done)}{/snippet}
   </ListRow>
+{/snippet}
+
+{#snippet recipeMeta(entry)}
+  {#if entry.missing}
+    {localize('FABRICATE.App.Crafting.Shopping.RecipeMissingHint')}
+  {:else if !entry.redacted}
+    {@const state = recipeStatusChip(entry)}
+    <Chip
+      class="crafting-shopping-status"
+      density="list"
+      emphasis="plain"
+      truncate
+      tone={state.tone}
+      icon={state.icon}
+      title={state.label}
+      data-status-kind={state.kind}
+      data-crafting-status={state.status}>{state.label}</Chip
+    >
+  {/if}
 {/snippet}
 
 {#snippet chip(row, done)}
@@ -140,51 +153,44 @@
 
 <section class="crafting-shopping" data-crafting-shopping bind:this={root}>
   <header class="crafting-shopping-head">
-    <p class="crafting-shopping-title">{localize('FABRICATE.App.Crafting.Shopping.Title')}</p>
+    <h2 class="crafting-shopping-title">{localize('FABRICATE.App.Crafting.Shopping.Title')}</h2>
     {#if !isEmpty}
-      <Button role="ghost" class="crafting-shopping-clear" onclick={clearList}>
+      <Button role="ghost" class="crafting-shopping-clear" icon="fas fa-xmark" onclick={clearList}>
         {localize('FABRICATE.App.Crafting.Shopping.Clear')}
       </Button>
     {/if}
   </header>
 
-  <div class="crafting-shopping-summary" data-shopping-summary>
-    <StatBox
-      value={String(queued.length)}
-      label={localize('FABRICATE.App.Crafting.Shopping.PlannedRecipes')}
-      icon="fas fa-scroll"
-      data-summary="recipes"
-    />
-    <StatBox
-      value={String(plan.toFindCount)}
-      label={localize('FABRICATE.App.Crafting.Shopping.MissingComponents')}
-      icon="fas fa-cubes"
-      tone={plan.toFindCount > 0 ? 'danger' : 'default'}
-      data-summary="components"
-    />
-    <StatBox
-      value={String(plan.tools.length)}
-      label={localize('FABRICATE.App.Crafting.Shopping.UnavailableTools')}
-      icon="fas fa-screwdriver-wrench"
-      tone={plan.tools.length > 0 ? 'danger' : 'default'}
-      data-summary="tools"
-    />
-  </div>
+  {#if !isEmpty}
+    <div class="crafting-shopping-summary" data-shopping-summary>
+      <StatBox
+        value={String(queued.length)}
+        label={localize('FABRICATE.App.Crafting.Shopping.PlannedRecipes')}
+        data-summary="recipes"
+      />
+      <StatBox
+        value={String(plan.toFindCount)}
+        label={localize('FABRICATE.App.Crafting.Shopping.MissingComponents')}
+        data-summary="components"
+      />
+      <StatBox
+        value={String(plan.tools.length)}
+        label={localize('FABRICATE.App.Crafting.Shopping.UnavailableTools')}
+        data-summary="tools"
+      />
+    </div>
+  {/if}
 
   <div class="crafting-shopping-scroll">
     {#if isEmpty}
       <div class="crafting-shopping-empty" data-crafting-shopping-empty>
         <EmptyState
+          fill
           icon="fas fa-cart-shopping"
           title={localize('FABRICATE.App.Crafting.Shopping.EmptyTitle')}
           hint={localize('FABRICATE.App.Crafting.Shopping.EmptyHint')}
         >
-          <Button
-            role="primary"
-            icon="fas fa-layer-group"
-            data-shopping-browse=""
-            onclick={() => onBrowse?.()}
-          >
+          <Button icon="fas fa-layer-group" data-shopping-browse="" onclick={() => onBrowse?.()}>
             {localize('FABRICATE.App.Crafting.Shopping.Browse')}
           </Button>
         </EmptyState>
@@ -200,7 +206,7 @@
                 role="listitem"
                 name={entry.name}
                 truncateName
-                density="default"
+                density="dense"
                 markSize={30}
                 {...resolveCraftingArt(entry.img)}
                 onOpen={entry.missing ? null : () => onOpen?.(entry.recipeId)}
@@ -210,7 +216,7 @@
                   class: 'crafting-shopping-open',
                 }}
               >
-                {#snippet meta()}{statusLabel(entry)}{/snippet}
+                {#snippet meta()}{@render recipeMeta(entry)}{/snippet}
                 {#snippet trailing()}{@render rowControls(entry)}{/snippet}
               </ListRow>
             {/each}
@@ -245,7 +251,7 @@
                     role="listitem"
                     name={tool.name}
                     truncateName
-                    density="default"
+                    density="dense"
                     markSize={30}
                     {...resolveCraftingArt(tool.img)}
                   >
@@ -352,8 +358,15 @@
 
   .crafting-shopping-title {
     margin: 0;
-    font-size: 14px;
+    border: 0;
+    font-family: var(--fab-font-serif);
+    font-size: 18px;
     font-weight: 600;
+  }
+
+  /* A plain chip keeps its inset, so the glyph is pulled back to line up under the name. */
+  :global(.crafting-shopping-status) {
+    margin-inline-start: calc(-1 * var(--fab-space-2));
   }
 
   .crafting-shopping-summary {
@@ -366,9 +379,8 @@
   .crafting-shopping-empty {
     flex: 1 1 auto;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: var(--fab-space-4);
+    flex-direction: column;
+    min-height: 0;
   }
 
   .crafting-shopping-columns,
