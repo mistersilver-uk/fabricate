@@ -1030,46 +1030,6 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - The filters are session state per window and are not saved, and a change to any of them starts the list over.
   Changing the selected character keeps them, and Favourites then reads the new character's favourites.
 - The list's count line is a polite live region, so a filter change is announced as the new count.
-
-#### Recipe Scope Pages
-
-- A scope page is one page over one set of recipes, drawn by the shared `RecipeScopePage`: a title, a search named for the scope, the tabs **All**, **Craftable** and **Almost**, a **Filters** button, a **Sort** button, a count line and one scrolling list of the library's rows.
-  The page ground is the same as the library's, its list is one column, and `/` and Escape act on its search as on the library's.
-- **Filters** opens a panel holding the crafting system, the category and Time to make over the scope's own recipes, each option counting what choosing it would list, and a count line with **Done**, which closes it.
-  The button reads "Filters · N" while N of those groups narrow the list.
-  A stored system or category the scope no longer offers reads as none.
-  The panel has no Show, because the tabs are the scope's readiness filter.
-- **Sort** offers My order, A to Z, Craftable first and Shortest first.
-  My order keeps the scope's own order and is the default; the others read A to Z within their key.
-- Changing the search, a tab, a filter or the sort starts the list over at its first batch and its top, and the view is session state per window that is not saved.
-- A row the player's own action takes out of the scope stays where it stands, reading "No longer in this list", until the view changes, and its star can be pressed again.
-- An empty scope draws the no-state panel with a way out instead of the list; a scope that the search or a filter empties says no recipes match.
-- The scope page holds no recipe that the listing does not, so an id it cannot resolve is not drawn or counted.
-
-#### Favourites Page
-
-- The left column lists **Favourites**, with the number of favourites the character can see, above the shopping list.
-  It opens a scope page headed "Favourites" over the top-bar character's favourites, in the order the player set.
-- Each row shows up and down buttons while the sort is My order and no search, tab or filter narrows the list.
-  A button moves the recipe one place among the recipes shown, and the whole order is saved through the character's recipe lists, one write at a time in the order made.
-  A favourite hidden for a while keeps its own place in the stored list.
-  The first row cannot move up and the last cannot move down.
-  Focus stays on the button pressed, or moves to the row's other button when that one can go no further.
-  A user who may not edit the character's favourites sees no buttons and the star unavailable.
-- With no favourites the page says "No favourites yet" and "Use the star on any recipe to keep it here", with **Browse all recipes** opening the library.
-- Starring or unstarring a recipe, from the library, this page or the details, is announced by the undo notice with "Added to favourites" or "Removed from favourites" and the recipe's name, and its Undo puts the whole list back, order included.
-  The notice is cleared when the favourites next change by any other route, and it is not drawn for a user who may not edit.
-- The recipe details carry a Favourite button, drawn by the details header, that does the same.
-
-##### Scenario: A player reorders their favourites
-
-- **WHEN** the player presses Move down on the first of three favourites
-- **THEN** it shows second at once, and the character's favourites are saved in that order
-
-##### Scenario: A player unstars a favourite on the page
-
-- **WHEN** the player presses the star on a favourite and then Undo
-- **THEN** the row stays, reading "No longer in this list", and after Undo the list returns with the recipe in its old place
 - Row status badges from `recipe-visibility/spec.md` evaluation, drawn from the `browseStatus`
   vocabulary:
   - Craftable
@@ -1093,6 +1053,49 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   The New chip sits beside the recipe's name, and the row's button names it after the status.
 - A row's cart button is pressed, and reads "Remove from shopping list", while the recipe is on the list, and pressing it takes the recipe off through the shopping page's removal, with the same Undo that restores its quantity.
 - The search box reads "Search these recipes".
+
+#### Recipe Scope Pages
+
+- A scope page is one page over one set of recipes, drawn by the shared `RecipeScopePage`: a title, a search named for the scope, the tabs **All**, **Craftable** and **Almost**, a **Filters** button, a **Sort** button, a count line and one scrolling list of the library's rows.
+  The page ground is the same as the library's, its list is one column, and `/` and Escape act on its search as on the library's.
+- **Filters** opens a panel holding the crafting system, the category and Time to make over the scope's own recipes, each option counting what choosing it would list, and a count line with **Done**, which closes it.
+  The button reads "Filters · N" while N of those groups narrow the list.
+  A stored system or category the scope no longer offers reads as none.
+  The panel has no Show, because the tabs are the scope's readiness filter.
+- **Sort** offers My order, A to Z, Craftable first and Shortest first.
+  My order keeps the scope's own order and is the default; the others read A to Z within their key.
+- Changing the search, a tab, a filter or the sort starts the list over at its first batch and its top, and the view is session state per window that is not saved.
+- A row that leaves the scope while its recipe is still listed, such as a favourite the player unstars on the page or from the details, stays where it stands, reading "No longer in this list" and offering its star again.
+  It goes when the view or the character changes, or when another row is moved.
+- An empty scope draws the no-state panel with a way out instead of the list; a scope that the search or a filter empties says no recipes match.
+- The scope page holds no recipe that the listing does not, so an id it cannot resolve is not drawn or counted.
+
+#### Favourites Page
+
+- The left column lists **Favourites**, with the number of favourites the character can see, above the shopping list.
+  It opens a scope page headed "Favourites" over the top-bar character's favourites, in the order the player set.
+- Each row shows up and down buttons while the sort is My order and no search, tab or filter narrows the list.
+  A button moves the recipe one place among the recipes shown, and the whole order is saved through the character's recipe lists, one write at a time in the order made.
+  A favourite hidden for a while keeps its own place in the stored list.
+  The first row cannot move up and the last cannot move down.
+  Focus stays on the button pressed, or moves to the row's other button when that one can go no further, and a polite live region states the recipe's new position.
+  A row no longer in the list has no such buttons; the other rows keep theirs.
+  A favourite starred again goes last, and only Undo returns it to its old place.
+  A user who may not edit the character's favourites sees no buttons and the star unavailable.
+- With no favourites the page says "No favourites yet" and "Use the star on any recipe to keep it here", with **Browse all recipes** opening the library.
+- Starring or unstarring a recipe, from the library, this page or the details, is announced by the undo notice with "Added to favourites" or "Removed from favourites" and the recipe's name, and its Undo puts the whole list back, order included.
+  The notice is cleared when the favourites next change by any other route, and it is not drawn for a user who may not edit.
+- The recipe details carry a Favourite button, drawn by the details header, that does the same.
+
+##### Scenario: A player reorders their favourites
+
+- **WHEN** the player presses Move down on the first of three favourites
+- **THEN** it shows second at once, and the character's favourites are saved in that order
+
+##### Scenario: A player unstars a favourite on the page
+
+- **WHEN** the player presses the star on a favourite and then Undo
+- **THEN** the row stays, reading "No longer in this list", and after Undo the list returns with the recipe in its old place
 
 #### Recipe Detail
 

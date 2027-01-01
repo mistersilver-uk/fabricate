@@ -35,6 +35,8 @@ const SHARED_PRIMITIVES = [
   // through it, so adding it to a third screen would silently pull it into every suite
   // that mounts a tree containing that screen.
   'src/ui/svelte/components/Modal.svelte',
+  // The anchored panel the manager's pickers and the player's scope pages both open.
+  'src/ui/svelte/components/Popover.svelte',
   // The manager's one icon fact row, a side-panel primitive the scoped-entity preview,
   // the world catalogue shell and the inspectors pull into several mounted trees.
   'src/ui/svelte/apps/manager/IconFactRow.svelte',

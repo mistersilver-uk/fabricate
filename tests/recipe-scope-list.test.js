@@ -28,6 +28,16 @@ const ids = (list) => list.map((item) => item.id);
 const viewOf = (patch) => ({ ...NO_SCOPE_VIEW, ...patch });
 
 describe('the recipe scope list', () => {
+  it('puts a redacted recipe last by time, so its time is not disclosed', () => {
+    const hidden = recipe({
+      id: 'h',
+      name: 'Hidden',
+      durationMinutes: 1,
+      redaction: { redacted: true },
+    });
+    assert.equal(ids(scopeList([hidden, ...HELD], viewOf({ sort: 'shortest' }))).at(-1), 'h');
+  });
+
   it('puts each kept row back where it stood, whatever order they left in', () => {
     const [c, a, b] = HELD;
     const kept = [

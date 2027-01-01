@@ -206,7 +206,7 @@
 {/snippet}
 
 <ListRow
-  class={['crafting-recipe-row', { 'is-selected': selected, 'is-gone': gone }]}
+  class={['crafting-recipe-row', { 'is-selected': selected }]}
   role="listitem"
   data-recipe-id={id}
   data-selected={selected ? 'true' : 'false'}
@@ -235,10 +235,6 @@
   }
 
   /* The name takes no more than its own width, so the New mark sits beside it. */
-  :global(.crafting-recipe-row.is-gone) {
-    border-style: dashed;
-  }
-
   :global(.crafting-recipe-row-name) {
     max-width: max-content;
   }
@@ -288,6 +284,7 @@
   .crafting-recipe-row-order {
     display: inline-flex;
     flex-direction: column;
+    gap: var(--fab-space-1);
   }
 
   .crafting-recipe-row-actions {

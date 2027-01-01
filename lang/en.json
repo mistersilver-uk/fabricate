@@ -1187,6 +1187,7 @@
           },
           "MoveUp": "Move {name} up",
           "MoveDown": "Move {name} down",
+          "Moved": "{name} moved to position {position} of {total}",
           "Gone": "No longer in this list",
           "Favourites": {
             "EmptyTitle": "No favourites yet",

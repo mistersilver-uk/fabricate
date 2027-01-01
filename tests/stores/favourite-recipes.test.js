@@ -180,6 +180,15 @@ describe('favourite recipes of the viewed character', () => {
     assert.deepEqual(world.server, { A: ['a1'], B: [] });
   });
 
+  it('shows and saves a rewritten list without repeats', async () => {
+    const world = makeWorld();
+    const favourites = create({ services: world.services, currentActorId: world.currentActorId });
+    const saved = favourites.replace(['a', 'a', 'b']);
+    assert.deepEqual(favourites.ids, ['a', 'b'], 'at once');
+    await saved;
+    assert.deepEqual(world.server.A, ['a', 'b']);
+  });
+
   it('reads an unanswered permission as editable, and a refusal as locked', () => {
     const open = makeWorld();
     delete open.services.canEditFavouriteRecipes;
@@ -190,6 +199,9 @@ describe('favourite recipes of the viewed character', () => {
     const locked = makeWorld({ editable: () => false });
     const favourites = build(locked);
     assert.equal(favourites.canEdit, false);
+    favourites.replace(['a', 'b']);
+    favourites.move('a', ['a', 'b'], 1);
+    assert.deepEqual([locked.calls, favourites.ids], [[], []], 'a locked list cannot be rewritten');
     return favourites.toggle('a1').then(() => assert.equal(locked.calls.length, 0));
   });
 

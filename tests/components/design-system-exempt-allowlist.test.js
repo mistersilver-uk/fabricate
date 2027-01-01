@@ -48,6 +48,8 @@ const ALLOWLIST = Object.freeze({
     '.crafting-detail-pane-summary padding: var(--fab-space-2) 40px 0 var(--fab-space-4)': 1,
     '.crafting-detail-pane:not(.has-summary) .crafting-detail-pane-body :global([data-recipe-header]) padding-inline-end: 40px': 1,
   },
+  'src/ui/svelte/apps/crafting/CraftingFilters.svelte': { '<script': 1 },
+  'src/ui/svelte/apps/crafting/RecipeListRow.svelte': { '<script': 1 },
   'src/ui/svelte/apps/crafting/detail/AwardPill.svelte': {
     '<script': 1,
     '<Medallion': 1,
