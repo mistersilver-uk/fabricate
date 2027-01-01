@@ -1,6 +1,7 @@
 /**
- * A gathering task's any-one-of Tool groups through the real export and import: kept byte-equal
- * by a keep-mode round trip, and rebound with every other Tool reference by a copy-mode import.
+ * A gathering task's any-one-of Tool groups, an all-of entry included, through the real export and
+ * import: kept byte-equal by a keep-mode round trip, and rebound with every other Tool reference by
+ * a copy-mode import.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -17,12 +18,14 @@ const { makeHarness, exportCurrent } = await import('./helpers/authoringExportHa
 const { buildFullAuthoringFixture, FIXTURE_SYSTEM_ID } =
   await import('./helpers/fullAuthoringFixture.js');
 
-const GROUP = Object.freeze({ id: 'dig', toolIds: ['t-saw', 't-pick'] });
+const PAIR = (toolIds) => [{ id: 'pair', toolIds }];
+const GROUP = Object.freeze({ id: 'dig', toolIds: ['t-saw'], allOf: PAIR(['t-saw', 't-pick']) });
 
 test('a keep-mode round trip carries a task’s groups byte-equal', async () => {
   const fixture = buildFullAuthoringFixture();
   const toolIds = fixture.system.tools.map((tool) => tool.id);
-  const groups = [{ id: 'dig', toolIds }];
+  // A pair's Tools are not checked against the library on write, so its second may be absent.
+  const groups = [{ id: 'dig', toolIds, allOf: PAIR([toolIds[0], 'tool-absent']) }];
   fixture.gatheringConfig.systems[FIXTURE_SYSTEM_ID].tasks[0].toolAlternatives = groups;
   const h = makeHarness(fixture);
   const first = exportCurrent(h, FIXTURE_SYSTEM_ID);
@@ -84,7 +87,9 @@ test('copy mode rebinds a group member to the world Tool it matches', async () =
 
   const imported = packData.gatheringConfig.system.tasks[0];
   assert.deepEqual(imported.toolIds, ['world-saw']);
-  assert.deepEqual(imported.toolAlternatives, [{ id: 'dig', toolIds: ['world-saw', 't-pick'] }]);
+  assert.deepEqual(imported.toolAlternatives, [
+    { id: 'dig', toolIds: ['world-saw'], allOf: PAIR(['world-saw', 't-pick']) },
+  ]);
   const persisted = world.settings.get('gatheringConfig').systems[summary.system.id].tasks[0];
   assert.deepEqual(persisted.toolAlternatives, imported.toolAlternatives);
 });

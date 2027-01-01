@@ -439,6 +439,7 @@ Binding is injective: a destination id already claimed by an earlier incoming To
 Source references are read by the registration accessor (`data-models/spec.md` -> Tool scope requirement 7), so the rebind and the destination's save chokepoint never decide one Tool differently.
 A matched incoming Tool's roster record is DROPPED rather than re-keyed, as for a component.
 A recipe's `toolDisclosures` is keyed by Tool id, so it is a remapped site of the same walk: its keys follow the Tool rebind.
+A Tool group's `allOf[].toolIds` is a remapped site too, at each recipe, step, ingredient-set and gathering-task position where `toolAlternatives[].toolIds` is, and an All-of Tool Alternative round-trips through export and import unchanged.
 Where two keys land on one id the first is kept and the collision is REPORTED as `worldEntityCollision` on the recipe, because a second disclosure for one Tool in one recipe has no place to live.
 This is the only Tool re-key copy mode performs, and it supersedes the report-only handling of an id collision for that one case, so the collision report runs after it.
 Keep and replace modes never re-key a Tool; zero matches keep the incoming id, and a match against several world Tools keeps it and is reported as `worldEntityCollision`.

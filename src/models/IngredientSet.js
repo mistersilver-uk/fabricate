@@ -9,7 +9,7 @@ import {
   isNull,
   omitReconstructibleDefaults,
 } from './reconstructibleDefaults.js';
-import { normalizeToolAlternatives } from './toolAlternatives.js';
+import { normalizeToolAlternatives, serializeToolAlternatives } from './toolAlternatives.js';
 
 /** Fields the constructor rebuilds exactly from absence. */
 export const INGREDIENT_SET_OMITTED_WHEN_DEFAULT = {
@@ -166,10 +166,7 @@ export class IngredientSet {
         ingredientGroups: this.ingredientGroups.map((group) => group.toJSON()),
         essences: this.essences,
         toolIds: [...this.toolIds],
-        toolAlternatives: this.toolAlternatives.map((group) => ({
-          ...group,
-          toolIds: [...group.toolIds],
-        })),
+        toolAlternatives: serializeToolAlternatives(this.toolAlternatives),
         resultMapping: this.resultMapping,
         resultGroupId: this.resultGroupId,
       },

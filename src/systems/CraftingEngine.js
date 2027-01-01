@@ -128,7 +128,7 @@ import { iterativeStartInputs } from './iterative/iterativeStartInputs.js';
 import { prepareIterativeStepStart } from './iterative/iterativeStepStart.js';
 import { describeIterativeAttemptCheck } from './iterativeEnginePort.js';
 import { missingCurrencyLine } from './missingCurrencyLine.js';
-import { pairPlannedTools } from './plannedToolPairs.js';
+import { pairPlannedTools, validatedToolEntries } from './plannedToolPairs.js';
 import { planFirstFitDrain, pooledItemOrder } from './pooledAllocation.js';
 import { buildPropertyMacroContext, iterativeMember } from './propertyMacroContext.js';
 import { missingIngredientEntry } from './recipeAllOfDisplay.js';
@@ -4535,8 +4535,7 @@ export class CraftingEngine {
       }
       return {
         valid: true,
-        tools: states.map((state, index) => {
-          const tool = state?.contributionInput?.tool ?? tools[index];
+        tools: validatedToolEntries(states, tools).map(({ state, tool }) => {
           const item = state?.contributionInput?.matchedItem ?? null;
           return {
             tool,

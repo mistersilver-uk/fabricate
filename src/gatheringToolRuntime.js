@@ -63,10 +63,18 @@ export async function chooseGatheringAlternatives({ tools = [], ...context } = {
 
 async function chooseAlternative(standIn, context) {
   for (const alternative of standIn.alternatives) {
-    const [entry] = matchGatheringTools({ ...context, tools: [alternative] }).items;
-    if (entry && (await toolGateFailures(entry, context)).length === 0) return alternative;
+    const { items, missing } = matchGatheringTools({ ...context, tools: [alternative] });
+    if (missing.length === 0 && (await allGatesPass(items, context))) return alternative;
   }
   return standIn;
+}
+
+/** Whether every matched Tool of an alternative, each of an all-of bundle's, passes its gates. */
+async function allGatesPass(entries, context) {
+  for (const entry of entries) {
+    if ((await toolGateFailures(entry, context)).length > 0) return false;
+  }
+  return true;
 }
 
 /** Each gate a matched Tool fails: its shared-prerequisite usability gate, then its legacy formula. */
@@ -94,7 +102,8 @@ async function toolGateFailures({ tool, item, virtual }, { actor, system, enviro
  * A tool in the canvas Tool's `presentTools` matches virtually, with `item: null`: available,
  * but outside breakage and usage. An owned, non-broken item takes precedence. A stand-in for an
  * any-one-of group matches through its first alternative that matches, in authored order, and its
- * entry names that alternative; with none it is missing. Callers that gate, wear or settle pass
+ * entry names that alternative; with none it is missing. An all-of bundle matches only when each of
+ * its Tools does, one entry per Tool. Callers that gate, wear or settle pass
  * the alternatives {@link chooseGatheringAlternatives} picked, so all agree on one member.
  */
 export function matchGatheringTools({ actor, system, task, tools = [], craftingSystemManager, presentTools = null } = {}) {
@@ -120,13 +129,19 @@ export function matchGatheringTools({ actor, system, task, tools = [], craftingS
     return null;
   };
 
+  const matchAll = (tool) => {
+    const entries = bundleTools(tool).map(matchOne);
+    return entries.every(Boolean) ? entries : null;
+  };
   // A Tool two groups both choose is one entry, so it takes usage and breakage once.
   const matchedIds = new Set();
   for (const tool of tools) {
-    const entry = (tool?.alternatives ?? [tool]).reduce((found, each) => found ?? matchOne(each), null);
-    if (!entry) missing.push(tool);
-    else if (!entry.tool?.id || !matchedIds.has(entry.tool.id)) matchedItems.push(entry);
-    if (entry?.tool?.id) matchedIds.add(entry.tool.id);
+    const entries = (tool?.alternatives ?? [tool]).reduce((found, each) => found ?? matchAll(each), null);
+    if (!entries) missing.push(tool);
+    for (const entry of entries ?? []) {
+      if (!entry.tool?.id || !matchedIds.has(entry.tool.id)) matchedItems.push(entry);
+      if (entry.tool?.id) matchedIds.add(entry.tool.id);
+    }
   }
 
   return { items: matchedItems, missing };
@@ -140,7 +155,7 @@ export function heldToolMatches({ actor, system, task, tools = [], craftingSyste
   const recipe = syntheticToolRecipe({ system, task });
   const matcher = resolveToolMatcher(craftingSystemManager);
   const identityMatcher = resolveToolIdentityMatcher(craftingSystemManager);
-  const members = tools.flatMap(tool => tool?.alternatives ?? [tool]);
+  const members = tools.flatMap(tool => tool?.alternatives ?? [tool]).flatMap(bundleTools);
   return normalizeFoundryCollection(actor?.items).filter(item =>
     members.some(tool => identityMatcher(recipe, tool, item) || matcher(recipe, tool, item)));
 }
@@ -152,12 +167,25 @@ export function heldToolMatches({ actor, system, task, tools = [], craftingSyste
  */
 export function classifyGatheringToolStates({ actor, system, task, tools = [], craftingSystemManager, presentTools = null } = {}) {
   const context = { actor, system, task, craftingSystemManager, presentTools };
-  return tools.map((tool) => (tool?.alternatives ? classifyStandIn(tool, context) : classifyConcreteTools({ ...context, tools: [tool] })[0]));
+  return tools.map((tool) => classifyOne(tool, context));
+}
+
+function classifyOne(tool, context) {
+  if (tool?.alternatives) return classifyStandIn(tool, context);
+  if (tool?.allOf) return classifyBundle(tool, context);
+  return classifyConcreteTools({ ...context, tools: [tool] })[0];
+}
+
+/** A bundle is missing when any of its Tools is, else damaged when any is, else present. */
+function classifyBundle(tool, context) {
+  const states = classifyConcreteTools({ ...context, tools: tool.allOf }).map(({ state }) => state);
+  const state = ['missing', 'damaged'].find((each) => states.includes(each)) ?? 'present';
+  return { tool, state };
 }
 
 /** A stand-in takes the state of its first working alternative, else its first damaged one. */
 function classifyStandIn(tool, context) {
-  const states = classifyConcreteTools({ ...context, tools: tool.alternatives });
+  const states = tool.alternatives.map((alternative) => classifyOne(alternative, context));
   const chosen = states.find(({ state }) => state === 'present') ?? states.find(({ state }) => state === 'damaged');
   return { tool, state: chosen?.state ?? 'missing', chosen: chosen?.tool ?? null };
 }
@@ -255,6 +283,7 @@ function normalizeFoundryCollection(collection) {
   if (typeof collection[Symbol.iterator] === 'function') return Array.from(collection);
   return [];
 }
+import { bundleTools } from './models/toolAlternatives.js';
 import { getItemSourceReferences } from './utils/sourceUuid.js';
 import { resolveCharacterPrerequisiteLibrary } from './systems/characterLibraries.js';
 import { evaluatePrerequisite } from './systems/characterPrerequisites.js';

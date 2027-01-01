@@ -30,7 +30,8 @@ export function createToolReadySetsProbe({ recipeManager, craftSources, crafting
 
   const statusByKey = new Map();
   const toolStatus = (recipe, tool) => {
-    const toolId = String(tool?.id ?? '');
+    // A group's stand-in id repeats across recipes naming other Tools, so only a Tool is cached.
+    const toolId = tool?.alternatives ? '' : String(tool?.id ?? '');
     const key = toolId ? `${recipe?.craftingSystemId ?? ''}\u{0}${toolId}` : null;
     if (key !== null && statusByKey.has(key)) return statusByKey.get(key);
     const [state] = recipeManager.resolveToolStates(recipe, [tool], sources, {

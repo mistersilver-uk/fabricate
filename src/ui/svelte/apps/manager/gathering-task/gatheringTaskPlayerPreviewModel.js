@@ -4,8 +4,11 @@
  * owned tools, and the mode's note beneath it.
  */
 import {
+  allOfOf,
   allToolIdsOf,
   alternativesOf,
+  groupToolIdsOf,
+  joinAllOfNames,
   joinAlternativeNames,
 } from '../../../../../models/toolAlternatives.js';
 import { resolveToolDisplayName } from '../../../../../models/toolDisplay.js';
@@ -42,14 +45,14 @@ export function previewNodePool(task, nodeEconomy) {
  * names a Tool, its id the last resort, and pictured by its snapshot, else its component.
  * `unavailable` is `'deleted'` for an id the library no longer has, named as the editor's missing
  * row, or `'disabled'` for a switched-off tool. `orNames` joins the names of the other usable
- * members of the first group that holds a usable Tool, as the engine reads a group;
- * a Tool the task also requires alone has none.
+ * alternatives of the first group that holds a usable Tool, as the engine reads a group, an all-of
+ * alternative named for its Tools together; a Tool the task also requires alone has none.
  */
 export function previewTools(task, tools, components = [], text = (key, fallback) => fallback) {
   const library = new Map((Array.isArray(tools) ? tools : []).map((tool) => [tool?.id, tool]));
   const items = new Map((Array.isArray(components) ? components : []).map((c) => [c?.id, c]));
   const named = allToolIdsOf(task);
-  const grouped = alternativesOf(task).flatMap((group) => group.toolIds ?? []);
+  const grouped = alternativesOf(task).flatMap(groupToolIdsOf);
   const ordered = [...new Set([...grouped.filter((id) => named.includes(id)), ...named])];
   const entries = new Map(
     ordered.map((id) => {
@@ -67,17 +70,25 @@ export function previewTools(task, tools, components = [], text = (key, fallback
   );
   const singles = new Set(Array.isArray(task?.toolIds) ? task.toolIds : []);
   for (const group of alternativesOf(task)) {
-    const usable = (group.toolIds ?? [])
-      .map((id) => entries.get(id))
-      .filter((e) => !e?.unavailable);
-    for (const entry of usable) {
-      if (singles.has(entry.id)) continue;
-      const others = usable.filter((other) => other !== entry).map((other) => other.name);
-      entry.orNames ||= joinAlternativeNames(others);
+    const usable = groupAlternativeIds(group)
+      .map((ids) => ids.map((id) => entries.get(id)))
+      .filter((members) => members.every((e) => e && !e.unavailable));
+    const names = usable.map((members) => joinAllOfNames(members.map((member) => member.name)));
+    for (const [at, members] of usable.entries()) {
+      const others = names.filter((_, index) => index !== at);
+      for (const entry of members) {
+        if (!singles.has(entry.id)) entry.orNames ||= joinAlternativeNames(others);
+      }
     }
   }
   return [...entries.values()];
 }
+
+/** A group's alternatives as Tool id lists: each of its own Tools alone, then each all-of entry. */
+const groupAlternativeIds = (group) => [
+  ...(group.toolIds ?? []).map((id) => [id]),
+  ...allOfOf(group).map((entry) => entry.toolIds ?? []),
+];
 
 /**
  * Whether the character lacks a required tool: a `toolIds` tool no one can use or switched off
@@ -87,9 +98,8 @@ export function toolsMissing(task, tools, offIds = []) {
   const byId = new Map(tools.map((tool) => [tool.id, tool]));
   const lacks = (id) => !byId.has(id) || Boolean(byId.get(id).unavailable) || offIds.includes(id);
   const singles = Array.isArray(task?.toolIds) ? task.toolIds : [];
-  return (
-    singles.some(lacks) || alternativesOf(task).some((group) => (group.toolIds ?? []).every(lacks))
-  );
+  const groupLacks = (group) => groupAlternativeIds(group).every((ids) => ids.some(lacks));
+  return singles.some(lacks) || alternativesOf(task).some(groupLacks);
 }
 
 /**

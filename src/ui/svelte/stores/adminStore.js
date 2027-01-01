@@ -975,14 +975,12 @@ function _plainTextDescription(value) {
 
 // --- Public factory ---
 
-/**
- * Each any-one-of group's Tool id list on one scope; inline, since this gateway's import surface is
- * pinned and `models/toolAlternatives.js` is not on it.
- */
+/** Each Tool group's id lists on a scope, all-of entries included; inline, imports are pinned. */
 const groupToolLists = (scope) =>
-  (Array.isArray(scope?.toolAlternatives) ? scope.toolAlternatives : []).map(
-    (group) => group?.toolIds
-  );
+  (Array.isArray(scope?.toolAlternatives) ? scope.toolAlternatives : []).flatMap((group) => [
+    group?.toolIds,
+    ...(Array.isArray(group?.allOf) ? group.allOf : []).map((entry) => entry?.toolIds),
+  ]);
 
 /** Create a new adminStore. `services` carries every side effect; this module never touches `game.*`. */
 export function createAdminStore(services) {

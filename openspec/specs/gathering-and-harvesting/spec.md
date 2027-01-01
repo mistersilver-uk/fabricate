@@ -2277,7 +2277,7 @@ The full `Tool` model and validation matrix are defined once in `openspec/specs/
 
 ```js
 GatheringTask.toolIds = string[] // references canonical system.tools[].id entries
-GatheringTask.toolAlternatives = ToolAlternatives[] // { id, toolIds }: any one of the group's Tools satisfies it
+GatheringTask.toolAlternatives = ToolAlternatives[] // { id, toolIds, allOf? }: any one alternative satisfies it
 ```
 
 ### Requirements
@@ -2288,9 +2288,10 @@ References whose id is no longer in the library, or that resolve to a disabled l
 Task authoring UI lets the GM add and remove tool ids and any-one-of groups; inline `Tool` authoring on tasks is not supported — the per-system library is the single source of truth.
 All resolved Tools are required; the start-attempt gate blocks with `TOOL_BLOCKED` when one is missing, broken, fails the legacy formula gate, or fails an enabled shared-prerequisite usability gate.
 `toolAlternatives` normalizes as on a recipe (`data-models` § IngredientSet requirement 4) in the store, library and runtime projections alike, and is omitted while empty, so a task without groups reads byte-identical.
-A group uses only its members that are in the library and not disabled.
+A group uses only its alternatives whose every Tool is in the library and not disabled, so an All-of Tool Alternative (`data-models` § IngredientSet requirement 4) with one Tool gone or switched off is dropped whole.
 With none it is a blocked reference under the id `alternatives:<groupId>`: the start blocks with `TOOL_BLOCKED` and completion clears the run as invalid.
-With one it is that Tool, and with more it is one requirement satisfied when the actor holds, or a station supplies, any of them that passes its gates.
+With one it is that alternative, an All-of Tool Alternative's Tools each required, and with more it is one requirement satisfied when the actor holds, or a station supplies, any one alternative whose every Tool passes its gates.
+A chosen All-of Tool Alternative is matched, gated and worn through every one of its Tools, each once, and a Tool of an alternative not chosen takes no wear.
 This differs deliberately from crafting, which drops a group none of whose Tools resolves: a gathering task never starts while a group its author required cannot be met.
 The listing shows one required-Tool entry per group, named for its usable members, `A or B`, in the state and with the image of the alternative an attempt would use.
 The task detail's hint for a group names the Tool an attempt would use, "You'll use {name}." or "{name} is broken.", and says the character has none of them when no alternative is held; a reference no item can meet, a lost Tool or a group with no usable member, reads Unavailable.
