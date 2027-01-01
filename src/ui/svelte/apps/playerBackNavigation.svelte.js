@@ -38,8 +38,9 @@ function refocusIfLost(root) {
 
 /**
  * The player window's Back: records each tab, and each screen within a tab, the player leaves,
- * returns to it with the scroll position of every scrolled element, and binds Alt+Left and mouse button 3 on the application
- * element. Call it while the shell component initialises; its effects end with the component.
+ * returns to it with the scroll position of every scrolled element, and binds Alt+Left and mouse
+ * button 3 on the application element. Call it while the shell component initialises; its effects
+ * end with the component.
  *
  * @param {() => { activeTab: string, tabs: Array<{ routeKey: string, text: string }>,
  *   selectTab: ((tab: string) => void)|null, shell: HTMLElement|null, content: HTMLElement|null,
@@ -47,8 +48,8 @@ function refocusIfLost(root) {
  *   screenExists?: (tab: string, screen: string) => boolean,
  *   screenLabel?: (tab: string, screen: string) => string }} host
  *   Read on every use, so each field is live. `screen` is the active tab's own screen, if it has
- *   several, and `screenLabel` names one for the Back button. `shell` is the shell root inside the application
- *   element; `content` is the scrolling panel.
+ *   several, and `screenLabel` names one for the Back button. `shell` is the shell root inside the
+ *   application element; `content` is the scrolling panel.
  * @returns {{ canGoBack: boolean, screen: string, status: string, goBack: () => Promise<void> }}
  *   `status` announces the screen last returned to, for a live region.
  */
