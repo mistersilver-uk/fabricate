@@ -415,7 +415,7 @@
             totalCount={summaries.length}
             resetToken={store?.listEpoch ?? 0}
             renderedRows={store?.renderedRows ?? 0}
-            onRenderedChange={(count) => store?.setRenderedRows(count)}
+            onRenderedChange={(count) => store?.setRenderedRows?.(count)}
             favouritesOnly={filters.favouritesOnly}
             craftableOnly={filters.craftableOnly}
             systemFilter={filters.systemFilter}

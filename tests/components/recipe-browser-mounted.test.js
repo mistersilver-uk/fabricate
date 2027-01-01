@@ -462,9 +462,9 @@ describe('RecipeBrowser mounted behavior', () => {
       ],
       totalCount: 1,
     });
-    const filed = target.querySelector('[data-recipe-id="r1"] [data-recipe-filed]');
+    const filed = target.querySelector(':scope [data-recipe-id="r1"] [data-recipe-filed]');
     assert.ok(filedText(target, 'r1').includes('Potions › Protection'));
-    const button = target.querySelector('[data-recipe-id="r1"] .crafting-recipe-row-main');
+    const button = target.querySelector(':scope [data-recipe-id="r1"] .crafting-recipe-row-main');
     assert.match(button.getAttribute('aria-label'), /, Potions › Protection, Alchemy$/);
     assert.equal(
       filed.querySelector('.crafting-recipe-row-system').getAttribute('title'),

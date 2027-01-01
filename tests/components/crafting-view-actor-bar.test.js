@@ -80,7 +80,7 @@ function makeServices(summaries = [recipe()]) {
   return { services, calls, settings };
 }
 
-function wireStores(summaries) {
+function wireStores(summaries = undefined) {
   const { services, calls, settings } = makeServices(summaries);
   services.actorBar = createActorBarStore({ services });
   services.craftingSources = createCraftingSourcesStore({ services });
@@ -148,7 +148,7 @@ describe('CraftingView ↔ actor bar wiring', () => {
     const summaries = Array.from({ length: 2000 }, (_, index) =>
       recipe({ id: `r${index}`, name: `Recipe ${String(index).padStart(4, '0')}` })
     );
-    const rows = (target) => target.querySelectorAll('[data-crafting-browser-list] [data-recipe-id]');
+    const rows = (target) => target.querySelectorAll(':scope [data-crafting-browser-list] [data-recipe-id]');
 
     async function mountLong() {
       const wired = wireStores(summaries);

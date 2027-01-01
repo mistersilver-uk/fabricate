@@ -70,8 +70,8 @@ import {
 import { MODIFIER_POLICIES } from '../src/systems/checkModifierResolver.js';
 import { ACTION_TONES, managerHeaderActionClass } from '../src/ui/managerExtensions.js';
 import { PUBLISHED_COMPONENT_MANIFEST } from '../src/ui/publishedComponentManifest.js';
-import { CORE_DOWNTIME_PREVIEW_TAB_IDS } from '../src/ui/svelte/apps/manager/downtime/worldDowntimePreviewProvider.js';
 import { FIRST_BATCH } from '../src/ui/svelte/apps/crafting/recipeListWindow.js';
+import { CORE_DOWNTIME_PREVIEW_TAB_IDS } from '../src/ui/svelte/apps/manager/downtime/worldDowntimePreviewProvider.js';
 
 import { byCodePoint } from './helpers/codePointOrder.js';
 import { COMPONENT_EDITOR_CARD_FILES } from './helpers/componentEditorCards.js';

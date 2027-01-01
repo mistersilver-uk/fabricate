@@ -96,7 +96,7 @@ function makeHost(initialTab = TABS.crafting, crafting = null) {
           selectActor: () => {},
         },
         journal: { navCount: 0, loadedOnce: true, load: () => {} },
-        ...(crafting ? { crafting } : {}),
+        ...(crafting && { crafting }),
       },
       extensionSurfaces: deriveExtensionSurfaces(registry),
       extensionNavTabBadges: registry.allNavTabBadges(),
