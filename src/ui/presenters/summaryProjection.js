@@ -191,6 +191,7 @@ export const RECIPE_SUMMARY_FIELDS = Object.freeze({
     'id',
     'img',
     'inProgress',
+    'learnedAtWorld',
     'name',
     'redaction',
     'requirementGap',
@@ -453,6 +454,8 @@ function requirementGapOf({ materials, toolReadySets, missingTools, system, brow
  *   no set has all its Tools.
  * @param {boolean} [input.inProgress] Whether the acting character holds an iterative workpiece
  *   of the recipe, as the caller read it from that character's active runs. A teaser reads false.
+ * @param {number|null} [input.learnedAtWorld] The acting character's learned entry's world
+ *   time. A teaser, or a non-finite value, reads `null`.
  * @param {boolean} [input.favourite] Whether this viewer has favourited the recipe, from
  *   the player's stored favourites. Ignored for the GM audience.
  * @param {Function|null} [input.localize] `(key) => string`, for `categoryLabel` alone —
@@ -476,6 +479,7 @@ export function projectRecipeSummary({
   toolReadySets = null,
   missingTools = null,
   favourite = false,
+  learnedAtWorld = null,
   inProgress = false,
   localize = null,
   categoryPlacement = createCategoryPlacement(),
@@ -521,6 +525,7 @@ export function projectRecipeSummary({
     // than anything the GM authored.
     img: idOrNull(resolveRecipeImage(recipe ?? {})),
     inProgress: !redaction.redacted && inProgress === true,
+    learnedAtWorld: !redaction.redacted && Number.isFinite(learnedAtWorld) ? learnedAtWorld : null,
     name: text(recipe?.name),
     redaction,
     requirementGap: redaction.redacted

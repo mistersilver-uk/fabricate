@@ -20,6 +20,7 @@ import {
   normalizeGrantedBy,
 } from './companionContract.js';
 import { thrownText } from './companionEffectSupport.js';
+import { learnedEntry } from './learnedWorldTime.js';
 import { readLearnedRecipeEntries } from './recipeKeyedFlagEntries.js';
 
 /** The learned map as `RecipeVisibilityService._getLearnedMap` reads it, via the flag seam. */
@@ -49,7 +50,7 @@ function sourceLearnedEntry(document, recipeId) {
 
 /** The granted entry; `granted` is only ever `true` (absent means not granted). */
 function grantedEntry(grantedBy) {
-  return { learnedAt: Date.now(), sourceItemUuid: null, granted: true, grantedBy };
+  return { ...learnedEntry(null), granted: true, grantedBy };
 }
 
 function documentLabel(document) {
@@ -57,8 +58,8 @@ function documentLabel(document) {
 }
 
 /**
- * Grant a recipe's knowledge to one actor. Writes `{ learnedAt, sourceItemUuid: null, granted:
- * true, grantedBy }` over the raw map as `learnRecipeOnCraft` does; `granted` is only ever
+ * Grant a recipe's knowledge to one actor. Writes `{ learnedAt, learnedAtWorld, sourceItemUuid:
+ * null, granted: true, grantedBy }` over the raw map as `learnRecipeOnCraft` does; `granted` is only ever
  * `true` (absent means not granted) and is the display discriminant, so a label-less grant is
  * never shown as learned by crafting. It is unrelated to `evaluateKnowledgeAccess`'s `granted`.
  * An already-known recipe writes nothing and answers success with `alreadyKnown`.

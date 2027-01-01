@@ -24,6 +24,7 @@
     categoryFilter = null,
     favouriteIds = [],
     favouritesLocked = false,
+    worldClock = null,
     onSelect = null,
     onSearch = null,
     onAddToShoppingList = null,
@@ -66,6 +67,7 @@
           selected={recipe.id === selectedRecipeId}
           favourite={favouriteSet.has(recipe.id)}
           favouriteLocked={favouritesLocked}
+          {worldClock}
           {onSelect}
           {onAddToShoppingList}
           {onToggleFavourite}

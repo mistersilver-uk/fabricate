@@ -13,6 +13,7 @@ player-crafting-check-descriptor-under-resolved
 player-crafting-check-descriptor-under-unresolved
 player-crafting-check-formula-unresolved
 player-crafting-check-unrollable-status
+player-crafting-recipe-row-new
 player-crafting-roll-result-under-pass
 player-crafting-roll-result-under-circumstance
 player-crafting-roll-result-under-fail

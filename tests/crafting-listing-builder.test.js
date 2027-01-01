@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the learned-time tests reuse this file's fixtures and builders.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -1724,5 +1725,36 @@ describe('CraftingListingBuilder — a check that cannot roll for this character
     const options = { resolutionMode: 'progressive', progressive };
     assert.equal(statusFor(BARE, options)[0], UNROLLABLE);
     assert.equal(statusFor(SERA, options)[0], CRAFTING_BROWSE_STATUS.AVAILABLE);
+  });
+});
+
+describe('CraftingListingBuilder — learned world time', () => {
+  const learnedActor = (entry) => ({
+    id: 'actor-1',
+    items: [],
+    getFlag: (scope, key) =>
+      key === 'fabricate.learnedRecipes' ? { 'recipe-1': entry } : undefined,
+  });
+  const summaryFor = (access, viewer, entry = { learnedAt: 1, learnedAtWorld: 500 }) => {
+    const builder = makeBuilder({ entries: [{ recipe: makeRecipe(), access }] });
+    return builder.buildListing({ craftingActor: learnedActor(entry), viewer }).summaries[0];
+  };
+  const learnedAccess = (knowledge) => ({ reason: 'ok', knowledge });
+
+  const learned = learnedAccess({ hasLearned: true, hasMatchedItem: false });
+
+  it('exposes the learn time to a player, to a GM, and while the book is still carried', () => {
+    const withBook = learnedAccess({ hasLearned: true, hasMatchedItem: true });
+    assert.equal(summaryFor(learned, PLAYER).learnedAtWorld, 500);
+    assert.equal(summaryFor(learned, GM).learnedAtWorld, 500);
+    assert.equal(summaryFor(withBook, PLAYER).learnedAtWorld, 500);
+  });
+
+  it('exposes nothing with no learned entry, no recorded world time, or a teaser', () => {
+    const viaBook = learnedAccess({ hasLearned: false, hasMatchedItem: true });
+    assert.equal(summaryFor(viaBook, PLAYER, null).learnedAtWorld, null);
+    assert.equal(summaryFor(learned, PLAYER, { learnedAt: 1 }).learnedAtWorld, null);
+    const teaser = { reason: 'teaser', teaserState: { hiddenFields: ['ingredients'] }, knowledge: learned.knowledge };
+    assert.equal(summaryFor(teaser, PLAYER).learnedAtWorld, null);
   });
 });

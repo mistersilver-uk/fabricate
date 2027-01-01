@@ -520,6 +520,7 @@ A GM who genuinely owns a matching recipe item can therefore learn it, while any
 ```js
 Actor.flags.fabricate.learnedRecipes[recipe.id] = {
   learnedAt: Date.now(),
+  learnedAtWorld: game.time.worldTime, // left off when the clock is not a finite number
   sourceItemUuid: selectedItem.uuid,
 }
 ```
@@ -830,12 +831,13 @@ That idempotency is a property of the learned map being the grant's own natural 
 `awardComponents` and `creditCurrency` have no such key — awarding 3 hides twice is legitimately 6, and crediting 50 gp twice is legitimately 100 gp — so both are explicitly **not** idempotent and the caller owns not double-awarding; see `companion-api/spec.md`.
 The reciprocal statement is written here rather than only there, because a reader arriving from the knowledge side otherwise learns that a grant is idempotent and nothing tells them the write members beside it are not.
 
-The written entry is `{ learnedAt, sourceItemUuid: null, granted: true, grantedBy }` — four scalars, spread over the raw persisted map exactly as craft-time auto-learn spreads it, so no second write shape is introduced.
+The written entry is `{ learnedAt, learnedAtWorld, sourceItemUuid: null, granted: true, grantedBy }` — five scalars, spread over the raw persisted map exactly as craft-time auto-learn spreads it, so no second write shape is introduced.
 
 - `granted` is written `true` and **never** `false`; absence means not granted, so no migration touches the existing corpus.
 - `grantedBy` is a trimmed string of at most 64 characters, or `null`.
 A non-string, or a string longer than 64 characters after trimming, is **refused**, never coerced or truncated — a truncated module id names a *different* module, which is the same class of lie as silently coercing an object.
 - Neither field is added to the entry-field marker set: `learnedAt` remains the sole marker, so a node carrying only `granted` or only `grantedBy` does not read as an entry.
+- `learnedAtWorld` is not a marker either, and every learn path writes it, so a GM grant and a result award are as recent as a book learn.
 
 The field is named `grantedBy` and not `source` because `source*` on a learned entry already means **the book**.
 A bare `source` beside `sourceItemUuid`, `sourceOwned`, `sourceItemName` and the rest would read as a sixth book-provenance field, which is the false provenance this capability exists to remove.

@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the learned-time tests reuse this file's fixtures and builders.
 /**
  * Unit tests for RecipeVisibilityService. Covers: player mode listing (restricted/allowedUserIds),
  * knowledge mode access (item/learned/itemOrLearned), recipe item matching (UUID and
@@ -4845,3 +4846,116 @@ test('a node carrying only `granted` does not read as an ENTRY', async () => {
     grantedBy: 'downtime'
   });
 });
+
+// Learned entries record world time
+
+const VIEWER = { isGM: false, id: 'user-1' };
+
+const LEARN_PATHS = [
+  [
+    'learnRecipe',
+    async () => {
+      const recipe = buildCappedRecipe({ id: 'r-a' });
+      const service = buildService({ system: buildUncappedLearnSystem({ consumeOnLearn: false }), recipes: [recipe] });
+      const item = new FakeItem({ uuid: 'Actor.a1.Item.book', compendiumSource: 'Compendium.world.items.book' });
+      const actor = new FakeActor({ id: 'a1', items: [item] });
+      await service.learnRecipe({ viewer: VIEWER, recipe, craftingActor: actor });
+      return actor;
+    }
+  ],
+  [
+    'learnRecipesFromOwnedItem',
+    async () => {
+      const recipe = buildCappedRecipe({ id: 'r-a' });
+      const service = buildService({ system: buildUncappedLearnSystem({ consumeOnLearn: false }), recipes: [recipe] });
+      const item = new FakeItem({ uuid: 'Actor.a1.Item.book', sourceId: 'Compendium.world.items.book' });
+      const actor = new FakeActor({ id: 'a1', items: [item] });
+      await service.learnRecipesFromOwnedItem({ ownedItem: item, actor, viewer: VIEWER, mode: 'auto' });
+      return actor;
+    }
+  ],
+  [
+    'learnOneRecipeFromItem',
+    async () => {
+      const recipe = buildCappedRecipe({ id: 'r-a' });
+      const service = buildService({
+        system: buildLearnModeSystem({ learningMode: 'ntimes', learnsAllowed: 2 }),
+        recipes: [recipe]
+      });
+      const item = new FakeItem({ uuid: 'Actor.a1.Item.book', sourceId: 'Compendium.world.items.book' });
+      const actor = new FakeActor({ id: 'a1', items: [item] });
+      await service.learnOneRecipeFromItem({ recipe, ownedItem: item, actor });
+      return actor;
+    }
+  ],
+  [
+    'party pool learn',
+    async () => {
+      const recipe = buildCappedRecipe({ id: 'r-a' });
+      const service = new RecipeVisibilityService(
+        { getRecipes: () => [recipe] },
+        { getSystem: () => buildLearnModeSystem({ learningMode: 'party', learnsAllowed: 2 }) },
+        makeFakePartyPool()
+      );
+      const item = new FakeItem({ uuid: 'Actor.a1.Item.book', sourceId: 'Compendium.world.items.book' });
+      const actor = new FakeActor({ id: 'a1', items: [item] });
+      await service.learnOneRecipeFromItem({ recipe, ownedItem: item, actor });
+      return actor;
+    }
+  ],
+  [
+    'learnRecipeFromOwnedBook',
+    async () => {
+      const recipe = buildCappedRecipe({ id: 'r-a' });
+      const service = buildService({ system: buildUncappedLearnSystem({ consumeOnLearn: false }), recipes: [recipe] });
+      const item = new FakeItem({ uuid: 'Actor.a1.Item.book', compendiumSource: 'Compendium.world.items.book' });
+      const actor = new FakeActor({ id: 'a1', items: [item] });
+      await service.learnRecipeFromOwnedBook({ recipe, craftingActor: actor });
+      return actor;
+    }
+  ],
+  [
+    'learnRecipeOnCraft',
+    async () => {
+      const system = buildMockSystem({
+        id: 'system-1',
+        resolutionMode: 'alchemy',
+        visibilityMode: 'global',
+        alchemy: { learnOnCraft: true }
+      });
+      const recipe = buildMockRecipe({ id: 'r-a', linkedRecipeItemUuid: null });
+      const actor = new FakeActor({ id: 'a1' });
+      await buildService({ system, recipes: [recipe] }).learnRecipeOnCraft(recipe, actor);
+      return actor;
+    }
+  ]
+];
+
+async function learnedEntryAt(worldTime, learn) {
+  const previous = globalThis.game.time;
+  globalThis.game.time = { worldTime };
+  try {
+    const actor = await learn();
+    return actor.getFlag('fabricate', 'fabricate.learnedRecipes')['r-a'];
+  } finally {
+    globalThis.game.time = previous;
+  }
+}
+
+for (const [label, learn] of LEARN_PATHS) {
+  test(`${label} records world time beside real time, zero included`, async () => {
+    for (const worldTime of [4321, 0]) {
+      const entry = await learnedEntryAt(worldTime, learn);
+      assert.equal(entry.learnedAtWorld, worldTime);
+      assert.equal(typeof entry.learnedAt, 'number');
+    }
+  });
+
+  test(`${label} leaves the field off when world time is not a finite number`, async () => {
+    for (const worldTime of [undefined, NaN, '10']) {
+      const entry = await learnedEntryAt(worldTime, learn);
+      assert.ok(!('learnedAtWorld' in entry), `no field for ${String(worldTime)}`);
+      assert.equal(typeof entry.learnedAt, 'number');
+    }
+  });
+}

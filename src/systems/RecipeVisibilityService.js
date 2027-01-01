@@ -21,6 +21,7 @@ import {
   isLearnedKnowledgeObservable as learnedKnowledgeObservable,
   resolveVisibilityMode,
 } from './learnedKnowledgeObservability.js';
+import { learnedEntry } from './learnedWorldTime.js';
 import { buildPassInventorySnapshot } from './passInventorySnapshot.js';
 import { createDefaultPartyLearnPool } from './recipeItemPartyLearnPool.js';
 import {
@@ -1188,10 +1189,7 @@ export class RecipeVisibilityService {
 
     const next = {
       ...learnedMap,
-      [recipe.id]: {
-        learnedAt: Date.now(),
-        sourceItemUuid: selected.item.uuid,
-      },
+      [recipe.id]: learnedEntry(selected.item.uuid),
     };
     await this._setLearnedMap(craftingActor, next);
 
@@ -1402,10 +1400,7 @@ export class RecipeVisibilityService {
     const next = { ...learnedMap };
 
     for (const recipe of preview.learnedRecipes) {
-      next[recipe.id] = {
-        learnedAt,
-        sourceItemUuid: ownedItem.uuid,
-      };
+      next[recipe.id] = learnedEntry(ownedItem.uuid, learnedAt);
     }
 
     let writeSucceeded;
@@ -1578,10 +1573,7 @@ export class RecipeVisibilityService {
 
     const next = {
       ...learnedMap,
-      [recipe.id]: {
-        learnedAt: Date.now(),
-        sourceItemUuid: ownedItem.uuid,
-      },
+      [recipe.id]: learnedEntry(ownedItem.uuid),
     };
     await this._setLearnedMap(actor, next);
 
@@ -1640,10 +1632,7 @@ export class RecipeVisibilityService {
 
     const next = {
       ...learnedMap,
-      [recipe.id]: {
-        learnedAt: Date.now(),
-        sourceItemUuid: ownedItem?.uuid || null,
-      },
+      [recipe.id]: learnedEntry(ownedItem?.uuid || null),
     };
     await this._setLearnedMap(actor, next);
 
@@ -1740,7 +1729,7 @@ export class RecipeVisibilityService {
 
     const next = {
       ...learnedMap,
-      [recipe.id]: { learnedAt: Date.now(), sourceItemUuid: selected.item.uuid },
+      [recipe.id]: learnedEntry(selected.item.uuid),
     };
     await this._setLearnedMap(craftingActor, next);
     return {
@@ -1869,10 +1858,7 @@ export class RecipeVisibilityService {
     if (!this._meetsCharacterPrerequisites(recipe, craftingActor).met) return;
     const next = {
       ...learnedMap,
-      [recipe.id]: {
-        learnedAt: Date.now(),
-        sourceItemUuid: null,
-      },
+      [recipe.id]: learnedEntry(null),
     };
     await this._setLearnedMap(craftingActor, next);
   }
