@@ -123,6 +123,7 @@ import { resolveRecipeImage } from '../svelte/util/craftingImageDefaults.js';
 
 import { CRAFTING_BROWSE_STATUS, deriveBrowseStatus } from './craftingBrowseStatus.js';
 import { deriveRequirementGap } from './craftingRequirementGap.js';
+import { recipeDurationMinutes } from './recipeDuration.js';
 
 /**
  * Who a summary is being built for. The value rides on the summary itself so a consumer
@@ -188,6 +189,7 @@ export const RECIPE_SUMMARY_FIELDS = Object.freeze({
     'categoryLabel',
     'categoryParent',
     'categoryRank',
+    'durationMinutes',
     'id',
     'img',
     'inProgress',
@@ -518,6 +520,8 @@ export function projectRecipeSummary({
     // be a fork of a one-line rule that has to agree with two other surfaces.
     categoryLabel: getRecipeCategoryLabel(recipe?.category, localize),
     ...categoryPlacement(system, normalizeRecipeCategory(recipe?.category)),
+    // A teaser's detail never states its time, so its summary withholds it whatever it hides.
+    durationMinutes: redaction.redacted ? null : recipeDurationMinutes({ recipe, system }),
     id: idOrNull(recipe?.id),
     // The recipe's OWN image, through the shared resolver that treats Foundry's generic
     // item-bag as the "no image" sentinel. Never the containing book's artwork: book

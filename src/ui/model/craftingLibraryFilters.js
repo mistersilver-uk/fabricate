@@ -1,0 +1,182 @@
+/**
+ * The recipe library's filters over listing summaries: the search, the crafting system, the
+ * category, Show and Time to make. Groups combine with AND. Inside Show, Craftable now and Almost
+ * craftable combine with OR while Favourites narrows whatever they show; time bands combine with OR.
+ * A summary with no known time, or a redacted one, falls in no band, so a teaser behaves the same
+ * whatever it takes to make and never discloses its time or its gap through a filter or a count.
+ */
+import { matchesCategory } from './playerCategoryFilter.js';
+
+export const SHOW_OPTIONS = Object.freeze(['craftable', 'almost', 'favourites']);
+
+// Each band holds the times above the previous band's limit up to its own, in minutes.
+export const TIME_BANDS = Object.freeze(
+  [0, 30, 60, 120, 240, 480, 1440, 4320, 10_080, Infinity].map((max) =>
+    Object.freeze({ id: Number.isFinite(max) ? String(max) : 'longer', max })
+  )
+);
+
+const BAND_IDS = new Set(TIME_BANDS.map((band) => band.id));
+const AVAILABLE = 'available';
+
+export const NO_LIBRARY_FILTERS = Object.freeze({
+  search: '',
+  systemId: null,
+  category: null,
+  show: Object.freeze([]),
+  times: Object.freeze([]),
+});
+
+/** The band a summary's `durationMinutes` falls in, or null for an unknown or withheld time. */
+export function timeBandOf(durationMinutes) {
+  if (typeof durationMinutes !== 'number' || !(durationMinutes >= 0)) return null;
+  return TIME_BANDS.find((band) => durationMinutes <= band.max).id;
+}
+
+/** A summary's band; a redacted one falls in none, whatever it carries. */
+const bandOfSummary = (summary) =>
+  summary?.redaction?.redacted ? null : timeBandOf(summary?.durationMinutes);
+
+/** Show ticks in their canonical order, unknown ones dropped. */
+export function normalizeShow(keys) {
+  const wanted = new Set(Array.isArray(keys) ? keys : []);
+  return SHOW_OPTIONS.filter((key) => wanted.has(key));
+}
+
+/** Time band ids in band order, unknown ones dropped. */
+export function normalizeTimeBands(ids) {
+  const wanted = new Set(Array.isArray(ids) ? ids : []);
+  return TIME_BANDS.map((band) => band.id).filter((id) => wanted.has(id) && BAND_IDS.has(id));
+}
+
+/** Whether any filter or the search narrows the list. */
+export function filtersActive(filters) {
+  return Boolean(
+    String(filters?.search ?? '').trim() ||
+    filters?.systemId ||
+    filters?.category ||
+    filters?.show?.length ||
+    filters?.times?.length
+  );
+}
+
+/** What a summary is ready for: `craftable`, `almost`, or null. A redacted one is never either. */
+function readinessOf(summary) {
+  if (summary?.redaction?.redacted) return null;
+  if (summary?.browseStatus === AVAILABLE) return 'craftable';
+  return summary?.requirementGap?.almost === true ? 'almost' : null;
+}
+
+/** The filters read once per pass, so each summary costs only its own comparisons. */
+function prepare(filters, favourites) {
+  const all = { ...NO_LIBRARY_FILTERS, ...filters };
+  return {
+    query: String(all.search ?? '')
+      .trim()
+      .toLowerCase(),
+    ready: all.show.filter((key) => key !== 'favourites'),
+    favouritesOnly: all.show.includes('favourites'),
+    favourites: favourites instanceof Set ? favourites : new Set(favourites),
+    systemId: all.systemId,
+    category: all.category,
+    times: all.times,
+  };
+}
+
+/** Per group, whether one summary passes it. */
+function groupPasses(summary, pass) {
+  return {
+    search:
+      !pass.query ||
+      String(summary?.name ?? '')
+        .toLowerCase()
+        .includes(pass.query),
+    ready: pass.ready.length === 0 || pass.ready.includes(readinessOf(summary)),
+    favourites: !pass.favouritesOnly || pass.favourites.has(summary?.id),
+    system: !pass.systemId || summary?.systemId === pass.systemId,
+    category: !pass.category || matchesCategory(summary, pass.category),
+    time: pass.times.length === 0 || pass.times.includes(bandOfSummary(summary)),
+  };
+}
+
+/**
+ * The summaries every filter lets through, A to Z by name.
+ *
+ * @param {object[]} summaries
+ * @param {object} filters `{ search, systemId, category, show, times }`
+ * @param {Iterable<string>} favourites The viewed character's favourite recipe ids.
+ */
+export function filterLibrary(summaries, filters, favourites = []) {
+  const pass = prepare(filters, favourites);
+  const listed = (Array.isArray(summaries) ? summaries : []).filter((summary) =>
+    Object.values(groupPasses(summary, pass)).every(Boolean)
+  );
+  return listed.sort((left, right) =>
+    String(left?.name ?? '').localeCompare(String(right?.name ?? ''))
+  );
+}
+
+/**
+ * How many recipes each option would list if it were chosen, with every other group kept: a system
+ * replaces the system, a band replaces the ticked bands, and Craftable now or Almost craftable
+ * replaces the other readiness tick while Favourites joins whatever is ticked. One pass.
+ *
+ * @returns {{ systems: { all: number, byId: Record<string, number> },
+ *   show: Record<string, number>, times: { any: number, byBand: Record<string, number> } }}
+ */
+export function countFilterOptions(summaries, filters, favourites = []) {
+  const pass = prepare(filters, favourites);
+  const counts = {
+    systems: { all: 0, byId: {} },
+    show: Object.fromEntries(SHOW_OPTIONS.map((key) => [key, 0])),
+    times: { any: 0, byBand: Object.fromEntries(TIME_BANDS.map((band) => [band.id, 0])) },
+  };
+  for (const summary of Array.isArray(summaries) ? summaries : []) {
+    const passes = groupPasses(summary, pass);
+    const failing = Object.keys(passes).filter((group) => !passes[group]);
+    if (failing.length > 1) continue;
+    const onlyWaives = (group) => failing.length === 0 || failing[0] === group;
+    if (onlyWaives('system')) {
+      counts.systems.all += 1;
+      const id = summary?.systemId;
+      if (id) counts.systems.byId[id] = (counts.systems.byId[id] ?? 0) + 1;
+    }
+    const readiness = readinessOf(summary);
+    if (readiness && onlyWaives('ready')) counts.show[readiness] += 1;
+    if (pass.favourites.has(summary?.id) && onlyWaives('favourites')) counts.show.favourites += 1;
+    if (onlyWaives('time')) {
+      counts.times.any += 1;
+      const band = bandOfSummary(summary);
+      if (band) counts.times.byBand[band] += 1;
+    }
+  }
+  return counts;
+}
+
+/** The distinct crafting systems the summaries belong to, `{ id, name }`, A to Z by name. */
+export function listedSystems(summaries) {
+  const byId = new Map();
+  for (const summary of Array.isArray(summaries) ? summaries : []) {
+    const id = summary?.systemId;
+    if (id && !byId.has(id)) byId.set(id, { id, name: String(summary?.systemName ?? '') });
+  }
+  return [...byId.values()].sort((left, right) => left.name.localeCompare(right.name));
+}
+
+/**
+ * Ticked bands as runs of neighbours, `{ from, to, ids }` with `from` and `to` indexes into
+ * {@link TIME_BANDS}, so Instantaneous, 1 to 30 min and 30 min to 1 h read as one span.
+ */
+export function timeBandRuns(ids) {
+  const ticked = new Set(normalizeTimeBands(ids));
+  const runs = [];
+  for (const [index, band] of TIME_BANDS.entries()) {
+    if (!ticked.has(band.id)) continue;
+    const last = runs.at(-1);
+    if (last && last.to === index - 1) {
+      last.to = index;
+      last.ids.push(band.id);
+    } else runs.push({ from: index, to: index, ids: [band.id] });
+  }
+  return runs;
+}

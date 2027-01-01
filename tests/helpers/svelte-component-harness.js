@@ -883,6 +883,11 @@ export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   'src/utils/categoryIcons.js',
   'src/ui/model/categoryTreeOptions.js',
   'src/ui/model/playerCategoryFilter.js',
+  // The library's filters and their time bands' words.
+  'src/ui/model/craftingLibraryFilters.js',
+  'src/ui/svelte/apps/crafting/timeBandLabels.js',
+  'src/ui/presenters/recipeDuration.js',
+  'src/utils/timeRequirementSeconds.js',
   // Each progressive stage's cumulative "reached at >=N" threshold.
   'src/utils/progressiveStageThresholds.js',
   // The player's stored stage order is reconciled against the authored list here.
@@ -1021,6 +1026,8 @@ export const CRAFTING_APP_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/apps/crafting/CraftingDetailPane.svelte',
   'src/ui/svelte/apps/crafting/CraftingColumn.svelte',
   'src/ui/svelte/apps/crafting/CraftingFilters.svelte',
+  'src/ui/svelte/apps/crafting/CraftingFilterPicker.svelte',
+  'src/ui/svelte/components/SelectionCheckbox.svelte',
   'src/ui/svelte/apps/crafting/CraftingLayout.svelte',
   'src/ui/svelte/apps/crafting/UndoNoticeHost.svelte',
   'src/ui/svelte/components/NavSidebar.svelte',

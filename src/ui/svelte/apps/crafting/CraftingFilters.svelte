@@ -1,46 +1,71 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  CraftingFilters is the recipe filters the left column carries under its pages: the favourites and
-  craftable toggles, and the category and crafting-system selects. It is prop-driven, so the store
-  state is threaded in by CraftingView.
+  CraftingFilters is "Filter recipes" in the left column: the crafting system, Show and Time to
+  make, each option with how many recipes choosing it would list, then the category, and Clear all
+  while anything narrows the list. It is prop-driven, so the store state is threaded in by
+  CraftingView.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `favouritesOnly`, `craftableOnly` | boolean | `false` | the toggles' pressed state |
   | `systemFilter`, `categoryFilter` | id or `null` | `null` | the chosen value; `null` is unfiltered |
   | `systems`, `categories` | `{id, name, ...}[]` | `[]` | the options; a select is drawn only when it has some |
+  | `show`, `timeBands` | ids | `[]` | the ticked Show options and time bands |
+  | `counts` | `countFilterOptions`' answer or `null` | `null` | each option's recipe count |
+  | `active` | boolean | `false` | whether the search or a filter narrows the list, which offers Clear all |
 
   Callbacks:
-  - `onToggleFavourites()`, `onToggleCraftable()` — a toggle was pressed.
   - `onSystemChange(id|null)`, `onCategoryChange(id|null)` — the unfiltered choice hands back `null`.
+  - `onShowChange(ids)`, `onTimeChange(ids)` — the ticks a press asks for.
+  - `onClearAll()` — clears the search and every filter; focus then moves to the Show trigger.
 -->
 <script>
+  import { tick } from 'svelte';
   import { CATEGORY_PATH_SEPARATOR } from '../../../model/categoryTreeOptions.js';
-  import { localize } from '../../util/foundryBridge.js';
+  import { SHOW_OPTIONS, TIME_BANDS } from '../../../model/craftingLibraryFilters.js';
+  import { formatList, localize } from '../../util/foundryBridge.js';
+  import Button from '../../components/Button.svelte';
   import Select from '../../components/Select.svelte';
+  import CraftingFilterPicker from './CraftingFilterPicker.svelte';
+  import { timeRunLabels, timeSpanLabel } from './timeBandLabels.js';
 
   let {
-    favouritesOnly = false,
-    craftableOnly = false,
     systemFilter = null,
     systems = [],
     categoryFilter = null,
     categories = [],
-    onToggleFavourites = null,
-    onToggleCraftable = null,
+    show = [],
+    timeBands = [],
+    counts = null,
+    active = false,
     onSystemChange = null,
     onCategoryChange = null,
+    onShowChange = null,
+    onTimeChange = null,
+    onClearAll = null,
   } = $props();
 
   // Caption ids per instance, so two filter sets on one screen never point at each other's caption.
   const instanceId = $props.id();
+  const headingId = `${instanceId}-heading`;
   const categoryCaptionId = `${instanceId}-category-filter`;
   const systemCaptionId = `${instanceId}-system-filter`;
+  let root = $state(null);
 
   // The trigger spans the column and its panel resolves from the trigger, so the ceiling only has
   // to sit above the widest reachable trigger; the overlay host bounds it again.
   const FILTER_PANEL_MAX_WIDTH = 1024;
+  const ANY_TIME = 'any';
+  const SUMMARY_LIST = Object.freeze({ style: 'short', type: 'unit' });
+
+  const SHOW_PRESENTATION = Object.freeze({
+    craftable: {
+      icon: 'fas fa-circle-check',
+      key: 'FABRICATE.App.Crafting.Filters.Show.Craftable',
+    },
+    almost: { icon: 'fas fa-puzzle-piece', key: 'FABRICATE.App.Crafting.Filters.Show.Almost' },
+    favourites: { icon: 'fas fa-star', key: 'FABRICATE.App.Crafting.Filters.Show.Favourites' },
+  });
 
   const categoryOptions = $derived([
     { value: '', label: localize('FABRICATE.App.Crafting.Browser.AllCategories') },
@@ -54,63 +79,88 @@
         : undefined,
     })),
   ]);
+  const countText = (value) => String(value ?? 0);
   const systemOptions = $derived([
-    { value: '', label: localize('FABRICATE.App.Crafting.Browser.AllSystems') },
-    ...systems.map((system) => ({ value: system.id, label: system.name })),
+    {
+      value: '',
+      label: localize('FABRICATE.App.Crafting.Browser.AllSystems'),
+      badge: countText(counts?.systems?.all),
+    },
+    ...systems.map((system) => ({
+      value: system.id,
+      label: system.name,
+      badge: countText(counts?.systems?.byId?.[system.id]),
+    })),
   ]);
+  const showOptions = $derived(
+    SHOW_OPTIONS.map((id) => ({
+      id,
+      label: localize(SHOW_PRESENTATION[id].key),
+      icon: SHOW_PRESENTATION[id].icon,
+      count: counts?.show?.[id] ?? 0,
+    }))
+  );
+  const showSummary = $derived(
+    show.length === 0
+      ? localize('FABRICATE.App.Crafting.Filters.Show.Every')
+      : formatList(
+          showOptions.filter((option) => show.includes(option.id)).map((option) => option.label),
+          SUMMARY_LIST
+        )
+  );
+  const timeOptions = $derived([
+    {
+      id: ANY_TIME,
+      label: localize('FABRICATE.App.Crafting.Filters.Time.Any'),
+      count: counts?.times?.any ?? 0,
+    },
+    ...TIME_BANDS.map((band, index) => ({
+      id: band.id,
+      label: timeSpanLabel(index, index, localize),
+      count: counts?.times?.byBand?.[band.id] ?? 0,
+    })),
+  ]);
+  const timeSummary = $derived(
+    timeBands.length === 0
+      ? localize('FABRICATE.App.Crafting.Filters.Time.Any')
+      : formatList(timeRunLabels(timeBands, localize), SUMMARY_LIST)
+  );
 
   // The sentinel row hands back `''`, which the store reads as unfiltered (`null`).
   const chooseSystem = (next) => onSystemChange?.(next === '' ? null : next);
   const chooseCategory = (next) => onCategoryChange?.(next === '' ? null : next);
+  const toggled = (list, id) =>
+    list.includes(id) ? list.filter((entry) => entry !== id) : [...list, id];
+  const toggleTime = (id) => onTimeChange?.(id === ANY_TIME ? [] : toggled(timeBands, id));
+
+  // Clear all leaves with the filters it cleared, so focus lands on the first several-ticks filter.
+  async function clearAll() {
+    onClearAll?.();
+    await tick();
+    root?.querySelector('[data-crafting-filter-trigger="show"]')?.focus();
+  }
 </script>
 
-<div class="crafting-browser-filters" data-crafting-filters>
-  <div class="crafting-browser-filter-toggles">
-    <button
-      type="button"
-      class="crafting-browser-toggle"
-      class:is-active={favouritesOnly}
-      data-filter="favourites"
-      data-keyboard-focus="true"
-      aria-pressed={favouritesOnly}
-      onclick={() => onToggleFavourites?.()}
-    >
-      <i class="fas fa-star" aria-hidden="true"></i>
-      <span>{localize('FABRICATE.App.Crafting.Browser.FavouritesOnly')}</span>
-    </button>
-    <button
-      type="button"
-      class="crafting-browser-toggle"
-      class:is-active={craftableOnly}
-      data-filter="craftable"
-      data-keyboard-focus="true"
-      aria-pressed={craftableOnly}
-      onclick={() => onToggleCraftable?.()}
-    >
-      <i class="fas fa-hammer" aria-hidden="true"></i>
-      <span>{localize('FABRICATE.App.Crafting.Browser.CraftableOnly')}</span>
-    </button>
+<section
+  class="crafting-browser-filters"
+  data-crafting-filters
+  aria-labelledby={headingId}
+  bind:this={root}
+>
+  <div class="crafting-browser-filters-head">
+    <h3 class="crafting-browser-filters-title" id={headingId}>
+      {localize('FABRICATE.App.Crafting.Filters.Title')}
+    </h3>
+    {#if active}
+      <Button role="ghost" size="24" data-crafting-filters-clear="" onclick={clearAll}>
+        {localize('FABRICATE.App.Crafting.Filters.ClearAll')}
+      </Button>
+    {/if}
   </div>
-  {#if categories.length > 0}
+  {#if systems.length > 0}
     <!-- A span, not a label: a label would forward a caption click into the select's trigger,
          which toggles a portaled panel that dismisses on mousedown, so the caption could never
          close it. The trigger is named by the caption through `aria-labelledby`. -->
-    <span class="crafting-browser-filter-category">
-      <span class="crafting-browser-filter-label" id={categoryCaptionId}
-        >{localize('FABRICATE.App.Crafting.Browser.CategoryFilterLabel')}</span
-      >
-      <Select
-        size="inline"
-        value={categoryFilter ?? ''}
-        options={categoryOptions}
-        ariaLabelledBy={categoryCaptionId}
-        maxWidth={FILTER_PANEL_MAX_WIDTH}
-        triggerProps={{ 'data-crafting-category-filter': '' }}
-        onChange={chooseCategory}
-      />
-    </span>
-  {/if}
-  {#if systems.length > 0}
     <span class="crafting-browser-filter-system">
       <span class="crafting-browser-filter-label" id={systemCaptionId}
         >{localize('FABRICATE.App.Crafting.Browser.SystemFilterLabel')}</span
@@ -126,7 +176,41 @@
       />
     </span>
   {/if}
-</div>
+  <CraftingFilterPicker
+    hook="show"
+    caption={localize('FABRICATE.App.Crafting.Filters.Show.Label')}
+    options={showOptions}
+    value={show}
+    summary={showSummary}
+    clearLabel={localize('FABRICATE.App.Crafting.Filters.Show.Clear')}
+    onToggle={(id) => onShowChange?.(toggled(show, id))}
+    onClear={() => onShowChange?.([])}
+  />
+  <CraftingFilterPicker
+    hook="time"
+    caption={localize('FABRICATE.App.Crafting.Filters.Time.Label')}
+    options={timeOptions}
+    value={timeBands.length === 0 ? [ANY_TIME] : timeBands}
+    summary={timeSummary}
+    onToggle={toggleTime}
+  />
+  {#if categories.length > 0}
+    <span class="crafting-browser-filter-category">
+      <span class="crafting-browser-filter-label" id={categoryCaptionId}
+        >{localize('FABRICATE.App.Crafting.Browser.CategoryFilterLabel')}</span
+      >
+      <Select
+        size="inline"
+        value={categoryFilter ?? ''}
+        options={categoryOptions}
+        ariaLabelledBy={categoryCaptionId}
+        maxWidth={FILTER_PANEL_MAX_WIDTH}
+        triggerProps={{ 'data-crafting-category-filter': '' }}
+        onChange={chooseCategory}
+      />
+    </span>
+  {/if}
+</section>
 
 <style>
   .crafting-browser-filters {
@@ -135,42 +219,19 @@
     gap: var(--fab-space-2);
   }
 
-  .crafting-browser-filter-toggles {
+  .crafting-browser-filters-head {
     display: flex;
-    gap: var(--fab-space-2);
-  }
-
-  .crafting-browser-toggle {
-    flex: 1 1 0;
-    box-sizing: border-box;
-    display: inline-flex;
     align-items: center;
-    justify-content: center;
-    gap: var(--fab-space-chip);
-    min-height: 30px;
-    padding: var(--fab-space-1) var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 7px;
-    background: var(--fab-surface-soft);
-    color: var(--fab-text-muted);
-    font-size: 12px;
+    justify-content: space-between;
+    gap: var(--fab-space-2);
+    min-height: 24px;
+  }
+
+  .crafting-browser-filters-title {
+    margin: 0;
+    border: 0;
+    font-size: 13px;
     font-weight: 600;
-    cursor: pointer;
-  }
-
-  .crafting-browser-toggle:hover {
-    background: var(--fab-surface-raised);
-    color: var(--fab-text);
-  }
-
-  .crafting-browser-toggle:focus-visible {
-    outline: 2px solid var(--fab-accent);
-    outline-offset: 2px;
-  }
-
-  .crafting-browser-toggle.is-active {
-    border-color: var(--fab-accent-border);
-    background: var(--fab-surface-active);
     color: var(--fab-text);
   }
 

@@ -74,29 +74,15 @@ describe('resolveStartingRecipe', () => {
   });
 });
 
-/** A store whose visible rows follow its five filters, as the crafting store's do. */
+/** A store whose visible rows follow its filters, which `clearFilters` clears, as the crafting store's do. */
 function filteringStore() {
   const store = {
-    search: 'zzz',
-    favouritesOnly: true,
-    craftableOnly: true,
-    systemFilter: 'other',
-    categoryFilter: 'other',
+    filtered: true,
     selectedRecipeId: null,
     get visibleRecipes() {
-      const unfiltered =
-        !this.search &&
-        !this.favouritesOnly &&
-        !this.craftableOnly &&
-        !this.systemFilter &&
-        !this.categoryFilter;
-      return unfiltered ? recipes : [];
+      return this.filtered ? [] : recipes;
     },
-    setSearch: (value) => (store.search = value),
-    setFavouritesOnly: (value) => (store.favouritesOnly = value),
-    setCraftableOnly: (value) => (store.craftableOnly = value),
-    setSystemFilter: (value) => (store.systemFilter = value),
-    setCategoryFilter: (value) => (store.categoryFilter = value),
+    clearFilters: () => (store.filtered = false),
     select: (id) => (store.selectedRecipeId = id),
   };
   return store;
@@ -109,11 +95,7 @@ describe('openStartingRecipe', () => {
       recipeId: 'recipe-3',
       index: 3,
     });
-    assert.deepEqual(
-      [store.search, store.favouritesOnly, store.craftableOnly, store.systemFilter],
-      ['', false, false, null]
-    );
-    assert.equal(store.categoryFilter, null);
+    assert.equal(store.filtered, false, 'the filters were cleared');
     assert.equal(store.selectedRecipeId, 'recipe-3');
   });
 
@@ -121,7 +103,7 @@ describe('openStartingRecipe', () => {
     const many = Array.from({ length: 400 }, (_, index) => recipe({ id: `r${index}` }));
     const store = filteringStore();
     Object.defineProperty(store, 'visibleRecipes', {
-      get: () => (store.search || store.favouritesOnly ? [] : many),
+      get: () => (store.filtered ? [] : many),
     });
     const start = openStartingRecipe(store, { recipeId: 'r350', summaries: many });
     assert.equal(start.index, 350);
@@ -134,7 +116,7 @@ describe('openStartingRecipe', () => {
       openStartingRecipe(store, { recipeId: 'recipe-hidden', summaries: recipes }),
       null
     );
-    assert.equal(store.search, 'zzz');
+    assert.equal(store.filtered, true, 'the filters stay');
     assert.equal(store.selectedRecipeId, null);
   });
 });

@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the learned-time tests reuse this file's fixtures and builders.
+// ratchet-exempt(file-size): the learned-time tests reuse this file's fixtures, and the purity contract lists every module the projection imports
 /** The canonical recipe and component summary projections. */
 
 import assert from 'node:assert/strict';
@@ -440,6 +440,7 @@ describe('summary purity — zero exact-evaluation calls', () => {
             '../svelte/util/craftingImageDefaults.js',
             './craftingBrowseStatus.js',
             './craftingRequirementGap.js',
+            './recipeDuration.js',
           ],
         ],
       ],

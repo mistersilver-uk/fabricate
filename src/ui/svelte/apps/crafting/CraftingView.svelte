@@ -183,16 +183,19 @@
   );
   const screen = $derived(store?.screen === 'shopping' ? 'shopping' : 'library');
   const filters = $derived({
-    favouritesOnly: store?.favouritesOnly ?? false,
-    craftableOnly: store?.craftableOnly ?? false,
     systemFilter: store?.systemFilter ?? null,
     systems: store?.availableSystems ?? [],
     categoryFilter: store?.categoryFilter ?? null,
     categories: store?.availableCategories ?? [],
-    onToggleFavourites: () => store?.setFavouritesOnly(!(store?.favouritesOnly === true)),
-    onToggleCraftable: () => store?.setCraftableOnly(!(store?.craftableOnly === true)),
+    show: store?.show ?? [],
+    timeBands: store?.timeBands ?? [],
+    counts: store?.filterCounts ?? null,
+    active: store?.filtersActive === true,
     onSystemChange: (systemId) => store?.setSystemFilter(systemId),
     onCategoryChange: (category) => store?.setCategoryFilter(category),
+    onShowChange: (keys) => store?.setShow(keys),
+    onTimeChange: (bands) => store?.setTimeBands(bands),
+    onClearAll: () => store?.clearFilters(),
   });
 
   // One notice for the window. It describes this character's list at the moment it was made, so it
@@ -416,10 +419,7 @@
             resetToken={store?.listEpoch ?? 0}
             renderedRows={store?.renderedRows ?? 0}
             onRenderedChange={(count) => store?.setRenderedRows?.(count)}
-            favouritesOnly={filters.favouritesOnly}
-            craftableOnly={filters.craftableOnly}
-            systemFilter={filters.systemFilter}
-            categoryFilter={filters.categoryFilter}
+            filtering={filters.active}
             favouriteIds={store?.favouriteIds ?? []}
             favouritesLocked={store?.canEditFavourites === false}
             shoppingIds={(store?.shoppingEntries ?? []).map((entry) => entry.recipeId)}

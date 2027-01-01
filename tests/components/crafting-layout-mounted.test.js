@@ -176,23 +176,19 @@ describe('Crafting layout (mounted)', () => {
       assert.equal(Boolean(link(target, 'library').querySelector('.manager-nav-count')), false);
     });
 
-    it('drives the store from the favourites and craftable toggles', async () => {
-      const seen = [];
+    it('drives the store from Clear all while a filter narrows the list', async () => {
+      let cleared = 0;
       const { store } = makeStore({
-        setFavouritesOnly: (value) => {
-          seen.push(['favourites', value]);
-        },
-        setCraftableOnly: (value) => {
-          seen.push(['craftable', value]);
+        filtersActive: true,
+        clearFilters: () => {
+          cleared += 1;
         },
       });
       const target = await start(store);
-      await click(target.querySelector('[data-filter="favourites"]'));
-      await click(target.querySelector('[data-filter="craftable"]'));
-      assert.deepEqual(seen, [
-        ['favourites', true],
-        ['craftable', true],
-      ]);
+      await click(
+        target.querySelector(':scope [data-crafting-column] [data-crafting-filters-clear]')
+      );
+      assert.equal(cleared, 1);
     });
 
     it('counts the queued recipes on the shopping row', async () => {
@@ -397,9 +393,9 @@ describe('Crafting layout (mounted)', () => {
     });
 
     it('closes when a page is chosen, and stays open while a filter changes', async () => {
-      const { store, calls } = makeStore();
+      const { store, calls } = makeStore({ filtersActive: true });
       const { target } = await open(store);
-      await click(target.querySelector('[data-filter="favourites"]'));
+      await click(target.querySelector('[data-crafting-filters-clear]'));
       assert.ok(target.querySelector('[data-crafting-scrim]'), 'filters keep it open');
       await click(link(target, 'shopping'));
       assert.deepEqual(calls.setScreen, ['shopping']);

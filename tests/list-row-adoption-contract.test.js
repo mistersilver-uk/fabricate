@@ -18,10 +18,7 @@ const LIST_ROW = 'src/ui/svelte/components/ListRow.svelte';
 const ROLE_BUTTON_SITES = Object.freeze(['src/ui/svelte/components/LogList.svelte']);
 
 /** Player app templates writing an `aria-pressed`, or handing one to a primitive. */
-const OWN_PRESSED_SITES = Object.freeze([
-  'src/ui/svelte/apps/InteractableConfigRoot.svelte',
-  'src/ui/svelte/apps/crafting/CraftingFilters.svelte',
-]);
+const OWN_PRESSED_SITES = Object.freeze(['src/ui/svelte/apps/InteractableConfigRoot.svelte']);
 
 const MANAGER = 'src/ui/svelte/apps/manager/';
 const TEMPLATES = parsedTemplates();

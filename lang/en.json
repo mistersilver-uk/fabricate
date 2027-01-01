@@ -1131,10 +1131,8 @@
           "SearchLabel": "Search recipes",
           "Empty": "No recipes to show.",
           "NoMatches": "No recipes match your filters.",
-          "FavouritesOnly": "Favourites",
-          "CraftableOnly": "Craftable",
           "SystemFilterLabel": "Crafting system",
-          "AllSystems": "All systems",
+          "AllSystems": "All crafting systems",
           "CategoryFilterLabel": "Category",
           "AllCategories": "All categories",
           "Favourite": "Add to favourites",
@@ -1150,6 +1148,40 @@
           "ShoppingList": "Shopping list",
           "Browse": "Browse",
           "CloseMenu": "Close menu"
+        },
+        "Filters": {
+          "Title": "Filter recipes",
+          "ClearAll": "Clear all",
+          "Name": "{label}: {summary}",
+          "Show": {
+            "Label": "Show",
+            "Every": "Every recipe",
+            "Clear": "Show every recipe",
+            "Craftable": "Craftable now",
+            "Almost": "Almost craftable",
+            "Favourites": "Favourites"
+          },
+          "Time": {
+            "Label": "Time to make",
+            "Any": "Any time",
+            "Instant": "Instantaneous",
+            "UpToThirty": "1 to 30 min",
+            "OneMinuteOrMore": "1 min or more",
+            "OneMinuteTo": "1 min to {to}",
+            "OrLess": "{to} or less",
+            "MoreThan": "More than {from}",
+            "Range": "{from} to {to}",
+            "Limit": {
+              "ThirtyMinutes": "30 min",
+              "OneHour": "1 h",
+              "TwoHours": "2 h",
+              "FourHours": "4 h",
+              "EightHours": "8 h",
+              "OneDay": "1 day",
+              "ThreeDays": "3 days",
+              "OneWeek": "1 week"
+            }
+          }
         },
         "Detail": {
           "SelectHint": "Select a recipe to see how to craft it.",

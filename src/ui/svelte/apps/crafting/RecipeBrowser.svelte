@@ -2,8 +2,8 @@
 <!--
   RecipeBrowser is the library page: a heading, a search box, a count and one scrolling list of
   status-badged recipes, in two columns when the page is wide enough. It is prop-driven, so it
-  stays presentational and independently testable; the filters live in the left column, and the
-  filter values are read here only to word the empty state and the count.
+  stays presentational and independently testable; the filters live in the left column, and whether
+  one narrows the list is read here only to word the empty state.
 
   The list is drawn in batches: a first batch of at least 50 rows, then more as the scroller nears
   its end. `recipes` is the whole visible list, and counts, keys and `ensureRendered(index)` work
@@ -14,6 +14,7 @@
   | --- | --- |
   | `recipes` | every visible recipe, in order |
   | `totalCount` | recipes before any filter or search, for "N of M recipes" |
+  | `filtering` | whether a filter narrows the list, which words the empty state as no matches |
   | `resetToken` | a value that changes when a filter or search changes: the list starts over |
   | `shoppingIds` / `onRemoveFromShoppingList` | recipe ids on the shopping list, whose cart button takes them off again |
   | `renderedRows` / `onRenderedChange` | rows drawn so far, so a returning page draws as many again |
@@ -31,10 +32,7 @@
     search = '',
     selectedRecipeId = null,
     totalCount = 0,
-    favouritesOnly = false,
-    craftableOnly = false,
-    systemFilter = null,
-    categoryFilter = null,
+    filtering = false,
     favouriteIds = [],
     favouritesLocked = false,
     shoppingIds = [],
@@ -57,16 +55,9 @@
   const drawn = $derived(clampRendered(rendered, total));
   const shown = $derived(recipes.slice(0, drawn));
   const hasResults = $derived(total > 0);
-  const isSearching = $derived(String(search ?? '').trim() !== '');
-  // Any active filter (search or the three controls) switches the empty state to
-  // the "no matches" copy rather than the "no recipes at all" copy.
-  const isFiltering = $derived(
-    isSearching ||
-      favouritesOnly === true ||
-      craftableOnly === true ||
-      Boolean(systemFilter) ||
-      Boolean(categoryFilter)
-  );
+  // The search or any filter switches the empty state to the "no matches" copy rather than the
+  // "no recipes at all" copy.
+  const isFiltering = $derived(filtering === true || String(search ?? '').trim() !== '');
   const favouriteSet = $derived(new Set(Array.isArray(favouriteIds) ? favouriteIds : []));
   const shoppingSet = $derived(new Set(Array.isArray(shoppingIds) ? shoppingIds : []));
   // Built when the list changes, so a key press finds its row without scanning the list.
