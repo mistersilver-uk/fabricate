@@ -131,6 +131,17 @@ A protocol-relative `//` address and every other scheme draw the warning.
 - **When** the summary is computed
 - **Then** no image warning is raised for it
 
+### Requirement: A system picture ships in the payload
+
+A published system's payload MUST carry its `img` verbatim, and a system without one MUST carry no key.
+The pack-document image warning above covers Item documents only, so the payload picture is not reported by it.
+
+#### Scenario: picture in payload
+
+- **Given** a system whose `img` is `icons/svg/book.svg`
+- **When** the publication is planned
+- **Then** the published payload's system carries that `img`, and a system without one carries no `img` key
+
 ### Requirement: A moved document keeps resolving
 
 The Publication Record MUST keep every compendium UUID emitted per typed key.

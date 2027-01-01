@@ -1803,6 +1803,7 @@
   color: var(--fab-accent);
   background: var(--fab-overlay-light-06);
   flex: 0 0 auto;
+  overflow: hidden;
 }
 
 .fabricate-manager .manager-inspector-icon.is-hero-large {
@@ -1850,6 +1851,12 @@
 .fabricate-manager .manager-environment-preview.is-fallback {
   object-fit: contain;
   padding: var(--fab-space-2);
+}
+
+.fabricate-manager .manager-system-art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .fabricate-manager .manager-system-icon i,
@@ -3086,6 +3093,11 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--fab-space-3);
   min-width: 0;
+}
+
+.fabricate-manager .manager-edit-grid > .manager-system-art-field {
+  grid-column: 1 / -1;
+  justify-self: start;
 }
 
 .fabricate-field.fabricate-field {

@@ -272,6 +272,40 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/ItemPageInspector\.svelte$/,
     ],
   }),
+  // The picture in the settings identity card, filled and empty, and the library row beside a glyph.
+  ...[
+    ['filled', { system: 'lab-smithing' }, '[data-system-art] img'],
+    ['empty', { system: 'lab-smithing', systemNoArt: '1' }, '[data-system-art]:not(:has(img))'],
+  ].map(([state, query, expectSelector]) =>
+    managerCase({
+      id: `manager-system-edit-art-${state}`,
+      label: `Manager — System edit picture, ${state}`,
+      reaches: 'beyond',
+      smokeLabels: [],
+      query,
+      steps: ['System Overview', { selector: '#system-tab-settings' }],
+      expectView: 'system-edit',
+      expectSelector: `.fabricate-manager ${expectSelector}`,
+      expectCenterHit: '[data-system-field="img"]',
+      kinds: ['manager', 'system-edit'],
+      sourceMatches: [
+        /^src\/ui\/svelte\/apps\/manager\/SystemEditView\.svelte$/,
+        /^src\/ui\/svelte\/apps\/manager\/system\/SystemArtField\.svelte$/,
+      ],
+    })
+  ),
+  managerCase({
+    id: 'manager-systems-art-library',
+    label: 'Manager — System library with one glyph row among pictures',
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { systemNoArt: '1' },
+    steps: [],
+    expectView: 'systems',
+    expectSelector: '.fabricate-manager .manager-system-row [data-system-art]',
+    kinds: ['manager', 'systems'],
+    sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/SystemsBrowserView\.svelte$/],
+  }),
   managerCase({
     id: 'manager-system-edit-blocked',
     label: 'Manager — System edit blocked',

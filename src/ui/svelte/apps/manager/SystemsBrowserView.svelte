@@ -38,6 +38,9 @@
     browserState = $bindable(null),
   } = $props();
 
+  // Systems whose picture failed to load, so the row falls back to its glyph.
+  let failedArt = $state({});
+
   let ownBrowserState = $state(createSystemsBrowserState());
   const ui = $derived(browserState ?? ownBrowserState);
 
@@ -272,7 +275,17 @@
                 onclick={() => selectRow(system.id)}
               >
                 <span class="manager-system-icon" aria-hidden="true">
-                  <i class="fas fa-layer-group"></i>
+                  {#if system.img && !failedArt[system.id]}
+                    <img
+                      class="manager-system-art"
+                      src={system.img}
+                      alt=""
+                      data-system-art
+                      onerror={() => (failedArt[system.id] = true)}
+                    />
+                  {:else}
+                    <i class="fas fa-layer-group"></i>
+                  {/if}
                 </span>
                 <span class="manager-system-copy">
                   <span class="manager-system-name" title={systemDisplayLabel(system, systemLabels)}

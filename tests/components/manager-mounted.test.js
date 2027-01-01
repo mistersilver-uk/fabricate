@@ -18,6 +18,7 @@ import { disposeManagerSuite } from './manager-mounted-shared.js';
 import { registerRailCases } from './manager-rail-mounted.js';
 import { registerRecipeStepsCases } from './manager-recipe-steps-mounted.js';
 import { registerRecipesCases } from './manager-recipes-mounted.js';
+import { registerSystemArtCases } from './manager-system-art-mounted.js';
 import { registerSystemsCases } from './manager-systems-mounted.js';
 import { registerTagsCases } from './manager-tags-mounted.js';
 import { registerToolsCases } from './manager-tools-mounted.js';
@@ -27,6 +28,7 @@ describe('CraftingSystemManager mounted behavior', () => {
   registerRailCases();
   registerHeaderCases();
   registerSystemsCases();
+  registerSystemArtCases();
   registerRecipesCases();
   registerRecipeStepsCases();
   registerComponentsCases();

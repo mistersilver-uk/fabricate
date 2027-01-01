@@ -1174,15 +1174,15 @@ function createStore(calls = [], options = {}) {
       calls.push(['toggleSystemEnabled', id, enabled]);
       applySystemEnabled(id, enabled);
     },
-    saveSystemDetails: (name, description) => {
-      calls.push(['saveSystemDetails', name, description]);
+    saveSystemDetails: (name, description, img = '') => {
+      calls.push(['saveSystemDetails', name, description, img]);
       if (options.saveSystemDetailsResult === false) return false;
       // Mirror the real store: persist then refresh, republishing a NEW
       // selectedSystem object (same id) carrying the saved name/description.
       viewState.update((state) => ({
         ...state,
         selectedSystem: state.selectedSystem
-          ? { ...state.selectedSystem, name, description }
+          ? { ...state.selectedSystem, name, description, img: img || undefined }
           : state.selectedSystem,
       }));
       return true;
