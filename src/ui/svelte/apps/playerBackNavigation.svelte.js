@@ -93,7 +93,7 @@ export function createPlayerBackNavigation(host) {
     tabChangedByBack = null;
     if (press !== presses) return;
     announceAfterFocusMove(refocusIfLost, () => (shown = textOf(entry.tab)));
-    restoreScrollPositions(entry.snapshot?.scrollers ?? []);
+    await restoreScrollPositions(entry.snapshot?.scrollers ?? []);
   }
 
   $effect(() => {

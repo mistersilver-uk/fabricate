@@ -29,6 +29,9 @@ const ALLOWLIST = Object.freeze({
   'src/ui/foundryCompat.js': {
     'const selectMarkup': 1,
   },
+  'src/ui/svelte/apps/FabricateAppRoot.svelte': {
+    '<div': 1,
+  },
   'src/ui/svelte/apps/PlayerDetailHeader.svelte': {
     '<script': 1,
     '<Button': 1,

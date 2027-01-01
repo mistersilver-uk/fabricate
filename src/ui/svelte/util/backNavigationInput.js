@@ -29,6 +29,11 @@ export function isTextControl(active) {
   return active.isContentEditable === true;
 }
 
+function consume(event) {
+  event.preventDefault();
+  event.stopPropagation();
+}
+
 /**
  * @param {HTMLElement} element The application element.
  * @param {() => void} onBack
@@ -37,11 +42,6 @@ export function isTextControl(active) {
 export function bindBackNavigation(element, onBack) {
   const modalOpen = () => element.querySelector(MODAL_SELECTOR) !== null;
   const typing = () => isTextControl(element.ownerDocument?.activeElement ?? null);
-
-  function consume(event) {
-    event.preventDefault();
-    event.stopPropagation();
-  }
 
   // An open modal consumes Alt+Left and goes nowhere; a focused text control keeps the key.
   const onKeydown = (event) => {
