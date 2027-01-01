@@ -228,6 +228,7 @@
   }
 
   .crafting-browser-filters-title {
+    min-width: 0;
     margin: 0;
     border: 0;
     font-size: 13px;

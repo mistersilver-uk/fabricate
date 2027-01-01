@@ -92,6 +92,7 @@
     triggerClass="fabricate-select-trigger fabricate-select-trigger-inline"
     valueClass="fabricate-select-value"
     triggerLabel={summary}
+    triggerTitle={summary}
     triggerProps={{ 'data-crafting-filter-trigger': hook }}
     ariaLabel={localize('FABRICATE.App.Crafting.Filters.Name', { label: caption, summary })}
     panelLabel={caption}
@@ -136,7 +137,7 @@
   }
   .crafting-filter-count {
     flex: none;
-    color: var(--fab-text-subtle);
+    color: var(--fab-text-muted);
     font-family: var(--fab-font-mono);
     font-size: 11px;
     font-variant-numeric: tabular-nums;
