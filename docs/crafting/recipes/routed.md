@@ -57,11 +57,11 @@ See [Crafting Checks]({% link checks/crafting.md %}#what-a-failure-costs) for th
 
 ### What players see
 
-A player chooses an ingredient set before crafting, and the **Produces** row follows the set they choose.
+A player chooses an ingredient set before crafting, and the **What you get** card follows the set they choose.
 
 {% include screenshot.html case="player-crafting-ingredient-routed" %}
 
-In a multi-step recipe, the choice decides what that step consumes, and **Produces** still shows the final product made on the last step.
+In a multi-step recipe, the choice decides what that step consumes, and **What you get** still shows the final product made on the last step.
 See [Multi-Step Recipes]({% link crafting/recipes/multi-step.md %}) for how that row works across steps.
 
 ---

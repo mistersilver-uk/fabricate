@@ -8,7 +8,6 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `outputs` | the result's `items` | `[]` | An empty list draws no section. |
-  | `noCheck` | boolean | `false` | Forwarded to the details source. |
   | `nested` | boolean | `false` | True inside a step's card. |
 -->
 <script>

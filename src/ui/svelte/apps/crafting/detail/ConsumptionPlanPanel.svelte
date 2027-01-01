@@ -21,13 +21,11 @@
   beneath the rows, because no row's quantity states what the craft spends beyond its need.
 -->
 <script>
-  import InspectorCard from '../../../components/InspectorCard.svelte';
-  import Well from '../../../components/Well.svelte';
   import ListRow from '../../../components/ListRow.svelte';
   import { resolveCraftingArt } from '../../../util/craftingArtResolution.js';
   import { formatList as localeFormatList, localize } from '../../../util/foundryBridge.js';
   import EssenceContribution from './EssenceContribution.svelte';
-  import KickerHeading from '../../../components/KickerHeading.svelte';
+  import IoSection from './IoSection.svelte';
   import EmptyState from '../../../components/EmptyState.svelte';
   import {
     detailsOpener,
@@ -46,7 +44,7 @@
     // guard would swallow a parent that forwards a dead `null`, which is precisely
     // the defect this default exists to close.
     formatList = localeFormatList,
-    // Inside a card the plan is a well, because a card never contains a card.
+    // Inside a step's card the plan draws without a box, because a card never contains a card.
     nested = false,
     // The step the plan belongs to when the recipe has several, which prefixes its details keys.
     stepId = '',
@@ -113,64 +111,52 @@
   </span>
 {/snippet}
 
-{#snippet body()}
-  <div class="consumption-plan">
-    <KickerHeading label={localize('FABRICATE.App.Crafting.ConsumptionPlan.Title')} />
-
-    {#if rows.length === 0}
-      <EmptyState note hint={localize('FABRICATE.App.Crafting.ConsumptionPlan.Empty')} />
-    {:else}
-      <ul class="consumption-plan-rows">
-        {#each rows as row (row.key)}
-          {@const open = opener(row)}
-          <!--
-            A currency row states its whole cost in its name ("100 gp"), so it shows neither
-            figure: its `owned` is the evaluation's placeholder rather than a coin balance, and
-            its `quantity` is the price in coin units. The row stays: the craft spends it.
-          -->
-          <li class="consumption-plan-row">
-            {#if row.contributions.length > 0}
-              <ListRow {...rowProps(row, open)}>
-                {#snippet meta()}{@render contributions(row)}{/snippet}
-              </ListRow>
-            {:else}
-              <ListRow {...rowProps(row, open)} />
-            {/if}
-          </li>
-        {/each}
-      </ul>
-      {#each overshoots as overshoot (overshoot.essenceId)}
-        <p class="consumption-plan-overshoot" data-consumption-overshoot={overshoot.essenceId}>
-          {localize('FABRICATE.App.Crafting.ConsumptionPlan.Overshoot', {
-            essence: overshoot.name,
-            amount: overshoot.amount,
-          })}
-        </p>
+<IoSection
+  label={localize('FABRICATE.App.Crafting.ConsumptionPlan.Title')}
+  {nested}
+  data-recipe-section="consumption-plan"
+>
+  {#if rows.length === 0}
+    <EmptyState note hint={localize('FABRICATE.App.Crafting.ConsumptionPlan.Empty')} />
+  {:else}
+    <ul class="consumption-plan-rows">
+      {#each rows as row (row.key)}
+        {@const open = opener(row)}
+        <!--
+          A currency row states its whole cost in its name ("100 gp"), so it shows neither
+          figure: its `owned` is the evaluation's placeholder rather than a coin balance, and
+          its `quantity` is the price in coin units. The row stays: the craft spends it.
+        -->
+        <li class="consumption-plan-row">
+          {#if row.contributions.length > 0}
+            <ListRow {...rowProps(row, open)}>
+              {#snippet meta()}{@render contributions(row)}{/snippet}
+            </ListRow>
+          {:else}
+            <ListRow {...rowProps(row, open)} />
+          {/if}
+        </li>
       {/each}
-    {/if}
-
-    {#if pendingText}
-      <p class="consumption-plan-pending" data-consumption-pending>
-        <i class="fa-solid fa-hand-pointer" aria-hidden="true"></i>
-        {pendingText}
+    </ul>
+    {#each overshoots as overshoot (overshoot.essenceId)}
+      <p class="consumption-plan-overshoot" data-consumption-overshoot={overshoot.essenceId}>
+        {localize('FABRICATE.App.Crafting.ConsumptionPlan.Overshoot', {
+          essence: overshoot.name,
+          amount: overshoot.amount,
+        })}
       </p>
-    {/if}
-  </div>
-{/snippet}
+    {/each}
+  {/if}
 
-{#if nested}
-  <Well data-recipe-section="consumption-plan">{@render body()}</Well>
-{:else}
-  <InspectorCard data-recipe-section="consumption-plan">{@render body()}</InspectorCard>
-{/if}
+  {#if pendingText}
+    <p class="consumption-plan-pending" data-consumption-pending>
+      <i class="fa-solid fa-hand-pointer" aria-hidden="true"></i>
+      {pendingText}
+    </p>
+  {/if}
+</IoSection>
 
 <style>
-  .consumption-plan {
-    display: flex;
-    flex-direction: column;
-    gap: var(--fab-space-2);
-  }
-
   .consumption-plan-rows {
     display: flex;
     flex-direction: column;
