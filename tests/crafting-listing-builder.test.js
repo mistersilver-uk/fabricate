@@ -1741,17 +1741,19 @@ describe('CraftingListingBuilder — learned world time', () => {
   };
   const learnedAccess = (knowledge) => ({ reason: 'ok', knowledge });
 
-  it('exposes the learn time of a recipe visible only because it was learned', () => {
-    const summary = summaryFor(learnedAccess({ hasLearned: true, hasMatchedItem: false }), PLAYER);
-    assert.equal(summary.learnedAtWorld, 500);
+  const learned = learnedAccess({ hasLearned: true, hasMatchedItem: false });
+
+  it('exposes the learn time to a player, to a GM, and while the book is still carried', () => {
+    const withBook = learnedAccess({ hasLearned: true, hasMatchedItem: true });
+    assert.equal(summaryFor(learned, PLAYER).learnedAtWorld, 500);
+    assert.equal(summaryFor(learned, GM).learnedAtWorld, 500);
+    assert.equal(summaryFor(withBook, PLAYER).learnedAtWorld, 500);
   });
 
-  it('exposes nothing for an entry without world time, a held book, a GM or a teaser', () => {
-    const learned = learnedAccess({ hasLearned: true, hasMatchedItem: false });
+  it('exposes nothing with no learned entry, no recorded world time, or a teaser', () => {
+    const viaBook = learnedAccess({ hasLearned: false, hasMatchedItem: true });
+    assert.equal(summaryFor(viaBook, PLAYER, null).learnedAtWorld, null);
     assert.equal(summaryFor(learned, PLAYER, { learnedAt: 1 }).learnedAtWorld, null);
-    const viaBook = learnedAccess({ hasLearned: true, hasMatchedItem: true });
-    assert.equal(summaryFor(viaBook, PLAYER).learnedAtWorld, null);
-    assert.equal(summaryFor(learned, GM).learnedAtWorld, null);
     const teaser = { reason: 'teaser', teaserState: { hiddenFields: ['ingredients'] }, knowledge: learned.knowledge };
     assert.equal(summaryFor(teaser, PLAYER).learnedAtWorld, null);
   });

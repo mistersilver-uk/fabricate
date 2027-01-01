@@ -855,7 +855,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - A row reads its status in words: "Craftable" for `available`; for `missingMaterials`, what the closest set lacks — "Needs {n} {name}", "Needs {n} components", "Needs 1 more component" (an unnamed group; a choice group uses its description), "Needs more {essence}", "Missing materials" (components and essences both short), "Needs {tool}", "Needs {n} tools", or "Missing a tool" (any one of several would do).
 - `locked`, `unknown`, `exhausted`, `requirementsUnmet` and `checkUnrollable` keep their own wording.
 - A row carries a "New" chip beside its status while its summary's `learnedAtWorld` is within the last 14 days of world time, counted in the world calendar's own day length.
-  A recipe learned with no recorded world time, a redacted recipe and a recipe visible by other means are never new, and a world clock turned back before the learn time still counts as new.
+  A recipe learned with no recorded world time, a redacted recipe and a recipe the character never learned are never new, and a world clock turned back before the learn time still counts as new.
   The chip follows the clock as the GM advances time, and it never pushes the row's status or category out of the row.
 - A recipe is almost craftable when its browse status is `missingMaterials` and, among the sets whose Tools are all available, the closest lacks exactly one component group, in any quantity, with no unmet prerequisite.
   Essences, Tools and tag-only gaps never count.

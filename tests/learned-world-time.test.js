@@ -58,12 +58,13 @@ const flagActor = (entries) => ({
   getFlag: (scope, key) => (key === 'fabricate.learnedRecipes' ? entries : undefined),
 });
 
-test('only a recipe visible because it was learned reports its learn time', () => {
-  const actor = flagActor({ 'r-a': { learnedAt: 1, learnedAtWorld: 99 }, 'r-b': { learnedAt: 1 } });
-  const learned = { hasLearned: true, hasMatchedItem: false };
-  assert.equal(learnedWorldOf(actor, 'r-a', false, learned), 99);
-  assert.equal(learnedWorldOf(actor, 'r-b', false, learned), null);
-  assert.equal(learnedWorldOf(actor, 'r-a', true, learned), null);
-  assert.equal(learnedWorldOf(actor, 'r-a', false, { ...learned, hasMatchedItem: true }), null);
-  assert.equal(learnedWorldOf(actor, 'r-a', false, null), null);
+test('a recipe reports when the character learned it, and nothing when that is not known', () => {
+  const actor = flagActor({
+    'r-a': { learnedAt: 1, learnedAtWorld: 99 },
+    'r-b': { learnedAt: 1 },
+    'r-c': { learnedAt: 1, learnedAtWorld: 'soon' },
+  });
+  assert.equal(learnedWorldOf(actor, 'r-a'), 99);
+  for (const id of ['r-b', 'r-c', 'never-learned']) assert.equal(learnedWorldOf(actor, id), null);
+  assert.equal(learnedWorldOf(null, 'r-a'), null);
 });
