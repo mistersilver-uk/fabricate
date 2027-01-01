@@ -1,38 +1,57 @@
 /**
  * The favourite recipes of the character in the top bar, for the crafting store. A toggle changes
- * the list at once, the write is queued behind any earlier one, and a refused or failed write
- * restores the stored list and says so. A reload while writes are pending keeps the local list.
+ * the list at once and its write is queued behind any earlier one. Pending writes are counted per
+ * character: their optimistic list shows only for that character, and a later result never lands
+ * on another. When a character's last write settles, the stored list is read again, so a remote
+ * change that arrived meanwhile shows and a refused or failed write is undone.
  */
 
 export function createFavouriteRecipes({ services, currentActorId }) {
-  let ids = $state([]);
-  let canEdit = $state(true);
+  const editable = (actorId) => services?.canEditFavouriteRecipes?.(actorId) !== false;
+  let viewedActorId = $state(currentActorId());
+  let stored = $state([]);
+  let canEdit = $state(editable(currentActorId()));
+  // Per character while writes are pending: the optimistic list and how many writes are open.
+  let optimistic = $state({});
+  const pending = {};
   let queue = Promise.resolve();
-  let pending = 0;
 
   function read() {
-    const actorId = currentActorId();
-    if (pending === 0) ids = services?.getFavouriteRecipeIds?.(actorId) ?? [];
-    canEdit = services?.canEditFavouriteRecipes?.(actorId) !== false;
+    viewedActorId = currentActorId();
+    stored = services?.getFavouriteRecipeIds?.(viewedActorId) ?? [];
+    canEdit = editable(viewedActorId);
+  }
+
+  const current = (actorId) => optimistic[actorId] ?? stored;
+
+  function settle(actorId) {
+    pending[actorId] -= 1;
+    if (pending[actorId] > 0) return;
+    delete pending[actorId];
+    optimistic = Object.fromEntries(Object.entries(optimistic).filter(([id]) => id !== actorId));
+    if (actorId === viewedActorId) read();
   }
 
   function toggle(recipeId) {
     if (!recipeId || !canEdit) return Promise.resolve();
-    const actorId = currentActorId();
-    const favourite = !ids.includes(recipeId);
-    ids = favourite ? [...ids, recipeId] : ids.filter((id) => id !== recipeId);
-    pending += 1;
+    const actorId = viewedActorId;
+    const list = current(actorId);
+    const favourite = !list.includes(recipeId);
+    optimistic = {
+      ...optimistic,
+      [actorId]: favourite ? [...list, recipeId] : list.filter((id) => id !== recipeId),
+    };
+    pending[actorId] = (pending[actorId] ?? 0) + 1;
     const write = async () => {
-      const next = await Promise.resolve(
-        services?.toggleFavouriteRecipe?.(recipeId, { actorId, favourite })
-      ).catch(() => null);
-      pending -= 1;
-      if (Array.isArray(next)) {
-        if (pending === 0 && actorId === currentActorId()) ids = next;
-        return;
+      const ok = await Promise.resolve()
+        .then(() => services?.toggleFavouriteRecipe?.(recipeId, { actorId, favourite }))
+        .then(Array.isArray, () => false);
+      if (!ok) {
+        services?.notify?.(
+          services?.localize?.('FABRICATE.App.Crafting.Browser.FavouriteNotSaved')
+        );
       }
-      read();
-      services?.notify?.(services?.localize?.('FABRICATE.App.Crafting.Browser.FavouriteNotSaved'));
+      settle(actorId);
     };
     queue = queue.then(write);
     return queue;
@@ -42,7 +61,7 @@ export function createFavouriteRecipes({ services, currentActorId }) {
     read,
     toggle,
     get ids() {
-      return ids;
+      return current(viewedActorId);
     },
     get canEdit() {
       return canEdit;

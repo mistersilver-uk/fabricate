@@ -240,6 +240,8 @@ const SUPPLY_FLAG_BASE_PATHS = Object.freeze([
   'flags.fabricate.fabricate.sessionSupply',
   'flags.fabricate.fabricate.discoveredResults',
   'flags.fabricate.fabricate.recipeLists',
+  // Ownership decides whether a character's favourites can be changed.
+  'ownership',
 ]);
 
 // What a run-flag subscriber diffs: the run containers, the Session Supply and discoveries.

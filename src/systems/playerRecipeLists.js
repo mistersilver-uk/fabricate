@@ -69,8 +69,12 @@ export async function setFavouriteRecipe(
   const current = favouritesWithClientList(actor, user, lists, clientIds);
   const wanted = typeof favourite === 'boolean' ? favourite : !current.includes(recipeId);
   const next = wanted ? uniqueIds([...current, recipeId]) : current.filter((id) => id !== recipeId);
+  const seeding = offersClientList(actor, user, lists);
+  const unchanged =
+    next.length === current.length && next.every((id, index) => id === current[index]);
+  if (unchanged && !seeding) return next;
   const record = { [`${FLAG_PATH}.favourites`]: next };
-  if (offersClientList(actor, user, lists)) record[`${FLAG_PATH}.favouritesSeeded`] = true;
+  if (seeding) record[`${FLAG_PATH}.favouritesSeeded`] = true;
   await actor.update(record);
   return next;
 }

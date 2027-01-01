@@ -4566,7 +4566,12 @@ Requirements:
    That owner's first change writes the combined raw list with the change applied and sets `favouritesSeeded`.
 6. A GM or a non-owner never reads or writes their own client list through this flag, and a GM's write leaves `favouritesSeeded` alone.
    Reading never writes, and the client setting is never deleted.
+   A GM's removal of an id before the owner's first change leaves it offered through the owner's client list.
+   Once any owner has seeded, no other owner's client list is offered.
+   Client ids that do not resolve are carried into the raw list and hidden only on display.
+   A change that leaves the list as it is writes nothing, unless it is a non-GM owner's first change, which still sets `favouritesSeeded`.
 7. Every client refreshes through the selected-actor subscription on `updateActor`, which matches this path and its `-=` and `==` operator forms, and skips token and pack actors.
+   It also matches `ownership`, so the star follows a change of who owns the character.
 8. The flag is actor state, so it is never exported and no migration rewrites it.
 
 #### Scenario: An owner changes a favourite for the first time

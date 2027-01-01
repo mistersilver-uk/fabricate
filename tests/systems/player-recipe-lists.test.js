@@ -190,4 +190,64 @@ describe('writing favourites', () => {
     const next = await setFavouriteRecipe(actor, { ...args, recipeId: 'c', favourite: true });
     assert.deepEqual(next, ['a', 'b', 'remote', 'c']);
   });
+
+  it('writes nothing when the wanted state already holds, except an unseeded owner first change', async () => {
+    const seeded = makeActor({ lists: { favourites: ['a'], favouritesSeeded: true } });
+    const same = { user: OWNER, clientIds: [] };
+    assert.deepEqual(
+      await setFavouriteRecipe(seeded, { ...same, recipeId: 'a', favourite: true }),
+      ['a']
+    );
+    assert.deepEqual(
+      await setFavouriteRecipe(seeded, { ...same, recipeId: 'x', favourite: false }),
+      ['a']
+    );
+    assert.equal(seeded.writes.length, 0);
+    const gm = makeActor({ lists: { favourites: ['a'] } });
+    await setFavouriteRecipe(gm, { user: GM, clientIds: [], recipeId: 'a', favourite: true });
+    assert.equal(gm.writes.length, 0);
+    const unseeded = makeActor({ lists: { favourites: ['a'] } });
+    await setFavouriteRecipe(unseeded, { ...same, recipeId: 'a', favourite: true });
+    assert.equal(unseeded.writes.length, 1);
+    assert.equal(storedLists(unseeded).favouritesSeeded, true);
+  });
+
+  it('writes nothing for an empty recipe id', async () => {
+    const actor = makeActor({ lists: { favourites: ['a'] } });
+    for (const recipeId of ['', undefined, null]) {
+      assert.equal(await setFavouriteRecipe(actor, { user: GM, clientIds: [], recipeId }), null);
+    }
+    assert.equal(actor.writes.length, 0);
+  });
+
+  it('keeps an id a GM removed visible to an owner who has not changed anything, through their client list', async () => {
+    const actor = makeActor({ lists: { favourites: ['a'] } });
+    await setFavouriteRecipe(actor, {
+      user: GM,
+      clientIds: ['a'],
+      recipeId: 'a',
+      favourite: false,
+    });
+    assert.deepEqual(storedLists(actor).favourites, []);
+    assert.deepEqual(readFavouriteRecipeIds(actor, { user: OWNER, clientIds: ['a'] }), ['a']);
+  });
+
+  it("stops offering a second owner's client list once any owner has seeded", async () => {
+    const actor = makeActor({ lists: { favourites: [] }, owners: ['owner', 'other'] });
+    await setFavouriteRecipe(actor, { user: OWNER, clientIds: [], recipeId: 'a', favourite: true });
+    const other = { id: 'other', isGM: false };
+    assert.deepEqual(readFavouriteRecipeIds(actor, { user: other, clientIds: ['z'] }), ['a']);
+  });
+
+  it('carries client ids it cannot resolve into the raw list', async () => {
+    const actor = makeActor({ lists: { favourites: [] } });
+    const next = await setFavouriteRecipe(actor, {
+      user: OWNER,
+      clientIds: ['ghost'],
+      recipeId: 'a',
+      favourite: true,
+    });
+    assert.deepEqual(next, ['ghost', 'a']);
+    assert.deepEqual(storedLists(actor).favourites, ['ghost', 'a']);
+  });
 });

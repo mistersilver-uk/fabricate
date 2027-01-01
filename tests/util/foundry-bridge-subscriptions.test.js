@@ -514,6 +514,9 @@ describe('subscribeActorRunFlagChange', () => {
         'flags.fabricate.fabricate.recipeLists',
         'flags.fabricate.fabricate.-=recipeLists',
         'flags.fabricate.fabricate.==recipeLists',
+        'ownership',
+        '-=ownership',
+        '==ownership',
       ].sort(byText)
     );
     assert.ok(!RUN_FLAG_DIFF_PATHS.includes(supply), 'the drift-guarded run list stays run-only');
@@ -540,6 +543,11 @@ describe('subscribeActorRunFlagChange', () => {
       'V14 delete'
     );
     assert.ok(!firesFor('flags.fabricate.recipeLists.favourites', list), 'not at the wrong depth');
+  });
+
+  it('fires when an actor ownership changes, at the top level of the diff', () => {
+    assert.ok(firesFor('ownership.user1', 3), 'a grant');
+    assert.ok(firesFor('-=ownership', null), 'a reset');
   });
 
   it('fires for a supply-only write: a grant, a V13 key deletion and a V14 operator', () => {
