@@ -300,11 +300,12 @@
     if (!store?.loadedOnce || store.loading) return;
     appliedRequestId = requestId;
     craftedRecipe = null;
+    const start = openStartingRecipe(store, { recipeId: startingSelection.recipeId, summaries });
+    if (!start) return;
     // The row lives on the library page, so a request arriving on the shopping page turns to it.
     store.setScreen('library');
-    const start = openStartingRecipe(store, { recipeId: startingSelection.recipeId, summaries });
-    const isRow = (row) => row.dataset.recipeId === start?.recipeId;
-    if (start) revealRow(() => container, '[data-recipe-id]', isRow);
+    const isRow = (row) => row.dataset.recipeId === start.recipeId;
+    revealRow(() => container, '[data-recipe-id]', isRow);
   });
 
   // Scene-linked availability can change when the player navigates scenes.

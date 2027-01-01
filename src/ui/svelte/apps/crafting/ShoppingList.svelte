@@ -368,10 +368,15 @@
   }
 
   /* The page carries the inset, so the title starts where the library's does. */
+  /* One line tall, so the heading keeps the library heading's height whether or not the taller
+     Clear button, centred on it, is there; the padding keeps that button off the tiles. */
   .crafting-shopping-head {
     flex: 0 0 auto;
+    box-sizing: content-box;
+    height: 1lh;
+    padding-bottom: var(--fab-space-3);
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: var(--fab-space-2);
   }

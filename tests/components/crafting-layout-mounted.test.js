@@ -444,7 +444,7 @@ describe('Crafting layout (mounted)', () => {
     const selectUnderDrawer = async (target, overrides) => {
       await harness.setProps({
         services: {
-          crafting: makeStore({ selectedIndex: 0, ...overrides }).store,
+          crafting: overrides.store ?? makeStore({ selectedIndex: 0, ...overrides }).store,
           craftingSources: null,
           actorBar: null,
         },
@@ -470,15 +470,8 @@ describe('Crafting layout (mounted)', () => {
 
     it('moves focus to the pane close control when closed while details replace the page', async () => {
       const { store } = makeStore({ selectedIndex: 0 });
-      const target = await start(store, { width: CRAFTING_NARROW_MAX });
-      const column = target.querySelector('[data-crafting-column]');
-      await click(link(target, 'library') ?? column);
-      // Open from the page bar is out of reach while the details show, so drive the drawer open
-      // through its own control and close it with Escape.
-      target.querySelector('[data-crafting-browse]').click();
-      flushSync();
-      await settle();
-      const event = await escape(target.querySelector(':scope [data-crafting-column] button'));
+      const { target } = await open(makeStore().store);
+      const event = await escape(await selectUnderDrawer(target, { store }));
       assert.equal(event.defaultPrevented, true);
       assert.ok(!target.querySelector('[data-crafting-scrim]'));
       assert.equal(document.activeElement?.hasAttribute('data-crafting-detail-close'), true);
@@ -486,6 +479,17 @@ describe('Crafting layout (mounted)', () => {
       const next = await escape(document.activeElement);
       assert.equal(next.defaultPrevented, true, 'the next Escape closes the pane, not Foundry');
       assert.equal(store.selectedRecipeId, null);
+    });
+
+    it('keeps focus on the close control when the window crosses the narrow width', async () => {
+      const { store } = makeStore({ selectedIndex: 0 });
+      const target = await start(store, { width: CRAFTING_NARROW_MAX });
+      for (const width of [WIDE, CRAFTING_NARROW_MAX]) {
+        target.querySelector('[data-crafting-detail-close]').focus();
+        await resize(target, width);
+        const focused = document.activeElement?.hasAttribute('data-crafting-detail-close');
+        assert.equal(focused, true, `at ${width}px`);
+      }
     });
 
     it('takes Escape before an open requirement, and leaves it to a modal', async () => {

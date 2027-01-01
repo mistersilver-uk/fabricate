@@ -12,6 +12,7 @@
   draws nothing of its own when the caller does not mount it.
 -->
 <script>
+  import { tick } from 'svelte';
   import Button from '../../components/Button.svelte';
   import IconButton from '../../components/IconButton.svelte';
   import { localize } from '../../util/foundryBridge.js';
@@ -24,9 +25,20 @@
     summary = null,
     children = null,
   } = $props();
+
+  let pane = $state(null);
+  const closeControl = () => pane?.querySelector('[data-crafting-detail-close]');
+
+  // Crossing the narrow width swaps one close control for the other; focus held on it follows.
+  $effect.pre(() => {
+    void narrow;
+    const held = closeControl()?.contains(pane.ownerDocument.activeElement);
+    if (held) tick().then(() => closeControl()?.focus());
+  });
 </script>
 
 <div
+  bind:this={pane}
   class="crafting-detail-pane"
   class:has-summary={hasSummary}
   class:is-narrow={narrow}
