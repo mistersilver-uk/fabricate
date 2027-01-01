@@ -1309,6 +1309,19 @@
           "StillToChoose": "Still to choose: {items}.",
           "Overshoot": "{essence}: {amount} more than required"
         },
+        "Undo": {
+          "Undo": "Undo",
+          "Shortcut": "Ctrl+Z, or Cmd+Z on a Mac, also undoes this.",
+          "ViewList": "View list",
+          "Dismiss": "Dismiss",
+          "Added": "Added {name}",
+          "Everything": "You have everything on your list.",
+          "LeftToFind": "Still to find: {items}.",
+          "LeftToFindCount": "{count} things on your list are still to find.",
+          "Gap": "{count} {name}",
+          "Removed": "Removed from shopping list",
+          "Cleared": "Shopping list cleared"
+        },
         "Shopping": {
           "Title": "Shopping list",
           "Clear": "Clear list",
