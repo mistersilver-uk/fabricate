@@ -1,7 +1,7 @@
 /**
  * Binds Alt+Left and mouse button 3 on the application element, in the bubble phase.
- * Both are consumed so the browser's own Back never reaches Foundry; a focused text control
- * or an open modal keeps the input untouched.
+ * Both are consumed so the browser's own Back never reaches Foundry. An open modal consumes
+ * them and goes nowhere; a focused text control keeps Alt+Left but never button 3.
  */
 
 const NON_TEXT_INPUT_TYPES = new Set([
@@ -32,33 +32,39 @@ export function isTextControl(active) {
 /**
  * @param {HTMLElement} element The application element.
  * @param {() => void} onBack
- * @returns {() => void} Unbinds both listeners.
+ * @returns {() => void} Unbinds every listener.
  */
 export function bindBackNavigation(element, onBack) {
-  const blocked = () =>
-    isTextControl(element.ownerDocument?.activeElement ?? null) ||
-    element.querySelector(MODAL_SELECTOR) !== null;
+  const modalOpen = () => element.querySelector(MODAL_SELECTOR) !== null;
+  const typing = () => isTextControl(element.ownerDocument?.activeElement ?? null);
 
   function consume(event) {
     event.preventDefault();
     event.stopPropagation();
-    onBack();
   }
 
+  // An open modal consumes Alt+Left and goes nowhere; a focused text control keeps the key.
   const onKeydown = (event) => {
     if (event.key !== 'ArrowLeft' || !event.altKey) return;
-    if (event.ctrlKey || event.metaKey || event.shiftKey || blocked()) return;
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (modalOpen()) return consume(event);
+    if (typing()) return;
     consume(event);
-  };
-  const onMouseup = (event) => {
-    if (event.button !== 3 || blocked()) return;
-    consume(event);
+    onBack();
   };
 
+  // Button 3 is always consumed inside the app: left alone, the browser leaves the page.
+  const onMouse = (event) => {
+    if (event.button !== 3) return;
+    consume(event);
+    if (event.type === 'mouseup' && !modalOpen()) onBack();
+  };
+
+  const mouseTypes = ['mousedown', 'mouseup', 'auxclick'];
   element.addEventListener('keydown', onKeydown);
-  element.addEventListener('mouseup', onMouseup);
+  for (const type of mouseTypes) element.addEventListener(type, onMouse);
   return () => {
     element.removeEventListener('keydown', onKeydown);
-    element.removeEventListener('mouseup', onMouseup);
+    for (const type of mouseTypes) element.removeEventListener(type, onMouse);
   };
 }

@@ -2,6 +2,7 @@ import { tick, untrack } from 'svelte';
 
 import { createNavigationHistory } from '../stores/navigationHistory.svelte.js';
 import { bindBackNavigation } from '../util/backNavigationInput.js';
+import { captureScrollers, restoreScrollers } from '../util/scrollSnapshot.js';
 
 const FOCUSABLE =
   'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]';
@@ -31,6 +32,7 @@ export function createPlayerBackNavigation({ activeTab, tabs, selectTab, shell, 
   let observedTab;
   let tabObserved = false;
   let tabChangedByBack = null;
+  let restoring = null;
 
   // Before the DOM updates, so the scroll position captured is the one the player is leaving.
   $effect.pre(() => {
@@ -45,21 +47,43 @@ export function createPlayerBackNavigation({ activeTab, tabs, selectTab, shell, 
     observedTab = tab;
     const byBack = tabChangedByBack === tab;
     tabChangedByBack = null;
+    restoring?.abort();
     if (byBack) return;
     untrack(() =>
-      history.record({ tab: left, snapshot: { scrollTop: content()?.scrollTop ?? 0 } })
+      history.record({ tab: left, snapshot: { scrollers: captureScrollers(content()) } })
     );
   });
+
+  // Any press, key, wheel or touch in the shell is the player taking over, and ends the retries.
+  const TAKE_OVER = ['pointerdown', 'mousedown', 'keydown', 'wheel', 'touchstart'];
+
+  async function restoreScrollPositions(entry) {
+    restoring?.abort();
+    const root = shell();
+    const panel = content();
+    const scrollers = entry.snapshot?.scrollers ?? [];
+    if (!root || !panel || scrollers.length === 0) return;
+    const controller = new AbortController();
+    restoring = controller;
+    const stop = () => controller.abort();
+    for (const type of TAKE_OVER) root.addEventListener(type, stop, { capture: true });
+    try {
+      await restoreScrollers(panel, scrollers, controller.signal);
+    } finally {
+      for (const type of TAKE_OVER) root.removeEventListener(type, stop, { capture: true });
+      if (restoring === controller) restoring = null;
+    }
+  }
 
   async function goBack() {
     const entry = history.back(tabExists);
     if (!entry) return;
     if (entry.tab !== activeTab()) tabChangedByBack = entry.tab;
+    restoring?.abort();
     selectTab(entry.tab);
     await tick();
     tabChangedByBack = null;
-    const panel = content();
-    if (panel) panel.scrollTop = entry.snapshot?.scrollTop ?? 0;
+    restoreScrollPositions(entry);
   }
 
   $effect(() => {

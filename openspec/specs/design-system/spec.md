@@ -3725,11 +3725,14 @@ The player window renders no `AppTitleBar`, because it carries no premium signal
 On the Journal tab the `.has-journal-clock` topbar that wraps it paints the same level, and the bar's own ground stays transparent there.
 The bar draws Back beside the actor picker on every tab it appears on, as the shared `Button` named "Back to {screen}", or "Back" and disabled with no history.
 Under 760px of window content Back draws its arrow alone and keeps its full accessible name.
-Back returns to the previous tab and its scroll position, skips a tab that no longer exists, undoes no data change, and is not itself recorded.
+Back returns to the previous tab and the scroll position of every scrolled element in its content panel, skips a tab that no longer exists, undoes no data change, and is not itself recorded.
+Each scrolled element is addressed by its place in the panel and a signature, and one that no longer matches is skipped.
+A list that fills in late is retried for a short bounded time, and the retries stop at once when the player scrolls, presses, types or changes tab.
 The history is per window, bounded, and starts empty each time the window opens; it lives in `navigationHistory.svelte.js`.
 Alt+Left and mouse button 3 do the same, bound once on the application element in the bubble phase by `FabricateAppRoot`, never from `_onRender`, and removed on teardown.
 They call `preventDefault()` and `stopPropagation()`, with no history included, because a browser Back raises a native confirm in Foundry's game view.
-They do nothing, and leave the key alone, while a text control has focus or a modal is open.
+Mouse button 3 is always consumed inside the app, its `mousedown` and `auxclick` included, and goes back unless a modal is open.
+While a modal is open Alt+Left is consumed and goes nowhere, and while a text control has focus Alt+Left is left alone.
 The shell root carries `tabindex="-1"` and takes focus on a pointer-down on space no control owns, with no focus ring.
 
 The manager sidebar, its Downtime group included, and the player window's rail MUST render through `NavSidebar` (`src/ui/svelte/components/NavSidebar.svelte`): the manager rail as its `labelled` variant, whose rows come from `managerNavItems.js`, and the player rail as its `icon` variant.
@@ -3761,7 +3764,7 @@ On the six palettes where `--fab-surface` equals `--fab-bg-1` the rail sits flus
 #### Scenario: A player goes back
 
 - **WHEN** a player changes tab and then presses Back, Alt+Left or mouse button 3
-- **THEN** the previous tab returns with its scroll position and nothing is undone
+- **THEN** the previous tab returns with the scroll position of each scrolled element and nothing is undone
 - **AND** the return adds nothing to the history
 - **AND** the event never reaches the window
 

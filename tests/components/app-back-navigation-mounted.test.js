@@ -32,8 +32,42 @@ const PROVIDER = Object.freeze({
     { id: 'board', label: 'Board', icon: 'fas fa-table' },
     { id: 'ledger', label: 'Ledger', icon: 'fas fa-scroll' },
   ],
-  mount: () => () => {},
+  mount({ target, tabId }) {
+    if (tabId !== 'board') return () => {};
+    const element = target.ownerDocument.createElement('div');
+    element.className = lab.className;
+    let top = 0;
+    let max = lab.growAfterMs > 0 ? 0 : lab.maxTop;
+    // A scroller that clamps like a real one: it cannot scroll past what has been drawn.
+    Object.defineProperty(element, 'scrollTop', {
+      get: () => top,
+      set: (value) => {
+        top = Math.min(value, max);
+      },
+    });
+    if (lab.growAfterMs > 0) setTimeout(() => (max = lab.maxTop), lab.growAfterMs);
+    target.append(element);
+    lab.scroller = element;
+    return () => {};
+  },
 });
+
+/** What the Board tab's inner scroller does on its next mount. */
+const lab = { className: 'lab-scroller', maxTop: 1000, growAfterMs: 0, scroller: null };
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
+/** Visit the Board, scroll its inner list to `top`, leave for the Ledger and press Back. */
+async function leaveAndReturn(top, { beforeBack } = {}) {
+  const { host, root } = await mountOn();
+  await select(host, root, TABS.gathering);
+  lab.scroller.scrollTop = top;
+  await select(host, root, TABS.journal);
+  beforeBack?.();
+  backButton(root).click();
+  await harness.setProps(host.props());
+  await settle();
+  return { host, root };
+}
 
 function makeHost(initialTab = TABS.crafting) {
   const registry = createPlayerExtensionsRegistry({ emitHook: () => {} });
@@ -106,8 +140,8 @@ function altLeft(target, init = {}) {
   return event;
 }
 
-function mouseButton(target, button) {
-  const event = new (view(target).MouseEvent)('mouseup', {
+function mouseButton(target, button, type = 'mouseup') {
+  const event = new (view(target).MouseEvent)(type, {
     button,
     bubbles: true,
     cancelable: true,
@@ -213,20 +247,23 @@ describe('Back in the player shell', () => {
     );
   });
 
-  it('leaves Alt+Left to a focused text control', async () => {
+  it('leaves Alt+Left to a focused text control but still takes mouse button 3', async () => {
     const { host, root } = await mountOn();
     await select(host, root, TABS.gathering);
     const field = root.ownerDocument.createElement('input');
     field.type = 'text';
     root.append(field);
     field.focus();
-    const event = altLeft(field);
-    assert.equal(event.defaultPrevented, false);
+    assert.equal(altLeft(field).defaultPrevented, false);
     assert.equal(host.activeTab, TABS.gathering);
-    assert.equal(mouseButton(field, 3).defaultPrevented, false);
+    assert.equal(mouseButton(field, 3, 'mousedown').defaultPrevented, true);
+    assert.equal(mouseButton(field, 3, 'auxclick').defaultPrevented, true);
+    assert.equal(mouseButton(field, 3).defaultPrevented, true);
+    await harness.setProps(host.props());
+    assert.equal(host.activeTab, TABS.crafting, 'and button 3 goes back');
   });
 
-  it('leaves both inputs alone while a modal is open', async () => {
+  it('consumes both inputs but goes nowhere while a modal is open', async () => {
     const { host, root } = await mountOn();
     await select(host, root, TABS.gathering);
     const modal = root.ownerDocument.createElement('div');
@@ -234,8 +271,12 @@ describe('Back in the player shell', () => {
     modal.setAttribute('aria-modal', 'true');
     root.append(modal);
     const content = root.querySelector('.fabricate-app-content');
-    assert.equal(altLeft(content).defaultPrevented, false);
-    assert.equal(mouseButton(content, 3).defaultPrevented, false);
+    const spy = spyOnWindow(root);
+    assert.equal(altLeft(content).defaultPrevented, true);
+    assert.equal(mouseButton(content, 3).defaultPrevented, true);
+    spy.stop();
+    assert.deepEqual(spy.seen, [], 'neither reached the window');
+    await harness.setProps(host.props());
     assert.equal(host.activeTab, TABS.gathering);
   });
 
@@ -248,6 +289,50 @@ describe('Back in the player shell', () => {
     await harness.setProps(host.props());
     await settle();
     assert.equal(root.querySelector('.fabricate-app-content').scrollTop, 240);
+  });
+
+  it('restores a scroller inside the tab, not only the panel', async () => {
+    Object.assign(lab, { className: 'lab-scroller', maxTop: 1000, growAfterMs: 0 });
+    await leaveAndReturn(300);
+    assert.equal(lab.scroller.scrollTop, 300);
+  });
+
+  it('keeps retrying for a list that fills in after the first draw', async () => {
+    Object.assign(lab, { className: 'lab-scroller', maxTop: 1000, growAfterMs: 0 });
+    const { host, root } = await mountOn();
+    await select(host, root, TABS.gathering);
+    lab.scroller.scrollTop = 300;
+    await select(host, root, TABS.journal);
+    lab.growAfterMs = 150;
+    backButton(root).click();
+    await harness.setProps(host.props());
+    await settle();
+    assert.equal(lab.scroller.scrollTop, 0, 'not drawn tall enough yet');
+    await wait(400);
+    assert.equal(lab.scroller.scrollTop, 300);
+  });
+
+  it('skips a scroller that no longer matches what was saved', async () => {
+    Object.assign(lab, { className: 'lab-scroller', maxTop: 1000, growAfterMs: 0 });
+    await leaveAndReturn(300, { beforeBack: () => (lab.className = 'another-list') });
+    assert.equal(lab.scroller.scrollTop, 0);
+  });
+
+  it('stops restoring the moment the player takes over', async () => {
+    Object.assign(lab, { className: 'lab-scroller', maxTop: 1000, growAfterMs: 0 });
+    const { host, root } = await mountOn();
+    await select(host, root, TABS.gathering);
+    lab.scroller.scrollTop = 300;
+    await select(host, root, TABS.journal);
+    lab.growAfterMs = 150;
+    backButton(root).click();
+    await harness.setProps(host.props());
+    await settle();
+    root
+      .querySelector('.fabricate-app-content')
+      .dispatchEvent(new (view(root).Event)('wheel', { bubbles: true }));
+    await wait(400);
+    assert.equal(lab.scroller.scrollTop, 0);
   });
 
   it('binds once and unbinds when the window is destroyed', async () => {
