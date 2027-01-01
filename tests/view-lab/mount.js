@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the lab mount reads every case query parameter in this one place, so the two tab-and-width parameters are read and applied beside the rest
 // ratchet-exempt(file-size): the specimen registry maps each lab fixture in one place, so the Duration card's odd and invalid values add their rows here
 /**
  * View Lab mount entry. The page signals completion with `data-view-lab-ready` /
@@ -244,6 +245,10 @@ function readParams() {
     demoWorld: ['demo', 'tutorial'].includes(params.get('world')),
     // The tutorial videos' world, by the state the scene opens on, in place of the hero's.
     tutorialState: params.get('world') === 'tutorial' ? (params.get('state') ?? '') : null,
+    // Let a rail click change the tab, for a case that needs a history to go back through.
+    switchTabs: params.get('switchTabs') === '1',
+    // A width in px for the shell inside the window, for a case the 1024px window floor cannot reach.
+    shellWidth: Number.parseInt(params.get('shellWidth') ?? '', 10) || null,
     // The demo world's roll seed, for re-tuning its scripted journey.
     demoSeed: readDemoSeed(params),
   };
@@ -433,11 +438,16 @@ async function mountPlayerApp(content, params) {
     // same injectable edge the registry's own hooks travel on.
     playerExtensions,
   };
-  // The demo world's journey moves between tabs, which every lab case holds still.
-  const mounted = params.demoWorld
-    ? (await import('./demo/demoTabs.svelte.js')).switchableTabs(props, app)
-    : props;
+  // The demo world's journey, and a case that asks, move between tabs; every other case holds still.
+  const mounted =
+    params.demoWorld || params.switchTabs
+      ? (await import('./demo/demoTabs.svelte.js')).switchableTabs(props, app)
+      : props;
   const instance = mount(FabricateAppRoot, { target: content, props: mounted });
+  if (params.shellWidth) {
+    const shell = content.querySelector('.fabricate-app-shell');
+    if (shell) shell.style.width = `${params.shellWidth}px`;
+  }
   if (params.companionRoll) {
     const { installLabCompanionRoll } = await import('./labCompanionRoll.js');
     installLabCompanionRoll(content.ownerDocument, params.companionRoll);

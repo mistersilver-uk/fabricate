@@ -1048,6 +1048,11 @@
           "ReadLearnAllRecipeSingular": "Read & learn"
         }
       },
+      "Back": {
+        "Label": "Back",
+        "To": "Back to {screen}",
+        "Showing": "Showing {screen}"
+      },
       "ActorBar": {
         "Trigger": "Select a character",
         "Stamina": "Stamina",

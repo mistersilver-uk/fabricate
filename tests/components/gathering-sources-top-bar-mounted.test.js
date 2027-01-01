@@ -33,6 +33,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/crafting/ComponentSourcesBar.svelte',
     'src/ui/svelte/components/Kicker.svelte',
     'src/ui/svelte/components/SetPicker.svelte',
+    'src/ui/svelte/apps/ActorBarBackButton.svelte',
     'src/ui/svelte/apps/ActorSelectTopBar.svelte',
   ],
   componentPath: 'src/ui/svelte/apps/ActorSelectTopBar.svelte',

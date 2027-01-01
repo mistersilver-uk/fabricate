@@ -94,6 +94,10 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/playerExtensions.js',
     'src/ui/navTabBadgeStore.js',
     'src/ui/playerNavModel.js',
+    // Back's Alt+Left and mouse button 3.
+    'src/ui/svelte/util/announceAfterFocus.js',
+    'src/ui/svelte/util/backNavigationInput.js',
+    'src/ui/svelte/util/scrollSnapshot.js',
     'src/ui/svelte/actions/dragDrop.js',
     'src/ui/svelte/actions/dismissOnOutsideClick.js',
     // `ActorSelectTopBar`'s picker is a `<SearchablePopover>`.
@@ -304,6 +308,7 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/svelte/apps/journal/StepTimeline.svelte',
     'src/ui/svelte/apps/journal/TimeRemainingBox.svelte',
     'src/ui/svelte/apps/journal/WhatToExpect.svelte',
+    'src/ui/svelte/apps/ActorBarBackButton.svelte',
     'src/ui/svelte/apps/ActorSelectTopBar.svelte',
     'src/ui/svelte/components/SearchField.svelte',
     'src/ui/svelte/components/RunActionBar.svelte',
@@ -333,6 +338,10 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/svelte/apps/crafting/ItemDetailsProvider.svelte',
   ],
   // The real Actor selection store, for the companion's `selectActor` path.
-  runeModules: ['src/ui/svelte/stores/actorBarStore.svelte.js'],
+  runeModules: [
+    'src/ui/svelte/stores/actorBarStore.svelte.js',
+    'src/ui/svelte/stores/navigationHistory.svelte.js',
+    'src/ui/svelte/apps/playerBackNavigation.svelte.js',
+  ],
   componentPath: 'src/ui/svelte/apps/FabricateAppRoot.svelte',
 });
