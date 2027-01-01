@@ -69,7 +69,7 @@ import {
   suggestChoiceOverrides,
   switchesOntoEssence,
 } from '../util/requirementSlots.js';
-import { createListingLoad, createPageWindow, firstVisible } from './browseListing.svelte.js';
+import { createListingLoad, createPageWindow } from './browseListing.svelte.js';
 import { CRAFTING_DEFAULT_PAGE_SIZE } from './craftingPaging.js';
 import { createPlayerResultOrder } from './playerResultOrder.svelte.js';
 
@@ -221,11 +221,9 @@ export function createCraftingStore({ services } = {}) {
 
   const selectedSummary = $derived.by(() => {
     const recipes = Array.isArray(listing?.summaries) ? listing.summaries : [];
-    if (recipes.length === 0) return null;
-    return (
-      recipes.find((recipe) => recipe?.id === selectedRecipeId) ??
-      firstVisible({ all: recipes, visible: visibleRecipes })
-    );
+    if (!selectedRecipeId) return null;
+    // A filter that hides the selected recipe leaves it selected: the lookup spans the whole listing.
+    return recipes.find((recipe) => recipe?.id === selectedRecipeId) ?? null;
   });
 
   // The hydrated rich models of this LOAD PASS, keyed by recipe id.

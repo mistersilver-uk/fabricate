@@ -12,7 +12,7 @@ Queue the recipes you want and it adds up everything you still need to find.
 Use it to decide what to gather or buy before you start crafting.
 
 It sits in the right-hand column of the **Crafting** tab.
-After you craft, that column shows the run's summary until you choose **Back to shopping list**.
+It stays in view while you read a recipe's details and after you craft.
 
 ## Plan a set of crafts
 
@@ -33,9 +33,9 @@ You can queue a recipe you can already make.
 It counts as planned, and the shortfall sections stay empty because there is nothing left to find.
 
 The list does not say what a craft will consume.
-The centre column spells that out for the selected recipe, whether or not it is queued.
+The details pane spells that out for the open recipe, whether or not it is queued.
 
-{% include screenshot.html case="fabricate-app-shell" alt="The Fabricate player window on the Crafting tab, with the shopping list on the right reading zero planned recipes, zero missing components and zero unavailable tools above an empty state inviting the player to add recipes to plan the materials they will need, while the centre column lists what the selected craft will use and how many of each the character owns." caption="The shopping list before anything is queued: all three counts read zero and it rests on its empty state, while the centre column still accounts for what the selected craft will use." %}
+{% include screenshot.html case="fabricate-app-shell" alt="The Fabricate player window on the Crafting tab, with the shopping list on the right reading zero planned recipes, zero missing components and zero unavailable tools above an empty state inviting the player to add recipes to plan the materials they will need, while the centre column lists what the selected craft will use and how many of each the character owns." caption="The shopping list before anything is queued: all three counts read zero and it rests on its empty state, while the details pane still accounts for what the selected craft will use." %}
 
 The list is scratch planning, and it clears when you close the Fabricate window.
 

@@ -265,6 +265,11 @@ export const CASES = Object.freeze([
     steps: [
       ...openRecipe(RUNEBLADE[0], RUNEBLADE[1]),
       { selector: '[data-crafting-craft][data-crafting-craft-disabled="false"]' },
+      // The summary holds about 45% of the pane and scrolls, so the notice is brought into view.
+      {
+        selector: '[data-crafting-run-summary] [data-crafting-discovery] button',
+        scroll: true,
+      },
     ],
     expectTab: 'crafting',
     expectSelector: '[data-crafting-run-summary] [data-crafting-discovery]',
