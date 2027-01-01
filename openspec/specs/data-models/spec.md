@@ -22,6 +22,9 @@ CraftingSystem = {
   name: string,
   description?: string,
 
+  // The system's picture path, trimmed, absent unless a GM set one — requirement 39.
+  img?: string,
+
   // The Export Version: strict MAJOR.MINOR.PATCH, no default, absent unless valid — requirement 38.
   exportVersion?: string,
 
@@ -962,6 +965,16 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     - "Greater" compares MAJOR, then MINOR, then PATCH, numerically, so `1.10.0` is greater than `1.9.0`.
     - It is authored when publishing and versions the system's published content; it is distinct from the export envelope's `schemaVersion` and `fabricateVersion`.
     - On an installed system it is informational, because the Installation Record (§ Publication Records) gates updates.
+
+39. `CraftingSystem.img` is an optional picture path, trimmed, and has no default.
+    - An absent, blank, whitespace-only or non-string value MUST persist no key, so a system saved before the field loads and saves unchanged and needs no migration.
+    - An update carrying a blank value MUST remove the key, and an update that does not carry the key keeps the stored value.
+    - It is classified as a `labelling` field for invalidation.
+
+    #### Scenario: A system picture is trimmed and a blank one is omitted
+
+    - **WHEN** a system is normalized with `img` `"  icons/svg/book.svg  "`, and another with `img` `"   "`
+    - **THEN** the first stores `icons/svg/book.svg` and the second stores no `img` key
 
 **Disambiguation:** `checkBreakage` (per-check, decides WHEN tools break under `checkDriven`) is distinct from the gathering realm rule `toolBreakagePolicy` (`failureOnBreak | successDespiteBreak`, defined in `gathering-and-harvesting`, which governs what a broken tool does to the gather outcome).
 The two are unrelated and independently applied.

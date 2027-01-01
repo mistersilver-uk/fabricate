@@ -13,6 +13,7 @@ Display list + detail editor for crafting systems.
 
 - Name
 - Description
+- Picture
 - Recipe resolution mode (`simple`, `routedByIngredients`, `routedByCheck`, `progressive`, `alchemy`, `iterative`)
 - Salvage resolution mode
 
@@ -786,6 +787,20 @@ It writes through the existing admin-store persistence and confirmation flows.
 Recipe resolution mode, salvage resolution mode, and the Recipe Visibility card moved to the Crafting group's Settings page (`crafting-settings`); the System Overview Settings tab no longer renders them.
 
 The identity card's **Save details** control SHALL be preceded (in DOM order) by an `Unsaved` chip (`.manager-chip.is-warning.is-action`, `FABRICATE.Admin.Manager.SystemEdit.Dirty`) shown whenever the Name or Description input differs from the persisted `selectedSystem.name` / `selectedSystem.description`, and cleared when the values match — naturally, after Save persists and the projection re-publishes.
+The identity card SHALL carry an `ArtPicker` for the system's picture (`CraftingSystem.img`), opened through Foundry's file picker, with a Clear action under filled art that returns the system to its glyph.
+The picture is part of the identity draft: it lights the `Unsaved` chip, is written by Save details and the route-exit Save, and is reverted by Discard.
+The systems browser row SHALL draw the picture in its identity tile and fall back to the layer glyph when the system has none or the image fails to load.
+
+#### Scenario: A picked picture is saved or discarded with the identity draft
+
+- **WHEN** a GM picks a picture in the settings identity card
+- **THEN** the `Unsaved` chip appears, Save details writes the picked path, and Discard on navigate restores the saved picture or the empty slot
+
+#### Scenario: Clearing returns the system to its glyph
+
+- **WHEN** a GM clears a saved picture and saves
+- **THEN** the system stores no `img` and its browser row draws the glyph
+
 The Name / Description inputs SHALL seed from the persisted system on system-identity change only, so a two-phase or otherwise unrelated `viewState` re-publish of the same system does not overwrite un-saved edits.
 As a consequence, a concurrent external edit to the same open system is not merged into the open form and is overwritten on Save (last-writer-wins), matching the manager's staged-draft model for recipes, components, and essences.
 The identity sub-form (Name + Description only) SHALL participate in the Manager confirm-discard route-exit chain as a `system-details` kind, evaluated after the tools tail of the cascade: navigating away from, or switching systems on, a dirty details form prompts the standard three-way Save / Discard / Keep-editing dialog — Save persists the pending name and description before navigating, Discard reverts the inputs and proceeds, Keep-editing stays.

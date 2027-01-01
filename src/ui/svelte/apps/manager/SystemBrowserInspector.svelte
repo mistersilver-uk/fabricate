@@ -29,6 +29,8 @@
   import Button from '../../components/Button.svelte';
   import { localize } from '../../util/foundryBridge.js';
 
+  import SystemArt from './system/SystemArt.svelte';
+
   let {
     store,
     selectedSystem = null,
@@ -180,7 +182,7 @@
   <InspectorCard>
     <div class="manager-inspector-title-row is-hero-large">
       <span class="manager-inspector-icon is-hero-large" aria-hidden="true">
-        <i class="fas fa-layer-group"></i>
+        <SystemArt img={selectedSystem.img} />
       </span>
       <div class="manager-inspector-copy">
         <p class="manager-kicker">

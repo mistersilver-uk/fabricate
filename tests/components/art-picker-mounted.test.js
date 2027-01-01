@@ -127,8 +127,11 @@ describe('ArtPicker (mounted) — filled, empty and locked', () => {
     assert.ok(Boolean(clear), 'filled art with onClear offers the clear action');
     assert.equal(clear.textContent.trim(), 'Remove image', 'the clear action is visible text');
     assert.equal(clear.dataset.keyboardFocus, 'true');
+    clear.focus();
     clear.click();
     assert.equal(clears, 1);
+    const tile = root.querySelector('.fab-art-picker-tile');
+    assert.equal(document.activeElement === tile, true, 'focus moves to the tile that stays');
     await harness.setProps({ art: '' });
     assert.ok(!root.querySelector('.fab-art-picker-clear'), 'an empty slot has nothing to clear');
   });

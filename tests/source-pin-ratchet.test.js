@@ -75,6 +75,7 @@ const SCAN_HELPERS = Object.freeze({
   'tests/components/manager-rail-mounted.js': 'fixture',
   'tests/components/manager-recipe-steps-mounted.js': 'fixture',
   'tests/components/manager-recipes-mounted.js': 'fixture',
+  'tests/components/manager-system-art-mounted.js': 'fixture',
   'tests/components/manager-systems-mounted.js': 'fixture',
   'tests/components/manager-tags-mounted.js': 'fixture',
   'tests/components/manager-tools-mounted.js': 'fixture',
