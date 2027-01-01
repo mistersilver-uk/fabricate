@@ -1302,6 +1302,7 @@
           "Title": "This craft will use",
           "Empty": "This craft doesn't use any components.",
           "Owned": "You own {count}.",
+          "OwnedShort": "You own {count}, {missing} more needed.",
           "StillToChoose": "Still to choose: {items}.",
           "Overshoot": "{essence}: {amount} more than required"
         },

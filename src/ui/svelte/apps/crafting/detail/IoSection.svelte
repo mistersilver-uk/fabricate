@@ -25,7 +25,7 @@
 </script>
 
 {#if nested}
-  <section class="crafting-io-section" {...rest}>
+  <section class="crafting-io-section" aria-label={label} {...rest}>
     <KickerHeading {label} {hint} />
     {@render children?.()}
   </section>

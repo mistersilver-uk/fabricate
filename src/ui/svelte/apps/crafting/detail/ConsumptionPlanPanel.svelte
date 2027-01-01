@@ -63,7 +63,8 @@
       const live = rows.find((candidate) => candidate.key === row.key);
       return live ? useSource(live) : null;
     };
-    const state = localize('FABRICATE.App.Crafting.ItemDetails.Needed', { count: row.quantity });
+    const needed = localize('FABRICATE.App.Crafting.ItemDetails.Needed', { count: row.quantity });
+    const state = missingOf(row) > 0 ? formatList([needed, ownedText(row)]) : needed;
     return detailsOpener(host, ingredientDetailsKey(row, stepId, setId), {
       name: row.name,
       state,
@@ -71,14 +72,22 @@
     });
   }
 
+  // A shortfall is said in words, in the row and in its button's name, so it never rests on colour.
+  const missingOf = (row) => (row.isCurrency ? 0 : Math.max(0, row.quantity - row.owned));
+  const ownedText = (row) =>
+    missingOf(row) > 0
+      ? localize('FABRICATE.App.Crafting.ConsumptionPlan.OwnedShort', {
+          count: row.owned,
+          missing: missingOf(row),
+        })
+      : localize('FABRICATE.App.Crafting.ConsumptionPlan.Owned', { count: row.owned });
+
   const rowProps = (row, open) => ({
     name: row.name,
     ...resolveCraftingArt(row.img, 'fa-solid fa-cube'),
     markSize: 30,
     tone: row.sufficient || row.isCurrency ? 'neutral' : 'danger',
-    detail: row.isCurrency
-      ? ''
-      : localize('FABRICATE.App.Crafting.ConsumptionPlan.Owned', { count: row.owned }),
+    detail: row.isCurrency ? '' : ownedText(row),
     detailAlign: 'end',
     quantity: row.isCurrency ? null : `×${row.quantity}`,
     onOpen: open ? open.open : null,

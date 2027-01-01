@@ -254,6 +254,7 @@ describe('ConsumptionPlanPanel mounted behavior', () => {
     const row = target.querySelector('[data-consumption-row]');
     assert.equal(row.querySelector('.fabricate-list-row-quantity').textContent.trim(), '×4');
     assert.ok(row.classList.contains('is-danger'), 'a short row reads as a shortfall');
+    assert.equal(row.textContent.includes(plan('OwnedShort', { count: 1, missing: 3 })), true);
   });
 });
 
