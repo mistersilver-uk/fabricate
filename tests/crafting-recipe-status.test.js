@@ -121,6 +121,8 @@ describe('craftingRowStatus', () => {
 
   it('gives in progress and redacted rows their own kind, and the redacted one wins', () => {
     assert.equal(craftingRowStatus({ ...MISSING, inProgress: true }).kind, 'in-progress');
+    const refused = { browseStatus: CRAFTING_BROWSE_STATUS.CHECK_UNROLLABLE, inProgress: true };
+    assert.equal(craftingRowStatus(refused).kind, 'in-progress', 'over a check that refuses');
     const redacted = {
       ...MISSING,
       inProgress: true,

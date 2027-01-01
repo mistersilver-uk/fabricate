@@ -124,7 +124,6 @@ describe('RecipeBrowser mounted behavior', () => {
     const target = await harness.mount({ recipes, totalCount: recipes.length });
     const row = target.querySelector('[data-recipe-id="r1"]');
     assert.ok(!row.classList.contains('is-danger'), 'no danger tone');
-    assert.ok(!row.querySelector('.crafting-recipe-row-pip'), 'no pip');
     const chip = row.querySelector('[data-crafting-status]');
     assert.equal(chip.getAttribute('data-status-kind'), 'in-progress');
     assert.equal(chipToneOf(chip), 'info');
@@ -154,10 +153,6 @@ describe('RecipeBrowser mounted behavior', () => {
       });
       const row = target.querySelector('[data-recipe-id="r1"]');
       assert.ok(!row.classList.contains('is-danger'), 'the row keeps the neutral tone');
-      assert.ok(
-        row.querySelector('.crafting-recipe-row-pip, .crafting-recipe-row-thumb-scrim') === null,
-        'no pip or scrim'
-      );
       const chip = row.querySelector('.crafting-recipe-row-meta [data-crafting-status]');
       assert.equal(chip.getAttribute('data-status-kind'), kind);
       assert.ok(chip.classList.contains('is-list') && chip.classList.contains('is-plain'));

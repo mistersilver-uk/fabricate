@@ -68,14 +68,12 @@
       })
   );
   const descriptor = $derived(craftingRowStatus(recipe));
-  const working = $derived(recipe?.inProgress === true);
+  const working = $derived(!redacted && recipe?.inProgress === true);
   const rowLabel = $derived(craftingRowStatusLabel(recipe));
   const statusLabel = $derived(
-    redacted
-      ? localize(rowLabel.key, rowLabel.data)
-      : working
-        ? localize('FABRICATE.App.Crafting.Iterative.InProgressBare')
-        : localize(rowLabel.key, rowLabel.data)
+    working
+      ? localize('FABRICATE.App.Crafting.Iterative.InProgressBare')
+      : localize(rowLabel.key, rowLabel.data)
   );
   const newLabel = $derived(isNew ? localize('FABRICATE.App.Crafting.Browser.NewRecipe') : '');
   const newHint = $derived(isNew ? localize('FABRICATE.App.Crafting.Browser.NewRecipeHint') : '');

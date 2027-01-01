@@ -1027,7 +1027,8 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   - a missing Tool reads in the danger tone with a wrench;
   - exactly one component group short, with every Tool held, reads in the warning tone with a puzzle piece;
   - any other shortfall reads in the muted tone with a cube;
-  - in progress reads in the information tone, and a check that refuses this character keeps the danger tone;
+  - in progress reads in the information tone, whatever else the recipe's status is;
+  - otherwise, a check that refuses this character keeps the danger tone;
   - a redacted teaser reads "Check with your GM" in the information tone and shows no controls, New mark or missing item.
 - Rows are dense, about 48px tall, with a 30px picture, so more recipes are in view at once.
   The New chip sits beside the recipe's name, and the row's button names it after the status.
@@ -1069,7 +1070,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
     - the body is one strip headed "In progress: {step}", or "In progress" alone for an unnamed single step, stating the counters the viewer may see and "Session {session} next", and the pane shows no material shortfall, status, scrim, blocker or requirement table;
     - it continues the actor's first active workpiece of the recipe, so a second start is not offered;
     - a counter the viewer may not see states nothing, and an unreadable run states no counters or session but is still continued, never restarted;
-    - the recipe's browser row states "In progress" in the information tone, with no danger ground, pip or scrim, and its accessible name reads "In progress".
+    - the recipe's browser row states "In progress" in the information tone, with no danger ground, pip or scrim, and its accessible name includes it.
   - An iterative recipe shows no run summary or roll result in either face; its outcome is the Journal's.
   - A redacted teaser shows its header only, in both faces.
 - Show the `modeLabel` rather than the raw mode token.

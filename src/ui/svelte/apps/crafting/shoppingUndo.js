@@ -76,6 +76,7 @@ export function createShoppingUndo({ store, notice, localize, read, showList, fo
     remove(recipeId) {
       const before = copy(store.shoppingEntries);
       store.removeFromShoppingList(recipeId);
+      if (sameList(before, store.shoppingEntries)) return;
       announce({
         title: localize('FABRICATE.App.Crafting.Undo.Removed'),
         detail: read.nameOf(recipeId),

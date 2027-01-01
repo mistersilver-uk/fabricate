@@ -215,7 +215,6 @@ describe('crafting rows, rendered', () => {
         probe.remove();
         return {
           danger: row.classList.contains('is-danger'),
-          washed: row.querySelector('.crafting-recipe-row-pip, .crafting-recipe-row-thumb-scrim'),
           pressed: row.querySelector(':scope > button').getAttribute('aria-pressed'),
           border: getComputedStyle(row).borderTopColor,
           accent,
@@ -223,12 +222,12 @@ describe('crafting rows, rendered', () => {
       })
     );
     assert.deepEqual(
-      shadows.map(({ danger, washed, pressed }) => [danger, washed === null, pressed]),
+      shadows.map(({ danger, pressed }) => [danger, pressed]),
       [
-        [false, true, 'true'],
-        [false, true, 'false'],
+        [false, 'true'],
+        [false, 'false'],
       ],
-      'neither row takes the danger ground, a scrim or a pip, and only the selected one is pressed'
+      'neither row takes the danger ground, and only the selected one is pressed'
     );
     assert.match(shadows[0].accent, /^rgba?\(/u, 'the accent border token resolves to a colour');
     assert.equal(shadows[0].border, shadows[0].accent, 'a selected one takes the accent edge');

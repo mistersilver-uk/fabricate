@@ -115,6 +115,12 @@ describe('the shopping list undo', () => {
     assert.equal(shown.length, 0);
   });
 
+  it('says nothing for a removal of a recipe the list no longer holds', () => {
+    const { api, shown } = setup({ entries: ORDERED });
+    api.remove('gone');
+    assert.equal(shown.length, 0);
+  });
+
   it('restores the exact list after a removal: order and quantities', () => {
     const { api, store, shown } = setup({ entries: ORDERED });
     api.remove('b');

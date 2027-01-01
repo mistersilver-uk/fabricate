@@ -8,6 +8,7 @@ const PLAYER = 'fabricate-app';
 const CRAFT = '[data-crafting-craft]';
 const ROW = (name) => `.crafting-recipe-row:has-text("${name}")`;
 const QUEUE = (name) => `${ROW(name)} >> .crafting-recipe-row-add`;
+const ONE_MORE = (name) => `.crafting-shopping-recipe:has-text("${name}") [data-stepper-increment]`;
 /** The shopping list page, top to bottom, with the details pane closed. */
 const LIST = [337, 110, 1258];
 const PAGE = (id) => `[data-crafting-page-link="${id}"]`;
@@ -33,8 +34,8 @@ export default {
   captions: {
     feast: say('Plan', 'Wren has promised the party a feast.'),
     cart: say('Plan', 'The cart button puts a recipe on the shopping list.'),
-    twice: say('Plan', 'Press it again for a second pie.'),
     cake: say('Plan', 'And a honey cake, for afters.'),
+    twice: say('Plan', 'On the list itself, the plus makes it two pies.'),
     missing: say('Shop', 'The list adds it all up and shows what’s missing.'),
     dough: say('Shop', 'Two pie doughs and some honey…'),
     oven: say('Shop', '…and the cake needs an oven to bake in.'),
@@ -54,14 +55,14 @@ export default {
     take.say('cart');
     take.frame(WHOLE);
     await take.click(QUEUE('Boar Pie'), { ms: 2400 });
-    take.say('twice');
-    await take.click(QUEUE('Boar Pie'), { ms: 1800 });
     take.say('cake');
     await take.click(QUEUE('Honey Cake'), { ms: 2000 });
-    take.say('missing');
+    take.say('twice');
     await take.click(CLOSE_PANE, { ms: 600 });
     await take.click(PAGE('shopping'), { ms: 900 });
     take.frame(LIST);
+    await take.click(ONE_MORE('Boar Pie'), { ms: 1800 });
+    take.say('missing');
     take.hold(3200);
     take.say('dough');
     await take.move('[data-shopping-acquire-components]');

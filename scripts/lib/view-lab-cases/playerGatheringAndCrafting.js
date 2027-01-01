@@ -164,14 +164,15 @@ const STATION_CHIP = (text) =>
 
 /** A left-column page, opened by its row. */
 const OPEN_PAGE = (id) => ({ selector: `[data-crafting-page-link="${id}"]` });
-/** Bend Horseshoe opened and queued on the shopping list, once or `times` over, then the list opened. */
+/** Bend Horseshoe opened and queued on the shopping list, the list opened, and its quantity raised to `times`. */
 const QUEUE_CURRENCY_HORSESHOE = (times = 1) => [
   { selector: '.crafting-browser-search input', fill: 'Bend Horseshoe' },
   { selector: '.crafting-recipe-row[data-recipe-id="sm-r-horseshoe"]' },
-  ...Array.from({ length: times }, () => ({
-    selector: '.crafting-recipe-row[data-recipe-id="sm-r-horseshoe"] .crafting-recipe-row-add',
-  })),
+  { selector: '.crafting-recipe-row[data-recipe-id="sm-r-horseshoe"] .crafting-recipe-row-add' },
   OPEN_PAGE('shopping'),
+  ...Array.from({ length: times - 1 }, () => ({
+    selector: '.crafting-shopping-recipe [data-stepper-increment]',
+  })),
 ];
 /** The currency tile in the requirement rail, in the state a case is named for. */
 const CURRENCY_TILE = (state) =>
