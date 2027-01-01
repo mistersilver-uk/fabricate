@@ -169,6 +169,8 @@ describe('crafting view, rendered: the drawer', () => {
   for (const content of [700, CRAFTING_NARROW_MAX]) {
     it(`opens over the page at ${content}px, takes the pointer and closes from the scrim`, async () => {
       await withView({ width: windowFor(content), selected: 'none' }, async (page) => {
+        // Foundry gives every button a fixed height, which the scrim has to override.
+        await page.addStyleTag({ content: '@layer foundry { button { height: 32px; } }' });
         assert.deepEqual(Object.values(await overflow(page)), [false, false, false, false]);
         await page.click('[data-crafting-browse]');
         const { host, column } = await measure(page, BOXES);
