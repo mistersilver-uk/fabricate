@@ -347,7 +347,7 @@ describe('RecipeDetail mounted behavior', () => {
     });
 
     const label = target.querySelector(
-      '[data-io-group="tools"] tr[data-io-satisfied] .crafting-io-tool-label'
+      '[data-io-group="tools"] [data-io-satisfied] .fabricate-list-row'
     );
     assert.ok(label, 'tool label wrapper rendered');
     const thumb = label.querySelector('[data-medallion="image"] img');

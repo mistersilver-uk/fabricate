@@ -434,7 +434,7 @@ describe('IoTable mounted behavior', () => {
       1,
       'a single Tool beside it keeps its plain row'
     );
-    const rows = target.querySelectorAll(':scope [data-io-group="tools"] tbody tr');
+    const rows = target.querySelectorAll(':scope [data-io-group="tools"] [data-io-satisfied]');
     assert.deepEqual(
       [...rows].map((row) => row.dataset.ioSatisfied),
       ['true', 'true']
@@ -448,9 +448,11 @@ describe('IoTable mounted behavior', () => {
       }),
       result: { items: [{ name: 'Potion', img: null, qty: 2 }] },
     });
-    assert.ok(target.querySelector(':scope [data-io-group="tools"] .crafting-io-tool-label'));
+    assert.ok(target.querySelector(':scope [data-io-group="tools"] .crafting-io-name'));
     assert.equal(
-      target.querySelector(':scope [data-io-group="outputs"] .crafting-io-output-qty').textContent.trim(),
+      target
+        .querySelector(':scope [data-io-group="outputs"] .fabricate-list-row-quantity')
+        .textContent.trim(),
       '×2'
     );
   });
@@ -551,13 +553,27 @@ describe('IoTable mounted behavior', () => {
     assert.ok(!target.querySelector('[data-recipe-section="essence-pool"]'));
   });
 
-  // The three groups are `DataTable`s, each headed, row-headed by its name column.
-  describe('the essence, tool and output tables', () => {
+  it('opens the alternatives chooser beneath the tiles, inside the requirements card', async () => {
+    const target = await harness.mount({
+      craftability: twoChoiceCraftability(),
+      openSlotId: 'g-herb',
+    });
+    const card = target.querySelector('[data-recipe-section="requirement-rail"]');
+    assert.ok(card.classList.contains('fabricate-card'), 'the requirements section is a card');
+    const panel = card.querySelector('[data-requirement-panel="g-herb"]');
+    assert.ok(Boolean(panel), 'the open slot panel draws inside the card');
+    assert.equal(alternativesIn(panel).length, 2);
+    assert.ok(
+      card.querySelector('[data-requirement-slot]').compareDocumentPosition(panel) &
+        globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
+      'the panel follows the tiles'
+    );
+  });
+
+  // The essences are a `DataTable`; the tools and results are cards of rows, each headed inside.
+  describe('the essence, tool and output sections', () => {
     const IO = 'FABRICATE.App.Crafting.Io';
     const groupOf = (target, name) => target.querySelector(`[data-io-group="${name}"]`);
-    const rowsOf = (target, name) => [
-      ...groupOf(target, name).querySelectorAll(':scope tbody tr.fabricate-data-table-row'),
-    ];
     const mountAll = () =>
       harness.mount({
         craftability: craftability({
@@ -579,58 +595,91 @@ describe('IoTable mounted behavior', () => {
         },
       });
 
-    it('heads each group and puts every row`s name in a row-scoped th', async () => {
+    it('heads the essence table and names each card by its heading', async () => {
       const target = await mountAll();
+      assert.equal(
+        groupOf(target, 'essences').querySelector('.fabricate-data-table-heading').textContent,
+        `${IO}.Essences`
+      );
       for (const [name, heading] of [
-        ['essences', `${IO}.Essences`],
         ['tools', `${IO}.Tools`],
         ['outputs', `${IO}.Output`],
       ]) {
-        assert.equal(
-          groupOf(target, name).querySelector('.fabricate-data-table-heading').textContent,
-          heading
-        );
-        for (const row of rowsOf(target, name)) {
-          assert.equal(row.children[0].tagName, 'TH', `a ${name} row is headed by its name`);
-          assert.equal(row.children[0].getAttribute('scope'), 'row');
-        }
+        const card = groupOf(target, name);
+        assert.ok(card.classList.contains('fabricate-card'), `${name} is a card`);
+        assert.equal(card.getAttribute('aria-label'), heading);
+        assert.ok(card.textContent.includes(heading), `${name} carries its heading inside`);
       }
     });
 
     it('marks each essence and tool row met or unmet, and states a tool`s status', async () => {
       const target = await mountAll();
-      const met = (name) => rowsOf(target, name).map((row) => row.dataset.ioSatisfied);
-      assert.deepEqual(met('essences'), ['true', 'false']);
-      assert.deepEqual(met('tools'), ['true', 'false']);
+      const met = (name, selector) =>
+        [...groupOf(target, name).querySelectorAll(selector)].map((row) => row.dataset.ioSatisfied);
+      assert.deepEqual(met('essences', 'tbody tr.fabricate-data-table-row'), ['true', 'false']);
+      assert.deepEqual(met('tools', '[data-io-satisfied]'), ['true', 'false']);
       assert.deepEqual(
-        rowsOf(target, 'tools').map((row) => row.children[1].textContent.trim()),
+        [...groupOf(target, 'tools').querySelectorAll('.manager-chip')].map((chip) =>
+          chip.textContent.trim()
+        ),
         [`${IO}.Available`, `${IO}.Unavailable`]
       );
     });
 
-    it('right-aligns each output amount in mono, and a choice group states none', async () => {
+    it('draws each result as a full row with its amount, and a choice group as a labelled well', async () => {
       const target = await mountAll();
-      const amounts = rowsOf(target, 'outputs').map((row) => row.children[1]);
+      const items = [...groupOf(target, 'outputs').querySelectorAll(':scope [data-io-output]')];
+      const rows = items.filter((item) => item.querySelector(':scope > .fabricate-list-row'));
       assert.deepEqual(
-        amounts.map((cell) => cell.textContent.trim()),
-        ['×2', '3 gp', '—']
+        rows.map((row) => row.querySelector('.fabricate-list-row-quantity').textContent.trim()),
+        ['×2', '3 gp']
       );
-      for (const cell of amounts) {
-        assert.ok(cell.classList.contains('is-align-end') && cell.classList.contains('is-mono'));
-      }
+      const group = items.find((item) => item.dataset.ioOutput === 'group');
+      assert.ok(group.querySelector('.fab-well'), 'the group is a well over its alternatives');
       assert.ok(
-        Boolean(amounts[2].querySelector('.crafting-io-output-none')),
-        'the group’s dash is the muted none mark, not an amount'
+        !group.querySelector(':scope > .fabricate-list-row'),
+        'the group states no amount of its own'
       );
     });
 
-    it('draws no essence or tool table for a set that needs neither', async () => {
+    it('draws no essence or tool section for a set that needs neither', async () => {
       const target = await harness.mount({
         craftability: craftability(),
         result: { items: [{ name: 'Potion', img: null, qty: 1 }] },
       });
       assert.ok(!groupOf(target, 'essences') && !groupOf(target, 'tools'));
-      assert.ok(Boolean(groupOf(target, 'outputs')), 'precondition: the outputs table draws');
+      assert.ok(Boolean(groupOf(target, 'outputs')), 'precondition: the outputs card draws');
+    });
+
+    it('omits the results card when there are no results', async () => {
+      const target = await harness.mount({ craftability: craftability(), result: { items: [] } });
+      assert.ok(!groupOf(target, 'outputs'));
+    });
+
+    it('orders the sections: results, requirements, the plan, then tools', async () => {
+      const target = await harness.mount({
+        craftability: craftability({
+          toolStates: [{ name: 'Mortar', img: null, available: true }],
+        }),
+        result: { items: [{ name: 'Potion', img: null, qty: 1 }] },
+      });
+      const marks = [
+        '[data-io-group="outputs"]',
+        '[data-recipe-section="requirement-rail"]',
+        '[data-recipe-section="consumption-plan"]',
+        '[data-io-group="tools"]',
+      ];
+      const drawn = [...target.querySelectorAll('[data-io-group], [data-recipe-section]')];
+      const at = marks.map((mark) => {
+        const node = target.querySelector(mark);
+        assert.ok(Boolean(node), `${mark} draws`);
+        return drawn.indexOf(node);
+      });
+      assert.deepEqual(
+        at,
+        [...at].sort((first, second) => first - second),
+        'document order follows reading order'
+      );
     });
   });
 
