@@ -128,10 +128,7 @@ function rawCollections(actor) {
 }
 
 const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const nameKey = (name) =>
-  String(name ?? '')
-    .trim()
-    .toLowerCase();
+const nameKey = (name) => name.toLowerCase();
 
 /**
  * Every collection write resolves `null` (nothing written) when the user may not edit the
@@ -164,7 +161,7 @@ async function writeCollections(actor, user, build) {
 function checkName(raw, others) {
   const name = clipped(raw, COLLECTION_NAME_MAX);
   if (!name) return { reason: 'emptyName' };
-  if (others.some((entry) => nameKey(entry.name) === nameKey(name))) {
+  if (others.some((entry) => nameKey(clipped(entry.name, COLLECTION_NAME_MAX)) === nameKey(name))) {
     return { reason: 'duplicateName' };
   }
   return { name };
@@ -191,7 +188,7 @@ function editOne(id, change) {
  */
 export function createCollection(actor, { user, name, note, icon, colour, recipeIds } = {}) {
   return writeCollections(actor, user, (current) => {
-    const checked = checkName(name, current);
+    const checked = checkName(name, othersOf(current, null));
     if (checked.reason) return checked;
     const entry = {
       id: randomId(),
@@ -241,12 +238,20 @@ export function deleteCollection(actor, { user, id } = {}) {
   });
 }
 
-/** Replace a collection's whole recipe order. */
-export function setCollectionRecipes(actor, { user, id, recipeIds } = {}) {
+/**
+ * Put the named recipes first in the given order, adding any that are missing. The rest keep their
+ * relative order after them, so ordering only the recipes on show never loses a hidden one.
+ */
+export function orderCollectionRecipes(actor, { user, id, recipeIds } = {}) {
   return writeCollections(
     actor,
     user,
-    editOne(id, (entry) => ({ entry: { ...entry, recipeIds: uniqueIds(recipeIds) } }))
+    editOne(id, (entry) => ({
+      entry: {
+        ...entry,
+        recipeIds: uniqueIds([...uniqueIds(recipeIds), ...uniqueIds(entry.recipeIds)]),
+      },
+    }))
   );
 }
 

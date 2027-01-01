@@ -4587,7 +4587,8 @@ Requirements:
 9. A collection is `{ id, name, note, icon, colour, recipeIds }`, and collections keep their array order.
    `recipeIds` is ordered and unique and may mix crafting systems.
    Display drops an entry without a string `id`, reads a repeated `id` as its first entry, trims the name to at most 40 characters and the note to at most 90, falls back to a bookmark icon when the icon names no glyph, and reads `colour` as a bare tag token of the manager palette, falling back to a valid one.
-10. Collection writes are create, update of name, note, icon and colour, delete, setting the whole recipe order, adding and removing several recipe ids at once, reordering the collections, and restoring a deleted collection at its old position with its own id.
+10. Collection writes are create, update of name, note, icon and colour, delete, ordering the recipes, adding and removing several recipe ids at once, reordering the collections, and restoring a deleted collection at its old position with its own id.
+    Ordering puts the named recipes first, adds any that are missing and keeps the rest after them, so ordering only the recipes on show never loses a hidden one.
     Each writes only `collections` and never `favourites` or `favouritesSeeded`.
     A user who may not edit is refused with `null` and nothing is written.
     Any other refusal is a result with a reason code, never text: `emptyName`, `duplicateName` or `notFound`.

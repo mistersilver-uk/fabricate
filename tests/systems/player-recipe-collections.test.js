@@ -5,10 +5,10 @@ import {
   changeCollectionRecipes,
   createCollection,
   deleteCollection,
+  orderCollectionRecipes,
   readCollections,
   reorderCollections,
   restoreCollection,
-  setCollectionRecipes,
   updateCollection,
 } from '../../src/systems/playerRecipeLists.js';
 import { MANAGER_COLOR_TOKEN_KEYS } from '../../src/ui/svelte/util/managerColorTokens.js';
@@ -162,9 +162,9 @@ describe('editing collections', () => {
 });
 
 describe('recipe order', () => {
-  it('sets the whole order, and adds and removes several at once', async () => {
+  it('orders the recipes, and adds and removes several at once', async () => {
     const actor = makeActor({ collections: [entry('c1', 'Camp', { recipeIds: ['a', 'b'] })] });
-    const set = await setCollectionRecipes(actor, {
+    const set = await orderCollectionRecipes(actor, {
       user: OWNER,
       id: 'c1',
       recipeIds: ['b', 'a', 'b', 'c'],
@@ -187,7 +187,7 @@ describe('recipe order', () => {
     assert.equal(noop.changed, false);
     assert.equal(
       (
-        await setCollectionRecipes(actor, {
+        await orderCollectionRecipes(actor, {
           user: OWNER,
           id: 'c1',
           recipeIds: ['a', 'c', 'd', 'e'],
@@ -196,6 +196,22 @@ describe('recipe order', () => {
       false
     );
     assert.equal(actor.writes.length, writes);
+  });
+
+  it('keeps a recipe the new order does not name, after the ones it does', async () => {
+    const actor = makeActor({
+      collections: [entry('c1', 'Camp', { recipeIds: ['hidden', 'a', 'b'] })],
+    });
+    await orderCollectionRecipes(actor, { user: OWNER, id: 'c1', recipeIds: ['b', 'a'] });
+    assert.deepEqual(stored(actor).collections[0].recipeIds, ['b', 'a', 'hidden']);
+  });
+
+  it('creates beside stored entries it cannot use, and keeps them', async () => {
+    const unusable = [null, 'text', { name: 'Camp' }, { id: 'c9', name: 7 }];
+    const actor = makeActor({ collections: unusable });
+    const made = await createCollection(actor, { user: OWNER, name: 'Camp' });
+    assert.equal(made.ok, true);
+    assert.deepEqual(stored(actor).collections.slice(0, 4), unusable);
   });
 
   it('starts from the raw list, so an unresolved id and unknown fields survive', async () => {

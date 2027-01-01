@@ -14,11 +14,11 @@ import {
   changeCollectionRecipes,
   createCollection,
   deleteCollection,
+  orderCollectionRecipes,
   readCollections,
   readFavouriteRecipeIds,
   reorderCollections,
   restoreCollection,
-  setCollectionRecipes,
   setFavouriteRecipe,
   updateCollection,
 } from '../systems/playerRecipeLists.js';
@@ -81,7 +81,7 @@ const COLLECTION_WRITES = Object.freeze({
   create: createCollection,
   update: updateCollection,
   delete: deleteCollection,
-  setRecipes: setCollectionRecipes,
+  orderRecipes: orderCollectionRecipes,
   changeRecipes: changeCollectionRecipes,
   reorder: reorderCollections,
   restore: restoreCollection,
@@ -472,7 +472,7 @@ export const craftingFacade = {
 
   /**
    * One collection write on the character's actor. `operation` is `create`, `update`, `delete`,
-   * `setRecipes`, `changeRecipes`, `reorder` or `restore`, and `input` carries that operation's
+   * `orderRecipes`, `changeRecipes`, `reorder` or `restore`, and `input` carries that operation's
    * fields (see `playerRecipeLists.js`). Resolves `null` when the user may not edit the character,
    * else `{ ok, reason, changed, collection, collections }` where `reason` is a code.
    * @param {string} operation
@@ -481,9 +481,11 @@ export const craftingFacade = {
    * @returns {Promise<object|null>}
    */
   writeRecipeCollection(operation, input = {}, options = {}) {
-    const write = COLLECTION_WRITES[operation];
-    if (!write) return Promise.resolve(null);
-    return write(recipeListsActor(this, options?.actorId), { ...input, user: game.user });
+    if (!Object.hasOwn(COLLECTION_WRITES, operation)) return Promise.resolve(null);
+    return COLLECTION_WRITES[operation](recipeListsActor(this, options?.actorId), {
+      ...input,
+      user: game.user,
+    });
   },
 
   /** Must be awaited: a user-scoped `set` is a replicated write that can reject. */

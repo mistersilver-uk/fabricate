@@ -103,7 +103,9 @@ describe('recipe collections through the facade', () => {
       await facade.writeRecipeCollection('create', { name: 'No' }, { actorId: 'a2' }),
       null
     );
-    assert.equal(await facade.writeRecipeCollection('nonsense', {}), null);
+    for (const operation of ['nonsense', 'constructor', undefined]) {
+      assert.equal(await facade.writeRecipeCollection(operation, {}), null);
+    }
     assert.equal(actors[1].writes.length, 0);
     const refused = await facade.writeRecipeCollection('create', { name: 'camp' });
     assert.equal(refused.reason, 'duplicateName');
