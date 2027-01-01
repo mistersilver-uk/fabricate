@@ -35,8 +35,8 @@ const STATIC_TABINDEX_ZERO = /=\s*["']0["']/u;
 /** An ACTIVE opt-out: `data-keyboard-focus="false"`. */
 const OPTED_OUT = /=\s*["']false["']/u;
 
-/** The marker a target carries on the line above it when declaring itself would break a key. */
-const EXEMPT_ABOVE = /ratchet-exempt\(design-system\)/u;
+/** The marker above a target that must not declare itself, whose reason names keyboard focus. */
+const EXEMPT_ABOVE = /ratchet-exempt\(design-system\):.*keyboard focus/u;
 
 /** The declaration this whole file is about. */
 const DECLARATION = 'data-keyboard-focus';
