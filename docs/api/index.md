@@ -7781,7 +7781,7 @@ Fabricate stores data in Foundry's settings and flags:
 | Actor flag | `fabricate.gatheringRuns.active` | In-progress gathering runs |
 | Actor flag | `fabricate.gatheringRuns.history` | Completed gathering runs |
 | Actor flag | `fabricate.learnedRecipes` | Learned recipe records |
-| Actor flag | `fabricate.recipeLists` | The character's favourite recipe IDs, in order, and whether an owner has changed them yet |
+| Actor flag | `fabricate.recipeLists` | The character's favourite recipe IDs and recipe collections, in order, and whether an owner has changed the favourites yet |
 | Actor flag | `fabricate.discoveredGatheringRealms` | Gathering realm discovery entries for the actor, keyed by realm (the legacy `fabricate.discoveredGatheringRegions` flag is read as a fallback and removed on the next reveal or hide) |
 | Item flag | `fabricate.toolUsage` | `{ timesUsed }` for `limitedUses` tool tracking (falls back to legacy `fabricate.catalystItemUsage` when absent) |
 | Item flag | `fabricate.toolBroken` | `true` when a tool's `flagBroken` on-break action has fired |

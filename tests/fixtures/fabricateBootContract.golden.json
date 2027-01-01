@@ -1237,6 +1237,14 @@
       "length": 0
     },
     {
+      "name": "getRecipeCollections",
+      "enumerable": false,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": 0
+    },
+    {
       "name": "getRecipeManager",
       "enumerable": false,
       "writable": true,
@@ -1795,6 +1803,14 @@
       "configurable": true,
       "accessor": false,
       "length": 0
+    },
+    {
+      "name": "writeRecipeCollection",
+      "enumerable": false,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": 1
     }
   ],
   "gatheringKeys": [

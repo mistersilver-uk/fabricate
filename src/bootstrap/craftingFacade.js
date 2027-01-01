@@ -11,8 +11,16 @@ import { withCraftDiscoveries } from '../systems/discoveredResults.js';
 import { executePublicCraft } from '../systems/journalRunCommands.js';
 import {
   canEditRecipeLists,
+  changeCollectionRecipes,
+  createCollection,
+  deleteCollection,
+  orderCollectionRecipes,
+  readCollections,
   readFavouriteRecipeIds,
+  reorderCollections,
+  restoreCollection,
   setFavouriteRecipe,
+  updateCollection,
 } from '../systems/playerRecipeLists.js';
 import { executePublicBrew } from '../systems/publicAlchemyBrew.js';
 import { withCraftRewards } from '../systems/resultKindAward.js';
@@ -68,6 +76,16 @@ function recipeListsActor(facade, actorId) {
   const id = actorId || facade.getSelectedCraftingActorId() || null;
   return id ? (game.actors?.get?.(id) ?? null) : null;
 }
+
+const COLLECTION_WRITES = Object.freeze({
+  create: createCollection,
+  update: updateCollection,
+  delete: deleteCollection,
+  orderRecipes: orderCollectionRecipes,
+  changeRecipes: changeCollectionRecipes,
+  reorder: reorderCollections,
+  restore: restoreCollection,
+});
 
 export const craftingFacade = {
   _getCraftingListingBuilder() {
@@ -439,6 +457,34 @@ export const craftingFacade = {
       clientIds: getSetting(SETTING_KEYS.FAVOURITE_RECIPES),
       recipeId,
       favourite: options?.favourite,
+    });
+  },
+
+  /**
+   * The character's recipe collections (default the selected crafting actor) as display copies:
+   * `{ id, name, note, icon, colour, recipeIds }` in stored order.
+   * @param {string|null} [actorId]
+   * @returns {object[]}
+   */
+  getRecipeCollections(actorId = null) {
+    return readCollections(recipeListsActor(this, actorId));
+  },
+
+  /**
+   * One collection write on the character's actor. `operation` is `create`, `update`, `delete`,
+   * `orderRecipes`, `changeRecipes`, `reorder` or `restore`, and `input` carries that operation's
+   * fields (see `playerRecipeLists.js`). Resolves `null` when the user may not edit the character,
+   * else `{ ok, reason, changed, collection, collections }` where `reason` is a code.
+   * @param {string} operation
+   * @param {object} [input]
+   * @param {{ actorId?: string|null }} [options]
+   * @returns {Promise<object|null>}
+   */
+  writeRecipeCollection(operation, input = {}, options = {}) {
+    if (!Object.hasOwn(COLLECTION_WRITES, operation)) return Promise.resolve(null);
+    return COLLECTION_WRITES[operation](recipeListsActor(this, options?.actorId), {
+      ...input,
+      user: game.user,
     });
   },
 

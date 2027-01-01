@@ -4590,6 +4590,19 @@ Requirements:
 7. Every client refreshes through the selected-actor subscription on `updateActor`, which matches this path and its `-=` and `==` operator forms, and skips token and pack actors.
    It also matches `ownership`, so the star follows a change of who owns the character.
 8. The flag is actor state, so it is never exported and no migration rewrites it.
+9. A collection is `{ id, name, note, icon, colour, recipeIds }`, and collections keep their array order.
+   `recipeIds` is ordered and unique and may mix crafting systems.
+   Display drops an entry without a string `id`, reads a repeated `id` as its first entry, trims the name to at most 40 characters and the note to at most 90, falls back to a bookmark icon when the icon names no glyph, and reads `colour` as a bare tag token of the manager palette, falling back to a valid one.
+10. Collection writes are create, update of name, note, icon and colour, delete, ordering the recipes, adding and removing several recipe ids at once, reordering the collections, and restoring a deleted collection at its old position with its own id.
+    Ordering puts the named recipes first, adds any that are missing and keeps the rest after them, so ordering only the recipes on show never loses a hidden one.
+    Each writes only `collections` and never `favourites` or `favouritesSeeded`.
+    A user who may not edit is refused with `null` and nothing is written.
+    Any other refusal is a result with a reason code, never text: `emptyName`, `duplicateName` or `notFound`.
+    A write that leaves the array as it is, or names an unknown collection, writes nothing.
+11. A collection's name must not be empty and must not match another collection's name once trimmed and compared without case.
+    Create with no colour takes the next palette token by the number of collections.
+    A restore does nothing when its id is present again, and keeps the restored name even when another collection has taken it since, so an Undo never fails.
+    Entries a write cannot use, unknown fields and unresolved recipe ids stay in the stored array untouched.
 
 #### Scenario: An owner changes a favourite for the first time
 
@@ -4600,6 +4613,21 @@ Requirements:
 
 - **WHEN** a GM toggles a recipe on a character
 - **THEN** only the actor's favourites array is written and `favouritesSeeded` and the GM's client list are untouched
+
+#### Scenario: A collection name is empty or already taken
+
+- **WHEN** a collection is created or renamed with an empty name, or with a name another collection already has once trimmed and compared without case
+- **THEN** nothing is written and the result carries the reason `emptyName` or `duplicateName`, which differs from the `null` of a user who may not edit
+
+#### Scenario: A deleted collection is restored after its name was taken
+
+- **WHEN** a collection is deleted, another is created with its name, and the first is restored at its old position
+- **THEN** it returns at that position with its own id and its name as it was, and restoring it again writes nothing
+
+#### Scenario: A collection is changed while the stored array holds entries this module cannot use
+
+- **WHEN** a collection is updated, and the stored array also holds an entry without an `id`, unknown fields or unresolved recipe ids
+- **THEN** those stay in the written array as stored and `favourites` is not written
 
 #### Scenario: A player who does not own the character presses the star
 

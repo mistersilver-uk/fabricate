@@ -180,6 +180,7 @@ export const PLAYER_SERVICE_KEYS = Object.freeze([
   'getHideUnavailableEnvironments',
   'getJournalRunAuthorityAvailability',
   'getProgressiveResultOrder',
+  'getRecipeCollections',
   'getRecipeManager',
   'getRetainedJournalClaim',
   'getSelectedActorId',
@@ -222,6 +223,7 @@ export const PLAYER_SERVICE_KEYS = Object.freeze([
   'startGatheringAttempt',
   'submitAlchemyAttempt',
   'toggleFavouriteRecipe',
+  'writeRecipeCollection',
 ]);
 
 /** The six stores the player bag creates into itself, in creation order. */
@@ -944,6 +946,7 @@ export function withoutFoundryGlobals(run) {
 const PLAYER_ARGUMENTS = Object.freeze({
   canEditFavouriteRecipes: ['pc-arden'],
   getFavouriteRecipeIds: ['pc-arden'],
+  getRecipeCollections: ['pc-arden'],
   getWorldTimeComponents: [1234],
   isTravelMarkerActor: ['Actor.marker'],
   navigateToCraftingRecipe: ['recipe-alpha'],
@@ -958,6 +961,7 @@ const PLAYER_ARGUMENTS = Object.freeze({
   setSelectedAlchemySystemId: ['sys-1'],
   setSelectedCraftingActorId: ['pc-arden'],
   toggleFavouriteRecipe: ['recipe-alpha', { actorId: 'pc-arden', favourite: true }],
+  writeRecipeCollection: ['create', { name: 'Camp' }, { actorId: 'pc-arden' }],
 });
 
 /** The argument list one player service key is exercised with. */
