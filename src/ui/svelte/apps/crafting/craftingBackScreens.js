@@ -1,0 +1,29 @@
+import { localize } from '../../util/foundryBridge.js';
+
+const SCREEN_LABELS = Object.freeze({
+  library: 'FABRICATE.App.Crafting.Column.AllRecipes',
+  shopping: 'FABRICATE.App.Crafting.Column.ShoppingList',
+});
+
+const CRAFTING_TAB = 'crafting';
+
+/**
+ * The Crafting tab's screens as the player window's Back reads them: the fields a host adds to
+ * `createPlayerBackNavigation`'s host, for the active tab and the crafting store.
+ *
+ * @param {{ screen?: string, setScreen?: (screen: string) => void }|null} store
+ * @param {string} activeTab
+ */
+export function craftingBackScreens(store, activeTab) {
+  return {
+    screen: activeTab === CRAFTING_TAB ? (store?.screen ?? null) : null,
+    selectScreen: (tab, screen) => {
+      if (tab === CRAFTING_TAB) store?.setScreen?.(screen);
+    },
+    screenExists: (tab, screen) => tab !== CRAFTING_TAB || Object.hasOwn(SCREEN_LABELS, screen),
+    screenLabel: (tab, screen) =>
+      tab === CRAFTING_TAB && Object.hasOwn(SCREEN_LABELS, screen)
+        ? localize(SCREEN_LABELS[screen])
+        : '',
+  };
+}

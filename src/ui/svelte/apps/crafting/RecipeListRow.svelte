@@ -1,9 +1,13 @@
 <!-- Svelte 5 runes mode -->
 <!--
   RecipeListRow is one selectable recipe in the left-column browser list, drawn as ListRow's
-  selectable form: the 38px thumbnail leads, the system, status chip and category are its
-  meta, and the favourite and add-to-shopping-list buttons are its trailing controls, beside
+  selectable form: the 38px thumbnail leads, the status chip and where the recipe is filed are
+  its meta, and the add-to-shopping-list and favourite buttons are its trailing controls, beside
   the row's button rather than inside it. Opening the row selects the recipe.
+
+  The filing reads "Parent › Child" beside its crafting system's glyph. A recipe in the general
+  category, or with none, is filed under its crafting system's name, so a row is never unfiled.
+  The system name is the glyph's title and is also in the row's text for assistive technology.
 
   An uncraftable recipe (the danger tone — missing materials, or a check that refuses this
   character) is called out more emphatically: the row takes ListRow's danger tone, and the status
@@ -19,6 +23,7 @@
   import { localize } from '../../util/foundryBridge.js';
   import { statusChipTone } from '../../util/statusChipTone.js';
   import Chip from '../../components/Chip.svelte';
+  import IconButton from '../../components/IconButton.svelte';
   import { craftingRecipeStatus, craftingRowStatusLabel } from '../../util/craftingRecipeStatus.js';
   import { isNewlyLearned } from '../../../../systems/learnedWorldTime.js';
 
@@ -36,12 +41,18 @@
   const id = $derived(String(recipe?.id ?? ''));
   const name = $derived(String(recipe?.name ?? ''));
   const systemName = $derived(String(recipe?.systemName ?? ''));
-  // GM-authored category. The badge is neutral grouping metadata, shown
-  // only for a real (non-`general`) category so the default bucket is not tagged
-  // with a redundant "General" chip. categoryLabel arrives pre-localized on the model.
+  // categoryLabel and categoryParent arrive on the summary; the default bucket is not named.
   const category = $derived(String(recipe?.category ?? ''));
   const categoryLabel = $derived(String(recipe?.categoryLabel ?? ''));
-  const showCategory = $derived(category !== '' && category !== 'general');
+  const categoryParent = $derived(String(recipe?.categoryParent ?? ''));
+  const showCategory = $derived(category !== '' && category !== 'general' && categoryLabel !== '');
+  const filed = $derived(
+    showCategory
+      ? categoryParent !== ''
+        ? `${categoryParent} › ${categoryLabel}`
+        : categoryLabel
+      : systemName
+  );
   const status = $derived(String(recipe?.browseStatus ?? ''));
   const redacted = $derived(recipe?.redaction?.redacted === true);
   const isNew = $derived(
@@ -118,10 +129,12 @@
         {newLabel}
       </Chip>
     {/if}
-    <span class="crafting-recipe-row-filed">
-      <span class="crafting-recipe-row-system" title={systemName}>{systemName}</span>
+    <span class="crafting-recipe-row-filed" data-recipe-filed title={filed}>
+      <i class="fas fa-layer-group crafting-recipe-row-system" title={systemName} aria-hidden="true"
+      ></i>
+      <span class="crafting-recipe-row-filed-text">{filed}</span>
       {#if showCategory}
-        <span class="crafting-recipe-row-category" title={categoryLabel}>{categoryLabel}</span>
+        <span class="visually-hidden">{systemName}</span>
       {/if}
     </span>
   </span>
@@ -129,30 +142,20 @@
 
 {#snippet actions()}
   <span class="crafting-recipe-row-actions">
-    <button
-      type="button"
-      class="crafting-recipe-row-fav"
-      class:is-active={favourite}
-      class:is-locked={favouriteLocked}
-      aria-pressed={favourite}
-      aria-disabled={favouriteLocked}
-      title={favouriteLabel}
-      aria-label={favouriteLabel}
-      data-keyboard-focus="true"
-      onclick={() => !favouriteLocked && onToggleFavourite?.(id)}
-    >
-      <i class="fas fa-star" aria-hidden="true"></i>
-    </button>
-    <button
-      type="button"
+    <IconButton
       class="crafting-recipe-row-add"
-      title={addLabel}
-      aria-label={addLabel}
-      data-keyboard-focus="true"
+      icon="fas fa-cart-plus"
+      ariaLabel={addLabel}
       onclick={() => onAddToShoppingList?.(id)}
-    >
-      <i class="fas fa-cart-plus" aria-hidden="true"></i>
-    </button>
+    />
+    <IconButton
+      class="crafting-recipe-row-fav"
+      icon="fas fa-star"
+      ariaLabel={favouriteLabel}
+      pressed={favourite}
+      unavailable={favouriteLocked}
+      onclick={() => onToggleFavourite?.(id)}
+    />
   </span>
 {/snippet}
 
@@ -242,97 +245,31 @@
     min-width: 0;
   }
 
-  /* One line that never wraps: the system name gives up width first. */
+  /* One line that never wraps: the text gives up width first and ends in an ellipsis. */
   .crafting-recipe-row-filed {
     flex: 1 1 16ch;
     display: flex;
     align-items: center;
     gap: var(--fab-space-chip);
     min-width: 0;
+    font-size: 11px;
+    color: var(--fab-text-muted);
   }
 
   .crafting-recipe-row-system {
-    /* The lower-value meta token: it gives up width first so the category badge
-       keeps its floor before the system name truncates. It does not
-       grow, so the category follows it on a wide row. */
-    flex: 0 1 auto;
+    flex: 0 0 auto;
+  }
+
+  .crafting-recipe-row-filed-text {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 11px;
-    color: var(--fab-text-muted);
-  }
-
-  /* Neutral category badge: grouping metadata, explicitly not a status
-     tone. Neutral theme tokens only. It does not shrink and holds at least 6ch, and
-     truncates with an ellipsis + hover title at half its line so a long custom category name
-     cannot blow out the row. */
-  .crafting-recipe-row-category {
-    box-sizing: border-box;
-    flex: 0 0 auto;
-    min-width: 6ch;
-    max-width: min(9rem, 50%);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    padding: 1px var(--fab-space-chip);
-    border: 1px solid var(--fab-border);
-    border-radius: 999px;
-    background: var(--fab-surface-raised);
-    color: var(--fab-text-muted);
-    font-size: 11px;
   }
 
   .crafting-recipe-row-actions {
     display: inline-flex;
     align-items: center;
     gap: var(--fab-space-1);
-  }
-
-  .crafting-recipe-row-fav,
-  .crafting-recipe-row-add {
-    box-sizing: border-box;
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 34px;
-    height: 34px;
-    min-height: 34px;
-    padding: 0;
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-surface);
-    color: var(--fab-text-muted);
-    cursor: pointer;
-  }
-
-  .crafting-recipe-row-fav:hover,
-  .crafting-recipe-row-add:hover {
-    background: var(--fab-surface-raised);
-    color: var(--fab-text);
-  }
-
-  .crafting-recipe-row-fav:focus-visible,
-  .crafting-recipe-row-add:focus-visible {
-    outline: 2px solid var(--fab-accent);
-    outline-offset: 2px;
-  }
-
-  /* An active favourite takes the selected face, keeping its gold edge and ink. */
-  .crafting-recipe-row-fav.is-active {
-    border-color: var(--fab-warning-border);
-    background: var(--fab-surface-active);
-    color: var(--fab-warning-text);
-  }
-
-  .crafting-recipe-row-fav.is-active:hover {
-    color: var(--fab-warning-text);
-  }
-
-  .crafting-recipe-row-fav.is-locked {
-    opacity: 0.5;
-    cursor: not-allowed;
   }
 </style>

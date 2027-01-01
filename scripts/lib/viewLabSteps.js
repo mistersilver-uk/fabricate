@@ -38,6 +38,7 @@ export const MODIFIER_INCOMPATIBLE_VERBS = [
   'press',
   'dragover',
   'hover',
+  'width',
 ];
 
 const RAIL_SELECTOR = '.manager-nav-button';
@@ -81,6 +82,12 @@ async function runSelectorStep(page, step, label, scratch) {
   } else if (step.dragover) {
     // A drag held over a drop surface: no dragleave follows, so the over face stays drawn.
     await target.dispatchEvent('dragover');
+  } else if ('width' in step) {
+    // A container held at a width the window cannot reach, so its own queries answer for it.
+    await target.evaluate((node, width) => {
+      node.style.width = `${width}px`;
+      node.style.flex = 'none';
+    }, step.width);
   } else if (step.hover) {
     // The pointer left resting on an element that a click would change, so its hover face is drawn.
     await target.hover();

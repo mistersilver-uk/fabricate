@@ -7,6 +7,7 @@ import { tick } from '../../node_modules/svelte/src/index-client.js';
 import { createPlayerExtensionsRegistry } from '../../src/ui/playerExtensions.js';
 import { deriveExtensionSurfaces } from '../../src/ui/playerNavModel.js';
 import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
+import { fakeCraftingStore, recipe } from '../helpers/crafting-fixtures.js';
 import { FABRICATE_APP_ROOT_HARNESS } from '../helpers/fabricateAppRootModules.js';
 import { localized } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
@@ -65,7 +66,7 @@ const OTHER = Object.freeze({
   mount: () => () => {},
 });
 
-function makeHost(initialTab = TABS.crafting) {
+function makeHost(initialTab = TABS.crafting, crafting = null) {
   const registry = createPlayerExtensionsRegistry({ emitHook: () => {} });
   registry.publicApi.registerPlayerNavProvider(PROVIDER);
   let activeTab = initialTab;
@@ -95,6 +96,7 @@ function makeHost(initialTab = TABS.crafting) {
           selectActor: () => {},
         },
         journal: { navCount: 0, loadedOnce: true, load: () => {} },
+        ...(crafting ? { crafting } : {}),
       },
       extensionSurfaces: deriveExtensionSurfaces(registry),
       extensionNavTabBadges: registry.allNavTabBadges(),
@@ -123,9 +125,9 @@ async function select(host, root, routeKey) {
   await harness.setProps(host.props());
 }
 
-async function mountOn(tab = TABS.crafting) {
+async function mountOn(tab = TABS.crafting, crafting = null) {
   Object.assign(lab, { className: 'lab-scroller', maxTop: 1000, gated: false, open: true });
-  const host = makeHost(tab);
+  const host = makeHost(tab, crafting);
   const root = await harness.mount(host.props());
   return { host, root };
 }
@@ -456,5 +458,65 @@ describe('Back in the player shell', () => {
     const { root } = await mountOn();
     assert.equal(shellOf(root).getAttribute('tabindex'), '-1');
     assert.equal(shellOf(root).hasAttribute('data-keyboard-focus'), false);
+  });
+
+  describe('between Crafting screens', () => {
+    const craftingStore = () => {
+      const store = fakeCraftingStore({ recipes: [recipe({ id: 'r1' })] });
+      store.setScreen = (next) => {
+        store.screen = next;
+      };
+      return store;
+    };
+    const chooseScreen = async (host, root, crafting, next) => {
+      crafting.setScreen(next);
+      await harness.setProps(host.props());
+      await settle();
+    };
+
+    it('returns to the previous screen with its scroll position, and records nothing', async () => {
+      const crafting = craftingStore();
+      const { host, root } = await mountOn(TABS.crafting, crafting);
+      assert.equal(backButton(root).disabled, true);
+      panel(root).scrollTop = 120;
+      await chooseScreen(host, root, crafting, 'shopping');
+      assert.equal(backButton(root).disabled, false, 'changing screen is history');
+      assert.ok(backName(root).includes(key('FABRICATE.App.Crafting.Column.AllRecipes')));
+      panel(root).scrollTop = 0;
+      backButton(root).click();
+      await harness.setProps(host.props());
+      await settle();
+      assert.equal(crafting.screen, 'library');
+      assert.equal(panel(root).scrollTop, 120, 'its scroll position is back');
+      assert.equal(backButton(root).disabled, true, 'going back records nothing');
+    });
+
+    it('returns to a screen left by changing tab, selecting the screen before the tab', async () => {
+      const crafting = craftingStore();
+      const { host, root } = await mountOn(TABS.crafting, crafting);
+      await chooseScreen(host, root, crafting, 'shopping');
+      await select(host, root, TABS.board);
+      crafting.setScreen('library');
+      backButton(root).click();
+      await harness.setProps(host.props());
+      await settle();
+      assert.equal(host.activeTab, TABS.crafting);
+      assert.equal(crafting.screen, 'shopping', 'the screen it was left on');
+      assert.ok(backName(root).includes(key('FABRICATE.App.Crafting.Column.AllRecipes')));
+    });
+
+    it('skips a screen that no longer exists', async () => {
+      const crafting = craftingStore();
+      const { host, root } = await mountOn(TABS.crafting, crafting);
+      await chooseScreen(host, root, crafting, 'shopping');
+      await chooseScreen(host, root, crafting, 'library');
+      crafting.screen = 'shopping';
+      await harness.setProps(host.props());
+      await settle();
+      backButton(root).click();
+      await harness.setProps(host.props());
+      await settle();
+      assert.equal(crafting.screen, 'library');
+    });
   });
 });

@@ -34,6 +34,7 @@
     focusAfterNotice,
     focusPaneControl,
     focusRowOrSearch,
+    focusSearchOnSlash,
     pageIsCovered,
   } from './detailPaneDismiss.js';
   import { createUndoNotice } from '../../stores/undoNotice.svelte.js';
@@ -300,6 +301,7 @@
   // Escape steps back one layer: an open requirement first, then the pane. Either stops the key,
   // or Foundry's own Escape would close the window as well.
   function onViewKeydown(event) {
+    if (focusSearchOnSlash(event, container)) return;
     if (!showPane || !escapeIsFree(event, { search: store?.search ?? '', root: container })) return;
     event.preventDefault();
     event.stopPropagation();
@@ -335,6 +337,7 @@
   // listing carries it; the request is spent either way, so a later load never applies it.
   let appliedRequestId = null;
   let container = $state(null);
+  let browser = $state(null);
   $effect(() => {
     const requestId = startingSelection?.requestId ?? null;
     if (!startingSelection?.recipeId || requestId === appliedRequestId) return;
@@ -346,7 +349,11 @@
     // The row lives on the library page, so a request arriving on the shopping page turns to it.
     store.setScreen('library');
     const isRow = (row) => row.dataset.recipeId === start.recipeId;
-    revealRow(() => container, '[data-recipe-id]', isRow);
+    // Cleared filters start the list over once the update lands, so the row is drawn after it.
+    void tick().then(() => {
+      if (start.index !== null) browser?.ensureRendered(start.index);
+      return revealRow(() => container, '[data-recipe-id]', isRow);
+    });
   });
 
   // The clock the rows' "New" chip reads; the tick re-reads it as the GM advances time.
@@ -401,12 +408,14 @@
           />
         {:else}
           <RecipeBrowser
-            recipes={store?.pageItems ?? []}
+            bind:this={browser}
+            recipes={store?.visibleRecipes ?? []}
             search={store?.search ?? ''}
             selectedRecipeId={selectedSummary?.id ?? null}
-            totalCount={store?.visibleRecipes?.length ?? 0}
-            pageIndex={store?.page ?? 0}
-            pageSize={store?.pageSize ?? 12}
+            totalCount={summaries.length}
+            resetToken={store?.listEpoch ?? 0}
+            renderedRows={store?.renderedRows ?? 0}
+            onRenderedChange={(count) => store?.setRenderedRows(count)}
             favouritesOnly={filters.favouritesOnly}
             craftableOnly={filters.craftableOnly}
             systemFilter={filters.systemFilter}
@@ -418,8 +427,6 @@
             onSearch={(value) => store?.setSearch(value)}
             onAddToShoppingList={(id) => shoppingUndo?.add(id)}
             onToggleFavourite={(id) => store?.toggleFavourite(id)}
-            onPageChange={(index) => store?.setPage(index)}
-            onPageSizeChange={(size) => store?.setPageSize(size)}
           />
         {/if}
       {/snippet}

@@ -1,6 +1,6 @@
 /**
  * A `show('crafting', { recipeId })` request reaching the mounted Crafting view: it selects a
- * recipe the player's listing carries, pages the browser to its row, spends the request once,
+ * recipe the player's listing carries, draws its row, spends the request once,
  * and leaves a hidden or missing recipe unselected.
  */
 import assert from 'node:assert/strict';
@@ -31,15 +31,11 @@ const recipes = Array.from({ length: 5 }, (_, index) =>
 );
 
 function spiedStore(overrides = {}) {
-  const calls = { select: [], setPage: [] };
+  const calls = { select: [] };
   const store = fakeCraftingStore({
     recipes,
-    pageSize: 2,
     select: (id) => {
       calls.select.push(id);
-    },
-    setPage: (page) => {
-      calls.setPage.push(page);
     },
     ...overrides,
   });
@@ -51,18 +47,18 @@ let requests = 0;
 const request = (recipeId) => ({ tab: 'crafting', recipeId, requestId: ++requests });
 
 describe('resolveStartingRecipe', () => {
-  it('pages to a listed recipe, and gives no page when the filters hide its row', () => {
-    const args = { summaries: recipes, visibleRecipes: recipes, pageSize: 2 };
+  it('places a listed recipe in the list, and gives no place when the filters hide its row', () => {
+    const args = { summaries: recipes, visibleRecipes: recipes };
     assert.deepEqual(resolveStartingRecipe({ ...args, recipeId: 'recipe-3' }), {
       recipeId: 'recipe-3',
-      page: 1,
+      index: 3,
     });
     const filtered = { ...args, visibleRecipes: recipes.slice(0, 2), recipeId: 'recipe-3' };
-    assert.deepEqual(resolveStartingRecipe(filtered), { recipeId: 'recipe-3', page: null });
+    assert.deepEqual(resolveStartingRecipe(filtered), { recipeId: 'recipe-3', index: null });
   });
 
   it('answers null for a recipe the listing does not carry, and for no id', () => {
-    const args = { summaries: recipes, visibleRecipes: recipes, pageSize: 2 };
+    const args = { summaries: recipes, visibleRecipes: recipes };
     assert.equal(resolveStartingRecipe({ ...args, recipeId: 'recipe-hidden' }), null);
     assert.equal(resolveStartingRecipe({ ...args, recipeId: null }), null);
     assert.equal(resolveStartingRecipe({ ...args, summaries: null, recipeId: 'recipe-1' }), null);
@@ -77,9 +73,7 @@ function filteringStore() {
     craftableOnly: true,
     systemFilter: 'other',
     categoryFilter: 'other',
-    pageSize: 2,
     selectedRecipeId: null,
-    page: 0,
     get visibleRecipes() {
       const unfiltered =
         !this.search &&
@@ -95,17 +89,16 @@ function filteringStore() {
     setSystemFilter: (value) => (store.systemFilter = value),
     setCategoryFilter: (value) => (store.categoryFilter = value),
     select: (id) => (store.selectedRecipeId = id),
-    setPage: (page) => (store.page = page),
   };
   return store;
 }
 
 describe('openStartingRecipe', () => {
-  it('clears the filters that hide a listed recipe, then selects it and turns to its page', () => {
+  it('clears the filters that hide a listed recipe, then selects it and reports its place', () => {
     const store = filteringStore();
     assert.deepEqual(openStartingRecipe(store, { recipeId: 'recipe-3', summaries: recipes }), {
       recipeId: 'recipe-3',
-      page: 1,
+      index: 3,
     });
     assert.deepEqual(
       [store.search, store.favouritesOnly, store.craftableOnly, store.systemFilter],
@@ -113,7 +106,17 @@ describe('openStartingRecipe', () => {
     );
     assert.equal(store.categoryFilter, null);
     assert.equal(store.selectedRecipeId, 'recipe-3');
-    assert.equal(store.page, 1);
+  });
+
+  it('finds a recipe deep in a long list once the filters that hid it are cleared', () => {
+    const many = Array.from({ length: 400 }, (_, index) => recipe({ id: `r${index}` }));
+    const store = filteringStore();
+    Object.defineProperty(store, 'visibleRecipes', {
+      get: () => (store.search || store.favouritesOnly ? [] : many),
+    });
+    const start = openStartingRecipe(store, { recipeId: 'r350', summaries: many });
+    assert.equal(start.index, 350);
+    assert.equal(store.selectedRecipeId, 'r350');
   });
 
   it('leaves the filters alone for a recipe the listing does not carry', () => {
@@ -132,11 +135,31 @@ describe('CraftingView starting recipe', () => {
   after(harness.teardown);
   afterEach(harness.remount);
 
-  it('selects a listed recipe and pages the browser to its row', async () => {
+  it('selects a listed recipe and draws its row', async () => {
     const { store, calls } = spiedStore();
     await harness.mount({ services: services(store), startingSelection: request('recipe-3') });
     assert.deepEqual(calls.select, ['recipe-3']);
-    assert.deepEqual(calls.setPage, [1]);
+  });
+
+  it('draws a starting recipe far beyond the first batch, and reveals it', async () => {
+    const many = Array.from({ length: 400 }, (_, index) =>
+      recipe({ id: `recipe-${index}`, name: `Recipe ${index}` })
+    );
+    const revealed = [];
+    const original = globalThis.Element.prototype.scrollIntoView;
+    globalThis.Element.prototype.scrollIntoView = function record() {
+      revealed.push(this.getAttribute('data-recipe-id'));
+    };
+    try {
+      const { store, calls } = spiedStore({ recipes: many });
+      await harness.mount({ services: services(store), startingSelection: request('recipe-200') });
+      await new Promise((settle) => setTimeout(settle, 0));
+      assert.deepEqual(calls.select, ['recipe-200']);
+      assert.ok(harness.target.querySelectorAll('[data-recipe-id]').length < 400, 'not all drawn');
+      assert.deepEqual(revealed, ['recipe-200'], 'its row was drawn and scrolled to');
+    } finally {
+      globalThis.Element.prototype.scrollIntoView = original;
+    }
   });
 
   it('scrolls the starting recipe’s row into view at its nearest edge', async () => {
@@ -168,7 +191,7 @@ describe('CraftingView starting recipe', () => {
     for (const id of ['recipe-hidden', 'recipe-deleted']) {
       const { store, calls } = spiedStore();
       await harness.mount({ services: services(store), startingSelection: request(id) });
-      assert.deepEqual(calls, { select: [], setPage: [] }, id);
+      assert.deepEqual(calls, { select: [] }, id);
       harness.remount();
     }
   });
@@ -177,7 +200,6 @@ describe('CraftingView starting recipe', () => {
     const { store, calls } = spiedStore({ selectedRecipeId: 'recipe-1' });
     await harness.mount({ services: services(store), startingSelection: request('recipe-1') });
     assert.deepEqual(calls.select, []);
-    assert.deepEqual(calls.setPage, [0]);
   });
 
   it('spends a request once, and applies a repeated request again', async () => {

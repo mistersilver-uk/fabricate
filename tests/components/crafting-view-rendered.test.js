@@ -1,6 +1,6 @@
 /**
- * The crafting view in Chromium: the recipe pager closes the page flush to the column's rule, the
- * window bottom and the details pane's rule; one pane shows at a content width of 960px or less
+ * The crafting view in Chromium: the recipe list is two columns on a wide page and one on a narrow
+ * one, and draws more rows as it scrolls; one pane shows at a content width of 960px or less
  * and two or three above it; and the drawer's scrim and rows take the pointer at the widths the
  * window reaches, with no horizontal overflow.
  */
@@ -78,7 +78,6 @@ const BOXES = {
   column: '[data-crafting-column]',
   page: '[data-crafting-page]',
   pane: '[data-crafting-detail]',
-  pager: '.crafting-browser-pagination .fabricate-pagination',
   list: '.crafting-browser-list',
   browse: '.crafting-view-bar',
 };
@@ -94,29 +93,65 @@ const overflow = (page) =>
     };
   });
 
-describe('crafting view, rendered: the pager closes the page', () => {
-  it('meets the column rule, the window bottom and the details pane side by side', async () => {
-    await withView({ width: windowFor(1200) }, async (page) => {
-      const { host, column, pager, pane } = await measure(page, BOXES);
-      near(pager.left, column.right, 'the pager left edge against the column');
-      near(pager.bottom, host.bottom, 'the pager bottom edge against the window');
-      near(pager.right, pane.left, 'the pager right edge against the details pane');
-      assert.equal(pane.borderLeft, '1px', 'the pane is divided by one 1px rule');
-      assert.equal(pane.radius, '0px', 'the pane is square');
-      near(pane.top, host.top, 'the pane at the top edge');
-      near(pane.bottom, host.bottom, 'the pane at the bottom edge');
-      near(pane.right, host.right, 'the pane at the right edge');
-    });
-  });
+/** The left and top edge of each of the first `take` rows, and how many rows are drawn. */
+const rowBoxes = (page, take = 4) =>
+  page.evaluate((limit) => {
+    const rows = [...document.querySelectorAll('.crafting-browser-list [data-recipe-id]')];
+    return {
+      drawn: rows.length,
+      boxes: rows.slice(0, limit).map((row) => {
+        const { left, top } = row.getBoundingClientRect();
+        return { left, top };
+      }),
+    };
+  }, take);
 
-  it('runs to the window edge with no pane open', async () => {
+describe('crafting view, rendered: the recipe list', () => {
+  it('reads left to right and then down in two columns on a wide page', async () => {
     await withView({ width: windowFor(1200), selected: 'none' }, async (page) => {
-      const { host, pager } = await measure(page, BOXES);
-      near(pager.right, host.right, 'the pager right edge against the window');
+      const { boxes } = await rowBoxes(page);
+      near(boxes[0].top, boxes[1].top, 'the second row sits beside the first');
+      assert.ok(boxes[1].left > boxes[0].left + 100, 'in a second column');
+      near(boxes[2].left, boxes[0].left, 'the third row starts the next line');
+      assert.ok(boxes[2].top > boxes[0].top, 'below the first');
     });
   });
 
-  it('keeps the page padding below a list too short to page', async () => {
+  it('falls back to one column when an open pane narrows the page', async () => {
+    await withView({ width: windowFor(1200) }, async (page) => {
+      const { boxes } = await rowBoxes(page);
+      near(boxes[1].left, boxes[0].left, 'the rows share one column');
+      assert.ok(boxes[1].top > boxes[0].top);
+    });
+  });
+
+  it('is one column at the narrow width', async () => {
+    await withView({ width: windowFor(700), selected: 'none' }, async (page) => {
+      const { boxes } = await rowBoxes(page);
+      near(boxes[1].left, boxes[0].left, 'the rows share one column');
+      assert.deepEqual(Object.values(await overflow(page)), [false, false, false, false]);
+    });
+  });
+
+  it('scrolls on its own, and draws more rows as it nears its end', async () => {
+    await withView({ width: windowFor(1200), count: 300, selected: 'none' }, async (page) => {
+      const first = (await rowBoxes(page)).drawn;
+      assert.ok(first >= 50 && first < 300, 'a first batch, not the whole list');
+      const scrolls = await page.evaluate(() => {
+        const list = document.querySelector('.crafting-browser-list');
+        list.scrollTop = list.scrollHeight;
+        return list.scrollHeight > list.clientHeight;
+      });
+      assert.ok(scrolls, 'the list is the scroller');
+      await page.waitForFunction(
+        (count) =>
+          document.querySelectorAll('.crafting-browser-list [data-recipe-id]').length > count,
+        first
+      );
+    });
+  });
+
+  it('keeps the page padding below a list too short to scroll', async () => {
     await withView({ width: windowFor(1200), count: 12, selected: 'none' }, async (page) => {
       const { page: main, list } = await measure(page, BOXES);
       assert.ok(main.bottom - list.bottom >= 16, 'the list ends inside the padding');

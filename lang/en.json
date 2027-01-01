@@ -1124,7 +1124,9 @@
           "AuthorityRefused": "Starting a craft will be refused until this clears."
         },
         "Browser": {
-          "Title": "Recipes",
+          "Count": "{count} recipes",
+          "CountOne": "1 recipe",
+          "CountOf": "{count} of {total} recipes",
           "SearchPlaceholder": "Search recipes…",
           "SearchLabel": "Search recipes",
           "Empty": "No recipes to show.",

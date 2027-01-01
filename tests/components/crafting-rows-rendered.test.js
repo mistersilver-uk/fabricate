@@ -38,6 +38,7 @@ const uncraftable = (selected) => ({
     systemName: 'Karrun Forgecraft',
     category: 'weapons',
     categoryLabel: 'Weaponsmithing',
+    categoryParent: 'Karrun Forgecraft Guildwork',
     browseStatus: 'missingMaterials',
   }),
   selected,
@@ -142,20 +143,14 @@ describe('crafting rows, rendered', () => {
         const box = (selector) => find(selector).getBoundingClientRect();
         const status = box('.crafting-recipe-row-meta [data-crafting-status]');
         const label = find('.crafting-recipe-row-meta [data-crafting-status] .manager-chip-label');
-        const system = find('.crafting-recipe-row-system');
-        // The drawn text's end, not the box's: a box that grows leaves its text short of the gap.
-        const text = document.createRange();
-        text.selectNodeContents(system);
+        const text = find('.crafting-recipe-row-filed-text');
         return {
           statusClipped: label.scrollWidth > label.clientWidth,
           statusFillsLine: Math.abs(status.width - box('.crafting-recipe-row-meta').width) < 0.5,
           filedBelow: box('.crafting-recipe-row-filed').top >= status.bottom,
-          filed: box('.crafting-recipe-row-filed').width,
-          category: box('.crafting-recipe-row-category').width,
-          gap: system.getBoundingClientRect().left - status.right,
-          categoryGap:
-            box('.crafting-recipe-row-category').left - text.getBoundingClientRect().right,
-          systemClipped: system.scrollWidth > system.clientWidth,
+          filedClipped: text.scrollWidth > text.clientWidth,
+          glyphBeforeText:
+            box('.crafting-recipe-row-system').right <= text.getBoundingClientRect().left + 0.5,
         };
       })
     );
@@ -164,16 +159,12 @@ describe('crafting rows, rendered', () => {
       `at 278px the status is cut only once it holds the whole line, with the filing below: ${JSON.stringify(narrow)}`
     );
     assert.ok(
-      Math.abs(narrow.category - narrow.filed / 2) < 0.5 && narrow.systemClipped,
-      `at 278px the category holds half its line while the system name truncates: ${JSON.stringify(narrow)}`
+      narrow.filedClipped && narrow.glyphBeforeText,
+      `at 278px the filing truncates after its glyph: ${JSON.stringify(narrow)}`
     );
     assert.ok(
-      !wide.statusClipped &&
-        !wide.filedBelow &&
-        !wide.systemClipped &&
-        Math.abs(wide.gap - 6) < 0.5 &&
-        Math.abs(wide.categoryGap - 6) < 0.5,
-      `on a wide row status, system and category share a line at the 6px gap: ${JSON.stringify(wide)}`
+      !wide.statusClipped && !wide.filedBelow && !wide.filedClipped && wide.glyphBeforeText,
+      `on a wide row the status and the filing share a line, whole: ${JSON.stringify(wide)}`
     );
   });
 

@@ -1126,6 +1126,46 @@ export const CASES = Object.freeze([
       PLAYER_DETAIL_HEADER,
     ],
   }),
+  // The recipe library with no recipe open: one scrolling list, two columns on a wide page.
+  ...[
+    {
+      suffix: '',
+      label: 'Crafting recipe library',
+      steps: [],
+      position: { width: 1280, height: 800 },
+    },
+    {
+      suffix: '-700',
+      label: 'Crafting recipe library at 700px, one column',
+      // A window cannot go below 1024px, so the layout's container is held at a 700px window's content width.
+      steps: [{ selector: '.crafting-view-container', width: 628 }],
+      position: { width: 1024, height: 800 },
+    },
+    {
+      suffix: '-scrolled',
+      label: 'Crafting recipe library scrolled to its last row',
+      steps: [{ selector: '[data-crafting-browser-list] > :last-child', scroll: true }],
+      position: { width: 1280, height: 800 },
+    },
+  ].map(({ suffix, label, steps, position }) =>
+    playerCase({
+      id: `player-crafting-library${suffix}`,
+      label: `Player app — ${label}`,
+      smokeLabels: [],
+      reaches: 'beyond',
+      query: { tab: 'crafting' },
+      steps,
+      position,
+      expectTab: 'crafting',
+      expectSelector: '[data-crafting-browser-list] .crafting-recipe-row',
+      kinds: ['player', 'crafting', 'responsive'],
+      sourceMatches: [
+        CRAFTING_SHARED,
+        /^src\/ui\/svelte\/stores\/craftingStore/,
+        /^src\/ui\/svelte\/apps\/crafting\/recipeListWindow\.js$/,
+      ],
+    })
+  ),
   // The Produces list previews a currency reward by its label and expression, and a
   // knowledge reward by the recipe it teaches, each with its kind's glyph.
   playerCase({

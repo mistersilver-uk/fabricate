@@ -1,3 +1,5 @@
+import { isTextControl, modalIsOpen } from '../../util/backNavigationInput.js';
+
 // The browser-side facts behind closing the crafting details pane: whether an Escape press is free
 // for the pane, and where focus goes after the pane or its run summary has closed.
 
@@ -27,6 +29,19 @@ export function focusSearch(root, options = {}) {
   const input = root?.querySelector?.(':scope .crafting-browser-search input') ?? null;
   input?.focus?.(options);
   return Boolean(input);
+}
+
+// `/` jumps to the search. Only a key that reached the window (its focus is inside) is heard, and
+// typing in a text control, a modifier or an open modal keeps the key for itself.
+export function focusSearchOnSlash(event, root) {
+  if (event?.key !== '/' || event.defaultPrevented || event.isComposing) return false;
+  if (event.ctrlKey || event.altKey || event.metaKey) return false;
+  if (isTextControl(event.target) || modalIsOpen(root?.ownerDocument)) return false;
+  const input = root?.querySelector?.(':scope .crafting-browser-search input') ?? null;
+  if (!input || input.closest('[inert]')) return false;
+  event.preventDefault();
+  input.focus();
+  return true;
 }
 
 // On the shopping page the pane opened from a queue row's open button, which takes focus back.

@@ -38,6 +38,7 @@
   import NavSidebar from '../components/NavSidebar.svelte';
   import Notice from '../components/Notice.svelte';
   import { createPlayerBackNavigation } from './playerBackNavigation.svelte.js';
+  import { craftingBackScreens } from './crafting/craftingBackScreens.js';
   import { buildPlayerNavItems, buildPlayerNavTabs, parseRouteKey } from '../../playerNavModel.js';
   import {
     DOMAIN_CONSUMERS,
@@ -258,6 +259,7 @@
     selectTab: onSelectTab,
     shell,
     content,
+    ...craftingBackScreens(services?.crafting, activeTab),
   }));
   let extensionHost = $state(null);
 

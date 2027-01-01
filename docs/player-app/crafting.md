@@ -7,6 +7,20 @@ parent: Player App
 
 # Crafting Details
 
+## The recipe list
+
+**All recipes** is one list that scrolls, with no pages.
+It shows two columns when the page is wide enough and one when it is not, such as when a recipe's details are open beside it.
+Above it, a count reads "12 recipes", or "3 of 12 recipes" when the search or a filter narrows the list.
+Each row shows the recipe's picture, its name, what it needs, and where it is filed, as "Potions › Protection" beside its crafting system's icon.
+A recipe with no category shows its crafting system's name instead.
+
+Press **/** to jump to the search box, and press Down to move into the list.
+Up and Down move one row at a time, left to right and then down, and Up from the first row returns to the search.
+Tab reaches each row's cart and star buttons.
+
+**Back** at the top of the window returns to the screen you were on, such as the recipe list after the shopping list, with the list scrolled where you left it.
+
 No recipe is open at first.
 Select one and its details open in a pane beside the page you are on, whether that is the recipe list or the [shopping list]({% link player-app/shopping-list.md %}).
 Close the pane with the button in its top-right corner.

@@ -21,7 +21,6 @@ const ROLE_BUTTON_SITES = Object.freeze(['src/ui/svelte/components/LogList.svelt
 const OWN_PRESSED_SITES = Object.freeze([
   'src/ui/svelte/apps/InteractableConfigRoot.svelte',
   'src/ui/svelte/apps/crafting/CraftingFilters.svelte',
-  'src/ui/svelte/apps/crafting/RecipeListRow.svelte',
 ]);
 
 const MANAGER = 'src/ui/svelte/apps/manager/';

@@ -99,6 +99,8 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/svelte/util/announceAfterFocus.js',
     'src/ui/svelte/util/backNavigationInput.js',
     'src/ui/svelte/util/scrollSnapshot.js',
+    'src/ui/svelte/apps/crafting/recipeListWindow.js',
+    'src/ui/svelte/apps/crafting/craftingBackScreens.js',
     'src/ui/svelte/actions/dragDrop.js',
     'src/ui/svelte/actions/dismissOnOutsideClick.js',
     // `ActorSelectTopBar`'s picker is a `<SearchablePopover>`.

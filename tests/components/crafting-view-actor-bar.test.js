@@ -27,7 +27,7 @@ const RUNE_MODULES = [
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-crafting-actor-bar-',
-  rawModules: [...CRAFTING_APP_RAW_MODULES, 'src/ui/svelte/util/shoppingListAggregator.js', 'src/ui/svelte/stores/craftingPaging.js'],
+  rawModules: [...CRAFTING_APP_RAW_MODULES, 'src/ui/svelte/util/shoppingListAggregator.js'],
   compiledModules: CRAFTING_APP_COMPILED_MODULES,
   runeModules: RUNE_MODULES,
   componentPath: 'src/ui/svelte/apps/crafting/CraftingView.svelte'
@@ -41,7 +41,7 @@ let createCraftingStore;
 // keys (mirroring LAST_GATHERING_ACTOR vs LAST_CRAFTING_ACTOR). This is what makes
 // the regression real: the shared bar writes only the gathering key, so unless the
 // crafting view persists LAST_CRAFTING_ACTOR the listing resolves to no actor.
-function makeServices() {
+function makeServices(summaries = [recipe()]) {
   const settings = { gathering: '', crafting: '', sources: [] };
   const calls = { list: [] };
   const actors = [{ id: 'actor-x', uuid: 'Actor.actor-x', name: 'Hero', img: null }];
@@ -68,8 +68,8 @@ function makeServices() {
             actor: { id: 'actor-x', name: 'Hero' },
             componentSourceIds: ['actor-x'],
             worldTime: 0,
-            summaries: [recipe()],
-            total: 1,
+            summaries,
+            total: summaries.length,
             counts: { available: 1, total: 1 }
           }
         : { selectedActorId: null, actor: null, componentSourceIds: [], worldTime: 0, summaries: [], total: 0, counts: { available: 0, total: 0 } };
@@ -80,8 +80,8 @@ function makeServices() {
   return { services, calls, settings };
 }
 
-function wireStores() {
-  const { services, calls, settings } = makeServices();
+function wireStores(summaries) {
+  const { services, calls, settings } = makeServices(summaries);
   services.actorBar = createActorBarStore({ services });
   services.craftingSources = createCraftingSourcesStore({ services });
   services.crafting = createCraftingStore({ services });
@@ -142,5 +142,48 @@ describe('CraftingView ↔ actor bar wiring', () => {
       'the listing is fetched for the seeded actor'
     );
     assert.ok(target.querySelector('[data-crafting-state="populated"]'), 'renders the populated layout on first render');
+  });
+
+  describe('with a long list', () => {
+    const summaries = Array.from({ length: 2000 }, (_, index) =>
+      recipe({ id: `r${index}`, name: `Recipe ${String(index).padStart(4, '0')}` })
+    );
+    const rows = (target) => target.querySelectorAll('[data-crafting-browser-list] [data-recipe-id]');
+
+    async function mountLong() {
+      const wired = wireStores(summaries);
+      wired.services.actorBar.selectActor('actor-x');
+      const target = await harness.mount({ services: wired.services });
+      await settle();
+      return { ...wired, target };
+    }
+
+    it('draws a bounded number of rows of the 2,000 and counts them all', async () => {
+      const { services, target } = await mountLong();
+      assert.equal(services.crafting.visibleRecipes.length, 2000);
+      assert.ok(rows(target).length >= 50 && rows(target).length < 200, 'a batch, not the list');
+      assert.match(target.querySelector('[data-crafting-browser-count]').textContent, /2000/);
+    });
+
+    it('keeps the rows drawn across a reload, and starts over when the search changes', async () => {
+      const { services } = await mountLong();
+      services.crafting.setRenderedRows(180);
+      harness.remount();
+      const target = await harness.mount({ services });
+      await settle();
+      const drawn = rows(target).length;
+      assert.equal(drawn, 180, 'a returning page draws what it had');
+      await services.crafting.load(true);
+      await settle();
+      assert.equal(rows(target).length, drawn, 'a reload of the same listing does not reset');
+      services.crafting.setSearch('Recipe 19');
+      await settle();
+      assert.ok(rows(target).length <= 100, 'a search returns to the first batch of its matches');
+      assert.match(
+        target.querySelector('[data-crafting-browser-count]').textContent,
+        /CountOf/,
+        'and words the count as a part of the whole'
+      );
+    });
   });
 });

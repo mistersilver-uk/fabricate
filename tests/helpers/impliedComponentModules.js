@@ -450,8 +450,13 @@ export const IMPLIED_MODULES = Object.freeze(
         'src/ui/svelte/apps/crafting/detailPaneDismiss.js',
         'src/ui/svelte/apps/crafting/craftingLayout.js',
         'src/ui/svelte/apps/crafting/craftingViewStates.js',
+        'src/ui/svelte/util/backNavigationInput.js',
         REVEAL_ROW_MODULE,
       ],
+    ],
+    [
+      'src/ui/svelte/apps/crafting/RecipeBrowser.svelte',
+      ['src/ui/svelte/apps/crafting/recipeListWindow.js'],
     ],
     // A starting task's row and its environment's card, turned to and scrolled into view.
     ...['GatheringTasksPanel', 'GatheringEnvironmentList'].map((name) => [

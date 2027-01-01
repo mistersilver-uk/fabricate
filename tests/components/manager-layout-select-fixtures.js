@@ -252,11 +252,10 @@ export function selectPanelFixture(area, rung, { ticked }) {
     </div>`;
 }
 
-// THE PAGER'S SEVEN SITES: the host class each wraps its bar in, and the component whose scoped
+// THE PAGER'S SIX SITES: the host class each wraps its bar in, and the component whose scoped
 // block carries that class's hash.
 export const CONVERTED_PAGER_SITES = Object.freeze([
   Object.freeze({ probe: 'inventory', area: 'fabricate-app', wrapper: 'inventory-grid-pagination', component: 'src/ui/svelte/apps/inventory/InventoryGrid.svelte' }),
-  Object.freeze({ probe: 'recipes', area: 'fabricate-app', wrapper: 'crafting-browser-pagination', component: 'src/ui/svelte/apps/crafting/RecipeBrowser.svelte' }),
   Object.freeze({ probe: 'environments', area: 'fabricate-app', wrapper: 'gathering-env-pagination', component: 'src/ui/svelte/apps/gathering/GatheringEnvironmentList.svelte' }),
   Object.freeze({ probe: 'tasks', area: 'fabricate-app', wrapper: 'gathering-detail-pagination', component: 'src/ui/svelte/apps/gathering/GatheringTasksPanel.svelte' }),
   Object.freeze({ probe: 'events', area: 'fabricate-app', wrapper: 'gathering-detail-pagination', component: 'src/ui/svelte/apps/gathering/GatheringEventsPanel.svelte' }),

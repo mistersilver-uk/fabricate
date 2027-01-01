@@ -124,7 +124,7 @@ const CRAFTING_STORE_SHAPE = {
     'availableCategories', 'availableSystems', 'canEditFavourites', 'categoryFilter', 'craftInFlight', 'craftableOnly',
     'error', 'essenceScopeKey', 'favouriteIds', 'favouritesOnly', 'lastRollResult', 'listing',
     'loadedOnce', 'loading', 'openSlotId', 'orderAnnouncement', 'orderedProgressiveStages',
-    'page', 'pageCount', 'pageItems', 'pageSize', 'progressiveOrders', 'railSlots', 'search',
+    'listEpoch', 'progressiveOrders', 'railSlots', 'renderedRows', 'search',
     'selectedCraftability', 'selectedEssenceAllocation', 'selectedIngredientOptions',
     'selectedIngredientSetId', 'selectedRecipe', 'selectedRecipeId', 'selectedSet',
     'screen', 'selectedSummary', 'shoppingAggregate', 'shoppingEntries', 'slotAnnouncement', 'stageOrderCustom', 'systemFilter',
@@ -135,7 +135,7 @@ const CRAFTING_STORE_SHAPE = {
     'craft', 'flushProgressiveOrder', 'load', 'openSlot', 'pickForMe',
     'removeFromShoppingList', 'reorderProgressiveStage', 'resetStageOrder', 'select', 'setCategoryFilter',
     'setShoppingQuantity',
-    'setCraftableOnly', 'setEssenceAllocation', 'setFavouritesOnly', 'setPage', 'setPageSize',
+    'setCraftableOnly', 'setEssenceAllocation', 'setFavouritesOnly', 'setRenderedRows',
     'setScreen', 'setSearch', 'setSystemFilter', 'tickWorldTime', 'toggleFavourite',
   ],
 };
@@ -229,7 +229,7 @@ describe('craftingStore', () => {
     assert.equal(store.loading, false);
   });
 
-  it('filters the visible list by search (case-insensitive) and resets the page', async () => {
+  it('filters the visible list by search (case-insensitive) and starts the list over', async () => {
     const listing = {
       summaries: [
         recipe('r1', 'Iron Sword'),
@@ -240,13 +240,15 @@ describe('craftingStore', () => {
     const { services } = makeServices({ listing });
     const store = createCraftingStore({ services });
     await store.load();
-    store.setPage(2);
+    store.setRenderedRows(120);
+    const epoch = store.listEpoch;
     flushSync();
 
     store.setSearch('iron');
     flushSync();
 
-    assert.equal(store.page, 0, 'search resets to the first page');
+    assert.ok(store.listEpoch > epoch, 'search starts the list over');
+    assert.equal(store.renderedRows, 0, 'at its first batch');
     assert.deepEqual(
       store.visibleRecipes.map((entry) => entry.id),
       ['r3', 'r1'],
@@ -254,54 +256,45 @@ describe('craftingStore', () => {
     );
   });
 
-  it('paginates the visible recipes by page size', async () => {
+  it('holds every visible recipe for a long list, and keeps its window across a reload', async () => {
     const listing = {
-      summaries: ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'].map((name, idx) =>
-        recipe(`r${idx}`, name)
+      summaries: Array.from({ length: 2000 }, (_, index) =>
+        recipe(`r${index}`, `Recipe ${String(index).padStart(4, '0')}`)
       ),
     };
     const { services } = makeServices({ listing });
     const store = createCraftingStore({ services });
     await store.load();
-
-    store.setPageSize(2);
     flushSync();
-    assert.deepEqual(
-      store.pageItems.map((entry) => entry.name),
-      ['Alpha', 'Bravo']
-    );
+    assert.equal(store.visibleRecipes.length, 2000, 'the whole list, not a page of it');
 
-    store.setPage(1);
+    store.setRenderedRows(180);
+    const epoch = store.listEpoch;
+    await store.load(true);
     flushSync();
-    assert.deepEqual(
-      store.pageItems.map((entry) => entry.name),
-      ['Charlie', 'Delta']
-    );
+    assert.equal(store.listEpoch, epoch, 'a reload of the same listing does not start over');
+    assert.equal(store.renderedRows, 180, 'and keeps the rows drawn');
 
-    store.setPage(99);
-    flushSync();
-    assert.equal(store.page, 99, 'the recipe pager stores the requested index unclamped');
-    assert.deepEqual(
-      store.pageItems.map((entry) => entry.name),
-      ['Echo'],
-      'the clamp happens on read, so an out-of-range page shows the last one'
-    );
+    store.setRenderedRows(-4);
+    assert.equal(store.renderedRows, 0, 'a count that is not positive reads as none');
+    store.setSystemFilter('sys-1');
+    assert.ok(store.listEpoch > epoch, 'a filter starts it over');
   });
 
-  it('filters the visible list to favourites and resets the page', async () => {
+  it('filters the visible list to favourites and starts the list over', async () => {
     const listing = {
       summaries: [recipe('r1', 'Iron Sword'), recipe('r2', 'Bronze Shield'), recipe('r3', 'Oak Bow')],
     };
     const { services } = makeServices({ listing, favourites: ['r3', 'r1'] });
     const store = createCraftingStore({ services });
     await store.load();
-    store.setPage(2);
+    const epoch = store.listEpoch;
     flushSync();
 
     store.setFavouritesOnly(true);
     flushSync();
 
-    assert.equal(store.page, 0, 'toggling a filter resets to the first page');
+    assert.ok(store.listEpoch > epoch, 'toggling a filter starts the list over');
     assert.deepEqual(
       store.visibleRecipes.map((entry) => entry.id),
       ['r1', 'r3'],
@@ -1548,7 +1541,7 @@ describe('craftingStore detail hydration', () => {
     assert.equal(store.selectedRecipe?.id, 'r1');
 
     // Re-derive the same selection repeatedly.
-    store.setPage(0);
+    store.setSearch('');
     flushSync();
     void store.selectedRecipe;
     void store.selectedRecipe;
