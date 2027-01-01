@@ -1877,7 +1877,7 @@ Spec reference: openspec/specs/data-models/spec.md
 ## Requirement Gap
 
 It is the one answer to “what is this row still missing?”, read from the same materials answer the browse status reads, so the label and the status cannot disagree.
-Its `kind` is `none`, `component`, `components`, `essence`, `tool` or `tools`, with `count`, `componentId`, `name`, `quantity`, `toolId` and `almost` as data; the surface words the kind, and the summary never holds localized text.
+Its `kind` is `none`, `component`, `components`, `essence`, `mixed` (components and essences both short), `tool` or `tools`, with `count`, `componentId`, `name`, `quantity`, `toolId` and `almost` as data; the surface words the kind, and the summary never holds localized text.
 The closest set is the one with the fewest short groups, then the fewest units.
 When any set has all its Tools the gap comes from those sets alone; otherwise it is a Tool gap, and a Tool that any one of several would satisfy carries no name.
 A redacted summary carries `null` and nothing is derived for it, including a partial teaser that hides only the description.

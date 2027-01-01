@@ -182,6 +182,14 @@ function groupsOf(set) {
   }));
 }
 
+/** The most units a tag match can draw on, or `null` when it names no tag. */
+function heldForTags(match, tallies) {
+  const tags = Array.isArray(match?.tags) ? match.tags : [];
+  if (tags.length === 0) return null;
+  const held = tags.map((tag) => tallies.quantityByTag.get(String(tag)) ?? 0);
+  return match?.tagMatch === 'all' ? Math.min(...held) : held.reduce((a, b) => a + b, 0);
+}
+
 /**
  * Whether one option is plausibly covered, always an upper bound: component by exact quantity,
  * `any` tags by the sum, `all` tags by the minimum, an essence option by the held essence total
@@ -209,11 +217,8 @@ function optionIsPlausible(option, tallies) {
   }
 
   if (type === 'tags') {
-    const tags = Array.isArray(match?.tags) ? match.tags : [];
-    if (tags.length === 0) return true;
-    const held = tags.map((tag) => tallies.quantityByTag.get(String(tag)) ?? 0);
-    const bound = match?.tagMatch === 'all' ? Math.min(...held) : held.reduce((a, b) => a + b, 0);
-    return bound >= required;
+    const bound = heldForTags(match, tallies);
+    return bound === null || bound >= required;
   }
 
   return true;
@@ -234,12 +239,16 @@ function groupKind(options) {
   return options.every((option) => option?.match?.type === 'essence') ? 'essence' : 'tag';
 }
 
-/** How many more units one option needs: net of what is held for a component, else its quantity. */
+/** How many more units one implausible option needs, net of what is held. */
 function optionShortfall(option, tallies) {
-  const required = Number(option?.quantity) || 1;
-  const componentId = componentIdOfOption(option);
-  if (componentId === null) return required;
-  return Math.max(1, required - (tallies.quantityByComponentId.get(componentId) ?? 0));
+  const match = option?.match;
+  if (match?.type === 'essence') {
+    const held = tallies.essenceTotals.get(String(match.essenceId ?? '').trim()) ?? 0;
+    return (Number(match.amount) || 0) - held;
+  }
+  const required = Number(option?.quantity) || 0;
+  if (match?.type === 'tags') return required - (heldForTags(match, tallies) ?? 0);
+  return required - (tallies.quantityByComponentId.get(componentIdOfOption(option)) ?? 0);
 }
 
 /** A short group of several options, a tag option or an essence option, as a gap entry. */

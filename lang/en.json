@@ -1090,10 +1090,11 @@
           "Craftable": "Craftable",
           "NeedsComponent": "Needs {quantity} {name}",
           "NeedsComponents": "Needs {count} components",
+          "MissingRequirements": "Missing {count} requirements",
           "NeedsOneMoreComponent": "Needs 1 more component",
           "NeedsEssence": "Needs more {name}",
           "NeedsMoreEssence": "Needs more essence",
-          "NeedsTool": "Needs a {name}",
+          "NeedsTool": "Needs {name}",
           "NeedsTools": "Needs {count} tools",
           "MissingToolAnyOf": "Missing a tool",
           "CheckWithGm": "Check with your GM"

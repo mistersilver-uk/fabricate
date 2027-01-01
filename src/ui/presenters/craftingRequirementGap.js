@@ -14,6 +14,7 @@ export const REQUIREMENT_GAP_KIND = Object.freeze({
   COMPONENT: 'component',
   COMPONENTS: 'components',
   ESSENCE: 'essence',
+  MIXED: 'mixed',
   TOOL: 'tool',
   TOOLS: 'tools',
 });
@@ -50,7 +51,10 @@ function toolGap(missingBySet) {
     (tools) => tools.length > 0
   );
   if (lacking.length === 0) return noRequirementGap();
-  const closest = lacking.reduce((best, tools) => (tools.length < best.length ? tools : best));
+  const closest = lacking.reduce(
+    (best, tools) => (tools.length < best.length ? tools : best),
+    lacking[0]
+  );
   if (closest.length > 1) return gap({ kind: REQUIREMENT_GAP_KIND.TOOLS, count: closest.length });
   const [tool] = closest;
   return gap({
@@ -82,16 +86,18 @@ function singleShortageGap(entry, system) {
   });
 }
 
+/** Several short groups: all essences, all components and tags, or some of each. */
+function severalKind(shortage) {
+  const essences = shortage.filter((entry) => entry.kind === 'essence').length;
+  if (essences === 0) return REQUIREMENT_GAP_KIND.COMPONENTS;
+  return essences === shortage.length ? REQUIREMENT_GAP_KIND.ESSENCE : REQUIREMENT_GAP_KIND.MIXED;
+}
+
 function materialGap(shortage, system) {
   if (!Array.isArray(shortage) || shortage.length === 0) return noRequirementGap();
   if (shortage.length === 1) return singleShortageGap(shortage[0], system);
   const quantity = shortage.reduce((sum, entry) => sum + entry.quantity, 0);
-  const essenceOnly = shortage.every((entry) => entry.kind === 'essence');
-  return gap({
-    kind: essenceOnly ? REQUIREMENT_GAP_KIND.ESSENCE : REQUIREMENT_GAP_KIND.COMPONENTS,
-    count: shortage.length,
-    quantity,
-  });
+  return gap({ kind: severalKind(shortage), count: shortage.length, quantity });
 }
 
 /**

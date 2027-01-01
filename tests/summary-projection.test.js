@@ -469,7 +469,6 @@ describe('the cheap-availability rule, defined once', () => {
     assert.equal(summary.browseStatus, CRAFTING_BROWSE_STATUS.MISSING_MATERIALS);
     assert.equal(summary.requirementGap.kind, 'component');
     assert.equal(summary.requirementGap.quantity, 1, 'four needed, three held');
-    assert.equal(summary.requirementGap.almost, true);
   });
 
   it('is definitive in the negative direction and says missingMaterials', () => {

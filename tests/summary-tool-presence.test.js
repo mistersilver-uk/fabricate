@@ -6,7 +6,10 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { projectRecipeSummary } from '../src/ui/presenters/summaryProjection.js';
-import { createToolReadySetsProbe } from '../src/ui/presenters/summaryToolPresence.js';
+import {
+  createToolReadinessProbe,
+  createToolReadySetsProbe,
+} from '../src/ui/presenters/summaryToolPresence.js';
 
 const ACTOR = { id: 'actor-1', items: [] };
 
@@ -144,5 +147,21 @@ describe('createToolReadySetsProbe missingBySet', () => {
       craftSources: [],
     });
     assert.deepEqual(noSources.missingBySet(recipe(['x'])), []);
+  });
+});
+
+describe('createToolReadinessProbe', () => {
+  it('reads what each set lacks only when no set has all its Tools', () => {
+    const sets = [
+      { id: 'forge', toolIds: ['anvil'] },
+      { id: 'bench', toolIds: ['tongs'] },
+    ];
+    const missingWith = (held) =>
+      createToolReadinessProbe({
+        recipeManager: toolManager(new Set(held)),
+        craftSources: [ACTOR],
+      })(recipe([], sets)).missingTools;
+    assert.equal(missingWith(['anvil']), null);
+    assert.equal(missingWith([]).length, 2);
   });
 });

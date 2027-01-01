@@ -6,9 +6,14 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { buildInventorySnapshot } from '../src/systems/inventorySnapshot.js';
+import { ResolutionModeService } from '../src/systems/ResolutionModeService.js';
 import { CRAFTING_BROWSE_STATUS } from '../src/ui/presenters/craftingBrowseStatus.js';
+import { CraftingListingBuilder } from '../src/ui/presenters/CraftingListingBuilder.js';
 import { SUMMARY_AUDIENCE, projectRecipeSummary } from '../src/ui/presenters/summaryProjection.js';
-import { craftingRowStatusLabel } from '../src/ui/svelte/util/craftingRecipeStatus.js';
+import {
+  craftingRecipeStatus,
+  craftingRowStatusLabel,
+} from '../src/ui/svelte/util/craftingRecipeStatus.js';
 
 import { localized } from './helpers/localizedCopy.js';
 
@@ -119,6 +124,15 @@ describe('requirementGap over totalled demand', () => {
     assert.equal(gapOf(sets, { held: { iron: 3 } }).quantity, 2);
   });
 
+  it('counts what a tag or essence option still lacks, net of what is held', () => {
+    const planks = { ...group(tag(['plank', 'beam'], 5)), description: 'Planks' };
+    const gap = gapOf([set('a', [planks])], { tags: { plank: 2, beam: 1 } });
+    assert.equal(gap.name, 'Planks');
+    assert.equal(gap.quantity, 2);
+    const fire = [set('a', [group(essence('fire', 5))])];
+    assert.equal(gapOf(fire, { essences: { fire: 3 } }).quantity, 2);
+  });
+
   it('never calls a tag-only shortfall almost craftable', () => {
     const gap = gapOf([set('a', [group(tag(['plank']))])], {});
     assert.equal(gap.kind, 'component');
@@ -130,16 +144,25 @@ describe('requirementGap over totalled demand', () => {
     const gap = gapOf([set('a', [], { fire: 3 })], { essences: { fire: 1 } });
     assert.equal(gap.kind, 'essence');
     assert.equal(gap.name, 'Fire');
+    assert.equal(gap.quantity, 2);
     assert.equal(gap.almost, false);
     const optionGap = gapOf([set('a', [group(essence('fire', 2))])], {});
     assert.equal(optionGap.kind, 'essence');
   });
 
-  it('counts a short component beside a short essence as two, so not almost', () => {
+  it('calls a short component beside a short essence mixed, never two components', () => {
     const gap = gapOf([set('a', [group(component('iron'))], { fire: 1 })], {});
-    assert.equal(gap.kind, 'components');
+    assert.equal(gap.kind, 'mixed');
     assert.equal(gap.count, 2);
     assert.equal(gap.almost, false);
+  });
+
+  it('keeps several short essences an essence gap, and totals the units of several groups', () => {
+    const essences = gapOf([set('a', [], { fire: 3, ice: 3 })], {});
+    assert.equal(essences.kind, 'essence');
+    assert.equal(essences.count, 2);
+    const sets = [set('a', [group(component('iron', 2)), group(component('wood', 3))])];
+    assert.equal(gapOf(sets, {}).quantity, 5);
   });
 
   it('reports the closest set: fewest short groups, then fewest units', () => {
@@ -305,6 +328,35 @@ describe('component resolution budget', () => {
   });
 });
 
+describe('requirementGap through the listing', () => {
+  it('names the one Tool the actor and its sources lack', () => {
+    const recipe = { id: 'r', craftingSystemId: 'sys', ingredientSets: [set('a', [])] };
+    const manager = { getSystem: () => SYSTEM, getRecipeItemDefinition: () => null };
+    const builder = new CraftingListingBuilder({
+      recipeManager: {
+        getToolsForSet: () => [{ id: 'anvil' }, { id: 'hammer' }],
+        resolveToolStates: (_recipe, [tool]) => [
+          { name: `The ${tool.id}`, available: tool.id === 'hammer' },
+        ],
+      },
+      recipeVisibility: {
+        getVisibleRecipes: () => [{ recipe, access: ACCESS }],
+        isKnowledgeItemExhausted: () => false,
+      },
+      resolutionModeService: new ResolutionModeService(manager),
+      craftingSystemManager: manager,
+      localize: (key) => key,
+      nowWorldTime: () => 0,
+    });
+    const { summaries } = builder.buildListing({
+      craftingActor: { id: 'actor', items: [] },
+      viewer: { id: 'user', isGM: false },
+    });
+    const { kind, name, toolId } = summaries[0].requirementGap;
+    assert.deepEqual({ kind, name, toolId }, { kind: 'tool', name: 'The anvil', toolId: 'anvil' });
+  });
+});
+
 describe('craftingRowStatusLabel', () => {
   const KEY = 'FABRICATE.App.Crafting.RequirementGap';
   const row = (browseStatus, requirementGap = null) => ({ browseStatus, requirementGap });
@@ -334,6 +386,10 @@ describe('craftingRowStatusLabel', () => {
       localized(`${KEY}.NeedsComponents`, { count: 3 })
     );
     assert.equal(
+      missing(gap({ kind: 'mixed', count: 2 })),
+      localized(`${KEY}.MissingRequirements`, { count: 2 })
+    );
+    assert.equal(
       missing(gap({ kind: 'essence', name: 'Fire' })),
       localized(`${KEY}.NeedsEssence`, { name: 'Fire' })
     );
@@ -347,6 +403,14 @@ describe('craftingRowStatusLabel', () => {
       missing(gap({ kind: 'tools', count: 2 })),
       localized(`${KEY}.NeedsTools`, { count: 2 })
     );
+  });
+
+  it('leaves a gap unsaid while another status outranks it', () => {
+    const short = gap({ kind: 'component', name: 'Iron', quantity: 2 });
+    for (const status of Object.values(CRAFTING_BROWSE_STATUS)) {
+      if (['available', 'missingMaterials', 'discovery'].includes(status)) continue;
+      assert.equal(label(row(status, short)), localized(craftingRecipeStatus(status).labelKey));
+    }
   });
 
   it('keeps every other status wording, and a shortfall with no gap keeps its own', () => {

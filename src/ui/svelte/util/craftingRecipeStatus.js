@@ -70,6 +70,10 @@ function gapLabel(gap) {
       key: 'FABRICATE.App.Crafting.RequirementGap.NeedsComponents',
       data: { count },
     },
+    [REQUIREMENT_GAP_KIND.MIXED]: {
+      key: 'FABRICATE.App.Crafting.RequirementGap.MissingRequirements',
+      data: { count },
+    },
     [REQUIREMENT_GAP_KIND.ESSENCE]: named(
       name,
       { key: 'FABRICATE.App.Crafting.RequirementGap.NeedsEssence', data: { name } },
