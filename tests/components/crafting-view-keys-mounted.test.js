@@ -68,8 +68,53 @@ describe('CraftingView slash key', () => {
   it('does nothing with a modifier held', async () => {
     const { input, rowButton } = await mountView();
     rowButton.focus();
-    assert.ok(!press(rowButton, { ctrlKey: true }).defaultPrevented);
+    for (const modifier of ['ctrlKey', 'altKey', 'metaKey']) {
+      assert.ok(!press(rowButton, { [modifier]: true }).defaultPrevented, modifier);
+      assert.ok(document.activeElement !== input, modifier);
+    }
+  });
+
+  it('leaves a key that was already handled, or belongs to an input method', async () => {
+    const { input, rowButton } = await mountView();
+    rowButton.focus();
+    rowButton.addEventListener('keydown', (event) => event.preventDefault(), { once: true });
+    press(rowButton);
+    assert.ok(document.activeElement !== input, 'a handled key is not taken again');
+    const composing = new globalThis.KeyboardEvent('keydown', {
+      key: '/',
+      bubbles: true,
+      cancelable: true,
+    });
+    Object.defineProperty(composing, 'isComposing', { value: true });
+    rowButton.dispatchEvent(composing);
+    assert.ok(!composing.defaultPrevented, 'a composing key is left alone');
     assert.ok(document.activeElement !== input);
+  });
+
+  it('leaves the key alone when the search is inert', async () => {
+    const { input, rowButton } = await mountView();
+    input.closest('.crafting-browser-search').setAttribute('inert', '');
+    rowButton.focus();
+    assert.ok(!press(rowButton).defaultPrevented, 'the key is left alone');
+    assert.ok(document.activeElement !== input);
+  });
+
+  it('takes nothing on the shopping page, where there is no search', async () => {
+    const store = fakeCraftingStore({ recipes: [recipe({ id: 'r1' })], screen: 'shopping' });
+    const target = await harness.mount({
+      services: { crafting: store, craftingSources: null, actorBar: null },
+    });
+    assert.ok(target.querySelector(':scope .crafting-browser-search') === null, 'no search');
+    const faults = [];
+    const record = (fault) => {
+      fault.preventDefault();
+      faults.push(fault);
+    };
+    document.defaultView.addEventListener('error', record);
+    const event = press(target.querySelector(':scope [data-crafting-page]'));
+    document.defaultView.removeEventListener('error', record);
+    assert.ok(!event.defaultPrevented, 'the key stays with the page');
+    assert.equal(faults.length, 0, 'and the handler throws nothing');
   });
 
   it('leaves the key to an open menu or list that holds focus', async () => {

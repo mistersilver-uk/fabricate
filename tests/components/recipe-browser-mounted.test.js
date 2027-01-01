@@ -489,11 +489,13 @@ describe('RecipeBrowser mounted behavior', () => {
       recipes: [
         recipe({ id: 'r1', category: 'general', categoryLabel: 'General', systemName: 'Smithing' }),
         recipe({ id: 'r2', category: '', categoryLabel: '', systemName: 'Alchemy' }),
+        recipe({ id: 'r3', category: 'weapons', categoryLabel: '', systemName: 'Forge' }),
       ],
-      totalCount: 2,
+      totalCount: 3,
     });
     assert.equal(filedText(target, 'r1'), 'Smithing');
     assert.equal(filedText(target, 'r2'), 'Alchemy');
+    assert.equal(filedText(target, 'r3'), 'Forge', 'a category with no label is never a blank');
   });
 
   it('files the uncraftable row the same way', async () => {

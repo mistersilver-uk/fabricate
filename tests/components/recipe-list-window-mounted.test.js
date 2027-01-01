@@ -7,7 +7,12 @@ import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
 import { flushSync, tick } from '../../node_modules/svelte/src/index-client.js';
-import { FIRST_BATCH } from '../../src/ui/svelte/apps/crafting/recipeListWindow.js';
+import {
+  BATCH_STEP,
+  FIRST_BATCH,
+  nearEnd,
+  renderedThrough,
+} from '../../src/ui/svelte/apps/crafting/recipeListWindow.js';
 import { recipe } from '../helpers/crafting-fixtures.js';
 import {
   CRAFTING_APP_COMPILED_MODULES,
@@ -32,8 +37,13 @@ const rowsIn = (target) =>
   target.querySelectorAll(':scope [data-crafting-browser-list] [data-recipe-id]');
 const countText = (target) =>
   target.querySelector(':scope [data-crafting-browser-count]').textContent;
-const pressKey = (element, key) => {
-  const event = new globalThis.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+const pressKey = (element, key, init = {}) => {
+  const event = new globalThis.KeyboardEvent('keydown', {
+    key,
+    bubbles: true,
+    cancelable: true,
+    ...init,
+  });
   element.dispatchEvent(event);
   return event;
 };
@@ -193,5 +203,63 @@ describe('RecipeBrowser list window', () => {
     });
     assert.equal(rowsIn(target).length, 150, 'a returning page draws as many as it had');
     assert.equal(seen.at(-1), 150);
+  });
+
+  it('draws exactly one batch more for one step of growth', async () => {
+    const target = await harness.mount({ recipes: recipesOf(2000), totalCount: 2000 });
+    const list = target.querySelector('[data-crafting-browser-list]');
+    const first = rowsIn(target).length;
+    sizeList(list, { scrollTop: first * 50 - 900 });
+    list.dispatchEvent(new globalThis.Event('scroll'));
+    flushSync();
+    assert.equal(rowsIn(target).length, first + BATCH_STEP);
+  });
+
+  it('starts over with no recipes at all, and shows the empty text', async () => {
+    const target = await harness.mount({ recipes: [], totalCount: 0, resetToken: 0 });
+    await harness.setProps({ resetToken: 1 });
+    assert.ok(target.querySelector(':scope [data-crafting-browser-empty]') !== null);
+    assert.ok(target.querySelector(':scope [data-crafting-browser-list]') === null);
+  });
+
+  it('steps up from the last row to the row before it', async () => {
+    const target = await harness.mount({ recipes: recipesOf(3), totalCount: 3 });
+    const button = target.querySelector(':scope [data-recipe-id="r2"] .crafting-recipe-row-main');
+    button.focus();
+    const event = pressKey(button, 'ArrowUp');
+    await settle();
+    assert.ok(event.defaultPrevented, 'the key is taken');
+    assert.equal(focusedId(), 'r1');
+  });
+
+  it('leaves the arrow keys alone with Alt, Ctrl or Meta held', async () => {
+    const target = await harness.mount({ recipes: recipesOf(3), totalCount: 3 });
+    const input = target.querySelector(':scope .crafting-browser-search input');
+    const button = target.querySelector(':scope [data-recipe-id="r1"] .crafting-recipe-row-main');
+    for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+      input.focus();
+      assert.ok(!pressKey(input, 'ArrowDown', { [modifier]: true }).defaultPrevented, modifier);
+      button.focus();
+      assert.ok(!pressKey(button, 'ArrowUp', { [modifier]: true }).defaultPrevented, modifier);
+      await settle();
+      assert.equal(focusedId(), 'r1', modifier);
+    }
+  });
+});
+
+describe('recipeListWindow', () => {
+  it('asks for more only within reach of the end, at the boundary and not past it', () => {
+    const at = (remaining) => ({ scrollTop: 0, clientHeight: 100, scrollHeight: 100 + remaining });
+    assert.equal(nearEnd(at(400)), true);
+    assert.equal(nearEnd(at(401)), false);
+    assert.equal(nearEnd({ scrollTop: 0, clientHeight: 0, scrollHeight: 10 }), false);
+  });
+
+  it('keeps the count for an index that is not a row', () => {
+    assert.equal(renderedThrough(60, NaN, 400), 60);
+    assert.equal(renderedThrough(60, 400, 400), 60, 'the index equal to the total is past the end');
+    assert.equal(renderedThrough(60, -1, 400), 60);
+    assert.equal(renderedThrough(60, 399, 400), 400, 'the last row draws the list to its end');
+    assert.equal(renderedThrough(60, 59, 400), 60, 'a drawn row changes nothing');
   });
 });

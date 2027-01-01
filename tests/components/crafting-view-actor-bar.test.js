@@ -165,6 +165,34 @@ describe('CraftingView ↔ actor bar wiring', () => {
       assert.match(target.querySelector('[data-crafting-browser-count]').textContent, /2000/);
     });
 
+    it('draws as many rows again after a visit to the shopping page, and starts over on a new search', async () => {
+      const { services, target } = await mountLong();
+      const list = target.querySelector(':scope [data-crafting-browser-list]');
+      const sizeList = (scrollTop) =>
+        Object.defineProperties(list, {
+          scrollHeight: { get: () => list.children.length * 50, configurable: true },
+          clientHeight: { value: 800, configurable: true },
+          scrollTop: { value: scrollTop, writable: true, configurable: true },
+        });
+      for (let step = 0; step < 3; step += 1) {
+        sizeList(list.children.length * 50 - 900);
+        list.dispatchEvent(new globalThis.Event('scroll'));
+        await settle();
+      }
+      const drawn = rows(target).length;
+      assert.ok(drawn > 120, 'the list was drawn well down');
+      assert.equal(services.crafting.renderedRows, drawn, 'the store is told how far');
+      services.crafting.setScreen('shopping');
+      await settle();
+      assert.ok(target.querySelector(':scope [data-crafting-browser-list]') === null);
+      services.crafting.setScreen('library');
+      await settle();
+      assert.equal(rows(target).length, drawn, 'the page comes back as long as it left');
+      services.crafting.setSearch('Recipe');
+      await settle();
+      assert.ok(rows(target).length < drawn, 'a new search starts the list over, though all match');
+    });
+
     it('keeps the rows drawn across a reload, and starts over when the search changes', async () => {
       const { services } = await mountLong();
       services.crafting.setRenderedRows(180);

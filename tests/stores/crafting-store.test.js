@@ -314,8 +314,10 @@ describe('craftingStore', () => {
     const store = createCraftingStore({ services });
     await store.load();
 
+    const epoch = store.listEpoch;
     store.setCraftableOnly(true);
     flushSync();
+    assert.ok(store.listEpoch > epoch, 'the filter starts the list over');
 
     assert.deepEqual(
       store.visibleRecipes.map((entry) => entry.id),

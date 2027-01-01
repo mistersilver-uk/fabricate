@@ -251,6 +251,21 @@
     return next;
   });
 
+  // A recipe request opens on the library page. Turning there before Back reads the screens
+  // makes the request one step, so Back returns to where the player was and not to a shopping
+  // page they never chose.
+  let turnedRequestId = null;
+  $effect.pre(() => {
+    const request = startingSelection;
+    if (!request?.recipeId || request.tab !== 'crafting' || request.requestId === turnedRequestId) {
+      return;
+    }
+    turnedRequestId = request.requestId;
+    untrack(() => {
+      if (services?.crafting?.screen === 'shopping') services.crafting.setScreen?.('library');
+    });
+  });
+
   let shell = $state(null);
   let content = $state(null);
   const back = createPlayerBackNavigation(() => ({

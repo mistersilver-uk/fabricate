@@ -57,6 +57,15 @@ describe('resolveStartingRecipe', () => {
     assert.deepEqual(resolveStartingRecipe(filtered), { recipeId: 'recipe-3', index: null });
   });
 
+  it('places the first recipe at index 0, which is a place and not no place', () => {
+    const start = resolveStartingRecipe({
+      recipeId: 'recipe-0',
+      summaries: recipes,
+      visibleRecipes: recipes,
+    });
+    assert.deepEqual(start, { recipeId: 'recipe-0', index: 0 });
+  });
+
   it('answers null for a recipe the listing does not carry, and for no id', () => {
     const args = { summaries: recipes, visibleRecipes: recipes };
     assert.equal(resolveStartingRecipe({ ...args, recipeId: 'recipe-hidden' }), null);
