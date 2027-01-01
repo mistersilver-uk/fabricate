@@ -20,6 +20,8 @@ describe('the rows of the shopping page', () => {
         name: localize('FABRICATE.App.Crafting.Shopping.RecipeMissing'),
         img: null,
         status: '',
+        requirementGap: null,
+        redacted: false,
         missing: true,
       },
       {
@@ -28,10 +30,27 @@ describe('the rows of the shopping page', () => {
         name: 'Rope',
         img: 'rope.webp',
         status: 'available',
+        requirementGap: null,
+        redacted: false,
         missing: false,
       },
     ]);
     assert.deepEqual(enrichShoppingEntries(null, listing, localize), []);
+
+    const gap = { kind: 'tool', name: 'Anvil' };
+    const [short, hidden] = enrichShoppingEntries(
+      [
+        { recipeId: 's', quantity: 1 },
+        { recipeId: 'h', quantity: 1 },
+      ],
+      [
+        { id: 's', name: 'Spade', requirementGap: gap },
+        { id: 'h', name: 'Hidden', redaction: { redacted: true } },
+      ],
+      localize
+    );
+    assert.deepEqual([short.requirementGap, short.redacted], [gap, false]);
+    assert.deepEqual([hidden.requirementGap, hidden.redacted], [null, true]);
   });
 
   it('lists a cost the character can afford in neither section', () => {
