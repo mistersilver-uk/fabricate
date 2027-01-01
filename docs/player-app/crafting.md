@@ -7,7 +7,13 @@ parent: Player App
 
 # Crafting Details
 
-Select a recipe on the **Crafting** tab and press a component you will spend, a Tool you need or an item you will get.
+No recipe is open at first.
+Select one and its details open in a pane between the recipe list and the shopping list.
+Close the pane with the button in its corner.
+Escape closes an open window first, then the pane.
+In a narrow window, opening a recipe scrolls to its details.
+
+With a recipe open on the **Crafting** tab, press a component you will spend, a Tool you need or an item you will get.
 A window opens that says what the item is and what part it plays in this craft.
 Close it with **Close** or Escape, and focus returns to the row you pressed.
 
@@ -60,7 +66,9 @@ Your GM always sees the real item.
 
 The run summary lists everything your last craft gave you, including any currency and recipes, with the amount that craft gave rather than the total you now hold.
 If the craft used up a one-use scroll, the summary stays on screen with the recipe's name until you dismiss it or pick another recipe.
-The summary shows only for the character who crafted.
+The run summary shows at the top of the pane, and only for the character who crafted.
+Closing the pane dismisses it, unless the craft is still running.
+To craft again, use the **Craft** button in the recipe's header.
 When a craft makes a secret result for your character, the run summary shows a notice, "You discovered" and the item's name.
 It also says what you knew it as, and **View details** opens the item's window.
 From then on the row shows the real item for that character, with a **Discovered** chip in its window.
