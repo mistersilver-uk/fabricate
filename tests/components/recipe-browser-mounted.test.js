@@ -509,7 +509,10 @@ describe('RecipeBrowser mounted behavior', () => {
   it('nests a child under its parent, and choosing the parent lists the child’s recipe', async () => {
     const filed = (id, category, categoryParent, categoryRank) =>
       recipe({ id, category, categoryLabel: category, categoryParent, categoryRank });
-    const summaries = [filed('r-blade', 'Blades', 'Smithing', 1), filed('r-salve', 'Salves', '', 2)];
+    const summaries = [
+      filed('r-blade', 'Blades', 'Smithing', 1),
+      filed('r-salve', 'Salves', '', 2),
+    ];
     const chosen = [];
     const choose = (key) => {
       chosen.push(key);
@@ -530,7 +533,10 @@ describe('RecipeBrowser mounted behavior', () => {
     await Promise.resolve();
     assert.deepEqual(chosen, ['smithing']);
     const listed = summaries.filter((summary) => matchesCategory(summary, chosen[0]));
-    assert.deepEqual(listed.map((summary) => summary.id), ['r-blade']);
+    assert.deepEqual(
+      listed.map((summary) => summary.id),
+      ['r-blade']
+    );
 
     chooseSelectOption(target, trigger, 'blades');
     await Promise.resolve();
