@@ -35,6 +35,9 @@ const STATIC_TABINDEX_ZERO = /=\s*["']0["']/u;
 /** An ACTIVE opt-out: `data-keyboard-focus="false"`. */
 const OPTED_OUT = /=\s*["']false["']/u;
 
+/** The marker above a target that must not declare itself, whose reason names keyboard focus. */
+const EXEMPT_ABOVE = /ratchet-exempt\(design-system\):.*keyboard focus/u;
+
 /** The declaration this whole file is about. */
 const DECLARATION = 'data-keyboard-focus';
 
@@ -56,6 +59,8 @@ function focusPopulations(corpus = templates()) {
         tag: element.name,
         declared,
         line: source.slice(0, element.start).split('\n').length,
+        // A marker line directly above records why this target must not declare itself.
+        exempt: EXEMPT_ABOVE.test(source.slice(0, element.start).trimEnd().split('\n').pop()),
       };
 
       // (c) the shipped clause: a programmatic focus target.
@@ -144,9 +149,9 @@ describe('design system: a programmatic focus target declares itself focused to 
   });
 
   it('finds no non-form focus target that fails to declare itself', () => {
-    const undeclared = undeclaredIn(focusPopulations().negativeOne).map(
-      (target) => `${target.file} <${target.tag}>`
-    );
+    const undeclared = undeclaredIn(
+      focusPopulations().negativeOne.filter((target) => !target.exempt)
+    ).map((target) => `${target.file} <${target.tag}>`);
     assert.deepEqual(
       undeclared,
       [],

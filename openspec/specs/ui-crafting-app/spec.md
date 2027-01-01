@@ -29,6 +29,11 @@ The unified window holds five shared read-model stores — `crafting`, `inventor
 Which store a given change reaches is a claim about rendered behaviour, so it MUST be proved by MOUNTING the shell and driving one single-domain change per domain, with the expectation computed from the shipped domain-to-consumer mapping rather than restated as a second table.
 A source-text guard cannot see it: the subscription sites sit within a few hundred characters of one another, so a windowed text match is satisfied by any of them.
 
+### Back
+
+The player window's top bar (`ActorSelectTopBar`) offers Back beside the actor picker on every tab the bar shows on, returning to the previous tab with its scroll positions and undoing nothing.
+The shell's Back requirement in `design-system/spec.md` holds its rules; Crafting's own screens join the history in a later change.
+
 ### Actor and Sources
 
 - A persistent app header appears above the tab content and replaces separate
