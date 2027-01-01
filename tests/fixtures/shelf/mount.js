@@ -11,8 +11,10 @@ const CASES = Object.freeze([
   ['few', 2, 'ltr'],
   ['mid', 4, 'ltr'],
   ['rtl', 12, 'rtl'],
+  ['long', 12, 'ltr'],
 ]);
 
+const LONG_HINT = 'A hint that runs on far past any room the row could give it';
 const presses = [];
 const cases = {};
 
@@ -26,6 +28,7 @@ for (const [name, count, dir] of CASES) {
     target,
     props: {
       count,
+      ...(name === 'long' && { hint: LONG_HINT }),
       onViewAll: () => {
         presses.push(name);
       },

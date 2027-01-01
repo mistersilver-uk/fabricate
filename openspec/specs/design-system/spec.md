@@ -4236,12 +4236,15 @@ Crafting's routed-by-check tiers and salvage's routed body compose `OutcomeLadde
 
 A titled row of items that scrolls sideways MUST render through `<Shelf>` (`src/ui/svelte/components/Shelf.svelte`), which draws nothing when it holds no items.
 It MUST draw a region named by a real heading of the caller's `level` (2 to 6, any other value drawing 2), an optional one-line `hint` beside the title, and a track drawn as a list, one list item per item, by the caller's `item(item, index)` snippet.
-It MUST draw at most 12 items; the View all button, drawn only when the caller gives `onViewAll`, names the count of every item and not of those drawn, and carries the shelf's title in its accessible name.
+It MUST draw at most 12 items; the View all button, drawn only when the caller gives `onViewAll` and drawing the layer-group glyph before its words, names the count of every item and not of those drawn, and carries the shelf's title in its accessible name.
 The previous and next buttons MUST be drawn only while the items overflow the track, each an icon button named with the shelf's title and unavailable at its own end, and MUST follow a resize of the track or of an item and a change of items.
 A press moves the track by about a page of whole items and lands on an item's start edge, smoothly unless the reader prefers reduced motion, and in a right-to-left track the arrows and the start edge mirror.
 The track MUST snap to whole items, and MUST NOT draw a scrollbar.
-Left and Right MUST move focus to the neighbouring item's first control without wrapping, mirrored in a right-to-left track, and MUST NOT act while a text control holds focus, with a modifier held, once another handler has prevented the key, or during a composition.
+Left and Right MUST move focus to the first control of the next item that has one, without wrapping, mirrored in a right-to-left track, and MUST NOT act while a text control, a range or radio input, or a control or descendant with the role slider, spinbutton, radio, tab, menu or listbox holds focus, with a modifier held, once another handler has prevented the key, or during a composition.
 An item's controls stay in the Tab order, and focus that reaches an item scrolls it wholly into view.
+An arrow that leaves while it holds focus hands focus to View all, else to the first item's control.
+The hint keeps a floor of 8ch, ellipsizes before the title wraps, and is written in full as its `title`, inked `--fab-text-muted` at no less than 4.5:1 on each pane ground.
+The track clips a focus ring that reaches more than 4px outside an item.
 The shelf's spacing comes from the `--fab-space-*` tokens and the item width is the caller's `itemWidth`, capped at 86% of the track, so no caller sets a radius, fill or gap.
 It is not published to companions.
 

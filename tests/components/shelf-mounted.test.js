@@ -292,6 +292,87 @@ describe('Shelf keys', () => {
   });
 });
 
+describe('Shelf keys between differently built items', () => {
+  const press = (target, key = 'ArrowRight') => {
+    const event = new globalThis.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+    target.dispatchEvent(event);
+    return event;
+  };
+  const focused = () => document.activeElement?.dataset.item;
+  const build = (render) => createRawSnippet((entry) => ({ render: () => render(entry().id) }));
+
+  it('skips an item with no control', async () => {
+    const mixed = build((id) =>
+      id === 'item-1'
+        ? '<span>No control</span>'
+        : `<button type="button" data-item="${id}">x</button>`
+    );
+    const root = await harness.mount(props({ item: mixed }));
+    root.querySelector('[data-item="item-0"]').focus();
+    press(document.activeElement);
+    assert.equal(focused(), 'item-2');
+    press(document.activeElement, 'ArrowLeft');
+    assert.equal(focused(), 'item-0');
+  });
+
+  it("goes from a card's second control to the next card's first", async () => {
+    const card = build(
+      (id) =>
+        `<div><button type="button" data-item="${id}">a</button><button type="button" data-item="${id}-more">b</button></div>`
+    );
+    const root = await harness.mount(props({ item: card }));
+    root.querySelector('[data-item="item-0-more"]').focus();
+    press(document.activeElement);
+    assert.equal(focused(), 'item-1');
+  });
+
+  const OWNERS = {
+    range: (id) => `<input type="range" data-item="${id}" />`,
+    radio: (id) => `<input type="radio" data-item="${id}" />`,
+    slider: (id) => `<div role="slider" tabindex="0" data-item="${id}"></div>`,
+    spinbutton: (id) => `<div role="spinbutton" tabindex="0" data-item="${id}"></div>`,
+    'radio role': (id) => `<div role="radio" tabindex="0" data-item="${id}"></div>`,
+    tab: (id) => `<div role="tab" tabindex="0" data-item="${id}"></div>`,
+    'menu item': (id) =>
+      `<div role="menu"><div role="menuitem" tabindex="0" data-item="${id}"></div></div>`,
+    option: (id) =>
+      `<div role="listbox"><div role="option" tabindex="0" data-item="${id}"></div></div>`,
+  };
+  for (const [name, render] of Object.entries(OWNERS)) {
+    it(`leaves Left and Right to a ${name}`, async () => {
+      const root = await harness.mount(props({ item: build(render) }));
+      const control = root.querySelector('[data-item="item-0"]');
+      control.focus();
+      assert.ok(!press(control).defaultPrevented);
+      assert.equal(focused(), 'item-0');
+    });
+  }
+});
+
+describe('Shelf focus when the arrows leave', () => {
+  async function holdNext(over) {
+    const root = await harness.mount(props(over));
+    const track = trackOf(root);
+    lay(track);
+    await settled();
+    arrows(root)[1].focus();
+    lay(track, { client: 300, scroll: 300 });
+    await settled();
+    return root;
+  }
+
+  it('hands focus to View all when the shelf has one', async () => {
+    const root = await holdNext({ onViewAll: () => {} });
+    const onViewAll = document.activeElement === root.querySelector('.fabricate-button');
+    assert.ok(onViewAll);
+  });
+
+  it("hands focus to the first item's control otherwise", async () => {
+    await holdNext({});
+    assert.equal(document.activeElement?.dataset.item, 'item-0');
+  });
+});
+
 describe('Shelf teardown', () => {
   it('disconnects every observer when unmounted', async () => {
     await harness.mount(props());

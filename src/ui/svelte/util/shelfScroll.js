@@ -44,13 +44,33 @@ export function intoViewDelta(track, item) {
   return box.right > high ? box.right - high : 0;
 }
 
+/** The selector of controls that own Left and Right themselves, or hold a descendant that does. */
+const ARROW_OWNERS = [
+  'input[type="range"]',
+  'input[type="radio"]',
+  '[role="slider"]',
+  '[role="spinbutton"]',
+  '[role="radio"]',
+  '[role="tab"]',
+  '[role="menu"]',
+  '[role="listbox"]',
+].join(', ');
+
+/** Whether `target` is, or sits inside, a control of `track` that uses Left and Right itself. */
+export function ownsArrowKeys(track, target) {
+  const owner = target.closest?.(ARROW_OWNERS);
+  return Boolean(owner) && track.contains(owner);
+}
+
 /**
  * The item a page step lands on: the first whole item at the start edge, moved by as many items as
- * fit across the track, never past either end.
+ * fit across the track, never past either end. Progress is read along the reading direction, so a
+ * right-to-left track steps as a left-to-right one does.
  */
 export function pageTarget(track, direction) {
   const items = [...track.children];
-  const first = items.findIndex((item) => startDelta(track, item) >= -EDGE);
+  const sign = isRtl(track) ? -1 : 1;
+  const first = items.findIndex((item) => sign * startDelta(track, item) >= -EDGE);
   const current = first === -1 ? items.length - 1 : first;
   const pitch =
     items.length > 1

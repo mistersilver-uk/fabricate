@@ -2,7 +2,12 @@
 <script>
   import Shelf from '../../../src/ui/svelte/components/Shelf.svelte';
 
-  let { count = $bindable(0), itemWidth = 200, onViewAll = undefined } = $props();
+  let {
+    count = $bindable(0),
+    itemWidth = 200,
+    hint = 'Yours to open',
+    onViewAll = undefined,
+  } = $props();
 
   const items = $derived(Array.from({ length: count }, (_, at) => ({ id: `item-${at}` })));
 
@@ -15,4 +20,4 @@
   <button type="button" class="card" data-item={entry.id}>{entry.id}</button>
 {/snippet}
 
-<Shelf title="Crafting systems" hint="Yours to open" {items} {itemWidth} {onViewAll} item={card} />
+<Shelf title="Crafting systems" {hint} {items} {itemWidth} {onViewAll} item={card} />
