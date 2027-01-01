@@ -14,6 +14,7 @@
   | `announcement` | localized string | `''` | Wins over the open-chooser sentence in the live region. |
   | `panelId` | DOM id | `null` | The id the open slot's panel takes. |
   | `choices` | craftability `ingredientChoices` | `[]` | A group's `option` entry becomes its band, or its slot's alternatives; other kinds are ignored here. |
+  | `nested` | boolean | `false` | Draws the region without its own card, for a rail inside a step's card. |
 
   Snippets:
   - `chooser(slot)` — the open slot's panel content beneath its alternatives; omitted when it has none.
@@ -45,7 +46,7 @@
   import Button from '../../../components/Button.svelte';
   import ChoiceBand from '../../../components/ChoiceBand.svelte';
   import RequirementChooser from '../../../components/RequirementChooser.svelte';
-  import Kicker from '../../../components/Kicker.svelte';
+  import InspectorCard from '../../../components/InspectorCard.svelte';
   import KickerHeading from '../../../components/KickerHeading.svelte';
 
   let {
@@ -60,6 +61,8 @@
     onChooseOption = null,
     onPickForMe = null,
     chooser = null,
+    // Inside a step's card the rail is a plain region, because a card never contains a card.
+    nested = false,
   } = $props();
 
   const items = $derived(Array.isArray(slots) ? slots : []);
@@ -298,12 +301,13 @@
   });
 </script>
 
-{#if items.length > 0}
-  <section class="requirement-rail" data-recipe-section="requirement-rail">
+{#snippet region()}
+  <div class="requirement-rail-body">
     <div class="requirement-rail-header">
-      <Kicker as="p">
-        {localize('FABRICATE.App.Crafting.Slots.Title')}
-      </Kicker>
+      <KickerHeading
+        label={localize('FABRICATE.App.Crafting.Slots.Title')}
+        hint={readOnly ? '' : localize('FABRICATE.App.Crafting.Slots.Hint')}
+      />
       {#if canPickForMe}
         <!-- No aria-label: the visible span names the button and `title` carries the hint, so
              the accessible name contains the visible label (WCAG 2.5.3). -->
@@ -328,8 +332,6 @@
             : 'FABRICATE.App.Crafting.Slots.ReadOnly'
         )}
       </p>
-    {:else}
-      <p class="requirement-rail-hint">{localize('FABRICATE.App.Crafting.Slots.Hint')}</p>
     {/if}
 
     <!-- Before the tiles, so assistive tech reaches the cause before the requirements it
@@ -384,11 +386,26 @@
     <p class="visually-hidden" role="status" aria-live="polite" data-requirement-rail-live>
       {liveText}
     </p>
-  </section>
+  </div>
+{/snippet}
+
+{#if items.length > 0}
+  {#if nested}
+    <section data-recipe-section="requirement-rail">
+      {@render region()}
+    </section>
+  {:else}
+    <InspectorCard
+      data-recipe-section="requirement-rail"
+      ariaLabel={localize('FABRICATE.App.Crafting.Slots.Title')}
+    >
+      {@render region()}
+    </InspectorCard>
+  {/if}
 {/if}
 
 <style>
-  .requirement-rail {
+  .requirement-rail-body {
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-chip);

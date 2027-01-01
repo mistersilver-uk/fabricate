@@ -1207,7 +1207,7 @@
         "Io": {
           "Essences": "Essences",
           "Tools": "Tools",
-          "Output": "Produces",
+          "Output": "What you get",
           "Have": "Have",
           "Need": "Need",
           "Missing": "Missing",
@@ -1229,11 +1229,7 @@
           "GroupRolledAnyOne": "One of these, by roll",
           "GroupRolledUpTo": "Up to {count} of these, by roll",
           "Columns": {
-            "Essence": "Essence",
-            "Tool": "Tool",
-            "Status": "Status",
-            "Output": "Item",
-            "Amount": "Amount"
+            "Essence": "Essence"
           }
         },
         "Slots": {
@@ -1308,6 +1304,7 @@
           "Title": "This craft will use",
           "Empty": "This craft doesn't use any components.",
           "Owned": "You own {count}.",
+          "OwnedShort": "You own {count}, {missing} more needed.",
           "StillToChoose": "Still to choose: {items}.",
           "Overshoot": "{essence}: {amount} more than required"
         },

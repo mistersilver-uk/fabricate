@@ -119,6 +119,17 @@ describe('Crafting tab item details: keyboard and reloads', () => {
     assert.ok(document.activeElement === opener, 'focus is back on the row');
   });
 
+  it('draws each result as a row whose button is a keyboard stop that opens its details', async () => {
+    const target = await mountWith([detailed(entries())]);
+    const opener = row(target, 'result:r1');
+    assert.ok(opener.matches('[data-io-group="outputs"] .fabricate-list-row button'));
+    assert.equal(opener.getAttribute('data-keyboard-focus'), 'true');
+    opener.focus();
+    assert.ok(document.activeElement === opener, 'the row takes focus');
+    await press(opener);
+    assert.ok(Boolean(modal()), 'activating it opens the details');
+  });
+
   it('returns focus to the row after a reload that keeps the key', async () => {
     const target = await mountWith([detailed(entries())]);
     await openFromRow(target, 'result:r1');

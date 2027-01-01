@@ -1019,6 +1019,19 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   routedByIngredients, routedByCheck, progressive, iterative), so each resolution mode renders
   its own body (ingredient sets, routed-by-check outcome-tier table, progressive
   body, iterative recipe body, etc.).
+- In the simple and ingredient-routed bodies, every section of the detail is a card with its heading inside it, in this order: What you get, Requirements, This craft will use, Tools.
+  A section with nothing to show draws no card.
+  Inside a step's card the same sections draw their heading and rows without a box, because a card never contains a card; only the essence table of an older recipe keeps its frame there.
+  A recipe of several steps draws What you get last, beneath the steps, because it is the final step's product.
+  The bodies routed by check, progressive and iterative draw the same cards for the sections they share.
+  - What you get lists each result as a full row of art, name and amount, and a result with details opens them.
+    A choice group is a labelled well over its alternatives.
+  - Requirements carries its hint ("Choose what this craft will use for each requirement.") beside its heading, and "Pick for me" in the same row.
+    The tiles, the alternatives chooser and the essence pool all open inside this one card, beneath the tiles.
+  - This craft will use lists a row per planned item with its art, name, "You own N." and the quantity, and a row whose quantity exceeds what is held says how many more are needed.
+  - Tools lists a row per required tool with its availability chip, and an "Any one of" group marks each alternative Have or Missing.
+    A tool with details opens them.
+  - A recipe routed by ingredients keeps its routing hint and set selector above these sections.
 - The iterative recipe body has two faces.
   - Before a workpiece exists, the body shows:
     - the requirements and the ingredient set;

@@ -55,10 +55,10 @@ function dynamicToneOf(tag) {
 }
 
 describe('the tone map — its landed domain', () => {
-  it('is read by the twenty files retaining mapped status chips', () => {
+  it('is read by the twenty-one files retaining mapped status chips', () => {
     assert.equal(
       MAP_READERS.length,
-      20,
+      21,
       'the number of files importing the tone map moved. A file JOINING it is a later phase ' +
         'converting more sites and this pin moves with it; a file LEAVING it is a converted ' +
         'site that must be checked for chips that bypass the map or a projected tone bound ' +
