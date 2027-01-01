@@ -108,8 +108,8 @@ describe('RecipeDetail mounted behavior', () => {
       // The header renders for every mode; the body is keyed to the mode token.
       assert.ok(target.querySelector('[data-recipe-header]'), 'shared header rendered');
       assert.ok(
-        target.querySelector('.crafting-detail-mode-chip'),
-        'a non-redacted recipe still shows its mode chip'
+        target.querySelector('[data-recipe-filed]'),
+        'a non-redacted recipe names where it is filed'
       );
       assert.ok(
         target.querySelector(`[data-recipe-detail-mode="${testCase.mode}"]`),
@@ -843,11 +843,9 @@ describe('RecipeDetail mounted behavior', () => {
     });
 
     assert.ok(target.querySelector('[data-recipe-teaser]'), 'teaser hint rendered');
-    // The mode chip reveals the crafting mechanism.
-    assert.ok(
-      target.querySelector('.crafting-detail-mode-chip') === null,
-      'no mode chip leaks the crafting mechanism on a discovery teaser'
-    );
+    // A teaser offers no action and states no shortfall.
+    assert.ok(!target.querySelector('[data-recipe-actions]'), 'no action row on a teaser');
+    assert.ok(!target.querySelector('[data-recipe-duration]'), 'and no time leaks');
     // None of the body detail (sections, IO, outcome tiers, craft button) leaks.
     assert.ok(
       target.querySelector('[data-recipe-section]') === null,
@@ -1132,7 +1130,7 @@ describe('RecipeDetail mounted behavior', () => {
     assert.equal(primaryButtons(target).length, 0, 'and no second-choice primary in its place');
   });
 
-  it('moves the status onto a thumbnail pip and drops the header badge when uncraftable', async () => {
+  it('adds a thumbnail pip and keeps the worded header badge when uncraftable', async () => {
     const blocked = recipe({
       browseStatus: 'missingMaterials',
       blockingReasons: ['You are missing some required materials.'],
@@ -1160,8 +1158,8 @@ describe('RecipeDetail mounted behavior', () => {
     assert.equal(pip.getAttribute('data-crafting-status'), 'missingMaterials');
     assert.equal(chipGroundAlpha(pip, THEMES), 1, 'opaque over the artwork it covers');
     assert.ok(
-      header.querySelector('.player-detail-header-meta [data-crafting-status]') === null,
-      'the labelled status badge is dropped in favour of the pip'
+      Boolean(header.querySelector('.player-detail-header-meta [data-crafting-status]')),
+      'the labelled status badge stays beside the pip, as the row keeps it'
     );
     // The well is a non-blocking `Notice`.
     assert.equal(
@@ -1230,7 +1228,7 @@ describe('RecipeDetail mounted behavior', () => {
     assert.ok(!header.querySelector('[data-crafting-status]'), 'no ready chip and no status pip');
     assert.ok(!header.querySelector('.crafting-detail-pip'));
     assert.ok(!header.querySelector('[data-recipe-blocking]'), 'and no invented shortfall');
-    assert.ok(Boolean(header.querySelector('.crafting-detail-mode-chip')), 'the facts remain');
+    assert.ok(Boolean(header.querySelector('[data-recipe-filed]')), 'the facts remain');
   });
 
   it('keeps the labelled status badge (no pip) for a craftable recipe', async () => {

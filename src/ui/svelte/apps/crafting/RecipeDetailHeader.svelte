@@ -1,16 +1,21 @@
 <!-- Svelte 5 runes mode -->
 <!--
   RecipeDetailHeader is the shared header for every recipe-detail mode: the identity row with the
-  pane's one Craft primary, the flavor text, and the blocking-reasons callout (when the recipe is
-  not craftable). For a redaction teaser it shows only the generic identity + a discovery hint —
-  never any ingredient/result detail.
+  pane's one Craft primary and its chips (where the recipe is filed, its time and its status), the
+  flavor text, the Favourite and Add to shopping list actions, and the blocking-reasons callout
+  (when the recipe is not craftable), which names a shortfall and offers Add to shopping list in
+  place of the action row's. For a redaction teaser it shows only the generic identity + a
+  discovery hint — never any ingredient/result detail, action or shortfall.
 
   Props: `recipe`, `authorityRefusal` (the localized refusal, or `''`), `canCraft` (the live
   craftability: `true`, `false`, or `null` when nothing evaluated it), `craftLabel` (the commit
   verb, or `''` when it is unavailable, which renders no primary), `busy`, `onCraft`, and
   `primaryIcon` / `primaryHook` (the primary's glyph and `data-*` hook when it is not the Craft
   verb: a hook names a primary that rolls nothing, so it takes no roll-prompt origin), and
-  `choiceReason` (the localized reason a chosen short band frame blocks the craft, or `''`).
+  `choiceReason` (the localized reason a chosen short band frame blocks the craft, or `''`),
+  `requirementGap` (the library row's gap tokens, so both word a status alike), `favourite`,
+  `favouriteLocked` (the viewer may not change this character's favourites), and
+  `onToggleFavourite` / `onAddToShoppingList`, each called with the recipe's id.
   An iterative recipe holding a workpiece (`recipe.iterative.workpiece`) is mid-work, so the header
   states no status, scrim or blocker for it.
 -->
@@ -20,9 +25,15 @@
   import { localize } from '../../util/foundryBridge.js';
   import { withRollPromptOrigin } from '../../util/rollPromptOrigin.js';
   import { statusChipTone } from '../../util/statusChipTone.js';
+  import Button from '../../components/Button.svelte';
   import Chip from '../../components/Chip.svelte';
   import Notice from '../../components/Notice.svelte';
-  import { craftingRecipeStatus } from '../../util/craftingRecipeStatus.js';
+  import {
+    craftingRecipeStatus,
+    craftingRowStatusLabel,
+    craftingShortfallLabel,
+    shortfallOffersShopping,
+  } from '../../util/craftingRecipeStatus.js';
   import {
     BROWSE_BLOCKING_REASON_KEYS,
     CRAFTING_BROWSE_STATUS,
@@ -39,10 +50,35 @@
     primaryIcon = '',
     primaryHook = '',
     choiceReason = '',
+    requirementGap = null,
+    favourite = false,
+    favouriteLocked = false,
+    onToggleFavourite = null,
+    onAddToShoppingList = null,
   } = $props();
 
+  const id = $derived(String(recipe?.id ?? ''));
   const name = $derived(String(recipe?.name ?? ''));
-  const modeLabel = $derived(String(recipe?.modeLabel ?? ''));
+  // Where the recipe is filed: its system, then its category under any parent. `general` is the
+  // default bucket and names nothing.
+  const categoryPath = $derived.by(() => {
+    const category = String(recipe?.category ?? '');
+    if (!category || category === 'general') return '';
+    const label = String(recipe?.categoryLabel ?? '');
+    const parent = String(recipe?.categoryParent ?? '');
+    return parent
+      ? localize('FABRICATE.App.Crafting.Detail.CategoryPath', { parent, category: label })
+      : label;
+  });
+  const systemName = $derived(String(recipe?.systemName ?? ''));
+  const filed = $derived(
+    systemName && categoryPath
+      ? localize('FABRICATE.App.Crafting.Detail.Filed', {
+          system: systemName,
+          category: categoryPath,
+        })
+      : systemName || categoryPath
+  );
   const flavor = $derived(String(recipe?.flavor ?? ''));
   const redacted = $derived(recipe?.redaction?.redacted === true);
   // The listing bakes its status once, while the player's own choices re-evaluate craftability, so
@@ -91,9 +127,20 @@
   // truth, mirroring the RecipeListRow treatment.
   const uncraftable = $derived(descriptor.tone === 'danger' && !working);
   const statusLabel = $derived(localize(descriptor.labelKey));
+  // The chip words the status as the library row does, from the same baked status and gap.
+  const rowLabel = $derived(craftingRowStatusLabel({ browseStatus: status, requirementGap }));
+  const chipLabel = $derived(localize(rowLabel.key, rowLabel.data));
+  // A shortfall the listing baked is named from its gap; one only the live reading found names
+  // nothing the row knows, so it keeps the generic reason.
+  const shortfall = $derived(
+    !redacted && !working && status === CRAFTING_BROWSE_STATUS.MISSING_MATERIALS
+  );
+  const gap = $derived(status === listedStatus ? requirementGap : null);
+  const shortfallLabel = $derived(shortfall ? craftingShortfallLabel(gap) : null);
   // An unmet Character Prerequisite is stated once, by the iterative body beneath.
   const blockingReasons = $derived.by(() => {
     if (working || status === CRAFTING_BROWSE_STATUS.PREREQUISITES_UNMET) return [];
+    if (shortfallLabel) return [localize(shortfallLabel.key, shortfallLabel.data)];
     if (status !== listedStatus) return [localize(BROWSE_BLOCKING_REASON_KEYS[status])];
     return Array.isArray(recipe?.blockingReasons) ? recipe.blockingReasons : [];
   });
@@ -108,6 +155,13 @@
   );
   const calloutReasons = $derived(
     [...blockingReasons, working ? '' : choiceReason, refusalLine].filter(Boolean)
+  );
+  const addLabel = $derived(localize('FABRICATE.App.Crafting.Shopping.AddToList'));
+  // While a shortfall is stated, Add to shopping list moves into its notice, or is not offered.
+  const shortfallAction = $derived(
+    shortfall && onAddToShoppingList && shortfallOffersShopping(gap)
+      ? { label: addLabel, onClick: () => onAddToShoppingList(id) }
+      : null
   );
   const primaryLabel = $derived(
     busy && craftLabel ? localize('FABRICATE.App.Crafting.Button.Crafting') : craftLabel
@@ -145,10 +199,10 @@
       {/if}
     {/snippet}
     {#snippet chips()}
-      <!-- The mode and duration chips reveal the crafting mechanism and its timing, so a
-           redacted teaser shows neither; an instant recipe shows no duration at all. -->
-      {#if !redacted && modeLabel}
-        <span class="crafting-detail-mode-chip">{modeLabel}</span>
+      <!-- Where a recipe is filed is not withheld, as its row shows it. The duration reveals its
+           timing, so a redacted teaser shows none; an instant recipe shows no duration at all. -->
+      {#if filed}
+        <Chip density="list" truncate title={filed} data-recipe-filed="">{filed}</Chip>
       {/if}
       {#if !redacted && hasDuration}
         <span
@@ -163,14 +217,15 @@
           <span>{durationTitle}: {durationLabel}</span>
         </span>
       {/if}
-      <!-- Uncraftable moves the status onto the tile's pip, so the labelled chip is dropped. -->
-      {#if !working && !uncraftable && !refusal && !unconfirmed}
+      <!-- An uncraftable recipe also carries its status on the tile's pip, as its row does. -->
+      {#if !working && !refusal && !unconfirmed}
         <Chip
           density="list"
+          truncate
           tone={statusChipTone(descriptor.tone)}
-          icon={descriptor.icon}
+          icon={uncraftable ? '' : descriptor.icon}
           data-crafting-status={status}
-          title={statusLabel}>{statusLabel}</Chip
+          title={chipLabel}>{chipLabel}</Chip
         >
       {/if}
     {/snippet}
@@ -185,6 +240,32 @@
     {#if flavor}
       <p class="crafting-detail-flavor">{flavor}</p>
     {/if}
+
+    <div class="crafting-detail-actions" data-recipe-actions>
+      <Button
+        size="28"
+        icon="fas fa-star"
+        pressed={favourite}
+        unavailable={favouriteLocked}
+        description={favouriteLocked
+          ? localize('FABRICATE.App.Crafting.Browser.FavouriteNotOwner')
+          : ''}
+        data-recipe-favourite=""
+        onclick={() => onToggleFavourite?.(id)}
+      >
+        {localize('FABRICATE.App.Crafting.Detail.Favourite')}
+      </Button>
+      {#if !shortfall && onAddToShoppingList}
+        <Button
+          size="28"
+          icon="fas fa-cart-plus"
+          data-recipe-add-to-list=""
+          onclick={() => onAddToShoppingList(id)}
+        >
+          {addLabel}
+        </Button>
+      {/if}
+    </div>
 
     {#if calloutReasons.length > 0}
       <!-- The shared `Notice`, non-blocking. This well is a `role="status"` region, and `Notice`
@@ -205,6 +286,7 @@
         icon="fas fa-triangle-exclamation"
         title={calloutReasons[0]}
         detail={calloutReasons.slice(1).join(' ')}
+        action={shortfallAction}
         data-recipe-blocking=""
         data-recipe-authority-blocked={refusal ? 'true' : undefined}
       />
@@ -240,17 +322,7 @@
     pointer-events: none;
   }
 
-  .crafting-detail-mode-chip {
-    padding: 1px var(--fab-space-2);
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 600;
-    border: 1px solid var(--fab-border);
-    background: var(--fab-surface-raised);
-    color: var(--fab-text-muted);
-  }
-
-  /* Duration chip: a sibling of the mode chip in the meta row, distinguished by a
+  /* Duration chip: a sibling of the filed chip in the meta row, distinguished by a
      leading clock icon. Shares the pill shape/border so the metadata reads as one row. */
   .crafting-detail-duration-chip {
     display: inline-flex;
@@ -276,6 +348,12 @@
     margin: 0;
     font-size: 13px;
     color: var(--fab-text-muted);
+  }
+
+  .crafting-detail-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--fab-space-2);
   }
 
   .crafting-detail-teaser {

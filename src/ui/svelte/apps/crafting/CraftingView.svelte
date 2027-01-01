@@ -479,6 +479,13 @@
               {activeStepId}
               {displayedStepId}
               {authorityRefusal}
+              requirementGap={selectedSummary?.id === selectedRecipe.id
+                ? selectedSummary.requirementGap
+                : null}
+              favourite={(store?.favouriteIds ?? []).includes(selectedRecipe.id)}
+              favouriteLocked={store?.canEditFavourites === false}
+              onToggleFavourite={(id) => store?.toggleFavourite(id)}
+              onAddToShoppingList={(id) => shoppingUndo?.add(id)}
             />
           {/if}
         </CraftingDetailPane>

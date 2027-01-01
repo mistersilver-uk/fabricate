@@ -57,7 +57,7 @@ const manager = {
 };
 
 function wire() {
-  const chosen = { gathering: '', crafting: '', sources: [] };
+  const chosen = { gathering: '', crafting: '', sources: [], favourites: [] };
   const calls = { list: 0 };
   const services = {
     listSelectableActors: () => ACTORS,
@@ -76,6 +76,11 @@ function wire() {
       chosen.sources = ids ?? [];
     },
     getRecipeManager: () => manager,
+    getFavouriteRecipeIds: () => chosen.favourites,
+    toggleFavouriteRecipe: (id, { favourite }) => {
+      chosen.favourites = favourite ? [...chosen.favourites, id] : [];
+      return chosen.favourites;
+    },
     getCraftingSourceActors: () => [{ id: 'actor-x', items: [] }],
     notify: () => {},
     craftErrorMessage: () => '',
@@ -212,6 +217,23 @@ describe('Crafting undo notice over the real store (mounted)', () => {
     assert.equal(calls.list > loads, true);
     await undo(target);
     assert.deepEqual(listOf(store), []);
+  });
+
+  it('adds from the details pane through the same notice, and favourites from there', async () => {
+    const { target, store } = await start();
+    store.select('b');
+    await settle();
+    const pane = target.querySelector(':scope [data-recipe-header]');
+    await click(pane.querySelector(':scope [data-recipe-add-to-list]'));
+    assert.equal(detailOf(target).includes(ingots(1)), true);
+    await undo(target);
+    assert.deepEqual(listOf(store), []);
+    await click(pane.querySelector(':scope [data-recipe-favourite]'));
+    assert.deepEqual(store.favouriteIds, ['b']);
+    assert.equal(
+      pane.querySelector(':scope [data-recipe-favourite]').getAttribute('aria-pressed'),
+      'true'
+    );
   });
 
   it('goes with the character', async () => {

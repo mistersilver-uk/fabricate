@@ -1813,6 +1813,26 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/stores\/(?:craftingStore|undoNotice)/,
     ],
   }),
+  // A recipe one component short: the header names it, and its notice carries Add to shopping list
+  // in place of the action row's.
+  playerCase({
+    id: 'player-crafting-detail-shortfall',
+    label: 'Player app - Crafting details naming a shortfall',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'crafting' },
+    steps: [
+      { selector: '.crafting-browser-search input', fill: 'Draw and Chase a Circlet' },
+      { selector: '.crafting-recipe-row[data-recipe-id="jw-r-circlet"]' },
+    ],
+    position: { width: 1100, height: 760 },
+    expectTab: 'crafting',
+    expectSelector:
+      '[data-recipe-header]:has([data-recipe-filed]):has([data-recipe-favourite])' +
+      ':has([data-recipe-blocking] [data-notice-action]):not(:has([data-recipe-add-to-list]))',
+    kinds: ['player', 'crafting'],
+    sourceMatches: [CRAFTING_SHARED, CRAFTING_ROUTED_INGREDIENTS, PLAYER_DETAIL_HEADER],
+  }),
   playerCase({
     id: 'player-crafting-slot-rail',
     label: 'Player app — Crafting slot rail',

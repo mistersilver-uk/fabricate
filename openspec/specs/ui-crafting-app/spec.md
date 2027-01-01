@@ -1056,7 +1056,18 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 
 #### Recipe Detail
 
-- The detail leads with its identity header: the recipe's 38px tile, its name in the serif face, and Craft as the pane's one primary.
+- The detail leads with its identity header: the recipe's 38px tile, its name in the serif face as the pane's one level-2 heading, and Craft as the pane's one primary.
+  Its chips say where the recipe is filed ("Smithing · Weapons › Hafted", with no category for `general`), its time and its status.
+  The status reads in the library row's words for the same status and `requirementGap`, so the pane and the row never disagree, and an uncraftable recipe also carries it as a pip on the dimmed tile.
+  A long path or status ends in an ellipsis with the whole text as its title, and the chips wrap beneath the name without moving Craft or the close button.
+- Beneath the header come the recipe's description, then an action row with Favourite and Add to shopping list.
+  Favourite is a pressed toggle for the character chosen in the top bar, unavailable with its reason for a viewer who may not change that character's favourites, as the row's star is.
+  Add to shopping list adds through the same path as the row's button, so it raises the same undo notice.
+  Each action keeps focus on its own button.
+- While a recipe is short of materials, a notice names what is missing from its `requirementGap`: "You need 1 more Steel Ingot", "You are short of 2 components", or the missing Tool.
+  A shortfall the listing did not bake, found only by the live reading, keeps the generic missing-materials reason.
+  The notice then carries Add to shopping list and the action row drops it, so the action is never offered twice.
+  A missing Tool offers no Add, because a Tool is found or borrowed.
   Craft is absent, not disabled, while the live craftability says the craft cannot run, and the header then states what is missing; a craft in flight keeps it, busy: it keeps focus, announces `aria-busy`, reads "Crafting…" and ignores a second press, and is never `disabled`.
   While it is in flight the header states no authority refusal, because the claim that would refuse a start is that craft's own.
 - The detail body is keyed on the recipe's `modeToken` (simple,
@@ -1092,7 +1103,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
     - the recipe's browser row states "In progress" in the information tone, with no danger ground, pip or scrim, and its accessible name includes it.
   - An iterative recipe shows no run summary or roll result in either face; its outcome is the Journal's.
   - A redacted teaser shows its header only, in both faces.
-- Show the `modeLabel` rather than the raw mode token.
+- A redacted teaser offers no action row and states no shortfall, and its status reads "Check with your GM".
 - Before crafting begins, the detail header visibly shows a fully revealed timed
   implicit recipe as localized `Duration: <value>`.
   A fully revealed `simple` multi-step recipe instead shows the aggregate once as

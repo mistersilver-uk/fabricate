@@ -1103,6 +1103,14 @@
           "MissingToolAnyOf": "Missing a tool",
           "CheckWithGm": "Check with your GM"
         },
+        "Shortfall": {
+          "Component": "You need {quantity} more {name}",
+          "Components": "You are short of {count} components",
+          "Essence": "You need more {name}",
+          "Tool": "You need {name}",
+          "ToolAnyOf": "You need one of these tools",
+          "Tools": "You need more than one tool"
+        },
         "Status": {
           "Available": "Ready to craft",
           "Locked": "Locked",
@@ -1188,6 +1196,9 @@
           "ClosePane": "Close details",
           "CloseRecipe": "Close recipe",
           "PaneLabel": "Details for {name}",
+          "Filed": "{system} · {category}",
+          "CategoryPath": "{parent} › {category}",
+          "Favourite": "Favourite",
           "Duration": "Duration",
           "TotalDuration": "Total duration",
           "IngredientSetsTitle": "Ingredient options",
