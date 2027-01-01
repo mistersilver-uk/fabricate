@@ -11,14 +11,17 @@ The shopping list is a planning tool in the **Crafting** tab.
 Queue the recipes you want and it adds up everything you still need to find.
 Use it to decide what to gather or buy before you start crafting.
 
-It sits in the right-hand column of the **Crafting** tab.
-It stays in view while you read a recipe's details and after you craft.
+It is its own page.
+Choose **Shopping list** in the left column of the **Crafting** tab to open it, and **All recipes** to return to the recipe list.
+The column shows how many recipes are queued beside **Shopping list**.
+The list stays as you left it while you switch pages and after you craft.
 
 ## Plan a set of crafts
 
 1. In the recipe list, choose the cart button on a recipe, labelled **Add to shopping list**.
 2. In the shopping list's **Recipes** card, left-click a queued recipe to add another craft of it, or right-click to remove one.
 3. Choose the **×** on a queued recipe to drop it, or **Clear** to empty the list.
+4. Choose the arrow on a queued recipe to open its details beside the list.
 
 Three cards at the top count your **Planned recipes**, **Missing components** and **Unavailable tools**.
 Below them, **Acquire these components** lists the components and essences you are short of.
