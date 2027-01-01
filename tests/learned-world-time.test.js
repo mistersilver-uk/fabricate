@@ -25,7 +25,7 @@ test('the 14 days follow the world day length', () => {
 });
 
 test('a negative age is new, and world time zero is a valid learn time', () => {
-  assert.equal(isNewlyLearned({ learnedAtWorld: 5000, now: 10 }), true);
+  assert.equal(isNewlyLearned({ learnedAtWorld: FORTNIGHT + 1, now: 0 }), true);
   assert.equal(isNewlyLearned({ learnedAtWorld: 0, now: 0 }), true);
 });
 
@@ -37,7 +37,7 @@ test('an entry with no usable learn time is never new', () => {
 });
 
 test('an unusable day length falls back to the Earth day', () => {
-  for (const secondsPerDay of [0, -5, NaN, undefined]) {
+  for (const secondsPerDay of [0, -5, NaN, Infinity, undefined]) {
     assert.equal(isNewlyLearned({ learnedAtWorld: 0, now: FORTNIGHT, secondsPerDay }), true);
     assert.equal(isNewlyLearned({ learnedAtWorld: 0, now: FORTNIGHT + 1, secondsPerDay }), false);
   }

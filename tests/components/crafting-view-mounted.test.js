@@ -604,7 +604,7 @@ describe('CraftingView mounted behavior', () => {
     const recipes = [
       recipe({ id: 'fresh', learnedAtWorld: 100 }),
       recipe({ id: 'old-entry', learnedAtWorld: null }),
-      recipe({ id: 'redacted', learnedAtWorld: null, redaction: { redacted: true } }),
+      recipe({ id: 'redacted', learnedAtWorld: 100, redaction: { redacted: true } }),
     ];
     const clock = new SvelteMap([['now', 100 + 14 * day]]);
     const store = fakeCraftingStore({ recipes });
