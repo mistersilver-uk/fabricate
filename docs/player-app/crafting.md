@@ -68,6 +68,25 @@ Favourites belong to the character chosen at the top of the window, so each of y
 Everyone who owns a character shares its favourites.
 You cannot change the favourites of a character you do not own.
 
+### The Favourites page
+
+Press **Favourites** in the left column to open your favourites on a page of their own.
+The number beside it says how many the character has.
+Your favourites stay in the order you set.
+Press the up or down arrow on a row to move that recipe one place.
+The arrows show only while **Sort** is on **My order** and no search, tab or filter narrows the list.
+
+The tabs **All**, **Craftable** and **Almost craftable** narrow the page by what you can make now.
+**Filters** opens a panel for the crafting system, the category and the time to make, with the number of recipes each choice would list.
+Press **Done** to close it.
+**Sort** offers My order, A to Z, Craftable first and Shortest first.
+
+When you remove a favourite from this page, the row stays where it is and reads "No longer in this list".
+You can press its star again, and it goes away when you change the search, a tab, a filter or the sort.
+
+After you star or unstar a recipe, a notice at the foot of the page offers **Undo**.
+Undo puts the whole list back, in its old order.
+
 ## Opening a row
 
 With a recipe open on the **Crafting** tab, press a component you will spend, a Tool you need or an item you will get.

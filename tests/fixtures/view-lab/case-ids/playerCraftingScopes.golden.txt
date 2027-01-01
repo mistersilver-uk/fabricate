@@ -1,0 +1,4 @@
+player-crafting-scope-favourites
+player-crafting-scope-filters-panel
+player-crafting-empty-favourites
+player-crafting-undo-favourite

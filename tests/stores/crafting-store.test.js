@@ -139,6 +139,8 @@ const CRAFTING_STORE_SHAPE = {
     'setEssenceAllocation', 'setRenderedRows',
     'setScreen', 'setSearch', 'setShow', 'setSystemFilter', 'setTimeBands', 'tickWorldTime', 'toggleFavourite',
   ],
+  // The favourites and recipe-scope controllers, which the scope pages drive directly.
+  stores: ['favourites', 'scope'],
 };
 
 describe('craftingStore', () => {
@@ -153,7 +155,7 @@ describe('craftingStore', () => {
     compiler.cleanup();
   });
 
-  it('returns exactly the 66 public members the crafting view reads, each still a getter', () => {
+  it('returns exactly the 68 public members the crafting view reads, each still a getter', () => {
     const store = createCraftingStore({ services: makeServices().services });
     const shape = expectedMemberKinds(CRAFTING_STORE_SHAPE);
 

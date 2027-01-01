@@ -110,4 +110,13 @@ describe('recipe collections through the facade', () => {
     const refused = await facade.writeRecipeCollection('create', { name: 'camp' });
     assert.equal(refused.reason, 'duplicateName');
   });
+
+  it('saves a whole order on the named character, and refuses a user who may not edit', async () => {
+    const actors = [makeActor('a1', { owners: ['pc'] }), makeActor('a2', { owners: [] })];
+    const facade = install({ user: { id: 'pc', isGM: false }, actors });
+    assert.deepEqual(await facade.writeFavouriteRecipes(['r2', 'r1']), ['r2', 'r1']);
+    assert.deepEqual(actors[0].writes[0][`${FLAG}.favourites`], ['r2', 'r1']);
+    assert.equal(await facade.writeFavouriteRecipes(['r1'], { actorId: 'a2' }), null);
+    assert.equal(actors[1].writes.length, 0);
+  });
 });

@@ -85,6 +85,21 @@ export async function setFavouriteRecipe(
   return next;
 }
 
+/**
+ * Replace the favourites with `recipeIds`, in that order. The caller sends the whole raw list, so a
+ * recipe hidden for a while stays in it. Resolves the new list, or `null` with no write when the
+ * user may not edit.
+ */
+export async function writeFavouriteRecipes(actor, { user, recipeIds } = {}) {
+  if (!canEditRecipeLists(actor, user)) return null;
+  const next = uniqueIds(recipeIds);
+  const record = { [`${FLAG_PATH}.favourites`]: next };
+  if (offersClientList(actor, user, readLists(actor)))
+    record[`${FLAG_PATH}.favouritesSeeded`] = true;
+  await actor.update(record);
+  return next;
+}
+
 export const COLLECTION_NAME_MAX = 40;
 export const COLLECTION_NOTE_MAX = 90;
 const DEFAULT_COLLECTION_ICON = 'fas fa-bookmark';
