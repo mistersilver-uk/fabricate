@@ -8,8 +8,9 @@ import { after, afterEach, before, describe, it } from 'node:test';
 
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import { SvelteMap } from '../../node_modules/svelte/src/reactivity/index-client.js';
-import { CRAFTING_NARROW_MAX } from '../../src/ui/svelte/apps/crafting/craftingLayout.js';
+import { CRAFTING_NARROW_MAX, isNarrow } from '../../src/ui/svelte/apps/crafting/craftingLayout.js';
 import { fakeCraftingStore, recipe } from '../helpers/crafting-fixtures.js';
+import { installKeyedI18n, mentions } from '../helpers/localizedCopy.js';
 import {
   createMountedComponentHarness,
   CRAFTING_APP_COMPILED_MODULES,
@@ -33,15 +34,23 @@ const onWindowKey = () => {
   heard += 1;
 };
 
-/** A store whose open page is reactive, as the real store's is, recording what the view asks of it. */
+/** A store whose open page and selection are reactive, as the real store's are, recording what the view asks of it. */
 function makeStore(overrides = {}) {
   const state = new SvelteMap([['screen', overrides.screen ?? 'library']]);
+  const recipes = overrides.recipes ?? [recipe()];
+  const picked = new SvelteMap([
+    [
+      'id',
+      overrides.selectedIndex === undefined ? null : (recipes[overrides.selectedIndex]?.id ?? null),
+    ],
+  ]);
   const calls = { select: [], setScreen: [], add: [], load: 0, openSlot: [] };
   const store = fakeCraftingStore({
-    recipes: [recipe()],
+    recipes,
     shoppingEntries: [{ recipeId: 'recipe-1', quantity: 2 }],
     select: (id) => {
       calls.select.push(id);
+      picked.set('id', id);
     },
     addToShoppingList: (id) => {
       calls.add.push(id);
@@ -54,7 +63,13 @@ function makeStore(overrides = {}) {
     },
     ...overrides,
   });
-  Object.defineProperty(store, 'screen', { get: () => state.get('screen') });
+  const chosen = () => recipes.find((item) => item.id === picked.get('id')) ?? null;
+  Object.defineProperties(store, {
+    screen: { get: () => state.get('screen') },
+    selectedRecipeId: { get: () => chosen()?.id ?? null },
+    selectedRecipe: { get: chosen },
+    selectedSummary: { get: chosen },
+  });
   store.setScreen = (next) => {
     calls.setScreen.push(next);
     state.set('screen', next);
@@ -75,8 +90,13 @@ async function start(store, { width = WIDE, actor = null } = {}) {
 /** Measure the layout container at `width`, as the browser's resize observer would report it. */
 async function resize(target, width) {
   const container = target.querySelector(':scope .crafting-view-container');
-  Object.defineProperty(container, 'clientWidth', { configurable: true, get: () => width });
-  for (const callback of observers) callback();
+  Object.defineProperty(container, 'clientWidth', {
+    configurable: true,
+    get: () => Math.round(width),
+  });
+  // The observer reports the content box's fractional width, as the query reads it.
+  const entries = [{ contentBoxSize: [{ inlineSize: width }] }];
+  for (const callback of observers) callback(entries);
   flushSync();
   await settle();
 }
@@ -95,6 +115,15 @@ const escape = async (from) => {
   await settle();
   return event;
 };
+
+describe('the narrow width rule', () => {
+  it('leaves an unmeasured box wide, and takes the limit and below as narrow', () => {
+    assert.equal(isNarrow(0), false);
+    assert.equal(isNarrow(CRAFTING_NARROW_MAX), true);
+    assert.equal(isNarrow(CRAFTING_NARROW_MAX + 0.3), false);
+    assert.equal(isNarrow(1), true);
+  });
+});
 
 describe('Crafting layout (mounted)', () => {
   before(() => {
@@ -139,6 +168,31 @@ describe('Crafting layout (mounted)', () => {
 
       await click(link(target, 'library'));
       assert.ok(target.querySelector('[data-crafting-browser]'), 'and back');
+    });
+
+    it('draws no count on the library row', async () => {
+      const { store } = makeStore();
+      const target = await start(store);
+      assert.equal(Boolean(link(target, 'library').querySelector('.manager-nav-count')), false);
+    });
+
+    it('drives the store from the favourites and craftable toggles', async () => {
+      const seen = [];
+      const { store } = makeStore({
+        setFavouritesOnly: (value) => {
+          seen.push(['favourites', value]);
+        },
+        setCraftableOnly: (value) => {
+          seen.push(['craftable', value]);
+        },
+      });
+      const target = await start(store);
+      await click(target.querySelector('[data-filter="favourites"]'));
+      await click(target.querySelector('[data-filter="craftable"]'));
+      assert.deepEqual(seen, [
+        ['favourites', true],
+        ['craftable', true],
+      ]);
     });
 
     it('counts the queued recipes on the shopping row', async () => {
@@ -197,6 +251,21 @@ describe('Crafting layout (mounted)', () => {
     });
   });
 
+  describe('a starting selection', () => {
+    it('turns the shopping page back to the library before opening the recipe', async () => {
+      const { store, calls } = makeStore({ screen: 'shopping' });
+      const target = await start(store);
+      await harness.setProps({
+        services: { crafting: store, craftingSources: null, actorBar: null },
+        startingSelection: { recipeId: 'recipe-1', requestId: 1 },
+      });
+      await settle();
+      assert.deepEqual(calls.setScreen, ['library']);
+      assert.ok(target.querySelector('[data-crafting-browser]'), 'the library is the page');
+      assert.equal(store.selectedRecipeId, 'recipe-1');
+    });
+  });
+
   describe('one pane at a time', () => {
     it('shows the page and the details together above the narrow width', async () => {
       const { store } = makeStore({ selectedIndex: 0 });
@@ -219,6 +288,71 @@ describe('Crafting layout (mounted)', () => {
         services: { crafting: makeStore().store, craftingSources: null, actorBar: null },
       });
       assert.ok(!inert(target, '[data-crafting-page]'), 'the page is back');
+    });
+
+    it('judges the narrow width on the fractional content box, as the query does', async () => {
+      const { store } = makeStore({ selectedIndex: 0 });
+      const target = await start(store, { width: CRAFTING_NARROW_MAX + 0.3 });
+      assert.ok(!inert(target, '[data-crafting-page]'), 'a box just wider than the limit is wide');
+      assert.ok(!inert(target, '[data-crafting-column]'));
+      await resize(target, CRAFTING_NARROW_MAX);
+      assert.ok(inert(target, '[data-crafting-page]'), 'at the limit it is narrow');
+    });
+
+    it('exposes exactly one close control, and the labelled one at the narrow width', async () => {
+      const restore = installKeyedI18n();
+      const { store } = makeStore({ selectedIndex: 0 });
+      const wide = await start(store, { width: WIDE });
+      try {
+        await closeControls(wide);
+      } finally {
+        restore();
+      }
+    });
+
+    const closeControls = async (wide) => {
+      const wideClose = [...wide.querySelectorAll('[data-crafting-detail-close]')];
+      assert.equal(wideClose.length, 1);
+      assert.equal(wideClose[0].classList.contains('crafting-detail-pane-back'), false);
+      assert.equal(Boolean(wide.querySelector('.crafting-detail-pane-back')), false);
+      await resize(wide, CRAFTING_NARROW_MAX);
+      assert.equal(wide.querySelectorAll('[data-crafting-detail-close]').length, 1);
+      const back = wide.querySelector(
+        ':scope .crafting-detail-pane-back [data-crafting-detail-close]'
+      );
+      assert.ok(back, 'the labelled control leads the pane');
+      assert.ok(mentions(back.textContent, 'FABRICATE.App.Crafting.Detail.CloseRecipe'));
+    };
+
+    it('returns focus to the recipe row when the details close at the narrow width', async () => {
+      const { store } = makeStore({ selectedIndex: 0 });
+      const target = await start(store, { width: CRAFTING_NARROW_MAX });
+      await click(target.querySelector('[data-crafting-detail-close]'));
+      assert.equal(store.selectedRecipeId, null, 'the selection cleared');
+      assert.ok(!inert(target, '[data-crafting-page]'));
+      const row = document.activeElement?.closest?.('[data-recipe-id]');
+      assert.equal(row?.dataset.recipeId, 'recipe-1');
+    });
+
+    it('returns focus to the open button of a recipe opened from the shopping page', async () => {
+      const { store } = makeStore({ screen: 'shopping' });
+      const target = await start(store, { width: WIDE });
+      const opener = target.querySelector('.crafting-shopping-open');
+      opener.focus();
+      await click(opener);
+      assert.equal(store.selectedRecipeId, 'recipe-1');
+      await click(target.querySelector('[data-crafting-detail-close]'));
+      assert.equal(store.selectedRecipeId, null);
+      assert.equal(document.activeElement?.classList.contains('crafting-shopping-open'), true);
+    });
+
+    it('returns focus to that open button when Escape closes the pane', async () => {
+      const { store } = makeStore({ screen: 'shopping' });
+      const target = await start(store, { width: WIDE });
+      await click(target.querySelector('.crafting-shopping-open'));
+      await escape(target.querySelector('[data-crafting-detail-close]'));
+      assert.equal(store.selectedRecipeId, null);
+      assert.equal(document.activeElement?.classList.contains('crafting-shopping-open'), true);
     });
 
     it('keeps the list mounted under the details so its scroll survives', async () => {
@@ -272,6 +406,31 @@ describe('Crafting layout (mounted)', () => {
       assert.ok(!target.querySelector('[data-crafting-scrim]'), 'a page closes it');
     });
 
+    it('stays closed when the window grows and then shrinks again', async () => {
+      const { store } = makeStore();
+      const { target } = await open(store);
+      await resize(target, WIDE);
+      await resize(target, CRAFTING_NARROW_MAX);
+      assert.ok(!target.querySelector('[data-crafting-scrim]'), 'no scrim');
+      assert.ok(inert(target, '[data-crafting-column]'), 'the column waits again');
+    });
+
+    it('hands focus back to Browse when Escape closes it, with no details open', async () => {
+      const { store } = makeStore();
+      const { target, browse } = await open(store);
+      await escape(target.querySelector(':scope [data-crafting-column] button'));
+      assert.equal(document.activeElement === browse, true);
+    });
+
+    it('keeps the details pane out of reach while the drawer is open over it', async () => {
+      const { store } = makeStore();
+      const { target } = await open(store);
+      const inside = await selectUnderDrawer(target, {});
+      assert.ok(inert(target, '[data-crafting-detail]'), 'the pane is inert under the drawer');
+      await escape(inside);
+      assert.ok(!inert(target, '[data-crafting-detail]'), 'and reachable once it closes');
+    });
+
     it('closes itself when the window grows past the narrow width', async () => {
       const { store } = makeStore();
       const { target } = await open(store);
@@ -307,6 +466,26 @@ describe('Crafting layout (mounted)', () => {
       assert.equal(heard, 0, 'the window did not hear it');
       assert.ok(!target.querySelector('[data-crafting-scrim]'), 'the drawer closed');
       assert.deepEqual(calls.select, [], 'the pane stayed');
+    });
+
+    it('moves focus to the pane close control when closed while details replace the page', async () => {
+      const { store } = makeStore({ selectedIndex: 0 });
+      const target = await start(store, { width: CRAFTING_NARROW_MAX });
+      const column = target.querySelector('[data-crafting-column]');
+      await click(link(target, 'library') ?? column);
+      // Open from the page bar is out of reach while the details show, so drive the drawer open
+      // through its own control and close it with Escape.
+      target.querySelector('[data-crafting-browse]').click();
+      flushSync();
+      await settle();
+      const event = await escape(target.querySelector(':scope [data-crafting-column] button'));
+      assert.equal(event.defaultPrevented, true);
+      assert.ok(!target.querySelector('[data-crafting-scrim]'));
+      assert.equal(document.activeElement?.hasAttribute('data-crafting-detail-close'), true);
+      assert.equal(heard, 0);
+      const next = await escape(document.activeElement);
+      assert.equal(next.defaultPrevented, true, 'the next Escape closes the pane, not Foundry');
+      assert.equal(store.selectedRecipeId, null);
     });
 
     it('takes Escape before an open requirement, and leaves it to a modal', async () => {

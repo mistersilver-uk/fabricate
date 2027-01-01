@@ -14,7 +14,7 @@
   Snippets:
   - `column(closeDrawer)` — the left column's body; `closeDrawer()` closes the drawer after a page is chosen.
   - `page` — the main page.
-  - `pane` — the details pane's body.
+  - `pane(narrow)` — the details pane's body, told whether one pane shows at a time.
 
   Invariants:
   - The page keeps its layout box while the details replace it, so its scroll position and focus survive.
@@ -48,10 +48,15 @@
 
   $effect(() => {
     if (!element) return undefined;
-    const read = () => (width = element.clientWidth);
-    read();
+    // The query compares the content box's fractional width, so script reads it the same way: a
+    // rounded `clientWidth` would call a 960.3px box narrow while the query still draws it wide.
+    width = element.getBoundingClientRect().width || element.clientWidth;
     if (typeof ResizeObserver === 'undefined') return undefined;
-    const observer = new ResizeObserver(read);
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries?.[entries.length - 1];
+      width =
+        entry?.contentBoxSize?.[0]?.inlineSize ?? entry?.contentRect?.width ?? element.clientWidth;
+    });
     observer.observe(element);
     return () => observer.disconnect();
   });
@@ -65,10 +70,15 @@
     await tick();
     columnNode?.querySelector('button:not([disabled])')?.focus();
   }
+  // Browse is out of reach while details replace the page, so focus goes to the pane's close control.
   async function closeDrawer() {
+    const toPane = pageHidden;
     drawerOpen = false;
     await tick();
-    browse?.focus();
+    const close = element?.querySelector(
+      ':scope [data-crafting-detail] [data-crafting-detail-close]'
+    );
+    (toPane && close ? close : browse)?.focus();
   }
   // Foundry listens for Escape on the window, so a key the drawer takes must not travel on.
   function onRootKeydown(event) {
@@ -125,7 +135,7 @@
         data-crafting-detail
         inert={drawerShown}
       >
-        {@render pane()}
+        {@render pane(narrow)}
       </section>
     {/if}
 
@@ -251,7 +261,7 @@
       padding: 0;
       border: 0;
       border-radius: 0;
-      background: var(--fab-overlay-dark-48);
+      background: var(--fab-overlay-dark-78);
       cursor: default;
     }
   }

@@ -29,7 +29,9 @@ const windowFor = (content) => content + RAIL;
 
 /** Open the fixture at a window `width`, run `check(page)` and close the page. */
 async function withView({ width, count = 13, selected = '' }, check) {
-  const page = await fixtureServer.newPage({ viewport: { width: width + 40, height: 900 } });
+  const page = await fixtureServer.newPage({
+    viewport: { width: Math.ceil(width) + 40, height: 900 },
+  });
   try {
     const address = new URL(fixtureServer.url('/tests/fixtures/crafting-view/index.html'));
     address.searchParams.set('width', String(width));
@@ -123,16 +125,24 @@ describe('crafting view, rendered: the pager closes the page', () => {
 });
 
 describe('crafting view, rendered: one pane at the narrow width', () => {
-  it('shows the page, the details and the column side by side above it', async () => {
-    await withView({ width: windowFor(CRAFTING_NARROW_MAX + 1) }, async (page) => {
-      const { column, page: main, pane, browse } = await measure(page, BOXES);
-      assert.equal(column.visibility, 'visible');
-      assert.equal(main.visibility, 'visible');
-      assert.ok(pane.left >= main.right - 1, 'the details sit beside the page');
-      assert.equal(browse.display, 'none', 'no Browse button is needed');
-      assert.equal(main.inert || column.inert || pane.inert, false);
+  // A fractional content box is judged by the query on its exact width, so the script must not
+  // round it: 960.3px is still wider than the limit.
+  for (const content of [
+    CRAFTING_NARROW_MAX + 1,
+    CRAFTING_NARROW_MAX + 0.3,
+    CRAFTING_NARROW_MAX + 0.5,
+  ]) {
+    it(`shows the page, the details and the column side by side at ${content}px`, async () => {
+      await withView({ width: windowFor(content) }, async (page) => {
+        const { column, page: main, pane, browse } = await measure(page, BOXES);
+        assert.equal(column.visibility, 'visible');
+        assert.equal(main.visibility, 'visible');
+        assert.ok(pane.left >= main.right - 1, 'the details sit beside the page');
+        assert.equal(browse.display, 'none', 'no Browse button is needed');
+        assert.equal(main.inert || column.inert || pane.inert, false);
+      });
     });
-  });
+  }
 
   it('lets the details replace the page at the width, and the script agrees with the query', async () => {
     await withView({ width: windowFor(CRAFTING_NARROW_MAX) }, async (page) => {

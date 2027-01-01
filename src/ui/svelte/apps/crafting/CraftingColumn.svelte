@@ -21,8 +21,12 @@
   let { screen = 'library', shoppingCount = 0, filters = {}, onScreen = null } = $props();
 
   const PAGES = [
-    { id: 'library', icon: 'fas fa-layer-group', key: 'AllRecipes' },
-    { id: 'shopping', icon: 'fas fa-cart-shopping', key: 'ShoppingList' },
+    { id: 'library', icon: 'fas fa-layer-group', key: 'FABRICATE.App.Crafting.Column.AllRecipes' },
+    {
+      id: 'shopping',
+      icon: 'fas fa-cart-shopping',
+      key: 'FABRICATE.App.Crafting.Column.ShoppingList',
+    },
   ];
 
   const entries = $derived(
@@ -31,7 +35,7 @@
       domId: `crafting-nav-${id}`,
       hooks: { 'data-crafting-page-link': id },
       icon,
-      label: localize(`FABRICATE.App.Crafting.Column.${key}`),
+      label: localize(key),
       markers: id === 'shopping' ? [{ kind: 'count', value: shoppingCount }] : [],
       active: screen === id,
       current: screen === id ? 'page' : undefined,

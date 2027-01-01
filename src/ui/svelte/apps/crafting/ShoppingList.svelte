@@ -275,7 +275,7 @@
                       name: entry.name,
                     })}
                     onclick={() => onOpen?.(entry.recipeId)}
-                    icon="fas fa-arrow-up-right-from-square"
+                    icon="fas fa-arrow-right"
                   />
                   <IconButton
                     role="ghost"
@@ -365,14 +365,13 @@
     gap: var(--fab-space-3);
     height: 100%;
     min-height: 0;
-    padding: var(--fab-space-4);
-    box-sizing: border-box;
   }
 
+  /* The page carries the inset, so the title starts where the library's does. */
   .crafting-shopping-head {
     flex: 0 0 auto;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: var(--fab-space-2);
   }

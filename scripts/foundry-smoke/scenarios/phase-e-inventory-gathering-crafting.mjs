@@ -1245,8 +1245,8 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
         );
       }
 
-      // Narrow-window stacked evidence: shrink below the grid's 900px stacking
-      // breakpoint so the three columns reflow into a single vertical stack.
+      // Narrow-window evidence: shrink to a content width of 960px or less so the layout shows
+      // one pane at a time, with the left column waiting as a drawer.
       const craftingStackedSize = await page.evaluate(() => {
         const app = document.querySelector('#fabricate-app');
         if (!app) return null;
@@ -1265,11 +1265,27 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
       });
       await page.waitForTimeout(600);
       await assertNoScreenshotOverlays(page);
+      const onePane = await page.evaluate(() => {
+        const inert = (selector) => document.querySelector(selector)?.hasAttribute('inert');
+        const pane = document.querySelector('[data-crafting-detail]');
+        return {
+          columnWaits: inert('[data-crafting-column]') === true,
+          browseShown:
+            getComputedStyle(document.querySelector('.crafting-view-bar') ?? document.body)
+              .display !== 'none',
+          // A pane never shares the window with the page.
+          oneAtATime: !pane || inert('[data-crafting-page]') === true,
+        };
+      });
+      if (!onePane.columnWaits || !onePane.browseShown || !onePane.oneAtATime) {
+        throw new Error(`the narrow window is not one pane at a time: ${JSON.stringify(onePane)}`);
+      }
       await screenshot(page, 'player-crafting-stacked');
       results.steps.push({
         step: 'player-crafting-stacked',
         passed: true,
         size: craftingStackedSize,
+        ...onePane,
       });
     } catch (craftingTabError) {
       results.steps.push({

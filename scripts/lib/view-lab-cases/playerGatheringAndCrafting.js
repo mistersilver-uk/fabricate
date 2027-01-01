@@ -1162,7 +1162,8 @@ export const CASES = Object.freeze([
     // A met tile with no have/need pip, and the queued recipe's shopping list drawing no currency chip.
     expectSelector:
       `.fabricate-app:has(${CURRENCY_TILE('met')}):not(:has([data-requirement-slot="s1-currency"] .fab-slot-pip))` +
-      ':has([data-shopping-entry="sm-r-horseshoe"]):not(:has([data-shopping-chip^="currency"]))',
+      ':has([data-crafting-page] [data-shopping-entry="sm-r-horseshoe"]):has([data-crafting-detail])' +
+      ':not(:has([data-shopping-chip^="currency"]))',
     kinds: ['player', 'crafting'],
     sourceMatches: CURRENCY_SOURCES,
   }),
@@ -2092,26 +2093,14 @@ export const CASES = Object.freeze([
     position: { width: 1024, height: 860 },
     kinds: ['player', 'crafting', 'responsive'],
     expectLayout: responsiveLayout('.crafting-view-container', '.crafting-view-grid'),
+    // One pane shows: the page steps aside under the open recipe's details.
+    expectSelector:
+      '[data-crafting-page][inert] ~ [data-crafting-detail] [data-crafting-detail-pane]',
     sourceMatches: [
       CRAFTING_SHARED,
       /^src\/ui\/svelte\/stores\/craftingStore/,
       PLAYER_DETAIL_HEADER,
     ],
-  }),
-  // The shopping list as a page, with the queued recipe's details open beside it.
-  playerCase({
-    id: 'player-crafting-shopping-page',
-    label: 'Player app — Crafting shopping list page',
-    smokeLabels: [],
-    reaches: 'beyond',
-    query: { tab: 'crafting', resultRowState: 'currency-affordable' },
-    steps: QUEUE_CURRENCY_HORSESHOE(),
-    position: { width: 1280, height: 860 },
-    expectTab: 'crafting',
-    expectSelector:
-      '[data-crafting-page] [data-crafting-shopping] [data-shopping-entry="sm-r-horseshoe"]',
-    kinds: ['player', 'crafting'],
-    sourceMatches: CURRENCY_SOURCES,
   }),
   // At a content width of 960px or less the left column is a drawer over the page.
   playerCase({
@@ -2127,26 +2116,6 @@ export const CASES = Object.freeze([
     expectSelector: '[data-crafting-column]:not([inert]) ~ [data-crafting-scrim]',
     kinds: ['player', 'crafting', 'responsive'],
     sourceMatches: [CRAFTING_SHARED, /^src\/ui\/svelte\/stores\/craftingStore/],
-  }),
-  // At a content width of 960px or less an open recipe's details replace the page.
-  playerCase({
-    id: 'player-crafting-one-pane',
-    label: 'Player app — Crafting one pane at a time',
-    smokeLabels: [],
-    reaches: 'beyond',
-    query: { tab: 'crafting' },
-    steps: [{ selector: '.crafting-recipe-row' }],
-    position: { width: 1024, height: 860 },
-    expectTab: 'crafting',
-    expectLayout: responsiveLayout('.crafting-view-container', '.crafting-view-grid'),
-    expectSelector:
-      '[data-crafting-page][inert] ~ [data-crafting-detail] [data-crafting-detail-pane]',
-    kinds: ['player', 'crafting', 'responsive'],
-    sourceMatches: [
-      CRAFTING_SHARED,
-      /^src\/ui\/svelte\/stores\/craftingStore/,
-      PLAYER_DETAIL_HEADER,
-    ],
   }),
   iterativeCraftingCase({
     id: 'player-crafting-iterative-not-started',

@@ -774,7 +774,7 @@ function caseSelectors(viewCase) {
   return selectors;
 }
 
-// The nine player cases whose layout expectation asserts "this STACKED at 1024px": one
+// The eight player cases whose layout expectation asserts "this STACKED at 1024px": one
 // resolved track, inside a 960px content box.
 const RESPONSIVE_LAYOUT_CASE_IDS = [
   'player-inventory-bulk-mixed-narrow',
@@ -782,7 +782,6 @@ const RESPONSIVE_LAYOUT_CASE_IDS = [
   'player-gathering-stacked',
   'player-crafting-stacked',
   'player-crafting-drawer-open',
-  'player-crafting-one-pane',
   'player-alchemy-stacked',
   'player-journal-stacked',
   'player-journal-iterative-narrow',
@@ -4720,10 +4719,10 @@ test('every crafting case claims exactly the resolution-mode body it renders', (
 
   // The check above is only worth anything if it looked at the cases. It did not, in its first
   // draft, and passed clean.
-  // 219 with the 20 stage-order frames, whose shared note lives in `apps/crafting/detail`.
+  // 217 with the 20 stage-order frames, whose shared note lives in `apps/crafting/detail`.
   assert.equal(
     examined.length,
-    219,
+    217,
     `expected every crafting-path case to be examined, saw ${examined.length}`
   );
   assert.ok(

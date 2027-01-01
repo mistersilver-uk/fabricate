@@ -300,6 +300,8 @@
     if (!store?.loadedOnce || store.loading) return;
     appliedRequestId = requestId;
     craftedRecipe = null;
+    // The row lives on the library page, so a request arriving on the shopping page turns to it.
+    store.setScreen('library');
     const start = openStartingRecipe(store, { recipeId: startingSelection.recipeId, summaries });
     const isRow = (row) => row.dataset.recipeId === start?.recipeId;
     if (start) revealRow(() => container, '[data-recipe-id]', isRow);
@@ -371,8 +373,9 @@
         {/if}
       {/snippet}
 
-      {#snippet pane()}
+      {#snippet pane(narrow)}
         <CraftingDetailPane
+          {narrow}
           name={selectedRecipe?.name ?? runRecipe?.name ?? ''}
           onClose={onClosePane}
           hasSummary={showRunSummary}

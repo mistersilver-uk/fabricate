@@ -1245,16 +1245,19 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
   Changing the selected character keeps the open page.
 - The shopping page holds the shopping list at the page's width, and opening a queued recipe from it opens the details pane beside it.
 - No recipe is selected when the tab opens, and the page takes the width the pane would hold.
-  A starting selection still opens its recipe.
+  A starting selection still opens its recipe, and one that arrives while the shopping list is the page turns to the library first so the recipe's row is revealed.
 - A recipe's details open in a pane beside the page, a labelled region named for the recipe, with a close button in its top-right corner level with the header.
   The pane shows while a recipe is selected, and while a Run Summary is showing with nothing selected, so a spent one-use recipe still reports its result.
 - At a content width of 960px or less one pane shows at a time, and the breakpoint is a container query on the layout's content box.
   An open recipe's details replace the page, and closing them returns the page with its scroll position and focus kept.
+  In this mode the pane's corner close button gives way to a labelled "Close recipe" button at the pane's top left, so exactly one close control shows at any width.
   The left column becomes a drawer opened by a **Browse** button at the top of the page.
 - While the drawer is open the rest of the crafting area is inert, a scrim button named "Close menu" closes it, and focus moves into it and returns to Browse when it closes.
   Choosing a page closes the drawer, and changing a filter keeps it open.
+  Closing it while details replace the page moves focus to the pane's close control, because Browse is out of reach then.
   Growing the window past the breakpoint closes it.
 - Closing the pane clears the selection and returns focus to the recipe's row, to its open button on the shopping page, or to the search field when neither is shown.
+  A queued recipe's open button names the recipe and is a separate control from the one that removes it.
 - Escape steps back one layer at a time: a modal, a popover, the drawer, search text the player is editing, an open requirement, then the pane.
   An Escape that closes the drawer, a requirement or the pane is stopped, so Foundry's own Escape does not close the window, and a requirement closed this way does not open again at once.
   Closing while a craft is running keeps that craft's summary, which shows when the craft ends.
