@@ -856,6 +856,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - `locked`, `unknown`, `exhausted`, `requirementsUnmet` and `checkUnrollable` keep their own wording.
 - A row carries a "New" chip beside its status while its summary's `learnedAtWorld` is within the last 14 days of world time, counted in the world calendar's own day length.
   A recipe learned with no recorded world time, a redacted recipe and a recipe the character never learned are never new, and a world clock turned back before the learn time still counts as new.
+  The row's accessible name also says it is new and what that means.
   The chip follows the clock as the GM advances time, and it never pushes the row's status or category out of the row.
 - A recipe is almost craftable when its browse status is `missingMaterials` and, among the sets whose Tools are all available, the closest lacks exactly one component group, in any quantity, with no unmet prerequisite.
   Essences, Tools and tag-only gaps never count.

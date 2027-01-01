@@ -64,6 +64,9 @@
       ? localize('FABRICATE.App.Crafting.Iterative.InProgressBare')
       : localize(rowLabel.key, rowLabel.data)
   );
+  const newLabel = $derived(isNew ? localize('FABRICATE.App.Crafting.Browser.NewRecipe') : '');
+  const newHint = $derived(isNew ? localize('FABRICATE.App.Crafting.Browser.NewRecipeHint') : '');
+  const openLabel = $derived([name, statusLabel, newLabel, newHint].filter(Boolean).join(', '));
   const favouriteLabel = $derived(
     localize(
       favouriteLocked
@@ -111,13 +114,8 @@
       </Chip>
     {/if}
     {#if isNew}
-      <Chip
-        density="list"
-        tone="accent"
-        title={localize('FABRICATE.App.Crafting.Browser.NewRecipeHint')}
-        data-recipe-new
-      >
-        {localize('FABRICATE.App.Crafting.Browser.NewRecipe')}
+      <Chip density="list" tone="accent" title={newHint} data-recipe-new>
+        {newLabel}
       </Chip>
     {/if}
     <span class="crafting-recipe-row-filed">
@@ -170,7 +168,7 @@
   truncateName
   {selected}
   onOpen={() => onSelect?.(id)}
-  openProps={{ class: 'crafting-recipe-row-main', 'aria-label': `${name}, ${statusLabel}` }}
+  openProps={{ class: 'crafting-recipe-row-main', 'aria-label': openLabel }}
   leading={thumb}
   {meta}
   trailing={redacted ? undefined : actions}

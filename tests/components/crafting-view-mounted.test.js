@@ -620,6 +620,10 @@ describe('CraftingView mounted behavior', () => {
         .filter((row) => row.querySelector('[data-recipe-new]'))
         .map((row) => row.dataset.recipeId);
     assert.deepEqual(flagged(), ['fresh'], 'only the recipe learned inside the window');
+    const spoken = (id) =>
+      target.querySelector(`[data-recipe-id="${id}"] .crafting-recipe-row-main`).getAttribute('aria-label');
+    assert.match(spoken('fresh'), /Browser\.NewRecipe, .*Browser\.NewRecipeHint$/);
+    assert.doesNotMatch(spoken('old-entry'), /NewRecipe/);
     clock.set('now', 100 + 14 * day + 1);
     flushSync();
     assert.deepEqual(flagged(), [], 'the chip leaves once the window has passed');
