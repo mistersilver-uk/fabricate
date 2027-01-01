@@ -554,9 +554,14 @@ describe('craftingStore', () => {
     ]);
 
     store.setShoppingQuantity('r1', 0);
-    store.setShoppingQuantity('r2', NaN);
+    for (const junk of [NaN, null, '', undefined]) store.setShoppingQuantity('r2', junk);
     flushSync();
     assert.deepEqual(store.shoppingEntries, [{ recipeId: 'r2', quantity: 1 }]);
+
+    store.setShoppingQuantity('r2', 500);
+    assert.equal(store.shoppingEntries[0].quantity, 99);
+    store.addToShoppingList('r2', 1);
+    assert.equal(store.shoppingEntries[0].quantity, 99, 'adding stops at the same most');
   });
 
   // The app re-loads when the active canvas station changes, and the Tool consult behind the

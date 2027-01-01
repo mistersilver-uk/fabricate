@@ -9,13 +9,13 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `aggregate` | aggregate from `aggregateShoppingList` | `null` | Totals already summed over the queue, each row carrying the aggregator's stamped `key`. |
-  | `entries` | `{ recipeId, quantity, name, img, status }[]` | `[]` | The queue, in order. |
+  | `entries` | `{ recipeId, quantity, name, img, status, missing }[]` | `[]` | The queue, in order. A `missing` recipe can only be removed. |
 
   Callbacks:
   - `onQuantity(recipeId, quantity)`, `onRemove(recipeId)`, `onOpen(recipeId)`, `onClear()`, `onBrowse()`.
 
   Invariants:
-  - A removed row, or Clear, leaves focus on the next row's open button, else on Browse all recipes.
+  - A removed row, or Clear, leaves focus on the next row's open button (Remove on a missing recipe), else on Browse all recipes.
   - The open button carries `data-shopping-entry`, which the details pane's focus return reads.
 -->
 <script>
@@ -33,9 +33,8 @@
   import { craftingRecipeStatus } from '../../util/craftingRecipeStatus.js';
   import { normalizeEssenceIcon } from '../../util/essenceIcons.js';
   import { localize } from '../../util/foundryBridge.js';
+  import { MAX_SHOPPING_QUANTITY } from '../../util/shoppingListAggregator.js';
   import { buildShoppingPlan } from './shoppingRows.js';
-
-  const MAX_QUANTITY = 99;
 
   let {
     aggregate = null,
@@ -53,10 +52,15 @@
   const isEmpty = $derived(queued.length === 0);
   const plan = $derived(buildShoppingPlan(aggregate));
 
-  const focusOpener = (recipeId) =>
-    [...(root?.querySelectorAll('[data-shopping-entry]') ?? [])]
-      .find((button) => button.dataset.shoppingEntry === recipeId)
-      ?.focus();
+  const ofRecipe = (attribute, key, recipeId) =>
+    [...(root?.querySelectorAll(attribute) ?? [])].find((node) => node.dataset[key] === recipeId);
+
+  // A recipe that is gone cannot be opened, so its Remove takes the focus instead.
+  const focusRow = (recipeId) =>
+    (
+      ofRecipe('[data-shopping-entry]', 'shoppingEntry', recipeId) ??
+      ofRecipe('[data-shopping-remove]', 'shoppingRemove', recipeId)
+    )?.focus();
 
   // The row that takes focus when another leaves: the one after it, else the one before.
   async function removeRow(recipeId) {
@@ -64,7 +68,7 @@
     const neighbour = queued[index + 1] ?? queued[index - 1] ?? null;
     onRemove?.(recipeId);
     await tick();
-    if (neighbour) focusOpener(neighbour.recipeId);
+    if (neighbour) focusRow(neighbour.recipeId);
     else root?.querySelector('[data-shopping-browse]')?.focus();
   }
 
@@ -74,7 +78,10 @@
     root?.querySelector('[data-shopping-browse]')?.focus();
   }
 
-  const statusLabel = (entry) => localize(craftingRecipeStatus(entry.status).labelKey);
+  const statusLabel = (entry) =>
+    entry.missing
+      ? localize('FABRICATE.App.Crafting.Shopping.RecipeMissingHint')
+      : localize(craftingRecipeStatus(entry.status).labelKey);
 </script>
 
 {#snippet thumb(row)}
@@ -196,12 +203,11 @@
                 density="default"
                 markSize={30}
                 {...resolveCraftingArt(entry.img)}
-                onOpen={() => onOpen?.(entry.recipeId)}
+                onOpen={entry.missing ? null : () => onOpen?.(entry.recipeId)}
                 ariaLabel={localize('FABRICATE.App.Crafting.Shopping.Open', { name: entry.name })}
-                openProps={{
-                  'data-shopping-entry': entry.recipeId,
-                  class: 'crafting-shopping-open',
-                }}
+                openProps={entry.missing
+                  ? null
+                  : { 'data-shopping-entry': entry.recipeId, class: 'crafting-shopping-open' }}
               >
                 {#snippet meta()}{statusLabel(entry)}{/snippet}
                 {#snippet trailing()}{@render rowControls(entry)}{/snippet}
@@ -290,7 +296,7 @@
       size="26"
       value={entry.quantity}
       min={1}
-      max={MAX_QUANTITY}
+      max={MAX_SHOPPING_QUANTITY}
       ariaLabel={localize('FABRICATE.App.Crafting.Shopping.Quantity', { name: entry.name })}
       decrementLabel={localize('FABRICATE.App.Crafting.Shopping.Fewer', { name: entry.name })}
       incrementLabel={localize('FABRICATE.App.Crafting.Shopping.More', { name: entry.name })}
@@ -300,6 +306,7 @@
       role="ghost"
       size="26"
       class="crafting-shopping-remove"
+      data-shopping-remove={entry.recipeId}
       ariaLabel={localize('FABRICATE.App.Crafting.Shopping.Remove', { name: entry.name })}
       icon="fas fa-xmark"
       onclick={() => removeRow(entry.recipeId)}

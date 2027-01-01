@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { buildShoppingRequirement } from '../src/systems/recipeDisplayStates.js';
-import { mergeSetEssences, shoppingIngredientKey } from '../src/systems/shoppingIngredientRows.js';
+import {
+  createShoppingRows,
+  shoppingIngredientKey,
+} from '../src/systems/shoppingIngredientRows.js';
 import { aggregateShoppingList } from '../src/ui/svelte/util/shoppingListAggregator.js';
 
 const NAMES = { 'e-fire': 'Fire', 'e-air': 'Air' };
@@ -21,6 +24,7 @@ const deps = {
   essenceDefinition: (_recipe, id) => ({ name: NAMES[id] }),
   essenceName: (_recipe, id) => NAMES[id],
   matchesItem: () => false,
+  accumulateEssences: () => ({ 'e-fire': 2 }),
   toolStates: () => [],
 };
 
@@ -64,11 +68,47 @@ describe('essences on the shopping list', () => {
     );
   });
 
+  const asked = (amount) => ({ ingredientGroups: [essenceGroup(['e-fire', amount], 0)] });
+  const bySet = (amount) => ({ essences: { 'e-fire': amount } });
+  for (const [name, ingredientSets, need] of [
+    ['takes the larger of two alternatives, the group first', [asked(5), bySet(5)], 5],
+    ['takes the larger of two alternatives, the set first', [bySet(3), asked(8)], 8],
+    ['takes the larger when the later set asks for more', [asked(4), bySet(9)], 9],
+    ['adds the two up inside one set', [{ ...asked(5), ...bySet(3) }], 8],
+  ]) {
+    it(`asked for by a group and by a set: ${name}`, () => {
+      const manager = {
+        getRecipe: (id) => ({ id, name: id, ingredientSets }),
+        evaluateShoppingRequirement: (_actors, recipe) =>
+          buildShoppingRequirement(recipe, deps, { items: [] }),
+      };
+      const queue = [{ recipeId: 'r', quantity: 1 }];
+      const result = aggregateShoppingList(queue, manager, [{ id: 'a' }]);
+      assert.deepEqual(
+        [...result.ingredients, ...result.essences].map(({ totalNeed }) => totalNeed),
+        [need]
+      );
+    });
+  }
+
+  it('keeps two essences that share a name as two rows with their own keys', () => {
+    const twin = { ...essenceState(4, 0), essenceId: 'e-other-fire' };
+    const manager = {
+      getRecipe: (id) => ({ id, name: id }),
+      evaluateShoppingRequirement: () => ({ ingredientStates: [essenceState(4, 0), twin] }),
+    };
+    const queue = [{ recipeId: 'r', quantity: 1 }];
+    const { essences } = aggregateShoppingList(queue, manager, [{ id: 'a' }]);
+    assert.equal(new Set(essences.map((row) => row.key)).size, 2);
+  });
+
   it('keeps an essence with no id as its own row', () => {
     const loose = { isEssence: true, description: '2x Fire', need: 2 };
     assert.equal(shoppingIngredientKey(loose), 'essence:2x Fire');
     assert.equal(shoppingIngredientKey({ ...loose, essenceId: 'e-fire' }), 'essence:e-fire');
-    assert.equal(mergeSetEssences([loose, loose], String).length, 2);
+    const rows = createShoppingRows(String);
+    rows.addSet([loose, { ...loose, description: '3x Fire' }], []);
+    assert.equal(rows.ingredients().length, 2);
   });
 
   it('judges one essence once over the queue, however each recipe asks for it', () => {

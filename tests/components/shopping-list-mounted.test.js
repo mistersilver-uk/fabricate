@@ -380,6 +380,17 @@ describe('ShoppingList page', () => {
     }
   });
 
+  it('offers a missing recipe only for removal', async () => {
+    const gone = { ...SECOND, missing: true };
+    const target = await harness.mount({ aggregate: aggregate(), entries: [ENTRY, gone] });
+    const rows = [...target.querySelectorAll(':scope .crafting-shopping-recipe')];
+    assert.deepEqual(
+      rows.map((row) => row.querySelectorAll(':scope [data-shopping-entry]').length),
+      [1, 0]
+    );
+    assert.ok(rows[1].textContent.includes(shopping('RecipeMissingHint')));
+  });
+
   describe('focus', () => {
     // A parent that applies the callbacks to the queue, as the store does.
     async function mountQueue(entriesIn) {
@@ -421,6 +432,13 @@ describe('ShoppingList page', () => {
       );
       await settle();
       assert.equal(active()?.dataset.shoppingEntry, 'recipe-1');
+    });
+
+    it('moves to Remove when the next row is a missing recipe', async () => {
+      const target = await mountQueue([ENTRY, { ...SECOND, missing: true }]);
+      press(target.querySelector('[data-shopping-remove="recipe-1"]'));
+      await settle();
+      assert.equal(active()?.dataset.shoppingRemove, 'recipe-2');
     });
 
     it('lands on Browse all recipes when the only row is removed', async () => {

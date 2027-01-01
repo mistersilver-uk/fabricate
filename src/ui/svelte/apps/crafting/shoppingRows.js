@@ -2,6 +2,7 @@
 // hand, and tools to get or repair. A row keeps the aggregator's stamped key, and a hand-built
 // aggregate without one gets a positional `row:` key that cannot collide with any stamped one.
 
+import { essenceNameLabel } from '../../../../systems/essenceAmountLabel.js';
 import { localize } from '../../util/foundryBridge.js';
 
 function displayName(value, fallback) {
@@ -68,7 +69,8 @@ function ingredientRow(ing) {
 }
 
 function essenceRow(ess) {
-  return quantityRow({ ...ess, isEssence: true }, displayName(ess.name, ess.type));
+  const name = essenceNameLabel(displayName(ess.name, ess.type));
+  return quantityRow({ ...ess, isEssence: true }, name);
 }
 
 function keyed(row, index) {

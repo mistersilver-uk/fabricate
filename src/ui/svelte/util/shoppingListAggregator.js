@@ -5,6 +5,9 @@
 // supplies none reports every currency requirement as missing however much the player carries. It
 // is not one of the component-source actors' roles — a source actor lends items, the actor pays.
 
+/** The most of one recipe a shopping list plans for. */
+export const MAX_SHOPPING_QUANTITY = 99;
+
 // Priority: componentId, itemUuid, currency description, description. A CURRENCY requirement is
 // namespaced separately even falling back to the same `description`, because the merge
 // sums `need` into one `totalNeed` and a price is not summable with an item quantity.

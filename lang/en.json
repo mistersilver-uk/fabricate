@@ -1311,6 +1311,8 @@
           "Title": "Shopping list",
           "Clear": "Clear list",
           "Remove": "Remove {name} from the list",
+          "RecipeMissing": "Recipe no longer available",
+          "RecipeMissingHint": "Remove it from your list",
           "Open": "Open {name}",
           "AddToList": "Add to shopping list",
           "PlannedRecipes": "Recipes",

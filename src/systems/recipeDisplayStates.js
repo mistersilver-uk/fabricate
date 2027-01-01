@@ -13,7 +13,7 @@ import { essenceAmountLabel } from './essenceAmountLabel.js';
 import { readStackQuantity } from './itemStackQuantity.js';
 import { allOfCard, chosenAllOfParts } from './recipeAllOfDisplay.js';
 import { bandOptionCards, bandReporterFor } from './recipeBandDisplay.js';
-import { mergeSetEssences, shoppingIngredientKey } from './shoppingIngredientRows.js';
+import { createShoppingRows } from './shoppingIngredientRows.js';
 
 // Foundry's generic default Item image. On a material tile it is a sentinel meaning "no image",
 // so a tile resolving to it draws its glyph instead. It must stay equal to
@@ -674,8 +674,7 @@ export function buildShoppingRequirement(
   const currencyIssue = deps.currencyIssue(recipe);
   const resolveItemEssences = deps.essenceOptionResolver(recipe);
 
-  const ingredientByKey = new Map();
-  const essenceByType = new Map();
+  const rows = createShoppingRows((id) => deps.essenceName(recipe, id));
   const toolByKey = new Map();
 
   for (const set of recipe.ingredientSets) {
@@ -703,23 +702,10 @@ export function buildShoppingRequirement(
       availableItems,
       currencyIssue
     );
-    const rows = mergeSetEssences(states.flatMap(shoppingEntriesOf), (id) =>
-      deps.essenceName(recipe, id)
+    rows.addSet(
+      states.flatMap(shoppingEntriesOf),
+      buildEssenceStates(recipe, deps, set, availableItems, features)
     );
-    for (const state of rows) {
-      const key = shoppingIngredientKey(state);
-      const existing = ingredientByKey.get(key);
-      if (!existing || (state.need ?? 0) > (existing.need ?? 0)) {
-        ingredientByKey.set(key, { ...state });
-      }
-    }
-
-    for (const essence of buildEssenceStates(recipe, deps, set, availableItems, features)) {
-      const existing = essenceByType.get(essence.type);
-      if (!existing || (essence.need ?? 0) > (existing.need ?? 0)) {
-        essenceByType.set(essence.type, { ...essence });
-      }
-    }
 
     // A tool is needed if any set requires it; prefer an unavailable/repair reading. An any-one-of
     // group lists every alternative, as an ingredient group lists every option: the superset.
@@ -735,12 +721,12 @@ export function buildShoppingRequirement(
 
   // Re-derive satisfaction against the merged max need, restating an essence requirement's
   // uncapped `owned`. Currency is exempt: its verdict is the resolver's.
-  const ingredientStates = [...ingredientByKey.values()].map((state) => {
+  const ingredientStates = rows.ingredients().map((state) => {
     if (state.isCurrency === true) return { ...state };
     const held = state.isEssence === true ? (state.owned ?? 0) : (state.have ?? 0);
     return { ...state, have: held, satisfied: held >= (state.need ?? 0) };
   });
-  const essenceStates = [...essenceByType.values()].map((essence) => ({
+  const essenceStates = rows.essences().map((essence) => ({
     ...essence,
     satisfied: (essence.have ?? 0) >= (essence.need ?? 0),
   }));
