@@ -952,7 +952,10 @@ export const CRAFTING_APP_COMPILED_MODULES = Object.freeze([
   // The check card is a strip of current values.
   'src/ui/svelte/components/InfoStrip.svelte',
   'src/ui/svelte/apps/crafting/detail/IoTable.svelte',
-  // Its essence, tool and output groups' table.
+  // Its sections, each a card with its heading inside, and the legacy essence table.
+  'src/ui/svelte/apps/crafting/detail/IoSection.svelte',
+  'src/ui/svelte/apps/crafting/detail/IoToolsSection.svelte',
+  'src/ui/svelte/apps/crafting/detail/IoOutputsSection.svelte',
   'src/ui/svelte/components/DataTable.svelte',
   // IoTable is the requirement surface's composition root and renders these; the
   // rail renders the shared chooser, which draws the shared slot tile.

@@ -97,7 +97,7 @@ See [Journal]({% link player-app/journal.md %}) for completing, pausing and canc
 
 In Simple mode, the **Crafting** tab lists the steps as numbered blocks.
 Each block shows what the player has, what the step needs and what is missing, and a timed step shows its duration beside its name.
-The recipe header shows the total duration, and a single **Produces** row beneath the steps shows the final product.
+The recipe header shows the total duration, and a single **What you get** card beneath the steps shows the final product.
 Steps that produce intermediate items do not list them, so a recipe whose early steps award nothing still shows what it makes.
 
 {% include screenshot.html case="player-crafting-multistep" caption="A multi-step recipe, with each step's materials listed in order." %}
@@ -109,9 +109,9 @@ They can gather them before that step comes up.
 
 The other modes list the recipe differently.
 
-- **Routed by ingredients** lists the first step's ingredient options with a **Produces** row for the last step's result.
+- **Routed by ingredients** lists the first step's ingredient options with a **What you get** card for the last step's result.
   A hint reminds players that the option they choose only decides what that step consumes.
-- **Routed by check** lists one outcome per check result, read from the last step, and has no single **Produces** row.
+- **Routed by check** lists one outcome per check result, read from the last step, and has no **What you get** card.
 - **Progressive** shows only the first step's result stages, with no ingredients and no per-step blocks.
 
 ## Turn multi-step recipes off

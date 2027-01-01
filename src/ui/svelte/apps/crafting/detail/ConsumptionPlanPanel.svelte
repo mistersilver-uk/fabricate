@@ -21,15 +21,12 @@
   beneath the rows, because no row's quantity states what the craft spends beyond its need.
 -->
 <script>
-  import InspectorCard from '../../../components/InspectorCard.svelte';
-  import Well from '../../../components/Well.svelte';
-  import Medallion from '../../../components/Medallion.svelte';
+  import ListRow from '../../../components/ListRow.svelte';
   import { resolveCraftingArt } from '../../../util/craftingArtResolution.js';
   import { formatList as localeFormatList, localize } from '../../../util/foundryBridge.js';
   import EssenceContribution from './EssenceContribution.svelte';
-  import Kicker from '../../../components/Kicker.svelte';
+  import IoSection from './IoSection.svelte';
   import EmptyState from '../../../components/EmptyState.svelte';
-  import DetailsButton from '../../../components/DetailsButton.svelte';
   import {
     detailsOpener,
     ingredientDetailsKey,
@@ -47,7 +44,7 @@
     // guard would swallow a parent that forwards a dead `null`, which is precisely
     // the defect this default exists to close.
     formatList = localeFormatList,
-    // Inside a card the plan is a well, because a card never contains a card.
+    // Inside a step's card the plan draws without a box, because a card never contains a card.
     nested = false,
     // The step the plan belongs to when the recipe has several, which prefixes its details keys.
     stepId = '',
@@ -66,13 +63,24 @@
       const live = rows.find((candidate) => candidate.key === row.key);
       return live ? useSource(live) : null;
     };
-    const state = localize('FABRICATE.App.Crafting.ItemDetails.Needed', { count: row.quantity });
+    const needed = localize('FABRICATE.App.Crafting.ItemDetails.Needed', { count: row.quantity });
+    const state = missingOf(row) > 0 ? formatList([needed, ownedText(row)]) : needed;
     return detailsOpener(host, ingredientDetailsKey(row, stepId, setId), {
       name: row.name,
       state,
       source,
     });
   }
+
+  // A shortfall is said in words, in the row and in its button's name, so it never rests on colour.
+  const missingOf = (row) => (row.isCurrency ? 0 : Math.max(0, row.quantity - row.owned));
+  const ownedText = (row) =>
+    missingOf(row) > 0
+      ? localize('FABRICATE.App.Crafting.ConsumptionPlan.OwnedShort', {
+          count: row.owned,
+          missing: missingOf(row),
+        })
+      : localize('FABRICATE.App.Crafting.ConsumptionPlan.Owned', { count: row.owned });
 
   const pendingText = $derived(
     pending.length === 0
@@ -83,119 +91,79 @@
   );
 </script>
 
-{#snippet identity(row)}
-  <Medallion {...resolveCraftingArt(row.img, 'fa-solid fa-cube')} alt="" size={30} glyph={13.5} />
-  <span class="consumption-plan-body">
-    <span class="consumption-plan-name">{row.name}</span>
-    {#if row.contributions.length > 0}
-      <span class="consumption-plan-contributions">
-        {#each row.contributions as contribution (contribution.essenceId)}
-          <EssenceContribution
-            icon={contribution.icon}
-            name={contribution.name}
-            amount={contribution.amount}
-            required={contribution.required}
-            colorToken={contribution.colorToken}
-          />
-        {/each}
-      </span>
-    {/if}
+{#snippet contributions(row)}
+  <span class="consumption-plan-contributions">
+    {#each row.contributions as contribution (contribution.essenceId)}
+      <EssenceContribution
+        icon={contribution.icon}
+        name={contribution.name}
+        amount={contribution.amount}
+        required={contribution.required}
+        colorToken={contribution.colorToken}
+      />
+    {/each}
   </span>
 {/snippet}
 
-{#snippet body()}
-  <div class="consumption-plan">
-    <p class="consumption-plan-title">
-      <i class="fa-solid fa-basket-shopping" aria-hidden="true"></i>
-      <Kicker as="span">{localize('FABRICATE.App.Crafting.ConsumptionPlan.Title')}</Kicker>
-    </p>
-
-    {#if rows.length === 0}
-      <EmptyState note hint={localize('FABRICATE.App.Crafting.ConsumptionPlan.Empty')} />
-    {:else}
-      <ul class="consumption-plan-rows">
-        {#each rows as row (row.key)}
-          {@const open = opener(row)}
-          <li class="consumption-plan-row" data-consumption-row={row.key}>
-            <span class="consumption-plan-identity">
-              {#if open}
-                <DetailsButton
-                  stretch
-                  label={open.label}
-                  onclick={open.open}
-                  data-details-key={ingredientDetailsKey(row, stepId, setId)}
-                >
-                  {@render identity(row)}
-                </DetailsButton>
-              {:else}
-                {@render identity(row)}
-              {/if}
-            </span>
-            <!--
-            A currency row states its whole cost in its name ("100 gp"), so it renders
-            neither span. Its `owned` is the evaluation's placeholder rather
-            than a coin balance, and its `quantity` is the price in coin units — together
-            they read "100 gp … You own 0 … ×100" for a player who may be carrying ten
-            times the price. The row itself stays: a currency cost is spent by the craft.
-          -->
-            {#if !row.isCurrency}
-              <span class="consumption-plan-owned">
-                {localize('FABRICATE.App.Crafting.ConsumptionPlan.Owned', { count: row.owned })}
-              </span>
-              <span class="consumption-plan-qty" class:is-short={!row.sufficient}
-                >×{row.quantity}</span
-              >
-            {/if}
-          </li>
-        {/each}
-      </ul>
-      {#each overshoots as overshoot (overshoot.essenceId)}
-        <p class="consumption-plan-overshoot" data-consumption-overshoot={overshoot.essenceId}>
-          {localize('FABRICATE.App.Crafting.ConsumptionPlan.Overshoot', {
-            essence: overshoot.name,
-            amount: overshoot.amount,
-          })}
-        </p>
+<IoSection
+  label={localize('FABRICATE.App.Crafting.ConsumptionPlan.Title')}
+  {nested}
+  section="consumption-plan"
+>
+  {#if rows.length === 0}
+    <EmptyState note hint={localize('FABRICATE.App.Crafting.ConsumptionPlan.Empty')} />
+  {:else}
+    <ul class="consumption-plan-rows">
+      {#each rows as row (row.key)}
+        {@const open = opener(row)}
+        {@const mark = resolveCraftingArt(row.img, 'fa-solid fa-cube')}
+        <!--
+          A currency row states its whole cost in its name ("100 gp"), so it shows neither
+          figure: its `owned` is the evaluation's placeholder rather than a coin balance, and
+          its `quantity` is the price in coin units. The row stays: the craft spends it.
+        -->
+        <li class="consumption-plan-row">
+          <ListRow
+            name={row.name}
+            art={mark.art}
+            icon={mark.icon}
+            markSize={30}
+            tone={row.sufficient || row.isCurrency ? 'neutral' : 'danger'}
+            detail={row.isCurrency ? '' : ownedText(row)}
+            detailAlign="end"
+            quantity={row.isCurrency ? null : `×${row.quantity}`}
+            meta={row.contributions.length > 0 ? spent : undefined}
+            onOpen={open?.open ?? null}
+            ariaLabel={open?.label ?? ''}
+            openProps={{
+              'data-details-key': open ? ingredientDetailsKey(row, stepId, setId) : undefined,
+            }}
+            nameClass="consumption-plan-name"
+            data-consumption-row={row.key}
+          />
+          {#snippet spent()}{@render contributions(row)}{/snippet}
+        </li>
       {/each}
-    {/if}
-
-    {#if pendingText}
-      <p class="consumption-plan-pending" data-consumption-pending>
-        <i class="fa-solid fa-hand-pointer" aria-hidden="true"></i>
-        {pendingText}
+    </ul>
+    {#each overshoots as overshoot (overshoot.essenceId)}
+      <p class="consumption-plan-overshoot" data-consumption-overshoot={overshoot.essenceId}>
+        {localize('FABRICATE.App.Crafting.ConsumptionPlan.Overshoot', {
+          essence: overshoot.name,
+          amount: overshoot.amount,
+        })}
       </p>
-    {/if}
-  </div>
-{/snippet}
+    {/each}
+  {/if}
 
-{#if nested}
-  <Well data-recipe-section="consumption-plan">{@render body()}</Well>
-{:else}
-  <InspectorCard data-recipe-section="consumption-plan">{@render body()}</InspectorCard>
-{/if}
+  {#if pendingText}
+    <p class="consumption-plan-pending" data-consumption-pending>
+      <i class="fa-solid fa-hand-pointer" aria-hidden="true"></i>
+      {pendingText}
+    </p>
+  {/if}
+</IoSection>
 
 <style>
-  .consumption-plan {
-    display: flex;
-    flex-direction: column;
-    gap: var(--fab-space-2);
-  }
-
-  /* The caller's own flex row, kept: `library.html`'s `<Kicker>` entry draws the kicker as a plain span
-     inside a caller-owned row, and this one carries the leading accent glyph. Everything the
-     kicker now owns — size, weight, case, tracking and ink — is gone from here. */
-  .consumption-plan-title {
-    display: flex;
-    align-items: center;
-    gap: var(--fab-space-2);
-    margin: 0;
-  }
-
-  .consumption-plan-title i {
-    color: var(--fab-accent);
-    font-size: 11px;
-  }
-
   .consumption-plan-rows {
     display: flex;
     flex-direction: column;
@@ -205,61 +173,10 @@
     list-style: none;
   }
 
-  .consumption-plan-row {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: var(--fab-space-2);
-  }
-
-  .consumption-plan-identity {
-    flex: 1 1 auto;
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    gap: var(--fab-space-2);
-  }
-
-  .consumption-plan-body {
-    flex: 1 1 auto;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-  }
-
-  .consumption-plan-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--fab-text);
-  }
-
   .consumption-plan-contributions {
     display: flex;
     flex-wrap: wrap;
     gap: var(--fab-space-2);
-  }
-
-  .consumption-plan-owned {
-    flex: 0 0 auto;
-    font-size: 10px;
-    color: var(--fab-text-subtle);
-  }
-
-  .consumption-plan-qty {
-    flex: 0 0 auto;
-    font-family: var(--fab-font-mono);
-    font-size: 12px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    color: var(--fab-text-muted);
-  }
-
-  .consumption-plan-qty.is-short {
-    color: var(--fab-danger-text);
   }
 
   .consumption-plan-overshoot {
