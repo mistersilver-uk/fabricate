@@ -76,7 +76,7 @@ Your favourites stay in the order you set.
 Press the up or down arrow on a row to move that recipe one place.
 The arrows show only while **Sort** is on **My order** and no search, tab or filter narrows the list.
 
-The tabs **All**, **Craftable** and **Almost craftable** narrow the page by what you can make now.
+The tabs **All**, **Craftable** and **Almost** narrow the page by what you can make now.
 **Filters** opens a panel for the crafting system, the category and the time to make, with the number of recipes each choice would list.
 Press **Done** to close it.
 **Sort** offers My order, A to Z, Craftable first and Shortest first.

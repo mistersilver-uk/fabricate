@@ -522,7 +522,7 @@
               favourite={(store?.favouriteIds ?? []).includes(selectedRecipe.id)}
               favouriteLocked={store?.canEditFavourites === false}
               inShoppingList={shoppingIds.includes(selectedRecipe.id)}
-              onToggleFavourite={(id) => store?.toggleFavourite(id)}
+              onToggleFavourite={(id) => favouriteUndo?.toggle(id)}
               onAddToShoppingList={(id) => shoppingUndo?.add(id)}
               onOpenShoppingList={() => shoppingUndo?.showList()}
             />

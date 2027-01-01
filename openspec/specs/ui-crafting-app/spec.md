@@ -1033,7 +1033,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 
 #### Recipe Scope Pages
 
-- A scope page is one page over one set of recipes, drawn by the shared `RecipeScopePage`: a title, a search named for the scope, the tabs **All**, **Craftable** and **Almost craftable**, a **Filters** button, a **Sort** button, a count line and one scrolling list of the library's rows.
+- A scope page is one page over one set of recipes, drawn by the shared `RecipeScopePage`: a title, a search named for the scope, the tabs **All**, **Craftable** and **Almost**, a **Filters** button, a **Sort** button, a count line and one scrolling list of the library's rows.
   The page ground is the same as the library's, its list is one column, and `/` and Escape act on its search as on the library's.
 - **Filters** opens a panel holding the crafting system, the category and Time to make over the scope's own recipes, each option counting what choosing it would list, and a count line with **Done**, which closes it.
   The button reads "Filters · N" while N of those groups narrow the list.
@@ -1054,6 +1054,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   A button moves the recipe one place among the recipes shown, and the whole order is saved through the character's recipe lists, one write at a time in the order made.
   A favourite hidden for a while keeps its own place in the stored list.
   The first row cannot move up and the last cannot move down.
+  Focus stays on the button pressed, or moves to the row's other button when that one can go no further.
   A user who may not edit the character's favourites sees no buttons and the star unavailable.
 - With no favourites the page says "No favourites yet" and "Use the star on any recipe to keep it here", with **Browse all recipes** opening the library.
 - Starring or unstarring a recipe, from the library, this page or the details, is announced by the undo notice with "Added to favourites" or "Removed from favourites" and the recipe's name, and its Undo puts the whole list back, order included.

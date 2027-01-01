@@ -70,7 +70,6 @@
   {onToggleFavourite}
 >
   <Button
-    role="primary"
     icon="fas fa-layer-group"
     data-crafting-scope-browse=""
     onclick={() => store.setScreen('library')}

@@ -169,6 +169,7 @@
       <span class="crafting-recipe-row-order">
         <IconButton
           class="crafting-recipe-row-up"
+          role="ghost"
           size="20"
           icon="fas fa-chevron-up"
           ariaLabel={moveLabel('FABRICATE.App.Crafting.Scope.MoveUp')}
@@ -177,6 +178,7 @@
         />
         <IconButton
           class="crafting-recipe-row-down"
+          role="ghost"
           size="20"
           icon="fas fa-chevron-down"
           ariaLabel={moveLabel('FABRICATE.App.Crafting.Scope.MoveDown')}
@@ -204,7 +206,7 @@
 {/snippet}
 
 <ListRow
-  class={['crafting-recipe-row', { 'is-selected': selected }]}
+  class={['crafting-recipe-row', { 'is-selected': selected, 'is-gone': gone }]}
   role="listitem"
   data-recipe-id={id}
   data-selected={selected ? 'true' : 'false'}
@@ -214,6 +216,7 @@
   density="dense"
   truncateName
   {selected}
+  muted={gone}
   onOpen={() => onSelect?.(id)}
   openProps={{ class: 'crafting-recipe-row-main', 'aria-label': openLabel }}
   leading={thumb}
@@ -232,6 +235,10 @@
   }
 
   /* The name takes no more than its own width, so the New mark sits beside it. */
+  :global(.crafting-recipe-row.is-gone) {
+    border-style: dashed;
+  }
+
   :global(.crafting-recipe-row-name) {
     max-width: max-content;
   }
