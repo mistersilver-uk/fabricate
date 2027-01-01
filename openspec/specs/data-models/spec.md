@@ -2244,7 +2244,10 @@ IngredientSet = {
    A group with one resolved alternative is that alternative (an All-of Tool Alternative's Tools each then required), and with none is dropped.
    The applicable requirements are the union of the same three scopes' `toolAlternatives`, each group appended after the single Tools.
    Presence, usage and breakage use the first alternative the actor holds, in that order, so a crafter holding two uses and breaks the first; a chosen All-of Tool Alternative uses, wears and breaks every one of its Tools, and no Tool of an alternative not chosen; when none is held the group's name lists every alternative, `A or B and C`.
-   An All-of Tool Alternative's state is available only when each of its Tools is, and needs repair only when every Tool it lacks does.
+   A Tool required alone and again in the chosen alternative, plain or All-of, is used, broken and counted toward the check bonus once, the first; the check card states the bonus the same way.
+   Two Tools may share one source Item, so an All-of Tool Alternative does not need a distinct Item per Tool, and each Tool's use applies while the Item survives; once one Tool's breakage destroys or replaces it, every later Tool matched to it in the same craft or gather takes no use or breakage and is recorded as `spared`.
+   A resumed stage re-pairs its planned Tool items by the alternative, in order, under which the most of them pair; a Tool of it left without an item is read as station-supplied, so an alternative the stations supplied whole reads as the first listed.
+   An All-of Tool Alternative's state is available only when each of its Tools is, and needs repair only when every Tool it lacks does, since repair alone does not give back a Tool that is missing.
    Every reader of a scope's Tools reads its groups and their `allOf` entries too: Recipe complexity, inventory `requiredFor`, admin Tool usage counts, the Tool disclosures and the world-scope reference rewrite.
    An editor that does not draw `allOf` carries it through a save of its group untouched: the group stays a group, with its entries, however many of its own Tools remain.
 5. `IngredientSet.toJSON()` OMITS a field whose value is the one the constructor rebuilds from absence, and omits the flat `ingredients` alias unconditionally.

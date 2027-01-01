@@ -16,8 +16,12 @@ Reflect.set(globalThis, 'game', {
 
 const { IngredientSet } = await import('../src/models/IngredientSet.js');
 const { Recipe } = await import('../src/models/Recipe.js');
-const { allToolIdsOf, normalizeToolAlternatives, toolAlternativeStandIn } =
-  await import('../src/models/toolAlternatives.js');
+const {
+  allToolIdsOf,
+  normalizeToolAlternatives,
+  toolAlternativeStandIn,
+  toolStatesWithAlternatives,
+} = await import('../src/models/toolAlternatives.js');
 const { RecipeManager } = await import('../src/systems/RecipeManager.js');
 const { CraftingEngine } = await import('../src/systems/CraftingEngine.js');
 const { pairPlannedTools } = await import('../src/systems/plannedToolPairs.js');
@@ -120,6 +124,12 @@ describe('resolving an all-of alternative against the library', () => {
     assert.equal(toolAlternativeStandIn(PAIR_GROUP, library), LIBRARY[0]);
     const onlyPair = { id: 'g', toolIds: [], allOf: PAIR_GROUP.allOf };
     assert.equal(toolAlternativeStandIn(onlyPair, library), null);
+    const three = {
+      id: 'g',
+      toolIds: [],
+      allOf: [{ id: 't', toolIds: ['anvil', 'tongs', 'bellows'] }],
+    };
+    assert.equal(toolAlternativeStandIn(three, library), null);
   });
 
   it('requires each Tool of a group’s lone pair alone', () => {
@@ -182,6 +192,21 @@ describe('craft-time presence, usage and breakage', () => {
     assert.equal(pair.name, 'Field Anvil conjunction Hand Bellows');
     assert.deepEqual([pair.available, pair.needsRepair, pair.members.length], [false, false, 2]);
   });
+
+  it('asks for repair only when repair alone would give the pair back', () => {
+    const stand = toolAlternativeStandIn(PAIR_GROUP, LIBRARY);
+    const build = (damaged, missing) => (concrete) =>
+      concrete.map((tool) => ({
+        toolId: tool.id,
+        available: !damaged.includes(tool.id) && !missing.includes(tool.id),
+        needsRepair: damaged.includes(tool.id),
+      }));
+    const pairOf = (damaged, missing = ['forge']) =>
+      toolStatesWithAlternatives([stand], build(damaged, missing))[0].alternatives[1];
+    assert.equal(pairOf(['anvil'], ['forge', 'bellows']).needsRepair, false, 'bellows is missing');
+    assert.equal(pairOf(['anvil', 'bellows']).needsRepair, true);
+    assert.equal(pairOf(['anvil']).needsRepair, true, 'the one Tool it lacks is damaged');
+  });
 });
 
 describe('resume pairing', () => {
@@ -204,8 +229,8 @@ describe('resume pairing', () => {
       { uuid: 'Item.a', toolId: 'anvil' },
     ];
     assert.deepEqual(pair(items), [
-      ['bellows', 'Item.b'],
       ['anvil', 'Item.a'],
+      ['bellows', 'Item.b'],
     ]);
   });
 
@@ -215,6 +240,34 @@ describe('resume pairing', () => {
       ['bellows', null],
     ]);
     assert.deepEqual(pair([{ uuid: 'Item.f', toolId: 'forge' }]), [['forge', 'Item.f']]);
+  });
+
+  it('reads a first-listed pair with neither Tool planned as station-supplied, both Tools', () => {
+    const first = { id: 'alternatives:heat', alternatives: [bundle, tool('forge')] };
+    const shape = pairPlannedTools({ ...rm, getToolsForSet: () => [first] }, {}, {}, { items: [] });
+    assert.deepEqual(
+      shape.map((entry) => [entry.tool.id, entry.virtual === true]),
+      [
+        ['anvil', true],
+        ['bellows', true],
+      ]
+    );
+  });
+
+  it('gives a planned item to the requirement it served, not a pair it also fits', () => {
+    const heat = {
+      id: 'alternatives:g1',
+      alternatives: [tool('anvil'), { id: 'b', allOf: [tool('forge'), tool('bellows')] }],
+    };
+    const manager = { ...rm, getToolsForSet: () => [heat, tool('forge')] };
+    const pairs = pairPlannedTools(manager, {}, {}, { items: [{ uuid: 'fo', toolId: 'forge' }] });
+    assert.deepEqual(
+      pairs.map((entry) => [entry.tool.id, entry.item?.uuid ?? null]),
+      [
+        ['anvil', null],
+        ['forge', 'fo'],
+      ]
+    );
   });
 });
 

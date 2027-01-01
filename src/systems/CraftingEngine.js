@@ -6,12 +6,7 @@ import {
   resolvePresentToolIds,
 } from '../gatheringToolRuntime.js';
 import { getMatchHandler } from '../models/match/matchTypes.js';
-import { Tool } from '../models/Tool.js';
-import {
-  applyToolUsageAndBreakage,
-  createToolReplacementCreator,
-  evaluateCheckBreakage,
-} from '../toolBreakageRuntime.js';
+import { createToolReplacementCreator, evaluateCheckBreakage } from '../toolBreakageRuntime.js';
 import { buildCraftingChatContent } from '../ui/presenters/CraftingChatCard.js';
 import { buildSalvageChatContent } from '../ui/presenters/SalvageChatCard.js';
 import { buildInteractiveRollOptions } from '../ui/svelte/apps/crafting/rollPrompt.js';
@@ -107,6 +102,7 @@ import {
   runResolutionPreflight,
 } from './craftPipeline.js';
 import { SALVAGE_REFUSAL_CODES as SALVAGE_CODES, craftInputRefusal } from './craftRefusalCodes.js';
+import { applyCraftToolBreakage } from './craftToolBreakage.js';
 import {
   buildCurrencyAffordProbe,
   buildCurrencySpendsAffordProbe,
@@ -4638,119 +4634,14 @@ export class CraftingEngine {
     };
   }
 
-  /**
-   * Apply usage and breakage to matched tools through {@link applyToolUsageAndBreakage},
-   * returning `usedTools` in the run-record item-ref shape.
-   *
-   * Under `checkDriven` an `immune` tool leaves the forced set as `skippedImmune`,
-   * virtual tools are recorded as skipped, and a forced break carries `authority`/`reason`/
-   * `triggerId`; under `toolSpecific` each tool's own mode decides. An item is used or broken
-   * only on a durable-identity match, re-checked here before any `delete()`.
-   */
-  async _applyToolBreakage(
-    recipe,
-    toolItems = [],
-    {
-      forceBreak = false,
-      authority = 'toolSpecific',
-      reason = null,
-      triggerId = null,
-      checkId = null,
-    } = {}
-  ) {
-    const checkDriven = authority === 'checkDriven';
-    const evidence = [];
-    for (const { tool: toolData, item, virtual, breakable: selectedBreakable } of toolItems) {
-      const tool = toolData instanceof Tool ? toolData : Tool.fromJSON(toolData);
-      // Virtual canvas tools have no item: recorded as skipped under checkDriven, silent under
-      // toolSpecific.
-      if (virtual || !item) {
-        if (checkDriven) {
-          evidence.push({
-            actorUuid: null,
-            itemUuid: null,
-            quantity: 1,
-            componentId: tool.componentId ?? null,
-            toolId: tool.id ?? null,
-            broken: false,
-            authority,
-            virtual: true,
-          });
-        }
-        continue;
-      }
-      // Durable-identity gate, re-checked here so a presence-only item never reaches
-      // delete(); with no matcher the selection tag decides. A spared item is untouched.
-      const identityMatcher = this.recipeManager?.toolMatchesItemByIdentity;
-      const breakable =
-        typeof identityMatcher === 'function'
-          ? identityMatcher.call(this.recipeManager, recipe, toolData, item) === true
-          : selectedBreakable !== false;
-      if (!breakable) {
-        if (checkDriven) {
-          evidence.push({
-            actorUuid: item?.parent?.uuid ?? null,
-            itemUuid: item?.uuid ?? null,
-            quantity: 1,
-            componentId: tool.componentId ?? null,
-            toolId: tool.id ?? null,
-            broken: false,
-            authority,
-            spared: true,
-          });
-        }
-        continue;
-      }
-      const actor = item?.parent ?? null;
-      const isImmune = tool.checkBreakable === false || tool.breakage?.mode === 'immune';
-      // checkDriven: `checkBreakable: false` leaves the forced set and every other required Tool
-      // breaks on forceBreak. toolSpecific: the Tool's own breakage mode decides.
-      let planned;
-      const extra = {};
-      if (checkDriven) {
-        if (isImmune) {
-          planned = { mode: 'immune', broken: false, evidence: { authority } };
-          extra.authority = authority;
-          extra.skippedImmune = true;
-        } else if (forceBreak) {
-          planned = { mode: 'forced', broken: true, evidence: { authority } };
-          extra.authority = authority;
-          extra.reason = reason;
-          extra.triggerId = triggerId;
-          extra.checkId = checkId;
-        } else {
-          planned = { mode: 'forced', broken: false, evidence: { authority } };
-          extra.authority = authority;
-        }
-      } else if (isImmune) {
-        planned = undefined;
-      } else {
-        planned = forceBreak ? { mode: 'forced', broken: true, evidence: {} } : undefined;
-      }
-      const entry = await applyToolUsageAndBreakage({
-        tool,
-        actor,
-        item,
-        planned,
-        authority,
-        buildItemRef: (_actor, breakItem) => ({
-          actorUuid: breakItem?.parent?.uuid || null,
-          itemUuid: breakItem?.uuid || null,
-          quantity: 1,
-        }),
-        createReplacement: this._makeToolReplacementCreator(recipe),
-      });
-      evidence.push({
-        actorUuid: entry.itemRef?.actorUuid ?? null,
-        itemUuid: entry.itemRef?.itemUuid ?? null,
-        quantity: entry.itemRef?.quantity ?? 1,
-        componentId: entry.componentId ?? null,
-        toolId: entry.toolId ?? null,
-        broken: entry.broken === true,
-        ...extra,
-      });
-    }
-    return evidence;
+  /** Apply usage and breakage to matched tools, as `usedTools` ({@link applyCraftToolBreakage}). */
+  async _applyToolBreakage(recipe, toolItems = [], options = {}) {
+    return applyCraftToolBreakage(toolItems, {
+      ...options,
+      identityMatcher: this.recipeManager?.toolMatchesItemByIdentity?.bind(this.recipeManager),
+      matchRecipe: recipe,
+      createReplacement: this._makeToolReplacementCreator(recipe),
+    });
   }
 
   /** A `replaceWith` creator resolving component targets through the recipe's system and Item

@@ -199,6 +199,19 @@ describe('the Required tools card', () => {
     assert.ok(single.contains(document.activeElement), 'focus follows it');
   });
 
+  it('removes a group whole, the Tools it needs together included', async () => {
+    const view = await mountTask({
+      toolIds: [],
+      toolAlternatives: [
+        { id: 'g1', toolIds: ['lamp'], allOf: [{ id: 'p', toolIds: ['pick', 'shovel'] }] },
+      ],
+    });
+    view.group('g1').querySelector('[data-recipe-remove]').click();
+    await view.settle();
+    await view.settle();
+    assert.deepEqual(view.updates.at(-1), { toolIds: [], toolAlternatives: [] });
+  });
+
   it('drops a row still choosing its Tool when another task opens', async () => {
     const view = await mountTask({ toolIds: [] });
     view.card().querySelector('[data-recipe-add="tool"]').click();

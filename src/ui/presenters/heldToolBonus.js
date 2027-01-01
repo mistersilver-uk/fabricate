@@ -4,14 +4,15 @@
  * rules. A deterministic bonus adds its value; a rolled one is named as pending, since the
  * prompt rolls it first.
  */
+import { usedToolStates } from '../../models/toolAlternatives.js';
 import { resolveDeterministicExpression } from '../../systems/checkEvaluation.js';
 import { toolBonusActor, toolBonusExpression } from '../../systems/toolCheckBonus.js';
 
-/** One way the attempt could run: its held, bonus-eligible tools' summed and rolled bonuses. */
+/** One way the attempt could run: its used, bonus-eligible tools' summed and rolled bonuses. */
 function bonusOf(states) {
   let flat = 0;
   const pending = [];
-  for (const state of states) {
+  for (const state of usedToolStates(states)) {
     const input = state?.contributionInput ?? {};
     const expression =
       state?.available === true

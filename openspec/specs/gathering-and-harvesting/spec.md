@@ -2292,6 +2292,7 @@ A group uses only its alternatives whose every Tool is in the library and not di
 With none it is a blocked reference under the id `alternatives:<groupId>`: the start blocks with `TOOL_BLOCKED` and completion clears the run as invalid.
 With one it is that alternative, an All-of Tool Alternative's Tools each required, and with more it is one requirement satisfied when the actor holds, or a station supplies, any one alternative whose every Tool passes its gates.
 A chosen All-of Tool Alternative is matched, gated and worn through every one of its Tools, each once, and a Tool of an alternative not chosen takes no wear.
+A breakage plan is kept per Tool and Item, so two Tools sharing one Item each keep their own, and an Item one Tool's breakage destroyed or replaced is recorded as `spared` for every later Tool, never written again.
 This differs deliberately from crafting, which drops a group none of whose Tools resolves: a gathering task never starts while a group its author required cannot be met.
 The listing shows one required-Tool entry per group, named for its usable members, `A or B`, in the state and with the image of the alternative an attempt would use.
 The task detail's hint for a group names the Tool an attempt would use, "You'll use {name}." or "{name} is broken.", and says the character has none of them when no alternative is held; a reference no item can meet, a lost Tool or a group with no usable member, reads Unavailable.

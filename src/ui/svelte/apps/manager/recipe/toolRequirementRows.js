@@ -94,3 +94,10 @@ export function editToolRequirement(scope, pending, id, next, mintId) {
 }
 
 const patchOf = (toolIds, toolAlternatives) => ({ toolIds, toolAlternatives });
+
+/** The scope patch and next `pending` with requirement `id` gone whole, a group's all-of entries too. */
+export function removeToolRequirement(scope, pending, id) {
+  const singles = singlesOf(scope).filter((toolId) => `${SINGLE}${toolId}` !== id);
+  const groups = alternativesOf(scope).filter((group) => group.id !== id);
+  return { patch: patchOf(singles, groups), pending: without(pending, id) };
+}

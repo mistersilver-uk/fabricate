@@ -1,60 +1,77 @@
-import { bundleTools } from '../models/toolAlternatives.js';
+import { bundleTools, firstPerTool } from '../models/toolAlternatives.js';
 
 import { CraftingLifecycleExecutionError } from './CraftingLifecycleExecutor.js';
 
 /**
  * The `{ state, tool }` of each Tool a validated stage uses, from its states and the `tools` they
- * answer: a chosen all-of bundle is each of its Tools, so usage and breakage reach them all.
+ * answer: a chosen all-of bundle is each of its Tools, so usage and breakage reach them all, and a
+ * Tool named twice, alone and in the chosen alternative, is used once.
  */
 export const validatedToolEntries = (states, tools) =>
-  states.flatMap((state, index) =>
-    Array.isArray(state?.members)
-      ? state.members.map((member) => ({ state: member, tool: member?.contributionInput?.tool }))
-      : [{ state, tool: state?.contributionInput?.tool ?? tools[index] }]
+  firstPerTool(
+    states.flatMap((state, index) =>
+      Array.isArray(state?.members)
+        ? state.members.map((member) => ({ state: member, tool: member?.contributionInput?.tool }))
+        : [{ state, tool: state?.contributionInput?.tool ?? tools[index] }]
+    ),
+    (entry) => entry.tool?.id
   );
 
-const openSlot = (candidates) => ({ candidates, tool: null, item: null });
-
 /**
- * Rebuilds a resumed stage's `{ tool, item }` pairs in Tool order: each planned item
- * pairs with the first unpaired Tool it matches, and a Tool left without one was planned as the
- * virtual station Tool. An item matching a Tool of an all-of bundle chooses that bundle, whose
- * other Tools then wait for their own items. Unless the tool effect is `applied` (replayed from its
- * receipt), a missing or unmatched item refuses the resume rather than lending its usage or
- * breakage to another Tool.
+ * Rebuilds a resumed stage's `{ tool, item }` pairs in Tool order. Each requirement takes the first
+ * alternative, in stored order, under which the most planned items pair with a Tool they match,
+ * each item once; a Tool of the chosen alternative left without an item was planned as the virtual
+ * station Tool. Unless the tool effect is `applied` (replayed from its receipt), a missing or
+ * unmatched item refuses the resume rather than lending its usage or breakage to another Tool.
  */
 export function pairPlannedTools(recipeManager, recipe, ingredientSet, { items, applied }) {
   const matches = (tool, item) =>
     recipeManager?.toolMatchesItemByIdentity?.(recipe, tool, item) === true ||
     recipeManager?.toolMatchesItem?.(recipe, tool, item) === true;
   const tools = recipeManager?.getToolsForSet?.(recipe, ingredientSet) ?? [];
-  const slots = tools.map((tool) => openSlot(tool?.alternatives ?? [tool]));
-  const place = (item) => {
-    if (!item) return false;
-    for (const [at, slot] of slots.entries()) {
-      if (slot.item) continue;
-      for (const candidate of slot.candidates) {
-        const members = bundleTools(candidate);
-        const tool = members.find((member) => matches(member, item));
-        if (!tool) continue;
-        const rest = members.filter((member) => member !== tool).map((m) => openSlot([m]));
-        slots.splice(at, 1, { candidates: [tool], tool, item }, ...rest);
-        return true;
-      }
-    }
-    return false;
-  };
-  for (const item of items) {
-    if (!place(item) && !applied) {
-      throw new CraftingLifecycleExecutionError(
-        'A planned crafting tool is no longer available',
-        'STAGE_RECONSTRUCTION_FAILED'
-      );
-    }
+  const members = tools.map((tool) => (tool?.alternatives ?? [tool]).map(bundleTools));
+  const found = bestPairing(members, items, matches);
+  if (found.placed < items.length && !applied) {
+    throw new CraftingLifecycleExecutionError(
+      'A planned crafting tool is no longer available',
+      'STAGE_RECONSTRUCTION_FAILED'
+    );
   }
-  return slots.flatMap((slot) =>
-    slot.item
-      ? [{ tool: slot.tool, item: slot.item }]
-      : bundleTools(slot.candidates[0]).map((tool) => ({ tool, item: null, virtual: true }))
-  );
+  return found.pairs;
+}
+
+/**
+ * The pairing of `requirements` (each a list of alternatives, each a list of Tools) with `items`
+ * that places the most items, the earliest in order on a tie: a Tool takes an unused item it
+ * matches, else none.
+ */
+function bestPairing(requirements, items, matches) {
+  let best = null;
+  const used = new Set();
+  const visit = (pairs, at, member, alternative, placed) => {
+    if (best?.placed === items.length) return;
+    if (at === requirements.length) {
+      if (!best || placed > best.placed) best = { pairs: [...pairs], placed };
+      return;
+    }
+    const tools = alternative === null ? null : requirements[at][alternative];
+    if (tools === null) {
+      for (const index of requirements[at].keys()) visit(pairs, at, 0, index, placed);
+      return;
+    }
+    if (member === tools.length) {
+      visit(pairs, at + 1, 0, null, placed);
+      return;
+    }
+    const tool = tools[member];
+    for (const [index, item] of items.entries()) {
+      if (used.has(index) || !item || !matches(tool, item)) continue;
+      used.add(index);
+      visit([...pairs, { tool, item }], at, member + 1, alternative, placed + 1);
+      used.delete(index);
+    }
+    visit([...pairs, { tool, item: null, virtual: true }], at, member + 1, alternative, placed);
+  };
+  visit([], 0, 0, null, 0);
+  return best;
 }

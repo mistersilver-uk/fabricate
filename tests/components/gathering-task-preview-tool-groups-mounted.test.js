@@ -94,6 +94,20 @@ describe('the player preview over any-one-of Tool groups', () => {
     assert.ok(!mentions(entry(preview, 'pick').textContent, or), 'required alone, it is no option');
   });
 
+  it('names a pair member’s partner beside the alternatives, never it alone', async () => {
+    const pair = { id: 'g', toolIds: ['lamp'], allOf: [{ id: 'p', toolIds: ['pick', 'shovel'] }] };
+    const preview = await mountPreview(draft([], [pair]));
+    const withOr = 'FABRICATE.Admin.Manager.Environment.Tasks.Preview.WithToolsOr';
+    assert.ok(mentions(entry(preview, 'pick').textContent, withOr));
+    assert.ok(entry(preview, 'pick').textContent.includes('Shovel'), 'its partner is named');
+    assert.ok(
+      mentions(
+        entry(preview, 'lamp').textContent,
+        'FABRICATE.Admin.Manager.Environment.Tasks.Preview.OrTools'
+      )
+    );
+  });
+
   it('blocks only once every member of a group is switched off', async () => {
     const preview = await mountPreview(draft(['lamp'], [{ id: 'g', toolIds: ['pick', 'shovel'] }]));
     await flip(preview, 'pick');

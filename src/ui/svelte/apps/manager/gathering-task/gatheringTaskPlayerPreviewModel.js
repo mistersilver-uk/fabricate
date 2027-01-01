@@ -46,7 +46,8 @@ export function previewNodePool(task, nodeEconomy) {
  * `unavailable` is `'deleted'` for an id the library no longer has, named as the editor's missing
  * row, or `'disabled'` for a switched-off tool. `orNames` joins the names of the other usable
  * alternatives of the first group that holds a usable Tool, as the engine reads a group, an all-of
- * alternative named for its Tools together; a Tool the task also requires alone has none.
+ * alternative named for its Tools together; a Tool of such an alternative also has `withNames`, its
+ * partners' names. A Tool the task also requires alone has neither.
  */
 export function previewTools(task, tools, components = [], text = (key, fallback) => fallback) {
   const library = new Map((Array.isArray(tools) ? tools : []).map((tool) => [tool?.id, tool]));
@@ -68,20 +69,27 @@ export function previewTools(task, tools, components = [], text = (key, fallback
       return [id, { id, name, img, unavailable, orNames: '' }];
     })
   );
-  const singles = new Set(Array.isArray(task?.toolIds) ? task.toolIds : []);
-  for (const group of alternativesOf(task)) {
-    const usable = groupAlternativeIds(group)
-      .map((ids) => ids.map((id) => entries.get(id)))
-      .filter((members) => members.every((e) => e && !e.unavailable));
-    const names = usable.map((members) => joinAllOfNames(members.map((member) => member.name)));
-    for (const [at, members] of usable.entries()) {
-      const others = names.filter((_, index) => index !== at);
-      for (const entry of members) {
-        if (!singles.has(entry.id)) entry.orNames ||= joinAlternativeNames(others);
-      }
+  const claimed = new Set(Array.isArray(task?.toolIds) ? task.toolIds : []);
+  for (const group of alternativesOf(task)) nameAlternatives(group, entries, claimed);
+  return [...entries.values()];
+}
+
+/** Names each usable Tool of `group` that `claimed` lacks for its alternatives and its partners. */
+function nameAlternatives(group, entries, claimed) {
+  const usable = groupAlternativeIds(group)
+    .map((ids) => ids.map((id) => entries.get(id)))
+    .filter((members) => members.every((e) => e && !e.unavailable));
+  const names = usable.map((members) => joinAllOfNames(members.map((member) => member.name)));
+  for (const [at, members] of usable.entries()) {
+    const others = names.filter((_, index) => index !== at);
+    for (const entry of members) {
+      const partners = members.filter((member) => member !== entry).map((m) => m.name);
+      if (claimed.has(entry.id) || (others.length === 0 && partners.length === 0)) continue;
+      claimed.add(entry.id);
+      entry.orNames = joinAlternativeNames(others);
+      if (partners.length > 0) entry.withNames = joinAllOfNames(partners);
     }
   }
-  return [...entries.values()];
 }
 
 /** A group's alternatives as Tool id lists: each of its own Tools alone, then each all-of entry. */

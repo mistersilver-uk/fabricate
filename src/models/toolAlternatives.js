@@ -228,6 +228,24 @@ export function toolStatesWithAlternatives(tools, buildStates) {
   });
 }
 
-/** The concrete states usage and breakage read: each state, a chosen bundle as its Tools'. */
+/** `entries` with only the first of those `idOf` names one Tool id, so a Tool counts once. */
+export function firstPerTool(entries, idOf) {
+  const seen = new Set();
+  return entries.filter((entry) => {
+    const id = idOf(entry);
+    if (!id) return true;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
+/**
+ * The concrete states usage, breakage and the check bonus read: each state, a chosen bundle as its
+ * Tools', and a Tool both required alone and in the chosen alternative once, the first.
+ */
 export const usedToolStates = (states) =>
-  (Array.isArray(states) ? states : []).flatMap((state) => state?.members ?? [state]);
+  firstPerTool(
+    (Array.isArray(states) ? states : []).flatMap((state) => state?.members ?? [state]),
+    (state) => state?.contributionInput?.tool?.id ?? state?.toolId
+  );
