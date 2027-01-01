@@ -226,6 +226,22 @@ CI does not create agent worktrees.
 It runs the repository's unchanged gates against the pushed integrated commit.
 `npm run validate:agents` runs the same dependency-free validator locally and in CI, with no provider-specific fallback in either.
 
+### Shared smoke runs
+
+When work spans several PRs, one Foundry smoke run covers as many of the small ones as are ready, rather than one run per PR.
+The smoke is the slowest gate and runs one at a time, so a run per PR holds up every other lane.
+
+- Run it on one commit that contains every PR it covers: the top of a stack, or a local merge of PRs that are not stacked.
+- Start it once each covered PR's review findings are fixed, so that a fix does not make the run stale.
+Do not hold a finished PR back to wait for one that is not ready.
+- Use a clean worktree and change nothing in it until the run ends.
+- Record the tested commit and every PR the run covered in each of those PR bodies.
+- A pass stays valid for a PR through a patch-equivalent rebase.
+A PR whose own changes differ from what was tested, including through conflict resolution, joins the next run.
+- A failed run clears none of its PRs.
+Find which PR caused the failure, fix it there, and run again before marking any of them ready on smoke evidence.
+- A shared run does not relax the screenshot rules: frames published from a smoke must still match their own PR's head.
+
 ## Final PR delivery
 
 Complete steps 1–8 before handing a PR to the maintainer.
@@ -242,7 +258,7 @@ Keep a ready PR ready while rebasing, updating its branch, investigating a faile
 2. Fetch `origin/main`, capture the expected remote PR-head SHA, and require a clean coordinator checkout with no active mutable lane.
 3. Rebase the integration branch onto current `origin/main`.
 A first delivery, or a rebase that needed conflict resolution, reruns every required authoritative local gate and `npx commitlint --from origin/main --to HEAD`.
-After a rebase that applies with no conflict resolution, the driver runs the focused checks, `npx commitlint --from origin/main --to HEAD` and any required gate with no CI job (the Foundry smoke or `npm run lab:check` where the PR requires them), pushes, and lets the exact-head CI attempt stand in for the rest of the full local suite.
+After a rebase that applies with no conflict resolution, the driver runs the focused checks, `npx commitlint --from origin/main --to HEAD` and any required gate with no CI job (`npm run lab:check`, or a Foundry smoke that no [shared run](#shared-smoke-runs) already covers, where the PR requires them), pushes, and lets the exact-head CI attempt stand in for the rest of the full local suite.
 The focused checks are the test files the PR adds or modifies plus the tests that import a module the PR changes.
 Ratchets stay sound, because CI computes their baseline against `main` on the PR merge ref and the local merge base moves with the rebase.
 4. Determine mechanically whether the rebase materially changed the implementation reviewer's owned concern or left an unresolved finding.
