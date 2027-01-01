@@ -147,6 +147,34 @@ describe('favourite recipes of the viewed character', () => {
     assert.equal(world.notices.length, 1);
   });
 
+  it('writes one change at a time and holds the local list until the last one settles', async () => {
+    const world = makeWorld();
+    const favourites = build(world);
+    const [first, second, third] = [gate(), gate(), gate()];
+    world.script.push({ gate: first.promise }, { gate: second.promise }, { gate: third.promise });
+    const writes = ['a1', 'a2', 'a3'].map((id) => favourites.toggle(id));
+    await Promise.resolve().then(() => {});
+    assert.equal(world.calls.length, 1, 'the second write waits for the first');
+    first.open();
+    await writes[0];
+    assert.deepEqual(favourites.ids, ['a1', 'a2', 'a3'], 'two writes are still open');
+    second.open();
+    await writes[1];
+    assert.deepEqual(favourites.ids, ['a1', 'a2', 'a3'], 'one write is still open');
+    third.open();
+    await writes[2];
+    assert.deepEqual(favourites.ids, world.server.A);
+  });
+
+  it('changes the character on screen when the selection has moved but not been read', async () => {
+    const world = makeWorld();
+    const favourites = build(world);
+    world.selected = 'B';
+    await favourites.toggle('a1');
+    assert.equal(world.calls[0].actorId, 'A');
+    assert.deepEqual(world.server, { A: ['a1'], B: [] });
+  });
+
   it('reads an unanswered permission as editable, and a refusal as locked', () => {
     const open = makeWorld();
     delete open.services.canEditFavouriteRecipes;
