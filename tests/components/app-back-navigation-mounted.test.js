@@ -163,7 +163,11 @@ function keydown(target, init = {}) {
 }
 const altLeft = keydown;
 
-function mouseButton(target, button, type = 'mouseup') {
+/** A button 3 press as a page receives it, and as Foundry leaves it: no mousedown or mouseup. */
+const FULL_PRESS = ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'auxclick'];
+const FOUNDRY_PRESS = ['pointerdown', 'pointerup', 'auxclick'];
+
+function mouseButton(target, button, type = 'pointerup') {
   const event = new (view(target).MouseEvent)(type, { button, bubbles: true, cancelable: true });
   target.dispatchEvent(event);
   return event;
@@ -178,11 +182,13 @@ function spyOnWindow(root) {
   };
   win.addEventListener('keydown', record);
   win.addEventListener('mouseup', record);
+  win.addEventListener('pointerup', record);
   return {
     seen,
     stop() {
       win.removeEventListener('keydown', record);
       win.removeEventListener('mouseup', record);
+      win.removeEventListener('pointerup', record);
     },
   };
 }
@@ -250,21 +256,19 @@ describe('Back in the player shell', () => {
     assert.equal(writes.length > 0 && writes.every((value) => value === 0), true);
   });
 
-  it('consumes a full button 3 click once, before it can reach the window', async () => {
-    const { host, root } = await visitBoardThenLedger();
-    const spy = spyOnWindow(root);
-    const events = ['mousedown', 'mouseup', 'auxclick'].map((type) =>
-      mouseButton(panel(root), 3, type)
-    );
-    await harness.setProps(host.props());
-    spy.stop();
-    assert.equal(
-      events.every((event) => event.defaultPrevented),
-      true
-    );
-    assert.equal(host.activeTab, TABS.board, 'one click, one step');
-    assert.deepEqual(spy.seen, [], 'none of it left the application element');
-  });
+  for (const [name, types] of Object.entries({ FULL_PRESS, FOUNDRY_PRESS })) {
+    it(`takes one step for one button 3 press and keeps the browser on the page: ${name}`, async () => {
+      const { host, root } = await visitBoardThenLedger();
+      const spy = spyOnWindow(root);
+      const events = types.map((type) => mouseButton(panel(root), 3, type));
+      await harness.setProps(host.props());
+      spy.stop();
+      assert.equal(events.find((event) => event.type === 'pointerup').defaultPrevented, true);
+      assert.equal(events.at(-1).defaultPrevented, true);
+      assert.equal(host.activeTab, TABS.board, 'one press, one step');
+      assert.deepEqual(spy.seen, ['pointerup'], 'Foundry sees only the release it needs');
+    });
+  }
 
   it('consumes Alt+Left with no history, and leaves other buttons and keys alone', async () => {
     const { root } = await mountOn();
@@ -276,7 +280,7 @@ describe('Back in the player shell', () => {
     spy.stop();
     assert.deepEqual(
       spy.seen,
-      ['mouseup', 'keydown', 'keydown'],
+      ['pointerup', 'keydown', 'keydown'],
       'only the consumed key was hidden'
     );
   });
@@ -304,7 +308,7 @@ describe('Back in the player shell', () => {
     assert.equal(altLeft(panel(root)).defaultPrevented, true);
     assert.equal(mouseButton(panel(root), 3).defaultPrevented, true);
     spy.stop();
-    assert.deepEqual(spy.seen, [], 'neither reached the window');
+    assert.deepEqual(spy.seen, ['pointerup'], 'only the release Foundry needs reached the window');
     await harness.setProps(host.props());
     assert.equal(host.activeTab, TABS.ledger);
   });
@@ -407,9 +411,7 @@ describe('Back in the player shell', () => {
     await wait(120);
     assert.equal(top, 0);
     assert.equal(altLeft(content).defaultPrevented, false, 'nothing listens after teardown');
-    const events = ['mousedown', 'mouseup', 'auxclick'].map((type) =>
-      mouseButton(content, 3, type)
-    );
+    const events = FULL_PRESS.map((type) => mouseButton(content, 3, type));
     assert.equal(
       events.some((event) => event.defaultPrevented),
       false

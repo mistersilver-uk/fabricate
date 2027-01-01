@@ -3734,8 +3734,9 @@ After Back, focus stays on a Back button that is still enabled; focus on a contr
 One visually hidden `role="status"` region in the shell announces "Showing {screen}" for each Back.
 The history is per window, bounded, and starts empty each time the window opens; it lives in `navigationHistory.svelte.js`.
 Alt+Left and mouse button 3 do the same, bound once on the application element in the bubble phase by `FabricateAppRoot`, never from `_onRender`, and removed on teardown.
-They call `preventDefault()` and `stopPropagation()`, with no history included, because a browser Back raises a native confirm in Foundry's game view.
-Mouse button 3 is always consumed inside the app, its `mousedown` and `auxclick` included, and goes back unless a modal is open.
+Both are prevented, and Alt+Left is also stopped, with no history included, because a browser Back raises a native confirm in Foundry's game view.
+Mouse button 3 goes back on `pointerup`, unless a modal is open, because Foundry cancels its `pointerdown` and no `mousedown` or `mouseup` then follows.
+That `pointerup` is always prevented, which keeps the browser on the page, and still reaches Foundry, while the button's mouse events are consumed inside the app.
 While a modal is open Alt+Left is consumed and goes nowhere, and while a text control has focus Alt+Left is left alone.
 The shell root carries `tabindex="-1"`, so a press on empty space focuses it natively with no focus ring, and it does not declare `data-keyboard-focus`, which would silence Escape, Space and the movement keys.
 
@@ -3770,7 +3771,7 @@ On the six palettes where `--fab-surface` equals `--fab-bg-1` the rail sits flus
 - **WHEN** a player changes tab and then, with no modal open, presses Back, mouse button 3, or Alt+Left outside a text control
 - **THEN** the previous tab returns with the scroll position of each scrolled element and nothing is undone
 - **AND** the return adds nothing to the history
-- **AND** the event never reaches the window
+- **AND** a consumed key never reaches the window, and the browser never leaves the page
 
 #### Scenario: A manager route draws the page header's specimen
 

@@ -53,18 +53,26 @@ export function bindBackNavigation(element, onBack) {
     onBack();
   };
 
-  // Button 3 is always consumed inside the app: left alone, the browser leaves the page.
-  const onMouse = (event) => {
+  // Foundry cancels button 3's pointerdown, so no mousedown or mouseup follows it: pointerup is
+  // the release that always arrives, and cancelling it keeps the browser on the page. It still
+  // propagates, because Foundry restores its pressed cursor from it.
+  const onPointerUp = (event) => {
     if (event.button !== 3) return;
-    consume(event);
-    if (event.type === 'mouseup' && !modalOpen()) onBack();
+    event.preventDefault();
+    if (!modalOpen()) onBack();
+  };
+
+  const onMouse = (event) => {
+    if (event.button === 3) consume(event);
   };
 
   const mouseTypes = ['mousedown', 'mouseup', 'auxclick'];
   element.addEventListener('keydown', onKeydown);
+  element.addEventListener('pointerup', onPointerUp);
   for (const type of mouseTypes) element.addEventListener(type, onMouse);
   return () => {
     element.removeEventListener('keydown', onKeydown);
+    element.removeEventListener('pointerup', onPointerUp);
     for (const type of mouseTypes) element.removeEventListener(type, onMouse);
   };
 }

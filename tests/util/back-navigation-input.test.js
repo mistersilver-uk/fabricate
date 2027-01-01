@@ -78,7 +78,7 @@ describe('bindBackNavigation', () => {
     plain.remove();
     lab.add('dialog', { open: '' });
     assert.equal(lab.key(), true);
-    assert.equal(lab.mouse('mouseup'), true);
+    assert.equal(lab.mouse('pointerup'), true);
     assert.equal(lab.backs(), 1, 'an open dialog element consumes both and goes nowhere');
   });
 
@@ -86,7 +86,8 @@ describe('bindBackNavigation', () => {
     const lab = mount();
     lab.unbind();
     assert.equal(lab.key(), false);
-    for (const type of ['mousedown', 'mouseup', 'auxclick']) assert.equal(lab.mouse(type), false);
+    for (const type of ['mousedown', 'pointerup', 'mouseup', 'auxclick'])
+      assert.equal(lab.mouse(type), false);
     assert.equal(lab.backs(), 0);
   });
 });
