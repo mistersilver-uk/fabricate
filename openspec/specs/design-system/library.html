@@ -357,6 +357,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
 <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
 <symbol id="i-list-ul" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+<symbol id="i-layer-group" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></symbol>
 <symbol id="i-cells" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 4v16M4 12h16"/></symbol>
 <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
 <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6.5 7l1 13h9l1-13"/></symbol>
@@ -8088,9 +8089,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             <span style="font-family:var(--fab-font-serif);font-size:15px;font-weight:600;line-height:1.25;color:var(--fab-text)">Crafting systems</span>
             <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;line-height:1.5;color:var(--fab-text-muted)">Yours to open</span>
             <span style="display:flex;align-items:center;gap:var(--fab-space-1)">
-              <button class="k-btn r28">View all (6)</button>
-              <button class="k-btn icon s28" aria-label="Earlier"><svg class="i"><use href="#i-cl"/></svg></button>
-              <button class="k-btn icon s28" aria-label="More"><svg class="i"><use href="#i-cr"/></svg></button>
+              <button class="k-btn r28"><svg class="i"><use href="#i-layer-group"/></svg>View all (6)</button>
+              <button class="k-btn icon s28 dis" aria-disabled="true" aria-label="Earlier in Crafting systems"><svg class="i"><use href="#i-cl"/></svg></button>
+              <button class="k-btn icon s28" aria-label="More in Crafting systems"><svg class="i"><use href="#i-cr"/></svg></button>
             </span>
           </div>
           <div style="display:grid;grid-auto-flow:column;grid-auto-columns:150px;gap:var(--fab-space-3);overflow:hidden">
@@ -8118,11 +8119,12 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <div>
         <h5>Canonical spec</h5>
         <ul>
-          <li><b>head</b> a serif 15px semibold heading, a 10.5px muted hint, and View all, previous and next at the 28px rung, each <code>--fab-space-1</code> from the next</li>
+          <li><b>head</b> a serif 15px semibold heading, a 10.5px muted hint that keeps at least 8ch and is written in full as its title, and View all with its layer-group glyph, previous and next at the 28px rung, each <code>--fab-space-1</code> from the next</li>
           <li><b>track</b> one row of items <code>--fab-space-3</code> apart that snaps to each item&rsquo;s start, with no scrollbar</li>
-          <li><b>arrows</b> drawn only when the items overflow &middot; unavailable at their own end, keeping their Tab stop</li>
+          <li><b>arrows</b> drawn only when the items overflow &middot; unavailable at their own end, keeping their Tab stop &middot; named &ldquo;Earlier in&rdquo; and &ldquo;More in&rdquo; the title</li>
           <li><b>step</b> a page of whole items, smooth unless the reader prefers reduced motion &middot; mirrored in a right-to-left track</li>
-          <li><b>keys</b> Left and Right move focus between items without wrapping, and never in a text field</li>
+          <li><b>keys</b> Left and Right move focus to the next item that has a control, without wrapping, and never in a text field or a control that owns the arrows</li>
+          <li><b>focus ring</b> one reaching more than 4px outside an item is clipped by the track</li>
         </ul>
       </div>
       <div>

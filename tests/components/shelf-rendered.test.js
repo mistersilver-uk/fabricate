@@ -216,12 +216,68 @@ describe('Shelf in a right-to-left track', () => {
       assert.equal(landed, start.fit);
     }));
 
+  it('goes on with a second Next and comes back a page with Previous', () =>
+    inFixture(async (page) => {
+      const { fit } = await geometry(page, 'rtl');
+      const landed = async () => {
+        await settled(page, 'rtl');
+        const now = await geometry(page, 'rtl');
+        return now.items.findIndex((box) => Math.abs(box.right - (now.right - now.pad)) < 1.5);
+      };
+      const arrow = (which) => page.locator(ARROWS('rtl')).nth(which);
+      await arrow(NEXT).click();
+      assert.equal(await landed(), fit, 'the first Next');
+      await arrow(NEXT).click();
+      assert.equal(await landed(), fit * 2, 'the second Next goes on');
+      await arrow(PREVIOUS).click();
+      assert.equal(await landed(), fit, 'Previous returns a page');
+    }));
+
   it('moves to the next item with Left', () =>
     inFixture(async (page) => {
       await page.focus(ITEM('rtl', 0));
       await page.keyboard.press('ArrowLeft');
       assert.equal(await page.evaluate(() => document.activeElement?.dataset.item), 'item-1');
     }));
+});
+
+describe('Shelf head', () => {
+  it('hands focus on when the arrow holding it leaves', () =>
+    inFixture(async (page) => {
+      await page.evaluate(() => globalThis.__shelf.cases.few.setCount(10));
+      await frames(page, 3);
+      await page.locator(ARROWS('few')).nth(NEXT).focus();
+      await page.evaluate(() => globalThis.__shelf.cases.few.setCount(2));
+      await frames(page, 3);
+      const onViewAll = await page.evaluate(() =>
+        document.activeElement?.classList.contains('fabricate-button')
+      );
+      assert.ok(onViewAll, 'focus went to View all, not to the page');
+    }));
+
+  for (const width of [700, 500, 320]) {
+    it(`keeps a long hint readable at ${width}px`, () =>
+      inFixture(async (page) => {
+        await page.$eval(
+          '[data-case="long"]',
+          (box, value) => (box.style.width = `${value}px`),
+          width
+        );
+        await frames(page, 3);
+        const hint = await page.$eval('[data-case="long"] .fab-shelf-hint', (node) => ({
+          width: node.getBoundingClientRect().width,
+          clipped: node.scrollWidth > node.clientWidth,
+          title: node.getAttribute('title') === node.textContent,
+        }));
+        assert.ok(hint.width >= 40, `the hint keeps ${hint.width}px`);
+        assert.ok(hint.title, 'it carries its text as a title');
+        if (width <= 500) assert.ok(hint.clipped, 'it ellipsizes');
+        if (width >= 500) {
+          const title = await page.$eval('[data-case="long"] h2', (node) => node.offsetHeight);
+          assert.ok(title < 30, 'the title stays on one line');
+        }
+      }));
+  }
 });
 
 describe('Shelf with reduced motion', () => {

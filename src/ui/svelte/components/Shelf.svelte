@@ -7,8 +7,8 @@
   | --- | --- | --- | --- |
   | `title` | localized string | `''` | The region's name and its heading's text; the arrow names and View all's name carry it. |
   | `level` | `2` to `6` | `2` | The heading level; any other value draws `2`. |
-  | `hint` | localized string | `''` | One line beside the title, ellipsized; none draws none. |
-  | `items` | `{ id }[]` | `[]` | Each `id` is unique. Only the first 12 are drawn; View all counts every item. |
+  | `hint` | localized string | `''` | One line beside the title, ellipsized at a floor of 8ch and written in full as its `title`; none draws none. |
+  | `items` | `{ id }[]` | `[]` | Each `id` is unique. Only the first 12 are drawn; View all counts every item. The track clips a focus ring reaching more than 4px outside an item. |
   | `itemWidth` | number of px | `330` | The width of one item, capped at 86% of the track. |
   | `onViewAll` | function | `undefined` | Draws the View all button; the caller opens the whole set. |
   | `class` | class string | `''` | An extra class, appended to the root's own. |
@@ -22,8 +22,11 @@
 
   Invariants:
   - The arrows are drawn only while the items overflow, and each is unavailable at its own end.
-  - Left and Right move focus between items without wrapping; a text control, a modified key, a
-    handled key and a composition keep the key — pinned by `tests/components/shelf-mounted.test.js`.
+  - Left and Right move focus to the next item that has a control, without wrapping; a text
+    control, a slider, spin button, radio, tab, menu or listbox, a modified key, a handled key and a
+    composition keep the key — pinned by `tests/components/shelf-mounted.test.js`.
+  - An arrow that leaves while it holds focus hands focus to View all, else to the first item's
+    control.
   - Page steps and focus land on whole items — pinned by
     `tests/components/shelf-rendered.test.js`.
 -->
@@ -40,6 +43,7 @@
     intoViewDelta,
     isRtl,
     itemOf,
+    ownsArrowKeys,
     pageTarget,
     scrollToStart,
   } from '../util/shelfScroll.js';
@@ -74,9 +78,20 @@
   let atEnd = $state(true);
   let rtl = $state(false);
 
+  let actions = $state(null);
+  let viewAll = $state(null);
+
+  // Arrows that leave while one holds focus hand it to View all, else to the first item's control.
+  function keepFocus(fits) {
+    if (!fits || !actions?.contains(actions.ownerDocument.activeElement)) return;
+    (viewAll ?? focusables(track.firstElementChild)[0])?.focus({ preventScroll: true });
+  }
+
   function measure() {
     if (!track) return;
-    ({ overflows, atStart, atEnd } = availability(track));
+    const next = availability(track);
+    keepFocus(overflows && !next.overflows);
+    ({ overflows, atStart, atEnd } = next);
     rtl = isRtl(track);
   }
 
@@ -108,7 +123,7 @@
     if (key !== 'ArrowLeft' && key !== 'ArrowRight') return;
     if (event.defaultPrevented || event.isComposing) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (isTextControl(event.target)) return;
+    if (isTextControl(event.target) || ownsArrowKeys(track, event.target)) return;
     const cells = [...track.children];
     const at = cells.indexOf(itemOf(track, event.target));
     if (at === -1) return;
@@ -142,10 +157,11 @@
       {:else}
         <h2 class="fab-shelf-title" id={headingId}>{title}</h2>
       {/if}
-      {#if hint}<span class="fab-shelf-hint">{hint}</span>{/if}
-      <div class="fab-shelf-actions">
+      {#if hint}<span class="fab-shelf-hint" title={hint}>{hint}</span>{/if}
+      <div class="fab-shelf-actions" bind:this={actions}>
         {#if onViewAll}
           <Button
+            bind:element={viewAll}
             size="28"
             icon="fas fa-layer-group"
             ariaLabel={copy('FABRICATE.Common.Shelf.ViewAllNamed', 'View all ({count}), {title}', {
@@ -223,7 +239,7 @@
 
   .fab-shelf-hint {
     flex: 1 1 0;
-    min-width: 0;
+    min-width: 8ch;
     overflow: hidden;
     color: var(--fab-text-muted);
     font-size: 10.5px;
