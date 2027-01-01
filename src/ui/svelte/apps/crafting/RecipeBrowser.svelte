@@ -23,6 +23,7 @@
     systemFilter = null,
     categoryFilter = null,
     favouriteIds = [],
+    favouritesLocked = false,
     onSelect = null,
     onSearch = null,
     onAddToShoppingList = null,
@@ -64,6 +65,7 @@
           {recipe}
           selected={recipe.id === selectedRecipeId}
           favourite={favouriteSet.has(recipe.id)}
+          favouriteLocked={favouritesLocked}
           {onSelect}
           {onAddToShoppingList}
           {onToggleFavourite}

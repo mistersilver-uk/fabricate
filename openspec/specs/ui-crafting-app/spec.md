@@ -975,6 +975,8 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 #### Recipe List
 
 - A search box above the list narrows it.
+  A row's star favourites the recipe for the character chosen in the top bar, and the favourites shown change with that character.
+  A user who may not edit that character's favourites sees the star unavailable with a reason, and another client's change reaches an open window without a reload.
   The favourites-only, craftable-only, crafting-system and category controls in the left column narrow it further.
 - Each row shows a neutral category badge for non-`general` categories, in both the
   normal and the uncraftable row layouts.

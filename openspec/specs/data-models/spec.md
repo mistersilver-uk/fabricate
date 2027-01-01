@@ -4540,6 +4540,50 @@ Requirements:
 - **WHEN** the actor update is refused
 - **THEN** the failure is logged and the craft still succeeds
 
+### Recipe Lists Flag
+
+```js
+// Stored at flags.fabricate.fabricate.recipeLists; specs abbreviate flags.fabricate.recipeLists.
+Actor.flags.fabricate.recipeLists = {
+  favourites: string[],
+  collections: object[],
+  favouritesSeeded: boolean,
+}
+```
+
+Requirements:
+
+1. `recipeLists` holds a character's favourite recipe ids and collections in the order set, read and written only through `src/systems/playerRecipeLists.js` and the `craftingFacade`.
+   Favourites read as unique non-empty strings in stored order, a collection is kept whole when it has a string `id`, and `favouritesSeeded` is true only when stored as `true`.
+   An absent or malformed flag reads as empty lists.
+2. Writes go to the world actor (`game.actors.get(id)`) and need the GM role or ownership of the actor.
+   A token or pack actor is never written, and a user who may not edit is refused with nothing written.
+3. A write re-reads the flag just before it, applies the change to the raw stored list, and writes only the array it changes as one dotted path, so a flag update replaces that array and leaves the other keys alone.
+   A recipe hidden for a while stays in the raw list, and display drops ids that do not resolve.
+4. Each client queues its own writes and applies each toggle to its own list first.
+   Two owners writing at the same moment are last-write-wins per array.
+5. Until `favouritesSeeded` is true, a non-GM owner reads the actor's favourites followed by any others in their client setting `favouriteRecipes`.
+   That owner's first change writes the combined raw list with the change applied and sets `favouritesSeeded`.
+6. A GM or a non-owner never reads or writes their own client list through this flag, and a GM's write leaves `favouritesSeeded` alone.
+   Reading never writes, and the client setting is never deleted.
+7. Every client refreshes through the selected-actor subscription on `updateActor`, which matches this path and its `-=` and `==` operator forms, and skips token and pack actors.
+8. The flag is actor state, so it is never exported and no migration rewrites it.
+
+#### Scenario: An owner changes a favourite for the first time
+
+- **WHEN** a non-GM owner with a client favourites list toggles a recipe on a character that is not yet seeded
+- **THEN** the actor's favourites become the actor's list, then the client list, with the change applied, and `favouritesSeeded` is true
+
+#### Scenario: A GM changes a favourite
+
+- **WHEN** a GM toggles a recipe on a character
+- **THEN** only the actor's favourites array is written and `favouritesSeeded` and the GM's client list are untouched
+
+#### Scenario: A player who does not own the character presses the star
+
+- **WHEN** the current user is neither a GM nor an owner of the character
+- **THEN** the star is marked unavailable with a reason and nothing is written
+
 ## Run Journal Projection
 
 ### Purpose
@@ -5746,7 +5790,7 @@ A summary built with no access result is unredacted and reads as available, whic
 | `inProgress` | shared | Whether the acting character's first active run of the recipe holds an iterative workpiece, as the caller read it from that character's runs once per pass and only for an iterative recipe. A redacted teaser and a surface with no character read `false` |
 | `locked` | GM only | `Recipe.locked`. Authoring state; it says nothing a player can act on and MUST NOT cross to a player client |
 | `enabled` | GM only | `Recipe.enabled`, absent reading as ON per the model default. Authoring state for the same reason `locked` is, and it would be a constant `true` on a player summary in any case, since the visibility service never surfaces a disabled recipe to one |
-| `favourite` | player only | That viewer's stored favourite recipe ids. It is per-VIEWER, and the GM manager has no viewer to read it for, so a `false` there would assert something untrue rather than something absent |
+| `favourite` | player only | Whether the character being viewed has favourited the recipe (_Recipe Lists Flag_). It is per-VIEWER, and the GM manager has no viewer to read it for, so a `false` there would assert something untrue rather than something absent |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 

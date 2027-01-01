@@ -25,6 +25,7 @@
     recipe = null,
     selected = false,
     favourite = false,
+    favouriteLocked = false,
     onSelect = null,
     onAddToShoppingList = null,
     onToggleFavourite = null,
@@ -55,9 +56,11 @@
   );
   const favouriteLabel = $derived(
     localize(
-      favourite
-        ? 'FABRICATE.App.Crafting.Browser.Unfavourite'
-        : 'FABRICATE.App.Crafting.Browser.Favourite'
+      favouriteLocked
+        ? 'FABRICATE.App.Crafting.Browser.FavouriteNotOwner'
+        : favourite
+          ? 'FABRICATE.App.Crafting.Browser.Unfavourite'
+          : 'FABRICATE.App.Crafting.Browser.Favourite'
     )
   );
   const addLabel = $derived(localize('FABRICATE.App.Crafting.Shopping.AddToList'));
@@ -112,11 +115,13 @@
       type="button"
       class="crafting-recipe-row-fav"
       class:is-active={favourite}
+      class:is-locked={favouriteLocked}
       aria-pressed={favourite}
+      aria-disabled={favouriteLocked}
       title={favouriteLabel}
       aria-label={favouriteLabel}
       data-keyboard-focus="true"
-      onclick={() => onToggleFavourite?.(id)}
+      onclick={() => !favouriteLocked && onToggleFavourite?.(id)}
     >
       <i class="fas fa-star" aria-hidden="true"></i>
     </button>
@@ -306,5 +311,10 @@
 
   .crafting-recipe-row-fav.is-active:hover {
     color: var(--fab-warning-text);
+  }
+
+  .crafting-recipe-row-fav.is-locked {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 </style>
