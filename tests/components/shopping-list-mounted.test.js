@@ -317,8 +317,8 @@ describe('ShoppingList mounted behavior', () => {
     );
     assert.equal(
       row.querySelectorAll(':scope > button').length,
-      2,
-      'the row holds exactly two sibling buttons: activate and remove'
+      3,
+      'the row holds three sibling buttons: activate, open and remove'
     );
   });
 

@@ -16,7 +16,9 @@ const ADD_INGREDIENT = '[data-recipe-add="ingredient"]';
 const ADD_RESULT = '[data-recipe-add="result-item"]';
 const ASSIGN = '[data-route-sources-assign]';
 /** The lower half of the player's open recipe, where its outcomes are. */
-const OUTCOMES = [505, 482, 665];
+const OUTCOMES = [920, 482, 675];
+/** The same outcomes once a craft's summary stands above the recipe. */
+const OUTCOMES_AFTER = [920, 520, 675];
 const REWARD_REASON = '[data-recipe-reward-reason]';
 /** The roll streams: solid work first, and a botch followed by a masterwork. */
 const SOLID_SEED = 1;
@@ -211,7 +213,8 @@ export default {
     await take.expect(':text("Craft complete")', 'the third roll was not a success');
     take.say('master');
     take.hold(900);
-    take.frame(OUTCOMES);
+    await take.reveal('[data-recipe-section="outcome-tiers"]');
+    take.frame(OUTCOMES_AFTER);
     take.hold(3600);
     take.say('reward');
     take.frame();

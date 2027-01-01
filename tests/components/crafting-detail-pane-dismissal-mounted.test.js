@@ -1,7 +1,6 @@
 /**
  * Closing the Crafting details pane on the mounted view: what Escape takes in order and whether
- * Foundry hears it, where focus lands, whose run summary shows, when the stacked layout scrolls to
- * the pane, and the selection a listing has lost.
+ * Foundry hears it, where focus lands, whose run summary shows, and the selection a listing has lost.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -349,88 +348,6 @@ describe('Crafting details pane dismissal (mounted)', () => {
       assert.ok(
         target.querySelector(':scope [data-crafting-detail-close]') === document.activeElement
       );
-    });
-  });
-
-  describe('stacked layout', () => {
-    let scrolls;
-    let kept;
-    const narrow = (target, width) =>
-      Object.defineProperty(
-        target.querySelector(':scope .crafting-view-container'),
-        'clientWidth',
-        {
-          configurable: true,
-          value: width,
-        }
-      );
-    before(() => {
-      kept = document.defaultView.Element.prototype.scrollIntoView;
-    });
-    after(() => {
-      document.defaultView.Element.prototype.scrollIntoView = kept;
-      delete document.defaultView.matchMedia;
-    });
-    afterEach(() => {
-      delete document.defaultView.matchMedia;
-    });
-    const track = () => {
-      scrolls = [];
-      document.defaultView.Element.prototype.scrollIntoView = function scrollIntoView(options) {
-        if (this.matches('[data-crafting-detail]')) scrolls.push(options?.behavior);
-      };
-    };
-    const open = async (target, width) => {
-      narrow(target, width);
-      target.querySelector(':scope [data-recipe-id="recipe-2"] button').click();
-      await harness.setProps({
-        services: services(
-          fakeCraftingStore({ selectedIndex: 1, recipes: [recipe(), recipe({ id: 'recipe-2' })] })
-        ),
-      });
-      await settle();
-    };
-    const mountList = () =>
-      start(fakeCraftingStore({ recipes: [recipe(), recipe({ id: 'recipe-2', name: 'Two' })] }));
-
-    it('scrolls to a pane the player opens, and not on mounting one', async () => {
-      track();
-      await start(
-        fakeCraftingStore({ selectedIndex: 0, recipes: [recipe(), recipe({ id: 'recipe-2' })] })
-      );
-      await settle();
-      assert.deepEqual(scrolls, [], 'mounting with a selection does not scroll');
-      harness.remount();
-      await open(await mountList(), 900);
-      assert.deepEqual(scrolls, ['smooth']);
-    });
-
-    it('scrolls at once under reduced motion', async () => {
-      track();
-      document.defaultView.matchMedia = () => ({ matches: true });
-      const target = await mountList();
-      await open(target, 900);
-      assert.deepEqual(scrolls, ['auto']);
-    });
-
-    it('does not scroll when the list sits beside the pane', async () => {
-      track();
-      const target = await mountList();
-      await open(target, 1400);
-      assert.deepEqual(scrolls, []);
-    });
-
-    it('does not scroll when the chosen recipe is the one already selected', async () => {
-      track();
-      const recipes = [recipe(), recipe({ id: 'recipe-2' })];
-      const target = await start(fakeCraftingStore({ selectedIndex: 0, recipes }));
-      narrow(target, 900);
-      target.querySelector(ROW).click();
-      await harness.setProps({
-        services: services(fakeCraftingStore({ selectedIndex: 0, recipes })),
-      });
-      await settle();
-      assert.deepEqual(scrolls, []);
     });
   });
 

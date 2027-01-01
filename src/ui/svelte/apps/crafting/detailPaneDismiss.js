@@ -29,9 +29,19 @@ export function focusSearch(root) {
   return Boolean(input);
 }
 
+// On the shopping page the pane opened from a queue row's open button, which takes focus back.
+function focusShoppingOpener(root, recipeId) {
+  const entry = [...(root?.querySelectorAll?.('[data-shopping-entry]') ?? [])].find(
+    (candidate) => candidate.dataset.shoppingEntry === recipeId
+  );
+  const target = entry?.closest('li')?.querySelector('.crafting-shopping-open') ?? null;
+  target?.focus?.();
+  return Boolean(target);
+}
+
 // A closed pane's row when it is still listed, else the search field, so focus never falls to the page.
 export function focusRowOrSearch(root, recipeId) {
-  return focusRecipeRow(root, recipeId) || focusSearch(root);
+  return focusRecipeRow(root, recipeId) || focusShoppingOpener(root, recipeId) || focusSearch(root);
 }
 
 // A dismissed summary leaves the pane open on its recipe: the header's primary is the next stop,
@@ -46,17 +56,4 @@ export function focusPaneControl(root) {
       : root?.querySelector?.(':scope [data-crafting-detail-close]');
   target?.focus?.();
   return Boolean(target);
-}
-
-// A stacked view (the window's floor and below) draws the pane below the list, so it is scrolled to
-// once a recipe opens; reduced motion scrolls at once.
-export const STACKED_MAX_WIDTH = 1024;
-
-export function revealPane(root) {
-  if (!root || root.clientWidth > STACKED_MAX_WIDTH) return false;
-  const pane = root.querySelector('[data-crafting-detail]');
-  const view = root.ownerDocument?.defaultView;
-  const still = view?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
-  pane?.scrollIntoView?.({ block: 'start', behavior: still ? 'auto' : 'smooth' });
-  return Boolean(pane);
 }

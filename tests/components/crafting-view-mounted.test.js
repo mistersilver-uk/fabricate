@@ -88,15 +88,16 @@ describe('CraftingView mounted behavior', () => {
     assert.ok(target.querySelector('[data-crafting-state="empty"]'), 'empty state shown');
   });
 
-  it('renders the list and shopping list, and the details pane once a recipe is selected', async () => {
+  it('renders the column, the page and the details pane once a recipe is selected', async () => {
     const store = fakeCraftingStore({ selectedIndex: 0, recipes: [recipe()] });
     const target = await harness.mount({ services: services(store) });
 
     assert.ok(target.querySelector('[data-crafting-state="loading"]') === null, 'loading cleared');
     assert.ok(target.querySelector('[data-crafting-state="populated"]'), 'populated layout shown');
     assert.ok(target.querySelector('.crafting-view-column-left'), 'left column present');
-    assert.ok(target.querySelector('.crafting-view-column-center'), 'center column present');
-    assert.ok(target.querySelector('.crafting-view-column-right'), 'right column present');
+    assert.ok(target.querySelector('.crafting-view-page'), 'the page is present');
+    assert.ok(target.querySelector('.crafting-view-pane'), 'the details pane is present');
+    assert.ok(!target.querySelector('[data-crafting-right]'), 'no right column');
     // The browser lists the recipe and the detail dispatcher resolves the body.
     assert.ok(target.querySelector('[data-recipe-id="recipe-1"]'), 'recipe row rendered in browser');
     assert.ok(target.querySelector('[data-crafting-detail-state="selected"]'), 'detail shows the selected recipe');
@@ -106,9 +107,8 @@ describe('CraftingView mounted behavior', () => {
     const store = fakeCraftingStore({ recipes: [recipe()] });
     const target = await harness.mount({ services: services(store) });
     assert.ok(target.querySelector(':scope [data-crafting-detail-pane]') === null, 'no pane');
-    assert.ok(target.querySelector(':scope .crafting-view-column-center') === null, 'no centre column');
+    assert.ok(target.querySelector(':scope .crafting-view-pane') === null, 'no pane region');
     assert.ok(target.querySelector(':scope [data-recipe-id="recipe-1"]'), 'the row is listed');
-    assert.ok(target.querySelector(':scope [data-crafting-right] [data-crafting-shopping]'));
     assert.ok(
       !target.querySelector(':scope .crafting-view-grid').classList.contains('has-pane'),
       'the grid drops the pane track'
@@ -159,10 +159,10 @@ describe('CraftingView mounted behavior', () => {
     assert.deepEqual(selected, [null], 'an unhandled Escape closes the pane');
   });
 
-  it('shows the shopping list in the right column by default (no completed run)', async () => {
+  it('opens on the recipe library, and the shopping list only as a page', async () => {
     const store = fakeCraftingStore({ selectedIndex: 0, recipes: [recipe()] });
     const target = await harness.mount({ services: services(store) });
-    assert.ok(target.querySelector('[data-crafting-shopping]'), 'shopping list rendered');
+    assert.ok(!target.querySelector('[data-crafting-shopping]'), 'no shopping list beside it');
     assert.ok(
       target.querySelector('[data-crafting-run-summary]') === null,
       'no run summary without a result'
@@ -181,10 +181,6 @@ describe('CraftingView mounted behavior', () => {
     assert.ok(
       target.querySelector(':scope [data-crafting-detail] [data-crafting-run-summary]'),
       'the summary sits in the details pane'
-    );
-    assert.ok(
-      target.querySelector(':scope [data-crafting-right] [data-crafting-shopping]'),
-      'the shopping list keeps the right column'
     );
     assert.equal(
       target.querySelectorAll('[data-crafting-craft]').length,
@@ -217,7 +213,6 @@ describe('CraftingView mounted behavior', () => {
       })
     });
     assert.ok(!target.querySelector('[data-crafting-run-summary]'), 'no run summary beside Continue');
-    assert.ok(Boolean(target.querySelector('[data-crafting-shopping]')), 'the shopping list stays');
     target.querySelector('[data-crafting-continue]').click();
     assert.deepEqual(opened, [['run-9', 'actor-crafter']], 'that run, for the crafting actor');
   });

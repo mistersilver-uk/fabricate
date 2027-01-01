@@ -1138,9 +1138,17 @@
           "Favourite": "Add to favourites",
           "Unfavourite": "Remove from favourites"
         },
+        "Column": {
+          "Label": "Crafting pages",
+          "AllRecipes": "All recipes",
+          "ShoppingList": "Shopping list",
+          "Browse": "Browse",
+          "CloseMenu": "Close menu"
+        },
         "Detail": {
           "SelectHint": "Select a recipe to see how to craft it.",
           "ClosePane": "Close details",
+          "CloseRecipe": "Close recipe",
           "PaneLabel": "Details for {name}",
           "Duration": "Duration",
           "TotalDuration": "Total duration",
@@ -1305,6 +1313,7 @@
           "Empty": "Add recipes to plan the materials you'll need.",
           "Clear": "Clear",
           "Remove": "Remove from list",
+          "Open": "Open {name}",
           "AddToList": "Add to shopping list",
           "AllSatisfied": "You have everything you need.",
           "PlannedRecipes": "Planned recipes",

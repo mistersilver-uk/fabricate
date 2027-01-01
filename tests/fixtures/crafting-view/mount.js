@@ -1,6 +1,6 @@
 /**
  * Mount the real crafting view with `?count=` recipes (13 by default, one more than a page) in the
- * shared player-window host, `?width=` wide.
+ * shared player-window host, `?width=` wide, with the first recipe open unless `?selected=none`.
  */
 import { mount } from 'svelte';
 
@@ -12,11 +12,16 @@ import { installFixtureI18n } from '../select-fixture-shared.js';
 
 installFixtureI18n(en);
 
-const count = Number(new URLSearchParams(location.search).get('count') ?? 13);
+const params = new URLSearchParams(location.search);
+const count = Number(params.get('count') ?? 13);
 const recipes = Array.from({ length: count }, (_, i) =>
   recipe({ id: `recipe-${i}`, name: `Recipe ${i}` })
 );
-const store = fakeCraftingStore({ selectedIndex: 0, recipes, pageItems: recipes.slice(0, 12) });
+const store = fakeCraftingStore({
+  selectedIndex: params.get('selected') === 'none' ? null : 0,
+  recipes,
+  pageItems: recipes.slice(0, 12),
+});
 
 mount(CraftingView, {
   target: playerViewHost(),
