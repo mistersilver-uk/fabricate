@@ -53,6 +53,7 @@ const SELECTED_SYSTEM_FIELDS = [
   // are world scope, so a `realms` array here would be a second, always-empty source of truth.
   'gatheringRealmSettings',
   'id',
+  'img',
   'itemTags',
   'managedItemOptions',
   // No `modifiers` or `characterPrerequisites`: both libraries are world scope, as realms are.
