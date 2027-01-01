@@ -239,6 +239,7 @@ function createStore(calls = [], options = {}) {
     alchemy: {
       id: 'alchemy',
       name: 'Alchemy',
+      ...(options.systemImg && { img: options.systemImg }),
       description: 'Potion and essence work',
       resolutionMode: options.alchemyResolutionMode || 'alchemy',
       // System-level alchemy check mode.
@@ -653,6 +654,7 @@ function createStore(calls = [], options = {}) {
           {
             id: 'alchemy',
             name: 'Alchemy',
+            ...(options.systemImg && { img: options.systemImg }),
             description: 'Potion and essence work',
             enabled: true,
             resolutionMode: 'alchemy',
@@ -1174,7 +1176,7 @@ function createStore(calls = [], options = {}) {
       calls.push(['toggleSystemEnabled', id, enabled]);
       applySystemEnabled(id, enabled);
     },
-    saveSystemDetails: (name, description, img = '') => {
+    saveSystemDetails: (name, description, img) => {
       calls.push(['saveSystemDetails', name, description, img]);
       if (options.saveSystemDetailsResult === false) return false;
       // Mirror the real store: persist then refresh, republishing a NEW

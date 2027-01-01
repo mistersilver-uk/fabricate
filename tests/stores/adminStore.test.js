@@ -1367,6 +1367,9 @@ describe('createAdminStore', () => {
       assert.equal(updateArgs.id, 'sys1');
       assert.equal(updateArgs.updates.name, 'Updated Name');
       assert.equal(updateArgs.updates.description, 'Updated Desc');
+      assert.equal(Object.hasOwn(updateArgs.updates, 'img'), false, 'an omitted picture is left alone');
+      await store.saveSystemDetails('Updated Name', 'Updated Desc', '');
+      assert.equal(updateArgs.updates.img, '', 'an empty picture clears it');
     });
 
     it('saveSystemDetails does nothing when no system is selected', async () => {

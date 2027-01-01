@@ -304,7 +304,10 @@ export const CASES = Object.freeze([
     expectView: 'systems',
     expectSelector: '.fabricate-manager .manager-system-row [data-system-art]',
     kinds: ['manager', 'systems'],
-    sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/SystemsBrowserView\.svelte$/],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/manager\/system\/SystemArt\.svelte$/,
+      /^src\/ui\/svelte\/apps\/manager\/SystemsBrowserView\.svelte$/,
+    ],
   }),
   managerCase({
     id: 'manager-system-edit-blocked',

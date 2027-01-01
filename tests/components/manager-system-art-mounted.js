@@ -2,11 +2,14 @@
  * The system picture on the settings identity card: picked, saved, cleared and discarded through
  * the same draft as Name and Description.
  */
-import { afterEach, before, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { afterEach, before, it } from 'node:test';
+
 import { flushSync, mount, tick, unmount } from 'svelte';
+
 import { createManagerMounts } from '../helpers/manager/managerMount.js';
 import { createManagerQueries } from '../helpers/manager/managerQueries.js';
+
 import { managerComponents, settle, settleBetweenTests } from './manager-mounted-shared.js';
 
 const PICTURE = 'icons/svg/book.svg';
@@ -28,7 +31,7 @@ const { mountManager } = createManagerMounts({
   adoptStore: () => {},
 });
 
-const art = () => target.querySelector('[data-system-art] img');
+const art = () => target.querySelector(':scope [data-system-art] img');
 const dirtyChip = () => target.querySelector('[data-system-details-dirty]');
 const submit = () => {
   target
@@ -73,7 +76,9 @@ export function registerSystemArtCases() {
         opened.push(current);
         return PICTURE;
       },
-      onSaveDetails: (...args) => saves.push(args),
+      onSaveDetails: (...args) => {
+        saves.push(args);
+      },
     });
     assert.ok(!art(), 'no picture shows the empty slot');
     assert.ok(!dirtyChip(), 'a clean form');
@@ -115,6 +120,20 @@ export function registerSystemArtCases() {
     await flush();
     assert.ok(!art(), 'a cancelled pick sets nothing');
     assert.ok(!dirtyChip(), 'and leaves the form clean');
+  });
+
+  it('draws the picture in the library row and its inspector, and the glyph once it fails', async () => {
+    mountManager([], { systemImg: PICTURE });
+    await settle();
+    const pictures = () => [...target.querySelectorAll('img[data-system-art]')];
+    assert.equal(pictures().length, 2, 'the row and the inspector');
+    assert.ok(pictures().every((img) => img.getAttribute('src') === PICTURE));
+    const inInspector = pictures().find((img) => img.closest('.manager-inspector-icon'));
+    const tile = inInspector.closest('.manager-inspector-icon');
+    inInspector.dispatchEvent(new Event('error'));
+    flushSync();
+    assert.ok(tile.querySelector('.fa-layer-group'), 'a broken picture falls back');
+    assert.equal(pictures().length, 1, 'only the tile that failed');
   });
 
   it('reverts a picked system picture on discard-and-navigate', async () => {

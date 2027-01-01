@@ -5,8 +5,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { destinationWorld } from '../helpers/worldScopeImportHarness.js';
 import { emptyCopyOptions } from '../helpers/worldEntityIndex.js';
+import { destinationWorld } from '../helpers/worldScopeImportHarness.js';
 
 const { normalizeSystem } = await import('../../src/systems/normalize/system.js');
 const { buildExportPayload, prepareForImport } =
@@ -22,7 +22,7 @@ test('the normalizer keeps a picture trimmed and omits every blank or non-string
     [undefined, false],
     [null, false],
     ['', false],
-    ['   ', false],
+    [' '.repeat(3), false],
     [42, false],
     [{ path: PICTURE }, false],
     [[PICTURE], false],

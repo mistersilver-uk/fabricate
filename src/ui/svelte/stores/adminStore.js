@@ -3719,16 +3719,16 @@ export function createAdminStore(services) {
   /**
    * Persist the crafting system's name, description and picture, then refresh so the `selectedSystem`
    * projection republishes the saved values, which is what clears the editor's `Unsaved` chip.
-   *
-   * @returns {Promise<boolean>} `false` when there is no selected system to write to. A navigation
-   *   contract, not decoration: the `system-details` route-exit guard proceeds only on non-`false`,
-   *   so the no-op must keep the GM on the form.
+   * An empty `img` clears the picture; an omitted one keeps it.
+   * @returns {Promise<boolean>} `false` with no selected system to write to: the `system-details`
+   *   route-exit guard proceeds only on non-`false`, so the no-op keeps the GM on the form.
    */
-  async function saveSystemDetails(name, description, img = '') {
+  async function saveSystemDetails(name, description, img) {
     const systemManager = services.getCraftingSystemManager();
     const sysId = get(selectedSystemId);
     if (!sysId) return false;
-    await systemManager.updateSystem(sysId, { name, description, img });
+    const picture = img === undefined ? {} : { img };
+    await systemManager.updateSystem(sysId, { name, description, ...picture });
     await refresh();
     return true;
   }
