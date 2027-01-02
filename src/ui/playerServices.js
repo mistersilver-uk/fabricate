@@ -22,6 +22,7 @@ import { createCraftingSourcesStore } from './svelte/stores/craftingSourcesStore
 import { createCraftingStore } from './svelte/stores/craftingStore.svelte.js';
 import { createInventoryStore } from './svelte/stores/inventoryStore.svelte.js';
 import { createJournalStore } from './svelte/stores/journalStore.svelte.js';
+import { RUN_KINDS } from './svelte/util/journalRunKinds.js';
 import { confirmDialog, isGameMaster, localize, notifyWarn } from './svelte/util/foundryBridge.js';
 
 /** Open run `runId`, a `runType` run, crafting unless named, in the Journal, as an outcome that
@@ -37,9 +38,10 @@ function journalRunNavigator(services, selectTab) {
 
 /** Open the Journal with its search set to `recipeName` and every run kind shown, so that recipe's finished crafts are listed. */
 function journalHistoryNavigator(services, selectTab) {
-  return (recipeName, actorId = null) =>
+  return (recipeName, actorId = services.getSelectedCraftingActorId?.() || null) =>
     inJournalOf(services, actorId, () => {
-      services.journal?.showAllKinds?.();
+      const { kindFilter = RUN_KINDS, toggleKind } = services.journal ?? {};
+      for (const kind of RUN_KINDS) if (!kindFilter.includes(kind)) toggleKind(kind);
       services.journal?.setSearch?.(recipeName);
       selectTab('journal');
     });

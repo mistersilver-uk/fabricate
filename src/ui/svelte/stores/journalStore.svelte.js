@@ -201,12 +201,6 @@ export function createJournalStore({ services } = {}) {
     historyWindow.resetPage();
   }
 
-  function showAllKinds() {
-    kindFilter = RUN_KINDS;
-    activeWindow.resetPage();
-    historyWindow.resetPage();
-  }
-
   function setActiveStatusFilter(next) {
     if (!ACTIVE_STATUS_FILTERS.has(next)) return;
     activeStatusFilter = next;
@@ -523,7 +517,6 @@ export function createJournalStore({ services } = {}) {
     select,
     setSearch,
     toggleKind,
-    showAllKinds,
     setActiveStatusFilter,
     setActiveSort,
     setHistorySort,

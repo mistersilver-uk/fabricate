@@ -182,11 +182,6 @@
   // A crafting run belongs to the crafting actor, which the Journal switches to when it lists another.
   const openInJournal = (runId) =>
     services?.navigateToJournalRun?.(runId, services?.getSelectedCraftingActorId?.() || null);
-  const openJournalHistory = (recipeName) =>
-    services?.navigateToJournalHistory?.(
-      recipeName,
-      services?.getSelectedCraftingActorId?.() || null
-    );
   // A reward the outcome left to pick, until this client settles it in the Journal.
   const awardPending = $derived(
     runResult?.awardChoicePending === true &&
@@ -657,7 +652,7 @@
               onToggleFavourite={(id) => favouriteUndo?.toggle(id)}
               onAddToShoppingList={(id) => shoppingUndo?.add(id)}
               onOpenShoppingList={() => shoppingUndo?.showList()}
-              onOpenJournalHistory={() => openJournalHistory(selectedRecipe.name)}
+              onOpenJournalHistory={() => services?.navigateToJournalHistory?.(selectedRecipe.name)}
             />
           {/if}
         </CraftingDetailPane>

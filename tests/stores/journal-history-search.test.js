@@ -59,7 +59,7 @@ describe('journal store opened on a recipe', () => {
     flushSync();
     assert.equal(store.historyCount, 1, 'the hidden kind leaves only the gathering run');
 
-    store.showAllKinds();
+    store.toggleKind('crafting');
     store.setSearch('Camp Hatchet');
     flushSync();
     assert.equal(store.search, 'Camp Hatchet');

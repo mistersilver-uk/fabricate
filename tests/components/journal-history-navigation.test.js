@@ -12,7 +12,8 @@ async function buildServices(loadModule) {
     calls.push(entry);
   };
   services.journal = {
-    showAllKinds: () => record('kinds'),
+    kindFilter: ['gathering'],
+    toggleKind: (kind) => record('kind', kind),
     setSearch: (value) => record('search', value),
     load: async () => record('load'),
   };
@@ -25,7 +26,13 @@ describe('opening a recipe history in the Journal', () => {
     await withFabricateLifecycleReplay(async ({ loadModule }) => {
       const { services, calls } = await buildServices(loadModule);
       services.navigateToJournalHistory('Camp Hatchet');
-      assert.deepEqual(calls, [['kinds'], ['search', 'Camp Hatchet'], ['tab', 'journal']]);
+      assert.deepEqual(calls, [
+        ['kind', 'crafting'],
+        ['kind', 'salvage'],
+        ['kind', 'alchemy'],
+        ['search', 'Camp Hatchet'],
+        ['tab', 'journal'],
+      ]);
     });
   });
 
@@ -43,7 +50,7 @@ describe('opening a recipe history in the Journal', () => {
       await services.navigateToJournalHistory('Camp Hatchet', 'actor-crafter');
       assert.deepEqual(
         calls.map(([name]) => name),
-        ['actor', 'load', 'kinds', 'search', 'tab']
+        ['actor', 'load', 'kind', 'kind', 'kind', 'search', 'tab']
       );
     });
   });
