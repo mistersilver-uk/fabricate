@@ -426,6 +426,7 @@ Its executed evidence names a `group` term in the target terms and the count ter
 ### Forced Group Disadvantage
 
 Forced disadvantage applies the check's own `advantage` record without consulting `offerDisadvantage` or the roller's choice:
+
 - A summed check whose `mode` is `off` applies it as `keep`, with the record's `extraDice`.
 - A count check removes `countDice` dice, whatever `countEnabled` says.
 - When the authored first dice group does not qualify for keep and `mode` is not `bonus`, the roll is made without disadvantage, and the result records that disadvantage did not apply.
@@ -436,6 +437,7 @@ A forced roll takes its decision from the GM's transport; it opens no prompt of 
 ### Combined Group Result
 
 A roll carrying a combined result replaces the roll: no dice are rolled, nothing is posted to chat, no roll handoff is returned and no additional dice are bought.
+
 - Its total is the combined total, and its dice groups are the ones given, none for a staged result, so dice triggers see only those dice and total triggers read the combined total.
 - On a summed roll-under check a target delta moves the graded target, and it is evidenced as one `group` benefit term; a roll-high check grades its own anchor.
 - On a count check the combined total is the net, graded against the rolling character's resolved pool and threshold, and the result is a zero pool only when the combined result says so.
