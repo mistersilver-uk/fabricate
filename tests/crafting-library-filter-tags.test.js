@@ -6,6 +6,7 @@ import {
   activeFilterTags,
   filterLibrary,
   filterSuggestions,
+  libraryFilterCount,
   withoutFilter,
 } from '../src/ui/model/craftingLibraryFilters.js';
 
@@ -47,9 +48,21 @@ describe('activeFilterTags', () => {
     assert.deepEqual(tags[0].id, 'craftable');
   });
 
-  it('leaves the system out on request', () => {
-    const tags = activeFilterTags(filters({ systemId: 'alchemy' }), { withSystem: false });
-    assert.equal(tags.length, 0);
+  it('tags the system and the category beside the rest, in the order the filters read', () => {
+    const tags = activeFilterTags(
+      filters({
+        show: ['craftable'],
+        systemId: 'alchemy',
+        category: 'potions',
+        times: ['0', '120'],
+      })
+    );
+    assert.deepEqual(
+      tags.map((tag) => tag.kind),
+      ['show', 'system', 'category', 'time', 'time'],
+      'two separate time runs are two tags'
+    );
+    assert.equal(libraryFilterCount(filters({ systemId: 'alchemy', times: ['0', '120'] })), 3);
   });
 });
 
@@ -100,15 +113,48 @@ describe('filterSuggestions', () => {
     );
   });
 
-  it('offers at most four', () => {
-    const many = filters({
-      search: 'zzz',
+  it('offers one suggestion that takes every time band off, however many runs are ticked', () => {
+    const rows = [row('slow', { durationMinutes: 600 }), row('quick', { durationMinutes: 0 })];
+    const found = filterSuggestions(rows, filters({ times: ['0', '240'] }), []);
+    assert.deepEqual(
+      found.map(({ tag, count }) => [tag.kind, count]),
+      [['time', 2]]
+    );
+    assert.deepEqual(withoutFilter(filters({ times: ['0', '240'] }), found[0].tag).times, []);
+  });
+
+  it('offers at most four, though more narrowings would each bring a recipe back', () => {
+    const base = {
+      id: 'x',
+      name: 'abc',
+      systemId: 'alchemy',
+      category: 'potions',
+      categoryParent: '',
+      browseStatus: 'available',
+      durationMinutes: 0,
+    };
+    // Each recipe fails exactly one narrowing, so removing that one alone lists it.
+    const rows = [
+      row('no-search', { ...base, name: 'zzz' }),
+      row('no-ready', { ...base, browseStatus: 'missingMaterials' }),
+      row('no-system', { ...base, systemId: 'cooking' }),
+      row('no-category', { ...base, category: 'oils' }),
+      row('no-time', { ...base, durationMinutes: 600 }),
+      row('no-favourite', base),
+    ].map((entry) => ({ ...entry, name: entry.name === 'abc' ? `abc ${entry.id}` : entry.name }));
+    const all = filters({
+      search: 'abc',
       show: ['craftable', 'favourites'],
       systemId: 'alchemy',
       category: 'potions',
       times: ['0'],
     });
-    const rows = [row('x', { durationMinutes: 0 })];
-    assert.ok(filterSuggestions(rows, many, ['x']).length <= 4);
+    const favourites = rows.filter((entry) => entry.id !== 'no-favourite').map((entry) => entry.id);
+    const kinds = ['search', 'ready', 'show', 'system', 'category', 'time'].filter((kind) => {
+      const tag = kind === 'show' ? { kind, id: 'favourites' } : { kind, ids: ['0'] };
+      return filterLibrary(rows, withoutFilter(all, tag), favourites).length > 0;
+    });
+    assert.equal(kinds.length, 6, 'the fixture really holds six separate narrowings');
+    assert.equal(filterSuggestions(rows, all, favourites).length, 4);
   });
 });

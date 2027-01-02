@@ -227,6 +227,12 @@
       onTimes?.([]);
     }
   }
+  // A pressed suggestion row is gone once its narrowing is, so focus stays on the count that announces the result.
+  async function removeSuggested(tag) {
+    removeFilter(tag);
+    await tick();
+    root?.querySelector('[data-crafting-scope-count]')?.focus();
+  }
   async function clearEverything() {
     clearAll();
     await tick();
@@ -295,6 +301,14 @@
         />
       </span>
     </div>
+    <ActiveFilterTags
+      {tags}
+      {systems}
+      {categories}
+      {clearable}
+      onRemove={removeFilter}
+      onClearAll={clearEverything}
+    />
     <p
       class="crafting-scope-count"
       aria-live="polite"
@@ -306,14 +320,6 @@
     >
       {countText}
     </p>
-    <ActiveFilterTags
-      {tags}
-      {systems}
-      {categories}
-      {clearable}
-      onRemove={removeFilter}
-      onClearAll={clearEverything}
-    />
   </header>
   <p class="visually-hidden" aria-live="polite" aria-atomic="true" data-crafting-scope-moved>
     {moved}
@@ -352,7 +358,7 @@
       <FilterNoMatch
         suggestions={scopeSuggestions(held, shown)}
         query={shown.search}
-        onRemove={removeFilter}
+        onRemove={removeSuggested}
         onClearEverything={clearEverything}
       />
     </div>

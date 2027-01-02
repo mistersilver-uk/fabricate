@@ -380,6 +380,15 @@ describe('The Favourites page on the mounted crafting view', () => {
     await settle();
     assert.equal(store.scope.view.ready, 'all');
     assert.deepEqual(rows(target), ['dagger']);
+    assert.ok(
+      document.activeElement === target.querySelector(':scope [data-crafting-scope-count]'),
+      'focus stays on the count after a suggestion row is pressed'
+    );
+    assert.equal(
+      target.querySelectorAll(':scope [data-crafting-filter-tag="show"]').length,
+      0,
+      'the ready tab is a control, not a tag'
+    );
 
     store.scope.setSearch('zzzz');
     await settle();

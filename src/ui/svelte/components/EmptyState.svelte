@@ -31,9 +31,6 @@
    - contextClass: extra class(es) whose rules live in the global sheet because they
      describe how a specific container places this panel (fill, min-height). Never use it
      for appearance — add a prop here instead.
-   - suggestions: the way out of a filtered-to-nothing list, as rows that each take one narrowing
-     off: `{ id, label, note, onSelect }[]`, drawn between the hint and `children`. `note` is the
-     mono figure at the row's end, such as how many recipes it would bring back. None draws none.
    - children: trailing content inside the panel — a "Clear filters" button, a primary
      CTA, or a docs link. It is the way out of the dead end, so it belongs inside the
      panel rather than beside it.
@@ -63,7 +60,6 @@
     fill = false,
     note = false,
     filtered = false,
-    suggestions = [],
     contextClass = '',
     children = undefined,
     ...rest
@@ -89,26 +85,6 @@
     {/if}
     {#if hint}
       <p>{hint}</p>
-    {/if}
-    {#if suggestions.length > 0}
-      <ul class="manager-empty-suggestions">
-        {#each suggestions as suggestion (suggestion.id)}
-          <li>
-            <button
-              type="button"
-              class="manager-empty-suggestion"
-              data-keyboard-focus="true"
-              data-empty-suggestion={suggestion.id}
-              onclick={suggestion.onSelect}
-            >
-              <span>{suggestion.label}</span>
-              {#if suggestion.note}<span class="manager-empty-suggestion-note"
-                  >{suggestion.note}</span
-                >{/if}
-            </button>
-          </li>
-        {/each}
-      </ul>
     {/if}
     {#if children}
       {@render children()}
@@ -289,50 +265,6 @@
     font-size: 10px;
     font-weight: 400;
     line-height: 1.4;
-  }
-
-  /* Suggestion rows: the 44px band's 11px corner, filling the panel's width. */
-  .manager-empty-suggestions {
-    display: flex;
-    flex-direction: column;
-    gap: var(--fab-space-2);
-    width: 360px;
-    max-width: 100%;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .manager-empty-suggestion {
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--fab-space-3);
-    width: 100%;
-    min-height: 44px;
-    padding: var(--fab-space-2) var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 11px;
-    background: var(--fab-surface);
-    color: var(--fab-text);
-    font: inherit;
-    font-size: 12px;
-    font-weight: 600;
-    text-align: left;
-    cursor: pointer;
-  }
-
-  .manager-empty-suggestion:hover {
-    background: var(--fab-surface-raised);
-  }
-
-  .manager-empty-suggestion-note {
-    flex: none;
-    color: var(--fab-text-muted);
-    font-family: var(--fab-font-mono);
-    font-size: 11px;
-    font-weight: 400;
   }
 
   /* The specimen's plain panel on the hero's edge and padding, in the muted ink. */

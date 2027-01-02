@@ -130,6 +130,13 @@
     return section?.querySelector('.crafting-browser-search input') ?? null;
   }
 
+  // A pressed suggestion row is gone once its narrowing is, so focus stays on the count that announces the result.
+  async function removeSuggested(tag) {
+    onRemoveFilter?.(tag);
+    await tick();
+    section?.querySelector('[data-crafting-browser-count]')?.focus();
+  }
+
   // Everything cleared leaves nothing to stay on, so the search takes focus.
   async function clearEverything() {
     onClearFilters?.();
@@ -178,6 +185,14 @@
         <kbd class="crafting-browser-key" aria-hidden="true">/</kbd>
       {/snippet}
     </SearchField>
+    <ActiveFilterTags
+      {tags}
+      systems={tagSystems}
+      categories={tagCategories}
+      {clearable}
+      onRemove={onRemoveFilter}
+      onClearAll={clearEverything}
+    />
     <p
       class="crafting-browser-count"
       aria-live="polite"
@@ -189,14 +204,6 @@
     >
       {countText}
     </p>
-    <ActiveFilterTags
-      {tags}
-      systems={tagSystems}
-      categories={tagCategories}
-      {clearable}
-      onRemove={onRemoveFilter}
-      onClearAll={clearEverything}
-    />
   </header>
 
   {#if hasResults}
@@ -229,7 +236,7 @@
       <FilterNoMatch
         {suggestions}
         query={search}
-        onRemove={onRemoveFilter}
+        onRemove={removeSuggested}
         onClearEverything={clearEverything}
       />
     </div>

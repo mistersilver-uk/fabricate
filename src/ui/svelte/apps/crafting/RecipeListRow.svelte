@@ -178,7 +178,7 @@
         <span class="crafting-recipe-row-time" data-recipe-time>
           <i class="fas fa-clock" aria-hidden="true"></i>
           <span class="visually-hidden">{localize('FABRICATE.App.Crafting.Detail.Duration')}:</span>
-          {timeText}
+          <span class="crafting-recipe-row-time-text">{timeText}</span>
         </span>
       {/if}
     {/if}
@@ -263,6 +263,7 @@
 
   /* A plain chip keeps its inset, so the glyph is pulled back to line up under the name. */
   :global(.crafting-recipe-row-status) {
+    flex: 0 0.01 auto;
     margin-inline-start: calc(-1 * var(--fab-space-2));
   }
 
@@ -278,7 +279,7 @@
 
   /* One line that never wraps: the text gives up width first and ends in an ellipsis. */
   .crafting-recipe-row-filed {
-    flex: 0 1 auto;
+    flex: 0 100 auto;
     display: flex;
     align-items: center;
     gap: var(--fab-space-chip);
@@ -287,15 +288,28 @@
     color: var(--fab-text-muted);
   }
 
-  /* The time follows the filing and keeps its words, as the status does. */
+  /* The time follows the filing. When the row is short the filing gives way first, then the time
+     ends in an ellipsis, and the status keeps its words longest: the shrink weights are 100, 10
+     and 1, and each item may shrink to nothing, so nothing overflows. */
   .crafting-recipe-row-time {
-    flex: none;
+    flex: 0 10 auto;
     display: inline-flex;
     align-items: center;
     gap: var(--fab-space-chip);
+    min-width: 0;
     font-size: 11px;
     color: var(--fab-text-muted);
     white-space: nowrap;
+  }
+
+  .crafting-recipe-row-time i {
+    flex: none;
+  }
+
+  .crafting-recipe-row-time-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .crafting-recipe-row-system {

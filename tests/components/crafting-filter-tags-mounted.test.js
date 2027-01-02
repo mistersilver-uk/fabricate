@@ -137,7 +137,10 @@ describe('The library tags, no-match state and row times', () => {
     await settle();
     assert.equal(store.filtersActive, false);
     assert.equal(tags(target).length, 0);
-    assert.equal(document.activeElement?.tagName, 'INPUT');
+    assert.ok(
+      document.activeElement === target.querySelector(':scope .crafting-browser-search input'),
+      'the search field itself holds focus'
+    );
   });
 
   it('says nothing matches, and each suggestion restores the recipes it counts', async (t) => {
@@ -201,5 +204,85 @@ describe('The library tags, no-match state and row times', () => {
       button().textContent.trim(),
       localized('FABRICATE.App.Crafting.Filters.OpenCount', { count: 2 })
     );
+  });
+
+  it('draws the tags above the result count', async () => {
+    const { target, store } = await mountWithStore();
+    store.setShow(['craftable']);
+    await settle();
+    const list = target.querySelector(':scope [data-crafting-filter-tags]');
+    const count = target.querySelector(':scope [data-crafting-browser-count]');
+    assert.ok(Boolean(list.compareDocumentPosition(count) & 4), 'the count follows the tags');
+  });
+
+  it('tags the system, counts it toward Clear all, and agrees with the drawer button', async (t) => {
+    t.after(installKeyedI18n());
+    const { target, store } = await mountWithStore();
+    store.setSystemFilter('system-1');
+    await settle();
+    assert.deepEqual(
+      tags(target).map((chip) => chip.dataset.craftingFilterTag),
+      ['system']
+    );
+    assert.equal(store.filterCount, tags(target).length);
+    store.setTimeBands(['0', '120']);
+    await settle();
+    assert.equal(tags(target).length, 3, 'two separate time runs are two tags');
+    assert.equal(store.filterCount, 3, 'and the drawer button counts them the same');
+    assert.ok(target.querySelector(':scope [data-crafting-tags-clear]'));
+  });
+
+  it('removes a middle tag and keeps the ones either side', async () => {
+    const { target, store } = await mountWithStore();
+    store.setShow(['craftable']);
+    store.setSystemFilter('system-1');
+    store.setTimeBands(['0']);
+    await settle();
+    assert.equal(tags(target).length, 3);
+    removeOf(tags(target)[1]).click();
+    await settle();
+    assert.equal(store.systemFilter, null);
+    assert.deepEqual(store.show, ['craftable']);
+    assert.deepEqual(store.timeBands, ['0']);
+    assert.ok(
+      document.activeElement?.closest('[data-crafting-filter-tag]'),
+      'focus stays on a remaining tag'
+    );
+  });
+
+  it('draws no tag for a system or category the listing no longer offers', async () => {
+    const { target, store } = await mountWithStore();
+    store.setSystemFilter('gone-system');
+    store.setCategoryFilter('gone-category');
+    await settle();
+    assert.equal(tags(target).length, 0);
+    assert.equal(store.filterCount, 0);
+    assert.equal(store.filtersActive, false);
+  });
+
+  it('keeps focus on the count after a suggestion row is pressed', async () => {
+    const { target, store } = await mountWithStore();
+    store.setSearch('zzz');
+    store.setShow(['craftable']);
+    await settle();
+    drops(target)[0].click();
+    await settle();
+    assert.ok(
+      document.activeElement === target.querySelector(':scope [data-crafting-browser-count]'),
+      'focus stays on the count'
+    );
+  });
+
+  it('takes every time band off with one suggestion', async () => {
+    const { target, store } = await mountWithStore();
+    store.setSearch('cordial');
+    store.setTimeBands(['120', '1440']);
+    await settle();
+    const found = drops(target).map((button) => button.dataset.emptySuggestion);
+    assert.equal(found.filter((id) => id.startsWith('time')).length, 1);
+    target.querySelector(':scope [data-empty-suggestion^="time"]').click();
+    await settle();
+    assert.deepEqual(store.timeBands, []);
+    assert.deepEqual(rows(target), ['cordial']);
   });
 });

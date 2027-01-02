@@ -18,6 +18,7 @@
 <script>
   import { localize } from '../../util/foundryBridge.js';
   import Button from '../../components/Button.svelte';
+  import ListRow from '../../components/ListRow.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
 
   let { suggestions = [], query = '', onRemove, onClearEverything } = $props();
@@ -61,10 +62,25 @@
   icon="fas fa-filter-circle-xmark"
   title={localize('FABRICATE.App.Crafting.Filters.None.Title')}
   {hint}
-  suggestions={rows}
   contextClass="crafting-filter-none"
   data-crafting-filter-none=""
 >
+  {#if rows.length > 0}
+    <ul class="crafting-filter-none-rows">
+      {#each rows as row (row.id)}
+        <li>
+          <ListRow
+            name={row.label}
+            detail={row.note}
+            detailAlign="end"
+            density="default"
+            onOpen={row.onSelect}
+            openProps={{ 'data-empty-suggestion': row.id }}
+          />
+        </li>
+      {/each}
+    </ul>
+  {/if}
   <Button
     icon="fas fa-rotate-left"
     data-crafting-clear-everything=""
@@ -73,3 +89,16 @@
     {localize('FABRICATE.App.Crafting.Filters.None.ClearEverything')}
   </Button>
 </EmptyState>
+
+<style>
+  .crafting-filter-none-rows {
+    display: flex;
+    flex-direction: column;
+    gap: var(--fab-space-2);
+    width: 360px;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+</style>

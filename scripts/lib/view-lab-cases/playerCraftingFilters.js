@@ -1,6 +1,6 @@
 /** The recipe library's several-ticks filters in the left column, each with its list open. */
 
-import { CRAFTING_SHARED } from './caseConstants.js';
+import { CRAFTING_SHARED, CRAFTING_SIMPLE } from './caseConstants.js';
 import { playerCase } from './caseFactories.js';
 
 const FILTER_SOURCES = [
@@ -23,6 +23,18 @@ const FILTER_TAG_SOURCES = [
 const NARROW = { selector: '.crafting-view-container', width: 628 };
 const SHOW = '[data-crafting-filter-trigger="show"]';
 const TIME = '[data-crafting-filter-trigger="time"]';
+
+const star = (id) => ({
+  selector: `.crafting-recipe-row[data-recipe-id="${id}"] .crafting-recipe-row-fav`,
+});
+// The library's column holds only filters, so a scope page is reached through Workshop.
+const OPEN_FAVOURITES = [
+  star('sm-r-horseshoe'),
+  star('hb-r-stillroom'),
+  star('sm-r-shield'),
+  { selector: '[data-crafting-page-link="workshop"]' },
+  { selector: '[data-crafting-page-link="favourites"]' },
+];
 
 const filterCase = (fields) =>
   playerCase({
@@ -72,6 +84,8 @@ export const CASES = Object.freeze([
     steps: [
       { selector: SHOW },
       { selector: '[data-crafting-filter-option="craftable"]' },
+      // The open list covers the Time trigger, so a press outside closes it first.
+      { selector: '.crafting-browser-title' },
       { selector: TIME },
       { selector: '[data-crafting-filter-option="0"]' },
       { selector: '.crafting-browser-title' },
@@ -100,5 +114,39 @@ export const CASES = Object.freeze([
     position: { width: 1024, height: 800 },
     kinds: ['player', 'crafting', 'responsive'],
     expectSelector: '[data-crafting-scrim]',
+  }),
+  // A time filter on and the details pane open: the row's filing gives way first, then its time.
+  filterCase({
+    id: 'player-crafting-library-pane-time',
+    label: 'Player app — Crafting library with the details pane open and a time filter on',
+    steps: [
+      { selector: TIME },
+      { selector: '[data-crafting-filter-option="0"]' },
+      { selector: '.crafting-browser-title' },
+      { selector: '.crafting-recipe-row' },
+    ],
+    expectSelector: '[data-crafting-detail] [data-recipe-header]',
+  }),
+  filterCase({
+    id: 'player-crafting-scope-tags',
+    label: 'Player app — Crafting Favourites page with a filter tag',
+    sourceMatches: [...FILTER_TAG_SOURCES, CRAFTING_SIMPLE],
+    steps: [
+      ...OPEN_FAVOURITES,
+      { selector: '[data-crafting-scope-filters]' },
+      { selector: TIME },
+      { selector: '[data-crafting-filter-option="0"]' },
+      // The open time list covers the panel's own Done button, so the Filters button closes the panel.
+      { selector: '.crafting-scope-title' },
+      { selector: '[data-crafting-scope-filters]' },
+    ],
+    expectSelector: '[data-crafting-scope] [data-crafting-filter-tag]',
+  }),
+  filterCase({
+    id: 'player-crafting-scope-none-match',
+    label: 'Player app — Crafting Favourites page where nothing matches',
+    sourceMatches: [...FILTER_TAG_SOURCES, CRAFTING_SIMPLE],
+    steps: [...OPEN_FAVOURITES, { selector: '[data-crafting-scope] input', fill: 'zzzz' }],
+    expectSelector: '[data-crafting-scope-none] [data-crafting-clear-everything]',
   }),
 ]);
