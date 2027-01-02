@@ -47,13 +47,15 @@ const harness = createMountedComponentHarness({
 const SUMMARIES = [
   recipe({ id: 'stew', name: 'Stew', browseStatus: 'available' }),
   recipe({ id: 'lantern', name: 'Lantern', browseStatus: 'missingMaterials' }),
+  // A teaser's summary carries the generic name the listing gives it, never the real one.
   recipe({
     id: 'secret',
-    name: 'Secret Draught',
+    name: 'Undiscovered recipe',
     browseStatus: 'available',
     redaction: { redacted: true, hiddenFields: ['name'] },
   }),
   recipe({ id: 'tea', name: 'Tea', browseStatus: 'available' }),
+  recipe({ id: 'rope', name: 'Rope', browseStatus: 'missingMaterials' }),
 ];
 const WRITES = {
   create: createCollection,
@@ -147,6 +149,9 @@ const rows = (target) =>
   );
 const stored = (world) => readCollections(world.actor);
 const openKit = (target) => press(target, '[data-crafting-collection-link="kit"]');
+const focused = (target) => target.ownerDocument.activeElement;
+const removeOf = (target, id) =>
+  find(target, `[data-crafting-scope-list] [data-recipe-id="${id}"] .crafting-recipe-row-remove`);
 
 describe('Collections on the mounted crafting view', () => {
   before(async () => {
@@ -336,6 +341,112 @@ describe('Collections on the mounted crafting view', () => {
       ['kit']
     );
     assert.equal(store.screen, 'collection:kit');
+  });
+
+  it('keeps what was typed through a background read, and saves only the changed field', async (t) => {
+    t.after(installKeyedI18n());
+    const { target, world, store } = await mountWith([{ ...KIT, recipeIds: [] }]);
+    await settle();
+    await openKit(target);
+    await press(target, '[data-crafting-collection-edit]');
+    await type(target, '[data-crafting-collection-note]', 'Typed here.');
+    const lists = world.actor.flags.fabricate.fabricate.recipeLists.collections;
+    lists[0] = { ...lists[0], name: 'Renamed elsewhere' };
+    lists.push({ id: 'z', name: 'Elsewhere', recipeIds: [] });
+    store.collections.read();
+    await settle();
+    assert.equal(find(target, '[data-crafting-collection-note]').value, 'Typed here.');
+    await submit(target);
+    await settle();
+    const [kit] = stored(world);
+    assert.equal(kit.note, 'Typed here.');
+    assert.equal(kit.name, 'Renamed elsewhere', 'a field left alone is not written back');
+  });
+
+  it('gives the full preview note as a tooltip', async (t) => {
+    t.after(installKeyedI18n());
+    const { target } = await mountWith([]);
+    await settle();
+    await press(target, '[data-crafting-collection-new]');
+    const note = 'A long note about the flooded ruin and the rope it needs.';
+    await type(target, '[data-crafting-collection-note]', note);
+    const preview = find(target, '[data-crafting-collection-preview-note]');
+    assert.equal(preview.getAttribute('title'), note);
+  });
+
+  it('names each remove button for its recipe, a teaser by its teaser name', async (t) => {
+    t.after(installKeyedI18n());
+    const { target } = await mountWith([{ ...KIT, recipeIds: ['stew', 'secret'] }]);
+    await settle();
+    await openKit(target);
+    const names = ['stew', 'secret'].map((id) => removeOf(target, id).getAttribute('aria-label'));
+    assert.notEqual(names[0], names[1]);
+    assert.ok(names[0].includes('Stew') && names[0].includes(KIT.name));
+    assert.ok(names[1].includes('Undiscovered recipe'));
+    assert.ok(!names[1].includes('Secret'), 'the real name never reaches the button');
+  });
+
+  it('moves focus after a removal to the next row, then the previous, then Add recipes', async (t) => {
+    t.after(installKeyedI18n());
+    const { target } = await mountWith([{ ...KIT, recipeIds: ['stew', 'lantern', 'tea'] }]);
+    await settle();
+    await openKit(target);
+    removeOf(target, 'lantern').click();
+    await settle();
+    assert.ok(focused(target) === removeOf(target, 'tea'), 'the next row');
+    removeOf(target, 'tea').click();
+    await settle();
+    assert.ok(focused(target) === removeOf(target, 'stew'), 'past the kept row, the previous');
+    removeOf(target, 'stew').click();
+    await settle();
+    const add = find(target, '[data-crafting-collection-add]');
+    assert.ok(focused(target) === add, 'with no row left to remove, Add recipes');
+  });
+
+  it('keeps an id the listing lacks in its place when a row moves', async (t) => {
+    t.after(installKeyedI18n());
+    const { target, world } = await mountWith([
+      { ...KIT, recipeIds: ['stew', 'gone', 'lantern', 'tea'] },
+    ]);
+    await settle();
+    await openKit(target);
+    await press(target, '[data-recipe-id="tea"] .crafting-recipe-row-up');
+    await settle();
+    assert.deepEqual(stored(world)[0].recipeIds, ['stew', 'gone', 'tea', 'lantern']);
+  });
+
+  it('undoes Shop for by taking off only the recipes it added', async (t) => {
+    t.after(installKeyedI18n());
+    const { target, store } = await mountWith([{ ...KIT, recipeIds: ['lantern', 'rope'] }]);
+    await settle();
+    store.addToShoppingList('rope', 1);
+    await settle();
+    await openKit(target);
+    await press(target, '[data-crafting-collection-shop]');
+    const onList = () =>
+      store.shoppingEntries.map((entry) => entry.recipeId).sort((a, b) => a.localeCompare(b));
+    assert.deepEqual(onList(), ['lantern', 'rope']);
+    find(target, '[data-crafting-undo] [data-notice-action]').click();
+    await settle();
+    assert.deepEqual(onList(), ['rope']);
+  });
+
+  it('puts focus on the workshop after Delete', async (t) => {
+    t.after(installKeyedI18n());
+    const { target, store } = await mountWith([{ ...KIT, recipeIds: [] }]);
+    await settle();
+    await openKit(target);
+    await press(target, '[data-crafting-collection-edit]');
+    await press(target, '[data-crafting-collection-delete]');
+    await settle();
+    assert.equal(store.screen, 'workshop');
+    const page = find(target, '[data-crafting-page]');
+    await new Promise((done) => setTimeout(done, 50));
+    assert.ok(page.contains(focused(target)), 'focus is on the opened page, not the window');
+    assert.ok(
+      Boolean(focused(target).closest('.crafting-browser-search, .workshop-search')),
+      'the workshop has no row to take it, so its search does'
+    );
   });
 
   it('leaves a page whose collection is deleted elsewhere', async (t) => {

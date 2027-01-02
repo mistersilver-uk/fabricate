@@ -1190,11 +1190,16 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - **Create** or **Save** refuses an empty name with "Give the collection a name." and a name another collection has, once trimmed and compared without case, with "You already have a collection with that name.".
   The message is stated under Name, announced, and focus returns to Name.
   Any other write that is not saved keeps the dialog open and says so in its footer.
+  What the player has typed survives a later read of the collection, and Save in Edit writes only the fields the player changed.
   Created, the collection's page opens with focus on **Add recipes**.
 - Edit also offers **Delete**, which deletes at once and opens the workshop, with the undo notice "Deleted {name}" and "Its recipes are still in your library.".
+  Focus then goes where it goes on any page opened from a control that is gone.
+  A delete, a create or an Undo that settles after the player has changed character opens, leaves and offers nothing.
   Its Undo puts the collection back in its place with its own id and opens its page again.
 - A collection's page is a scope page headed by its tile, its name, its note and "X of Y craftable.", with **Add recipes**, **Shop for N recipes** and the edit pencil.
   Its rows keep the order the player set, with up and down buttons as on Favourites and a button that takes the recipe out of the collection.
+  Each remove button is named for its row's recipe and the collection, a teaser by the name the listing gives it.
+  A removed row stays as "No longer in this list", so focus moves to the next row's remove button, else the previous row's, else Add recipes.
   With no recipes it says "This collection is empty" with **Add recipes**.
 - **Add recipes** opens a panel headed "Add to {name}": a search, "Find a recipe", a tick box for each of the first seven recipes that match, "No recipe you know has that name." when none do, how many recipes the collection holds, and **Done**.
   A tick adds the recipe and an untick takes it out, at once.

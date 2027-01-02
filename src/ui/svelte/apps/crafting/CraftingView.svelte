@@ -304,6 +304,17 @@
     collectionList.find((entry) => entry.id === collectionIdOf(screen)) ?? null
   );
   let collectionDialog = $state(null);
+  // Set when a delete leaves the collection's page, so closing the dialog focuses the workshop.
+  let focusPageOnClose = false;
+  // A closed dialog hands focus back a frame later, to its window once its opener is gone, so the
+  // page is focused in the frame after that.
+  function focusPageAfterDialog() {
+    void tick().then(() =>
+      container?.ownerDocument?.defaultView?.requestAnimationFrame?.(() =>
+        focusOpenedPage(container)
+      )
+    );
+  }
   const editedCollection = $derived(
     collectionList.find((entry) => entry.id === collectionDialog?.id) ?? null
   );
@@ -323,7 +334,14 @@
                 container?.querySelector(':scope [data-crafting-collection-add]')?.focus()
               );
           },
-          leave: () => store.setScreen('workshop'),
+          // The pencil that opened the dialog is gone with the page, so once the dialog has closed
+          // focus lands as on any page opened from a control that no longer stands. The dialog may
+          // have closed already, as the collection it edits left the list before the write settled.
+          leave: () => {
+            store.setScreen('workshop');
+            if (collectionDialog) focusPageOnClose = true;
+            else focusPageAfterDialog();
+          },
           focusAfter: () => focusOpenedPage(container),
         })
       : null
@@ -709,7 +727,12 @@
           colour={nextCollectionColour(collectionList)}
           onSave={(draft) => collectionActions?.save(collectionDialog?.id ?? null, draft)}
           onDelete={() => collectionActions?.remove(collectionDialog?.id)}
-          onClose={() => (collectionDialog = null)}
+          onClose={() => {
+            collectionDialog = null;
+            if (!focusPageOnClose) return;
+            focusPageOnClose = false;
+            focusPageAfterDialog();
+          }}
         />
       {/snippet}
 

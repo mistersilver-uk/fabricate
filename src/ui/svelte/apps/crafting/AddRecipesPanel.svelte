@@ -129,7 +129,7 @@
     align-items: center;
     gap: var(--fab-space-2);
     min-width: 0;
-    min-height: 36px;
+    min-height: 38px;
     cursor: pointer;
   }
 

@@ -13,13 +13,15 @@
   | `colour` | tint key | `'sage'` | a new collection's first colour |
 
   Callbacks:
-  - `onSave(draft)` — `{ name, note, icon, colour }`; answers the write's outcome, and an `ok` one
-    closes the dialog.
+  - `onSave(fields)` — a new collection's `{ name, note, icon, colour }`, or in Edit only the fields
+    the player changed from the collection as the dialog opened on it, so a save never overwrites
+    another client's change to a field left alone; answers the write's outcome, and an `ok` one
+    closes the dialog. An Edit with nothing changed closes without a write.
   - `onDelete()` — Edit's Delete; answers the outcome, and an `ok` one closes the dialog.
   - `onClose()` — Cancel, the close button, Escape or a press outside.
 -->
 <script>
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import Button from '../../components/Button.svelte';
   import Caption from '../../components/Caption.svelte';
   import Field from '../../components/Field.svelte';
@@ -76,18 +78,33 @@
   let busy = $state(false);
   let nameInput = $state(null);
 
-  // Each opening starts from the collection as stored, or from a blank one.
+  // What the draft started from, so Edit saves only the fields the player changed.
+  let seed = {};
+  const editedId = $derived(collection?.id ?? null);
+
+  // Each opening, or a change of the collection edited, starts from it as stored or from a blank
+  // one. A later read of the same collection never reseeds, so it cannot wipe what was typed.
   $effect.pre(() => {
     if (!open) return;
-    draft = {
-      name: collection?.name ?? '',
-      note: collection?.note ?? '',
-      icon: collection?.icon ?? 'fas fa-bookmark',
-      colour: collection?.colour ?? colour,
-    };
-    error = '';
-    failed = false;
+    void editedId;
+    untrack(() => {
+      seed = {
+        name: collection?.name ?? '',
+        note: collection?.note ?? '',
+        icon: collection?.icon ?? 'fas fa-bookmark',
+        colour: collection?.colour ?? colour,
+      };
+      draft = { ...seed };
+      error = '';
+      failed = false;
+    });
   });
+
+  /** The dialog's write: the whole draft for a new collection, only the changed fields in Edit. */
+  const changes = () =>
+    editing
+      ? Object.fromEntries(Object.entries(draft).filter(([key, value]) => value !== seed[key]))
+      : { ...draft };
 
   const editing = $derived(Boolean(collection));
   const iconLabel = $derived(getEssenceIconOption(draft.icon).label);
@@ -108,8 +125,10 @@
     if (busy) return;
     failed = false;
     if (!draft.name.trim()) return finish({ ok: false, reason: 'emptyName' });
+    const patch = changes();
+    if (editing && Object.keys(patch).length === 0) return onClose?.();
     busy = true;
-    await finish(await onSave?.({ ...draft }));
+    await finish(await onSave?.(patch));
   }
 
   async function remove() {
@@ -142,11 +161,14 @@
       <span class="crafting-collection-preview">
         <Medallion icon={draft.icon} tint={draft.colour} size={38} />
         <span class="crafting-collection-preview-text">
-          <span class="crafting-collection-preview-name"
+          <!-- Either line can clip, so each carries its full text as a tooltip. -->
+          <span class="crafting-collection-preview-name" title={draft.name.trim() || undefined}
             >{draft.name.trim() || t('Placeholder')}</span
           >
-          <span class="crafting-collection-preview-note"
-            >{draft.note.trim() || t('PreviewHint')}</span
+          <span
+            class="crafting-collection-preview-note"
+            data-crafting-collection-preview-note
+            title={draft.note.trim() || undefined}>{draft.note.trim() || t('PreviewHint')}</span
           >
         </span>
       </span>

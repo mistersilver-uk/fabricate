@@ -23,19 +23,30 @@ export function createCollectionActions({
   focusAfter,
 }) {
   const collections = () => store.collections;
+  // Every verb resumes after a write. A character changed meanwhile owns the screen now, so the
+  // verb neither opens, leaves nor offers anything there.
+  const viewed = () => collections().actorId;
 
-  /** Saves the dialog's draft: a new collection when `id` is null. Answers the outcome. */
-  async function save(id, draft) {
-    const outcome = id ? await collections().update(id, draft) : await collections().create(draft);
-    if (!id && outcome.ok && outcome.collection) openCollection(outcome.collection.id);
+  /** Saves the dialog's fields: a new collection when `id` is null. Answers the outcome. */
+  async function save(id, fields) {
+    const actorId = viewed();
+    const outcome = id
+      ? await collections().update(id, fields)
+      : await collections().create(fields);
+    if (!id && outcome.ok && outcome.collection && viewed() === actorId) {
+      openCollection(outcome.collection.id);
+    }
     return outcome;
   }
 
   /** Deletes the collection, leaves its page, and offers an Undo that restores it there. */
   async function remove(id) {
+    const actorId = viewed();
+    // Read before the write: the list that drops the collection can already have moved the page.
+    const onPage = collectionIdOf(read.screen()) === id;
     const outcome = await collections().remove(id);
-    if (!outcome.ok || !outcome.removed) return outcome;
-    if (collectionIdOf(read.screen()) === id) leave();
+    if (!outcome.ok || !outcome.removed || viewed() !== actorId) return outcome;
+    if (onPage) leave();
     notice.show({
       title: localize('FABRICATE.App.Crafting.Collections.Deleted', {
         name: outcome.collection.name,
@@ -45,8 +56,11 @@ export function createCollectionActions({
       list: 'collections',
       token: collectionKey(collections().list),
       undo: async () => {
+        // The notice stands only while the list is as the delete left it, but the restore is
+        // itself a write another character change can overtake.
+        if (viewed() !== actorId) return;
         const restored = await collections().restore(outcome.removed, outcome.removedIndex);
-        if (restored.ok) openCollection(id);
+        if (restored.ok && viewed() === actorId) openCollection(id);
       },
       extra: null,
       focusAfter,

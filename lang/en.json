@@ -1209,7 +1209,7 @@
           "HoldsOne": "1 recipe in this collection",
           "Shop": "Shop for {count} recipes",
           "ShopOne": "Shop for 1 recipe",
-          "Remove": "Remove from {name}",
+          "Remove": "Remove {recipe} from {name}",
           "EmptyTitle": "This collection is empty",
           "EmptyHint": "Add recipes here."
         },

@@ -66,13 +66,14 @@
       step
     )}
   onRemove={canEdit ? (id) => collections.changeRecipes(collection.id, { remove: [id] }) : null}
-  removeLabel={t('Remove', { name: collection.name })}
+  removeLabel={(recipe) => t('Remove', { recipe: recipe.name, name: collection.name })}
   {header}
 >
   {#if canEdit}
     <Button
       icon="fas fa-plus"
       data-crafting-collection-add-empty=""
+      data-crafting-scope-remove-fallback=""
       onclick={() => (adding = true)}
     >
       {t('AddRecipes')}
@@ -105,6 +106,7 @@
         aria-haspopup="dialog"
         aria-expanded={adding}
         data-crafting-collection-add=""
+        data-crafting-scope-remove-fallback=""
         onclick={() => (adding = !adding)}
       >
         {t('AddRecipes')}

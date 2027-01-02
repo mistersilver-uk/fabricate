@@ -132,7 +132,11 @@
   }
 
   /* The mid-tone tags sit under 3:1 on a lit tile, so their glyph is pulled halfway to the text ink. */
-  .fab-medallion:is([data-medallion-tint='verdant'], [data-medallion-tint='azure']) {
+  .fab-medallion:is(
+    [data-medallion-tint='verdant'],
+    [data-medallion-tint='azure'],
+    [data-medallion-tint='mauve']
+  ) {
     color: color-mix(in srgb, var(--fab-medallion-tint) 50%, var(--fab-text));
   }
 
