@@ -206,11 +206,11 @@ describe('The Favourites page on the mounted crafting view', () => {
     assert.deepEqual(groups(), ['readiness:craftable', 'readiness:almost', 'readiness:short']);
     assert.equal(target.querySelectorAll(':scope .crafting-recipe-row-up').length, 0);
     await press(target, '[data-crafting-group="readiness:craftable"] .fabricate-disclosure-head');
-    assert.deepEqual(store.scope.view.folds, ['readiness:craftable']);
+    assert.deepEqual(store.scope.folds, ['readiness:craftable']);
     assert.deepEqual(rows(target), ['barkskin', 'dagger']);
     store.scope.clear();
     await settle();
-    assert.deepEqual(store.scope.view.folds, ['readiness:craftable'], 'Clear leaves the folds');
+    assert.deepEqual(store.scope.folds, ['readiness:craftable'], 'Clear leaves the folds');
   });
 
   it('narrows by the ready tabs and the time filter, and starts the list over each time', async () => {

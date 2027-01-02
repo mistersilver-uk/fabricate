@@ -1,7 +1,7 @@
 /**
  * The library's sort, grouping and folds in the crafting store, and the same three on a scope
- * page's view: each survives a cleared filter, a new grouping unfolds, and a new sort or grouping
- * starts the list over while a fold does not.
+ * page: each survives a cleared filter, a new grouping unfolds, and a new sort or grouping starts
+ * the list over while a fold does not.
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
@@ -79,14 +79,18 @@ describe('craftingStore arrangement', () => {
     const scope = createRecipeScope();
     scope.setGroup('readiness');
     const epoch = scope.epoch;
+    const view = scope.view;
     scope.setFolded('readiness:almost', true);
     assert.equal(scope.epoch, epoch, 'a fold keeps the list where it is');
+    assert.ok(scope.view === view, 'a fold leaves the view, so nothing narrows or sorts again');
     scope.clear();
     assert.equal(scope.view.group, 'readiness');
-    assert.deepEqual(scope.view.folds, ['readiness:almost']);
+    assert.deepEqual(scope.folds, ['readiness:almost']);
     scope.setFolded('readiness:almost', false);
-    assert.deepEqual(scope.view.folds, []);
+    assert.deepEqual(scope.folds, []);
+    scope.setFolded('readiness:almost', true);
     scope.open('manual');
     assert.equal(scope.view.group, 'auto');
+    assert.deepEqual(scope.folds, [], 'a scope opens with nothing folded');
   });
 });

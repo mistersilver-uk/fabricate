@@ -5,7 +5,6 @@ import {
   LIBRARY_SORTS,
   groupRecipes,
   listEntries,
-  normalizeArrangement,
   readinessGroupOf,
   resolveGroup,
   sortRecipes,
@@ -140,11 +139,10 @@ describe('groupRecipes', () => {
     assert.equal(groups[0].systemName, SYSTEMS[0].name, 'several systems name theirs');
   });
 
-  it('names no system on a category heading under a system filter', () => {
-    const groups = groupRecipes([row('a')], 'category', {
+  it('names no system on a category heading while the recipes shown come from one', () => {
+    const groups = groupRecipes([row('a'), row('b')], 'category', {
       systems: SYSTEMS,
       categories: CATEGORIES,
-      systemFilter: 'alchemy',
     });
     assert.equal(groups[0].systemName, '');
   });
@@ -153,9 +151,19 @@ describe('groupRecipes', () => {
     assert.equal(resolveGroup('category', [row('a', { category: 'general' })]), 'none');
   });
 
-  it('groups by crafting system only where there are several', () => {
+  it('draws no lone system heading when the recipes shown come from one system', () => {
+    const filtered = [row('a'), row('b')];
+    assert.equal(resolveGroup('system', filtered), 'none');
+    const groups = groupRecipes(filtered, 'system', { systems: SYSTEMS });
+    assert.deepEqual(
+      groups.map((group) => group.kind),
+      ['all']
+    );
+  });
+
+  it('groups by crafting system only where the recipes shown span several', () => {
     const rows = [row('s', { systemId: 'smithing' }), row('a')];
-    assert.equal(resolveGroup('system', rows, [SYSTEMS[0]]), 'none');
+    assert.equal(resolveGroup('system', rows), 'system');
     const groups = groupRecipes(rows, 'system', { systems: SYSTEMS });
     assert.deepEqual(
       groups.map((group) => [group.key, group.systemName]),
@@ -210,16 +218,5 @@ describe('listEntries', () => {
 
   it('draws no heading for an ungrouped list', () => {
     assert.ok(listEntries(groupRecipes([row('a')], 'none')).every((entry) => entry.recipe));
-  });
-});
-
-describe('normalizeArrangement', () => {
-  it('reads an unknown sort or group as the default, and folds as distinct keys', () => {
-    assert.deepEqual(normalizeArrangement({ sort: 'x', group: 'y', folds: ['a', 'a', 'b'] }), {
-      sort: 'name',
-      group: 'auto',
-      folds: ['a', 'b'],
-    });
-    assert.equal(normalizeArrangement({ sort: 'manual' }, ['manual', 'name']).sort, 'manual');
   });
 });

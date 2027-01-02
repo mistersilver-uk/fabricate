@@ -1,7 +1,9 @@
 /**
  * The library's Sort and group panel and its grouped list: headings in order with their counts,
  * folding, Up and Down across headings and past a folded group, drawing in batches over headings
- * and recipes alike, opening a folded group to reveal a recipe, and a teaser's place.
+ * and recipes alike, opening a folded group to reveal a recipe, and a teaser's place. Then each
+ * sort's order over names that disagree with it, a row's filing under a system heading, and the
+ * panel's Escape.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -114,9 +116,12 @@ describe('RecipeBrowser groups', () => {
     );
     const head = headButton(target, 'readiness:craftable');
     assert.equal(head.getAttribute('aria-expanded'), 'true');
-    const count = target.querySelector(':scope [data-crafting-group-count]').textContent;
-    assert.match(count, /CountCraftable/);
-    assert.match(count, /"craftable":2/);
+    const count = target.querySelector(':scope [data-crafting-group-count]');
+    const shorthand = count.querySelector(':scope > [aria-hidden="true"]').textContent;
+    const spoken = count.querySelector(':scope > .visually-hidden').textContent;
+    assert.match(shorthand, /CountCraftable:/);
+    assert.match(spoken, /CountCraftableLabel/, 'a screen reader hears the count in full');
+    assert.match(spoken, /"craftable":2/);
     const lists = target.querySelectorAll(':scope [data-crafting-group] [role="list"]');
     assert.equal(lists.length, 3, 'one labelled list per group');
     assert.ok([...lists].every((list) => list.getAttribute('aria-label')));
@@ -220,5 +225,102 @@ describe('RecipeBrowser groups', () => {
     const list = target.querySelector(':scope [data-crafting-browser-list]');
     assert.equal(list.getAttribute('role'), 'list');
     assert.deepEqual(rowIds(target), ['a-craft', 'b-craft', 'c-almost', 'd-short', 'e-short']);
+  });
+});
+
+describe('RecipeBrowser sorts and its panel', () => {
+  before(harness.setup);
+  after(harness.teardown);
+  afterEach(harness.remount);
+
+  const ungrouped = (recipes, sort, extra = {}) =>
+    mountGrouped(recipes, arrangementOf('none', [], sort), extra);
+  const timed = (target, id) =>
+    Boolean(target.querySelector(`:scope [data-recipe-id="${id}"] [data-recipe-time]`));
+
+  it('ranks by how close under Craftable first, whatever the names say', async () => {
+    const recipes = [
+      named('a-short', SHORT),
+      named('b-almost', ALMOST),
+      named('c-craft', CRAFTABLE),
+    ];
+    const target = await ungrouped(recipes, 'craftable');
+    assert.deepEqual(rowIds(target), ['c-craft', 'b-almost', 'a-short']);
+  });
+
+  it('puts the favourites first under Favourites first, A to Z within each', async () => {
+    const recipes = [named('a', CRAFTABLE), named('b', CRAFTABLE), named('c', CRAFTABLE)];
+    const target = await ungrouped(recipes, 'favourites', { favouriteIds: ['c', 'b'] });
+    assert.deepEqual(rowIds(target), ['b', 'c', 'a']);
+  });
+
+  it('states the time under Shortest first, quickest first, and never on a teaser', async () => {
+    const recipes = [
+      named('a-long', { ...CRAFTABLE, durationMinutes: 60 }),
+      named('b-quick', { ...CRAFTABLE, durationMinutes: 5 }),
+      named('c-teaser', { ...TEASER, durationMinutes: 1 }),
+    ];
+    const target = await ungrouped(recipes, 'shortest');
+    assert.deepEqual(rowIds(target), ['b-quick', 'a-long', 'c-teaser']);
+    assert.deepEqual(
+      ['b-quick', 'a-long', 'c-teaser'].map((id) => timed(target, id)),
+      [true, true, false]
+    );
+  });
+
+  it('states no time under A to Z', async () => {
+    const target = await ungrouped([named('a', { ...CRAFTABLE, durationMinutes: 5 })], 'name');
+    assert.equal(timed(target, 'a'), false);
+  });
+
+  const SYSTEMS = [
+    { id: 'system-1', name: 'Alchemy' },
+    { id: 'system-2', name: 'Smithing' },
+  ];
+
+  it('files a row by its category under a system heading, and a General row by nothing', async () => {
+    const recipes = [
+      named('a-general', CRAFTABLE),
+      named('b-blade', {
+        ...CRAFTABLE,
+        systemId: 'system-2',
+        systemName: 'Smithing',
+        category: 'blades',
+        categoryLabel: 'Blades',
+      }),
+    ];
+    const target = await mountGrouped(recipes, arrangementOf('system'), { tagSystems: SYSTEMS });
+    assert.deepEqual(headings(target), ['system:system-1', 'system:system-2']);
+    const filing = (id) =>
+      target.querySelector(`:scope [data-recipe-id="${id}"] [data-recipe-filed]`);
+    assert.equal(filing('a-general').hidden, true, 'the heading is its filing');
+    assert.equal(filing('b-blade').hidden, false);
+    assert.match(filing('b-blade').textContent, /Blades/);
+  });
+
+  it('draws no lone system heading when the recipes shown come from one system', async () => {
+    const arrangement = arrangementOf('system');
+    const recipes = [named('a', CRAFTABLE), named('b', ALMOST)];
+    const target = await mountGrouped(recipes, arrangement, { tagSystems: SYSTEMS });
+    assert.equal(headings(target).length, 0);
+    target.querySelector(':scope [data-crafting-arrange]').click();
+    await settle();
+    const groups = document.querySelectorAll('[data-crafting-arrange-group] input');
+    assert.equal(groups.length, 5, 'the player still has two systems to group by');
+  });
+
+  it('returns focus to its button when Escape closes the panel', async () => {
+    const target = await mountGrouped(SMALL, arrangementOf('auto'));
+    target.querySelector(':scope [data-crafting-arrange]').click();
+    await settle();
+    const option = document.querySelector('[data-crafting-arrange-sort] input');
+    press(option, 'Escape');
+    await settle();
+    assert.equal(Boolean(document.querySelector('[data-crafting-arrange-panel]')), false);
+    assert.equal(
+      document.activeElement?.hasAttribute?.('data-crafting-arrange') === true,
+      true,
+      'focus is back on the Sort and group button'
+    );
   });
 });

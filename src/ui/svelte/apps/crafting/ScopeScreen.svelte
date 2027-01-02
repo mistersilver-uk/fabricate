@@ -59,6 +59,7 @@
   {searchScope}
   {held}
   view={scope.view}
+  folds={scope.folds}
   {sorts}
   {reorderable}
   {listedIds}

@@ -1207,6 +1207,7 @@
             "None": "No groups",
             "InSystem": "{system} · {category}",
             "CountCraftable": "{craftable} craftable · {count}",
+            "CountCraftableLabel": "{craftable} of {count} craftable",
             "Readiness": {
               "Label": "How close you are",
               "Craftable": "Craftable now",

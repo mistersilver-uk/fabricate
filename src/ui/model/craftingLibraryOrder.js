@@ -30,7 +30,9 @@ export function readinessGroupOf(summary) {
 }
 
 const nameOf = (summary) => String(summary?.name ?? '');
-const byName = (left, right) => nameOf(left).localeCompare(nameOf(right));
+// One collator for every name comparison, ordering as `localeCompare` does with no options.
+const NAME_COLLATOR = new Intl.Collator();
+const byName = (left, right) => NAME_COLLATOR.compare(nameOf(left), nameOf(right));
 const minutesOf = (summary) =>
   summary?.redaction?.redacted ||
   typeof summary?.durationMinutes !== 'number' ||
@@ -56,10 +58,7 @@ export function sortComparator(sort, favourites = []) {
 export const sortRecipes = (summaries, sort, favourites = []) =>
   [...(Array.isArray(summaries) ? summaries : [])].sort(sortComparator(sort, favourites));
 
-/**
- * What Automatic groups by. A list narrowed by components groups by how each recipe uses them,
- * which is the component filter's own grouping; with no component ticked it is no groups.
- */
+/** What Automatic groups by: no groups while no component filter is set up. */
 export const automaticGroup = () => 'none';
 
 const topCategoryOf = (summary) => {
@@ -68,18 +67,23 @@ const topCategoryOf = (summary) => {
   return normalizeTag(summary?.categoryParent) || key;
 };
 
-/** The grouping `group` draws over `summaries`: Category with nothing filed draws none. */
-export function resolveGroup(group, summaries, systems = []) {
+const systemCountOf = (summaries) => new Set(summaries.map((item) => item?.systemId)).size;
+
+/**
+ * The grouping `group` draws over `summaries`: Category with nothing filed draws none, and so
+ * does Crafting system while the recipes shown come from one system.
+ */
+export function resolveGroup(group, summaries) {
   const chosen = LIBRARY_GROUPS.includes(group) ? group : 'auto';
   const resolved = chosen === 'auto' ? automaticGroup() : chosen;
   if (resolved === 'category' && summaries.every((item) => topCategoryOf(item) === GENERAL)) {
     return 'none';
   }
-  if (resolved === 'system' && systems.length < 2) return 'none';
+  if (resolved === 'system' && systemCountOf(summaries) < 2) return 'none';
   return resolved;
 }
 
-function groupKeyer(kind, { systems, categories, systemFilter }) {
+function groupKeyer(kind, { systems, categories, named }) {
   const systemAt = new Map(systems.map((system, index) => [system.id, index]));
   const systemName = new Map(systems.map((system) => [system.id, system.name]));
   const tops = categories.filter((option) => option.level === 0 && option.id !== GENERAL);
@@ -94,7 +98,6 @@ function groupKeyer(kind, { systems, categories, systemFilter }) {
     });
   }
   if (kind === 'category') {
-    const named = !systemFilter && systems.length > 1;
     return (item) => {
       const top = topCategoryOf(item);
       return {
@@ -118,18 +121,23 @@ function groupKeyer(kind, { systems, categories, systemFilter }) {
  *
  * @param {object[]} sorted The filtered recipes in their sort order.
  * @param {string} group One of {@link LIBRARY_GROUPS}.
- * @param {{ systems?: {id: string, name: string}[], categories?: object[], systemFilter?: string|null }} context
- *   The systems in order, the category options in tree order, and the system filter.
+ * @param {{ systems?: {id: string, name: string}[], categories?: object[] }} context
+ *   The systems in order and the category options in tree order. A Category heading names its
+ *   system while the recipes shown come from more than one.
  */
 export function groupRecipes(sorted, group, context = {}) {
   const recipes = Array.isArray(sorted) ? sorted : [];
   const systems = context.systems ?? [];
-  const kind = resolveGroup(group, recipes, systems);
+  const kind = resolveGroup(group, recipes);
   const craftableIn = (list) =>
     list.filter((item) => readinessGroupOf(item) === 'craftable').length;
   if (kind === 'none')
     return [{ key: 'all', kind: 'all', recipes, craftable: craftableIn(recipes) }];
-  const keyOf = groupKeyer(kind, { ...context, systems, categories: context.categories ?? [] });
+  const keyOf = groupKeyer(kind, {
+    systems,
+    categories: context.categories ?? [],
+    named: systemCountOf(recipes) > 1,
+  });
   const groups = new Map();
   for (const item of recipes) {
     const { key, ...heading } = keyOf(item);
@@ -153,13 +161,4 @@ export function listEntries(groups, folds = []) {
     if (folded.has(group.key)) return [heading];
     return [heading, ...group.recipes.map((recipe) => ({ recipe, group }))];
   });
-}
-
-/** A stored arrangement, with an unknown sort or group read as the default and folds as keys. */
-export function normalizeArrangement(value, sorts = LIBRARY_SORTS) {
-  return {
-    sort: sorts.includes(value?.sort) ? value.sort : sorts[0],
-    group: LIBRARY_GROUPS.includes(value?.group) ? value.group : NO_ARRANGEMENT.group,
-    folds: Array.isArray(value?.folds) ? [...new Set(value.folds.map(String))] : [],
-  };
 }

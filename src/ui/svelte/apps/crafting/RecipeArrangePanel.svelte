@@ -14,9 +14,11 @@
 
   Callbacks:
   - `onSort(id)`, `onGroup(id)` — an option was chosen.
-  - `onClose()` — the Popover asks to close.
+  - `onClose()` — the Popover asks to close. A close from inside the panel, as by Escape, puts
+    focus back on the button.
 -->
 <script>
+  import { resolveAnchor } from '../../actions/followAnchor.js';
   import Popover from '../../components/Popover.svelte';
   import RadioCardGroup from '../../components/RadioCardGroup.svelte';
   import { localize } from '../../util/foundryBridge.js';
@@ -51,6 +53,15 @@
   };
 
   const uid = $props.id();
+  let panel = $state(null);
+
+  // Focus inside the panel would go with it, so it goes back to the button that opened it.
+  function close() {
+    const inside = Boolean(panel?.contains(panel.getRootNode?.().activeElement ?? null));
+    const anchor = inside ? resolveAnchor(panel, anchorId) : null;
+    onClose?.();
+    anchor?.focus();
+  }
   const sortOptions = $derived(
     sorts.map((value) => ({ value, label: localize(SORT_LABELS[value]) }))
   );
@@ -67,10 +78,10 @@
   {anchorId}
   placement="bottom-end"
   ariaLabel={localize('FABRICATE.App.Crafting.Scope.Arrange')}
-  onClose={() => onClose?.()}
+  onClose={close}
 >
   {#snippet body()}
-    <div class="crafting-arrange-panel" data-crafting-arrange-panel>
+    <div class="crafting-arrange-panel" data-crafting-arrange-panel bind:this={panel}>
       <RadioCardGroup
         legend={localize('FABRICATE.App.Crafting.Scope.Sort.Legend')}
         legendVisible

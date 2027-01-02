@@ -31,7 +31,6 @@ export const NO_SCOPE_VIEW = Object.freeze({
   times: Object.freeze([]),
   sort: 'manual',
   group: 'auto',
-  folds: Object.freeze([]),
 });
 
 /** The summaries a scope holds, in the scope's order; an id the listing no longer has is dropped. */

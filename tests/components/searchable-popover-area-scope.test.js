@@ -37,7 +37,7 @@ const CLASS_PROPS = Object.freeze([
 ]);
 
 /**
- * Thirty-eight shared primitives, each with the namespace roots it writes and the class family it owns.
+ * Thirty-nine shared primitives, each with the namespace roots it writes and the class family it owns.
  */
 const PRIMITIVES = Object.freeze([
   Object.freeze({
@@ -980,6 +980,26 @@ const PRIMITIVES = Object.freeze([
     writtenFloor: 2,
     familyFloor: 0,
     ownedFloor: 0,
+    mirrored: Object.freeze([]),
+  }),
+  Object.freeze({
+    // The disclosure card, its root composed in `classes` and painted by the module sheet.
+    name: 'Disclosure',
+    components: Object.freeze(['src/ui/svelte/components/Disclosure.svelte']),
+    roots: Object.freeze(['fabricate-disclosure']),
+    family: String.raw`fabricate-disclosure[\w-]*`,
+    namespacedFamily: true,
+    anchors: Object.freeze([
+      'fabricate-disclosure',
+      'fabricate-disclosure-head',
+      'fabricate-disclosure-body',
+    ]),
+    composesClasses: true,
+    // Measured: 9 written, 18 family selectors, 18 owned.
+    writtenFloor: 9,
+    familyFloor: 18,
+    ownedFloor: 18,
+    exactOwned: true,
     mirrored: Object.freeze([]),
   }),
 ]);

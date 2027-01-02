@@ -17,6 +17,7 @@
   The glyph is the system's own picture when it has one (`systemImg`). The system name is the glyph's title, and the row's button names both for assistive technology.
   Under a group heading that already says where (`filedIn` `category` or `system`) the glyph is
   not drawn, and under a category heading the filing names only the child category, or nothing.
+  Under a system heading a general or uncategorised row names nothing, since the heading is its filing.
 
   While a time filter is on (`showTime`) the meta line ends with the recipe's time to make, never
   for a redacted row.
@@ -78,7 +79,9 @@
         ? categoryParent !== ''
           ? `${categoryParent} › ${categoryLabel}`
           : categoryLabel
-        : systemName
+        : underHeading
+          ? ''
+          : systemName
   );
   const status = $derived(String(recipe?.browseStatus ?? ''));
   const redacted = $derived(recipe?.redaction?.redacted === true);

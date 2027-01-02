@@ -1076,19 +1076,21 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   Craftable first ranks Craftable, then one component group short, then a missing Tool, then Check with your GM, then several components short.
   Favourites first reads the character in the top bar, and Shortest first puts a recipe with no known time last and states each row's time.
 - Group by offers Automatic, Category, Crafting system, How close you are and No groups, with Crafting system offered only while the recipes span more than one system.
-  Automatic groups by how each recipe uses the ticked components, and with no component ticked it draws no groups.
-  Category heads each top category of each crafting system, in system order and then tree order with General last, and names the system on the heading while the list spans several systems and no system filter is set.
+  Automatic draws no groups while no component filter is set up.
+  Category heads each top category of each crafting system, in system order and then tree order with General last, and names the system on the heading while the recipes shown come from more than one system.
   Under a category heading a row names only its child category, or nothing, and under a category or system heading it draws no system glyph.
-  Category with nothing filed but General, and Crafting system with one system, draw no groups.
+  Under a system heading a row names its category, and a General or uncategorised row names nothing.
+  Category with nothing filed but General, and Crafting system while the recipes shown come from one system, draw no groups.
   How close you are heads Craftable now, Almost craftable, Missing a tool, Check with your GM and Several components short, in that order, each drawn only when it holds a recipe.
 - Groups keep the sort inside them.
 - Each heading is a `Disclosure` whose button folds its group, with the group's size and, while no readiness filter is ticked, how many of its recipes are craftable.
+  A screen reader hears that count as how many of the group's recipes are craftable, rather than the visible shorthand.
   Each group's recipes are one list named by its heading, in two columns where the page is wide enough and in reading order.
 - The list draws in batches over one sequence of headings and recipes, in which a folded group holds only its heading.
   Up and Down step through that sequence, so a heading is a stop and a folded group's recipes are not.
   Opening a recipe by a link opens its folded group.
 - The sort, the grouping and the folds are session state per window, kept across Back and tab changes, and Clear all and Clear everything leave them.
-  A new sort or grouping starts the list over, a new grouping opens every group, and a fold keeps the list where it is.
+  A new sort or grouping starts the list over, a new grouping opens every group, and a fold keeps the list where it is without sorting or grouping it again.
 - A redacted recipe ranks and groups as Check with your GM, has no known time and is never counted as craftable, so neither its place, its group nor a count discloses what it hides.
 
 #### Recipe Scope Pages

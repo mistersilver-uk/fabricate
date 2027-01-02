@@ -70,12 +70,10 @@
 
   const total = $derived(Array.isArray(recipes) ? recipes.length : 0);
   const sort = $derived(arrangement?.sort ?? 'name');
-  const systemFilter = $derived(tags.find((tag) => tag.kind === 'system')?.id ?? null);
   const groups = $derived(
     groupRecipes(sortRecipes(recipes, sort, favouriteIds), arrangement?.group ?? 'none', {
       systems: tagSystems,
       categories: tagCategories,
-      systemFilter,
     })
   );
   const readinessFiltered = $derived(

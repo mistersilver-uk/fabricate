@@ -208,13 +208,18 @@
           </span>
         {/snippet}
         {#snippet head()}
+          {@const counted = { craftable: group.craftable, count: group.recipes.length }}
           <span class="crafting-group-count" data-crafting-group-count>
-            {craftableCounts
-              ? localize('FABRICATE.App.Crafting.Scope.Group.CountCraftable', {
-                  craftable: group.craftable,
-                  count: group.recipes.length,
-                })
-              : group.recipes.length}
+            {#if craftableCounts}
+              <!-- The shorthand is for the eye; a screen reader hears the count in full. -->
+              <span aria-hidden="true"
+                >{localize('FABRICATE.App.Crafting.Scope.Group.CountCraftable', counted)}</span
+              ><span class="visually-hidden"
+                >{localize('FABRICATE.App.Crafting.Scope.Group.CountCraftableLabel', counted)}</span
+              >
+            {:else}
+              {group.recipes.length}
+            {/if}
           </span>
         {/snippet}
         {#snippet body()}

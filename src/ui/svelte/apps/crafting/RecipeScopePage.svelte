@@ -12,7 +12,8 @@
   | `title` | the scope's name, which heads the page and names its search |
   | `searchScope` | what the search is named for, when the title will not read in its place, such as "Search recipes" |
   | `held` | the scope's recipe summaries, in the scope's own order |
-  | `view` | `{ search, ready, systemId, category, times, sort, group, folds }`, read with `effectiveView` |
+  | `view` | `{ search, ready, systemId, category, times, sort, group }`, read with `effectiveView` |
+  | `folds` | the keys of the folded groups, apart from `view` so a fold redraws without re-sorting |
   | `sorts` | the sort ids offered, in order; `manual` keeps the scope's order |
   | `reorderable` | whether the scope's order is the player's to change: up and down buttons draw on a row while `manual` is the sort and nothing narrows or groups the list |
   | `listedIds` | the ids of every recipe the library lists, or `null`; given, a row that leaves the scope while its recipe is still listed is kept in place |
@@ -64,6 +65,7 @@
     searchScope = '',
     held = [],
     view,
+    folds = [],
     sorts = ['name', 'craftable', 'favourites', 'shortest'],
     reorderable = false,
     listedIds = null,
@@ -131,9 +133,7 @@
   const shoppingSet = $derived(new Set(shoppingIds));
   const heldIds = $derived(new Set(held.map((item) => item.id)));
   const rows = $derived(withKeptRows(listed, kept, heldIds));
-  const groups = $derived(
-    groupRecipes(rows, shown.group, { systems, categories, systemFilter: shown.systemId })
-  );
+  const groups = $derived(groupRecipes(rows, shown.group, { systems, categories }));
   const grouped = $derived(groups[0]?.kind !== 'all');
   const canMove = $derived(reorderable && shown.sort === 'manual' && !narrowed && !grouped);
   const countText = $derived(
@@ -325,7 +325,7 @@
       bind:this={list}
       class="crafting-scope-list"
       {groups}
-      folds={shown.folds ?? []}
+      {folds}
       craftableCounts={shown.ready === 'all'}
       columns={!canMove}
       {resetToken}
