@@ -6,6 +6,7 @@ import { setGatheringEngine } from '../src/bootstrap/gatheringRuntime.js';
 import { IngredientSet } from '../src/models/IngredientSet.js';
 import { Recipe } from '../src/models/Recipe.js';
 import { publicAdvantageOffer } from '../src/systems/checkAdvantage.js';
+import { redactedCheckDescriptor } from '../src/systems/journalPromptRedaction.js';
 import { CraftingRunManager } from '../src/systems/CraftingRunManager.js';
 import { CraftingEngine } from '../src/systems/CraftingEngine.js';
 import { sentRunOrder } from '../src/systems/craftingRunOrder.js';
@@ -255,9 +256,9 @@ describe('journal run command protocol', () => {
     assert.ok(start >= 0 && end > start, 'the production operation factory must be present');
     return compileFunction(`${source.slice(start, end)}\nreturn createCraftingJournalOperations;`,
       ['resolveAlchemySubmissions', 'resolvedComponentsFor', 'createManagerMutation', 'publicAdvantageOffer',
-        'engineWithStationPresence', 'resolveRunRecipe', 'sentRunOrder'])(
+        'engineWithStationPresence', 'resolveRunRecipe', 'sentRunOrder', 'redactedCheckDescriptor'])(
         resolveAlchemySubmissions, resolvedComponentsFor, createManagerMutation, publicAdvantageOffer,
-        engineWithStationPresence, resolveRunRecipe, sentRunOrder);
+        engineWithStationPresence, resolveRunRecipe, sentRunOrder, redactedCheckDescriptor);
   }
 
   it('describes a takeAction through the iterative describe and keeps the roll redaction', async () => {
@@ -2919,8 +2920,8 @@ describe('journal run pause lifecycle at the real command boundary', () => {
       'resolveAlchemySubmissions',
       'resolvedComponentsFor',
       'createManagerMutation',
-      'publicAdvantageOffer', 'resolveRunRecipe', 'sentRunOrder',
-    ])(resolveAlchemySubmissions, resolvedComponentsFor, createManagerMutation, publicAdvantageOffer, resolveRunRecipe, sentRunOrder);
+      'publicAdvantageOffer', 'resolveRunRecipe', 'sentRunOrder', 'redactedCheckDescriptor',
+    ])(resolveAlchemySubmissions, resolvedComponentsFor, createManagerMutation, publicAdvantageOffer, resolveRunRecipe, sentRunOrder, redactedCheckDescriptor);
   }
 
   // A merging flag write, like Foundry's: `setFlag` never removes a key deleted from a nested

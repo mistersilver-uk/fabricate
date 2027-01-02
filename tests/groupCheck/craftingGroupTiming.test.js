@@ -84,6 +84,24 @@ describe('the world time of a group roll', () => {
   });
 });
 
+describe('a public roll refused at the commit', () => {
+  const rollPublicly = () =>
+    world.prompted('contribute', OWN, { contributionKey: `help:${OWN}` }, confirm);
+
+  it('answers no roll handoff and no check, though a landed one answers its roll', async () => {
+    open();
+    const landed = await rollPublicly();
+    assert.equal(landed.success, true, landed.reason);
+    assert.ok(landed.rollHandoff || landed.check, 'a landed public roll answers its roll');
+    world.restore();
+    open();
+    world.calls.onEvaluate = () => patchRecord(closedAs('cancelled'));
+    const refused = await rollPublicly();
+    assert.equal(refused.reason, 'check-closed');
+    assert.ok(!('rollHandoff' in refused) && !('check' in refused));
+  });
+});
+
 describe('the host run as read now', () => {
   it('is read past the store’s cache, so a check closed elsewhere is seen', async () => {
     open();

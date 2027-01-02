@@ -184,7 +184,11 @@ describe('a fixed-band roll-under check with no anchor', () => {
           parsed: { key: 'help:Actor.a', role: 'help', stageId: null },
           actor: { uuid: 'Actor.a' },
           userId: 'player',
-          result: { ...result, visibility: { rollMode: 'publicroll' }, groupRoll: { facts } },
+          result: {
+            ...result,
+            visibility: { rollMode: 'publicroll', secret: false },
+            groupRoll: { facts },
+          },
           settings: groupSettings(),
           recordedAt: 0,
         });
