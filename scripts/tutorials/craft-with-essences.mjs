@@ -9,7 +9,7 @@ import { REGIONS } from './director.mjs';
 const PLAYER = 'fabricate-app';
 const MANAGER = 'fabricate-crafting-system-manager';
 const PANEL = '[role="tabpanel"]';
-const CRAFT = '[data-crafting-craft]';
+const CRAFT = '[data-crafting-craft][data-crafting-craft-disabled="false"]';
 const step = (direction, name) => `[aria-label="Spend one ${direction} ${name}"]`;
 const editRules = (name) =>
   `.manager-component-row:has-text("${name}") button:has-text("Edit rules")`;

@@ -2046,7 +2046,7 @@ export const CASES = Object.freeze([
     smokeLabels: [],
     reaches: 'beyond',
     query: { tab: 'crafting' },
-    // A ready recipe whose pool the player stepped down: no Craft primary, no ready chip, and the
+    // A ready recipe whose pool the player stepped down: Craft unavailable, no ready chip, and the
     // header states the missing materials.
     steps: [
       { selector: '.crafting-recipe-row[data-recipe-id="sm-r-deepbind"]' },
@@ -2059,7 +2059,7 @@ export const CASES = Object.freeze([
       '[data-recipe-detail-mode]' +
       ':has([data-recipe-blocking][data-notice-tone="danger"])' +
       ':has(.player-detail-header-tile [data-crafting-status="missingMaterials"])' +
-      ':not(:has([data-crafting-craft]))' +
+      ':has([data-crafting-craft][data-crafting-craft-disabled="true"])' +
       ':not(:has(.player-detail-header-meta [data-crafting-status]))',
     kinds: ['player', 'crafting'],
     sourceMatches: [
@@ -2402,7 +2402,7 @@ export const CASES = Object.freeze([
       journalCaseState: 'iterative-requirements-unmet',
     },
     steps: ironRecipe('iw-r-spear', 'Forge a Spear'),
-    expectSelector: `${ITERATIVE_FACE('goal')}:has([data-crafting-status="requirementsUnmet"]):not(:has([data-crafting-craft], [data-recipe-blocking])) [data-iterative-requirements-unmet] .fab-notice.is-warning`,
+    expectSelector: `${ITERATIVE_FACE('goal')}:has([data-crafting-status="requirementsUnmet"]):has([data-crafting-craft][data-crafting-craft-disabled="true"]):not(:has([data-recipe-blocking])) [data-iterative-requirements-unmet] .fab-notice.is-warning`,
   }),
   ...playerCountResultCases(),
   ...playerAdvantagePromptCases(),

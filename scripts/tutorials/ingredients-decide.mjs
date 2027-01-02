@@ -9,7 +9,7 @@ import { addComponent, draftRecipe, openCraftingSettings, saveAndEnable } from '
 
 const PLAYER = 'fabricate-app';
 const MANAGER = 'fabricate-crafting-system-manager';
-const CRAFT = '[data-crafting-craft]';
+const CRAFT = '[data-crafting-craft][data-crafting-craft-disabled="false"]';
 const DONE = ':text("Craft complete")';
 const RUBY = '[aria-labelledby$="-0-title"]';
 const SAPPHIRE = '[aria-labelledby$="-1-title"]';

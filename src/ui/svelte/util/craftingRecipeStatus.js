@@ -98,10 +98,10 @@ function gapLabel(gap) {
  */
 export function craftingRowStatusLabel(recipe) {
   const status = recipe?.browseStatus;
+  if (recipe?.redaction?.redacted === true || status === CRAFTING_BROWSE_STATUS.DISCOVERY)
+    return { key: 'FABRICATE.App.Crafting.RequirementGap.CheckWithGm' };
   if (status === CRAFTING_BROWSE_STATUS.AVAILABLE)
     return { key: 'FABRICATE.App.Crafting.RequirementGap.Craftable' };
-  if (status === CRAFTING_BROWSE_STATUS.DISCOVERY)
-    return { key: 'FABRICATE.App.Crafting.RequirementGap.CheckWithGm' };
   const gapWording =
     status === CRAFTING_BROWSE_STATUS.MISSING_MATERIALS ? gapLabel(recipe?.requirementGap) : null;
   return gapWording ?? { key: craftingRecipeStatus(status).labelKey };

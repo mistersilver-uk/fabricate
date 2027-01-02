@@ -78,7 +78,11 @@ describe('A teaser in every mode', () => {
         const undiscovered = target.querySelectorAll('[data-requirement-undiscovered]').length;
         assert.equal(undiscovered, hiddenFields.includes('ingredients') ? 1 : 0);
         assert.ok(!target.querySelector('[data-io-count], [data-requirement-count]'), 'no count');
-        assert.ok(!target.querySelector('[data-crafting-craft]'), 'no Craft');
+        assert.equal(
+          target.querySelector('[data-crafting-craft]')?.getAttribute('aria-disabled'),
+          'true',
+          'Craft is unavailable'
+        );
       });
     }
   }
@@ -118,7 +122,7 @@ describe('A teaser keeps Favourite', () => {
   after(harness.teardown);
   afterEach(harness.remount);
 
-  it('offers Favourite, and neither Add to shopping list nor Craft', async () => {
+  it('offers Favourite and an unavailable Craft, and no Add to shopping list', async () => {
     const toggled = [];
     const target = await harness.mount({
       recipe: teaser('routedByIngredients', ['ingredients', 'results']),
@@ -133,7 +137,10 @@ describe('A teaser keeps Favourite', () => {
     const favourite = target.querySelector(':scope [data-recipe-favourite]');
     assert.equal(favourite.getAttribute('aria-pressed'), 'true');
     assert.ok(!target.querySelector('[data-recipe-add-to-list]'));
-    assert.ok(!target.querySelector('[data-crafting-craft]'));
+    assert.equal(
+      target.querySelector('[data-crafting-craft]')?.getAttribute('aria-disabled'),
+      'true'
+    );
     favourite.click();
     flushSync();
     assert.deepEqual(toggled, [recipe().id]);

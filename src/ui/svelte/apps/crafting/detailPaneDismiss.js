@@ -110,12 +110,13 @@ export function focusPaneClose(root) {
 }
 
 // A dismissed summary leaves the pane open on its recipe: the header's primary is the next stop,
-// or the close button while that primary is disabled.
+// or the close button while that primary is disabled or unavailable. A busy primary keeps focus.
 export function focusPaneControl(root) {
   const primary = root?.querySelector?.(
     ':scope [data-recipe-header] [data-crafting-craft], :scope [data-recipe-header] [data-crafting-continue]'
   );
-  if (!primary || primary.disabled) return focusPaneClose(root);
+  if (!primary || primary.disabled || primary.classList.contains('is-unavailable'))
+    return focusPaneClose(root);
   primary.focus();
   return true;
 }

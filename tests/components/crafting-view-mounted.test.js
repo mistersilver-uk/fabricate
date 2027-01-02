@@ -532,11 +532,15 @@ describe('CraftingView mounted behavior', () => {
     ],
     ['a pool stepped below its need', essenceCraftability()],
   ]) {
-    it(`drops the ready chip and the primary, and says why, after ${name}`, async () => {
+    it(`drops the ready chip, leaves Craft unavailable, and says why, after ${name}`, async () => {
       const store = fakeCraftingStore({ selectedIndex: 0, recipes: [recipe()], selectedCraftability: live });
       const target = await harness.mount({ services: services(store) });
       const header = target.querySelector('[data-recipe-header]');
-      assert.ok(!header.querySelector('[data-crafting-craft]'), 'no Craft primary');
+      assert.equal(
+        header.querySelector('[data-crafting-craft]')?.getAttribute('aria-disabled'),
+        'true',
+        'the Craft primary is unavailable'
+      );
       assert.ok(
         !header.querySelector(':scope .player-detail-header-meta [data-crafting-status]'),
         'and no chip that still reads Ready to craft'

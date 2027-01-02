@@ -64,7 +64,8 @@ describe('The craftable status in the recipe details', () => {
     });
 
     const header = target.querySelector('[data-recipe-header]');
-    assert.equal(primaryButtons(target).length, 0, 'the commit verb is unavailable');
+    const [craft] = primaryButtons(target);
+    assert.equal(craft?.getAttribute('aria-disabled'), 'true', 'the commit verb is unavailable');
     assert.ok(
       !header.querySelector(':scope .player-detail-header-meta [data-crafting-status]'),
       'so no chip may still say the recipe is ready'

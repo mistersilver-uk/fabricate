@@ -316,7 +316,9 @@ async function craftAtOnce(c, seeded) {
     { timeout: 10_000 }
   );
   // At once, inside the write's 400 ms debounce: the craft must wait for the write.
-  const craft = c.player.locator(`${PLAYER_APP} [data-crafting-craft]`).first();
+  const craft = c.player
+    .locator(`${PLAYER_APP} [data-crafting-craft][data-crafting-craft-disabled="false"]`)
+    .first();
   const unstoredAtPress = await c.player.evaluate(storedOrderIs, {
     setting: ORDER_SETTING,
     key,

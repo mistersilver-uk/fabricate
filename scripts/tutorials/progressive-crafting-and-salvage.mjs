@@ -10,7 +10,7 @@ import { addComponent, draftRecipe, openCraftingSettings, saveAndEnable } from '
 
 const PLAYER = 'fabricate-app';
 const MANAGER = 'fabricate-crafting-system-manager';
-const CRAFT = '[data-crafting-craft]';
+const CRAFT = '[data-crafting-craft][data-crafting-craft-disabled="false"]';
 const ROLL = '[data-roll-prompt] button[type="submit"]';
 const COST = '[data-validation-target="component-progressive-dc"]';
 const SALVAGE = '[data-salvage-section]';

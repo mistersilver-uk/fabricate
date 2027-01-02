@@ -86,9 +86,9 @@ export default {
     take.hold(3300);
     take.say('craft');
     await take.expect('[data-crafting-craft-disabled="false"]', 'the potion is not craftable');
-    await take.move('[data-crafting-craft]');
+    await take.move('[data-crafting-craft][data-crafting-craft-disabled="false"]');
     take.hold(900);
-    await take.click('[data-crafting-craft]', { ms: 600 });
+    await take.click('[data-crafting-craft][data-crafting-craft-disabled="false"]', { ms: 600 });
     take.say('done');
     take.frame(REGIONS.recipeAndRun);
     take.hold(3600);
@@ -235,7 +235,10 @@ export default {
     await take.move('[data-details-key^="ingredient:"]');
     take.hold(3000);
     take.say('suspense');
-    await take.click('[data-crafting-craft]', { ms: 200, into: REGIONS.prompt });
+    await take.click('[data-crafting-craft][data-crafting-craft-disabled="false"]', {
+      ms: 200,
+      into: REGIONS.prompt,
+    });
     take.hold(1300);
     await take.move(ROLL);
     take.hold(1000);

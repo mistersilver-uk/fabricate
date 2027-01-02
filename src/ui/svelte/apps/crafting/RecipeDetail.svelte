@@ -16,6 +16,7 @@
   import IterativeRecipeBody from './detail/IterativeRecipeBody.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
   import RecentCraftsCard from './detail/RecentCraftsCard.svelte';
+  import { CRAFTING_BROWSE_STATUS } from '../../../presenters/craftingBrowseStatus.js';
   import { choiceBandReason } from '../../../presenters/choiceBandFrames.js';
 
   let {
@@ -81,8 +82,11 @@
   const redacted = $derived(recipe?.redaction?.redacted === true);
   const mode = $derived(String(recipe?.modeToken ?? 'simple'));
 
-  // The header's Craft primary. It renders only while the commit verb is available, and no other
-  // verb takes its place when it is not; a craft in flight keeps it, disabled.
+  // The header's Craft primary. While the live craftability says the craft cannot run it stays in
+  // place, drawn unavailable, and no other verb takes its place; a craft in flight keeps it, busy.
+  // A redaction teaser draws the same unavailable button whatever it hides, with the plain Craft
+  // verb, so the button says nothing of how the recipe is made; a recipe that nothing evaluated
+  // and the listing calls available draws none.
   //
   // Deliberately not gated on `authorityRefusal`: availability is a cache the boot and journal
   // hooks refresh, so a stale `false` would remove the pane's only way forward, while a live
@@ -94,9 +98,15 @@
   const startable = $derived(canCraft && !(recipe?.iterative?.requirements?.unmet?.length > 0));
   // An iterative recipe holding a workpiece continues it in the Journal rather than starting another.
   const workpiece = $derived(redacted ? null : (recipe?.iterative?.workpiece ?? null));
+  const stated = $derived(
+    craftability != null ||
+      ![CRAFTING_BROWSE_STATUS.AVAILABLE, ''].includes(recipe?.browseStatus ?? '')
+  );
+  const craftUnavailable = $derived(!workpiece && !busy && (redacted || (stated && !startable)));
   const craftLabel = $derived.by(() => {
     if (workpiece) return localize('FABRICATE.App.Crafting.Button.ContinueInJournal');
-    if (redacted || !(startable || busy)) return '';
+    if (redacted) return localize('FABRICATE.App.Crafting.Button.Craft');
+    if (!(startable || busy || craftUnavailable)) return '';
     if (mode === 'iterative') return localize('FABRICATE.App.Crafting.Button.StartCrafting');
     return localize(
       rollResult
@@ -158,6 +168,7 @@
       {authorityRefusal}
       canCraft={craftability ? canCraft : null}
       {craftLabel}
+      {craftUnavailable}
       busy={busy && !workpiece}
       onCraft={primary.act}
       primaryIcon={primary.icon}

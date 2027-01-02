@@ -6,7 +6,7 @@ import { REGIONS } from './director.mjs';
 
 const PLAYER = 'fabricate-app';
 const MANAGER = 'fabricate-crafting-system-manager';
-const CRAFT = '[data-crafting-craft]';
+const CRAFT = '[data-crafting-craft][data-crafting-craft-disabled="false"]';
 const ROLL = '[data-roll-prompt] button[type="submit"]';
 const ROW = '.crafting-recipe-row';
 const DONE = ':text("Craft complete")';

@@ -90,7 +90,7 @@ export default {
     await take.click('.crafting-recipe-row', { ms: 500 });
     take.frame(REGIONS.recipe);
     take.hold(1300);
-    await take.click('[data-crafting-craft]', { ms: 1100 });
+    await take.click('[data-crafting-craft][data-crafting-craft-disabled="false"]', { ms: 1100 });
     take.frame();
     await take.click('[data-player-nav-tab="journal"]', { ms: 500 });
     take.say('work');

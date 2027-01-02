@@ -1224,7 +1224,14 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   The notice then carries Add to shopping list and the action row drops it, so the action is never offered twice.
   A shortfall of a Tool alone offers no Add, because a Tool is found or borrowed; one also short of components does.
 - Both Add to shopping list buttons carry the cart-plus glyph; while the recipe is on the list they read "On your list" with a check, and pressing one opens the shopping list as a screen change, so Back returns, on the same button.
-  Craft is absent, not disabled, while the live craftability says the craft cannot run, and the header then states what is missing; a craft in flight keeps it, busy: it keeps focus, announces `aria-busy`, reads "Crafting…" and ignores a second press, and is never `disabled`.
+  Craft stays in its place, drawn unavailable, while the live craftability says the craft cannot run or an iterative recipe's Character Prerequisites are unmet, so the header does not change size between a recipe that can be crafted and one that cannot.
+  The unavailable Craft is `Button`'s `unavailable` form, never `disabled`: it stays focusable, writes `aria-disabled`, reads `data-crafting-craft-disabled="true"`, and a press by pointer, Enter or Space starts no craft and opens no roll prompt.
+  It states why with the reason the header already gives, a chosen short band frame's own reason or else the status wording, as its accessible description and as its tooltip.
+  This holds for every recipe type, and for a player choice not yet made.
+  A redaction teaser draws the same unavailable Craft button in the same place, whatever it hides: its label and icon are those every recipe's Craft carries, and its described reason only the teaser's status wording, so it names and counts nothing hidden and a press does nothing.
+  A recipe that nothing has evaluated and the listing calls available draws none.
+  A recipe that holds a workpiece shows Continue in Journal in its place.
+  A craft in flight keeps the button, busy: it keeps focus, announces `aria-busy`, reads "Crafting…" and ignores a second press, and is never `disabled`.
   While it is in flight the header states no authority refusal, because the claim that would refuse a start is that craft's own.
 - The detail body is keyed on the recipe's `modeToken` (simple,
   routedByIngredients, routedByCheck, progressive, iterative), so each resolution mode renders
@@ -1262,7 +1269,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
     - the recipe's browser row states "In progress" in the information tone, with no danger ground, pip or scrim, and its accessible name includes it.
   - An iterative recipe shows no run summary or roll result in either face; its outcome is the Journal's.
   - A redacted teaser draws its header and the sections its model carries, in both faces, and its stages are never reordered.
-- A redacted teaser offers Favourite and no Add to shopping list, Craft or shortfall, and its status reads "Check with your GM".
+- A redacted teaser offers Favourite and an unavailable Craft, and no Add to shopping list or shortfall, and its status reads "Check with your GM".
 - The name, chips and Craft stay in view while the recipe's details scroll; the description, the action row and the blocking callout scroll with them.
 - Before crafting begins, the detail header visibly shows a fully revealed timed
   implicit recipe as a clock chip holding the time alone, which assistive technology hears as "Duration".
@@ -1593,9 +1600,10 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
   It offers no craft action.
 - The Run Summary is **self-contained**: it surfaces the latest outcome, plus a keyboard- and pointer-accessible dismiss
   button that hides the summary.
-  Dismissing it while a recipe is selected moves focus to the header's Craft button, or to the close button while that button is absent or disabled.
+  Dismissing it while a recipe is selected moves focus to the header's Craft button, or to the close button while that button is absent, disabled or unavailable.
   It names the recipe only when the header below does not name the same one, and takes at most about 45% of the pane.
 - The recipe's identity header holds the pane's one Craft button, which carries the `data-crafting-craft` hook and reads "Craft another" once a result is recorded.
+  While the recipe cannot be crafted it stays, drawn unavailable.
   A craft in flight leaves it busy: it keeps focus, announces `aria-busy`, reads "Crafting…" and ignores a second press, and is never `disabled`.
 - While the run has steps left, the summary offers "Continue in Journal", which opens the unfinished run there.
 - The Run Summary's result box keeps its `Craft complete` or failure head and states what was rolled, then the executed check's evidence rows.

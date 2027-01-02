@@ -132,12 +132,12 @@ export default {
     await take.click(INTERACT, {
       ms: 2200,
       into: null,
-      after: () => take.appears('[data-crafting-craft]'),
+      after: () => take.appears('[data-crafting-craft][data-crafting-craft-disabled="false"]'),
     });
     take.say('tool');
     take.frame(MAP.recipe);
     take.hold(3000);
-    await take.click('[data-crafting-craft]', {
+    await take.click('[data-crafting-craft][data-crafting-craft-disabled="false"]', {
       ms: 300,
       into: MAP.app,
       after: () => take.appears(':text("Craft complete")'),
