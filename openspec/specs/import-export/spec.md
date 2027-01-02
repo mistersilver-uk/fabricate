@@ -462,12 +462,6 @@ A material option naming a component the payload does not carry is reported as a
 `iterative.circumstances`, each step's `circumstances` and each circumstance rule round-trip in keep and copy mode, and no remap rewrites a circumstance id, its `startId`, a `next.circumstanceId` or a step list's ids, even one equal to a component id the component remap re-keys.
 No exporter or importer remaps a `craftingCheck.routed.tiers` id or an outcome tier id, so a difficulty `tierId` and the check's `landingOutcomeId` stay valid in copy mode.
 
-### Group Subject Ids on Delete
-
-Deleting a recipe or component removes its id from the matching `subjectsOff` in the same delete operation.
-A component delete does it in the system write it already makes.
-A recipe delete saves the system when the list changed.
-
 ### Environment persistence
 
 Environment persistence on import MUST replace only the imported system's environments.
