@@ -6,7 +6,7 @@
 import { CraftingEngine } from '../../src/systems/CraftingEngine.js';
 import { RUN_LIFECYCLE_VERSION, RunLifecycleError } from '../../src/systems/runLifecycleState.js';
 import { bootstrapJournalRealms } from '../helpers/bootstrapJournalRealms.js';
-import { installTermBearingRoll } from '../helpers/termBearingRoll.js';
+import { Die, installTermBearingRoll } from '../helpers/termBearingRoll.js';
 
 import { storedCheck } from './openCheckFixtures.js';
 
@@ -137,14 +137,16 @@ export function groupCommandWorld({
   hostOwner = 'player2',
   hostExtra = {},
 } = {}) {
-  const calls = { described: [], evaluated: 0 };
+  const calls = { described: [], evaluated: 0, formulas: [] };
   const dice = installTermBearingRoll({
     extend: (Base) =>
       class extends Base {
         async evaluate(options) {
           calls.evaluated += 1;
           calls.onEvaluate?.();
-          return super.evaluate(options);
+          const rolled = await super.evaluate(options);
+          calls.formulas.push(this.formula);
+          return rolled;
         }
       },
   });
@@ -172,6 +174,8 @@ export function groupCommandWorld({
       },
     },
   });
+  // Core's die class, so a check can offer and take kept advantage as it does in Foundry.
+  globalThis.foundry.dice = { terms: { Die } };
   Object.assign(realms.actor, character(OWN, 'player'), { testUserPermission: ownedBy('player') });
   worldActors.push(realms.actor);
   return {
