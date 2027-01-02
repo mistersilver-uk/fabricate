@@ -18,6 +18,7 @@
   | `emptyTitle`, `emptyHint`, `emptyIcon` | what an empty scope says; the page's `children` draw the way out beneath |
   | `selectedRecipeId`, `worldClock`, `systemImages` | the open recipe, the clock the New mark reads, and each system's picture |
   | `newMark` | whether a row carries the New mark |
+  | `page` | more of `RecipeScopePage`'s props, such as a scope's own tags and groups |
 
   Callbacks: `onSelect(id)`, `onAddToShoppingList(id)`, `onRemoveFromShoppingList(id)` and
   `onToggleFavourite(id)`, each a row's; the last is the caller's, which announces it.
@@ -48,6 +49,7 @@
     onAddToShoppingList = null,
     onRemoveFromShoppingList = null,
     onToggleFavourite = null,
+    page = {},
     children = null,
     ...pageProps
   } = $props();
@@ -94,5 +96,6 @@
   {onAddToShoppingList}
   {onRemoveFromShoppingList}
   {onToggleFavourite}
+  {...page}
   {children}
 />

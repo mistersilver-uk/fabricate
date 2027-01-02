@@ -109,6 +109,30 @@ Press the pencil on the page to change the collection, or to delete it.
 After you delete one, a notice offers **Undo**, which brings it back.
 Deleting a collection never removes its recipes from your library.
 
+## Find recipes by component
+
+Press **By component** in the left column to find the recipes that use or make the components you tick.
+The left column then holds a tree of components, filed under their categories, with a picture, how many recipes use or make each and how many you hold.
+Type in **Find a component or category** to search the tree by name.
+
+Tick a component to list the recipes that use or make it.
+Tick a category to tick every component in it at once: a recipe that uses any one of them is listed.
+Untick one component inside a ticked category to leave it out, and the category shows as part ticked.
+**Untick all** clears every tick.
+
+**You own** shows only the components you hold, and ticking a category then ticks only those.
+**All** shows every component the recipes you know use or make.
+
+Once two things are ticked, choose **Any of these** to list recipes that use or make any of them, or **All of these** to list only recipes that use every one.
+Each row says how the recipe uses what you ticked, such as "Uses 2 with 1 Salt" or "Instead of Ash", and what it makes of it.
+A recipe that asks for any component with a tag, such as "any runic item", or for an essence, counts as using each component you hold that carries it.
+Recipes you have not discovered yet never match, so nothing here hints at what they use.
+
+The page has the same search, tabs, **Filters** and **Sort** as the Favourites page, and each tick shows as a tag you can remove.
+If a recipe stops matching while the page is open, for example after your stock changes, it stays under "No longer matches" until you change the ticks or the view.
+Your ticks last until you choose another character.
+They stay when you change your component sources or run out of a ticked component, which **You own** keeps showing until you untick it.
+
 ## Opening a row
 
 With a recipe open on the **Crafting** tab, press a component you will spend, a Tool you need or an item you will get.

@@ -106,6 +106,9 @@
   color: inherit;
   background: transparent;
   box-shadow: none;
+
+  /* A hint longer than the field, as a longer translation may be, ends in an ellipsis rather than mid-letter. */
+  text-overflow: ellipsis;
 }
 
 /* `--fab-text-muted`, not the glyph's subtle tone: the placeholder is text and must clear 4.5:1 on the soft shell. `:not(:focus-visible)`, so the module rule that hides a focused field's placeholder still wins. */

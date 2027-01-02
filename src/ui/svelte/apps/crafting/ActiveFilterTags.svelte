@@ -9,7 +9,7 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `tags` | `activeFilterTags`' answer | `[]` | what to draw; nothing is drawn while it is empty |
+  | `tags` | `activeFilterTags`' answer | `[]` | what to draw, a tag with a `label` drawn as that; nothing is drawn while it is empty |
   | `systems` | `{ id, name }[]` | `[]` | the names a system tag reads |
   | `categoryShape` | `categoryTreeShape`'s answer or `null` | `null` | the rows a category tag names, with its system's name while no system is chosen and there are several |
   | `clearable` | boolean | `false` | whether Clear all is offered |
@@ -41,6 +41,7 @@
   });
 
   function labelOf(tag) {
+    if (tag.label) return tag.label;
     if (tag.kind === 'show') return localize(SHOW_KEYS[tag.id]);
     if (tag.kind === 'system') return systems.find((entry) => entry.id === tag.id)?.name ?? '';
     if (tag.kind === 'category') {

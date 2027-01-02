@@ -10,7 +10,7 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `groups` | `groupRecipes` groups | `[]` | in heading order; one group of kind `all` draws no heading |
+  | `groups` | `groupRecipes` groups | `[]` | in heading order; one group of kind `all` draws no heading, and a group's own `title` and `icon` head it |
   | `folds` | group keys | `[]` | the folded groups |
   | `craftableCounts` | boolean | `true` | a heading counts its craftable recipes too; off while a readiness filter decides them |
   | `columns` | boolean | `true` | two columns where the page is wide enough |
@@ -168,13 +168,14 @@
             system: group.systemName,
             category: group.categoryName,
           })
-        : (group.categoryName ?? group.systemName);
+        : (group.title ?? group.categoryName ?? group.systemName);
   const headingIcon = (group) =>
-    group.kind === 'readiness'
+    group.icon ??
+    (group.kind === 'readiness'
       ? READINESS_ICONS[group.readiness]
       : group.kind === 'category'
         ? 'fas fa-folder-open'
-        : 'fas fa-layer-group';
+        : 'fas fa-layer-group');
 </script>
 
 {#snippet rows(recipes, group, label)}

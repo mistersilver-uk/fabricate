@@ -309,6 +309,246 @@ describe('component index: privacy', () => {
   });
 });
 
+describe('component index: how each used component is asked for', () => {
+  const library = ['c-a', 'c-b', 'c-c', 'c-x', 'c-y'].map((id) => comp(id));
+  const tagged = [comp('c-rune', { tags: ['runic'] }), comp('c-ember', { essences: { fire: 1 } })];
+  const s1 = system('s1', [...library, ...tagged], {
+    resolutionMode: 'routedByIngredients',
+    features: { multiStepRecipes: true, essences: true },
+  });
+  const carrier = { id: 'a1', items: tagged.map(({ id }) => held(id, 1)) };
+  const read = (recipes, viewer = PLAYER) =>
+    world({ systems: [s1], entries: recipes.map((value) => entry(value)), actors: [carrier] })(
+      viewer
+    );
+  const usesIn = (listing, id) => summaryOf(listing, id).componentUses;
+  const routed = recipe('routed', 's1', {
+    ingredientSets: [
+      { ...set('one', group(need('c-a'))), resultGroupId: 'g1' },
+      { ...set('two', group(need('c-b', 4))), resultGroupId: 'g2' },
+    ],
+    resultGroups: [
+      { id: 'g1', name: 'One', checkOutcomeIds: [], results: [made('c-x')] },
+      {
+        id: 'g2',
+        name: 'Two',
+        checkOutcomeIds: [],
+        results: [made('c-y', { disclosure: HIDDEN })],
+      },
+    ],
+  });
+
+  it('gives each its amount and whether it is a first choice, the first row naming it winning', () => {
+    const choice = recipe('choice', 's1', {
+      ingredientSets: [
+        set('a', group(need('c-a', 2), need('c-b', 3)), group(need('c-a', 5)), group(need('c-c'))),
+      ],
+      resultGroups: outputs(made('c-x')),
+    });
+    const uses = usesIn(read([choice]), 'choice');
+    assert.deepEqual(uses['c-a'], {
+      quantity: 2,
+      alternativeTo: null,
+      routeId: null,
+      with: [],
+      or: [[{ id: 'c-b', quantity: 3 }]],
+    });
+    assert.deepEqual(uses['c-b'], {
+      quantity: 3,
+      alternativeTo: ['c-a'],
+      routeId: null,
+      with: null,
+      or: null,
+    });
+    assert.equal(uses['c-c'].quantity, 1);
+  });
+
+  it('spells out the rest of a first choice and each other option, or leaves one unspelled', () => {
+    const runic = { quantity: 1, match: { type: 'tags', tags: ['runic'], tagMatch: 'any' } };
+    const spelled = recipe('spelled', 's1', {
+      ingredientSets: [
+        set(
+          'a',
+          group({ allOf: [need('c-a', 2), need('c-c')] }, need('c-b', 3), need('c-gone', 2)),
+          group({ allOf: [need('c-x', 2), runic] })
+        ),
+      ],
+      resultGroups: outputs(made('c-y')),
+    });
+    const uses = usesIn(read([spelled]), 'spelled');
+    assert.deepEqual(uses['c-a'].with, [{ id: 'c-c', quantity: 1 }]);
+    assert.deepEqual(uses['c-a'].or, [[{ id: 'c-b', quantity: 3 }], null], 'an unlisted option');
+    assert.equal(uses['c-x'].with, null, 'a tag row leaves the rest unspelled');
+  });
+
+  it('gives a tag row its amount and an essence none', () => {
+    const asks = recipe('asks', 's1', {
+      ingredientSets: [
+        {
+          ...set(
+            'a',
+            group({ quantity: 3, match: { type: 'tags', tags: ['runic'], tagMatch: 'any' } })
+          ),
+          essences: { fire: 2 },
+        },
+      ],
+      resultGroups: outputs(made('c-x')),
+    });
+    const uses = usesIn(read([asks]), 'asks');
+    assert.equal(uses['c-rune'].quantity, 3);
+    assert.equal(uses['c-ember'].quantity, null);
+  });
+
+  it('names a route by what it makes, unless that is hidden from the viewer', () => {
+    const uses = usesIn(read([routed]), 'routed');
+    assert.equal(uses['c-a'].routeId, 'c-x');
+    assert.equal(uses['c-b'].routeId, null);
+    assert.equal(uses['c-b'].quantity, 4);
+    assert.equal(usesIn(read([routed], GM), 'routed')['c-b'].routeId, 'c-y');
+  });
+
+  it('names no route where the mode awards no group by the set', () => {
+    const plain = system('s1', library, { resolutionMode: 'simple' });
+    const listing = world({ systems: [plain], entries: [entry(routed)] })();
+    assert.equal(usesIn(listing, 'routed')['c-a'].routeId, null);
+  });
+
+  it('never names a hidden result as a route, even where the recipe names it otherwise', () => {
+    const named = recipe('named', 's1', {
+      ingredientSets: [
+        { ...set('one', group(need('c-a'))), resultGroupId: 'g1' },
+        { ...set('two', group(need('c-b', 4), need('c-y'))), resultGroupId: 'g2' },
+      ],
+      resultGroups: routed.resultGroups,
+    });
+    const uses = usesIn(read([named]), 'named');
+    assert.ok(Object.hasOwn(uses, 'c-y'), 'the hidden component is named as an ingredient');
+    assert.equal(uses['c-b'].routeId, null);
+    assert.equal(usesIn(read([named], GM), 'named')['c-b'].routeId, 'c-y');
+  });
+
+  it('names no component the listing does not, as an alternative or a route', () => {
+    const dangling = recipe('dangling', 's1', {
+      ingredientSets: [set('a', group(need('c-gone'), need('c-a')))],
+      resultGroups: outputs(made('c-x')),
+    });
+    const listing = read([dangling, routed]);
+    assert.deepEqual(usesIn(listing, 'dangling')['c-a'].alternativeTo, []);
+    const listed = new Set(ids(listing));
+    for (const row of listing.summaries) {
+      for (const [id, how] of Object.entries(row.componentUses)) {
+        const named = [id, ...(how.alternativeTo ?? []), ...(how.routeId ? [how.routeId] : [])];
+        assert.ok(
+          named.every((each) => listed.has(each)),
+          `${row.id} names only listed components`
+        );
+      }
+    }
+    assert.ok(!JSON.stringify(listing.summaries).includes('c-gone'));
+    assert.ok(!JSON.stringify(listing.summaries).includes('c-y'), 'no hidden result as a route');
+  });
+});
+
+describe('component index: how each made component is given', () => {
+  const library = ['c-a', 'c-x', 'c-y', 'c-z'].map((id) => comp(id));
+  const plain = system('s1', library);
+  const read = (recipes, systems = [plain], viewer = PLAYER) =>
+    world({ systems, entries: recipes.map((value) => entry(value)) })(viewer);
+  const makesIn = (listing, id) => summaryOf(listing, id).componentMakes;
+  const giving = (id, systemId, resultGroups) =>
+    recipe(id, systemId, { ingredientSets: [set('a', group(need('c-a')))], resultGroups });
+
+  it('says "always" only of what every craft gives, with its fixed amount', () => {
+    const sure = giving('sure', 's1', outputs(made('c-x', { quantity: 2 })));
+    const choice = giving('choice', 's1', outputs({ id: 'pick', alternatives: [made('c-y')] }));
+    // A rolled amount keeps the authored `quantity` it falls back to, as the model stores it.
+    const rolled = giving(
+      'rolled',
+      's1',
+      outputs(made('c-x', { quantity: 1, quantityFormula: '1d4' }))
+    );
+    const listing = read([sure, choice, rolled]);
+    assert.deepEqual(makesIn(listing, 'sure'), { 'c-x': { quantity: 2, always: true } });
+    assert.equal(makesIn(listing, 'choice')['c-y'].always, false, 'a choice');
+    assert.deepEqual(makesIn(listing, 'rolled')['c-x'], { quantity: null, always: false });
+  });
+
+  it('says "can make" in every mode where an outcome, a check or a count decides', () => {
+    const checks = {
+      rolled: { craftingCheck: { simple: { rollFormula: '1d20' }, routed: {}, progressive: {} } },
+      counted: {
+        craftingCheck: {
+          simple: { evaluation: { product: 'count' } },
+          routed: {},
+          progressive: {},
+        },
+      },
+      routedByCheck: { resolutionMode: 'routedByCheck' },
+      progressive: { resolutionMode: 'progressive' },
+      alchemy: { resolutionMode: 'alchemy' },
+      iterative: { resolutionMode: 'iterative' },
+    };
+    for (const [id, extra] of Object.entries(checks)) {
+      const listing = read(
+        [giving('one', id, outputs(made('c-x', { quantity: 2 })))],
+        [system(id, library, extra)]
+      );
+      assert.deepEqual(makesIn(listing, 'one')['c-x'], { quantity: 2, always: false }, id);
+    }
+  });
+
+  it('says "always" only of the group the engine awards, in simple mode the first success', () => {
+    const groups = [
+      { id: 'fail', name: 'Fail', role: 'failure', checkOutcomeIds: [], results: [made('c-z')] },
+      { id: 'won', name: 'Won', checkOutcomeIds: ['stale'], results: [made('c-x')] },
+      { id: 'more', name: 'More', checkOutcomeIds: [], results: [made('c-y')] },
+    ];
+    const given = makesIn(read([giving('groups', 's1', groups)]), 'groups');
+    assert.equal(given['c-x'].always, true, 'a tier left over from another mode is not read');
+    assert.equal(given['c-y'].always, false, 'a second group is never awarded');
+    assert.equal(given['c-z'].always, false, 'the failure group comes only on a failure');
+  });
+
+  it('says a route can make its result, not that it always does', () => {
+    const routes = recipe('routes', 's3', {
+      ingredientSets: [
+        { ...set('one', group(need('c-a'))), resultGroupId: 'g1' },
+        { ...set('two', group(need('c-a'))), resultGroupId: 'g2' },
+      ],
+      resultGroups: [
+        { id: 'g1', name: 'One', checkOutcomeIds: [], results: [made('c-x')] },
+        { id: 'g2', name: 'Two', checkOutcomeIds: [], results: [made('c-y')] },
+      ],
+    });
+    const mapped = system('s3', library, { resolutionMode: 'routedByIngredients' });
+    const given = makesIn(read([routes], [mapped]), 'routes');
+    assert.equal(given['c-x'].always, false);
+    assert.equal(given['c-y'].always, false);
+    const one = recipe('one', 's3', {
+      ingredientSets: [{ ...set('only', group(need('c-a'))), resultGroupId: 'g2' }],
+      resultGroups: [
+        { id: 'g1', name: 'One', checkOutcomeIds: [], results: [made('c-x')] },
+        { id: 'g2', name: 'Two', checkOutcomeIds: [], results: [made('c-y')] },
+      ],
+    });
+    const routedOnce = makesIn(read([one], [mapped]), 'one');
+    assert.equal(routedOnce['c-y'].always, true, 'the one set always takes its route');
+    assert.equal(routedOnce['c-x'].always, false, 'a group no set leads to');
+  });
+
+  it('gives a hidden result nothing, and never lets it change what a shown one reads', () => {
+    const mixed = giving(
+      'mixed',
+      's1',
+      outputs(made('c-x'), made('c-y', { disclosure: HIDDEN, quantity: 3 }))
+    );
+    const player = makesIn(read([mixed]), 'mixed');
+    assert.deepEqual(Object.keys(player), ['c-x']);
+    assert.deepEqual(player['c-x'], makesIn(read([mixed], [plain], GM), 'mixed')['c-x']);
+    assert.ok(!JSON.stringify(read([mixed]).summaries).includes('c-y'));
+  });
+});
+
 describe('component index: one identity across systems', () => {
   const herb = (category) => comp('c-herb', { category });
   const s1 = system('s1', [herb('Herbs')]);

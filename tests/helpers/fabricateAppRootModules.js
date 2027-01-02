@@ -111,6 +111,9 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     // The listing's component index and the leaves it reads.
     'src/models/match/matchTypes.js',
     'src/ui/presenters/componentIndex.js',
+    // The By component page's terms and their words.
+    'src/ui/model/componentTerms.js',
+    'src/ui/svelte/apps/crafting/componentTermWords.js',
     'src/ui/svelte/apps/crafting/recipeRowStatus.js',
     'src/ui/svelte/apps/crafting/recipeCardTime.js',
     'src/ui/svelte/util/shelfScroll.js',
@@ -257,6 +260,8 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/svelte/apps/crafting/ScopeScreen.svelte',
     'src/ui/svelte/apps/crafting/NewlyLearnedPage.svelte',
     'src/ui/svelte/apps/crafting/RecentlyCraftedPage.svelte',
+    'src/ui/svelte/apps/crafting/ByComponentPage.svelte',
+    'src/ui/svelte/apps/crafting/ByComponentColumn.svelte',
     'src/ui/svelte/apps/crafting/SearchResultsPage.svelte',
     'src/ui/svelte/apps/crafting/WorkshopPage.svelte',
     'src/ui/svelte/apps/crafting/RecipeCard.svelte',

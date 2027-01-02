@@ -9,6 +9,7 @@ import {
   GATHERING_SETTINGS_DIR,
   GATHERING_SETTINGS_MODULES,
 } from './gatheringSettingsViewModules.js';
+import { CRAFTING_COLUMN_IMPLIED_MODULES } from './impliedCraftingColumnModules.js';
 
 const COMPONENTS = 'src/ui/svelte/components';
 const FOCUS_TOOLTIP_MODULE = 'src/ui/svelte/util/focusTooltip.svelte.js';
@@ -462,21 +463,7 @@ export const IMPLIED_MODULES = Object.freeze(
         REVEAL_ROW_MODULE,
       ],
     ],
-    [
-      'src/ui/svelte/apps/crafting/RecipeGroupList.svelte',
-      ['src/ui/svelte/apps/crafting/recipeListWindow.js'],
-    ],
-    // The recipe filters' category tree: one tree table per crafting system, folding under a card.
-    [
-      'src/ui/svelte/apps/crafting/CraftingFilters.svelte',
-      [
-        'src/ui/svelte/apps/crafting/CraftingCategoryTree.svelte',
-        'src/ui/svelte/apps/crafting/categoryTreeWords.js',
-        'src/ui/model/playerCategoryTree.js',
-        `${COMPONENTS}/TreeTable.svelte`,
-        `${COMPONENTS}/Disclosure.svelte`,
-      ],
-    ],
+    ...CRAFTING_COLUMN_IMPLIED_MODULES,
     // A starting task's row and its environment's card, turned to and scrolled into view.
     ...['GatheringTasksPanel', 'GatheringEnvironmentList'].map((name) => [
       `src/ui/svelte/apps/gathering/${name}.svelte`,

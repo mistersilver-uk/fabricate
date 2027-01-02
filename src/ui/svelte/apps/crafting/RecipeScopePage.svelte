@@ -1,5 +1,5 @@
 <!-- Svelte 5 runes mode -->
-<!-- ratchet-exempt(file-size): one page over every recipe scope, which owns its tags, its no-match state and its two panels; the tag and no-match rows themselves are in ActiveFilterTags and FilterNoMatch -->
+<!-- ratchet-exempt(file-size): one page over every recipe scope, which owns its tags, its no-match state and its two panels, and takes a scope's own tags, groups and row notes; the tag and no-match rows themselves are in ActiveFilterTags and FilterNoMatch -->
 <!--
   RecipeScopePage is a page over one set of recipes, such as the favourites: a title, a search,
   the All / Craftable / Almost tabs, a Filters panel and a Sort and group panel, a count, and one
@@ -25,6 +25,9 @@
   | `emptyTitle`, `emptyHint`, `emptyIcon` | what an empty scope says; the page's `children` snippet draws the way out beneath |
   | `header` | a snippet drawn in place of the title, for a scope that heads itself, such as a collection |
   | `removeLabel` | given with `onRemove`, `(recipe) => string`: the name of that row's button that takes it out of the scope, from the row's own name, which a redacted teaser's summary already holds in place of the real one |
+  | `total` | the count a narrowed list is read against, `held`'s length by default |
+  | `scopeTags` | `{ tags, onRemove(tag), onClear() }`, tags of the scope's own, each with its `label`, drawn before the filters' and cleared with them |
+  | `autoGroups`, `rowNote` | `(rows) => groups` in place of the Automatic grouping, and `(recipe) => text` drawn on each row, or `null` |
 
   Callbacks:
   - `onSearch`, `onReady`, `onSystem`, `onCategories`, `onTimes`, `onSort`, `onGroup` — a view
@@ -108,6 +111,10 @@
     onRemove = null,
     removeLabel = () => '',
     header = null,
+    total = null,
+    scopeTags = null,
+    autoGroups = null,
+    rowNote = null,
     children = null,
   } = $props();
 
@@ -153,7 +160,10 @@
     shown.search.trim() !== '' || shown.ready !== 'all' || scopeFilterCount(shown) > 0
   );
   // The ready tab is a control of its own, so only the filters the panel holds are tagged.
-  const tags = $derived(activeFilterTags(scopeFilters(shown)).filter((tag) => tag.kind !== 'show'));
+  const tags = $derived([
+    ...(scopeTags?.tags ?? []),
+    ...activeFilterTags(scopeFilters(shown)).filter((tag) => tag.kind !== 'show'),
+  ]);
   const clearable = $derived(
     tags.length > 1 || shown.search.trim() !== '' || shown.ready !== 'all'
   );
@@ -162,14 +172,18 @@
   const shoppingSet = $derived(new Set(shoppingIds));
   const heldIds = $derived(new Set(held.map((item) => item.id)));
   const rows = $derived(withKeptRows(listed, kept, heldIds));
-  const groups = $derived(groupRecipes(rows, shown.group, { systems, categories }));
+  const groups = $derived(
+    autoGroups && (shown.group ?? 'auto') === 'auto'
+      ? autoGroups(rows)
+      : groupRecipes(rows, shown.group, { systems, categories })
+  );
   const grouped = $derived(groups[0]?.kind !== 'all');
   const canMove = $derived(reorderable && shown.sort === 'manual' && !narrowed && !grouped);
   const countText = $derived(
-    listed.length < held.length
+    listed.length < (total ?? held.length)
       ? localize('FABRICATE.App.Crafting.Browser.CountOf', {
           count: listed.length,
-          total: held.length,
+          total: total ?? held.length,
         })
       : listed.length === 1
         ? localize('FABRICATE.App.Crafting.Browser.CountOne')
@@ -254,7 +268,8 @@
   // A removal goes through the page's own callbacks, so the host's state stays the one source.
   function removeFilter(tag) {
     const next = withoutFilter(scopeFilters(shown), tag);
-    if (tag.kind === 'search') onSearch?.('');
+    if (tag.kind === 'term') scopeTags?.onRemove?.(tag);
+    else if (tag.kind === 'search') onSearch?.('');
     else if (tag.kind === 'ready' || tag.kind === 'show') onReady?.('all');
     else if (tag.kind === 'system') {
       onSystem?.(null);
@@ -263,6 +278,7 @@
     else onTimes?.(next.times);
   }
   function clearAll() {
+    scopeTags?.onClear?.();
     if (onClear) onClear();
     else {
       onSearch?.('');
@@ -400,6 +416,7 @@
           {showTime}
           {newMark}
           filedIn={group.kind}
+          note={rowNote?.(recipe) ?? ''}
           systemImg={systemImages[recipe.systemId] ?? null}
           {onSelect}
           {onAddToShoppingList}

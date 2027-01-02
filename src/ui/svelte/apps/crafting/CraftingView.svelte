@@ -1,4 +1,4 @@
-<!-- ratchet-exempt(file-size): the view is where the window's one undo notice meets each list it announces, so the favourites' announcement joins the shopping list's here; the page itself is in FavouritesPage -->
+<!-- ratchet-exempt(file-size): the view is where the window's one undo notice meets each list it announces, so the favourites' announcement joins the shopping list's here, and each page's own wiring is in its page component -->
 <!-- Svelte 5 runes mode -->
 <!--
   CraftingView is the player Crafting tab content. It reads the shared
@@ -25,6 +25,7 @@
   import { collectionRows, nextCollectionColour } from '../../../model/recipeCollectionView.js';
   import NewlyLearnedPage from './NewlyLearnedPage.svelte';
   import RecentlyCraftedPage from './RecentlyCraftedPage.svelte';
+  import ByComponentPage from './ByComponentPage.svelte';
   import SearchResultsPage from './SearchResultsPage.svelte';
   import WorkshopPage from './WorkshopPage.svelte';
   import CraftingColumn from './CraftingColumn.svelte';
@@ -248,11 +249,13 @@
   const filterTags = $derived(activeFilterTags(store?.libraryFilters));
   const filterCount = $derived(store?.filterCount ?? 0);
   const browseLabel = $derived(
-    screen !== 'library'
-      ? ''
-      : filterCount > 0
-        ? localize('FABRICATE.App.Crafting.Filters.OpenCount', { count: filterCount })
-        : localize('FABRICATE.App.Crafting.Filters.Open')
+    screen === 'components'
+      ? localize('FABRICATE.App.Crafting.Column.Components')
+      : screen !== 'library'
+        ? ''
+        : filterCount > 0
+          ? localize('FABRICATE.App.Crafting.Filters.OpenCount', { count: filterCount })
+          : localize('FABRICATE.App.Crafting.Filters.Open')
   );
   const onRemoveFilter = (tag) => store?.setFilters(withoutFilter(store?.libraryFilters, tag));
 
@@ -566,6 +569,7 @@
       {showPane}
       bleed={screen === 'workshop'}
       {browseLabel}
+      browseIcon={screen === 'components' ? 'fas fa-bars' : ''}
       onkeydown={onViewKeydown}
     >
       {#snippet column(closeDrawer)}
@@ -583,6 +587,7 @@
             collectionDialog = { id: null };
           }}
           {filters}
+          components={store ? { store, summaries } : null}
           library={libraryNumbers}
           onLibrary={(systemId) => {
             if (systemId === null) {
@@ -667,6 +672,18 @@
           <RecentlyCraftedPage
             {store}
             held={crafted}
+            {summaries}
+            selectedRecipeId={selectedSummary?.id ?? null}
+            {worldClock}
+            {systemImages}
+            {onSelect}
+            onAddToShoppingList={(id) => shoppingUndo?.add(id)}
+            onRemoveFromShoppingList={(id) => shoppingUndo?.remove(id)}
+            onToggleFavourite={(id) => favouriteUndo?.toggle(id)}
+          />
+        {:else if screen === 'components'}
+          <ByComponentPage
+            {store}
             {summaries}
             selectedRecipeId={selectedSummary?.id ?? null}
             {worldClock}

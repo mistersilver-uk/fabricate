@@ -4,13 +4,14 @@
   pages a player can open and a Recipe library section (All recipes and one row per crafting
   system, each with how many of its recipes are craftable out of all). On the library it is a
   region named for the recipe filters: the Workshop row, a rule, then the filters, with no row
-  marked current; the crafting system is then a filter, whose options keep their counts. The pages
-  are the shared `NavSidebar`'s labelled rows.
+  marked current; the crafting system is then a filter, whose options keep their counts. On By
+  component it is the Workshop row and `ByComponentColumn`, in a region named for the components.
+  The pages are the shared `NavSidebar`'s labelled rows.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `screen` | `'workshop'` \| `'library'` \| `'favourites'` \| `'shopping'` \| `'newly'` \| `'crafted'` \| `'search'` \| `'collection:<id>'` | `'workshop'` | the open page, marked as the current row; Search results has no row of its own, so it marks Workshop; the library marks none |
+  | `screen` | `'workshop'` \| `'library'` \| `'favourites'` \| `'shopping'` \| `'newly'` \| `'crafted'` \| `'components'` \| `'search'` \| `'collection:<id>'` | `'workshop'` | the open page, marked as the current row; Search results has no row of its own, so it marks Workshop; the library and By component mark none |
   | `library` | `{ craftable, total, systems: { id, name, img, craftable, total }[] }` | `null` | the Recipe library section's counts; the system rows draw only with more than one system |
   | `favouriteCount` | number | `0` | the favourites the character can see, drawn on their row |
   | `newlyCount` | number | `0` | the recipes learned in the last 14 days of world time, drawn on their row |
@@ -19,6 +20,7 @@
   | `filters` | props for `CraftingFilters` | `{}` | spread onto the filters, which draw only on the library |
   | `collections` | `{ id, name, icon, colour, count }[]` | `[]` | the My collections rows, each counting the recipes the listing holds; a collection's page (`collection:<id>`) marks its row |
   | `canAddCollection` | boolean | `false` | draws the heading's New collection button |
+  | `components` | props for `ByComponentColumn` | `null` | drawn on By component, whose row reads how many terms are ticked |
 
   Callbacks:
   - `onScreen(id)` — a page row was chosen; the host opens the page and closes a drawer.
@@ -31,6 +33,7 @@
   import NavSidebar from '../../components/NavSidebar.svelte';
   import { collectionScreen } from '../../../model/craftingScreens.js';
   import { localize } from '../../util/foundryBridge.js';
+  import ByComponentColumn from './ByComponentColumn.svelte';
   import CraftingFilters from './CraftingFilters.svelte';
 
   let {
@@ -40,6 +43,7 @@
     craftedCount = 0,
     shoppingCount = 0,
     filters = {},
+    components = null,
     library = null,
     collections = [],
     canAddCollection = false,
@@ -66,13 +70,22 @@
       icon: 'fas fa-clock-rotate-left',
       key: 'FABRICATE.App.Crafting.Column.Crafted',
     },
+    { id: 'components', icon: 'fas fa-cubes', key: 'FABRICATE.App.Crafting.Column.ByComponent' },
   ];
+  const ticked = $derived(components?.store?.componentPicks?.terms.length ?? 0);
 
   const COUNTED = {
     favourites: () => favouriteCount,
     shopping: () => shoppingCount,
     newly: () => newlyCount,
     crafted: () => craftedCount,
+  };
+
+  const markersOf = (id) => {
+    if (COUNTED[id]) return [{ kind: 'count', value: COUNTED[id]() }];
+    if (id !== 'components' || ticked === 0) return [];
+    const value = localize('FABRICATE.App.Crafting.Column.Ticked', { count: ticked });
+    return [{ kind: 'count', value }];
   };
 
   // Search results belong to the workshop's search field, so they keep its row marked.
@@ -86,6 +99,12 @@
     },
   ];
   const inLibrary = $derived(screen === 'library');
+  const picking = $derived(screen === 'components' && Boolean(components?.store?.componentPicks));
+  const regionLabel = $derived(
+    inLibrary
+      ? localize('FABRICATE.App.Crafting.Column.FiltersLabel')
+      : localize('FABRICATE.App.Crafting.Column.Components')
+  );
   const systemFilter = $derived(filters?.systemFilter ?? null);
   const libraryEntries = $derived(
     library
@@ -127,7 +146,7 @@
       hooks: { 'data-crafting-page-link': id },
       icon,
       label: localize(key),
-      markers: COUNTED[id] ? [{ kind: 'count', value: COUNTED[id]() }] : [],
+      markers: markersOf(id),
       active: rowOf(screen) === id,
       current: rowOf(screen) === id ? 'page' : undefined,
       onSelect: () => onScreen?.(id),
@@ -159,17 +178,17 @@
 
 <div
   class="crafting-column"
-  role={inLibrary ? 'region' : undefined}
-  aria-label={inLibrary ? localize('FABRICATE.App.Crafting.Column.FiltersLabel') : undefined}
+  role={inLibrary || picking ? 'region' : undefined}
+  aria-label={inLibrary || picking ? regionLabel : undefined}
 >
   <NavSidebar label={localize('FABRICATE.App.Crafting.Column.Label')}>
     {#snippet content(rows)}
-      {#if inLibrary}
+      {#if inLibrary || picking}
         {@render rows(workshopOnly)}
       {:else}
         {@render rows(entries)}
       {/if}
-      {#if !inLibrary}
+      {#if !inLibrary && !picking}
         <div
           class="crafting-column-heading"
           class:has-action={canAddCollection}
@@ -195,7 +214,7 @@
           </p>
         {/if}
       {/if}
-      {#if library && !inLibrary}
+      {#if library && !inLibrary && !picking}
         <div class="crafting-column-heading" data-crafting-library-heading>
           <span>{localize('FABRICATE.App.Crafting.Column.Library')}</span>
           <span>{localize('FABRICATE.App.Crafting.Column.LibraryCounts')}</span>
@@ -211,6 +230,10 @@
   {#if inLibrary}
     <div class="crafting-column-filters">
       <CraftingFilters {...filters} />
+    </div>
+  {:else if picking}
+    <div class="crafting-column-filters is-picker">
+      <ByComponentColumn {...components} />
     </div>
   {/if}
 </div>
@@ -257,5 +280,12 @@
   .crafting-column-filters {
     padding: var(--fab-space-3) var(--fab-space-1) 0;
     border-top: 1px solid var(--fab-border);
+  }
+
+  /* The picker's search hint and tree names need the width, so it drops the filters' inset and
+     takes one step of the column's own, leaving the column's edge a 2-step margin. */
+  .crafting-column-filters.is-picker {
+    margin-inline: calc(-1 * var(--fab-space-1));
+    padding-inline: 0;
   }
 </style>

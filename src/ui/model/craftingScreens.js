@@ -10,6 +10,7 @@ export const CRAFTING_SCREENS = Object.freeze([
   'shopping',
   'newly',
   'crafted',
+  'components',
   'search',
 ]);
 
@@ -17,6 +18,7 @@ export const SCOPE_OPENING_SORT = Object.freeze({
   favourites: 'manual',
   newly: 'recent',
   crafted: 'recent',
+  components: 'name',
   search: 'name',
   collection: 'manual',
 });

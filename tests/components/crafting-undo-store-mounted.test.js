@@ -25,6 +25,7 @@ const harness = createMountedComponentHarness({
     `${STORES}/browseListing.svelte.js`,
     `${STORES}/favouriteRecipes.svelte.js`,
     `${STORES}/recipeScope.svelte.js`,
+    `${STORES}/componentPicks.svelte.js`,
     `${STORES}/playerResultOrder.svelte.js`,
     `${STORES}/actorBarStore.svelte.js`,
     `${STORES}/craftingSourcesStore.svelte.js`,

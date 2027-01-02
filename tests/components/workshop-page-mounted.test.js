@@ -27,6 +27,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/stores/playerResultOrder.svelte.js',
     'src/ui/svelte/stores/favouriteRecipes.svelte.js',
     'src/ui/svelte/stores/recipeScope.svelte.js',
+    'src/ui/svelte/stores/componentPicks.svelte.js',
     'src/ui/svelte/stores/craftingStore.svelte.js',
     'src/ui/svelte/stores/undoNotice.svelte.js',
   ],

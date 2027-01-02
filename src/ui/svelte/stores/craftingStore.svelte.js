@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the favourites controller and the scope view state the scope pages drive are handed out here; each lives in its own module.
+// ratchet-exempt(file-size): the favourites controller, the scope view state the scope pages drive and the By component ticks are handed out here; each lives in its own module.
 /**
  * craftingStore — Svelte 5 runes store backing the player-facing Crafting tab.
  *
@@ -94,6 +94,7 @@ import {
 } from '../util/shoppingListAggregator.js';
 
 import { createListingLoad } from './browseListing.svelte.js';
+import { createComponentPicks } from './componentPicks.svelte.js';
 import { createFavouriteRecipes } from './favouriteRecipes.svelte.js';
 import { createPlayerResultOrder } from './playerResultOrder.svelte.js';
 import { createRecipeCollections } from './recipeCollections.svelte.js';
@@ -146,12 +147,14 @@ export function createCraftingStore({ services } = {}) {
   const scopes = Object.fromEntries(
     Object.keys(SCOPE_OPENING_SORT).map((id) => [id, createRecipeScope()])
   );
+  const componentPicks = createComponentPicks();
   // A different character starts every scope page's view over, whichever tab the change was made on;
   // the first listing is no change.
   let scopesActorId;
   function resetScopesFor(actorId) {
     if (scopesActorId !== undefined && actorId !== scopesActorId) {
       for (const [id, view] of Object.entries(scopes)) view.open(SCOPE_OPENING_SORT[id]);
+      componentPicks.reset();
     }
     scopesActorId = actorId;
   }
@@ -866,6 +869,11 @@ export function createCraftingStore({ services } = {}) {
     get categoryShape() {
       return categoryShape;
     },
+    /** The listing's component index and the By component page's ticks. */
+    get components() {
+      return Array.isArray(listing?.components) ? listing.components : [];
+    },
+    componentPicks,
     get categoryCounts() {
       return categoryCounts;
     },

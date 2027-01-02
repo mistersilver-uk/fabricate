@@ -99,8 +99,8 @@ test('assertion A: every FABRICATE key literal in src resolves to something in e
   );
   assert.equal(
     objectResolving.length,
-    56,
-    'expected 56 legitimate namespace bases, including the dynamic RollPrompt labels, to resolve to an object — ' +
+    57,
+    'expected 57 legitimate namespace bases, including the dynamic RollPrompt labels, to resolve to an object — ' +
       'among them Journal Mode, Verdict, History, StepDetails and Yields.AwardModes, whose leaf ' +
       'suffixes are selected from run state. ' +
       'Update this count only if the number of such bases genuinely changes. A base that stops ' +
@@ -137,7 +137,10 @@ test('assertion A: every FABRICATE key literal in src resolves to something in e
       '`src/ui/model/publishModuleModel.js`, the base the Publish modal composes its per-code, ' +
       'per-reason and per-field leaves under, since those suffixes are planner data. ' +
       'Another is `FABRICATE.App.Crafting.Collections`, the base the collection dialog, page and Add recipes ' +
-      'panel compose their leaves under through one short `t(leaf)` helper each. `runStateNotice.js` and `runRecovery.js` each compose ' +
+      'panel compose their leaves under through one short `t(leaf)` helper each. ' +
+      'Another is `FABRICATE.App.Crafting.Components`, the `K` base the By component column, page and ' +
+      'row words compose their leaves under, since a group, a wording rule or a term kind picks the leaf. ' +
+      '`runStateNotice.js` and `runRecovery.js` each compose ' +
       '`FABRICATE.App.Journal.Notice.` and `.Recovery.` through the same `text(leaf)` helper ' +
       '`HistoricalRunDetail.svelte` uses, and their leaves are checked by ' +
       '`tests/components/journal-source.test.js`, which extracts every `text()` argument from ' +
