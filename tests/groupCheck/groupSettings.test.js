@@ -1,7 +1,6 @@
 /**
  * Group check settings: the stored shape, the effective settings, eligibility, and the
- * required-group refusal (`data-models/spec.md` § Group Check Settings, § Group Check Effective
- * Settings, § Group Check Eligibility).
+ * required-group refusal (`data-models/spec.md` § Group Check Settings).
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -22,7 +21,9 @@ const {
 const { createTrustedGroupContext } =
   await import('../../src/systems/groupCheck/trustedGroupContext.js');
 const { CraftingSystemManager } = await import('../../src/systems/CraftingSystemManager.js');
+const { durationToSeconds } = await import('../../src/utils/timeRequirementSeconds.js');
 
+/** The stored defaults, mirroring the field table in `data-models/spec.md` § Group Check Settings. */
 const DEFAULTS = Object.freeze({
   who: 'party',
   rollShape: 'oneRoll',
@@ -41,7 +42,8 @@ const SUM_OVER = { product: 'sum', direction: 'over' };
 const stage = (id, modifierIds = null) => ({ id, name: `Stage ${id}`, modifierIds });
 
 test('a missing, non-object or unknown-level group is dropped', () => {
-  for (const raw of [undefined, null, 'required', [], {}, { level: 'on' }, { level: 'OFF' }]) {
+  const unknown = [{ level: 'on' }, { level: 'OFF' }, { level: ' off' }, { level: 0 }];
+  for (const raw of [undefined, null, 'required', [], {}, ...unknown]) {
     assert.equal(normalizeGroupSettings(raw), undefined, JSON.stringify(raw));
     assert.deepEqual(groupSettingsField(raw), {});
   }
@@ -88,6 +90,9 @@ test('help numbers keep in-range integers, truncate, and take the default out of
     ['max', '7', 7],
     ['max', 4.9, 4],
     ['max', true, 3],
+    ['max', NaN, 3],
+    ['max', Infinity, 3],
+    ['max', ' '.repeat(2), 3],
     ['amount', 1, 1],
     ['amount', 20, 20],
     ['amount', 21, 2],
@@ -95,6 +100,7 @@ test('help numbers keep in-range integers, truncate, and take the default out of
     ['cap', 1, 1],
     ['cap', 40, 40],
     ['cap', 41, 5],
+    ['cap', 0, 5],
     ['cap', 'x', 5],
     ['cap', undefined, 5],
     ['cap', null, null],
@@ -119,6 +125,23 @@ test('duration keeps non-negative integers of the five units and drops the rest'
     years: 0,
   });
   assert.deepEqual(duration('8h'), DEFAULTS.duration);
+  assert.deepEqual(duration({ years: 9999, days: 10_000 }), {
+    ...DEFAULTS.duration,
+    hours: 0,
+    years: 9999,
+  });
+});
+
+test('effective durationSeconds is the time-requirement total, and always a safe integer', () => {
+  const units = { minutes: 1, hours: 1, days: 1, months: 1, years: 1 };
+  const seconds = (duration) =>
+    effectiveGroupSettings(normalizeGroupSettings({ level: 'optional', duration }), {})
+      .durationSeconds;
+  assert.equal(seconds(units), 60 + 3600 + 86_400 + 30 * 86_400 + 365 * 86_400);
+  assert.equal(seconds(units), durationToSeconds(units));
+  const largest = { minutes: 9999, hours: 9999, days: 9999, months: 9999, years: 9999 };
+  assert.ok(Number.isSafeInteger(seconds(largest)));
+  assert.equal(seconds({ years: Number.MAX_SAFE_INTEGER }), 0);
 });
 
 test('stages keep trimmed unique ids, a bounded name and a filtered modifier list', () => {
@@ -134,7 +157,10 @@ test('stages keep trimmed unique ids, a bounded name and a filtered modifier lis
         { id: 'a', name: 'duplicate' },
         { id: ' '.repeat(3), name: 'blank' },
         'not an object',
-        { id: 'b', modifierIds: 'med' },
+        [{ id: 'array' }],
+        { id: 5, name: 'numeric id' },
+        { id: { toString: () => 'object' } },
+        { id: 'b', name: 7, modifierIds: 'med' },
         ...['c', 'd', 'e', 'f', 'g'].map((id) => ({ id })),
       ],
     },
@@ -155,6 +181,9 @@ test('a null modifier basis prunes no stage modifier, and a Set prunes unknown o
   assert.deepEqual(normalizeGroupSettings(raw, null).stages[0].modifierIds, ['med', 'ghost']);
   assert.deepEqual(normalizeGroupSettings(raw, ['med']).stages[0].modifierIds, ['med', 'ghost']);
   assert.deepEqual(normalizeGroupSettings(raw, new Set(['med'])).stages[0].modifierIds, ['med']);
+  assert.deepEqual(normalizeGroupSettings(raw, new Set()).stages[0].modifierIds, []);
+  const empty = { level: 'optional', stages: [stage('a', [])] };
+  assert.deepEqual(normalizeGroupSettings(empty, null).stages[0].modifierIds, []);
 });
 
 test('setAside is off only when stored false, and subjectsOff is de-duplicated strings', () => {
@@ -180,6 +209,11 @@ test('a stored field is never rewritten because of another', () => {
   const stored = normalizeGroupSettings(raw);
   assert.equal(stored.rollShape, 'stages');
   assert.equal(stored.help.min, 0);
+  assert.equal(stored.help.method, 'modifier');
+  assert.equal(stored.stageModifiers, 'perStage');
+  assert.equal(stored.combine, 'sum');
+  assert.equal(stored.stages.length, 1);
+  assert.deepEqual(stored.stages[0].modifierIds, ['med']);
   assert.equal(stored.openUntil, 'duration');
   assert.deepEqual(normalizeGroupSettings(stored), stored, 'normalization is idempotent');
 });
@@ -292,6 +326,7 @@ function groupSystem({
   return {
     resolutionMode: mode,
     salvageResolutionMode: salvageMode,
+    features: { salvage: true },
     craftingCheck: { enabled: true, ...structuredClone(slots), group: { ...DEFAULTS, level } },
     salvageCraftingCheck: { ...structuredClone(slots), group: { ...DEFAULTS, level } },
     ...rest,
@@ -301,7 +336,7 @@ function groupSystem({
 const recipe = (id = 'r1', steps = []) => ({ id, steps });
 const component = (id = 'c1', enabled = true) => ({ id, salvage: { enabled } });
 
-test('crafting eligibility follows the mode, the step count and a usable, switched-on check', () => {
+test('crafting eligibility follows the mode, the step count and a usable check', () => {
   const eligible = (system, subject = recipe()) =>
     groupEligibility({ kind: 'crafting', system, subject });
   const slots = {
@@ -324,16 +359,33 @@ test('crafting eligibility follows the mode, the step count and a usable, switch
     eligible(groupSystem(), recipe('r1', [{ id: 's1' }, { id: 's2' }])).reason,
     'multi-step'
   );
-
-  const off = groupSystem();
-  off.craftingCheck.enabled = false;
-  assert.equal(eligible(off).reason, 'no-check');
+  assert.equal(eligible(groupSystem(), { id: 'r1', steps: 'x' }).eligible, true);
+  assert.equal(eligible(groupSystem(), { id: 'r1' }).eligible, true);
+  assert.equal(
+    groupEligibility({ kind: 'gathering', system: groupSystem() }).reason,
+    'ineligible-mode'
+  );
   const blank = groupSystem();
   blank.craftingCheck.simple.rollFormula = ' '.repeat(3);
   assert.equal(eligible(blank).reason, 'no-check');
   const counted = groupSystem();
   counted.craftingCheck.simple = { rollFormula: '', evaluation: { product: 'count' } };
   assert.equal(eligible(counted).eligible, true, 'a count evaluation needs no formula');
+});
+
+test('only simple mode reads the crafting switch, as enabled or features.craftingChecks', () => {
+  const eligible = (mode, enabled, craftingChecks) => {
+    const system = groupSystem({ mode });
+    system.craftingCheck.enabled = enabled;
+    system.features.craftingChecks = craftingChecks;
+    return groupEligibility({ kind: 'crafting', system, subject: recipe() });
+  };
+  assert.equal(eligible('simple', false, false).reason, 'no-check');
+  assert.equal(eligible('simple', true, false).eligible, true);
+  assert.equal(eligible('simple', false, true).eligible, true);
+  for (const mode of ['routedByIngredients', 'routedByCheck', 'progressive']) {
+    assert.equal(eligible(mode, false, false).eligible, true, mode);
+  }
 });
 
 test('salvage eligibility needs salvage enabled, an eligible mode and a usable check', () => {
@@ -345,6 +397,9 @@ test('salvage eligibility needs salvage enabled, an eligible mode and a usable c
     assert.equal(answer.slot, salvageMode);
   }
   assert.equal(eligible(groupSystem(), component('c1', false)).reason, 'salvage-disabled');
+  for (const features of [{}, { salvage: false }, undefined]) {
+    assert.equal(eligible(groupSystem({ features })).reason, 'salvage-disabled');
+  }
   assert.equal(eligible(groupSystem({ salvageMode: 'mapped' })).reason, 'ineligible-mode');
   const blank = groupSystem();
   blank.salvageCraftingCheck.simple.rollFormula = '';
@@ -373,6 +428,9 @@ test('a group subject needs a level other than off, eligibility, and its switch 
     null
   );
   assert.ok(isGroupSubject({ kind: 'crafting', system: switchedOff, subject: recipe('r2') }));
+  switchedOff.craftingCheck.group.subjectsOff = ['1'];
+  assert.equal(isGroupSubject({ kind: 'crafting', system: switchedOff, subject: recipe(1) }), null);
+  assert.ok(isGroupSubject({ kind: 'crafting', system: switchedOff, subject: {} }));
   const noGroup = groupSystem();
   delete noGroup.salvageCraftingCheck.group;
   assert.equal(isGroupSubject({ kind: 'salvage', system: noGroup, subject: component() }), null);
@@ -397,11 +455,24 @@ test('a required group subject is refused outside a trusted group context', () =
       reason: 'group-check-required',
       message: localized('FABRICATE.Group.Refusal.Required'),
     });
-    const forged = Object.freeze({ checkId: 'c', hostRunId: 'h', kind: 'crafting' });
-    assert.ok(
-      groupRequirementRefusal({ kind: 'crafting', system, subject: recipe(), trusted: forged })
-    );
     const trusted = createTrustedGroupContext({ checkId: 'c', hostRunId: 'h', kind: 'crafting' });
+    const forgeries = [
+      Object.freeze({ checkId: 'c', hostRunId: 'h', kind: 'crafting' }),
+      structuredClone(trusted),
+      { ...trusted },
+      Object.create(trusted),
+      null,
+      'trusted',
+    ];
+    for (const forged of forgeries) {
+      const answer = groupRequirementRefusal({
+        kind: 'crafting',
+        system,
+        subject: recipe(),
+        trusted: forged,
+      });
+      assert.equal(answer?.reason, 'group-check-required', String(forged));
+    }
     assert.equal(
       groupRequirementRefusal({ kind: 'crafting', system, subject: recipe(), trusted }),
       null

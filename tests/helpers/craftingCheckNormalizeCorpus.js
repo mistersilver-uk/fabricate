@@ -174,10 +174,6 @@ function routedOnly(routed) {
   return { enabled: true, routed };
 }
 
-/**
- * Every scenario the equivalence pin drives through the three activity entry points and through
- * `_normalizeSystem`. `omitValidIds` calls the entry point with the second argument absent.
- */
 /** Every group field set away from its default, with a stage modifier the basis does not know. */
 function authoredGroup() {
   return {
@@ -219,6 +215,10 @@ function wrongTypedGroup() {
   };
 }
 
+/**
+ * Every scenario the equivalence pin drives through the three activity entry points and through
+ * `_normalizeSystem`. `omitValidIds` calls the entry point with the second argument absent.
+ */
 export function craftingCheckScenarios() {
   const basis = () => ({ validIds: knownModifierBasis() });
   return [
