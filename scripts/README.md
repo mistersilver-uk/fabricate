@@ -463,10 +463,11 @@ Console errors during the reset after a scenario are judged on their own: the re
 - `A1` and `A2` are two tabs of the world's Gamemaster in one browser context; `A2` opens the game page directly, because the join page would log the shared login out of the world.
 - Each page's signed-in user is checked after it opens or reloads, so A1 and A2 are always A, and B is always the observer.
 - `B` is a second full Gamemaster with an id that sorts after A's, so A stays elected; B observes, and every server read and broadcast count goes through B's socket.
-- `C`, a Gamemaster whose id sorts before A's, joins only to move the election, and a Player joins only for relay checks.
+- `C`, a Gamemaster whose id sorts before A's, joins only to move the election.
+- `P` and `Q` are Players; a scenario joins them when it needs one or both.
 
 Before the first scenario the check refuses a world that already holds Run Authority work, seeds one crafting system with one component, and waits until every page holds the one Run Authority ledger that the elected GM's boot creates, so no scenario's first write is the ledger itself.
-After each scenario it clears every wire's holds, dropping any socket that still holds frames, closes C and the Player, reopens A's closed tabs and reloads any that hung, held frames, or belonged to a scenario that threw, waits until every page elects A, and requires the server to show no claim and no `processing` request.
+After each scenario it clears every wire's holds, dropping any socket that still holds frames, closes C and the Players, reopens A's closed tabs and reloads any that hung, held frames, or belonged to a scenario that threw, waits until every page elects A, and requires the server to show no claim and no `processing` request.
 When the election comes back to A, both of A's tabs run their boot recovery, so the reset allows that claim up to 15 seconds to clear.
 If anything is still there, the reset reports which claim, who created it and for which request, then waits one live window and its margin to say whether it cleared with nobody acting.
 
@@ -485,10 +486,10 @@ A scenario is `{ id, run(ctx) }`, listed in `scripts/foundry-operations/registry
 A declaration covers at most `max` errors, one when it names none; `label` may be a list of pages, and `from` and `to` are console cursors that bound it to one phase of the scenario.
 `ctx` gives:
 
-- `sessions`: `A1`, `A2`, `B` and, when open, `C` and `P`, each with its `page` and `wire`;
+- `sessions`: `A1`, `A2`, `B` and, when open, `C`, `P` and `Q`, each with its `page` and `wire`;
 - `freshId()`, `createActor(name)` and `awardPlan({ actorId, effectId })`, for fresh operations and actors;
 - `submit(label, input)`: the page's `submitCompanionOperation`, held in the page and polled, so it never rejects: a page that closes settles it as `{ thrown }`, and one that reloads as `{ lost: true }`, so a scenario says which of lost, hung or closed it expects;
-- `join(label)`: opens the late user `C` or `P`, whom the reset closes again;
+- `join(label)`: opens the late user `C`, `P` or `Q`, whom the reset closes again;
 - `submissionState(label, operationId)`: that page-held submission as `{ settled, answer }`;
 - `readLedger()`: the server copy of the one Run Authority ledger, read on B's socket;
 - `consoleCursor()`, `consoleErrorsSince(from)` and `waitForConsoleError(predicate, options)`;
@@ -512,8 +513,11 @@ A declaration covers at most `max` errors, one when it names none; `label` may b
 - `ops.lost-acknowledgement-alone`: the same with A2 closed; A1 reloads, waits out the live window, and releases the claim itself; when the reload has already cleared the claim, the summary says so and counts no release.
 - `ops.consumer-handler-after-ready`: with no tab of A holding the fixture's handler, tab 1 submits a consumer effect, which waits with nothing written; tab 1 then reloads and registers the handler once Fabricate announces `fabricate.ready`, after Fabricate's ready check has run, and the handler's registration wakes a check that applies the effect once.
 - `ops.consumer-handler-at-ready`: the same, but the handler is registered in the fixture's own `ready` hook; Fabricate's ready check runs after it, sees the handler, and applies the effect once.
-- `ops.group-check-open-finish-cancel`: the Player opens a crafting group check for their character, B helps with the other party member from a second client, and the Player's completing roll crafts one blade through the elected GM, the archived check reading finished with both contributions.
-  A second check the Player opens and cancels returns its two ore, and the ledger is left idle.
+- `ops.group-check-open-finish-cancel`: P opens a crafting group check, and P and Q each roll help for a character of their own at the same moment.
+  Q is refused P's final roll, the finish and the cancel, and P's roll crafts one blade.
+  P opens a second check; C then joins and is elected, and the check is helped and finished through C.
+  P cancels a third check, which adds its two ore back to the stack they came from.
+  Each check reads `finished` or `cancelled` on the server copy of the character, and the ledger is left idle.
 
 Both consumer handler scenarios require the record completed, the effect applied with the handler's receipt, that receipt equal to the mark on the server copy of the actor, one mark seen at B, and the mark written by tab 1 alone.
 
