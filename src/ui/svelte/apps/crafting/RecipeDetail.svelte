@@ -15,6 +15,7 @@
   import ProgressiveBody from './detail/ProgressiveBody.svelte';
   import IterativeRecipeBody from './detail/IterativeRecipeBody.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
+  import RecentCraftsCard from './detail/RecentCraftsCard.svelte';
   import { choiceBandReason } from '../../../presenters/choiceBandFrames.js';
 
   let {
@@ -73,6 +74,8 @@
     onToggleFavourite = null,
     onAddToShoppingList = null,
     onOpenShoppingList = null,
+    // Opens the Journal at this recipe's history: `() => void`.
+    onOpenJournalHistory = null,
   } = $props();
 
   const redacted = $derived(recipe?.redaction?.redacted === true);
@@ -190,6 +193,14 @@
         {activeStepId}
         {displayedStepId}
       />
+      {#if Array.isArray(recipe.recentCrafts)}
+        <RecentCraftsCard
+          recentCrafts={recipe.recentCrafts}
+          recipeName={recipe.name}
+          {worldClock}
+          onOpenJournal={onOpenJournalHistory}
+        />
+      {/if}
     </RecipeDetailHeader>
   </div>
 {/if}

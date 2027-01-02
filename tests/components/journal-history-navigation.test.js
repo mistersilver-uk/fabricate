@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import { withFabricateLifecycleReplay } from '../helpers/extension-composition-harness.js';
+
+async function buildServices(loadModule) {
+  const { SvelteFabricateApp } = await loadModule('/src/ui/SvelteFabricateApp.svelte.js');
+  const app = Object.create(SvelteFabricateApp.prototype);
+  const services = app._buildServices();
+  const calls = [];
+  const record = (...entry) => {
+    calls.push(entry);
+  };
+  services.journal = {
+    showAllKinds: () => record('kinds'),
+    setSearch: (value) => record('search', value),
+    load: async () => record('load'),
+  };
+  app._selectTab = (tab) => record('tab', tab);
+  return { services, calls };
+}
+
+describe('opening a recipe history in the Journal', () => {
+  it('shows every kind, searches for the recipe and then switches to the Journal tab', async () => {
+    await withFabricateLifecycleReplay(async ({ loadModule }) => {
+      const { services, calls } = await buildServices(loadModule);
+      services.navigateToJournalHistory('Camp Hatchet');
+      assert.deepEqual(calls, [['kinds'], ['search', 'Camp Hatchet'], ['tab', 'journal']]);
+    });
+  });
+
+  it('switches the Journal to the crafting character first when it lists another', async () => {
+    await withFabricateLifecycleReplay(async ({ loadModule }) => {
+      const { services, calls } = await buildServices(loadModule);
+      let journalActor = 'actor-gatherer';
+      services.getSelectedActorId = () => journalActor;
+      services.actorBar = {
+        selectScopedActor: (id) => {
+          calls.push(['actor', id]);
+          journalActor = id;
+        },
+      };
+      await services.navigateToJournalHistory('Camp Hatchet', 'actor-crafter');
+      assert.deepEqual(
+        calls.map(([name]) => name),
+        ['actor', 'load', 'kinds', 'search', 'tab']
+      );
+    });
+  });
+});

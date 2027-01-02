@@ -138,7 +138,7 @@ const JOURNAL_STORE_SHAPE = {
     'retryCommandError', 'returnToCurrentStage', 'select', 'setActivePage', 'setActivePageSize',
     'setActiveSort', 'setActiveStatusFilter', 'setCompletionMode', 'setHistoryPage',
     'setHistoryPageSize', 'setHistorySort', 'setSearch', 'setSelection', 'tickWorldTime',
-    'toggleKind', 'viewStage',
+    'showAllKinds', 'toggleKind', 'viewStage',
   ],
   // The iterative workbench's own store, one member the view reaches as `journal.iterative`.
   stores: ['iterative'],
@@ -157,7 +157,7 @@ describe('journalStore', () => {
     compiler.cleanup();
   });
 
-  it('returns exactly the 60 public members the journal view reads, each still a getter', () => {
+  it('returns exactly the 61 public members the journal view reads, each still a getter', () => {
     const store = createJournalStore({ services: makeServices().services });
     const shape = expectedMemberKinds(JOURNAL_STORE_SHAPE);
 

@@ -796,6 +796,10 @@ export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/foundryIconCatalogue.js',
   'src/ui/svelte/util/foundryIconCatalogue.json',
   'src/ui/svelte/util/craftingRecipeStatus.js',
+  'src/ui/svelte/apps/crafting/detail/recentCraftRows.js',
+  'src/ui/svelte/util/logListEntries.js',
+  'src/ui/svelte/util/formatDuration.js',
+  'src/systems/foundryCalendar.js',
   'src/ui/svelte/apps/crafting/shoppingRows.js',
   'src/ui/svelte/apps/crafting/shoppingUndo.js',
   'src/ui/svelte/apps/crafting/recipeShortfall.js',
@@ -985,6 +989,10 @@ export const CRAFTING_APP_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/apps/crafting/detail/IoTable.svelte',
   // Its sections, each a card with its heading inside, and the legacy essence table.
   'src/ui/svelte/apps/crafting/detail/IoSection.svelte',
+  // The last card: a recipe's recent crafts, drawn as a divided log list.
+  'src/ui/svelte/apps/crafting/detail/RecentCraftsCard.svelte',
+  'src/ui/svelte/components/KickerHeading.svelte',
+  'src/ui/svelte/components/LogList.svelte',
   'src/ui/svelte/apps/crafting/detail/AllOfGroup.svelte',
   'src/ui/svelte/apps/crafting/detail/ResultItem.svelte',
   'src/ui/svelte/apps/crafting/detail/UndiscoveredRequirements.svelte',

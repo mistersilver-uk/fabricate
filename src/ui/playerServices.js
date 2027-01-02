@@ -28,17 +28,28 @@ import { confirmDialog, isGameMaster, localize, notifyWarn } from './svelte/util
  *  left a reward to pick does. The Journal first switches, quietly, to `actorId` when it lists
  *  another actor, through the actor bar so the bar and the Journal agree. */
 function journalRunNavigator(services, selectTab) {
-  const open = (runId, runType) => {
-    if (runId) services.journal?.select?.(runId, runType);
-    selectTab('journal');
-  };
-  return (runId, actorId = null, runType = 'crafting') => {
-    if (!actorId || String(services.getSelectedActorId?.() || '') === String(actorId)) {
-      return open(runId, runType);
-    }
-    services.actorBar?.selectScopedActor?.(actorId);
-    return Promise.resolve(services.journal?.load?.(true)).then(() => open(runId, runType));
-  };
+  return (runId, actorId = null, runType = 'crafting') =>
+    inJournalOf(services, actorId, () => {
+      if (runId) services.journal?.select?.(runId, runType);
+      selectTab('journal');
+    });
+}
+
+/** Open the Journal with its search set to `recipeName` and every run kind shown, so that recipe's finished crafts are listed. */
+function journalHistoryNavigator(services, selectTab) {
+  return (recipeName, actorId = null) =>
+    inJournalOf(services, actorId, () => {
+      services.journal?.showAllKinds?.();
+      services.journal?.setSearch?.(recipeName);
+      selectTab('journal');
+    });
+}
+
+/** Run `open` at once, or after the Journal has switched to `actorId` when it lists another actor. */
+function inJournalOf(services, actorId, open) {
+  if (!actorId || String(services.getSelectedActorId?.() || '') === String(actorId)) return open();
+  services.actorBar?.selectScopedActor?.(actorId);
+  return Promise.resolve(services.journal?.load?.(true)).then(open);
 }
 
 // componentId is a per-system id, so the system is carried with it: a station from system A must
@@ -247,5 +258,6 @@ export function createPlayerServices({ activeCanvasTool, scopedInteractableRef, 
   };
   services.journal = createJournalStore({ services });
   services.navigateToJournalRun = journalRunNavigator(services, (tab) => selectTab(tab));
+  services.navigateToJournalHistory = journalHistoryNavigator(services, (tab) => selectTab(tab));
   return services;
 }

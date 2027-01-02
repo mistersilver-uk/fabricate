@@ -39,6 +39,7 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/gatheringImageDefaults.js',
     'src/ui/presenters/CraftingListingBuilder.js',
     'src/ui/presenters/resultOutputRows.js',
+    'src/ui/svelte/apps/crafting/detail/recentCraftRows.js',
     // A reward row's glyph and its unit's display name, and the choice-group shape.
     'src/ui/presenters/resultKindGlyphs.js',
     'src/utils/choiceGroupShape.js',
@@ -267,6 +268,7 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/svelte/apps/crafting/detail/IngredientSetSelector.svelte',
     'src/ui/svelte/apps/crafting/detail/IoOutputsSection.svelte',
     'src/ui/svelte/apps/crafting/detail/IoSection.svelte',
+    'src/ui/svelte/apps/crafting/detail/RecentCraftsCard.svelte',
     'src/ui/svelte/apps/crafting/detail/AllOfGroup.svelte',
     'src/ui/svelte/apps/crafting/detail/ResultItem.svelte',
     'src/ui/svelte/apps/crafting/detail/UndiscoveredRequirements.svelte',
