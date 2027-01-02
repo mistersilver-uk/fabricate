@@ -1,0 +1,70 @@
+/**
+ * Every benefit source a result names is carried by each list that places or displays it: the
+ * router, the count display terms, the target-term allowlist and a Target row benefit group.
+ */
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import {
+  CHECK_MODIFIER_ERROR_CODES,
+  planModifierPlacement,
+} from '../../src/systems/checkModifierRouter.js';
+import { BENEFIT_SOURCES } from '../../src/systems/checkRollDecision.js';
+import { countPlacementTerms } from '../../src/systems/countDisplayEvidence.js';
+import { executedCheckDisplay, sanitizeTargetTerms } from '../../src/ui/presenters/checkDisplay.js';
+import { checkEvidenceRows } from '../../src/ui/presenters/checkEvidenceRows.js';
+import { countEvaluation } from '../helpers/countFixtures.js';
+import { createKeyedI18n, mentions } from '../helpers/localizedCopy.js';
+
+const COUNT = countEvaluation();
+const scalar = (source) => ({ source, label: source, form: 'scalar', value: 1 });
+
+/** The Target row of a roll-under result whose only benefit is one point from `source`. */
+function targetRow(source) {
+  const display = executedCheckDisplay({
+    data: {
+      product: 'sum',
+      direction: 'under',
+      comparison: 'meet',
+      total: 11,
+      target: 11,
+      margin: 0,
+      targetTerms: [
+        { kind: 'anchor', value: 10 },
+        { kind: 'benefit', value: 1, source },
+      ],
+    },
+  });
+  return checkEvidenceRows(display, createKeyedI18n().localize).find(({ id }) => id === 'target');
+}
+
+describe('the benefit source lists', () => {
+  it('name the group source', () => {
+    assert.ok(BENEFIT_SOURCES.includes('group'));
+  });
+
+  for (const source of BENEFIT_SOURCES) {
+    it(`carry ${source} in every placing and displaying list`, () => {
+      let code = null;
+      try {
+        planModifierPlacement({ evaluation: COUNT, contributions: [scalar(source)] });
+      } catch (error) {
+        code = error.code;
+      }
+      assert.notEqual(code, CHECK_MODIFIER_ERROR_CODES.UNKNOWN_SOURCE, 'the router places it');
+      const { pool } = countPlacementTerms(COUNT, [scalar(source)]);
+      assert.deepEqual(
+        pool.map((term) => term.source),
+        [source],
+        'the count terms list it'
+      );
+      const [term] = sanitizeTargetTerms([{ kind: 'benefit', value: 1, source }]);
+      assert.equal(term.source, source, 'the target-term allowlist keeps it');
+      const row = targetRow(source);
+      assert.ok(
+        mentions(row.text, 'FABRICATE.Check.Evidence.TargetTerms'),
+        'a benefit group names it'
+      );
+    });
+  }
+});
