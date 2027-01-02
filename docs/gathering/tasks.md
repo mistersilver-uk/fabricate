@@ -672,6 +672,7 @@ The **Validation** tab then shows one blocking row under **Overview**, and **Sav
 
 The attempt starts a run that finishes after that much world time, and the player collects it from the [Journal]({% link player-app/journal.md %}).
 A timed attempt opens no roll prompt when it starts, and any roll or check comes when the player collects the run.
+If you change the task while it runs so that it cannot finish, for example by deleting a Tool it needs from the library, Fabricate closes it in the Journal when it finishes, and nothing its start spent is returned.
 Time requirements are separate from the stamina and node limits.
 A player sees how long a timed task takes in its panel before attempting it, unless the task is undiscovered in a blind environment.
 In a blind environment, the generic gather action can draw a timed task, and a character holds at most one active blind run in each blind environment.

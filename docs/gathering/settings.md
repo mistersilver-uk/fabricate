@@ -122,6 +122,7 @@ See [Set stamina and nodes]({% link gathering/tasks.md %}#set-stamina-and-nodes)
 
 A task with no stamina cost never needs stamina.
 An attempt spends its cost once, when it starts, so a timed attempt is not charged again when it finishes.
+If a change leaves a timed attempt unable to finish, Fabricate closes it, and the Journal keeps it with the stamina its start spent, which is not returned.
 A character who does not have enough stamina cannot start the attempt.
 
 Under **Actor stamina pools** you can see and adjust each player character's pool.
