@@ -1,13 +1,13 @@
 /**
  * The recipe and component ids a group check's `subjectsOff` names, kept in step with the
- * subjects: remapped on a copy-mode import and pruned on a delete (`data-models/spec.md`
- * § Group Check Settings, `import-export/spec.md` § Group Subject Ids on Delete).
+ * subjects: remapped on a copy-mode import (`import-export/spec.md` § Copy-mode identifier
+ * rebinding) and pruned on a delete (`data-models/spec.md` § Group Check Settings).
  */
 import { isPlainObject } from '../../utils/scalars.js';
 import { domainsForSystemFields } from '../invalidationDomains.js';
 
 /** The system check each kind's `subjectsOff` lives on: recipes for crafting, components for salvage. */
-const GROUP_CHECK_FIELDS = Object.freeze({
+export const GROUP_CHECK_FIELDS = Object.freeze({
   crafting: 'craftingCheck',
   salvage: 'salvageCraftingCheck',
 });
