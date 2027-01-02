@@ -3247,7 +3247,7 @@ The published components, in publication order:
 | `Caption` | 1 | `any` | `text` (required), `id`, `tone`, `icon` | yes |
 | `SortableList` | 1 | `fabricate` | `items` (required), `ariaLabel`, `numbered`, `removable`, `reorderable`, `onReorder` (callback), `onRemove` (callback, required when `removable`), `gripLabel`, `removeLabel`, `announcementTemplate`, `expandable`, `alwaysOpen`, `expandedId`, `onToggle` (callback), `body` (itemSlot), `row` (itemSlot) | yes |
 | `LinkField` | 1 | `fabricate` | `value`, `state`, `documentType`, `title`, `hint`, `subline`, `emptyIcon`, `compact`, `showUuid`, `disabled`, `copyLabel`, `unlinkLabel`, `relinkLabel`, `onDrop` (callback), `onCopy` (callback), `onUnlink` (callback), `onRelink` (callback), `actions`, `onAction` (callback) | no |
-| `TreeTable` | 1 | `fabricate` | `rows` (required), `columns`, `ariaLabel` (required), `expandedIds`, `onToggle` (callback), `selectedKey`, `onSelectRow` (callback), `checkable`, `checkedIds`, `onCheck` (callback), `checkLabel`, `childCountTemplate`, `lockedLabel`, `guides`, `heading`, `count`, `empty`, `onEmptyAction` (callback), `idStem`, `density`, `reorderable`, `onReorder` (callback), `reparent`, `pinLocked`, `announcementTemplate`, `gripLabel`, `topDropHeadLabel`, `topDropLabel`, `topRefusedLabel`, `filtered`, `parentTemplate`, `search` (slot), `actions` (slot) | yes |
+| `TreeTable` | 1 | `fabricate` | `rows` (required), `columns`, `ariaLabel` (required), `expandedIds`, `onToggle` (callback), `selectedKey`, `onSelectRow` (callback), `checkable`, `checkedIds`, `mixedIds`, `onCheck` (callback), `checkLabel`, `childCountTemplate`, `lockedLabel`, `guides`, `heading`, `count`, `empty`, `onEmptyAction` (callback), `idStem`, `density`, `reorderable`, `onReorder` (callback), `reparent`, `pinLocked`, `announcementTemplate`, `gripLabel`, `topDropHeadLabel`, `topDropLabel`, `topRefusedLabel`, `filtered`, `parentTemplate`, `search` (slot), `actions` (slot) | yes |
 | `PageHeader` | 1 | `fabricate` | `kicker`, `title` (required), `subtitle`, `headingLevel`, `actions` (slot) | yes |
 | `KickerHeading` | 1 | `any` | `label`, `hint`, `tone` | yes |
 
@@ -7110,6 +7110,9 @@ Each callback receives `id`s as text, trimmed, whatever their type in `rows`, an
 `checkable` draws a check column, a box at the start of each row.
 `checkedIds` is an array of the checked rows' `id`s.
 `onCheck` is a callback, called with two arguments, the row's `id` and the checked state asked for, on a press of its box or on Space on its row; the box's press never selects the row, and the box shows `checkedIds` until an `update` passes the new one.
+`mixedIds` is an array of the `id`s of rows whose box draws part-ticked, the native indeterminate state, for a parent with some of its children checked; a press on such a box asks for checked.
+A Fabricate that predates `mixedIds` refuses it with `"mixedIds" is not a data attribute`, and `describe('TreeTable').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
+Without `onSelectRow`, a press anywhere on a row but its chevron checks it as a press of its box does, so the whole row is the box's pointer target.
 `checkLabel` is final display text naming the check column, which with each row's `label` names its box; `''` keeps Fabricate's own words.
 `childCountTemplate` is a final display text template for a parent's child count chip, `{count}` filled with its number of children, as "{count} children", or a pair `{ one, other }` whose `one` is drawn for a single child; `''` keeps Fabricate's own words.
 `lockedLabel` is final display text a locked row says beside its lock glyph; `''` keeps Fabricate's own words.
@@ -7124,7 +7127,7 @@ So `count` and `actions` wrap beneath the field and are never drawn over it.
 `empty` is `{ icon, title, hint, action }`, the panel drawn when no row is, its `action` a `{ label }` drawn as a button only while `onEmptyAction` is passed.
 `onEmptyAction` is a callback, called with no argument on a press of that button.
 `idStem` begins each row's element id, the stem and the row's `id` joined by `-`, the `id` writing each byte of a character outside `[A-Za-z0-9]` as `_` and two hex digits; with none, Fabricate's own instance id is the stem.
-`density` is `'default'`, 38px rows, or `'compact'`, 30px rows.
+`density` is `'default'`, 38px rows, or `'compact'`, 30px rows with a 28px check column and a tree column that narrows to 96px before the table scrolls sideways, for a narrow side column.
 `reorderable`, `false` by default, lets your users move each row that is not `locked`: a grip leads the row, a drag from that grip selects the row and drops it beside another row, into a top-level row, or on the top-level zones drawn over the column header and under the last row, and Alt with Up or Down steps it among its siblings.
 While a top-level row that may not end the top level is dragged, the header zone draws refused, and a child that may not draws no zone; with `reparent` a drop over a child row's check column or grip track takes the dragged row out to the top level after that child's parent.
 A locked row draws an empty grip track, and Alt with an arrow moves it nowhere.

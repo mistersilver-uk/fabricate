@@ -332,6 +332,8 @@ It MUST be a `role="treegrid"` named by its required `ariaLabel`, its rows `role
 Each row MUST carry `aria-level`, 1 or 2, with `aria-posinset` and `aria-setsize` among its siblings, and a row with children MUST carry `aria-expanded`.
 A row is level 2 only when its `parentId` names a row that has no parent of its own; any other row, an orphan or a grandchild included, draws at level 1, so the tree never reaches a third level.
 A checked row's state is its box's: the check column's native checkbox carries it, named by the column's `checkLabel` and the row's label, because `role="row"` takes no `aria-checked`.
+A row in `mixedIds` draws its box part-ticked through the checkbox's native indeterminate state, for a parent with some of its children checked, and a press on it asks for checked.
+In a checkable table with no `onSelectRow`, a press anywhere on a row but its chevron checks it, so the whole row is the box's pointer target.
 A locked row MUST say it is locked in text, `lockedLabel`, beside its lock glyph and in its tooltip, never by the glyph alone.
 A `checkLocked` row's box MUST draw checked and disabled whatever `checkedIds` holds, so assistive technology reads it as unavailable, and neither a press on it nor Space on its row reports `onCheck`.
 A parent states its number of children in a row chip, from `childCountTemplate`, and a child draws a guide line down from its parent's chevron that the last child closes, unless `guides` is false.
@@ -347,6 +349,7 @@ A `chip` cell takes one chip or an array of them, drawn by `DataTable`'s chip ru
 A hidden column leaves the accessibility tree and the grid together, so the header and every row keep the same tracks.
 A parent's child count chip is drawn whole or not at all, and is not drawn where the tree cell is under 200px wide.
 The tree column's track is never under 152px, enough for a child's indent, glyph and a readable name beside the check track, so at the narrowest widths the other columns keep their widths and the table scrolls sideways.
+A compact table's check track is 28px and its tree column's floor 96px, so it fits a side column 220px wide.
 The search slot is never narrower than the search field's own 180px, or the head line's width when that is less, so the count and actions wrap beneath the field and are never drawn over it.
 Reorder is offered only for unlocked rows of a `reorderable` table, by pointer grip or by Alt with an arrow, and each move is announced through a polite live region by the shared reorder sentence.
 The grip leads every row before its chevron, gutter or indent, 14px wide, set in 2px from the tree cell's inset and 2px before the chevron's track, a locked row keeping its empty track; it widens the lead, so each level's glyphs stay in one column and a child's guide still hangs from its parent's chevron.

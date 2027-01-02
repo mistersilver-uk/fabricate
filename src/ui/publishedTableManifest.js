@@ -103,6 +103,7 @@ export const TREE_TABLE_ENTRIES = Object.freeze([
       onSelectRow: Object.freeze({ kind: 'callback', args: 1 }),
       checkable: Object.freeze({ kind: 'data' }),
       checkedIds: Object.freeze({ kind: 'data' }),
+      mixedIds: Object.freeze({ kind: 'data' }),
       onCheck: Object.freeze({ kind: 'callback', args: 2 }),
       checkLabel: Object.freeze({ kind: 'data' }),
       childCountTemplate: Object.freeze({ kind: 'data' }),

@@ -55,13 +55,16 @@ const trackOf = (width) => (/^[\w.%\s,()*+/-]+$/u.test(own(width)) ? own(width).
 
 /** The width of the tree column's readable minimum, below which the table scrolls instead. */
 export const TREE_COLUMN_MIN = '152px';
+/** A compact table's floor, for a narrow column: a child's indent and a short name. */
+export const COMPACT_TREE_COLUMN_MIN = '96px';
 
 /** The grid's column template at a table `width`: a column whose rung is above it has no track. */
-function tracksAt(drawn, treeColumn, checkable, width) {
+function tracksAt(drawn, treeColumn, checkable, width, compact) {
+  const floor = compact ? COMPACT_TREE_COLUMN_MIN : TREE_COLUMN_MIN;
   return [
-    checkable ? '36px' : '',
+    checkable ? (compact ? '28px' : '36px') : '',
     ...drawn.map((column, index) => {
-      if (index === treeColumn) return `minmax(${TREE_COLUMN_MIN}, 1fr)`;
+      if (index === treeColumn) return `minmax(${floor}, 1fr)`;
       return hideBelowOf(column, index) > width ? '' : trackOf(column.width);
     }),
   ]
@@ -73,8 +76,8 @@ function tracksAt(drawn, treeColumn, checkable, width) {
 export const rungClassesOf = (drawn) => drawn.map(hideBelowClass);
 
 /** The grid's templates by the rung that selects each, and `full` for a table wider than all. */
-export function gridTracksOf(drawn, treeColumn, checkable) {
-  const rung = (width) => tracksAt(drawn, treeColumn, checkable, width);
+export function gridTracksOf(drawn, treeColumn, checkable, compact = false) {
+  const rung = (width) => tracksAt(drawn, treeColumn, checkable, width, compact);
   const hides = drawn.some(hideBelowOf);
   return {
     full: rung(Infinity),

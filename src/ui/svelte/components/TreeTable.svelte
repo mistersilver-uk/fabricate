@@ -11,10 +11,10 @@
   | `ariaLabel` | string | — | Required: the treegrid's name. |
   | `expandedIds` | id[] | every parent | The open parents; a toggle holds until `expandedIds` is passed again. Left out, every parent opens but the ones the viewer closed, across `rows` updates. |
   | `selectedKey` | id | `''` | The selected row, `aria-selected` while `onSelectRow` is passed. |
-  | `checkable` / `checkedIds` / `checkLabel` | boolean / id[] / string | `false` / `[]` / localized | A check column whose boxes are named by `checkLabel` and the row's label. |
+  | `checkable` / `checkedIds` / `mixedIds` / `checkLabel` | boolean / id[] / id[] / string | `false` / `[]` / `[]` / localized | A check column whose boxes are named by `checkLabel` and the row's label; a `mixedIds` box draws part-ticked and a press asks for checked. Without `onSelectRow`, a press anywhere on a row but its chevron checks it. |
   | `childCountTemplate` | `{count}` string, or `{ one, other }` | localized | A parent's child count chip. |
   | `lockedLabel` | string | localized | A locked row's text, beside its lock glyph. |
-  | `guides` / `density` | boolean / `'default'` \| `'compact'` | `true` / `'default'` | Child guide lines; 38px or 30px rows. |
+  | `guides` / `density` | boolean / `'default'` \| `'compact'` | `true` / `'default'` | Child guide lines; 38px or 30px rows, and a compact table's check track is 28px and its tree column's floor 96px, for a narrow column. |
   | `heading` / `count` / `empty` / `idStem` | strings / `{ icon, title, hint, action }` / string | `''` / `null` / instance id | As `DataTable`'s; each row's id is `idStem` and its encoded id. |
   | `reorderable` / `reparent` / `pinLocked` | booleans | `false` | Unlocked rows move by grip or Alt+arrow; `reparent` lets a move change level; `pinLocked` keeps every move after a level's locked rows. Rules: `util/treeTableMoves.js`. |
   | `announcementTemplate` / `gripLabel` | `{name}`, `{position}`, `{total}`, `{parent}` string / string | localized | The move's live sentence; the grip's tooltip. |
@@ -82,6 +82,7 @@
     onSelectRow = null,
     checkable = false,
     checkedIds = [],
+    mixedIds = [],
     onCheck = () => {},
     checkLabel = '',
     childCountTemplate = '',
@@ -129,6 +130,7 @@
   const openIds = $derived(controlledIds ?? openIdsOf(nodes, closedIds));
   const shown = $derived(shownNodesOf(nodes, openIds));
   const checked = $derived(idSetOf(checkedIds));
+  const mixed = $derived(idSetOf(mixedIds));
   const selected = $derived(idText(selectedKey));
   let focusedId = $state('');
   let focusedParent = '';
@@ -220,12 +222,10 @@
     if (checkable && node.row.checkLocked !== true) onCheck(node.id, !checked.has(node.id));
   }
 
-  function select(node) {
-    if (onSelectRow) onSelectRow(node.id);
-  }
+  const select = (node) => onSelectRow?.(node.id);
 
   // The row hears every press in it: on a chevron it opens or closes, on the box's input it
-  // checks, elsewhere in the check cell it does nothing, and anywhere else it selects.
+  // checks, elsewhere in the check cell nothing, and anywhere else it selects, else checks.
   function press(event, node) {
     const target = event.target;
     if (target?.closest?.('[data-tree-table-chevron]')) {
@@ -235,7 +235,7 @@
       check(node);
       focusRow(node.id);
     } else if (!target?.closest?.('[data-tree-table-control]')) {
-      select(node);
+      (onSelectRow ? select : check)(node);
     }
   }
 
@@ -265,7 +265,7 @@
     onEmptyAction && own(empty?.action?.label) ? empty.action.label : ''
   );
   const rungs = $derived(rungClassesOf(drawn));
-  const tracks = $derived(gridTracksOf(drawn, treeColumn, checkable));
+  const tracks = $derived(gridTracksOf(drawn, treeColumn, checkable, density === 'compact'));
   const showsHead = $derived(
     Boolean(own(heading) || own(String(count ?? '')) || search || actions)
   );
@@ -457,6 +457,7 @@
               >
                 <SelectionCheckbox
                   checked={checked.has(node.id) || node.row.checkLocked === true}
+                  indeterminate={mixed.has(node.id)}
                   disabled={node.row.checkLocked === true}
                   tabindex="-1"
                   data-keyboard-focus="true"

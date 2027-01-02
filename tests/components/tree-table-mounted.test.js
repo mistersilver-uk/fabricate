@@ -522,6 +522,39 @@ describe('TreeTable', () => {
       assert.deepEqual(calls, [['guild', true]]);
     });
 
+    it('draws a part-ticked box and checks a row from its press without onSelectRow', async () => {
+      const { calls, record } = recorder();
+      const target = await mount({
+        checkable: true,
+        checkedIds: ['bounty'],
+        mixedIds: ['work'],
+        onCheck: record,
+      });
+      const work = boxOf(rowOf(target, 'work'));
+      assert.deepEqual([work.indeterminate, work.checked], [true, false], 'part-ticked');
+      assert.equal(boxOf(rowOf(target, 'learn')).indeterminate, false);
+      work.click();
+      flushSync();
+      rowOf(target, 'travel').querySelector('.fabricate-tree-table-label').click();
+      flushSync();
+      chevronOf(rowOf(target, 'learn')).click();
+      flushSync();
+      assert.deepEqual(
+        calls,
+        [
+          ['work', true],
+          ['travel', true],
+        ],
+        'a chevron press checks nothing'
+      );
+    });
+
+    it('lays a compact table’s check and tree tracks narrower', async () => {
+      const target = await mount({ checkable: true, density: 'compact' });
+      const tracks = grid(target).style.getPropertyValue('--fab-tree-table-columns');
+      assert.ok(tracks.startsWith('28px minmax(96px'), tracks);
+    });
+
     it('leaves a key aimed at a control inside the row to that control', async () => {
       const { calls, record } = recorder();
       const target = await mount({ checkable: true, onCheck: record });
