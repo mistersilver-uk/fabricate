@@ -1,6 +1,7 @@
 /**
  * The craft a complete crafting group check applies, through the real Journal command service and
- * engine (`data-models/spec.md` § Group Check Recovery and § Combined Group Result).
+ * engine (`data-models/spec.md` § Group Check Open, Finish and Cancel, and `resolution-modes/spec.md`
+ * § Combined Group Result).
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';

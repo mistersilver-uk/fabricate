@@ -1,5 +1,6 @@
 /**
- * Opening a crafting Open Group Check (`data-models/spec.md` § Group Check Commands): a `start`
+ * Opening a crafting Open Group Check (`data-models/spec.md` § Group Check Open, Finish
+ * and Cancel): a `start`
  * that carries `payload.group`, or an `openGroup` on a run whose timed stage is ready.
  */
 import { prePlanRefusal } from '../iterative/iterativeRefusals.js';

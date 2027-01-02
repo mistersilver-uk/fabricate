@@ -1,6 +1,6 @@
 /**
- * The craft a complete crafting group check applies (`data-models/spec.md` § Group Check Recovery
- * and § Combined Group Result): once, on the active GM, in the claimed command that completed it
+ * The craft a complete crafting group check applies (`data-models/spec.md` § Group Check Open,
+ * Finish and Cancel, and `resolution-modes/spec.md` § Combined Group Result): once, on the active GM, in the claimed command that completed it
  * or in a later `finish`, under execution grants made for the host run in that command.
  */
 import { prePlanRefusal } from '../iterative/iterativeRefusals.js';

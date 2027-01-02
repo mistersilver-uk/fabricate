@@ -1,5 +1,6 @@
 /**
- * Cancelling a crafting Open Group Check (`data-models/spec.md` § Group Check Materials): the
+ * Cancelling a crafting Open Group Check (`data-models/spec.md` § Group Check Open, Finish
+ * and Cancel, and § Group Check Materials): the
  * active GM returns what the check took, or forfeits it, then archives the run `cancelled`, each
  * write recorded in the run's execution journal.
  */

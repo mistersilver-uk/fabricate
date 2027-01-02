@@ -1,6 +1,6 @@
 /**
- * What a crafting group check stores and sends (`data-models/spec.md` § Group Contribution
- * Privacy): private contributions carry no verdict, help or subject DC, and no record, replicated
+ * What a crafting group check stores and sends (`data-models/spec.md` § Group Check
+ * Commands, requirement 10): private contributions carry no verdict, help or subject DC, and no record, replicated
  * ledger write or reply carries a private formula, a private evaluation or an outcome id.
  */
 import assert from 'node:assert/strict';
