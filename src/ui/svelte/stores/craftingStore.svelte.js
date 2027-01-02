@@ -85,8 +85,7 @@ import {
 import { createListingLoad } from './browseListing.svelte.js';
 import { createFavouriteRecipes } from './favouriteRecipes.svelte.js';
 import { createPlayerResultOrder } from './playerResultOrder.svelte.js';
-import { createRecipeArrangement } from './recipeArrangement.svelte.js';
-import { createRecipeScope } from './recipeScope.svelte.js';
+import { createRecipeArrangement, createRecipeScope } from './recipeScope.svelte.js';
 
 // ratchet-exempt(file-size): see the file's first line.
 export function createCraftingStore({ services } = {}) {

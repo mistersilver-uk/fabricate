@@ -20,7 +20,7 @@
   {held}
   {...rest}
   title={localize('FABRICATE.App.Crafting.Column.Favourites')}
-  sorts={['manual', 'name', 'craftable', 'shortest']}
+  sorts={['manual', 'name', 'craftable', 'favourites', 'shortest']}
   reorderable={store.canEditFavourites !== false}
   emptyTitle={localize('FABRICATE.App.Crafting.Scope.Favourites.EmptyTitle')}
   emptyHint={localize('FABRICATE.App.Crafting.Scope.Favourites.EmptyHint')}

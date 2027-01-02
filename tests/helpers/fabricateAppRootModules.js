@@ -94,6 +94,8 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/model/categoryTreeOptions.js',
     // The recipe library's filters and their time bands' words.
     'src/ui/model/craftingLibraryFilters.js',
+    'src/ui/model/craftingLibraryOrder.js',
+    'src/ui/svelte/actions/watchFocusable.js',
     'src/ui/model/playerCategoryFilter.js',
     'src/ui/svelte/apps/crafting/timeBandLabels.js',
     // The scope pages' list model, the favourites' move, and the favourites' undo.
@@ -247,6 +249,10 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/svelte/apps/crafting/CraftingLayout.svelte',
     'src/ui/svelte/apps/crafting/UndoNoticeHost.svelte',
     'src/ui/svelte/apps/crafting/RecipeBrowser.svelte',
+    // The library's and scope pages' one list, its group heads, and the Sort and group panel.
+    'src/ui/svelte/apps/crafting/RecipeGroupList.svelte',
+    'src/ui/svelte/apps/crafting/RecipeArrangePanel.svelte',
+    'src/ui/svelte/components/Disclosure.svelte',
     'src/ui/svelte/apps/crafting/RecipeDetail.svelte',
     'src/ui/svelte/apps/crafting/RecipeDetailHeader.svelte',
     'src/ui/svelte/apps/crafting/RecipeListRow.svelte',

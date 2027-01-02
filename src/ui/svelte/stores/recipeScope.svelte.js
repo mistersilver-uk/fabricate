@@ -2,12 +2,12 @@
  * The search, ready tab, filters, sort, grouping and folded groups of the recipe scope pages, for
  * the crafting store. One state serves the open scope; every change but a fold starts the list
  * over, so the page draws its first batch again at the top. Session state per window, never saved.
+ * The library's own sort, grouping and folds are `createRecipeArrangement`'s.
  */
 import { untrimmedStringOrEmpty } from '../../../utils/scalars.js';
 import { normalizeTimeBands } from '../../model/craftingLibraryFilters.js';
-import { LIBRARY_GROUPS } from '../../model/craftingLibraryOrder.js';
+import { LIBRARY_GROUPS, normalizeArrangement } from '../../model/craftingLibraryOrder.js';
 import { NO_SCOPE_VIEW, READY_TABS, SCOPE_SORTS } from '../../model/recipeScopeList.js';
-import { withFold } from './recipeArrangement.svelte.js';
 
 export function createRecipeScope() {
   let view = $state.raw({ ...NO_SCOPE_VIEW });
@@ -48,5 +48,40 @@ export function createRecipeScope() {
     /** Clears the search, tab and filters; the sort, grouping and folds stay. */
     clear: () =>
       change({ ...NO_SCOPE_VIEW, sort: view.sort, group: view.group, folds: view.folds }),
+  };
+}
+
+/** `folds` with `key` folded or unfolded. */
+const withFold = (folds, key, folded) =>
+  folded ? [...new Set([...folds, String(key)])] : folds.filter((entry) => entry !== String(key));
+
+/**
+ * The recipe library's sort, grouping and folded groups, never touched by clearing the filters. A
+ * new sort or grouping calls `onChange`, which starts the list over; a new grouping unfolds all.
+ */
+export function createRecipeArrangement({ onChange = null } = {}) {
+  let state = $state.raw(normalizeArrangement({}));
+
+  return {
+    get sort() {
+      return state.sort;
+    },
+    get group() {
+      return state.group;
+    },
+    get folds() {
+      return state.folds;
+    },
+    setSort(sort) {
+      state = normalizeArrangement({ ...state, sort });
+      onChange?.();
+    },
+    setGroup(group) {
+      state = { ...state, group: LIBRARY_GROUPS.includes(group) ? group : 'auto', folds: [] };
+      onChange?.();
+    },
+    setFolded(key, folded) {
+      state = { ...state, folds: withFold(state.folds, key, folded) };
+    },
   };
 }

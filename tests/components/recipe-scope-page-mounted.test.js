@@ -330,13 +330,13 @@ describe('The Favourites page on the mounted crafting view', () => {
     const { target, store } = await mountWithFavourites(['dagger', 'cordial', 'antitoxin']);
     await settle();
     await press(target, '[data-crafting-scope-sort]');
-    const choices = [...document.querySelectorAll('[data-crafting-scope-sorts] input')];
-    assert.equal(choices.length, 4);
+    const choices = [...document.querySelectorAll('[data-crafting-arrange-sort] input')];
+    assert.equal(choices.length, 5);
     choices[1].click();
     await settle();
     assert.equal(store.scope.view.sort, 'name');
     assert.deepEqual(rows(target), ['antitoxin', 'cordial', 'dagger']);
-    const panel = () => Boolean(document.querySelector('[data-crafting-scope-sorts]'));
+    const panel = () => Boolean(document.querySelector('[data-crafting-arrange-panel]'));
     assert.ok(panel(), 'the panel stays open on a choice');
     await press(target, '[data-crafting-scope-sort]');
     assert.ok(!panel(), 'the button closes the panel');

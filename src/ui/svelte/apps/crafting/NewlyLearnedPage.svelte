@@ -19,7 +19,7 @@
   {store}
   {...rest}
   title={localize('FABRICATE.App.Crafting.Column.Newly')}
-  sorts={['recent', 'name', 'craftable', 'shortest']}
+  sorts={['recent', 'name', 'craftable', 'favourites', 'shortest']}
   newMark={false}
   emptyIcon="fas fa-scroll"
   emptyTitle={localize('FABRICATE.App.Crafting.Scope.Newly.EmptyTitle')}

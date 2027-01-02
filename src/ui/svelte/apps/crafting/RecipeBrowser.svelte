@@ -1,13 +1,10 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  RecipeBrowser is the library page: a heading, a search box, a count and one scrolling list of
-  status-badged recipes, in two columns when the page is wide enough. It is prop-driven, so it
-  stays presentational and independently testable; the filters live in the left column, and whether
-  one narrows the list is read here only to word the empty state.
-
-  The list is drawn in batches: a first batch of at least 50 rows, then more as the scroller nears
-  its end. `recipes` is the whole visible list, and counts, keys and `ensureRendered(index)` work
-  on indexes into it, drawn or not.
+  RecipeBrowser is the library page: a heading, a search box with its Sort and group button, a
+  count and one `RecipeGroupList` of status-badged recipes, sorted and grouped as `arrangement`
+  says. It is prop-driven; the filters live in the left column, and whether one narrows the list
+  is read here only to word the empty state. `recipes` is the whole filtered list, and the count
+  and `ensureRendered(index)` work on indexes into it, drawn or not.
 
   Props:
   | prop | contract |
@@ -15,7 +12,8 @@
   | `recipes` | every visible recipe, in order |
   | `totalCount` | recipes before any filter or search, for "N of M recipes" |
   | `filtering` | whether a filter narrows the list, which words the empty state as no matches |
-  | `tags`, `tagSystems`, `tagCategories` | the active filters as removable tags, and the names they read |
+  | `tags`, `tagSystems`, `tagCategories` | the active filters as removable tags, and the names they read, which also head the groups |
+  | `arrangement` | the store's `{ sort, group, folds, setSort, setGroup, setFolded }`, or null for A to Z ungrouped |
   | `suggestions` | what to take off to bring recipes back, for the no-match state; read only while nothing matches |
   | `showTime` | whether each row states its time, which a time filter asks for |
   | `resetToken` | a value that changes when a filter or search changes: the list starts over |
@@ -24,14 +22,16 @@
   | `renderedRows` / `onRenderedChange` | rows drawn so far, so a returning page draws as many again |
 -->
 <script>
-  import { tick, untrack } from 'svelte';
+  import { tick } from 'svelte';
   import { localize } from '../../util/foundryBridge.js';
   import SearchField from '../../components/SearchField.svelte';
-  import { nextActiveIndex } from '../../util/listboxNavigation.js';
+  import IconButton from '../../components/IconButton.svelte';
+  import { LIBRARY_SORTS, groupRecipes, sortRecipes } from '../../../model/craftingLibraryOrder.js';
   import ActiveFilterTags from './ActiveFilterTags.svelte';
   import FilterNoMatch from './FilterNoMatch.svelte';
+  import RecipeArrangePanel from './RecipeArrangePanel.svelte';
+  import RecipeGroupList from './RecipeGroupList.svelte';
   import RecipeListRow from './RecipeListRow.svelte';
-  import { clampRendered, nearEnd, renderedThrough, BATCH_STEP } from './recipeListWindow.js';
 
   let {
     recipes = [],
@@ -42,6 +42,7 @@
     tags = [],
     tagSystems = [],
     tagCategories = [],
+    arrangement = null,
     suggestions = [],
     showTime = false,
     favouriteIds = [],
@@ -63,11 +64,23 @@
 
   let list = $state(null);
   let section = $state(null);
-  let rendered = $state(untrack(() => renderedRows));
+  let arrangeOpen = $state(false);
+  const uid = $props.id();
+  const arrangeId = `${uid}-arrange`;
 
   const total = $derived(Array.isArray(recipes) ? recipes.length : 0);
-  const drawn = $derived(clampRendered(rendered, total));
-  const shown = $derived(recipes.slice(0, drawn));
+  const sort = $derived(arrangement?.sort ?? 'name');
+  const systemFilter = $derived(tags.find((tag) => tag.kind === 'system')?.id ?? null);
+  const groups = $derived(
+    groupRecipes(sortRecipes(recipes, sort, favouriteIds), arrangement?.group ?? 'none', {
+      systems: tagSystems,
+      categories: tagCategories,
+      systemFilter,
+    })
+  );
+  const readinessFiltered = $derived(
+    tags.some((tag) => tag.kind === 'show' && tag.id !== 'favourites')
+  );
   const hasResults = $derived(total > 0);
   // The search or any filter switches the empty state to the "no matches" copy rather than the
   // "no recipes at all" copy.
@@ -77,8 +90,6 @@
   );
   const favouriteSet = $derived(new Set(Array.isArray(favouriteIds) ? favouriteIds : []));
   const shoppingSet = $derived(new Set(Array.isArray(shoppingIds) ? shoppingIds : []));
-  // Built when the list changes, so a key press finds its row without scanning the list.
-  const indexById = $derived(new Map(recipes.map((recipe, index) => [recipe.id, index])));
   const countText = $derived(
     total < totalCount
       ? localize('FABRICATE.App.Crafting.Browser.CountOf', { count: total, total: totalCount })
@@ -87,43 +98,10 @@
         : localize('FABRICATE.App.Crafting.Browser.Count', { count: total })
   );
 
-  // A changed token is a changed filter or search: back to the first batch, at the top.
-  let observedToken = untrack(() => resetToken);
-  $effect.pre(() => {
-    const token = resetToken;
-    if (token === observedToken) return;
-    observedToken = token;
-    untrack(() => {
-      rendered = 0;
-      if (list) list.scrollTop = 0;
-    });
-  });
-
-  $effect(() => {
-    onRenderedChange?.(drawn);
-  });
-
-  function growIfNearEnd() {
-    if (list && drawn < total && nearEnd(list)) rendered = drawn + BATCH_STEP;
-  }
-
-  // A tall window may not fill after a batch, so each batch is followed by the same check.
-  $effect(() => {
-    void shown.length;
-    growIfNearEnd();
-  });
-
-  /** Draw enough rows for the row at `index`; call before scrolling to it. */
+  /** Draw the row of `recipes[index]`, opening its group; call before scrolling to it. */
   export function ensureRendered(index) {
-    rendered = renderedThrough(drawn, index, total);
-  }
-
-  const rowButton = (index) => list?.children[index]?.querySelector('.crafting-recipe-row-main');
-
-  async function focusRow(index) {
-    ensureRendered(index);
-    await tick();
-    rowButton(index)?.focus();
+    const id = recipes[index]?.id;
+    if (id !== undefined) list?.reveal(id);
   }
 
   function searchInput() {
@@ -144,29 +122,14 @@
     searchInput()?.focus();
   }
 
-  // Down from the search enters the list; Up and Down step one row in reading order, and Up from
-  // the first row returns to the search.
+  // Down from the search enters the list, and Up from its top returns here.
   function onKeydown(event) {
     if (event.defaultPrevented || event.isComposing) return;
     if (event.altKey || event.ctrlKey || event.metaKey) return;
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-    const row = event.target?.closest?.('[data-recipe-id]');
-    if (!row) {
-      if (event.key === 'ArrowDown' && hasResults && event.target === searchInput()) {
-        event.preventDefault();
-        void focusRow(0);
-      }
-      return;
+    if (event.key === 'ArrowDown' && hasResults && event.target === searchInput()) {
+      event.preventDefault();
+      void list?.focusEntry(0);
     }
-    const index = indexById.get(row.dataset.recipeId);
-    if (index === undefined) return;
-    event.preventDefault();
-    if (event.key === 'ArrowUp' && index === 0) {
-      searchInput()?.focus();
-      return;
-    }
-    if (event.key === 'ArrowDown' && index === total - 1) return;
-    void focusRow(nextActiveIndex(index, total, event.key));
   }
 </script>
 
@@ -174,17 +137,30 @@
 <section class="crafting-browser" data-crafting-browser bind:this={section} onkeydown={onKeydown}>
   <header class="crafting-browser-header">
     <h2 class="crafting-browser-title">{localize('FABRICATE.App.Crafting.Column.AllRecipes')}</h2>
-    <SearchField
-      class="crafting-browser-search"
-      value={search}
-      onChange={(value) => onSearch?.(value)}
-      placeholder={localize('FABRICATE.App.Crafting.Browser.SearchPlaceholder')}
-      ariaLabel={localize('FABRICATE.App.Crafting.Browser.SearchLabel')}
-    >
-      {#snippet countLabel()}
-        <kbd class="crafting-browser-key" aria-hidden="true">/</kbd>
-      {/snippet}
-    </SearchField>
+    <div class="crafting-browser-searchbar">
+      <SearchField
+        class="crafting-browser-search"
+        value={search}
+        onChange={(value) => onSearch?.(value)}
+        placeholder={localize('FABRICATE.App.Crafting.Browser.SearchPlaceholder')}
+        ariaLabel={localize('FABRICATE.App.Crafting.Browser.SearchLabel')}
+      >
+        {#snippet countLabel()}
+          <kbd class="crafting-browser-key" aria-hidden="true">/</kbd>
+        {/snippet}
+      </SearchField>
+      {#if arrangement}
+        <IconButton
+          id={arrangeId}
+          icon="fas fa-arrow-down-wide-short"
+          ariaLabel={localize('FABRICATE.App.Crafting.Scope.Arrange')}
+          data-crafting-arrange=""
+          aria-haspopup="dialog"
+          aria-expanded={arrangeOpen}
+          onclick={() => (arrangeOpen = !arrangeOpen)}
+        />
+      {/if}
+    </div>
     <ActiveFilterTags
       {tags}
       systems={tagSystems}
@@ -207,14 +183,20 @@
   </header>
 
   {#if hasResults}
-    <div
-      class="crafting-browser-list"
-      role="list"
-      data-crafting-browser-list
+    <RecipeGroupList
       bind:this={list}
-      onscroll={growIfNearEnd}
+      class="crafting-browser-list"
+      {groups}
+      folds={arrangement?.folds ?? []}
+      craftableCounts={!readinessFiltered}
+      {resetToken}
+      {renderedRows}
+      {onRenderedChange}
+      onFold={(key, folded) => arrangement?.setFolded(key, folded)}
+      onExitTop={() => searchInput()?.focus()}
+      data-crafting-browser-list
     >
-      {#each shown as recipe (recipe.id)}
+      {#snippet row(recipe, group)}
         <RecipeListRow
           {recipe}
           selected={recipe.id === selectedRecipeId}
@@ -222,15 +204,16 @@
           favouriteLocked={favouritesLocked}
           inShoppingList={shoppingSet.has(recipe.id)}
           {worldClock}
-          {showTime}
+          showTime={showTime || sort === 'shortest'}
+          filedIn={group.kind}
           systemImg={systemImages[recipe.systemId] ?? null}
           {onSelect}
           {onAddToShoppingList}
           {onRemoveFromShoppingList}
           {onToggleFavourite}
         />
-      {/each}
-    </div>
+      {/snippet}
+    </RecipeGroupList>
   {:else if isFiltering}
     <div class="crafting-browser-none" data-crafting-browser-empty>
       <FilterNoMatch
@@ -246,6 +229,20 @@
     </p>
   {/if}
 </section>
+
+{#if arrangement}
+  <RecipeArrangePanel
+    open={arrangeOpen}
+    anchorId={arrangeId}
+    sorts={LIBRARY_SORTS}
+    {sort}
+    group={arrangement.group}
+    systemCount={tagSystems.length}
+    onSort={(value) => arrangement.setSort(value)}
+    onGroup={(value) => arrangement.setGroup(value)}
+    onClose={() => (arrangeOpen = false)}
+  />
+{/if}
 
 <style>
   /* The size container for the list's columns, so they follow the page's width and not the
@@ -280,9 +277,14 @@
     color: var(--fab-text-muted);
   }
 
-  /* The field's family basis is a toolbar width, which in this column would be its height. */
-  .crafting-browser-header > :global(.crafting-browser-search) {
-    flex: none;
+  .crafting-browser-searchbar {
+    display: flex;
+    align-items: center;
+    gap: var(--fab-space-2);
+  }
+
+  .crafting-browser-searchbar > :global(.crafting-browser-search) {
+    flex: 1 1 auto;
     min-width: 0;
   }
 
@@ -293,23 +295,6 @@
     font: inherit;
     font-size: 11px;
     color: var(--fab-text-muted);
-  }
-
-  .crafting-browser-list {
-    flex: 1 1 auto;
-    min-height: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    gap: var(--fab-space-2);
-    overflow-y: auto;
-    padding-right: var(--fab-space-2xs);
-  }
-
-  @container crafting-library (min-width: 720px) {
-    .crafting-browser-list {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
   }
 
   /* The prototype's no-state card is a centred card, not a page-wide band. */

@@ -33,7 +33,7 @@
     searchScope = '',
     held = [],
     summaries = [],
-    sorts = ['name', 'craftable', 'shortest'],
+    sorts = ['name', 'craftable', 'favourites', 'shortest'],
     reorderable = false,
     emptyTitle = '',
     emptyHint = '',
@@ -82,6 +82,8 @@
   onCategory={(category) => scope.setCategory(category)}
   onTimes={(bands) => scope.setTimes(bands)}
   onSort={(sort) => scope.setSort(sort)}
+  onGroup={(group) => scope.setGroup(group)}
+  onFold={(key, folded) => scope.setFolded(key, folded)}
   onClear={() => scope.clear()}
   {onMove}
   {onAddToShoppingList}

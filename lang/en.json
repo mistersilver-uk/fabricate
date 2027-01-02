@@ -1196,7 +1196,26 @@
             "Recent": "Most recent",
             "Name": "A to Z",
             "Craftable": "Craftable first",
+            "Favourites": "Favourites first",
             "Shortest": "Shortest first"
+          },
+          "Arrange": "Sort and group",
+          "Group": {
+            "Legend": "Group by",
+            "Auto": "Automatic",
+            "Category": "Category",
+            "System": "Crafting system",
+            "None": "No groups",
+            "InSystem": "{system} · {category}",
+            "CountCraftable": "{craftable} craftable · {count}",
+            "Readiness": {
+              "Label": "How close you are",
+              "Craftable": "Craftable now",
+              "Almost": "Almost craftable",
+              "Tool": "Missing a tool",
+              "Check": "Check with your GM",
+              "Short": "Several components short"
+            }
           },
           "MoveUp": "Move {name} up",
           "MoveDown": "Move {name} down",
