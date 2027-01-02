@@ -103,6 +103,18 @@ describe('a contribution', () => {
     assert.equal(world.runs.writes, 1);
   });
 
+  it('answers a retried stage with that stage’s own total, not another the character rolled', async () => {
+    open({ record: { settings: stagedSettings(['a', 'b']), asked: [] } });
+    const rolled = [
+      contribution('stage', OWN, { stageId: 'a', total: 3 }),
+      contribution('stage', OWN, { stageId: 'b', total: 9 }),
+    ];
+    world.runs.patch(HOST, HOST_RUN, { groupCheck: { ...world.record(), contributions: rolled } });
+    const reply = await stageRoll(OWN, 'b');
+    assert.equal(reply.reason, 'already-contributed');
+    assert.deepEqual(reply.detail, { total: 9 });
+  });
+
   it('answers slot-taken to a stage another character rolled, before any roll', async () => {
     open({ record: { settings: stagedSettings(['a', 'b']), asked: [] } });
     assert.equal((await stageRoll(OWN, 'a')).success, true);

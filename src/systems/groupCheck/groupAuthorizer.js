@@ -30,19 +30,21 @@ function finishRefusal({ check, runActive }) {
   return check.status === 'open' && runActive === true ? null : 'check-closed';
 }
 
-function ruleRefusal(action, context, payload) {
+function ruleRefusal(action, context, parsed) {
   if (action === 'decline') return declineRefusal(context);
   if (action === 'finish') return finishRefusal(context);
-  return contributionRefusal(
-    context,
-    parseContributionKey(payload?.contributionKey, context.actorUuid)
-  );
+  return contributionRefusal(context, parsed);
 }
 
-/** The stored contribution an `already-contributed` answer names, by its total alone. */
-function refusalFor(code, check, actorUuid) {
+/**
+ * A refusal; `already-contributed` names the total stored at the requested key, or, for a
+ * decline, at the character's first contribution.
+ */
+function refusalFor(code, check, actorUuid, parsed) {
   if (code !== 'already-contributed') return groupRefusal(code);
-  const own = check.contributions.find((entry) => entry.actorUuid === actorUuid);
+  const own = check.contributions.find((entry) =>
+    parsed ? entry.key === parsed.key : entry.actorUuid === actorUuid
+  );
   return groupRefusal(code, own ? { total: own.total } : null);
 }
 
@@ -72,6 +74,8 @@ export function groupCommandRefusal({
   const settings = isDamagedGroupCheck(check) ? null : check.settings;
   const eligible = eligibleCharacters({ settings, starterUuid, actors, parties });
   const context = { check, actorUuid: actor?.uuid, starterUuid, eligible, now, runActive };
-  const code = ruleRefusal(action, context, payload);
-  return code ? refusalFor(code, check, actor?.uuid) : null;
+  const parsed =
+    action === 'contribute' ? parseContributionKey(payload?.contributionKey, actor?.uuid) : null;
+  const code = ruleRefusal(action, context, parsed);
+  return code ? refusalFor(code, check, actor?.uuid, parsed) : null;
 }
