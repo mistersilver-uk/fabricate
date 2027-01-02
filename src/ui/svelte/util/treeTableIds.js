@@ -119,7 +119,6 @@ export const endClassOf = (column) =>
 /** Whether a table's heading or count gives its heading line words; its slots are the component's. */
 export const headShown = (heading, count) => Boolean(own(heading) || own(String(count ?? '')));
 
-/** A row's classes: its level, its selection, its muted state, and its drag and drop marks. */
 /** A row's classes; a ticked row with a picture (`is-ticked`) takes the selected ground and edge. */
 export const rowClassOf = (node, selected, dragId, mark, checked = new Set()) =>
   [

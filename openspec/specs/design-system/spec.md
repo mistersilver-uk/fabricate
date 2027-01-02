@@ -334,8 +334,9 @@ A row is level 2 only when its `parentId` names a row that has no parent of its 
 At `depth` 3 a row whose `parentId` names a level-2 row draws after it at level 3, and a level-2 row with children opens and closes as a parent does, its chevron set in by the 11px child indent and each grandchild's glyph 11px in from its parent's.
 A three-level table draws no guide lines and offers no reorder, because a guide that crosses a grandchild and a move across three levels have no rule.
 A row's `img` draws its picture on a 30px tile, a rung of the art ladder, in place of its glyph, and its `sub` on a second line under its label, for a row that names an item by its picture, so the row grows past 30px to hold both.
-A row with a picture has no chevron, so it takes no chevron track and steps in only by its level's indent.
-Ticked, such a row is a chosen card: it takes `--fab-surface-active` behind a 1px `--fab-accent-border` edge, as a selected row's ground and edge, and never the 3px bar.
+A row with a picture and no children has no chevron, so it takes no chevron track and steps in only by its level's indent.
+Ticked, such a row is a chosen card: it takes `--fab-surface-active` behind a 1px `--fab-accent-border` edge, as a selected row's ground and edge, and never the 3px bar, and keeps them under the pointer.
+Its second line inks `--fab-text-secondary`, clearing 4.5:1 on the ticked and hover grounds in all seven themes.
 A checked row's state is its box's: the check column's native checkbox carries it, named by the column's `checkLabel` and the row's label, because `role="row"` takes no `aria-checked`.
 A row in `mixedIds` draws its box part-ticked through the checkbox's native indeterminate state, for a parent with some of its children checked, and a press on it asks for checked.
 In a checkable table with no `onSelectRow`, a press anywhere on a row but its chevron checks it, and so does Enter, so the whole row is the box's target; it takes the pointer cursor and lights on hover in `--fab-surface-raised`, under text in `--fab-text` and `--fab-text-secondary`.

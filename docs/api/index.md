@@ -7093,7 +7093,7 @@ A row whose `parentId` names another row with no parent of its own draws after t
 A Fabricate that predates `depth` refuses it with `"depth" is not a data attribute`, and `describe('TreeTable').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
 A row's `label` is its words, `icon` its Font Awesome glyph on a 22px tile, `iconOpen` the glyph an open parent draws in its place, such as a folder-open, `locked` marks a fixed row, `checkLocked: true` draws the row's check checked and unavailable, `leaf: true` marks a row that takes no children, by a drop or by Alt+Right, `muted` draws the label and the glyph in the secondary ink, and `sub` is a muted note after the label.
 A row's `img` is a picture, such as an item's, drawn on a 30px tile in place of its glyph, and a row with one draws its `sub` on a second line under its label, so the row grows past its height to hold both.
-A row with a picture has no chevron, so it takes no chevron track and steps in only by its level's indent.
+A row with a picture and no children has no chevron, so it takes no chevron track and steps in only by its level's indent.
 A ticked row with a picture takes the selected wash behind the accent edge, with no bar.
 `columns` is an array of `{ key, label, cell?, cellLabel?, width?, align?, rowHeader? }`, the `DataTable` column shape.
 The `rowHeader` column, else the first, draws the tree cell from each row's `label`, and every other column draws `row[key]` as its `cell`, `'text'`, `'chip'` or `'figure'`, in a track `width` wide, `'84px'` by default.

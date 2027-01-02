@@ -1503,8 +1503,10 @@
   padding-block: var(--fab-space-1);
 }
 
+/* Inked secondary because muted falls under 4.5:1 on the ticked and hover washes. */
 .fabricate-tree-table .fabricate-tree-table-stack > .fabricate-tree-table-sub {
   max-width: none;
+  color: var(--fab-text-secondary);
 }
 
 .fabricate-tree-table .fabricate-tree-table-label {
@@ -1581,7 +1583,7 @@
   cursor: pointer;
 }
 
-.fabricate-tree-table.is-selectable .fabricate-tree-table-row:not(.is-selected):hover {
+.fabricate-tree-table.is-selectable .fabricate-tree-table-row:not(.is-selected, .is-ticked):hover {
   background: var(--fab-surface-raised);
 }
 
@@ -1590,7 +1592,7 @@
   cursor: pointer;
 }
 
-.fabricate-tree-table.is-check-rows .fabricate-tree-table-row:hover {
+.fabricate-tree-table.is-check-rows .fabricate-tree-table-row:not(.is-ticked):hover {
   background: var(--fab-surface-raised);
 }
 
