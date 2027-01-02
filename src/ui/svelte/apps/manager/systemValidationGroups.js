@@ -260,6 +260,14 @@ const ISSUE_LABELS = {
     'IssueSimpleCheckNoFormula',
     'The Simple check is on but has no formula, so attempts still award the Success set with no roll. Add a formula in Checks › Gathering, or turn the check off.',
   ],
+  groupCheckIneligibleSubject: [
+    'IssueGroupCheckIneligibleSubject',
+    'The group check is required, but this cannot be made as a group, so one character makes it alone.',
+  ],
+  groupDisadvantageUnavailable: [
+    'IssueGroupDisadvantageUnavailable',
+    'A character rolling a second stage should roll at disadvantage, but this check cannot roll at disadvantage, so that stage is rolled normally.',
+  ],
   progressiveEventsOff: [
     'IssueProgressiveEventsOff',
     'Events are off for Progressive tasks: no attempt rolls one, but an event a check trigger forces still fires.',

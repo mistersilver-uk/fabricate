@@ -4176,6 +4176,8 @@
           "IssueNoEnabledGatheringTask": "No gathering task is enabled, so players have nothing to attempt.",
           "IssueGatheringCheckOff": "The gathering check is off, but this system’s gathering mode needs it, so no task can be attempted.",
           "IssueSimpleCheckNoFormula": "The Simple check is on but has no formula, so attempts still award the Success set with no roll. Add a formula in Checks › Gathering, or turn the check off.",
+          "IssueGroupCheckIneligibleSubject": "The group check is required, but this cannot be made as a group, so one character makes it alone.",
+          "IssueGroupDisadvantageUnavailable": "A character rolling a second stage should roll at disadvantage, but this check cannot roll at disadvantage, so that stage is rolled normally.",
           "LinkGatheringCheck": "Open gathering check",
           "LinkGatheringTasks": "Open gathering tasks",
           "IssueProgressiveEventsOff": "Events are off for Progressive tasks: no attempt rolls one, but an event a check trigger forces still fires.",

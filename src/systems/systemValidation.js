@@ -30,6 +30,7 @@ import {
 import { trimString as trimmed } from '../utils/scalars.js';
 
 import { collectGatheringModeIssues } from './gatheringModeValidation.js';
+import { collectGroupCheckIssues } from './groupCheck/groupValidation.js';
 import { evaluateIterativeReadiness } from './iterative/iterativeReadiness.js';
 import {
   isIncompleteByCounts,
@@ -485,6 +486,7 @@ export function evaluateSystemValidation(
     // Never `blocks: 'system'` or `'visibility'`, so `computeSystemVisibility` does not read it.
     ...evaluateIterativeReadiness(system, recipes),
     ...collectGatheringModeIssues(system, gathering),
+    ...collectGroupCheckIssues(system, { recipes, components }),
   ];
 
   const counts = {

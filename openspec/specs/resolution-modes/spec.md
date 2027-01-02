@@ -440,6 +440,8 @@ The override travels as the roll's decision, so only an interactive roll takes i
 A forced roll that was made answers `groupDisadvantage`, `true` when disadvantage applied and `false` when it did not, and every graded result carries it: the prepared result, its secret form, a count result and the salvage runners' results.
 A cancelled or refused roll answers neither, and a roll that was not forced carries no `groupDisadvantage`.
 
+System Validation reports a non-blocking `groupDisadvantageUnavailable` warning, once for crafting and once for salvage, when a group subject rolls stages that force disadvantage and the check cannot take it.
+
 ### Combined Group Result
 
 A roll carrying a combined result, `replacesRoll: { total, diceGroups?, targetDelta?, zeroPool? }`, replaces the roll: no dice are rolled, nothing is posted to chat, no roll handoff is returned and no additional dice are bought.
