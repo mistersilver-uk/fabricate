@@ -476,3 +476,54 @@ test('a required group check refuses every plain craft and salvage', async (t) =
     });
   });
 });
+
+// A required check opened as a group, through the group craft world's real engine and commands.
+const STAGES = (count) => Array.from({ length: count }, (_, index) => ({ id: `s${index}` }));
+
+test('a required group check keeps its opening rules and its last-stage rule', async (t) => {
+  const { groupCraftWorld, USERS } = await import('./groupCraftWorld.js');
+  const required = (group, options = {}) =>
+    groupCraftWorld({ ...options, group: { level: 'required', rollShape: 'stages', ...group } });
+
+  await t.test('opens as a group, which the solo gate refuses', async () => {
+    const world = required({ stages: STAGES(2) });
+    assert.equal((await world.start(null)).reason, REQUIRED);
+    const opened = await world.start({});
+    assert.equal(opened.success, true, opened.reason);
+  });
+
+  await t.test('refuses a starterOnly open, recording nothing', async () => {
+    const world = required({ stages: STAGES(2) });
+    assert.equal((await world.start({ starterOnly: true })).reason, 'starter-only-required');
+    assert.deepEqual(world.manager.getActiveRuns(world.starter), []);
+  });
+
+  await t.test('refuses the last stage to the character who rolled every other', async () => {
+    const world = required({ stages: STAGES(2) });
+    await world.start({});
+    await world.contribute(world.ana, 'stage:s0', USERS.p2);
+    const last = await world.contribute(world.ana, 'stage:s1', USERS.p2);
+    assert.equal(last.reason, 'last-stage-same-character');
+    assert.equal(world.record().contributions.length, 1);
+  });
+
+  await t.test('refuses too few characters under sameCharacter refused', async () => {
+    const world = required({ stages: STAGES(3), sameCharacter: 'refused' });
+    world.party.memberActorUuids = [world.starter.uuid, world.ana.uuid];
+    assert.equal((await world.start({})).reason, 'too-few-characters');
+    assert.deepEqual(world.manager.getActiveRuns(world.starter), []);
+  });
+
+  await t.test('refuses a solo execute of a run begun as a group', async () => {
+    const world = required({ stages: STAGES(2) }, { time: { minutes: 0, hours: 1, days: 0 } });
+    const started = await world.start({});
+    assert.equal(started.success, true, started.reason);
+    world.clock.worldTime += 3600;
+    const solo = await world.onHost(USERS.p1, 'execute', {
+      trigger: 'manual',
+      sourceActorUuids: [world.starter.uuid],
+    });
+    assert.equal(solo.reason, REQUIRED);
+    assert.equal(world.blades(), 0);
+  });
+});
