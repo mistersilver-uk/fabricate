@@ -1062,7 +1062,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   The button reads "Filters · N" while N of those groups narrow the list.
   A stored system or category the scope no longer offers reads as none.
   The panel has no Show, because the tabs are the scope's readiness filter.
-- **Sort** opens a panel offering My order, A to Z, Craftable first and Shortest first, which closes on a choice; its arrow keys move between the options without choosing one.
+- **Sort** opens a panel offering My order, A to Z, Craftable first and Shortest first, which stays open while options are tried and closes on Escape, its own button or a press outside it.
   My order keeps the scope's own order and is the default; the others read A to Z within their key.
 - Changing the search, a tab, a filter or the sort starts the list over at its first batch and its top, and the view is session state per window that is not saved.
 - A row that leaves the scope while its recipe is still listed, such as a favourite the player unstars on the page or from the details, stays where it stands, reading "No longer in this list" and offering its star again.

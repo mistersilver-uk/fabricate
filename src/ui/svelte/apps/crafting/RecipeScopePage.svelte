@@ -335,14 +335,10 @@
         legend={localize('FABRICATE.App.Crafting.Scope.Sort.Legend')}
         legendVisible
         groupName={`${uid}-sort`}
-        activation="manual"
         columns={1}
         options={sortOptions}
         value={shown.sort}
-        onChange={(value) => {
-          onSort?.(value);
-          sortOpen = false;
-        }}
+        onChange={(value) => onSort?.(value)}
       />
     </div>
   {/snippet}
