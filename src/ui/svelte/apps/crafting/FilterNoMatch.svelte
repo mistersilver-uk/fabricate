@@ -30,6 +30,7 @@
     ready: 'FABRICATE.App.Crafting.Filters.None.DropReady',
     system: 'FABRICATE.App.Crafting.Filters.None.DropSystem',
     category: 'FABRICATE.App.Crafting.Filters.None.DropCategory',
+    term: 'FABRICATE.App.Crafting.Filters.None.DropComponents',
     time: 'FABRICATE.App.Crafting.Filters.None.DropTime',
   });
 

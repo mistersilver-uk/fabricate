@@ -86,7 +86,16 @@ describe('buildItemDetails', () => {
       owned: 4,
       description: { mode: 'component', paragraphs: ['Raw.'] },
       hint: '',
+      componentId: 'ore',
     });
+  });
+
+  it('names the component of an ingredient and of a shown result, and none for a veiled result', () => {
+    const { itemDetails } = build([step('s1')]);
+    assert.equal(itemDetails['ingredient:set:grp:1:0'].componentId, 'ore');
+    assert.equal(itemDetails['result:res'].componentId, 'ore');
+    const veiled = build([step('s1')], { veiled: () => true }).itemDetails;
+    assert.ok(!veiled['result:res'].componentId, 'a veiled result names no component');
   });
 
   it('reads a Tool from its component, else its own words, and says whether it can break', () => {

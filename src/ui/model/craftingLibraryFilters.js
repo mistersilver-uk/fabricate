@@ -3,9 +3,12 @@
  * categories, Show and Time to make. Groups combine with AND. Inside Show, Craftable now and Almost
  * craftable combine with OR while Favourites narrows whatever they show; ticked categories and time
  * bands each combine with OR.
+ * The components filter is `{ shape, terms, mode }` over the listing's component index and matches
+ * as the By component page does, so a redacted summary, which names none, meets no term.
  * A summary with no known time, or a redacted one, falls in no band, so a teaser behaves the same
  * whatever it takes to make and never discloses its time or its gap through a filter or a count.
  */
+import { termKey, termMatcher } from './componentTerms.js';
 import { categoryCounts, matchesCategories } from './playerCategoryTree.js';
 
 export const SHOW_OPTIONS = Object.freeze(['craftable', 'almost', 'favourites']);
@@ -26,6 +29,7 @@ export const NO_LIBRARY_FILTERS = Object.freeze({
   categories: Object.freeze([]),
   show: Object.freeze([]),
   times: Object.freeze([]),
+  components: null,
 });
 
 /** The band a summary's `durationMinutes` falls in, or null for an unknown or withheld time. */
@@ -57,7 +61,8 @@ export function filtersActive(filters) {
     filters?.systemId ||
     filters?.categories?.length ||
     filters?.show?.length ||
-    filters?.times?.length
+    filters?.times?.length ||
+    filters?.components?.terms?.length
   );
 }
 
@@ -81,6 +86,9 @@ function prepare(filters, favourites) {
     systemId: all.systemId,
     categories: new Set(all.categories),
     times: all.times,
+    components: all.components?.terms?.length
+      ? termMatcher(all.components.shape, all.components.terms, all.components.mode)
+      : null,
   };
 }
 
@@ -97,6 +105,7 @@ function groupPasses(summary, pass) {
     system: !pass.systemId || summary?.systemId === pass.systemId,
     category: pass.categories.size === 0 || matchesCategories(summary, pass.categories),
     time: pass.times.length === 0 || pass.times.includes(bandOfSummary(summary)),
+    component: !pass.components || pass.components(summary),
   };
 }
 
@@ -199,7 +208,7 @@ export function timeBandRuns(ids) {
  * each ticked category row, and one tag per run of neighbouring time bands. A category ticked whole
  * is one row, so it is one tag.
  *
- * @returns {{ kind: 'show'|'system'|'category'|'time', id: string, ids?: string[] }[]}
+ * @returns {{ kind: 'show'|'system'|'category'|'term'|'time', id: string, ids?: string[], term?: object }[]}
  */
 export function activeFilterTags(filters) {
   const all = { ...NO_LIBRARY_FILTERS, ...filters };
@@ -207,6 +216,7 @@ export function activeFilterTags(filters) {
     ...normalizeShow(all.show).map((id) => ({ kind: 'show', id })),
     ...(all.systemId ? [{ kind: 'system', id: all.systemId }] : []),
     ...all.categories.map((id) => ({ kind: 'category', id, ids: [id] })),
+    ...(all.components?.terms ?? []).map((term) => ({ kind: 'term', id: termKey(term), term })),
     ...timeBandRuns(all.times).map((run) => ({
       kind: 'time',
       id: run.ids.join(','),
@@ -238,6 +248,13 @@ export function withoutFilter(filters, tag) {
     case 'category': {
       return { ...all, categories: all.categories.filter((id) => !(tag.ids ?? []).includes(id)) };
     }
+    // The id `all` takes every term, as a suggestion does.
+    case 'term': {
+      const terms = (all.components?.terms ?? []).filter(
+        (term) => tag.id !== 'all' && termKey(term) !== tag.id
+      );
+      return { ...all, components: { ...all.components, terms } };
+    }
     case 'time': {
       return { ...all, times: all.times.filter((id) => !(tag.ids ?? []).includes(id)) };
     }
@@ -267,6 +284,7 @@ export function filterSuggestions(summaries, filters, favourites = []) {
     ...(all.categories.length > 0
       ? [{ kind: 'category', id: 'all', ids: [...all.categories] }]
       : []),
+    ...(all.components?.terms?.length > 0 ? [{ kind: 'term', id: 'all' }] : []),
     // Every ticked band goes at once: two separate runs are one narrowing, not two.
     ...(all.times.length > 0
       ? [{ kind: 'time', id: 'all', ids: normalizeTimeBands(all.times) }]

@@ -1151,6 +1151,7 @@
           "CountOf": "{count} of {total} recipes",
           "SearchPlaceholder": "Search these recipes",
           "SearchLabel": "Search recipes",
+          "OrFilterBy": "Or filter by",
           "Empty": "No recipes to show.",
           "SystemFilterLabel": "Crafting system",
           "AllSystems": "All crafting systems",
@@ -1208,6 +1209,7 @@
           "NoneHeld": "None held",
           "AnyOf": "any of {count} components",
           "AnyOfOne": "any of 1 component",
+          "OfTotal": "{count} of {total}",
           "PageEvery": "Every component",
           "PageChosen": "Chosen components",
           "SearchScope": "these recipes",
@@ -1371,6 +1373,13 @@
           "ClearAll": "Clear all",
           "Open": "Filters",
           "OpenCount": "Filters · {count}",
+          "Component": {
+            "Label": "Uses component",
+            "Choose": "Choose components",
+            "Another": "Add another",
+            "Picker": "Choose components",
+            "Remove": "Remove {name}"
+          },
           "Tags": {
             "Label": "Active filters",
             "Remove": "Remove filter: {label}"
@@ -1384,6 +1393,7 @@
             "DropFavourites": "Include recipes that are not favourites",
             "DropSystem": "Include every crafting system",
             "DropCategory": "Include every category",
+            "DropComponents": "Remove the component filter",
             "DropTime": "Remove the time limit",
             "ClearEverything": "Clear everything"
           },
@@ -1688,6 +1698,7 @@
           "NothingProduced": "The check failed, and nothing was made."
         },
         "ItemDetails": {
+          "FindRecipes": "Find recipes with {name}",
           "KindIngredient": "Ingredient",
           "KindTool": "Tool",
           "KindResult": "Result",

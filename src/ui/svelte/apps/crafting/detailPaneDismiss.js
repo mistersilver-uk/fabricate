@@ -97,6 +97,13 @@ export function focusOpenedPage(root) {
   return focusListTarget(root, null);
 }
 
+// By component's heading, where focus goes once a component's "Find recipes with" has opened it.
+export function focusComponentsPage(root) {
+  const heading = root?.querySelector?.(':scope [data-crafting-components] h2');
+  heading?.focus?.();
+  return Boolean(heading);
+}
+
 // Whether the details have replaced the page, as they do when one pane shows at a time. Nothing in a
 // covered page can take focus.
 export function pageIsCovered(root) {

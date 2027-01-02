@@ -16,9 +16,11 @@
   | `tagCategoryShape` | the category tree's shape, whose rows a category tag names |
   | `arrangement` | the store's `{ sort, group, folds, setSort, setGroup, setFolded }`, or null for A to Z ungrouped |
   | `suggestions` | what to take off to bring recipes back, for the no-match state; read only while nothing matches |
+  | `componentSuggestions` | up to three components the search text names, each `{ id, name, count }`, offered as a filter |
   | `showTime` | whether each row states its time, which a time filter asks for |
   | `resetToken` | a value that changes when a filter or search changes: the list starts over |
   | `shoppingIds` / `onRemoveFromShoppingList` | recipe ids on the shopping list, whose cart button takes them off again |
+  | `onPickComponent(id)` | a suggested component was chosen as a filter; the search empties and focus returns to it |
   | `onRemoveFilter(tag)` / `onClearFilters()` | a tag, or a suggestion, was removed; everything was cleared |
   | `renderedRows` / `onRenderedChange` | rows drawn so far, so a returning page draws as many again |
 -->
@@ -26,6 +28,7 @@
   import { tick } from 'svelte';
   import { localize } from '../../util/foundryBridge.js';
   import SearchField from '../../components/SearchField.svelte';
+  import Chip from '../../components/Chip.svelte';
   import IconButton from '../../components/IconButton.svelte';
   import { LIBRARY_SORTS, groupRecipes, sortRecipes } from '../../../model/craftingLibraryOrder.js';
   import ActiveFilterTags from './ActiveFilterTags.svelte';
@@ -46,6 +49,7 @@
     tagCategoryShape = null,
     arrangement = null,
     suggestions = [],
+    componentSuggestions = [],
     showTime = false,
     favouriteIds = [],
     favouritesLocked = false,
@@ -57,6 +61,7 @@
     onRenderedChange = null,
     onSelect = null,
     onSearch = null,
+    onPickComponent = null,
     onRemoveFilter = null,
     onClearFilters = null,
     onAddToShoppingList = null,
@@ -115,6 +120,13 @@
     section?.querySelector('[data-crafting-browser-count]')?.focus();
   }
 
+  // The text the suggestion answered is gone once it is chosen, so the search takes focus again.
+  async function pickComponent(id) {
+    onPickComponent?.(id);
+    await tick();
+    searchInput()?.focus();
+  }
+
   // Everything cleared leaves nothing to stay on, so the search takes focus.
   async function clearEverything() {
     onClearFilters?.();
@@ -161,6 +173,25 @@
         />
       {/if}
     </div>
+    {#if componentSuggestions.length > 0}
+      <div class="crafting-browser-suggest" data-crafting-component-suggestions>
+        <span class="crafting-browser-suggest-label">
+          {localize('FABRICATE.App.Crafting.Browser.OrFilterBy')}
+        </span>
+        {#each componentSuggestions as suggestion (suggestion.id)}
+          <Chip
+            tag="button"
+            density="action"
+            icon="fas fa-cubes"
+            data-crafting-component-suggestion={suggestion.id}
+            onclick={() => pickComponent(suggestion.id)}
+          >
+            {localize('FABRICATE.App.Crafting.Components.TagComponent', { name: suggestion.name })}
+            <span class="crafting-browser-suggest-count">{suggestion.count}</span>
+          </Chip>
+        {/each}
+      </div>
+    {/if}
     <ActiveFilterTags
       {tags}
       systems={tagSystems}
@@ -245,6 +276,28 @@
 {/if}
 
 <style>
+  .crafting-browser-suggest {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--fab-space-2);
+  }
+
+  .crafting-browser-suggest-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--fab-text-muted);
+  }
+
+  .crafting-browser-suggest-count {
+    font-family: var(--fab-font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--fab-text-muted);
+  }
+
   /* The size container for the list's columns, so they follow the page's width and not the
      window's: an open details pane narrows the page and the list falls back to one column. */
   .crafting-browser {

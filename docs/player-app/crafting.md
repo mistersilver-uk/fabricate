@@ -30,11 +30,20 @@ Use **Filter recipes** in the left column to narrow the list.
   Tick both **Craftable now** and **Almost craftable** to see either kind, and tick **Favourites** as well to see only favourites among them.
 - **Time to make** keeps recipes that take the times you tick, such as **Instantaneous** or **1 h to 2 h**.
   A recipe whose time you cannot know yet is listed only while no time is ticked.
+- **Uses component** keeps recipes that use or make the components you choose.
+  Press **Choose components**, tick components or whole categories, and each one is listed with a button to remove it.
+  With two or more, choose **Any of these** or **All of these**, as on the By component page.
+  A recipe you have not discovered yet never matches, so nothing here hints at what it uses.
+  These choices are separate from the ticks on the By component page.
 - **Category** keeps recipes filed under one category or its children.
+
+Type two letters or more in the search and it offers the components whose name contains your text, under **Or filter by**, with how many recipes use or make each.
+Press one to filter by it and empty the search.
 
 Each choice shows how many recipes you would see if you picked it.
 **Clear all** beside the heading clears the search and every filter.
 The filters last until you close the window, and stay in place when you choose another character.
+The components you chose under **Uses component** start over for another character.
 
 **Back** at the top of the window returns to the screen you were on, such as the recipe list after the shopping list, with the list scrolled where you left it.
 
@@ -198,6 +207,12 @@ From then on the row shows the real item for that character, with a **Discovered
 The notice appears only for a craft you run yourself.
 When you discover a result another way, such as a timed craft that finishes later or a reward you choose in the [Journal]({% link player-app/journal.md %}), you see no notice.
 The Journal names the item, and the row shows the real item the next time you look.
+
+## Finding recipes that use an item
+
+When the window shows a component you are spending, or an item you will get, and the recipes you know use or make it, it offers **Find recipes with** that item.
+Press it and the window closes and **By component** opens with only that component ticked.
+The button never appears on a Tool, on a result that is still secret, or for a component none of your recipes name.
 
 ## Opening the item sheet
 

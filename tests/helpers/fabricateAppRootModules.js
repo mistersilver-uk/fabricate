@@ -262,6 +262,7 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/svelte/apps/crafting/RecentlyCraftedPage.svelte',
     'src/ui/svelte/apps/crafting/ByComponentPage.svelte',
     'src/ui/svelte/apps/crafting/ByComponentColumn.svelte',
+    'src/ui/svelte/apps/crafting/ComponentFilter.svelte',
     'src/ui/svelte/apps/crafting/SearchResultsPage.svelte',
     'src/ui/svelte/apps/crafting/WorkshopPage.svelte',
     'src/ui/svelte/apps/crafting/RecipeCard.svelte',

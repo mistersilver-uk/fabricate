@@ -4,7 +4,9 @@
   every row below it through context, so a row opens details without a prop crossing the mode
   dispatcher. The host keeps only which key is open and how to read that row's source; the entry is
   read from the selected recipe on every render, so a listing that reloads while the modal is open
-  redraws it, and one that drops the key, or selects another recipe, closes it.
+  redraws it, and one that drops the key, or selects another recipe, closes it. `canFind(componentId)`
+  says whether the listing names a component, which offers "Find recipes with"; `onFind(componentId)`
+  runs once the modal has closed.
 -->
 <script>
   import { tick } from 'svelte';
@@ -14,7 +16,13 @@
   import ItemDetailsModal from './ItemDetailsModal.svelte';
   import { setItemDetailsHost } from './itemDetailsContext.js';
 
-  let { recipe = null, actorName = '', children = undefined } = $props();
+  let {
+    recipe = null,
+    actorName = '',
+    canFind = () => false,
+    onFind = null,
+    children = undefined,
+  } = $props();
 
   let openKey = $state('');
   let recipeId = $state('');
@@ -96,6 +104,18 @@
       if (!recipe || recipe.id !== recipeId || !entries?.[openKey]) close();
     },
     close,
+    /** Whether the open entry names a component the listing names, so recipes can be found by it. */
+    get findable() {
+      return Boolean(details?.componentId) && canFind(details.componentId);
+    },
+    /** Close the modal, then ask the host to find recipes with the open entry's component. */
+    async find() {
+      const componentId = details?.componentId;
+      if (!componentId) return;
+      close();
+      await tick();
+      onFind?.(componentId);
+    },
     /** Close the modal and let it leave the page, then show the Item's sheet. */
     async showSheet() {
       const doc = offeredSheet;

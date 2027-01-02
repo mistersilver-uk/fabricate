@@ -51,6 +51,12 @@
  */
 
 import {
+  componentTreeShape,
+  liveTerms,
+  suggestComponents,
+  toggleComponent,
+} from '../../model/componentTerms.js';
+import {
   countFilterOptions,
   countCategories,
   filterLibrary,
@@ -148,6 +154,8 @@ export function createCraftingStore({ services } = {}) {
     Object.keys(SCOPE_OPENING_SORT).map((id) => [id, createRecipeScope()])
   );
   const componentPicks = createComponentPicks();
+  // The library's own component filter, apart from the By component page's ticks.
+  const libraryComponents = createComponentPicks();
   // A different character starts every scope page's view over, whichever tab the change was made on;
   // the first listing is no change.
   let scopesActorId;
@@ -155,6 +163,7 @@ export function createCraftingStore({ services } = {}) {
     if (scopesActorId !== undefined && actorId !== scopesActorId) {
       for (const [id, view] of Object.entries(scopes)) view.open(SCOPE_OPENING_SORT[id]);
       componentPicks.reset();
+      libraryComponents.reset();
     }
     scopesActorId = actorId;
   }
@@ -218,13 +227,25 @@ export function createCraftingStore({ services } = {}) {
   const activeSystem = $derived(
     availableSystems.some((system) => system.id === systemFilter) ? systemFilter : null
   );
+  const componentShape = $derived(
+    componentTreeShape(Array.isArray(listing?.components) ? listing.components : [])
+  );
   const libraryFilters = $derived({
     search,
     systemId: activeSystem,
     categories: activeCategories,
     show,
     times: timeBands,
+    components: {
+      shape: componentShape,
+      terms: liveTerms(componentShape, libraryComponents.terms),
+      mode: libraryComponents.mode,
+    },
   });
+  // The recipes the other filters list, which the library's component picker counts over.
+  const componentPool = $derived(
+    filterLibrary(summaries, { ...libraryFilters, components: null }, favourites.ids)
+  );
   const visibleRecipes = $derived(filterLibrary(summaries, libraryFilters, favourites.ids));
   const filterCounts = $derived(countFilterOptions(summaries, libraryFilters, favourites.ids));
   const categoryCounts = $derived(countCategories(summaries, libraryFilters, favourites.ids));
@@ -483,6 +504,7 @@ export function createCraftingStore({ services } = {}) {
     timeBands = [];
     systemFilter = null;
     categoryTicks = [];
+    libraryComponents.reset();
     resetList();
   }
 
@@ -493,6 +515,7 @@ export function createCraftingStore({ services } = {}) {
     timeBands = normalizeTimeBands(next?.times);
     systemFilter = next?.systemId ? String(next.systemId) : null;
     categoryTicks = Array.isArray(next?.categories) ? next.categories.map(String) : [];
+    libraryComponents.setTerms(next?.components?.terms);
     resetList();
   }
 
@@ -874,6 +897,32 @@ export function createCraftingStore({ services } = {}) {
       return Array.isArray(listing?.components) ? listing.components : [];
     },
     componentPicks,
+    /** The library's component filter: its terms, Any or All, and its picker's search and folds. */
+    libraryComponents,
+    /** The recipes the library lists before its component filter, for the picker's counts. */
+    get componentPool() {
+      return componentPool;
+    },
+    /** The components a search might mean, offered as a filter: none once the text is short. */
+    componentSuggestions: (query) =>
+      suggestComponents(componentShape, libraryFilters.components.terms, query, summaries),
+    /** Adds component `id` to the library's filter and empties the search that suggested it. */
+    filterByComponent(id) {
+      libraryComponents.setTerms(
+        toggleComponent(componentShape, libraryFilters.components.terms, id)
+      );
+      setSearch('');
+    },
+    /** Whether the listing names component `id`, so recipes can be found by it. */
+    namesComponent: (id) => componentShape.components.has(id),
+    /** Opens By component with only component `id` ticked; false when the listing does not name it. */
+    findRecipesWith(id) {
+      const entry = componentShape.components.get(id);
+      if (!entry) return false;
+      componentPicks.tickOnly(id, entry.held ?? 0);
+      this.openScreen('components');
+      return true;
+    },
     get categoryCounts() {
       return categoryCounts;
     },

@@ -113,6 +113,14 @@ export const CASES = Object.freeze([
     expect: SHORT,
   }),
   detailsCase({
+    id: 'player-crafting-item-details-find',
+    label: 'an ingredient the listing names, offering its recipes',
+    state: 'disclosure-details',
+    recipe: RUNEBLADE,
+    key: 'ingredient:rw-set-stock:rw-set-stock-g2:0',
+    expect: '[data-item-details-find]',
+  }),
+  detailsCase({
     id: 'player-crafting-item-details-sheet',
     label: 'the line’s own text with the Item sheet permitted',
     state: 'disclosure-details',

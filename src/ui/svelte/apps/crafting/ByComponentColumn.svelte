@@ -1,4 +1,5 @@
 <!-- Svelte 5 runes mode -->
+<!-- ratchet-exempt(design-system): the By component page's picker, reused by the library's Uses component filter, not a primitive for other screens -->
 <!--
   ByComponentColumn is By component's left column: its heading with Untick all, "Find a component
   or category", You own / All, Any of these / All of these once two terms are ticked (else a line
@@ -7,13 +8,18 @@
   the page's filters use or make it (use it, when all terms must be used) and how many are held; a
   category row how many members it ticks. Untick all hands focus to the heading, and so does
   opening the page, whose row in the column is gone once it opens. One status line, always drawn,
-  says when the search finds nothing or nothing is owned.
+  says when the search finds nothing or nothing is owned. As a picker, for the library's Uses
+  component filter, it drops the heading, You own / All, the match choice and Close all, shows every
+  component with how many of them there are, and leaves out the recipe counts.
 
   Props:
   | prop | contract |
   | --- | --- |
   | `store` | the crafting store, for the component index, the ticks and the page's view |
   | `summaries` | every recipe the library lists, the pool the recipe counts are read over |
+  | `picks` | the ticks to edit, the page's own by default |
+  | `pool` | the recipes its counts are read over in place of the page's list |
+  | `picker` | whether it draws as the library filter's picker |
 -->
 <script>
   import { onMount, tick } from 'svelte';
@@ -35,26 +41,34 @@
   } from '../../../model/componentTerms.js';
   import { effectiveView, scopeList } from '../../../model/recipeScopeList.js';
 
-  let { store, summaries = [] } = $props();
+  let {
+    store,
+    summaries = [],
+    picks: given = null,
+    pool: listed = null,
+    picker = false,
+  } = $props();
 
   const K = 'FABRICATE.App.Crafting.Components';
   const uid = $props.id();
   let heading = $state(null);
 
-  const picks = $derived(store.componentPicks);
+  const picks = $derived(given ?? store.componentPicks);
   const shape = $derived(componentTreeShape(store.components));
   const terms = $derived(liveTerms(shape, picks.terms));
   const every = $derived(picks.mode === 'all' && terms.length > 1);
   const searching = $derived(picks.query.trim() !== '');
   // Counted under the page's own search and filters; in all mode, over the recipes it lists.
   const pool = $derived(
-    scopeList(summaries, effectiveView(store.scope.view, summaries, store.categoryShape))
+    listed ?? scopeList(summaries, effectiveView(store.scope.view, summaries, store.categoryShape))
   );
   const counts = $derived.by(() => {
     const matches = every ? termMatcher(shape, terms, 'all') : null;
     return componentRecipeCounts(matches ? pool.filter(matches) : pool, every);
   });
-  const tree = $derived(componentTreeRows(shape, terms, picks));
+  const tree = $derived(
+    componentTreeRows(shape, terms, picker ? { query: picks.query, owned: false } : picks)
+  );
   const ownedCount = $derived(
     [...shape.components.values()].filter((item) => item.held > 0).length
   );
@@ -82,8 +96,8 @@
       parentId: row.parentId,
       label: row.name,
       img: resolveCraftingArt(row.img).art,
-      sub: countWords(uses, `${K}.RecipesOne`, `${K}.Recipes`),
-      muted: uses === 0 && !tree.checkedIds.includes(row.id),
+      sub: picker ? '' : countWords(uses, `${K}.RecipesOne`, `${K}.Recipes`),
+      muted: !picker && uses === 0 && !tree.checkedIds.includes(row.id),
       held: row.held > 0 ? localize(`${K}.Held`, { count: row.held }) : localize(`${K}.None`),
       spoken:
         row.held > 0 ? localize(`${K}.HeldLabel`, { count: row.held }) : localize(`${K}.NoneHeld`),
@@ -127,6 +141,7 @@
   // The row that opened the page leaves the column as it opens, so focus it left behind on the
   // body goes to the heading, as the open row keeps it on the other pages.
   onMount(() => {
+    if (picker) return;
     void tick().then(() => {
       const active = heading?.ownerDocument?.activeElement;
       if (!active || active === heading.ownerDocument.body) heading?.focus();
@@ -142,21 +157,23 @@
 </script>
 
 <div class="crafting-components" data-crafting-components>
-  <div class="crafting-components-head">
-    <h2
-      class="crafting-components-title"
-      tabindex="-1"
-      data-keyboard-focus="true"
-      bind:this={heading}
-    >
-      {localize(`${K}.Title`)}
-    </h2>
-    {#if terms.length > 0}
-      <Button role="ghost" size="24" data-crafting-components-clear="" onclick={untickAll}>
-        {localize(`${K}.UntickAll`)}
-      </Button>
-    {/if}
-  </div>
+  {#if !picker}
+    <div class="crafting-components-head">
+      <h2
+        class="crafting-components-title"
+        tabindex="-1"
+        data-keyboard-focus="true"
+        bind:this={heading}
+      >
+        {localize(`${K}.Title`)}
+      </h2>
+      {#if terms.length > 0}
+        <Button role="ghost" size="24" data-crafting-components-clear="" onclick={untickAll}>
+          {localize(`${K}.UntickAll`)}
+        </Button>
+      {/if}
+    </div>
+  {/if}
   <div class="crafting-components-find">
     <SearchField
       value={picks.query}
@@ -164,35 +181,42 @@
       placeholder={localize(`${K}.Find`)}
       ariaLabel={localize(`${K}.Find`)}
     />
-  </div>
-  <SegmentedControl
-    fill
-    options={shownOptions}
-    value={picks.owned ? 'owned' : 'all'}
-    ariaLabel={localize(`${K}.Shown`)}
-    optionDataAttr="data-crafting-components-shown"
-    onChange={(value) => picks.setOwned(value === 'owned')}
-  />
-  {#if terms.length > 1}
-    <div class="crafting-components-mode">
-      <span class="crafting-components-kicker" id={`${uid}-mode`}>
-        {localize(`${K}.MatchLabel`)}
+    {#if picker}
+      <span class="crafting-components-total" data-crafting-components-total>
+        {localize(`${K}.OfTotal`, { count: tree.count, total: shape.components.size })}
       </span>
-      <SegmentedControl
-        fill
-        options={modeOptions}
-        value={picks.mode}
-        ariaLabel={localize(`${K}.MatchLabel`)}
-        optionDataAttr="data-crafting-components-mode"
-        onChange={(value) => picks.setMode(value)}
-      />
-    </div>
-  {:else}
-    <p class="crafting-components-hint">
-      {localize(terms.length === 1 ? `${K}.HintOne` : `${K}.HintNone`)}
-    </p>
+    {/if}
+  </div>
+  {#if !picker}
+    <SegmentedControl
+      fill
+      options={shownOptions}
+      value={picks.owned ? 'owned' : 'all'}
+      ariaLabel={localize(`${K}.Shown`)}
+      optionDataAttr="data-crafting-components-shown"
+      onChange={(value) => picks.setOwned(value === 'owned')}
+    />
+    {#if terms.length > 1}
+      <div class="crafting-components-mode">
+        <span class="crafting-components-kicker" id={`${uid}-mode`}>
+          {localize(`${K}.MatchLabel`)}
+        </span>
+        <SegmentedControl
+          fill
+          options={modeOptions}
+          value={picks.mode}
+          ariaLabel={localize(`${K}.MatchLabel`)}
+          optionDataAttr="data-crafting-components-mode"
+          onChange={(value) => picks.setMode(value)}
+        />
+      </div>
+    {:else}
+      <p class="crafting-components-hint">
+        {localize(terms.length === 1 ? `${K}.HintOne` : `${K}.HintNone`)}
+      </p>
+    {/if}
   {/if}
-  {#if !searching && rows.length > 0}
+  {#if !picker && !searching && rows.length > 0}
     <div class="crafting-components-head">
       <span class="crafting-components-kicker">{localize(`${K}.Categories`)}</span>
       <Button
@@ -258,7 +282,16 @@
   /* The search field grows along a row, so it sits in one rather than down the column. */
   .crafting-components-find {
     display: flex;
+    align-items: center;
+    gap: var(--fab-space-2);
     --fab-search-min-width: 0;
+  }
+
+  .crafting-components-total {
+    flex: none;
+    font-family: var(--fab-font-mono);
+    font-size: 11px;
+    color: var(--fab-text-muted);
   }
 
   .crafting-components-mode {

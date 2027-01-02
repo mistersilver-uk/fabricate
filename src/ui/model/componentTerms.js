@@ -321,6 +321,31 @@ export function componentRecipeCounts(pool, usesOnly = false) {
   return counts;
 }
 
+const SUGGESTED_COMPONENTS = 3;
+
+/**
+ * Up to three components whose name holds `query` (two letters or more), not yet ticked, each with
+ * how many of `summaries` use or make it. The index names only what a shown recipe uses or makes,
+ * so a component no listed recipe names is never offered.
+ */
+export function suggestComponents(shape, terms, query, summaries) {
+  const words = String(query ?? '')
+    .trim()
+    .toLocaleLowerCase();
+  if (words.length < 2) return [];
+  const counts = componentRecipeCounts(summaries);
+  return [...shape.components.values()]
+    .filter(
+      (entry) =>
+        counts.get(entry.id) > 0 &&
+        String(entry.name).toLocaleLowerCase().includes(words) &&
+        !componentTicked(shape, terms, entry.id)
+    )
+    .sort((left, right) => String(left.name).localeCompare(String(right.name)))
+    .slice(0, SUGGESTED_COMPONENTS)
+    .map((entry) => ({ id: entry.id, name: String(entry.name), count: counts.get(entry.id) }));
+}
+
 /** Whether a component shows: it matches `query` by name or category, else is held or ticked. */
 function visibleIds(shape, ticked, { query, owned }) {
   const words = String(query ?? '')

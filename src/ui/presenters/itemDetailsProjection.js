@@ -119,7 +119,10 @@ function addIngredients(details, step, stepId, context) {
       const kind = 'ingredient';
       const key = itemDetailsKey({ stepId, kind, setId, id: group.id, optionIndex, partIndex });
       const component = context.componentById.get(componentId) ?? null;
-      details[key] = componentDetails(kind, component, part.disclosure, context);
+      details[key] = {
+        ...componentDetails(kind, component, part.disclosure, context),
+        componentId: stringOrEmpty(componentId),
+      };
     }
   }
 }

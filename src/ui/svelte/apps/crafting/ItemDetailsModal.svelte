@@ -72,7 +72,7 @@
   }}
   onClose={() => host.close()}
   {body}
-  footer={host.sheet ? footer : undefined}
+  footer={host.findable || host.sheet ? footer : undefined}
 />
 
 {#snippet body()}
@@ -163,10 +163,17 @@
 {/snippet}
 
 {#snippet footer()}
-  <Button role="ghost" data-item-details-sheet="" onclick={() => host.showSheet()}>
-    <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
-    <span>{t('OpenSheet')}</span>
-  </Button>
+  {#if host.findable}
+    <Button icon="fas fa-magnifying-glass" data-item-details-find="" onclick={() => host.find()}>
+      {t('FindRecipes', { name })}
+    </Button>
+  {/if}
+  {#if host.sheet}
+    <Button role="ghost" data-item-details-sheet="" onclick={() => host.showSheet()}>
+      <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
+      <span>{t('OpenSheet')}</span>
+    </Button>
+  {/if}
 {/snippet}
 
 <style>
