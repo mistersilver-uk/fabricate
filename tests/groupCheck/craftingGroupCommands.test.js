@@ -98,7 +98,7 @@ describe('a contribution', () => {
     await help(OWN);
     const reply = await help(OWN);
     assert.equal(reply.reason, 'already-contributed');
-    assert.deepEqual(reply.detail, { total: ROLLED });
+    assert.equal(reply.detail, undefined, 'an unprompted self roll’s total is not repeated');
     assert.ok(!reply.rollHandoff && !reply.checkRequired, 'no roll was prepared or handed back');
     assert.equal(world.calls.evaluated, 1);
     assert.equal(world.runs.writes, 1);

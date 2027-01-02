@@ -56,6 +56,8 @@ const EDGE_SOURCES = [
   'src/systems/iterative/iterativeRestSettlement.js',
   'src/systems/sessionAdjustAuthority.js',
   'src/systems/groupCheck/groupCommandGuard.js',
+  'src/systems/groupCheck/craftingGroupOperations.js',
+  'src/systems/groupCheck/groupAuthorizer.js',
 ];
 
 // The group check's rules answer bare codes, and its commands mint theirs from one frozen group.
@@ -73,11 +75,11 @@ function authoritySources() {
   return [...names.map((name) => `${AUTHORITY_SOURCE_DIR}/${name}`), ...EDGE_SOURCES];
 }
 
-// A line that mentions `reason`, `unavailable(` or `failure(` carries a refusal code;
+// A line that mentions `reason`, `unavailable(`, `failure(` or `groupRefusal(` carries a code;
 // on such a line a HYPHENATED lower-case literal is one. Requiring the hyphen is what
 // keeps `'object'`, `'function'` and `'start'` — all of which sit on such lines — out,
 // and every code the authority returns is kebab-case with at least one hyphen.
-const REASON_LINE = /\breason\b|unavailable\(|failure\(/;
+const REASON_LINE = /\breason\b|unavailable\(|failure\(|groupRefusal\(/;
 const REASON_LITERAL = /'([a-z][a-z0-9]*(?:-[a-z0-9]+)+)'/g;
 // The builders and the describe envelope carry a code without the word `reason` on the line.
 const BUILDER_LINE = /\brefusalReply\(|\brefuse\(|\bblocked:/;
@@ -143,7 +145,7 @@ describe('journal run reason vocabulary', () => {
       reasons.size >= 30,
       `expected the authority sources to yield a full reason vocabulary, got ${reasons.size}`
     );
-    assert.ok(reasons.has('ledger-missing'), 'the reported defect\u{2019}s own reason is derived');
+    assert.ok(reasons.has('ledger-missing'), 'the reported defect\u2019s own reason is derived');
     assert.ok(reasons.has('command-timeout'));
     assert.ok(reasons.has('source-owner-required'));
     assert.ok(reasons.has('authority-unavailable'), 'the edge refusal is derived too');
@@ -213,7 +215,7 @@ describe('journal run reason vocabulary', () => {
       journalRunReasonMessage('ledger-missing', localizeFromLang),
       localized(`${ACTIONS}.LedgerMissing`)
     );
-    for (const value of [undefined, null, '', ' '.repeat(3), 42, {}, 'not-a-real-reason']) {
+    for (const value of [undefined, null, '', '   ', 42, {}, 'not-a-real-reason']) {
       assert.equal(journalRunReasonMessage(value, localizeFromLang), '', `empty for ${String(value)}`);
     }
     assert.equal(journalRunReasonMessage('ledger-missing', null), '', 'no localize means no guess');
@@ -338,7 +340,7 @@ describe('journalRefusalMessage chain', () => {
     );
     assert.equal(journalRefusalMessage({ success: false }, localize, 'Generic.'), 'Generic.');
     assert.equal(
-      journalRefusalMessage({ message: ' '.repeat(3), reason: 'ledger-missing' }, localize, 'Generic.'),
+      journalRefusalMessage({ message: '   ', reason: 'ledger-missing' }, localize, 'Generic.'),
       localized(`${ACTIONS}.LedgerMissing`),
       'a whitespace-only message does not win the chain'
     );

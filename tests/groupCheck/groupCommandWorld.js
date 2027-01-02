@@ -19,6 +19,9 @@ export const HOST_RUN = 'run-host';
 /** The roll every check in this world makes, and the DC it is graded against. */
 export const ROLLED = 15;
 export const DC = 14;
+/** A progressive check's own slot rolls 25, below its DC of 30, so no fallback goes unseen. */
+export const PROGRESSIVE_ROLLED = 25;
+export const PROGRESSIVE_DC = 30;
 
 const walk = (object, path) =>
   String(path)
@@ -31,6 +34,7 @@ const ownedBy = (userId) => (user, level) => level === 'OWNER' && user?.id === u
 function character(uuid, owner, extra = {}, rollData = {}) {
   const id = uuid.slice('Actor.'.length);
   return {
+    documentName: 'Actor',
     uuid,
     id,
     name: id,
@@ -42,45 +46,74 @@ function character(uuid, owner, extra = {}, rollData = {}) {
   };
 }
 
-const slot = (check) => ({ rollFormula: '1d1 + 14', dc: DC, ...check });
-
 const system = (check, { resolutionMode = 'simple', modifiers = [], policy = {} }) => ({
   id: 'sys',
   resolutionMode,
   features: { craftingChecks: true },
   modifiers,
-  craftingCheck: { ...policy, simple: slot(check), progressive: slot(check) },
+  craftingCheck: {
+    ...policy,
+    simple: { rollFormula: '1d1 + 14', dc: DC, ...check },
+    progressive: { rollFormula: '1d1 + 24', dc: PROGRESSIVE_DC, ...check },
+  },
 });
 
-/** A crafting run store holding each actor's active runs, asserting a write's revision. */
+/**
+ * A crafting run store holding each actor's active runs and run history, asserting a write's
+ * revision. Reads come from a per-actor cache that only `invalidateCache(actorId)` refreshes, so
+ * another client's write (`patch`, `archive`) is unseen until the reader invalidates.
+ */
 function runStore() {
-  const active = new Map();
-  const key = (actor) => actor?.uuid;
-  const runsOf = (actor) => active.get(key(actor)) ?? new Map();
+  const live = { active: new Map(), history: new Map() };
+  const cache = new Map();
+  const snapshot = (uuid) => ({
+    active: structuredClone(live.active.get(uuid) ?? new Map()),
+    history: structuredClone(live.history.get(uuid) ?? new Map()),
+  });
+  const cached = (actor) => {
+    if (!cache.has(actor?.id)) cache.set(actor?.id, snapshot(actor?.uuid));
+    return cache.get(actor?.id);
+  };
+  const liveRuns = (list, uuid) => {
+    if (!live[list].has(uuid)) live[list].set(uuid, new Map());
+    return live[list].get(uuid);
+  };
   const store = {
     writes: 0,
     seed(actorUuid, run) {
-      const runs = active.get(actorUuid) ?? new Map();
-      runs.set(run.id, structuredClone(run));
-      active.set(actorUuid, runs);
+      liveRuns('active', actorUuid).set(run.id, structuredClone(run));
     },
-    /** Replaces a seeded run's fields in place, as another command's write would. */
+    /** Replaces a seeded run's fields in place, as another client's write would. */
     patch(actorUuid, runId, fields) {
-      Object.assign(active.get(actorUuid).get(runId), structuredClone(fields));
+      Object.assign(live.active.get(actorUuid).get(runId), structuredClone(fields));
     },
-    read: (actorUuid, runId) => structuredClone(active.get(actorUuid)?.get(runId) ?? null),
-    invalidateCache() {},
-    getRun: (actor, runId) => structuredClone(runsOf(actor).get(runId) ?? null),
-    getActiveRun: (actor, runId) => structuredClone(runsOf(actor).get(runId) ?? null),
+    /** Moves an active run to the actor's history, as finishing or cancelling it would. */
+    archive(actorUuid, runId) {
+      liveRuns('history', actorUuid).set(runId, live.active.get(actorUuid).get(runId));
+      live.active.get(actorUuid).delete(runId);
+    },
+    read: (actorUuid, runId) =>
+      structuredClone(
+        live.active.get(actorUuid)?.get(runId) ?? live.history.get(actorUuid)?.get(runId) ?? null
+      ),
+    invalidateCache(actorId) {
+      cache.delete(actorId);
+    },
+    getRun: (actor, runId) => {
+      const { active, history } = cached(actor);
+      return structuredClone(active.get(runId) ?? history.get(runId) ?? null);
+    },
+    getActiveRun: (actor, runId) => structuredClone(cached(actor).active.get(runId) ?? null),
     reconstructVersionedExecutions: async () => ({ success: true }),
     async updateRun(actor, run, { expectedRevision } = {}) {
-      const stored = runsOf(actor).get(run.id);
+      const stored = live.active.get(actor.uuid)?.get(run.id);
       if (!stored) return null;
       if (stored.runRevision !== expectedRevision) {
         throw new RunLifecycleError('stale', 'STALE_RUN_REVISION');
       }
       const written = { ...structuredClone(run), runRevision: stored.runRevision + 1 };
-      runsOf(actor).set(run.id, written);
+      live.active.get(actor.uuid).set(run.id, written);
+      cache.set(actor.id, snapshot(actor.uuid));
       store.writes += 1;
       return structuredClone(written);
     },
@@ -96,10 +129,24 @@ function ownMethods(engine) {
   return Object.fromEntries(names.map((name) => [name, engine[name].bind(engine)]));
 }
 
-/** The engine whose stage lookups read the seeded run, with every check lookup its own. */
-function checkEngine(check, calls, subject) {
+/** A Tool whose enabled bonus reads `@craft` from the roll data of the actor holding it. */
+const HAMMER = { id: 'hammer', label: 'Hammer', bonus: { enabled: true, expression: '@craft' } };
+
+/** The Hammer as `actor`'s own held item, as Tool validation finds it among their items. */
+const heldHammer = ([actor]) => ({
+  valid: true,
+  tools: [{ contributionInput: { tool: HAMMER, matchedItem: { parent: actor } } }],
+});
+
+/**
+ * The engine whose stage lookups read the seeded run, with every check lookup its own. With
+ * `tools`, the recipe requires the Hammer and every character holds one.
+ */
+function checkEngine(check, calls, subject, tools) {
   const recipe = { id: 'recipe', name: 'Tonic', craftingSystemId: 'sys', ...subject.recipe };
-  const engine = new CraftingEngine({ getRecipe: () => recipe, getToolsForSet: () => [] }, null);
+  const getToolsForSet = () => (tools ? [HAMMER] : []);
+  const engine = new CraftingEngine({ getRecipe: () => recipe, getToolsForSet }, null);
+  if (tools) engine._validateTools = async (actors) => heldHammer(actors);
   Object.assign(engine, {
     _getRecipeSystem: () => system(check, subject),
     _executionSteps: () => [{ id: 'step' }],
@@ -149,7 +196,8 @@ export function hostRun(groupCheck) {
  * `subject` is `{ resolutionMode, modifiers, policy, recipe }`: the system's mode, its modifier
  * library, the check's modifier policy fields and the recipe's own fields; `rollData` maps an
  * actor uuid to that character's roll data, and `actorExtra` to a function answering fields
- * added to that character's actor. `extraActors` are further world actors, resolved by uuid.
+ * added to that character's actor. `extraActors` are further world actors, resolved by uuid, and
+ * `tools` makes the recipe require a Tool every character holds. `clock.worldTime` is live.
  */
 export function groupCommandWorld({
   record = {},
@@ -162,6 +210,7 @@ export function groupCommandWorld({
   rollData = {},
   actorExtra = {},
   extraActors = [],
+  tools = false,
 } = {}) {
   const calls = { described: [], evaluated: 0, formulas: [] };
   const dice = installTermBearingRoll({
@@ -185,12 +234,13 @@ export function groupCommandWorld({
   const parties = [{ id: 'p', enabled: true, memberActorUuids: [HOST, OWN, SECOND] }];
   const stored = storedCheck({ asked: [OWN, SECOND], ...record });
   runs.seed(HOST, hostRun(stored));
+  const clock = { worldTime };
   const realms = bootstrapJournalRealms({
     startVersionedRun: async () => ({ success: false, reason: 'unsupported-operation' }),
     actors: worldActors,
-    world: { actors: worldActors, time: { worldTime } },
+    world: { actors: worldActors, time: clock },
     gm: {
-      craftingEngine: checkEngine(check, calls, subject),
+      craftingEngine: checkEngine(check, calls, subject, tools),
       craftingRunManager: runs,
       gatheringPartyStore: { list: () => parties },
       recipeManager: {
@@ -212,6 +262,7 @@ export function groupCommandWorld({
     ...realms,
     runs,
     calls,
+    clock,
     parties,
     host,
     second,

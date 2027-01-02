@@ -84,6 +84,17 @@ describe('a private group roll', () => {
     });
   }
 
+  for (const [name, visibility] of [
+    ['an unknown roll mode', { rollMode: 'roll', secret: false }],
+    ['no roll mode', { rollMode: null, secret: false }],
+    ['no word on its secrecy', { rollMode: 'publicroll' }],
+    ['no visibility at all', undefined],
+  ]) {
+    it(`is private with ${name}, as only a proven public roll is public`, () => {
+      assert.equal(record(HELP, { visibility }).private, true);
+    });
+  }
+
   it('is private when its check was secret, whatever its roll mode', () => {
     const stored = groupContribution({
       parsed: HELP,

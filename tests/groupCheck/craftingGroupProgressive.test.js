@@ -13,7 +13,13 @@ import { combineGroupResult } from '../../src/systems/groupCheck/openCheckRulesH
 import { installCountDice } from '../helpers/countEngineDice.js';
 import { countEvaluation } from '../helpers/countFixtures.js';
 
-import { OWN, ROLLED, SECOND, groupCommandWorld } from './groupCommandWorld.js';
+import {
+  OWN,
+  PROGRESSIVE_DC,
+  PROGRESSIVE_ROLLED,
+  SECOND,
+  groupCommandWorld,
+} from './groupCommandWorld.js';
 import { ACTOR, installSumDice, preparedCount, preparedSum } from './groupRollFixtures.js';
 import { stage, stagedSettings } from './openCheckFixtures.js';
 
@@ -84,13 +90,18 @@ async function spent(record, preparation) {
 
 describe('named stages on a progressive check', () => {
   for (const [combine, expected] of [
-    ['sum', ROLLED + 3 + ROLLED],
-    ['average', (ROLLED + 3 + ROLLED) / 2],
+    ['sum', PROGRESSIVE_ROLLED + 3 + PROGRESSIVE_ROLLED],
+    ['average', (PROGRESSIVE_ROLLED + 3 + PROGRESSIVE_ROLLED) / 2],
   ]) {
     it(`record each character’s stage and spend the ${combine}, unrounded`, async () => {
       progressive({ combine });
       const { record, totals } = await bothRoll();
-      assert.deepEqual(totals, [ROLLED + 3, ROLLED], 'each stage took its own modifiers');
+      assert.deepEqual(
+        totals,
+        [PROGRESSIVE_ROLLED + 3, PROGRESSIVE_ROLLED],
+        'each stage rolled the progressive slot with its own modifiers'
+      );
+      assert.ok(world.calls.formulas.every((formula) => formula.startsWith('1d1 + 24')));
       const dice = installSumDice();
       try {
         const { combined, value } = await spent(record, preparedSum({ kind: 'progressive' }));
@@ -100,6 +111,17 @@ describe('named stages on a progressive check', () => {
       }
     });
   }
+});
+
+describe('a progressive stage', () => {
+  it('rolled below the slot’s DC passes, as a progressive check grades no stage', async () => {
+    progressive({ combine: 'sum' });
+    const reply = await stageRoll(SECOND, 'b');
+    assert.equal(reply.success, true, reply.reason);
+    const [entry] = world.record().contributions;
+    assert.ok(entry.total < PROGRESSIVE_DC, 'the stage fell short of the DC');
+    assert.deepEqual([entry.total, entry.passed], [PROGRESSIVE_ROLLED, true]);
+  });
 });
 
 describe('named stages on a count-based progressive check', () => {
