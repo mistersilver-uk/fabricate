@@ -40,6 +40,7 @@ const EDGE_SOURCES = [
   'src/systems/alchemyStartSelection.js',
   'src/systems/groupCheck/groupSettings.js',
   'src/systems/journalPreparedCheck.js',
+  'src/systems/journalExecutionReconstructor.js',
   'src/ui/SvelteFabricateApp.svelte.js',
   'src/systems/iterative/IterativeAttemptExecutor.js',
   'src/systems/iterative/iterativeRefusals.js',
