@@ -1,0 +1,342 @@
+/**
+ * The player-safe component index: what each shown recipe uses and makes, the one entry a
+ * shared component gets, and the absence of every field from a redacted summary.
+ */
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import { Recipe } from '../src/models/Recipe.js';
+import { ResolutionModeService } from '../src/systems/ResolutionModeService.js';
+import { RECIPE_COMPONENT_FIELDS } from '../src/ui/presenters/componentIndex.js';
+import { CraftingListingBuilder } from '../src/ui/presenters/CraftingListingBuilder.js';
+
+const byCode = (a, b) => a.localeCompare(b);
+const PLAYER = { id: 'user-1', isGM: false };
+const GM = { id: 'gm-1', isGM: true };
+const SHOWN = { visible: true, reason: 'ok' };
+const TEASER = { visible: true, reason: 'teaser', teaserState: { isTeaser: true } };
+
+const comp = (id, extra = {}) => ({ id, name: `Name ${id}`, img: `${id}.webp`, ...extra });
+const need = (componentId, quantity = 1) => ({
+  quantity,
+  match: { type: 'component', componentId },
+});
+const group = (...options) => ({ id: `g-${options.length}`, options });
+const set = (id, ...groups) => ({ id, ingredientGroups: groups });
+const made = (componentId, extra = {}) => ({
+  id: `res-${componentId}`,
+  componentId,
+  quantity: 1,
+  ...extra,
+});
+const outputs = (...results) => [{ id: 'grp', name: 'Out', checkOutcomeIds: [], results }];
+const HIDDEN = { hidden: true, hiddenName: 'Mystery' };
+
+function system(id, components, extra = {}) {
+  return {
+    id,
+    name: `System ${id}`,
+    resolutionMode: 'simple',
+    features: { multiStepRecipes: true },
+    craftingCheck: { simple: {}, routed: {}, progressive: {} },
+    components,
+    componentCategories: ['Herbs', 'Plants'],
+    componentCategoryTree: { parents: { herbs: 'plants' }, disabled: [], order: {} },
+    ...extra,
+  };
+}
+
+function recipe(id, craftingSystemId, data) {
+  return Recipe.fromJSON({
+    id,
+    name: id,
+    craftingSystemId,
+    ingredientSets: [],
+    metadata: { version: '1.0.0' },
+    ...data,
+  });
+}
+
+/** Items are matched to components by name, so a held stack names its component's name. */
+const held = (id, quantity) => ({
+  uuid: `Item.${id}.${quantity}`,
+  name: `Name ${id}`,
+  system: { quantity },
+});
+
+function world({ systems, entries, actors = [] }) {
+  const craftingSystemManager = {
+    getSystem: (id) => systems.find((entry) => entry.id === id) ?? null,
+    getSystems: () => systems,
+    getRecipeItemDefinition: () => null,
+  };
+  const builder = new CraftingListingBuilder({
+    recipeManager: {
+      getRecipe: () => null,
+      getRecipes: () => entries.map((entry) => entry.recipe),
+    },
+    recipeVisibility: {
+      getVisibleRecipes: () => entries,
+      evaluateRecipeAccess: () => SHOWN,
+      isKnowledgeItemExhausted: () => false,
+    },
+    resolutionModeService: new ResolutionModeService(craftingSystemManager),
+    craftingSystemManager,
+    localize: (key) => key,
+    nowWorldTime: () => 0,
+    resolveComponentForItem: (item, components) =>
+      components.find((component) => component.name === item?.name) ?? null,
+  });
+  return (viewer = PLAYER) => {
+    const [craftingActor, ...componentSourceActors] = actors;
+    return builder.buildListing({
+      craftingActor: craftingActor ?? null,
+      componentSourceActors,
+      viewer,
+    });
+  };
+}
+
+const entry = (recipeValue, access = SHOWN) => ({ recipe: recipeValue, access });
+const summaryOf = (listing, id) => listing.summaries.find((row) => row.id === id);
+const ids = (listing) => listing.components.map((component) => component.id);
+
+describe('component index: what a shown recipe uses and makes', () => {
+  const library = ['c-a', 'c-b', 'c-c', 'c-d', 'c-e', 'c-f', 'c-g', 'c-h', 'c-i'].map((id) =>
+    comp(id)
+  );
+  const s1 = system('s1', library);
+
+  it('reads every step, alternative, All-of row, choice and outcome group', () => {
+    const stepped = recipe('stepped', 's1', {
+      steps: [
+        {
+          id: 'st1',
+          name: 'One',
+          ingredientSets: [set('a', group(need('c-a')))],
+          resultGroups: outputs(made('c-b')),
+        },
+        {
+          id: 'st2',
+          name: 'Two',
+          ingredientSets: [set('b', group(need('c-c'), { allOf: [need('c-d'), need('c-e')] }))],
+          resultGroups: [
+            { id: 'ok', name: 'Ok', checkOutcomeIds: ['t1'], results: [made('c-f')] },
+            { id: 'win', name: 'Win', producedWhen: { end: 'success' }, results: [made('c-g')] },
+          ],
+        },
+      ],
+    });
+    const choice = recipe('choice', 's1', {
+      ingredientSets: [set('a', group(need('c-a')))],
+      resultGroups: outputs({
+        id: 'pick',
+        alternatives: [
+          made('c-h'),
+          { id: 'both', allOf: [made('c-i'), made('c-b', { id: 'res-b2' })] },
+        ],
+      }),
+    });
+    const listing = world({ systems: [s1], entries: [entry(stepped), entry(choice)] })();
+
+    const steppedRow = summaryOf(listing, 'stepped');
+    assert.deepEqual([...steppedRow.usesComponentIds].toSorted(byCode), [
+      'c-a',
+      'c-c',
+      'c-d',
+      'c-e',
+    ]);
+    assert.deepEqual([...steppedRow.makesComponentIds].toSorted(byCode), ['c-b', 'c-f', 'c-g']);
+    const choiceRow = summaryOf(listing, 'choice');
+    assert.deepEqual([...choiceRow.makesComponentIds].toSorted(byCode), ['c-b', 'c-h', 'c-i']);
+  });
+
+  it('names no component for a tag, essence or currency requirement', () => {
+    const tagged = recipe('tagged', 's1', {
+      ingredientSets: [
+        {
+          id: 'x',
+          essences: { fire: 1 },
+          ingredientGroups: [
+            group({ quantity: 1, match: { type: 'tags', tags: ['runic'], tagMatch: 'any' } }),
+            group({ quantity: 1, match: { type: 'essence', essenceId: 'fire', amount: 2 } }),
+          ],
+        },
+      ],
+      resultGroups: outputs(made('c-a')),
+    });
+    const tagLibrary = system('s1', [comp('c-a'), comp('c-rune', { tags: ['runic'] })]);
+    const listing = world({ systems: [tagLibrary], entries: [entry(tagged)] })();
+    assert.deepEqual(summaryOf(listing, 'tagged').usesComponentIds, []);
+    assert.deepEqual(ids(listing), ['c-a']);
+  });
+
+  it('leaves out a result hidden from the player until the character has made it', () => {
+    const hidden = recipe('hidden', 's1', {
+      ingredientSets: [set('a', group(need('c-a')))],
+      resultGroups: outputs(made('c-b', { disclosure: HIDDEN }), made('c-c')),
+    });
+    const listing = world({ systems: [s1], entries: [entry(hidden)] })();
+    assert.deepEqual(summaryOf(listing, 'hidden').makesComponentIds, ['c-c']);
+    assert.ok(!ids(listing).includes('c-b'), 'the hidden component is not listed');
+
+    const gmListing = world({ systems: [s1], entries: [entry(hidden)] })(GM);
+    assert.deepEqual([...summaryOf(gmListing, 'hidden').makesComponentIds].toSorted(byCode), [
+      'c-b',
+      'c-c',
+    ]);
+
+    const maker = {
+      id: 'actor-1',
+      items: [],
+      getFlag: (scope, key) =>
+        scope === 'fabricate' && key === 'fabricate.discoveredResults'
+          ? { hidden: { 'c-b': { discoveredAt: 1 } } }
+          : undefined,
+    };
+    const made1 = world({ systems: [s1], entries: [entry(hidden)], actors: [maker] })();
+    assert.deepEqual([...summaryOf(made1, 'hidden').makesComponentIds].toSorted(byCode), [
+      'c-b',
+      'c-c',
+    ]);
+  });
+
+  it('drops an id its system does not define', () => {
+    const dangling = recipe('dangling', 's1', {
+      ingredientSets: [set('a', group(need('c-a'), need('c-gone')))],
+      resultGroups: outputs(made('c-b')),
+    });
+    const listing = world({ systems: [s1], entries: [entry(dangling)] })();
+    assert.deepEqual(summaryOf(listing, 'dangling').usesComponentIds, ['c-a']);
+  });
+});
+
+describe('component index: privacy', () => {
+  const library = [comp('c-open'), comp('c-secret-in'), comp('c-secret-out'), comp('c-shared')];
+  const s1 = system('s1', library);
+  const shown = recipe('shown', 's1', {
+    ingredientSets: [set('a', group(need('c-open')))],
+    resultGroups: outputs(made('c-shared')),
+  });
+  const teaser = recipe('teaser', 's1', {
+    ingredientSets: [set('a', group(need('c-secret-in'), need('c-shared')))],
+    resultGroups: outputs(made('c-secret-out')),
+  });
+  const entries = [entry(shown), entry(teaser, TEASER)];
+
+  it('gives a redacted summary neither key, not even an empty list', () => {
+    const row = summaryOf(world({ systems: [s1], entries })(), 'teaser');
+    assert.equal(row.redaction.redacted, true);
+    for (const key of RECIPE_COMPONENT_FIELDS) {
+      assert.ok(!Object.hasOwn(row, key), `${key} is absent`);
+    }
+    assert.ok(!JSON.stringify(row).includes('c-secret'), 'no component of it appears anywhere');
+  });
+
+  it('lists nothing reached only through a redacted recipe', () => {
+    const listing = world({ systems: [s1], entries })();
+    assert.deepEqual(ids(listing), ['c-open', 'c-shared']);
+    assert.ok(!JSON.stringify(listing.components).includes('c-secret'));
+  });
+
+  it('lists a component a redacted recipe shares with a shown one, and only by the shown one', () => {
+    const listing = world({ systems: [s1], entries })();
+    assert.deepEqual(summaryOf(listing, 'shown').makesComponentIds, ['c-shared']);
+    assert.ok(ids(listing).includes('c-shared'));
+  });
+
+  it('lists no component when every recipe is redacted', () => {
+    const listing = world({
+      systems: [s1],
+      entries: [entry(shown, TEASER), entry(teaser, TEASER)],
+    })();
+    assert.deepEqual(listing.components, []);
+    for (const row of listing.summaries) assert.ok(!Object.hasOwn(row, 'usesComponentIds'));
+  });
+});
+
+describe('component index: one identity across systems', () => {
+  const herb = (category) => comp('c-herb', { category });
+  const s1 = system('s1', [herb('Herbs')]);
+  const s2 = system('s2', [herb('Herbs')], {
+    componentCategoryTree: { parents: {}, disabled: [], order: {} },
+  });
+  const one = recipe('one', 's1', {
+    ingredientSets: [set('a', group(need('c-herb', 2)))],
+    resultGroups: outputs(made('c-herb')),
+  });
+  const two = recipe('two', 's2', {
+    ingredientSets: [set('a', group(need('c-herb')))],
+    resultGroups: outputs(made('c-herb')),
+  });
+
+  it('gives a component two systems share one entry that both recipes name', () => {
+    const listing = world({ systems: [s1, s2], entries: [entry(one), entry(two)] })();
+    assert.deepEqual(ids(listing), ['c-herb']);
+    assert.deepEqual(summaryOf(listing, 'one').usesComponentIds, ['c-herb']);
+    assert.deepEqual(summaryOf(listing, 'two').usesComponentIds, ['c-herb']);
+  });
+
+  it('counts held stock once across systems and across every source', () => {
+    const crafter = { id: 'a1', items: [held('c-herb', 3), held('c-herb', 2)] };
+    const helper = { id: 'a2', items: [held('c-herb', 4)] };
+    const listing = world({
+      systems: [s1, s2],
+      entries: [entry(one), entry(two)],
+      actors: [crafter, helper, crafter],
+    })();
+    assert.equal(listing.components[0].held, 9);
+  });
+
+  it('walks the character inventory once, not once per system or recipe', () => {
+    let reads = 0;
+    const crafter = {
+      id: 'a1',
+      get items() {
+        reads += 1;
+        return [held('c-herb', 3)];
+      },
+    };
+    world({ systems: [s1, s2], entries: [entry(one), entry(two)], actors: [crafter] })();
+    assert.equal(reads, 1);
+  });
+
+  it('reads zero held without a character', () => {
+    assert.equal(world({ systems: [s1], entries: [entry(one)] })().components[0].held, 0);
+  });
+
+  it('nests under a parent only where every system placing the category agrees', () => {
+    const together = world({
+      systems: [s1, system('s3', [herb('Herbs')])],
+      entries: [
+        entry(one),
+        entry(recipe('x', 's3', { ingredientSets: [set('a', group(need('c-herb')))] })),
+      ],
+    })();
+    assert.equal(together.components[0].categoryParent, 'Plants');
+    const apart = world({ systems: [s1, s2], entries: [entry(one), entry(two)] })();
+    assert.equal(apart.components[0].category, 'Herbs');
+    assert.equal(apart.components[0].categoryParent, '');
+  });
+
+  it('files an uncategorised component under the general bucket with no parent', () => {
+    const plain = system('s1', [comp('c-plain')]);
+    const row = recipe('p', 's1', { ingredientSets: [set('a', group(need('c-plain')))] });
+    const [component] = world({ systems: [plain], entries: [entry(row)] })().components;
+    assert.equal(component.category, 'general');
+    assert.equal(component.categoryParent, '');
+    assert.deepEqual(
+      Object.keys(component).toSorted(byCode),
+      [
+        'categoryLabel',
+        'categoryParent',
+        'categoryRank',
+        'category',
+        'held',
+        'id',
+        'img',
+        'name',
+      ].toSorted(byCode)
+    );
+  });
+});
