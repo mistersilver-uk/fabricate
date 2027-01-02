@@ -52,6 +52,7 @@
 
 import {
   countFilterOptions,
+  countCategories,
   filterLibrary,
   filterSuggestions,
   filtersActive,
@@ -61,7 +62,12 @@ import {
   normalizeTimeBands,
 } from '../../model/craftingLibraryFilters.js';
 import { SCOPE_OPENING_SORT, isScopeScreen, screenOrLibrary } from '../../model/craftingScreens.js';
-import { offeredCategory, playerCategoryOptions } from '../../model/playerCategoryFilter.js';
+import { playerCategoryOptions } from '../../model/playerCategoryFilter.js';
+import {
+  categoryTreeShape,
+  offeredCategories,
+  ticksForSystem,
+} from '../../model/playerCategoryTree.js';
 import { notifyAdditionalDice } from '../../presenters/additionalDicePrompt.js';
 import {
   isResolvedFailureOutcome,
@@ -145,7 +151,9 @@ export function createCraftingStore({ services } = {}) {
   let show = $state([]);
   let timeBands = $state([]);
   let systemFilter = $state(null);
-  let categoryFilter = $state(null);
+  // Ticked category tree rows, and each row's open state, which outlasts a trip to details and Back.
+  let categoryTicks = $state.raw([]);
+  let categoryFolds = $state.raw({});
   // The open page and the library list's window, per window and never saved.
   let screen = $state('workshop');
   let listEpoch = $state(0);
@@ -186,10 +194,13 @@ export function createCraftingStore({ services } = {}) {
   }
 
   const summaries = $derived(Array.isArray(listing?.summaries) ? listing.summaries : []);
-  // The categories the visible listing files recipes under, and their parents, in tree order;
-  // a stored filter no longer offered reads as none and comes back when it is offered again.
+  // The categories the visible listing files recipes under, for the group headings.
   const availableCategories = $derived(playerCategoryOptions(summaries));
-  const activeCategory = $derived(offeredCategory(availableCategories, categoryFilter));
+  // Built once per listing, never per keystroke or fold. A tick the tree no longer draws reads as
+  // none, and returns if the listing draws its row again before the next press, which keeps only
+  // the ticks the tree draws.
+  const categoryShape = $derived(categoryTreeShape(summaries));
+  const activeCategories = $derived(offeredCategories(categoryShape, categoryTicks));
   // The systems the player has recipes in, for the system filter, rather than the whole library.
   const availableSystems = $derived(listedSystems(summaries));
   // As with a category, a stored system no longer offered reads as none.
@@ -199,12 +210,13 @@ export function createCraftingStore({ services } = {}) {
   const libraryFilters = $derived({
     search,
     systemId: activeSystem,
-    category: activeCategory,
+    categories: activeCategories,
     show,
     times: timeBands,
   });
   const visibleRecipes = $derived(filterLibrary(summaries, libraryFilters, favourites.ids));
   const filterCounts = $derived(countFilterOptions(summaries, libraryFilters, favourites.ids));
+  const categoryCounts = $derived(countCategories(summaries, libraryFilters, favourites.ids));
 
   // A filter that hides the selected recipe leaves it selected: the lookup spans the whole listing.
   const selectedSummary = $derived(
@@ -459,7 +471,7 @@ export function createCraftingStore({ services } = {}) {
     show = [];
     timeBands = [];
     systemFilter = null;
-    categoryFilter = null;
+    categoryTicks = [];
     resetList();
   }
 
@@ -469,19 +481,20 @@ export function createCraftingStore({ services } = {}) {
     show = normalizeShow(next?.show);
     timeBands = normalizeTimeBands(next?.times);
     systemFilter = next?.systemId ? String(next.systemId) : null;
-    categoryFilter = next?.category ? String(next.category) : null;
+    categoryTicks = Array.isArray(next?.categories) ? next.categories.map(String) : [];
     resetList();
   }
 
-  /** Filter to a single crafting system id, or clear it with a falsy value. */
+  /** Filter to a single crafting system id, or clear it with a falsy value; its own ticks stay. */
   function setSystemFilter(systemId) {
     systemFilter = systemId ? String(systemId) : null;
+    categoryTicks = ticksForSystem(categoryTicks, systemFilter);
     resetList();
   }
 
-  /** Filter to a single recipe category token, or clear it with a falsy value. */
-  function setCategoryFilter(category) {
-    categoryFilter = category ? String(category) : null;
+  /** The ticked category tree rows (starts the list over). */
+  function setCategories(ids) {
+    categoryTicks = (Array.isArray(ids) ? ids : []).map(String).filter(Boolean);
     resetList();
   }
 
@@ -838,8 +851,21 @@ export function createCraftingStore({ services } = {}) {
     get availableSystems() {
       return availableSystems;
     },
-    get categoryFilter() {
-      return activeCategory;
+    /** The ticked category rows the tree draws. */
+    get categoryTicks() {
+      return activeCategories;
+    },
+    get categoryShape() {
+      return categoryShape;
+    },
+    get categoryCounts() {
+      return categoryCounts;
+    },
+    get categoryFolds() {
+      return categoryFolds;
+    },
+    setCategoryFolded(id, open) {
+      categoryFolds = { ...categoryFolds, [String(id)]: Boolean(open) };
     },
     get availableCategories() {
       return availableCategories;
@@ -897,7 +923,7 @@ export function createCraftingStore({ services } = {}) {
     clearFilters,
     setFilters,
     setSystemFilter,
-    setCategoryFilter,
+    setCategories,
     toggleFavourite: favourites.toggle,
     favourites,
     arrangement,

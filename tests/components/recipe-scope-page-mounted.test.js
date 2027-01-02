@@ -225,7 +225,12 @@ describe('The Favourites page on the mounted crafting view', () => {
     await press(target, '[data-crafting-scope-ready="all"]');
 
     await press(target, '[data-crafting-scope-filters]');
-    assert.ok(Boolean(document.querySelector('[data-crafting-category-filter]')), 'by category');
+    const tree = '[data-crafting-scope-panel] [data-crafting-category-tree]';
+    assert.ok(Boolean(document.querySelector(tree)), 'by category, as a tree');
+    await press(document, `${tree} [data-tree-table-row] .fabricate-tree-table-label`);
+    assert.deepEqual(store.scope.view.categories, ['system-1/general'], 'a row press ticks it');
+    await press(document, `${tree} [data-crafting-categories-clear]`);
+    assert.deepEqual(store.scope.view.categories, []);
     const band = '[data-crafting-filter-trigger="time"]';
     await press(document, band);
     await press(document, '[data-crafting-filter-option="60"]');

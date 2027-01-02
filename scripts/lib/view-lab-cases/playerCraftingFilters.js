@@ -18,6 +18,15 @@ const FILTER_TAG_SOURCES = [
   ...FILTER_SOURCES,
   /^src\/ui\/svelte\/apps\/crafting\/(?:ActiveFilterTags|FilterNoMatch|CraftingLayout|RecipeListRow|timeBandLabels)/,
 ];
+const TREE_SOURCES = [
+  ...FILTER_TAG_SOURCES,
+  /^src\/ui\/svelte\/apps\/crafting\/(?:CraftingCategoryTree|CraftingFilters|categoryTreeWords)/,
+  /^src\/ui\/model\/playerCategoryTree\.js$/,
+  /^src\/ui\/svelte\/util\/treeTableIds\.js$/,
+];
+const TREE = '[data-crafting-category-tree]';
+// More than four systems fold, each under its own card, closed until it holds a tick.
+const SYSTEM = (id) => `${TREE} [data-crafting-category-system="${id}"]`;
 
 // A window cannot go below 1024px, so the layout's container is held at a 700px window's content width.
 const NARROW = { selector: '.crafting-view-container', width: 628 };
@@ -92,6 +101,36 @@ export const CASES = Object.freeze([
     ],
     expectSelector: '[data-crafting-filter-tags] [data-crafting-filter-tag]',
     kinds: ['player', 'crafting'],
+  }),
+  // One subcategory ticked, so its category draws part-ticked, and a whole category in another
+  // system, each a tag above the list.
+  filterCase({
+    id: 'player-crafting-category-tree',
+    label: 'Player app — Crafting category tree with a part-ticked category and tags',
+    sourceMatches: TREE_SOURCES,
+    steps: [
+      { selector: `${SYSTEM('lab-smithing')} .fabricate-disclosure-head` },
+      { selector: `${SYSTEM('lab-smithing')} [data-tree-table-row][data-level="2"] input` },
+      { selector: `${SYSTEM('lab-glasswork')} .fabricate-disclosure-head` },
+      {
+        selector: `${SYSTEM('lab-glasswork')} [data-tree-table-row][data-level="1"] .fabricate-tree-table-label`,
+      },
+    ],
+    expectSelector: '[data-crafting-filter-tags] [data-crafting-filter-tag="category"]',
+  }),
+  filterCase({
+    id: 'player-crafting-category-tree-drawer-700',
+    label: 'Player app — Crafting category tree in the 700px drawer, a category part-ticked',
+    sourceMatches: TREE_SOURCES,
+    steps: [
+      NARROW,
+      { selector: '[data-crafting-browse]' },
+      { selector: `${SYSTEM('lab-smithing')} .fabricate-disclosure-head` },
+      { selector: `${SYSTEM('lab-smithing')} [data-tree-table-row][data-level="2"] input` },
+    ],
+    position: { width: 1024, height: 800 },
+    kinds: ['player', 'crafting', 'responsive'],
+    expectSelector: `${SYSTEM('lab-smithing')} input:indeterminate`,
   }),
   filterCase({
     id: 'player-crafting-library-none-match',

@@ -212,14 +212,24 @@
   const filters = $derived({
     systemFilter: store?.systemFilter ?? null,
     systems: store?.availableSystems ?? [],
-    categoryFilter: store?.categoryFilter ?? null,
     categories: store?.availableCategories ?? [],
+    categoryTree: store
+      ? {
+          shape: store.categoryShape,
+          counts: store.categoryCounts,
+          ticked: store.categoryTicks,
+          folds: store.categoryFolds,
+          systemImages,
+          readinessCounted: !(store.show ?? []).some((key) => key !== 'favourites'),
+        }
+      : null,
     show: store?.show ?? [],
     timeBands: store?.timeBands ?? [],
     counts: store?.filterCounts ?? null,
     active: store?.filtersActive === true,
     onSystemChange: (systemId) => store?.setSystemFilter(systemId),
-    onCategoryChange: (category) => store?.setCategoryFilter(category),
+    onCategoriesChange: (ids) => store?.setCategories(ids),
+    onCategoryFold: (id, open) => store?.setCategoryFolded(id, open),
     onShowChange: (keys) => store?.setShow(keys),
     onTimeChange: (bands) => store?.setTimeBands(bands),
     onClearAll: () => store?.clearFilters(),
@@ -601,6 +611,7 @@
             tags={filterTags}
             tagSystems={filters.systems}
             tagCategories={filters.categories}
+            tagCategoryShape={store?.categoryShape ?? null}
             arrangement={store?.arrangement ?? null}
             suggestions={store?.filterSuggestions ?? []}
             showTime={(store?.timeBands ?? []).length > 0}

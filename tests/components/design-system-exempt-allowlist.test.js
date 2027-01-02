@@ -49,6 +49,7 @@ const ALLOWLIST = Object.freeze({
     '.crafting-detail-pane:not(.has-summary) .crafting-detail-pane-body :global([data-recipe-header]) padding-inline-end: 40px': 1,
   },
   'src/ui/svelte/apps/crafting/ActiveFilterTags.svelte': { '<script': 1 },
+  'src/ui/svelte/apps/crafting/CraftingCategoryTree.svelte': { '<script': 1 },
   'src/ui/svelte/apps/crafting/CraftingFilters.svelte': { '<script': 1 },
   'src/ui/svelte/apps/crafting/FilterNoMatch.svelte': { '<script': 1 },
   'src/ui/svelte/apps/crafting/RecipeListRow.svelte': { '<script': 1 },

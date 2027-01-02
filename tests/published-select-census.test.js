@@ -84,7 +84,6 @@ const SELECT_DRAWN = new Set([
 
 /** The classes under which a rule redraws a select of Fabricate's own; no extension target sits in one. */
 const SELECT_ANCESTORS = new Set([
-  'crafting-browser-filter-category',
   'crafting-browser-filter-system',
   'crafting-filter-field',
   'fab-bulk-edit-select',

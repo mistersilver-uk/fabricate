@@ -522,6 +522,92 @@ describe('TreeTable', () => {
       assert.deepEqual(calls, [['guild', true]]);
     });
 
+    it('draws a part-ticked box and checks a row from its press without onSelectRow', async () => {
+      const { calls, record } = recorder();
+      const target = await mount({
+        checkable: true,
+        checkedIds: ['bounty'],
+        mixedIds: ['work'],
+        onCheck: record,
+      });
+      const work = boxOf(rowOf(target, 'work'));
+      assert.deepEqual([work.indeterminate, work.checked], [true, false], 'part-ticked');
+      assert.equal(boxOf(rowOf(target, 'learn')).indeterminate, false);
+      work.click();
+      flushSync();
+      rowOf(target, 'travel').querySelector('.fabricate-tree-table-label').click();
+      flushSync();
+      chevronOf(rowOf(target, 'learn')).click();
+      flushSync();
+      assert.deepEqual(
+        calls,
+        [
+          ['work', true],
+          ['travel', true],
+        ],
+        'a chevron press checks nothing'
+      );
+    });
+
+    it('ticks with Enter and lights the row on hover when nothing selects it', async () => {
+      const { calls, record } = recorder();
+      const target = await mount({ checkable: true, onCheck: record });
+      assert.equal(
+        target.querySelector('.fabricate-tree-table').classList.contains('is-check-rows'),
+        true
+      );
+      rowOf(target, 'travel').focus();
+      press(rowOf(target, 'travel'), 'Enter');
+      assert.deepEqual(calls, [['travel', true]]);
+    });
+
+    it('draws a plain frame with no child chip, a spoken header and each label’s full name as its tooltip', async () => {
+      const target = await mount({ frame: 'plain', checkable: true });
+      const root = target.querySelector('.fabricate-tree-table');
+      assert.equal(root.classList.contains('is-plain'), true);
+      assert.equal(Boolean(rowOf(target, 'work').querySelector('.manager-chip')), false);
+      assert.equal(target.querySelectorAll('[role="columnheader"]').length, COLUMNS.length + 1);
+      const label = rowOf(target, 'bounty').querySelector('.fabricate-tree-table-label');
+      assert.equal(label.dataset.tooltipText === label.textContent.trim(), true);
+      const named = rowOf(target, 'work').getAttribute('aria-labelledby').split(' ');
+      assert.equal(
+        named.some((id) => id.endsWith('-count')),
+        false,
+        'no chip, so the name reads none'
+      );
+    });
+
+    it('keeps the default frame for any other frame value', async () => {
+      const target = await mount({ frame: 'fancy' });
+      assert.equal(
+        target.querySelector('.fabricate-tree-table').classList.contains('is-plain'),
+        false
+      );
+      assert.equal(Boolean(rowOf(target, 'work').querySelector('.manager-chip')), true);
+    });
+
+    it('reads a figure by a cellLabel function and hides the drawn figure', async () => {
+      const columns = [
+        COLUMNS[0],
+        {
+          key: 'uses',
+          label: 'Activities',
+          cell: 'figure',
+          cellLabel: (value) => `used ${value} times`,
+        },
+      ];
+      const target = await mount({ columns });
+      const cell = rowOf(target, 'travel').querySelector('.fabricate-tree-table-cell.is-mono');
+      assert.equal(cell.querySelector('[aria-hidden="true"]')?.textContent, '4');
+      assert.equal(cell.querySelector('.visually-hidden')?.textContent.includes('4'), true);
+    });
+
+    it('lays a compact table’s check and tree tracks narrower', async () => {
+      const target = await mount({ checkable: true, density: 'compact' });
+      const tracks = grid(target).style.getPropertyValue('--fab-tree-table-columns');
+      assert.ok(tracks.startsWith('28px minmax(96px'), tracks);
+    });
+
     it('leaves a key aimed at a control inside the row to that control', async () => {
       const { calls, record } = recorder();
       const target = await mount({ checkable: true, onCheck: record });

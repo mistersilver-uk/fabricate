@@ -36,12 +36,12 @@ It cannot be renamed, moved, switched off, deleted or given children, but you ca
 Players see the result in the recipe browser on the **Crafting** tab.
 A recipe in a custom category shows the category as a small label, and a recipe in **General** shows none.
 The label names the recipe's own category, never its parent.
-A **Category** filter lets a player narrow the list to one category.
-It offers each category that appears among the recipes that player can see, and the parent of each, with **General** last.
-A child is indented under its parent in the list and reads **Parent › Child** once chosen.
-Choosing a parent shows the recipes in it and in its children.
-**All categories** shows everything again.
-When the player can see recipes from several crafting systems, a category sits under a parent only where every system that uses it agrees on that parent, and is at the top level otherwise.
+The **Categories** tree in the left column lets a player narrow the list to one or more categories.
+It draws each crafting system's categories in your order, with **General** last, and only categories that hold a recipe that player can see.
+Each row counts the recipes in it that the player can craft now and all the recipes in it.
+Ticking a parent ticks its children, and ticking a child leaves its parent part-ticked.
+A player can tick categories in several systems at once, and the list shows a recipe in any of them.
+**Untick all** shows everything again.
 
 ### Arrange the tree
 

@@ -65,7 +65,12 @@ describe('craftingLibraryFilters matching', () => {
     ['Favourites alone', { show: ['favourites'] }, ['barkskin', 'dagger']],
     ['Favourites narrows a readiness tick', { show: ['almost', 'favourites'] }, ['barkskin']],
     ['a system', { systemId: 'smithing' }, ['dagger']],
-    ['a category', { category: 'oils' }, ['elixir']],
+    ['a ticked category', { categories: ['alchemy/oils'] }, ['elixir']],
+    [
+      'ticked categories across systems combine',
+      { categories: ['alchemy/oils', 'cooking/potions'] },
+      ['cordial', 'elixir'],
+    ],
     ['one band', { times: ['30'] }, ['antitoxin']],
     [
       'neighbouring bands combine',
@@ -129,7 +134,11 @@ describe('craftingLibraryFilters counts', () => {
   });
 
   it('agrees with the list for every single option across a mixed listing', () => {
-    const filters = { search: 'a', show: ['almost', 'favourites'], category: 'potions' };
+    const filters = {
+      search: 'a',
+      show: ['almost', 'favourites'],
+      categories: ['alchemy/potions'],
+    };
     const answer = counts(filters);
     for (const band of TIME_BANDS) {
       assert.equal(answer.times.byBand[band.id], listed({ ...filters, times: [band.id] }).length);
@@ -227,7 +236,7 @@ describe('craftingLibraryFilters normalizing', () => {
     for (const change of [
       { search: 'a' },
       { systemId: 's' },
-      { category: 'c' },
+      { categories: ['s/c'] },
       { show: ['almost'] },
       { times: ['0'] },
     ]) {

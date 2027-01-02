@@ -304,24 +304,24 @@ describe('Filter recipes on the mounted crafting view', () => {
     const { store } = await mountWithStore([], () => FILED);
     await settle();
     const epoch = store.listEpoch;
-    store.setCategoryFilter('blades');
+    store.setCategories(['sys-a/blades']);
     flushSync();
     assert.equal(store.listEpoch, epoch + 1);
     store.setSystemFilter('sys-a');
     flushSync();
-    assert.deepEqual([store.systemFilter, store.categoryFilter], ['sys-a', 'blades']);
+    assert.deepEqual([store.systemFilter, store.categoryTicks], ['sys-a', ['sys-a/blades']]);
     assert.deepEqual(visible(store), ['dagger']);
 
     store.clearFilters();
     flushSync();
-    assert.deepEqual([store.systemFilter, store.categoryFilter], [null, null]);
+    assert.deepEqual([store.systemFilter, store.categoryTicks], [null, []]);
     assert.equal(store.filtersActive, false);
     assert.equal(visible(store).length, FILED.length);
   });
 
   for (const [name, choose] of [
     ['system', (store) => store.setSystemFilter('sys-a')],
-    ['category', (store) => store.setCategoryFilter('blades')],
+    ['category', (store) => store.setCategories(['sys-a/blades'])],
   ]) {
     it(`reads a chosen ${name} the listing no longer offers as none`, async () => {
       let listed = FILED;

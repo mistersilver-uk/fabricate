@@ -53,13 +53,13 @@ describe('activeFilterTags', () => {
       filters({
         show: ['craftable'],
         systemId: 'alchemy',
-        category: 'potions',
+        categories: ['alchemy/potions', 'alchemy/oils'],
         times: ['0', '120'],
       })
     );
     assert.deepEqual(
       tags.map((tag) => tag.kind),
-      ['show', 'system', 'category', 'time', 'time'],
+      ['show', 'system', 'category', 'category', 'time', 'time'],
       'two separate time runs are two tags'
     );
     assert.equal(libraryFilterCount(filters({ systemId: 'alchemy', times: ['0', '120'] })), 3);
@@ -72,14 +72,17 @@ describe('withoutFilter', () => {
       search: 'a',
       show: ['craftable', 'favourites'],
       systemId: 'alchemy',
-      category: 'potions',
+      categories: ['alchemy/potions', 'alchemy/oils'],
       times: ['0', '30', '240'],
     });
     assert.deepEqual(withoutFilter(all, { kind: 'search' }).search, '');
     assert.deepEqual(withoutFilter(all, { kind: 'show', id: 'craftable' }).show, ['favourites']);
     assert.deepEqual(withoutFilter(all, { kind: 'ready' }).show, ['favourites']);
     assert.equal(withoutFilter(all, { kind: 'system' }).systemId, null);
-    assert.equal(withoutFilter(all, { kind: 'category' }).category, null);
+    assert.deepEqual(withoutFilter(all, { kind: 'system' }).categories, [], 'its ticks go with it');
+    assert.deepEqual(withoutFilter(all, { kind: 'category', ids: ['alchemy/oils'] }).categories, [
+      'alchemy/potions',
+    ]);
     assert.deepEqual(withoutFilter(all, { kind: 'time', ids: ['0', '30'] }).times, ['240']);
     assert.deepEqual(all.show, ['craftable', 'favourites']);
   });
@@ -146,12 +149,13 @@ describe('filterSuggestions', () => {
       search: 'abc',
       show: ['craftable', 'favourites'],
       systemId: 'alchemy',
-      category: 'potions',
+      categories: ['alchemy/potions'],
       times: ['0'],
     });
     const favourites = rows.filter((entry) => entry.id !== 'no-favourite').map((entry) => entry.id);
     const kinds = ['search', 'ready', 'show', 'system', 'category', 'time'].filter((kind) => {
-      const tag = kind === 'show' ? { kind, id: 'favourites' } : { kind, ids: ['0'] };
+      const ids = kind === 'category' ? ['alchemy/potions'] : ['0'];
+      const tag = kind === 'show' ? { kind, id: 'favourites' } : { kind, ids };
       return filterLibrary(rows, withoutFilter(all, tag), favourites).length > 0;
     });
     assert.equal(kinds.length, 6, 'the fixture really holds six separate narrowings');

@@ -125,7 +125,10 @@ const CRAFTING_STORE_SHAPE = {
     'availableCategories',
     'availableSystems',
     'canEditFavourites',
-    'categoryFilter',
+    'categoryCounts',
+    'categoryFolds',
+    'categoryShape',
+    'categoryTicks',
     'craftInFlight',
     'error',
     'essenceScopeKey',
@@ -184,7 +187,8 @@ const CRAFTING_STORE_SHAPE = {
     'reorderProgressiveStage',
     'resetStageOrder',
     'select',
-    'setCategoryFilter',
+    'setCategories',
+    'setCategoryFolded',
     'setShoppingQuantity',
     'setEssenceAllocation',
     'setFilters',
@@ -215,7 +219,7 @@ describe('craftingStore', () => {
     compiler.cleanup();
   });
 
-  it('returns exactly the 75 public members the crafting view reads, each still a getter', () => {
+  it('returns exactly the 79 public members the crafting view reads, each still a getter', () => {
     const store = createCraftingStore({ services: makeServices().services });
     const shape = expectedMemberKinds(CRAFTING_STORE_SHAPE);
 
@@ -638,7 +642,7 @@ describe('craftingStore', () => {
 
     store.setSearch('iron');
     store.setSystemFilter('sys-a');
-    store.setCategoryFilter('weapons');
+    store.setCategories(['sys-a/weapons']);
     flushSync();
 
     assert.deepEqual(

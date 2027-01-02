@@ -1,11 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import {
-  matchesCategory,
-  offeredCategory,
-  playerCategoryOptions,
-} from '../src/ui/model/playerCategoryFilter.js';
+import { playerCategoryOptions } from '../src/ui/model/playerCategoryFilter.js';
 
 /** A listing summary: `[systemId, category, categoryParent, categoryRank]`, labelled by name. */
 const row = ([systemId, category, categoryParent = '', categoryRank = 0]) => ({
@@ -99,24 +95,5 @@ describe('playerCategoryOptions', () => {
     const [parent, child] = playerCategoryOptions([row(['a', 'Blades', 'Smithing', 1])]);
     assert.deepEqual(parent, { id: 'smithing', name: 'Smithing', level: 0, parentName: '' });
     assert.deepEqual(child, { id: 'blades', name: 'Blades', level: 1, parentName: 'Smithing' });
-  });
-});
-
-describe('the category filter match', () => {
-  const options = playerCategoryOptions([row(['a', 'Blades', 'Smithing', 1])]);
-
-  it('reads a filter no longer offered as none, and an offered one by its folded key', () => {
-    assert.deepEqual(
-      ['SMITHING', 'Tinctures', '', null].map((filter) => offeredCategory(options, filter)),
-      ['smithing', null, null, null]
-    );
-  });
-
-  it('matches a recipe filed under the category or under a child of it', () => {
-    const blade = row(['a', 'Blades', 'Smithing', 1]);
-    assert.deepEqual(
-      ['smithing', 'blades', 'tinctures'].map((key) => matchesCategory(blade, key)),
-      [true, true, false]
-    );
   });
 });

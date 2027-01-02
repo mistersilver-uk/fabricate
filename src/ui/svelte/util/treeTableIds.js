@@ -1,6 +1,7 @@
 /**
  * `TreeTable`'s element ids under one stem: each row's, the parts its name and its description
- * read, and its data cells'; and the grid's column template.
+ * read, and its data cells'; the grid's column templates and style; and the small layout reads the
+ * component draws from: a guide's classes, the tab stop and whether the heading line has words.
  */
 import {
   HIDE_BELOW_RUNGS,
@@ -12,8 +13,11 @@ import {
 import { isParent } from './treeTableRows.js';
 import { ownText as own } from './treeTableWords.js';
 
-/** The ids of a table whose ids start at `stem`, drawing `drawn` with its tree at `treeColumn`. */
-export function treeTableIds(stem, drawn, treeColumn) {
+/**
+ * The ids of a table whose ids start at `stem`, drawing `drawn` with its tree at `treeColumn`;
+ * a row's name reads its child count only while `chip` draws one.
+ */
+export function treeTableIds(stem, drawn, treeColumn, chip = true) {
   const row = (key) => `${stem}-${encodeIdPart(key)}`;
   const label = (key) => `${row(key)}-_`;
   const lock = (key) => `${row(key)}-lock`;
@@ -33,7 +37,7 @@ export function treeTableIds(stem, drawn, treeColumn) {
       [
         label(node.id),
         node.row.locked === true && lock(node.id),
-        isParent(node) && count(node.id),
+        chip && isParent(node) && count(node.id),
         own(node.row.sub) && sub(node.id),
       ]
         .filter(Boolean)
@@ -55,13 +59,16 @@ const trackOf = (width) => (/^[\w.%\s,()*+/-]+$/u.test(own(width)) ? own(width).
 
 /** The width of the tree column's readable minimum, below which the table scrolls instead. */
 export const TREE_COLUMN_MIN = '152px';
+/** A compact table's floor, for a narrow column: a child's indent and a short name. */
+export const COMPACT_TREE_COLUMN_MIN = '96px';
 
 /** The grid's column template at a table `width`: a column whose rung is above it has no track. */
-function tracksAt(drawn, treeColumn, checkable, width) {
+function tracksAt(drawn, treeColumn, checkable, width, compact) {
+  const floor = compact ? COMPACT_TREE_COLUMN_MIN : TREE_COLUMN_MIN;
   return [
-    checkable ? '36px' : '',
+    checkable ? (compact ? '28px' : '36px') : '',
     ...drawn.map((column, index) => {
-      if (index === treeColumn) return `minmax(${TREE_COLUMN_MIN}, 1fr)`;
+      if (index === treeColumn) return `minmax(${floor}, 1fr)`;
       return hideBelowOf(column, index) > width ? '' : trackOf(column.width);
     }),
   ]
@@ -73,8 +80,8 @@ function tracksAt(drawn, treeColumn, checkable, width) {
 export const rungClassesOf = (drawn) => drawn.map(hideBelowClass);
 
 /** The grid's templates by the rung that selects each, and `full` for a table wider than all. */
-export function gridTracksOf(drawn, treeColumn, checkable) {
-  const rung = (width) => tracksAt(drawn, treeColumn, checkable, width);
+export function gridTracksOf(drawn, treeColumn, checkable, compact = false) {
+  const rung = (width) => tracksAt(drawn, treeColumn, checkable, width, compact);
   const hides = drawn.some(hideBelowOf);
   return {
     full: rung(Infinity),
@@ -82,6 +89,32 @@ export function gridTracksOf(drawn, treeColumn, checkable) {
   };
 }
 
+/** The grid's style: its column templates as custom properties, one per `hideBelow` rung in use. */
+export function gridStyleOf(drawn, treeColumn, checkable, compact = false) {
+  const tracks = gridTracksOf(drawn, treeColumn, checkable, compact);
+  const declared = [
+    ['', tracks.full],
+    ...HIDE_BELOW_RUNGS.map((at) => [`-below-${at}`, tracks[at]]),
+  ];
+  return declared
+    .filter(([, value]) => value)
+    .map(([suffix, value]) => `--fab-tree-table-columns${suffix}: ${value}`)
+    .join('; ');
+}
+
+/** A child's guide line: the first opens it and the last closes it. */
+export const guideClassOf = (node) =>
+  ['fabricate-tree-table-guide', node.posinset === 1 && 'is-first', node.last && 'is-last']
+    .filter(Boolean)
+    .join(' ');
+
+/** The row holding the tab stop: the first of `keys` still shown, else the first row. */
+export const tabStopOf = (shown, keys) =>
+  keys.find((key) => shown.some((node) => node.id === key)) ?? shown[0]?.id ?? '';
+
 /** The class an end-aligned column writes: its own `align`, else a figure's end. */
 export const endClassOf = (column) =>
   (column.align ?? (cellKind(column) === 'figure' ? 'end' : '')) === 'end' && 'is-align-end';
+
+/** Whether a table's heading or count gives its heading line words; its slots are the component's. */
+export const headShown = (heading, count) => Boolean(own(heading) || own(String(count ?? '')));

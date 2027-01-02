@@ -3528,6 +3528,9 @@ Each group states the accepted values of every key that entry publishes.
   - `checkable` draws a check column, a box at the start of each row.
   - `checkedIds` is an array of the checked rows' `id`s.
   - `onCheck` is a callback, called with two arguments, the row's `id` and the checked state asked for, on a press of its box or on Space on its row; the box's press never selects the row, and the box shows `checkedIds` until an `update` passes the new one.
+  - `mixedIds` is an array of the `id`s of rows whose box draws part-ticked, the native indeterminate state, for a parent with some of its children checked; a press on such a box asks for checked.
+    A Fabricate that predates `mixedIds` refuses it with `"mixedIds" is not a data attribute`, and `describe('TreeTable').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
+  - Without `onSelectRow`, a press anywhere on a row but its chevron checks it as a press of its box does, so the whole row is the box's pointer target, and Enter on the row checks it as Space does; the row takes the pointer cursor and lights on hover.
   - `checkLabel` is final display text naming the check column, which with each row's `label` names its box; `''` keeps Fabricate's own words.
   - `childCountTemplate` is a final display text template for a parent's child count chip, `{count}` filled with its number of children, as "{count} children", or a pair `{ one, other }` whose `one` is drawn for a single child; `''` keeps Fabricate's own words.
   - `lockedLabel` is final display text a locked row says beside its lock glyph; `''` keeps Fabricate's own words.
@@ -3542,7 +3545,9 @@ Each group states the accepted values of every key that entry publishes.
   - `empty` is `{ icon, title, hint, action }`, the panel drawn when no row is, its `action` a `{ label }` drawn as a button only while `onEmptyAction` is passed.
   - `onEmptyAction` is a callback, called with no argument on a press of that button.
   - `idStem` begins each row's element id, the stem and the row's `id` joined by `-`, the `id` writing each byte of a character outside `[A-Za-z0-9]` as `_` and two hex digits; with none, Fabricate's own instance id is the stem.
-  - `density` is `'default'`, 38px rows, or `'compact'`, 30px rows.
+  - `density` is `'default'`, 38px rows, or `'compact'`, 30px rows with a 28px check column and a tree column that narrows to 96px before the table scrolls sideways, for a narrow side column.
+  - `frame` is `'default'` or `'plain'` and defaults to `'default'`: `'plain'` draws no border, ground or row rules, so the table sits on its container's ground, keeps its column header for assistive technology but does not draw it, draws no child count chip, and gives each row's label its full text as a tooltip, for a narrow list whose names may clip; any other value draws the default frame.
+    A Fabricate that predates `frame` refuses it with `"frame" is not a data attribute`, and `describe('TreeTable').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
   - `reorderable`, `false` by default, lets each row that is not `locked` move: a grip leads it, a drag from that grip selects the row and drops it beside a row, into a top-level row, or on the top-level zones drawn over the column header and under the last row while the dragged row may end the top level, and Alt with Up or Down steps it among its siblings.
     While a top-level row that may not end the top level is dragged, the header zone draws refused, and a child that may not draws no zone; with `reparent` a drop over a child row's check column or grip track takes the dragged row out to the top level after that child's parent.
     A locked row draws an empty grip track, and Alt with an arrow moves it nowhere.

@@ -99,6 +99,9 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/svelte/actions/watchFocusable.js',
     'src/ui/model/playerCategoryFilter.js',
     'src/ui/svelte/apps/crafting/timeBandLabels.js',
+    // The category tree's model and its words.
+    'src/ui/model/playerCategoryTree.js',
+    'src/ui/svelte/apps/crafting/categoryTreeWords.js',
     // The scope pages' list model, the favourites' move, and the favourites' undo.
     'src/ui/model/recipeScopeList.js',
     // The workshop's shelves, pages, cards and the shelf's scrolling.
@@ -235,6 +238,8 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/svelte/apps/crafting/FilterNoMatch.svelte',
     'src/ui/svelte/apps/crafting/CraftingFilters.svelte',
     'src/ui/svelte/apps/crafting/CraftingFilterPicker.svelte',
+    'src/ui/svelte/apps/crafting/CraftingCategoryTree.svelte',
+    'src/ui/svelte/components/TreeTable.svelte',
     'src/ui/svelte/apps/crafting/RecipeScopePage.svelte',
     'src/ui/svelte/apps/crafting/FavouritesPage.svelte',
     // The workshop landing page, its scope pages and cards, and the shelf that holds them.

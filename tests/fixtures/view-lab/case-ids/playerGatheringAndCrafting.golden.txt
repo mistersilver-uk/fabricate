@@ -77,7 +77,6 @@ player-crafting-routed-tier-choices
 player-crafting-results-sole-choice
 player-crafting-results-up-to
 player-crafting-authority-blocked
-player-crafting-category-filter-list
 player-crafting-favourites
 player-crafting-sources-picker
 player-crafting-ingredient-routed

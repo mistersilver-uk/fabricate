@@ -1379,6 +1379,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           onSelectRow: { kind: 'callback', required: false },
           checkable: optional,
           checkedIds: optional,
+          mixedIds: optional,
           onCheck: { kind: 'callback', required: false },
           ...Object.fromEntries(
             ['checkLabel', 'childCountTemplate', 'lockedLabel', 'guides', 'heading', 'count'].map(
@@ -1389,6 +1390,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           onEmptyAction: { kind: 'callback', required: false },
           idStem: optional,
           density: optional,
+          frame: optional,
           reorderable: optional,
           onReorder: { kind: 'callback', required: false },
           ...Object.fromEntries(

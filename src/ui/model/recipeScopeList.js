@@ -5,13 +5,14 @@
  */
 import {
   activeFilterTags,
+  countCategories,
   filterLibrary,
   countFilterOptions,
   filterSuggestions,
   listedSystems,
 } from './craftingLibraryFilters.js';
 import { sortComparator } from './craftingLibraryOrder.js';
-import { offeredCategory, playerCategoryOptions } from './playerCategoryFilter.js';
+import { categoryTreeShape, offeredCategories } from './playerCategoryTree.js';
 
 export const READY_TABS = Object.freeze(['all', 'craftable', 'almost']);
 export const SCOPE_SORTS = Object.freeze([
@@ -27,7 +28,7 @@ export const NO_SCOPE_VIEW = Object.freeze({
   search: '',
   ready: 'all',
   systemId: null,
-  category: null,
+  categories: Object.freeze([]),
   times: Object.freeze([]),
   sort: 'manual',
   group: 'auto',
@@ -39,20 +40,23 @@ export function scopeSummaries(summaries, ids) {
   return (Array.isArray(ids) ? ids : []).map((id) => byId.get(id)).filter(Boolean);
 }
 
-/** A stored system or category the scope no longer offers reads as none. */
-export function effectiveView(view, held) {
+/**
+ * A stored system the scope no longer offers, or a tick `shape` no longer draws, reads as none.
+ * `shape` is the library's category tree, so the panel draws every category a player sees.
+ */
+export function effectiveView(view, held, shape = categoryTreeShape(held)) {
   const systems = listedSystems(held);
   return {
     ...view,
     systemId: systems.some((system) => system.id === view.systemId) ? view.systemId : null,
-    category: offeredCategory(playerCategoryOptions(held), view.category),
+    categories: offeredCategories(shape, view.categories),
   };
 }
 
 const filtersOf = (view) => ({
   search: view.search,
   systemId: view.systemId,
-  category: view.category,
+  categories: view.categories ?? [],
   show: view.ready === 'all' ? [] : [view.ready],
   times: view.times,
 });
@@ -102,6 +106,9 @@ export const scopeFilters = filtersOf;
 
 /** How many recipes each system and time band would list, over the scope alone. */
 export const scopeCounts = (held, view) => countFilterOptions(held, filtersOf(view));
+
+/** Each category row's figures, over the scope alone. */
+export const scopeCategoryCounts = (held, view) => countCategories(held, filtersOf(view));
 
 /** How many of the Filters panel's groups narrow the list, for the button's count. */
 export const scopeFilterCount = (view) =>

@@ -8,6 +8,7 @@
 import { untrimmedStringOrEmpty } from '../../../utils/scalars.js';
 import { normalizeTimeBands } from '../../model/craftingLibraryFilters.js';
 import { LIBRARY_GROUPS, LIBRARY_SORTS, NO_ARRANGEMENT } from '../../model/craftingLibraryOrder.js';
+import { ticksForSystem } from '../../model/playerCategoryTree.js';
 import { NO_SCOPE_VIEW, READY_TABS, SCOPE_SORTS } from '../../model/recipeScopeList.js';
 
 export function createRecipeScope() {
@@ -33,8 +34,10 @@ export function createRecipeScope() {
     },
     setSearch: (value) => change({ search: untrimmedStringOrEmpty(value) }),
     setReady: (tab) => change({ ready: READY_TABS.includes(tab) ? tab : 'all' }),
-    setSystem: (id) => change({ systemId: idOrNull(id) }),
-    setCategory: (category) => change({ category: idOrNull(category) }),
+    setSystem: (id) =>
+      change({ systemId: idOrNull(id), categories: ticksForSystem(view.categories, idOrNull(id)) }),
+    setCategories: (ids) =>
+      change({ categories: (Array.isArray(ids) ? ids : []).map(String).filter(Boolean) }),
     setTimes: (ids) => change({ times: normalizeTimeBands(ids) }),
     setSort: (sort) => change({ sort: SCOPE_SORTS.includes(sort) ? sort : NO_SCOPE_VIEW.sort }),
     /** A new grouping unfolds every group. */

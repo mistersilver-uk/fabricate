@@ -10,7 +10,8 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `tags` | `activeFilterTags`' answer | `[]` | what to draw; nothing is drawn while it is empty |
-  | `systems`, `categories` | `{ id, name, parentName? }[]` | `[]` | the names a system or category tag reads |
+  | `systems` | `{ id, name }[]` | `[]` | the names a system tag reads |
+  | `categoryShape` | `categoryTreeShape`'s answer or `null` | `null` | the rows a category tag names, with its system's name while no system is chosen and there are several |
   | `clearable` | boolean | `false` | whether Clear all is offered |
 
   Callbacks:
@@ -18,16 +19,16 @@
   - `onClearAll()` — Clear all was pressed.
 -->
 <script>
-  import { CATEGORY_PATH_SEPARATOR } from '../../../model/categoryTreeOptions.js';
   import { localize } from '../../util/foundryBridge.js';
   import Button from '../../components/Button.svelte';
   import Chip from '../../components/Chip.svelte';
+  import { categoryTagName } from './categoryTreeWords.js';
   import { timeRunLabels } from './timeBandLabels.js';
 
   let {
     tags = [],
     systems = [],
-    categories = [],
+    categoryShape = null,
     clearable = false,
     onRemove,
     onClearAll,
@@ -43,14 +44,13 @@
     if (tag.kind === 'show') return localize(SHOW_KEYS[tag.id]);
     if (tag.kind === 'system') return systems.find((entry) => entry.id === tag.id)?.name ?? '';
     if (tag.kind === 'category') {
-      const entry = categories.find((option) => option.id === tag.id);
-      if (!entry) return '';
-      return entry.parentName
-        ? `${entry.parentName}${CATEGORY_PATH_SEPARATOR}${entry.name}`
-        : entry.name;
+      return categoryTagName(categoryShape?.nodes.get(tag.id), localize, named);
     }
     return timeRunLabels(tag.ids ?? [], localize)[0] ?? '';
   }
+  const named = $derived(
+    (categoryShape?.sections.length ?? 0) > 1 && !tags.some((tag) => tag.kind === 'system')
+  );
   const entries = $derived(
     tags.map((tag) => ({ tag, label: labelOf(tag) })).filter((entry) => entry.label !== '')
   );
