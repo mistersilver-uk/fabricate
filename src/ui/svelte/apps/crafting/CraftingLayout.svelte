@@ -10,10 +10,11 @@
   | `element` | bindable element | `null` | the layout's root, for the view's focus and Escape helpers |
   | `showPane` | boolean | `false` | whether the details pane is drawn |
   | `onkeydown` | function | `null` | the view's own key handler, run after the drawer has had its Escape |
+  | `bleed` | boolean | `false` | the page runs to the top bar and the bottom edge and insets itself, so what scrolls slides under them; its Browse button is then the page's own, drawn where it places the `browse` snippet |
 
   Snippets:
   - `column(closeDrawer)` — the left column's body; `closeDrawer()` closes the drawer after a page is chosen.
-  - `page` — the main page.
+  - `page(browse)` — the main page; `browse` draws the Browse button, which only a narrow layout shows, for a page that bleeds and so places it in its own header.
   - `pane(narrow)` — the details pane's body, told whether one pane shows at a time.
   - `notice` — optional; drawn in its own row under the page, so it covers neither the page nor the
     details pane, and inert with the rest of the window while the drawer is open.
@@ -33,6 +34,7 @@
   let {
     element = $bindable(null),
     showPane = false,
+    bleed = false,
     onkeydown = null,
     column,
     page,
@@ -95,6 +97,21 @@
   }
 </script>
 
+{#snippet browseButton()}
+  <span class="crafting-view-browse">
+    <Button
+      bind:element={browse}
+      role="ghost"
+      icon="fas fa-bars"
+      aria-expanded={drawerShown}
+      data-crafting-browse=""
+      onclick={openDrawer}
+    >
+      {localize('FABRICATE.App.Crafting.Column.Browse')}
+    </Button>
+  </span>
+{/snippet}
+
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="crafting-view-container" bind:this={element} onkeydown={onRootKeydown}>
   <div
@@ -114,22 +131,14 @@
 
     <div
       class="crafting-view-column crafting-view-page"
+      class:is-bleed={bleed}
       data-crafting-page
       inert={drawerShown || pageHidden}
     >
-      <div class="crafting-view-bar">
-        <Button
-          bind:element={browse}
-          role="ghost"
-          icon="fas fa-bars"
-          aria-expanded={drawerShown}
-          data-crafting-browse=""
-          onclick={openDrawer}
-        >
-          {localize('FABRICATE.App.Crafting.Column.Browse')}
-        </Button>
-      </div>
-      {@render page()}
+      {#if !bleed}
+        <div class="crafting-view-bar">{@render browseButton()}</div>
+      {/if}
+      {@render page(browseButton)}
     </div>
 
     {#if showPane}
@@ -207,6 +216,11 @@
     padding: var(--fab-space-4);
   }
 
+  /* A page that bleeds insets itself, so its scroll area reaches the top bar and the bottom edge. */
+  .crafting-view-page.is-bleed {
+    padding: 0;
+  }
+
   .crafting-view-pane {
     grid-area: 1 / 3 / -1;
     border-left: 1px solid var(--fab-border);
@@ -219,6 +233,7 @@
   }
 
   .crafting-view-bar,
+  .crafting-view-browse,
   .crafting-view-scrim {
     display: none;
   }
@@ -252,6 +267,10 @@
     .crafting-view-bar {
       display: flex;
       padding-bottom: var(--fab-space-3);
+    }
+
+    .crafting-view-browse {
+      display: inline-flex;
     }
 
     .crafting-view-column-left {

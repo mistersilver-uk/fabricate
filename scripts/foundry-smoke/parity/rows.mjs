@@ -16,6 +16,7 @@ import {
   PLAYER_SIZE,
   craftingSection,
   leaveEditors,
+  openCraftingLibrary,
   openPlayerApp,
   previewAs,
   recipeTab,
@@ -1229,8 +1230,9 @@ async function chatLog(c, note) {
   return { page: c.gm, root: '#sidebar', size: null, note: `Chat log: ${note}.` };
 }
 
-/** Select `recipeId` in the open Crafting tab and wait for its detail. */
+/** Open the library, select `recipeId` in the Crafting tab and wait for its detail. */
 async function craftingRecipe(c, recipeId) {
+  await openCraftingLibrary(c.player.locator(PLAYER_APP));
   await c.player
     .locator(
       `${PLAYER_APP} .crafting-recipe-row[data-recipe-id="${recipeId}"] .crafting-recipe-row-main`

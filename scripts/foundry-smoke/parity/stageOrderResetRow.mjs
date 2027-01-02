@@ -21,7 +21,14 @@
 
 import { heldItems, restoreHeldItems } from './d100FailureAwardRow.mjs';
 import { restoring, seeded, SPEC } from './gatheringNav.mjs';
-import { closeApplication, MANAGER, openPlayerApp, PLAYER_APP, PLAYER_SIZE } from './nav.mjs';
+import {
+  closeApplication,
+  MANAGER,
+  openCraftingLibrary,
+  openPlayerApp,
+  PLAYER_APP,
+  PLAYER_SIZE,
+} from './nav.mjs';
 import { ROW } from './playerModeFactRows.mjs';
 import {
   drawnSteps,
@@ -290,6 +297,7 @@ async function craftAtOnce(c, seeded) {
   await c.player.evaluate(putOrders, { setting: ORDER_SETTING, orders });
   await c.player.evaluate(closeApplication, { id: PLAYER_APP.slice(1) });
   await openPlayerApp(c.player, actorId, 'crafting');
+  await openCraftingLibrary(c.player.locator(PLAYER_APP));
   await c.player.locator(`${PLAYER_APP} .crafting-browser-search input`).first().fill(FORGE_RECIPE);
   await c.player
     .locator(

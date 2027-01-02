@@ -122,25 +122,79 @@ async function setupCraftingStoreCompiler(prefix) {
 
 const CRAFTING_STORE_SHAPE = {
   getters: [
-    'availableCategories', 'availableSystems', 'canEditFavourites', 'categoryFilter', 'craftInFlight',
-    'error', 'essenceScopeKey', 'favouriteIds', 'filterCounts', 'filtersActive', 'lastRollResult', 'listing',
-    'loadedOnce', 'loading', 'openSlotId', 'orderAnnouncement', 'orderedProgressiveStages',
-    'listEpoch', 'progressiveOrders', 'railSlots', 'renderedRows', 'search',
-    'selectedCraftability', 'selectedEssenceAllocation', 'selectedIngredientOptions',
-    'selectedIngredientSetId', 'selectedRecipe', 'selectedRecipeId', 'selectedSet',
-    'screen', 'selectedSummary', 'shoppingAggregate', 'shoppingEntries', 'slotAnnouncement', 'stageOrderCustom', 'systemFilter',
-    'show', 'timeBands', 'visibleRecipes', 'worldTimeTick',
+    'availableCategories',
+    'availableSystems',
+    'canEditFavourites',
+    'categoryFilter',
+    'craftInFlight',
+    'error',
+    'essenceScopeKey',
+    'favouriteIds',
+    'filterCounts',
+    'filtersActive',
+    'lastRollResult',
+    'listing',
+    'loadedOnce',
+    'loading',
+    'openSlotId',
+    'orderAnnouncement',
+    'orderedProgressiveStages',
+    'listEpoch',
+    'progressiveOrders',
+    'railSlots',
+    'renderedRows',
+    'search',
+    'selectedCraftability',
+    'selectedEssenceAllocation',
+    'selectedIngredientOptions',
+    'selectedIngredientSetId',
+    'selectedRecipe',
+    'selectedRecipeId',
+    'selectedSet',
+    'screen',
+    'scope',
+    'selectedSummary',
+    'shoppingAggregate',
+    'shoppingEntries',
+    'slotAnnouncement',
+    'stageOrderCustom',
+    'systemFilter',
+    'show',
+    'timeBands',
+    'visibleRecipes',
+    'worldTimeTick',
   ],
   methods: [
-    'addToShoppingList', 'chooseIngredientOption', 'chooseIngredientSet', 'clearFilters', 'clearShoppingList',
-    'craft', 'flushProgressiveOrder', 'load', 'openSlot', 'pickForMe',
-    'removeFromShoppingList', 'reorderProgressiveStage', 'resetStageOrder', 'select', 'setCategoryFilter',
+    'addToShoppingList',
+    'chooseIngredientOption',
+    'chooseIngredientSet',
+    'clearFilters',
+    'clearShoppingList',
+    'craft',
+    'flushProgressiveOrder',
+    'load',
+    'openLibrary',
+    'openScreen',
+    'openSlot',
+    'pickForMe',
+    'removeFromShoppingList',
+    'reorderProgressiveStage',
+    'resetStageOrder',
+    'select',
+    'setCategoryFilter',
     'setShoppingQuantity',
-    'setEssenceAllocation', 'setRenderedRows',
-    'setScreen', 'setSearch', 'setShow', 'setSystemFilter', 'setTimeBands', 'tickWorldTime', 'toggleFavourite',
+    'setEssenceAllocation',
+    'setRenderedRows',
+    'setScreen',
+    'setSearch',
+    'setShow',
+    'setSystemFilter',
+    'setTimeBands',
+    'tickWorldTime',
+    'toggleFavourite',
   ],
   // The favourites and recipe-scope controllers, which the scope pages drive directly.
-  stores: ['favourites', 'scope'],
+  stores: ['favourites'],
 };
 
 describe('craftingStore', () => {
@@ -148,14 +202,16 @@ describe('craftingStore', () => {
   let createCraftingStore;
 
   before(async () => {
-    ({ compiler, createCraftingStore } = await setupCraftingStoreCompiler('fabricate-crafting-store-'));
+    ({ compiler, createCraftingStore } = await setupCraftingStoreCompiler(
+      'fabricate-crafting-store-'
+    ));
   });
 
   after(() => {
     compiler.cleanup();
   });
 
-  it('returns exactly the 68 public members the crafting view reads, each still a getter', () => {
+  it('returns exactly the 70 public members the crafting view reads, each still a getter', () => {
     const store = createCraftingStore({ services: makeServices().services });
     const shape = expectedMemberKinds(CRAFTING_STORE_SHAPE);
 
@@ -163,16 +219,99 @@ describe('craftingStore', () => {
     assert.deepEqual(storeMemberKinds(store), shape);
   });
 
-  it('opens on the library, switches pages, and keeps the page per store', () => {
+  it('opens on the workshop, switches pages, and keeps the page per store', () => {
     const store = createCraftingStore({ services: makeServices().services });
     const other = createCraftingStore({ services: makeServices().services });
-    assert.equal(store.screen, 'library');
+    assert.equal(store.screen, 'workshop');
     store.setScreen('shopping');
     flushSync();
     assert.equal(store.screen, 'shopping');
-    assert.equal(other.screen, 'library', 'another window keeps its own page');
+    assert.equal(other.screen, 'workshop', 'another window keeps its own page');
     store.setScreen('nowhere');
     assert.equal(store.screen, 'library', 'an unknown page is the library');
+    for (const page of ['workshop', 'favourites', 'newly', 'search']) {
+      store.setScreen(page);
+      assert.equal(store.screen, page);
+    }
+  });
+
+  it('starts a scope page over when a link opens it, with the typed search in its field', () => {
+    const store = createCraftingStore({ services: makeServices().services });
+    store.scope.setReady('craftable');
+    store.openScreen('newly');
+    assert.deepEqual(
+      [store.screen, store.scope.view.ready, store.scope.view.sort],
+      ['newly', 'all', 'recent']
+    );
+
+    store.openScreen('search', { search: 'pot' });
+    assert.deepEqual(
+      [store.screen, store.scope.view.search, store.scope.view.sort],
+      ['search', 'pot', 'name']
+    );
+
+    store.openScreen('favourites');
+    assert.deepEqual(
+      [store.screen, store.scope.view.search, store.scope.view.sort],
+      ['favourites', '', 'manual']
+    );
+  });
+
+  it('keeps a scope page as it is when it is opened again or restored by setScreen', () => {
+    const store = createCraftingStore({ services: makeServices().services });
+    store.openScreen('newly');
+    store.scope.setReady('almost');
+    store.openScreen('newly');
+    assert.equal(store.scope.view.ready, 'almost', 'the page it is on is not reset');
+    store.setScreen('workshop');
+    store.setScreen('newly');
+    assert.equal(store.scope.view.ready, 'almost', 'Back restores the page as it was');
+  });
+
+  it('keeps one view per scope page, so Back finds each as it was left', () => {
+    const store = createCraftingStore({ services: makeServices().services });
+    store.openScreen('search', { search: 'pot' });
+    store.openScreen('favourites');
+    store.scope.setReady('craftable');
+    store.openScreen('newly');
+    store.scope.setSort('shortest');
+
+    store.setScreen('favourites');
+    assert.deepEqual([store.scope.view.ready, store.scope.view.search], ['craftable', '']);
+    store.setScreen('search');
+    assert.deepEqual([store.scope.view.search, store.scope.view.ready], ['pot', 'all']);
+    store.setScreen('newly');
+    assert.deepEqual([store.scope.view.sort, store.scope.view.search], ['shortest', '']);
+  });
+
+  it('starts every scope view over when the character changes, and not on a reload', async () => {
+    const { services } = makeServices();
+    let actorId = 'actor-1';
+    services.getSelectedCraftingActorId = () => actorId;
+    const store = createCraftingStore({ services });
+    await store.load();
+    store.openScreen('search', { search: 'pot' });
+    store.openScreen('newly');
+    store.scope.setReady('almost');
+    await store.load(true);
+    assert.equal(store.scope.view.ready, 'almost', 'the same character keeps their view');
+    actorId = 'actor-2';
+    await store.load(true);
+    store.setScreen('search');
+    assert.equal(store.scope.view.search, '');
+    store.setScreen('newly');
+    assert.deepEqual([store.scope.view.ready, store.scope.view.sort], ['all', 'recent']);
+  });
+
+  it('opens the library with only the system and Show ticks a link names', () => {
+    const store = createCraftingStore({ services: makeServices().services });
+    store.setSearch('old');
+    store.setTimeBands(['30']);
+    store.openLibrary({ systemId: 'sys-a', show: ['almost'] });
+    assert.equal(store.screen, 'library');
+    assert.deepEqual([store.search, store.show, store.timeBands], ['', ['almost'], []]);
+    store.openLibrary();
+    assert.deepEqual(store.show, []);
   });
 
   it('load fetches the listing with the current actor + source ids and sets loadedOnce', async () => {
@@ -367,13 +506,23 @@ describe('craftingStore', () => {
     await store.load();
     store.setShow(['favourites']);
     flushSync();
-    assert.deepEqual(store.visibleRecipes.map((entry) => entry.id), ['r1']);
+    assert.deepEqual(
+      store.visibleRecipes.map((entry) => entry.id),
+      ['r1']
+    );
 
     actorId = 'actor-2';
     await store.load();
     flushSync();
-    assert.deepEqual(store.show, ['favourites'], 'the filters are the window’s, not the character’s');
-    assert.deepEqual(store.visibleRecipes.map((entry) => entry.id), ['r2']);
+    assert.deepEqual(
+      store.show,
+      ['favourites'],
+      'the filters are the window’s, not the character’s'
+    );
+    assert.deepEqual(
+      store.visibleRecipes.map((entry) => entry.id),
+      ['r2']
+    );
   });
 
   it('clears every filter for a starting recipe they hide', async () => {
@@ -558,7 +707,7 @@ describe('craftingStore', () => {
     assert.deepEqual(store.favouriteIds, []);
   });
 
-  it("reads the favourites of the character in the top bar, so they change with it", async () => {
+  it('reads the favourites of the character in the top bar, so they change with it', async () => {
     let actorId = 'actor-1';
     const { services } = makeServices({
       listing: { summaries: [recipe('r1', 'Sword')] },
@@ -646,7 +795,10 @@ describe('craftingStore', () => {
     // and the one a positional read gets wrong.
     const { services } = makeServices({
       recipeManager: makeActorEchoingManager(),
-      sourceActors: [{ id: 'lender', items: [] }, { id: 'hero', items: [] }],
+      sourceActors: [
+        { id: 'lender', items: [] },
+        { id: 'hero', items: [] },
+      ],
       actorId: 'hero',
     });
     const store = createCraftingStore({ services });
@@ -843,7 +995,11 @@ describe('craftingStore', () => {
     flushSync();
 
     assert.equal(result.success, false, 'a thrown craft resolves to a failure result');
-    assert.deepEqual(calls.notify, ['Crafting failed.'], 'the generic craft-error message is notified');
+    assert.deepEqual(
+      calls.notify,
+      ['Crafting failed.'],
+      'the generic craft-error message is notified'
+    );
     assert.equal(store.craftInFlight, false, 'a thrown craft never leaves craftInFlight stuck');
     assert.equal(
       calls.listCraftingForActor.length,
@@ -974,7 +1130,11 @@ describe('craftingStore', () => {
         assert.equal(calls.notify.length, 1, `one notification for ${label}`);
         assert.equal(typeof calls.notify[0], 'string', `a string for ${label}`);
         assert.notEqual(calls.notify[0], 'undefined', `never the text "undefined" for ${label}`);
-        assert.equal(typeof store.lastRollResult.r1.message, 'string', `a string message for ${label}`);
+        assert.equal(
+          typeof store.lastRollResult.r1.message,
+          'string',
+          `a string message for ${label}`
+        );
       }
     });
   });
@@ -1036,7 +1196,11 @@ describe('craftingStore', () => {
     store.chooseIngredientOption('g1', { optionIndex: 1 });
     flushSync();
 
-    assert.equal(store.selectedCraftability.marker, 'recomputed', 'override → recomputed craftability');
+    assert.equal(
+      store.selectedCraftability.marker,
+      'recomputed',
+      'override → recomputed craftability'
+    );
     assert.deepEqual(calls.evaluateSelectedSet.at(-1), {
       recipeId: 'r1',
       setId: 'r1-set',
@@ -1110,7 +1274,11 @@ describe('craftingStore', () => {
     store.chooseIngredientOption('g1', { optionIndex: null });
     flushSync();
     assert.deepEqual(store.selectedIngredientOptions, {});
-    assert.equal(store.selectedCraftability.marker, 'baked', 'clearing the last override restores baked');
+    assert.equal(
+      store.selectedCraftability.marker,
+      'baked',
+      'clearing the last override restores baked'
+    );
   });
 
   // Progressive stage order. The ordering COMPOSITION lives here, not in the mounted
@@ -1275,7 +1443,10 @@ describe('craftingStore', () => {
     services.listCraftingForActor = async () => ({
       summaries: [
         recipe('ordered-a', 'Blade', { progressiveStages: STAGES, allowPlayerResultReorder: true }),
-        recipe('ordered-b', 'Shield', { progressiveStages: STAGES, allowPlayerResultReorder: true }),
+        recipe('ordered-b', 'Shield', {
+          progressiveStages: STAGES,
+          allowPlayerResultReorder: true,
+        }),
       ],
     });
     const store = createCraftingStore({ services });
@@ -1424,7 +1595,11 @@ describe('craftingStore', () => {
       name: `Stage ${i + 1}`,
       difficulty,
     }));
-    const thresholds = progressiveStageThresholds({ results: authored, costFor: COST_OF, awardMode });
+    const thresholds = progressiveStageThresholds({
+      results: authored,
+      costFor: COST_OF,
+      awardMode,
+    });
     return authored.map((stage, i) => ({ ...stage, threshold: thresholds[i] }));
   }
 
@@ -1545,7 +1720,10 @@ describe('craftingStore', () => {
     flushSync();
 
     const ordered = store.orderedProgressiveStages;
-    assert.deepEqual(ordered.map((s) => s.id), ['s2', 's3', 's1']);
+    assert.deepEqual(
+      ordered.map((s) => s.id),
+      ['s2', 's3', 's1']
+    );
     assert.equal(ordered[0].threshold, null, 'the skipped stage still has no threshold');
     assert.deepEqual(
       ordered.map((stage) => stage.threshold),
@@ -1595,7 +1773,10 @@ describe('craftingStore', () => {
     flushSync();
 
     const ordered = store.orderedProgressiveStages;
-    assert.deepEqual(ordered.map((stage) => stage.id), ['s3', 's1', 's2']);
+    assert.deepEqual(
+      ordered.map((stage) => stage.id),
+      ['s3', 's1', 's2']
+    );
     assert.deepEqual(
       ordered.map((stage) => stage.threshold),
       [4, 9, 12],
@@ -1785,7 +1966,9 @@ describe('craftingStore check evidence', () => {
   let createCraftingStore;
 
   before(async () => {
-    ({ compiler, createCraftingStore } = await setupCraftingStoreCompiler('fabricate-craft-evidence-'));
+    ({ compiler, createCraftingStore } = await setupCraftingStoreCompiler(
+      'fabricate-craft-evidence-'
+    ));
   });
   after(() => compiler.cleanup());
 
@@ -1804,7 +1987,10 @@ describe('craftingStore check evidence', () => {
 
     await store.craft({ id: 'r1' });
     flushSync();
-    assert.ok(!Object.hasOwn(store.lastRollResult, 'r1'), 'no stale roll stands beside the refusal');
+    assert.ok(
+      !Object.hasOwn(store.lastRollResult, 'r1'),
+      'no stale roll stands beside the refusal'
+    );
     assert.deepEqual(calls.notify, ['The check cannot roll.'], 'the refusal is what is shown');
   });
 
@@ -1817,10 +2003,16 @@ describe('craftingStore check evidence', () => {
     const store = createCraftingStore({ services });
     await store.craft({ id: 'r1' });
     flushSync();
-    assert.ok(Boolean(store.lastRollResult.r1), 'positive control: the first craft recorded a result');
+    assert.ok(
+      Boolean(store.lastRollResult.r1),
+      'positive control: the first craft recorded a result'
+    );
     await store.craft({ id: 'r1' });
     flushSync();
-    assert.ok(!Object.hasOwn(store.lastRollResult, 'r1'), 'no stale roll beside a misconfiguration');
+    assert.ok(
+      !Object.hasOwn(store.lastRollResult, 'r1'),
+      'no stale roll beside a misconfiguration'
+    );
     assert.deepEqual(calls.notify, ['The check is misconfigured.']);
   });
 
@@ -1885,10 +2077,7 @@ describe('craftingStore additional-dice notices', () => {
       data: { boughtDice: { count: 1, source: 'path' } },
       additionalDiceNotice: { dice: 1, label: notice.label, source: 'path' },
     });
-    assert.deepEqual(spent.calls.notify, [
-      spentNotice(1),
-      'The check is misconfigured.',
-    ]);
+    assert.deepEqual(spent.calls.notify, [spentNotice(1), 'The check is misconfigured.']);
     const dismissed = await craftWith({ success: false, cancelled: true });
     assert.deepEqual(dismissed.calls.notify, [], 'a dismissal stays silent');
   });
@@ -1969,10 +2158,7 @@ describe('craftingStore additional-dice notices', () => {
       data: { boughtDice: { count: 2, source: 'path' } },
     });
     assert.equal(spent.result.boughtDice, 2, 'positive control: the reply carries the spend');
-    assert.deepEqual(spent.calls.notify, [
-      spentNotice(2),
-      'The check is misconfigured.',
-    ]);
+    assert.deepEqual(spent.calls.notify, [spentNotice(2), 'The check is misconfigured.']);
   });
 
   // A refusal the retained claim causes: a GM is offered the release prompt before the craft returns.
@@ -2002,7 +2188,14 @@ describe('craftingStore additional-dice notices', () => {
         const store = createCraftingStore({ services: harness.services });
         await store.load();
         const loads = () => harness.calls.listCraftingForActor.length;
-        await body({ store, world, notify: harness.calls.notify, started: calls, loads, base: loads() });
+        await body({
+          store,
+          world,
+          notify: harness.calls.notify,
+          started: calls,
+          loads,
+          base: loads(),
+        });
       } finally {
         world?.restore();
       }
@@ -2013,14 +2206,21 @@ describe('craftingStore additional-dice notices', () => {
       ['abandoned', 'abandoned'],
     ]) {
       it(`records ${label} as the release, notifies it and reloads the listing`, async () => {
-        await inWorld({ answer: press(disposition) }, async ({ store, world, notify, loads, base }) => {
-          const result = await store.craft({ id: 'r1' });
-          assert.equal(result.reason, 'recovery-required');
-          assert.equal(world.dialogs.length, 1);
-          assert.deepEqual(world.reconciles, [{ claimId: CLAIM.claimId, disposition }]);
-          assert.deepEqual(notify, [refusalText, releasedText(disposition)], 'the refusal comes first');
-          assert.equal(loads(), base + 1, 'the released claim makes the listing stale');
-        });
+        await inWorld(
+          { answer: press(disposition) },
+          async ({ store, world, notify, loads, base }) => {
+            const result = await store.craft({ id: 'r1' });
+            assert.equal(result.reason, 'recovery-required');
+            assert.equal(world.dialogs.length, 1);
+            assert.deepEqual(world.reconciles, [{ claimId: CLAIM.claimId, disposition }]);
+            assert.deepEqual(
+              notify,
+              [refusalText, releasedText(disposition)],
+              'the refusal comes first'
+            );
+            assert.equal(loads(), base + 1, 'the released claim makes the listing stale');
+          }
+        );
       });
     }
 
@@ -2041,11 +2241,17 @@ describe('craftingStore additional-dice notices', () => {
 
     it('keeps the listing when the authority refuses the release', async () => {
       const reconcile = async () => ({ success: false, reason: 'claim-held' });
-      await inWorld({ answer: press('reconciled'), reconcile }, async ({ store, notify, loads, base }) => {
-        await store.craft({ id: 'r1' });
-        assert.deepEqual(notify, [refusalText, rendered('FABRICATE.App.Journal.Actions.ClaimHeld')]);
-        assert.equal(loads(), base, 'nothing was released, so nothing is stale');
-      });
+      await inWorld(
+        { answer: press('reconciled'), reconcile },
+        async ({ store, notify, loads, base }) => {
+          await store.craft({ id: 'r1' });
+          assert.deepEqual(notify, [
+            refusalText,
+            rendered('FABRICATE.App.Journal.Actions.ClaimHeld'),
+          ]);
+          assert.equal(loads(), base, 'nothing was released, so nothing is stale');
+        }
+      );
     });
 
     for (const [label, wiring] of [
@@ -2053,28 +2259,45 @@ describe('craftingStore additional-dice notices', () => {
       ['a bag without the seam', { seam: false }],
     ]) {
       it(`shows ${label} only the refusal`, async () => {
-        await inWorld({ ...wiring, answer: press('reconciled') }, async ({ store, world, notify }) => {
-          const result = await store.craft({ id: 'r1' });
-          assert.equal(result.reason, 'recovery-required');
-          assert.deepEqual(world?.dialogs ?? [], []);
-          assert.deepEqual(notify, [refusalText]);
-        });
+        await inWorld(
+          { ...wiring, answer: press('reconciled') },
+          async ({ store, world, notify }) => {
+            const result = await store.craft({ id: 'r1' });
+            assert.equal(result.reason, 'recovery-required');
+            assert.deepEqual(world?.dialogs ?? [], []);
+            assert.deepEqual(notify, [refusalText]);
+          }
+        );
       });
     }
 
     for (const reason of ['claim-held', 'ledger-missing', 'reconstruction-failed']) {
       it(`opens no dialog for a ${reason} refusal, even with a claim cached`, async () => {
-        await inWorld({ reply: { success: false, reason }, answer: press('reconciled') }, async ({ store, world, notify }) => {
-          await store.craft({ id: 'r1' });
-          assert.deepEqual(world.dialogs, []);
-          assert.equal(notify.length, 1, 'only the refusal toast');
-        });
+        await inWorld(
+          { reply: { success: false, reason }, answer: press('reconciled') },
+          async ({ store, world, notify }) => {
+            await store.craft({ id: 'r1' });
+            assert.deepEqual(world.dialogs, []);
+            assert.equal(notify.length, 1, 'only the refusal toast');
+          }
+        );
       });
     }
 
     for (const [label, reply] of [
       ['a success', { success: true, results: [] }],
-      ['a resolved failed check', { success: false, runId: 'run-1', status: 'failed', reason: null, disposition: 'failed', terminal: true, createdResultUuids: [] }],
+      [
+        'a resolved failed check',
+        {
+          success: false,
+          runId: 'run-1',
+          status: 'failed',
+          reason: null,
+          disposition: 'failed',
+          terminal: true,
+          createdResultUuids: [],
+        },
+      ],
     ]) {
       it(`opens no dialog for ${label}`, async () => {
         await inWorld({ reply, answer: press('reconciled') }, async ({ store, world }) => {
@@ -2110,7 +2333,11 @@ describe('craftingStore additional-dice notices', () => {
           const result = await store.craft({ id: 'r1' });
           flushSync();
           assert.equal(result.reason, 'recovery-required', 'the refusal is still what comes back');
-          assert.deepEqual(notify, [refusalText], 'a plain refusal is never re-reported as unknown');
+          assert.deepEqual(
+            notify,
+            [refusalText],
+            'a plain refusal is never re-reported as unknown'
+          );
           assert.equal(world.dialogs.length, 1, 'the dialog was attempted once');
           assert.equal(logged.length, 1, 'the failure is logged once');
           assert.equal(store.craftInFlight, false);
@@ -2134,13 +2361,16 @@ describe('craftingStore additional-dice notices', () => {
         };
       };
       try {
-        await inWorld({ answer: press('reconciled'), tweak }, async ({ store, world, loads, base }) => {
-          const result = await store.craft({ id: 'r1' });
-          assert.equal(result.reason, 'recovery-required');
-          assert.equal(world.reconciles.length, 1, 'the release was recorded');
-          assert.equal(loads(), base + 1, 'the recorded release still reloads the listing');
-          assert.equal(logged.length, 1, 'the failed report is logged once');
-        });
+        await inWorld(
+          { answer: press('reconciled'), tweak },
+          async ({ store, world, loads, base }) => {
+            const result = await store.craft({ id: 'r1' });
+            assert.equal(result.reason, 'recovery-required');
+            assert.equal(world.reconciles.length, 1, 'the release was recorded');
+            assert.equal(loads(), base + 1, 'the recorded release still reloads the listing');
+            assert.equal(logged.length, 1, 'the failed report is logged once');
+          }
+        );
       } finally {
         console.error = consoleError;
       }

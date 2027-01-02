@@ -31,7 +31,7 @@ A source-text guard cannot see it: the subscription sites sit within a few hundr
 
 ### Back
 
-The player window's top bar (`ActorSelectTopBar`) offers Back beside the actor picker on every tab the bar shows on, returning to the previous tab, or to the previous Crafting screen (All recipes, Favourites or Shopping list), with its scroll positions and undoing nothing.
+The player window's top bar (`ActorSelectTopBar`) offers Back beside the actor picker on every tab the bar shows on, returning to the previous tab, or to the previous Crafting screen (Workshop, All recipes, Favourites, Shopping list, Newly learned or Search results), with its scroll positions and undoing nothing.
 Selecting a recipe is not a screen, so Back never steps through selections.
 A screen returned to draws as many library rows as it had drawn, so its scroll position can be restored.
 The shell's Back requirement in `design-system/spec.md` holds its rules.
@@ -618,6 +618,8 @@ The rail's geometry — a 72px column of labelled 44px icon wells, with the Jour
   honoured everywhere the visibility service honours it.
 - Only recipes the visibility service marks `access.visible === true` are
   projected; everything else is filtered out upstream.
+- The listing also carries `systems`: `{ id, name, description, img }` for each crafting system of a listed recipe, in the order its first recipe appears, and for no other system.
+  The picture is the system's `img` or `null`, and nothing else of a system crosses to the client.
 - Each `RecipeListingModel` carries `modeToken` plus a localized `modeLabel`
   (resolved through the resolution-mode label keys — the raw `simple` token is
   never surfaced to the UI), `browseStatus`, per-set `ingredientSets[].craftability`,
@@ -1097,6 +1099,44 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - **WHEN** the player presses the star on a favourite and then Undo
 - **THEN** the row stays, reading "No longer in this list", and after Undo the list returns with the recipe in its old place
 
+#### Workshop
+
+- The Crafting tab opens on the **workshop**, headed "{Name}'s workshop" with the first word of the top-bar character's name, or "Your workshop" with none.
+  A search field, "Find any recipe", sits beside the heading.
+- The workshop is one column of shelves, each a titled row that scrolls sideways (the shared `Shelf`).
+  A shelf is drawn only when it holds items, draws at most 12, and says how many it has in **View all (N)**.
+  In order, they are **Newly learned**, **Working towards** (the shopping list), **Crafting systems**, **Favourites** (in the order the player set), **Craftable now** and **Almost craftable** ("One component away").
+  A shelf of collections and a shelf of recently crafted recipes are drawn by the slices that own those lists.
+- A recipe card shows the recipe's art on the left with its name and a two-line effect beside it, and under a divider its status as an outlined chip and its time with a clock.
+  A shelf card carries no New mark.
+  The effect and the time of a redacted recipe are withheld, and a redacted recipe is never new and never counted as craftable.
+  Opening a card selects the recipe and opens the details pane.
+- A crafting system card shows the system's picture (a glyph when it has none) on the left with its name and description beside it, "No description" in muted words when it has none, and how many of its recipes are craftable out of all it lists.
+  Only a system with a listed recipe is drawn, so no system is named that no recipe has shown.
+  Opening it opens the library filtered to that system with no other filter.
+  The same picture stands as the system's glyph in a recipe row's filing line and in its Recipe library row.
+- **Craftable now** and **Almost craftable** list the craftable and the almost craftable recipes, the character's favourites first and then A to Z.
+- **View all** opens the matching page: Newly learned and Favourites their scope pages, Working towards the shopping list, Craftable now and Almost craftable the library with that Show tick, and Crafting systems the library with no filter.
+- Committing text in "Find any recipe" opens **Search results**, a scope page over every recipe the library lists, A to Z, with the text in its search field and focus in that field.
+- `/` focuses "Find any recipe" as it does every page's search field, and a page opened by View all or a system card takes focus in its search field, or on the shopping list's first entry.
+  A keystroke inside an input method's composition commits nothing; the text is read when the composition ends.
+- **Newly learned**, the shelf and the page, lists the most recently learned first, and the page offers "Most recent" as its first sort; its rows carry no New mark, as every one is new.
+- A scope page lists in two columns where the page is wide enough (720px), as the library does, unless the player can reorder it: Favourites in My order keeps one column so its up and down buttons read in sequence.
+- Each scope page (Favourites, Newly learned and Search results) keeps its own view.
+  A link that opens one starts its view over, Back to one restores it as it was left whichever scope page was open between, and a change of character starts every view over.
+- The workshop's scroll area runs to the top bar and the bottom edge, so a card slides under them and is not cut off short of them.
+- At a content width of 960px or less the column is a drawer opened from **Browse**, as for every page; the workshop draws Browse in its header row, right of the search field, and the other pages on a row of their own.
+
+##### Scenario: A system card opens its recipes
+
+- **WHEN** the player presses a crafting system's card on the workshop
+- **THEN** the library opens showing only that system's recipes
+
+##### Scenario: A shelf with nothing on it is not drawn
+
+- **WHEN** the character has no favourites
+- **THEN** the workshop draws no Favourites shelf
+
 #### Recipe Detail
 
 - The detail leads with its identity header: the recipe's 38px tile, its name in the serif face as the pane's one level-2 heading, and Craft as the pane's one primary.
@@ -1420,14 +1460,19 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
 - The Crafting tab has three regions: a left column, a main page and a details pane.
   The main page and the details pane stand on the page ground, and the left column is a rail one step lighter.
   The column holds the pages and, while the recipe library is open, the recipe filters.
-  The main page is the recipe library or the shopping list.
+  The main page is the workshop, the recipe library, a scope page or the shopping list.
   There is no right-hand column.
-- The column's pages are **All recipes** and **Shopping list**, drawn as the shared navigation's labelled rows with the current page marked.
-  The shopping row shows how many recipes are queued.
+- The column's pages are **Workshop** (a house), **Favourites**, **Shopping list** and **Newly learned** (a scroll), in that order, drawn as the shared navigation's labelled rows with the current page marked.
+  The Favourites, shopping and Newly learned rows show how many recipes they hold.
+  Search results has no row of its own and keeps Workshop marked.
+- Under the pages, a **Recipe library** section is headed "Craftable / all" and holds **All recipes**, then, when the listing has more than one crafting system, one row per system with its picture (a glyph when it has none).
+  Each row shows how many of its recipes are craftable out of all it lists.
+  The counts are the library's own, so a recipe the library does not list is not counted, and a redacted recipe counts in the whole but never as craftable.
+  All recipes opens the library with no system chosen, a system row opens it filtered to that system with no other filter, and the current row is marked.
   Below them sits "Filter recipes" (see Library Filters).
   The filters are not drawn on the shopping page.
 - The open page is per window and is not saved.
-  The library is the page when the tab opens.
+  The workshop is the page when the tab opens.
   Adding a recipe to the shopping list from a row does not change the page.
   Changing the selected character keeps the open page.
 - The shopping page holds the shopping list at the page's width, and opening a queued recipe from it opens the details pane beside it.
@@ -1443,7 +1488,7 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
   Choosing a page closes the drawer, and changing a filter keeps it open.
   Closing it while details replace the page moves focus to the pane's close control, because Browse is out of reach then.
   Growing the window past the breakpoint closes it.
-- Closing the pane clears the selection and returns focus to the recipe's row, to its open button on the shopping page, or to the search field when neither is shown.
+- Closing the pane clears the selection and returns focus to the control that opened it, else to the recipe's row, to its open button on the shopping page, or to the search field when neither is shown.
   A queued recipe's open button names the recipe and is a separate control from the one that removes it.
 - Escape steps back one layer at a time: a modal, a popover, the drawer, search text the player is editing, an open requirement, then the pane.
   An Escape that closes the drawer, a requirement or the pane is stopped, so Foundry's own Escape does not close the window, and a requirement closed this way does not open again at once.

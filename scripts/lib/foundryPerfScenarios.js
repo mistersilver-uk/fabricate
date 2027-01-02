@@ -3,6 +3,7 @@
  */
 
 import { PERF_BRIDGE_KEY } from './foundryPerfCapture.js';
+import { openCraftingLibrary } from './openCraftingLibrary.js';
 
 /** How many timed repetitions a repeatable scenario takes, after one untimed warm-up. */
 export const DEFAULT_REPS = 3;
@@ -234,6 +235,7 @@ export const PERF_SCENARIOS = Object.freeze([
       const timing = await timeOperation(() => openPlayerApp(page, 'crafting'), {
         reset: () => closeFabricateApps(page),
       });
+      await openCraftingLibrary(page.locator(PERF_SELECTORS.playerRoot).first());
       const invariant = await page.evaluate(
         (selectors) => ({
           listedRows: document.querySelectorAll(selectors.craftingRow).length,
@@ -289,6 +291,7 @@ export const PERF_SCENARIOS = Object.freeze([
       await setScenario(page, 'player-actor-switch');
       await openPlayerApp(page, 'crafting');
       const shell = page.locator(PERF_SELECTORS.playerRoot).first();
+      await openCraftingLibrary(shell);
       const trigger = shell.locator(PERF_SELECTORS.actorBarTrigger).first();
 
       if ((await trigger.count()) === 0) {

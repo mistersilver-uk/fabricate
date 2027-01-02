@@ -87,6 +87,7 @@ function mountWithStore(favourites = [], list = () => SUMMARIES) {
     hydrateCraftingRecipe: () => null,
   };
   services.crafting = createCraftingStore({ services });
+  services.crafting.setScreen('library');
   return harness.mount({ services }).then((target) => ({ target, store: services.crafting }));
 }
 

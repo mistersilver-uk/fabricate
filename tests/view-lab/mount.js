@@ -83,6 +83,8 @@ function readParams() {
     appId: params.get('app') ?? 'fabricate-app',
     caseId: params.get('case') ?? null,
     tab: params.get('tab') ?? null,
+    // The Crafting page a case opens on: the library unless it asks for the workshop.
+    landing: params.get('landing') ?? null,
     // DARK by default, because that is what the smoke renders and the smoke is the fidelity
     // authority.
     colorScheme: params.get('colorScheme') === 'light' ? 'light' : 'dark',
@@ -422,6 +424,7 @@ async function mountPlayerApp(content, params) {
     render: () => {},
   });
   const services = app._buildServices();
+  if (params.landing !== 'workshop') services.crafting?.setScreen?.('library');
   installJournalCaseServiceSeam(services, params.journalCaseState);
 
   const props = {

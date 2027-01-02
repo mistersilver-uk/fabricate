@@ -3,12 +3,16 @@ import { isTextControl, modalIsOpen } from '../../util/backNavigationInput.js';
 // The browser-side facts behind closing the crafting details pane: whether an Escape press is free
 // for the pane, and where focus goes after the pane or its run summary has closed.
 
+// The open page's search: the lists' own field, or the workshop's Find any recipe.
+const SEARCH_FIELD = ':is(.crafting-browser-search, .workshop-search)';
+const searchInput = (root) => root?.querySelector?.(`:scope ${SEARCH_FIELD} input`) ?? null;
+
 // An Escape that a layer above the pane already took, or that belongs to a control still open,
 // is not the pane's. Only a modal counts: the scene's interact prompt takes no key.
 // The search field keeps its own Escape while it holds text.
 export function escapeIsFree(event, { search = '', root = null } = {}) {
   if (event?.key !== 'Escape' || event.defaultPrevented || event.isComposing) return false;
-  if (search && event.target?.closest?.('.crafting-browser-search')) return false;
+  if (search && event.target?.closest?.(SEARCH_FIELD)) return false;
   if (root?.querySelector?.('[aria-haspopup][aria-expanded="true"]')) return false;
   if (root?.ownerDocument?.querySelector?.('[data-manager-modal-overlay]')) return false;
   return true;
@@ -26,7 +30,7 @@ export function focusRecipeRow(root, recipeId, options = {}) {
 }
 
 export function focusSearch(root, options = {}) {
-  const input = root?.querySelector?.(':scope .crafting-browser-search input') ?? null;
+  const input = searchInput(root);
   input?.focus?.(options);
   return Boolean(input);
 }
@@ -38,7 +42,7 @@ export function focusSearchOnSlash(event, root) {
   if (event.ctrlKey || event.altKey || event.metaKey) return false;
   if (isTextControl(event.target) || modalIsOpen(root?.ownerDocument)) return false;
   if (event.target?.closest?.('[role="listbox"], [role="menu"]')) return false;
-  const input = root?.querySelector?.(':scope .crafting-browser-search input') ?? null;
+  const input = searchInput(root);
   if (!input || input.closest('[inert]')) return false;
   event.preventDefault();
   input.focus();
@@ -55,8 +59,14 @@ function focusShoppingOpener(root, recipeId) {
   return Boolean(target);
 }
 
-// A closed pane's row when it is still listed, else the search field, so focus never falls to the page.
-export function focusRowOrSearch(root, recipeId) {
+// A closed pane's opener, since a recipe can sit on several shelves, or its row when it is still
+// listed, else the search field, so focus never falls to the page.
+export function focusRowOrSearch(root, recipeId, opener = null) {
+  const opened = opener?.isConnected && opener.closest('[data-recipe-id]');
+  if (opened && opened.dataset.recipeId === recipeId) {
+    opener.focus();
+    return true;
+  }
   return focusRecipeRow(root, recipeId) || focusShoppingOpener(root, recipeId) || focusSearch(root);
 }
 
@@ -80,6 +90,11 @@ function focusListTarget(root, recipeId, options = {}) {
     first('[data-shopping-browse]') ||
     focusSearch(root, options)
   );
+}
+
+// Where focus goes on a page opened from a control that is now gone.
+export function focusOpenedPage(root) {
+  return focusListTarget(root, null);
 }
 
 // Whether the details have replaced the page, as they do when one pane shows at a time. Nothing in a

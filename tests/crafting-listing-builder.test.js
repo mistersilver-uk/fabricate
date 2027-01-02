@@ -168,6 +168,19 @@ describe('CraftingListingBuilder — listing shape', () => {
     assert.deepEqual(listing.counts, { available: 1, total: 1 });
   });
 
+  it('names the crafting systems of the listed recipes, with their picture, and nothing else of them', () => {
+    const { listing } = buildOne({
+      system: makeSystem({ description: 'Work metal.', img: ' icons/forge.webp ', gmNotes: 'hidden' }),
+    });
+    assert.deepEqual(listing.systems, [
+      { id: 'sys-1', name: 'Smithing', description: 'Work metal.', img: 'icons/forge.webp' },
+    ]);
+  });
+
+  it('names no system when no recipe is listed', () => {
+    assert.deepEqual(buildOne({ entries: [] }).listing.systems, []);
+  });
+
   it('skips entries with no recipe', () => {
     const { listing } = buildOne({
       entries: [{ access: { reason: 'ok' } }, { recipe: makeRecipe(), access: { reason: 'ok' } }],

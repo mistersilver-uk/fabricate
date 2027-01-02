@@ -58,6 +58,7 @@ import {
   normalizeShow,
   normalizeTimeBands,
 } from '../../model/craftingLibraryFilters.js';
+import { SCOPE_OPENING_SORT, isScopeScreen, screenOrLibrary } from '../../model/craftingScreens.js';
 import { offeredCategory, playerCategoryOptions } from '../../model/playerCategoryFilter.js';
 import { notifyAdditionalDice } from '../../presenters/additionalDicePrompt.js';
 import {
@@ -93,6 +94,7 @@ export function createCraftingStore({ services } = {}) {
         componentSourceActorIds: currentSourceIds(),
       }),
     onResult: () => {
+      resetScopesFor(currentActorId());
       favourites.read();
       order.seed();
     },
@@ -127,13 +129,26 @@ export function createCraftingStore({ services } = {}) {
   let worldTimeTick = $state(0);
   // Left-column filters: session state per window, never saved, kept across a character change.
   const favourites = createFavouriteRecipes({ services, currentActorId });
-  const scope = createRecipeScope();
+  // One view per scope page, so Back to a page finds it as it was left.
+  const scopes = Object.fromEntries(
+    Object.keys(SCOPE_OPENING_SORT).map((id) => [id, createRecipeScope()])
+  );
+  // A different character starts every scope page's view over, whichever tab the change was made on;
+  // the first listing is no change.
+  let scopesActorId;
+  function resetScopesFor(actorId) {
+    if (scopesActorId !== undefined && actorId !== scopesActorId) {
+      for (const [id, view] of Object.entries(scopes)) view.open(SCOPE_OPENING_SORT[id]);
+    }
+    scopesActorId = actorId;
+  }
+  const scopeOf = (id) => scopes[isScopeScreen(id) ? id : 'favourites'];
   let show = $state([]);
   let timeBands = $state([]);
   let systemFilter = $state(null);
   let categoryFilter = $state(null);
   // The open page and the library list's window, per window and never saved.
-  let screen = $state('library');
+  let screen = $state('workshop');
   let listEpoch = $state(0);
   let renderedRows = $state(0);
 
@@ -835,7 +850,22 @@ export function createCraftingStore({ services } = {}) {
       return screen;
     },
     setScreen(next) {
-      screen = ['shopping', 'favourites'].includes(next) ? next : 'library';
+      screen = screenOrLibrary(next);
+    },
+    /** Opens a page from a link: a scope page starts over, with `search` in its field. */
+    openScreen(next, { search = '' } = {}) {
+      const target = screenOrLibrary(next);
+      if (isScopeScreen(target) && (target !== screen || search)) {
+        scopeOf(target).open(SCOPE_OPENING_SORT[target], search);
+      }
+      screen = target;
+    },
+    /** Opens the library with nothing narrowing it but the given system and Show ticks. */
+    openLibrary({ systemId = null, show = [] } = {}) {
+      clearFilters();
+      setSystemFilter(systemId);
+      setShow(show);
+      screen = 'library';
     },
     load,
     select,
@@ -847,7 +877,11 @@ export function createCraftingStore({ services } = {}) {
     setCategoryFilter,
     toggleFavourite: favourites.toggle,
     favourites,
-    scope,
+    /** The view of the open scope page: each scope keeps its own. */
+    get scope() {
+      return scopeOf(screen);
+    },
+    /** Starts every scope page's view over, as a change of character does. */
     reorderProgressiveStage: order.reorder,
     flushProgressiveOrder: order.flush,
     // "Use GM's order": the committing reset, which speaks `announcement` in the list's region.

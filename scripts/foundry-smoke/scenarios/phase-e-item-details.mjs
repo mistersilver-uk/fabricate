@@ -22,7 +22,7 @@ import {
 } from '../pageOps/iterativeForge.mjs';
 import { awaitPageResponsive } from '../pageOps/joinedClient.mjs';
 import { closeOpenApplications } from '../pageOps/pageLifecycle.mjs';
-import { openPlayerApp } from '../parity/nav.mjs';
+import { openCraftingLibrary, openPlayerApp } from '../parity/nav.mjs';
 
 import { assertCleanConsole, joinAs, runStep } from './phase-e-award-choice.mjs';
 
@@ -209,6 +209,7 @@ const RESULT_ROW = '[data-details-key^="result:"]';
 /** The player's Crafting tab opened on the forge's recipe. */
 async function openRecipe(clientPage, { crafterId, recipeId, recipeName }) {
   await openPlayerApp(clientPage, crafterId, 'crafting');
+  await openCraftingLibrary(clientPage.locator('#fabricate-app'));
   const search = clientPage.locator('#fabricate-app .crafting-browser-search input').first();
   await search.fill(recipeName);
   await clientPage

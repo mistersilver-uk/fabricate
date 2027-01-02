@@ -19,6 +19,9 @@
   import { journalRunReasonMessage } from '../../../presenters/journalRunReasons.js';
   import RecipeBrowser from './RecipeBrowser.svelte';
   import FavouritesPage from './FavouritesPage.svelte';
+  import NewlyLearnedPage from './NewlyLearnedPage.svelte';
+  import SearchResultsPage from './SearchResultsPage.svelte';
+  import WorkshopPage from './WorkshopPage.svelte';
   import CraftingColumn from './CraftingColumn.svelte';
   import CraftingLayout from './CraftingLayout.svelte';
   import RecipeDetail from './RecipeDetail.svelte';
@@ -35,6 +38,7 @@
     escapeIsFree,
     focusAfterNotice,
     focusPaneControl,
+    focusOpenedPage,
     focusRowOrSearch,
     focusSearchOnSlash,
     pageIsCovered,
@@ -43,6 +47,8 @@
   import { createShoppingUndo } from './shoppingUndo.js';
   import { createFavouriteUndo, favouriteKey } from './favouriteUndo.js';
   import { scopeSummaries } from '../../../model/recipeScopeList.js';
+  import { isScopeScreen, screenOrLibrary } from '../../../model/craftingScreens.js';
+  import { libraryCounts, newlyLearned, workshopShelves } from '../../../model/workshopShelves.js';
   import UndoNoticeHost from './UndoNoticeHost.svelte';
 
   // `startingSelection` is the window's `show()` request; only its `recipeId` is read here.
@@ -186,11 +192,17 @@
   const shoppingEntries = $derived(
     enrichShoppingEntries(store?.shoppingEntries, summaries, localize)
   );
-  const screen = $derived(
-    ['shopping', 'favourites'].includes(store?.screen) ? store.screen : 'library'
-  );
+  const screen = $derived(screenOrLibrary(store?.screen));
   // The favourites the character can see, in the order they set; an id the listing lacks is dropped.
   const favourited = $derived(scopeSummaries(summaries, store?.favouriteIds));
+  // The pictures of the crafting systems the listing names, for the systems' glyphs on rows.
+  const systemImages = $derived(
+    Object.fromEntries(
+      (listing?.systems ?? [])
+        .filter((system) => system.img)
+        .map((system) => [system.id, system.img])
+    )
+  );
   const filters = $derived({
     systemFilter: store?.systemFilter ?? null,
     systems: store?.availableSystems ?? [],
@@ -254,8 +266,11 @@
   });
   $effect(() => () => undoNotice.clear());
 
+  // The control the pane was opened from, which takes focus back when it closes.
+  let opener = null;
   function onSelect(id) {
     craftedRecipe = null;
+    opener = container?.ownerDocument?.activeElement ?? null;
     store?.select(id);
   }
   function onChoose(setId) {
@@ -325,7 +340,7 @@
     const closedId = selectedSummary?.id ?? runRecipe?.id ?? null;
     if (showRunSummary && !craftInFlight) dismissSummary();
     store?.select(null);
-    void tick().then(() => focusRowOrSearch(container, closedId));
+    void tick().then(() => focusRowOrSearch(container, closedId, opener));
   }
   // Escape steps back one layer: an open requirement first, then the pane. Either stops the key,
   // or Foundry's own Escape would close the window as well.
@@ -392,6 +407,43 @@
     return { now, secondsPerDay: services?.getWorldTimeComponents?.(now)?.secondsPerDay };
   });
 
+  const newly = $derived(newlyLearned(summaries, worldClock));
+  const libraryNumbers = $derived(libraryCounts(summaries, listing?.systems));
+  const shelves = $derived(
+    screen === 'workshop'
+      ? workshopShelves({
+          summaries,
+          systems: listing?.systems,
+          favouriteIds: store?.favouriteIds,
+          shoppingIds,
+          clock: worldClock,
+        })
+      : null
+  );
+
+  // A link opens a page: a scope page starts over, and the library opens with what it names.
+  const openPage = (id) => (isScopeScreen(id) ? store?.openScreen(id) : store?.setScreen(id));
+  function onViewAll(shelf) {
+    if (shelf === 'shopping') store?.setScreen('shopping');
+    else if (shelf === 'systems') store?.openLibrary();
+    else if (shelf === 'craftable' || shelf === 'almost') store?.openLibrary({ show: [shelf] });
+    else store?.openScreen(shelf);
+    void tick().then(() => focusOpenedPage(container));
+  }
+  function onOpenSystem(systemId) {
+    store?.openLibrary({ systemId });
+    void tick().then(() => focusOpenedPage(container));
+  }
+  // The first text typed opens Search results, and focus follows it to that page's own field.
+  function onFindRecipe(query) {
+    store?.openScreen('search', { search: query });
+    void tick().then(() => {
+      const input = container?.querySelector(':scope [data-crafting-scope] input');
+      input?.focus();
+      input?.setSelectionRange?.(query.length, query.length);
+    });
+  }
+
   // Scene-linked availability can change when the player navigates scenes.
   $effect(() => subscribeSceneChange(() => store?.load(true)));
 
@@ -411,22 +463,47 @@
     recipe={selectedRecipe ?? (showRunSummary ? runRecipe : null)}
     actorName={actorBar?.selectedActor?.name ?? ''}
   >
-    <CraftingLayout bind:element={container} {showPane} onkeydown={onViewKeydown}>
+    <CraftingLayout
+      bind:element={container}
+      {showPane}
+      bleed={screen === 'workshop'}
+      onkeydown={onViewKeydown}
+    >
       {#snippet column(closeDrawer)}
         <CraftingColumn
           {screen}
           favouriteCount={favourited.length}
           shoppingCount={shoppingEntries.length}
+          newlyCount={newly.length}
           {filters}
+          library={libraryNumbers}
+          onLibrary={(systemId) => {
+            if (systemId === null) {
+              store?.setSystemFilter(null);
+              store?.setScreen('library');
+            } else store?.openLibrary({ systemId });
+            closeDrawer();
+          }}
           onScreen={(id) => {
-            store?.setScreen(id);
+            openPage(id);
             closeDrawer();
           }}
         />
       {/snippet}
 
-      {#snippet page()}
-        {#if screen === 'shopping'}
+      {#snippet page(browse)}
+        {#if screen === 'workshop'}
+          <WorkshopPage
+            name={actorBar?.selectedActor?.name ?? ''}
+            {shelves}
+            selectedRecipeId={selectedSummary?.id ?? null}
+            {browse}
+            onSearch={onFindRecipe}
+            {onViewAll}
+            {onOpenSystem}
+            {onSelect}
+          />
+        {:else if screen === 'shopping'}
           <ShoppingList
             aggregate={store?.shoppingAggregate ?? null}
             entries={shoppingEntries}
@@ -443,6 +520,33 @@
             {summaries}
             selectedRecipeId={selectedSummary?.id ?? null}
             {worldClock}
+            {systemImages}
+            {onSelect}
+            onAddToShoppingList={(id) => shoppingUndo?.add(id)}
+            onRemoveFromShoppingList={(id) => shoppingUndo?.remove(id)}
+            onToggleFavourite={(id) => favouriteUndo?.toggle(id)}
+          />
+        {:else if screen === 'newly'}
+          <NewlyLearnedPage
+            {store}
+            held={newly}
+            {summaries}
+            selectedRecipeId={selectedSummary?.id ?? null}
+            {worldClock}
+            {systemImages}
+            {onSelect}
+            onAddToShoppingList={(id) => shoppingUndo?.add(id)}
+            onRemoveFromShoppingList={(id) => shoppingUndo?.remove(id)}
+            onToggleFavourite={(id) => favouriteUndo?.toggle(id)}
+          />
+        {:else if screen === 'search'}
+          <SearchResultsPage
+            {store}
+            held={summaries}
+            {summaries}
+            selectedRecipeId={selectedSummary?.id ?? null}
+            {worldClock}
+            {systemImages}
             {onSelect}
             onAddToShoppingList={(id) => shoppingUndo?.add(id)}
             onRemoveFromShoppingList={(id) => shoppingUndo?.remove(id)}
@@ -463,6 +567,7 @@
             favouritesLocked={store?.canEditFavourites === false}
             {shoppingIds}
             {worldClock}
+            {systemImages}
             {onSelect}
             onSearch={(value) => store?.setSearch(value)}
             onAddToShoppingList={(id) => shoppingUndo?.add(id)}

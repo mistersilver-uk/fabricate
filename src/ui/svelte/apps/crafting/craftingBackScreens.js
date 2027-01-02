@@ -1,6 +1,9 @@
 import { localize } from '../../util/foundryBridge.js';
 
 const SCREEN_LABELS = Object.freeze({
+  workshop: 'FABRICATE.App.Crafting.Column.Workshop',
+  newly: 'FABRICATE.App.Crafting.Column.Newly',
+  search: 'FABRICATE.App.Crafting.Workshop.SearchResults',
   library: 'FABRICATE.App.Crafting.Column.AllRecipes',
   favourites: 'FABRICATE.App.Crafting.Column.Favourites',
   shopping: 'FABRICATE.App.Crafting.Column.ShoppingList',

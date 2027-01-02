@@ -50,6 +50,8 @@ const ALLOWLIST = Object.freeze({
   },
   'src/ui/svelte/apps/crafting/CraftingFilters.svelte': { '<script': 1 },
   'src/ui/svelte/apps/crafting/RecipeListRow.svelte': { '<script': 1 },
+  'src/ui/svelte/apps/crafting/WorkshopCard.svelte': { '<script': 1 },
+  'src/ui/svelte/apps/crafting/ScopeScreen.svelte': { '<script': 1 },
   'src/ui/svelte/apps/crafting/detail/AwardPill.svelte': {
     '<script': 1,
     '<Medallion': 1,

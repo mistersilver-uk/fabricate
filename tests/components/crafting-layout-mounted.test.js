@@ -170,10 +170,10 @@ describe('Crafting layout (mounted)', () => {
       assert.ok(target.querySelector('[data-crafting-browser]'), 'and back');
     });
 
-    it('draws no count on the library row', async () => {
+    it('draws the craftable and total counts on the library row', async () => {
       const { store } = makeStore();
       const target = await start(store);
-      assert.equal(Boolean(link(target, 'library').querySelector('.manager-nav-count')), false);
+      assert.ok(link(target, 'library').querySelector('.manager-nav-count') !== null);
     });
 
     it('drives the store from Clear all while a filter narrows the list', async () => {

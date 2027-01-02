@@ -14,7 +14,7 @@
 
   The filing reads "Parent › Child" beside its crafting system's glyph. A recipe in the general
   category, or with none, is filed under its crafting system's name, so a row is never unfiled.
-  The system name is the glyph's title, and the row's button names both for assistive technology.
+  The glyph is the system's own picture when it has one (`systemImg`). The system name is the glyph's title, and the row's button names both for assistive technology.
 
   The cart button is pressed while the recipe is on the shopping list, and pressing it then takes
   it off through the caller's remove.
@@ -30,10 +30,9 @@
   import Medallion from '../../components/Medallion.svelte';
   import { resolveCraftingArt } from '../../util/craftingArtResolution.js';
   import { localize } from '../../util/foundryBridge.js';
-  import { statusChipTone } from '../../util/statusChipTone.js';
   import Chip from '../../components/Chip.svelte';
   import IconButton from '../../components/IconButton.svelte';
-  import { craftingRowStatus, craftingRowStatusLabel } from '../../util/craftingRecipeStatus.js';
+  import { recipeStatusView } from './recipeRowStatus.js';
   import { isNewlyLearned } from '../../../../systems/learnedWorldTime.js';
 
   let {
@@ -43,6 +42,8 @@
     favouriteLocked = false,
     inShoppingList = false,
     worldClock = null,
+    newMark = true,
+    systemImg = null,
     onSelect = null,
     onAddToShoppingList = null,
     onRemoveFromShoppingList = null,
@@ -69,7 +70,8 @@
   const status = $derived(String(recipe?.browseStatus ?? ''));
   const redacted = $derived(recipe?.redaction?.redacted === true);
   const isNew = $derived(
-    !redacted &&
+    newMark &&
+      !redacted &&
       !gone &&
       isNewlyLearned({
         learnedAtWorld: recipe?.learnedAtWorld,
@@ -77,14 +79,9 @@
         secondsPerDay: worldClock?.secondsPerDay,
       })
   );
-  const descriptor = $derived(craftingRowStatus(recipe));
-  const working = $derived(!redacted && recipe?.inProgress === true);
-  const rowLabel = $derived(craftingRowStatusLabel(recipe));
-  const statusLabel = $derived(
-    working
-      ? localize('FABRICATE.App.Crafting.Iterative.InProgressBare')
-      : localize(rowLabel.key, rowLabel.data)
-  );
+  const view = $derived(recipeStatusView(recipe, localize));
+  const descriptor = $derived(view.descriptor);
+  const statusLabel = $derived(view.label);
   const newLabel = $derived(isNew ? localize('FABRICATE.App.Crafting.Browser.NewRecipe') : '');
   const newHint = $derived(isNew ? localize('FABRICATE.App.Crafting.Browser.NewRecipeHint') : '');
   // The row's button is named by this alone, so it carries what the row shows.
@@ -143,7 +140,7 @@
         density="list"
         emphasis="plain"
         truncate
-        tone={statusChipTone(descriptor.tone)}
+        tone={view.tone}
         icon={descriptor.icon}
         data-crafting-status={status}
         data-status-kind={descriptor.kind}
@@ -152,11 +149,20 @@
         {statusLabel}
       </Chip>
       <span class="crafting-recipe-row-filed" data-recipe-filed title={filed}>
-        <i
-          class="fas fa-layer-group crafting-recipe-row-system"
-          title={systemName}
-          aria-hidden="true"
-        ></i>
+        {#if systemImg}
+          <img
+            class="crafting-recipe-row-system crafting-recipe-row-system-img"
+            src={systemImg}
+            alt=""
+            title={systemName}
+          />
+        {:else}
+          <i
+            class="fas fa-layer-group crafting-recipe-row-system"
+            title={systemName}
+            aria-hidden="true"
+          ></i>
+        {/if}
         <span class="crafting-recipe-row-filed-text">{filed}</span>
       </span>
     {/if}
@@ -267,6 +273,14 @@
 
   .crafting-recipe-row-system {
     flex: 0 0 auto;
+  }
+
+  /* The system's own picture stands where its glyph would, at the filing line's text size. */
+  .crafting-recipe-row-system-img {
+    width: 1.25em;
+    height: 1.25em;
+    border-radius: 6px;
+    object-fit: cover;
   }
 
   .crafting-recipe-row-filed-text {

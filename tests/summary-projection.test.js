@@ -203,6 +203,38 @@ describe('summary shape — one documented shape per entity', () => {
     assert.equal(at(TEASER_ACCESS, 120), null, 'a teaser discloses no learn time');
   });
 
+  it('carries the description, withheld from a teaser whose hidden fields name it', () => {
+    const recipe = makeRecipe({ description: 'Bends iron.' });
+    const described = (access) =>
+      projectRecipeSummary({ recipe, system: SYSTEM, access }).description;
+    const hidingIt = {
+      ...TEASER_ACCESS,
+      teaserState: { isTeaser: true, hiddenFields: ['description'] },
+    };
+    assert.equal(described(VISIBLE_ACCESS), 'Bends iron.');
+    assert.equal(described(hidingIt), '', 'a teaser that hides it states nothing');
+    assert.equal(
+      described(TEASER_ACCESS),
+      'Bends iron.',
+      'a teaser that does not hide it states it'
+    );
+    assert.equal(
+      projectRecipeSummary({ recipe: makeRecipe(), system: SYSTEM, access: VISIBLE_ACCESS })
+        .description,
+      '',
+      'no description reads as empty'
+    );
+    assert.equal(
+      projectRecipeSummary({
+        recipe: makeRecipe({ description: '  Bends iron.\n ' }),
+        system: SYSTEM,
+        access: VISIBLE_ACCESS,
+      }).description,
+      'Bends iron.',
+      'the description is trimmed'
+    );
+  });
+
   it('emits exactly the manifest keys for a component summary, with no audience axis', () => {
     const summary = projectComponentSummary({ component: IRON, systemId: SYSTEM_ID });
     assert.deepEqual(

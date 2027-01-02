@@ -2465,5 +2465,48 @@
       "name": "BK",
       "size": 26
     }
+  },
+  {
+    "spec": "<Shelf>",
+    "draws": ".k-shelf",
+    "path": "src/ui/svelte/components/Shelf.svelte",
+    "fixture": "ShelfWells",
+    "slot": {
+      "width": 420,
+      "height": 100
+    },
+    "note": "A shelf of six wells, its items the caller's cards; the arrows draw once the track measures wider than its box.",
+    "partial": "the wells stand in for a caller's cards",
+    "props": {
+      "title": "Crafting systems",
+      "hint": "Yours to open",
+      "itemWidth": 150,
+      "items": [
+        {
+          "id": "alchemy",
+          "name": "Alchemy"
+        },
+        {
+          "id": "smithing",
+          "name": "Smithing"
+        },
+        {
+          "id": "cooking",
+          "name": "Cooking"
+        },
+        {
+          "id": "enchanting",
+          "name": "Enchanting"
+        },
+        {
+          "id": "brewing",
+          "name": "Brewing"
+        },
+        {
+          "id": "tailoring",
+          "name": "Tailoring"
+        }
+      ]
+    }
   }
 ]

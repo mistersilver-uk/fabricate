@@ -30,6 +30,13 @@ export function createRecipeScope() {
     setCategory: (category) => change({ category: idOrNull(category) }),
     setTimes: (ids) => change({ times: normalizeTimeBands(ids) }),
     setSort: (sort) => change({ sort: SCOPE_SORTS.includes(sort) ? sort : NO_SCOPE_VIEW.sort }),
+    /** Starts a scope over: the given search and sort, and nothing else narrowing it. */
+    open: (sort, search = '') =>
+      change({
+        ...NO_SCOPE_VIEW,
+        sort: SCOPE_SORTS.includes(sort) ? sort : NO_SCOPE_VIEW.sort,
+        search: untrimmedStringOrEmpty(search),
+      }),
     /** Clears the search, tab and filters; the sort stays. */
     clear: () => change({ ...NO_SCOPE_VIEW, sort: view.sort }),
   };

@@ -1389,6 +1389,16 @@
       ]
     },
     {
+      "path": "src/ui/svelte/components/Shelf.svelte",
+      "library": "<Shelf>",
+      "evidence": "broad",
+      "callers": ["src/ui/svelte/apps/crafting/WorkshopPage.svelte"],
+      "why": [
+        "The shelf: a titled row of items that snaps to whole items, with View all, previous and next buttons and Left and Right keys between items.",
+        "ONE caller, `src/ui/svelte/apps/crafting/WorkshopPage.svelte`, so it is below the two-caller bar and joins the set at its second caller."
+      ]
+    },
+    {
       "path": "src/ui/svelte/components/AppTitleBar.svelte",
       "library": "<AppTitleBar>",
       "evidence": "broad",

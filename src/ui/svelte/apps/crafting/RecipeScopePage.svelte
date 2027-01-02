@@ -9,6 +9,7 @@
   | prop | contract |
   | --- | --- |
   | `title` | the scope's name, which heads the page and names its search |
+  | `searchScope` | what the search is named for, when the title will not read in its place, such as "Search recipes" |
   | `held` | the scope's recipe summaries, in the scope's own order |
   | `view` | `{ search, ready, systemId, category, times, sort }`, read with `effectiveView` |
   | `sorts` | the sort ids offered, in order; `manual` keeps the scope's order |
@@ -16,6 +17,8 @@
   | `listedIds` | the ids of every recipe the library lists, or `null`; given, a row that leaves the scope while its recipe is still listed is kept in place |
   | `resetToken` | a value that changes when the view or the character does: the list starts over at the top |
   | `systems`, `categories` | the options the Filters panel offers, from the scope's own recipes |
+  | `systemImages` | each crafting system's picture by id, drawn as the system's glyph on a row |
+  | `newMark` | whether a row carries the New mark; a page of only newly learned recipes draws none |
   | `emptyTitle`, `emptyHint`, `emptyIcon` | what an empty scope says; the page's `children` snippet draws the way out beneath |
 
   Callbacks:
@@ -50,6 +53,7 @@
 
   let {
     title = '',
+    searchScope = '',
     held = [],
     view,
     sorts = ['name', 'craftable', 'shortest'],
@@ -63,6 +67,8 @@
     favouritesLocked = false,
     shoppingIds = [],
     worldClock = null,
+    systemImages = {},
+    newMark = true,
     emptyIcon = 'fas fa-star',
     emptyTitle = '',
     emptyHint = '',
@@ -87,6 +93,7 @@
   };
   const SORT_LABELS = {
     manual: 'FABRICATE.App.Crafting.Scope.Sort.Manual',
+    recent: 'FABRICATE.App.Crafting.Scope.Sort.Recent',
     name: 'FABRICATE.App.Crafting.Scope.Sort.Name',
     craftable: 'FABRICATE.App.Crafting.Scope.Sort.Craftable',
     shortest: 'FABRICATE.App.Crafting.Scope.Sort.Shortest',
@@ -205,8 +212,12 @@
       class="crafting-browser-search"
       value={shown.search}
       onChange={(value) => onSearch?.(value)}
-      placeholder={localize('FABRICATE.App.Crafting.Scope.SearchPlaceholder', { scope: title })}
-      ariaLabel={localize('FABRICATE.App.Crafting.Scope.SearchLabel', { scope: title })}
+      placeholder={localize('FABRICATE.App.Crafting.Scope.SearchPlaceholder', {
+        scope: searchScope || title,
+      })}
+      ariaLabel={localize('FABRICATE.App.Crafting.Scope.SearchLabel', {
+        scope: searchScope || title,
+      })}
     >
       {#snippet countLabel()}
         <kbd class="crafting-scope-key" aria-hidden="true">/</kbd>
@@ -254,7 +265,7 @@
 
   {#if rows.length > 0}
     <div
-      class="crafting-scope-list"
+      class={['crafting-scope-list', { 'is-columns': !canMove }]}
       role="list"
       data-crafting-scope-list
       bind:this={list}
@@ -270,6 +281,8 @@
           gone={!heldIds.has(recipe.id)}
           reorder={heldIds.has(recipe.id) ? reorder(recipe.id) : null}
           {worldClock}
+          {newMark}
+          systemImg={systemImages[recipe.systemId] ?? null}
           {onSelect}
           {onAddToShoppingList}
           {onRemoveFromShoppingList}
@@ -414,6 +427,14 @@
     gap: var(--fab-space-2);
     overflow-y: auto;
     padding-right: var(--fab-space-2xs);
+  }
+
+  /* A list the player does not order runs in two columns where the page is wide enough, as the
+     library does; one the player orders keeps one, so its up and down buttons read in sequence. */
+  @container crafting-library (min-width: 720px) {
+    .crafting-scope-list.is-columns {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 
   .crafting-scope-none {

@@ -1,5 +1,6 @@
 /** Phase E's first half: the shared app, the inventory and salvage captures, the gathering states and the Crafting tab; it returns the app-shell locator the second half continues against. */
 
+import { openCraftingLibrary } from '../../lib/openCraftingLibrary.js';
 import { assertProgressiveStageListSound, answerRollPrompt } from '../pageOps/managerViews.mjs';
 import {
   assertNoScreenshotOverlays,
@@ -534,6 +535,8 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
         .locator('[data-crafting-state]:not([data-crafting-state="loading"])')
         .first()
         .waitFor({ state: 'visible', timeout: 10_000 });
+      // The tab opens on the workshop, and every step below reads the library's rows.
+      await openCraftingLibrary(appShell);
 
       // Best-effort: select the recipe whose detail renders the given mode, so the captured
       // frame matches the label when that mode is seeded.

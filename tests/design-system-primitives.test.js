@@ -319,7 +319,11 @@ const BROAD_SHADOWED_SOURCE_MATCHES = [
  * Broad-signal components that no frame in the registry renders. The only accepted edits are a
  * removal and a re-key between the two primitive directories, which holds the length.
  */
-const PRIMITIVES_WITH_NO_FRAME = ['src/ui/svelte/components/CollapsibleGroupHeader.svelte'];
+const PRIMITIVES_WITH_NO_FRAME = [
+  'src/ui/svelte/components/CollapsibleGroupHeader.svelte',
+  // The workshop draws it, but a broad-signal file selects every frame, so no frame is pinned to it.
+  'src/ui/svelte/components/Shelf.svelte',
+];
 
 test('the inputs every property below quantifies over are alive', () => {
   // A guard that stopped looking at anything must not keep reporting success.

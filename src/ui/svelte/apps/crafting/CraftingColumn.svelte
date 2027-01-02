@@ -1,18 +1,24 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  CraftingColumn is the crafting view's left column: the pages a player can open, then the recipe
-  filters while the library is open. The pages are the shared `NavSidebar`'s labelled rows.
+  CraftingColumn is the crafting view's left column: the pages a player can open, a Recipe library
+  section (All recipes and one row per crafting system, each with how many of its recipes are
+  craftable out of all), then the recipe filters while the library is open. The pages are the
+  shared `NavSidebar`'s labelled rows.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `screen` | `'library'` \| `'favourites'` \| `'shopping'` | `'library'` | the open page, marked as the current row |
+  | `screen` | `'workshop'` \| `'library'` \| `'favourites'` \| `'shopping'` \| `'newly'` \| `'search'` | `'workshop'` | the open page, marked as the current row; Search results has no row of its own, so it marks Workshop |
+  | `library` | `{ craftable, total, systems: { id, name, img, craftable, total }[] }` | `null` | the Recipe library section's counts; the system rows draw only with more than one system |
   | `favouriteCount` | number | `0` | the favourites the character can see, drawn on their row |
+  | `newlyCount` | number | `0` | the recipes learned in the last 14 days of world time, drawn on their row |
   | `shoppingCount` | number | `0` | the shopping list's recipe count, drawn on its row |
   | `filters` | props for `CraftingFilters` | `{}` | spread onto the filters, which draw only on the library |
 
   Callbacks:
   - `onScreen(id)` — a page row was chosen; the host opens the page and closes a drawer.
+  - `onLibrary(systemId)` — a Recipe library row was chosen: `null` for All recipes, else a system's id;
+    the host opens the library, filtered to that system, and closes a drawer.
 -->
 <script>
   import NavSidebar from '../../components/NavSidebar.svelte';
@@ -20,27 +26,81 @@
   import CraftingFilters from './CraftingFilters.svelte';
 
   let {
-    screen = 'library',
+    screen = 'workshop',
     favouriteCount = 0,
+    newlyCount = 0,
     shoppingCount = 0,
     filters = {},
+    library = null,
     onScreen = null,
+    onLibrary = null,
   } = $props();
 
   const PAGES = [
-    { id: 'library', icon: 'fas fa-layer-group', key: 'FABRICATE.App.Crafting.Column.AllRecipes' },
+    { id: 'workshop', icon: 'fas fa-house', key: 'FABRICATE.App.Crafting.Column.Workshop' },
     { id: 'favourites', icon: 'fas fa-star', key: 'FABRICATE.App.Crafting.Column.Favourites' },
     {
       id: 'shopping',
       icon: 'fas fa-cart-shopping',
       key: 'FABRICATE.App.Crafting.Column.ShoppingList',
     },
+    {
+      id: 'newly',
+      icon: 'fas fa-scroll',
+      key: 'FABRICATE.App.Crafting.Column.Newly',
+    },
   ];
 
   const COUNTED = {
     favourites: () => favouriteCount,
     shopping: () => shoppingCount,
+    newly: () => newlyCount,
   };
+
+  // Search results belong to the workshop's search field, so they keep its row marked.
+  const rowOf = (page) => (page === 'search' ? 'workshop' : page);
+
+  const counts = (craftable, total) => [
+    {
+      kind: 'count',
+      value: `${craftable} / ${total}`,
+      label: localize('FABRICATE.App.Crafting.Column.LibraryCountsName'),
+    },
+  ];
+  const inLibrary = $derived(screen === 'library');
+  const systemFilter = $derived(filters?.systemFilter ?? null);
+  const libraryEntries = $derived(
+    library
+      ? [
+          {
+            id: 'library',
+            domId: 'crafting-nav-library',
+            hooks: { 'data-crafting-page-link': 'library' },
+            icon: 'fas fa-layer-group',
+            label: localize('FABRICATE.App.Crafting.Column.AllRecipes'),
+            markers: counts(library.craftable, library.total),
+            active: inLibrary && systemFilter === null,
+            current: inLibrary && systemFilter === null ? 'page' : undefined,
+            onSelect: () => onLibrary?.(null),
+          },
+        ]
+      : []
+  );
+  // One row per system, only where there is more than one to tell apart.
+  const systemEntries = $derived(
+    (library?.systems ?? []).map((system) => ({
+      id: `system-${system.id}`,
+      domId: `crafting-nav-system-${system.id}`,
+      hooks: { 'data-crafting-system-link': system.id },
+      icon: 'fas fa-layer-group',
+      img: system.img ?? '',
+      label: system.name,
+      markers: counts(system.craftable, system.total),
+      active: inLibrary && systemFilter === system.id,
+      current: inLibrary && systemFilter === system.id ? 'page' : undefined,
+      onSelect: () => onLibrary?.(system.id),
+    }))
+  );
 
   const entries = $derived(
     PAGES.map(({ id, icon, key }) => ({
@@ -50,8 +110,8 @@
       icon,
       label: localize(key),
       markers: COUNTED[id] ? [{ kind: 'count', value: COUNTED[id]() }] : [],
-      active: screen === id,
-      current: screen === id ? 'page' : undefined,
+      active: rowOf(screen) === id,
+      current: rowOf(screen) === id ? 'page' : undefined,
       onSelect: () => onScreen?.(id),
     }))
   );
@@ -61,6 +121,16 @@
   <NavSidebar label={localize('FABRICATE.App.Crafting.Column.Label')}>
     {#snippet content(rows)}
       {@render rows(entries)}
+      {#if library}
+        <div class="crafting-column-heading" data-crafting-library-heading>
+          <span>{localize('FABRICATE.App.Crafting.Column.Library')}</span>
+          <span>{localize('FABRICATE.App.Crafting.Column.LibraryCounts')}</span>
+        </div>
+        {@render rows(libraryEntries)}
+        {#if systemEntries.length > 1}
+          {@render rows(systemEntries)}
+        {/if}
+      {/if}
     {/snippet}
   </NavSidebar>
 
@@ -84,6 +154,18 @@
     flex: 0 0 auto;
     min-height: 0;
     overflow: visible;
+  }
+
+  .crafting-column-heading {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--fab-space-2);
+    padding: var(--fab-space-3) var(--fab-space-2) var(--fab-space-1);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--fab-text-muted);
   }
 
   .crafting-column-filters {

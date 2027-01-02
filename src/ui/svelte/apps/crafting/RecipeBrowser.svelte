@@ -37,6 +37,7 @@
     favouritesLocked = false,
     shoppingIds = [],
     worldClock = null,
+    systemImages = {},
     resetToken = 0,
     renderedRows = 0,
     onRenderedChange = null,
@@ -180,6 +181,7 @@
           favouriteLocked={favouritesLocked}
           inShoppingList={shoppingSet.has(recipe.id)}
           {worldClock}
+          systemImg={systemImages[recipe.systemId] ?? null}
           {onSelect}
           {onAddToShoppingList}
           {onRemoveFromShoppingList}
