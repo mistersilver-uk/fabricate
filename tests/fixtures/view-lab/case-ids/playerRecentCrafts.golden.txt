@@ -1,0 +1,2 @@
+player-crafting-detail-recent-crafts
+player-crafting-detail-recent-crafts-empty
