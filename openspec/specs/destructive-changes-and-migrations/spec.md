@@ -1394,18 +1394,25 @@ Its version is the one constant `GATHERING_SYSTEM_RULES_VERSION`, which the regi
 5. **A HALF-FINISHED PASS IS SAFE TO REPEAT.** The rules are written in the gathering config leg, before the environments leg.
    When the config leg is saved and a later leg or the version bump fails, the deferred pass still carries the report and the GM is told on that pass, since places already follow the stored rules and the next pass cannot name them again.
    The next pass finds the rules stored, keeps them, and strips what is left.
-   When the config leg itself fails nothing was saved, the GM is told only of the deferral, and the next pass runs in full.
+   When the config leg itself fails nothing was saved, the GM is told only of the deferral, and the next pass runs in full, because no write before it reaches `1.41.0` spoils what it votes on.
+   A pass is deferred by a corpus it cannot read, a leg that fails to write, or a fatal error in an earlier pending pass, and Fabricate still loads and saves meanwhile.
+   So the keys follow the world's version (`awaitsGatheringRulesUpgrade`, beside `awaitsGatheringModeUpgrade`): while the stored `migrationVersion` is below `1.41.0`, every write keeps a place's six keys and a task's `itemSelectionMode` as stored, neither defaulted nor validated, and leaves a slice that stored no `rules` without them, or with its Progressive events switch alone.
+   A rule the GM edits in that state is stored, as the GM's own, and the next pass keeps it.
+   A world whose setting holds no version counts as upgraded, as a fresh world runs every pass at its first load.
+   Nothing at runtime reads a kept value: a composed place carries none of them, and the runtime task projection never carries `itemSelectionMode`.
+   So the `1.38.0` election reads the same slice before and after such a write.
    A pass that cannot finish throws a `FatalMigrationError`, so the runner rolls back and the version stays below `1.41.0`.
 6. **RUNS IN PROGRESS END AS THEY STARTED.** A start snapshot records the rules the run resolved under.
    One taken before this release that recorded no `rules` keeps the event selection, limit and outcome it recorded of the place's own, and one that recorded that the task's own reward selection was used keeps that selection.
    A run with no snapshot task resolves against its live place, so it follows its system's rules.
 7. **IMPORT SHARES IT.** `migrateExportPayload` settles a bundle's one system the same way, after the Progressive events mark, in both schema branches, when the bundle's `fabricateVersion` is below `1.41.0` or records none; `game.fabricate.importFromPack` settles a raw pack as a file is settled, and leaves a pack `prepareForImport` prepared as it is.
    The import report lists each changed place and task under "Changed on import", out of the attention count (`import-export/spec.md`).
-8. **WRITERS THAT STILL SEND THE OLD KEYS.** The environment store drops the six place keys from every record it normalizes, and a write through its API that carries any of them logs one console warning naming them.
+8. **WRITERS THAT STILL SEND THE OLD KEYS.** From `1.41.0` the environment store drops the six place keys from every record it normalizes, and a write through its API that carries any of them logs one console warning naming them, once the write is accepted; a refused write warns of nothing.
    Both task normalizers drop `itemSelectionMode`.
+   Before `1.41.0` the keys follow item 5, and the warning stays silent for the stored ones a write keeps.
 9. **THE DOWNGRADE LOSES DATA.** `downgradeLosesData: true`.
    The released `1.40.0` reads each system's stored rules, or the defaults where none were stored, so every place and task behaves as upgraded, but the places' and tasks' own values are gone.
-   Upgrading again runs no pass, since the stored version is already `1.41.0`: a place imported on `1.40.0` with its own event rules then follows its system's rules, so its Rules need checking after upgrading again.
+   Upgrading again runs no pass, since the stored version is already `1.41.0`: a place or task imported on `1.40.0` with its own rules then follows its system's rules, so its Rules need checking after upgrading again.
    The registry label states this under the `REUPGRADE_DROPS_PLACE_EVENT_RULES` caveat, and the listing under `CHANGED_PLACES_AND_TASKS_LISTED`.
    The `1.38.0` election (§ Gathering Resolution Mode Election) still reads a task's own `itemSelectionMode` for a slice that stores no rules, which after this pass happens only for a slice with no mode, that is after a downgrade and a re-upgrade; a stripped task reads as the default there.
 

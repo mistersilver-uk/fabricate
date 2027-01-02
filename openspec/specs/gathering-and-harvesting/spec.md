@@ -229,8 +229,9 @@ Missing event ids and `true` values mean enabled; `false` preserves the configur
 13. Environment metadata exposed to non-GM users must not leak hidden task identity, hidden result details, provider diagnostics, or GM-only notes.
 14. Legacy environments without rich metadata remain valid and load with neutral defaults.
 15. An environment holds no event selection, event limit or event policy of its own: its crafting system's Gathering Rules decide them.
-The environment store drops `eventSelectionMode`, `eventLimit`, `eventPolicy` and their `hazard*` spellings from every record it normalizes.
-A create, update, duplicate, save, mutate or system replace that carries any of them logs one console warning naming the keys, and the write goes ahead without them.
+In a world at `1.41.0` or later, the environment store drops `eventSelectionMode`, `eventLimit`, `eventPolicy` and their `hazard*` spellings from every record it normalizes.
+A create, update, duplicate, save, mutate or system replace that carries any of them logs one console warning naming the keys once the write is accepted, and the write goes ahead without them; a refused write warns of nothing.
+Below `1.41.0` the store keeps them as stored, silently, for the pass that settles the system's rules (`destructive-changes-and-migrations/spec.md` § Gathering System Rules, item 5), and no composed place carries them.
 16. `blindSelection` (optional) stores the per-task `weights` map used when a blind environment resolves its generic gather.
 Selection is always a weighted random draw over the gated candidate pool: `weights[taskId]` defaults to `1`, and a non-positive weight excludes the task.
 There are no other strategies and no per-environment configuration of the selection algorithm.
@@ -743,7 +744,7 @@ Biome modifiers are aggregated by the system biome aggregation (`strongestOfEach
 The same aggregation combines a task's biome check terms, the rolled totals into one check benefit and the DC shifts into one shift (§Biome Check Terms).
 Gathering modifiers affect the d100 roll instead.
 8. A task holds no reward selection of its own: the system's `rewardSelectionMode` decides which dropped rows it awards.
-Both task normalizers, the store's and the runtime library's, drop a stored `itemSelectionMode`.
+Both task normalizers, the store's and the runtime library's, drop a stored `itemSelectionMode`; below `1.41.0` a write of the gathering config puts each task's stored value back, and the runtime task never carries it.
 9. Row order decides which rows `highestRankedDrop` and `limitedDrops` keep.
 In `rarestDrop` and `limitedRarestDrops` it only breaks ties between equal effective chances.
 10. Drop rows may reference per-system character modifiers.
