@@ -1,12 +1,11 @@
 /**
  * The materials of a crafting group check opened with `setAside` off (`data-models/spec.md`
  * § Group Check Materials): the GM checks stock before the first Group Stage roll or the final
- * roll, and the first Group Stage roll takes them; a one-roll check's finish takes them itself.
+ * roll, and that roll takes them through the start commit before it is recorded.
  */
 import { resolveRunRecipe } from '../runTerms.js';
 
 import { GROUP_COMMAND_REFUSALS, groupRefusal } from './groupCommandGuard.js';
-import { normalizeOpenGroupCheck } from './openCheck.js';
 
 /** Whether the check on `run` holds its materials: set aside at open, or taken since. */
 function materialsHeld(engine, run) {
@@ -17,8 +16,8 @@ function materialsHeld(engine, run) {
 /** The materials legs over `deps` (see `withCraftingGroupOperations`). */
 export function craftingGroupMaterials(deps) {
   /** The host run's current stage, as the start commit reads it, or null. */
-  async function stageOf({ run, starter }) {
-    const engine = deps.engine();
+  async function stageOf({ run, starter, presentTools }) {
+    const engine = deps.engine(presentTools);
     const recipe = resolveRunRecipe(run, engine?.recipeManager);
     const stepIndex = Number(run?.currentStepIndex);
     const step = recipe ? engine._executionSteps(recipe)[stepIndex] : null;
@@ -38,9 +37,9 @@ export function craftingGroupMaterials(deps) {
   }
 
   /** `materials-unavailable` when the stock the roll needs is not there; null otherwise. */
-  async function stockRefusal({ run, starter, parsed }) {
+  async function stockRefusal({ run, starter, parsed, presentTools }) {
     if (!needsStock(run, parsed)) return null;
-    const stage = await stageOf({ run, starter });
+    const stage = await stageOf({ run, starter, presentTools });
     const prepared = stage
       ? await stage.engine._prepareFreshVersionedStage(
           {
@@ -59,15 +58,13 @@ export function craftingGroupMaterials(deps) {
   }
 
   /**
-   * Takes the materials for the first Group Stage roll, through the start commit, before the roll
-   * is recorded. Answers the host run after the take, the run unchanged when nothing is taken, or
-   * a refusal.
+   * Takes the materials for the first Group Stage roll or the final roll, through the start
+   * commit, before the roll is recorded. Answers the host run after the take, the run unchanged
+   * when nothing is taken, or a refusal.
    */
   async function takeForRoll({ command, host, parsed }) {
-    const check = normalizeOpenGroupCheck(host.run?.groupCheck);
-    const staged = check.settings?.rollShape === 'stages';
-    if (!staged || !needsStock(host.run, parsed)) return { run: host.run };
-    const stage = await stageOf(host);
+    if (!needsStock(host.run, parsed)) return { run: host.run };
+    const stage = await stageOf({ ...host, presentTools: command.payload?.presentTools });
     if (!stage) return groupRefusal(GROUP_COMMAND_REFUSALS.materialsUnavailable);
     const committed = await stage.engine._commitVersionedStageStart({
       actor: host.starter,
@@ -86,8 +83,9 @@ export function craftingGroupMaterials(deps) {
         sourceActors: stage.sources,
       }),
       requiredSeconds: 0,
-      trusted: { operationId: command.requestId },
-      requestId: command.requestId,
+      // Its own journal key: a final roll's craft runs later in the same command.
+      trusted: { operationId: `${command.requestId}:take` },
+      requestId: `${command.requestId}:take`,
     });
     if (committed?.success !== true) {
       return committed?.reason
