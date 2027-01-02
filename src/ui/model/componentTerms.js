@@ -325,25 +325,33 @@ const SUGGESTED_COMPONENTS = 3;
 
 /**
  * Up to three components whose name holds `query` (two letters or more), not yet ticked, each with
- * how many of `summaries` use or make it. The index names only what a shown recipe uses or makes,
- * so a component no listed recipe names is never offered.
+ * how many of `pool` the filter would list once it joins `terms` in `mode`. `pool` is the library
+ * as every filter but the search and the components leaves it, so a count is what pressing the
+ * suggestion shows, and a component that would list nothing is never offered.
  */
-export function suggestComponents(shape, terms, query, summaries) {
+export function suggestComponents(shape, terms, mode, query, pool) {
   const words = String(query ?? '')
     .trim()
     .toLocaleLowerCase();
   if (words.length < 2) return [];
-  const counts = componentRecipeCounts(summaries);
-  return [...shape.components.values()]
+  const named = [...shape.components.values()]
     .filter(
       (entry) =>
-        counts.get(entry.id) > 0 &&
         String(entry.name).toLocaleLowerCase().includes(words) &&
         !componentTicked(shape, terms, entry.id)
     )
-    .sort((left, right) => String(left.name).localeCompare(String(right.name)))
-    .slice(0, SUGGESTED_COMPONENTS)
-    .map((entry) => ({ id: entry.id, name: String(entry.name), count: counts.get(entry.id) }));
+    .sort((left, right) => String(left.name).localeCompare(String(right.name)));
+  const offered = [];
+  for (const entry of named) {
+    if (offered.length === SUGGESTED_COMPONENTS) break;
+    // Beside a chosen term, a component no recipe names would only repeat that term's recipes.
+    const alone = termMatcher(shape, [{ kind: 'component', id: entry.id }], 'any');
+    if (terms.length > 0 && !pool.some(alone)) continue;
+    const matches = termMatcher(shape, toggleComponent(shape, terms, entry.id), mode);
+    const count = matches ? pool.filter(matches).length : 0;
+    if (count > 0) offered.push({ id: entry.id, name: String(entry.name), count });
+  }
+  return offered;
 }
 
 /** Whether a component shows: it matches `query` by name or category, else is held or ticked. */

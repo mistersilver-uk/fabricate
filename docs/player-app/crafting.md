@@ -37,7 +37,8 @@ Use **Filter recipes** in the left column to narrow the list.
   These choices are separate from the ticks on the By component page.
 - **Category** keeps recipes filed under one category or its children.
 
-Type two letters or more in the search and it offers the components whose name contains your text, under **Or filter by**, with how many recipes use or make each.
+Type two letters or more in the search and it offers the components whose name contains your text, under **Or filter by**, with how many recipes you would see if you pressed it.
+The count respects your other filters and the components you already chose, and a component that would show no recipes is not offered.
 Press one to filter by it and empty the search.
 
 Each choice shows how many recipes you would see if you picked it.

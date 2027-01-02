@@ -115,7 +115,7 @@ describe('the library component filter', () => {
 
 describe('suggested components', () => {
   it('names components by what was typed, with how many recipes use or make each', () => {
-    const found = suggestComponents(shape, [], 'wax', SUMMARIES);
+    const found = suggestComponents(shape, [], 'any', 'wax', SUMMARIES);
     assert.deepEqual(
       found.map((item) => [item.id, item.count]),
       [['wax', 2]]
@@ -123,16 +123,54 @@ describe('suggested components', () => {
   });
 
   it('offers nothing for text under two letters, or for a component already chosen', () => {
-    assert.deepEqual(suggestComponents(shape, [], 'w', SUMMARIES), []);
-    assert.deepEqual(suggestComponents(shape, [WAX], 'wax', SUMMARIES), []);
+    assert.deepEqual(suggestComponents(shape, [], 'any', 'w', SUMMARIES), []);
+    assert.deepEqual(suggestComponents(shape, [WAX], 'any', 'wax', SUMMARIES), []);
   });
 
   it('never offers a component no listed recipe names, and offers at most three', () => {
-    assert.deepEqual(suggestComponents(shape, [], 'wick', SUMMARIES), []);
+    assert.deepEqual(suggestComponents(shape, [], 'any', 'wick', SUMMARIES), []);
     const many = componentTreeShape(
       ['a', 'b', 'c', 'd'].map((id) => entry(id, `Iron ${id}`, 'parts', 'Parts'))
     );
     const recipes = ['a', 'b', 'c', 'd'].map((id) => make(`r${id}`, [id]));
-    assert.equal(suggestComponents(many, [], 'iron', recipes).length, 3);
+    assert.equal(suggestComponents(many, [], 'any', 'iron', recipes).length, 3);
+  });
+});
+
+describe('suggested component counts under the other filters', () => {
+  const SYSTEM = (id, uses, systemId) => recipe({ id, name: id, systemId, usesComponentIds: uses });
+  const POOL = [
+    SYSTEM('a1', ['wax', 'spirit'], 'alchemy'),
+    SYSTEM('a2', ['wax'], 'alchemy'),
+    SYSTEM('s1', ['wax'], 'smithing'),
+    SYSTEM('s2', ['wax'], 'smithing'),
+  ];
+
+  it('counts the pool it is given, so a narrowed pool counts fewer', () => {
+    const pool = filterLibrary(POOL, { systemId: 'alchemy' });
+    const [offered] = suggestComponents(shape, [], 'any', 'wax', pool);
+    assert.equal(offered.count, 2);
+    assert.equal(offered.count, filterLibrary(pool, filters([WAX])).length);
+  });
+
+  it('counts under All with a component already chosen, and leaves out one that lists nothing', () => {
+    const [offered] = suggestComponents(shape, [SPIRIT], 'all', 'wax', POOL);
+    assert.equal(offered.count, 1);
+    assert.equal(offered.count, filterLibrary(POOL, filters([SPIRIT, WAX], 'all')).length);
+    assert.deepEqual(suggestComponents(shape, [SPIRIT], 'all', 'feather', POOL), []);
+  });
+
+  it('stays in the low milliseconds at 2,000 recipes and 600 components', () => {
+    const index = Array.from({ length: 600 }, (_, n) =>
+      entry(`c${n}`, `Iron part ${n}`, 'parts', 'Parts')
+    );
+    const big = componentTreeShape(index);
+    const pool = Array.from({ length: 2000 }, (_, n) =>
+      make(`r${n}`, [`c${n % 600}`, `c${(n * 7) % 600}`])
+    );
+    suggestComponents(big, [], 'any', 'iron', pool);
+    const start = performance.now();
+    for (let n = 0; n < 10; n++) suggestComponents(big, [], 'any', 'iron', pool);
+    assert.ok((performance.now() - start) / 10 < 25);
   });
 });

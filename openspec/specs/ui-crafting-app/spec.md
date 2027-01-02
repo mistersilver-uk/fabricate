@@ -1077,8 +1077,9 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   Removing a component from its row moves focus to the next row's remove button, else to **Choose components**.
   Closing the picker returns focus to its button.
   Clear all clears the chosen components with the other filters.
-- Typing two letters or more in the library's search offers up to three components whose name holds the text under "Or filter by", each with how many listed recipes use or make it.
-  A component no listed recipe names is never offered, nor one already chosen.
+- Typing two letters or more in the library's search offers up to three components whose name holds the text under "Or filter by", each with how many recipes pressing it would list.
+  That count is taken under the system, category, Show and Time filters and the chosen components in their Any or All mode, but not the search text.
+  A component that would list no recipe is never offered, nor is one already chosen.
   Pressing one chooses it, empties the search and returns focus to the search.
 - Every option shows how many recipes choosing it would list with every other filter kept: a system or a band replaces its own group's choice, Craftable now or Almost craftable replaces the other, and Favourites joins whatever is ticked.
 - The groups combine with each other and with the search: a recipe is listed only when it passes every one.

@@ -243,6 +243,9 @@ export function createCraftingStore({ services } = {}) {
     },
   });
   // The recipes the other filters list, which the library's component picker counts over.
+  const suggestionPool = $derived(
+    filterLibrary(summaries, { ...libraryFilters, search: '', components: null }, favourites.ids)
+  );
   const componentPool = $derived(
     filterLibrary(summaries, { ...libraryFilters, components: null }, favourites.ids)
   );
@@ -516,6 +519,7 @@ export function createCraftingStore({ services } = {}) {
     systemFilter = next?.systemId ? String(next.systemId) : null;
     categoryTicks = Array.isArray(next?.categories) ? next.categories.map(String) : [];
     libraryComponents.setTerms(next?.components?.terms);
+    libraryComponents.setMode(next?.components?.mode);
     resetList();
   }
 
@@ -905,7 +909,13 @@ export function createCraftingStore({ services } = {}) {
     },
     /** The components a search might mean, offered as a filter: none once the text is short. */
     componentSuggestions: (query) =>
-      suggestComponents(componentShape, libraryFilters.components.terms, query, summaries),
+      suggestComponents(
+        componentShape,
+        libraryFilters.components.terms,
+        libraryFilters.components.mode,
+        query,
+        suggestionPool
+      ),
     /** Adds component `id` to the library's filter and empties the search that suggested it. */
     filterByComponent(id) {
       libraryComponents.setTerms(

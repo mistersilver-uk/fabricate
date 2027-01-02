@@ -86,8 +86,10 @@ const press = async (node) => {
   await settle();
 };
 
-async function mountLibrary() {
+async function mountLibrary({ summaries = SUMMARIES, systems = null } = {}) {
   let actorId = 'actor-1';
+  let components = COMPONENTS;
+  const recipes = summaries;
   const services = {
     getSelectedCraftingActorId: () => actorId,
     setSelectedCraftingActorId: () => {},
@@ -96,12 +98,12 @@ async function mountLibrary() {
     canEditFavouriteRecipes: () => true,
     listCraftingForActor: async () => ({
       selectedActorId: 'Actor.actor-1',
-      summaries: SUMMARIES,
-      systems: [{ id: 'alchemy', name: 'Alchemy', description: '', img: null }],
-      components: COMPONENTS,
+      summaries: recipes,
+      systems: systems ?? [{ id: 'alchemy', name: 'Alchemy', description: '', img: null }],
+      components,
       recentlyCraftedIds: [],
-      total: SUMMARIES.length,
-      counts: { available: 0, total: SUMMARIES.length },
+      total: recipes.length,
+      counts: { available: 0, total: recipes.length },
     }),
     hydrateCraftingRecipe: () => null,
     getWorldTime: () => 0,
@@ -118,7 +120,12 @@ async function mountLibrary() {
     await services.crafting.load(true);
     await settle();
   };
-  return { target, store: services.crafting, switchActor };
+  const relist = async (nextComponents) => {
+    components = nextComponents;
+    await services.crafting.load(true);
+    await settle();
+  };
+  return { target, store: services.crafting, switchActor, relist };
 }
 
 const doc = (target) => target.ownerDocument;
@@ -343,6 +350,88 @@ describe('the search offers components', () => {
       'focus is on the search'
     );
     assert.equal(target.querySelectorAll(':scope [data-crafting-component-suggestion]').length, 0);
+  });
+
+  const CHIP = ':scope [data-crafting-component-suggestion]';
+  const chipOf = (target, id) =>
+    [...target.querySelectorAll(CHIP)].find(
+      (chip) => chip.dataset.craftingComponentSuggestion === id
+    );
+  const countOf = (chip) => Number(chip.textContent.match(/\d+/)?.[0]);
+  const forged = ['f1', 'f2', 'f3'].map((id) =>
+    recipe({
+      id,
+      name: `Recipe ${id}`,
+      systemId: 'smithing',
+      systemName: 'Smithing',
+      browseStatus: 'available',
+      usesComponentIds: ['wax'],
+    })
+  );
+  const TWO_SYSTEMS = [
+    { id: 'alchemy', name: 'Alchemy', description: '', img: null },
+    { id: 'smithing', name: 'Smithing', description: '', img: null },
+  ];
+
+  it('counts what pressing the suggestion lists, under the system filter', async () => {
+    const { target, store } = await mountLibrary({
+      summaries: [...SUMMARIES, ...forged],
+      systems: TWO_SYSTEMS,
+    });
+    store.setSystemFilter('alchemy');
+    store.setSearch('wax');
+    await settle();
+    const counted = countOf(chipOf(target, 'wax'));
+    await press(chipOf(target, 'wax'));
+    assert.equal(counted, listed(target).length);
+    assert.equal(counted, 2);
+  });
+
+  it('counts under All with one component already chosen, and offers none that lists nothing', async () => {
+    const { target, store } = await mountLibrary();
+    store.libraryComponents.setTerms([{ kind: 'component', id: 'spirit' }]);
+    store.libraryComponents.setMode('all');
+    store.setSearch('wax');
+    await settle();
+    const counted = countOf(chipOf(target, 'wax'));
+    await press(chipOf(target, 'wax'));
+    assert.equal(counted, listed(target).length);
+    assert.equal(counted, 1);
+    store.libraryComponents.setTerms([{ kind: 'component', id: 'spirit' }]);
+    store.setSearch('feather');
+    await settle();
+    assert.ok(!chipOf(target, 'feather'), 'a component that lists nothing is not offered');
+  });
+
+  it('keeps the chosen components and Any or All when the component sources change', async () => {
+    const { store, relist } = await mountLibrary();
+    store.libraryComponents.setTerms([{ kind: 'component', id: 'wax' }]);
+    store.libraryComponents.setMode('all');
+    await relist(COMPONENTS.map((entry) => ({ ...entry, held: entry.held + 4 })));
+    assert.equal(store.libraryComponents.terms.length, 1);
+    assert.equal(store.libraryComponents.mode, 'all');
+  });
+
+  it('keeps the chosen components when the library is left and returned to', async () => {
+    const { target, store } = await mountLibrary();
+    store.libraryComponents.setTerms([{ kind: 'component', id: 'wax' }]);
+    await settle();
+    store.setScreen('workshop');
+    await settle();
+    store.setScreen('library');
+    await settle();
+    assert.equal(removes(target).length, 1);
+    assert.deepEqual(listed(target).toSorted(byId), ['candle', 'tonic']);
+  });
+
+  it('restores Any or All with the chosen components when filters are set', async () => {
+    const { store } = await mountLibrary();
+    store.setFilters({
+      components: { terms: [{ kind: 'component', id: 'wax' }], mode: 'all' },
+    });
+    assert.equal(store.libraryComponents.mode, 'all');
+    store.setFilters({ components: { terms: [{ kind: 'component', id: 'wax' }] } });
+    assert.equal(store.libraryComponents.mode, 'any');
   });
 
   it('offers nothing for one letter, or for text no listed component has', async () => {
