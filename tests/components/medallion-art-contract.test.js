@@ -17,13 +17,15 @@ const ART_RESOLVER = 'resolveCraftingArt(';
 // 78 with the shopping page composing its thumbs through the shared row, which binds art, and the
 // glyph of a biome row in the task editor's Biomes card, and the workshop's recipe card and system
 // card, each of which draws one art tile. 81 with the tree table's row picture.
-const MEDALLION_SITES = 81;
+// 84 with a collection's glyph tile in its dialog's preview and its page's header, and the art of
+// each recipe Add recipes offers.
+const MEDALLION_SITES = 84;
 
 /**
- * How many of them bind artwork at all, 56 with the tree table's row picture. The rest are
- * glyph-only and `alt` is moot for them.
+ * How many of them bind artwork at all, 57 with the tree table's row picture and the recipes Add
+ * recipes offers. The rest are glyph-only and `alt` is moot for them.
  */
-const ART_BEARING_SITES = 56;
+const ART_BEARING_SITES = 57;
 
 /** `<Medallion …>` opening tags in `src/`, as `{ path, tag }`. */
 const TAGS = Object.entries(SOURCES).flatMap(([path, source]) =>

@@ -42,7 +42,9 @@ function collectSourceFiles(dir) {
 }
 
 function resolveKey(langRoot, dottedKey) {
-  return dottedKey.split('.').reduce((node, part) => (node == null ? undefined : node[part]), langRoot);
+  return dottedKey
+    .split('.')
+    .reduce((node, part) => (node == null ? undefined : node[part]), langRoot);
 }
 
 // Scans `files` for every assertion-A reference.
@@ -92,11 +94,13 @@ test('assertion A: every FABRICATE key literal in src resolves to something in e
     `unresolved FABRICATE lang keys referenced in src (missing from en.json): ${unresolved.join(', ')}`
   );
 
-  const objectResolving = resolved.filter(([, value]) => value !== undefined && typeof value !== 'string');
+  const objectResolving = resolved.filter(
+    ([, value]) => value !== undefined && typeof value !== 'string'
+  );
   assert.equal(
     objectResolving.length,
-    55,
-    'expected 55 legitimate namespace bases, including the dynamic RollPrompt labels, to resolve to an object — ' +
+    56,
+    'expected 56 legitimate namespace bases, including the dynamic RollPrompt labels, to resolve to an object — ' +
       'among them Journal Mode, Verdict, History, StepDetails and Yields.AwardModes, whose leaf ' +
       'suffixes are selected from run state. ' +
       'Update this count only if the number of such bases genuinely changes. A base that stops ' +
@@ -105,9 +109,9 @@ test('assertion A: every FABRICATE key literal in src resolves to something in e
       'existing. The bases below are therefore NAMES rather than positions: renumbering them on ' +
       'every count change is churn nobody can verify. One is `MANAGER_COLOR_TOKEN_KEY_PREFIX` in ' +
       '`src/ui/svelte/util/managerColorTokens.js`, the shared base the colour-token labels are ' +
-      'localized under. Another is `KEY` in the gathering task editor\'s d100 try-out and ' +
+      "localized under. Another is `KEY` in the gathering task editor's d100 try-out and " +
       'Failure rail modules, the `Tasks.Try` base their readings compose verdict, failure and tie ' +
-      'leaves under, since a verdict or a failure route is chosen from the engine\'s answer. Another is `FABRICATE.Migration.RetireCheckModifierPlaceholder` in ' +
+      "leaves under, since a verdict or a failure route is chosen from the engine's answer. Another is `FABRICATE.Migration.RetireCheckModifierPlaceholder` in " +
       '`src/migration/migrateRetireCraftingModToken.js`, the base its four per-cause notice ' +
       'clauses are localized under — the clauses are separate keys so the notice can join only ' +
       'the non-zero ones rather than reporting three zeros. Another is `NAMESPACE` in ' +
@@ -131,7 +135,9 @@ test('assertion A: every FABRICATE key literal in src resolves to something in e
       '`src/ui/svelte/apps/crafting/itemDetailsContext.js`, the `Crafting.ItemDetails` base the ' +
       'item-details modal, its context rows and its discovery notices compose their leaves under. Another is `PUBLISH_KEY` in ' +
       '`src/ui/model/publishModuleModel.js`, the base the Publish modal composes its per-code, ' +
-      'per-reason and per-field leaves under, since those suffixes are planner data. `runStateNotice.js` and `runRecovery.js` each compose ' +
+      'per-reason and per-field leaves under, since those suffixes are planner data. ' +
+      'Another is `FABRICATE.App.Crafting.Collections`, the base the collection dialog, page and Add recipes ' +
+      'panel compose their leaves under through one short `t(leaf)` helper each. `runStateNotice.js` and `runRecovery.js` each compose ' +
       '`FABRICATE.App.Journal.Notice.` and `.Recovery.` through the same `text(leaf)` helper ' +
       '`HistoricalRunDetail.svelte` uses, and their leaves are checked by ' +
       '`tests/components/journal-source.test.js`, which extracts every `text()` argument from ' +
@@ -154,7 +160,9 @@ test('assertion A self-test: the scan is able to detect deletion of a live key',
   const mutatedLang = JSON.parse(JSON.stringify(LANG));
   delete mutatedLang.FABRICATE.Settings.Theme.Name;
 
-  const unresolvedAfterDeletion = [...referenced].filter((key) => resolveKey(mutatedLang, key) === undefined);
+  const unresolvedAfterDeletion = [...referenced].filter(
+    (key) => resolveKey(mutatedLang, key) === undefined
+  );
   assert.ok(
     unresolvedAfterDeletion.includes(target),
     `expected deleting ${target} from an in-memory lang tree to make the scan report it as unresolved`
@@ -172,8 +180,17 @@ test('assertion B: every leaf-shaped FABRICATE key reference in src resolves to 
     }
   }
 
-  assert.ok(referenced.size > 0, 'expected src to reference literal FABRICATE lang keys in a leaf shape');
+  assert.ok(
+    referenced.size > 0,
+    'expected src to reference literal FABRICATE lang keys in a leaf shape'
+  );
 
-  const unresolved = [...referenced].filter((key) => typeof resolveKey(LANG, key) !== 'string').sort();
-  assert.deepEqual(unresolved, [], `unresolved leaf-shaped src lang keys: ${unresolved.join(', ')}`);
+  const unresolved = [...referenced]
+    .filter((key) => typeof resolveKey(LANG, key) !== 'string')
+    .sort();
+  assert.deepEqual(
+    unresolved,
+    [],
+    `unresolved leaf-shaped src lang keys: ${unresolved.join(', ')}`
+  );
 });

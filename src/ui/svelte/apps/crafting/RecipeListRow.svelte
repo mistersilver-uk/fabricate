@@ -29,7 +29,8 @@
   longer in this list" where the status was, and draws no New mark.
 
   A list the player orders passes `reorder` (`{ canUp, canDown, onUp(id), onDown(id) }`), which
-  draws a move-up and a move-down button before the cart.
+  draws a move-up and a move-down button before the cart, and one that may take recipes out of it
+  passes `remove` (`{ label, onRemove(id) }`), which draws a remove button after the star.
 -->
 <script>
   import ListRow from '../../components/ListRow.svelte';
@@ -57,6 +58,7 @@
     onRemoveFromShoppingList = null,
     onToggleFavourite = null,
     reorder = null,
+    remove = null,
     gone = false,
     filedIn = null,
   } = $props();
@@ -238,6 +240,14 @@
       unavailable={favouriteLocked}
       onclick={() => onToggleFavourite?.(id)}
     />
+    {#if remove}
+      <IconButton
+        class="crafting-recipe-row-remove"
+        icon="fas fa-xmark"
+        ariaLabel={remove.label}
+        onclick={() => remove.onRemove?.(id)}
+      />
+    {/if}
   </span>
 {/snippet}
 

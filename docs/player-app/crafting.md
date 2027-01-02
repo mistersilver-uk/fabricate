@@ -88,6 +88,27 @@ Press its star again to bring it back at the end of your order, or press **Undo*
 After you star or unstar a recipe, a notice at the foot of the page offers **Undo**.
 Undo puts the whole list back, in its old order.
 
+## Collections
+
+Collections let you group recipes however suits you, such as a kit for a trip, and a collection can hold recipes from any crafting system.
+Like favourites, collections belong to the character chosen at the top of the window, and you cannot change those of a character you do not own.
+
+Press **+** beside **My collections** in the left column to make one.
+Give it a name, and choose an icon, a colour and a note if you want them.
+The preview at the top shows how it will look.
+Two collections cannot share a name.
+
+Press a collection in the left column to open its page.
+The page says how many of its recipes you can craft now.
+Press **Add recipes** to tick the recipes you want in it, or untick one to take it out.
+The button at the end of a row also takes that recipe out.
+Press **Shop for** to put every recipe you cannot craft yet on your shopping list.
+The up and down arrows move a recipe, as on the Favourites page.
+
+Press the pencil on the page to change the collection, or to delete it.
+After you delete one, a notice offers **Undo**, which brings it back.
+Deleting a collection never removes its recipes from your library.
+
 ## Opening a row
 
 With a recipe open on the **Crafting** tab, press a component you will spend, a Tool you need or an item you will get.

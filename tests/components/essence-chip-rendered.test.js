@@ -38,7 +38,8 @@ const MARK_MIN_RATIO = 3;
  * get worse.
  */
 const KNOWN_BELOW_LABEL_FLOOR = new Map([['foundry-native/mauve', 3.36]]);
-const KNOWN_BELOW_MARK_FLOOR = new Map([['foundry-native/mauve', 2.72]]);
+// `mauve` joined `verdant` and `azure` in the tile glyph's mix, so no tile glyph is pinned.
+const KNOWN_BELOW_MARK_FLOOR = new Map();
 
 /** THE SELECTED ROW'S OWN RATCHET. */
 const KNOWN_BELOW_SELECTED_LABEL_FLOOR = new Map([

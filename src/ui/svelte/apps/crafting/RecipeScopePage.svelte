@@ -23,12 +23,17 @@
   | `systemImages` | each crafting system's picture by id, drawn as the system's glyph on a row |
   | `newMark` | whether a row carries the New mark; a page of only newly learned recipes draws none |
   | `emptyTitle`, `emptyHint`, `emptyIcon` | what an empty scope says; the page's `children` snippet draws the way out beneath |
+  | `header` | a snippet drawn in place of the title, for a scope that heads itself, such as a collection |
+  | `removeLabel` | given with `onRemove`, `(recipe) => string`: the name of that row's button that takes it out of the scope, from the row's own name, which a redacted teaser's summary already holds in place of the real one |
 
   Callbacks:
   - `onSearch`, `onReady`, `onSystem`, `onCategories`, `onTimes`, `onSort`, `onGroup` — a view
     change; the page then starts over. `onFold(key, folded)` folds a group in place.
   - `onClear()` — Clear all or Clear everything; without it the page clears through the callbacks above.
   - `onMove(id, step)` — a row's up (`-1`) or down (`1`) button.
+  - `onRemove(id)` — a row's remove button, drawn only on a row the scope holds. The row then reads
+    as kept and its button goes, so focus moves to the next row's remove button, else the previous
+    row's, else the page's `[data-crafting-scope-remove-fallback]` control.
   - `onSelect`, `onAddToShoppingList`, `onRemoveFromShoppingList`, `onToggleFavourite` — a row's.
 
   A kept row reads "No longer in this list" until the view changes or a row is moved, so a
@@ -100,6 +105,9 @@
     onAddToShoppingList = null,
     onRemoveFromShoppingList = null,
     onToggleFavourite = null,
+    onRemove = null,
+    removeLabel = () => '',
+    header = null,
     children = null,
   } = $props();
 
@@ -223,6 +231,26 @@
     (usable(pressed) ?? usable(other))?.focus();
   }
 
+  // A removed row stays as a kept row with no remove button, so focus goes to the nearest row that
+  // still has one, the next before the previous, and else to the page's fallback control.
+  async function removeRow(id) {
+    const order = [...(root?.querySelectorAll('[data-recipe-id]') ?? [])];
+    const at = order.findIndex((node) => node.dataset.recipeId === id);
+    const after = order.slice(at + 1).map((node) => node.dataset.recipeId);
+    const before = order
+      .slice(0, Math.max(at, 0))
+      .map((node) => node.dataset.recipeId)
+      .reverse();
+    onRemove?.(id);
+    await tick();
+    const button = (rowId) =>
+      [...(root?.querySelectorAll('[data-recipe-id]') ?? [])]
+        .find((node) => node.dataset.recipeId === rowId)
+        ?.querySelector('.crafting-recipe-row-remove');
+    const next = [...after, ...before].map(button).find(Boolean);
+    (next ?? root?.querySelector('[data-crafting-scope-remove-fallback]'))?.focus();
+  }
+
   // A removal goes through the page's own callbacks, so the host's state stays the one source.
   function removeFilter(tag) {
     const next = withoutFilter(scopeFilters(shown), tag);
@@ -271,7 +299,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <section class="crafting-scope" data-crafting-scope bind:this={root} onkeydown={onKeydown}>
   <header class="crafting-scope-header">
-    <h2 class="crafting-scope-title">{title}</h2>
+    {#if header}{@render header()}{:else}<h2 class="crafting-scope-title">{title}</h2>{/if}
     <SearchField
       class="crafting-browser-search"
       value={shown.search}
@@ -365,6 +393,9 @@
           inShoppingList={shoppingSet.has(recipe.id)}
           gone={!heldIds.has(recipe.id)}
           reorder={heldIds.has(recipe.id) ? reorder(recipe.id) : null}
+          remove={onRemove && heldIds.has(recipe.id)
+            ? { label: removeLabel(recipe), onRemove: removeRow }
+            : null}
           {worldClock}
           {showTime}
           {newMark}

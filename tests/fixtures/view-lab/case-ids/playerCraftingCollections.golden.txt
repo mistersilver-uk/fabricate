@@ -1,0 +1,6 @@
+player-crafting-collection-new
+player-crafting-collection-icon-picker
+player-crafting-collection-name-error
+player-crafting-collection-add-recipes
+player-crafting-collection-page
+player-crafting-collection-dialog-700

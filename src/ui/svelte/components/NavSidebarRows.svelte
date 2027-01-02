@@ -6,7 +6,7 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `entries` | model rows and `kind: 'group'` groups | `[]` | rendered in order; a row with an `img` draws that picture in place of its `icon` glyph |
+  | `entries` | model rows and `kind: 'group'` groups | `[]` | rendered in order; a row with an `img` draws that picture in place of its `icon` glyph, and a `tint`, a bare `--fab-tag-*` key, inks the glyph, `verdant`, `azure` and `mauve` mixed halfway to `--fab-text` |
   | `itemClass` | class string | `''` | appended to every top-level row and group parent |
   | `groupClasses` | `{[groupId]: class}` | `{}` | one group's own class beside `manager-nav-group` |
   | `childClasses` | `{[groupId]: class}` | `{}` | appended to every child row of that group |
@@ -28,6 +28,15 @@
   }
 
   const reasonId = (domId) => `${domId}-reason`;
+
+  // The tags too dark for 3:1 on a selected row ink halfway to the text colour, as `Medallion`'s
+  // tile glyph does. A key that is not a bare palette word paints nothing, since it is interpolated.
+  const MIXED_TINTS = new Set(['verdant', 'azure', 'mauve']);
+  function tintInk(tint) {
+    if (typeof tint !== 'string' || !/^[a-z]+$/.test(tint)) return undefined;
+    const tag = `var(--fab-tag-${tint})`;
+    return MIXED_TINTS.has(tint) ? `color-mix(in srgb, ${tag} 50%, var(--fab-text))` : tag;
+  }
 
   const scrolls = (element) =>
     /auto|scroll/.test(globalThis.getComputedStyle(element).overflowY) &&
@@ -102,6 +111,7 @@
   >
     {#if item.img}<img class="manager-nav-img" src={item.img} alt="" />{:else}<i
         class={item.icon}
+        style:color={tintInk(item.tint)}
         aria-hidden="true"
       ></i>{/if}
     <span class="manager-nav-label" id={item.labelId}>{item.label}</span>

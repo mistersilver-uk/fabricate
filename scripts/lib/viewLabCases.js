@@ -65,6 +65,7 @@ import { CASES as managerWorldPartiesAndDowntimeCases } from './view-lab-cases/m
 import { CASES as managerWorldTravelCases } from './view-lab-cases/managerWorldTravel.js';
 import { CASES as playerAllOfRailCases } from './view-lab-cases/playerAllOfRail.js';
 import { CASES as playerBackCases } from './view-lab-cases/playerBack.js';
+import { CASES as playerCraftingCollectionsCases } from './view-lab-cases/playerCraftingCollections.js';
 import { CASES as playerCraftingFiltersCases } from './view-lab-cases/playerCraftingFilters.js';
 import { CASES as playerCraftingScopesCases } from './view-lab-cases/playerCraftingScopes.js';
 import { CASES as playerCraftingWorkshopCases } from './view-lab-cases/playerCraftingWorkshop.js';
@@ -242,6 +243,7 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('playerBack', playerBackCases),
   caseFile('playerCraftingFilters', playerCraftingFiltersCases),
   caseFile('playerCraftingScopes', playerCraftingScopesCases),
+  caseFile('playerCraftingCollections', playerCraftingCollectionsCases),
   caseFile('playerCraftingWorkshop', playerCraftingWorkshopCases),
   caseFile('playerRecentCrafts', playerRecentCraftsCases),
   caseFile('coverageMatrix', coverageMatrixCases),

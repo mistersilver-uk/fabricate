@@ -358,6 +358,13 @@ const TASK_STEP_MODULES = Object.freeze([
 export const IMPLIED_MODULES = Object.freeze(
   new Map([
     ['src/ui/svelte/apps/gathering/GatheringTaskDetail.svelte', TASK_STEP_MODULES],
+    // The crafting store hands out the character's collections, and the collection pages and the
+    // dialog read the palette.
+    [
+      'src/ui/svelte/stores/craftingStore.svelte.js',
+      ['src/ui/svelte/stores/recipeCollections.svelte.js'],
+    ],
+    ['src/ui/model/recipeCollectionView.js', ['src/ui/svelte/util/managerColorTokens.js']],
     // The roll prompt states a gathering check's biome fact lines.
     [
       'src/ui/svelte/apps/crafting/rollPrompt.js',

@@ -10,21 +10,26 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `screen` | `'workshop'` \| `'library'` \| `'favourites'` \| `'shopping'` \| `'newly'` \| `'crafted'` \| `'search'` | `'workshop'` | the open page, marked as the current row; Search results has no row of its own, so it marks Workshop; the library marks none |
+  | `screen` | `'workshop'` \| `'library'` \| `'favourites'` \| `'shopping'` \| `'newly'` \| `'crafted'` \| `'search'` \| `'collection:<id>'` | `'workshop'` | the open page, marked as the current row; Search results has no row of its own, so it marks Workshop; the library marks none |
   | `library` | `{ craftable, total, systems: { id, name, img, craftable, total }[] }` | `null` | the Recipe library section's counts; the system rows draw only with more than one system |
   | `favouriteCount` | number | `0` | the favourites the character can see, drawn on their row |
   | `newlyCount` | number | `0` | the recipes learned in the last 14 days of world time, drawn on their row |
   | `craftedCount` | number | `0` | the recipes the character has crafted and can see, drawn on their row |
   | `shoppingCount` | number | `0` | the shopping list's recipe count, drawn on its row |
   | `filters` | props for `CraftingFilters` | `{}` | spread onto the filters, which draw only on the library |
+  | `collections` | `{ id, name, icon, colour, count }[]` | `[]` | the My collections rows, each counting the recipes the listing holds; a collection's page (`collection:<id>`) marks its row |
+  | `canAddCollection` | boolean | `false` | draws the heading's New collection button |
 
   Callbacks:
   - `onScreen(id)` — a page row was chosen; the host opens the page and closes a drawer.
   - `onLibrary(systemId)` — a Recipe library row was chosen: `null` for All recipes, else a system's id;
     the host opens the library, filtered to that system, and closes a drawer.
+  - `onNewCollection()` — the heading's + button; the host opens the New collection dialog.
 -->
 <script>
+  import IconButton from '../../components/IconButton.svelte';
   import NavSidebar from '../../components/NavSidebar.svelte';
+  import { collectionScreen } from '../../../model/craftingScreens.js';
   import { localize } from '../../util/foundryBridge.js';
   import CraftingFilters from './CraftingFilters.svelte';
 
@@ -36,7 +41,10 @@
     shoppingCount = 0,
     filters = {},
     library = null,
+    collections = [],
+    canAddCollection = false,
     onScreen = null,
+    onNewCollection = null,
     onLibrary = null,
   } = $props();
 
@@ -126,6 +134,21 @@
     }))
   );
 
+  const collectionEntries = $derived(
+    collections.map((collection) => ({
+      id: `collection-${collection.id}`,
+      domId: `crafting-nav-collection-${collection.id}`,
+      hooks: { 'data-crafting-collection-link': collection.id },
+      icon: collection.icon,
+      tint: collection.colour,
+      label: collection.name,
+      markers: [{ kind: 'count', value: collection.count }],
+      active: screen === collectionScreen(collection.id),
+      current: screen === collectionScreen(collection.id) ? 'page' : undefined,
+      onSelect: () => onScreen?.(collectionScreen(collection.id)),
+    }))
+  );
+
   // The library's column is the way back and the filters, so it marks no row.
   const workshopOnly = $derived(
     entries
@@ -145,6 +168,32 @@
         {@render rows(workshopOnly)}
       {:else}
         {@render rows(entries)}
+      {/if}
+      {#if !inLibrary}
+        <div
+          class="crafting-column-heading"
+          class:has-action={canAddCollection}
+          data-crafting-collections-heading
+        >
+          <span>{localize('FABRICATE.App.Crafting.Collections.Heading')}</span>
+          {#if canAddCollection}
+            <IconButton
+              role="ghost"
+              size="24"
+              icon="fas fa-plus"
+              ariaLabel={localize('FABRICATE.App.Crafting.Collections.NewTitle')}
+              data-crafting-collection-new=""
+              onclick={() => onNewCollection?.()}
+            />
+          {/if}
+        </div>
+        {#if collectionEntries.length > 0}
+          {@render rows(collectionEntries)}
+        {:else}
+          <p class="crafting-column-note" data-crafting-collections-none>
+            {localize('FABRICATE.App.Crafting.Collections.ColumnEmpty')}
+          </p>
+        {/if}
       {/if}
       {#if library && !inLibrary}
         <div class="crafting-column-heading" data-crafting-library-heading>
@@ -190,6 +239,18 @@
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
+    color: var(--fab-text-muted);
+  }
+
+  .crafting-column-heading.has-action {
+    align-items: center;
+    padding-block: var(--fab-space-1) 0;
+  }
+
+  .crafting-column-note {
+    margin: 0;
+    padding: 0 var(--fab-space-2);
+    font-size: 12px;
     color: var(--fab-text-muted);
   }
 

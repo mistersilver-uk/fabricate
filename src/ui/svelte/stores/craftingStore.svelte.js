@@ -61,7 +61,12 @@ import {
   normalizeShow,
   normalizeTimeBands,
 } from '../../model/craftingLibraryFilters.js';
-import { SCOPE_OPENING_SORT, isScopeScreen, screenOrLibrary } from '../../model/craftingScreens.js';
+import {
+  SCOPE_OPENING_SORT,
+  isScopeScreen,
+  scopeKeyOf,
+  screenOrLibrary,
+} from '../../model/craftingScreens.js';
 import { playerCategoryOptions } from '../../model/playerCategoryFilter.js';
 import {
   categoryTreeShape,
@@ -91,6 +96,7 @@ import {
 import { createListingLoad } from './browseListing.svelte.js';
 import { createFavouriteRecipes } from './favouriteRecipes.svelte.js';
 import { createPlayerResultOrder } from './playerResultOrder.svelte.js';
+import { createRecipeCollections } from './recipeCollections.svelte.js';
 import { createRecipeArrangement, createRecipeScope } from './recipeScope.svelte.js';
 
 // ratchet-exempt(file-size): see the file's first line.
@@ -104,6 +110,7 @@ export function createCraftingStore({ services } = {}) {
     onResult: () => {
       resetScopesFor(currentActorId());
       favourites.read();
+      collections.read();
       order.seed();
     },
   });
@@ -134,6 +141,7 @@ export function createCraftingStore({ services } = {}) {
   let worldTimeTick = $state(0);
   // Left-column filters: session state per window, never saved, kept across a character change.
   const favourites = createFavouriteRecipes({ services, currentActorId });
+  const collections = createRecipeCollections({ services, currentActorId });
   // One view per scope page, so Back to a page finds it as it was left.
   const scopes = Object.fromEntries(
     Object.keys(SCOPE_OPENING_SORT).map((id) => [id, createRecipeScope()])
@@ -147,7 +155,7 @@ export function createCraftingStore({ services } = {}) {
     }
     scopesActorId = actorId;
   }
-  const scopeOf = (id) => scopes[isScopeScreen(id) ? id : 'favourites'];
+  const scopeOf = (id) => scopes[isScopeScreen(id) ? scopeKeyOf(id) : 'favourites'];
   let show = $state([]);
   let timeBands = $state([]);
   let systemFilter = $state(null);
@@ -904,7 +912,7 @@ export function createCraftingStore({ services } = {}) {
     openScreen(next, { search = '' } = {}) {
       const target = screenOrLibrary(next);
       if (isScopeScreen(target) && (target !== screen || search)) {
-        scopeOf(target).open(SCOPE_OPENING_SORT[target], search);
+        scopeOf(target).open(SCOPE_OPENING_SORT[scopeKeyOf(target)], search);
       }
       screen = target;
     },
@@ -926,6 +934,7 @@ export function createCraftingStore({ services } = {}) {
     setCategories,
     toggleFavourite: favourites.toggle,
     favourites,
+    collections,
     arrangement,
     /** The view of the open scope page: each scope keeps its own. */
     get scope() {

@@ -19,6 +19,10 @@
   import { journalRunReasonMessage } from '../../../presenters/journalRunReasons.js';
   import RecipeBrowser from './RecipeBrowser.svelte';
   import FavouritesPage from './FavouritesPage.svelte';
+  import CollectionPage from './CollectionPage.svelte';
+  import CollectionDialog from './CollectionDialog.svelte';
+  import { collectionKey, createCollectionActions } from './collectionActions.js';
+  import { collectionRows, nextCollectionColour } from '../../../model/recipeCollectionView.js';
   import NewlyLearnedPage from './NewlyLearnedPage.svelte';
   import RecentlyCraftedPage from './RecentlyCraftedPage.svelte';
   import SearchResultsPage from './SearchResultsPage.svelte';
@@ -49,7 +53,12 @@
   import { createFavouriteUndo, favouriteKey } from './favouriteUndo.js';
   import { activeFilterTags, withoutFilter } from '../../../model/craftingLibraryFilters.js';
   import { scopeSummaries } from '../../../model/recipeScopeList.js';
-  import { isScopeScreen, screenOrLibrary } from '../../../model/craftingScreens.js';
+  import {
+    collectionIdOf,
+    collectionScreen,
+    isScopeScreen,
+    screenOrLibrary,
+  } from '../../../model/craftingScreens.js';
   import {
     libraryCounts,
     newlyLearned,
@@ -281,13 +290,72 @@
         })
       : null
   );
+  const noticeTokens = {
+    favourites: () => favouriteKey(store?.favouriteIds),
+    collections: () => collectionKey(store?.collections?.list),
+  };
   $effect(() =>
-    undoNotice.keepWhile(
-      undoNotice.current?.list === 'favourites'
-        ? favouriteKey(store?.favouriteIds)
-        : store?.shoppingEntries
-    )
+    undoNotice.keepWhile(noticeTokens[undoNotice.current?.list]?.() ?? store?.shoppingEntries)
   );
+
+  // The character's collections: the open one, the column's rows and the dialog, `{ id }` or null.
+  const collectionList = $derived(store?.collections?.list ?? []);
+  const openCollection = $derived(
+    collectionList.find((entry) => entry.id === collectionIdOf(screen)) ?? null
+  );
+  let collectionDialog = $state(null);
+  // Set when a delete leaves the collection's page, so closing the dialog focuses the workshop.
+  let focusPageOnClose = false;
+  // A closed dialog hands focus back a frame later, to its window once its opener is gone, so the
+  // page is focused in the frame after that.
+  function focusPageAfterDialog() {
+    void tick().then(() =>
+      container?.ownerDocument?.defaultView?.requestAnimationFrame?.(() =>
+        focusOpenedPage(container)
+      )
+    );
+  }
+  const editedCollection = $derived(
+    collectionList.find((entry) => entry.id === collectionDialog?.id) ?? null
+  );
+  // An edit whose collection is gone ends, so restoring the collection never reopens the dialog.
+  $effect(() => {
+    if (collectionDialog?.id && !editedCollection) collectionDialog = null;
+  });
+  const collectionActions = $derived(
+    store
+      ? createCollectionActions({
+          store,
+          notice: undoNotice,
+          localize,
+          read: { screen: () => store.screen },
+          // The page opens with focus on Add recipes, the next thing a new collection needs.
+          openCollection: (id) => {
+            store.openScreen(collectionScreen(id));
+            void tick()
+              .then(tick)
+              .then(() =>
+                container?.querySelector(':scope [data-crafting-collection-add]')?.focus()
+              );
+          },
+          // The pencil that opened the dialog is gone with the page, so once the dialog has closed
+          // focus lands as on any page opened from a control that no longer stands. The dialog may
+          // have closed already, as the collection it edits left the list before the write settled.
+          leave: () => {
+            store.setScreen('workshop');
+            if (collectionDialog) focusPageOnClose = true;
+            else focusPageAfterDialog();
+          },
+          focusAfter: () => focusOpenedPage(container),
+        })
+      : null
+  );
+  // A collection's page that no longer has its collection, deleted here or elsewhere, gives way.
+  $effect(() => {
+    if (collectionIdOf(screen) && !openCollection && store?.loadedOnce && !store.loading) {
+      store.setScreen('workshop');
+    }
+  });
   $effect(() => {
     void actorId;
     undoNotice.clear();
@@ -507,6 +575,13 @@
           shoppingCount={shoppingEntries.length}
           newlyCount={newly.length}
           craftedCount={crafted.length}
+          collections={collectionRows(collectionList, summaries)}
+          canAddCollection={store?.collections?.canEdit !== false}
+          onNewCollection={async () => {
+            // The drawer hands focus to Browse as it closes, so the dialog opens after and returns there.
+            await closeDrawer();
+            collectionDialog = { id: null };
+          }}
           {filters}
           library={libraryNumbers}
           onLibrary={(systemId) => {
@@ -544,6 +619,23 @@
             onOpen={onSelect}
             onClear={() => shoppingUndo?.clear()}
             onBrowse={() => store?.setScreen('library')}
+          />
+        {:else if openCollection}
+          <CollectionPage
+            {store}
+            collection={openCollection}
+            held={scopeSummaries(summaries, openCollection.recipeIds)}
+            {summaries}
+            {shoppingIds}
+            selectedRecipeId={selectedSummary?.id ?? null}
+            {worldClock}
+            {systemImages}
+            {onSelect}
+            onEdit={() => (collectionDialog = { id: openCollection.id })}
+            onShop={(ids) => shoppingUndo?.addAll(ids)}
+            onAddToShoppingList={(id) => shoppingUndo?.add(id)}
+            onRemoveFromShoppingList={(id) => shoppingUndo?.remove(id)}
+            onToggleFavourite={(id) => favouriteUndo?.toggle(id)}
           />
         {:else if screen === 'favourites'}
           <FavouritesPage
@@ -633,6 +725,19 @@
 
       {#snippet notice()}
         <UndoNoticeHost notice={undoNotice} root={container} />
+        <CollectionDialog
+          open={collectionDialog !== null && (!collectionDialog.id || Boolean(editedCollection))}
+          collection={editedCollection}
+          colour={nextCollectionColour(collectionList)}
+          onSave={(draft) => collectionActions?.save(collectionDialog?.id ?? null, draft)}
+          onDelete={() => collectionActions?.remove(collectionDialog?.id)}
+          onClose={() => {
+            collectionDialog = null;
+            if (!focusPageOnClose) return;
+            focusPageOnClose = false;
+            focusPageAfterDialog();
+          }}
+        />
       {/snippet}
 
       {#snippet pane(narrow)}
