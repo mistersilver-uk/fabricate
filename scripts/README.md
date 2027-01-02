@@ -518,6 +518,10 @@ A declaration covers at most `max` errors, one when it names none; `label` may b
   P opens a second check; C then joins and is elected, and the check is helped and finished through C.
   P cancels a third check, which adds its two ore back to the stack they came from.
   Each check reads `finished` or `cancelled` on the server copy of the character, and the ledger is left idle.
+- `ops.group-finish-interrupted`: both of A's tabs close after P's final roll is saved and before the craft begins.
+  B is elected and releases the claim; the check is open and complete, and P's `finish` crafts one blade with no new roll.
+- `ops.group-craft-cut-off`: both of A's tabs close while the craft's write of the blade is held, so it never reaches the server.
+  Nobody can finish the check; B cancels it, and the ore the craft spent is not returned.
 
 Both consumer handler scenarios require the record completed, the effect applied with the handler's receipt, that receipt equal to the mark on the server copy of the actor, one mark seen at B, and the mark written by tab 1 alone.
 
