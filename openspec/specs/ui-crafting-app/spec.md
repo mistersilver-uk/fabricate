@@ -85,7 +85,7 @@ and the browse half is the one that scales with the corpus.
 
 - **The listing seam returns cheap summary rows.**
   `listCraftingForActor({ rememberedActorId, componentSourceActorIds, presentTools })` answers
-  `{ summaries, total, counts }`, where each summary is the
+  `{ summaries, total, counts, recentlyCraftedIds }`, where each summary is the
   canonical recipe summary (`data-models/spec.md` § Summary Projections) for the viewer's
   audience.
   Search, the library filters and the A–Z sort
@@ -1188,7 +1188,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   A keystroke inside an input method's composition commits nothing; the text is read when the composition ends.
 - **Newly learned**, the shelf and the page, lists the most recently learned first, and the page offers "Most recent" as its first sort; its rows carry no New mark, as every one is new.
 - **Recently crafted**, the shelf, the page and the column row under Newly learned (a clock with a turning arrow, with its count), lists the recipes this character has crafted, each once, the latest craft first, and the page offers "Most recent" as its first sort.
-  The listing carries `recentlyCraftedIds`, derived once per listing from one read of the Journal's runs for the character, dismissed runs included, with the Journal's own redaction and entitlement.
+  The listing carries `recentlyCraftedIds`, derived once per listing from one read of the Journal's runs for the character, dismissed runs included, with the Journal's own redaction and entitlement, and naming only recipes its rows show in full.
   A recipe is listed only when the listing shows it in full and a crafting run of it, under way or finished however it ended, is visible to the viewer; a recipe the listing no longer holds, a redacted teaser, a salvage, gathering, alchemy or discovery run, a redacted run and a finished run whose recovery is only planned name nothing.
   The shelf is hidden when empty; an empty page says nothing has been crafted and offers Browse all recipes.
   The page follows each listing refresh, so a craft that finishes appears without a reload.

@@ -551,14 +551,17 @@ describe('recently crafted recipes', () => {
     assert.ok(held[0].craftedRank > held[1].craftedRank);
   });
 
-  it('reads the Journal once for a listing, however many recipes it holds', () => {
+  it('reads the Journal once for a listing and names only the recipes it shows in full', () => {
     Object.defineProperty(globalThis, 'game', {
       value: { user: { isGM: false } },
       configurable: true,
       writable: true,
     });
     let reads = 0;
-    const summaries = Array.from({ length: 500 }, (_, index) => ({ id: `r${index}` }));
+    const summaries = Array.from({ length: 500 }, (_, index) => ({
+      id: `r${index}`,
+      redaction: { redacted: index === 8 },
+    }));
     const facade = Object.assign(Object.create(craftingFacade), {
       _requireReady() {},
       recipeManager: {},
@@ -567,7 +570,10 @@ describe('recently crafted recipes', () => {
       _journalBuilderFor: () => ({
         buildListing: () => {
           reads += 1;
-          return { history: [crafted('x', 'r7', 3)], activeRuns: [] };
+          return {
+            history: [crafted('x', 'r7', 3), crafted('y', 'r8', 4), crafted('z', 'gone', 5)],
+            activeRuns: [],
+          };
         },
       }),
     });

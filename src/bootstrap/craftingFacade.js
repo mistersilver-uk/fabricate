@@ -156,10 +156,12 @@ export const craftingFacade = {
       componentSourceActors,
       viewer: game.user,
     });
-    return {
-      ...listing,
-      recentlyCraftedIds: recentlyCraftedIdsOf(this, craftingActor, presentTools),
-    };
+    // The Journal may still name a recipe this listing withholds, so only rows shown in full count.
+    const shown = new Set(
+      listing.summaries.filter((row) => row.redaction?.redacted !== true).map((row) => row.id)
+    );
+    const crafted = recentlyCraftedIdsOf(this, craftingActor, presentTools);
+    return { ...listing, recentlyCraftedIds: crafted.filter((id) => shown.has(id)) };
   },
 
   /**
