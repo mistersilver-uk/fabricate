@@ -131,11 +131,12 @@ describe('a check waiting on helpers', () => {
 });
 
 describe('a roll-under fixed-band check', () => {
-  it('resolves its missing anchor at the finish', async () => {
+  it('grades against the band when the check has no DC', async () => {
     const world = groupCraftWorld({
       mode: 'fixed',
       check: {
         type: 'fixed',
+        dc: null,
         evaluation: { product: 'sum', direction: 'under', target: { source: 'fixed' } },
         relativeOutcomes: [],
         fixedOutcomes: [
@@ -150,6 +151,7 @@ describe('a roll-under fixed-band check', () => {
     await world.contribute(world.ana, `help:${world.ana.uuid}`, USERS.p2);
     const final = await world.contribute(world.starter, 'final', USERS.p1);
     assert.equal(final.detail.finished, true, final.detail.finishReason);
-    assert.ok(world.historyRun().steps[0].lastCheckResult, 'the craft is graded');
+    // The d20 lands 11 with no skill, inside the 1 to 13 band.
+    assert.equal(world.historyRun().steps[0].lastCheckResult.data.outcomeId, 'low');
   });
 });

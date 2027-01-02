@@ -4102,7 +4102,7 @@ In this section the check is a crafting group check, and the opener is the user 
 5. The completing roll crafts in the same claimed command, under a second execution grant for the host run.
    That grant binds the starter, the host run, the command's request id and the run revision read after the roll was recorded.
    The craft grades the combined result (`resolution-modes` § Combined Group Result) as the engine grades any craft, sent as the opener.
-   On a one-roll roll-under check with no recorded target, the finish resolves the starter's target first.
+   A fixed-band roll-under check with no DC grades against the band's anchor of 0.
    A staged check consumes its inputs on a failed craft, whatever the failure-consumption setting says.
 6. The craft archives the run in one write, with the check `finished` and its `closedAt`.
    A completing roll answers `detail.finished`, and `detail.finishReason` when the craft did not land.

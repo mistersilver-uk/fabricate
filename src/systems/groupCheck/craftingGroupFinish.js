@@ -9,7 +9,7 @@ import { groupRefusal } from './groupCommandGuard.js';
 import { returnGroupMaterials } from './groupReturnWriter.js';
 import { groupGradingFacts } from './groupRollFacts.js';
 import { normalizeOpenGroupCheck } from './openCheck.js';
-import { combineGroupResult, helpTargetAnchor } from './openCheckRulesHelp.js';
+import { combineGroupResult } from './openCheckRulesHelp.js';
 
 /** The answer of a stage that needs no check, as an ordinary execute reads it. */
 const UNCHECKED_RESULT = Object.freeze({
@@ -59,13 +59,6 @@ function finishingEngine(engine, manager, { staged, now }) {
   });
 }
 
-/** `facts` with a banded roll-under check's missing anchor read as the band's own. */
-function finishFacts(preparation) {
-  const facts = groupGradingFacts(preparation);
-  if (facts.family !== 'under' || facts.anchor !== null) return facts;
-  return { ...facts, anchor: helpTargetAnchor(facts) };
-}
-
 /** Whether the craft was applied: a group subject has one stage, so a landed craft ends the run. */
 const landed = (crafted) => crafted?.terminal === true;
 
@@ -88,7 +81,7 @@ export function craftingGroupFinisher(deps, operations) {
   async function combinedResult({ described, check, starter, sender }) {
     if (!described?.required) return { result: UNCHECKED_RESULT };
     const preparation = described.privateEvaluation;
-    const combined = combineGroupResult(check, finishFacts(preparation));
+    const combined = combineGroupResult(check, groupGradingFacts(preparation));
     if (combined.refusal) return combined;
     const privateEvaluation = {
       ...preparation,
