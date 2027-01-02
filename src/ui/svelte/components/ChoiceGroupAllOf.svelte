@@ -12,7 +12,7 @@
   | `hint` / `adderLabel` / `adderHeading` | localized strings | `''` | The note beside the pill, and the adder's word and menu heading. |
   | `label` / `adderName` | localized strings | `''` | The box's and the adder's accessible names; empty reads the ingredient side's. |
   | `kinds` | kinds | `[]` | What the adder offers; empty draws no adder. |
-  | `side` | `'ingredient'` \| `'result'` | `'ingredient'` | Whose rows the parts are: which rule reads a part as naming nothing, and the invalid caption's words. |
+  | `side` | `'ingredient'` \| `'result'` \| `'tool'` | `'ingredient'` | Whose rows the parts are: which rule reads a part as naming nothing, and the invalid caption's words. |
   | `validationTarget` | string | `undefined` | The address the Validation tab focuses. |
 
   Snippets:
@@ -70,6 +70,11 @@
       named: resultPartNamed,
       few: ['FABRICATE.Admin.Manager.Recipe.AllOf.ResultInvalidFew', 'Needs two or more results'],
       empty: ['FABRICATE.Admin.Manager.Recipe.AllOf.ResultInvalidEmpty', 'Choose every result'],
+    },
+    tool: {
+      named: (part) => Boolean(part?.match?.toolId),
+      few: ['FABRICATE.Admin.Manager.Recipe.AllOf.ToolInvalidFew', 'Needs two or more tools'],
+      empty: ['FABRICATE.Admin.Manager.Recipe.AllOf.ToolInvalidEmpty', 'Choose every tool'],
     },
   };
   const own = $derived(SIDES[side] ?? SIDES.ingredient);

@@ -20,7 +20,7 @@
   | `reward` | boolean | `false` | A result surface's row: a named currency row opens its naming body and a knowledge row its help line, `PickerRowRewardBody.svelte`, beneath it. |
   | `hiddenResult` / `hiddenOf` / `subjectUpdate` | `{ name, hint, onChange(patch) }` / `(update) => hiddenResult` / `(nextEntry) => void` | `null` | A component result hidden until it is made opens its "Call it" and "Describe it" body beneath the row, `patch` being `{ label }` or `{ reason }`; `hiddenOf` builds it from the caller's `subjectUpdate`, which also reaches the `subjectControls(update)` snippet, drawn right after the name field and level cell on the first line. |
   | `allowAny` | boolean | `false` | The `or…` kind menu, `PickerRowKindMenu.svelte`, after the amount, offering `kinds`. |
-  | `allowAllOf` | boolean | `false` | Unpublished. The `and` kind menu in the same slot, never beside `or…` and never on a row whose own kind is no part kind, offering `allOfPartKinds(kinds)`, headed and named from the row's subject, in a result's words on a `reward` row. |
+  | `allowAllOf` | boolean | `false` | Unpublished. The `and` kind menu in the same slot, never beside `or…` and never on a row whose own kind is no part kind, offering `allOfKinds`, else `allOfPartKinds(kinds)`, headed and named from the row's subject, in a result's words on a `reward` row. |
   | `menuHeading` / `menuHint` | localized strings | `''` | That menu's eyebrow and its trigger's tooltip; empty reads the ingredient side's. |
   | `clearable` / `removeHook` / `removeTarget` | boolean / string / string | `true` / `'alternative'` / `''` | The subject cell's clear; the remove's `data-recipe-remove` value; and its `data-validation-target`, none when empty. The remove is `Remove {name}` and the kind select `Kind of {name}`, `{name}` being the subject's or, unnamed, the kind's. |
   | `nameProps` / `removeProps` | attribute objects | `{}` | A caller's own hooks on the name field and on the remove, spread before the row's own. |
@@ -117,6 +117,7 @@
     class: className = '',
     allowAny = false,
     allowAllOf = false,
+    allOfKinds = null,
     menuHeading = '',
     menuHint = '',
     reward = false,
@@ -163,7 +164,7 @@
 
   const kindWord = (kind) => wordOfKind(kind, localizeOr, kindLabels);
   // The `and` menu: what a part may be, worded from this row's subject, which becomes a part.
-  const partKinds = $derived(allowAllOf && !allowAny ? allOfPartKinds(kinds) : []);
+  const partKinds = $derived(allowAllOf && !allowAny ? (allOfKinds ?? allOfPartKinds(kinds)) : []);
   const andMenu = $derived(
     partKinds.includes(matchType)
       ? allOfMenuCopy(rowName(value, catalogue), kindWord(matchType), localizeOr, reward)

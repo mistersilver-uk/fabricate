@@ -1,7 +1,7 @@
 /**
  * All-of Tool alternatives on a gathering task: the start gate and wear reach every Tool of the
  * chosen pair, the listing and the editor's preview read the pair whole, and the manager's Tools
- * editor carries an all-of entry it does not draw.
+ * editor keeps the all-of entries it draws.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -16,6 +16,7 @@ import { staleToolReferences } from '../src/ui/svelte/apps/manager/gathering-tas
 import {
   editToolRequirement,
   removeToolRequirement,
+  toolRequirementGroups,
   usedToolIds,
 } from '../src/ui/svelte/apps/manager/recipe/toolRequirementRows.js';
 
@@ -200,12 +201,15 @@ describe('the gathering task editor', () => {
     assert.deepEqual([patch, pending], [{ toolIds: ['tool-hoe'], toolAlternatives: [] }, {}]);
   });
 
-  it('carries an all-of entry through an edit that empties its group’s own Tools', () => {
+  it('keeps an all-of entry the editor hands back when its group’s own Tools are emptied', () => {
     const scope = { toolIds: [], toolAlternatives: [GROUP] };
     assert.ok(usedToolIds(scope).has('tool-shovel'));
     const mint = () => 'minted';
-    for (const next of [{ options: [] }, { options: [{ match: { toolId: 'tool-hoe' } }] }]) {
-      const { patch } = editToolRequirement(scope, {}, 'dig', next, mint);
+    const [pair] = toolRequirementGroups(scope)
+      .find((group) => group.id === 'dig')
+      .options.slice(1);
+    for (const options of [[pair], [{ match: { toolId: 'tool-hoe' } }, pair]]) {
+      const { patch } = editToolRequirement(scope, {}, 'dig', { options }, mint);
       assert.deepEqual(patch.toolAlternatives[0].allOf, GROUP.allOf);
       assert.equal(patch.toolAlternatives[0].id, 'dig');
     }

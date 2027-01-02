@@ -89,14 +89,12 @@ describe('the Tools section re-files a requirement', () => {
     assert.ok(document.activeElement === adder, 'the adder, once none is left');
   });
 
-  it('removes a group whole, the Tools it needs together included', async () => {
+  it('removes a group whole when its last option, a pair, is removed', async () => {
     const view = await mountScope({
       toolIds: [],
-      toolAlternatives: [
-        { id: 'g1', toolIds: ['t1'], allOf: [{ id: 'p', toolIds: ['t2', 't3'] }] },
-      ],
+      toolAlternatives: [{ id: 'g1', toolIds: [], allOf: [{ id: 'p', toolIds: ['t2', 't3'] }] }],
     });
-    view.card('g1').querySelector('[data-recipe-remove]').click();
+    view.card('g1').querySelector('[data-recipe-remove="all-of"]').click();
     await settle();
     assert.deepEqual(view.patches.at(-1), { toolIds: [], toolAlternatives: [] });
   });

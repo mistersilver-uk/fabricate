@@ -14,6 +14,7 @@ manager-recipe-edit-crafting-modifier-inert
 manager-recipe-edit-books-scrolls
 manager-recipe-edit-tools
 manager-recipe-edit-tools-any-one-of
+manager-recipe-edit-tools-pair
 manager-recipe-edit-ingredients
 manager-recipe-edit-ingredients-kind-list
 manager-recipe-edit-ingredients-suggestions

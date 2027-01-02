@@ -342,9 +342,16 @@ WHEN a stored pick is in the Modifiers library but not marked by the check, the 
 
 The recipe editor's Tools tab authors Tool references only.
 Each requirement is the Ingredients tab's choice group, drawn with `PickerRow`s of the one kind `tool`: a single Tool is a bare row naming it, and its `or…` appends a second Tool row, turning the requirement into an **Any one of** box ("crafter needs any one of these tools") whose **Alternative** adder appends another.
+In the box, a row's `and…` makes it an **All of** option of Tools needed together, the Ingredients tab's All-of box with Tool rows: its **Tool** adder appends a part, **Ungroup** splits it into alternatives, its remove drops the option, and a part removed down to one Tool leaves that Tool as an alternative.
+An All-of option is saved as an `allOf` entry of its group, beside the group's own `toolIds`, once it names two or more different Tools; until then it is held by the editor, drawn with the box's invalid edge and caption, and never saved.
+The last alternative of a requirement removed, or an All-of option that is its only option ungrouped, leaves its Tools as single Tools, since Tools needed together are singles.
+Clearing the Tool of a saved set un-saves the set, which is held again, invalid, until every part is named.
+Announcements for making, dissolving and splitting a set speak of tools.
+The rows still being named belong to one scope and are dropped when the section is reused for another recipe or step.
+A Tool is named once in a scope, so two sets of one group cannot share a Tool, and a set cannot repeat another's Tools; letting sets overlap is not built.
 A row still choosing its Tool is not saved; naming it writes the scope's `toolIds` for one Tool and a `toolAlternatives` group for two or more, and a group removed down to one Tool is a single Tool again.
 A Tool another row of the scope names is not offered again.
-The dashed **Add tool** adder appends a new row and focuses its search; a step's body heads its rows with the **Tools** kicker and the hint "Use “or…” when any one of several tools will do."
+The dashed **Add tool** adder appends a new row and focuses its search; a step's body heads its rows with the **Tools** kicker and the hint "Use “or…” when any one of several tools will do, and “and…” when tools are needed together."
 Recipe-wide Tools are available in every resolution mode, and explicit multi-step recipes may author additional Tool references per step; each step body heads its Tool rows with a **Tools** kicker, while the recipe-wide and single-step lists carry none.
 Named ingredient sets receive their own Tool card only when the Crafting System uses `routedByIngredients`; unnamed sets and every other resolution mode expose no per-set Tool authoring.
 The per-set card is the `SetCard` the Results tab draws, and the set is renamed in it.

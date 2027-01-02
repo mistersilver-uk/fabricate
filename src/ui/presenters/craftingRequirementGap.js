@@ -3,7 +3,8 @@
  *
  * What a crafting row is still missing, as tokens and data and never localized text: the surface
  * localizes `kind` and reads `name`, `count` and `quantity` into its own wording.
- * `almost` is true only when exactly one component group is short, in any quantity, with every
+ * A Tool gap naming no Tool is a group, and `together` marks one holding an alternative of several
+ * Tools at once. `almost` is true only when exactly one component group is short, in any quantity, with every
  * Tool held; an essence, a Tool or a tag-only gap never makes a recipe almost craftable.
  */
 
@@ -62,6 +63,7 @@ function toolGap(missingBySet) {
     count: 1,
     toolId: tool.toolId,
     name: tool.anyOf ? null : tool.name || null,
+    ...(tool.together && { together: true }),
   });
 }
 

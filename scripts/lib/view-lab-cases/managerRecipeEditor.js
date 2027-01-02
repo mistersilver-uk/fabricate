@@ -979,6 +979,32 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/recipe\//,
     ],
   }),
+  // An any-one-of Tools group holding two Tools needed together: the All-of box, its two rows and
+  // its adder.
+  managerCase({
+    id: 'manager-recipe-edit-tools-pair',
+    label: 'Manager — Recipe edit tools, an option of Tools needed together',
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { system: 'lab-smithing', resultRowState: 'tools-pair' },
+    steps: [
+      'Crafting',
+      { selector: '[data-recipe-edit="sm-r-steel-ingot"]' },
+      { selector: '#recipe-tab-tools' },
+    ],
+    expectView: 'recipe-edit',
+    expectSelector:
+      '[data-recipe-section="tools"] [data-recipe-group]:has([data-recipe-any-one-of]) [data-recipe-all-of] [data-recipe-all-of-part] + [data-recipe-all-of-part]',
+    expectCenterHit: [
+      '[data-recipe-section="tools"] [data-recipe-all-of] [data-recipe-add="all-of-part"]',
+      '[data-recipe-section="tools"] [data-recipe-all-of] [data-recipe-all-of-ungroup]',
+    ],
+    kinds: ['manager', 'recipes'],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/manager\/RecipeEditView\.svelte$/,
+      /^src\/ui\/svelte\/apps\/manager\/recipe\//,
+    ],
+  }),
   managerCase({
     id: 'manager-recipe-edit-ingredients',
     label: 'Manager — Recipe edit ingredients',

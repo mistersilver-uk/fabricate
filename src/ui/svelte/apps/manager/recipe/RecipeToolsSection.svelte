@@ -4,16 +4,18 @@
   The required-tools section of one recipe scope (the recipe, one step, an ingredient set, or the
   multi-step global card). Each requirement is a `ChoiceGroup` of `tool` options, the Ingredients
   tab's picker rows: a bare row names one Tool, and its `or…` turns it into an `Any one of` box
-  whose alternatives the crafter may satisfy with any one Tool. Tool behavior belongs to Tool Studio,
+  whose alternatives the crafter may satisfy with any one Tool, and whose `and…` turns an
+  alternative into an `All of` box of Tools needed together. Tool behavior belongs to Tool Studio,
   so a row carries identity only.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `toolIds` / `toolAlternatives` | `string[]` / `[{ id, toolIds }]` | `[]` | the scope's single Tools and its any-one-of groups |
+  | `toolIds` / `toolAlternatives` | `string[]` / `[{ id, toolIds, allOf? }]` | `[]` | the scope's single Tools and its any-one-of groups, each alternative a Tool or an `allOf` entry of Tools needed together |
   | `toolsLibrary` | the system's Tools | `[]` | what a row may name |
   | `heading` | localized string | `''` | a Kicker above the rows (the step-scoped instances) |
   | `idPrefix` | string | `''` | namespaces the `data-recipe-section` marker |
+  | `scopeKey` | string | `''` | names the recipe the scope belongs to; with `idPrefix` it names the scope, and a change drops the rows still being named |
   | `emptyLabel` / `addLabel` | localized strings | `''` | the context's empty copy and adder label |
   | `anyOneOfHint` | localized string | `''` | the group header's words; empty reads the crafter's |
   | `disclosure` | `{ map, components, recipeName, onChange(toolId, disclosure) }` \| `null` | `null` | the recipe's `toolDisclosures` and what its rows' "What players see" controls need; `null` draws none |
@@ -26,6 +28,7 @@
 
   import { ingredientOffer } from '../../../../presenters/ingredientOffer.js';
   import ChoiceGroup from '../../../components/ChoiceGroup.svelte';
+  import ChoiceGroupAllOf from '../../../components/ChoiceGroupAllOf.svelte';
   import EmptyState from '../../../components/EmptyState.svelte';
   import Kicker from '../../../components/Kicker.svelte';
   import KindAdder from '../../../components/KindAdder.svelte';
@@ -36,6 +39,9 @@
 
   import {
     editToolRequirement,
+    firstNamedTool,
+    groupHoldsTool,
+    isPairOption,
     removeToolRequirement,
     toolRequirementGroups,
     usedToolIds,
@@ -53,6 +59,7 @@
     disclosure = null,
     onChange = () => {},
     idPrefix = '',
+    scopeKey = '',
   } = $props();
 
   function text(key, fallback) {
@@ -87,11 +94,26 @@
 
   const scope = $derived({ toolIds, toolAlternatives });
   let pending = $state({});
+  // The rows being named hold Tool ids, so they belong to one scope and never follow a component
+  // reused for another.
+  let heldScope = null;
+  $effect.pre(() => {
+    const next = `${scopeKey}|${idPrefix}`;
+    if (heldScope !== null && next !== heldScope) pending = {};
+    heldScope = next;
+  });
+  let announced = $state('');
+  // Cleared first, so the same message twice is a change the region says again.
+  async function announce(message) {
+    announced = '';
+    await tick();
+    announced = message;
+  }
   let root = $state(null);
 
   // A Tool another row of the scope holds is not offered again; the row holding it still names it.
   const toolOptions = $derived.by(() => {
-    const used = usedToolIds(scope);
+    const used = usedToolIds(scope, pending);
     return (toolsLibrary || []).map((tool) => ({
       id: tool.id,
       name: toolDisplayLabel(tool),
@@ -107,13 +129,32 @@
   // An edit that re-files a requirement (a group down to one Tool, a single grown into a group)
   // remounts its card elsewhere, so focus follows it to the card now holding its first Tool.
   async function edit(id, next) {
+    const hadSet = groups.find((group) => group.id === id)?.options.some(isPairOption);
     const result = editToolRequirement(scope, pending, id, next, randomId);
+    if (Array.isArray(next) && next.length > 0) {
+      void announce(
+        text(
+          'FABRICATE.Admin.Manager.Recipe.AllOf.ToolSplit',
+          'The {count} tools are now needed on their own.'
+        ).replace('{count}', String(next.length))
+      );
+    }
     pending = result.pending;
     onChange(result.patch);
-    const kept = (next?.options ?? []).map((option) => option?.match?.toolId).find(Boolean);
+    const kept = firstNamedTool(next);
     const after = toolRequirementGroups(result.patch, result.pending);
     if (!kept || after.some((group) => group.id === id)) return;
-    const holder = after.find((group) => group.options.some((o) => o.match?.toolId === kept));
+    const holder = after.find((group) => groupHoldsTool(group, kept));
+    // A set dissolved into its last Tool leaves the card, so its announcement is said here.
+    if (hadSet && !Array.isArray(next) && !next.options?.some(isPairOption)) {
+      const tool = (toolsLibrary || []).find((entry) => entry.id === kept);
+      void announce(
+        text(
+          'FABRICATE.Admin.Manager.Recipe.AllOf.ToolDissolvedLone',
+          'This now needs only {name}.'
+        ).replace('{name}', tool ? toolDisplayLabel(tool) : kept)
+      );
+    }
     await tick();
     root?.querySelector(`[data-recipe-group-id="${holder?.id}"]`)?.focus();
   }
@@ -152,12 +193,13 @@
 {/snippet}
 
 <div class="manager-recipe-tools-section" data-recipe-section={`${idPrefix}tools`} bind:this={root}>
+  <span class="visually-hidden" role="status" data-recipe-tools-announce>{announced}</span>
   {#if heading}
     <Kicker data-recipe-tools-heading="">{heading}</Kicker>
     <p class="manager-muted manager-recipe-tools-hint" data-recipe-tools-hint>
       {text(
         'FABRICATE.Admin.Manager.Recipe.ToolsOrHint',
-        'Use “or…” when any one of several tools will do.'
+        'Use “or…” when any one of several tools will do, and “and…” when tools are needed together.'
       )}
     </p>
   {/if}
@@ -182,6 +224,9 @@
         'FABRICATE.Admin.Manager.Recipe.OrToolHint',
         'Accept another tool in place of this one.'
       )}
+      allowAllOf
+      {announce}
+      allOfBox={ChoiceGroupAllOf}
       subjectControls={disclosure ? disclosureOf : null}
       onChange={(next) => edit(group.id, next)}
       onRemove={() => removeRequirement(group.id)}

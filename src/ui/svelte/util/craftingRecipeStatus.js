@@ -166,7 +166,11 @@ export function craftingShortfallLabel(gap) {
   if (kind === REQUIREMENT_GAP_KIND.TOOL)
     return name
       ? { key: 'FABRICATE.App.Crafting.Shortfall.Tool', data: { name } }
-      : { key: 'FABRICATE.App.Crafting.Shortfall.ToolAnyOf' };
+      : {
+          key: gap.together
+            ? 'FABRICATE.App.Crafting.Shortfall.ToolAnyOfTogether'
+            : 'FABRICATE.App.Crafting.Shortfall.ToolAnyOf',
+        };
   if (kind === REQUIREMENT_GAP_KIND.TOOLS) return { key: 'FABRICATE.App.Crafting.Shortfall.Tools' };
   return null;
 }

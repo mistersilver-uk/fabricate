@@ -6,6 +6,8 @@ import { statusChipTone } from './statusChipTone.js';
  * holds it and `neutral` when not, with the Chip tone the status map gives that status.
  */
 export const TOOL_ANY_ONE_OF_KEY = 'FABRICATE.App.Crafting.Io.AnyOneOf';
+/** The caption of an alternative needing several Tools together, drawn over its Tools' rows. */
+export const TOOL_ALL_OF_KEY = 'FABRICATE.App.Crafting.Io.AllOfTogether';
 
 export function toolAlternativeChip(option, localize) {
   const held = option?.available === true;

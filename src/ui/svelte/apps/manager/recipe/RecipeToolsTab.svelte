@@ -134,6 +134,7 @@
   >
     <RecipeToolsSection
       {idPrefix}
+      scopeKey={recipe?.id ?? ''}
       toolIds={set.toolIds ?? []}
       toolAlternatives={set.toolAlternatives ?? []}
       {toolsLibrary}
@@ -198,6 +199,7 @@
         </div>
       </div>
       <RecipeToolsSection
+        scopeKey={recipe?.id ?? ''}
         {toolIds}
         {toolAlternatives}
         {toolsLibrary}
@@ -224,6 +226,7 @@
       {#snippet body(step)}
         <RecipeToolsSection
           idPrefix={`step-${step.id}-`}
+          scopeKey={recipe?.id ?? ''}
           heading={text('FABRICATE.Admin.Manager.Recipe.ToolsKicker', 'Tools')}
           toolIds={stepToolIds(step)}
           toolAlternatives={step.toolAlternatives ?? []}
@@ -244,6 +247,7 @@
     </RecipeStepAccordion>
   {:else if !collapsed}
     <RecipeToolsSection
+      scopeKey={recipe?.id ?? ''}
       {toolIds}
       {toolAlternatives}
       {toolsLibrary}

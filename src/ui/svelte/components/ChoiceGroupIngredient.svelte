@@ -100,7 +100,11 @@
   const options = $derived(Array.isArray(group?.[listKey]) ? group[listKey] : []);
   const hasAlternatives = $derived(options.length >= 2);
   const { kinds, readonlyKinds, catalogue } = $derived(offer);
-  const partKinds = $derived(allOfPartKinds(kinds));
+  // A surface offering Tools alone is the Tools tab, whose All-of options hold Tools.
+  const allOfSide = $derived(
+    kinds.length > 0 && kinds.every((k) => k === 'tool') ? 'tool' : 'ingredient'
+  );
+  const partKinds = $derived(allOfPartKinds(kinds, allOfSide === 'tool'));
   // Only a recipe-form group's All-of is drawn by the caller's box and offers `and`; any other is
   // the read-only chip, and a group left holding it keeps its form rather than splicing.
   const allOfAt = isAllOfOption;
@@ -185,11 +189,17 @@
 
   // Converting or appending focuses the new part and says how many the option now holds.
   const now = (index, count) =>
-    localizeOr(
-      'FABRICATE.Admin.Manager.Recipe.AllOf.Now',
-      'Option {n} is now all of {count} requirements.',
-      { n: index + 1, count }
-    );
+    allOfSide === 'tool'
+      ? localizeOr(
+          'FABRICATE.Admin.Manager.Recipe.AllOf.ToolNow',
+          'Option {n} is now all of {count} tools.',
+          { n: index + 1, count }
+        )
+      : localizeOr(
+          'FABRICATE.Admin.Manager.Recipe.AllOf.Now',
+          'Option {n} is now all of {count} requirements.',
+          { n: index + 1, count }
+        );
 
   function convert(index, kind) {
     pendingFocus.arm({ at: index, part: 1, selector: NAME_FIELD, message: now(index, 2) });
@@ -223,6 +233,10 @@
       );
     }
     const requirement = String(group?.name ?? '').trim();
+    if (allOfSide === 'tool') {
+      const key = 'FABRICATE.Admin.Manager.Recipe.AllOf.ToolDissolvedLone';
+      return localizeOr(key, 'This now needs only {name}.', { name });
+    }
     return requirement
       ? localizeOr(
           'FABRICATE.Admin.Manager.Recipe.AllOf.DissolvedNamed',
@@ -340,12 +354,30 @@
     />
   {/snippet}
   {@const AllOfBox = allOfBox}
+  {@const tools = allOfSide === 'tool'}
   <AllOfBox
     parts={option.allOf}
     position={index + 1}
+    side={allOfSide}
+    label={tools
+      ? localizeOr(
+          'FABRICATE.Admin.Manager.Recipe.AllOf.ToolGroupLabel',
+          'Option {n}: all of {count} tools',
+          { n: index + 1, count: option.allOf.length }
+        )
+      : ''}
+    adderName={tools
+      ? localizeOr(
+          'FABRICATE.Admin.Manager.Recipe.AllOf.ToolAdderNamed',
+          'Add a tool to option {n}',
+          { n: index + 1 }
+        )
+      : ''}
     hint={localizeOr('FABRICATE.Admin.Manager.Recipe.AllOf.Hint', 'needed together')}
     kinds={allowAllOf ? partKinds : []}
-    adderLabel={localizeOr('FABRICATE.Admin.Manager.Recipe.AllOf.Adder', 'Requirement')}
+    adderLabel={tools
+      ? localizeOr('FABRICATE.Admin.Manager.Recipe.AllOf.ToolAdder', 'Tool')
+      : localizeOr('FABRICATE.Admin.Manager.Recipe.AllOf.Adder', 'Requirement')}
     adderHeading={localizeOr(
       'FABRICATE.Admin.Manager.Recipe.AllOf.AdderHeading',
       'Needed together'
@@ -414,6 +446,7 @@
             {onCreate}
             {createTemplates}
             allowAllOf={allowAllOf && !mapped}
+            allOfKinds={partKinds}
             onSelect={(kind) => convert(index, kind)}
             onChange={(value) => updateOption(index, written(option, value))}
             onRemove={() => removeOption(index)}
