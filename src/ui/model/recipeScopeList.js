@@ -3,7 +3,13 @@
  * tab and filters, then sorted. A scope is a set of recipe ids, such as the favourites, and may
  * carry an order of its own that the sort `manual` keeps.
  */
-import { filterLibrary, countFilterOptions, listedSystems } from './craftingLibraryFilters.js';
+import {
+  activeFilterTags,
+  filterLibrary,
+  countFilterOptions,
+  filterSuggestions,
+  listedSystems,
+} from './craftingLibraryFilters.js';
 import { offeredCategory, playerCategoryOptions } from './playerCategoryFilter.js';
 
 export const READY_TABS = Object.freeze(['all', 'craftable', 'almost']);
@@ -86,9 +92,15 @@ export function withKeptRows(listed, kept, heldIds) {
   return rows;
 }
 
+/** What to take off to bring recipes back when the page lists none, over the scope alone. */
+export const scopeSuggestions = (held, view) => filterSuggestions(held, filtersOf(view));
+
+/** The filters as the page reads them, for its active tags. */
+export const scopeFilters = filtersOf;
+
 /** How many recipes each system and time band would list, over the scope alone. */
 export const scopeCounts = (held, view) => countFilterOptions(held, filtersOf(view));
 
 /** How many of the Filters panel's groups narrow the list, for the button's count. */
 export const scopeFilterCount = (view) =>
-  [view.systemId, view.category, view.times.length > 0].filter(Boolean).length;
+  activeFilterTags(filtersOf(view)).filter((tag) => tag.kind !== 'show').length;

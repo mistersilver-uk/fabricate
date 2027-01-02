@@ -342,6 +342,62 @@ describe('The Favourites page on the mounted crafting view', () => {
     assert.ok(!panel(), 'the button closes the panel');
   });
 
+  it("tags each filter the panel holds, states each row's time, and removes a tag on its own", async () => {
+    const { target, store } = await mountWithFavourites(['antitoxin', 'barkskin', 'dagger']);
+    await settle();
+    assert.equal(target.querySelectorAll(':scope [data-crafting-filter-tag]').length, 0);
+    store.scope.setTimes(['30', '60']);
+    await settle();
+    const tags = () => [...target.querySelectorAll(':scope [data-crafting-filter-tag]')];
+    assert.deepEqual(
+      tags().map((chip) => chip.dataset.craftingFilterTag),
+      ['time'],
+      'neighbouring bands are one tag'
+    );
+    assert.equal(
+      target.querySelectorAll(':scope [data-crafting-scope-list] [data-recipe-time]').length,
+      rows(target).length,
+      "a time filter puts each row's time on it"
+    );
+    tags()[0].querySelector('[data-chip-remove]').click();
+    await settle();
+    assert.deepEqual(store.scope.view.times, []);
+    assert.equal(target.querySelectorAll(':scope [data-recipe-time]').length, 0);
+  });
+
+  it('says nothing matches with the narrowings that would bring recipes back', async () => {
+    const { target, store } = await mountWithFavourites(['antitoxin', 'barkskin', 'dagger']);
+    await settle();
+    store.scope.setReady('craftable');
+    store.scope.setSearch('dagger');
+    await settle();
+    assert.equal(rows(target).length, 0);
+    const drops = [...target.querySelectorAll(':scope [data-empty-suggestion]')].map(
+      (button) => button.dataset.emptySuggestion
+    );
+    assert.deepEqual(drops, ['search:', 'ready:'], 'each alone would list something');
+    target.querySelector(':scope [data-empty-suggestion="ready:"]').click();
+    await settle();
+    assert.equal(store.scope.view.ready, 'all');
+    assert.deepEqual(rows(target), ['dagger']);
+    assert.ok(
+      document.activeElement === target.querySelector(':scope [data-crafting-scope-count]'),
+      'focus stays on the count after a suggestion row is pressed'
+    );
+    assert.equal(
+      target.querySelectorAll(':scope [data-crafting-filter-tag="show"]').length,
+      0,
+      'the ready tab is a control, not a tag'
+    );
+
+    store.scope.setSearch('zzzz');
+    await settle();
+    target.querySelector(':scope [data-crafting-clear-everything]').click();
+    await settle();
+    assert.equal(store.scope.view.search, '');
+    assert.equal(rows(target).length, 3);
+  });
+
   it('draws the empty state with a way to the library', async () => {
     const { target, store } = await mountWithFavourites([]);
     await settle();

@@ -4719,10 +4719,10 @@ test('every crafting case claims exactly the resolution-mode body it renders', (
 
   // The check above is only worth anything if it looked at the cases. It did not, in its first
   // draft, and passed clean.
-  // 239 with the 7 workshop frames, the 3 recipe library frames, the several-short details frame, the 2 library filter frames, the 4 scope page frames and the 20 stage-order frames, whose shared note lives in `apps/crafting/detail`.
+  // 246 with the 7 library filter-tag frames, the 7 workshop frames, the 3 recipe library frames, the several-short details frame, the 2 library filter frames, the 4 scope page frames and the 20 stage-order frames, whose shared note lives in `apps/crafting/detail`.
   assert.equal(
     examined.length,
-    239,
+    246,
     `expected every crafting-path case to be examined, saw ${examined.length}`
   );
   assert.ok(

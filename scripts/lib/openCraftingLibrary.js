@@ -15,7 +15,12 @@ const LIBRARY = '[data-crafting-browser]';
  */
 export async function openCraftingLibrary(scope, { timeout = 15_000 } = {}) {
   const link = scope.locator(CRAFTING_LIBRARY_LINK).first();
-  await scope.locator(`${CRAFTING_LIBRARY_LINK}, ${BROWSE}`).first().waitFor({ timeout });
+  await scope
+    .locator(`${CRAFTING_LIBRARY_LINK}, ${BROWSE}, ${LIBRARY}`)
+    .first()
+    .waitFor({ timeout });
+  // Already on the library: its column holds only filters, so there is no link to press.
+  if (await scope.locator(LIBRARY).first().isVisible()) return;
   if (!(await link.isVisible())) await scope.locator(BROWSE).first().click({ timeout });
   await link.click({ timeout });
   await scope.locator(LIBRARY).first().waitFor({ state: 'visible', timeout });

@@ -53,7 +53,9 @@
 import {
   countFilterOptions,
   filterLibrary,
+  filterSuggestions,
   filtersActive,
+  libraryFilterCount,
   listedSystems,
   normalizeShow,
   normalizeTimeBands,
@@ -463,6 +465,16 @@ export function createCraftingStore({ services } = {}) {
     resetList();
   }
 
+  /** Set the search and every filter together, as a removed tag leaves them (starts the list over). */
+  function setFilters(next) {
+    search = typeof next?.search === 'string' ? next.search : '';
+    show = normalizeShow(next?.show);
+    timeBands = normalizeTimeBands(next?.times);
+    systemFilter = next?.systemId ? String(next.systemId) : null;
+    categoryFilter = next?.category ? String(next.category) : null;
+    resetList();
+  }
+
   /** Filter to a single crafting system id, or clear it with a falsy value. */
   function setSystemFilter(systemId) {
     systemFilter = systemId ? String(systemId) : null;
@@ -810,6 +822,18 @@ export function createCraftingStore({ services } = {}) {
     get filtersActive() {
       return filtersActive(libraryFilters);
     },
+    /** The search and filters as the list reads them, for the active tags. */
+    get libraryFilters() {
+      return libraryFilters;
+    },
+    /** How many filters narrow the list, for the narrow layout's button. */
+    get filterCount() {
+      return libraryFilterCount(libraryFilters);
+    },
+    /** What to take off to bring recipes back; worked out only when read, as the empty list does. */
+    get filterSuggestions() {
+      return filterSuggestions(summaries, libraryFilters, favourites.ids);
+    },
     get systemFilter() {
       return activeSystem;
     },
@@ -873,6 +897,7 @@ export function createCraftingStore({ services } = {}) {
     setShow,
     setTimeBands,
     clearFilters,
+    setFilters,
     setSystemFilter,
     setCategoryFilter,
     toggleFavourite: favourites.toggle,

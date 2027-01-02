@@ -717,6 +717,8 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
 
         await firstClass.row.locator('.crafting-recipe-row-add').click({ timeout: 5000 });
         // The shopping list is its own page, opened from the left column.
+        // The library's column holds only filters, so the page is reached through Workshop.
+        await appShell.locator('[data-crafting-page-link="workshop"]').click({ timeout: 5000 });
         await appShell.locator('[data-crafting-page-link="shopping"]').click({ timeout: 5000 });
         // The acquire card's essence row draws the shared art tile in its glyph face.
         await appShell

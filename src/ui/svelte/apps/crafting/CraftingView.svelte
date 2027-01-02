@@ -46,6 +46,7 @@
   import { createUndoNotice } from '../../stores/undoNotice.svelte.js';
   import { createShoppingUndo } from './shoppingUndo.js';
   import { createFavouriteUndo, favouriteKey } from './favouriteUndo.js';
+  import { activeFilterTags, withoutFilter } from '../../../model/craftingLibraryFilters.js';
   import { scopeSummaries } from '../../../model/recipeScopeList.js';
   import { isScopeScreen, screenOrLibrary } from '../../../model/craftingScreens.js';
   import { libraryCounts, newlyLearned, workshopShelves } from '../../../model/workshopShelves.js';
@@ -218,6 +219,18 @@
     onTimeChange: (bands) => store?.setTimeBands(bands),
     onClearAll: () => store?.clearFilters(),
   });
+
+  // The library's removable tags, one per active filter value.
+  const filterTags = $derived(activeFilterTags(store?.libraryFilters));
+  const filterCount = $derived(store?.filterCount ?? 0);
+  const browseLabel = $derived(
+    screen !== 'library'
+      ? ''
+      : filterCount > 0
+        ? localize('FABRICATE.App.Crafting.Filters.OpenCount', { count: filterCount })
+        : localize('FABRICATE.App.Crafting.Filters.Open')
+  );
+  const onRemoveFilter = (tag) => store?.setFilters(withoutFilter(store?.libraryFilters, tag));
 
   // One notice for the window. It describes this character's list at the moment it was made, so it
   // goes with the character, with the tab, and with any change to the list by another route.
@@ -467,6 +480,7 @@
       bind:element={container}
       {showPane}
       bleed={screen === 'workshop'}
+      {browseLabel}
       onkeydown={onViewKeydown}
     >
       {#snippet column(closeDrawer)}
@@ -563,6 +577,13 @@
             renderedRows={store?.renderedRows ?? 0}
             onRenderedChange={(count) => store?.setRenderedRows?.(count)}
             filtering={filters.active}
+            tags={filterTags}
+            tagSystems={filters.systems}
+            tagCategories={filters.categories}
+            suggestions={store?.filterSuggestions ?? []}
+            showTime={(store?.timeBands ?? []).length > 0}
+            {onRemoveFilter}
+            onClearFilters={() => store?.clearFilters()}
             favouriteIds={store?.favouriteIds ?? []}
             favouritesLocked={store?.canEditFavourites === false}
             {shoppingIds}

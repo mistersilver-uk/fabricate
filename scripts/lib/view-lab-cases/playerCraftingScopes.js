@@ -12,12 +12,16 @@ const SCOPE_SOURCES = [
 const star = (id) => ({
   selector: `.crafting-recipe-row[data-recipe-id="${id}"] .crafting-recipe-row-fav`,
 });
-const openFavourites = { selector: '[data-crafting-page-link="favourites"]' };
+// The library's column holds only filters, so a page is reached through Workshop.
+const openFavourites = [
+  { selector: '[data-crafting-page-link="workshop"]' },
+  { selector: '[data-crafting-page-link="favourites"]' },
+];
 const FAVOURITED = [
   star('sm-r-horseshoe'),
   star('hb-r-stillroom'),
   star('sm-r-shield'),
-  openFavourites,
+  ...openFavourites,
 ];
 
 /** What every scope case shares: the tab, the window and the kinds. */
@@ -52,7 +56,7 @@ export const CASES = Object.freeze([
     ...SHARED,
     id: 'player-crafting-empty-favourites',
     label: 'Player app — Crafting Favourites page with no favourites',
-    steps: [{ selector: '.crafting-recipe-row-fav[aria-pressed="true"]' }, openFavourites],
+    steps: [{ selector: '.crafting-recipe-row-fav[aria-pressed="true"]' }, ...openFavourites],
     expectSelector: '[data-crafting-scope-empty] [data-crafting-scope-browse]',
     sourceMatches: SCOPE_SOURCES,
   }),

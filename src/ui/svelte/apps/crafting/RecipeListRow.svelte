@@ -16,6 +16,9 @@
   category, or with none, is filed under its crafting system's name, so a row is never unfiled.
   The glyph is the system's own picture when it has one (`systemImg`). The system name is the glyph's title, and the row's button names both for assistive technology.
 
+  While a time filter is on (`showTime`) the meta line ends with the recipe's time to make, never
+  for a redacted row.
+
   The cart button is pressed while the recipe is on the shopping list, and pressing it then takes
   it off through the caller's remove.
 
@@ -32,6 +35,7 @@
   import { localize } from '../../util/foundryBridge.js';
   import Chip from '../../components/Chip.svelte';
   import IconButton from '../../components/IconButton.svelte';
+  import { minutesLabel } from './timeBandLabels.js';
   import { recipeStatusView } from './recipeRowStatus.js';
   import { isNewlyLearned } from '../../../../systems/learnedWorldTime.js';
 
@@ -43,6 +47,7 @@
     inShoppingList = false,
     worldClock = null,
     newMark = true,
+    showTime = false,
     systemImg = null,
     onSelect = null,
     onAddToShoppingList = null,
@@ -78,6 +83,10 @@
         now: worldClock?.now,
         secondsPerDay: worldClock?.secondsPerDay,
       })
+  );
+  // A withheld time is never drawn, so a teaser row says nothing of how long it takes.
+  const timeText = $derived(
+    showTime && !redacted && !gone ? minutesLabel(recipe?.durationMinutes, localize) : ''
   );
   const view = $derived(recipeStatusView(recipe, localize));
   const descriptor = $derived(view.descriptor);
@@ -165,6 +174,13 @@
         {/if}
         <span class="crafting-recipe-row-filed-text">{filed}</span>
       </span>
+      {#if timeText}
+        <span class="crafting-recipe-row-time" data-recipe-time>
+          <i class="fas fa-clock" aria-hidden="true"></i>
+          <span class="visually-hidden">{localize('FABRICATE.App.Crafting.Detail.Duration')}:</span>
+          <span class="crafting-recipe-row-time-text">{timeText}</span>
+        </span>
+      {/if}
     {/if}
   </span>
 {/snippet}
@@ -247,10 +263,11 @@
 
   /* A plain chip keeps its inset, so the glyph is pulled back to line up under the name. */
   :global(.crafting-recipe-row-status) {
+    flex: 0 0.0001 auto;
     margin-inline-start: calc(-1 * var(--fab-space-2));
   }
 
-  /* One line: the status keeps its words and the filing ellipsizes before it does. */
+  /* One line: the filing gives way first, then the time, and the status keeps its words longest. */
   .crafting-recipe-row-meta {
     flex: 1 1 auto;
     display: flex;
@@ -262,13 +279,37 @@
 
   /* One line that never wraps: the text gives up width first and ends in an ellipsis. */
   .crafting-recipe-row-filed {
-    flex: 1 1 0;
+    flex: 0 100000 auto;
     display: flex;
     align-items: center;
     gap: var(--fab-space-chip);
     min-width: 0;
     font-size: 11px;
     color: var(--fab-text-muted);
+  }
+
+  /* The time follows the filing. When the row is short the filing gives way first, then the time
+     ends in an ellipsis, and the status keeps its words longest: the shrink weights are 100, 10
+     and 1, and each item may shrink to nothing, so nothing overflows. */
+  .crafting-recipe-row-time {
+    flex: 0 1 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--fab-space-chip);
+    min-width: 0;
+    font-size: 11px;
+    color: var(--fab-text-muted);
+    white-space: nowrap;
+  }
+
+  .crafting-recipe-row-time i {
+    flex: none;
+  }
+
+  .crafting-recipe-row-time-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .crafting-recipe-row-system {

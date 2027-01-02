@@ -82,6 +82,7 @@
   onCategory={(category) => scope.setCategory(category)}
   onTimes={(bands) => scope.setTimes(bands)}
   onSort={(sort) => scope.setSort(sort)}
+  onClear={() => scope.clear()}
   {onMove}
   {onAddToShoppingList}
   {onRemoveFromShoppingList}

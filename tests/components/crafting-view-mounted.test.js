@@ -687,8 +687,8 @@ describe('the crafting tab conversions and the routings they refused', () => {
     );
     assert.match(
       browser,
-      /isFiltering\s*\?/u,
-      'which is that distinction: a ternary on the sentence, not a variant on the box'
+      /\{:else if isFiltering\}[\s\S]*?<FilterNoMatch/u,
+      'a filtered list draws the no-match panel, and the zero-recipe sentence stays hand-rolled'
     );
   });
 

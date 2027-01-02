@@ -1151,7 +1151,6 @@
           "SearchPlaceholder": "Search these recipes",
           "SearchLabel": "Search recipes",
           "Empty": "No recipes to show.",
-          "NoMatches": "No recipes match your filters.",
           "SystemFilterLabel": "Crafting system",
           "AllSystems": "All crafting systems",
           "CategoryFilterLabel": "Category",
@@ -1165,6 +1164,7 @@
         },
         "Column": {
           "Label": "Crafting pages",
+          "FiltersLabel": "Recipe filters",
           "Workshop": "Workshop",
           "Newly": "Newly learned",
           "Library": "Recipe library",
@@ -1239,6 +1239,24 @@
         "Filters": {
           "Title": "Filter recipes",
           "ClearAll": "Clear all",
+          "Open": "Filters",
+          "OpenCount": "Filters · {count}",
+          "Tags": {
+            "Label": "Active filters",
+            "Remove": "Remove filter: {label}"
+          },
+          "None": {
+            "Title": "No recipes match all of this",
+            "Hint": "Any one of these would bring some back.",
+            "HintNone": "Nothing you know matches. Clear the filters to start again.",
+            "DropSearch": "Remove “{query}”",
+            "DropReady": "Include every recipe, craftable or not",
+            "DropFavourites": "Include recipes that are not favourites",
+            "DropSystem": "Include every crafting system",
+            "DropCategory": "Include every category",
+            "DropTime": "Remove the time limit",
+            "ClearEverything": "Clear everything"
+          },
           "Name": "{label}: {summary}",
           "Show": {
             "Label": "Show",

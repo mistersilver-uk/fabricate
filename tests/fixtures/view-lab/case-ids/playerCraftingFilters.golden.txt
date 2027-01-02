@@ -1,2 +1,9 @@
 player-crafting-filters-show
 player-crafting-filters-time
+player-crafting-filters-active-chips
+player-crafting-library-none-match
+player-crafting-library-filters-700
+player-crafting-library-drawer-700
+player-crafting-library-pane-time
+player-crafting-scope-tags
+player-crafting-scope-none-match

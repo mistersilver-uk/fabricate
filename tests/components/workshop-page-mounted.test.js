@@ -555,12 +555,20 @@ describe('The workshop on the mounted crafting view', () => {
         null,
       'a system with a picture draws it'
     );
-    await press(cooking);
+    store.openLibrary({ systemId: 'cooking' });
+    await settle();
     assert.deepEqual([store.screen, store.systemFilter], ['library', 'cooking']);
-    const current = target.querySelector(':scope [aria-current="page"]');
-    assert.equal(current.dataset.craftingSystemLink, 'cooking');
-    await press(target.querySelector(':scope [data-crafting-page-link="library"]'));
-    assert.deepEqual([store.screen, store.systemFilter], ['library', null]);
+    const column = target.querySelector(':scope [data-crafting-column]');
+    assert.ok(
+      !column.querySelector('[data-crafting-system-link]'),
+      'the library has no system rows'
+    );
+    assert.ok(!column.querySelector('[data-crafting-page-link="library"]'));
+    assert.equal(column.querySelectorAll('[aria-current]').length, 0, 'and marks no row');
+    assert.ok(
+      column.querySelector('[data-crafting-system-filter]'),
+      'the system is a filter there'
+    );
   });
 
   it('draws no system rows when the library holds one system', async () => {

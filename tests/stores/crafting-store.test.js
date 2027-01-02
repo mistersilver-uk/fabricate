@@ -130,9 +130,12 @@ const CRAFTING_STORE_SHAPE = {
     'error',
     'essenceScopeKey',
     'favouriteIds',
+    'filterCount',
     'filterCounts',
+    'filterSuggestions',
     'filtersActive',
     'lastRollResult',
+    'libraryFilters',
     'listing',
     'loadedOnce',
     'loading',
@@ -184,6 +187,7 @@ const CRAFTING_STORE_SHAPE = {
     'setCategoryFilter',
     'setShoppingQuantity',
     'setEssenceAllocation',
+    'setFilters',
     'setRenderedRows',
     'setScreen',
     'setSearch',
@@ -211,7 +215,7 @@ describe('craftingStore', () => {
     compiler.cleanup();
   });
 
-  it('returns exactly the 70 public members the crafting view reads, each still a getter', () => {
+  it('returns exactly the 74 public members the crafting view reads, each still a getter', () => {
     const store = createCraftingStore({ services: makeServices().services });
     const shape = expectedMemberKinds(CRAFTING_STORE_SHAPE);
 
