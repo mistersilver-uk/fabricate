@@ -15,6 +15,7 @@ import {
   ROLLED,
   SECOND,
   groupCommandWorld,
+  hostRun,
 } from './groupCommandWorld.js';
 import { closedAs, contribution, groupSettings, stagedSettings } from './openCheckFixtures.js';
 
@@ -302,6 +303,9 @@ describe('the host run while its check is open', () => {
     ['setSelection', { stepIndex: 0, selectionPlan: { selectedIngredientSetId: 'set' } }],
     ['cancel', {}],
     ['pause', {}],
+    ['takeAction', { actionId: 'hammer', attemptId: 'attempt-1' }],
+    ['settleRest', {}],
+    ['advanceTime', {}],
   ]) {
     it(`refuses ${action} ${JSON.stringify(payload)} with group-check-open`, async () => {
       open({ hostOwner: 'player' });
@@ -310,16 +314,44 @@ describe('the host run while its check is open', () => {
     });
   }
 
+  /** `action`'s refusal, reason and code, on a host run that never held a check. */
+  async function ordinaryRefusal(action, payload) {
+    const plain = groupCommandWorld({ hostOwner: 'player' });
+    plain.runs.seed(HOST, hostRun(null));
+    try {
+      const reply = await plain.send({
+        actorUuid: HOST,
+        runId: HOST_RUN,
+        expectedRevision: 3,
+        action,
+        payload,
+      });
+      return [reply.reason, reply.code];
+    } finally {
+      plain.restore();
+    }
+  }
+  const refusalOf = (reply) => [reply.reason, reply.code];
+
   it('answers the ordinary reasons once the run holds no check', async () => {
+    const ordinary = await ordinaryRefusal('pause', {});
     open({ hostOwner: 'player' });
     world.runs.patch(HOST, HOST_RUN, { groupCheck: undefined });
-    assert.notEqual((await host('pause')).reason, 'group-check-open');
+    assert.deepEqual(refusalOf(await host('pause')), ordinary);
   });
 
   it('leaves an award choice to its own authorization', async () => {
+    const payload = { choiceId: 'c', picks: [] };
+    const ordinary = await ordinaryRefusal('chooseAward', payload);
     open({ hostOwner: 'player' });
-    const reply = await host('chooseAward', { choiceId: 'c', picks: [] });
-    assert.notEqual(reply.reason, 'group-check-open');
+    assert.deepEqual(refusalOf(await host('chooseAward', payload)), ordinary);
+  });
+
+  it('lets a prepared roll be released, which spends nothing', async () => {
+    const payload = { prepareToken: 'stale', releases: 'execute' };
+    open({ hostOwner: 'player' });
+    assert.equal((await host('releaseCheck', payload)).reason, 'prepare-token-invalid');
+    assert.equal(world.runs.writes, 0);
   });
 
   for (const action of ['openGroup', 'finish']) {
@@ -330,6 +362,24 @@ describe('the host run while its check is open', () => {
       assert.equal(world.runs.writes, 0);
     });
   }
+});
+
+describe('a stage assignment', () => {
+  const assigned = (assignments) =>
+    open({ record: { settings: stagedSettings(['a', 'b']), asked: [], assignments } });
+
+  it('refuses another character the stage assigned to someone else', async () => {
+    assigned({ a: SECOND });
+    assert.equal((await stageRoll(OWN, 'a')).reason, 'stage-assigned');
+    assert.equal(world.calls.evaluated, 0);
+    assert.equal((await stageRoll(SECOND, 'a')).success, true);
+  });
+
+  it('reads as open to anyone once it names a character no longer eligible', async () => {
+    assigned({ a: OUTSIDER });
+    const reply = await stageRoll(OWN, 'a');
+    assert.equal(reply.success, true, reply.reason);
+  });
 });
 
 describe('the host run lookup', () => {

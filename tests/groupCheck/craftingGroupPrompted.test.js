@@ -97,6 +97,64 @@ describe('additional dice on a group roll', () => {
     assert.equal(world.actor._source.system.resources.focus.value, 1, 'the roller paid');
     assert.equal(world.host._source.system.resources.focus.value, 5, 'the starter paid nothing');
   });
+
+  /** A count world where the roller holds 2 focus, and the answer buys one die. */
+  const buyingWorld = (onSpend = null) => {
+    const holder = () => {
+      const actor = focusHolder(2)();
+      const spend = actor.update;
+      actor.update = async function update(changes) {
+        onSpend?.();
+        return spend.call(this, changes);
+      };
+      return actor;
+    };
+    world = groupCommandWorld({
+      check: { rollFormula: '', evaluation: countEvaluation({ additionalDice: PAID }) },
+      actorExtra: { [OWN]: holder },
+    });
+    return () => ({
+      confirmed: true,
+      rollMode: 'publicroll',
+      advantage: 'normal',
+      additionalDice: 1,
+    });
+  };
+  const focus = () => world.actor._source.system.resources.focus.value;
+
+  it('stay spent, and are reported, when the roll is refused at the commit', async () => {
+    // Another tab records this character's help once the die is bought, before the commit.
+    const buy = buyingWorld(() => {
+      const taken = contribution('help', OWN, { userId: 'other-tab' });
+      world.runs.patch(HOST, HOST_RUN, {
+        groupCheck: { ...world.record(), contributions: [taken] },
+      });
+    });
+    const dice = installCountDice({ faces: [10, 10, 10, 10] });
+    const reply = await helpAs(OWN, buy).finally(() => dice.restore());
+    assert.equal(reply.reason, 'already-contributed');
+    assert.equal(focus(), 1, 'the die bought for the refused roll stays spent');
+    assert.equal(reply.boughtDice, 1, 'and the reply says so');
+    assert.equal(world.runs.writes, 0);
+  });
+
+  it('are not bought for a replay, which is refused before its prompt', async () => {
+    const buy = buyingWorld();
+    const dice = installCountDice({ faces: [10, 10, 10, 10, 10, 10] });
+    try {
+      assert.equal((await helpAs(OWN, buy)).success, true);
+      let prompted = false;
+      const again = await helpAs(OWN, () => {
+        prompted = true;
+        return buy();
+      });
+      assert.equal(again.reason, 'already-contributed');
+      assert.equal(prompted, false);
+    } finally {
+      dice.restore();
+    }
+    assert.equal(focus(), 1, 'only the first roll paid');
+  });
 });
 
 describe('the starter’s final roll', () => {

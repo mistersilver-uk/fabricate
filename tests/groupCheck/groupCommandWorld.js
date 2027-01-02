@@ -264,6 +264,7 @@ export function groupCommandWorld({
     calls,
     clock,
     parties,
+    worldActors,
     host,
     second,
     outsider,
