@@ -31,9 +31,9 @@ If the run's actor, system, environment, or task reference disappears before res
 terminal history instead of silently deleting it.
 Deliberate environment-store cleanup for deleted systems, environments,
 or tasks remains destructive record cleanup and does not create cancellation history.
-If GM edits make the task
-misconfigured before resume, the engine clears the active run without terminal player history, results, tool usage, or
-failure feedback, which removes duplicate-run blocking and requires a fresh manual start after repair.
+If GM edits make the task misconfigured before resume, or remove or disable a Tool it requires, a run with an execution journal closes to a `cancelled` history entry, cleared as misconfigured, with what its start spent and used up and nothing returned.
+A run with no execution journal is cleared without terminal player history.
+Either way the run yields no results, tool usage or failure feedback, no longer blocks a new attempt, and requires a fresh manual start after repair.
 Non-GM blind
 blocked, cancellation, and terminal responses keep task identity, tool details, result details, provider diagnostics,
 and check internals redacted; persisted blind terminal history uses the generic `taskId: "blind"` marker and redacted

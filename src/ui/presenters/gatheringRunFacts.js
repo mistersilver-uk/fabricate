@@ -38,7 +38,10 @@ function appliedEffects(run) {
   return byKind;
 }
 
-/** Whether `run` was closed by Fabricate for a missing reference, which nobody cancelled. */
+/**
+ * Whether `run` was closed by Fabricate, which nobody cancelled: a reference it needs is
+ * missing, or a change left it unable to finish.
+ */
 export function closedByFabricate(intent) {
   return intent?.status === 'cleared' || intent?.reason === 'missingReference';
 }

@@ -1839,7 +1839,7 @@ A failure after the first write leaves the run `recoveryRequired` with its confi
 8. The run records its sources as `componentSourceActorUuids` and what its start consumes under `economyEvidence.consumed`, which its history entry keeps.
 A player's run of a task only the gatherer pays for records `{ count }` only, in its run and in its journal, and no sources, not even their number: this is intended, as the count of actors who paid could narrow the hidden task.
 9. Nothing consumed is returned by a failed roll, a fired trigger, the failure-cost policy, a cancel or invalid-run cleanup, and editing the task does not change what a run consumed.
-Invalid-run cleanup of a run that consumed items, as of every versioned run (§ Completion Flow step 3), writes a `cancelled` history entry, its journal intent `cleared` for reason `misconfigured`, in place of clearing the run.
+Invalid-run cleanup of a run that consumed items, as for every versioned run (§ Completion Flow step 3), writes a `cancelled` history entry, its journal intent `cleared` for reason `misconfigured`, in place of clearing the run.
 The Journal says of that entry that Fabricate closed it because a change left it unable to finish and that nobody cancelled it, never the copy of a player's cancel.
 10. A consumed reference to a component or essence that no longer exists stays on the task and is never covered, so the task stays blocked with `CONSUMED_BLOCKED` until the GM fixes it.
 A component's "Required by" lists every task that consumes it, and a copy-mode import remaps the component and essence ids of each option.
@@ -2722,7 +2722,7 @@ For a run persisted under the blind marker, the task and the start-time snapshot
    A run kept blind is stored as the generic blind entry, with the blind marker for its task and no spend, as every other blind ending is.
    A crash inside the close leaves the entry in history flagged `recoveryRequired`, and recovery never replays the release.
    A run with no execution journal is cleared without terminal player history, as before.
-   A run an older release left with its clean-up effect `clearInvalidGatheringRun` applying stays active and flagged `recoveryRequired`, with no way to close it; that predates this close.
+   A run an older release left with its clean-up effect `clearInvalidGatheringRun` applying stays active and flagged `recoveryRequired`, with no way to close it (#3902).
 4. Resolve completion-time condition/economy behavior from the persisted run snapshot unless the GM explicitly configured completion-time conditions.
 5. Resolve the terminal outcome:
    - routed result group
