@@ -223,6 +223,14 @@ export const journalFacade = {
     return this._runJournalBuilder;
   },
 
+  /** The cached builder, or one over a per-call station presence view when `presentTools` names one. */
+  _journalBuilderFor(presentTools = null) {
+    const recipeManager = withStationPresence(this.recipeManager, presentTools);
+    return recipeManager === this.recipeManager
+      ? this._getRunJournalBuilder()
+      : createRunJournalBuilder(this, recipeManager, presentTools);
+  },
+
   /**
    * A Journal Tool's name and image, by the shared Tool display precedence. The snapshot rung is
    * load-bearing: an item-sourced Tool has a null `componentId`, so without it the raw id prints.
@@ -294,11 +302,7 @@ export const journalFacade = {
     this._requireReady();
     const { rememberedActorId } = this._withRememberedActorDefault(options);
     const actor = this._resolveJournalActor(rememberedActorId);
-    const recipeManager = withStationPresence(this.recipeManager, options.presentTools);
-    const builder =
-      recipeManager === this.recipeManager
-        ? this._getRunJournalBuilder()
-        : createRunJournalBuilder(this, recipeManager, options.presentTools);
+    const builder = this._journalBuilderFor(options.presentTools);
     const sessionSupplies = actorSupplies({
       actor,
       systems: this.craftingSystemManager?.getSystems?.(),

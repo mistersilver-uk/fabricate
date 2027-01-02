@@ -92,7 +92,7 @@ function faceOf(craft, { localize, now, timeLabels, secondsPerDay }) {
   const outcome = OUTCOMES[craft.outcome] ?? UNKNOWN;
   const made = madeText(craft, localize);
   const reward = craft.rewardPending === true;
-  const text = reward
+  const label = reward
     ? [made, localize('FABRICATE.App.Crafting.Detail.Recent.RewardToChoose')]
         .filter(Boolean)
         .join(', ')
@@ -101,7 +101,7 @@ function faceOf(craft, { localize, now, timeLabels, secondsPerDay }) {
       : made || localize(outcome.empty);
   return {
     ...(reward ? REWARD : outcome),
-    text,
+    text: label,
     // No time is better than a wrong one: a missing finish or clock would read as day zero.
     when:
       Number.isFinite(craft.finishedAt) && Number.isFinite(now)

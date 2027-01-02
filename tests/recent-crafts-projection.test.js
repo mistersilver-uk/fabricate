@@ -400,7 +400,7 @@ describe('hydrateCraftingRecipe', () => {
       recipeManager: {},
       _resolveCraftingSources: () => ({ craftingActor: actor, componentSourceActors: [] }),
       _getCraftingListingBuilder: () => ({ buildRecipeDetail: () => detail }),
-      _getRunJournalBuilder: () => ({
+      _journalBuilderFor: () => ({
         buildListing: (args) => {
           reads.history += 1;
           reads.args.push(args);
@@ -454,7 +454,7 @@ describe('hydrateCraftingRecipe', () => {
   it('draws no card, and warns once, when the Journal cannot be read', (t) => {
     const warn = t.mock.method(console, 'warn', () => {});
     const broken = facadeWith({ detail: { id: 'r1' }, history: [] });
-    broken.facade._getRunJournalBuilder = () => ({
+    broken.facade._journalBuilderFor = () => ({
       buildListing: () => {
         throw new Error('boom');
       },
@@ -464,6 +464,19 @@ describe('hydrateCraftingRecipe', () => {
       assert.ok(!('recentCrafts' in detail), 'not an empty list, which would say never crafted');
     }
     assert.ok(warn.mock.callCount() <= 1);
+  });
+
+  it('reads the Journal over the station presence view it is given', () => {
+    const { facade } = facadeWith({ detail: { id: 'r1' }, history: [] });
+    const seen = [];
+    const builder = { buildListing: () => ({ history: [], activeRuns: [], worldTime: 1 }) };
+    facade._journalBuilderFor = (presentTools) => {
+      seen.push(presentTools);
+      return builder;
+    };
+    const station = { systemId: 'smithing', componentIds: [], toolIds: ['anvil'] };
+    facade._journalRunsFor(ACTOR, 'r1', station);
+    assert.deepEqual(seen, [station]);
   });
 
   it('reads the Journal for the one recipe, dismissed runs included, each time', () => {

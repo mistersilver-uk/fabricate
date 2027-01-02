@@ -157,7 +157,7 @@ export const craftingFacade = {
       componentSourceActors,
       viewer: game.user,
     });
-    return withRecentCrafts(detail, (recipeId) => this._journalRunsFor(craftingActor, recipeId));
+    return withRecentCrafts(detail, (id) => this._journalRunsFor(craftingActor, id, presentTools));
   },
 
   /**
@@ -165,10 +165,10 @@ export const craftingFacade = {
    * entitlement apply, dismissed runs included, with the outcome each finished run recorded.
    * `null` when they could not be read.
    */
-  _journalRunsFor(actor, recipeId) {
+  _journalRunsFor(actor, recipeId, presentTools = null) {
     if (!actor) return { history: [], active: [], now: null, outcomeIds: {} };
     try {
-      const listing = this._getRunJournalBuilder().buildListing({
+      const listing = this._journalBuilderFor(presentTools).buildListing({
         actor,
         viewer: game.user,
         includeDismissed: true,

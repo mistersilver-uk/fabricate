@@ -169,7 +169,7 @@ export function recordedOutcomeIds(runs) {
  *   outcomeIds: object }|null)} readRuns
  */
 export function withRecentCrafts(detail, readRuns) {
-  if (!detail || detail.redaction?.redacted === true) return detail;
+  if (!detail || typeof detail !== 'object' || detail.redaction?.redacted === true) return detail;
   const runs = readRuns(detail.id);
   if (!runs) return detail;
   const { history, active, now, outcomeIds } = runs;

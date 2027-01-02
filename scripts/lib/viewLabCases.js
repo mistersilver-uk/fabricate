@@ -68,7 +68,6 @@ import { CASES as playerBackCases } from './view-lab-cases/playerBack.js';
 import { CASES as playerCraftingFiltersCases } from './view-lab-cases/playerCraftingFilters.js';
 import { CASES as playerCraftingScopesCases } from './view-lab-cases/playerCraftingScopes.js';
 import { CASES as playerCraftingWorkshopCases } from './view-lab-cases/playerCraftingWorkshop.js';
-import { CASES as playerRecentCraftsCases } from './view-lab-cases/playerRecentCrafts.js';
 import { CASES as playerGatheringAndCraftingCases } from './view-lab-cases/playerGatheringAndCrafting.js';
 import { CASES as playerGatheringBiomeTermsCases } from './view-lab-cases/playerGatheringBiomeTerms.js';
 import { CASES as playerGatheringChipsCases } from './view-lab-cases/playerGatheringChips.js';
@@ -83,6 +82,7 @@ import { CASES as playerItemDetailsCases } from './view-lab-cases/playerItemDeta
 import { CASES as playerJournalCases } from './view-lab-cases/playerJournal.js';
 import { CASES as playerJournalIterativeCases } from './view-lab-cases/playerJournalIterative.js';
 import { CASES as playerJournalIterativeSupplyCases } from './view-lab-cases/playerJournalIterativeSupply.js';
+import { CASES as playerRecentCraftsCases } from './view-lab-cases/playerRecentCrafts.js';
 import { CASES as playerStageOrderResetCases } from './view-lab-cases/playerStageOrderReset.js';
 import { CASES as publishedActionMenuUnavailableCases } from './view-lab-cases/publishedActionMenuUnavailable.js';
 import { CASES as publishedDisclosureTitleCases } from './view-lab-cases/publishedDisclosureTitle.js';
