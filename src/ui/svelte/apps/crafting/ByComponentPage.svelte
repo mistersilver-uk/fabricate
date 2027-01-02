@@ -30,6 +30,7 @@
   const held = $derived(matcher ? summaries.filter(matcher) : summaries);
   const relationOf = $derived(termRelation(shape, terms));
   const ticked = $derived(terms.length > 0);
+  const single = $derived(terms.length === 1 && terms[0].kind === 'component');
 
   // A removed tag takes its term away; a component's own term goes as a press on its row would.
   function removeTerm(tag) {
@@ -53,7 +54,7 @@
             ...groupHeading(group.relation, localize),
           }))
       : null,
-    rowNote: ticked ? (recipe) => relationNote(shape, relationOf(recipe), localize) : null,
+    rowNote: ticked ? (recipe) => relationNote(shape, relationOf(recipe), single, localize) : null,
   });
 </script>
 

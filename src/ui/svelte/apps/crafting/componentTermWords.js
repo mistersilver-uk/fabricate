@@ -45,6 +45,9 @@ export function groupHeading(relation, localize) {
       icon: 'fas fa-seedling',
     };
   }
+  if (relation.kind === 'instead') {
+    return { title: localize(`${K}.Group.Instead`), icon: 'fas fa-right-left' };
+  }
   if (relation.kind === 'uses') {
     return {
       title: localize(relation.one ? `${K}.Group.UsesIt` : `${K}.Group.UsesAny`),
@@ -61,11 +64,41 @@ export function groupHeading(relation, localize) {
   return { title, icon: 'fas fa-cubes' };
 }
 
-/** What a recipe has of the terms: the ticked components it uses, then "Makes" each it makes. */
-export function relationNote(shape, relation, localize) {
+/** "A", "A and B", "A, B and C". */
+function listOf(names, localize) {
+  if (names.length < 2) return names.join('');
+  return localize(`${K}.And`, { first: names.slice(0, -1).join(', '), last: names.at(-1) });
+}
+
+/**
+ * How a recipe asks for one ticked component. With `one` component ticked its name goes
+ * without saying: "Uses 2", "Uses 2 for Steel Ingot" on a route, or "Instead of Ash and Salt";
+ * with more it leads: "2 Beeswax", or "2 Beeswax for Ash". A component with no amount of its
+ * own, such as one met by an essence, is named with none.
+ */
+function askedWords(shape, how, one, localize) {
+  const name = (id) => shape.components.get(id)?.name ?? id;
+  const count = how.quantity;
+  const firsts = how.routeId ? [] : (how.alternativeTo ?? []).map(name);
+  if (count === null) return name(how.id);
+  if (!one) {
+    return firsts.length > 0
+      ? localize(`${K}.AmountFor`, { count, name: name(how.id), names: listOf(firsts, localize) })
+      : localize(`${K}.Amount`, { count, name: name(how.id) });
+  }
+  if (how.routeId) return localize(`${K}.UsesFor`, { count, route: name(how.routeId) });
+  if (firsts.length > 0) return localize(`${K}.InsteadOf`, { names: listOf(firsts, localize) });
+  return localize(`${K}.UsesCount`, { count });
+}
+
+/**
+ * What a recipe has of the terms: how it asks for each ticked component it uses, then "Makes"
+ * each it makes. `one` is whether a single component, not a category, is ticked.
+ */
+export function relationNote(shape, relation, one, localize) {
   const name = (id) => shape.components.get(id)?.name ?? id;
   return [
-    ...relation.used.map(name),
+    ...relation.asked.map((how) => askedWords(shape, how, one, localize)),
     ...relation.made.map((id) => localize(`${K}.Makes`, { name: name(id) })),
   ].join(' · ');
 }

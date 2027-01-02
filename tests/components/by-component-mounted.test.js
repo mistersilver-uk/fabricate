@@ -62,13 +62,16 @@ const make = (id, uses, makes = [], extra = {}) =>
     makesComponentIds: makes,
     ...extra,
   });
+const asked = (quantity) => ({ quantity, alternativeTo: null, routeId: null });
 const SUMMARIES = [
   make('candle', ['wax']),
   make('boots', ['leather', 'spirit']),
   make('arrows', ['feather']),
   make('tonic', ['spirit'], ['wax']),
-  // Asks for "any runic item": the index lists the shard as used, with no amount of its own.
-  make('ward', ['rune']),
+  // Asks for "2 of any runic item": the index lists the shard as used, with the tag row's amount.
+  make('ward', ['rune'], [], { componentUses: { rune: asked(2) } }),
+  // Asks for an essence the shard carries, which gives it no amount of its own.
+  make('glow', ['rune'], [], { componentUses: { rune: asked(null) } }),
   recipe({
     id: 'secret',
     name: 'Recipe secret',
@@ -254,14 +257,19 @@ describe('By component on the mounted crafting view', () => {
     );
   });
 
-  it('lists a recipe that uses a component only through a tag, claiming no amount', async () => {
+  it('lists what uses a component through a tag with its amount, and through an essence with none', async () => {
     const { target, store } = await mountPage();
     store.componentPicks.setTerms([{ kind: 'component', id: 'rune' }]);
     await settle();
-    assert.deepEqual(listed(target), ['ward']);
-    const note = target.querySelector(':scope [data-recipe-id="ward"] [data-recipe-note]');
-    assert.ok(note.textContent.includes('Rune Shard'));
-    assert.equal(/\d/.test(note.textContent), false, 'the note names no amount');
+    assert.deepEqual(listed(target).toSorted(byId), ['glow', 'ward']);
+    const noteOf = (id) =>
+      target.querySelector(`:scope [data-recipe-id="${id}"] [data-recipe-note]`).textContent;
+    assert.equal(
+      noteOf('ward'),
+      localized('FABRICATE.App.Crafting.Components.UsesCount', { count: '2' })
+    );
+    assert.ok(noteOf('glow').includes('Rune Shard'));
+    assert.equal(/\d/.test(noteOf('glow')), false, 'an essence row claims no amount');
   });
 
   it('says so when no component has the name searched for', async () => {

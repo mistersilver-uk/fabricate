@@ -1281,12 +1281,14 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - In Any of these a recipe is listed when it uses or makes a ticked term.
   In All of these it is listed only when it uses every term, and making a component does not count.
 - A recipe uses a component when it names it, and also when the component meets one of its tag or essence requirements, such as "any runic item".
-  A row names the ticked components a recipe uses without claiming how many, since a tag or essence requirement gives no amount of its own.
+  A row says how a recipe asks for each ticked component it uses, from the listing's `componentUses`.
+  With one component ticked it reads "Uses 2", "Uses 2 for" what a route makes, or "Instead of" the first choice, and with more it leads with the amount and name, such as "2 Beeswax".
+  A tag row gives its amount, and a component met by an essence is named without one.
 - You own shows the held components and those ticked, unless the search has text, which is matched against a component's name and its category's path.
   While nothing matches, or nothing is owned, the picker says so in place of the tree.
 - The page is headed "Every component" with nothing ticked, the term's name with one, and "Chosen components" with more.
   It has the search, the All, Craftable and Almost tabs, Filters and Sort of the other scope pages, and each term as a removable tag beside the filters' tags.
-  Its Automatic grouping heads recipes by what they have of the terms, such as "Uses it", "Makes it" and "Uses 2 of 3", and each row names the ticked components it uses and makes.
+  Its Automatic grouping heads recipes by what they have of the terms, such as "Uses it", "Can use it instead", "Makes it" and "Uses 2 of 3", and each row says how it uses and makes them.
 - With nothing ticked the page lists every recipe the library lists, undiscovered ones included.
   An undiscovered recipe matches no term and is never counted under a component, so nothing hints at what it uses.
 - The ticks last as the library's category ticks do and start over for another character.

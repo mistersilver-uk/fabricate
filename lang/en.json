@@ -1217,6 +1217,12 @@
           "TagComponent": "Component: {name}",
           "TagCategory": "Components: {name}",
           "Makes": "Makes {name}",
+          "UsesCount": "Uses {count}",
+          "UsesFor": "Uses {count} for {route}",
+          "InsteadOf": "Instead of {names}",
+          "Amount": "{count} {name}",
+          "AmountFor": "{count} {name} for {names}",
+          "And": "{first} and {last}",
           "EmptyTitle": "No recipe uses all of these",
           "EmptyHint": "Untick one, or show recipes that use any of them.",
           "Group": {
@@ -1226,7 +1232,8 @@
             "MakesAny": "Makes one of these",
             "UsesBoth": "Uses both",
             "UsesAll": "Uses all {count}",
-            "UsesSome": "Uses {met} of {total}"
+            "UsesSome": "Uses {met} of {total}",
+            "Instead": "Can use it instead"
           }
         },
         "Collections": {

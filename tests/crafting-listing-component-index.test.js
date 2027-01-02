@@ -309,6 +309,95 @@ describe('component index: privacy', () => {
   });
 });
 
+describe('component index: how each used component is asked for', () => {
+  const library = ['c-a', 'c-b', 'c-c', 'c-x', 'c-y'].map((id) => comp(id));
+  const tagged = [comp('c-rune', { tags: ['runic'] }), comp('c-ember', { essences: { fire: 1 } })];
+  const s1 = system('s1', [...library, ...tagged], {
+    features: { multiStepRecipes: true, essences: true },
+  });
+  const carrier = { id: 'a1', items: tagged.map(({ id }) => held(id, 1)) };
+  const read = (recipes, viewer = PLAYER) =>
+    world({ systems: [s1], entries: recipes.map((value) => entry(value)), actors: [carrier] })(
+      viewer
+    );
+  const usesIn = (listing, id) => summaryOf(listing, id).componentUses;
+  const routed = recipe('routed', 's1', {
+    ingredientSets: [
+      { ...set('one', group(need('c-a'))), resultGroupId: 'g1' },
+      { ...set('two', group(need('c-b', 4))), resultGroupId: 'g2' },
+    ],
+    resultGroups: [
+      { id: 'g1', name: 'One', checkOutcomeIds: [], results: [made('c-x')] },
+      {
+        id: 'g2',
+        name: 'Two',
+        checkOutcomeIds: [],
+        results: [made('c-y', { disclosure: HIDDEN })],
+      },
+    ],
+  });
+
+  it('gives each its amount and whether it is a first choice, the first row naming it winning', () => {
+    const choice = recipe('choice', 's1', {
+      ingredientSets: [
+        set('a', group(need('c-a', 2), need('c-b', 3)), group(need('c-a', 5)), group(need('c-c'))),
+      ],
+      resultGroups: outputs(made('c-x')),
+    });
+    const uses = usesIn(read([choice]), 'choice');
+    assert.deepEqual(uses['c-a'], { quantity: 2, alternativeTo: null, routeId: null });
+    assert.deepEqual(uses['c-b'], { quantity: 3, alternativeTo: ['c-a'], routeId: null });
+    assert.equal(uses['c-c'].quantity, 1);
+  });
+
+  it('gives a tag row its amount and an essence none', () => {
+    const asks = recipe('asks', 's1', {
+      ingredientSets: [
+        {
+          ...set(
+            'a',
+            group({ quantity: 3, match: { type: 'tags', tags: ['runic'], tagMatch: 'any' } })
+          ),
+          essences: { fire: 2 },
+        },
+      ],
+      resultGroups: outputs(made('c-x')),
+    });
+    const uses = usesIn(read([asks]), 'asks');
+    assert.equal(uses['c-rune'].quantity, 3);
+    assert.equal(uses['c-ember'].quantity, null);
+  });
+
+  it('names a route by what it makes, unless that is hidden from the viewer', () => {
+    const uses = usesIn(read([routed]), 'routed');
+    assert.equal(uses['c-a'].routeId, 'c-x');
+    assert.equal(uses['c-b'].routeId, null);
+    assert.equal(uses['c-b'].quantity, 4);
+    assert.equal(usesIn(read([routed], GM), 'routed')['c-b'].routeId, 'c-y');
+  });
+
+  it('names no component the listing does not, as an alternative or a route', () => {
+    const dangling = recipe('dangling', 's1', {
+      ingredientSets: [set('a', group(need('c-gone'), need('c-a')))],
+      resultGroups: outputs(made('c-x')),
+    });
+    const listing = read([dangling, routed]);
+    assert.deepEqual(usesIn(listing, 'dangling')['c-a'].alternativeTo, []);
+    const listed = new Set(ids(listing));
+    for (const row of listing.summaries) {
+      for (const [id, how] of Object.entries(row.componentUses)) {
+        const named = [id, ...(how.alternativeTo ?? []), ...(how.routeId ? [how.routeId] : [])];
+        assert.ok(
+          named.every((each) => listed.has(each)),
+          `${row.id} names only listed components`
+        );
+      }
+    }
+    assert.ok(!JSON.stringify(listing.summaries).includes('c-gone'));
+    assert.ok(!JSON.stringify(listing.summaries).includes('c-y'), 'no hidden result as a route');
+  });
+});
+
 describe('component index: one identity across systems', () => {
   const herb = (category) => comp('c-herb', { category });
   const s1 = system('s1', [herb('Herbs')]);

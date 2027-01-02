@@ -5,7 +5,8 @@
  * may read in full use and make, each named once however many systems share it.
  *
  * - A recipe summary carries `usesComponentIds` and `makesComponentIds`, across every step and
- *   alternative, and a redacted summary carries neither key. A result hidden from the viewer is
+ *   alternative, and `componentUses`, how each used component is asked for; a redacted summary
+ *   carries none of the three keys. A result hidden from the viewer is
  *   left out of `makesComponentIds`, read through the same veil the detail model applies.
  * - A tag or essence requirement is met by the components carrying it, by the rule crafting
  *   itself uses. Only a component the character holds, or one a shown recipe names outright, is
@@ -31,8 +32,12 @@ import {
 
 import { resultVeil } from './resultIdentity.js';
 
-/** The two keys an unredacted recipe summary gains. */
-export const RECIPE_COMPONENT_FIELDS = Object.freeze(['usesComponentIds', 'makesComponentIds']);
+/** The keys an unredacted recipe summary gains. */
+export const RECIPE_COMPONENT_FIELDS = Object.freeze([
+  'usesComponentIds',
+  'makesComponentIds',
+  'componentUses',
+]);
 
 /** The component an ingredient row names; a tag, essence or currency row names none. */
 function ingredientComponentId(row) {
@@ -70,25 +75,54 @@ const addId = (into, id) => {
   if (id != null && String(id).trim()) into.add(String(id));
 };
 
+const positiveOrNull = (value) => (Number.isFinite(value) && value > 0 ? value : null);
+
+/**
+ * What a route is named by: the first result of the group a set leads to, where the recipe has
+ * more than one set to choose from and that result is a component the viewer may see.
+ */
+function routeOf(section, set, veiled) {
+  if (arrayOrEmpty(section?.ingredientSets).length < 2 || !set?.resultGroupId) return null;
+  const group = arrayOrEmpty(section?.resultGroups).find(
+    (entry) => entry?.id === set.resultGroupId
+  );
+  const [first] = resultLeaves(arrayOrEmpty(group?.results)[0]);
+  return first && !veiled(first) ? resultComponentId(first) : null;
+}
+
 /**
  * The component ids `recipe` names as used and can make, each once, in the order first met, and
- * the `matches` of its tag and essence rows. `veiled` is the result veil: a result it names is
- * not read.
+ * the `matches` of its tag and essence rows. `asked` holds, by component id, how the first row
+ * naming it asks for it, and each match carries the same for the components it is met by:
+ * `{ order, quantity, alternativeTo, routeId }`, where `alternativeTo` is null for a first
+ * choice and otherwise the components the group's first option names. `veiled` is the result
+ * veil: a result it names is not read, nor named as a route.
  */
 export function recipeComponentIds(recipe, veiled) {
   const uses = new Set();
   const makes = new Set();
   const matches = [];
+  const asked = new Map();
+  let order = 0;
   for (const section of sectionsOf(recipe)) {
     for (const set of arrayOrEmpty(section?.ingredientSets)) {
+      const routeId = routeOf(section, set, veiled);
       for (const [essenceId, amount] of Object.entries(set?.essences ?? {})) {
-        matches.push({ type: 'essence', essenceId, amount });
+        const how = { order: order++, quantity: null, alternativeTo: null, routeId };
+        matches.push({ match: { type: 'essence', essenceId, amount }, how });
       }
       for (const group of groupsOf(set)) {
-        for (const option of arrayOrEmpty(group?.options)) {
+        const options = arrayOrEmpty(group?.options);
+        const first = optionLeaves(options[0]).map(ingredientComponentId).filter(Boolean);
+        for (const [index, option] of options.entries()) {
+          const alternativeTo = index === 0 ? null : first.map(String);
           for (const row of optionLeaves(option)) {
-            addId(uses, ingredientComponentId(row));
-            if (row?.match) matches.push(row.match);
+            const id = ingredientComponentId(row);
+            const quantity = row?.match?.type === 'essence' ? null : positiveOrNull(row?.quantity);
+            const how = { order: order++, quantity, alternativeTo, routeId };
+            addId(uses, id);
+            if (id != null && !asked.has(String(id))) asked.set(String(id), how);
+            if (row?.match && id == null) matches.push({ match: row.match, how });
           }
         }
       }
@@ -101,7 +135,24 @@ export function recipeComponentIds(recipe, veiled) {
       }
     }
   }
-  return { uses: [...uses], makes: [...makes], matches };
+  return { uses: [...uses], makes: [...makes], matches, asked };
+}
+
+/** `asked` as a summary's `componentUses`, naming only components the listing names. */
+function usesOf(asked, named) {
+  const keep = (ids) => ids.filter((id) => named.has(id));
+  return Object.fromEntries(
+    [...asked]
+      .filter(([id]) => named.has(id))
+      .map(([id, { quantity, alternativeTo, routeId }]) => [
+        id,
+        {
+          quantity,
+          alternativeTo: alternativeTo && keep(alternativeTo),
+          routeId: routeId != null && named.has(String(routeId)) ? String(routeId) : null,
+        },
+      ])
+  );
 }
 
 const bySystemId = (a, b) => (String(a.system.id) < String(b.system.id) ? -1 : 1);
@@ -115,18 +166,18 @@ function candidateReader(named, snapshot) {
   };
 }
 
-/** Adds the candidates meeting each tag and essence row to the recipes that hold one. */
+/** Adds the candidates meeting each tag and essence row, and how each is asked for, to the recipes that hold one. */
 function completeOpenMatches(open, candidatesOf, note) {
   /** @type {Map<string, {components: object[], idsBySignature: Map<string, string[]>}>} */
   const bySystem = new Map();
-  for (const { summary, system, matches } of open) {
+  for (const { summary, system, matches, asked, named } of open) {
     const key = String(system.id);
     if (!bySystem.has(key)) {
       bySystem.set(key, { components: candidatesOf(system), idsBySignature: new Map() });
     }
     const { components, idsBySignature } = bySystem.get(key);
     const ids = new Set(summary.usesComponentIds);
-    for (const match of matches) {
+    for (const { match, how } of matches) {
       const handler = getMatchHandler(match);
       const signature = handler.signature(match);
       if (!signature) continue;
@@ -134,9 +185,14 @@ function completeOpenMatches(open, candidatesOf, note) {
         const met = handler.expandToComponentIds(match, components);
         idsBySignature.set(signature, note(system, [...met]));
       }
-      for (const id of idsBySignature.get(signature)) ids.add(id);
+      for (const id of idsBySignature.get(signature)) {
+        ids.add(id);
+        const before = asked.get(id);
+        if (!before || before.order > how.order) asked.set(id, how);
+      }
     }
     summary.usesComponentIds = [...ids];
+    summary.componentUses = usesOf(asked, new Set([...ids, ...named]));
   }
 }
 
@@ -187,14 +243,17 @@ export function createComponentIndex({ snapshot = null, identity = null, localiz
     annotate(summary, recipe, system) {
       if (summary?.redaction?.redacted !== false || !system) return summary;
       const veil = resultVeil(identity, recipe, system);
-      const { uses, makes, matches } = recipeComponentIds(recipe, veil);
-      const annotated = {
-        ...summary,
-        usesComponentIds: note(system, uses),
-        makesComponentIds: note(system, makes),
-      };
-      const openMatches = matches.filter((match) => isOpenMatch(match, system));
-      if (openMatches.length > 0) open.push({ summary: annotated, system, matches: openMatches });
+      const { uses, makes, matches, asked } = recipeComponentIds(recipe, veil);
+      const usesComponentIds = note(system, uses);
+      const makesComponentIds = note(system, makes);
+      const annotated = { ...summary, usesComponentIds, makesComponentIds, componentUses: {} };
+      const named = new Set([...usesComponentIds, ...makesComponentIds]);
+      const openMatches = matches.filter(({ match }) => isOpenMatch(match, system));
+      if (openMatches.length > 0) {
+        open.push({ summary: annotated, system, matches: openMatches, asked, named });
+      } else {
+        annotated.componentUses = usesOf(asked, named);
+      }
       return annotated;
     },
 
