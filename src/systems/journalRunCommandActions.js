@@ -34,11 +34,11 @@ export const CHECKED_ACTIONS = new Set(['execute', 'takeAction', 'contribute']);
 export const releasedAction = (payload) =>
   CHECKED_ACTIONS.has(payload?.releases) ? payload.releases : 'execute';
 
-/** The operation a command's grants and prepare token are bound to. */
 /** The run a command is addressed to: none for a start, else the operation's read with its request. */
 export const lookupRun = async (operation, actor, request) =>
   request.action === 'start' ? null : operation.getRun?.({ actor, runId: request.runId, request });
 
+/** The operation a command's grants and prepare token are bound to. */
 export const boundOperation = (request, run) =>
   request.action === 'releaseCheck'
     ? releasedAction(request.payload)
