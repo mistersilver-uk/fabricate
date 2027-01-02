@@ -13,6 +13,8 @@ async function buildServices(loadModule) {
   };
   services.journal = {
     kindFilter: ['gathering'],
+    activeStatusFilter: 'paused',
+    setActiveStatusFilter: (value) => record('status', value),
     toggleKind: (kind) => record('kind', kind),
     setSearch: (value) => record('search', value),
     load: async () => record('load'),
@@ -30,6 +32,7 @@ describe('opening a recipe history in the Journal', () => {
         ['kind', 'crafting'],
         ['kind', 'salvage'],
         ['kind', 'alchemy'],
+        ['status', 'all'],
         ['search', 'Camp Hatchet'],
         ['tab', 'journal'],
       ]);
@@ -50,7 +53,7 @@ describe('opening a recipe history in the Journal', () => {
       await services.navigateToJournalHistory('Camp Hatchet', 'actor-crafter');
       assert.deepEqual(
         calls.map(([name]) => name),
-        ['actor', 'load', 'kind', 'kind', 'kind', 'search', 'tab']
+        ['actor', 'load', 'kind', 'kind', 'kind', 'status', 'search', 'tab']
       );
     });
   });

@@ -5,6 +5,7 @@ import { craftingFacade } from '../src/bootstrap/craftingFacade.js';
 import {
   RECENT_CRAFTS_LIMIT,
   projectRecentCrafts,
+  recordedOutcomeIds,
   withRecentCrafts,
 } from '../src/ui/presenters/recentCraftsProjection.js';
 import { RunJournalBuilder } from '../src/ui/presenters/RunJournalBuilder.js';
@@ -20,6 +21,12 @@ const run = (id, finishedAt, overrides = {}) => ({
   finishedAt,
   createdResults: [made('Hatchet', 1, { componentId: 'c1' })],
   ...overrides,
+});
+const reading = (history, active = [], outcomeIds = {}) => ({
+  history,
+  active,
+  now: 0,
+  outcomeIds,
 });
 const ids = (entries) => entries.map((entry) => entry.runId);
 
@@ -43,7 +50,6 @@ describe('projectRecentCrafts', () => {
       run('hidden', 6, { redacted: true }),
       run('going', 7, { status: 'inProgress', derivedStatus: 'inProgress' }),
       run('waiting', 8, { derivedStatus: 'waiting' }),
-      run('pick', 9, { awardChoicePending: true }),
       run('settling', 9, { recoveryEvidence: { status: 'planned' } }),
       run('ok', 1),
     ];
@@ -100,7 +106,7 @@ describe('projectRecentCrafts', () => {
 
 describe('withRecentCrafts', () => {
   it('adds the list to a recipe shown in full', () => {
-    const detail = withRecentCrafts({ id: 'r1' }, () => [run('a', 1)]);
+    const detail = withRecentCrafts({ id: 'r1' }, () => reading([run('a', 1)]));
     assert.deepEqual(ids(detail.recentCrafts), ['a']);
   });
 
@@ -109,14 +115,96 @@ describe('withRecentCrafts', () => {
     const teaser = { id: 'r1', redaction: { redacted: true } };
     const result = withRecentCrafts(teaser, () => {
       reads += 1;
-      return [run('a', 1)];
+      return reading([run('a', 1)]);
     });
     assert.equal(reads, 0);
     assert.ok(!('recentCrafts' in result));
     assert.equal(
-      withRecentCrafts(null, () => []),
+      withRecentCrafts(null, () => reading([])),
       null
     );
+  });
+
+  it('names the tier a run reached from the recipe current tiers, and nothing once it is gone', () => {
+    const tiers = [{ id: 't2', ids: ['t1', 't2'], names: ['Fine', 'Masterwork'] }];
+    const read = () => reading([run('a', 1), run('b', 2)], [], { a: 't2', b: 'removed' });
+    const { recentCrafts } = withRecentCrafts({ id: 'r1', outcomeTiers: tiers }, read);
+    assert.equal(recentCrafts.find((entry) => entry.runId === 'a').tier, 'Masterwork');
+    assert.ok(!('tier' in recentCrafts.find((entry) => entry.runId === 'b')));
+    const plain = withRecentCrafts({ id: 'r1' }, read);
+    assert.ok(plain.recentCrafts.every((entry) => !('tier' in entry)));
+  });
+});
+
+describe('recordedOutcomeIds', () => {
+  it('reads the tier from the last finished step check result', () => {
+    const recorded = [
+      {
+        id: 'a',
+        steps: [
+          { status: 'succeeded', lastCheckResult: { data: { outcomeId: 'early' } } },
+          { status: 'failed', lastCheckResult: { data: { outcomeId: 'late' } } },
+        ],
+      },
+      { id: 'b', steps: [{ status: 'succeeded', lastCheckResult: { data: {} } }] },
+      { id: 'c', steps: [{ status: 'inProgress', lastCheckResult: { data: { outcomeId: 'x' } } }] },
+      { steps: [] },
+    ];
+    assert.deepEqual(recordedOutcomeIds(recorded), { a: 'late' });
+    assert.deepEqual(recordedOutcomeIds(null), {});
+  });
+});
+
+describe('crafts under way and rewards to choose', () => {
+  const now = 1000;
+  const underWay = (id, startedAt, overrides = {}) =>
+    run(id, null, {
+      status: 'inProgress',
+      derivedStatus: 'inProgress',
+      startedAt,
+      createdResults: [],
+      ...overrides,
+    });
+  const project = (history, active, options = {}) =>
+    projectRecentCrafts(history, 'r1', { active, now, ...options });
+
+  it('counts a craft under way among the last three, ordered by when each started', () => {
+    const history = [run('old', 50, { startedAt: 10 }), run('mid', 60, { startedAt: 30 })];
+    const entries = project(history, [underWay('going', 40), underWay('late', 5)]);
+    assert.deepEqual(ids(entries), ['going', 'mid', 'old']);
+    assert.equal(entries[0].outcome, 'underWay');
+    assert.equal(entries[1].outcome, 'succeeded');
+  });
+
+  it('falls back to the finish time for a run that recorded no start', () => {
+    const history = [run('a', 90, { startedAt: null }), run('b', 20, { startedAt: 10 })];
+    assert.deepEqual(ids(project(history, [underWay('c', 50)])), ['a', 'c', 'b']);
+  });
+
+  it('describes what a craft under way waits on in the Journal terms', () => {
+    const wait = (overrides) => project([], [underWay('u', 1, overrides)])[0].wait;
+    assert.equal(wait({ timeGate: { availableAt: 1500 } }).kind, 'gate');
+    assert.equal(wait({ timeGate: { availableAt: 1500 } }).availableAt, 1500);
+    assert.equal(wait({ pauseState: { remainingSeconds: 60 } }).kind, 'paused');
+    assert.equal(wait({ awaitingChoice: true }).kind, 'attention');
+    assert.equal(wait({}).kind, 'none');
+  });
+
+  it('leaves out an under-way run another recipe owns, a redacted one and another kind', () => {
+    const active = [
+      underWay('other', 5, { recipeId: 'r2' }),
+      underWay('hidden', 6, { redacted: true, recipeId: null }),
+      underWay('salvage', 7, { runType: 'salvage' }),
+      underWay('mine', 8),
+    ];
+    assert.deepEqual(ids(project([], active)), ['mine']);
+  });
+
+  it('marks a finished craft that owes a reward pick', () => {
+    const pick = run('pick', 30, { awardChoicePending: true });
+    const [entry] = project([], [pick]);
+    assert.equal(entry.rewardPending, true);
+    assert.equal(entry.outcome, 'succeeded');
   });
 });
 
@@ -133,16 +221,18 @@ const record = (id, finishedAt, results) => ({
   steps: [{ stepId: 's0', index: 0, status: 'succeeded', createdResults: results }],
 });
 
-function journalHistory({ visible, viewer, records }) {
+function journalListing({ visible, viewer, records, active = [] }) {
   const builder = new RunJournalBuilder({
-    craftingRunManager: { getActiveRuns: () => [], getRunHistory: () => records },
+    craftingRunManager: { getActiveRuns: () => active, getRunHistory: () => records },
     recipeManager: { getRecipe: (id) => (id === RECIPE.id ? RECIPE : null) },
     resolutionModeService: { getMode: () => 'simple' },
     recipeVisibility: { evaluateRecipeAccess: () => ({ visible }) },
     getSystem: (id) => (id === SYSTEM.id ? SYSTEM : null),
   });
-  return builder.buildListing({ actor: ACTOR, viewer }).history;
+  return builder.buildListing({ actor: ACTOR, viewer });
 }
+
+const journalHistory = (options) => journalListing(options).history;
 
 describe('the Journal decides what a viewer may see', () => {
   const records = [record('a', 20, [{ name: 'Camp Hatchet', quantity: 1, componentId: 'c1' }])];
@@ -159,6 +249,19 @@ describe('the Journal decides what a viewer may see', () => {
     assert.deepEqual(projectRecentCrafts(hidden, 'r1'), []);
     const gm = journalHistory({ visible: false, viewer: { isGM: true }, records });
     assert.equal(projectRecentCrafts(gm, 'r1').length, 1);
+  });
+
+  it('hides an under-way run the Journal redacts, and shows it to a player who may see it', () => {
+    const going = { ...record('going', null, []), status: 'inProgress', finishedAt: null };
+    const listing = (visible, isGM) =>
+      journalListing({ visible, viewer: { isGM }, records: [], active: [going] });
+    const shown = listing(true, false);
+    assert.deepEqual(ids(projectRecentCrafts([], 'r1', { active: shown.activeRuns })), ['going']);
+    const hidden = listing(false, false);
+    assert.equal(hidden.activeRuns[0].redacted, true);
+    assert.deepEqual(projectRecentCrafts([], 'r1', { active: hidden.activeRuns }), []);
+    const gm = listing(false, true);
+    assert.equal(projectRecentCrafts([], 'r1', { active: gm.activeRuns }).length, 1);
   });
 
   it('draws a multi-step run as one entry with every step made', () => {
@@ -196,7 +299,7 @@ describe('hydrateCraftingRecipe', () => {
     });
   });
 
-  function facadeWith({ detail, history, actor = ACTOR }) {
+  function facadeWith({ detail, history, active = [], recorded = [], actor = ACTOR }) {
     Object.defineProperty(globalThis, 'game', {
       value: { user: { isGM: false } },
       configurable: true,
@@ -211,9 +314,10 @@ describe('hydrateCraftingRecipe', () => {
       _getRunJournalBuilder: () => ({
         buildListing: () => {
           reads.history += 1;
-          return { history };
+          return { history, activeRuns: active, worldTime: 500 };
         },
       }),
+      craftingRunManager: { getRunHistory: () => recorded },
     });
     return { facade, reads };
   }
@@ -229,6 +333,26 @@ describe('hydrateCraftingRecipe', () => {
     });
     assert.ok(!('recentCrafts' in teaser.facade.hydrateCraftingRecipe({ recipeId: 'r1' })));
     assert.equal(teaser.reads.history, 0);
+  });
+
+  it('hydrates the crafts under way and the tier a finished run reached', () => {
+    const tiers = [{ id: 't1', ids: ['t1'], names: ['Masterwork'] }];
+    const { facade } = facadeWith({
+      detail: { id: 'r1', outcomeTiers: tiers },
+      history: [run('done', 20, { startedAt: 10 })],
+      active: [
+        run('going', null, { status: 'inProgress', derivedStatus: 'inProgress', startedAt: 30 }),
+      ],
+      recorded: [
+        {
+          id: 'done',
+          steps: [{ status: 'succeeded', lastCheckResult: { data: { outcomeId: 't1' } } }],
+        },
+      ],
+    });
+    const crafts = facade.hydrateCraftingRecipe({ recipeId: 'r1' }).recentCrafts;
+    assert.deepEqual(ids(crafts), ['going', 'done']);
+    assert.equal(crafts[1].tier, 'Masterwork');
   });
 
   it('answers an empty list with no crafting character, and survives a Journal failure', () => {

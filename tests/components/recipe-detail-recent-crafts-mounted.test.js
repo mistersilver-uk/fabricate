@@ -70,6 +70,52 @@ describe('The recent crafts card', () => {
     assert.ok(Boolean(target.querySelector('[data-recent-crafts-journal]')), 'the history link');
   });
 
+  it('draws a craft under way, a reward to choose and the tier reached', async () => {
+    const crafts = [
+      {
+        runId: 'going',
+        outcome: 'underWay',
+        made: [],
+        startedAt: 100,
+        finishedAt: null,
+        wait: { kind: 'gate', availableAt: 400, finalStep: true },
+      },
+      {
+        runId: 'pick',
+        outcome: 'succeeded',
+        rewardPending: true,
+        made: [{ name: 'Camp Hatchet', quantity: 1 }],
+        startedAt: 50,
+        finishedAt: 90,
+      },
+      {
+        runId: 'done',
+        outcome: 'succeeded',
+        tier: 'Masterwork',
+        made: [{ name: 'Sheath', quantity: 2 }],
+        startedAt: 10,
+        finishedAt: 20,
+      },
+    ];
+    const target = await harness.mount({
+      recipe: recipe({ recentCrafts: crafts }),
+      craftability: craftability(),
+      worldClock: { now: 100, secondsPerDay: 86_400 },
+    });
+    const row = (id) => target.querySelector(`[data-recent-craft-run="${id}"]`);
+    const state = (id) => row(id)?.getAttribute('data-recent-craft-state');
+    assert.deepEqual(['going', 'pick', 'done'].map(state), ['underWay', 'succeeded', 'succeeded']);
+    assert.ok(row('going').innerHTML.includes('fa-hourglass-half'), 'an hourglass for under way');
+    assert.ok(
+      (row('going').querySelector('.fab-log-list-when')?.textContent ?? '').trim() !== '',
+      'the time to ready'
+    );
+    assert.ok(row('pick').innerHTML.includes('fa-gift'), 'a gift for a reward to choose');
+    assert.ok(row('pick').textContent.includes('Camp Hatchet'), 'what was made leads');
+    assert.ok(row('done').textContent.includes('Masterwork'), 'the tier reached follows');
+    assert.ok(!row('pick').textContent.includes('Masterwork'));
+  });
+
   it('is the last card of every recipe body', async () => {
     for (const modeToken of MODES) {
       const target = await harness.mount({

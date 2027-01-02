@@ -1361,6 +1361,9 @@
             "NothingRecorded": "Nothing recorded",
             "Failed": "Failed",
             "Cancelled": "Cancelled",
+            "UnderWay": "Under way",
+            "ReadyIn": "Ready in {time}",
+            "RewardToChoose": "Reward to choose",
             "ListLabel": "Recent crafts of {name}"
           }
         },

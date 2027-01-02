@@ -573,6 +573,14 @@
       "length": 0
     },
     {
+      "name": "_journalRunsFor",
+      "enumerable": false,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": 1
+    },
+    {
       "name": "_mergeBulkRows",
       "enumerable": false,
       "writable": true,

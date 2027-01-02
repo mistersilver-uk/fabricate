@@ -36,7 +36,7 @@ import {
 import { AlchemyListingBuilder } from '../ui/presenters/AlchemyListingBuilder.js';
 import { CraftingListingBuilder } from '../ui/presenters/CraftingListingBuilder.js';
 import { InventoryListingBuilder } from '../ui/presenters/InventoryListingBuilder.js';
-import { withRecentCrafts } from '../ui/presenters/recentCraftsProjection.js';
+import { recordedOutcomeIds, withRecentCrafts } from '../ui/presenters/recentCraftsProjection.js';
 import { resolveAlchemySubmissions } from '../utils/alchemySubmissions.js';
 import { findMatchingComponent } from '../utils/essenceResolver.js';
 
@@ -154,16 +154,27 @@ export const craftingFacade = {
       componentSourceActors,
       viewer: game.user,
     });
-    return withRecentCrafts(detail, () => this._finishedJournalRuns(craftingActor));
+    return withRecentCrafts(detail, () => this._journalRunsFor(craftingActor));
   },
 
-  /** The Journal's finished runs for `actor`, read through its own builder so its redaction applies. */
-  _finishedJournalRuns(actor) {
-    if (!actor) return [];
+  /**
+   * The Journal's active and finished runs for `actor`, read through its own builder so its
+   * redaction applies, with the outcome each finished run recorded.
+   */
+  _journalRunsFor(actor) {
+    const none = { history: [], active: [], now: 0, outcomeIds: {} };
+    if (!actor) return none;
     try {
-      return this._getRunJournalBuilder().buildListing({ actor, viewer: game.user }).history;
+      const listing = this._getRunJournalBuilder().buildListing({ actor, viewer: game.user });
+      const recorded = this.craftingRunManager?.getRunHistory?.(actor);
+      return {
+        history: listing.history,
+        active: listing.activeRuns,
+        now: listing.worldTime,
+        outcomeIds: recordedOutcomeIds(Array.isArray(recorded) ? recorded : [...(recorded ?? [])]),
+      };
     } catch {
-      return [];
+      return none;
     }
   },
 

@@ -1,4 +1,4 @@
-import { formatRelativeWorldTime } from '../../../util/formatDuration.js';
+import { formatDurationHMS, formatRelativeWorldTime } from '../../../util/formatDuration.js';
 
 /** Each outcome's glyph, ink, the word a failure or cancellation says, and what it reads as with nothing made. */
 const OUTCOMES = Object.freeze({
@@ -29,45 +29,104 @@ const OUTCOMES = Object.freeze({
     empty: 'FABRICATE.App.Crafting.Detail.Recent.NothingMade',
   },
 });
+const UNDER_WAY = { icon: 'fa-hourglass-half', ink: 'info' };
+const REWARD = { icon: 'fa-gift', ink: 'info' };
 
 const UNKNOWN_NAME = 'FABRICATE.Labels.UnknownItem';
 const QUANTITY = 'FABRICATE.App.Journal.Quantity';
 
+/** What a craft under way is waiting on, in the Journal's words; a time gate reads as the prototype does. */
+function waitText(wait, { localize, now }) {
+  switch (wait?.kind) {
+    case 'attention': {
+      return localize(wait.labelKey, wait.data);
+    }
+    case 'paused': {
+      return localize('FABRICATE.App.Journal.Status.paused');
+    }
+    case 'gate': {
+      if (!Number.isFinite(now)) return '';
+      if (wait.availableAt > now) {
+        const time = formatDurationHMS(wait.availableAt - now, localize);
+        return localize('FABRICATE.App.Crafting.Detail.Recent.ReadyIn', { time });
+      }
+      return localize(
+        wait.finalStep
+          ? 'FABRICATE.App.Journal.Countdown.ReadyToFinish'
+          : 'FABRICATE.App.Journal.Countdown.ReadyToContinue'
+      );
+    }
+    default: {
+      return '';
+    }
+  }
+}
+
+function madeText(craft, localize) {
+  return craft.made
+    .map((item) => {
+      const name = item.name || localize(UNKNOWN_NAME);
+      return item.quantity === null ? name : `${name} ${localize(QUANTITY, { n: item.quantity })}`;
+    })
+    .join(', ');
+}
+
+/** The row's glyph, ink, text, outcome word and right-hand words for one craft. */
+function faceOf(craft, { localize, now, timeLabels, secondsPerDay }) {
+  if (craft.outcome === 'underWay') {
+    return {
+      ...UNDER_WAY,
+      text: localize('FABRICATE.App.Crafting.Detail.Recent.UnderWay'),
+      when: waitText(craft.wait, { localize, now }),
+    };
+  }
+  const outcome = OUTCOMES[craft.outcome] ?? OUTCOMES.succeeded;
+  const made = madeText(craft, localize);
+  const reward = craft.rewardPending === true;
+  const text = reward
+    ? [made, localize('FABRICATE.App.Crafting.Detail.Recent.RewardToChoose')]
+        .filter(Boolean)
+        .join(', ')
+    : made || localize(outcome.empty);
+  return {
+    ...(reward ? REWARD : outcome),
+    text,
+    when: formatRelativeWorldTime(craft.finishedAt, now, { secondsPerDay, labels: timeLabels }),
+    word: reward ? null : outcome.word,
+  };
+}
+
 /**
- * `LogList` entries for a recipe's recent crafts: what was made, with amounts, and the finish
- * time as the Journal words it.
+ * `LogList` entries for a recipe's recent crafts: what was made, with amounts, the outcome's name
+ * for a recipe routed by a check, and the finish time as the Journal words it.
  *
- * @param {Array<{ runId: string, outcome: string, made: Array<{ name: string, quantity: number|null }>,
- *   finishedAt: number|null }>} crafts
+ * @param {object[]} crafts The hydrated `recentCrafts`.
  * @param {{ localize: (key: string, data?: object) => string, now?: number|null, secondsPerDay?: number }} context
  */
-export function recentCraftRows(crafts, { localize, now = null, secondsPerDay = 86400 }) {
-  const labels = {
+export function recentCraftRows(crafts, { localize, now = null, secondsPerDay = 86_400 }) {
+  const timeLabels = {
     today: localize('FABRICATE.App.Journal.RelativeTime.Today'),
     yesterday: localize('FABRICATE.App.Journal.RelativeTime.Yesterday'),
     daysAgo: (days) => localize('FABRICATE.App.Journal.RelativeTime.DaysAgo', { days }),
   };
   return (Array.isArray(crafts) ? crafts : []).map((craft, index) => {
-    const outcome = OUTCOMES[craft.outcome] ?? OUTCOMES.succeeded;
-    const parts = craft.made.map((item) => {
-      const name = item.name || localize(UNKNOWN_NAME);
-      return item.quantity === null ? name : `${name} ${localize(QUANTITY, { n: item.quantity })}`;
-    });
+    const face = faceOf(craft, { localize, now, timeLabels, secondsPerDay });
     return {
       key: craft.runId || String(index),
-      text: parts.length > 0 ? parts.join(', ') : localize(outcome.empty),
-      icon: outcome.icon,
-      ink: outcome.ink,
-      when: formatRelativeWorldTime(craft.finishedAt, now, { secondsPerDay, labels }),
-      ...(outcome.word && {
+      text: face.text,
+      icon: face.icon,
+      ink: face.ink,
+      when: face.when,
+      ...(craft.tier && { sub: craft.tier }),
+      ...(face.word && {
         outcome: {
-          icon: outcome.word.icon,
-          label: localize(outcome.word.key),
-          tone: outcome.word.tone,
+          icon: face.word.icon,
+          label: localize(face.word.key),
+          tone: face.word.tone,
           props: { 'data-recent-craft-outcome': craft.outcome },
         },
       }),
-      props: { 'data-recent-craft-run': craft.runId },
+      props: { 'data-recent-craft-run': craft.runId, 'data-recent-craft-state': craft.outcome },
     };
   });
 }
