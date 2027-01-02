@@ -415,6 +415,25 @@ A group roll passes one `group` option to the check engine, and every check roll
 The option is `{ replacesRoll?, forceDisadvantage? }`, and a `replacesRoll` wins over `forceDisadvantage`; an option with neither, or with a `forceDisadvantage` that is not `true`, rolls untouched.
 A prepared check reads it from its preparation's decision policy alone, and a salvage runner from its run options; a check config, a public descriptor, a companion request or a client option does not carry it.
 
+### Group Roll Description
+
+Every group roll is described and evaluated on the active GM for the rolling character:
+
+- with that character's roll data and library modifiers;
+- with that character's own held Tools that the subject requires;
+- with additional dice bought from that character's own resource;
+- graded against the starter's anchor, a DC macro read for the starter.
+
+The GM takes a Group Stage's modifier subset and any forced disadvantage from the Open Group Check record, never from the request.
+A decision naming a modifier outside the subset, or choosing advantage under forced disadvantage, has no effect.
+A help roll or Group Stage roll fires no trigger, uses or breaks no Tool, spends no material, posts to no run history and fires no hook.
+A helper or stage roller needs no knowledge of the recipe, no prerequisites and no materials.
+Each roll is graded pass/fail against the same anchor with no triggers, and a progressive check keeps its own grading.
+Help by modifier needs no roll: it adds the helper's library-modifier contribution to the check, chosen by the check's own rule, the best legal choice under `playerPicks`, with only scalar terms counting, floored and at least 0.
+The starter's final roll takes the recorded help by modifier, bounded by `help.cap`, as a `group` benefit.
+When help by modifier changes after the starter's final roll was prepared, the preparation no longer stands, and the starter is asked again through the prompt's `changed` path.
+Any other roll recorded meanwhile leaves the starter's answer standing.
+
 ### Check Modifier Subset and Group Benefits
 
 A check context may be narrowed to a modifier subset, given as the array `modifierIdsAllowed`; without an array the context is unchanged, and an empty array allows no modifier.

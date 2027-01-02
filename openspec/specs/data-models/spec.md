@@ -3978,11 +3978,54 @@ Contribution = {
     A decline is never refused for leaving too few people to finish.
     When too few can still take part, because people declined or the party shrank, the check waits, and the starter cancels it and asks someone else.
 11. Each refusal answers a stable code.
+12. A GM, assistants included, may answer for any eligible character, and the record stores the GM's user id.
+13. The rules are enforced on the active GM, under the command's claim, against the host run and the actors and Gathering Parties as read at that moment: once before any roll is evaluated and again at the commit (§ Group Check Commands).
 
 #### Scenario: A failed help still counts
 
 - **WHEN** `help.min` is 2 and two helpers have helped, both failing
 - **THEN** the starter may make the final roll
+
+## Group Check Commands
+
+### Requirements
+
+1. `openGroup`, `contribute`, `decline` and `finish` are Journal run actions of a crafting run, and `contribute` is a checked action.
+2. `contribute` and `decline` are addressed to the rolling character's own world actor.
+   They send `expectedRevision: 0` and carry `payload.host.actorUuid` and the host `runId`, and a `contribute` also carries a `contributionKey`.
+   A `help` key always names the sender's addressed actor, whatever character the request names.
+3. Ownership is checked for the addressed actor against the attested sender, so a player who owns the character but not the host may contribute, and a contribute addressed to a host the sender does not own is refused.
+   A sender the active GM cannot resolve is refused, and with no active GM the command answers `active-gm-missing` and nothing is written.
+4. A `contribute` or `decline` is guarded as an exception to the run-revision binding in § Authority Ledger and Recovery Boundary:
+   - it is not bound to the host revision;
+   - under the claim, before any roll is evaluated, the GM re-reads the host run and applies every rule in § Group Check Participation, refusing with `check-closed` unless the check is open on an active run and with `check-expired` once world time reaches `expiresAt`;
+   - the rules are applied again to the host run as re-read at the commit, and the write is bound to the revision that read found.
+5. The prepare token of a `contribute` binds the host run id, the check id and the `contributionKey`.
+   It also binds whether the record forces disadvantage on a stage roll, and on a final roll the help by modifier it takes, so a preparation the record has since moved is refused and prepared again before any roll.
+6. A key already filled by the same character answers `already-contributed` with the total stored at that key; it evaluates nothing, writes nothing and spends no dice.
+   A key filled by another character answers `slot-taken`.
+7. A contribution is recorded from the active GM's own evaluation alone: its total, verdict, help, role, key, dice and disadvantage are never read from the request.
+   Its `userId` is the attested sender's and its `recordedAt` the world time of the commit.
+8. A contribution is private when its check was secret to the roller, when the roller may not see the subject, or when its roll mode is `gmroll`, `blindroll` or `selfroll`.
+   A private contribution stores only its total, and on a roll-under check its own target.
+   A public contribution also stores whether it passed, a help roll what it adds, and a final roll its dice.
+   A roll-high contribution never stores a target, because that target is the subject's DC.
+9. A `help` contribution under help by modifier rolls nothing, asks nothing and needs no preparation.
+   The active GM reads the helper's library-modifier contribution to the subject's check from the helper's own actor, and records it as `total`, and on a public contribution as `adds` with `passed` true.
+10. While a check is open, every other action on the host run is refused with `group-check-open`, a world-time execute included, except `chooseAward`.
+    `listDueVersionedRuns` skips a run holding an open check.
+11. A starter or contributor whose actor is a synthetic token actor is refused with `token-actor-refused`, and a host actor that no longer resolves answers `host-not-found`.
+12. Every refusal has a localized reason.
+
+#### Scenario: A repeated contribution names its own total
+
+- **WHEN** a character who rolled stages A and B sends stage B again
+- **THEN** it answers `already-contributed` with stage B's total, and nothing is rolled or written
+
+#### Scenario: A roll lands during another character's preparation
+
+- **WHEN** a character prepares a stage roll and, before it settles, another character records a roll to that stage
+- **THEN** the settle is refused with `slot-taken` before any roll is evaluated
 
 ## Versioned Run Lifecycle
 
@@ -4174,7 +4217,7 @@ A late success that carries an evaluated-roll handoff posts it once, as an on-ti
 The authority ledger MUST NOT be copied into actor flags or reply payloads.
 Initial prompt redaction MUST use the initiating viewer's current entitlement before returning protected identity, image, formula, DC or modifier information.
 Post-commit evaluated-roll handoff MUST independently recheck entitlement against the current actor, viewer and run; that later check cannot protect an already-disclosed initial prompt.
-Secret checks MUST use generic local prompts, GM private posting and sanitized transition replies without serialized roll data.
+Secret checks MUST use generic local prompts, GM private posting and sanitized transition replies without serialized roll data, except that a Group Contribution records its total, and on a roll-under check its own target, under § Group Check Commands.
 Non-secret entitled handoffs carry already-evaluated roll data for initiating-client posting, never client-supplied authoritative totals or awards.
 
 ## CraftingRun
@@ -5729,7 +5772,7 @@ Errors thrown by a configured macro propagate unchanged to the owning Fabricate 
 
 A count check whose `pool.additionalDice` is enabled with `source: 'macro'` names a read macro and a spend macro (`resolution-modes/spec.md` § Additional Dice).
 Both must be `script` macros, checked at the call site before either runs: a read macro of any other type makes additional dice unavailable (`resourceMacroFailed`), and a spend macro of any other type refuses the spend (`spendRefused`) without running.
-Both run through the shared executor on the client that executes the roll: the acting player's for an immediate roll, bulk salvage included, the claim-holding GM authority for a prepared check, and the executing GM for a Standalone Check Roll.
+Both run through the shared executor on the client that executes the roll: the acting player's for an immediate roll, bulk salvage included, the claim-holding GM authority for a prepared check and every group roll, and the executing GM for a Standalone Check Roll.
 Each receives one payload object, exposed with identity as `scope`, `context` and `args`.
 Macros must read the payload.
 The executor binds only `scope`, `context` and `args`, unlike core `Macro#execute`, so a bare `actor`, `token`, `speaker` or `character` is not defined on any path and the macro throws.
