@@ -61,7 +61,11 @@ const filtersOf = (view) => ({
 const learnedOf = (summary) =>
   Number.isFinite(summary?.learnedAtWorld) ? summary.learnedAtWorld : -Infinity;
 
-const byRecent = (left, right) => learnedOf(right) - learnedOf(left);
+// A recipe a page lists by its last craft carries `craftedRank`, the higher the later.
+const recencyOf = (summary) =>
+  Number.isFinite(summary?.craftedRank) ? summary.craftedRank : learnedOf(summary);
+
+const byRecent = (left, right) => recencyOf(right) - recencyOf(left);
 
 /**
  * What the page lists for `view`, over `held`, the scope's summaries in its own order. `manual`

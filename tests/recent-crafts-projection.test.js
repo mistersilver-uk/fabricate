@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 
 import { craftingFacade } from '../src/bootstrap/craftingFacade.js';
+import { recentlyCrafted } from '../src/ui/model/workshopShelves.js';
 import {
   RECENT_CRAFTS_LIMIT,
   projectRecentCrafts,
+  projectRecentlyCraftedIds,
   recordedOutcomeIds,
   withRecentCrafts,
 } from '../src/ui/presenters/recentCraftsProjection.js';
@@ -491,5 +493,86 @@ describe('hydrateCraftingRecipe', () => {
         ['r2', true],
       ]
     );
+  });
+});
+
+describe('recently crafted recipes', () => {
+  const crafted = (id, recipeId, startedAt, extra = {}) =>
+    run(id, startedAt + 5, { recipeId, startedAt, ...extra });
+
+  it('lists each recipe once, the latest craft first, and counts every way a craft ends', () => {
+    const history = [
+      crafted('a1', 'a', 10),
+      crafted('b1', 'b', 30, { status: 'failed', derivedStatus: 'failed' }),
+      crafted('a2', 'a', 20),
+      crafted('c1', 'c', 5, { status: 'cancelled', derivedStatus: 'cancelled' }),
+    ];
+    const active = [crafted('d1', 'd', 40, { status: 'inProgress', derivedStatus: 'inProgress' })];
+    assert.deepEqual(projectRecentlyCraftedIds(history, active), ['d', 'b', 'a', 'c']);
+  });
+
+  it('leaves out salvage, gathering, redacted runs and runs still settling', () => {
+    const history = [
+      crafted('s', 'a', 9, { runType: 'salvage' }),
+      crafted('g', 'b', 9, { runType: 'gathering', recipeId: null }),
+      crafted('h', 'c', 9, { redacted: true }),
+      crafted('p', 'd', 9, { recoveryEvidence: { status: 'planned' } }),
+      crafted('ok', 'e', 1),
+    ];
+    assert.deepEqual(projectRecentlyCraftedIds(history, []), ['e']);
+  });
+
+  it('names no recipe the Journal redacts, and every one to a GM, dismissed runs included', () => {
+    const records = [record('a', 20, [])];
+    const dismissed = [JSON.stringify([ACTOR.uuid, 'crafting', 'a'])];
+    const read = (visible, isGM) => {
+      const listing = journalListing({
+        visible,
+        viewer: { isGM },
+        records,
+        dismissed,
+        options: { includeDismissed: true },
+      });
+      return projectRecentlyCraftedIds(listing.history, listing.activeRuns);
+    };
+    assert.deepEqual(read(true, false), ['r1']);
+    assert.deepEqual(read(false, false), []);
+    assert.deepEqual(read(false, true), ['r1']);
+  });
+
+  it('drops a recipe the listing no longer shows and never names a redacted teaser', () => {
+    const row = (id, redacted = false) => ({ id, redaction: { redacted } });
+    const rows = [row('a'), row('teaser', true), row('b')];
+    const held = recentlyCrafted(rows, ['gone', 'teaser', 'b', 'a']);
+    assert.deepEqual(
+      held.map((item) => item.id),
+      ['b', 'a']
+    );
+    assert.ok(held[0].craftedRank > held[1].craftedRank);
+  });
+
+  it('reads the Journal once for a listing, however many recipes it holds', () => {
+    Object.defineProperty(globalThis, 'game', {
+      value: { user: { isGM: false } },
+      configurable: true,
+      writable: true,
+    });
+    let reads = 0;
+    const summaries = Array.from({ length: 500 }, (_, index) => ({ id: `r${index}` }));
+    const facade = Object.assign(Object.create(craftingFacade), {
+      _requireReady() {},
+      recipeManager: {},
+      _resolveCraftingSources: () => ({ craftingActor: ACTOR, componentSourceActors: [] }),
+      _getCraftingListingBuilder: () => ({ buildListing: () => ({ summaries }) }),
+      _journalBuilderFor: () => ({
+        buildListing: () => {
+          reads += 1;
+          return { history: [crafted('x', 'r7', 3)], activeRuns: [] };
+        },
+      }),
+    });
+    const listing = facade.listCraftingForActor();
+    assert.equal(reads, 1);
+    assert.deepEqual(listing.recentlyCraftedIds, ['r7']);
   });
 });

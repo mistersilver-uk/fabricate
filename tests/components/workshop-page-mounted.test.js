@@ -70,6 +70,7 @@ async function mountWorkshop(
     systems = SYSTEMS,
     actorName = 'Brenna Karrunsdottir',
     hydrate = () => null,
+    craftedIds = [],
   } = {}
 ) {
   const services = {
@@ -82,6 +83,7 @@ async function mountWorkshop(
       selectedActorId: 'Actor.actor-1',
       summaries,
       systems,
+      recentlyCraftedIds: craftedIds,
       total: summaries.length,
       counts: { available: 0, total: summaries.length },
     }),
@@ -266,6 +268,52 @@ describe('The workshop on the mounted crafting view', () => {
       listed.map((row) => row.dataset.recipeId),
       ['a']
     );
+  });
+
+  it('lists what was crafted latest first on the shelf and page, and none a teaser or missing', async () => {
+    const teaser = craftable('teaser', { redaction: { redacted: true, hiddenFields: [] } });
+    const { target, store } = await mountWorkshop(
+      [craftable('a'), craftable('b'), craftable('c'), teaser],
+      { craftedIds: ['c', 'teaser', 'gone', 'a'] }
+    );
+    assert.deepEqual(shelves(target).at(-1), 'crafted');
+    assert.deepEqual(cards(target, 'crafted'), ['c', 'a']);
+    assert.ok(
+      target.querySelector(':scope [data-crafting-page-link="crafted"]').textContent.includes('2')
+    );
+    await press(viewAll(target, 'crafted'));
+    assert.equal(store.screen, 'crafted');
+    assert.equal(store.scope.view.sort, 'recent');
+    const rows = [...target.querySelectorAll(':scope [data-crafting-scope-list] [data-recipe-id]')];
+    assert.deepEqual(
+      rows.map((row) => row.dataset.recipeId),
+      ['c', 'a']
+    );
+  });
+
+  it('draws no shelf and an empty page when nothing was crafted', async () => {
+    const { target, store } = await mountWorkshop([craftable('a')]);
+    assert.equal(shelf(target, 'crafted'), null);
+    store.openScreen('crafted');
+    await settle();
+    assert.ok(Boolean(target.querySelector(':scope [data-crafting-scope-empty]')));
+  });
+
+  it('updates the page when a later listing holds a new craft', async () => {
+    const { target, store } = await mountWorkshop([craftable('a'), craftable('b')], {
+      craftedIds: ['a'],
+    });
+    store.openScreen('crafted');
+    await settle();
+    const listed = () =>
+      [...target.querySelectorAll(':scope [data-crafting-scope-list] [data-recipe-id]')].map(
+        (row) => row.dataset.recipeId
+      );
+    assert.deepEqual(listed(), ['a']);
+    store.listing.recentlyCraftedIds.unshift('b');
+    await store.load(true);
+    await settle();
+    assert.deepEqual(listed(), ['b', 'a']);
   });
 
   it('does not treat a recipe learned long ago as new', async () => {

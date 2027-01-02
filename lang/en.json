@@ -1168,6 +1168,7 @@
           "FiltersLabel": "Recipe filters",
           "Workshop": "Workshop",
           "Newly": "Newly learned",
+          "Crafted": "Recently crafted",
           "Library": "Recipe library",
           "LibraryCounts": "Craftable / all",
           "LibraryCountsName": "craftable out of all",
@@ -1229,6 +1230,10 @@
           "Newly": {
             "EmptyTitle": "Nothing learned lately",
             "EmptyHint": "Recipes you learn show here for 14 days of world time."
+          },
+          "Crafted": {
+            "EmptyTitle": "Nothing crafted yet",
+            "EmptyHint": "Recipes you craft will be listed here, most recent first."
           }
         },
         "Workshop": {
@@ -1241,6 +1246,7 @@
           "SearchEmptyHint": "Recipes you can see show here.",
           "SystemCounts": "{craftable} of {total} craftable",
           "Newly": { "Title": "Newly learned" },
+          "Crafted": { "Title": "Recently crafted" },
           "Shopping": {
             "Title": "Working towards",
             "Hint": "Recipes on your shopping list"

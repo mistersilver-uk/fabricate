@@ -3,5 +3,6 @@ player-crafting-workshop-1100
 player-crafting-workshop-900
 player-crafting-workshop-700
 player-crafting-workshop-scrolled
+player-crafting-workshop-recently-crafted
 player-crafting-search-results
 player-crafting-empty-workshop

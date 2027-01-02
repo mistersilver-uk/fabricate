@@ -693,6 +693,7 @@ describe('craftingBackScreens', () => {
     for (const [screen, copy] of [
       ['workshop', 'FABRICATE.App.Crafting.Column.Workshop'],
       ['newly', 'FABRICATE.App.Crafting.Column.Newly'],
+      ['crafted', 'FABRICATE.App.Crafting.Column.Crafted'],
       ['search', 'FABRICATE.App.Crafting.Workshop.SearchResults'],
     ]) {
       assert.equal(screens.screenExists(TABS.crafting, screen), true);

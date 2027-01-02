@@ -10,10 +10,11 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `screen` | `'workshop'` \| `'library'` \| `'favourites'` \| `'shopping'` \| `'newly'` \| `'search'` | `'workshop'` | the open page, marked as the current row; Search results has no row of its own, so it marks Workshop; the library marks none |
+  | `screen` | `'workshop'` \| `'library'` \| `'favourites'` \| `'shopping'` \| `'newly'` \| `'crafted'` \| `'search'` | `'workshop'` | the open page, marked as the current row; Search results has no row of its own, so it marks Workshop; the library marks none |
   | `library` | `{ craftable, total, systems: { id, name, img, craftable, total }[] }` | `null` | the Recipe library section's counts; the system rows draw only with more than one system |
   | `favouriteCount` | number | `0` | the favourites the character can see, drawn on their row |
   | `newlyCount` | number | `0` | the recipes learned in the last 14 days of world time, drawn on their row |
+  | `craftedCount` | number | `0` | the recipes the character has crafted and can see, drawn on their row |
   | `shoppingCount` | number | `0` | the shopping list's recipe count, drawn on its row |
   | `filters` | props for `CraftingFilters` | `{}` | spread onto the filters, which draw only on the library |
 
@@ -31,6 +32,7 @@
     screen = 'workshop',
     favouriteCount = 0,
     newlyCount = 0,
+    craftedCount = 0,
     shoppingCount = 0,
     filters = {},
     library = null,
@@ -51,12 +53,18 @@
       icon: 'fas fa-scroll',
       key: 'FABRICATE.App.Crafting.Column.Newly',
     },
+    {
+      id: 'crafted',
+      icon: 'fas fa-clock-rotate-left',
+      key: 'FABRICATE.App.Crafting.Column.Crafted',
+    },
   ];
 
   const COUNTED = {
     favourites: () => favouriteCount,
     shopping: () => shoppingCount,
     newly: () => newlyCount,
+    crafted: () => craftedCount,
   };
 
   // Search results belong to the workshop's search field, so they keep its row marked.
