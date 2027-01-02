@@ -263,11 +263,11 @@
 
   /* A plain chip keeps its inset, so the glyph is pulled back to line up under the name. */
   :global(.crafting-recipe-row-status) {
-    flex: 0 0.01 auto;
+    flex: 0 0.0001 auto;
     margin-inline-start: calc(-1 * var(--fab-space-2));
   }
 
-  /* One line: the status keeps its words and the filing ellipsizes before it does. */
+  /* One line: the filing gives way first, then the time, and the status keeps its words longest. */
   .crafting-recipe-row-meta {
     flex: 1 1 auto;
     display: flex;
@@ -279,7 +279,7 @@
 
   /* One line that never wraps: the text gives up width first and ends in an ellipsis. */
   .crafting-recipe-row-filed {
-    flex: 0 100 auto;
+    flex: 0 100000 auto;
     display: flex;
     align-items: center;
     gap: var(--fab-space-chip);
@@ -292,7 +292,7 @@
      ends in an ellipsis, and the status keeps its words longest: the shrink weights are 100, 10
      and 1, and each item may shrink to nothing, so nothing overflows. */
   .crafting-recipe-row-time {
-    flex: 0 10 auto;
+    flex: 0 1 auto;
     display: inline-flex;
     align-items: center;
     gap: var(--fab-space-chip);
