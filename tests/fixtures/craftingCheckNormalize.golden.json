@@ -19474,6 +19474,3298 @@
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": []
       }
+    },
+    "groupDefaults": {
+      "crafting": {
+        "enabled": false,
+        "mode": "passFail",
+        "consumption": {
+          "consumeIngredientsOnFail": true,
+          "breakToolsOnFail": false
+        },
+        "failureResultPolicy": "perRecord",
+        "progressive": {
+          "awardMode": "equal",
+          "thresholdMode": "meet",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "outcomes": [
+          "fail",
+          "pass"
+        ],
+        "routed": {
+          "type": "relative",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "macroUuid": null,
+          "tiers": [],
+          "relativeOutcomes": [],
+          "fixedOutcomes": [],
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "simple": {
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "tiers": [],
+          "macroUuid": null,
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "defaultModifierPolicy": "addAll",
+        "defaultModifierIds": [],
+        "group": {
+          "level": "optional",
+          "who": "party",
+          "rollShape": "oneRoll",
+          "help": {
+            "min": 0,
+            "max": 3,
+            "method": "roll",
+            "adds": "fixed",
+            "amount": 2,
+            "cap": 5
+          },
+          "stages": [],
+          "stageModifiers": "shared",
+          "combine": "average",
+          "sameCharacter": "allowed",
+          "openUntil": "finished",
+          "duration": {
+            "minutes": 0,
+            "hours": 8,
+            "days": 0,
+            "months": 0,
+            "years": 0
+          },
+          "setAside": true,
+          "subjectsOff": []
+        }
+      },
+      "salvage": {
+        "enabled": false,
+        "consumption": {
+          "consumeComponentOnFail": true,
+          "breakToolsOnFail": false
+        },
+        "failureResultPolicy": "perRecord",
+        "simple": {
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "tiers": [],
+          "macroUuid": null,
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "routed": {
+          "type": "relative",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "macroUuid": null,
+          "tiers": [],
+          "relativeOutcomes": [],
+          "fixedOutcomes": [],
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "progressive": {
+          "awardMode": "equal",
+          "thresholdMode": "meet",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "outcomes": [
+          "fail",
+          "pass"
+        ],
+        "defaultModifierPolicy": "addAll",
+        "defaultModifierIds": [],
+        "group": {
+          "level": "optional",
+          "who": "party",
+          "rollShape": "oneRoll",
+          "help": {
+            "min": 0,
+            "max": 3,
+            "method": "roll",
+            "adds": "fixed",
+            "amount": 2,
+            "cap": 5
+          },
+          "stages": [],
+          "stageModifiers": "shared",
+          "combine": "average",
+          "sameCharacter": "allowed",
+          "openUntil": "finished",
+          "duration": {
+            "minutes": 0,
+            "hours": 8,
+            "days": 0,
+            "months": 0,
+            "years": 0
+          },
+          "setAside": true,
+          "subjectsOff": []
+        }
+      },
+      "gathering": {
+        "enabled": true,
+        "failureResultPolicy": "perRecord",
+        "progressive": {
+          "awardMode": "equal",
+          "thresholdMode": "meet",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "checkBreakage": {
+            "triggers": []
+          },
+          "awardStages": "all"
+        },
+        "routed": {
+          "type": "relative",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "macroUuid": null,
+          "tiers": [],
+          "relativeOutcomes": [],
+          "fixedOutcomes": [],
+          "checkBreakage": {
+            "triggers": []
+          },
+          "dcScope": "task"
+        },
+        "simple": {
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "tiers": [],
+          "macroUuid": null,
+          "checkBreakage": {
+            "triggers": []
+          },
+          "dcScope": "task"
+        },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
+        },
+        "defaultModifierPolicy": "addAll",
+        "defaultModifierIds": []
+      }
+    },
+    "groupAuthored": {
+      "crafting": {
+        "enabled": false,
+        "mode": "passFail",
+        "consumption": {
+          "consumeIngredientsOnFail": true,
+          "breakToolsOnFail": false
+        },
+        "failureResultPolicy": "perRecord",
+        "progressive": {
+          "awardMode": "equal",
+          "thresholdMode": "meet",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "outcomes": [
+          "fail",
+          "pass"
+        ],
+        "routed": {
+          "type": "relative",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "macroUuid": null,
+          "tiers": [],
+          "relativeOutcomes": [],
+          "fixedOutcomes": [],
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "simple": {
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "tiers": [],
+          "macroUuid": null,
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "defaultModifierPolicy": "addAll",
+        "defaultModifierIds": [],
+        "group": {
+          "level": "required",
+          "who": "anyCharacter",
+          "rollShape": "stages",
+          "help": {
+            "min": 2,
+            "max": 4,
+            "method": "modifier",
+            "adds": "margin",
+            "amount": 3,
+            "cap": null
+          },
+          "stages": [
+            {
+              "id": "forge",
+              "name": "Forge",
+              "modifierIds": [
+                "med"
+              ]
+            },
+            {
+              "id": "quench",
+              "name": "Quench",
+              "modifierIds": null
+            }
+          ],
+          "stageModifiers": "perStage",
+          "combine": "sum",
+          "sameCharacter": "refused",
+          "openUntil": "duration",
+          "duration": {
+            "minutes": 30,
+            "hours": 1,
+            "days": 2,
+            "months": 0,
+            "years": 0
+          },
+          "setAside": false,
+          "subjectsOff": [
+            "recipe-a",
+            "component-b"
+          ]
+        }
+      },
+      "salvage": {
+        "enabled": false,
+        "consumption": {
+          "consumeComponentOnFail": true,
+          "breakToolsOnFail": false
+        },
+        "failureResultPolicy": "perRecord",
+        "simple": {
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "tiers": [],
+          "macroUuid": null,
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "routed": {
+          "type": "relative",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "macroUuid": null,
+          "tiers": [],
+          "relativeOutcomes": [],
+          "fixedOutcomes": [],
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "progressive": {
+          "awardMode": "equal",
+          "thresholdMode": "meet",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "outcomes": [
+          "fail",
+          "pass"
+        ],
+        "defaultModifierPolicy": "addAll",
+        "defaultModifierIds": [],
+        "group": {
+          "level": "required",
+          "who": "anyCharacter",
+          "rollShape": "stages",
+          "help": {
+            "min": 2,
+            "max": 4,
+            "method": "modifier",
+            "adds": "margin",
+            "amount": 3,
+            "cap": null
+          },
+          "stages": [
+            {
+              "id": "forge",
+              "name": "Forge",
+              "modifierIds": [
+                "med"
+              ]
+            },
+            {
+              "id": "quench",
+              "name": "Quench",
+              "modifierIds": null
+            }
+          ],
+          "stageModifiers": "perStage",
+          "combine": "sum",
+          "sameCharacter": "refused",
+          "openUntil": "duration",
+          "duration": {
+            "minutes": 30,
+            "hours": 1,
+            "days": 2,
+            "months": 0,
+            "years": 0
+          },
+          "setAside": false,
+          "subjectsOff": [
+            "recipe-a",
+            "component-b"
+          ]
+        }
+      },
+      "gathering": {
+        "enabled": true,
+        "failureResultPolicy": "perRecord",
+        "progressive": {
+          "awardMode": "equal",
+          "thresholdMode": "meet",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "checkBreakage": {
+            "triggers": []
+          },
+          "awardStages": "all"
+        },
+        "routed": {
+          "type": "relative",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "macroUuid": null,
+          "tiers": [],
+          "relativeOutcomes": [],
+          "fixedOutcomes": [],
+          "checkBreakage": {
+            "triggers": []
+          },
+          "dcScope": "task"
+        },
+        "simple": {
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "tiers": [],
+          "macroUuid": null,
+          "checkBreakage": {
+            "triggers": []
+          },
+          "dcScope": "task"
+        },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
+        },
+        "defaultModifierPolicy": "addAll",
+        "defaultModifierIds": []
+      }
+    },
+    "groupWrongTypes": {
+      "crafting": {
+        "enabled": false,
+        "mode": "passFail",
+        "consumption": {
+          "consumeIngredientsOnFail": true,
+          "breakToolsOnFail": false
+        },
+        "failureResultPolicy": "perRecord",
+        "progressive": {
+          "awardMode": "equal",
+          "thresholdMode": "meet",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "outcomes": [
+          "fail",
+          "pass"
+        ],
+        "routed": {
+          "type": "relative",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "macroUuid": null,
+          "tiers": [],
+          "relativeOutcomes": [],
+          "fixedOutcomes": [],
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "simple": {
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "tiers": [],
+          "macroUuid": null,
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "defaultModifierPolicy": "addAll",
+        "defaultModifierIds": [],
+        "group": {
+          "level": "optional",
+          "who": "party",
+          "rollShape": "oneRoll",
+          "help": {
+            "min": 0,
+            "max": 3,
+            "method": "roll",
+            "adds": "fixed",
+            "amount": 2,
+            "cap": 5
+          },
+          "stages": [],
+          "stageModifiers": "shared",
+          "combine": "average",
+          "sameCharacter": "allowed",
+          "openUntil": "finished",
+          "duration": {
+            "minutes": 0,
+            "hours": 0,
+            "days": 0,
+            "months": 0,
+            "years": 0
+          },
+          "setAside": true,
+          "subjectsOff": []
+        }
+      },
+      "salvage": {
+        "enabled": false,
+        "consumption": {
+          "consumeComponentOnFail": true,
+          "breakToolsOnFail": false
+        },
+        "failureResultPolicy": "perRecord",
+        "simple": {
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "tiers": [],
+          "macroUuid": null,
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "routed": {
+          "type": "relative",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "macroUuid": null,
+          "tiers": [],
+          "relativeOutcomes": [],
+          "fixedOutcomes": [],
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "progressive": {
+          "awardMode": "equal",
+          "thresholdMode": "meet",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "outcomes": [
+          "fail",
+          "pass"
+        ],
+        "defaultModifierPolicy": "addAll",
+        "defaultModifierIds": [],
+        "group": {
+          "level": "optional",
+          "who": "party",
+          "rollShape": "oneRoll",
+          "help": {
+            "min": 0,
+            "max": 3,
+            "method": "roll",
+            "adds": "fixed",
+            "amount": 2,
+            "cap": 5
+          },
+          "stages": [],
+          "stageModifiers": "shared",
+          "combine": "average",
+          "sameCharacter": "allowed",
+          "openUntil": "finished",
+          "duration": {
+            "minutes": 0,
+            "hours": 0,
+            "days": 0,
+            "months": 0,
+            "years": 0
+          },
+          "setAside": true,
+          "subjectsOff": []
+        }
+      },
+      "gathering": {
+        "enabled": true,
+        "failureResultPolicy": "perRecord",
+        "progressive": {
+          "awardMode": "equal",
+          "thresholdMode": "meet",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "checkBreakage": {
+            "triggers": []
+          },
+          "awardStages": "all"
+        },
+        "routed": {
+          "type": "relative",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "macroUuid": null,
+          "tiers": [],
+          "relativeOutcomes": [],
+          "fixedOutcomes": [],
+          "checkBreakage": {
+            "triggers": []
+          },
+          "dcScope": "task"
+        },
+        "simple": {
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "tiers": [],
+          "macroUuid": null,
+          "checkBreakage": {
+            "triggers": []
+          },
+          "dcScope": "task"
+        },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
+        },
+        "defaultModifierPolicy": "addAll",
+        "defaultModifierIds": []
+      }
+    },
+    "groupUnknownLevel": {
+      "crafting": {
+        "enabled": false,
+        "mode": "passFail",
+        "consumption": {
+          "consumeIngredientsOnFail": true,
+          "breakToolsOnFail": false
+        },
+        "failureResultPolicy": "perRecord",
+        "progressive": {
+          "awardMode": "equal",
+          "thresholdMode": "meet",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "outcomes": [
+          "fail",
+          "pass"
+        ],
+        "routed": {
+          "type": "relative",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "macroUuid": null,
+          "tiers": [],
+          "relativeOutcomes": [],
+          "fixedOutcomes": [],
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "simple": {
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "tiers": [],
+          "macroUuid": null,
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "defaultModifierPolicy": "addAll",
+        "defaultModifierIds": []
+      },
+      "salvage": {
+        "enabled": false,
+        "consumption": {
+          "consumeComponentOnFail": true,
+          "breakToolsOnFail": false
+        },
+        "failureResultPolicy": "perRecord",
+        "simple": {
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "tiers": [],
+          "macroUuid": null,
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "routed": {
+          "type": "relative",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "macroUuid": null,
+          "tiers": [],
+          "relativeOutcomes": [],
+          "fixedOutcomes": [],
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "progressive": {
+          "awardMode": "equal",
+          "thresholdMode": "meet",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "outcomes": [
+          "fail",
+          "pass"
+        ],
+        "defaultModifierPolicy": "addAll",
+        "defaultModifierIds": []
+      },
+      "gathering": {
+        "enabled": true,
+        "failureResultPolicy": "perRecord",
+        "progressive": {
+          "awardMode": "equal",
+          "thresholdMode": "meet",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "checkBreakage": {
+            "triggers": []
+          },
+          "awardStages": "all"
+        },
+        "routed": {
+          "type": "relative",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "macroUuid": null,
+          "tiers": [],
+          "relativeOutcomes": [],
+          "fixedOutcomes": [],
+          "checkBreakage": {
+            "triggers": []
+          },
+          "dcScope": "task"
+        },
+        "simple": {
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "tiers": [],
+          "macroUuid": null,
+          "checkBreakage": {
+            "triggers": []
+          },
+          "dcScope": "task"
+        },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
+        },
+        "defaultModifierPolicy": "addAll",
+        "defaultModifierIds": []
+      }
+    },
+    "groupNullBasis": {
+      "crafting": {
+        "enabled": false,
+        "mode": "passFail",
+        "consumption": {
+          "consumeIngredientsOnFail": true,
+          "breakToolsOnFail": false
+        },
+        "failureResultPolicy": "perRecord",
+        "progressive": {
+          "awardMode": "equal",
+          "thresholdMode": "meet",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "outcomes": [
+          "fail",
+          "pass"
+        ],
+        "routed": {
+          "type": "relative",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "macroUuid": null,
+          "tiers": [],
+          "relativeOutcomes": [],
+          "fixedOutcomes": [],
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "simple": {
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "tiers": [],
+          "macroUuid": null,
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "defaultModifierPolicy": "addAll",
+        "defaultModifierIds": [],
+        "group": {
+          "level": "required",
+          "who": "anyCharacter",
+          "rollShape": "stages",
+          "help": {
+            "min": 2,
+            "max": 4,
+            "method": "modifier",
+            "adds": "margin",
+            "amount": 3,
+            "cap": null
+          },
+          "stages": [
+            {
+              "id": "forge",
+              "name": "Forge",
+              "modifierIds": [
+                "med",
+                "ghost"
+              ]
+            },
+            {
+              "id": "quench",
+              "name": "Quench",
+              "modifierIds": null
+            }
+          ],
+          "stageModifiers": "perStage",
+          "combine": "sum",
+          "sameCharacter": "refused",
+          "openUntil": "duration",
+          "duration": {
+            "minutes": 30,
+            "hours": 1,
+            "days": 2,
+            "months": 0,
+            "years": 0
+          },
+          "setAside": false,
+          "subjectsOff": [
+            "recipe-a",
+            "component-b"
+          ]
+        }
+      },
+      "salvage": {
+        "enabled": false,
+        "consumption": {
+          "consumeComponentOnFail": true,
+          "breakToolsOnFail": false
+        },
+        "failureResultPolicy": "perRecord",
+        "simple": {
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "tiers": [],
+          "macroUuid": null,
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "routed": {
+          "type": "relative",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "macroUuid": null,
+          "tiers": [],
+          "relativeOutcomes": [],
+          "fixedOutcomes": [],
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "progressive": {
+          "awardMode": "equal",
+          "thresholdMode": "meet",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "checkBreakage": {
+            "triggers": []
+          }
+        },
+        "outcomes": [
+          "fail",
+          "pass"
+        ],
+        "defaultModifierPolicy": "addAll",
+        "defaultModifierIds": [],
+        "group": {
+          "level": "required",
+          "who": "anyCharacter",
+          "rollShape": "stages",
+          "help": {
+            "min": 2,
+            "max": 4,
+            "method": "modifier",
+            "adds": "margin",
+            "amount": 3,
+            "cap": null
+          },
+          "stages": [
+            {
+              "id": "forge",
+              "name": "Forge",
+              "modifierIds": [
+                "med",
+                "ghost"
+              ]
+            },
+            {
+              "id": "quench",
+              "name": "Quench",
+              "modifierIds": null
+            }
+          ],
+          "stageModifiers": "perStage",
+          "combine": "sum",
+          "sameCharacter": "refused",
+          "openUntil": "duration",
+          "duration": {
+            "minutes": 30,
+            "hours": 1,
+            "days": 2,
+            "months": 0,
+            "years": 0
+          },
+          "setAside": false,
+          "subjectsOff": [
+            "recipe-a",
+            "component-b"
+          ]
+        }
+      },
+      "gathering": {
+        "enabled": true,
+        "failureResultPolicy": "perRecord",
+        "progressive": {
+          "awardMode": "equal",
+          "thresholdMode": "meet",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "checkBreakage": {
+            "triggers": []
+          },
+          "awardStages": "all"
+        },
+        "routed": {
+          "type": "relative",
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "macroUuid": null,
+          "tiers": [],
+          "relativeOutcomes": [],
+          "fixedOutcomes": [],
+          "checkBreakage": {
+            "triggers": []
+          },
+          "dcScope": "task"
+        },
+        "simple": {
+          "rollFormula": "",
+          "evaluation": {
+            "product": "sum",
+            "direction": "over",
+            "target": {
+              "source": "fixed",
+              "expression": "",
+              "adjustmentKind": "add",
+              "baseAdjustment": null
+            },
+            "pool": {
+              "die": 10,
+              "base": "2",
+              "threshold": "8",
+              "required": 1,
+              "modifierDestination": "pool",
+              "zeroPoolFails": true,
+              "explode": {
+                "enabled": false,
+                "faces": {
+                  "kind": "best",
+                  "value": null
+                },
+                "once": false
+              },
+              "cancel": {
+                "enabled": false,
+                "faces": {
+                  "kind": "worst",
+                  "value": null
+                }
+              },
+              "additionalDice": {
+                "enabled": false,
+                "source": "path",
+                "path": "",
+                "readMacroUuid": "",
+                "spendMacroUuid": "",
+                "max": 1,
+                "label": ""
+              }
+            }
+          },
+          "offerSituationalBonus": true,
+          "advantage": {
+            "mode": "keep",
+            "extraDice": 1,
+            "bonusExpression": "1d6",
+            "offerDisadvantage": true,
+            "countEnabled": true,
+            "countDice": 1
+          },
+          "dc": 15,
+          "thresholdMode": "meet",
+          "dcMode": "static",
+          "tiers": [],
+          "macroUuid": null,
+          "checkBreakage": {
+            "triggers": []
+          },
+          "dcScope": "task"
+        },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
+        },
+        "defaultModifierPolicy": "addAll",
+        "defaultModifierIds": []
+      }
     }
   },
   "modifierSelection": {

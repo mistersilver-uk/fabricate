@@ -102,7 +102,7 @@ function normalizeDuration(raw) {
 
 /** The stored group settings rebuilt from an allowlist, or `undefined` when there is no valid `level`. */
 export function normalizeGroupSettings(raw, validCatalogueIds = null) {
-  if (!isPlainObject(raw) || !LEVELS.includes(raw.level)) return undefined;
+  if (!isPlainObject(raw) || !LEVELS.includes(raw.level)) return;
   return {
     level: raw.level,
     who: oneOf(raw.who, ['party', 'anyCharacter']),
