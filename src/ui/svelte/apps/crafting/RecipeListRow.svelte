@@ -278,7 +278,7 @@
 
   /* One line that never wraps: the text gives up width first and ends in an ellipsis. */
   .crafting-recipe-row-filed {
-    flex: 1 1 0;
+    flex: 0 1 auto;
     display: flex;
     align-items: center;
     gap: var(--fab-space-chip);

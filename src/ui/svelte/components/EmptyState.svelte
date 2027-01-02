@@ -290,12 +290,13 @@
     line-height: 1.4;
   }
 
-  /* Suggestion rows: the same 9px tile radius as the panel's icon, filling the panel's width. */
+  /* Suggestion rows: the 44px band's 11px corner, filling the panel's width. */
   .manager-empty-suggestions {
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-2);
-    width: 100%;
+    width: 360px;
+    max-width: 100%;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -308,9 +309,10 @@
     justify-content: space-between;
     gap: var(--fab-space-3);
     width: 100%;
+    min-height: 44px;
     padding: var(--fab-space-2) var(--fab-space-3);
     border: 1px solid var(--fab-border);
-    border-radius: 9px;
+    border-radius: 11px;
     background: var(--fab-surface);
     color: var(--fab-text);
     font: inherit;
