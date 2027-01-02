@@ -5,11 +5,24 @@
  */
 
 import { SESSION_USERS } from '../../lib/foundrySessions.js';
+import { CLAIM_PAGE_ID, isClaimCreate } from '../../lib/foundryWireGate.js';
 import { ledgerIsIdle } from '../serverReads.mjs';
 
 import { step } from './steps.mjs';
 
 const ORE = 4;
+
+/** The two tabs of the elected GM, which both claim every command. */
+const GM_TABS = ['A1', 'A2'];
+
+/** The claims the server refused to `label`'s tab since `from`: each shows that tab one notice. */
+function refusedClaims(ctx, label, from) {
+  return ctx.sessions[label].wire.select(
+    ({ frame, request }) =>
+      frame.kind === 'ack' && frame.error && isClaimCreate(request?.frame ?? {}),
+    from
+  ).length;
+}
 
 /** Seed, on A1, the forge: a system whose check always passes, a recipe and a party of two. */
 function seedForge(page, playerId) {
@@ -25,6 +38,7 @@ function seedForge(page, playerId) {
       const bladeComponent = (await csm.addItemFromUuid(system.id, bladeItem.uuid)).item;
       await csm.updateSystem(system.id, {
         resolutionMode: 'simple',
+        visibilityMode: 'global',
         features: { craftingChecks: true, refundOnPlayerCancel: true },
         craftingCheck: {
           enabled: true,
@@ -136,7 +150,7 @@ async function finishedCheck(ctx, forge) {
     })
   );
   const failures = [];
-  if (opened?.success !== true) return { failures: [`the open failed: ${opened?.reason}`] };
+  if (opened?.success !== true) return { failures: [`the open failed: ${JSON.stringify(opened)}`] };
   const onHost = { hostActorId: forge.smith.id, runId: opened.runId };
   const helped = await step(
     ctx,
@@ -147,14 +161,14 @@ async function finishedCheck(ctx, forge) {
       contributionKey: `help:${forge.ana.uuid}`,
     })
   );
-  if (helped?.success !== true) failures.push(`the help failed: ${helped?.reason}`);
+  if (helped?.success !== true) failures.push(`the help failed: ${JSON.stringify(helped)}`);
   const rolled = await step(
     ctx,
     "P's completing roll",
     groupCall(P, 'contribute', { ...onHost, actorId: forge.smith.id, contributionKey: 'final' })
   );
   if (rolled?.detail?.finished !== true) {
-    failures.push(`the completing roll did not finish: ${rolled?.detail?.finishReason}`);
+    failures.push(`the completing roll did not finish: ${JSON.stringify(rolled)}`);
   }
   const after = await step(
     ctx,
@@ -181,7 +195,8 @@ async function cancelledCheck(ctx, forge) {
       group: { asked: [forge.ana.uuid] },
     })
   );
-  if (opened?.success !== true) return { failures: [`the second open failed: ${opened?.reason}`] };
+  if (opened?.success !== true)
+    return { failures: [`the second open failed: ${JSON.stringify(opened)}`] };
   const cancelled = await step(
     ctx,
     "P's cancel",
@@ -208,6 +223,7 @@ export const groupCheckScenario = Object.freeze({
   async run(ctx) {
     await step(ctx, 'the Player joins', ctx.join('P'));
     const forge = await step(ctx, 'the forge', seedForge(ctx.sessions.A1.page, SESSION_USERS.P.id));
+    const from = GM_TABS.map((label) => ctx.sessions[label].wire.cursor());
     const finished = await finishedCheck(ctx, forge);
     const cancelled = await cancelledCheck(ctx, forge);
     const ledger = await step(ctx, 'the server ledger', ctx.readLedger());
@@ -220,7 +236,11 @@ export const groupCheckScenario = Object.freeze({
         ? { checkId: finished.checkId, finished: finished.after, cancelled: cancelled.after }
         : null,
       observations: [{ finished: finished.after ?? null, cancelled: cancelled.after ?? null }],
-      declaredErrors: [],
+      declaredErrors: GM_TABS.map((label, tab) => ({
+        label,
+        includes: CLAIM_PAGE_ID,
+        max: refusedClaims(ctx, label, from[tab]),
+      })),
     };
   },
 });
