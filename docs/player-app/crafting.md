@@ -131,6 +131,7 @@ Recipes you have not discovered yet never match, so nothing here hints at what t
 The page has the same search, tabs, **Filters** and **Sort** as the Favourites page, and each tick shows as a tag you can remove.
 If a recipe stops matching while the page is open, for example after your stock changes, it stays under "No longer matches" until you change the ticks or the view.
 Your ticks last until you choose another character.
+They stay when you change your component sources or run out of a ticked component, which **You own** keeps showing until you untick it.
 
 ## Opening a row
 

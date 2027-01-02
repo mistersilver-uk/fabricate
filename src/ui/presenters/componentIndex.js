@@ -17,6 +17,7 @@
  *   recounts them under its own filters.
  */
 import { getMatchHandler } from '../../models/match/matchTypes.js';
+import { resolveActiveCraftingCheckFormula } from '../../systems/checkModifierResolver.js';
 import { resolvedComponentsFor } from '../../systems/scopedEntityReads.js';
 import { isChoiceGroup, resultLeaves } from '../../utils/choiceGroupShape.js';
 import {
@@ -86,30 +87,60 @@ const partOf = (row) => ({
   quantity: row?.match?.type === 'essence' ? null : positiveOrNull(row?.quantity),
 });
 
+/** The modes whose result groups no outcome picks, where a craft with no check is certain. */
+const CERTAIN_MODES = new Set(['simple', 'routedByIngredients']);
+
 /**
- * Whether a craft in `system` always gives what its results name: only in a mode that picks no
- * outcome, with no crafting check it might fail. Any check at all counts, so "always" is never
- * claimed where a roll might withhold it.
+ * The mode whose crafts always give what they award, or null: only a mode that picks no outcome,
+ * with no crafting check it might fail, by the check the engine itself would roll. Any check at
+ * all counts, a count check included, so "always" is never claimed where a roll might withhold it.
  */
-function givesWithoutChance(system) {
+function certainMode(system) {
   const mode = system?.resolutionMode || 'simple';
-  if (mode !== 'simple' && mode !== 'routedByIngredients') return false;
-  const slot = system?.craftingCheck?.simple;
-  return !slot || (!String(slot.rollFormula ?? '').trim() && slot.evaluation?.product !== 'count');
-}
-
-/** The result groups a section's sets choose between, when it has more than one set. */
-function routedGroupIds(section) {
-  const sets = arrayOrEmpty(section?.ingredientSets);
-  return new Set(sets.length < 2 ? [] : sets.map((set) => set?.resultGroupId).filter(Boolean));
+  if (!CERTAIN_MODES.has(mode)) return null;
+  return resolveActiveCraftingCheckFormula(system).checkUsable ? null : mode;
 }
 
 /**
- * What a route is named by: the first result of the group a set leads to, where the recipe has
- * more than one set to choose from and that result is a component the viewer may see.
+ * The result groups every craft of `step` awards in a certain `mode`, by the rule
+ * `ResolutionModeService.resolveResultGroups` follows with no check: a step's own groups, else
+ * the recipe's; in `simple` the first that is not the failure group; routed by ingredients, the
+ * one set's route, its mapping or else the first group, and none where sets route apart.
  */
-function routeOf(section, set, veiled) {
-  if (arrayOrEmpty(section?.ingredientSets).length < 2 || !set?.resultGroupId) return null;
+function awardedGroups(recipe, step, mode) {
+  const own = arrayOrEmpty(step?.resultGroups);
+  const groups = own.length > 0 ? own : arrayOrEmpty(recipe?.resultGroups);
+  if (mode === 'simple') return groups.filter((group) => group?.role !== 'failure').slice(0, 1);
+  const sets = arrayOrEmpty(step?.ingredientSets);
+  if (sets.length > 1) return [];
+  const [set] = sets;
+  if (set?.resultGroupId) return groups.filter((group) => group?.id === set.resultGroupId);
+  const mapping = arrayOrEmpty(set?.resultMapping);
+  if (mapping.length > 0) return groups.filter((group) => mapping.includes(group?.id));
+  return groups.slice(0, 1);
+}
+
+/** The result groups every craft of `recipe` awards, none outside a certain `mode`. */
+function certainGroups(recipe, mode) {
+  if (!mode) return new Set();
+  const steps =
+    typeof recipe?.getExecutionSteps === 'function' ? recipe.getExecutionSteps() : recipe?.steps;
+  const list = arrayOrEmpty(steps).length > 0 ? arrayOrEmpty(steps) : [recipe];
+  return new Set(list.flatMap((step) => awardedGroups(recipe, step, mode)));
+}
+
+/** Whether a result's amount is rolled: its `quantity` is then only the fallback. */
+const rolls = (leaf) =>
+  typeof leaf?.quantityFormula === 'string' && leaf.quantityFormula.trim() !== '';
+
+/**
+ * What a route is named by: the first result of the group a set leads to, where the system routes
+ * by ingredients, the recipe has more than one set to choose from and that result is a component
+ * the viewer may see. Another mode awards no group by the set, so a set's route is not read.
+ */
+function routeOf(section, set, veiled, routes) {
+  if (!routes || arrayOrEmpty(section?.ingredientSets).length < 2) return null;
+  if (!set?.resultGroupId) return null;
   const group = arrayOrEmpty(section?.resultGroups).find(
     (entry) => entry?.id === set.resultGroupId
   );
@@ -124,10 +155,14 @@ function routeOf(section, set, veiled) {
  * `{ order, quantity, alternativeTo, routeId }`, where `alternativeTo` is null for a first
  * choice and otherwise the components the group's first option names. `given` holds, by made
  * component, `{ quantity, always }`: the first result's fixed amount, or null, and whether any
- * result giving it comes from every craft, which `certain` says the system's mode allows.
- * `veiled` is the result veil: a result it names is not read, nor named as a route.
+ * result giving it comes from every craft: one in a group `certainMode` awards each time, not a
+ * choice, and with no rolled amount, which may come to nothing. A rolled amount reads as null.
+ * `veiled` is the result veil: a result it names is not read, nor named as a route. `system` is
+ * the recipe's, whose mode says whether sets route and whether any group is certain.
  */
-export function recipeComponentIds(recipe, veiled, certain = false) {
+export function recipeComponentIds(recipe, veiled, system) {
+  const certain = certainGroups(recipe, certainMode(system));
+  const routes = (system?.resolutionMode || 'simple') === 'routedByIngredients';
   const uses = new Set();
   const makes = new Set();
   const matches = [];
@@ -136,7 +171,7 @@ export function recipeComponentIds(recipe, veiled, certain = false) {
   let order = 0;
   for (const section of sectionsOf(recipe)) {
     for (const set of arrayOrEmpty(section?.ingredientSets)) {
-      const routeId = routeOf(section, set, veiled);
+      const routeId = routeOf(section, set, veiled, routes);
       for (const [essenceId, amount] of Object.entries(set?.essences ?? {})) {
         const how = {
           order: order++,
@@ -167,23 +202,18 @@ export function recipeComponentIds(recipe, veiled, certain = false) {
         }
       }
     }
-    const routed = routedGroupIds(section);
     for (const group of arrayOrEmpty(section?.resultGroups)) {
-      const every =
-        certain &&
-        !routed.has(group?.id) &&
-        arrayOrEmpty(group?.checkOutcomeIds).length === 0 &&
-        !group?.producedWhen;
       for (const result of arrayOrEmpty(group?.results)) {
-        const always = every && !isChoiceGroup(result);
+        const sure = certain.has(group) && !isChoiceGroup(result);
         for (const leaf of resultLeaves(result)) {
           const id = veiled(leaf) ? null : resultComponentId(leaf);
           if (id == null) continue;
           addId(makes, id);
           const before = given.get(String(id));
+          const quantity = rolls(leaf) ? null : positiveOrNull(leaf?.quantity);
           given.set(String(id), {
-            quantity: before ? before.quantity : positiveOrNull(leaf?.quantity),
-            always: Boolean(before?.always) || always,
+            quantity: before ? before.quantity : quantity,
+            always: Boolean(before?.always) || (sure && !rolls(leaf)),
           });
         }
       }
@@ -304,11 +334,7 @@ export function createComponentIndex({ snapshot = null, identity = null, localiz
     annotate(summary, recipe, system) {
       if (summary?.redaction?.redacted !== false || !system) return summary;
       const veil = resultVeil(identity, recipe, system);
-      const { uses, makes, matches, asked, given } = recipeComponentIds(
-        recipe,
-        veil,
-        givesWithoutChance(system)
-      );
+      const { uses, makes, matches, asked, given } = recipeComponentIds(recipe, veil, system);
       const usesComponentIds = note(system, uses);
       const makesComponentIds = note(system, makes);
       const componentMakes = Object.fromEntries(

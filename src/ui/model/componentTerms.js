@@ -96,6 +96,16 @@ export const termKey = (term) =>
 const isCategory = (term) => term?.kind === 'category';
 const memberSets = (shape, terms) => terms.map((term) => new Set(termMembers(shape, term)));
 
+/**
+ * The terms the listing can still name: a component it lists, or a category it still draws. A
+ * term for one it no longer names, deleted or no longer used by a shown recipe, is left out,
+ * and comes back if the listing names it again.
+ */
+export const liveTerms = (shape, terms) =>
+  (Array.isArray(terms) ? terms : []).filter((term) =>
+    isCategory(term) ? shape.nodes.has(term.id) : shape.components.has(term?.id)
+  );
+
 /** Whether any term stands for the component `id`. */
 export const componentTicked = (shape, terms, id) =>
   terms.some((term) => termMembers(shape, term).includes(id));

@@ -9,12 +9,14 @@ import {
   componentTreeRows,
   componentTreeShape,
   groupByTerms,
+  liveTerms,
   termMatcher,
   termMembers,
   termRelation,
   toggleCategory,
   toggleComponent,
 } from '../src/ui/model/componentTerms.js';
+import { relationNote } from '../src/ui/svelte/apps/crafting/componentTermWords.js';
 
 const entry = (id, category, categoryLabel, categoryParent, held, categoryRank = 0) => ({
   id,
@@ -253,5 +255,40 @@ describe('componentTreeRows', () => {
     const { checkedIds, mixedIds } = componentTreeRows(SHAPE, [component('leather')]);
     assert.deepEqual(checkedIds, ['item:leather']);
     assert.deepEqual(mixedIds, [TOP, HIDES]);
+  });
+});
+
+describe('the terms the listing can still name', () => {
+  it('leaves out a component or category the index no longer holds, and keeps the rest', () => {
+    const terms = [
+      { kind: 'component', id: 'beeswax' },
+      { kind: 'component', id: 'gone' },
+      { kind: 'category', id: TOP, own: true, except: [] },
+      { kind: 'category', id: 'cat:vanished', own: false, except: [] },
+    ];
+    assert.deepEqual(liveTerms(SHAPE, terms), [terms[0], terms[2]]);
+  });
+});
+
+describe('the words for one ticked component a row uses', () => {
+  const localize = (key, data = {}) => `${key.split('.').at(-1)}(${Object.values(data).join('|')})`;
+  const first = (or) => ({
+    id: 'beeswax',
+    quantity: 2,
+    alternativeTo: null,
+    routeId: null,
+    with: [],
+    or,
+  });
+  const note = (or) => relationNote(SHAPE, { asked: [first(or)], given: [] }, true, localize);
+
+  it('counts every other option, those it cannot spell out included, as the details list them', () => {
+    const or = [[{ id: 'feather', quantity: 3 }], null];
+    assert.equal(note(or), 'OrMany(UsesCount(2)|2)');
+  });
+
+  it('spells out a lone other option, and leaves off one it cannot', () => {
+    assert.equal(note([[{ id: 'feather', quantity: 3 }]]), 'OrOne(UsesCount(2)|Amount(3|Feather))');
+    assert.equal(note([null]), 'UsesCount(2)');
   });
 });

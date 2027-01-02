@@ -232,7 +232,7 @@
       <CraftingFilters {...filters} />
     </div>
   {:else if picking}
-    <div class="crafting-column-filters">
+    <div class="crafting-column-filters is-picker">
       <ByComponentColumn {...components} />
     </div>
   {/if}
@@ -280,5 +280,12 @@
   .crafting-column-filters {
     padding: var(--fab-space-3) var(--fab-space-1) 0;
     border-top: 1px solid var(--fab-border);
+  }
+
+  /* The picker's search hint and tree names need the width, so it drops the filters' inset and
+     takes one step of the column's own, leaving the column's edge a 2-step margin. */
+  .crafting-column-filters.is-picker {
+    margin-inline: calc(-1 * var(--fab-space-1));
+    padding-inline: 0;
   }
 </style>

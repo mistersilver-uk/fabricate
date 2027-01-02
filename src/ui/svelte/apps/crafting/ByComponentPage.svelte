@@ -13,6 +13,7 @@
   import {
     componentTreeShape,
     groupByTerms,
+    liveTerms,
     termMatcher,
     termKey,
     termRelation,
@@ -25,7 +26,7 @@
 
   const picks = $derived(store.componentPicks);
   const shape = $derived(componentTreeShape(store.components));
-  const terms = $derived(picks.terms);
+  const terms = $derived(liveTerms(shape, picks.terms));
   const matcher = $derived(termMatcher(shape, terms, picks.mode));
   const held = $derived(matcher ? summaries.filter(matcher) : summaries);
   const relationOf = $derived(termRelation(shape, terms));

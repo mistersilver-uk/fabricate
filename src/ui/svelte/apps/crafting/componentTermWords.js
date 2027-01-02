@@ -91,12 +91,12 @@ function optionWords(parts, name, localize) {
 function firstChoiceWords(how, name, localize) {
   const count = how.quantity;
   const along = how.with?.length ? optionWords(how.with, name, localize) : null;
-  const text = along
+  const said = along
     ? localize(`${K}.UsesWith`, { count, parts: along })
     : localize(`${K}.UsesCount`, { count });
-  if (how.or.length > 1) return localize(`${K}.OrMany`, { text, count: how.or.length });
+  if (how.or.length > 1) return localize(`${K}.OrMany`, { text: said, count: how.or.length });
   const option = how.or.length === 1 ? optionWords(how.or[0], name, localize) : null;
-  return option ? localize(`${K}.OrOne`, { text, option }) : text;
+  return option ? localize(`${K}.OrOne`, { text: said, option }) : said;
 }
 
 /**

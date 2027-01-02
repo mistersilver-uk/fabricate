@@ -313,6 +313,7 @@ describe('component index: how each used component is asked for', () => {
   const library = ['c-a', 'c-b', 'c-c', 'c-x', 'c-y'].map((id) => comp(id));
   const tagged = [comp('c-rune', { tags: ['runic'] }), comp('c-ember', { essences: { fire: 1 } })];
   const s1 = system('s1', [...library, ...tagged], {
+    resolutionMode: 'routedByIngredients',
     features: { multiStepRecipes: true, essences: true },
   });
   const carrier = { id: 'a1', items: tagged.map(({ id }) => held(id, 1)) };
@@ -406,6 +407,26 @@ describe('component index: how each used component is asked for', () => {
     assert.equal(usesIn(read([routed], GM), 'routed')['c-b'].routeId, 'c-y');
   });
 
+  it('names no route where the mode awards no group by the set', () => {
+    const plain = system('s1', library, { resolutionMode: 'simple' });
+    const listing = world({ systems: [plain], entries: [entry(routed)] })();
+    assert.equal(usesIn(listing, 'routed')['c-a'].routeId, null);
+  });
+
+  it('never names a hidden result as a route, even where the recipe names it otherwise', () => {
+    const named = recipe('named', 's1', {
+      ingredientSets: [
+        { ...set('one', group(need('c-a'))), resultGroupId: 'g1' },
+        { ...set('two', group(need('c-b', 4), need('c-y'))), resultGroupId: 'g2' },
+      ],
+      resultGroups: routed.resultGroups,
+    });
+    const uses = usesIn(read([named]), 'named');
+    assert.ok(Object.hasOwn(uses, 'c-y'), 'the hidden component is named as an ingredient');
+    assert.equal(uses['c-b'].routeId, null);
+    assert.equal(usesIn(read([named], GM), 'named')['c-b'].routeId, 'c-y');
+  });
+
   it('names no component the listing does not, as an alternative or a route', () => {
     const dangling = recipe('dangling', 's1', {
       ingredientSets: [set('a', group(need('c-gone'), need('c-a')))],
@@ -431,9 +452,6 @@ describe('component index: how each used component is asked for', () => {
 describe('component index: how each made component is given', () => {
   const library = ['c-a', 'c-x', 'c-y', 'c-z'].map((id) => comp(id));
   const plain = system('s1', library);
-  const checked = system('s2', library, {
-    craftingCheck: { simple: { rollFormula: '1d20' }, routed: {}, progressive: {} },
-  });
   const read = (recipes, systems = [plain], viewer = PLAYER) =>
     world({ systems, entries: recipes.map((value) => entry(value)) })(viewer);
   const makesIn = (listing, id) => summaryOf(listing, id).componentMakes;
@@ -443,19 +461,56 @@ describe('component index: how each made component is given', () => {
   it('says "always" only of what every craft gives, with its fixed amount', () => {
     const sure = giving('sure', 's1', outputs(made('c-x', { quantity: 2 })));
     const choice = giving('choice', 's1', outputs({ id: 'pick', alternatives: [made('c-y')] }));
-    const tiered = giving('tiered', 's1', [
-      { id: 't', name: 'T', checkOutcomeIds: ['t1'], results: [made('c-z')] },
-    ]);
-    const rolled = giving('rolled', 's2', outputs(made('c-x', { quantity: '1d4' })));
-    const listing = read([sure, choice, tiered, rolled], [plain, checked]);
+    // A rolled amount keeps the authored `quantity` it falls back to, as the model stores it.
+    const rolled = giving(
+      'rolled',
+      's1',
+      outputs(made('c-x', { quantity: 1, quantityFormula: '1d4' }))
+    );
+    const listing = read([sure, choice, rolled]);
     assert.deepEqual(makesIn(listing, 'sure'), { 'c-x': { quantity: 2, always: true } });
     assert.equal(makesIn(listing, 'choice')['c-y'].always, false, 'a choice');
-    assert.equal(makesIn(listing, 'tiered')['c-z'].always, false, 'a check tier');
     assert.deepEqual(makesIn(listing, 'rolled')['c-x'], { quantity: null, always: false });
   });
 
+  it('says "can make" in every mode where an outcome, a check or a count decides', () => {
+    const checks = {
+      rolled: { craftingCheck: { simple: { rollFormula: '1d20' }, routed: {}, progressive: {} } },
+      counted: {
+        craftingCheck: {
+          simple: { evaluation: { product: 'count' } },
+          routed: {},
+          progressive: {},
+        },
+      },
+      routedByCheck: { resolutionMode: 'routedByCheck' },
+      progressive: { resolutionMode: 'progressive' },
+      alchemy: { resolutionMode: 'alchemy' },
+      iterative: { resolutionMode: 'iterative' },
+    };
+    for (const [id, extra] of Object.entries(checks)) {
+      const listing = read(
+        [giving('one', id, outputs(made('c-x', { quantity: 2 })))],
+        [system(id, library, extra)]
+      );
+      assert.deepEqual(makesIn(listing, 'one')['c-x'], { quantity: 2, always: false }, id);
+    }
+  });
+
+  it('says "always" only of the group the engine awards, in simple mode the first success', () => {
+    const groups = [
+      { id: 'fail', name: 'Fail', role: 'failure', checkOutcomeIds: [], results: [made('c-z')] },
+      { id: 'won', name: 'Won', checkOutcomeIds: ['stale'], results: [made('c-x')] },
+      { id: 'more', name: 'More', checkOutcomeIds: [], results: [made('c-y')] },
+    ];
+    const given = makesIn(read([giving('groups', 's1', groups)]), 'groups');
+    assert.equal(given['c-x'].always, true, 'a tier left over from another mode is not read');
+    assert.equal(given['c-y'].always, false, 'a second group is never awarded');
+    assert.equal(given['c-z'].always, false, 'the failure group comes only on a failure');
+  });
+
   it('says a route can make its result, not that it always does', () => {
-    const routes = recipe('routes', 's1', {
+    const routes = recipe('routes', 's3', {
       ingredientSets: [
         { ...set('one', group(need('c-a'))), resultGroupId: 'g1' },
         { ...set('two', group(need('c-a'))), resultGroupId: 'g2' },
@@ -465,9 +520,20 @@ describe('component index: how each made component is given', () => {
         { id: 'g2', name: 'Two', checkOutcomeIds: [], results: [made('c-y')] },
       ],
     });
-    const given = makesIn(read([routes]), 'routes');
+    const mapped = system('s3', library, { resolutionMode: 'routedByIngredients' });
+    const given = makesIn(read([routes], [mapped]), 'routes');
     assert.equal(given['c-x'].always, false);
     assert.equal(given['c-y'].always, false);
+    const one = recipe('one', 's3', {
+      ingredientSets: [{ ...set('only', group(need('c-a'))), resultGroupId: 'g2' }],
+      resultGroups: [
+        { id: 'g1', name: 'One', checkOutcomeIds: [], results: [made('c-x')] },
+        { id: 'g2', name: 'Two', checkOutcomeIds: [], results: [made('c-y')] },
+      ],
+    });
+    const routedOnce = makesIn(read([one], [mapped]), 'one');
+    assert.equal(routedOnce['c-y'].always, true, 'the one set always takes its route');
+    assert.equal(routedOnce['c-x'].always, false, 'a group no set leads to');
   });
 
   it('gives a hidden result nothing, and never lets it change what a shown one reads', () => {

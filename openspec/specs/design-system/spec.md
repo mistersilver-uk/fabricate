@@ -1186,6 +1186,7 @@ The `Select` `toolbar` rung is 34px at radius 9, 11.5px at weight 600, the liter
 A glyph drawn in a read-only field MUST take `--fab-text-subtle`, the quiet ink, so a lock or folder beside the value reads as part of the locked face; it clears 3:1 on `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette (`field-readonly-contrast.test.js`).
 `Field`'s disabled text input, number input or textarea draws the manager baseline's disabled face, `--fab-text-muted` ink on the `--fab-overlay-light-04` wash with the default cursor, which the field's own box rule MUST NOT out-rank; the read-only and error states keep their own fill over it, and it reaches no `<select>`, `Select`, `SearchField` or `Stepper` in the field.
 `SearchField`'s `density` of `toolbar` or `inline` draws the default shell at `Select`'s rung of that name, 34 or 30, each at its band's corner; the published seam withholds `compact`, so the exception stays at its ruled sites.
+A non-compact `SearchField`'s input ends a placeholder or value longer than the field in an ellipsis, never mid-letter.
 `Button`'s `'24'` and `'26'` rungs draw a dense row's adders and step buttons, each at its band's corner; they are no touch-reachable control heights, and each is still its own 24px pointer target.
 Art and portraits carry their own size ladder and are not controls, and this is that ladder rather than a forward reference to one.
 ART — a record's tile, the icon chip — is 22, 24, 26, 28, 30, 32, 34, 36, 38 or 44 with 26 the default.

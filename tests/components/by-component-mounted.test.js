@@ -91,17 +91,19 @@ let createCraftingStore;
 async function mountPage() {
   let actorId = 'actor-1';
   let summaries = SUMMARIES;
+  let components = COMPONENTS;
+  let sourceIds = [];
   const services = {
     getSelectedCraftingActorId: () => actorId,
     setSelectedCraftingActorId: () => {},
-    getCraftingComponentSourceIds: () => [],
+    getCraftingComponentSourceIds: () => sourceIds,
     getFavouriteRecipeIds: () => [],
     canEditFavouriteRecipes: () => true,
     listCraftingForActor: async () => ({
       selectedActorId: 'Actor.actor-1',
       summaries,
       systems: [{ id: 'alchemy', name: 'Alchemy', description: '', img: null }],
-      components: COMPONENTS,
+      components,
       recentlyCraftedIds: [],
       total: SUMMARIES.length,
       counts: { available: 0, total: SUMMARIES.length },
@@ -121,8 +123,11 @@ async function mountPage() {
     await services.crafting.load(true);
     await settle();
   };
-  const relist = async (next) => {
+  // A fresh listing: other recipes, other components, or the stock of other sources.
+  const relist = async (next = summaries, { index = components, sources = sourceIds } = {}) => {
     summaries = next;
+    components = index;
+    sourceIds = sources;
     await services.crafting.load(true);
     await settle();
   };
@@ -330,12 +335,129 @@ describe('By component on the mounted crafting view', () => {
     assert.equal(/\d/.test(noteOf('glow')), false, 'an essence row claims no amount');
   });
 
-  it('says so when no component has the name searched for', async () => {
+  it('says so when no component has the name searched for, in one status line always drawn', async () => {
     const { target, store } = await mountPage();
+    const statuses = () =>
+      [...target.querySelectorAll(':scope [data-crafting-components] [role="status"]')].filter(
+        (node) => node.classList.contains('crafting-components-status')
+      );
+    assert.equal(statuses().length, 1, 'drawn before there is anything to say');
+    assert.equal(statuses()[0].textContent.trim(), '');
     store.componentPicks.setQuery('zzz');
     await settle();
     assert.ok(Boolean(target.querySelector(':scope [data-crafting-components-empty]')));
     assert.ok(!tree(target));
+    assert.equal(statuses().length, 1);
+    assert.equal(
+      statuses()[0].textContent.trim(),
+      localized('FABRICATE.App.Crafting.Components.NoMatch')
+    );
+  });
+
+  it('says so in the status line when the character owns no components', async () => {
+    const { target, relist } = await mountPage();
+    await relist(SUMMARIES, { index: COMPONENTS.map((item) => ({ ...item, held: 0 })) });
+    const status = target.querySelector(':scope .crafting-components-status');
+    assert.equal(status.getAttribute('role'), 'status');
+    assert.equal(
+      status.textContent.trim(),
+      localized('FABRICATE.App.Crafting.Components.NoneOwned')
+    );
+    assert.ok(!tree(target));
+  });
+
+  it('puts focus on the picker heading when the page opens and its row leaves the column', async () => {
+    const { target } = await mountPage();
+    assert.ok(
+      target.ownerDocument.activeElement?.classList.contains('crafting-components-title'),
+      'not left on the body'
+    );
+  });
+
+  it('gives each tree name its full text as a tooltip, for a name the column cuts short', async () => {
+    const long = 'Powdered Moonstone from the Deepest Vaults';
+    const { target, relist } = await mountPage();
+    await relist(SUMMARIES, {
+      index: COMPONENTS.map((item) => (item.id === 'wax' ? { ...item, name: long } : item)),
+    });
+    const label = treeRow(target, 'item:wax').querySelector('.fabricate-tree-table-label');
+    assert.equal(label.dataset.tooltipText === long, true);
+    const category = treeRow(target, TOP).querySelector('.fabricate-tree-table-label');
+    assert.equal(category.dataset.tooltipText === 'Creature parts', true);
+  });
+
+  it('keeps a ticked component that runs out on You own, ticked and drawn, with its recipes', async () => {
+    const { target, store, relist } = await mountPage();
+    await press(boxOf(target, 'item:wax'));
+    const spent = COMPONENTS.map((item) => (item.id === 'wax' ? { ...item, held: 0 } : item));
+    await relist(SUMMARIES, { index: spent });
+    assert.equal(store.componentPicks.owned, true);
+    assert.deepEqual(store.componentPicks.terms, [{ kind: 'component', id: 'wax' }]);
+    assert.equal(boxOf(target, 'item:wax').checked, true, 'still drawn, and ticked');
+    assert.ok(listed(target).includes('candle'));
+    await press(boxOf(target, 'item:wax'));
+    assert.ok(!treeRow(target, 'item:wax'), 'unticked, it leaves the owned tree');
+  });
+
+  it('keeps an owned category whose last held member runs out, its rows no longer matching', async () => {
+    const { target, store, relist } = await mountPage();
+    await press(boxOf(target, 'cat:liquids'));
+    assert.deepEqual(listed(target).toSorted(byId), ['boots', 'candle', 'tonic']);
+    const dry = COMPONENTS.map((item) => (item.id === 'spirit' ? { ...item, held: 0 } : item));
+    await relist(SUMMARIES, { index: dry });
+    const gone = target.querySelector(':scope [data-crafting-group="gone"]');
+    const kept = [...gone.querySelectorAll('[data-recipe-id]')].map((row) => row.dataset.recipeId);
+    assert.deepEqual(kept.toSorted(byId), ['boots', 'candle', 'tonic'], 'all no longer match');
+    assert.equal(store.componentPicks.terms.length, 1, 'the tick waits for the stock to return');
+    assert.ok(!treeRow(target, 'cat:liquids'), 'nothing under it is held or ticked');
+  });
+
+  it('forgets a ticked component the listing no longer names, and never shows its id', async () => {
+    const { target, store, relist } = await mountPage();
+    store.componentPicks.setTerms([
+      { kind: 'component', id: 'wax' },
+      { kind: 'component', id: 'spirit' },
+    ]);
+    await settle();
+    await relist(
+      SUMMARIES.map((item) =>
+        item.id === 'candle'
+          ? make('candle', ['spirit', 'feather'])
+          : item.id === 'tonic'
+            ? make('tonic', ['spirit'])
+            : item
+      ),
+      { index: COMPONENTS.filter((item) => item.id !== 'wax') }
+    );
+    assert.equal(titleOf(target), 'Clear Spirit', 'one term is left, so the page takes its name');
+    const tags = [...target.querySelectorAll(':scope [data-crafting-filter-tag="term"]')];
+    assert.equal(tags.length, 1);
+    assert.ok(!target.querySelector(':scope [data-crafting-components-mode]'), 'no Any or All');
+    assert.ok(!tags[0].textContent.includes('wax'), 'no raw id');
+  });
+
+  it('follows a ticked component to its new category, still ticked', async () => {
+    const { target, relist } = await mountPage();
+    await press(boxOf(target, 'item:wax'));
+    const moved = COMPONENTS.map((item) =>
+      item.id === 'wax' ? { ...item, category: 'liquids', categoryLabel: 'Liquids' } : item
+    );
+    await relist(SUMMARIES, { index: moved });
+    const wax = treeRow(target, 'item:wax');
+    assert.equal(wax.getAttribute('aria-level'), '2');
+    assert.ok(treeIds(target).indexOf('item:wax') > treeIds(target).indexOf('cat:liquids'));
+    assert.equal(boxOf(target, 'item:wax').checked, true);
+    assert.ok(listed(target).includes('candle'));
+  });
+
+  it('keeps the ticks when the component sources change, and draws the new stock', async () => {
+    const { target, store, relist } = await mountPage();
+    await press(boxOf(target, 'item:wax'));
+    const lent = COMPONENTS.map((item) => (item.id === 'feather' ? { ...item, held: 4 } : item));
+    await relist(SUMMARIES, { index: lent, sources: ['actor-9'] });
+    assert.deepEqual(store.componentPicks.terms, [{ kind: 'component', id: 'wax' }]);
+    assert.ok(treeIds(target).includes('item:feather'), 'a lent component is owned now');
+    assert.ok(listed(target).includes('candle'));
   });
 
   it('keeps the ticks across a trip to another page and starts them over for another character', async () => {

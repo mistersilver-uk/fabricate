@@ -1283,9 +1283,10 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - A recipe uses a component when it names it, and also when the component meets one of its tag or essence requirements, such as "any runic item".
   A row says how a recipe asks for each ticked component it uses, from the listing's `componentUses`.
   With one component ticked it reads "Uses 2", then "with" the rest of its option and ", or" its one alternative or ", or 3 alternatives", or "Uses 2 for" what a route makes, or "Instead of" the first choice.
+  The alternatives counted are every other option, those it cannot spell out included, since the recipe's details list each one.
   With more it leads with the amount and name, such as "2 Beeswax", and "for" the first choice where it is an alternative.
   A tag row gives its amount, and a component met by an essence is named without one.
-  A made component reads "Makes" with its amount when every craft gives it, and "Can make" when a check, a route, a choice or an outcome decides it, such as "Makes 2" with one component ticked and "Can make 2 Spring Water" with more.
+  A made component reads "Makes" with its amount when every craft gives it, and "Can make" when a check, a route, a choice, a rolled amount or an outcome decides it, such as "Makes 2" with one component ticked and "Can make 2 Spring Water" with more.
   An amount that is not a fixed number is left off, and a phrase that would name a hidden result or an unlisted component is left out.
 - You own shows the held components and those ticked, unless the search has text, which is matched against a component's name and its category's path.
   While nothing matches, or nothing is owned, the picker says so in place of the tree.
@@ -1296,7 +1297,13 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - With nothing ticked the page lists every recipe the library lists, undiscovered ones included.
   An undiscovered recipe matches no term and is never counted under a component, so nothing hints at what it uses.
 - The ticks last as the library's category ticks do and start over for another character.
+  A change of component sources, or a ticked component running out, keeps every tick, and You own keeps drawing a ticked component it no longer holds.
+  A component moved to another category stays ticked under its new category.
+  A tick naming a component or category the listing no longer names is left out of the page and the picker, and it comes back if the listing names it again.
   Untick all hands focus to the picker's heading, and Close all and a removed tag keep focus on the page.
+  Opening the page hands focus to the picker's heading too, since the row that opened it leaves the column, where the other scope pages keep focus on their open row.
+  One status line is always drawn in the picker and says when the search finds nothing or the character owns no component, so each is announced.
+  A tree name cut short by the column carries its full name as its tooltip.
 - At a content width of 960px or less the picker is in the drawer, opened from a **Components** button.
 - The terms, their matching and the tree's shape are one model (`componentTerms`), built once per listing, so the library's filters can name a component the same way.
 

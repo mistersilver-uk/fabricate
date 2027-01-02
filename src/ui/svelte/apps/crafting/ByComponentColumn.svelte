@@ -5,7 +5,9 @@
   of guidance), Close all / Open all, and one compact, plain, checkable three-level `TreeTable` of
   category, subcategory and component. A component row draws its picture, how many recipes under
   the page's filters use or make it (use it, when all terms must be used) and how many are held; a
-  category row how many members it ticks. Untick all hands focus to the heading.
+  category row how many members it ticks. Untick all hands focus to the heading, and so does
+  opening the page, whose row in the column is gone once it opens. One status line, always drawn,
+  says when the search finds nothing or nothing is owned.
 
   Props:
   | prop | contract |
@@ -14,7 +16,7 @@
   | `summaries` | every recipe the library lists, the pool the recipe counts are read over |
 -->
 <script>
-  import { tick } from 'svelte';
+  import { onMount, tick } from 'svelte';
 
   import Button from '../../components/Button.svelte';
   import SearchField from '../../components/SearchField.svelte';
@@ -26,6 +28,7 @@
     componentRecipeCounts,
     componentTreeRows,
     componentTreeShape,
+    liveTerms,
     termMatcher,
     toggleCategory,
     toggleComponent,
@@ -40,7 +43,7 @@
 
   const picks = $derived(store.componentPicks);
   const shape = $derived(componentTreeShape(store.components));
-  const terms = $derived(picks.terms);
+  const terms = $derived(liveTerms(shape, picks.terms));
   const every = $derived(picks.mode === 'all' && terms.length > 1);
   const searching = $derived(picks.query.trim() !== '');
   // Counted under the page's own search and filters; in all mode, over the recipes it lists.
@@ -116,6 +119,19 @@
         : toggleComponent(shape, terms, row.componentId)
     );
   }
+
+  const status = $derived(
+    rows.length > 0 ? '' : localize(searching ? `${K}.NoMatch` : `${K}.NoneOwned`)
+  );
+
+  // The row that opened the page leaves the column as it opens, so focus it left behind on the
+  // body goes to the heading, as the open row keeps it on the other pages.
+  onMount(() => {
+    void tick().then(() => {
+      const active = heading?.ownerDocument?.activeElement;
+      if (!active || active === heading.ownerDocument.body) heading?.focus();
+    });
+  });
 
   // The button leaves with the ticks, so focus moves to the heading rather than to the page.
   async function untickAll() {
@@ -206,11 +222,14 @@
       onToggle={(id, open) => picks.setOpen(id, open)}
       data-crafting-components-tree=""
     />
-  {:else}
-    <p class="crafting-components-hint" data-crafting-components-empty>
-      {localize(searching ? `${K}.NoMatch` : `${K}.NoneOwned`)}
-    </p>
   {/if}
+  <p
+    class="crafting-components-hint crafting-components-status"
+    role="status"
+    data-crafting-components-empty={rows.length === 0 ? '' : undefined}
+  >
+    {status}
+  </p>
 </div>
 
 <style>
@@ -261,5 +280,14 @@
     padding: 0 var(--fab-space-2);
     font-size: 12px;
     color: var(--fab-text-secondary);
+  }
+
+  /* The status line stays in the tree while it has nothing to say, taking no room. */
+  .crafting-components-status:empty {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 </style>
