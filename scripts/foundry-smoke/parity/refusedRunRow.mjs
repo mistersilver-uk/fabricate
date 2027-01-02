@@ -2,11 +2,11 @@
  * GA150 and GA151: a timed attempt whose required Tool is deleted from the library while it waits
  * (#3887). Scrape Ridge Moss costs 4 stamina, takes an hour and needs the row's Pick, which the
  * actor holds. The player starts it; the GM deletes the Pick, passes the hour and sends the command
- * the Journal's Finish sends; the run is finished by hand, so world time leaves it to that. After a reload the player's Journal lists it once, closed by Fabricate, with the
- * stamina its start spent, and the pool is still 4 lower. GA151 does the same in a hidden place
- * over the one task, where the player's own start is stored blind, which a GM's would not be: both
- * Journals list the generic entry, with no Spent row. The frame is the
- * player's Journal on the closed run. Each row puts back
+ * the Journal's Finish sends; the run is finished by hand, so world time leaves it to that. After a
+ * reload the player's Journal lists it once, closed by Fabricate, with the stamina its start spent,
+ * and the pool is still 4 lower. GA151 does the same in a hidden place over the one task, where the
+ * player's own start is stored blind, which a GM's would not be: both Journals list the generic
+ * entry, with no Spent row. The frame is the player's Journal on the closed run. Each row puts back
  * the settings, the system's Tools, the actor and the chat it changed, after it is recorded.
  */
 
@@ -128,6 +128,10 @@ export async function deleteThenFinish({ systemId, actorId, runId, pickId }) {
   const runs = game.fabricate.getGatheringRunManager();
   const active = () => runs.getActiveRuns(actor).find((entry) => entry.id === runId);
   const pool = () => actor.getFlag('fabricate', 'gatheringState')?.stamina?.[systemId]?.current;
+  // The run reaches this page with the actor's update, which may trail the player's reply.
+  for (let turn = 0; turn < 50 && !active(); turn += 1) {
+    await new Promise((done) => setTimeout(done, 200));
+  }
   const waiting = active();
   if (!waiting) return { waiting: false, storedTask: null };
   const spent = pool() ?? null;
@@ -149,7 +153,7 @@ export async function deleteThenFinish({ systemId, actorId, runId, pickId }) {
     );
     code = answer?.code ?? answer?.reason ?? 'answered';
   }
-  const finished = Boolean(current);
+  const finished = Boolean(current) && !active();
   const storedTask = waiting.taskId;
   return { waiting: true, finished, code, storedTask, spent, after: pool() ?? null };
 }
@@ -222,7 +226,7 @@ function refusedRunRow(id, { hidden = null } = {}) {
               run.started && run.waiting && run.spent === run.before - COST,
             [hidden ? 'stored blind, its task unnamed' : 'stored with its task']:
               run.storedTask === (hidden ? `blind:${hidden.id}` : TASK),
-            'the Finish reached it while it still waited': run.finished === true,
+            'the Finish reached it while it still waited, and closed it': run.finished === true,
             [hidden ? 'neither entry names the task' : 'both entries name the task']: named.every(
               (names) => names === !hidden
             ),

@@ -152,6 +152,22 @@ test("a player's blind draw closes to the generic blind entry, with no cost", as
   assert.equal(row.gatheringFacts?.spent?.stamina ?? null, null, 'the entry shows no cost');
 });
 
+test("a player's blind draw whose place is gone closes with no cost and no task", async () => {
+  // Break: keep the start's spend on this close too, and the entry shows what the draw cost.
+  const economy = economyWorld({ timed: true, selectionMode: 'blind' });
+  const started = await economy.start();
+  const waiting = economy.run(started.runId);
+  economy.world.environments.splice(0);
+
+  await economy.execute({ runId: waiting.id, run: waiting });
+
+  const { entry, release } = closedEntry(economy);
+  assert.equal(entry.executionJournal.intent.reason, 'missingReference');
+  assert.deepEqual([entry.taskId, entry.executionJournal.intent.taskId], ['blind', 'blind']);
+  assert.equal(release.planned, null);
+  assert.equal(economy.stamina().current, POOL_MAX - COST, 'nothing is returned');
+});
+
 test('a crash inside the close leaves the entry flagged for the GM, with the release run once', async () => {
   // Break: mark no recovery, and the crashed entry reads as settled.
   const { economy, run } = await waitingRun();
