@@ -108,6 +108,16 @@ and the browse half is the one that scales with the corpus.
   The player app hydrates the selected recipe, and nothing when the player has selected none.
   The exact-evaluation count is therefore bounded by one recipe and MUST be
   independent of corpus size.
+- **A hydrated recipe carries its recent crafts, and the listing carries none.**
+  `recentCrafts` is the last three finished crafts of that recipe by the selected crafting character, newest first, read from the Journal's finished run models so the Journal's own redaction decides what the viewer sees.
+  Each entry names its run, its outcome (succeeded, failed or cancelled), what it made with amounts, and its world finish time.
+  Runs still going or owing a pick, and salvage and gathering runs, are not listed.
+  A redacted teaser carries no `recentCrafts`, and no history is read for it.
+  The summary rows never read history.
+- **The details pane ends with a Recent crafts card.**
+  It lists the entries as a divided `LogList` with the finish time worded as the Journal words it (today, yesterday, N days ago), or says the recipe has not been crafted, and draws no card for a teaser.
+  "Full history in the Journal" shows only with history.
+  It shows every run kind in the Journal, sets the Journal's search to the recipe's name through `setSearch`, and switches to the Journal tab, so Back returns to the same recipe.
 - **A hydrated model does not outlive its read pass.**
   It carries exact craftability derived from live actor inventory, so it MUST be discarded
   whenever the listing is refetched — which the app does on mount, on an actor change, after
