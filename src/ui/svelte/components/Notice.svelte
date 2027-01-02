@@ -9,7 +9,7 @@
   | --- | --- | --- | --- |
   | `tone` | `'danger'` \| `'warning'` \| `'info'` \| `'success'` \| `'accent'` | `'danger'` | Changes the edge, the fill, the glyph's ink and the title's ink, NEVER the geometry or type scale. An unknown tone falls back to `danger`, the unmodified specimen. |
   | `title` / `detail` / `icon` | already-localized strings / Font Awesome classes | `''` | The sentence that names what happened, the optional second line saying what to do next, and a leading glyph whose per-tone default is used when unset. |
-  | `action` | `{ label, onClick?, description?, ariaLabel?, disabled?, disabledReason? }` | `null` | Rendered as one button when its `label` is a string with non-blank text and there is a function to call, its own `onClick` or else `onAction`; an already-localized `description` becomes the button's accessible description. A non-blank `ariaLabel` is the button's whole accessible name and MUST contain the visible `label` (WCAG 2.5.3). Only `disabled: true` makes it unavailable, as `Button`'s `unavailable` does: `aria-disabled` and `is-unavailable`, never `disabled`, so it keeps focus and its place in the tab order, a press calls nothing, and a non-blank `disabledReason` is described to assistive tech and drawn as the tooltip, on hover and on keyboard focus. An update that flips the state keeps the same button, so focus held on it stays. |
+  | `action` | `{ label, icon?, onClick?, description?, ariaLabel?, disabled?, disabledReason? }` | `null` | Rendered as one button when its `label` is a string with non-blank text and there is a function to call, its own `onClick` or else `onAction`; an already-localized `description` becomes the button's accessible description, and `icon` (Font Awesome classes) a hidden leading glyph. A non-blank `ariaLabel` is the button's whole accessible name and MUST contain the visible `label` (WCAG 2.5.3). Only `disabled: true` makes it unavailable, as `Button`'s `unavailable` does: `aria-disabled` and `is-unavailable`, never `disabled`, so it keeps focus and its place in the tab order, a press calls nothing, and a non-blank `disabledReason` is described to assistive tech and drawn as the tooltip, on hover and on keyboard focus. An update that flips the state keeps the same button, so focus held on it stays. |
   | `secondAction` | `{ label, onClick?, description?, ariaLabel?, disabled?, disabledReason? }` | `null` | A second button of the same shape, drawn under the same rule with `onSecondAction`, BEFORE the action so the action keeps the trailing edge and takes the primary success face as the main act; with both drawn they are held in one group, which wraps as one and between themselves. |
   | `dismissable` / `dismissLabel` / `blocking` | boolean / string / boolean | `false` / `''` / `false` | An opt-in dismiss control and its accessible name, where dismissal is this component's own state, final for the mount, and the notice leaves the DOM; and `role="alert"` when `blocking`, `role="status"` with `aria-live="polite"` otherwise. |
   | `assertive` | `true` | `false` | The published `role="alert"`: only `true` at the `danger` tone, read once at mount, so an update never swaps the role of a live node. |
@@ -55,7 +55,7 @@
     host's `.app button` rule would otherwise set, for the same reason; the pair is held equal to
     the module ring by `tests/published-component-controls.test.js`.
 
-  Twelve recorded deviations from the specimen's stated API: `action.description`, for
+  Thirteen recorded deviations from the specimen's stated API: `action.description`, for
   an action whose effect its verb alone does not state; the `accent` tone, whose title and glyph
   take `--fab-accent-text` because the accent itself measures 4.48:1 in `ironblood-forge`, under AA;
   `font-variant-numeric: tabular-nums` on the detail; `icon`, load-bearing because two shipped states
@@ -64,8 +64,9 @@
   `onAction`, a top-level callback beside `action.onClick`; the action button's default role at
   every tone, where the danger specimen draws the danger role; and `onDismiss`, because a
   dismissal that removes a focused control without telling the caller breaks the "Fabricate
-  moves no focus" contract. The tenth is `assertive`, the eleventh `is-single-line`, and the
-  twelfth `secondAction`, for a decision a reader settles in one of two ways where it is reported.
+  moves no focus" contract. The tenth is `assertive`, the eleventh `is-single-line`, the
+  twelfth `secondAction`, for a decision a reader settles in one of two ways where it is reported, and
+  the thirteenth `action.icon`, for an action whose verb a shared glyph also marks elsewhere.
 -->
 <script>
   import { getContext, untrack } from 'svelte';
@@ -186,7 +187,9 @@
       onfocus={(event) => tip.open(event, 'first')}
       onblur={() => tip.close()}
       onkeydown={closeOnEscape}
-      onclick={(event) => press(event, action, onAction)}>{action.label}</button
+      onclick={(event) => press(event, action, onAction)}
+      >{#if isLabel(action.icon)}<i class={action.icon} aria-hidden="true"
+        ></i>{/if}{action.label}</button
     >
     {#if action.description}<span class="fab-notice-hidden" id={descriptionId}
         >{action.description}</span

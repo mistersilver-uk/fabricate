@@ -57,7 +57,7 @@ const manager = {
 };
 
 function wire() {
-  const chosen = { gathering: '', crafting: '', sources: [] };
+  const chosen = { gathering: '', crafting: '', sources: [], favourites: [] };
   const calls = { list: 0 };
   const services = {
     listSelectableActors: () => ACTORS,
@@ -76,6 +76,11 @@ function wire() {
       chosen.sources = ids ?? [];
     },
     getRecipeManager: () => manager,
+    getFavouriteRecipeIds: () => chosen.favourites,
+    toggleFavouriteRecipe: (id, { favourite }) => {
+      chosen.favourites = favourite ? [...chosen.favourites, id] : [];
+      return chosen.favourites;
+    },
     getCraftingSourceActors: () => [{ id: 'actor-x', items: [] }],
     notify: () => {},
     craftErrorMessage: () => '',
@@ -212,6 +217,36 @@ describe('Crafting undo notice over the real store (mounted)', () => {
     assert.equal(calls.list > loads, true);
     await undo(target);
     assert.deepEqual(listOf(store), []);
+  });
+
+  it('adds from the details pane through the same notice, and favourites from there', async () => {
+    const { target, store } = await start();
+    store.select('b');
+    await settle();
+    const pane = target.querySelector(':scope [data-recipe-detail-mode]');
+    const add = pane.querySelector(':scope [data-recipe-add-to-list]');
+    await click(add);
+    assert.equal(detailOf(target).includes(ingots(1)), true);
+    assert.equal(add.dataset.recipeOnList, 'true', 'the same button reads On your list');
+    await undo(target);
+    assert.deepEqual(listOf(store), []);
+    await click(pane.querySelector(':scope [data-recipe-favourite]'));
+    assert.deepEqual(store.favouriteIds, ['b']);
+    assert.equal(
+      pane.querySelector(':scope [data-recipe-favourite]').getAttribute('aria-pressed'),
+      'true'
+    );
+  });
+
+  it('opens the list from On your list in the details, as a screen change', async () => {
+    const { target, store } = await start();
+    store.select('b');
+    await settle();
+    const add = () =>
+      target.querySelector(':scope [data-recipe-detail-mode] [data-recipe-add-to-list]');
+    await click(add());
+    await click(add());
+    assert.deepEqual([store.screen, listOf(store).length], ['shopping', 1]);
   });
 
   it('goes with the character', async () => {

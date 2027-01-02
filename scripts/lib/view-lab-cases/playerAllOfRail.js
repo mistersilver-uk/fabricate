@@ -65,7 +65,11 @@ const MET = {
 const SHORT = {
   recipeId: 'sm-r-allof-short',
   recipeName: 'Wrap a Silvered Axe',
-  steps: [{ selector: `${BAND} [data-choice-band-frame="1"]` }],
+  // Choosing a short option lengthens the notice above, which can move the option off a low window.
+  steps: [
+    { selector: `${BAND} [data-choice-band-frame="1"]` },
+    { selector: `${BAND} [data-choice-band-frame="1"]`, scroll: true },
+  ],
   expectHas: [frame(1, 'short', 'true'), '[data-recipe-blocking]'],
   expectCenterHit: `${BAND} [data-choice-band-frame="1"]`,
 };

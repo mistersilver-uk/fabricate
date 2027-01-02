@@ -5,11 +5,13 @@
   RadioCardGroup, as the Journal draws a stage's routes: each route is a radio card
   labelled by its name, stating its craftability (craftable / missing N / blocked by tools) as a
   status chip and the products it makes as dense list rows, chosen or not. Renders nothing for a
-  single-set recipe.
+  single-set recipe. It sits in a section card like the detail's other sections, headed by a
+  kicker and the optional `hint` the body gives it.
 -->
 <script>
   import Chip from '../../../components/Chip.svelte';
   import Kicker from '../../../components/Kicker.svelte';
+  import IoSection from './IoSection.svelte';
   import ListRow from '../../../components/ListRow.svelte';
   import RadioCardGroup from '../../../components/RadioCardGroup.svelte';
   import { resolveCraftingArt } from '../../../util/craftingArtResolution.js';
@@ -17,7 +19,7 @@
   import { ingredientOptionStatus } from '../../../util/ingredientOptionStatus.js';
   import { statusChipTone } from '../../../util/statusChipTone.js';
 
-  let { sets = [], selectedSetId = null, onChoose = null } = $props();
+  let { sets = [], selectedSetId = null, onChoose = null, hint = '' } = $props();
 
   const uid = $props.id();
   const options = $derived(
@@ -49,10 +51,10 @@
 </script>
 
 {#if multiple}
-  <section class="crafting-set-selector" data-recipe-section="ingredient-sets">
+  {@const title = localize('FABRICATE.App.Crafting.Detail.IngredientSetsTitle')}
+  <IoSection label={title} {hint} section="ingredient-sets">
     <RadioCardGroup
-      legend={localize('FABRICATE.App.Crafting.Detail.IngredientSetsTitle')}
-      legendVisible
+      legend={title}
       {options}
       value={selectedSetId ?? ''}
       groupName={`crafting-route-${uid}`}
@@ -88,5 +90,5 @@
         </div>
       {/snippet}
     </RadioCardGroup>
-  </section>
+  </IoSection>
 {/if}

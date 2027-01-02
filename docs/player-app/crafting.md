@@ -47,9 +47,22 @@ When the window is narrow, one pane shows at a time.
 Opening a recipe then replaces the page with its details, and a **Close recipe** button at the top left brings the page back where you left it.
 The left column, with **All recipes**, **Shopping list** and the recipe filters, becomes a menu that the **Browse** button at the top of the page opens.
 
+## The recipe's header
+
+The top of the pane stays in place while you scroll the rest of the recipe.
+It shows the recipe's name, where it is filed, how long it takes and whether you can craft it, in the same words as its row in the list.
+A recipe that takes no time reads **Instantaneous**, and a recipe you learned recently says how long ago.
+Use **Craft** to make the recipe.
+When you cannot craft it yet, **Craft** is hidden and a notice says what is missing, such as "You need 1 more Steel Ingot", with how many you have or what else is short.
+Choose **Add to shopping list** in that notice to plan for it.
+When only a Tool is missing there is no such button, because you find or borrow a Tool rather than gather it.
+
+Below the description, **Favourite** and **Add to shopping list** do what the star and the cart button do on the recipe's row.
+Once the recipe is on your list, the button reads **On your list**, and pressing it opens the list.
+
 ## Favourite recipes
 
-Press the star on a recipe to make it a favourite, and press it again to remove it.
+Press the star on a recipe, or **Favourite** in its details, to make it a favourite, and press it again to remove it.
 Tick **Favourites** under **Show** in the left column to see only those recipes.
 Favourites belong to the character chosen at the top of the window, so each of your characters has its own.
 Everyone who owns a character shares its favourites.

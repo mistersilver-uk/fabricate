@@ -234,25 +234,24 @@ describe('crafting rows, rendered', () => {
     assert.notEqual(shadows[1].border, shadows[1].accent, 'a resting one does not');
   });
 
-  it('shows the routes legend rather than hiding it visually', async () => {
-    const legend = await tab.evaluate(() => {
-      const node = document.querySelector('[data-case="routes"] fieldset > legend');
-      const { width, height } = node.getBoundingClientRect();
-      const style = getComputedStyle(node);
+  it('heads the routes with a visible kicker, the legend naming the group', async () => {
+    const heading = await tab.evaluate(() => {
+      const kicker = document.querySelector('[data-case="routes"] .fab-kicker');
+      const legend = document.querySelector('[data-case="routes"] fieldset > legend');
+      const { width, height } = kicker.getBoundingClientRect();
       return {
-        text: node.textContent.trim(),
+        kicker: kicker.textContent.trim(),
+        legend: legend.textContent.trim(),
         width,
         height,
-        clip: style.clipPath,
-        position: style.position,
       };
     });
-    assert.equal(legend.text, 'FABRICATE.App.Crafting.Detail.IngredientSetsTitle');
+    const title = 'FABRICATE.App.Crafting.Detail.IngredientSetsTitle';
+    assert.deepEqual([heading.kicker, heading.legend], [title, title]);
     assert.ok(
-      legend.width > 40 && legend.height > 8,
-      `the legend is ${legend.width}x${legend.height}`
+      heading.width > 40 && heading.height > 8,
+      `the kicker is ${heading.width}x${heading.height}`
     );
-    assert.deepEqual([legend.clip, legend.position], ['none', 'static'], 'and is not clipped away');
   });
 
   it('draws the routes as one native radio group that ArrowDown moves and changes', async () => {

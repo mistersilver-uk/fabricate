@@ -45,26 +45,18 @@
 </script>
 
 <div data-recipe-mode="routedByIngredients">
-  <RecipeBodyShell {recipe} {selectedSetId} {onChoose}>
-    {#snippet selectorIntro()}
-      <p class="crafting-routing-hint" data-recipe-section="routing-hint">
-        {localize(
-          isMultiStep
-            ? 'FABRICATE.App.Crafting.Detail.IngredientRoutingHintMultiStep'
-            : 'FABRICATE.App.Crafting.Detail.IngredientRoutingHint'
-        )}
-      </p>
-    {/snippet}
+  <RecipeBodyShell
+    {recipe}
+    {selectedSetId}
+    {onChoose}
+    selectorHint={localize(
+      isMultiStep
+        ? 'FABRICATE.App.Crafting.Detail.IngredientRoutingHintMultiStep'
+        : 'FABRICATE.App.Crafting.Detail.IngredientRoutingHint'
+    )}
+  >
     {#snippet results()}
       <IoTable {craftability} result={routedResult} {onChooseOption} {...rail} />
     {/snippet}
   </RecipeBodyShell>
 </div>
-
-<style>
-  .crafting-routing-hint {
-    margin: 0;
-    font-size: 12px;
-    color: var(--fab-text-muted);
-  }
-</style>

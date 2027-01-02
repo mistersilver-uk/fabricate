@@ -369,7 +369,9 @@ describe('IoTable mounted behavior', () => {
       openSlotId: 'essence-pool',
       onAllocateEssence: (itemKey, units) => calls.push([itemKey, units]),
     });
-    target.querySelector(':scope [data-essence-carrier="Item.prism-1"] [data-stepper-increment]').click();
+    target
+      .querySelector(':scope [data-essence-carrier="Item.prism-1"] [data-stepper-increment]')
+      .click();
     assert.deepEqual(calls.at(-1), ['Item.prism-1', 1]);
   });
 
@@ -423,12 +425,18 @@ describe('IoTable mounted behavior', () => {
         option.querySelector('.crafting-io-name').textContent.trim(),
         option.dataset.ioHeld,
         option.querySelector('.manager-chip').textContent.trim(),
+        Boolean(option.querySelector(':scope .manager-chip i.fa-check')),
+        Boolean(option.querySelector(':scope .manager-chip i.fa-xmark')),
       ]),
       [
-        ['Axe', 'false', 'FABRICATE.App.Crafting.Io.Missing'],
-        ['Saw', 'true', 'FABRICATE.App.Crafting.Io.Have'],
+        ['Axe', 'false', 'FABRICATE.App.Crafting.Io.Missing', false, true],
+        ['Saw', 'true', 'FABRICATE.App.Crafting.Io.Have', true, false],
       ]
     );
+    const vise = target.querySelector(
+      ':scope [data-io-group="tools"] [data-io-satisfied] .manager-chip'
+    );
+    assert.ok(vise.querySelector(':scope i.fa-check'), 'a plain Tool row marks its chip too');
     assert.equal(
       target.querySelectorAll(':scope [data-io-group="tools"] [data-io-tool-group]').length,
       1,
@@ -476,7 +484,9 @@ describe('IoTable mounted behavior', () => {
       }),
     });
 
-    const [have, need] = [...target.querySelectorAll(':scope [data-io-group="essences"] .manager-chip')];
+    const [have, need] = [
+      ...target.querySelectorAll(':scope [data-io-group="essences"] .manager-chip'),
+    ];
     assert.equal(chipToneOf(have), 'positive', 'a satisfied holding still reads as green');
     assert.equal(chipToneOf(need), 'neutral', 'and the requirement beside it is a plain fact');
     assert.ok(have.classList.contains('is-list'), 'both take the browser row scale');
@@ -692,6 +702,6 @@ describe('IoTable mounted behavior', () => {
 
     const chip = target.querySelector(':scope [data-io-group="tools"] .manager-chip');
     assert.equal(chipToneOf(chip), 'danger', 'a missing tool is red');
-    assert.ok(chip.querySelector('i.fa-triangle-exclamation'), 'and keeps its warning glyph');
+    assert.ok(chip.querySelector('i.fa-xmark'), 'and marks it with a cross');
   });
 });

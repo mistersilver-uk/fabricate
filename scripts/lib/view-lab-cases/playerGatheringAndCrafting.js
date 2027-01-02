@@ -1813,6 +1813,43 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/stores\/(?:craftingStore|undoNotice)/,
     ],
   }),
+  // A recipe one component short: the header names it, and its notice carries Add to shopping list
+  // in place of the action row's.
+  playerCase({
+    id: 'player-crafting-detail-shortfall',
+    label: 'Player app - Crafting details naming a shortfall',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'crafting' },
+    steps: [
+      { selector: '.crafting-browser-search input', fill: 'Draw and Chase a Circlet' },
+      { selector: '.crafting-recipe-row[data-recipe-id="jw-r-circlet"]' },
+    ],
+    position: { width: 1100, height: 760 },
+    expectTab: 'crafting',
+    expectSelector:
+      '[data-recipe-detail-mode]:has([data-recipe-filed]):has([data-recipe-favourite])' +
+      ':has([data-recipe-blocking] [data-notice-action] .fa-cart-plus)' +
+      ':not(:has([data-recipe-add-to-list])):not(:has(.crafting-detail-pip))',
+    kinds: ['player', 'crafting'],
+    sourceMatches: [CRAFTING_SHARED, CRAFTING_ROUTED_INGREDIENTS, PLAYER_DETAIL_HEADER],
+  }),
+  // A recipe short of several components: the muted kind reads as information, with its cube.
+  playerCase({
+    id: 'player-crafting-detail-several-short',
+    label: 'Player app - Crafting details of a recipe short of several components',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'crafting' },
+    steps: [{ selector: '.crafting-recipe-row:has([data-status-kind="short"])' }],
+    position: { width: 1100, height: 760 },
+    expectTab: 'crafting',
+    expectSelector:
+      '[data-recipe-detail-mode]:has([data-status-kind="short"])' +
+      ':has([data-recipe-blocking][data-notice-tone="info"] .fa-cube)',
+    kinds: ['player', 'crafting'],
+    sourceMatches: [CRAFTING_SHARED, PLAYER_DETAIL_HEADER],
+  }),
   playerCase({
     id: 'player-crafting-slot-rail',
     label: 'Player app — Crafting slot rail',
@@ -1934,7 +1971,7 @@ export const CASES = Object.freeze([
       },
     ],
     expectSelector:
-      '[data-recipe-header]' +
+      '[data-recipe-detail-mode]' +
       ':has([data-recipe-blocking][data-notice-tone="danger"])' +
       ':has(.player-detail-header-tile [data-crafting-status="missingMaterials"])' +
       ':not(:has([data-crafting-craft]))' +

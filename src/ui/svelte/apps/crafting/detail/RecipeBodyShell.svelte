@@ -1,8 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
   RecipeBodyShell is the shared composition every mode body reuses: the crafting-
-  check card, an optional selector-intro (routing hint), the ingredient set/route
-  selector and a mode-specific results region (passed as the `results` snippet). The last-roll
+  check card, the ingredient set/route selector with an optional hint (the routing hint) and a mode-specific results region (passed as the `results` snippet). The last-roll
   result box is the run summary's, drawn once in the right column. Centralising the layout keeps the four mode body files
   thin (they differ only in their results snippet + mode marker), which avoids the
   duplicated-lines that would otherwise fail the Sonar gate. The craft button lives
@@ -17,7 +16,7 @@
     selectedSetId = null,
     onChoose = null,
     results = null,
-    selectorIntro = null,
+    selectorHint = '',
   } = $props();
 
   const sets = $derived(Array.isArray(recipe?.ingredientSets) ? recipe.ingredientSets : []);
@@ -26,10 +25,7 @@
 
 <div class="crafting-body" data-crafting-body>
   <CraftingCheckCard {check} />
-  {#if selectorIntro}
-    {@render selectorIntro()}
-  {/if}
-  <IngredientSetSelector {sets} {selectedSetId} {onChoose} />
+  <IngredientSetSelector {sets} {selectedSetId} {onChoose} hint={selectorHint} />
   {#if results}
     {@render results()}
   {/if}

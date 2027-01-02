@@ -3,9 +3,7 @@ import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
 
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
-import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
 import { versionedTransitionResult } from '../../src/systems/versionedCommandResults.js';
-import { chipGroundAlpha, themeTokens } from '../helpers/chipPaint.js';
 import { chipToneOf } from '../helpers/chipTone.js';
 import {
   craftability,
@@ -22,7 +20,6 @@ import {
 } from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
-const THEMES = themeTokens(readStylesheet());
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -58,7 +55,7 @@ const MODE_CASES = [
         { id: 'set-b', label: 'Option B', craftability: craftability({ canCraft: false }) },
       ],
     }),
-    expectedSections: ['routing-hint', 'ingredient-sets', 'io'],
+    expectedSections: ['ingredient-sets', 'io'],
   },
   {
     mode: 'routedByCheck',
@@ -108,8 +105,8 @@ describe('RecipeDetail mounted behavior', () => {
       // The header renders for every mode; the body is keyed to the mode token.
       assert.ok(target.querySelector('[data-recipe-header]'), 'shared header rendered');
       assert.ok(
-        target.querySelector('.crafting-detail-mode-chip'),
-        'a non-redacted recipe still shows its mode chip'
+        target.querySelector('[data-recipe-filed]'),
+        'a non-redacted recipe names where it is filed'
       );
       assert.ok(
         target.querySelector(`[data-recipe-detail-mode="${testCase.mode}"]`),
@@ -135,6 +132,10 @@ describe('RecipeDetail mounted behavior', () => {
       assert.ok(
         !scroll.querySelector('[data-crafting-craft]'),
         'the craft primary is not inside the scroll region'
+      );
+      assert.ok(
+        Boolean(scroll.querySelector(':scope > [data-recipe-actions]')),
+        'the action row scrolls with the details'
       );
     });
   }
@@ -252,7 +253,9 @@ describe('RecipeDetail mounted behavior', () => {
       }),
     });
 
-    const tiles = target.querySelectorAll('[data-recipe-section="requirement-rail"] [data-requirement-slot]');
+    const tiles = target.querySelectorAll(
+      '[data-recipe-section="requirement-rail"] [data-requirement-slot]'
+    );
     assert.equal(tiles.length, 2, 'one rail slot per ingredient');
 
     const [sufficient, short] = tiles;
@@ -308,13 +311,29 @@ describe('RecipeDetail mounted behavior', () => {
           },
         ],
         essenceStates: [
-          { type: 'aether', name: 'Aether', icon: 'fa-regular fa-star', need: 1, have: 1, satisfied: true },
-          { type: 'void', name: 'Void', icon: 'not-a-font-awesome-icon', need: 1, have: 0, satisfied: false },
+          {
+            type: 'aether',
+            name: 'Aether',
+            icon: 'fa-regular fa-star',
+            need: 1,
+            have: 1,
+            satisfied: true,
+          },
+          {
+            type: 'void',
+            name: 'Void',
+            icon: 'not-a-font-awesome-icon',
+            need: 1,
+            have: 0,
+            satisfied: false,
+          },
         ],
       }),
     });
 
-    const tiles = target.querySelectorAll('[data-recipe-section="requirement-rail"] [data-requirement-slot]');
+    const tiles = target.querySelectorAll(
+      '[data-recipe-section="requirement-rail"] [data-requirement-slot]'
+    );
     const essenceGlyph = tiles[0].querySelector('[data-medallion="glyph"] i');
     assert.ok(essenceGlyph, 'first-class essence renders an authored glyph, not an image');
     assert.ok(essenceGlyph.classList.contains('fa-heart'));
@@ -332,7 +351,10 @@ describe('RecipeDetail mounted behavior', () => {
     );
     assert.ok(legacyIcons[0].classList.contains('far'), 'legacy icon prefix is normalized');
     assert.ok(legacyIcons[0].classList.contains('fa-star'), 'authored legacy glyph renders');
-    assert.ok(legacyIcons[1].classList.contains('fa-mortar-pestle'), 'unusable legacy icon falls back');
+    assert.ok(
+      legacyIcons[1].classList.contains('fa-mortar-pestle'),
+      'unusable legacy icon falls back'
+    );
     assert.match(target.querySelector('[data-io-group="essences"]').textContent, /Aether/);
     assert.match(target.querySelector('[data-io-group="essences"]').textContent, /Void/);
   });
@@ -406,17 +428,24 @@ describe('RecipeDetail mounted behavior', () => {
     const radios = [...section.querySelectorAll(':scope fieldset input[type="radio"]')];
     assert.equal(radios.length, 2, 'one route radio per option');
     assert.ok(radios[0].name, 'the routes share a group name');
-    assert.ok(radios.every((radio) => radio.name === radios[0].name), 'one group, not two');
+    assert.ok(
+      radios.every((radio) => radio.name === radios[0].name),
+      'one group, not two'
+    );
     assert.equal(section.querySelectorAll(':scope button').length, 0, 'no route is a button');
     const group = section.querySelector(':scope fieldset');
     assert.deepEqual(
       [
         group.classList.contains('fabricate-option-cards'),
-        group.classList.contains('is-legend-visible'),
+        section.querySelector(':scope .fab-kicker')?.textContent.trim(),
         group.querySelector(':scope > legend')?.textContent.trim(),
       ],
-      [true, true, 'FABRICATE.App.Crafting.Detail.IngredientSetsTitle'],
-      'the group writes its `fabricate-option-cards` root and shows its "Ingredient options" legend'
+      [
+        true,
+        'FABRICATE.App.Crafting.Detail.IngredientSetsTitle',
+        'FABRICATE.App.Crafting.Detail.IngredientSetsTitle',
+      ],
+      'the group writes its `fabricate-option-cards` root in a card headed "Ingredient options"'
     );
 
     const cardA = section.querySelector('[data-set-id="set-a"]');
@@ -451,10 +480,17 @@ describe('RecipeDetail mounted behavior', () => {
       assert.equal(rows.length, 1, 'one row per product');
       const [row] = rows;
       assert.equal(row.dataset.listRow, 'dense');
-      assert.equal(row.querySelector('.fabricate-list-row-name').textContent, 'Warding Shield Boss');
+      assert.equal(
+        row.querySelector('.fabricate-list-row-name').textContent,
+        'Warding Shield Boss'
+      );
       assert.equal(row.querySelector('.fabricate-list-row-quantity').textContent, quantity);
       const mark = row.querySelector('[data-medallion="image"]');
-      assert.match(mark.getAttribute('style'), /width: ?22px; ?height: ?22px/, 'the dense row’s mark');
+      assert.match(
+        mark.getAttribute('style'),
+        /width: ?22px; ?height: ?22px/,
+        'the dense row’s mark'
+      );
       assert.ok(mark.querySelector('img'), 'product image');
     }
 
@@ -491,7 +527,9 @@ describe('RecipeDetail mounted behavior', () => {
         selectedSetId: 'set-a',
         craftability: craftability({ canCraft: true }),
       });
-      const radios = target.querySelectorAll(':scope [data-recipe-section="ingredient-sets"] input');
+      const radios = target.querySelectorAll(
+        ':scope [data-recipe-section="ingredient-sets"] input'
+      );
       names.push(...new Set([...radios].map((radio) => radio.name)));
       harness.remount();
     }
@@ -506,7 +544,12 @@ describe('RecipeDetail mounted behavior', () => {
         modeToken: 'routedByIngredients',
         modeLabel: 'Routed by ingredients',
         defaultSetId: 'set-a',
-        result: { items: [{ name: 'STALE default', img: null, qty: 9 }], time: null, timeLabel: null, xp: null },
+        result: {
+          items: [{ name: 'STALE default', img: null, qty: 9 }],
+          time: null,
+          timeLabel: null,
+          xp: null,
+        },
         ingredientSets: [
           {
             id: 'set-a',
@@ -524,7 +567,9 @@ describe('RecipeDetail mounted behavior', () => {
       });
 
     const outputName = (target) =>
-      target.querySelector('[data-io-group="outputs"] .crafting-io-output-name')?.textContent.trim();
+      target
+        .querySelector('[data-io-group="outputs"] .crafting-io-output-name')
+        ?.textContent.trim();
 
     const targetA = await harness.mount({ recipe: routed(), selectedSetId: 'set-a' });
     assert.equal(outputName(targetA), 'Iron Boss', 'Produces follows the selected route (set-a)');
@@ -542,9 +587,15 @@ describe('RecipeDetail mounted behavior', () => {
         modeLabel: 'Routed by ingredients',
         defaultSetId: 'set-a',
         stepCount,
-        result: { items: [{ name: 'Folded Blade', img: null, qty: 1 }], time: null, timeLabel: null, xp: null },
+        result: {
+          items: [{ name: 'Folded Blade', img: null, qty: 1 }],
+          time: null,
+          timeLabel: null,
+          xp: null,
+        },
         ingredientSets: [
           { id: 'set-a', label: 'Fold', craftability: craftability(), products: [] },
+          { id: 'set-b', label: 'Temper', craftability: craftability(), products: [] },
         ],
       });
 
@@ -554,7 +605,9 @@ describe('RecipeDetail mounted behavior', () => {
       );
 
     const hint = (target) =>
-      target.querySelector('[data-recipe-section="routing-hint"]')?.textContent.trim();
+      target
+        .querySelector('[data-recipe-section="ingredient-sets"] .fab-region-heading-hint')
+        ?.textContent.trim();
 
     const multi = await harness.mount({ recipe: routed(2), selectedSetId: 'set-a' });
     assert.deepEqual(outputNames(multi), ['Folded Blade'], 'the terminal product is shown');
@@ -563,7 +616,11 @@ describe('RecipeDetail mounted behavior', () => {
     assert.equal(hint(multi), 'FABRICATE.App.Crafting.Detail.IngredientRoutingHintMultiStep');
 
     const single = await harness.mount({ recipe: routed(1), selectedSetId: 'set-a' });
-    assert.deepEqual(outputNames(single), [], 'a single-step recipe still follows its selected set');
+    assert.deepEqual(
+      outputNames(single),
+      [],
+      'a single-step recipe still follows its selected set'
+    );
     assert.equal(hint(single), 'FABRICATE.App.Crafting.Detail.IngredientRoutingHint');
   });
 
@@ -623,7 +680,10 @@ describe('RecipeDetail mounted behavior', () => {
     const section = tierSection(target);
     const successRow = section.querySelector('[data-tier-success="true"]');
     const failureRow = section.querySelector('[data-tier-success="false"]');
-    assert.ok(successRow.matches('.fab-outcome-tier:not(.is-failure)'), 'success tier is not failed');
+    assert.ok(
+      successRow.matches('.fab-outcome-tier:not(.is-failure)'),
+      'success tier is not failed'
+    );
     assert.ok(failureRow.matches('.fab-outcome-tier.is-failure'), 'failure tier reads as failed');
     assert.ok(successRow.querySelector('.fa-circle-check'), 'success tier states a check glyph');
     assert.ok(failureRow.querySelector('.fa-circle-xmark'), 'failure tier states a cross glyph');
@@ -653,13 +713,19 @@ describe('RecipeDetail mounted behavior', () => {
       'Flawed, Standard, Fine',
       'the collapsed row lists every contributing tier name'
     );
-    assert.equal(rows[0].querySelectorAll('[data-outcome-yield]').length, 1, 'the shared result once');
+    assert.equal(
+      rows[0].querySelectorAll('[data-outcome-yield]').length,
+      1,
+      'the shared result once'
+    );
   });
 
   it('marks "Your roll" on the row a success outcome id was merged into', async () => {
     const target = await mountTiers(COLLAPSED, rolled('t-standard'));
     assert.deepEqual(rolledTiers(target), ['t-flawed'], 'exactly the row Standard merged into');
-    const pill = tierSection(target).querySelector(':scope [data-outcome-rolled] [data-outcome-reached]');
+    const pill = tierSection(target).querySelector(
+      ':scope [data-outcome-rolled] [data-outcome-reached]'
+    );
     assert.equal(pill.textContent.trim(), 'FABRICATE.App.Crafting.Detail.YourRoll');
     harness.remount();
     const own = await mountTiers(COLLAPSED, rolled('t-master'));
@@ -843,11 +909,9 @@ describe('RecipeDetail mounted behavior', () => {
     });
 
     assert.ok(target.querySelector('[data-recipe-teaser]'), 'teaser hint rendered');
-    // The mode chip reveals the crafting mechanism.
-    assert.ok(
-      target.querySelector('.crafting-detail-mode-chip') === null,
-      'no mode chip leaks the crafting mechanism on a discovery teaser'
-    );
+    // A teaser offers no action and states no shortfall.
+    assert.ok(!target.querySelector('[data-recipe-actions]'), 'no action row on a teaser');
+    assert.ok(!target.querySelector('[data-recipe-duration]'), 'and no time leaks');
     // None of the body detail (sections, IO, outcome tiers, craft button) leaks.
     assert.ok(
       target.querySelector('[data-recipe-section]') === null,
@@ -870,7 +934,7 @@ describe('RecipeDetail mounted behavior', () => {
       recipe: fixture,
       selectedSetId: fixture.defaultSetId,
       craftability: fixture.ingredientSets[0].craftability,
-      steps: fixture.steps
+      steps: fixture.steps,
     });
 
     // The multi-step hint strip renders at the top of the step list.
@@ -881,7 +945,16 @@ describe('RecipeDetail mounted behavior', () => {
 
     // One ordered list item per step, each carrying its own materials (INPUTS only).
     const steps = target.querySelectorAll('[data-recipe-section="steps"] ol > [data-recipe-step]');
-    assert.equal([...steps].filter((step) => step.querySelector(':scope > .fabricate-card section[data-recipe-section="consumption-plan"]:not(.fabricate-card, .fab-well)') && !step.querySelector(':scope .fabricate-card .fabricate-card')).length, 2, 'each step is a card holding an unboxed plan, and no card nests in a card');
+    assert.equal(
+      [...steps].filter(
+        (step) =>
+          step.querySelector(
+            ':scope > .fabricate-card section[data-recipe-section="consumption-plan"]:not(.fabricate-card, .fab-well)'
+          ) && !step.querySelector(':scope .fabricate-card .fabricate-card')
+      ).length,
+      2,
+      'each step is a card holding an unboxed plan, and no card nests in a card'
+    );
     // Step 1 lists BOTH of its required materials.
     const stepOneTiles = steps[0].querySelectorAll('[data-requirement-slot]');
     assert.equal(stepOneTiles.length, 2, 'step 1 shows both required materials');
@@ -920,7 +993,7 @@ describe('RecipeDetail mounted behavior', () => {
       craftability: fixture.ingredientSets[0].craftability,
       steps: fixture.steps,
       activeStepId: fixture.activeStepId,
-      rail: { openSlotId: 'essence-pool', chosenGroupIds: [] }
+      rail: { openSlotId: 'essence-pool', chosenGroupIds: [] },
     });
 
     const steps = target.querySelectorAll('[data-recipe-section="steps"] ol > [data-recipe-step]');
@@ -962,7 +1035,7 @@ describe('RecipeDetail mounted behavior', () => {
       steps: fixture.steps,
       activeStepId: fixture.activeStepId,
       displayedStepId: fixture.displayedStepId,
-      rail: {}
+      rail: {},
     });
     const steps = target.querySelectorAll('[data-recipe-section="steps"] ol > [data-recipe-step]');
     // The step projection authors TWO essence requirements.
@@ -982,7 +1055,7 @@ describe('RecipeDetail mounted behavior', () => {
       steps: fixture.steps,
       activeStepId: fixture.activeStepId,
       displayedStepId: fixture.displayedStepId,
-      rail: { readOnly: true }
+      rail: { readOnly: true },
     });
 
     const steps = target.querySelectorAll('[data-recipe-section="steps"] ol > [data-recipe-step]');
@@ -1033,7 +1106,7 @@ describe('RecipeDetail mounted behavior', () => {
       craftability: fixture.ingredientSets[0].craftability,
       steps: fixture.steps,
       activeStepId: fixture.activeStepId,
-      rail: { readOnly: true }
+      rail: { readOnly: true },
     });
 
     const steps = target.querySelectorAll('[data-recipe-step]');
@@ -1059,7 +1132,7 @@ describe('RecipeDetail mounted behavior', () => {
       recipe: fixture,
       selectedSetId: fixture.defaultSetId,
       craftability: fixture.ingredientSets[0].craftability,
-      steps: []
+      steps: [],
     });
     assert.ok(
       target.querySelector('[data-recipe-section="steps"]') === null,
@@ -1104,7 +1177,11 @@ describe('RecipeDetail mounted behavior', () => {
     const blocking = target.querySelector('[data-recipe-blocking]');
     assert.ok(Boolean(blocking), 'blocking notice rendered');
     // The well is a non-blocking `Notice`.
-    assert.equal(blocking.getAttribute('role'), 'status', 'the status role survives the conversion');
+    assert.equal(
+      blocking.getAttribute('role'),
+      'status',
+      'the status role survives the conversion'
+    );
     assert.equal(
       blocking.getAttribute('aria-live'),
       'polite',
@@ -1130,139 +1207,5 @@ describe('RecipeDetail mounted behavior', () => {
       'no craft primary while the materials are missing'
     );
     assert.equal(primaryButtons(target).length, 0, 'and no second-choice primary in its place');
-  });
-
-  it('moves the status onto a thumbnail pip and drops the header badge when uncraftable', async () => {
-    const blocked = recipe({
-      browseStatus: 'missingMaterials',
-      blockingReasons: ['You are missing some required materials.'],
-    });
-    const target = await harness.mount({
-      recipe: blocked,
-      selectedSetId: blocked.defaultSetId,
-      craftability: craftability({ canCraft: false }),
-    });
-
-    const header = target.querySelector('[data-recipe-header]');
-    assert.ok(
-      header.querySelector('.player-detail-header-tile.is-dimmed .crafting-detail-pip'),
-      'error pip overlays the faded thumbnail'
-    );
-    // The pip is the shared icon-only chip at its published default square, not a local disc.
-    const pip = header.querySelector(':scope .crafting-detail-pip > .manager-chip');
-    assert.deepEqual(
-      ['is-icon-only', 'is-solid', 'is-danger'].filter((name) => !pip.classList.contains(name)),
-      []
-    );
-    assert.ok(!pip.classList.contains('is-list') && !pip.classList.contains('is-row'));
-    assert.equal(pip.getAttribute('role'), 'img');
-    assert.match(pip.getAttribute('aria-label'), /Status\.MissingMaterials/);
-    assert.equal(pip.getAttribute('data-crafting-status'), 'missingMaterials');
-    assert.equal(chipGroundAlpha(pip, THEMES), 1, 'opaque over the artwork it covers');
-    assert.ok(
-      header.querySelector('.player-detail-header-meta [data-crafting-status]') === null,
-      'the labelled status badge is dropped in favour of the pip'
-    );
-    // The well is a non-blocking `Notice`.
-    assert.equal(
-      header.querySelector('[data-recipe-blocking]').getAttribute('data-notice-tone'),
-      'danger',
-      'the blocking notice uses the error palette when uncraftable'
-    );
-  });
-
-  // The listing bakes `available`; an override to a short alternative, a short set or a pool
-  // stepped below its need re-evaluates craftability without reloading the listing.
-  it('reads a listed-available recipe the live evaluation refuses as missing materials', async () => {
-    const target = await harness.mount({
-      recipe: recipe({ browseStatus: 'available', blockingReasons: [] }),
-      selectedSetId: recipe().defaultSetId,
-      craftability: craftability({ canCraft: false }),
-    });
-
-    const header = target.querySelector('[data-recipe-header]');
-    assert.equal(primaryButtons(target).length, 0, 'the commit verb is unavailable');
-    assert.ok(
-      !header.querySelector(':scope .player-detail-header-meta [data-crafting-status]'),
-      'so no chip may still say the recipe is ready'
-    );
-    const tile = header.querySelector('.player-detail-header-tile.is-dimmed');
-    assert.ok(Boolean(tile.querySelector('.crafting-detail-pip')), 'the status moves to the pip');
-    assert.equal(
-      tile.querySelector('[data-crafting-status]').getAttribute('data-crafting-status'),
-      'missingMaterials',
-      'which states the live status, not the listed one'
-    );
-    const notice = header.querySelector('[data-recipe-blocking]');
-    assert.equal(notice.getAttribute('data-notice-tone'), 'danger');
-    assert.ok(
-      notice.textContent.includes('FABRICATE.App.Crafting.Blocking.MissingMaterials'),
-      'and the absent primary is explained in words'
-    );
-  });
-
-  it('leads the callout with the live shortfall when the authority also refuses', async () => {
-    const target = await harness.mount({
-      recipe: recipe({ browseStatus: 'available', blockingReasons: [] }),
-      selectedSetId: recipe().defaultSetId,
-      craftability: craftability({ canCraft: false }),
-      authorityRefusal: 'No GM is connected.',
-    });
-    const text = target.querySelector('[data-recipe-blocking]').textContent;
-    const shortfall = text.indexOf('Blocking.MissingMaterials');
-    assert.ok(
-      shortfall !== -1 && shortfall < text.indexOf('No GM is connected.'),
-      'the blocker the player can act on comes first'
-    );
-  });
-
-  // No craftability is no evaluation, as on the no-actor view: no readiness claim, no shortfall
-  // claim, and no commit verb.
-  it('claims neither readiness nor a shortfall when nothing evaluated the recipe', async () => {
-    const target = await harness.mount({
-      recipe: recipe({ browseStatus: 'available', blockingReasons: [] }),
-      selectedSetId: recipe().defaultSetId,
-      craftability: null,
-    });
-
-    const header = target.querySelector('[data-recipe-header]');
-    assert.equal(primaryButtons(target).length, 0, 'no commit verb without a craftable reading');
-    assert.ok(!header.querySelector('[data-crafting-status]'), 'no ready chip and no status pip');
-    assert.ok(!header.querySelector('.crafting-detail-pip'));
-    assert.ok(!header.querySelector('[data-recipe-blocking]'), 'and no invented shortfall');
-    assert.ok(Boolean(header.querySelector('.crafting-detail-mode-chip')), 'the facts remain');
-  });
-
-  it('keeps the labelled status badge (no pip) for a craftable recipe', async () => {
-    const target = await harness.mount({
-      recipe: recipe({ browseStatus: 'available' }),
-      selectedSetId: recipe().defaultSetId,
-      craftability: craftability(),
-    });
-
-    const header = target.querySelector('[data-recipe-header]');
-    assert.ok(
-      header.querySelector('.player-detail-header-meta [data-crafting-status]'),
-      'craftable recipe keeps the labelled status badge'
-    );
-    assert.ok(
-      header.querySelector('.crafting-detail-pip') === null,
-      'no thumbnail pip when craftable'
-    );
-  });
-
-  it('draws that badge as the shared chip, in the tone the map routes it to', async () => {
-    // `AVAILABLE` returns `tone: 'success'`.
-    const target = await harness.mount({
-      recipe: recipe({ browseStatus: 'available' }),
-      selectedSetId: recipe().defaultSetId,
-      craftability: craftability(),
-    });
-
-    const chip = target.querySelector('.player-detail-header-meta [data-crafting-status]');
-    assert.ok(chip.classList.contains('manager-chip'), 'the badge IS the shared chip now');
-    assert.equal(chipToneOf(chip), 'positive', 'and an available recipe still reads as green');
-    assert.ok(chip.classList.contains('is-list'), 'at the browser row scale');
-    assert.ok(chip.textContent.trim().length > 0, 'the detail header keeps its label');
   });
 });

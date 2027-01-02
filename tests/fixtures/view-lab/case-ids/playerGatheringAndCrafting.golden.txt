@@ -92,6 +92,8 @@ player-crafting-essence-shopping
 player-crafting-shopping-empty
 player-crafting-shopping-filled
 player-crafting-undo-shopping
+player-crafting-detail-shortfall
+player-crafting-detail-several-short
 player-crafting-slot-rail
 player-crafting-chooser-open
 player-crafting-stack-picker

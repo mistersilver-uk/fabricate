@@ -541,7 +541,7 @@ describe('CraftingView mounted behavior', () => {
         !header.querySelector(':scope .player-detail-header-meta [data-crafting-status]'),
         'and no chip that still reads Ready to craft'
       );
-      const notice = header.querySelector('[data-recipe-blocking]');
+      const notice = target.querySelector('[data-recipe-blocking]');
       assert.equal(notice.getAttribute('data-notice-tone'), 'danger');
       assert.ok(notice.textContent.includes('FABRICATE.App.Crafting.Blocking.MissingMaterials'));
       assert.ok(!notice.hasAttribute('data-recipe-authority-blocked'));

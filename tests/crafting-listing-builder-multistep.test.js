@@ -362,6 +362,26 @@ test('does not project stale recipe-level duration for an explicit one-step reci
 
   assert.equal(explicit.getExecutionSteps()[0].timeRequirement.minutes, 30);
   assert.equal(model.duration, null, 'the stale recipe-level 9 hr duration is not advertised');
+  assert.equal(model.instant, false, 'and a time the listing does not read is never instant');
+});
+
+test('marks a recipe instant only where its time is read and is zero', () => {
+  const recipe = (timeRequirement) =>
+    new Recipe({
+      id: 'recipe-instant',
+      name: 'Rope',
+      craftingSystemId: 'sys-survival',
+      complex: false,
+      timeRequirement,
+      ingredientSets: [ingredientSet('set-rope', [{ componentId: 'c-cloth', quantity: 3 }])],
+      resultGroups: [{ id: 'rg', name: 'Rope', results: [{ componentId: 'c-tent', quantity: 1 }] }],
+    });
+  const items = () => [new FakeItem('Cloth Scrap', 3)];
+  const zero = { minutes: 0, hours: 0, days: 0, months: 0, years: 0 };
+  assert.equal(buildOne({ recipe: recipe(zero), items: items() }).instant, true);
+  assert.equal(buildOne({ recipe: recipe({ ...zero, hours: 1 }), items: items() }).instant, false);
+  const off = simpleSystem({ requirements: { time: { enabled: false } } });
+  assert.equal(buildOne({ system: off, recipe: recipe(zero), items: items() }).instant, false);
 });
 
 test('suppresses authored recipe and step durations when time requirements are disabled', () => {
@@ -427,6 +447,7 @@ test('teaser redaction: steps[] and detail are redacted for a non-GM teaser', ()
   });
   assert.deepEqual(model.steps, [], 'no step data leaks on a teaser');
   assert.equal(model.duration, null, 'no aggregate or recipe duration leaks on a teaser');
+  assert.equal(model.instant, false, 'nor that it takes no time');
   assert.equal('time' in model.result, false, 'duration is not smuggled through terminal result');
   assert.equal(model.browseStatus, 'discovery');
 });

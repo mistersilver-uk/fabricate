@@ -151,4 +151,24 @@ export function craftingRowStatus(recipe) {
   return { kind: String(recipe?.browseStatus ?? ''), tone, icon };
 }
 
+/**
+ * The details pane's sentence for what a recipe short of materials lacks, or `null` where the gap
+ * names nothing more than "missing materials" already says.
+ */
+export function craftingShortfallLabel(gap) {
+  const { kind, count, name, quantity } = gap ?? {};
+  if (kind === REQUIREMENT_GAP_KIND.COMPONENT && name)
+    return { key: 'FABRICATE.App.Crafting.Shortfall.Component', data: { quantity, name } };
+  if (kind === REQUIREMENT_GAP_KIND.COMPONENTS)
+    return { key: 'FABRICATE.App.Crafting.Shortfall.Components', data: { count } };
+  if (kind === REQUIREMENT_GAP_KIND.ESSENCE && count === 1 && name)
+    return { key: 'FABRICATE.App.Crafting.Shortfall.Essence', data: { name } };
+  if (kind === REQUIREMENT_GAP_KIND.TOOL)
+    return name
+      ? { key: 'FABRICATE.App.Crafting.Shortfall.Tool', data: { name } }
+      : { key: 'FABRICATE.App.Crafting.Shortfall.ToolAnyOf' };
+  if (kind === REQUIREMENT_GAP_KIND.TOOLS) return { key: 'FABRICATE.App.Crafting.Shortfall.Tools' };
+  return null;
+}
+
 export { STATUS_PRESENTATION as CRAFTING_RECIPE_STATUS_PRESENTATION };

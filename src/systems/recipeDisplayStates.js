@@ -181,7 +181,7 @@ export function resolveIngredientVisual(
     const matchingItem =
       consumedItem ||
       (availableItems || []).find((item) => deps.matchesItem(recipe, ingredient, item));
-    return { componentId: null, name, img: materialImg(matchingItem?.img) };
+    return { componentId: null, name, img: materialImg(matchingItem?.img), isTag: true };
   }
 
   if (match?.type === 'currency') {
@@ -424,9 +424,11 @@ function buildEssenceOptionChoice(recipe, deps, group, option, optionIndex, cont
  * keyed by. */
 function allOfPartCard(recipe, deps, part, index, context) {
   const { availableItems, affordCurrency, currencyUnits } = context;
+  const { componentId, isTag } = resolveIngredientVisual(recipe, deps, part);
   return {
     ...buildOptionChoice(recipe, deps, part, index, availableItems, affordCurrency, currencyUnits),
-    componentId: resolveIngredientVisual(recipe, deps, part).componentId ?? null,
+    componentId: componentId ?? null,
+    ...(isTag && { isTag }),
     description: resolveIngredientDescription(recipe, deps, part),
   };
 }

@@ -18,7 +18,7 @@ The list stays as you left it while you switch pages and after you craft.
 
 ## Plan a set of crafts
 
-1. In the recipe list, choose the cart button on a recipe, labelled **Add to shopping list**.
+1. In the recipe list, choose the cart button on a recipe, labelled **Add to shopping list**, or choose **Add to shopping list** in the recipe's details.
 2. On the **Shopping list** page, set how many of each recipe to plan with the **−** and **+** buttons, or type a number up to 99.
 3. Choose the **×** on a recipe to take it off, or **Clear list** to empty the list.
 4. Choose a recipe's name to open its details beside the list.

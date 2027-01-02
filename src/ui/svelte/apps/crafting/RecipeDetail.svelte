@@ -63,6 +63,16 @@
     // The localized versioned-run authority refusal, or '' when the authority is available.
     // Read by the HEADER alone, but declared here because this dispatcher is the only route to it.
     authorityRefusal = '',
+    // The header's own reads and actions: the library row's summary and the world clock, this
+    // character's favourite and shopping list, and the actions, each given the recipe's id.
+    summary = null,
+    worldClock = null,
+    favourite = false,
+    favouriteLocked = false,
+    inShoppingList = false,
+    onToggleFavourite = null,
+    onAddToShoppingList = null,
+    onOpenShoppingList = null,
   } = $props();
 
   const redacted = $derived(recipe?.redaction?.redacted === true);
@@ -150,31 +160,37 @@
       primaryIcon={primary.icon}
       primaryHook={primary.hook}
       choiceReason={redacted ? '' : choiceBandReason(craftability)}
-    />
-    {#if !redacted}
-      <div class="crafting-detail-body" data-crafting-detail-scroll>
-        <Body
-          {recipe}
-          {selectedSetId}
-          {craftability}
-          {rollResult}
-          {onChoose}
-          {onChooseOption}
-          {progressiveStages}
-          {canReorderStages}
-          {stageAnnouncement}
-          {onReorderStage}
-          {onReorderStageSettled}
-          {stageOrderCustom}
-          stageOrderBusy={busy}
-          {onResetStageOrder}
-          {steps}
-          {rail}
-          {activeStepId}
-          {displayedStepId}
-        />
-      </div>
-    {/if}
+      craftability={redacted ? null : craftability}
+      {summary}
+      {worldClock}
+      {favourite}
+      {favouriteLocked}
+      {inShoppingList}
+      {onToggleFavourite}
+      {onAddToShoppingList}
+      {onOpenShoppingList}
+    >
+      <Body
+        {recipe}
+        {selectedSetId}
+        {craftability}
+        {rollResult}
+        {onChoose}
+        {onChooseOption}
+        {progressiveStages}
+        {canReorderStages}
+        {stageAnnouncement}
+        {onReorderStage}
+        {onReorderStageSettled}
+        {stageOrderCustom}
+        stageOrderBusy={busy}
+        {onResetStageOrder}
+        {steps}
+        {rail}
+        {activeStepId}
+        {displayedStepId}
+      />
+    </RecipeDetailHeader>
   </div>
 {/if}
 
@@ -188,14 +204,6 @@
     padding: var(--fab-space-4);
     box-sizing: border-box;
     overflow: hidden;
-  }
-
-  /* The detail content scrolls here; the header above it, with the Craft primary, stays fixed. */
-  .crafting-detail-body {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    padding-right: var(--fab-space-2xs);
   }
 
   /* The caller-owned wrapper for the no-selection panel: the fill, the centring and the inset

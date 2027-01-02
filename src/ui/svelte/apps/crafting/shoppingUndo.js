@@ -18,7 +18,7 @@ const sameList = (before, after) =>
 /**
  * The shopping list's mutations, each announcing itself with an Undo.
  * `read` answers the view's facts: `screen()` and `nameOf(id)`; `showList()` opens the
- * list page and `focusAfter(id, options)` lands focus on the best row for a recipe.
+ * list page, which the returned `showList` also does, and `focusAfter(id, options)` lands focus on the best row for a recipe.
  */
 export function createShoppingUndo({ store, notice, localize, read, showList, focusAfter }) {
   const restore = (before) => () => {
@@ -57,6 +57,7 @@ export function createShoppingUndo({ store, notice, localize, read, showList, fo
   }
 
   return {
+    showList,
     add(recipeId) {
       const before = copy(store.shoppingEntries);
       store.addToShoppingList(recipeId, 1);

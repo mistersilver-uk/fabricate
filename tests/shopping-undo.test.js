@@ -75,6 +75,12 @@ describe('the shopping list undo', () => {
     assert.deepEqual(opened, ['list']);
   });
 
+  it('opens the list on its own, as On your list does, announcing nothing', () => {
+    const { api, shown, opened } = setup({ entries: ORDERED.slice(0, 1) });
+    api.showList();
+    assert.deepEqual([opened, shown.length], [['list'], 0]);
+  });
+
   const short = (name, missing) => ({
     key: name,
     name,

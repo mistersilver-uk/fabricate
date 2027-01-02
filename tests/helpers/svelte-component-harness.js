@@ -798,6 +798,7 @@ export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/craftingRecipeStatus.js',
   'src/ui/svelte/apps/crafting/shoppingRows.js',
   'src/ui/svelte/apps/crafting/shoppingUndo.js',
+  'src/ui/svelte/apps/crafting/recipeShortfall.js',
   'src/ui/svelte/util/shoppingListAggregator.js',
   'src/systems/essenceAmountLabel.js',
   'src/utils/localizeWithFallback.js',
@@ -861,6 +862,7 @@ export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   // The canonical summary projection, reading held quantities from the pass snapshot.
   'src/ui/presenters/summaryProjection.js',
   'src/ui/presenters/recipeLearnedWorld.js',
+  'src/ui/presenters/recipeDuration.js',
   'src/ui/presenters/summaryToolPresence.js',
   'src/utils/componentCategories.js',
   // The one implementation behind both category shims; imports nothing.

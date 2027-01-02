@@ -170,3 +170,15 @@ for (const [key, hook, callback] of KINDS) {
     });
   });
 }
+
+describe('Notice action icon', () => {
+  it('draws a hidden glyph before the label, and none without one', async () => {
+    const { target } = await mount({ action: { label: 'Add', icon: 'fas fa-cart-plus' } });
+    const node = target.querySelector('[data-notice-action]');
+    const glyph = node.querySelector(':scope > i.fa-cart-plus');
+    assert.ok(glyph && glyph.getAttribute('aria-hidden') === 'true');
+    assert.equal(node.textContent.trim(), 'Add', 'the label stays the name');
+    await update({ action: { label: 'Add' } });
+    assert.ok(!node.querySelector(':scope > i'), 'no glyph without an icon');
+  });
+});
