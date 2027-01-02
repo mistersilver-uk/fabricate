@@ -18,6 +18,7 @@ import {
   selectLearnerActorIds,
 } from '../../utils/recipeDeleteImpact.js';
 import { recipeReferencesEssence } from '../../utils/recipeEssenceReferences.js';
+import { pruneGroupSubjectIds } from '../groupCheck/groupSubjectIds.js';
 import { ALL_INVALIDATION_DOMAINS } from '../invalidationDomains.js';
 import { pruneComponentRules } from '../iterativeComponentRuleReferences.js';
 import { MUTATION_CLEANUP_PASSES, runGatedMutationCleanup } from '../mutationCleanupComposition.js';
@@ -321,12 +322,14 @@ export async function deleteRecipeSet(io, system, recipeIds, options = {}) {
     entry.definition.recipeIds = io.normalizeMembershipRecipeIds(entry.recipeIds);
   }
   const recipeItemsRewritten = plan.prunes.length;
-  if (recipeItemsRewritten > 0) {
+  const groupPrune = pruneGroupSubjectIds(system, 'crafting', doomedIds);
+  if (recipeItemsRewritten > 0 || groupPrune.changed) {
     // `recipeIds` is an indexed field rewritten in place, so the retained index needs the advance.
     advanceDefinitionRevision(system.recipeItemDefinitions);
     try {
-      await io.saveSystems({ put: system, domains: RECIPE_ITEM_FACTS });
+      await io.saveSystems({ put: system, domains: groupPrune.domainsWith(RECIPE_ITEM_FACTS) });
     } catch (error) {
+      groupPrune.restore();
       // Restore the live definitions before rethrowing, so this client never shows a prune the
       // world did not receive.
       for (const [definition, recipeIds] of membershipRestore) definition.recipeIds = recipeIds;
@@ -339,10 +342,10 @@ export async function deleteRecipeSet(io, system, recipeIds, options = {}) {
   // `RecipeVisibilityService.cleanupLearnedRecipes`.
   await io.recipeManager().cleanupOrphanedRecipeFlags?.({ removedRecipeIds: outcome.recipeIds });
 
-  if (recipeItemsRewritten > 0 && options.notifySystems !== false) io.notifySystemsChanged();
+  const systemRewritten = recipeItemsRewritten > 0 || groupPrune.changed;
+  if (systemRewritten && options.notifySystems !== false) io.notifySystemsChanged();
   if (options.emitChange !== false) {
-    // The singular `{recipeId}` payload widened to the id set; the singular key is also emitted
-    // for a one-id set, so the payload shape matches `RecipeManager.deleteRecipe`'s.
+    // A one-id set also carries the singular key, matching `RecipeManager.deleteRecipe`'s payload.
     const details = { action: 'delete', recipeIds: outcome.recipeIds };
     if (outcome.recipeIds.length === 1) details.recipeId = outcome.recipeIds[0];
     io.recipeManager().notifyRecipesChanged?.(details);
@@ -458,6 +461,7 @@ export async function deleteComponentSet(io, systemId, componentIds) {
   system.essenceDefinitions = essenceDefinitions; // ratchet-exempt(world-scope): writer
   system.essences = essenceDefinitions.map((def) => def.id);
   pruneComponentRules(system, removedIdSet);
+  const groupPrune = pruneGroupSubjectIds(system, 'salvage', removedIds);
 
   const { recipesUpdated, recipesDisabled } = await io.stripComponentsFromRecipes(
     systemId,
@@ -469,7 +473,7 @@ export async function deleteComponentSet(io, systemId, componentIds) {
     await io.cleanupSalvageRunsForComponent(componentId, systemId);
   }
 
-  await io.saveSystems({ put: system, domains: ESSENCE_FACTS });
+  await io.saveSystems({ put: system, domains: groupPrune.domainsWith(ESSENCE_FACTS) });
   // Planned after the write resolves, so a membership written during it is read too.
   const membershipsParted = await pruneComponentMemberships(io, systemId, removedIds);
 

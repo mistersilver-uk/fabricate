@@ -555,6 +555,24 @@ describe('the resolution-mode migration calls the SET form once', () => {
     // it rather than clobbering it.
     assert.deepEqual(persistedMembership(fixture, 'book-a'), []);
   });
+
+  it('prunes a deleted recipe from the group check subjectsOff in the same system write', async () => {
+    const system = systemData({ resolutionMode: 'routed', definitions: [] });
+    system.craftingCheck = { group: { level: 'optional', subjectsOff: ['doomed-1', 'kept'] } };
+    const fixture = makeFixture({ recipes: [multiSetRecipeData('doomed-1')], system });
+
+    await fixture.manager.updateSystem(SYSTEM_ID, { resolutionMode: 'simple' });
+
+    assert.deepEqual(fixture.persistedRecipeIds(), []);
+    assert.deepEqual(fixture.persistedSystem().craftingCheck.group.subjectsOff, ['kept']);
+    const recipesWriteAt = fixture.env.writes.findIndex(
+      (write) => write.key === SETTING_KEYS.RECIPES
+    );
+    const systemWritesAfter = fixture.env.writes
+      .slice(recipesWriteAt)
+      .filter((write) => write.key === SETTING_KEYS.CRAFTING_SYSTEMS).length;
+    assert.equal(systemWritesAfter, 1);
+  });
 });
 
 describe('the routed callers', () => {

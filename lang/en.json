@@ -12955,6 +12955,11 @@
       "Disambiguation": {
         "Suffix": "{name} (id: {hint})"
       }
+    },
+    "Group": {
+      "Refusal": {
+        "Required": "This needs a group check."
+      }
     }
   }
 }
