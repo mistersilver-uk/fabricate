@@ -248,7 +248,7 @@ export const LAB_BLIND_GATHERING_RUN_ID = 'lab-gathering-blind-waiting';
  * @param {object} [extra] Additional fields (timeGate, lastCheckResult, failureReason).
  * @returns {object} A step state.
  */
-function step(index, status, extra = {}) {
+export function step(index, status, extra = {}) {
   return {
     index,
     status,
@@ -268,7 +268,7 @@ function step(index, status, extra = {}) {
 }
 
 /** One persisted-shape crafting run, from its run `config`. */
-function craftingRun({
+export function craftingRun({
   id,
   actorUuid,
   userId,

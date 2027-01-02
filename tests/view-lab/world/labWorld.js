@@ -15,6 +15,7 @@ import {
 } from './labContent.js';
 import { seedCheckPreviewState } from './labCheckPreviews.js';
 import { DISCLOSURE_RESULT_ROW_STATES, seedDisclosureWorld } from './labDisclosure.js';
+import { RECENT_CRAFTS_RESULT_ROW_STATES, seedRecentCrafts } from './labRecentCrafts.js';
 import {
   holdGatheringModeUpgrade,
   restoreNonRegeneratingPoolAfterBoot,
@@ -490,6 +491,7 @@ const RESULT_ROW_STATES = Object.freeze({
   'reward-group-rolled': seedRewardGroupRolled,
   ...ALL_OF_RESULT_ROW_STATES,
   ...DISCLOSURE_RESULT_ROW_STATES,
+  ...RECENT_CRAFTS_RESULT_ROW_STATES,
   'reward-tiers': seedRewardTiers,
   'routed-shared': seedRoutedShared,
   'routed-shared-long': seedRoutedSharedLong,
@@ -1392,6 +1394,12 @@ export async function buildLabWorld({
       tasks: content.gatheringConfig.tasks,
       journalCaseState,
       systems: content.systems,
+    });
+    seedRecentCrafts(runContainers, {
+      actor: journalActor,
+      recipes: allRecipes,
+      state: resultRowState,
+      now: Number(fabricate.getWorldTime?.() ?? LAB_WORLD_TIME),
     });
     installLabRunStates(journalActor, runContainers);
     if (journalCaseState) {

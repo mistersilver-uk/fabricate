@@ -68,6 +68,7 @@ import { CASES as playerBackCases } from './view-lab-cases/playerBack.js';
 import { CASES as playerCraftingFiltersCases } from './view-lab-cases/playerCraftingFilters.js';
 import { CASES as playerCraftingScopesCases } from './view-lab-cases/playerCraftingScopes.js';
 import { CASES as playerCraftingWorkshopCases } from './view-lab-cases/playerCraftingWorkshop.js';
+import { CASES as playerRecentCraftsCases } from './view-lab-cases/playerRecentCrafts.js';
 import { CASES as playerGatheringAndCraftingCases } from './view-lab-cases/playerGatheringAndCrafting.js';
 import { CASES as playerGatheringBiomeTermsCases } from './view-lab-cases/playerGatheringBiomeTerms.js';
 import { CASES as playerGatheringChipsCases } from './view-lab-cases/playerGatheringChips.js';
@@ -242,6 +243,7 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('playerCraftingFilters', playerCraftingFiltersCases),
   caseFile('playerCraftingScopes', playerCraftingScopesCases),
   caseFile('playerCraftingWorkshop', playerCraftingWorkshopCases),
+  caseFile('playerRecentCrafts', playerRecentCraftsCases),
   caseFile('coverageMatrix', coverageMatrixCases),
   caseFile('canvasInteractables', canvasInteractablesCases),
   caseFile('managerRecipePreview', managerRecipePreviewCases),
