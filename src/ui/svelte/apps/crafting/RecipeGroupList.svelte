@@ -185,7 +185,6 @@
   </div>
 {/snippet}
 
-<!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
   {...rest}
   class={['crafting-group-scroller', extraClass, { 'is-columns': columns && !grouped }]}

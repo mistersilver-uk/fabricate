@@ -72,7 +72,7 @@ const topCategoryOf = (summary) => {
 export function resolveGroup(group, summaries, systems = []) {
   const chosen = LIBRARY_GROUPS.includes(group) ? group : 'auto';
   const resolved = chosen === 'auto' ? automaticGroup() : chosen;
-  if (resolved === 'category' && !summaries.some((item) => topCategoryOf(item) !== GENERAL)) {
+  if (resolved === 'category' && summaries.every((item) => topCategoryOf(item) === GENERAL)) {
     return 'none';
   }
   if (resolved === 'system' && systems.length < 2) return 'none';

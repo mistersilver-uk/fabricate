@@ -53,9 +53,15 @@ function arrangementOf(group, folds = [], sort = 'name') {
     group,
     folds,
     calls,
-    setSort: (value) => calls.push(['sort', value]),
-    setGroup: (value) => calls.push(['group', value]),
-    setFolded: (key, folded) => calls.push(['fold', key, folded]),
+    setSort: (value) => {
+      calls.push(['sort', value]);
+    },
+    setGroup: (value) => {
+      calls.push(['group', value]);
+    },
+    setFolded: (key, folded) => {
+      calls.push(['fold', key, folded]);
+    },
   };
 }
 
