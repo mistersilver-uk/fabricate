@@ -4,7 +4,7 @@
  * or forces disadvantage on it; without one the roller runs untouched.
  */
 import { stripRetiredModifierPlaceholder } from '../../utils/craftingCheckExpression.js';
-import { numberOrNull } from '../../utils/scalars.js';
+import { reportedVisibility } from '../checkRollOutput.js';
 import { actorRollData } from '../checkTarget.js';
 import { namedPoolRefusal } from '../countCheck.js';
 import { countRollReport } from '../countDisplayEvidence.js';
@@ -16,7 +16,8 @@ import { forcedDisadvantageApplies, forcedDisadvantageRule } from './forcedDisad
  * Settles one roll. `group` is `{ replacesRoll?: { total, diceGroups?, targetDelta?, zeroPool? },
  * forceDisadvantage? }`, and `replacesRoll` wins. `roll(options)` is the roller without group
  * handling, called at most once; a replaced result posts nothing, hands nothing back and buys no
- * dice. A forced roll answers `groupDisadvantage`, false when the check cannot take it.
+ * dice. A made forced roll answers `groupDisadvantage`: true only when the check can take it and
+ * the roll is interactive, because a non-interactive roll ignores the forced decision.
  */
 export async function settleGroupRolled({ group, evaluation, formula, options = {}, roll, actor }) {
   if (!group) return roll(options);
@@ -33,7 +34,24 @@ export async function settleGroupRolled({ group, evaluation, formula, options = 
     rollDecision: { ...options.rollDecision, advantage: applies ? 'disadvantage' : null },
   });
   if (!rolled?.engine || rolled.cancelled || rolled.refusal) return rolled;
-  return { ...rolled, groupDisadvantage: applies };
+  return { ...rolled, groupDisadvantage: applies && options.interactive === true };
+}
+
+/** `{ groupDisadvantage }` for a graded result whose roll was forced, else nothing. */
+export function groupRollEvidence(rolled) {
+  const flag = rolled?.groupDisadvantage;
+  return typeof flag === 'boolean' ? { groupDisadvantage: flag } : {};
+}
+
+/** What a runner's graded result reports of its roll: its visibility and any forced group roll. */
+export function reportedRoll(rolled) {
+  return { ...reportedVisibility(rolled), ...groupRollEvidence(rolled) };
+}
+
+/** A finite number, or a `TypeError`: a combined result that is not one is a caller defect. */
+function finiteOrThrow(value, field) {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  throw new TypeError(`A combined group result needs a finite ${field}`);
 }
 
 /**
@@ -45,14 +63,16 @@ export function targetDeltaFor(anchor, grading, desiredTarget) {
 }
 
 /**
- * A combined result in the shape the graders read. A summed roll-under delta is evidenced as one
- * `group` benefit term; a count result takes its policy from the actor's resolved pool.
+ * A combined result in the shape the graders read. A missing `targetDelta` is 0, and a summed
+ * roll-under delta is evidenced as one `group` benefit term; a count result takes its policy from
+ * the rolling actor's resolved pool, and is refused when that pool cannot resolve.
  */
 function replacedRoll(replaces, { evaluation, options, actor }) {
-  const targetDelta = numberOrNull(replaces.targetDelta) ?? 0;
+  const targetDelta =
+    replaces.targetDelta == null ? 0 : finiteOrThrow(replaces.targetDelta, 'targetDelta');
   const rolled = {
     engine: true,
-    total: numberOrNull(replaces.total) ?? 0,
+    total: finiteOrThrow(replaces.total, 'total'),
     diceGroups: Array.isArray(replaces.diceGroups) ? replaces.diceGroups : [],
     resolvedFormula: null,
     modifierPlacement: { targetDelta },

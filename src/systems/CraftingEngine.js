@@ -6507,7 +6507,6 @@ export class CraftingEngine {
     // Tool bonuses append first, then any group help, and the modifier term after, as in crafting.
     const preparedTools = await this._prepareSalvageBonuses(simple, run, evaluation);
     const { formula } = preparedTools;
-    const { craftingModifier = null } = run;
     const result = await runFormulaPassFail({
       formula,
       dc,
@@ -6516,7 +6515,7 @@ export class CraftingEngine {
       triggers: simple.checkBreakage?.triggers,
       actor,
       label: 'Salvage',
-      craftingModifier,
+      craftingModifier: run.craftingModifier ?? null,
       rollOptions: checkRollOptions(
         this._salvageRollOptions({
           ...run,
@@ -6542,13 +6541,12 @@ export class CraftingEngine {
     if (refusal) return checkTargetRefusal(refusal.reason, 'Salvage', refusal);
     const preparedTools = await this._prepareSalvageBonuses(progressive, run, evaluation);
     const { formula } = preparedTools;
-    const { craftingModifier = null } = run;
     const result = await runFormulaProgressive({
       formula,
       triggers: progressive.checkBreakage?.triggers,
       actor,
       label: 'Salvage',
-      craftingModifier,
+      craftingModifier: run.craftingModifier ?? null,
       // No `dc`: progressive has none, and the prompt must show no DC chip.
       rollOptions: checkRollOptions(
         this._salvageRollOptions({ ...run, actor, component, evaluation, formula }),
@@ -6559,11 +6557,8 @@ export class CraftingEngine {
     return this._markEngineEvaluated(result);
   }
 
-  /**
-   * The salvage routed check: the total maps to an outcome tier whose name feeds
-   * `component.salvage.outcomeRouting`; a per-component `dcOverride` shifts every relative
-   * threshold. Delegates to {@link runFormulaRouted}.
-   */
+  /** Salvage routed check via {@link runFormulaRouted}: the total maps to a tier whose name feeds
+   * `component.salvage.outcomeRouting`; a `dcOverride` shifts every relative threshold. */
   async _runSalvageRoutedCheck(routed, component, actor, run = {}) {
     const target = this._resolveSalvageTarget(routed, component, actor);
     if (!target.ok) return checkTargetRefusal(target.reason, 'Salvage', target);
@@ -6571,7 +6566,6 @@ export class CraftingEngine {
     const evaluation = activeCheckEvaluation(routed);
     const preparedTools = await this._prepareSalvageBonuses(routed, run, evaluation);
     const { formula } = preparedTools;
-    const { craftingModifier = null } = run;
     const result = await runFormulaRouted({
       formula,
       dc,
@@ -6583,7 +6577,7 @@ export class CraftingEngine {
       triggers: routed.checkBreakage?.triggers,
       actor,
       label: 'Salvage',
-      craftingModifier,
+      craftingModifier: run.craftingModifier ?? null,
       // Clamp a below-lowest total to the closest tier, as crafting does.
       clampToNearest: true,
       rollOptions: checkRollOptions(

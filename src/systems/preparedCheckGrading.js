@@ -71,8 +71,8 @@ export function preparedRollOptions(
     evaluation,
     advantage,
     speaker: preparation?.speaker ?? config.speaker ?? null,
-    // The GM's own preparation alone carries `group`; no public descriptor holds it.
-    ...(config.group && { group: config.group }),
+    // Only the preparation's own decision policy carries `group`; a check config's settings never do.
+    ...(preparation?.decisionPolicy?.group && { group: preparation.decisionPolicy.group }),
     ...preparedCountOptions(count, { secret, kind, type: config.type }),
     // A pass/fail roll names its final target; a secret one never carries it.
     ...(kind === 'simple' && !secret && { flavorTarget: anchor }),
