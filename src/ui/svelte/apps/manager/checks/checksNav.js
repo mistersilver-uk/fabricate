@@ -96,8 +96,11 @@ function countFor(issueCounts, id) {
  * @param {Record<string, number>} [args.issueCounts] Per-activity counts. Validation's own is
  *   IGNORED if supplied and computed here, being the total of the three.
  * @param {Record<string, boolean>} [args.dirtyActivities] Per-activity unsaved-edit flags.
+ * @param {Record<string, boolean>} [args.clashActivities] Per-activity flags for a setting held
+ *   back because it was changed elsewhere.
  * @returns {Array<{ id: string, view: string, icon: string, labelKey: string, labelFallback:
- *   string, activity: boolean, mode: string, issueCount: number, dirty: boolean }>} */
+ *   string, activity: boolean, mode: string, issueCount: number, dirty: boolean, clash: boolean
+ *   }>} */
 export function buildChecksNavItems({
   features = {},
   resolutionMode = 'simple',
@@ -105,6 +108,7 @@ export function buildChecksNavItems({
   gatheringResolutionMode = 'd100',
   issueCounts = {},
   dirtyActivities = {},
+  clashActivities = {},
 } = {}) {
   const salvageEnabled = features?.salvage !== false;
   const gatheringEnabled = features?.gathering === true;
@@ -133,6 +137,7 @@ export function buildChecksNavItems({
     mode: modes[definition.id] || '',
     issueCount: definition.activity ? countFor(issueCounts, definition.id) : activityTotal,
     dirty: definition.activity ? dirtyActivities?.[definition.id] === true : false,
+    clash: definition.activity ? clashActivities?.[definition.id] === true : false,
   }));
 }
 

@@ -15,6 +15,7 @@
   import RadioCardGroup from '../../../components/RadioCardGroup.svelte';
   import ToggleCard from '../../../components/ToggleCard.svelte';
   import CheckFailurePolicy from './CheckFailurePolicy.svelte';
+  import ChecksClashNotice from './ChecksClashNotice.svelte';
   import ChecksEditorTabs from './ChecksEditorTabs.svelte';
   import ChecksOffPane from './ChecksOffPane.svelte';
   import ChecksRightMenu from './ChecksRightMenu.svelte';
@@ -107,9 +108,8 @@
     craftingFailureResultPolicy = 'perRecord',
     salvageFailureResultPolicy = 'perRecord',
     gatheringFailureResultPolicy = 'perRecord',
-    // The gathering row the rail's `PREVIEW AS` selector has chosen, or `null`; the On-failure
-    // section cross-references THAT row's `task.failureOutcome` read-only, this screen being
-    // system-level, and renders its stated no-record state without one.
+    // The gathering row the rail's `PREVIEW AS` selector has chosen, or `null`; On failure reads
+    // THAT row's `task.failureOutcome` read-only, this screen being system-level, or says none.
     previewedGatheringTask = null,
     onOpenGatheringTask = () => {},
     // The ONE system-level modifier library, READ-ONLY here; Checks owns only the SELECTION.
@@ -143,9 +143,11 @@
     // Feature flags: salvage is always on, gathering only when `features.gathering === true`.
     features = {},
     activation = {},
-    // The draft model lives ABOVE the route — one dirty set, one plural Save — reflected here.
+    // The draft model lives ABOVE the route — one dirty set, one plural Save, and any setting
+    // held back as changed elsewhere (`ChecksClashNotice`'s `clash`) — reflected here.
     dirty = false,
     dirtyActivities = [],
+    clash = null,
     onUpdateCraftingCheck = () => {},
     onUpdateCraftingCheckSimple = () => {},
     onUpdateCraftingCheckProgressive = () => {},
@@ -185,10 +187,9 @@
     return translated && translated !== key ? translated : fallback;
   }
 
-  // The alchemy check-mode selector, at the TOP of the crafting route's roll section, STAGING
-  // the mode on the root's draft and swapping the editor below. "NO CHECK" IS NOT A MODE
-  // HERE: the persisted enum still carries `none`, but a third radio made the on/off decision
-  // and the shape decision one control. Off is the switch.
+  // The alchemy check-mode selector, atop the crafting route's roll section, STAGES the mode on
+  // the root's draft and swaps the editor below. "NO CHECK" IS NOT A MODE HERE: the stored enum
+  // keeps `none`, but a third radio made on/off and shape one control. Off is the switch.
   const ALCHEMY_CHECK_MODE_OPTIONS = [
     {
       value: 'simple',
@@ -1066,13 +1067,12 @@
   <div class="visually-hidden" role="status" aria-live="polite" data-checks-issue-announcement>
     {#if issueAnnouncement}{issueAnnouncement}{/if}
   </div>
+  <ChecksClashNotice {clash} />
   {#if activity !== 'validation'}
     <ChecksEditorTabs
       {sections}
       {activeSection}
-      onSelect={(section) => {
-        activeSection = section;
-      }}
+      onSelect={(section) => (activeSection = section)}
     />
   {/if}
 

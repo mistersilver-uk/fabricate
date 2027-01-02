@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): a staged alchemy check mode lands in the selected system, as a Checks save reads it back
 // ratchet-exempt(file-size): the double models an upgraded world, so it answers the migration version and stores the slice mode
 /**
  * The manager store double every manager mount suite drives.
@@ -1199,6 +1200,14 @@ function createStore(calls = [], options = {}) {
     },
     setAlchemyCheckMode: (mode) => {
       calls.push(['setAlchemyCheckMode', mode]);
+      // It lands in the selected system, as the store's write does: a Checks save reads it back.
+      viewState.update((state) => ({
+        ...state,
+        selectedSystem: {
+          ...state.selectedSystem,
+          alchemy: { ...state.selectedSystem?.alchemy, checkMode: mode },
+        },
+      }));
       return options.setAlchemyCheckModeResult ?? true;
     },
     setRecipeItemEnabled: (recipeItemId, enabled) => {

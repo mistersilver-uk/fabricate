@@ -27,11 +27,14 @@ export function createGatheringCheckActions({ services, selectedSystemId, refres
   const saveGatheringCheckActive = (enabled) =>
     saveGatheringCheckPatch({ enabled: enabled === true });
   const saveGatheringCheckProgressive = (progressive) => saveGatheringCheckPatch({ progressive });
-  // A tier deleted from the check leaves no set listing it.
+  // A tier deleted from the check leaves no set listing it, read against the check as stored
+  // after the write, never as sent, so a tier storage kept is kept in the sets too.
   const saveGatheringCheckRouted = (routed) =>
-    saveGatheringCheckPatch({ routed }, (systemId) =>
-      pruneGatheringTierIds({ services, systemId, routed })
-    );
+    saveGatheringCheckPatch({ routed }, (systemId) => {
+      const stored = services.getCraftingSystemManager().getSystem(systemId);
+      const landed = stored?.gatheringCraftingCheck?.routed;
+      return pruneGatheringTierIds({ services, systemId, routed: landed });
+    });
   // d100's failure rule block, `{ failureRule, failureBelow }`.
   const saveGatheringCheckD100 = (d100) => saveGatheringCheckPatch({ d100 });
   const saveGatheringCheckSimple = (simple) => saveGatheringCheckPatch({ simple });

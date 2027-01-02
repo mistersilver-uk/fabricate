@@ -739,6 +739,9 @@ export const COMPONENT_SERVICE_KEYS = Object.freeze([
   'getCharacterPrerequisiteLibrary',
   'getRecipeAttemptRoster',
   'runGatheringSandbox',
+  // The Checks Studio reads a slot as stored at write time, and asks its three-way leave prompt.
+  'getCraftingSystemManager',
+  'choiceDialog',
 ]);
 
 /**

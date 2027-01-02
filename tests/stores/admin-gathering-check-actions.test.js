@@ -133,6 +133,19 @@ describe('saving the routed check removes its deleted tiers from every set', () 
     assert.deepEqual(config.systems.other.tasks, OTHER_TASKS, "another system's tasks are its own");
   });
 
+  it('reads the tiers the stored check keeps after the write, not the ones sent', async () => {
+    // Break: prune against the routed value sent, and the tier storage kept leaves every set.
+    const tasks = [{ id: 't', resultGroups: [listing('a', ['rich', 'kept'])] }];
+    const kept = { id: 'kept', name: 'Kept', success: true };
+    const storedWith = (patch) => {
+      const check = patch.gatheringCraftingCheck;
+      const landed = { ...check.routed, relativeOutcomes: [...routed.relativeOutcomes, kept] };
+      return { gatheringCraftingCheck: { ...check, routed: landed } };
+    };
+    const { config } = await saveWith(tasks, routed, storedWith);
+    assert.deepEqual(config.systems.sys.tasks[0].resultGroups[0].checkOutcomeIds, ['rich', 'kept']);
+  });
+
   it('writes nothing when no set lists a deleted tier', async () => {
     const tasks = [{ id: 't', resultGroups: [listing('a', ['rich'])] }];
     const { settingWrites } = await saveWith(tasks, routed);
@@ -148,8 +161,11 @@ const OTHER_TASKS = Object.freeze([
   },
 ]);
 
-/** Save `routed` for system `sys` over a gathering config holding `tasks` in it and another. */
-async function saveWith(tasks, routed) {
+/**
+ * Save `routed` for system `sys` over a gathering config holding `tasks` in it and another;
+ * `onWrite` is what storage makes of the written patch.
+ */
+async function saveWith(tasks, routed, onWrite = (patch) => patch) {
   let config = {
     systems: {
       // Another system first, with its own task, so a prune of the first slice would show.
@@ -159,11 +175,14 @@ async function saveWith(tasks, routed) {
   };
   let settingWrites = 0;
   const saved = [];
+  let system = { id: 'sys', gatheringCraftingCheck: {} };
   const services = {
     getCraftingSystemManager: () => ({
-      getSystem: (id) => (id === 'sys' ? { id, gatheringCraftingCheck: {} } : null),
+      getSystem: (id) => (id === 'sys' ? system : null),
+      // Storage lands the check through `onWrite`, as the manager normalizes it on write.
       updateSystem: async (id, patch) => {
         saved.push([id, patch]);
+        system = { ...system, ...onWrite(patch) };
       },
     }),
     getSetting: (key) => (key === 'gatheringConfig' ? config : undefined),

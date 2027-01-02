@@ -234,9 +234,13 @@ const D100_ODDS_MODULES = [
     'gatheringEventVisibility',
   ].map((name) => `src/systems/${name}.js`),
 ];
+const MANAGER_DIR = 'src/ui/svelte/apps/manager';
+const CHANGED_ELSEWHERE_MODULES = [
+  ...['checksClashCopy', 'checkSettingFields'].map((name) => `${MANAGER_DIR}/checks/${name}.js`),
+  'src/utils/stagedChanges.js',
+];
 // A gathering task browser row: its row model, the one environments reader and its composition
 // closure, the duration reader, and the primitives the row draws.
-const MANAGER_DIR = 'src/ui/svelte/apps/manager';
 const GATHERING_TASK_ROW_MODULES = Object.freeze([
   ...['Chip', 'IconButton', 'Kicker', 'ListRow', 'Medallion', 'StatusToggle'].map(
     (name) => `${COMPONENTS}/${name}.svelte`
@@ -676,6 +680,8 @@ export const IMPLIED_MODULES = Object.freeze(
         ),
         `${GATHERING_SETTINGS_DIR}/gatheringRuleDefs.js`,
         ...D100_ODDS_MODULES,
+        `${MANAGER_DIR}/checks/ChecksClashNotice.svelte`,
+        ...CHANGED_ELSEWHERE_MODULES,
       ],
     ],
     [`${CHECKS_GATHERING_DIR}/GatheringD100Odds.svelte`, D100_ODDS_MODULES],
@@ -770,6 +776,10 @@ export const IMPLIED_MODULES = Object.freeze(
         ...['gatheringEconomyConfig', 'gatheringNodeConfig', 'gatheringPoolWriteKey'].map(
           (name) => `src/systems/${name}.js`
         ),
+        ...['checkSlotTable.js', 'checkDraftSlot.svelte.js', 'checksLeavePrompt.js'].map(
+          (name) => `${MANAGER_DIR}/checks/${name}`
+        ),
+        ...CHANGED_ELSEWHERE_MODULES,
         // The rail's sandbox route and the words its held attempt becomes.
         'src/ui/svelte/apps/manager/checks/gathering/gatheringSandboxRoute.svelte.js',
         'src/ui/svelte/apps/manager/checks/gathering/gatheringSandboxModel.js',

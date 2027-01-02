@@ -91,6 +91,8 @@
     canSaveComponentEdit = false,
     backToComponentsBrowse = () => {},
     checksDirty = false,
+    // A setting held back because it was changed elsewhere, or null.
+    checksClash = null,
     checksSaving = false,
     saveChecks = () => {},
     essenceEditDirty = false,
@@ -306,6 +308,7 @@
         {canSaveComponentEdit}
         {backToComponentsBrowse}
         {checksDirty}
+        {checksClash}
         {checksSaving}
         {saveChecks}
         {essenceEditDirty}

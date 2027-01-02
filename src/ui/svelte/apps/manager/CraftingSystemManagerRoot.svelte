@@ -2215,15 +2215,8 @@
       active: () => isChecksRoute,
       family: (nextView) => isChecksView(nextView),
       isDirty: () => checks.checksDirty,
-      confirm: () =>
-        store?.confirmDiscardDirtyChecksDraft?.(
-          checks.checksDirtyActivities.map((activity) =>
-            text(
-              `FABRICATE.Admin.Manager.Checks.Tabs.${activity[0].toUpperCase()}${activity.slice(1)}`,
-              activity
-            )
-          )
-        ),
+      // It names a setting held back because it was changed elsewhere, and then waits on Enter.
+      confirm: () => checks.confirmLeave(),
       finish: async (action) => {
         // Navigation is gated on the save, as the essence and system-details guards gate theirs.
         if (action === 'save') return await checks.saveChecks();
@@ -3785,6 +3778,7 @@
     {componentEditSaveLabel}
     {canSaveComponentEdit}
     checksDirty={checks.checksDirty}
+    checksClash={checks.checksClash}
     checksSaving={checks.checksSaving}
     saveChecks={checks.saveChecks}
     {essenceEditDirty}
@@ -4253,6 +4247,7 @@
             requestedSectionNonce={checks.checksSectionRequestNonce}
             dirty={checks.checksDirty}
             dirtyActivities={checks.checksDirtyActivities}
+            clash={checks.checksClash}
             onUpdateCraftingCheck={checks.onUpdateCraftingCheck}
             onUpdateCraftingCheckSimple={checks.onUpdateCraftingCheckSimple}
             onUpdateCraftingCheckProgressive={checks.onUpdateCraftingCheckProgressive}

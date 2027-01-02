@@ -2,8 +2,8 @@
  * The gathering check's staged slots, in the route model's `CHECK_SLOTS` row shape, and the props
  * the manager root spreads onto `ChecksView`. A later slot joins `GATHERING_DRAFT_SLOTS` and the
  * `gatheringCheck` bag, so neither the root nor `ChecksView` needs an edit for it. `read(system,
- * inputs)` takes the route model's inputs too, for a slot stored outside the system, and a row
- * that `follows` is reseeded from it whenever it is clean and its stored value moves.
+ * inputs)` takes the route model's inputs too, for a slot stored outside the system; like every
+ * row, it follows its stored value while clean and compares against it once edited.
  */
 import { withDcScope } from '../../../../../../systems/gatheringCheckTarget.js';
 import { normalizeGatheringEconomy } from '../../../../../../systems/gatheringEconomyConfig.js';
@@ -32,7 +32,6 @@ export const GATHERING_DRAFT_SLOTS = Object.freeze([
   {
     key: 'gatheringCheckActive',
     activity: 'gathering',
-    follows: true,
     save: 'saveGatheringCheckActive',
     clone: keepValue,
     read: (system) => readCheckActive(system?.gatheringCraftingCheck),
@@ -41,7 +40,6 @@ export const GATHERING_DRAFT_SLOTS = Object.freeze([
   {
     key: 'gatheringDropModifierMode',
     activity: 'gathering',
-    follows: true,
     save: (store, mode, systemId) =>
       store?.updateGatheringRules?.(systemId, { dropModifierMode: mode }),
     clone: keepValue,

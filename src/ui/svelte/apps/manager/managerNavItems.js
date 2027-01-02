@@ -225,7 +225,9 @@ function checksChild({ currentView, setView }, checksItem, text) {
   if (checksItem.dirty) {
     markers.push({
       kind: 'dirty',
-      name: text('FABRICATE.Admin.Manager.Checks.Nav.Unsaved', 'Unsaved changes'),
+      name: checksItem.clash
+        ? text('FABRICATE.Admin.Manager.Checks.Clash.NavLabel', 'Changed elsewhere')
+        : text('FABRICATE.Admin.Manager.Checks.Nav.Unsaved', 'Unsaved changes'),
       hooks: { 'data-checks-nav-dirty': checksItem.id },
     });
   }

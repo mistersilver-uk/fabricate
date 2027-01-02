@@ -49,6 +49,7 @@
     canSaveComponentEdit = false,
     backToComponentsBrowse = () => {},
     checksDirty = false,
+    checksClash = null,
     checksSaving = false,
     saveChecks = () => {},
     essenceEditDirty = false,
@@ -168,7 +169,12 @@
 {:else if currentView === 'tags'}
   <!-- no header actions for the tags view -->
 {:else if isChecksRoute}
-  {#if checksDirty}
+  <!-- A held setting's chip replaces Unsaved, never beside it; the Notice says which setting. -->
+  {#if checksClash}
+    <Chip tone="warning" density="header" data-checks-clash-chip
+      >{text('FABRICATE.Admin.Manager.Checks.Clash.Chip', 'Changed elsewhere')}</Chip
+    >
+  {:else if checksDirty}
     <Chip tone="warning" density="header"
       >{text('FABRICATE.Admin.Manager.Checks.Dirty', 'Unsaved')}</Chip
     >

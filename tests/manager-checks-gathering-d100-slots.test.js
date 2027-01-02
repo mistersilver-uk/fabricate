@@ -58,17 +58,26 @@ describe('the d100 slots of Checks › Gathering', () => {
     ]);
     const calls = [];
     let refused = 0;
+    // Each write lands in the live system or rules, as storage does: a save reads it back.
+    const storeCheck = (slot, value) => {
+      const system = live.get('system');
+      const check = { ...system.gatheringCraftingCheck, [slot]: value };
+      live.set('system', { ...system, gatheringCraftingCheck: check });
+    };
     const store = {
       saveGatheringCheckD100: (d100) => {
         calls.push(['d100', d100]);
+        storeCheck('d100', d100);
       },
       saveGatheringCheckSimple: (simple) => {
         calls.push(['simple', simple]);
+        storeCheck('simple', simple);
       },
       updateGatheringRules: (systemId, patch) => {
         calls.push(['rules', systemId, patch]);
         refused += 1;
         if (refused <= refuseRules) throw new Error('refused');
+        live.set('rules', { ...live.get('rules'), ...patch });
       },
     };
     const model = createChecksRouteModel({
@@ -221,14 +230,16 @@ describe('the d100 slots of Checks › Gathering', () => {
     assert.equal(clean.bag().drafts.dropModifierMode, 'multiplicative', 'the clean slot follows');
     assert.equal(clean.model.checksDirty, false, 'and stays clean');
 
-    // Staged, the slot keeps its edit and its baseline whatever the rules now hold.
+    // Staged, the slot keeps its edit; once the rules hold the same value it has nothing to save.
     const staged = openModel();
     staged.bag().update.dropModifierMode('multiplicative');
+    flushSync();
+    assert.equal(staged.model.checksDirty, true);
     staged.live.set('rules', { dropModifierMode: 'multiplicative' });
     flushSync();
     staged.model.reseed();
     flushSync();
     assert.equal(staged.bag().drafts.dropModifierMode, 'multiplicative');
-    assert.equal(staged.model.checksDirty, true, 'the staged edit is not taken as saved');
+    assert.equal(staged.model.checksDirty, false, 'the same value on both sides is no change');
   });
 });
