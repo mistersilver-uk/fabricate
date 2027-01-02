@@ -33,6 +33,9 @@
   import ChanceBar from './ChanceBar.svelte';
   import GatheringTaskCheckCard from './GatheringTaskCheckCard.svelte';
   import GatheringTaskSteps from './GatheringTaskSteps.svelte';
+  import GatheringRollSummary from './GatheringRollSummary.svelte';
+  import { gatheringOutcomeView } from './gatheringOutcomeFacts.js';
+  import { worldTimeAt } from '../../../presenters/worldTimeLabel.js';
   import { createGatheringStepOrder } from '../../stores/gatheringStepOrder.svelte.js';
 
   let {
@@ -45,6 +48,8 @@
     rememberedActorId = null,
     // A GM's refusal of this task as misconfigured, kept by the view for this selection, or null.
     refusedReasons = null,
+    // The last attempt's outcome here, as the view's outcome store keeps it, or null.
+    outcome = null,
   } = $props();
 
   const id = $derived(String(task?.id ?? ''));
@@ -66,6 +71,16 @@
   const awardPending = $derived(pendingRunId !== '');
   const openPendingRun = () =>
     services?.navigateToJournalRun?.(pendingRunId, rememberedActorId, 'gathering');
+
+  const outcomeView = $derived(
+    outcome && outcome.phase !== 'refused'
+      ? gatheringOutcomeView(outcome, { localize, readyAt: worldTimeAt(services, localize) })
+      : null
+  );
+  const openOutcomeRun = () =>
+    services?.navigateToJournalRun?.(outcome?.runId, outcome?.actorId, 'gathering');
+  // A blind attempt's outcome is the place's, not this task's: it marks neither ladder nor steps.
+  const marks = $derived(outcome?.blind ? null : outcomeView);
 
   // A blocked task (not merely an in-flight `busy` attempt) gets a ban icon and a
   // visible reason, in the center-row callout vocabulary.
@@ -220,7 +235,12 @@
   const biomeFacts = $derived(biomeTermFacts(task?.biomeTerms));
 </script>
 
-{#if task == null}
+{#if task == null && outcomeView}
+  <!-- An opaque place's attempt names no task: its outcome stands in the column alone. -->
+  <div class="gathering-task-detail" data-gathering-task-detail-state="outcome">
+    <GatheringRollSummary view={outcomeView} onOpenJournal={openOutcomeRun} />
+  </div>
+{:else if task == null}
   <div
     class="gathering-task-detail-state"
     data-gathering-task-detail-state={hasTasks ? 'empty' : 'none'}
@@ -255,6 +275,7 @@
       primaryProps={attemptProps}
       onclick={handleAttempt}
     />
+    <GatheringRollSummary view={outcomeView} onOpenJournal={openOutcomeRun} />
     {#if showReason}
       <div
         id={reasonId}
@@ -387,10 +408,11 @@
 
     <GatheringTaskRequirements {task} />
 
-    <GatheringTaskSteps order={stepOrder} {task} {busy} />
+    <GatheringTaskSteps order={stepOrder} {task} {busy} states={marks?.stepStates} />
 
     <GatheringTaskDrops
       {breakdown}
+      reachedId={marks?.reachedId ?? null}
       loading={dropsLoading}
       error={dropsError}
       outcomes={task?.outcomes ?? null}

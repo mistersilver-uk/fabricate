@@ -51,6 +51,7 @@ import {
   taskEditor as editor,
 } from './gatheringNav.mjs';
 import { GATHERING_SYSTEM, restoreGatheringMode } from './gatheringSeed.mjs';
+import { IN_APP_OUTCOME_ROWS } from './inAppOutcomeRows.mjs';
 import { GM_SIZE, MANAGER, sizeApp } from './nav.mjs';
 import { NODE_POOL_ROWS } from './nodePoolRows.mjs';
 import { PLAYER_GATHERING_ROWS } from './playerGatheringRows.mjs';
@@ -291,6 +292,7 @@ export const GATHERING_ROWS = Object.freeze([
   ...CRAFTING_ORDER_ROWS,
   ...BIOME_CHECK_TERM_ROWS,
   ...CHAT_FACTS_ROWS,
+  ...IN_APP_OUTCOME_ROWS,
   ...BIOME_TERM_EDITOR_ROWS,
   ...CHOICE_AWARD_ROWS,
   ...STAGE_ORDER_RESET_ROWS,

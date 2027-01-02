@@ -14,6 +14,7 @@ import {
 } from './additionalDiceFixtures.js';
 import { CHAT_CARD_STATES, seedChatCardState } from './chatCardFixtures.js';
 import { COUNT_RESULT_STATES, seedCountResult } from './countResultFixtures.js';
+import { GATHERING_OUTCOME_STATES, seedGatheringOutcome } from './gatheringOutcomeFixtures.js';
 
 export async function seedRollPromptFixture(world, state) {
   if (!state || !world) return;
@@ -52,6 +53,7 @@ export async function seedRollPromptFixture(world, state) {
   if (state === 'gathering-stamina') await seedSmithingStamina();
   if (Object.hasOwn(CHAT_CARD_STATES, state)) await seedChatCardState(world, state);
   if (Object.hasOwn(COUNT_RESULT_STATES, state)) await seedCountResult(world, state);
+  if (Object.hasOwn(GATHERING_OUTCOME_STATES, state)) seedGatheringOutcome(world, state);
   if (Object.hasOwn(ADDITIONAL_DICE_PROMPT_STATES, state)) {
     await seedAdditionalDicePrompt(world, state);
   }

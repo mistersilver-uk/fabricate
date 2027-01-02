@@ -210,6 +210,13 @@ export function gatheringRunFacts(run, { viewer = null, mapItem, snapshotTask = 
     // the chat card names the outcome it landed on.
     check: mode === 'routed' && resolved ? executedCheckDisplay(result) : null,
     outcome: mode === 'routed' && resolved ? stringOrNull(result?.outcome) : null,
+    // The id of that outcome, so the player's ladder marks the tier the roll reached.
+    outcomeId: mode === 'routed' && resolved ? stringOrNull(result?.data?.outcomeId) : null,
+    // Whether a Simple check passed, by its record alone: an event can still fail a passed check.
+    checkPassed:
+      (mode === 'simple' || mode === 'straight') && resolved && typeof result?.success === 'boolean'
+        ? result.success
+        : null,
   };
 }
 

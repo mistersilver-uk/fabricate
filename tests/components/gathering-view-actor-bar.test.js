@@ -704,9 +704,9 @@ describe('GatheringView ↔ actor bar wiring', () => {
       const attempt = () =>
         target.querySelector(':scope [data-gathering-task-detail] [data-gathering-attempt]');
       assert.equal(attempt().dataset.gatheringAttemptBlocked, 'false');
-
       attempt().click();
-      await settle();
+      // The view reloads after the store answers the dismissal: wait, bounded, for the new listing.
+      for (let turn = 0; turn < 50 && !attempt()?.disabled; turn += 1) await settle();
 
       assert.equal(listings, 2, 'the dismissal refreshed task and run state');
       assert.equal(

@@ -44,3 +44,44 @@ export const GATHERING_RUN_FACT_MODULES = Object.freeze([
   'src/systems/gatheringResolutionMode.js',
   'src/systems/runLifecycleState.js',
 ]);
+
+// The last attempt's outcome under the task header: its summary and the presenter it reads through.
+export const ATTEMPT_OUTCOME_MODULES = Object.freeze([
+  'src/systems/runLifecycleState.js',
+  'src/ui/svelte/apps/gathering/GatheringRollSummary.svelte',
+  'src/ui/svelte/apps/gathering/gatheringOutcomeFacts.js',
+  'src/ui/presenters/worldTimeLabel.js',
+  'src/ui/svelte/apps/journal/historyPresentation.js',
+  'src/ui/svelte/apps/crafting/detail/AwardPill.svelte',
+  'src/ui/svelte/components/FactRow.svelte',
+  'src/utils/ingredientOptionLeaves.js',
+  'src/ui/presenters/allOfLabel.js',
+  'src/ui/presenters/resultKindGlyphs.js',
+  'src/ui/svelte/apps/journal/runDetailPresentation.js',
+  'src/utils/checkAdjustmentFormat.js',
+  'src/utils/scalars.js',
+  'src/ui/presenters/allOfJoin.js',
+  'src/systems/countEvaluation.js',
+  'src/systems/checkEvaluation.js',
+  'src/systems/checkTarget.js',
+  'src/systems/expressionReader.js',
+  'src/systems/normalize/checkEvaluation.js',
+  ...GATHERING_HISTORY_FACT_MODULES,
+]);
+
+// Gathering's target rule and what it reads: the task's placed biome check term and its rule.
+export const GATHERING_CHECK_TARGET_MODULES = Object.freeze([
+  'src/systems/gatheringCheckTarget.js',
+  'src/systems/gatheringBiomeCheckTerm.js',
+  'src/systems/gatheringResolutionMode.js',
+  'src/systems/gatheringRules.js',
+  'src/systems/gatheringEventVisibility.js',
+  'src/utils/rollExpressionAverage.js',
+  'src/utils/rollFormulaRollability.js',
+]);
+
+// The Routed router every reader of a tier's sets shares, and its closure.
+export const ROUTED_ROUTER_MODULES = Object.freeze([
+  'src/systems/gatheringRoutedGroups.js',
+  ...['routedOutcomeKeywords', 'failureResultPolicy'].map((name) => `src/utils/${name}.js`),
+]);

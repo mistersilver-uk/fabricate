@@ -16,7 +16,8 @@
   "Thresholds" on its row knows why none are listed.
 
   `order` is `createGatheringStepOrder`'s answer, held by the inspector, whose Attempt sends it;
-  `task` is the selected task row.
+  `task` is the selected task row. `states`, the last attempt's step states by step id, gives each
+  step it names the Journal's state chip: Reached, Partial, Skipped or Not reached.
 -->
 <script>
   import Caption from '../../components/Caption.svelte';
@@ -24,6 +25,8 @@
   import Kicker from '../../components/Kicker.svelte';
   import SortableList from '../../components/SortableList.svelte';
   import { localize } from '../../util/foundryBridge.js';
+  import { statusChipTone } from '../../util/statusChipTone.js';
+  import { STEP_STATES } from '../journal/gatheringHistoryFacts.js';
   import ProgressiveOrderNote from '../crafting/detail/ProgressiveOrderNote.svelte';
   import ProgressiveStageBand from '../crafting/detail/ProgressiveStageBand.svelte';
   import ProgressiveStageRow, {
@@ -32,7 +35,7 @@
     stageRowData,
   } from '../crafting/detail/ProgressiveStageRow.svelte';
 
-  let { order, task = null, busy = false } = $props();
+  let { order, task = null, busy = false, states = null } = $props();
 
   const taskId = $derived(String(task?.id ?? ''));
   const steps = $derived(order?.steps ?? []);
@@ -47,6 +50,13 @@
 </script>
 
 {#snippet stateChip(step)}
+  {@const reached = states?.[step?.id]}
+  {#if reached}
+    {@const pill = STEP_STATES[reached.state] ?? STEP_STATES.notReached}
+    <span data-gathering-step-state={reached.state}>
+      <Chip tone={statusChipTone(pill.tone)} icon={pill.icon} density="row">{reached.label}</Chip>
+    </span>
+  {/if}
   {#if step?.difficulty == null}
     <Chip tone="warning" density="row" data-gathering-step-no-dc
       >{localize('FABRICATE.App.Gathering.Detail.StepNoDc')}</Chip

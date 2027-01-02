@@ -3041,6 +3041,32 @@
           "StaminaKicker": "Stamina",
           "StaminaPool": "{current}/{max}",
           "StaminaPoolNone": "No stamina pool set"
+        },
+        "Outcome": {
+          "Busy": "Gathering…",
+          "Waiting": "In progress",
+          "Gathered": "Gathered",
+          "Succeeded": "Attempt succeeded",
+          "Failed": "Attempt failed",
+          "Closed": "Attempt closed",
+          "Recovery": "Needs the GM",
+          "Roll": "Roll",
+          "Broken": "Broken",
+          "Lost": "Result not here yet",
+          "LostLine": "Open the Journal to see how it went.",
+          "ReadyAt": "Ready at {time}",
+          "ReadFailed": "The Journal could not be read, so this attempt’s result is not shown here. Open the Journal to see how it went.",
+          "Cause": {
+            "Check": "The gathering check failed.",
+            "RoutedOutcome": "The check landed on {outcome}, which fails the attempt.",
+            "RoutedOutside": "The check total fell outside every outcome, which fails the attempt.",
+            "NoStep": "The check total reached no award step.",
+            "Tool": "A tool broke, which fails the attempt.",
+            "Event": "{event} ended the attempt.",
+            "EventUnnamed": "An event ended the attempt.",
+            "Trigger": "A trigger on this check failed the attempt."
+          },
+          "YourRoll": "Your roll"
         }
       },
       "Alchemy": {

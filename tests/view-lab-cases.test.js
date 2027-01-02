@@ -3354,6 +3354,7 @@ test('the capture runner threads the per-case console allowance into the render'
     // a toast the lab reports. A thrown Iterative Attempt and a refused enable are logged by their
     // stores, and a companion kind that throws is logged once by the registry. A Routed task whose
     // two sets are named for one outcome raises the upgrade's notice that both are assigned it.
+    // A gathering outcome whose Journal read fails warns once, in the console and in a notice.
     [
       'manager-recipes-iterative-enable-refused',
       'manager-recipes-blocked-enable-flash',
@@ -3376,6 +3377,7 @@ test('the capture runner threads the per-case console allowance into the render'
       'player-crafting-roll-result-count-zero',
       'player-crafting-roll-result-count-zero-penalty',
       'player-crafting-roll-result-count-disadvantage-zero',
+      'player-gathering-outcome-lost-1280',
       'player-journal-iterative-thrown',
       'interactables-config-extension-unreadable',
       'interactables-manager-extension-rows',
