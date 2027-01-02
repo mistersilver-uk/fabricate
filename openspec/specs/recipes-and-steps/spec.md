@@ -410,7 +410,7 @@ A `lastCheckResult` of `{success: true, reason: 'Success', data: {}}` carries no
 - **Identity fallbacks never supply a quantity.** A historical metadata fallback MAY supply a missing name or image under the precedence in `data-models/spec.md`, and MUST NOT supply, copy or scale a quantity, contribution or operational state.
 
 These fields are optional on older records and allowlisted before persistence.
-They change no existing contract: the crafting and gathering economies, legacy cancellation and refund behaviour, permitted failure awards, execution authority, the no-replay rule, and the native salvage lifecycle and public signatures all remain as specified elsewhere in this spec.
+They change no existing contract: the crafting and gathering economies, legacy cancellation and refund behaviour, permitted failure awards, execution authority, the no-replay rule, and the native salvage lifecycle, except a Group Salvage Run, and public signatures all remain as specified elsewhere in this spec.
 
 ### Start or Resume
 

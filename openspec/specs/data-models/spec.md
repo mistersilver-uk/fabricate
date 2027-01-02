@@ -4045,10 +4045,40 @@ In this section the host run is the run of the starter that carries `groupCheck`
 - **WHEN** a character prepares a stage roll and, before it settles, another character records a roll to that stage
 - **THEN** the settle is refused with `slot-taken` before any roll is evaluated
 
+## Group Salvage Run
+
+### Purpose
+
+A Group Salvage Run is the salvage run that holds an Open Group Check for salvage.
+It lives in the starter's salvage container beside the ordinary salvage runs.
+
+### Requirements
+
+1. It is created and written only by the active GM, in the actor's salvage container.
+   A write from any other client is refused with `ACTIVE_GM_REQUIRED` and writes nothing.
+2. It carries the run lifecycle fields (§ Versioned Run Lifecycle), at `runRevision` 0 and `completionMode: manual` when it opens, and every write advances `runRevision`.
+   A salvage run carrying both `lifecycleVersion` and `groupCheck` is a Group Salvage Run, whatever either holds.
+   An ordinary salvage run is never created with both.
+3. It records the starter's actor and user, so a GM who opens it for a player records the player.
+   It opens only with a `groupCheck` of kind `salvage` that reads `open`.
+4. It keeps `termsSnapshot`, the salvage terms accepted at open: the component, and the system's salvage mode and salvage check as they stood then.
+   A later edit to the component or the system changes no run already open, and a write never changes the terms.
+   The terms are dropped when the run is archived, as a crafting run's are.
+5. It records its execution journal and uncertain receipts as a version-1 crafting run does, and the same guards refuse a stale, paused, recovering or journal-held write.
+6. `SalvageRunManager` implements `reconstructVersionedExecutions`, which succeeds and changes nothing for salvage runs without lifecycle fields.
+7. An ordinary salvage, a timed-salvage resume and the startup cleanup pass never reuse, complete, discard or prune a Group Salvage Run, active or archived.
+   The ordinary run reads of the salvage manager read as if it were absent, and history normalization keeps it unchanged.
+8. A GM delete of its crafting system or component removes it as it removes any active salvage run; an archived copy is one revision on.
+
+#### Scenario: A plain salvage beside an open group check
+
+- **WHEN** a character holding a Group Salvage Run for a component salvages that component with none in stock
+- **THEN** the salvage is refused as short of stock and the Group Salvage Run is unchanged
+
 ## Versioned Run Lifecycle
 
 Applicable crafting runs, including alchemy, and gathering runs share these optional persisted fields.
-Salvage retains its existing contract.
+Salvage retains its existing contract, except a Group Salvage Run, which carries these fields and is written only by the active GM's command authority.
 
 ```js
 RunLifecycle = {
@@ -4691,7 +4721,7 @@ Requirements:
    A write MUST NOT replace a stored version-1 run, active or in history, with a copy carrying a lower `runRevision`, and a write that moves a version-1 run from `active` to `history` MUST carry a `runRevision` greater than the stored active copy's.
    A write MUST NOT change or drop a version-1 run whose stored `runRevision` differs from the revision the writer last read, even when the written copy's revision equals the stored one; a run with no stored copy is not compared this way.
    Such a write is refused with `STALE_RUN_REVISION` before the flag write is dispatched, leaving the flag unchanged; it is a pre-write refusal only when no earlier effect of its operation was written (§ Authority Ledger and Recovery Boundary).
-   Only `runRevision` is compared, and only when both copies are version 1; legacy and unsupported runs, and therefore every salvage run, are never compared.
+   Only `runRevision` is compared, and only when both copies are version 1; legacy and unsupported runs, and therefore every salvage run except a Group Salvage Run, are never compared.
    The stored copy is the actor's flag as the writing client last received it, read with no intervening `await` before the write.
    Foundry has no conditional update, so the check closes races between writers on one client and only narrows races with another client's write; the active-GM command authority, not this check, serialises cross-client writers.
    A persist may carry an extra flag patch, computed from the actor's flags in the same synchronous span as the container read and after its reconciliation.
