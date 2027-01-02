@@ -9,6 +9,7 @@
  * an ignored own value that was not the default is named, for the console. Pure and
  * non-mutating; the world pass and the import upcast share `settleSystemRules`.
  */
+import { GATHERING_SYSTEM_RULES_VERSION } from '../systems/gatheringResolutionMode.js';
 import { normalizeGatheringRules } from '../systems/gatheringRules.js';
 import { authoredTaskMode } from '../systems/gatheringTaskModes.js';
 import { isPlainObject, stringOrNull } from '../utils/scalars.js';
@@ -16,7 +17,7 @@ import { isPlainObject, stringOrNull } from '../utils/scalars.js';
 import { FatalMigrationError } from './migrationErrors.js';
 
 /** The release from which places and tasks keep no rules of their own. */
-export const GATHERING_SYSTEM_RULES_VERSION = '1.41.0';
+export { GATHERING_SYSTEM_RULES_VERSION } from '../systems/gatheringResolutionMode.js';
 
 /** The transient report key the runner captures and the import reads. */
 export const GATHERING_SYSTEM_RULES_REPORT_KEY = '_gatheringSystemRulesReport';

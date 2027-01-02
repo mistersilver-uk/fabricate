@@ -525,7 +525,7 @@ const CURRENT_MIGRATIONS = [
       'and task that now follows different rules. DOWNGRADING IS NOT LOSSLESS: 1.40.0 reads ' +
       'each system’s stored rules, or the defaults where none were stored, so every place ' +
       'behaves as upgraded, but the places’ and tasks’ own values are gone. UPGRADING AGAIN ' +
-      'DOES NOT SETTLE: a place imported with its own event rules on 1.40.0 follows its ' +
+      'DOES NOT SETTLE: a place or task imported with its own rules on 1.40.0 follows its ' +
       'system’s rules, so check Rules after upgrading again',
     downgradeTo: '1.40.0',
     caveats: Object.freeze([

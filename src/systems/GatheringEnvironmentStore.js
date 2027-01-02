@@ -8,6 +8,11 @@ import { cloneJson, isPlainObject, normalizeIdList, stringOrEmpty } from '../uti
 
 import { createRealmMembership } from './environmentRealmMembership.js';
 import {
+  awaitsRulesUpgradeIn,
+  RETIRED_PLACE_RULE_KEYS,
+  retiredPlaceRules,
+} from './gatheringAwaitedRules.js';
+import {
   environmentComposesRecord,
   resolveGatheringCompositionMode,
 } from './gatheringComposition.js';
@@ -38,15 +43,6 @@ const CODES = GATHERING_ENVIRONMENT_ISSUE_CODES;
 const VALID_SELECTION_MODES = new Set(['targeted', 'blind']);
 const VALID_COMPOSITION_MODES = new Set(['automatic', 'manual']);
 const VALID_RISK_LEVELS = new Set(['safe', 'hazardous', 'unsafe', 'extreme']);
-// The event rules a place could hold of its own before `1.41.0`, `hazard*` spellings included.
-const RETIRED_RULE_KEYS = Object.freeze([
-  'eventSelectionMode',
-  'eventLimit',
-  'eventPolicy',
-  'hazardSelectionMode',
-  'hazardLimit',
-  'hazardPolicy',
-]);
 
 export const GATHERING_FAILURE_KEYWORDS = Object.freeze([
   'f',
@@ -150,8 +146,7 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
 
   /** Writes `environments` whole; a reader that wants its change to land uses a turn method. */
   async save(environments = null) {
-    this._warnRetiredRuleKeys(environments);
-    return this._turn((list) => ({ list: environments ?? list }));
+    return this._turn((list) => ({ list: environments ?? list, retired: environments }));
   }
 
   /**
@@ -168,6 +163,8 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
       if (!change) return null;
       const list = keyed ? change.list : carryNodePoolWriteFields(this.environments, change.list);
       const persisted = await this._persistEnvironmentList(list, change);
+      // Only a write that landed warns of the keys it carried.
+      this._warnRetiredRuleKeys(change.retired);
       return change.answer ? change.answer(persisted) : persisted;
     });
     this._tail = run.catch(() => {});
@@ -198,14 +195,17 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
   }
 
   async create(data = {}) {
-    this._warnRetiredRuleKeys([data]);
     return this._turn((list) => {
       const environment = this._normalizeEnvironment(data, { freshEnvironmentId: !data?.id });
       const issues = this._validateEnvironment(environment, data);
       if (issues.length > 0) {
         throw new GatheringEnvironmentValidationError(issues);
       }
-      return { list: [...list, environment], answer: () => cloneJson(environment) };
+      return {
+        list: [...list, environment],
+        retired: [data],
+        answer: () => cloneJson(environment),
+      };
     });
   }
 
@@ -214,7 +214,6 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
    * same turn, so an authoring save never writes back a count another write has moved.
    */
   async update(environmentId, patch = {}, { nodeCounts = null } = {}) {
-    this._warnRetiredRuleKeys([patch]);
     return this._turn((list) => {
       const index = list.findIndex((env) => env.id === environmentId);
       if (index === -1) return null;
@@ -240,6 +239,7 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
       // off this record, and a caller handed the submitted copy would re-send them.
       return {
         list: replaceAt(list, index, environment),
+        retired: [patch],
         answer: (persisted) =>
           persisted.find((env) => env.id === environmentId) ?? cloneJson(environment),
       };
@@ -276,24 +276,21 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
     return this._turn((list) => {
       const next = change(list);
       refuseAwaitingChange(next);
-      this._warnRetiredRuleKeys(next);
-      return next ? { list: next } : null;
+      return next ? { list: next, retired: next } : null;
     });
   }
 
   /** Replace one system's environments with `environments`, keeping every other system's. */
   async replaceForSystem(systemId, environments = []) {
-    this._warnRetiredRuleKeys(environments);
     return this._turn((list) => {
       const others = list.filter((env) => env?.craftingSystemId !== systemId);
       // Neither imported nor pre-existing records: skip the redundant global write.
       if (environments.length === 0 && others.length === list.length) return null;
-      return { list: [...others, ...environments] };
+      return { list: [...others, ...environments], retired: environments };
     });
   }
 
   async duplicate(environmentId, overrides = {}) {
-    this._warnRetiredRuleKeys([overrides]);
     return this._turn((list) => {
       const source = list.find((env) => env.id === environmentId);
       if (!source) return null;
@@ -316,6 +313,7 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
       return {
         list: [...list, duplicate],
         baselineById,
+        retired: [overrides],
         answer: (persisted) =>
           persisted.find((env) => env.id === duplicate.id) ?? cloneJson(duplicate),
       };
@@ -350,10 +348,12 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
   }
 
   /** One console warning for a write whose `records` carry event rules of their own, which a
-   * place no longer holds: its crafting system's gathering rules apply, and the keys are dropped. */
+   * place no longer holds: its crafting system's gathering rules apply, and the keys are dropped.
+   * A world awaiting the `1.41.0` migration keeps them as stored, so nothing is dropped or said. */
   _warnRetiredRuleKeys(records) {
     const list = Array.isArray(records) ? records : [];
-    const keys = RETIRED_RULE_KEYS.filter((key) =>
+    if (list.length === 0 || awaitsRulesUpgradeIn(this.getSetting)) return;
+    const keys = RETIRED_PLACE_RULE_KEYS.filter((key) =>
       list.some((record) => isPlainObject(record) && Object.hasOwn(record, key))
     );
     if (keys.length === 0) return;
@@ -427,6 +427,8 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
       // Per-environment node runtime state (taskId → node object), so a library
       // task's resource nodes deplete/respawn independently in each environment.
       nodeRuntime: normalizeNodeRuntime(data?.nodeRuntime),
+      // Kept as stored while the world awaits the `1.41.0` migration, which votes on them.
+      ...(awaitsRulesUpgradeIn(this.getSetting) && retiredPlaceRules(data)),
     };
   }
 

@@ -24,6 +24,20 @@ export function awaitsGatheringModeUpgrade(migrationVersion) {
   return compareExportVersions(version, GATHERING_SYSTEM_MODE_VERSION) < 0;
 }
 
+/** The `migrationVersion` from which places and tasks keep no gathering rules of their own: the
+ * migration that settles each system's rules from theirs. */
+export const GATHERING_SYSTEM_RULES_VERSION = '1.41.0';
+
+/**
+ * Whether a world at `migrationVersion` still awaits the migration that settles every system's
+ * gathering rules, so a write keeps what that migration reads. A value that is no version, as in a
+ * world that never stored one, counts as upgraded: a fresh world runs every pass at its first load.
+ */
+export function awaitsGatheringRulesUpgrade(migrationVersion) {
+  if (!isExportVersion(migrationVersion)) return false;
+  return compareExportVersions(migrationVersion, GATHERING_SYSTEM_RULES_VERSION) < 0;
+}
+
 /**
  * `{ mode, checkEnabled, source }` for a system's gathering `slice` and crafting `system`. `world`
  * is a seam bag whose `getSetting(key)` reads the world's migration version, unless

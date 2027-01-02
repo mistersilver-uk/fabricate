@@ -102,3 +102,13 @@ test('loading places stored with their own event rules drops them without a warn
   for (const key of RETIRED_RULE_KEYS) assert.equal(Object.hasOwn(loaded, key), false, key);
   assert.deepEqual(warnings, []);
 });
+
+test('a write the store refuses warns of nothing it carried', async () => {
+  const { store, settings, warnings } = makeMemoryStore();
+  // Enabled with no task, the place fails validation, so nothing is written.
+  await assert.rejects(() =>
+    store.create({ id: 'env-refused', craftingSystemId: 'system-a', ...OWN_RULES })
+  );
+  assert.deepEqual(settings.get(SETTING_KEYS.GATHERING_ENVIRONMENTS), []);
+  assert.deepEqual(warnings, []);
+});

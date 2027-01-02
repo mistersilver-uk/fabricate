@@ -9,6 +9,7 @@ import {
 } from '../utils/scalars.js';
 
 import { resolveModifierLibrary } from './characterLibraries.js';
+import { keptWhileAwaited, withoutRetiredPlaceRules } from './gatheringAwaitedRules.js';
 import { blindIgnoringReveals, blindListingEvents } from './gatheringBlindView.js';
 import {
   conditionSettingsToCurrent,
@@ -233,7 +234,8 @@ export class GatheringRichStateService {
     let next;
     await this._updateConfig((raw) => {
       next = withCurrentConditions(normalizeGatheringConfig(raw), conditions);
-      return typeof this.setSetting === 'function' ? cloneJson(next) : NO_CHANGE;
+      if (typeof this.setSetting !== 'function') return NO_CHANGE;
+      return keptWhileAwaited((key) => this.getSetting?.(key), cloneJson(next), raw);
     });
     this._callHook('fabricate.gathering.conditionsUpdated', {
       conditions: cloneJson(next.conditions),
@@ -307,7 +309,7 @@ export class GatheringRichStateService {
     }
 
     const composed = {
-      ...cloneJson(environment),
+      ...cloneJson(withoutRetiredPlaceRules(environment)),
       conditions: cloneJson(currentConditions),
       biomes: normalizeTagList(environment.biomes ?? environment.biome),
       dangerTags: normalizeTagList(environment.dangerTags ?? environment.risk),
