@@ -3762,7 +3762,7 @@ GroupSettings = {
    In a supplied `duration`, a missing unit, or one outside 0 to 9999, reads 0, so the total is always a safe integer of seconds.
    Units other than the five `timeRequirement` accepts are dropped, and `duration` is kept whatever `openUntil` says.
 5. A stage's `id` must be a string, trimmed, non-empty and unique in the list; any other id drops its entry.
-   A `name` that is not a string reads empty, and a string name is trimmed to at most 80 characters.
+   A `name` that is not a string reads empty, and a string name is trimmed and then cut to at most 80 characters.
    `modifierIds` is null (every check modifier) unless an array is stored; an array keeps its strings de-duplicated, pruned to the catalogue only when the valid-id basis is known, as `defaultModifierIds` is.
    At most 6 stages are kept, in order.
 6. `subjectsOff` keeps the trimmed, non-empty, de-duplicated strings of a stored array.
