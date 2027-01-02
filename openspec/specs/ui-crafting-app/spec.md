@@ -109,15 +109,21 @@ and the browse half is the one that scales with the corpus.
   The exact-evaluation count is therefore bounded by one recipe and MUST be
   independent of corpus size.
 - **A hydrated recipe carries its recent crafts, and the listing carries none.**
-  `recentCrafts` is the last three finished crafts of that recipe by the selected crafting character, newest first, read from the Journal's finished run models so the Journal's own redaction decides what the viewer sees.
-  Each entry names its run, its outcome (succeeded, failed or cancelled), what it made with amounts, and its world finish time.
-  Runs still going or owing a pick, and salvage and gathering runs, are not listed.
+  `recentCrafts` is the last three crafts of that recipe by the selected crafting character, newest started first, read from the Journal's active and finished run models so the Journal's own redaction decides what the viewer sees.
+  A craft under way, a finished craft and a finished craft still owing a reward pick share one list, ordered by start time, with a run that recorded no start ordered by its finish time.
+  Each entry names its run, its outcome (succeeded, failed, cancelled or under way), what it made with amounts, and its world times.
+  An entry under way carries what it waits on, as the Journal's active list words it, or its time gate.
+  An entry carries the name of the tier its check reached, from the outcome id recorded on the run's last finished step, resolved against the recipe's current tiers and absent when the tier is gone.
+  Salvage and gathering runs, and redacted runs, are not listed.
   A redacted teaser carries no `recentCrafts`, and no history is read for it.
   The summary rows never read history.
 - **The details pane ends with a Recent crafts card.**
-  It lists the entries as a divided `LogList` with the finish time worded as the Journal words it (today, yesterday, N days ago), or says the recipe has not been crafted, and draws no card for a teaser.
-  "Full history in the Journal" shows only with history.
-  It shows every run kind in the Journal, sets the Journal's search to the recipe's name through `setSearch`, and switches to the Journal tab, so Back returns to the same recipe.
+  It lists the entries as a divided `LogList`.
+  A craft under way reads an hourglass in the info tone, "Under way", and what it waits on or "Ready in {time}"; a finished craft owing a pick reads a gift in the info tone, what it made and "Reward to choose"; the tier reached follows what was made.
+  A finished craft's time is worded as the Journal words it (today, yesterday, N days ago).
+  The card says the recipe has not been crafted when it has no entries, and draws no card for a teaser.
+  "Full history in the Journal" shows only with entries.
+  It shows every run kind and every active status in the Journal, sets the Journal's search to the recipe's name through `setSearch`, and switches to the Journal tab, so Back returns to the same recipe.
 - **A hydrated model does not outlive its read pass.**
   It carries exact craftability derived from live actor inventory, so it MUST be discarded
   whenever the listing is refetched — which the app does on mount, on an actor change, after

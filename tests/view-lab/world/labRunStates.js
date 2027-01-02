@@ -1692,6 +1692,29 @@ function awardChoiceCase(context, recipe, { settled = false, offer = 'open' }) {
 }
 
 /**
+ * The three runs of the recent crafts states card on one routed recipe: a craft waiting on its
+ * time gate, a finished craft that still owes a reward pick, and a finished craft that reached
+ * a tier. Returns `{ active, history }`, started one, three and five hours ago in that order.
+ */
+export function recentCraftsStateRuns(context, recipe) {
+  const underWay = versionedCraftingRun(context, recipe, {
+    id: 'lab-recent-under-way',
+    status: 'waitingTime',
+    completionMode: 'worldTime',
+    steps: [versionedRecipeStep(recipe, 0, 'waitingTime', futureGate())],
+  });
+  underWay.startedAt = NOW - HOUR;
+  const reward = awardChoiceCase(context, recipe, {});
+  reward.id = 'lab-recent-reward';
+  reward.startedAt = NOW - 3 * HOUR;
+  const tiered = terminalCraftingCase(context, recipe, 'succeeded', 'lab-recent-masterwork');
+  tiered.startedAt = NOW - 5 * HOUR;
+  tiered.finishedAt = NOW - 26 * HOUR;
+  tiered.steps[0].lastCheckResult.data.outcomeId = 'rw-masterwork';
+  return { active: [underWay, reward], history: [tiered] };
+}
+
+/**
  * Runework's routed count (`runeworkCheckMode=routed-count`, two needed) netting 6, so it routed
  * to Masterwork (+2) and recorded a margin of 2 against that tier's 4, never against the 2.
  */
