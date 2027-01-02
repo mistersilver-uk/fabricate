@@ -25,6 +25,8 @@
   mode, a DC, or a threshold, and never hardcodes a formula.
 -->
 <script>
+  import GcBlocks from '../../../gc/GcBlocks.svelte';
+
   import { localize } from '../../../util/foundryBridge.js';
   import Callout from '../../../components/Callout.svelte';
   import InspectorCard from '../../../components/InspectorCard.svelte';
@@ -37,6 +39,7 @@
   import SalvageToolRequirements from './salvage/SalvageToolRequirements.svelte';
 
   let {
+    group = null,
     salvage = null,
     actingSystemName = '',
     depleted = false,
@@ -176,6 +179,7 @@
        tone — for a Simple no-check config that is the green "you'll recover this" ramp —
        which contradicts the misconfigured body sitting directly beneath it. The
        misconfigured body IS the banner in that state. -->
+  {#if group}<GcBlocks blocks={group.blocks} />{/if}
   {#if !misconfigured}
     <Callout
       tone={banner.tone}

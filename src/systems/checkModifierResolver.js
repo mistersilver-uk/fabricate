@@ -13,6 +13,7 @@
  * fails open when the global is absent.
  */
 
+import { narrowModifiers } from './groupSeam.js';
 import { stripRetiredModifierPlaceholder } from '../utils/craftingCheckExpression.js';
 import { classifyRollQuantity, reduceRollExpression } from '../utils/rollExpressionAverage.js';
 import { formulaRolls } from '../utils/rollFormulaRollability.js';
@@ -122,7 +123,7 @@ export function buildCheckModifierContext(
   characterLibrariesStore = null
 ) {
   const check = system?.[ACTIVITY_CHECK_KEYS.get(activity) ?? ''] ?? {};
-  return {
+  return narrowModifiers({
     activity,
     // The world library; the retired `checkModifiers` keys get no read alias here.
     catalogue: resolveModifierLibrary(system, characterLibrariesStore),
@@ -131,7 +132,7 @@ export function buildCheckModifierContext(
     subjectModifierIds: readSubjectModifierIds(activity, subject),
     maxModifierPicks: check.maxModifierPicks,
     highestModifierCount: check.highestModifierCount,
-  };
+  });
 }
 
 /** The `craftingCheck` slot each mode rolls; `routedByIngredients` keeps its optional pass/fail

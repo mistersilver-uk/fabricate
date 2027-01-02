@@ -8,6 +8,9 @@
   in RecipeDetail as a fixed footer BELOW this scrolling body.
 -->
 <script>
+  import { recipeView } from '../../../gc/groupViews.js';
+  import GcBlocks from '../../../gc/GcBlocks.svelte';
+
   import IngredientSetSelector from './IngredientSetSelector.svelte';
   import CraftingCheckCard from './CraftingCheckCard.svelte';
 
@@ -21,10 +24,16 @@
 
   const sets = $derived(Array.isArray(recipe?.ingredientSets) ? recipe.ingredientSets : []);
   const check = $derived(recipe?.check ?? null);
+
+  const blocks = $derived(recipeView(recipe)?.blocks ?? []);
+  const notices = $derived(blocks.filter((b) => b.t === 'notice'));
+  const strips = $derived(blocks.filter((b) => b.t !== 'notice'));
 </script>
 
 <div class="crafting-body" data-crafting-body>
+  {#if notices.length}<GcBlocks blocks={notices} />{/if}
   <CraftingCheckCard {check} />
+  {#if strips.length}<GcBlocks blocks={strips} />{/if}
   <IngredientSetSelector {sets} {selectedSetId} {onChoose} hint={selectorHint} />
   {#if results}
     {@render results()}

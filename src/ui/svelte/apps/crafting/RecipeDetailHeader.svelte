@@ -22,6 +22,8 @@
   states no status, scrim or blocker for it.
 -->
 <script>
+  import { recipeView } from '../../gc/groupViews.js';
+
   import PlayerDetailHeader from '../PlayerDetailHeader.svelte';
   import { resolveCraftingArt } from '../../util/craftingArtResolution.js';
   import { localize } from '../../util/foundryBridge.js';
@@ -203,7 +205,9 @@
     if (kinded) return rowStatus.tone === 'neutral' ? 'info' : rowStatus.tone;
     return uncraftable ? 'danger' : 'warning';
   });
+  const group = $derived(recipeView(recipe));
   const primaryLabel = $derived(
+    group?.primary !== undefined ? group.primary :
     busy && craftLabel ? localize('FABRICATE.App.Crafting.Button.Crafting') : craftLabel
   );
 </script>
@@ -214,7 +218,8 @@
     {...resolveCraftingArt(recipe?.img)}
     artDimmed={marked}
     {primaryLabel}
-    primaryIcon={primaryIcon || (busy ? 'fas fa-spinner fa-spin' : 'fas fa-hammer')}
+    primaryDisabled={group?.primaryDisabled === true}
+    primaryIcon={group?.primaryIcon || primaryIcon || (busy ? 'fas fa-spinner fa-spin' : 'fas fa-hammer')}
     primaryBusy={busy}
     primaryProps={primaryHook
       ? { [primaryHook]: '' }
@@ -239,6 +244,7 @@
       {/if}
     {/snippet}
     {#snippet chips()}
+      {#each group?.chips ?? [] as c}<Chip density="list" tone={c.tone ?? 'neutral'} icon={c.icon}>{c.label}</Chip>{/each}
       <!-- Where a recipe is filed is not withheld, as its row shows it. The duration reveals its
            timing, so a redacted teaser shows none. -->
       {#if filed}
@@ -265,7 +271,7 @@
           {localize(learned.key, learned.data)}
         </Chip>
       {/if}
-      {#if !working && !refusal && !unconfirmed}
+      {#if !group?.hideStatus && !working && !refusal && !unconfirmed}
         <Chip
           density="list"
           truncate

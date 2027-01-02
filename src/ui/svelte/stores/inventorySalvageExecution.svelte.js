@@ -9,6 +9,7 @@
  * injected thunk, so there is no import back to the store and no helper declared twice.
  */
 
+import { intercept } from '../gc/group.svelte.js';
 import { notifyAdditionalDice } from '../../presenters/additionalDicePrompt.js';
 import { rollWithheld } from '../../presenters/checkEvidenceRows.js';
 
@@ -286,7 +287,7 @@ export function createSalvageExecution({
    * @param {string} componentId The acting participation's component id.
    * @returns {Promise<{success: boolean, cancelled?: boolean, message?: string}>}
    */
-  async function salvage(systemId, componentId) {
+  async function salvage(systemId, componentId, alone = false) {
     if (!systemId || !componentId || salvagingKey) return { success: false };
     const participation = resolveActingParticipation(systemId, componentId);
     if (!participation) return { success: false };
@@ -299,6 +300,8 @@ export function createSalvageExecution({
         // The flush already reverted and announced it, so consume nothing.
         return { success: false, message: orderAnnouncement?.() ?? '' };
       }
+      const ownerId = participation.salvage?.targetActorId ?? null;
+      if (alone !== true && intercept('salvage', { systemId, subjectId: componentId, ownerId, args: {}, alone: () => salvage(systemId, componentId, true) })) return { success: false, cancelled: true };
       const result = await services?.salvageComponent?.({
         // The first owned actor holding the acting participation's documents.
         actorId: participation.salvage?.targetActorId ?? null,

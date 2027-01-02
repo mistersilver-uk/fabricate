@@ -4210,6 +4210,8 @@
              the padding belongs to the shell and a child cannot remove it. -->
         <section class="manager-environment-editor-shell" data-checks-shell>
           <ChecksView
+            savedSystem={selectedSystem}
+            groupRecipes={globalThis.game.fabricate.recipeManager.getRecipes({ craftingSystemId: selectedSystem?.id })}
             {foundrySystemId}
             resolutionMode={selectedSystem?.resolutionMode || 'simple'}
             alchemyCheckMode={checks.alchemyCheckModeDraft}

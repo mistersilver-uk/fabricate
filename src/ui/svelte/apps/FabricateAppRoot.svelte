@@ -15,6 +15,9 @@
   prop, exactly as `WorldDowntimeExtensionHost` takes `provider` as a prop.
 -->
 <script>
+  import { journalView } from '../gc/groupViews.js';
+  import GcOverlay from '../gc/GcOverlay.svelte';
+
   import { onDestroy, tick, untrack } from 'svelte';
   import {
     isGameMaster,
@@ -115,7 +118,15 @@
     })
   );
   const activeNavTab = $derived(tabs.find((tab) => tab.routeKey === activeTab) ?? null);
-  const navItems = $derived(buildPlayerNavItems(tabs, activeTab));
+  const navItems = $derived.by(() => {
+    const items = buildPlayerNavItems(tabs, activeTab).map((item) => {
+      const more = item.id === 'journal' ? (journalView(null)?.count ?? 0) : 0;
+      const count = more ? journalNavCount + more : undefined;
+      if (count === undefined) return item;
+      return { ...item, markers: count ? [{ kind: 'count', value: count, hooks: {} }] : [] };
+    });
+    return items;
+  });
   // One character selector per window: a tab that owns the selection draws its own.
   const showActorBar = $derived(activeNavTab?.ownsActorSelection !== true);
 
@@ -612,6 +623,7 @@
       {/if}
     </div>
   </div>
+  <GcOverlay />
 </div>
 
 <style>

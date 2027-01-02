@@ -271,17 +271,17 @@ const ACTOR_DEFINITIONS = [
   {
     id: 'lab-actor-brenna',
     name: 'Brenna Karrunsdottir',
-    img: `${PORTRAIT_BASE}/skills/trades/smithing-anvil-silver-red.webp`,
+    img: null,
   },
   {
     id: 'lab-actor-idrin',
     name: 'Idrin Ashfall',
-    img: `${PORTRAIT_BASE}/tools/laboratory/alembic-glass-ball-blue.webp`,
+    img: null,
   },
   {
     id: 'lab-actor-vosk',
     name: 'Vosk',
-    img: `${PORTRAIT_BASE}/commodities/leather/fur-brown-gold.webp`,
+    img: null,
   },
   // The one NON-player-character actor in the lab world, and it is APPENDED rather than inserted:
   // `labWorld.js` picks `lab-party`'s travel actor by position out of the character subset, and the
@@ -297,7 +297,7 @@ const ACTOR_DEFINITIONS = [
   {
     id: 'lab-actor-tessaly',
     name: 'Tessaly Quillfeather-Ashgrove of the Seven Lanterns',
-    img: `${PORTRAIT_BASE}/skills/trades/smithing-anvil-silver-red.webp`,
+    img: null,
   },
   {
     id: 'lab-actor-pell',
@@ -307,7 +307,7 @@ const ACTOR_DEFINITIONS = [
   {
     id: 'lab-actor-oswin',
     name: 'Oswin Garrow',
-    img: `${PORTRAIT_BASE}/commodities/leather/fur-brown-gold.webp`,
+    img: null,
   },
 ];
 

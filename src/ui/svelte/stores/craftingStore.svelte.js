@@ -50,6 +50,7 @@
  * @returns {object} The reactive crafting store.
  */
 
+import { intercept, subjectOf } from '../gc/group.svelte.js';
 import {
   countFilterOptions,
   filterLibrary,
@@ -630,14 +631,14 @@ export function createCraftingStore({ services } = {}) {
    * (`success: false`, no resolved disposition) is notified and leaves the listing; a success or a
    * resolved failed check records the roll and refreshes it. A throw is notified generically.
    */
-  async function craft(recipe) {
+  async function craft(recipe, alone = false) {
     if (craftInFlight) return null;
     const recipeId = recipe?.id ?? selectedRecipeId;
     if (!recipeId) return null;
     craftInFlight = true;
     try {
       if (order.pending && (await order.flush()).ok === false) return null;
-      const result = await services?.craftRecipe?.({
+      const request = {
         actorId: currentActorId(),
         recipeId,
         ingredientSetId: selectedIngredientSetId ?? recipe?.defaultSetId ?? null,
@@ -648,7 +649,11 @@ export function createCraftingStore({ services } = {}) {
         componentSourceActorIds: currentSourceIds(),
         // UI-triggered craft: an interactive roll posted to chat; macros omit this and stay silent.
         interactive: true,
-      });
+      };
+      // A group check asks first: on your own, or with others (gc/group.svelte.js).
+      const target = { systemId: subjectOf('crafting', null, recipeId)?.craftingSystemId, subjectId: recipeId, ownerId: request.actorId, args: request };
+      if (!alone && intercept('crafting', { ...target, alone: () => craft(recipe, true) })) return null;
+      const result = await services?.craftRecipe?.(request);
       const actor = resolveCraftingActorFrom(services?.getCraftingSourceActors?.() ?? []);
       notifyAdditionalDice(result, services, actor?.name);
       // A dismissal is a choice, not a failure: a cancelled result returns first and quietly.

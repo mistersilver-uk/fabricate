@@ -4,6 +4,7 @@
  * discards them. Every input is a thunk read at call time. The model owns no effect: the root runs
  * `reseed()` from its own `$effect`.
  */
+import { discardGroup, groupDirty, saveGroup } from '../../../gc/group.svelte.js';
 import { fromStore } from 'svelte/store';
 
 import {
@@ -600,7 +601,7 @@ export function createChecksRouteModel(given = {}) {
   );
   const activities = createCheckActivities(drafts, () => craftingCheckMode, inputs);
   const checksDirtyActivities = $derived(
-    ACTIVITIES.filter((activity) => activities[activity].dirty)
+    ACTIVITIES.filter((activity) => activities[activity].dirty || groupDirty(activity, selectedSystem?.()?.id))
   );
   const checksDirty = $derived(checksDirtyActivities.length > 0);
   const checksSaving = $derived(ACTIVITIES.some((activity) => activities[activity].saving));
@@ -621,6 +622,7 @@ export function createChecksRouteModel(given = {}) {
   async function saveChecks() {
     let saved = true;
     for (const activity of ACTIVITIES) {
+      if (groupDirty(activity, selectedSystem?.()?.id)) saveGroup(activity, selectedSystem?.()?.id);
       if (activities[activity].dirty) saved = (await activities[activity].save()) && saved;
     }
     return saved;
@@ -661,7 +663,7 @@ export function createChecksRouteModel(given = {}) {
     reseed: createReseed(drafts, inputs),
     saveChecks,
     discardChecksDrafts() {
-      for (const activity of ACTIVITIES) activities[activity].discard();
+      for (const activity of ACTIVITIES) { activities[activity].discard(); discardGroup(activity, selectedSystem?.()?.id); }
     },
   });
 }

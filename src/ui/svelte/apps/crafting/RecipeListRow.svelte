@@ -26,6 +26,7 @@
   draws a move-up and a move-down button before the cart.
 -->
 <script>
+  import { rowLabel as groupLabel } from '../../gc/groupViews.js';
   import ListRow from '../../components/ListRow.svelte';
   import Medallion from '../../components/Medallion.svelte';
   import { resolveCraftingArt } from '../../util/craftingArtResolution.js';
@@ -117,6 +118,7 @@
         : 'FABRICATE.App.Crafting.Shopping.AddToList'
     )
   );
+  const group = $derived(groupLabel(id));
 </script>
 
 {#snippet thumb()}
@@ -124,6 +126,7 @@
 {/snippet}
 
 {#snippet badges()}
+  {#if group}<Chip density="list" tone="info" icon="fas fa-users">{group}</Chip>{/if}
   {#if isNew}
     <Chip density="list" tone="accent" title={newHint} data-recipe-new>
       {newLabel}
@@ -220,7 +223,7 @@
   onOpen={() => onSelect?.(id)}
   openProps={{ class: 'crafting-recipe-row-main', 'aria-label': openLabel }}
   leading={thumb}
-  badges={isNew ? badges : null}
+  badges={isNew || group ? badges : null}
   {meta}
   trailing={redacted ? undefined : actions}
 />

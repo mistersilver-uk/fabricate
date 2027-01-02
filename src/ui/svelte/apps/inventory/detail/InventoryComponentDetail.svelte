@@ -17,6 +17,8 @@
   Prop-driven; navigation routes back through the store seams.
 -->
 <script>
+  import { salvageView } from '../../../gc/groupViews.js';
+
   import EditorTabs from '../../../components/EditorTabs.svelte';
   import { localizeOr } from '../../../util/localizeOr.js';
   import Kicker from '../../../components/Kicker.svelte';
@@ -319,14 +321,15 @@
 
   // The pane's one primary: the one-shot salvage, in the header and only while Salvage is open.
   const action = $derived(salvageAction({ salvage, depleted, result: salvageResult }));
+  const group = $derived(salvageView(active?.systemId ?? item?.systemId, active?.componentId ?? item?.componentId));
   const headerPrimary = $derived(
     salvageable && activeTab === 'salvage' && action.shown
       ? {
-          primaryLabel: localize(
+          primaryLabel: group?.primary ?? localize(
             salvaging ? 'FABRICATE.App.Inventory.Salvage.ActionBusy' : action.labelKey
           ),
-          primaryIcon: salvaging ? 'fas fa-spinner fa-spin' : 'fas fa-recycle',
-          primaryDisabled: action.disabled,
+          primaryIcon: group?.primaryIcon ? group.primaryIcon : salvaging ? 'fas fa-spinner fa-spin' : 'fas fa-recycle',
+          primaryDisabled: action.disabled || group?.primaryDisabled === true,
           primaryBusy: salvaging,
           primaryProps: {
             'data-inventory-salvage-action': '',
@@ -381,6 +384,7 @@
     >
       <InventorySalvagePanel
         {salvage}
+        {group}
         actingSystemName={multiSystem ? (active?.systemName ?? '') : ''}
         {depleted}
         result={salvageResult}

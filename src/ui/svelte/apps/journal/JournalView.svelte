@@ -1,5 +1,10 @@
 <!-- Svelte 5 runes mode -->
 <script>
+  import { gc } from '../../gc/gc.js';
+  import { asGroupRun, journalView } from '../../gc/groupViews.js';
+  import GcDetail from '../../gc/GcDetail.svelte';
+  import GcListSection from '../../gc/GcListSection.svelte';
+
   import { localize, subscribeSceneChange, subscribeWorldTime } from '../../util/foundryBridge.js';
   import SearchField from '../../components/SearchField.svelte';
   import Notice from '../../components/Notice.svelte';
@@ -54,7 +59,7 @@
     {
       value: 'all',
       label: localize('FABRICATE.App.Journal.Filters.Status.All'),
-      badge: counts.all ?? 0,
+      badge: (counts.all ?? 0) + (group?.mine?.length ?? 0),
     },
     {
       value: 'ready',
@@ -64,7 +69,7 @@
     {
       value: 'inProgress',
       label: localize('FABRICATE.App.Journal.Filters.Status.InProgress'),
-      badge: counts.inProgress ?? 0,
+      badge: (counts.inProgress ?? 0) + (group?.mine?.length ?? 0),
     },
     {
       value: 'paused',
@@ -91,6 +96,13 @@
       message: localize('FABRICATE.App.Journal.Empty.NoActor'),
     },
   ]);
+
+  // A group check still open is not a run yet, so it has its own selection beside the Journal's.
+  const group = $derived(journalView(journal));
+  const pickRun = (run) => {
+    gc.sel = 'run';
+    journal?.select?.(run);
+  };
 
   $effect(() => {
     void services?.actorBar?.selectedActorId;
@@ -145,15 +157,17 @@
             />
           </div>
 
+          {#if group?.wanted}<div class="gc-wanted"><GcListSection s={group.wanted} /></div>{/if}
           <div class="journal-browse-lists">
             <ActiveRunsList
+              group={group?.mine}
               runs={activeRuns}
               filtered={Boolean(journal?.search?.trim()) ||
                 kindFiltered ||
                 (journal?.activeStatusFilter ?? 'all') !== 'all'}
               totalCount={journal?.activeCount ?? activeRuns.length}
-              {selectedRunKey}
-              onSelect={(run) => journal?.select?.(run)}
+              selectedRunKey={group?.sel ? '' : selectedRunKey}
+              onSelect={pickRun}
               {now}
               {services}
               sort={journal?.activeSort ?? 'soonestReady'}
@@ -165,6 +179,7 @@
               onPageSizeChange={(value) => journal?.setActivePageSize?.(value)}
             />
             <HistoryList
+              group={group?.done}
               runs={historyRuns}
               filtered={Boolean(journal?.search?.trim()) || kindFiltered}
               totalCount={journal?.historyCount ?? historyRuns.length}
@@ -174,7 +189,7 @@
               onPageChange={(value) => journal?.setHistoryPage?.(value)}
               onPageSizeChange={(value) => journal?.setHistoryPageSize?.(value)}
               {selectedRunKey}
-              onSelect={(run) => journal?.select?.(run)}
+              onSelect={pickRun}
               onDismiss={(run) => journal?.dismiss?.(run)}
               sort={journal?.historySort ?? 'newest'}
               onSortChange={(value) => journal?.setHistorySort?.(value)}
@@ -185,8 +200,9 @@
         </aside>
 
         <main class="journal-detail-pane">
-          {#if selectedRun}
-            <RunDetail run={selectedRun} {journal} {now} {services} />
+          {#if group?.detail}<GcDetail d={group.detail} />
+          {:else if selectedRun}
+            <RunDetail run={asGroupRun(selectedRun)} {journal} {now} {services} />
           {:else}
             <EmptyState
               icon="fas fa-book-open"
@@ -201,6 +217,7 @@
 {/if}
 
 <style>
+  .gc-wanted { border-bottom: 1px solid var(--fab-border); }
   .journal-view-container {
     container: fabricate-journal / inline-size;
     height: 100%;

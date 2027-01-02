@@ -10,6 +10,7 @@ function flatten(source, prefix, sink) {
 }
 
 async function loadJson(url) {
+  if (globalThis.__STRINGS) return url.includes("foundry-chrome") ? {} : globalThis.__STRINGS;
   const response = await fetch(url);
   if (!response.ok) throw new Error(`view lab: could not load ${url} (${response.status})`);
   return response.json();

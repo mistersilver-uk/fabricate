@@ -1,5 +1,7 @@
 // ratchet-exempt(file-size): the lab world's one assembly point; this round added the Duration card's odd and invalid stored values its seed wires
 /** Assemble the View Lab's world and boot the REAL Fabricate runtime against it. */
+import { seedHunt, seedHunters } from './labHunt.js';
+import { isGroup, seedGroup } from './labGroup.js';
 import { installFoundryShim, settingsKey } from '../foundry/installFoundryShim.js';
 import { createLocalizer, toI18nStub } from '../labI18n.js';
 import { JOURNAL_RUN_SOCKET_KIND } from '../../../src/systems/journalRunCommands.js';
@@ -1268,7 +1270,10 @@ export async function buildLabWorld({
   if (noAuthoredWorldComponents) stripAuthoredWorldComponents(content);
   // A real Manager refresh resolves an empty selection to the first available crafting system.
   if (clearSystem) content.systems = [];
+  if (checkPreviewState === 'hunt') seedHunt(content);
+  if (isGroup(checkPreviewState)) seedGroup(content, checkPreviewState);
   const actors = buildLabActors(content);
+  if (checkPreviewState === 'hunt') seedHunters(actors);
   seedIterativeRecipes(content, actors, iterativeRecipes, iterative);
   seedWorkpieceJourney(content, actors, iterative, journalCaseState);
   if (['reward-craft', 'reward-group'].includes(resultRowState)) seedRewardCraftLearned(actors);

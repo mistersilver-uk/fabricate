@@ -11,6 +11,7 @@ import { additionalDiceCopy } from '../../../presenters/additionalDicePrompt.js'
 import { biomeTermFacts, biomeTermsLabel } from '../../util/biomeTermFacts.js';
 import { countFaceClauses } from '../manager/checks/countInsetModel.js';
 
+import { groupSeam } from '../../../../systems/groupSeam.js';
 import { openRollPromptModal } from './rollPromptHost.js';
 import { rollPromptTarget } from './rollPromptTarget.js';
 
@@ -409,6 +410,12 @@ function viewOffer(data, allowAdvantage) {
 
 /** Open the surface for a prepared view; a failed or rejected open is a dismissal. */
 export async function waitForPrompt(data, allowAdvantage, choicePlan, open = resolveSurface()) {
+  // Someone else's roll, or the combined result: answered without a dialog.
+  const g = groupSeam.active;
+  if (g && (g.auto || g.kind === 'combined')) {
+    const best = [...choicePlan.options].sort((a, b) => (Number(b.value) || 0) - (Number(a.value) || 0)).slice(0, choicePlan.maxPicks);
+    open = async () => ({ confirmed: true, bonus: '', advantage: 'normal', chosenModifierIds: best.map((o) => o.id) });
+  }
   const defaultRollMode = supportedRollMode(globalThis.game?.settings?.get?.('core', 'rollMode'));
   const formatted = formatCopy(data, choicePlan);
   const offer = viewOffer(data, allowAdvantage);

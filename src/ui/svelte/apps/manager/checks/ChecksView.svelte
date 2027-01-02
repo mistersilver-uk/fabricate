@@ -11,6 +11,9 @@
   computed on the LIVE DRAFT; the enable gate is not, and the Validation route says so.
 -->
 <script>
+  import { studioView } from '../../../gc/groupStudio.js';
+  import GcBlocks from '../../../gc/GcBlocks.svelte';
+
   import { localize } from '../../../util/foundryBridge.js';
   import RadioCardGroup from '../../../components/RadioCardGroup.svelte';
   import ToggleCard from '../../../components/ToggleCard.svelte';
@@ -171,6 +174,8 @@
     requestedSectionNonce = 0,
     // Route to another activity, for the catalogue link and the Validation deep links.
     foundrySystemId = '',
+    savedSystem = null,
+    groupRecipes = [],
     onOpenActivity = () => {},
     // Opens Gathering settings, where a system that stores its gathering mode chooses it.
     onOpenGatheringSettings = () => {},
@@ -438,7 +443,7 @@
   });
 
   // The Preview-as actor, route-independent so the Validation route names it too.
-  let previewActorId = $state(NO_ACTOR_ID);
+  let previewActorId = $state('px-brenna');
   const previewActor = $derived(resolvePreviewActor(previewActorId));
   // The Preview-as actor as the editors' character-value fields and strips read it: a copy.
   const previewCharacter = $derived(characterOf(previewActor));
@@ -511,15 +516,24 @@
     };
     // An OFF check collapses to ONE section: four sections of empty states is not information.
     const ids = routeIsOff ? ['roll'] : checkSectionIds({ iterative });
-    return ids.map((id) => ({
+    return [...ids.map((id) => ({
       id,
       icon: SECTION_META[id].icon,
       labelKey: `FABRICATE.Admin.Manager.Checks.Sections.${SECTION_META[id].labelKey}`,
       labelFallback: SECTION_META[id].labelFallback,
       count: counts[id],
       issues: routeIsOff ? 0 : issuesBySection[id],
-    }));
+    })), ...(group && !routeIsOff ? [{ id: 'group', icon: 'fas fa-users', labelKey: 'Group', labelFallback: 'Group', count: null, issues: group.issues }] : [])];
   });
+
+  // Group checks: settings on the check itself, edited and saved with it (gc/groupStudio.js).
+  const group = $derived(
+    studioView({
+      system: savedSystem ? { ...savedSystem, ...draftSystem, components, craftingCheck: { ...savedSystem.craftingCheck, ...draftSystem.craftingCheck }, salvageCraftingCheck: { ...savedSystem.salvageCraftingCheck, ...draftSystem.salvageCraftingCheck } } : null,
+      activity, mode: activeMode, draft: activeCheck, actor: previewActor, recipes: groupRecipes,
+      open: (section) => { activeSection = section; },
+    })
+  );
 
   let activeSection = $state('roll');
   // The last router request honoured, latched by NONCE, or the effect below drags the strip
@@ -633,6 +647,7 @@
   );
 
   const paneHead = $derived.by(() => {
+    if (activeSection === 'group' && group) return { title: group.title, lead: group.lead };
     if (activity === 'validation') return null;
     const HEADS = {
       roll: [
@@ -1133,7 +1148,9 @@
         </div>
       {/if}
 
-      {#if activity === 'validation'}
+      {#if activeSection === 'group' && group}
+        <div class="manager-checks-editor-stack"><GcBlocks blocks={group.blocks} /></div>
+      {:else if activity === 'validation'}
         <ChecksValidationTab
           sections={validationSections}
           previewActor={previewCharacter}
@@ -1314,6 +1331,7 @@
           {/if}
 
           {#if activeSection === 'modifiers'}
+            {#if group?.modifiers}<div data-gc-mods><GcBlocks blocks={group.modifiers} /></div>{/if}
             {@render craftingModifierCard()}
           {/if}
         </div>
@@ -1428,6 +1446,7 @@
           {/if}
 
           {#if activeSection === 'modifiers'}
+            {#if group?.modifiers}<div data-gc-mods><GcBlocks blocks={group.modifiers} /></div>{/if}
             {@render craftingModifierCard()}
           {/if}
         </div>
@@ -1478,6 +1497,7 @@
             />
           {/if}
           {#if activeSection === 'modifiers'}
+            {#if group?.modifiers}<div data-gc-mods><GcBlocks blocks={group.modifiers} /></div>{/if}
             {@render salvageModifierCard()}
           {/if}
           {#if activeSection === 'on-failure'}
@@ -1574,6 +1594,7 @@
     </div>
 
     <ChecksRightMenu
+      {group}
       activeTab={activity}
       activation={activation?.[activity]}
       checkOff={routeIsOff}

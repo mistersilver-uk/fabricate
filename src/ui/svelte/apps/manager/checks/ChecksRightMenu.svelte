@@ -16,6 +16,8 @@
   height.
 -->
 <script>
+  import GcBlocks from '../../../gc/GcBlocks.svelte';
+
   import Chip from '../../../components/Chip.svelte';
   import { localize } from '../../../util/foundryBridge.js';
   import CheckOddsPanel from './CheckOddsPanel.svelte';
@@ -31,6 +33,7 @@
   import { normalizeCheckEvaluation } from '../../../../../systems/normalize/checkEvaluation.js';
 
   let {
+    group = null,
     activeTab = 'crafting',
     activation = null,
     checkOff = false,
@@ -384,6 +387,13 @@
         />
       </InspectorCard>
 
+    {#if group?.rail && !checkOff}
+      <div class="manager-checks-rail-head">
+        {@render railHead('fas fa-users', group.rail.title)}
+        {#if group.rail.note}<span class="manager-checks-rail-head-note">{group.rail.note}</span>{/if}
+      </div>
+      <InspectorCard data-gc-rail=""><div style="display:grid;gap:var(--fab-space-3)"><GcBlocks blocks={group.rail.blocks} /></div></InspectorCard>
+    {/if}
       <div class="manager-checks-rail-head">
         {@render railHead(
           'fas fa-flask-vial',
@@ -413,6 +423,7 @@
         </InspectorCard>
       {/if}
     {/if}
+
 
     {#if activation?.digest !== false}
       <div class="manager-checks-rail-head">

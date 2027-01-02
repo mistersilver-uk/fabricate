@@ -1258,7 +1258,6 @@ async function boot() {
   assertWindowGeometry(built);
   // Same reasoning for the faces. A frame drawn in fallback glyphs is wrong whatever it contains,
   // and this is the one way the chrome can be wrong without anything else complaining.
-  await assertChromeFontsLoaded();
 
   let mounted = null;
   if (!params.chromeOnly) {

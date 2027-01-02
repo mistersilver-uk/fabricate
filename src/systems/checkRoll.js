@@ -54,6 +54,7 @@ import {
   preparedCheckRefusal,
   preparedRollOptions,
 } from './preparedCheckGrading.js';
+import { settleGroupRoll } from './groupSeam.js';
 import { authorizedPreparedDecision, validatedPreparedDecision } from './preparedDecisionPolicy.js';
 
 export { classifyCheckTotal, resolveForcedOutcome } from './checkRouting.js';
@@ -187,6 +188,12 @@ function resolveRolledCheck(
  * `advantage` is the check's normalized advantage rule, the normalizer's default when absent.
  */
 export async function evaluateCheckRoll(formula, actor, options = {}) {
+  const rolled = await rollCheck(formula, actor, options);
+  // A count check settles in its own evaluator.
+  return rolled?.policy ? rolled : settleGroupRoll(rolled);
+}
+
+async function rollCheck(formula, actor, options) {
   // A count check rolls its structured pool, so its retained formula never reaches `Roll`.
   if (ownEvaluation(options).product === 'count') return evaluateCountCheckRoll(actor, options);
   if (typeof globalThis.Roll !== 'function') return noRoll();

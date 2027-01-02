@@ -11,6 +11,9 @@
   | `onDismiss()` | function | no-op | Called once when Escape or the close control dismisses the prompt. |
 -->
 <script>
+  import { gc } from '../../gc/gc.js';
+  import GcBlocks from '../../gc/GcBlocks.svelte';
+
   import { untrack } from 'svelte';
   import {
     actionDeltas,
@@ -94,8 +97,8 @@
 
 <Modal
   open
-  title={data.title}
-  subtitle={data.subtitle}
+  title={gc.prompt?.title ?? data.title}
+  subtitle={gc.prompt?.subtitle ?? data.subtitle}
   closeLabel={data.labels.close}
   width="500px"
   dialogProps={{ 'data-roll-prompt': data.kind }}
@@ -108,6 +111,7 @@
 >
   {#snippet body()}
     <div class="fabricate-roll-prompt">
+      {#if gc.prompt?.top}<GcBlocks blocks={gc.prompt.top} />{/if}
       {#if data.notice}
         <Notice tone="warning" title={data.notice} data-roll-prompt-notice="" />
       {/if}

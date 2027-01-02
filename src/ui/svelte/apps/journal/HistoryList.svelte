@@ -6,6 +6,7 @@
   "Gathered" for gathering and "Recovered" for salvage.
 -->
 <script>
+  import GcBlocks from '../../gc/GcBlocks.svelte';
   import { localize } from '../../util/foundryBridge.js';
   import { formatRelativeWorldTime } from '../../util/formatDuration.js';
   import IconButton from '../../components/IconButton.svelte';
@@ -24,6 +25,7 @@
   const DEFAULT_RUN_IMAGE = 'icons/svg/item-bag.svg';
 
   let {
+    group = null,
     runs = [],
     totalCount = 0,
     filtered = false,
@@ -111,13 +113,14 @@
   sortValue={sort}
   {sortOptions}
   {onSortChange}
-  isEmpty={totalCount === 0}
+  isEmpty={totalCount === 0 && !group?.length}
   emptyIcon="fa-clock-rotate-left"
   emptyText={localize(
     filtered ? 'FABRICATE.App.Journal.Empty.MatchingHistory' : 'FABRICATE.App.Journal.Empty.History'
   )}
 >
   <!-- `journal-history-list` is a test and smoke hook only; no stylesheet selects it. -->
+  {#if group?.length}<GcBlocks blocks={[{ t: 'rows', truncate: true, items: group }]} />{/if}
   <LogList
     class="journal-history-list"
     {entries}

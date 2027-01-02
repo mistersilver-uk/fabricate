@@ -138,14 +138,18 @@ function specimenWithoutViteClient() {
   };
 }
 
+import { readFileSync, appendFileSync } from 'node:fs';
+import { pickArt } from '/home/user/gc-tools/pick.mjs';
+function sampleArt(){return{name:'sample-art',configureServer(server){server.middlewares.use((q,r,n)=>{const u=(q.url??'').split('?')[0];if(!/^\/(@foundry-chrome\/icons|@foundry-system|icons|systems)\/.*\.(webp|png|jpg|svg)$/.test(u))return n();appendFileSync('/tmp/proto/art.log',u+'\n');const f=pickArt(decodeURIComponent(u));r.setHeader('Content-Type',f.endsWith('svg')?'image/svg+xml':'image/webp');r.end(readFileSync(f));});}}}
 export default defineConfig({
   root: repoRoot,
   plugins: [
+    sampleArt(),
     stripGlobalCssImport(),
     chromeStatusEndpoint(),
     specimenWithoutViteClient(),
     svelte(),
-    staticMount('/@foundry-chrome/', chromeCache?.dir ?? null, 'Harvested Foundry window chrome'),
+    staticMount('/@foundry-chrome/', '/home/user/gc-tools/chrome', 'Harvested Foundry window chrome'),
     staticMount('/@foundry-system/dnd5e/', existsSync(dnd5eRoot) ? dnd5eRoot : null, 'The dnd5e system tree'),
     // Production `styles/fabricate.css` and the layered cascade shim, both served raw so the
     // BROWSER resolves `@import ... layer(...)`.
@@ -158,14 +162,13 @@ export default defineConfig({
       'The design system library'
     ),
     // Foundry serves its core art at /icons/; Fabricate's default images reference it that way.
-    staticMount('/icons/', chromeCache ? join(chromeCache.dir, 'icons') : null, 'Foundry core icons'),
   ],
   server: {
     host: '127.0.0.1',
     port: 5273,
     strictPort: true,
     hmr: false,
-    fs: { allow: [repoRoot, ...(chromeCache ? [chromeCache.dir] : []), ...(existsSync(dnd5eRoot) ? [dnd5eRoot] : [])] },
+    fs: { allow: ['/home/user', repoRoot, ...(chromeCache ? [chromeCache.dir] : []), ...(existsSync(dnd5eRoot) ? [dnd5eRoot] : [])] },
     // The served asset trees are READ-ONLY and enormous — a harvest is ~7,100 files of Foundry core
     // art alone, and the dnd5e tree is the same shape.
     watch: {

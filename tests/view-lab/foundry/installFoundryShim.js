@@ -737,6 +737,10 @@ export function installFoundryShim(world) {
       dialogs.setAnswer(answer);
       rollPrompts.setAnswer(answer);
     },
+    /** Leave roll prompts to whoever is using the page. */
+    leaveRollPrompts() {
+      rollPrompts.setAnswer('open');
+    },
     /** @returns {HTMLElement[]} The dialogs and roll prompts currently rendered into the page. */
     openDialogs() {
       return [...dialogs.openDialogs(), ...rollPrompts.openPrompts()];

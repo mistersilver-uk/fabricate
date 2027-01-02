@@ -1,5 +1,6 @@
 /** Resolves an interactive check decision into a formula and modifier placement plan. */
 
+import { groupAnswer, groupSeam } from './groupSeam.js';
 import { localizeWith } from '../utils/localizeWithFallback.js';
 
 import { publicAdditionalDiceOffer } from './additionalDiceReach.js';
@@ -341,9 +342,12 @@ export async function resolveCheckDecision({
   let requested = options?.additionalDice;
 
   if (options?.interactive === true && (preResolved || typeof options.prompt === 'function')) {
-    const advantage = normalizeCheckAdvantage(options.advantage);
-    const advantageOffer = resolveAdvantageOffer({ advantage, evaluation, authoredFormula, Roll });
-    const choice =
+    // Rolling every stage yourself at disadvantage needs it whatever the check offers.
+    const forced = groupSeam.active?.disadvantage === true;
+    const advantage = normalizeCheckAdvantage(forced ? { ...options.advantage, mode: 'keep', offerDisadvantage: true, countEnabled: true } : options.advantage);
+    const offered = resolveAdvantageOffer({ advantage, evaluation, authoredFormula, Roll });
+    const advantageOffer = offered;
+    const choice = groupAnswer(
       preResolved ??
       (await options.prompt(
         promptInput({
@@ -355,10 +359,10 @@ export async function resolveCheckDecision({
           displayFormula,
           deferred,
           countPolicy,
-          advantageOffer,
+          advantageOffer: forced ? { ...offered, advantage: false, disadvantage: false } : advantageOffer,
           additionalDiceOffer: publicAdditionalDiceOffer(purchase?.offer),
         })
-      ));
+      )));
     if (!choice || choice.confirmed === false) return { cancelled: true };
     requested = choice.additionalDice;
 

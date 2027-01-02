@@ -1,5 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <script>
+  import GcBlocks from '../../gc/GcBlocks.svelte';
+  import { creditFor } from '../../gc/groupViews.js';
   import { localize } from '../../util/foundryBridge.js';
   import { formatAuthoredDuration } from '../../util/formatDuration.js';
   import { statusChipTone } from '../../util/statusChipTone.js';
@@ -458,6 +460,7 @@
       <Callout tone="neutral" text={guidance} data-journal-guidance />
     {/if}
   {/if}
+  {#if creditFor(run?.id)}<GcBlocks blocks={creditFor(run.id)} />{/if}
 </article>
 
 <style>
