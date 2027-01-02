@@ -12,6 +12,7 @@ import { alternativeLeaves } from '../utils/choiceGroupShape.js';
 import { optionLeaves } from '../utils/ingredientOptionLeaves.js';
 import { randomBase36 } from '../utils/randomId.js';
 
+import { dropAbsentGroupSubjectIds, remapGroupSubjectIds } from './groupCheck/groupSubjectIds.js';
 import { reportGatheringLinks } from './importGatheringLinks.js';
 import { reportIterativeComponentRuleReferences } from './iterativeComponentRuleReferences.js';
 import { reportIterativeMaterialReferences } from './iterativeMaterialReferences.js';
@@ -222,6 +223,7 @@ export function rebindCopyComponentIds(
       idMap[component.id] = generateId();
     }
   }
+  settleCopyGroupSubjectIds(prepared, idMap, report);
   if (Object.keys(idMap).length === 0) return prepared;
 
   // TARGET 5, first half - the world entity roster's own ids. A MATCHED entity's record is
@@ -244,6 +246,25 @@ export function rebindCopyComponentIds(
   rewriteScopeSliceReferences(prepared, remappers, keyedRemapper(idMap));
 
   return prepared;
+}
+
+/**
+ * Copy mode: remap `salvageCraftingCheck.group.subjectsOff` to the ids the copy binds or mints,
+ * then drop and report each group subject id, recipe or component, the payload does not hold.
+ * Runs after the recipe rebind, so recipe ids are already the regenerated ones.
+ */
+function settleCopyGroupSubjectIds(prepared, componentIdMap, report) {
+  const { system } = prepared;
+  remapGroupSubjectIds(system, 'salvage', keyedRemapper(componentIdMap));
+  const present = {
+    crafting: idSet(prepared.recipes),
+    salvage: new Set(Object.values(componentIdMap)),
+  };
+  for (const { kind, id } of dropAbsentGroupSubjectIds(system, present)) {
+    const referenceKind =
+      kind === 'crafting' ? REFERENCE_KINDS.RECIPE_LINK : REFERENCE_KINDS.COMPONENT_LINK;
+    if (Array.isArray(report)) report.push(reportEntry(referenceKind, 'unknown', system, id));
+  }
 }
 
 /**
@@ -364,7 +385,8 @@ function recipeResults(recipe) {
  * Copy mode: regenerate every recipe id and remap each `recipeItemDefinitions[].recipeIds` entry
  * and each `knowledge` result's `recipeId` to it, or every copied book renders
  * empty and every taught recipe is lost; an id absent from the payload stays verbatim and still
- * reports. The component remap never touches either.
+ * reports. The component remap never touches either. A group check's `subjectsOff` recipe ids
+ * follow the same map.
  */
 export function rebindCopyRecipeIds(prepared, { generateId = () => randomBase36(16) } = {}) {
   if (!prepared || typeof prepared !== 'object') return prepared;
@@ -396,6 +418,7 @@ export function rebindCopyRecipeIds(prepared, { generateId = () => randomBase36(
       result.recipeId = idMap.get(result.recipeId);
     }
   }
+  remapGroupSubjectIds(system, 'crafting', (id) => idMap.get(id) ?? id);
 
   return prepared;
 }

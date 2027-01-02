@@ -14,6 +14,7 @@ import {
 } from '../checkModifierResolver.js';
 import { normalizeD100Rule } from '../gatheringD100Rule.js';
 import { failureCostFields } from '../gatheringFailureSettlement.js';
+import { groupSettingsField } from '../groupCheck/groupSettings.js';
 import { normalizePreviewSandbox } from '../progressiveCheckSandbox.js';
 
 import { normalizeCheckAdvantage } from './checkAdvantage.js';
@@ -64,6 +65,7 @@ export function normalizeCraftingCheck(check = {}, validCatalogueIds = null) {
     // library itself is `system.modifiers`, and what stays here is which entries this activity
     // applies and how they combine. Absent → the `addAll` default with an empty id set.
     ...normalizeCheckModifierSelection(check, validCatalogueIds),
+    ...groupSettingsField(check?.group, validCatalogueIds),
   };
 }
 
@@ -464,6 +466,7 @@ export function normalizeSalvageCraftingCheck(check = {}, validCatalogueIds = nu
     // Salvage's own selection over the system catalogue.
     // Shares one derivation with crafting and gathering, so the three cannot drift.
     ...normalizeCheckModifierSelection(normalizedCheck, validCatalogueIds),
+    ...groupSettingsField(normalizedCheck.group, validCatalogueIds),
   };
 }
 
