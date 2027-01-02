@@ -20,6 +20,7 @@ export const LAB_GATHERING_FACT_STATES = Object.freeze([
   'history-data-gathering-long-tool',
   'history-data-gathering-routed',
   'history-data-gathering-closed',
+  'history-data-gathering-closed-stamina',
   'history-data-gathering-chips',
 ]);
 
@@ -327,6 +328,36 @@ function closed(context, task) {
   };
 }
 
+/**
+ * A waiting run Fabricate closed because a change left it unable to finish, a Tool it needed gone
+ * from the library, as the engine writes it (`gathering-refused-run-close.test.js` closes one for
+ * real): cleared as misconfigured, its release keeping the stamina its start spent and no node, as
+ * a task with no node pool takes none, and nothing used up.
+ */
+function closedStamina(context, task) {
+  const run = closed(context, task);
+  const { consumed: _consumed, ...economyEvidence } = run.economyEvidence;
+  return {
+    ...run,
+    id: 'lab-v1-history-data-gathering-closed-stamina',
+    economyEvidence,
+    executionJournal: {
+      ...run.executionJournal,
+      operationId: 'lab-v1-history-data-gathering-closed-stamina-collect',
+      requestId: 'lab-v1-history-data-gathering-closed-stamina-request',
+      intent: { ...run.executionJournal.intent, status: 'cleared', reason: 'misconfigured' },
+      effects: [
+        applied(
+          'reservation',
+          'releaseGatheringReservation',
+          { released: false, reservationUnits: 0 },
+          { startStamina: stamina(3), startNode: null }
+        ),
+      ],
+    },
+  };
+}
+
 /** The record builders, each `(context, task)`, which the chat-card states post through the engine. */
 export const GATHERING_FACT_RUNS = Object.freeze({ steps, eventFailed, usedUp, routed });
 
@@ -343,6 +374,7 @@ export function gatheringFactRunSets(context, { task, craft, salvage }) {
     'history-data-gathering-long-tool': gathering(longTool),
     'history-data-gathering-routed': gathering(routed),
     'history-data-gathering-closed': gathering(closed),
+    'history-data-gathering-closed-stamina': gathering(closedStamina),
     'history-data-gathering-chips': () => ({
       gatheringHistory: [steps(context, task(), 'history-data-gathering-chips')],
       craftingHistory: [craft()],

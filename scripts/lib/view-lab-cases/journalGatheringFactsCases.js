@@ -38,6 +38,11 @@ const GATHERING_FACT_EVIDENCE = Object.freeze({
     ':has([data-history-items="used-up"] [data-list-row])' +
     ':has([data-history-spent])' +
     ':not(:has([data-history-steps]))',
+  // Fabricate closed a run that used nothing up: the stamina its start spent, and nothing else.
+  'closed-stamina':
+    ':has([data-history-spent])' +
+    ':not(:has([data-history-items="used-up"]))' +
+    ':not(:has([data-history-steps]))',
   // One finished run of each kind, each chip one word for what it did.
   chips: ':has([data-history-steps])',
 });
@@ -47,7 +52,7 @@ const BROKEN_TOOL_STATES = new Set(['used-up', 'long-tool']);
 const CHIP_LIST =
   ':has(.journal-history-list > [role="listitem"]:nth-child(3) .manager-chip[data-history-outcome="succeeded"])';
 
-/** Fourteen full-window witnesses: seven persisted gathering records at the wide and narrow widths. */
+/** Sixteen full-window witnesses: eight persisted gathering records at the wide and narrow widths. */
 export function journalGatheringFactsCases() {
   return [1280, 1024].flatMap((width) =>
     Object.entries(GATHERING_FACT_EVIDENCE).map(([state, evidence]) =>

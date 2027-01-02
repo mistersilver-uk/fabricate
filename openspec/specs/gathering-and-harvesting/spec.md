@@ -1839,8 +1839,8 @@ A failure after the first write leaves the run `recoveryRequired` with its confi
 8. The run records its sources as `componentSourceActorUuids` and what its start consumes under `economyEvidence.consumed`, which its history entry keeps.
 A player's run of a task only the gatherer pays for records `{ count }` only, in its run and in its journal, and no sources, not even their number: this is intended, as the count of actors who paid could narrow the hidden task.
 9. Nothing consumed is returned by a failed roll, a fired trigger, the failure-cost policy, a cancel or invalid-run cleanup, and editing the task does not change what a run consumed.
-Invalid-run cleanup of a run that consumed items writes a `cancelled` history entry, its journal intent `cleared` for reason `misconfigured`, in place of clearing the run.
-The Journal says of that entry that Fabricate closed it because a change left it unable to finish and that nobody cancelled it, never the copy of a player's cancel.
+Invalid-run cleanup of a run that consumed items, as for every versioned run (§ Completion Flow step 3), writes a `cancelled` history entry, its journal intent `cleared` for reason `misconfigured`, in place of clearing the run.
+The Journal says of that entry that Fabricate closed it because it was unable to finish and that nobody cancelled it, never the copy of a player's cancel.
 10. A consumed reference to a component or essence that no longer exists stays on the task and is never covered, so the task stays blocked with `CONSUMED_BLOCKED` until the GM fixes it.
 A component's "Required by" lists every task that consumes it, and a copy-mode import remaps the component and essence ids of each option.
 
@@ -2716,7 +2716,14 @@ Where no GM is connected, matured runs stay waiting and resolve when one joins a
 1. Re-resolve the environment, task, crafting system, and actor.
 For a run persisted under the blind marker, the task and the start-time snapshot come from the world-scoped blind run record rather than the actor flag; a run whose record is gone resolves nothing and is cancelled through the missing-reference path with blind redaction, rather than resolving against an arbitrary task.
 2. If required references are missing, cancel the run and move it to history with a terminal status, with blind redaction where an opaque blind environment can still be resolved.
-3. If the task, as its start snapshot holds it, is misconfigured at resume time, clear the active run without terminal player history, result items, tool usage, or failure feedback, and require a fresh manual start after the task is repaired.
+3. If the task, as its start snapshot holds it, is misconfigured at resume time, or a Tool it requires is gone from the library or disabled, close the run without result items, tool usage, or failure feedback, and require a fresh manual start after the task is repaired.
+   A run with an execution journal closes to a `cancelled` history entry, its journal intent `cleared` for reason `misconfigured`, whether the Journal's Finish or world time reached it, and whatever its start consumed.
+   An untimed attempt refused at its roll, as on a Routed success outcome with no result set, closes the same way and has spent nothing.
+   Its one effect, the release of its blind reservation, is planned with what its start spent, `startStamina` and `startNode`, so the Journal reads it as closed by Fabricate and shows that spend; nothing is returned.
+   A run kept blind is stored as the generic blind entry, with the blind marker for its task and no spend, as every other blind ending is.
+   A crash inside the close leaves the entry in history flagged `recoveryRequired`, and recovery never replays the release.
+   A run with no execution journal is cleared without terminal player history, as before.
+   A run an older release left with its clean-up effect `clearInvalidGatheringRun` applying stays active and flagged `recoveryRequired`, with no way to close it (#3902).
 4. Resolve completion-time condition/economy behavior from the persisted run snapshot unless the GM explicitly configured completion-time conditions.
 5. Resolve the terminal outcome:
    - routed result group

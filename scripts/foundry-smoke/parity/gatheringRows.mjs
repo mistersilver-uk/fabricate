@@ -59,6 +59,7 @@ import { PROGRESSIVE_ORDER_ROWS } from './progressiveOrderRow.mjs';
 import { PROGRESSIVE_REORDER_SWITCH_ROWS } from './progressiveReorderSwitchRow.mjs';
 import { PROGRESSIVE_ROWS } from './progressiveRows.mjs';
 import { PROGRESSIVE_TRY_ROLL_ROWS } from './progressiveTryRollRow.mjs';
+import { REFUSED_RUN_ROWS } from './refusedRunRow.mjs';
 import { ROUTED_ASSIGN_ROWS } from './routedAssignRows.mjs';
 import { ROUTED_TIER_ID_ROWS } from './routedTierIdsRow.mjs';
 import { ROUTED_TRY_ROLL_ROWS } from './routedTryRollRow.mjs';
@@ -249,6 +250,7 @@ const MODE_CARD_ROWS = [
   ...ON_FAILURE_ROWS,
   ...FAILURE_COST_ROWS,
   ...CONSUMED_ROWS,
+  ...REFUSED_RUN_ROWS,
   ...COMPANION_ROWS,
   ...D100_DICE_AMOUNT_ROWS,
   ...D100_FAILURE_AWARD_ROWS,

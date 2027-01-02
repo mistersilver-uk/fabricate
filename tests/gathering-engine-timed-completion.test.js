@@ -41,6 +41,10 @@ class FakeActor {
 
 const actor = new FakeActor();
 
+/** Each history entry as its status, its journal's status, and its intent's status and reason. */
+const closedRows = runManager => runManager.getRunHistory(actor).map(({ status, executionJournal: j }) =>
+  [status, j?.status, j?.intent?.status, j?.intent?.reason]);
+
 function resetActor() {
   actor.flags = { fabricate: {} };
   return actor;
@@ -704,8 +708,8 @@ test('journal command preflight lets authoritative cleanup settle stale and inva
     assert.equal(repeated.success, false, scenario);
     if (scenario === 'invalid-config') {
       assert.equal(first.success, false, scenario);
-      assert.deepEqual(runManager.getRunHistory(actor), [], scenario);
-      assert.equal(repeated.reason, 'run-not-found', scenario);
+      assert.deepEqual(closedRows(runManager), [['cancelled', 'committed', 'cleared', 'misconfigured']], scenario);
+      assert.equal(repeated.reason, 'stale-run', scenario);
     } else {
       assert.equal(first.success, true, `${scenario}: ${JSON.stringify(first)}`);
       assert.equal(first.status, 'cancelled', scenario);
@@ -718,7 +722,7 @@ test('journal command preflight lets authoritative cleanup settle stale and inva
   }
 });
 
-test('versioned invalid resumed configuration clears once through a journaled cleanup', async () => {
+test('a versioned run with an invalid resumed configuration closes once to a cleared history entry', async () => {
   resetActor();
   let worldTime = 1000;
   const runManager = makeRunManager({ now: () => worldTime });
@@ -754,10 +758,10 @@ test('versioned invalid resumed configuration clears once through a journaled cl
   assert.equal(cleared.success, false);
   assert.equal(cleared.state, 'cleared');
   assert.deepEqual(runManager.getActiveRuns(actor), []);
-  assert.deepEqual(runManager.getRunHistory(actor), []);
+  assert.deepEqual(closedRows(runManager), [['cancelled', 'committed', 'cleared', 'misconfigured']]);
 });
 
-test('versioned blind invalid cleanup retains recovery when reservation release acknowledgement is lost', async () => {
+test('a versioned blind run refused at its finish keeps its closed entry flagged for recovery when the release acknowledgement is lost', async () => {
   resetActor();
   let worldTime = 1000;
   const runManager = makeRunManager({ now: () => worldTime });
@@ -808,20 +812,16 @@ test('versioned blind invalid cleanup retains recovery when reservation release 
     requestId: 'request-blind-cleanup'
   };
 
-  await assert.rejects(
-    () => engine.executeVersionedStage(request),
-    error => error?.code === 'RECOVERY_REQUIRED'
-  );
-  await assert.rejects(
-    () => engine.executeVersionedStage(request),
-    error => error?.code === 'RECOVERY_REQUIRED'
-  );
+  // The first request closes the run, flagged, so a second finds no active run to settle.
+  for (const code of ['RECOVERY_REQUIRED', 'RUN_NOT_FOUND']) {
+    await assert.rejects(() => engine.executeVersionedStage(request), error => error?.code === code);
+  }
 
   assert.equal(releaseMutations, 1);
-  const active = runManager.getActiveRun(actor, started.runId);
-  assert.equal(active.executionJournal.status, 'recoveryRequired');
-  assert.equal(active.executionJournal.effects[0].effectId, 'reservation');
-  assert.equal(active.executionJournal.effects[0].phase, 'applying');
+  assert.deepEqual(runManager.getActiveRuns(actor), []);
+  assert.deepEqual(closedRows(runManager), [['cancelled', 'recoveryRequired', 'cleared', 'misconfigured']]);
+  const { effects } = runManager.getRunHistory(actor)[0].executionJournal;
+  assert.deepEqual([effects[0].effectId, effects[0].phase], ['reservation', 'applying']);
 });
 
 test('repeated world-time ticks clean stale and invalid versioned runs through authority only once', async () => {
@@ -875,8 +875,8 @@ test('repeated world-time ticks clean stale and invalid versioned runs through a
     assert.deepEqual(second.processed, [], scenario);
     assert.equal(requests, 1, scenario);
     assert.deepEqual(runManager.getActiveRuns(actor), [], scenario);
-    assert.equal(runManager.getRunHistory(actor).length, scenario === 'invalid' ? 0 : 1);
-    if (scenario !== 'invalid') assert.equal(runManager.getRunHistory(actor)[0].id, active.id);
+    assert.equal(runManager.getRunHistory(actor).length, 1, scenario);
+    assert.equal(runManager.getRunHistory(actor)[0].id, active.id, scenario);
   }
 });
 

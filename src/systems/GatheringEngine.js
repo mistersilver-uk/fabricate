@@ -53,10 +53,8 @@ import { gatheringCheckTarget, gatheringTargetBasis } from './gatheringCheckTarg
 import { componentsById } from './gatheringComponentsById.js';
 import { unmetConditions } from './gatheringConditionGate.js';
 import {
-  clearConsumedRun,
   consumedRunData,
   listingConsumedReason,
-  startConsumed,
   consumingStart,
   withStartConsumed,
 } from './gatheringConsumedRequirements.js';
@@ -119,6 +117,7 @@ import { resolveOutcomeEvents, withForcedEvents } from './gatheringOutcomeEvents
 import { resolveProgressiveAward, spentSteps } from './gatheringProgressiveAward.js';
 import { getDiscoveredRealmIds } from './gatheringRealmDiscovery.js';
 import { getRealmRevealMode, isGatheringRealmsEnabled } from './gatheringRealms.js';
+import { closeRefusedRun } from './gatheringRefusedRunClose.js';
 import {
   isD100Task,
   modeRefusal,
@@ -167,7 +166,7 @@ import {
 } from './gatheringVersionedStart.js';
 import { GatheringWorldTimeProcessor } from './GatheringWorldTimeProcessor.js';
 import { resolveCheckTriggerMatches } from './ResolutionModeService.js';
-import { getCommittedExecutionOutcome, planTransition } from './runExecutionJournal.js';
+import { getCommittedExecutionOutcome } from './runExecutionJournal.js';
 import { itemReceipt, linkResultGroups, unconfirmedHistoryError } from './runHistoryEvidence.js';
 import { getRunLifecycleContract } from './runLifecycleState.js';
 import { hasActiveCheck } from './salvageCheckUsability.js';
@@ -4017,86 +4016,9 @@ export class GatheringEngine {
     return respond();
   }
 
-  async _clearInvalidVersionedRun({
-    viewer,
-    actor,
-    run,
-    environment,
-    task,
-    errors = null,
-    outcome = null,
-    versionedContext,
-  }) {
-    if (startConsumed(run)) {
-      const cleared = { viewer, actor, run, environment, task, errors, outcome };
-      return clearConsumedRun(this, { ...cleared, versionedContext });
-    }
-    const definitions = [
-      versionedEffect('reservation', 'releaseGatheringReservation', null, async () => {
-        const released = await this._releaseBlindReservation(run);
-        return {
-          released: Boolean(released),
-          reservationUnits: Number(released?.reservation?.units) || 0,
-        };
-      }),
-      versionedEffect('cleanup', 'clearInvalidGatheringRun', null, async () => null),
-    ];
-    const executionPlan = {
-      operationId: versionedContext.operationId,
-      requestId: versionedContext.requestId,
-      baseRunRevision: run.runRevision,
-      intent: {
-        activity: 'gathering',
-        trigger: versionedContext.trigger || 'manual',
-        status: 'cleared',
-        reason: 'misconfigured',
-        taskId: isBlindWaitingTaskId(run.taskId) ? 'blind' : stringOrNull(run.taskId),
-      },
-      effects: definitions.map(({ effectId, kind, planned }) => ({ effectId, kind, planned })),
-    };
-    const state = {
-      run: await this.runManager.updateExecutionJournal(
-        actor,
-        run.id,
-        planTransition({ executionPlan, beginFirstEffect: true }),
-        { expectedRevision: run.runRevision, executionOperationId: versionedContext.operationId }
-      ),
-    };
-    const effects = this._versionedEffectRunner({
-      actor,
-      state,
-      operationId: versionedContext.operationId,
-    });
-    await effects.apply([definitions[0]], { begun: true });
-    await effects.begin('cleanup');
-    try {
-      const cleared = await this.runManager.clearActiveRun(actor, state.run.id, {
-        expectedRevision: state.run.runRevision,
-        executionOperationId: versionedContext.operationId,
-      });
-      if (!cleared) {
-        throw gatheringLifecycleError(
-          'Gathering invalid-run cleanup was not written',
-          'RUN_CLEANUP_NOT_WRITTEN'
-        );
-      }
-    } catch (error) {
-      await effects.markRecovery();
-      throw gatheringLifecycleError(
-        'Gathering invalid-run cleanup requires recovery',
-        'RECOVERY_REQUIRED',
-        error
-      );
-    }
-    return this._misconfiguredWaitingResult({
-      viewer,
-      actor,
-      run,
-      environment,
-      task,
-      errors,
-      outcome,
-    });
+  /** A versioned run refused at its finish closes to history with what its start spent. */
+  _clearInvalidVersionedRun(args) {
+    return closeRefusedRun(this, args);
   }
 
   async _clearMisconfiguredWaitingRun({
