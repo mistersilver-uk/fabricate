@@ -11,6 +11,7 @@
 import { AWAITING_ROWS } from './awaitingRows.mjs';
 import { BIOME_CHECK_TERM_ROWS } from './biomeCheckTermRow.mjs';
 import { BIOME_TERM_EDITOR_ROWS } from './biomeTermEditorRow.mjs';
+import { BLANK_ROLL_ROWS } from './blankRollRow.mjs';
 import { CHAT_FACTS_ROWS } from './chatFactsRow.mjs';
 import {
   CHECK_SCREEN_ROWS,
@@ -296,6 +297,7 @@ export const GATHERING_ROWS = Object.freeze([
   ...STAGE_ORDER_RESET_ROWS,
   ...CHOICE_PLAYER_ROWS,
   ...CHOICE_EDITOR_ROWS,
+  ...BLANK_ROLL_ROWS,
   // A Progressive system of its own, which stores its mode: it walks last, after every reload.
   ...PROGRESSIVE_ROWS,
 ]);
