@@ -599,6 +599,7 @@ describe('describe and a Fabricate that predates the Disclosure', () => {
         open: { kind: 'data', required: false },
         onToggle: { kind: 'callback', required: true },
         level: { kind: 'data', required: false },
+        density: { kind: 'data', required: false },
         disabled: { kind: 'data', required: false },
         title: { kind: 'text', required: false },
         note: { kind: 'text', required: false },

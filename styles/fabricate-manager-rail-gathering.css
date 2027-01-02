@@ -877,8 +877,7 @@
   background: none;
 }
 
-.fabricate-disclosure.fabricate-disclosure.is-compact .fabricate-disclosure-head,
-.fabricate-disclosure.fabricate-disclosure.is-compact.is-open .fabricate-disclosure-head {
+.fabricate-disclosure.fabricate-disclosure.is-compact .fabricate-disclosure-head {
   min-height: 28px;
   padding: var(--fab-space-1) var(--fab-space-3);
   border: 1px solid var(--fab-border);

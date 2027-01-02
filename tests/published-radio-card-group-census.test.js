@@ -1,5 +1,5 @@
 /**
- * The module sheet and every component style against the published `RadioCardGroup`: the 46
+ * The module sheet and every component style against the published `RadioCardGroup`: the 49
  * selectors that name its root class, which of them a published group can match, where those
  * sit and what they draw, the one rule that names a writable root class without the root,
  * the classes its file spells on the root and on a card, and the keyboard rings on its radio and
@@ -51,6 +51,7 @@ const GROUP = Object.freeze({
     'manager-resolution-mode-card',
     'manager-radio-card-group',
     'is-stacked',
+    'is-compact',
     'is-legend-visible',
     'fabricate-field',
   ]),
@@ -88,11 +89,11 @@ const reachingOf = (census) => census.filter(({ safe }) => !safe);
 const census = () => shippedCensus(GROUP, 'RadioCardGroup');
 
 describe('the module sheet and every component style against the published RadioCardGroup', () => {
-  it('reaches a published group through 44 of the 46 selectors that name its root', () => {
+  it('reaches a published group through 47 of the 49 selectors that name its root', () => {
     const shipped = census();
-    assert.equal(shipped.length, 46, 'the census of every selector naming the root');
+    assert.equal(shipped.length, 49, 'the census of every selector naming the root');
     assert.deepEqual(writtenOf(shipped.filter(({ safe }) => safe)), [...UNREACHED].sort(byName));
-    assert.equal(reachingOf(shipped).length, 44);
+    assert.equal(reachingOf(shipped).length, 47);
     assert.deepEqual(
       staleAncestors(GROUP, shipped, publishedManagerClasses()),
       [],
@@ -108,6 +109,7 @@ describe('the module sheet and every component style against the published Radio
           'onChange',
           'legend',
           'layout',
+          'density',
           'columns',
           'disabled',
           'disabledOptions',
@@ -192,6 +194,7 @@ describe('the module sheet and every component style against the published Radio
     const onRoot = [...tokens].filter((token) => onRootNamed.has(token)).sort(byName);
     assert.deepEqual(onRoot, [
       'fabricate-option-cards',
+      'is-compact',
       'is-legend-visible',
       'is-stacked',
       'manager-resolution-mode-card',

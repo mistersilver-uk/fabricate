@@ -592,6 +592,7 @@ export const STANDALONE_SPECIMENS = Object.freeze({
       columns: 3,
     }),
     'cards-one-column': chosenCard({ columns: 1 }),
+    'cards-compact': chosenCard({ columns: 1, density: 'compact' }),
     'cards-legend-visible': chosenCard({ legendVisible: true }),
     'cards-hint': chosenCard({ legendVisible: true, hint: 'Changing the method resets each step' }),
     'cards-manual': chosenCard({ activation: 'manual' }),
